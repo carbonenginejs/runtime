@@ -3,18 +3,29 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { test } from "node:test";
+import { after, before, test } from "node:test";
 import * as runtime from "../../npm/dist/carbonenginejs.min.js";
+
+// No browser frame loop pumps Blue's OS in Node; without a Worker the callback
+// manager runs Black decodes through Update, so the run pumps it itself.
+let pump = null;
+before(() => { pump = setInterval(() => runtime.blue.os.PumpOS(), 5); });
+// One shipped library at a time installs each case's resMan as Blue's, and starts the callback manager.
+let library = null;
+after(async () => { clearInterval(pump); if (library) await library.Shutdown(); });
 // Black objects load through the SHIPPED resMan object route: the bundle's own
 // object builder (DefaultConfiguration.objectBuilders.black), which reads with
 // BlackReader into the bundle's registered classes. Red uses the shipped
 // YamlReader and the values service's DictWriter.
 
 /** The bundle's resMan over one file's bytes, with the shipped Black object builder. */
-function shippedResMan(bytes)
+async function shippedResMan(bytes)
 {
     const manager = new runtime.BlueResMan({ source: { Read: () => bytes } });
     manager.RegisterObjectBuilder("black", runtime.DefaultConfiguration.objectBuilders.black);
+    if (library) await library.Shutdown();
+    library = new runtime.CjsLibrary();
+    await library.Initialize({ resMan: manager });
     return manager;
 }
 
@@ -28,7 +39,7 @@ test("shipped minified bundle constructs real Black hull classes", async () =>
 {
     const bytes = await fixture("CJS_BUNDLE_BLACK_FILE");
     assert.equal(bytes.length, 87626);
-    const manager = shippedResMan(bytes);
+    const manager = await shippedResMan(bytes);
     const result = { root: await manager.LoadObject("res:/test/ab1_t1.black") };
     manager.Clear();
     assert.equal(Object.getPrototypeOf(result.root), runtime.EveSOFDataHull.prototype);
@@ -69,7 +80,7 @@ test("shipped minified SOF builds a hull from real catalog DNA", async () =>
     const black = await fixture("CJS_BUNDLE_SOF_FILE");
     assert.equal(createHash("md5").update(black).digest("hex"), "c590f4e5b49af66949594165dfc6793a");
     // SOF takes its catalog as the EveSOFData objects resMan builds from data.black.
-    const manager = shippedResMan(black);
+    const manager = await shippedResMan(black);
     const sof = await runtime.EveSOF.Create({ data: await manager.LoadObject("res:/dx9/model/spaceobjectfactory/data.black") });
     manager.Clear();
     const values = await sof.BuildValuesFromDNA("ab1_t1:amarrbase:amarr");
@@ -81,7 +92,7 @@ test("shipped minified SOF builds a hull from real catalog DNA", async () =>
 test("shipped minified ResMan resolves and reads the real Black format", async () =>
 {
     const bytes = await fixture("CJS_BUNDLE_BLACK_FILE");
-    const manager = shippedResMan(bytes);
+    const manager = await shippedResMan(bytes);
     try
     {
         const hull = await manager.LoadObject("res:/test/ab1_t1.black");
