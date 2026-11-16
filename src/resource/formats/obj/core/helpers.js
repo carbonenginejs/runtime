@@ -2,9 +2,8 @@
  * Internal read-pipeline glue for CjsObjFormat.
  */
 
-import { CjsGeometryFormat } from "../../../format/CjsGeometryFormat.js";
 import { toJsonWithArrayValues as toJsonValue } from "../../../format/jsonPolicies.js";
-import { hydrateJson } from "./json.js";
+import { buildJson } from "./json.js";
 import { parseObjText } from "./parser.js";
 import {
     generateBiNormals,
@@ -14,16 +13,8 @@ import {
 import {
     packTangentFrames
 } from "#math/tangent";
-import { CMF_CLASS_KEYS, GR2_CLASS_KEYS } from "../../cmf/core/constants.js";
 import { buildCmfFromFlatShared } from "../../cmf/core/flatShared.js";
 import { hydrateCmf } from "../../cmf/core/utils/hydration.js";
-
-export { CMF_CLASS_KEYS, GR2_CLASS_KEYS };
-
-export const CLASS_KEYS = Array.from(new Set([
-    ...GR2_CLASS_KEYS,
-    ...CMF_CLASS_KEYS
-]));
 
 export const OUTPUT_JSON = "json";
 export const OUTPUT_OBJ_JSON = "objJson";
@@ -38,8 +29,7 @@ export const DEFAULT_VALUES = {
     uvHandedness: "right",
     rebuildMissingNormals: false,
     rebuildMissingTangents: false,
-    rebuildMissingBiNormals: false,
-    classes: {}
+    rebuildMissingBiNormals: false
 };
 
 const OPTION_KEYS = new Set([
@@ -49,61 +39,8 @@ const OPTION_KEYS = new Set([
     "uvHandedness",
     "rebuildMissingNormals",
     "rebuildMissingTangents",
-    "rebuildMissingBiNormals",
-    "classes"
+    "rebuildMissingBiNormals"
 ]);
-
-/**
- * Validate a `classes` node key against {@link CLASS_KEYS}.
- *
- * @param {string} key Candidate node key.
- * @param {string} [readerName] Format name used in thrown errors.
- */
-export function validateClassKey(key, readerName = "CjsObjFormat")
-{
-    CjsGeometryFormat.validateClassKey(key, CLASS_KEYS, readerName);
-}
-
-/**
- * Validate a single `classes` entry.
- *
- * @param {string} key Node key.
- * @param {Function} Class Candidate constructor.
- * @param {string} [readerName] Format name used in thrown errors.
- */
-export function validateClass(key, Class, readerName = "CjsObjFormat")
-{
-    CjsGeometryFormat.validateClass(key, Class, CLASS_KEYS, readerName);
-}
-
-/**
- * Merge and validate a class map.
- *
- * @param {object} base Current classes map.
- * @param {object} classes Incoming classes map.
- * @param {string} readerName Format name used in thrown errors.
- * @returns {object} Merged classes.
- */
-function mergeClasses(base, classes, readerName)
-{
-    if (!classes || typeof classes !== "object")
-    {
-        throw new TypeError(`${readerName}: classes option must be an object`);
-    }
-
-    const next = { ...base };
-    for (const [ key, Class ] of Object.entries(classes))
-    {
-        if (Class === null || Class === undefined)
-        {
-            delete next[key];
-            continue;
-        }
-        validateClass(key, Class, readerName);
-        next[key] = Class;
-    }
-    return next;
-}
 
 /**
  * Validate a boolean/function mesh rule.
@@ -158,9 +95,6 @@ export function normalizeValues(base, options = {}, readerName = "CjsObjFormat")
 
     const values = { ...base, ...options };
     const emit = normalizeEmit(values.emit, readerName);
-    const classes = Object.prototype.hasOwnProperty.call(options, "classes")
-        ? mergeClasses(base.classes || {}, options.classes, readerName)
-        : { ...(base.classes || {}) };
     if (typeof values.source !== "string" || !values.source)
     {
         values.source = DEFAULT_VALUES.source;
@@ -173,8 +107,7 @@ export function normalizeValues(base, options = {}, readerName = "CjsObjFormat")
         uvHandedness: normalizeUvHandedness(values.uvHandedness, readerName),
         rebuildMissingNormals: validateRule("rebuildMissingNormals", values.rebuildMissingNormals, readerName),
         rebuildMissingTangents: validateRule("rebuildMissingTangents", values.rebuildMissingTangents, readerName),
-        rebuildMissingBiNormals: validateRule("rebuildMissingBiNormals", values.rebuildMissingBiNormals, readerName),
-        classes
+        rebuildMissingBiNormals: validateRule("rebuildMissingBiNormals", values.rebuildMissingBiNormals, readerName)
     };
 }
 
@@ -404,19 +337,15 @@ export function readWithValues(format, input, values, readerName = "CjsObjFormat
     rebuildMissingMeshData(format, json, values);
     if (values.emit === OUTPUT_CMF)
     {
-        return hydrateCmf(
-            buildCmfFromFlatShared(json),
-            values.classes,
-            { source: values.source },
-            "CjsObjFormat CMF"
-        );
+        // hydrateCmf with no classes only shapes the plain graph.
+        return hydrateCmf(buildCmfFromFlatShared(json), {}, {}, "CjsObjFormat CMF");
     }
-    return hydrateJson(json, { classes: values.classes, source: values.source });
+    return buildJson(json);
 }
 
 
 /**
- * Inspect OBJ text without hydrating classes or applying rebuild options.
+ * Inspect OBJ text without applying rebuild options.
  *
  * @param {string|Uint8Array|ArrayBuffer|DataView} input OBJ text or UTF-8 bytes.
  * @param {object} values Normalized format values.

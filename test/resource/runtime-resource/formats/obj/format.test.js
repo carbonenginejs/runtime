@@ -183,64 +183,21 @@ test("inspects OBJ text without class hydration", () => {
     });
 });
 
-test("hydrates configured node classes", () => {
-    const Root = makeValueClass();
-    const Mesh = makeValueClass();
-    const IndexGroup = makeValueClass();
-
-    const format = new CjsObjFormat({
-        classes: { Root, Mesh }
-    });
-    format.SetClass("IndexGroup", IndexGroup);
-
-    const json = format.Read(QUAD_OBJ);
-
-    assert.ok(json instanceof Root);
-    assert.ok(json.meshes[0] instanceof Mesh);
-    assert.ok(json.meshes[0].indices[0] instanceof IndexGroup);
-    assert.equal(json.__setValuesCalls, 1);
-    assert.deepEqual(json.__setValuesOptions, { source: "memory", skipUpdate: true });
-    assert.equal(json.meshes[0].__setValuesCalls, 1);
-    assert.equal(json.meshes[0].indices[0].__setValuesCalls, 1);
-    assert.equal(format.HasClass("Mesh"), true);
-    assert.equal(format.GetClass("Mesh"), Mesh);
-});
-
-test("requires SetValues on configured node classes", () => {
-    class Root {}
-
+test("emits plain GR2 and CMF targets and refuses a classes option", () => {
     assert.throws(
-        () => CjsObjFormat.read(QUAD_OBJ, { classes: { Root } }),
-        /requires classes to implement SetValues/u
+        () => CjsObjFormat.read(QUAD_OBJ, { emit: "cmf", classes: {} }),
+        /unknown option "classes"/u
     );
-});
 
-test("emits explicit GR2 and CMF class targets", () => {
-    const Root = makeValueClass();
-    const Mesh = makeValueClass();
-    const VertexElement = makeValueClass();
-
-    const plain = CjsObjFormat.read(QUAD_OBJ, { emit: "cmf" });
-    assert.equal(Object.getPrototypeOf(plain), Object.prototype);
-    assert.equal(plain.version, 1);
-    assert.equal(Object.getPrototypeOf(plain.meshes[0]), Object.prototype);
-    assert.equal(plain.meshes[0].decl[0].usage, "Position");
-
-    const gr2 = CjsObjFormat.read(QUAD_OBJ, {
-        emit: "gr2",
-        classes: { Root, Mesh }
-    });
-    assert.ok(gr2 instanceof Root);
-    assert.ok(gr2.meshes[0] instanceof Mesh);
+    const gr2 = CjsObjFormat.read(QUAD_OBJ, { emit: "gr2" });
+    assert.equal(Object.getPrototypeOf(gr2), Object.prototype);
+    assert.equal(Object.getPrototypeOf(gr2.meshes[0]), Object.prototype);
     assert.equal(gr2.grannyFileSource, "memory");
 
-    const cmf = CjsObjFormat.read(QUAD_OBJ, {
-        emit: "cmf",
-        classes: { Root, Mesh, VertexElement }
-    });
-    assert.ok(cmf instanceof Root);
-    assert.ok(cmf.meshes[0] instanceof Mesh);
-    assert.ok(cmf.meshes[0].decl[0] instanceof VertexElement);
+    const cmf = CjsObjFormat.read(QUAD_OBJ, { emit: "cmf" });
+    assert.equal(Object.getPrototypeOf(cmf), Object.prototype);
+    assert.equal(Object.getPrototypeOf(cmf.meshes[0]), Object.prototype);
+    assert.equal(cmf.meshes[0].decl[0].usage, "Position");
     assert.equal(cmf.version, 1);
 });
 
@@ -250,21 +207,3 @@ test("accepts UTF-8 byte input", () => {
 
     assert.equal(json.meshes[0].name, "Quad");
 });
-
-function makeValueClass() {
-    return class {
-        SetValues(values = {}, options = {}) {
-            this.__setValuesOptions = options;
-            Object.defineProperty(this, "__setValuesCalls", {
-                value: (this.__setValuesCalls || 0) + 1,
-                writable: true,
-                configurable: true,
-                enumerable: false
-            });
-            for (const [ key, value ] of Object.entries(values)) {
-                this[key] = value;
-            }
-            return new Set(Object.keys(values));
-        }
-    };
-}

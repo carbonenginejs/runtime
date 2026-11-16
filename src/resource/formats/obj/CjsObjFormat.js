@@ -1,14 +1,12 @@
 import { CjsFormat } from "../../format/CjsFormat.js";
-import { CjsGeometryFormat } from "../../format/CjsGeometryFormat.js";
 /**
  * Exposed CarbonEngineJS-facing OBJ format class.
  *
  * Keep this file small and reviewable: OBJ parsing, mesh rebuild helpers,
- * option normalization, and JSON hydration live under src/core.
+ * option normalization, and the JSON output live under src/core.
  */
 
 import {
-    CLASS_KEYS,
     DEFAULT_VALUES,
     OUTPUT_CMF,
     OUTPUT_GR2,
@@ -31,7 +29,7 @@ const FORMAT_NAME = "CjsObjFormat";
  * OBJ is the current import source; the public read contract is the shared
  * CarbonEngineJS JSON mesh schema.
  */
-export class CjsObjFormat extends CjsGeometryFormat
+export class CjsObjFormat extends CjsFormat
 {
     /** Registered name; `constructor.name` does not survive minification. */
     static className = "CjsObjFormat";
@@ -49,8 +47,6 @@ export class CjsObjFormat extends CjsGeometryFormat
     _rebuildMissingTangents = DEFAULT_VALUES.rebuildMissingTangents;
 
     _rebuildMissingBiNormals = DEFAULT_VALUES.rebuildMissingBiNormals;
-
-    _classes = DEFAULT_VALUES.classes;
 
     /**
      * Create a reusable format profile.
@@ -80,7 +76,6 @@ export class CjsObjFormat extends CjsGeometryFormat
         this._rebuildMissingNormals = values.rebuildMissingNormals;
         this._rebuildMissingTangents = values.rebuildMissingTangents;
         this._rebuildMissingBiNormals = values.rebuildMissingBiNormals;
-        this._classes = values.classes;
 
         return this;
     }
@@ -100,8 +95,7 @@ export class CjsObjFormat extends CjsGeometryFormat
             uvHandedness: this._uvHandedness,
             rebuildMissingNormals: this._rebuildMissingNormals,
             rebuildMissingTangents: this._rebuildMissingTangents,
-            rebuildMissingBiNormals: this._rebuildMissingBiNormals,
-            classes: this._classes
+            rebuildMissingBiNormals: this._rebuildMissingBiNormals
         }, options, FORMAT_NAME);
     }
 
@@ -118,7 +112,7 @@ export class CjsObjFormat extends CjsGeometryFormat
     }
 
     /**
-     * Inspect OBJ text without hydrating classes.
+     * Inspect OBJ text.
      *
      * @param {string|Uint8Array|ArrayBuffer|DataView} input OBJ text or UTF-8 bytes.
      * @param {object} [options] Per-call value overrides.
@@ -193,8 +187,6 @@ export class CjsObjFormat extends CjsGeometryFormat
             return false;
         }
     }
-
-    static classKeys = CLASS_KEYS;
 
     static id = "CjsObjFormat";
 
