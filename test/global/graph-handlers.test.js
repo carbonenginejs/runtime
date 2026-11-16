@@ -196,6 +196,25 @@ test("floating-point members take NaN and Infinity as numbers or as values' stri
   assert.throws(() => CjsGraph.set(new Holder(), { weight: "nan" }), /Invalid value/);
 });
 
+test("a live float array takes a non-finite element over a finite one, and back, in both widths", () =>
+{
+  class Live { v = new Float32Array(3); d = new Float64Array(3); }
+  CjsGraph.define(Live, { name: "NonFiniteLive", members: [ { name: "v", type: "vec3" }, { name: "d", type: "vec3d" } ] });
+
+  for (const key of [ "v", "d" ])
+  {
+    for (const incoming of [ NaN, "NaN", Infinity, "-Infinity" ])
+    {
+      const object = new Live();
+      assert.equal(CjsGraph.set(object, { [key]: [ 0, incoming, 0 ] }) !== false, true, `${key} ${incoming} over 0 is a change`);
+      assert.equal(Object.is(object[key][1], Number(incoming)), true, `${key} holds ${incoming}`);
+
+      CjsGraph.set(object, { [key]: [ 0, 0, 0 ] });
+      assert.equal(object[key][1], 0, `${key} 0 over ${incoming}`);
+    }
+  }
+});
+
 test("get writes a non-finite number as the string values carry it, and from reads it back", () =>
 {
   class Stored { weight = 1; twice = 2; position = new Float32Array(3); wide = new Float64Array(3); }

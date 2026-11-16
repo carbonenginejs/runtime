@@ -87,7 +87,9 @@ export class CjsGraphTypeDoubleArray
     for (let i = 0; i < count; i++)
     {
       const item = stored[i];
-      if (item !== item || Math.abs(item - +value[i]) >= TOLERANCE) return false;
+      const incoming = +value[i];
+      // A NaN on either side is a change: the tolerance test is false for it.
+      if (item !== item || incoming !== incoming || Math.abs(item - incoming) >= TOLERANCE) return false;
     }
 
     return true;
