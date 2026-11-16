@@ -291,7 +291,7 @@ export const TangentCompression = {
 };
 
 const
-    rotation = new Float64Array(16),
+    rotation = new Float64Array(16), // alloc: retained f64 scratch; no f64 matrix type
     rotationQuaternion = [ 0, 0, 0, 1 ];
 
 /**

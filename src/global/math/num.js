@@ -803,8 +803,8 @@ num.srgbFromLinear = function (a)
  */
 num.toHalfFloatCarbon = (function()
 {
-    const floats = new Float32Array(1);
-    const words = new Uint32Array(floats.buffer);
+    const floats = new Float32Array(1); // alloc: retained float32 scalar for its bit-alias view
+    const words = new Uint32Array(floats.buffer); // alloc: retained bit-alias view of one float
     return function(value)
     {
         floats[0] = value;
@@ -856,8 +856,8 @@ num.fromHalfFloatCarbon = function(word)
  */
 num.reciprocalSqrtEstSse = (function()
 {
-    const floats = new Float32Array(1);
-    const words = new Uint32Array(floats.buffer);
+    const floats = new Float32Array(1); // alloc: retained float32 scalar for its bit-alias view
+    const words = new Uint32Array(floats.buffer); // alloc: retained bit-alias view of one float
     return function(value)
     {
         floats[0] = value;

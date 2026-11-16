@@ -258,7 +258,7 @@ random.createMinStdRandom = function(seed)
 /** Entropy for std::random_device consumers; never substitutes for a seeded engine. */
 random.randomDevice = function()
 {
-    return globalThis.crypto.getRandomValues(new Uint32Array(1))[0];
+    return globalThis.crypto.getRandomValues(new Uint32Array(1))[0]; // alloc: uint32 entropy output required by crypto; no uint32 scalar math type
 };
 
 /** Host randomness for explicitly non-Carbon APIs, centralized at this boundary. */
