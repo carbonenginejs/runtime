@@ -189,7 +189,8 @@ export class IRootReaderBase
         {
             const handler = this._propertyHandlers[entry.type];
 
-            if (handler === null || handler === undefined)
+            // A ported std::vector of values has no Blue form (ours: VARTYPE.STD_VECTOR holds objects or values).
+            if (handler === null || handler === undefined || (entry.type === VARTYPE.STD_VECTOR && entry.edgeKind === null))
             {
                 throw new IRootReaderException(`Invalid attribute type: ${attributeName}`);
             }
@@ -385,17 +386,16 @@ export class IRootReaderBase
 
     /**
      * Reads a ported std::vector of objects, a member Carbon does not expose, so only a reader told to read our rows
-     * reaches it. A vector of values has no Blue form and is an invalid attribute type, as before it had a VARTYPE.
+     * reaches it. A vector of values has no Blue form: the attribute dispatch refuses it as an invalid attribute
+     * type before this is called.
      *
      * @cjs VARTYPE.STD_VECTOR is ours.
      * @param {object} holder The object or array holding the member.
      * @param {string|number} key The member's place in the holder.
      * @param {object} entry The member's compiled entry.
-     * @throws {IRootReaderException} When the vector holds values.
      */
     HandlePropertyStdVector(holder, key, entry)
     {
-        if (entry.edgeKind === null) throw new IRootReaderException(`Invalid attribute type: ${entry.name}`);
         this.ReadArray(holder, key, entry);
     }
 

@@ -112,7 +112,7 @@ test("a reader told to read our rows reads a std::vector of objects, and refuses
 
   const values = new YamlReader();
   values.blueRowsOnly = false;
-  assert.throws(() => values.CreateObjectFromString("type: BlueRowsOnlyVectorOwner\nnumbers: [1, 2]\n"), /Invalid attribute type: numbers/);
+  assert.throws(() => values.CreateObjectFromString("type: BlueRowsOnlyVectorOwner\nnumbers: [1, 2]\n"), { message: "Invalid attribute type: numbers" }, "Carbon's own message, unwrapped");
 });
 
 class BlueRowsChild { isResource = true; }

@@ -79,7 +79,7 @@ const OBJECT_STORAGE = new Set([ VARTYPE.IROOT, VARTYPE.IROOTPTR, VARTYPE.IROOTW
  * A declared container's interface, the member's IID in Carbon (BlueTypeTraits.h:376-389), which Carbon's reader
  * casts the member to (IRootReader.cpp:160-187). A std::vector or std::set member has no Blue interface.
  */
-const CONTAINER_IIDS = Object.freeze({ list: "IList", array: null, set: null, map: "IBlueDict" });
+const CONTAINER_IIDS = Object.freeze({ list: "IList", set: null, map: "IBlueDict" });
 
 /** The graph type of a std::vector's item row, by the edge that holds its objects. */
 const VECTOR_ITEM_TYPES = Object.freeze({ embed: "root", ref: "rootRef", refWeak: "rootRef", weak: "rootWeak" });
@@ -281,7 +281,8 @@ export function declaredMemberType(declared, key = undefined)
     return result;
   }
 
-  // A value type: its trait gives the VARTYPE, sign and element count. Object members are worked out below.
+  // A value type: its trait gives the VARTYPE, sign and element count; so does a ported std::vector, whose trait is
+  // `array` (STD_VECTOR) whatever it holds. Object members are worked out below.
   // A typed array's trait is named for its constructor (`Float32Array` is `float32Array`), as the graph names it.
   const kind = type.kind === "typedArray" ? (typeof type.arrayType === "string" ? type.arrayType.charAt(0).toLowerCase() + type.arrayType.slice(1) : undefined) : type.kind;
   const trait = Object.hasOwn(GRAPH_TYPES, kind) ? GRAPH_TYPES[kind] : undefined;
@@ -303,20 +304,21 @@ export function declaredMemberType(declared, key = undefined)
   }
   else if (Object.hasOwn(CONTAINER_IIDS, kind))
   {
+    // A ported std::vector never reaches here: its trait (`array`, STD_VECTOR) answers above, whatever it holds.
     let itemType = kind === "map" ? type.valueType : type.itemType;
-    const valueItem = isValueItem(itemType);
-    // A string item names a class, except `unknown` (`type.array("unknown")`), which has no VARTYPE.
-    if (!valueItem && (typeof itemType === "function" || (typeof itemType === "string" && itemType !== "unknown"))) itemType = { kind: "rootRef" };
-    const objectItem = !valueItem && (itemType?.kind === "root" || itemType?.kind === "rootRef" || itemType?.kind === "rootWeak");
-    result.length = valueItem || objectItem ? type.length ?? 0 : 0;
-    // A ported std::vector (`type.vec4.array()`, `type.object.embed.array("X")`) is STD_VECTOR, ours, whatever it
-    // holds; the row's item, or its edge, says which.
-    if (kind === "array" && (valueItem || objectItem)) result.type = VARTYPE.STD_VECTOR;
-    // Any other container of values has no VARTYPE: Carbon exposes no container of values.
-    else if (objectItem)
+    // A container of values (`type.vec4.list()`) has no VARTYPE: Carbon exposes no container of values.
+    if (isValueItem(itemType))
+    {
+      result.length = type.length ?? 0;
+      return result;
+    }
+    // A string item names a class, except `unknown`, which has no VARTYPE.
+    if (typeof itemType === "function" || (typeof itemType === "string" && itemType !== "unknown")) itemType = { kind: "rootRef" };
+    if (itemType?.kind === "root" || itemType?.kind === "rootRef" || itemType?.kind === "rootWeak")
     {
       result.type = VARTYPE.IROOT;
       result.iid = CONTAINER_IIDS[kind];
+      result.length = type.length ?? 0;
     }
   }
   return result;

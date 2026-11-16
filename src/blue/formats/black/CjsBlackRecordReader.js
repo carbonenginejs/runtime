@@ -83,7 +83,8 @@ export class CjsBlackRecordReader extends BlackReader
 
         const handler = this._propertyHandlers[entry.type];
 
-        if (handler === null || handler === undefined)
+        // A ported std::vector of values has no Blue form (ours: VARTYPE.STD_VECTOR holds objects or values).
+        if (handler === null || handler === undefined || (entry.type === VARTYPE.STD_VECTOR && entry.edgeKind === null))
         {
             throw new IRootReaderException(`Invalid attribute type: ${attributeName}`);
         }
