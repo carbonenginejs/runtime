@@ -2322,6 +2322,31 @@ export class CjsCharacterLibraryManager
         return this.GetKindRecord("sculptingLimits", name);
     }
 
+    /**
+     * Resolves an archetype's sculpt limits through its bloodline head, falling back to the generic's default record.
+     * The generic supplies the path template; the character format owns decoding, including last-key-wins limits.
+     * @cjs The parts library owns character file selection, independent of a caller's translated display labels.
+     * @param {string} sex The character sex.
+     * @param {string} archetype The archetype folder below the sex's root, as accepted by `FetchBloodline`.
+     * @returns {Promise<CjsCharacterSculptingLimits>} The resolved record, including its canonical `_pdpID`.
+     * @throws {Error} When the sex, bloodline resolution or selected record is invalid.
+     */
+    FetchSculptingLimits(sex, archetype)
+    {
+        return this._Query("sculptingLimits|" + sex + "|" + archetype, async () =>
+        {
+            const bloodline = await this.FetchBloodline(sex, archetype);
+            const shipped = this._ShippedGeneric(), installed = this._library.generic;
+            const pattern = installed.sculptingLimitsPattern || shipped.sculptingLimitsPattern;
+            const fallback = installed.sculptingLimitsDefault || shipped.sculptingLimitsDefault;
+            const head = bloodline ? bloodline.head.slice(bloodline.head.lastIndexOf("/") + 1) : null;
+            const name = head === null ? null : pattern.replaceAll("{head}", head).replaceAll("{sex}", sex);
+            const names = await this.ListSculptingLimitsNames();
+
+            return this.GetSculptingLimits(name !== null && names.includes(name) ? name : fallback);
+        });
+    }
+
     /** @returns {Promise<Array<string>>} Exact sculptingLimits names after source identification. */
     ListSculptingLimitsNames()
     {

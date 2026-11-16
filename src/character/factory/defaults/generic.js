@@ -12,6 +12,10 @@ export const genericDefaults = {
     // Creator light rigs, moved from Graphene's menu. Other indexed rigs remain available through ListLightNames().
     lightSets: [ { name: "creator", value: "res:/graphics/character/global/paperdolllibrary/lights/" } ],
 
+    // Sculpt limits by the bloodline's head folder and sex; the creator uses the default when that file is absent.
+    sculptingLimitsPattern: "res:/graphics/character/global/facesetup/scultpinglimits/{head}_{sex}_blendshape_limits.yaml",
+    sculptingLimitsDefault: "res:/graphics/character/global/facesetup/scultpinglimits/default_blendshape_limits.yaml",
+
     // How the parts library finds each paper doll category's options, maps, palettes and colour
     // areas, by its path below the sex's paper doll root. Ours: the client's paper doll is Python. Derived: the
     // content does not state these rules. Each was found from the content (build 3670638) and from the sources that

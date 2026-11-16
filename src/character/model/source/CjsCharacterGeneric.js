@@ -117,6 +117,16 @@ export class CjsCharacterGeneric
     @type.list("CjsCharacterDataNamedValue")
     lightSets = [];
 
+    /** Sculpt-limit path template with `{head}` and `{sex}` tokens; empty uses the shipped template. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.string
+    sculptingLimitsPattern = "";
+
+    /** Sculpt-limit record used when the resolved head has no limits; empty uses the shipped default. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.string
+    sculptingLimitsDefault = "";
+
     /**
      * The name rule that gives an archetype's bloodline from the head that depends on it, replacing the shipped
      * default (`factory/defaults/generic.js`, which says what each rule does). Empty: the default is in force.
