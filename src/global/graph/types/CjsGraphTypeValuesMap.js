@@ -68,10 +68,14 @@ export class CjsGraphTypeValuesMap
     return this._isSame(stored, value, member, "IsEqual");
   }
 
-  /** Tests whether Set has nothing to do. @cjs */
+  /**
+   * Tests whether Set has nothing to do, through each item's own IsUnchanged: IsEqual keeps Carbon's NaN quirk
+   * (CE-202), which would hide a NaN written over a finite item or the reverse.
+   * @cjs
+   */
   IsUnchanged(stored, value, member)
   {
-    return stored !== null && this._isSame(stored, value, member, "IsEqual");
+    return stored !== null && this._isSame(stored, value, member, "IsUnchanged");
   }
 
   /** Tests whether two Maps hold exactly equal values under the same keys. @cjs */

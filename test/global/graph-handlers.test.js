@@ -213,6 +213,18 @@ test("a live float array takes a non-finite element over a finite one, and back,
       assert.equal(object[key][1], 0, `${key} 0 over ${incoming}`);
     }
   }
+
+  // The same through a map of vec3: the map asks each item's IsUnchanged, not IsEqual's CE-202 quirk.
+  class LiveMap { m = new Map([ [ "x", new Float32Array(3) ] ]); }
+  CjsGraph.define(LiveMap, { name: "NonFiniteLiveMap", members: [ { name: "m", type: "valuesMap", item: "vec3" } ] });
+  for (const incoming of [ NaN, "NaN", Infinity ])
+  {
+    const object = new LiveMap();
+    CjsGraph.set(object, { m: { x: [ 0, incoming, 0 ] } });
+    assert.equal(Object.is(object.m.get("x")[1], Number(incoming)), true, `map item takes ${incoming}`);
+    CjsGraph.set(object, { m: { x: [ 0, 0, 0 ] } });
+    assert.equal(object.m.get("x")[1], 0, `map item takes 0 over ${incoming}`);
+  }
 });
 
 test("get writes a non-finite number as the string values carry it, and from reads it back", () =>
