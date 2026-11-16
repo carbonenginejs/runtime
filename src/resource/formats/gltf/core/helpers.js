@@ -3,7 +3,6 @@
  */
 
 import { toJsonWithArrayValues as toJsonValue } from "../../../format/jsonPolicies.js";
-import { hydrateShared } from "./json.js";
 import { buildCmfFromShared } from "../../cmf/core/shared.js";
 import {
     inspectGltf,
@@ -11,7 +10,7 @@ import {
     parseGltfToShared,
     parseInput
 } from "./parser.js";
-import { hydrateCmf } from "../../cmf/core/utils/hydration.js";
+import { normalizeCmfGraph } from "../../cmf/core/utils/normalize.js";
 import {
     generateBiNormals,
     generateNormals,
@@ -466,16 +465,15 @@ export function readWithValues(format, input, values)
         buffers: values.buffers
     });
     rebuildMissingMeshData(format, shared, values);
-    // With no classes, hydrateCmf and hydrateShared only shape the plain graph.
     if (values.emit === OUTPUT_CMF)
     {
-        return hydrateCmf(buildCmfFromShared(shared), {}, {}, "CjsGltfFormat CMF");
+        return normalizeCmfGraph(buildCmfFromShared(shared));
     }
     if (values.emit === OUTPUT_JSON || values.emit === OUTPUT_GLTF_JSON)
     {
         return toJsonValue(shared);
     }
-    return hydrateShared(shared);
+    return shared;
 }
 
 /**

@@ -5,7 +5,7 @@ import { projectShared } from "./shared.js";
 import { tangents } from "./tangents.js";
 import { decompressAnimationCurves } from "./curves.js";
 import { buildCmfFromShared, reassembleGr2Lods } from "./targets.js";
-import { hydrateCmf } from "../../cmf/core/utils/hydration.js";
+import { normalizeCmfGraph } from "../../cmf/core/utils/normalize.js";
 import { normalizeSelectIndex, selectCmfMeshes } from "../../cmf/core/select.js";
 
 /**
@@ -712,13 +712,9 @@ function buildCmf(reader, raw, values)
         values
     );
     // The selection counts the meshes after their LOD siblings fold in, as
-    // Carbon publishes them. hydrateCmf with no classes only shapes the plain
-    // graph (each mesh's first-LOD vertex and indices, and absent defaults).
-    return hydrateCmf(
-        selectCmfMeshes(buildCmfFromShared(reassembleGr2Lods(shared)), values.meshIndex, values.lodIndex),
-        {},
-        {},
-        "CjsGr2Format CMF"
+    // Carbon publishes them.
+    return normalizeCmfGraph(
+        selectCmfMeshes(buildCmfFromShared(reassembleGr2Lods(shared)), values.meshIndex, values.lodIndex)
     );
 }
 

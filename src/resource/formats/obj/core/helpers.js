@@ -14,7 +14,7 @@ import {
     packTangentFrames
 } from "#math/tangent";
 import { buildCmfFromFlatShared } from "../../cmf/core/flatShared.js";
-import { hydrateCmf } from "../../cmf/core/utils/hydration.js";
+import { normalizeCmfGraph } from "../../cmf/core/utils/normalize.js";
 
 export const OUTPUT_JSON = "json";
 export const OUTPUT_OBJ_JSON = "objJson";
@@ -337,8 +337,7 @@ export function readWithValues(format, input, values, readerName = "CjsObjFormat
     rebuildMissingMeshData(format, json, values);
     if (values.emit === OUTPUT_CMF)
     {
-        // hydrateCmf with no classes only shapes the plain graph.
-        return hydrateCmf(buildCmfFromFlatShared(json), {}, {}, "CjsObjFormat CMF");
+        return normalizeCmfGraph(buildCmfFromFlatShared(json));
     }
     return buildJson(json);
 }

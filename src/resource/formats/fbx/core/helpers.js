@@ -8,7 +8,7 @@ import {
 } from "#math/mesh";
 import { buildGr2Animations } from "../../cmf/core/gr2Compat.js";
 import { buildCmfFromShared as buildCanonicalCmfFromShared } from "../../cmf/core/shared.js";
-import { hydrateCmf } from "../../cmf/core/utils/hydration.js";
+import { normalizeCmfGraph } from "../../cmf/core/utils/normalize.js";
 import {
     invertMatrix4 as invertSharedMatrix4,
     multiplyMatrix4,
@@ -809,18 +809,13 @@ export function readCmfWithValues(input, values = DEFAULT_VALUES)
 {
     const document = parseGr2DocumentWithValues(input, values);
     const source = buildGr2FromFbxNodes(document.nodes, values);
-    // hydrateCmf with no classes only shapes the plain graph (each mesh's
-    // first-LOD vertex and indices, and absent defaults).
-    return hydrateCmf(
+    return normalizeCmfGraph(
         buildCanonicalCmfFromShared({
             metadata: buildCmfMetadata(source),
             meshes: source.meshes,
             skeletons: source.skeletons,
             animations: source.cmfAnimations
-        }, { boneIndexType: "UInt8" }),
-        {},
-        {},
-        "CjsFbxFormat"
+        }, { boneIndexType: "UInt8" })
     );
 }
 

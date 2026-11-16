@@ -2,7 +2,7 @@ import { OUTPUT_CMF, OUTPUT_CMF_JSON, OUTPUT_GR2, OUTPUT_JSON, OUTPUT_NATIVE, OU
 import { inspectCmf, readCmf } from "./schema.js";
 import { buildCmfFromShared, buildSharedFromCmf } from "./shared.js";
 import { buildGr2Animations, buildGr2Models } from "./gr2Compat.js";
-import { hydrateCmf } from "./utils/hydration.js";
+import { normalizeCmfGraph } from "./utils/normalize.js";
 import { validateCmfGraph } from "./validate.js";
 import { normalizeSelectIndex, selectCmfMeshes } from "./select.js";
 
@@ -311,19 +311,6 @@ export { OUTPUT_CMF, OUTPUT_CMF_JSON, OUTPUT_GR2, OUTPUT_JSON, OUTPUT_NATIVE, OU
  *
  * @typedef {object} CmfValidateOptions
  * @property {"read"|"write"} [phase] Selects the error prefix and code.
- */
-
-/**
- * Caller-supplied constructors keyed by CMF or GR2 class key.
- *
- * @typedef {Object<string, Function>} CmfClasses
- */
-
-/**
- * Values forwarded to hydrated classes' SetValues.
- *
- * @typedef {object} CmfHydrationOptions
- * @property {string} [source] Source resource path.
  */
 
 /**
@@ -709,15 +696,14 @@ export function toJsonValue(value)
 }
 
 /**
- * Builds the CMF-native root. hydrateCmf with no classes only shapes the plain
- * graph (each mesh's first-LOD vertex and indices, and absent defaults).
+ * Builds the normalized CMF-native root.
  *
  * @param {CmfGraph} raw CMF graph.
  * @returns {object} The CMF root.
  */
 function buildNativeRoot(raw)
 {
-    return hydrateCmf({
+    return normalizeCmfGraph({
         signature: raw.signature,
         version: raw.version,
         headerSize: raw.headerSize,
@@ -727,5 +713,5 @@ function buildNativeRoot(raw)
         meshes: raw.meshes ?? [],
         skeletons: raw.skeletons ?? [],
         animations: raw.animations ?? []
-    }, {}, {}, "CjsCmfFormat");
+    });
 }

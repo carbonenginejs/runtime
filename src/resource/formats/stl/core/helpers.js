@@ -5,7 +5,7 @@
 import { toJsonWithArrayValues as toJsonValue } from "../../../format/jsonPolicies.js";
 import { buildJson } from "./json.js";
 import { buildCmfFromShared } from "./targets.js";
-import { hydrateCmf } from "../../cmf/core/utils/hydration.js";
+import { normalizeCmfGraph } from "../../cmf/core/utils/normalize.js";
 import {
     inspectTriangles,
     isBinaryStl,
@@ -150,8 +150,7 @@ export function readWithValues(format, input, values)
     const json = trianglesToJson(parsed.triangles, values, parsed);
     if (values.emit === OUTPUT_CMF)
     {
-        // hydrateCmf with no classes only shapes the plain graph.
-        return hydrateCmf(buildCmfFromShared(json), {}, {}, "CjsStlFormat CMF");
+        return normalizeCmfGraph(buildCmfFromShared(json));
     }
     return buildJson(json);
 }

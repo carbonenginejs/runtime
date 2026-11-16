@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { hydrateCmf } from "../../../../../src/resource/formats/cmf/core/utils/hydration.js";
+import { normalizeCmfGraph } from "../../../../../src/resource/formats/cmf/core/utils/normalize.js";
 
-test("shapes the complete native CMF graph as plain data", () =>
+test("normalizes the complete native CMF graph as plain data", () =>
 {
     const graph = {
         version: 1,
@@ -38,7 +38,7 @@ test("shapes the complete native CMF graph as plain data", () =>
         } ]
     };
 
-    const result = hydrateCmf(graph);
+    const result = normalizeCmfGraph(graph);
 
     assert.equal(Object.getPrototypeOf(result), Object.prototype);
     assert.equal(result.sections[0].type, "Data");
