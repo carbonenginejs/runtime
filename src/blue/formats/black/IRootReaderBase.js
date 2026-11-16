@@ -395,7 +395,7 @@ export class IRootReaderBase
      */
     HandlePropertyStdVector(holder, key, entry)
     {
-        if (entry.item !== null) throw new IRootReaderException(`Invalid attribute type: ${entry.name}`);
+        if (entry.edgeKind === null) throw new IRootReaderException(`Invalid attribute type: ${entry.name}`);
         this.ReadArray(holder, key, entry);
     }
 

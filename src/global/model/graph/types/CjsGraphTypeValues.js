@@ -4,7 +4,8 @@
  * This is a type handler, not a trait or a new Carbon VARTYPE. One instance is shared by every
  * member with the same item handler, which supplies each element's conversion and comparison.
  *
- * @cjs No single Carbon donor: a JS array of values, where object lists use CjsGraphTypeList.
+ * @cjs No single Carbon donor: a JS array of values, where object lists use CjsGraphTypeList and a ported
+ *   std::vector CjsGraphTypeArray.
  */
 export class CjsGraphTypeValues
 {

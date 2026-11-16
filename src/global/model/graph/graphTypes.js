@@ -83,6 +83,7 @@ export const GRAPH_TYPES = {
   structList: scalar(VARTYPE.IROOT, "list"),
   map: scalar(VARTYPE.IROOT, "map"),
   values: scalar(VARTYPE.IROOT, "values"),
+  array: scalar(VARTYPE.STD_VECTOR, "array"),
   valuesMap: scalar(VARTYPE.IROOT, "valuesMap")
 };
 

@@ -1,0 +1,45 @@
+import { CjsGraph } from "../CjsGraph.js";
+import { CjsGraphTypeValues } from "./CjsGraphTypeValues.js";
+
+/**
+ * A ported std::vector (VARTYPE.STD_VECTOR, ours), of values or objects: each element is written in the values'
+ * order through its item row's handler, in place. A value keeps its element storage, so a write allocates no new
+ * typed array; an object is read into the one held at its position when the bag's `_type` names that one's class,
+ * as an object member is (CjsGraphTypeObject, CjsGraphTypeIRoot), and is created otherwise.
+ *
+ * @cjs No Carbon donor: Carbon's VARTYPE has no std::vector (BlueTypes.h:216-262), so a std::vector member is
+ *   never exposed. A vector sends no list events, as a std::vector has none.
+ */
+export class CjsGraphTypeArray extends CjsGraphTypeValues
+{
+
+  /**
+   * Writes the vector's elements by position. A null empties a vector of objects, keeping the array.
+   * Returns false, true for a changed vector of values, or a changed vector of objects' new contents.
+   * @cjs A value that already matches a vector of references is no change, as a list's is. A load starts a vector
+   *   of embedded objects from empty, as a structure list's rows do (Blue::DictReader::ReadStructureList): a
+   *   constructor's items would show through a bag that left a default out.
+   */
+  Set(target, key, value, member, options)
+  {
+    if (member.edgeKind === null) return super.Set(target, key, value, member, options);
+    if (value === null && target[key] === null) return false;
+
+    const source = value ?? [];
+    const list = target[key] ??= []; // alloc: a member holding no array gets one.
+
+    if (source === list) return false;
+    if (member.edgeKind === "embed")
+    {
+      if (CjsGraph.isLoadingList(options)) list.length = 0;
+    }
+    else if (!CjsGraph.isWritingAll(options) && CjsGraph.isListLike(list, source, member.edgeType, options)) return false;
+
+    // A changed vector of objects is recorded by its new contents, as a list's is: re-reading it would write bags.
+    return super.Set(target, key, source, member, options) ? Array.from(list) : false; // alloc: the change record.
+  }
+
+  /** Stable class identity. */
+  static className = "CjsGraphTypeArray";
+
+}

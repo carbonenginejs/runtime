@@ -141,6 +141,78 @@ test("values build an embedded item that names no class as the declared item cla
   assert.equal(owner.embedded[0].value, 6);
 });
 
+// A subclass, so a vector of ObjectArrayItem may hold it.
+class ObjectArrayOtherItem extends ObjectArrayItem
+{
+}
+CjsSchema.be.define(ObjectArrayOtherItem, { name: "ObjectArrayOtherItem", fields: {
+  value: [ type.int32, be.mapAttribute(be.PERSIST) ]
+} });
+
+class ObjectArrayValuesOwner
+{
+  colors = [];
+}
+CjsSchema.define(ObjectArrayValuesOwner, { name: "ObjectArrayValuesOwner", fields: {
+  colors: [ type.vec4.array(), CjsSchema.meta.mapAttribute(be.PERSIST) ]
+} });
+
+test("a std::vector is the graph's array, and its item row says what it holds", () =>
+{
+  const handlers = [ "embedded", "counted", "raw" ].map(name => [ name, graphRow(name).handler.constructor.className, graphRow(name).item.handler.constructor.className, graphRow(name).item.edgeType ]);
+  assert.deepEqual(handlers, [
+    [ "embedded", "CjsGraphTypeArray", "CjsGraphTypeIRoot", [ "ObjectArrayItem" ] ],
+    [ "counted", "CjsGraphTypeArray", "CjsGraphTypeObject", [ "ObjectArrayItem" ] ],
+    [ "raw", "CjsGraphTypeArray", "CjsGraphTypeObject", [ "ObjectArrayItem" ] ]
+  ]);
+  const colors = CjsGraph.getClassInfo(ObjectArrayValuesOwner).compiled.members.find(member => member.name === "colors");
+  assert.equal(colors.handler.constructor.className, "CjsGraphTypeArray");
+  assert.equal(colors.edgeKind, null);
+  assert.equal(colors.type, VARTYPE.STD_VECTOR);
+});
+
+test("a vector of references reads each bag into the object at its position when its _type names that class", () =>
+{
+  const owner = new ObjectArrayOwner();
+  const first = Object.assign(new ObjectArrayItem(), { value: 1 }), second = Object.assign(new ObjectArrayItem(), { value: 2 });
+  owner.counted = [ first, second ];
+  const list = owner.counted;
+
+  CjsGraph.set(owner, { counted: [ { _type: "ObjectArrayItem", value: 7 }, { _type: "ObjectArrayOtherItem", value: 8 }, { value: 9 } ] });
+  assert.equal(owner.counted, list, "the array is kept");
+  assert.equal(owner.counted[0], first, "same _type: read in place");
+  assert.equal(first.value, 7);
+  assert.notEqual(owner.counted[1], second, "another _type: a new object");
+  assert.ok(owner.counted[1] instanceof ObjectArrayOtherItem);
+  assert.ok(owner.counted[2] instanceof ObjectArrayItem, "a new position creates the declared class");
+  assert.deepEqual(owner.counted.map(item => item.value), [ 7, 8, 9 ]);
+
+  assert.equal(CjsGraph.set(owner, { counted: [ { value: 7 }, { _type: "ObjectArrayOtherItem", value: 8 }, { value: 9 } ] }).counted, undefined, "a matching value is no change");
+  CjsGraph.set(owner, { counted: [ { value: 3 } ] });
+  assert.deepEqual([ owner.counted.length, owner.counted[0] ], [ 1, first ]);
+});
+
+test("a vector of embedded objects reads each bag into the object at its position, and refuses another _type", () =>
+{
+  const owner = new ObjectArrayOwner();
+  CjsGraph.set(owner, { embedded: [ { value: 1 }, { value: 2 } ] });
+  const held = owner.embedded.slice();
+  CjsGraph.set(owner, { embedded: [ { value: 3 }, { value: 4 } ] });
+  assert.deepEqual([ owner.embedded[0] === held[0], owner.embedded[1] === held[1] ], [ true, true ]);
+  assert.deepEqual(owner.embedded.map(item => item.value), [ 3, 4 ]);
+  assert.throws(() => CjsGraph.set(owner, { embedded: [ { _type: "ObjectArrayOtherItem", value: 5 } ] }), /Expected ObjectArrayItem but got _type ObjectArrayOtherItem/);
+});
+
+test("a vector of values writes each element into the storage it holds", () =>
+{
+  const owner = new ObjectArrayValuesOwner();
+  CjsGraph.set(owner, { colors: [ [ 1, 2, 3, 4 ], [ 5, 6, 7, 8 ] ] });
+  const held = owner.colors.slice();
+  CjsGraph.set(owner, { colors: [ [ 0.5, 0.5, 0.5, 1 ], [ 5, 6, 7, 8 ] ] });
+  assert.deepEqual([ owner.colors[0] === held[0], owner.colors[1] === held[1] ], [ true, true ], "no new typed array per write");
+  assert.deepEqual(Array.from(owner.colors[0]), [ 0.5, 0.5, 0.5, 1 ]);
+});
+
 test("Blue's own row holds an object array's count, before the graph writes", () =>
 {
   const { declaredMemberType } = compileClassInfoModule;

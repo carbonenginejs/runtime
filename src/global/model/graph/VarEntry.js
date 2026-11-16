@@ -167,7 +167,7 @@ export class VarEntry
   check = null;
 
   /**
-   * The compiled row for a values list's items, or null.
+   * The compiled row for the items of a values list or of a ported std::vector (values or objects), or null.
    *
    * @cjs Carbon's list knows its own item type.
    * @type {VarEntry|null}

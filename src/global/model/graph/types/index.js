@@ -1,4 +1,5 @@
 // One value handler per storage kind. What differs between types is data, in GRAPH_TYPES.
+import { CjsGraphTypeArray } from "./CjsGraphTypeArray.js";
 import { CjsGraphTypeBool } from "./CjsGraphTypeBool.js";
 import { CjsGraphTypeCString } from "./CjsGraphTypeCString.js";
 import { CjsGraphTypeDouble } from "./CjsGraphTypeDouble.js";
@@ -19,7 +20,7 @@ import { CjsGraphTypeValues } from "./CjsGraphTypeValues.js";
 import { CjsGraphTypeValuesMap } from "./CjsGraphTypeValuesMap.js";
 
 export {
-  CjsGraphTypeBool, CjsGraphTypeCString, CjsGraphTypeDouble, CjsGraphTypeDoubleArray, CjsGraphTypeFloat,
+  CjsGraphTypeArray, CjsGraphTypeBool, CjsGraphTypeCString, CjsGraphTypeDouble, CjsGraphTypeDoubleArray, CjsGraphTypeFloat,
   CjsGraphTypeFloatArray, CjsGraphTypeInt64, CjsGraphTypeIntArray, CjsGraphTypeInvalid, CjsGraphTypeIRoot,
   CjsGraphTypeList, CjsGraphTypeLong, CjsGraphTypeMap, CjsGraphTypeObject, CjsGraphTypePyObject, CjsGraphTypeString,
   CjsGraphTypeValues, CjsGraphTypeValuesMap
@@ -35,7 +36,7 @@ let handlers = null;
 export function getGraphHandler(name)
 {
   handlers ??= {
-    bool: new CjsGraphTypeBool(), cstring: new CjsGraphTypeCString(), double: new CjsGraphTypeDouble(),
+    array: new CjsGraphTypeArray(), bool: new CjsGraphTypeBool(), cstring: new CjsGraphTypeCString(), double: new CjsGraphTypeDouble(),
     doubleArray: new CjsGraphTypeDoubleArray(), float: new CjsGraphTypeFloat(), floatArray: new CjsGraphTypeFloatArray(),
     int64: new CjsGraphTypeInt64(), intArray: new CjsGraphTypeIntArray(), invalid: new CjsGraphTypeInvalid(),
     iroot: new CjsGraphTypeIRoot(), list: new CjsGraphTypeList(), long: new CjsGraphTypeLong(), map: new CjsGraphTypeMap(),

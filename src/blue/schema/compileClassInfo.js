@@ -81,6 +81,9 @@ const OBJECT_STORAGE = new Set([ VARTYPE.IROOT, VARTYPE.IROOTPTR, VARTYPE.IROOTW
  */
 const CONTAINER_IIDS = Object.freeze({ list: "IList", array: null, set: null, map: "IBlueDict" });
 
+/** The graph type of a std::vector's item row, by the edge that holds its objects. */
+const VECTOR_ITEM_TYPES = Object.freeze({ embed: "root", ref: "rootRef", refWeak: "rootRef", weak: "rootWeak" });
+
 /**
  * The class a declared object type holds: a reference's or embed's class, a container's item or value class.
  *
@@ -144,7 +147,7 @@ function plainItem(item)
   if (typeof item === "string") return Object.hasOwn(GRAPH_TYPES, item) && !KIND_EDGES[item] ? item : undefined;
   if (item?.kind !== "list" && item?.kind !== "array") return undefined;
   const nested = plainItem(item.itemType);
-  return nested === undefined ? undefined : { type: "values", item: nested, collection: item.kind };
+  return nested === undefined ? undefined : { type: item.kind === "array" ? "array" : "values", item: nested, collection: item.kind };
 }
 
 /**
@@ -201,14 +204,16 @@ function graphMemberOf(type, key)
     if (item !== undefined) return { type: "valuesMap", item, edge: null };
   }
   const item = valuesItem(type);
-  if (item !== null) return { type: "values", item, collection: kind, length: type.length, edge: null };
+  // A ported std::vector is the graph's `array`, of values or objects; its item row says which.
+  if (item !== null) return { type: kind === "array" ? "array" : "values", item, collection: kind, length: type.length, edge: null };
 
   const edge = edgeKindOf(type, key);
   // A typed array is named for its constructor (`Float32Array` is `float32Array`); one declared without it has none.
-  const name = kind === "typedArray" ? (typeof type.arrayType === "string" ? type.arrayType.charAt(0).toLowerCase() + type.arrayType.slice(1) : undefined)
-    : kind === "array" ? "list" : kind;
+  const name = kind === "typedArray" ? (typeof type.arrayType === "string" ? type.arrayType.charAt(0).toLowerCase() + type.arrayType.slice(1) : undefined) : kind;
   return {
-    type: Object.hasOwn(GRAPH_TYPES, name) && (edge || (name !== "map" && name !== "list")) ? name : undefined,
+    type: Object.hasOwn(GRAPH_TYPES, name) && (edge || (name !== "map" && name !== "list" && name !== "array")) ? name : undefined,
+    // A std::vector's objects are each held as an object member of its edge is.
+    item: kind === "array" && edge ? { type: VECTOR_ITEM_TYPES[edge], edge: { kind: edge, type: declaredTypes(type) } } : undefined,
     length: type.length,
     options: kind === "path" || kind === "wpath" ? { accepts: type.accepts ?? [] } : undefined,
     edge: edge ? {
@@ -400,6 +405,9 @@ function varEntryOf(Constructor, member, entry)
   entry.length = declared.length;
   entry.collection = declared.collection;
   entry.keepsNulls = type?.kind === "array";
+  // How the member holds objects, as the graph's compile writes it: a reader tells a vector of objects from one of
+  // values by it.
+  entry.edgeKind = declared.graph.edge !== null ? declared.graph.edge.kind : null;
   entry.edgeType = declared.edgeType;
   entry.structClass = declared.structClass;
   entry.iid = declared.iid ?? (typeof reference === "function" ? Schema.getClassName(reference) : reference || null);
