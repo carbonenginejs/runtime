@@ -1,5 +1,6 @@
 import { CjsSchema } from "#schema/CjsSchema";
 
+import * as CcpLog from "../../global/logging/ccpLog.js";
 import { requireRegisteredClassName } from "../compose/className.js";
 import { Message, Operation, assertResourceSource } from "./protocol.js";
 import { CjsResManMainThreadLoader } from "./CjsResManMainThreadLoader.js";
@@ -8,6 +9,12 @@ const DEFAULT_WORKER_OPTIONS = {
   type: "module",
   name: "CjsResManWorker"
 };
+
+/** The ResMan channel BlueResMan logs on (BlueResMan.js `s_ch`). */
+const s_ch = CcpLog.CCP_LOG_DEFINE_CHANNEL("ResMan", "blue");
+
+/** The code `CjsResManWorker` gives a format module it could not import. */
+const MODULE_UNAVAILABLE = "CJS_RESOURCE_WORKER_MODULE_UNAVAILABLE";
 
 /**
  * Browser module-worker strategy that correlates source/format requests, transfers owned buffers, propagates cancellation and fatal failure, and delegates unsupported operations to a main-thread loader.
@@ -28,9 +35,27 @@ const DEFAULT_WORKER_OPTIONS = {
  * Format options and path context cross only when clone-safe: primitives,
  * ArrayBuffers, typed arrays, Dates, arrays and plain objects. Functions,
  * symbols, class instances and constructors send the read to the main-thread
- * fallback; shared references and cycles are accepted. A fatal worker error
- * rejects the pending requests; after it, or after a failed worker creation,
- * reads use the fallback until Reset().
+ * fallback; shared references and cycles are accepted.
+ *
+ * A host may have no workers, or a worker may fail, so `Read` and `ReadFormat`
+ * fall back to the main-thread loader whenever the worker is the cause:
+ *
+ * - no `Worker` global, or the Worker constructor throws (a bad URL, a content
+ *   security policy, a blocked origin): the loader is unusable until Reset(),
+ *   and every read goes to the fallback;
+ * - a fatal `error` or `messageerror` event (the worker's own module failed to
+ *   load, or the worker died): the same, and the reads it held run on the
+ *   fallback instead of rejecting;
+ * - the worker cannot import a format module, or the module lacks the export
+ *   (`CJS_RESOURCE_WORKER_MODULE_UNAVAILABLE`): that module is unusable until
+ *   Reset(), and its reads, this one included, run on the fallback.
+ *
+ * Each logs once, on the ResMan channel. A read that fails inside a working
+ * worker (a fetch that 404s, bytes the format rejects) is not a worker
+ * failure: the main thread would fail the same way, so its error reaches the
+ * caller. `Execute` itself never falls back. A read whose input was
+ * transferred (`transferInput`) cannot fall back, because the input is gone.
+ * No timeout exists: a worker that never answers leaves its read pending.
  */
 export class CjsResManWorkerLoader
 {
@@ -54,6 +79,15 @@ export class CjsResManWorkerLoader
 
   /** The attached Worker-compatible instance, or null before Enable(). */
   worker = null;
+
+  /** Format module URLs the worker could not import; their reads use the fallback until Reset(). */
+  unusableModules = new Set();
+
+  /** Errors that rejected pending requests because the worker failed, not because a job did. */
+  _workerFailures = new WeakSet();
+
+  /** Whether the worker's failure has been logged since the last Reset(). */
+  _failureLogged = false;
 
   /** `_OnError` bound to this loader for add/removeEventListener. Set by the constructor. */
   _boundError = null;
@@ -120,9 +154,10 @@ export class CjsResManWorkerLoader
       this.worker = worker;
       this._Attach(worker);
       return true;
-    } catch {
+    } catch (error) {
       this.worker = null;
       this.failed = true;
+      this._LogFailure(error);
       return false;
     }
   }
@@ -147,6 +182,7 @@ export class CjsResManWorkerLoader
       const error = CjsResManWorkerLoader._normalizeWorkerError(
         reason || CjsResManWorkerLoader._createWorkerUnavailableError("Resource worker was disabled.")
       );
+      this._workerFailures.add(error);
       for (const request of this._pending.values()) {
         CjsResManWorkerLoader._cleanupPendingRequest(request);
         request.reject(error);
@@ -164,6 +200,8 @@ export class CjsResManWorkerLoader
   Reset() {
     this.failed = false;
     this.enabled = true;
+    this.unusableModules.clear();
+    this._failureLogged = false;
     return this;
   }
 
@@ -210,6 +248,9 @@ export class CjsResManWorkerLoader
     return this.Execute(request.operation, request.payload, {
       signal: request.signal || options.signal,
       transfer: request.transfer
+    }).catch(error => {
+      if (!this._workerFailures.has(error)) throw error;
+      return this.fallback.Read(source, path, options);
     });
   }
 
@@ -225,12 +266,14 @@ export class CjsResManWorkerLoader
     if (!descriptor.Format) {
       formatOptions = descriptor.GetConfiguration(formatOptions);
       const request = descriptor.GetWorkerRequest(formatOptions);
-      return Boolean(request && CjsResManWorkerLoader._canCloneWorkerValue(request.options)
+      return Boolean(request && !this.unusableModules.has(String(request.module))
+        && CjsResManWorkerLoader._canCloneWorkerValue(request.options)
         && CjsResManWorkerLoader._canCloneWorkerValue(context) && this.IsAvailable());
     }
     const declaration = CjsResManWorkerLoader._normalizeFormatWorkerDeclaration(descriptor);
     return Boolean(
       declaration
+      && !this.unusableModules.has(declaration.module)
       && CjsResManWorkerLoader._isWorkerFormatOutputSupported(declaration, formatOptions)
       && CjsResManWorkerLoader._canCloneWorkerValue(formatOptions)
       && CjsResManWorkerLoader._canCloneWorkerValue(context)
@@ -255,17 +298,23 @@ export class CjsResManWorkerLoader
     if (!descriptor.Format) {
       formatOptions = descriptor.GetConfiguration(formatOptions);
       const request = descriptor.GetWorkerRequest(formatOptions);
-      if (!request || !CjsResManWorkerLoader._canCloneWorkerValue(request.options)
+      if (!request || this.unusableModules.has(String(request.module))
+        || !CjsResManWorkerLoader._canCloneWorkerValue(request.options)
         || !CjsResManWorkerLoader._canCloneWorkerValue(context) || !this.IsAvailable()) {
         return this.fallback.ReadFormat(descriptor, input, formatOptions, context);
       }
       // Source cache bytes remain attached. Only the worker's output is transferred.
       return this.Execute(Operation.FORMAT_READ, {
         ...request, input, context, nativeData: true
-      }).then(data => descriptor.FinishRead(data, formatOptions, context));
+      }).then(
+        data => descriptor.FinishRead(data, formatOptions, context),
+        error => this._FallBackFromFormatRead(error, String(request.module), false,
+          () => this.fallback.ReadFormat(descriptor, input, formatOptions, context))
+      );
     }
     const declaration = CjsResManWorkerLoader._normalizeFormatWorkerDeclaration(descriptor);
     if (!declaration
+      || this.unusableModules.has(declaration.module)
       || !CjsResManWorkerLoader._isWorkerFormatOutputSupported(declaration, formatOptions)
       || !CjsResManWorkerLoader._canCloneWorkerValue(formatOptions)
       || !CjsResManWorkerLoader._canCloneWorkerValue(context)
@@ -282,7 +331,30 @@ export class CjsResManWorkerLoader
       input,
       options: formatOptions,
       context
-    }, { transfer });
+    }, { transfer }).catch(error => this._FallBackFromFormatRead(error, declaration.module, transfer.length > 0,
+      () => this.fallback.ReadFormat(descriptor, input, formatOptions, context)));
+  }
+
+  /**
+   * Decide what a failed worker format read becomes: the fallback's read when
+   * the worker was the cause, else the error itself.
+   *
+   * @param {*} error The worker read's rejection.
+   * @param {string} module The format module the worker was asked to import.
+   * @param {boolean} transferred Whether the input was transferred, and is gone.
+   * @param {() => Promise<*>} readHere Reads the same input on the fallback.
+   * @returns {Promise<*>} The fallback's result.
+   * @throws {*} The error, when a working worker reported it or the input is gone.
+   */
+  _FallBackFromFormatRead(error, module, transferred, readHere) {
+    const moduleUnavailable = error?.code === MODULE_UNAVAILABLE;
+    if (moduleUnavailable && !this.unusableModules.has(module)) {
+      this.unusableModules.add(module);
+      CcpLog.CCP_LOGWARN_CH(s_ch, "Resource worker cannot import %s (%s); its reads run on the main thread.",
+        module, error.message);
+    }
+    if ((!moduleUnavailable && !this._workerFailures.has(error)) || transferred) throw error;
+    return readHere();
   }
 
   /**
@@ -298,7 +370,9 @@ export class CjsResManWorkerLoader
       return Promise.reject(new TypeError("Worker operation must be a non-empty string."));
     }
     if (!this.IsAvailable()) {
-      return Promise.reject(CjsResManWorkerLoader._createWorkerUnavailableError());
+      const error = CjsResManWorkerLoader._createWorkerUnavailableError();
+      this._workerFailures.add(error);
+      return Promise.reject(error);
     }
     const signal = options.signal || null;
     if (signal?.aborted) return Promise.reject(CjsResManWorkerLoader._createAbortError(signal.reason));
@@ -401,6 +475,15 @@ export class CjsResManWorkerLoader
   _OnError(event) {
     const reason = event?.error || event || new Error("Resource worker failed.");
     this.Disable(reason);
+    this._LogFailure(reason);
+  }
+
+  /** Log, once until Reset(), that the worker failed and reads run on the main thread. */
+  _LogFailure(reason) {
+    if (this._failureLogged) return;
+    this._failureLogged = true;
+    CcpLog.CCP_LOGWARN_CH(s_ch, "Resource worker unavailable (%s); reads run on the main thread.",
+      reason?.message || reason?.type || String(reason));
   }
 
   static _defaultWorkerFactory(url, options)

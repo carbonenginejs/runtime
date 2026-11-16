@@ -41,7 +41,21 @@ export class BlueCallbackManWorker
             loading = import(message.module);
             modules.set(message.module, loading);
           }
-          callback = (await loading).callbacks[message.name];
+          let module;
+          try
+          {
+            module = await loading;
+          }
+          catch (error)
+          {
+            // This worker cannot load the module (a module worker has no
+            // import map, for one); the manager can still run it on its own
+            // thread, so the failure is reported as the worker's, by code.
+            const unavailable = new Error(`BlueCallbackManWorker: cannot import ${message.module}: ${error?.message || String(error)}`);
+            unavailable.code = "CJS_CALLBACKMAN_MODULE_UNAVAILABLE";
+            throw unavailable;
+          }
+          callback = module.callbacks[message.name];
         }
         if (typeof callback !== "function") throw new Error(`BlueCallbackManWorker: no callback named "${message.name}".`);
 

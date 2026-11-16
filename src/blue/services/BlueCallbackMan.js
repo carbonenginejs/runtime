@@ -137,6 +137,12 @@ export class BlueCallbackMan extends IBlueCallbackMan
   /** Set by `Start`: when every worker dies before it loads, the entries move to `Update` mode. */
   _fallBackToUpdate = false;
 
+  /** Callback module URLs the workers could not import; their entries run on this thread. */
+  _workerUnusableModules = new Set();
+
+  /** The fallbacks already logged, by kind; each is logged once. */
+  _loggedFallbacks = new Set();
+
   /**
    * Carbon's `CALLBACKMAN_DEBUGGING` (CallbackMan.cpp:12-22): when set, the
    * manager logs each entry it queues and processes on the `CallbackMan`
@@ -407,6 +413,13 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * for that mode, which runs one entry at a time (`_FallBackToUpdate`). The default worker module runs the callbacks registered
    * with `RegisterCallbackModule`. Starting a started manager does nothing.
    *
+   * Later, an entry whose worker cannot import its callback module, or dies
+   * while running it, runs on this thread instead (`_CanRunHere`), and so do
+   * that module's later entries. An error the callback itself throws is the
+   * caller's and is not retried here. Each fallback logs once on the
+   * `CallbackMan` channel. Nothing times out: an entry whose worker never
+   * answers stays in progress.
+   *
    * @param {boolean} useWorkers Whether the host allows workers.
    * @returns {BlueCallbackMan} This manager.
    */
@@ -427,10 +440,26 @@ export class BlueCallbackMan extends IBlueCallbackMan
     }
     catch (error)
     {
-      console.warn(`BlueCallbackMan: ${this._name}: no worker could be created (${error.message}); entries run through Update.`);
+      this._LogFallbackOnce("start", "%s: no worker could be created (%s); entries run through Update.", this._name, error.message);
       this._FallBackToUpdate();
     }
     return this;
+  }
+
+  /**
+   * Logs a fallback to this thread once per kind, on the `CallbackMan` channel.
+   *
+   * @cjs Carbon's threads always start, so it has no such line.
+   * @param {string} kind What fell back: start, load, create, module or crash.
+   * @param {string} format Printf format.
+   * @param {...*} args Format arguments.
+   * @returns {void}
+   */
+  _LogFallbackOnce(kind, format, ...args)
+  {
+    if (this._loggedFallbacks.has(kind)) return;
+    this._loggedFallbacks.add(kind);
+    CcpLog.CCP_LOGWARN_CH(CALLBACKMAN_CHANNEL, format, ...args);
   }
 
   /**
@@ -756,8 +785,25 @@ export class BlueCallbackMan extends IBlueCallbackMan
     {
       if (this._isRunningOwnThreads)
       {
+        // An entry whose module the workers could not import runs here.
+        if (this._workerUnusableModules.has(this._callbackModules.get(entry.name)) && this._CanRunHere(entry))
+        {
+          td.inProgress = this._RunOnThisThread(td, entry).then(finish, finish);
+          return true;
+        }
         // A worker that failed is replaced when its slot is next given work.
-        if (td.worker === null) this._CreateWorker(td);
+        if (td.worker === null)
+        {
+          try
+          {
+            this._CreateWorker(td);
+          }
+          catch (error)
+          {
+            td.inProgress = this._OnWorkerCreateFailure(td, entry, error).then(finish, finish);
+            return true;
+          }
+        }
         td.inProgress = this._RunOnWorker(td, entry).then(finish, finish);
         return true;
       }
@@ -797,8 +843,79 @@ export class BlueCallbackMan extends IBlueCallbackMan
       td.workerEntryId = entry.id;
       this._workerEntries.set(entry.id, { entry, completion: entry.completion, settle });
       const module = this._callbackModules.get(entry.name) ?? null;
-      td.worker.postMessage({ kind: "run", id: entry.id, name: entry.name, module, context: entry.context }, entry.transfer);
+      try
+      {
+        td.worker.postMessage({ kind: "run", id: entry.id, name: entry.name, module, context: entry.context }, entry.transfer);
+      }
+      catch (error)
+      {
+        // A context that cannot be cloned is the caller's error; it fails the
+        // entry instead of leaving its promise waiting for an answer.
+        this._workerEntries.delete(entry.id);
+        td.workerEntryId = 0;
+        entry.completion.reject(error);
+        settle();
+      }
     });
+  }
+
+  /**
+   * Whether a named entry can run on this thread instead of a worker: its
+   * module is registered, and nothing was to be transferred, since a
+   * transferred buffer may already have left this thread.
+   *
+   * @cjs
+   * @param {BlueCallbackEntry} entry The entry.
+   * @returns {boolean}
+   */
+  _CanRunHere(entry)
+  {
+    return this._callbackModules.has(entry.name) && entry.transfer.length === 0;
+  }
+
+  /**
+   * Runs a named entry on this thread because its worker could not, or fails
+   * it with `error` when it cannot run here either. A cancelled entry is
+   * already rejected, and is left alone.
+   *
+   * @cjs
+   * @param {BlueCallbackManThreadData} td The slot holding the entry.
+   * @param {BlueCallbackEntry} entry The entry.
+   * @param {Error} error Why the worker could not run it.
+   * @returns {Promise<void>} Settles when the entry has.
+   */
+  _RunInstead(td, entry, error)
+  {
+    if (this._CanRunHere(entry)) return this._RunOnThisThread(td, entry);
+    if (td.currentId === entry.id) entry.completion.reject(error);
+    return Promise.resolve();
+  }
+
+  /**
+   * A replacement worker could not be created for a slot given an entry. The
+   * entry runs here instead. On a manager started with `Start` the thread is
+   * dead, as one whose worker never loaded; once every thread is, the manager
+   * falls back to `Update` mode. A manager started with `Run` tries again with
+   * the next entry.
+   *
+   * @cjs
+   * @param {BlueCallbackManThreadData} td The slot given the entry.
+   * @param {BlueCallbackEntry} entry The entry.
+   * @param {Error} error Why the worker could not be created.
+   * @returns {Promise<void>} Settles when the entry has.
+   */
+  _OnWorkerCreateFailure(td, entry, error)
+  {
+    if (td.worker !== null)
+    {
+      td.worker.terminate();
+      td.worker = null;
+    }
+    const run = this._RunInstead(td, entry, error);
+    if (this._fallBackToUpdate) td.dead = true;
+    if (this._fallBackToUpdate && this._threads.every(thread => thread.dead)) this._FallBackIfEveryThreadDead(error.message);
+    else this._LogFallbackOnce("create", "%s: worker %s could not be created (%s); its entry runs on this thread.", this._name, td.name, error.message);
+    return run;
   }
 
   /**
@@ -855,6 +972,22 @@ export class BlueCallbackMan extends IBlueCallbackMan
     this._workerEntries.delete(message.id);
     td.workerEntryId = 0;
 
+    // The worker could not import the entry's module, which this thread may
+    // still load: the module's entries run here from now on, this one too.
+    // Any other error is the callback's own, and reaches the caller.
+    if (message.kind === "error" && message.error.code === "CJS_CALLBACKMAN_MODULE_UNAVAILABLE")
+    {
+      const module = this._callbackModules.get(pending.entry.name);
+      this._workerUnusableModules.add(module);
+      this._LogFallbackOnce(`module:${module}`, "%s: a worker cannot import %s (%s); its entries run on this thread.", this._name, module, message.error.message);
+      if (td.currentId === message.id)
+      {
+        const error = Object.assign(new Error(message.error.message), message.error);
+        this._RunInstead(td, pending.entry, error).then(pending.settle, pending.settle);
+        return;
+      }
+    }
+
     // A cancelled entry's outcome is discarded (cpp:405, m_currentId check).
     if (td.currentId === message.id)
     {
@@ -865,10 +998,11 @@ export class BlueCallbackMan extends IBlueCallbackMan
   }
 
   /**
-   * A worker failed: the entry it holds is rejected and its slot freed, even
-   * when a cancel already cleared `currentId`. The worker is terminated, and
-   * the slot gets a new one when it is next given work, so no entry waits on a
-   * worker that cannot answer.
+   * A worker failed: the entry it holds runs on this thread when it can
+   * (`_CanRunHere`), and is otherwise rejected; its slot is freed either way,
+   * even when a cancel already cleared `currentId`. The worker is terminated,
+   * and the slot gets a new one when it is next given work, so no entry waits
+   * on a worker that cannot answer.
    *
    * On a manager started with `Start`, a worker failing before it reported
    * ready never loaded (a blocked or missing module), so a replacement would
@@ -896,6 +1030,12 @@ export class BlueCallbackMan extends IBlueCallbackMan
 
     const error = new Error(`BlueCallbackMan: worker ${td.name} failed: ${event.message || event.type || "error"}`);
     error.code = "CJS_CALLBACKMAN_WORKER_FAILED";
+    if (td.currentId === id && this._CanRunHere(pending.entry))
+    {
+      this._LogFallbackOnce("crash", "%s: %s; its entry runs on this thread.", this._name, error.message);
+      this._RunOnThisThread(td, pending.entry).then(pending.settle, pending.settle);
+      return;
+    }
     pending.completion.reject(error);
     pending.settle();
   }
@@ -904,7 +1044,6 @@ export class BlueCallbackMan extends IBlueCallbackMan
   _OnThreadDead(td, event)
   {
     td.dead = true;
-    console.warn(`BlueCallbackMan: worker ${td.name} failed to load: ${event.message || event.type || "error"}`);
 
     const pending = this._workerEntries.get(td.workerEntryId);
     td.workerEntryId = 0;
@@ -922,9 +1061,22 @@ export class BlueCallbackMan extends IBlueCallbackMan
       pending.settle();
     }
 
+    this._FallBackIfEveryThreadDead(event.message || event.type || "error");
+  }
+
+  /**
+   * Once every own thread is dead, leaves the own threads for `Update` mode,
+   * and logs it once.
+   *
+   * @cjs
+   * @param {string} reason Why the last thread died, for the log line.
+   * @returns {void}
+   */
+  _FallBackIfEveryThreadDead(reason)
+  {
     if (!this._threads.every(thread => thread.dead)) return;
 
-    console.warn(`BlueCallbackMan: ${this._name}: no worker loaded; entries run through Update.`);
+    this._LogFallbackOnce("load", "%s: no worker loaded (%s); entries run through Update.", this._name, reason);
     this._threads = [];
     this._isRunningOwnThreads = false;
     this._FallBackToUpdate();

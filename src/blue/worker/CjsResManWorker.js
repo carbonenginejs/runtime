@@ -227,12 +227,19 @@ export class CjsResManWorker
     }
     // Caller-selected format modules are the worker protocol's explicit extension point.
     // This exact non-literal import site is recorded in the layering manifest.
-    const module = await import(payload.module);
+    // A module this worker cannot import, or one lacking the export, is the
+    // worker's failure, not the input's: the code tells the loader to read on
+    // the main thread, which holds the format class already.
+    let module;
+    try {
+      module = await import(payload.module);
+    } catch (error) {
+      throw CjsResManWorker._createModuleUnavailableError(payload.module, error.message);
+    }
     const Format = module[payload.exportName || "default"];
     if (typeof Format !== "function") {
-      throw new TypeError(
-        `Worker format export was not found: ${payload.exportName || "default"}`
-      );
+      throw CjsResManWorker._createModuleUnavailableError(payload.module,
+        `Worker format export was not found: ${payload.exportName || "default"}`);
     }
     const options = payload.options || {};
     const context = payload.context || null;
@@ -255,6 +262,20 @@ export class CjsResManWorker
       return reader.Read(payload.input, options, context);
     }
     throw new TypeError(`${Format.name} does not expose a read operation.`);
+  }
+
+  /**
+   * The error for a format module this worker cannot use.
+   *
+   * @param {string} module Format module URL.
+   * @param {string} reason Why the import or export lookup failed.
+   * @returns {Error} Error with code `CJS_RESOURCE_WORKER_MODULE_UNAVAILABLE`.
+   */
+  static _createModuleUnavailableError(module, reason)
+  {
+    const error = new Error(`Resource worker cannot import format module ${module}: ${reason}`);
+    error.code = "CJS_RESOURCE_WORKER_MODULE_UNAVAILABLE";
+    return error;
   }
 }
 
