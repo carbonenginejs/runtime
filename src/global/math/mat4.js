@@ -13,6 +13,7 @@ import {
     multiply as multiplyQuat,
     normalize as normalizeQuat
 } from "gl-matrix/esm/quat.js";
+import { create as createVec4 } from "gl-matrix/esm/vec4.js";
 import { pool } from "./pool.js";
 
 const mat4 = { ...glMat4 };
@@ -664,9 +665,6 @@ mat4.inverseCarbon = function (out, m)
         return mat4.copy(out, m);
     }
 
-    const result = INVERSE_CARBON_RESULT;
-    const rows = INVERSE_CARBON_ROWS;
-    const v = INVERSE_CARBON_CROSS;
     for (let i = 0; i < 4; i++)
     {
         const signedDet = f(((i & 1) ? -1 : 1) / det);
@@ -677,27 +675,27 @@ mat4.inverseCarbon = function (out, m)
             if (j !== i)
             {
                 const a = j > i ? j - 1 : j;
-                rows[a][0] = m[j * 4];
-                rows[a][1] = m[j * 4 + 1];
-                rows[a][2] = m[j * 4 + 2];
-                rows[a][3] = m[j * 4 + 3];
+                inverseCarbonRows[a][0] = m[j * 4];
+                inverseCarbonRows[a][1] = m[j * 4 + 1];
+                inverseCarbonRows[a][2] = m[j * 4 + 2];
+                inverseCarbonRows[a][3] = m[j * 4 + 3];
             }
         }
 
-        crossVector4Carbon(v, rows[0], rows[1], rows[2]);
-        result[i] = f(signedDet * v[0]);
-        result[4 + i] = f(signedDet * v[1]);
-        result[8 + i] = f(signedDet * v[2]);
-        result[12 + i] = f(signedDet * v[3]);
+        crossVector4Carbon(vec4_3, inverseCarbonRows[0], inverseCarbonRows[1], inverseCarbonRows[2]);
+        mat4_0[i] = f(signedDet * vec4_3[0]);
+        mat4_0[4 + i] = f(signedDet * vec4_3[1]);
+        mat4_0[8 + i] = f(signedDet * vec4_3[2]);
+        mat4_0[12 + i] = f(signedDet * vec4_3[3]);
     }
 
-    return mat4.copy(out, result);
+    return mat4.copy(out, mat4_0);
 };
 
 // mat4.inverseCarbon scratch: the result is built apart from out so out may alias m.
-const INVERSE_CARBON_RESULT = new Float32Array(16);
-const INVERSE_CARBON_ROWS = [new Float32Array(4), new Float32Array(4), new Float32Array(4)];
-const INVERSE_CARBON_CROSS = new Float32Array(4);
+const mat4_0 = mat4.create();
+const inverseCarbonRows = [createVec4(), createVec4(), createVec4()];
+const vec4_3 = createVec4();
 
 /**
  * Carbon: Cross (math/include/Vector4_inline.h:186-193)

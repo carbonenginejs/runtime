@@ -1365,7 +1365,7 @@ box3.bounds.intersectAxisAlignedBoxRayCarbon = function (out, minBounds, maxBoun
     if (minBounds[0] === maxBounds[0] && minBounds[1] === maxBounds[1] && minBounds[2] === maxBounds[2])
     {
         // We are actually dealing with a point, not a box.
-        const toPoint = INTERSECT_AABB_RAY_POINT;
+        const toPoint = vec3_0;
         toPoint[0] = f(minBounds[0] - rayOrigin[0]);
         toPoint[1] = f(minBounds[1] - rayOrigin[1]);
         toPoint[2] = f(minBounds[2] - rayOrigin[2]);
@@ -1403,7 +1403,7 @@ box3.bounds.intersectAxisAlignedBoxRayCarbon = function (out, minBounds, maxBoun
 };
 
 // box3.bounds.intersectAxisAlignedBoxRayCarbon scratch for the degenerate-bounds branch.
-const INTERSECT_AABB_RAY_POINT = new Float32Array(3);
+const vec3_0 = vec3.create();
 
 export const {
     bounds,
