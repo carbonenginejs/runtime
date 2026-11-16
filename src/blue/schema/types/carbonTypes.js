@@ -530,6 +530,40 @@ export function normalizeCarbonValue(value, type)
     }
 }
 
+/**
+ * Writes a list of math or typed-array values into the list a member already holds, element by element, as
+ * Carbon fills each FLOATARRAY row in place (DictReader.cpp:369-392, Copy<FLOATARRAY> BlueVariable.cpp:772-814).
+ * Answers whether anything changed, or null when the member holds no list of that shape, for the caller to
+ * assign instead; a null after some elements were written leaves them to that assignment.
+ *
+ * @param {*} target The list the member holds.
+ * @param {*} value The incoming list.
+ * @param {object} type The member's declared type: a list or array whose item is a math or typed-array type.
+ * @returns {boolean|null} Whether an element changed, or null.
+ */
+export function coerceCarbonValuesInto(target, value, type)
+{
+    if (!Array.isArray(target) || !Array.isArray(value) || target.length !== value.length) return null;
+    if (typeof type !== "object" || type === null || type.itemType === undefined) return null;
+    if (normalizeCarbonTypeDescriptor(type).kind !== CARBON_TYPE.ARRAY) return null;
+
+    for (let i = 0; i < target.length; i++)
+    {
+        const held = target[i], next = value[i];
+        if (!ArrayBuffer.isView(held) || next === null || typeof next !== "object" || next.length !== held.length) return null;
+    }
+
+    let changed = false;
+    for (let i = 0; i < target.length; i++)
+    {
+        const written = coerceCarbonMathInto(target[i], value[i], type.itemType)
+            ?? coerceCarbonTypedArrayInto(target[i], value[i], type.itemType);
+        if (written === null) return null;
+        if (written) changed = true;
+    }
+    return changed;
+}
+
 /** Clones portable Carbon values while preserving source-shaped object identity. */
 export function cloneCarbonValue(value)
 {

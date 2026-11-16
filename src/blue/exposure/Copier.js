@@ -40,7 +40,7 @@
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { CjsSchema } from "#schema";
 import { ClassInfo } from "../../global/model/graph/ClassInfo.js";
-import { cloneCarbonValue, coerceCarbonMathInto, coerceCarbonTypedArrayInto } from "../schema/types/index.js";
+import { cloneCarbonValue, coerceCarbonMathInto, coerceCarbonTypedArrayInto, coerceCarbonValuesInto } from "../schema/types/index.js";
 import { ICopier } from "./ICopier.js";
 import { hasOwnInterfaceTable, mappedInterfaces } from "../compose/interface.js";
 
@@ -248,7 +248,8 @@ export class Copier extends ICopier
       // Buffers: SetValues' in-place writers copy AND report a change, or
       // answer null when the member is not a buffer of the declared shape.
       const written = coerceCarbonMathInto(to, from, field.type)
-        ?? coerceCarbonTypedArrayInto(to, from, field.type);
+        ?? coerceCarbonTypedArrayInto(to, from, field.type)
+        ?? coerceCarbonValuesInto(to, from, field.type);
       if (written === false) continue;
       if (written === null)
       {

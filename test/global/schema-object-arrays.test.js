@@ -213,6 +213,26 @@ test("a vector of values writes each element into the storage it holds", () =>
   assert.deepEqual(Array.from(owner.colors[0]), [ 0.5, 0.5, 0.5, 1 ]);
 });
 
+test("DictReader and the Copier write a vector of values into the element storage it holds", () =>
+{
+  const owner = new ObjectArrayValuesOwner();
+  owner.colors = [ new Float32Array([ 1, 2, 3, 4 ]), new Float32Array([ 5, 6, 7, 8 ]) ];
+  const held = owner.colors.slice();
+
+  new DictReader().ReadInto(owner, { colors: [ [ 0.5, 0.5, 0.5, 1 ], [ 5, 6, 7, 8 ] ] }, null);
+  assert.deepEqual([ owner.colors[0] === held[0], owner.colors[1] === held[1] ], [ true, true ], "DictReader: no new typed array");
+  assert.deepEqual(Array.from(owner.colors[0]), [ 0.5, 0.5, 0.5, 1 ]);
+
+  const source = new ObjectArrayValuesOwner();
+  source.colors = [ new Float32Array([ 9, 9, 9, 9 ]), new Float32Array([ 8, 8, 8, 8 ]) ];
+  blue.classes.CopyTo(source, owner);
+  assert.deepEqual([ owner.colors[0] === held[0], owner.colors[1] === held[1] ], [ true, true ], "Copier: no new typed array");
+  assert.deepEqual(owner.colors.map(color => Array.from(color)), [ [ 9, 9, 9, 9 ], [ 8, 8, 8, 8 ] ]);
+
+  new DictReader().ReadInto(owner, { colors: [ [ 1, 1, 1, 1 ] ] }, null);
+  assert.deepEqual(owner.colors.map(color => Array.from(color)), [ [ 1, 1, 1, 1 ] ], "another length is assigned");
+});
+
 test("a class's defaults keep their own element storage, so an in-place write does not change them", () =>
 {
   class DefaultColorsOwner { colors = [ new Float32Array([ 1, 1, 1, 1 ]) ]; }

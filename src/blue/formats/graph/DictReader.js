@@ -46,7 +46,7 @@ import { exposure as be } from "#be";
 // roots, embedded storage and supplied live objects remain borrowed.
 import { CjsSchema } from "#schema";
 import { omitRuntimeValues } from "../../schema/CjsSchema.js";
-import { CARBON_TYPE, normalizeCarbonTypeDescriptor, normalizeCarbonValue } from "../../schema/types/index.js";
+import { CARBON_TYPE, coerceCarbonValuesInto, normalizeCarbonTypeDescriptor, normalizeCarbonValue } from "../../schema/types/index.js";
 import { IRoot } from "../../exposure/IRoot.js";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
@@ -940,7 +940,12 @@ export class DictReader extends IRootReaderBase
 
     if (!holdsObjects)
     {
-      const next = normalizeCarbonValue(omitRuntimeValues(source, field.type), field.type);
+      const values = omitRuntimeValues(source, field.type);
+      // Each element into the storage the member holds, as Carbon fills each FLOATARRAY row (DictReader.cpp:369-392);
+      // a property takes its value through its setter.
+      const filled = field.role === "member" ? coerceCarbonValuesInto(current, values, field.type) : null;
+      if (filled !== null) return filled;
+      const next = normalizeCarbonValue(values, field.type);
       IRootReaderBase.writeDictionaryValue(instance, field, next);
       return !IRootReaderBase.areEquivalent(current, next);
     }
