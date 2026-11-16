@@ -381,7 +381,7 @@ function optionValue(options, keys)
  * @param {number|null} [options.lodIndex] LOD to keep in each mesh; null or undefined keeps all.
  * @param {boolean} [options.grannyFileInfo] Our internal read answers the file info itself (readFileInfoData).
  * @returns {Gr2Values} A new values object.
- * @throws {TypeError} When an option is unknown or invalid, or "gr2"/"cmf" output has no classes.
+ * @throws {TypeError} When an option is unknown or invalid.
  * @throws {Error} When `emit` or a class key is unknown.
  */
 export function normalizeValues(base = DEFAULT_VALUES, options = {})
@@ -451,11 +451,6 @@ export function normalizeValues(base = DEFAULT_VALUES, options = {})
     if (Object.hasOwn(options, "lodIndex"))
     {
         values.lodIndex = normalizeSelectIndex(options.lodIndex, "CjsGr2Format lodIndex");
-    }
-
-    if ((values.emit === OUTPUT_GR2 || values.emit === OUTPUT_CMF) && !hasClasses(values.classes))
-    {
-        throw new TypeError(`CjsGr2Format emit "${values.emit}" requires explicit classes`);
     }
 
     return values;

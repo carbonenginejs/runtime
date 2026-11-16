@@ -205,7 +205,7 @@ function normalizeUvHandedness(value, readerName)
  * @param {object} [options={}] Caller options; only the CjsGltfValues keys are accepted.
  * @param {string} [readerName="CjsGltfFormat"] Reader name used in errors.
  * @returns {CjsGltfValues} The normalized values.
- * @throws {TypeError} When an option is unknown or invalid, or a class emit has no classes.
+ * @throws {TypeError} When an option is unknown or invalid.
  */
 export function normalizeValues(base, options = {}, readerName = "CjsGltfFormat")
 {
@@ -226,10 +226,6 @@ export function normalizeValues(base, options = {}, readerName = "CjsGltfFormat"
     const classes = Object.prototype.hasOwnProperty.call(options, "classes")
         ? mergeClasses(base.classes || {}, options.classes, readerName)
         : { ...(base.classes || {}) };
-    if ((emit === OUTPUT_GR2 || emit === OUTPUT_CMF) && !hasClasses(classes))
-    {
-        throw new TypeError(`${readerName}: emit "${emit}" requires explicit classes`);
-    }
     if (typeof values.source !== "string" || !values.source)
     {
         values.source = DEFAULT_VALUES.source;
@@ -262,17 +258,6 @@ function normalizeEmit(emit, readerName)
     if (emit === OUTPUT_JSON || emit === OUTPUT_GLTF_JSON || emit === OUTPUT_SHARED ||
         emit === OUTPUT_GR2 || emit === OUTPUT_CMF) return emit;
     throw new TypeError(`${readerName}: emit must be "${OUTPUT_SHARED}", "${OUTPUT_GLTF_JSON}", "${OUTPUT_GR2}", or "${OUTPUT_CMF}", got ${JSON.stringify(emit)}`);
-}
-
-/**
- * Reports whether a class map holds any constructor.
- *
- * @param {Object<string, Function>} classes Class map.
- * @returns {boolean} True when at least one entry is a function.
- */
-function hasClasses(classes)
-{
-    return !!classes && Object.values(classes).some((Class) => typeof Class === "function");
 }
 
 /**

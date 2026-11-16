@@ -164,10 +164,6 @@ export function normalizeValues(base, options = {}, readerName = "CjsStlFormat")
     const classes = Object.prototype.hasOwnProperty.call(options, "classes")
         ? mergeClasses(base.classes || {}, options.classes, readerName)
         : { ...(base.classes || {}) };
-    if ((emit === OUTPUT_GR2 || emit === OUTPUT_CMF) && !hasClasses(classes))
-    {
-        throw new TypeError(`${readerName}: emit "${emit}" requires explicit classes`);
-    }
     if (typeof values.source !== "string" || !values.source)
     {
         values.source = DEFAULT_VALUES.source;
@@ -196,11 +192,6 @@ function normalizeEmit(emit, readerName)
     }
     if (emit === OUTPUT_GR2 || emit === OUTPUT_CMF) return emit;
     throw new TypeError(`${readerName}: emit must be "${OUTPUT_SHARED}", "${OUTPUT_STL_JSON}", "${OUTPUT_GR2}", or "${OUTPUT_CMF}", got ${JSON.stringify(emit)}`);
-}
-
-function hasClasses(classes)
-{
-    return !!classes && Object.values(classes).some((Class) => typeof Class === "function");
 }
 
 /**

@@ -258,10 +258,11 @@ test("emits explicit GR2 and CMF class targets", () =>
 
     const text = CjsStlFormat.write(TETRA, { binary: false, solidName: "tetra" });
 
-    assert.throws(
-        () => CjsStlFormat.read(text, { emit: "cmf" }),
-        /requires explicit classes/
-    );
+    const plain = CjsStlFormat.read(text, { emit: "cmf" });
+    assert.equal(Object.getPrototypeOf(plain), Object.prototype);
+    assert.equal(plain.version, 1);
+    assert.equal(Object.getPrototypeOf(plain.meshes[0]), Object.prototype);
+    assert.equal(plain.meshes[0].decl[0].usage, "Position");
 
     const gr2 = CjsStlFormat.read(text, {
         emit: "gr2",

@@ -739,10 +739,11 @@ test("emits explicit GR2 and CMF class targets", () => {
 
     const { gltf, buffer } = buildFixture();
 
-    assert.throws(
-        () => CjsGltfFormat.read(gltf, { emit: "cmf", buffers: [ buffer ] }),
-        /requires explicit classes/
-    );
+    const plain = CjsGltfFormat.read(gltf, { emit: "cmf", buffers: [ buffer ] });
+    assert.equal(Object.getPrototypeOf(plain), Object.prototype);
+    assert.equal(plain.version, 1);
+    assert.equal(Object.getPrototypeOf(plain.meshes[0].decl[0]), Object.prototype);
+    assert.equal(plain.meshes[0].decl[0].usage, "Position");
 
     const gr2 = CjsGltfFormat.read(gltf, {
         emit: "gr2",

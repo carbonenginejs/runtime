@@ -363,7 +363,7 @@ export const DEFAULT_VALUES = {
  * @param {number|null} [options.meshIndex] Mesh to keep; null or undefined keeps all.
  * @param {number|null} [options.lodIndex] LOD to keep in each mesh; null or undefined keeps all.
  * @returns {CmfValues} The normalized values.
- * @throws {TypeError} When `emit` is "gr2" without classes, or an index is not a non-negative integer.
+ * @throws {TypeError} When an index is not a non-negative integer.
  */
 export function normalizeValues(base = {}, options = {})
 {
@@ -378,11 +378,6 @@ export function normalizeValues(base = {}, options = {})
     };
 
     values.emit = normalizeEmit(values.emit);
-    if (values.emit === OUTPUT_GR2 && !hasClasses(values.classes))
-    {
-        throw new TypeError("CMF emit \"gr2\" requires explicit classes");
-    }
-
     validateClasses(values.classes);
     values.decodeBuffers = !!values.decodeBuffers;
     values.meshIndex = normalizeSelectIndex(values.meshIndex, "CMF meshIndex");
@@ -405,17 +400,6 @@ function normalizeEmit(emit)
     }
     if (emit === OUTPUT_GR2 || emit === OUTPUT_RAW || emit === OUTPUT_SHARED) return emit;
     throw new TypeError(`CMF emit must be "${OUTPUT_CMF}", "${OUTPUT_CMF_JSON}", "${OUTPUT_GR2}", "${OUTPUT_SHARED}", or "${OUTPUT_RAW}"`);
-}
-
-/**
- * Tests whether a class map holds at least one constructor.
- *
- * @param {CmfClasses} classes Class map.
- * @returns {boolean} True when any entry is a function.
- */
-function hasClasses(classes)
-{
-    return !!classes && Object.values(classes).some((Class) => typeof Class === "function");
 }
 
 /**

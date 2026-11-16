@@ -703,10 +703,6 @@ export function normalizeValues(base = DEFAULT_VALUES, options = {}, readerName 
     values.classes = Object.hasOwn(options, "classes")
         ? mergeClasses(baseValues.classes || {}, options.classes, readerName)
         : normalizeClasses(baseValues.classes || {}, readerName);
-    if ((values.emit === OUTPUT_GR2 || values.emit === OUTPUT_CMF) && !hasClasses(values.classes))
-    {
-        throw new TypeError(`${readerName}: emit "${values.emit}" requires explicit classes`);
-    }
     return values;
 }
 
@@ -8189,17 +8185,6 @@ function mergeClasses(base, classes, readerName)
         normalized[key] = Class;
     }
     return normalized;
-}
-
-/**
- * Check whether a class map holds a constructor.
- *
- * @param {Object<string, Function>} classes Class map.
- * @returns {boolean} True when a constructor is present.
- */
-function hasClasses(classes)
-{
-    return !!classes && Object.values(classes).some(Class => typeof Class === "function");
 }
 
 /**

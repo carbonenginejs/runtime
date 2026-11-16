@@ -37,12 +37,13 @@ test("configures output classes without hydrating debug fbxJson", () =>
     assert.equal(json.nodes[0] instanceof Mesh, false);
 });
 
-test("requires explicit classes for gr2 output before parsing", () =>
+test("emits plain gr2 output without classes", () =>
 {
-    assert.throws(
-        () => CjsFbxFormat.read(new Uint8Array([ 1, 2, 3 ]), { emit: "gr2" }),
-        /requires explicit classes/u
-    );
+    const gr2 = CjsFbxFormat.read(makeStaticTriangleFBX(), { emit: "gr2" });
+
+    assert.equal(Object.getPrototypeOf(gr2), Object.prototype);
+    assert.equal(gr2.meshes.length, 1);
+    assert.equal(Object.getPrototypeOf(gr2.meshes[0]), Object.prototype);
 });
 
 test("requires SetValues on class outputs", () =>

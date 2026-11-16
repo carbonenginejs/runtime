@@ -69,10 +69,11 @@ test("can emit GR2 compatibility classes from a CMF reader", () =>
     class IndexGroup extends TestModel {}
     class BareRoot {}
 
-    assert.throws(
-        () => CjsCmfFormat.read(makeTriangleCmf(false), { emit: "gr2" }),
-        /requires explicit classes/
-    );
+    const plain = CjsCmfFormat.read(makeTriangleCmf(false), { emit: "gr2" });
+    assert.equal(Object.getPrototypeOf(plain), Object.prototype);
+    assert.equal(plain.grannyFileSource, "cmf");
+    assert.equal(plain.meshes[0].name, "tri");
+    assert.deepEqual(plain.meshes[0].indices[0].faces, [ 0, 0, 0 ]);
 
     assert.throws(
         () => CjsCmfFormat.read(makeTriangleCmf(false), { emit: "gr2", classes: { Root: BareRoot } }),

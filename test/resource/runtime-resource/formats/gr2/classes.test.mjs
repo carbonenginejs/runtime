@@ -457,12 +457,7 @@ test("CjsGr2Format static read emits explicit GR2 and CMF class targets", () =>
 
     const raw = buildRaw();
 
-    assert.throws(
-        () => CjsGr2Format.read(raw, { emit: "cmf" }),
-        /requires explicit classes/
-    );
-
-    const gr2 = CjsGr2Format.read(raw, {
+    const gr2 =CjsGr2Format.read(raw, {
         emit: "gr2",
         classes: { Root, Mesh }
     });
@@ -474,6 +469,12 @@ test("CjsGr2Format static read emits explicit GR2 and CMF class targets", () =>
     // leave this target-shape test to exercise the valid remainder.
     raw.fileInfo.Meshes[0].MorphTargets = [];
     raw.fileInfo.Meshes[0].PrimaryTopology = { Indices: [], Groups: [] };
+    const plain = CjsGr2Format.read(raw, { emit: "cmf" });
+    assert.equal(Object.getPrototypeOf(plain), Object.prototype);
+    assert.equal(Object.getPrototypeOf(plain.meshes[0]), Object.prototype);
+    assert.equal(plain.version, 1);
+    assert.deepEqual(plain.skeletons[0].bones, [ "root" ]);
+
     const cmf = CjsGr2Format.read(raw, {
         emit: "cmf",
         classes: { Root: CmfRoot, Mesh: CmfMesh }
