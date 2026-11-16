@@ -1106,9 +1106,11 @@ export class YamlReader extends IRootReaderBase
   }
 
   /**
-   * Type codes choose readers; typed vectors preserve numeric storage while skipping or writing rows.
+   * Type codes choose readers; typed vectors preserve numeric storage while skipping or writing rows. A row's
+   * field is read into the typed array its constructor made when that has the field's shape; a skipped row is
+   * read into one scratch, as Carbon reads a skipped item into stack storage (YamlReader.cpp:1553-1580).
    *
-   * @adapted Type codes choose readers; typed vectors preserve numeric storage while skipping or writing rows
+   * @adapted Type codes choose readers; a row is an object with fields, not a buffer at offsets
    */
 
   _ReadStructureListItem(definition, item)
@@ -1120,12 +1122,15 @@ export class YamlReader extends IRootReaderBase
       const scalar = code & 7, unsigned = (code & 8) !== 0;
       if (scalar === 6)
       {
-        const vectors = new Float32Array(count * 4); // alloc: retained by the record
+        const held = item ? item[member.name] : null;
+        const vectors = held instanceof Float32Array && held.length === count * 4 ? held
+          : item ? new Float32Array(count * 4) // alloc: a row field of another shape gets its own.
+            : YamlReader._SkippedVector4s(count);
         if (count > 1) { this._ReadVectorBegin(); this._ReadVectorNext(); }
-        for (let i = 0; i < count; ++i) this._ReadValue__Vector4(vectors.subarray(i * 4, i * 4 + 4));
-        this._ReplaceNonFiniteElements(vectors, vectors.length, member.name);
+        for (let i = 0; i < count; ++i) this._ReadValue__Vector4(vectors.subarray(i * 4, i * 4 + 4)); // alloc: a Vector4 view.
+        this._ReplaceNonFiniteElements(vectors, count * 4, member.name);
         if (count > 1) { this._ReadVectorNext(); this._ReadVectorEnd(); }
-        if (item) item[member.name] = vectors;
+        if (item && vectors !== held) item[member.name] = vectors;
         continue;
       }
       let read, Storage;
@@ -1141,7 +1146,12 @@ export class YamlReader extends IRootReaderBase
         default: this._ReportError("Unsupported type for structured lists");
       }
       if (count > 1) { this._ReadVectorBegin(); this._ReadVectorNext(); }
-      const vector = count > 1 ? (Storage ? new Storage(count) : new Array(count)) : null; // alloc: retained by the record
+      // A skipped row keeps nothing, so it needs no vector.
+      const held = item && count > 1 ? item[member.name] : null;
+      const inPlace = held !== null && held !== undefined && held.length === count
+        && (Storage ? held.constructor === Storage : Array.isArray(held));
+      const vector = !item || count === 1 ? null : inPlace ? held
+        : Storage ? new Storage(count) : new Array(count); // alloc: a row field of another shape gets its own.
       let value;
       for (let index = 0; index < count; ++index)
       {
@@ -1150,9 +1160,25 @@ export class YamlReader extends IRootReaderBase
         if (vector) vector[index] = value;
       }
       if (count > 1) { this._ReadVectorNext(); this._ReadVectorEnd(); }
-      if (item) item[member.name] = vector ?? value;
+      if (item && !inPlace) item[member.name] = vector ?? value;
     }
   }
+
+  /**
+   * The one scratch a skipped row's Vector4 fields are read into, grown to the widest field met.
+   *
+   * @cjs Carbon reads a skipped item into stack storage (YamlReader.cpp:1553-1580).
+   * @param {number} count The field's Vector4 count.
+   * @returns {Float32Array} At least `count * 4` floats.
+   */
+  static _SkippedVector4s(count)
+  {
+    if (YamlReader._skippedVector4s.length < count * 4) YamlReader._skippedVector4s = new Float32Array(count * 4); // alloc: grown once.
+    return YamlReader._skippedVector4s;
+  }
+
+  /** @cjs The scratch behind _SkippedVector4s. */
+  static _skippedVector4s = new Float32Array(16);
 
   /** CE-209: UTF-8 anchor bytes truncate as memcpy into uint64 (YamlReader.cpp:929-948). */
   static _AnchorId(anchor)

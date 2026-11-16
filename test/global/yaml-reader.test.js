@@ -155,6 +155,20 @@ test("layout match appends typed rows; mismatch consumes rows but preserves exis
   assert.equal(mismatch.tail, 7);
 });
 
+test("a structure-list row's vector field is read into the typed array its constructor made", () => {
+  const made = [];
+  class Row { scale = new Float32Array([ 1, 1, 1 ]); constructor() { made.push(this.scale); } }
+  CjsSchema.define(Row, { name: "YamlReaderVectorRow", struct: { size: 12 }, members: [
+    { name: "scale", key: "scale", struct: { dataType: "FLOAT32_3", offset: 0 } }
+  ] });
+  class Root { rows = []; }
+  const name = register(Root, { rows: { kind: "structList", className: "YamlReaderVectorRow" } });
+  const object = read(`type: ${name}\nrows:\n  structure: [[scale, 68, 0]]\n  items: [[[2, 3, 4]], [[5, 6, 7]]]`);
+  assert.equal(object.rows.length, 2);
+  assert.deepEqual(object.rows.map(row => Array.from(row.scale)), [ [ 2, 3, 4 ], [ 5, 6, 7 ] ]);
+  assert.deepEqual(object.rows.map(row => made.includes(row.scale)), [ true, true ], "no second array per row");
+});
+
 test("custom binary persistence receives allocated storage and decoded used size", () => {
   class Root {
     binary = new Uint8Array(0);
