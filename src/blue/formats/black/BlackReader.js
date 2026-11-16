@@ -2,10 +2,8 @@
 // Source: blue/src/BlackReader.cpp
 // Source: blue/src/BlackReader_Blue.cpp
 //
-// BESIDE, NOT LIVE. This is the port of Carbon's BlackReader, step 7 of the Blue
-// plan. CjsBlackReader stays the live reader until every .black file loads
-// identically through this one, and at least as fast
-// (scripts/resource/blackBuildCorpus.js).
+// The port of Carbon's BlackReader, and the live one: CjsBlackFormat reads every .black file through it. Our
+// CjsBlackReader is retired (src/blue/dropped/black).
 //
 // A declared class is read because its definition exists: nothing here names a
 // class, and no class supplies reader code. It asks the injected Blue for each

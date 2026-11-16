@@ -240,3 +240,29 @@ test("Tr2Effect shader options preserve referenced name and value", t =>
         assert.equal(CjsSchema.setValues(effect, { options }, { returnBoolean: true }), false);
     }
 });
+
+// A load appends the bag's rows to the rows the list holds, as Carbon's DictReader does (DictReader.cpp:532-653,
+// CE-240); a set into a live object writes them by position.
+class StructListPrefilled
+{
+    records = [ Object.assign(new StructListRecord(), { name: "constructor" }) ];
+}
+CjsSchema.be.define(StructListPrefilled, { name: "StructListPrefilled", fields: {
+    records: [ type.structList("StructListRecord"), be.mapAttribute(be.PERSIST) ]
+} });
+
+test("a load appends a structure list's rows after the constructor's, as Carbon's DictReader does", async () =>
+{
+    const { CjsGraph } = await import("../../npm/dist/global/model/graph/index.js");
+    const source = { _type: "StructListPrefilled", records: [ { name: "a" }, { name: "b" } ] };
+
+    const read = new DictReader().CreateObject(source, StructListPrefilled);
+    assert.deepEqual(read.records.map(record => record.name), [ "constructor", "a", "b" ], "DictReader");
+
+    const built = CjsGraph.from(StructListPrefilled, source);
+    assert.deepEqual(built.records.map(record => record.name), [ "constructor", "a", "b" ], "the graph");
+
+    const live = new StructListPrefilled();
+    CjsSchema.setValues(live, { records: [ { name: "x" } ] });
+    assert.deepEqual(live.records.map(record => record.name), [ "x" ], "a set writes by position");
+});

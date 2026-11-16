@@ -17,8 +17,8 @@ export class CjsGraphTypeArray extends CjsGraphTypeValues
    * Writes the vector's elements by position. A null empties a vector of objects, keeping the array.
    * Returns false, true for a changed vector of values, or a changed vector of objects' new contents.
    * @cjs A value that already matches a vector of references is no change, as a list's is. A load starts a vector
-   *   of embedded objects from empty, as our structure-list load does (CjsGraphTypeList._setRows): a constructor's
-   *   items would show through a bag that left a default out.
+   *   of embedded objects from empty (ours: Carbon reads no std::vector), so a constructor's items do not show
+   *   through a bag that left a default out.
    */
   Set(target, key, value, member, options)
   {

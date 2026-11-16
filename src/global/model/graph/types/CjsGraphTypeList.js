@@ -87,32 +87,32 @@ export class CjsGraphTypeList
   }
 
   /**
-   * Reads records into a structure list's rows.
+   * Reads records into a structure list's rows. A load appends them to the rows the list holds, as Carbon's
+   * DictReader does (blue/src/DictReader.cpp:532-653), so a constructor's rows stay first.
    * Modelled on: Blue::DictReader::ReadStructureList.
-   * @cjs Rows are values with no identity, so they do reuse their position. A _ref holds its
-   * row and fills it once every source is read, so it counts as a change.
+   * @cjs A set into a live object writes the rows by position: rows are values with no identity, so they reuse
+   * their position. A _ref holds its row and fills it once every source is read, so it counts as a change.
    */
   _setRows(list, source, type, options)
   {
-    // Ours: a load starts from empty rows, so a constructor's rows do not show through a bag that left a default
-    // out. Carbon's ReadStructureList appends to whatever the list holds (blue/src/DictReader.cpp:532-653).
-    if (CjsGraph.isLoadingList(options)) list.length = 0;
+    // Quirk, reproduced (CE-240): Carbon's DictReader and YamlReader append, its BlackReader replaces the rows.
+    const start = CjsGraph.isLoadingList(options) ? list.length : 0;
+    let changed = start > 0 ? source.length > 0 : list.length !== source.length;
 
-    let changed = list.length !== source.length;
-
-    for (let i = 0; i < source.length; i++)
+    for (let index = 0; index < source.length; index++)
     {
+      const i = start + index;
       const held = i < list.length && list[i] !== null;
 
-      if (CjsGraph.isReference(source[i]))
+      if (CjsGraph.isReference(source[index]))
       {
         if (!held) list[i] = CjsGraph.createObject({}, type, options);
-        CjsGraph.deferValues(list[i], source[i], type, options);
+        CjsGraph.deferValues(list[i], source[index], type, options);
         changed = true;
         continue;
       }
 
-      const values = CjsGraph.getEmbeddedValues(source[i], options);
+      const values = CjsGraph.getEmbeddedValues(source[index], options);
 
       if (held)
       {
@@ -125,7 +125,7 @@ export class CjsGraphTypeList
       }
     }
 
-    list.length = source.length;
+    list.length = start + source.length;
     return changed ? Array.from(list) : false;
   }
 

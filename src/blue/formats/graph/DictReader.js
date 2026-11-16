@@ -553,8 +553,12 @@ export class DictReader extends IRootReaderBase
     if (!Item) this._ThrowError(`Struct list ${field.name}: class ${className} is not registered`);
     const list = Array.isArray(current) ? current : [];
     const anchors = this._anchors;
-    let changed = list !== current || list.length !== records.length;
-    const next = [], aliases = [];
+    // Carbon appends a read's rows to whatever the list holds (DictReader.cpp:532-653), so a created object keeps
+    // its constructor's rows first (quirk, reproduced: CE-240). A set into a live object writes them by position.
+    const created = this._options.declarations === true ? this._created.has(instance) : this._anchors.isCreated(instance);
+    const start = created ? list.length : 0;
+    let changed = list !== current || (created ? records.length > 0 : list.length !== records.length);
+    const next = created ? list.slice() : [], aliases = []; // alloc: the rows, rebuilt in place below.
     const readRecord = (item, values) =>
     {
       if (values._type !== undefined && !CjsSchema.isInstanceOf(values._type, item))
@@ -569,8 +573,8 @@ export class DictReader extends IRootReaderBase
       const record = records[index];
       if (!record || typeof record !== "object" || Array.isArray(record) || ArrayBuffer.isView(record))
         this._ThrowError(`Struct list ${field.name}[${index}] requires a record`);
-      const reuse = CjsSchema.isInstanceOf(className, list[index]);
-      const item = reuse ? list[index] : new Item();
+      const reuse = !created && CjsSchema.isInstanceOf(className, list[start + index]);
+      const item = reuse ? list[start + index] : new Item();
       if (!reuse) changed = true;
       next.push(item);
       if (DictReader._IsReference(record)) aliases.push({ id: record._ref, item });
