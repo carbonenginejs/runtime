@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
-import { YamlWriter } from "../../npm/dist/blue/index.js";
+import { YamlWriter, blue } from "../../npm/dist/blue/index.js";
+import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { ClassInfo } from "../../npm/dist/global/model/graph/ClassInfo.js";
 
@@ -51,4 +52,30 @@ test("the YAML reader finds Carbon's rows only, and ours when told to", () =>
   reader.blueRowsOnly = false;
   const all = reader.CreateObjectFromString(text);
   assert.deepEqual([ all.carbon, all.ours ], [ 5, 6 ]);
+});
+
+class BlueRowsChild { isResource = true; }
+CjsSchema.define(BlueRowsChild, { name: "BlueRowsOnlyChild" });
+
+class BlueRowsParent { carbon = null; ours = null; }
+CjsSchema.define(BlueRowsParent, {
+  name: "BlueRowsOnlyParent",
+  members: [
+    { name: "carbon", key: "carbon", type: { kind: "rootRef", className: "BlueRowsOnlyChild" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+    { name: "ours", key: "ours", type: { kind: "rootRef", className: "BlueRowsOnlyChild" }, exposure: { flags: 3 } }
+  ]
+});
+
+test("Blue's walk enters Carbon's rows only, ours when told to; GetResources, ours, walks both", () =>
+{
+  const parent = Object.assign(new BlueRowsParent(), { carbon: new BlueRowsChild(), ours: new BlueRowsChild() });
+  const children = (blueRowsOnly) =>
+  {
+    const found = [];
+    blue.EnumerateChildren(parent, child => found.push(child), blueRowsOnly);
+    return found;
+  };
+  assert.deepEqual(children(undefined), [ parent.carbon ]);
+  assert.deepEqual(children(false), [ parent.carbon, parent.ours ]);
+  assert.deepEqual(GetResources(parent, []).length, 2);
 });

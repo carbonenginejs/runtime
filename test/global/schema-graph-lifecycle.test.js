@@ -37,7 +37,7 @@ function fixture()
         Initialize() { calls.push(this.name); }
     }
     CjsSchema.define(Leaf, { name: `${prefix}Leaf`, fields: [
-        { name: "child", key: "child", type: { kind: "rootRef", className: Leaf } }
+        { name: "child", key: "child", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
     ] });
     class Plain
     {
@@ -46,7 +46,7 @@ function fixture()
         Initialize() { assert.fail("plain objects must not enter legacy initialization"); }
     }
     CjsSchema.define(Plain, { name: `${prefix}Plain`, fields: [
-        { name: "child", key: "child", type: { kind: "rootRef", className: Leaf } }
+        { name: "child", key: "child", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
     ] });
     class Resource
     {
@@ -57,7 +57,7 @@ function fixture()
         Initialize() { assert.fail("resources must not enter legacy initialization"); }
     }
     CjsSchema.define(Resource, { name: `${prefix}Resource`, fields: [
-        { name: "dependency", key: "dependency", type: { kind: "rootRef", className: Resource } }
+        { name: "dependency", key: "dependency", type: { kind: "rootRef", className: Resource }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
     ] });
     class Root
     {
@@ -72,13 +72,13 @@ function fixture()
         Initialize() { calls.push(this.name); }
     }
     CjsSchema.define(Root, { name: `${prefix}Root`, fields: [
-        { name: "child", key: "child", type: { kind: "rootRef", className: Leaf } },
-        { name: "plain", key: "plain", type: { kind: "rootRef", className: Plain } },
-        { name: "resource", key: "resource", type: { kind: "rootRef", className: `${prefix}Resource` } },
-        { name: "list", key: "list", type: { kind: "list", itemType: Leaf } },
-        { name: "map", key: "map", type: { kind: "map", valueType: Leaf } },
-        { name: "set", key: "set", type: { kind: "set", itemType: Leaf } },
-        { name: "borrowed", key: "borrowed", type: { kind: "rootRef", className: Leaf } },
+        { name: "child", key: "child", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "plain", key: "plain", type: { kind: "rootRef", className: Plain }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "resource", key: "resource", type: { kind: "rootRef", className: `${prefix}Resource` }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "list", key: "list", type: { kind: "list", itemType: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "map", key: "map", type: { kind: "map", valueType: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "set", key: "set", type: { kind: "set", itemType: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "borrowed", key: "borrowed", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
     ] });
     CjsSchema.be.interface(IInitialize)(Leaf);
     CjsSchema.be.interface(IInitialize)(Root);
@@ -123,12 +123,12 @@ test("public inherited traversal order is independent of reader ownership", () =
         Initialize() { calls.push(this.name); }
     }
     CjsSchema.define(Base, { name: `${prefix}Base`, fields: [
-        { name: "base", key: "base", type: { kind: "rootRef", className: Leaf } }
+        { name: "base", key: "base", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
     ] });
     CjsSchema.be.interface(IInitialize)(Base);
     class Derived extends Base { derived = new Leaf("derived"); }
     CjsSchema.define(Derived, { name: `${prefix}Derived`, fields: [
-        { name: "derived", key: "derived", type: { kind: "rootRef", className: Leaf } }
+        { name: "derived", key: "derived", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
     ] });
     const root = CjsSchema.from(CjsSchema.getClassName(Derived), {});
     assert.deepEqual(calls, ["root"]);

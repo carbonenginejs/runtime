@@ -12,16 +12,16 @@ class Graph
 CjsSchema.define(Graph, {
     name: "BlueTraversalGraph",
     members: [
-        { name: "child", key: "child", type: { kind: "rootRef", className: Graph } },
-        { name: "list", key: "list", type: { kind: "list", itemType: "BlueTraversalGraph" } },
-        { name: "map", key: "map", type: { kind: "map", valueType: Graph } },
-        { name: "set", key: "set", type: { kind: "set", itemType: { kind: "rootRef", className: Graph } } },
-        { name: "embedded", key: "embedded", type: { kind: "root", className: Graph } },
-        { name: "weak", key: "weak", type: { kind: "rootWeak", className: Graph } },
-        { name: "raw", key: "raw", type: { kind: "rawStruct", className: Graph } },
-        { name: "unknown", key: "unknown", type: { kind: "unknown" } },
-        { name: "untyped", key: "untyped", type: { kind: "root" } },
-        { name: "numbers", key: "numbers", type: { kind: "list", itemType: "uint32" } },
+        { name: "child", key: "child", type: { kind: "rootRef", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "list", key: "list", type: { kind: "list", itemType: "BlueTraversalGraph" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "map", key: "map", type: { kind: "map", valueType: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "set", key: "set", type: { kind: "set", itemType: { kind: "rootRef", className: Graph } }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "embedded", key: "embedded", type: { kind: "root", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "weak", key: "weak", type: { kind: "rootWeak", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "raw", key: "raw", type: { kind: "rawStruct", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "unknown", key: "unknown", type: { kind: "unknown" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "untyped", key: "untyped", type: { kind: "root" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "numbers", key: "numbers", type: { kind: "list", itemType: "uint32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
     ]
 });
 
@@ -92,16 +92,16 @@ test("native default is derived declarations before inherited storage, even unde
 {
     class Base {}
     CjsSchema.define(Base, { name: "BlueTraversalBase", members: [
-        { name: "child", key: "_baseChild", type: { kind: "rootRef", className: Graph } }
+        { name: "child", key: "_baseChild", type: { kind: "rootRef", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
     ] });
     class Derived extends Base
     {
         get child() { throw new Error("live getter was invoked"); }
     }
     CjsSchema.define(Derived, { name: "BlueTraversalDerived", members: [
-        { name: "own", key: "_ownChild", type: { kind: "rootRef", className: Graph } }
+        { name: "own", key: "_ownChild", type: { kind: "rootRef", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
     ], properties: [
-        { name: "child", key: "child", type: { kind: "rootRef", className: Graph }, property: { persisted: false } }
+        { name: "child", key: "child", type: { kind: "rootRef", className: Graph }, property: { persisted: false }, exposure: { macro: "MAP_PROPERTY_READONLY", flags: 1 } }
     ] });
     const root = new Derived();
     root.name = "root";
@@ -118,11 +118,11 @@ test("stored aliases and indexed slots select backing data without accessor exec
         get accessorStorage() { throw new Error("incorrect stored getter"); }
     }
     CjsSchema.define(Slots, { name: "BlueTraversalSlots", members: [
-        { name: "visible", key: "slots", index: 0, type: { kind: "rootRef", className: Graph } },
-        { name: "other", key: "slots", index: 1, type: { kind: "rootRef", className: Graph } },
-        { name: "ignored", key: "accessorStorage", type: { kind: "rootRef", className: Graph } },
+        { name: "visible", key: "slots", index: 0, type: { kind: "rootRef", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "other", key: "slots", index: 1, type: { kind: "rootRef", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "ignored", key: "accessorStorage", type: { kind: "rootRef", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
     ], properties: [
-        { name: "visible", key: "visible", type: { kind: "rootRef", className: Graph }, property: { persisted: false } }
+        { name: "visible", key: "visible", type: { kind: "rootRef", className: Graph }, property: { persisted: false }, exposure: { macro: "MAP_PROPERTY_READONLY", flags: 1 } }
     ] });
     const root = new Slots();
     root.name = "root";
@@ -150,8 +150,8 @@ test("explicit nested collection descriptors expand but opaque collection values
 {
     class Nested {}
     CjsSchema.define(Nested, { name: "BlueTraversalNested", members: [
-        { name: "typed", key: "typed", type: { kind: "map", valueType: { kind: "list", itemType: Graph } } },
-        { name: "opaque", key: "opaque", type: { kind: "map", valueType: { kind: "rawStruct" } } },
+        { name: "typed", key: "typed", type: { kind: "map", valueType: { kind: "list", itemType: Graph } }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "opaque", key: "opaque", type: { kind: "map", valueType: { kind: "rawStruct" } }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
     ] });
     const root = new Nested();
     root.name = "root";
@@ -215,9 +215,9 @@ test("resource references accept constructors and names without collecting impos
 {
     class Holder {}
     CjsSchema.define(Holder, { name: "BlueTraversalResourceHolder", members: [
-        { name: "ctor", key: "ctor", type: { kind: "rootRef", className: Resource } },
-        { name: "named", key: "named", type: { kind: "rootRef", className: "BlueTraversalResource" } },
-        { name: "impostor", key: "impostor", type: { kind: "rootRef", className: Resource } },
+        { name: "ctor", key: "ctor", type: { kind: "rootRef", className: Resource }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "named", key: "named", type: { kind: "rootRef", className: "BlueTraversalResource" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "impostor", key: "impostor", type: { kind: "rootRef", className: Resource }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
     ] });
     const root = new Holder();
     root.ctor = new Resource("constructor");

@@ -678,16 +678,18 @@ export class BlueClasses extends IBlueClasses
    * @param {object|null} obj Object whose immediate children are enumerated.
    * @param {function(object, object, (number|string|null)): void} onChild
    *   Receives the child, the member declaration, and the collection index or key.
+   * @param {boolean} [blueRowsOnly=true] Whether only Carbon's own rows are walked; see enumerateChildren__Filter.
    * @returns {void}
    */
-  static enumerateChildren__OnChild(obj, onChild)
+  static enumerateChildren__OnChild(obj, onChild, blueRowsOnly = true)
   {
     BlueClasses.enumerateChildren__Filter(
       obj,
       (child, _type, member) => onChild(child, member, null),
       (child, index, member) => onChild(child, member, index),
       (child, key, member) => onChild(child, member, key),
-      () => true
+      () => true,
+      blueRowsOnly
     );
   }
 
@@ -712,15 +714,21 @@ export class BlueClasses extends IBlueClasses
    * @param {function(object, string, object, object): void} onDictItem
    *   Map value: child, key, member, map.
    * @param {function(object): boolean} filter Member declaration test.
+   * @param {boolean} [blueRowsOnly=true] Whether only Carbon's own rows are walked, as Carbon walks its member
+   *   table (Find.h:73-78). False also enters the members our classes add or type without exposing, for a caller
+   *   of ours that needs them.
+   * @cjs the trailing `blueRowsOnly`: Carbon's table holds only its own rows.
    * @returns {void}
    */
-  static enumerateChildren__Filter(obj, onAttribute, onListItem, onDictItem, filter)
+  static enumerateChildren__Filter(obj, onAttribute, onListItem, onDictItem, filter, blueRowsOnly = true)
   {
     if (obj === null || typeof obj !== "object") return;
 
     for (const member of CjsSchema.getSchema(obj.constructor).members)
     {
       if (member.role !== "member" || !filter(member)) continue;
+      // A Carbon exposure names its macro (a row of origin BLUE); ours and typed-only members do not.
+      if (blueRowsOnly && typeof member.exposure?.macro !== "string") continue;
 
       let value = BlueClasses._readStorage(obj, member.key);
       if (member.index !== undefined) value = BlueClasses._readStorage(value, member.index);

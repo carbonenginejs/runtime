@@ -10,9 +10,9 @@ class Node
 CjsSchema.define(Node, {
   name: "BlueFindNode",
   members: [
-    { name: "child", key: "child", type: { kind: "rootRef", className: Node } },
-    { name: "items", key: "items", type: { kind: "list", itemType: "BlueFindNode" } },
-    { name: "byName", key: "byName", type: { kind: "map", valueType: Node } }
+    { name: "child", key: "child", type: { kind: "rootRef", className: Node }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+    { name: "items", key: "items", type: { kind: "list", itemType: "BlueFindNode" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+    { name: "byName", key: "byName", type: { kind: "map", valueType: Node }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
   ]
 });
 

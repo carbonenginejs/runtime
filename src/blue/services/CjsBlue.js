@@ -83,11 +83,13 @@ export class CjsBlue
    * @param {function(object, object, (number|string|null)): void} onChild
    *   Receives the child, the member declaration, and the collection index or
    *   key (null for a direct member).
+   * @param {boolean} [blueRowsOnly=true] Whether only Carbon's own rows are walked (see
+   *   BlueClasses.enumerateChildren__Filter); false for a caller of ours that needs our members too.
    * @returns {void}
    */
-  EnumerateChildren(obj, onChild)
+  EnumerateChildren(obj, onChild, blueRowsOnly = true)
   {
-    BlueClasses.enumerateChildren__OnChild(obj, onChild);
+    BlueClasses.enumerateChildren__OnChild(obj, onChild, blueRowsOnly);
   }
 
   /**
@@ -100,11 +102,12 @@ export class CjsBlue
    * @param {function(object, number, object, object): void} onListItem List or set item.
    * @param {function(object, string, object, object): void} onDictItem Map value.
    * @param {function(object): boolean} filter Member declaration test.
+   * @param {boolean} [blueRowsOnly=true] Whether only Carbon's own rows are walked.
    * @returns {void}
    */
-  EnumerateChildren__Filter(obj, onAttribute, onListItem, onDictItem, filter)
+  EnumerateChildren__Filter(obj, onAttribute, onListItem, onDictItem, filter, blueRowsOnly = true)
   {
-    BlueClasses.enumerateChildren__Filter(obj, onAttribute, onListItem, onDictItem, filter);
+    BlueClasses.enumerateChildren__Filter(obj, onAttribute, onListItem, onDictItem, filter, blueRowsOnly);
   }
 
   /**

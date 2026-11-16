@@ -597,7 +597,8 @@ export class CjsAudioSystem
                 adopted.push(this.AdoptCurveSetDriver(value));
             }
 
-            blue.EnumerateChildren(value, child => stack.push(child));
+            // Ours: every audio object in the graph, also those only our members hold.
+            blue.EnumerateChildren(value, child => stack.push(child), false);
         }
         return adopted;
     }
@@ -665,7 +666,8 @@ export class CjsAudioSystem
                 released.push(value);
             }
 
-            blue.EnumerateChildren(value, child => stack.push(child));
+            // Ours: every audio object in the graph, also those only our members hold.
+            blue.EnumerateChildren(value, child => stack.push(child), false);
         }
         return released;
     }

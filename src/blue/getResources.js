@@ -31,7 +31,9 @@ export function GetResources(root, out)
 
     if (obj.isResource === true) out.push(obj);
 
-    BlueClasses.enumerateChildren__OnChild(obj, child => stack.push(child));
+    // Ours, for the resource watch and keep-alive: every reachable resource, also those only our members hold
+    // (a light's profile, a mesh's low-resolution geometry), so it walks our rows as well as Carbon's.
+    BlueClasses.enumerateChildren__OnChild(obj, child => stack.push(child), false);
   }
   return out;
 }
