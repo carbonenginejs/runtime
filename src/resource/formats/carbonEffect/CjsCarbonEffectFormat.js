@@ -2,7 +2,6 @@ import { asUint8Array } from "#utils/bytes";
 import { CjsFormat } from "../../format/CjsFormat.js";
 import { CjsCarbonEffectReader } from "../../format/carbonEffect/CjsCarbonEffectReader.js";
 import {
-    CLASS_KEYS,
     DEFAULT_VALUES,
     OUTPUT_JSON,
     OUTPUT_METADATA,
@@ -12,9 +11,7 @@ import {
     readWithValues,
     toJsonValue,
     readDescription,
-    writeWithValues,
-    validateClass,
-    validateClassKey
+    writeWithValues
 } from "./core/helpers.js";
 
 const FORMAT_NAME = "CjsCarbonEffectFormat";
@@ -45,8 +42,6 @@ export class CjsCarbonEffectFormat extends CjsFormat
 
     _permutation = DEFAULT_VALUES.permutation;
 
-    _classes = DEFAULT_VALUES.classes;
-
     /**
      * Create a reusable format profile.
      *
@@ -71,7 +66,6 @@ export class CjsCarbonEffectFormat extends CjsFormat
         this._emit = values.emit;
         this._source = values.source;
         this._permutation = values.permutation;
-        this._classes = values.classes;
 
         return this;
     }
@@ -87,65 +81,8 @@ export class CjsCarbonEffectFormat extends CjsFormat
         return normalizeValues({
             emit: this._emit,
             source: this._source,
-            permutation: this._permutation,
-            classes: this._classes
+            permutation: this._permutation
         }, options, FORMAT_NAME);
-    }
-
-    /**
-     * Set multiple node-class constructors for this profile.
-     *
-     * @param {object} [classes] Map of node class keys to constructors. See {@link CjsCarbonEffectFormat.classKeys}.
-     * @returns {CjsCarbonEffectFormat} This format profile.
-     */
-    SetClasses(classes = {})
-    {
-        return this.SetConfiguration({ classes });
-    }
-
-    /**
-     * Set one node-class constructor for this profile.
-     *
-     * @param {string} type Node class key.
-     * @param {Function|null|undefined} Class Constructor to use, or nullish to delete.
-     * @returns {CjsCarbonEffectFormat} This format profile.
-     */
-    SetClass(type, Class)
-    {
-        if (Class === null || Class === undefined)
-        {
-            validateClassKey(type, FORMAT_NAME);
-            const classes = { ...this._classes };
-            delete classes[type];
-            this._classes = classes;
-            return this;
-        }
-
-        validateClass(type, Class, FORMAT_NAME);
-        return this.SetConfiguration({ classes: { [type]: Class } });
-    }
-
-    /**
-     * Get a configured node-class constructor.
-     *
-     * @param {string} type Node class key.
-     * @returns {Function|undefined} The registered constructor, if any.
-     */
-    GetClass(type)
-    {
-        validateClassKey(type, FORMAT_NAME);
-        return this._classes[type];
-    }
-
-    /**
-     * Whether this reader has a constructor registered for a node class key.
-     *
-     * @param {string} type Node class key.
-     * @returns {boolean} True when a constructor is registered.
-     */
-    HasClass(type)
-    {
-        return !!this.GetClass(type);
     }
 
     /**
@@ -276,8 +213,6 @@ export class CjsCarbonEffectFormat extends CjsFormat
     {
         return writeWithValues(parts, options);
     }
-
-    static classKeys = CLASS_KEYS;
 
     static id = "CjsCarbonEffectFormat";
 

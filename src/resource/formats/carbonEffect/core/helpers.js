@@ -10,7 +10,7 @@ import { CjsCarbonEffectReader } from "../../../format/carbonEffect/CjsCarbonEff
 import { CjsCarbonEffectWriter } from "../../../format/carbonEffect/CjsCarbonEffectWriter.js";
 import { Tr2EffectDescription } from "../../../shader/reflection/Tr2EffectDescription.js";
 import { effectHeader } from "../../../format/effect/effectHeader.js";
-import { CLASS_KEYS, emitEffectJson } from "./json.js";
+import { emitEffectJson } from "./json.js";
 
 export const OUTPUT_JSON = "json";
 export const OUTPUT_RAW = "raw";
@@ -19,71 +19,11 @@ export const OUTPUT_METADATA = "metadata";
 export const DEFAULT_VALUES = {
     emit: OUTPUT_JSON,
     source: "memory",
-    permutation: null,
-    classes: {}
+    permutation: null
 };
 
 const VALID_EMITS = new Set([ OUTPUT_JSON, OUTPUT_RAW, OUTPUT_METADATA ]);
-const OPTION_KEYS = new Set([ "emit", "source", "permutation", "classes" ]);
-
-/**
- * Validate a `classes` node key against {@link CLASS_KEYS}.
- *
- * @param {string} key Candidate node key.
- * @param {string} [readerName] Reader name used in the thrown error.
- */
-export function validateClassKey(key, readerName = "CjsCarbonEffectFormat")
-{
-    if (!CLASS_KEYS.includes(key))
-    {
-        throw new Error(`${readerName}: unknown class key ${JSON.stringify(key)}; expected one of ${CLASS_KEYS.join(", ")}`);
-    }
-}
-
-/**
- * Validate a single `classes` entry: a known key mapped to a constructor.
- *
- * @param {string} key Node key.
- * @param {Function} Class Candidate constructor.
- * @param {string} [readerName] Reader name used in thrown errors.
- */
-export function validateClass(key, Class, readerName = "CjsCarbonEffectFormat")
-{
-    validateClassKey(key, readerName);
-    if (typeof Class !== "function")
-    {
-        throw new TypeError(`${readerName}: class ${JSON.stringify(key)} must be a constructor`);
-    }
-}
-
-/**
- * Merge and validate a `classes` map over a base map.
- *
- * @param {object} base Current classes map.
- * @param {object} classes Incoming classes map to merge in.
- * @param {string} readerName Reader name used in thrown errors.
- * @returns {object} Merged, validated classes map.
- */
-function mergeClasses(base, classes, readerName)
-{
-    if (!classes || typeof classes !== "object")
-    {
-        throw new TypeError(`${readerName}: classes option must be an object`);
-    }
-
-    const next = { ...base };
-    for (const [ key, Class ] of Object.entries(classes))
-    {
-        if (Class === null || Class === undefined)
-        {
-            delete next[key];
-            continue;
-        }
-        validateClass(key, Class, readerName);
-        next[key] = Class;
-    }
-    return next;
-}
+const OPTION_KEYS = new Set([ "emit", "source", "permutation" ]);
 
 /**
  * Merge format values over a base set and validate them.
@@ -117,15 +57,11 @@ export function normalizeValues(base, options = {}, readerName = "CjsCarbonEffec
     {
         values.source = DEFAULT_VALUES.source;
     }
-    values.classes = Object.prototype.hasOwnProperty.call(options, "classes")
-        ? mergeClasses(base.classes || {}, options.classes, readerName)
-        : { ...(base.classes || {}) };
 
     return {
         emit: values.emit,
         source: values.source,
-        permutation: values.permutation ?? null,
-        classes: values.classes
+        permutation: values.permutation ?? null
     };
 }
 
@@ -194,7 +130,7 @@ export function readWithValues(input, values)
     {
         return emitEffectMetadata(reader, description, resolveSelectedOptions(reader, values.permutation || []));
     }
-    return emitEffectJson(reader, description, { classes: values.classes });
+    return emitEffectJson(reader, description);
 }
 
 /**
@@ -244,4 +180,4 @@ export function writeWithValues(parts, options = {})
     return writer.toBytes();
 }
 
-export { toJsonValue, HlslEffectReadError, CLASS_KEYS };
+export { toJsonValue, HlslEffectReadError };

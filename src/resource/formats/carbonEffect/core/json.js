@@ -7,10 +7,7 @@ import { emitLibrary } from "./metadata.js";
  * the canonical description does not own container metadata.
  *
  * `emitEffectJson(effect, description, options)` returns a plain object whose key
- * order mirrors the reader schema below. When `options.classes` is given,
- * matching node kinds are instantiated and populated as class instances
- * instead of plain object literals — an opt-in alternative to walking the
- * returned JSON into application-specific classes by hand.
+ * order mirrors the reader schema below.
  */
 
 import { shaderStageName } from "../../../format/effect/shaderStageNames.js";
@@ -21,63 +18,20 @@ import {
 } from "../../../format/effect/effectProjection.js";
 
 /**
- * Node keys accepted by {@link emitEffectJson}'s `options.classes` map.
- *
- * Each key names one node shape in the emitted effect graph; the mapped
- * constructor is instantiated with `new` and populated with that node's
- * usual fields instead of a plain object literal.
- *
- * This is a first-pass hydration surface: it covers the top-level effect
- * graph (the header, the default-permutation effect description, its
- * techniques/passes/stage inputs, and per-stage constants/resources/
- * samplers/bytecode). Nested detail that has no dedicated class key yet
- * (shader libraries, parameter annotations, pipeline-input/register
- * signatures) is still emitted as plain, JSON-compatible data.
- */
-export const CLASS_KEYS = [
-    "Root",
-    "Permutation",
-    "EffectDescription",
-    "Technique",
-    "Pass",
-    "StageInput",
-    "Constant",
-    "Resource",
-    "Sampler",
-    "ShaderBytecode"
-];
-
-/**
- * Instantiate and populate a node class, or return the plain props unchanged.
- *
- * @param {object} classes Opt-in node class map.
- * @param {string} key Node key to look up in `classes`.
- * @param {object} props Fields to populate onto the instance.
- * @returns {object} A populated class instance, or `props` when no
- * constructor is registered for `key`.
- */
-function build(classes, key, props)
-{
-    const Ctor = classes[key];
-    return Ctor ? Object.assign(new Ctor(), props) : props;
-}
-
-/**
  * Emit one Tr2ShaderPermutation node.
  *
  * @param {object} permutation Decoded permutation axis.
- * @param {object} classes Opt-in node class map.
  * @returns {object} Emitted permutation record.
  */
-function emitPermutation(permutation, classes)
+function emitPermutation(permutation)
 {
-    return build(classes, "Permutation", {
+    return {
         name: permutation.name,
         options: permutation.options.slice(),
         defaultOption: permutation.defaultOption,
         description: permutation.description,
         type: permutation.type
-    });
+    };
 }
 
 /**
@@ -85,32 +39,30 @@ function emitPermutation(permutation, classes)
  * array (opaque payload; this package does not decode DXBC/HLSL bytecode).
  *
  * @param {object|null} bytecode Captured shader bytecode, or null.
- * @param {object} classes Opt-in node class map.
  * @returns {object|null} Emitted bytecode record, or null.
  */
-function emitShaderBytecode(bytecode, classes)
+function emitShaderBytecode(bytecode)
 {
     if (!bytecode) return null;
-    return build(classes, "ShaderBytecode", {
+    return {
         stageType: bytecode.stageType,
         stageName: bytecode.stageName,
         shaderSize: bytecode.shaderSize,
         stringTableOffset: bytecode.stringTableOffset,
         effectName: bytecode.effectName,
         bytes: Array.from(bytecode.bytes)
-    });
+    };
 }
 
 /**
  * Emit one Tr2EffectConstant node.
  *
  * @param {object} constant Decoded constant-buffer field metadata.
- * @param {object} classes Opt-in node class map.
  * @returns {object} Emitted constant record.
  */
-function emitConstant(constant, classes)
+function emitConstant(constant)
 {
-    return build(classes, "Constant", {
+    return {
         name: constant.name,
         offset: constant.offset,
         size: constant.size,
@@ -119,7 +71,7 @@ function emitConstant(constant, classes)
         elements: constant.elements,
         isSRGB: constant.isSRGB,
         isAutoregister: constant.isAutoregister
-    });
+    };
 }
 
 /**
@@ -127,19 +79,18 @@ function emitConstant(constant, classes)
  *
  * @param {number} registerIndex Shader register index.
  * @param {object} resource Decoded resource metadata.
- * @param {object} classes Opt-in node class map.
  * @returns {object} Emitted resource record.
  */
-function emitResource(registerIndex, resource, classes)
+function emitResource(registerIndex, resource)
 {
-    return build(classes, "Resource", {
+    return {
         registerIndex,
         name: resource.name,
         type: resource.type,
         arrayElements: resource.arrayElements,
         isSRGB: resource.isSRGB,
         isAutoregister: resource.isAutoregister
-    });
+    };
 }
 
 /**
@@ -147,13 +98,12 @@ function emitResource(registerIndex, resource, classes)
  *
  * @param {number} registerIndex Shader register index.
  * @param {object} samplerSetup Decoded sampler setup (name + descriptor).
- * @param {object} classes Opt-in node class map.
  * @returns {object} Emitted sampler record.
  */
-function emitSampler(registerIndex, samplerSetup, classes)
+function emitSampler(registerIndex, samplerSetup)
 {
     const { name, sampler } = projectSampler(samplerSetup);
-    return build(classes, "Sampler", {
+    return {
         registerIndex,
         name,
         isDynamic: !!sampler.isDynamic,
@@ -170,7 +120,7 @@ function emitSampler(registerIndex, samplerSetup, classes)
         borderColor: (sampler.borderColor || []).slice(),
         minLOD: sampler.minLOD,
         maxLOD: sampler.maxLOD
-    });
+    };
 }
 
 /**
@@ -178,69 +128,66 @@ function emitSampler(registerIndex, samplerSetup, classes)
  *
  * @param {object|undefined} stageInput Decoded stage input, if present.
  * @param {number} stageType Trinity shader stage enum value.
- * @param {object} classes Opt-in node class map.
  * @returns {object|null} Emitted stage-input record, or null.
  */
-function emitStageInput(stageInput, stageType, classes, context)
+function emitStageInput(stageInput, stageType, context)
 {
     if (!stageInput || !stageInput.exists) return null;
 
     const signature = stageInput.signature || {};
 
-    return build(classes, "StageInput", {
+    return {
         stageType,
         stageName: shaderStageName(stageType),
-        constants: (stageInput.constants || []).map((constant) => emitConstant(constant, classes)),
+        constants: (stageInput.constants || []).map((constant) => emitConstant(constant)),
         resources: Array.from(
             stageInput.resources || [],
-            ([ registerIndex, resource ]) => emitResource(registerIndex, resource, classes)
+            ([ registerIndex, resource ]) => emitResource(registerIndex, resource)
         ),
         samplers: Array.from(
             stageInput.samplers || [],
-            ([ registerIndex, sampler ]) => emitSampler(registerIndex, sampler, classes)
+            ([ registerIndex, sampler ]) => emitSampler(registerIndex, sampler)
         ),
         uavs: Array.from(
             stageInput.uavs || [],
-            ([ registerIndex, resource ]) => emitResource(registerIndex, resource, classes)
+            ([ registerIndex, resource ]) => emitResource(registerIndex, resource)
         ),
-        bytecode: emitShaderBytecode(stageInput.sourceProgram ? { ...projectProgram(stageInput.sourceProgram, stageType, context), bytes: stageInput.sourceProgram.bytes } : null, classes),
+        bytecode: emitShaderBytecode(stageInput.sourceProgram ? { ...projectProgram(stageInput.sourceProgram, stageType, context), bytes: stageInput.sourceProgram.bytes } : null),
         signature: {
             pipelineInputs: (signature.pipelineInputs || []).map(projectPipelineInput),
             registers: (signature.registers || []).map(entry => projectRegister(entry, stageType)),
             threadGroupSize: signature.threadGroupSize ? { ...signature.threadGroupSize } : null
         }
-    });
+    };
 }
 
 /**
  * Emit one Tr2Pass node.
  *
  * @param {object} pass Decoded technique pass.
- * @param {object} classes Opt-in node class map.
  * @returns {object} Emitted pass record.
  */
-function emitPass(pass, classes, context)
+function emitPass(pass, context)
 {
-    return build(classes, "Pass", {
+    return {
         shaderTypeMask: pass.shaderTypeMask,
-        stageInputs: pass.stageInputs.map((stageInput, stageType) => emitStageInput(stageInput, stageType, classes, context)),
+        stageInputs: pass.stageInputs.map((stageInput, stageType) => emitStageInput(stageInput, stageType, context)),
         renderStates: pass.renderStateValues.map(({ state, value }) => ({ key: state, value }))
-    });
+    };
 }
 
 /**
  * Emit one Tr2EffectTechnique node.
  *
  * @param {object} technique Decoded technique.
- * @param {object} classes Opt-in node class map.
  * @returns {object} Emitted technique record.
  */
-function emitTechnique(technique, classes, context)
+function emitTechnique(technique, context)
 {
-    return build(classes, "Technique", {
+    return {
         name: technique.name,
         shaderTypeMask: technique.shaderTypeMask,
-        passes: technique.passes.map((pass) => emitPass(pass, classes, context)),
+        passes: technique.passes.map((pass) => emitPass(pass, context)),
         // Shader-library (v14+ ray tracing) metadata has no dedicated class
         // key yet; emitted as plain, JSON-compatible data.
         libraries: technique.libraries.map(library =>
@@ -263,7 +210,7 @@ function emitTechnique(technique, classes, context)
                 } : null
             };
         })
-    });
+    };
 }
 
 /**
@@ -285,23 +232,21 @@ function emitAnnotations(annotations)
  * techniques, passes, and stage metadata.
  *
  * @param {object} description Decoded effect description (`Tr2Shader.GetEffectDescription()`).
- * @param {object} classes Opt-in node class map.
  * @returns {object} Emitted effect-description record.
  */
-function emitEffectDescription(description, classes, context)
+function emitEffectDescription(description, context)
 {
-    return build(classes, "EffectDescription", {
+    return {
         version: context.version,
         effectName: context.effectName,
-        techniques: description.techniques.map((technique) => emitTechnique(technique, classes, context)),
+        techniques: description.techniques.map((technique) => emitTechnique(technique, context)),
         annotations: emitAnnotations(description.annotations),
         readError: null
-    });
+    };
 }
 
 /**
- * The `emit: "json"` effect graph (node keys in parentheses are the
- * `classes` keys that may replace a plain object):
+ * The `emit: "json"` effect graph:
  *
  * ```text
  * Root: version, compilerVersion, sourcePath, bodyCount, loadError,
@@ -341,24 +286,20 @@ function emitEffectDescription(description, classes, context)
  *
  * @param {object} effect Container reader.
  * @param {object|null} description Decoded effect description, or null.
- * @param {object} [options] Emission options.
- * @param {object} [options.classes] Opt-in node class map. See {@link CLASS_KEYS}.
- * @returns {object} Plain JSON-compatible effect graph, or a populated
- * `classes.Root` instance when provided.
+ * @returns {object} Plain JSON-compatible effect graph.
  */
-export function emitEffectJson(effect, description, options = {})
+export function emitEffectJson(effect, description)
 {
-    const { classes = {} } = options;
     const header = effectHeader(effect);
     const context = { version: header.version, effectName: effect.source };
 
-    return build(classes, "Root", {
+    return {
         version: header.version,
         compilerVersion: header.compilerVersion,
         sourcePath: effect.source,
         bodyCount: header.records.length,
-        permutations: header.permutations.map((permutation) => emitPermutation(permutation, classes)),
-        effect: description ? emitEffectDescription(description, classes, context) : null,
+        permutations: header.permutations.map((permutation) => emitPermutation(permutation)),
+        effect: description ? emitEffectDescription(description, context) : null,
         loadError: null
-    });
+    };
 }

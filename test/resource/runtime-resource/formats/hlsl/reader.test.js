@@ -195,66 +195,10 @@ test("truncated header is rejected with a read error", () =>
     assert.throws(() => CjsCarbonEffectFormat.read(bytes));
 });
 
-test("CLASS_KEYS lists the hydratable node kinds", () =>
-{
-    assert.deepEqual(CjsCarbonEffectFormat.classKeys, [
-        "Root",
-        "Permutation",
-        "EffectDescription",
-        "Technique",
-        "Pass",
-        "StageInput",
-        "Constant",
-        "Resource",
-        "Sampler",
-        "ShaderBytecode"
-    ]);
-});
-
-test("classes option hydrates registered node kinds instead of plain objects", () =>
-{
-    class EffectRoot
-    {}
-    class ShaderPermutation
-    {}
-
-    const bytes = buildEffectBytes({
-        permutations: [ { name: "BLEND_MODE", description: "", defaultOption: 0, options: [ "OPAQUE" ] } ]
-    });
-    const result = CjsCarbonEffectFormat.read(bytes, {
-        source: "synthetic",
-        classes: { Root: EffectRoot, Permutation: ShaderPermutation }
-    });
-
-    assert.ok(result instanceof EffectRoot);
-    assert.ok(result.permutations[0] instanceof ShaderPermutation);
-    assert.equal(result.permutations[0].name, "BLEND_MODE");
-});
-
-test("instance SetClass/SetClasses/GetClass/HasClass manage the node class map", () =>
-{
-    class EffectRoot
-    {}
-
-    const reader = new CjsCarbonEffectFormat();
-    assert.equal(reader.HasClass("Root"), false);
-    reader.SetClass("Root", EffectRoot);
-    assert.equal(reader.HasClass("Root"), true);
-    assert.equal(reader.GetClass("Root"), EffectRoot);
-
-    reader.SetClass("Root", null);
-    assert.equal(reader.HasClass("Root"), false);
-
-    reader.SetClasses({ Root: EffectRoot });
-    assert.equal(reader.GetClass("Root"), EffectRoot);
-
-    assert.throws(() => reader.GetClass("NotARealKey"), /unknown class key/);
-    assert.throws(() => reader.SetClass("NotARealKey", EffectRoot), /unknown class key/);
-    assert.throws(() => reader.SetClass("Root", 123), /must be a constructor/);
-});
-
-test("unknown options and non-object classes are rejected", () =>
+test("unknown options, classes included, are rejected", () =>
 {
     assert.throws(() => new CjsCarbonEffectFormat({ nonsense: true }), /unknown option/);
-    assert.throws(() => CjsCarbonEffectFormat.read(buildEffectBytes(), { classes: 123 }), /classes option must be an object/);
+    assert.throws(() => CjsCarbonEffectFormat.read(buildEffectBytes(), { classes: {} }), /unknown option "classes"/);
+    assert.equal(CjsCarbonEffectFormat.classKeys, undefined);
+    assert.equal(CjsCarbonEffectFormat.prototype.SetClass, undefined);
 });

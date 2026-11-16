@@ -30,11 +30,10 @@ export const DEFAULT_VALUES = {
     source: "memory",
     decodeInstructions: true,
     permutation: null,
-    schema: null,
-    classes: {}
+    schema: null
 };
 
-const OPTION_KEYS = new Set([ "emit", "source", "decodeInstructions", "permutation", "schema", "classes" ]);
+const OPTION_KEYS = new Set([ "emit", "source", "decodeInstructions", "permutation", "schema" ]);
 // One emit, as WebGL has. `Read` returns the container-backed document and that
 // document is complete: the analysis, WGSL, metadata and permutation views the
 // caller selects among, plus `backendBodySet`, which is every translated body
@@ -69,11 +68,6 @@ function assertKnownOptions(options, readerName)
     }
 }
 
-function classMap(values)
-{
-    return values && values.classes ? values.classes : {};
-}
-
 function cloneValues(values)
 {
     return {
@@ -81,57 +75,8 @@ function cloneValues(values)
         source: values.source ?? DEFAULT_VALUES.source,
         decodeInstructions: values.decodeInstructions ?? DEFAULT_VALUES.decodeInstructions,
         permutation: values.permutation ?? null,
-        schema: values.schema ?? null,
-        classes: { ...classMap(values) }
+        schema: values.schema ?? null
     };
-}
-
-/**
- * Rejects class override keys outside a format reader's supported class set.
- *
- * @param {string[]} classKeys Supported class override keys.
- * @param {string} key Candidate override key.
- * @param {string} readerName Reader name used in diagnostics.
- */
-export function validateClassKey(classKeys, key, readerName)
-{
-    if (!classKeys.includes(key))
-    {
-        throw new Error(`${readerName} unknown class type "${String(key)}"`);
-    }
-}
-
-/**
- * Validates one constructor supplied through a format reader class override.
- *
- * @param {string[]} classKeys Supported class override keys.
- * @param {string} type Candidate override key.
- * @param {Function} Class Candidate constructor.
- * @param {string} readerName Reader name used in diagnostics.
- */
-export function validateClass(classKeys, type, Class, readerName)
-{
-    validateClassKey(classKeys, type, readerName);
-    if (typeof Class !== "function")
-    {
-        throw new TypeError(`${readerName} class "${type}" must be a constructor`);
-    }
-}
-
-function mergeClasses(values, classes, classKeys, readerName)
-{
-    if (!classes || typeof classes !== "object")
-    {
-        throw new TypeError(`${readerName} classes option must be an object`);
-    }
-
-    const next = { ...values.classes };
-    for (const [ type, Class ] of Object.entries(classes))
-    {
-        validateClass(classKeys, type, Class, readerName);
-        next[type] = Class;
-    }
-    values.classes = next;
 }
 
 /**
@@ -139,11 +84,10 @@ function mergeClasses(values, classes, classKeys, readerName)
  *
  * @param {object} base Current values.
  * @param {object} [options] Values to merge in.
- * @param {string[]} classKeys Valid class keys.
  * @param {string} readerName Reader name used in error messages.
  * @returns {object} A validated copy of the merged values.
  */
-export function normalizeValues(base, options = {}, classKeys = [], readerName = "CjsWebgpuFormat")
+export function normalizeValues(base, options = {}, readerName = "CjsWebgpuFormat")
 {
     if (!options || typeof options !== "object")
     {
@@ -158,7 +102,6 @@ export function normalizeValues(base, options = {}, classKeys = [], readerName =
     if (Object.hasOwn(options, "decodeInstructions")) values.decodeInstructions = !!options.decodeInstructions;
     if (Object.hasOwn(options, "permutation")) values.permutation = options.permutation ?? null;
     if (Object.hasOwn(options, "schema")) values.schema = options.schema ?? null;
-    if (Object.hasOwn(options, "classes")) mergeClasses(values, options.classes, classKeys, readerName);
     return values;
 }
 

@@ -1,5 +1,4 @@
 import { CjsFormat } from "../../format/CjsFormat.js";
-import { CLASS_KEYS } from "./core/schema.js";
 import { lowerDxbcToIr } from "./core/ir/lowerDxbcToIr.js";
 import { buildWgsl } from "./core/wgsl/emitWgsl.js";
 import { buildWgslBindingPlan } from "./core/wgsl/buildWgslBindingPlan.js";
@@ -17,9 +16,7 @@ import {
     isCarbonWebgpu,
     normalizeValues,
     readWithValues,
-    toJsonValue,
-    validateClass,
-    validateClassKey
+    toJsonValue
 } from "./core/helpers.js";
 
 const FORMAT_NAME = "CjsWebgpuFormat";
@@ -48,8 +45,6 @@ export class CjsWebgpuFormat extends CjsFormat
 
     _schema = DEFAULT_VALUES.schema;
 
-    _classes = {};
-
     /**
      * Create a reusable format profile.
      *
@@ -69,13 +64,12 @@ export class CjsWebgpuFormat extends CjsFormat
      */
     SetConfiguration(options = {})
     {
-        const values = normalizeValues(this.GetConfiguration(), options, CLASS_KEYS, FORMAT_NAME);
+        const values = normalizeValues(this.GetConfiguration(), options, FORMAT_NAME);
         this._emit = values.emit;
         this._source = values.source;
         this._decodeInstructions = values.decodeInstructions;
         this._permutation = values.permutation;
         this._schema = values.schema;
-        this._classes = values.classes;
         return this;
     }
 
@@ -92,64 +86,8 @@ export class CjsWebgpuFormat extends CjsFormat
             source: this._source,
             decodeInstructions: this._decodeInstructions,
             permutation: this._permutation,
-            schema: this._schema,
-            classes: this._classes
-        }, options, CLASS_KEYS, FORMAT_NAME);
-    }
-
-    /**
-     * Set multiple node-class constructors for this profile.
-     *
-     * @param {object} [classes] Map of node class keys to constructors.
-     * @returns {CjsWebgpuFormat} This format profile.
-     */
-    SetClasses(classes = {})
-    {
-        return this.SetConfiguration({ classes });
-    }
-
-    /**
-     * Set one node-class constructor for this profile.
-     *
-     * @param {string} type Node class key.
-     * @param {Function|null|undefined} Class constructor to use, or nullish to delete.
-     * @returns {CjsWebgpuFormat} This format profile.
-     */
-    SetClass(type, Class)
-    {
-        validateClassKey(CLASS_KEYS, type, FORMAT_NAME);
-        if (Class === null || Class === undefined)
-        {
-            delete this._classes[type];
-            return this;
-        }
-
-        validateClass(CLASS_KEYS, type, Class, FORMAT_NAME);
-        this._classes = { ...this._classes, [type]: Class };
-        return this;
-    }
-
-    /**
-     * Get a configured node-class constructor.
-     *
-     * @param {string} type Node class key.
-     * @returns {Function|undefined} The registered constructor, if any.
-     */
-    GetClass(type)
-    {
-        validateClassKey(CLASS_KEYS, type, FORMAT_NAME);
-        return this._classes[type];
-    }
-
-    /**
-     * Whether this format profile has a constructor registered for a node key.
-     *
-     * @param {string} type Node class key.
-     * @returns {boolean} True when a constructor is registered.
-     */
-    HasClass(type)
-    {
-        return !!this.GetClass(type);
+            schema: this._schema
+        }, options, FORMAT_NAME);
     }
 
     /**
@@ -289,7 +227,7 @@ export class CjsWebgpuFormat extends CjsFormat
      */
     static read(input, options = {})
     {
-        return readWithValues(input, normalizeValues(DEFAULT_VALUES, options, CLASS_KEYS, FORMAT_NAME));
+        return readWithValues(input, normalizeValues(DEFAULT_VALUES, options, FORMAT_NAME));
     }
 
     /**
@@ -301,7 +239,7 @@ export class CjsWebgpuFormat extends CjsFormat
      */
     static inspect(input, options = {})
     {
-        return inspectWithValues(input, normalizeValues(DEFAULT_VALUES, options, CLASS_KEYS, FORMAT_NAME));
+        return inspectWithValues(input, normalizeValues(DEFAULT_VALUES, options, FORMAT_NAME));
     }
 
     /**
@@ -313,7 +251,7 @@ export class CjsWebgpuFormat extends CjsFormat
      */
     static analyzeEffect(input, options = {})
     {
-        return analyzeEffectWithValues(input, normalizeValues(DEFAULT_VALUES, options, CLASS_KEYS, FORMAT_NAME));
+        return analyzeEffectWithValues(input, normalizeValues(DEFAULT_VALUES, options, FORMAT_NAME));
     }
 
     /**
@@ -422,8 +360,6 @@ export class CjsWebgpuFormat extends CjsFormat
     {
         return toJsonValue(value);
     }
-
-    static classKeys = CLASS_KEYS;
 
     static id = "CjsWebgpuFormat";
 

@@ -8,9 +8,6 @@ import * as CjsWebgpuFormatModule from "../../../../../src/resource/formats/webg
 import { buildMinimalStagedEffectBytes } from "./synthetic.js";
 import { readContainer } from "./support/readContainer.js";
 
-class Package {}
-class Resource {}
-
 // The compiler is a format inside runtime-resource now, so its packageVersion
 // is the emitted producer/format version, no longer the host manifest version.
 const FORMAT_VERSION = "0.11.1";
@@ -50,30 +47,24 @@ test("reader exposes the expected public profile API", () =>
         "BuildWgsl",
         "BuildWgslBindingPlan",
         "BuildWgslSet",
-        "GetClass",
         "GetConfiguration",
-        "HasClass",
         "Inspect",
         "Read",
-        "SetClass",
-        "SetClasses",
         "SetConfiguration",
         "ToJSON",
         "constructor"
     ].sort());
 });
 
-test("reader manages values and classes", () =>
+test("reader manages values and refuses a classes option", () =>
 {
     const reader = new CjsWebgpuFormat({
-        classes: { Package },
         source: "profile",
         decodeInstructions: false
-    }).SetClass("Resource", Resource);
+    });
 
-    assert.equal(reader.HasClass("Package"), true);
-    assert.equal(reader.HasClass("Resource"), true);
-    assert.equal(reader.GetClass("Package"), Package);
+    assert.throws(() => new CjsWebgpuFormat({ classes: {} }), /unknown option "classes"/);
+    assert.equal(CjsWebgpuFormat.classKeys, undefined);
     assert.equal(reader.GetConfiguration().emit, "json");
     assert.equal(reader.GetConfiguration().source, "profile");
     assert.equal(reader.GetConfiguration().decodeInstructions, false);
