@@ -516,7 +516,8 @@ export class Tr2ImpostorManager
     this.effect = null;
     this._ds.Destroy();
     this._itemRt.Destroy();
-    this.atlas.Destroy();
+    // The nullable render target: built on first Resize, dropped here, so a second run finds null.
+    if (this.atlas) this.atlas.Destroy();
     this.atlas = null;
   }
 
