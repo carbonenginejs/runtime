@@ -13,7 +13,7 @@ import * as runtime from "../../npm/dist/carbonenginejs.min.js";
 /** The bundle's resMan over one file's bytes, with the shipped Black object builder. */
 function shippedResMan(bytes)
 {
-    const manager = new runtime.CjsBlueResMan({ source: { Read: () => bytes } });
+    const manager = new runtime.BlueResMan({ source: { Read: () => bytes } });
     manager.RegisterObjectBuilder("black", runtime.DefaultConfiguration.objectBuilders.black);
     return manager;
 }
@@ -67,7 +67,7 @@ test("shipped minified bundle constructs an operator-provided generated Red mate
 test("shipped minified SOF builds a hull from real catalog DNA", async () =>
 {
     const black = await fixture("CJS_BUNDLE_SOF_FILE");
-    assert.equal(createHash("md5").update(black).digest("hex"), "a800b64240ea16a7efba1d1b96df3365");
+    assert.equal(createHash("md5").update(black).digest("hex"), "c590f4e5b49af66949594165dfc6793a");
     // SOF takes its catalog as the EveSOFData objects resMan builds from data.black.
     const manager = shippedResMan(black);
     const sof = await runtime.EveSOF.Create({ data: await manager.LoadObject("res:/dx9/model/spaceobjectfactory/data.black") });
