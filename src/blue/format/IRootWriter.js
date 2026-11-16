@@ -10,8 +10,10 @@
 // `BlueMemberIterator` and, with `m_skipDefaults` (on by default), leaves out
 // any member equal to a freshly constructed instance's (IRootWriter.cpp:25-37).
 // Ours writes every declared field, or the persisted ones when
-// `options.persistOnly` asks. DictWriter retains the full shape; YamlWriter opts
-// into Carbon's persisted-only traversal and default comparison.
+// `options.persistOnly` asks, and only Blue's own (a Carbon exposure, as the
+// row's origin BLUE says) when `options.blueRowsOnly` asks. DictWriter retains
+// the full shape: graph values keep our rows. YamlWriter opts into Carbon's
+// persisted-only traversal, its own rows only, and default comparison.
 import { IRootReaderBase } from "./IRootReaderBase.js";
 import { exposure as be } from "#be";
 import { CjsSchema, meta } from "#schema";
@@ -60,6 +62,9 @@ export class IRootWriter extends IRoot
     for (const field of IRootReaderBase.getDictionaryDeclarations(instance.constructor).fields)
     {
       if (!CjsSchema.isFieldExported(field, options)) continue;
+      // A Carbon exposure names its macro; ours (`meta.mapAttribute`) does not. compileClassInfo sets a row's origin
+      // by the same test.
+      if (options.blueRowsOnly === true && typeof field.exposure?.macro !== "string") continue;
 
       if (field.type?.binary === true)
       {

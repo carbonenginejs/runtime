@@ -453,6 +453,7 @@ export function compileClassInfo(Constructor)
   ci.hiddenInherited = new Set();
   ci._declarations = new Map();
   ci._entries = null;
+  ci._entriesWithOurs = null;
   ci.rtti = null;
 
   for (const Interface of ownMappedInterfaces(Constructor)) ci.interfaceTable.push(Schema.getClassName(Interface));
@@ -600,23 +601,25 @@ function provides(mapped, Constructor, Interface)
  * table, then each parent's, a row with PERSIST, first name wins - and the
  * interfaces they ask about. A row its class hides with `hideInherited` is left
  * out, as `BlueRttiType` does. Ours also reads a member Carbon exposes READ that
- * our values path persists (non-carbon-extensions.md).
+ * our values path persists (non-carbon-extensions.md). `entries` holds Carbon's own rows (origin BLUE), as its
+ * table does; `entriesWithOurs` adds ours, for a reader told to read them.
  *
  * @param {ClassInfo} ci The class information.
  * @returns {void}
  */
 export function buildReaderEntries(ci)
 {
-  const entries = new Map();
+  const entries = new Map(), entriesWithOurs = new Map();
   for (let type = ci; type; type = type.parentClassInfo)
   {
     for (const row of type.memberTable)
     {
-      if (entries.has(row.name)) continue;
+      if (entriesWithOurs.has(row.name)) continue;
       if (type !== ci && ci.hiddenInherited.has(row.key)) continue;
       const declaration = type.declarationOf(row);
       if (!(row.editFlags & EDITFLAGS.PERSIST) && declaration.edit?.persist !== true && declaration.edit?.persistOnly !== true) continue;
-      entries.set(row.name, row);
+      entriesWithOurs.set(row.name, row);
+      if (row.origin === ClassInfo.Origin.BLUE) entries.set(row.name, row);
     }
   }
   const Constructor = ci.ctor, mapped = mappedInterfaces(Constructor);
@@ -626,6 +629,7 @@ export function buildReaderEntries(ci)
   ci._isProxy = provides(mapped, Constructor, "IBlueObjectProxy");
   ci._isCustomPersist = provides(mapped, Constructor, "ICustomPersist");
   ci._entries = entries;
+  ci._entriesWithOurs = entriesWithOurs;
 }
 
 /**

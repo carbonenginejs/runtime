@@ -190,6 +190,15 @@ export class ClassInfo
   _entries = null;
 
   /**
+   * Ours, built with `_entries`: the persisted rows by name including our own (`meta.mapAttribute`), which a reader
+   * finds only when told to (`blueRowsOnly` false).
+   *
+   * @cjs Carbon's table holds only its own rows.
+   * @type {Map<string, import("./VarEntry.js").VarEntry>|null}
+   */
+  _entriesWithOurs = null;
+
+  /**
    * Ours, built with `_entries`: whether instances are IInitialize.
    *
    * @cjs Carbon casts each object (BlackReader.cpp:397); ours answers once per class.
@@ -231,6 +240,18 @@ export class ClassInfo
   {
     if (this._entries === null) ClassInfo.entriesBuilder(this);
     return this._entries;
+  }
+
+  /**
+   * The persisted rows by exposed name, our own rows as well as Blue's.
+   *
+   * @cjs The lazy face of `_entriesWithOurs`, built with `entries`.
+   * @returns {Map<string, import("./VarEntry.js").VarEntry>} The rows.
+   */
+  get entriesWithOurs()
+  {
+    if (this._entries === null) ClassInfo.entriesBuilder(this);
+    return this._entriesWithOurs;
   }
 
   /**

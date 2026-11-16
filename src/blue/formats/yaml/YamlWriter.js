@@ -22,6 +22,15 @@ const YAML_WRITER_METADATA_KEYS = new Set([
 export class YamlWriter extends IRootWriter
 {
   _skipDefaults = true;
+
+  /**
+   * Whether only Carbon's own rows are written (origin BLUE), as Carbon's writer walks its member table. False also
+   * writes the rows our classes add with `meta.mapAttribute`, which EVE's readers do not know.
+   *
+   * @cjs Carbon's table has no rows but its own.
+   * @type {boolean}
+   */
+  blueRowsOnly = true;
   _dataStream = null;
   _anchorNumber = 0;
   _document = null;
@@ -413,7 +422,7 @@ export class YamlWriter extends IRootWriter
         this._AddMappingEndEvent();
       }
     }
-    this.WriteMembers(instance, { persistOnly: true, skipDefaults: this._skipDefaults, defaultInstance });
+    this.WriteMembers(instance, { persistOnly: true, blueRowsOnly: this.blueRowsOnly, skipDefaults: this._skipDefaults, defaultInstance });
     this._AddMappingEndEvent();
   }
 

@@ -74,6 +74,16 @@ export class IRootReaderBase
     static className = "IRootReaderBase";
 
     /**
+     * Whether attributes are found among Carbon's own rows only (origin BLUE), as Carbon's member table holds
+     * them. False also finds the rows our classes add with `meta.mapAttribute`; set it only to read a file our
+     * tools wrote with them.
+     *
+     * @cjs Carbon's table has no rows but its own.
+     * @type {boolean}
+     */
+    blueRowsOnly = true;
+
+    /**
      * `s_propertyHandlers`: the handler for each VARTYPE (IRootReader.cpp:13-44).
      * Filled below the class, as `PropertyHandlerTableSetup` fills it.
      *
@@ -547,7 +557,7 @@ export class IRootReaderBase
      */
     FindEntry(name, type)
     {
-        return type.entries.get(name) ?? null;
+        return (this.blueRowsOnly ? type.entries : type.entriesWithOurs).get(name) ?? null;
     }
 
     /** @abstract @returns {bigint} `ReadValue( int64_t& )`. */
