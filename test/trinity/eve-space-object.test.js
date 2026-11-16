@@ -1272,6 +1272,14 @@ test("EveSpaceObject2 restores Carbon world bounds, visibility, renderables, and
   assert.equal(object.IsInFrustum(), true);
   assert.equal(object.lodLevel, Tr2Lod.TR2_LOD_HIGH);
   assert.deepEqual(object.GetRenderables__Impostors([], null), [object, "child"]);
+  assert.deepEqual(calls.find(call => call[0] === "screen"), ["screen", 150, 10]);
+  assert.equal(object.GetLastUsedMeshLod(), 2);
+  assert.deepEqual(calls.find(call => call[0] === "lod"), ["lod", 3, 150]);
+
+  // CE-02: Carbon c8ff474c uses the reciprocal for mesh selection. A larger
+  // factor reduces the pixel size delivered to geometry, rather than increasing it.
+  calls.length = 0;
+  object.UpdateVisibility(UpdateContext({ frustum, lodFactor: 2 }));
   assert.deepEqual(calls.find(call => call[0] === "screen"), ["screen", 37.5, 10]);
   assert.equal(object.GetLastUsedMeshLod(), 2);
   assert.deepEqual(calls.find(call => call[0] === "lod"), ["lod", 3, 37.5]);
@@ -1576,13 +1584,13 @@ test("a mesh-less EveSpaceObject2 with an impact overlay renders its impacts (Ca
     visibilityThreshold: 1,
     lowDetailThreshold: 20,
     mediumDetailThreshold: 60,
-    lodFactor: 1
+    lodFactor: 2
   })), true);
   assert.deepEqual(object.GetRenderables__Impostors([], null), [object]);
   assert.equal(object.GetBatches({}, 0, null, 0), true);
   assert.equal(calls.length, 1);
   // The screen size is computed without a mesh, so impacts pick a real LOD.
-  assert.equal(calls[0][3], 75);
+  assert.equal(calls[0][3], 37.5);
 
   object.impactOverlay = null;
   assert.deepEqual(object.GetRenderables__Impostors([], null), []);

@@ -1937,6 +1937,7 @@ export class EveSpaceObject2 extends EveEntity
   /**
    * Updates Carbon's visibility, pixel-size, and mesh-LOD state, then forwards
    * visibility to the explicitly owned visual branches.
+   * Carbon: UpdateVisibility (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.cpp:1597-1735).
    *
    * @adapted raytracing mesh updates are not ported.
    */
@@ -1958,7 +1959,7 @@ export class EveSpaceObject2 extends EveEntity
     const lowThreshold = updateContext.GetLowDetailThreshold();
     const mediumThreshold = updateContext.GetMediumDetailThreshold();
     const visibilityThreshold = updateContext.GetVisibilityThreshold();
-    const lodFactor = updateContext.GetLodFactor();
+    const invLodFactor = updateContext.GetInvLodFactor();
 
     if (this.boundingSphereRadius > 0 && this._boundingSphereWorldRadius > 0)
     {
@@ -2047,14 +2048,14 @@ export class EveSpaceObject2 extends EveEntity
       }
     }
 
-    // Carbon EveSpaceObject2.cpp:1715-1716 sizes EVERY object, mesh or not: a
+    // Carbon EveSpaceObject2.cpp:1723-1724 sizes EVERY object, mesh or not: a
     // mesh-less modular object still draws its impacts at this LOD.
     EveSpaceObject2._SetSphere(
       EveSpaceObject2._worldSphere,
       this.modelWorldPosition,
       this._boundingSphereWorldRadius
     );
-    this._meshScreenSize = frustum.GetPixelSizeAccrossEst(EveSpaceObject2._worldSphere) * lodFactor;
+    this._meshScreenSize = frustum.GetPixelSizeAccrossEst(EveSpaceObject2._worldSphere) * invLodFactor;
     if (!this._allowLodSelection) this._meshScreenSize = FLOAT_MAX;
     if (this.mesh)
     {
