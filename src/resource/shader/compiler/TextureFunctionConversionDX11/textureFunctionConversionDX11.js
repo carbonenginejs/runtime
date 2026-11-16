@@ -708,9 +708,8 @@ function PatchFunctionHeaders(node, samplers, functions)
  * call, not from the sampler argument (`argumentIndex`), so a call that does
  * not pass the sampler first pairs a texture with whatever argument 0 is.
  *
- * Quirk (TextureFunctionConversionDX11.cpp:544-548 and 597-601; Carbon known
- * defect CE-101): a sampler argument that is not an identifier (`s[0]`,
- * `a.s`), or no texture for it, returns without a message. The `assert`
+ * Quirk (TextureFunctionConversionDX11.cpp:544-548; remaining CE-101): a sampler
+ * argument that is not an identifier (`s[0]`, `a.s`) returns without a message. The `assert`
  * before the `return` is compiled out of the shipped compiler, so the callee
  * keeps its new texture parameter, this call does not get the argument, and
  * this call's arguments are not visited.
@@ -803,8 +802,9 @@ function PatchCalls(state, node, samplers, functions)
                     }
                     if (texture === null || texture.type.symbol)
                     {
+                        // Upstream 6f89cd86, TextureFunctionConversionDX11.cpp:599: CE-101 partial fix.
+                        state.ShowMessage__Location(node.GetLocation(), ParserState.ErrorCode.EC_CUSTOM_ERROR, "Sampler %s is used in a dx9-style texture sampling function without a link to the texture", ToString(samplerArg.name));
                         // assert( false ), compiled out.
-                        // Quirk (TextureFunctionConversionDX11.cpp:599; Carbon known defect CE-101).
                         return;
                     }
                 }

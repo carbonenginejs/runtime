@@ -338,7 +338,7 @@ float4 ps(float2 uv : TEXCOORD0) : COLOR0 { return outer(uv, s); }
     assert.deepEqual(returns(state, "ps", CodeStream.ShadingLanguage.HLSL), ["outer( _new_symbol_0002, uv, s )"]);
 });
 
-test("a sampler argument with no texture leaves the call unpatched, silently (quirk, TextureFunctionConversionDX11.cpp:597-601; Carbon known defect CE-101)", () =>
+test("an unresolved sampler reports Carbon's custom error and leaves the call unpatched (CE-101 partial fix)", () =>
 {
     const state = parsed(`
 sampler2D s;
@@ -346,9 +346,24 @@ float4 inner(sampler2D q, float2 uv) { return tex2D(q, uv); }
 float4 ps(float2 uv : TEXCOORD0) : COLOR0 { return inner(s, uv); }
 `);
     ConvertTextureFunctionsDX11(state);
-    assert.deepEqual(messagesOf(state), []);
+    assert.deepEqual(messagesOf(state), ["(4): error t1046: Sampler s is used in a dx9-style texture sampling function without a link to the texture"]);
+    assert.equal(state.HasErrors(), true);
     assert.equal(header(state, "inner"), "float4 inner( Texture2D _new_symbol_0000, sampler q, float2 uv )");
     assert.deepEqual(returns(state, "ps", CodeStream.ShadingLanguage.HLSL), ["inner( s, uv )"]);
+});
+
+test("a nonidentifier sampler argument still returns silently (remaining CE-101)", () =>
+{
+    const state = parsed(`
+sampler2D s[2];
+float4 inner(sampler2D q, float2 uv) { return tex2D(q, uv); }
+float4 ps(float2 uv : TEXCOORD0) : COLOR0 { return inner(s[0], uv); }
+`);
+    ConvertTextureFunctionsDX11(state);
+    assert.deepEqual(messagesOf(state), []);
+    assert.equal(state.HasErrors(), false);
+    const call = findNodes(state.GetTree(), N.NT_FUNCTION_CALL).find(node => node.GetSymbol() && node.GetSymbol().name.ToString() === "inner");
+    assert.equal(call.GetChildrenCount(), 2, "the texture argument is still omitted");
 });
 
 test("a retyped texture keeps its old type on its declaration node (quirk, TextureFunctionConversionDX11.cpp:110-113, 122-125; Carbon known defect CE-100)", () =>
