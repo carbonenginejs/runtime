@@ -1,10 +1,10 @@
 import { toJsonAcyclic } from "../../../format/jsonPolicies.js";
 import { readGr2Raw } from "./reader.js";
 import { emitJson } from "./json.js";
-import { projectShared, CLASS_KEYS as GR2_CLASS_KEYS } from "./shared.js";
+import { projectShared } from "./shared.js";
 import { tangents } from "./tangents.js";
 import { decompressAnimationCurves } from "./curves.js";
-import { buildCmfFromShared, CMF_CLASS_KEYS, reassembleGr2Lods } from "./targets.js";
+import { buildCmfFromShared, reassembleGr2Lods } from "./targets.js";
 import { hydrateCmf } from "../../cmf/core/utils/hydration.js";
 import { normalizeSelectIndex, selectCmfMeshes } from "../../cmf/core/select.js";
 
@@ -33,14 +33,13 @@ import { normalizeSelectIndex, selectCmfMeshes } from "../../cmf/core/select.js"
  * Normalized GR2 read values.
  *
  * @typedef {object} Gr2Values
- * @property {string} emit Output kind: "json", "gr2Json", "gr2", "cmf" or "raw".
+ * @property {string} emit Output kind: "json", "gr2Json", "cmf" or "raw".
  * @property {boolean} decompressCurves Add decoded knots and controls to compressed curves.
  * @property {Gr2MeshRule} unpackTangents Expand packed tangent frames.
  * @property {Gr2MeshRule} rebuildMissingNormals Generate absent normals.
  * @property {Gr2MeshRule} rebuildMissingTangents Generate absent tangents.
  * @property {Gr2MeshRule} rebuildMissingBiNormals Generate absent binormals.
  * @property {boolean} rebuildMissingBounds Compute absent mesh bounds.
- * @property {Object<string, Function>} classes Hydration constructors keyed by class key.
  * @property {number|null} meshIndex Mesh to keep, counted in the emitted meshes, or null for all.
  * @property {number|null} lodIndex LOD to keep in each mesh, or null for all; "cmf" output only.
  */
@@ -155,13 +154,7 @@ import { normalizeSelectIndex, selectCmfMeshes } from "../../cmf/core/select.js"
  * @property {string[]} animationFileReferences Unique referenced `.gr2` files.
  */
 
-export const CLASS_KEYS = Array.from(new Set([
-    ...GR2_CLASS_KEYS,
-    ...CMF_CLASS_KEYS
-]));
-
 export const OUTPUT_JSON = "json";
-export const OUTPUT_GR2 = "gr2";
 export const OUTPUT_GR2_JSON = "gr2Json";
 export const OUTPUT_CMF = "cmf";
 export const OUTPUT_RAW = "raw";
@@ -174,7 +167,6 @@ export const DEFAULT_VALUES = {
     rebuildMissingTangents: false,
     rebuildMissingBiNormals: false,
     rebuildMissingBounds: false,
-    classes: {},
     meshIndex: null,
     lodIndex: null,
     grannyFileInfo: false
@@ -188,7 +180,6 @@ const OPTION_KEYS = new Set([
     "rebuildMissingTangents",
     "rebuildMissingBiNormals",
     "rebuildMissingBounds",
-    "classes",
     "meshIndex",
     "lodIndex",
     "grannyFileInfo"
@@ -205,25 +196,13 @@ function normalizeEmit(emit)
 {
     if (emit === undefined || emit === OUTPUT_JSON) return OUTPUT_JSON;
     if (emit === OUTPUT_GR2_JSON) return OUTPUT_GR2_JSON;
-    if (emit === OUTPUT_GR2) return OUTPUT_GR2;
     if (emit === OUTPUT_CMF) return OUTPUT_CMF;
     if (emit === OUTPUT_RAW) return OUTPUT_RAW;
-    throw new Error(`CjsGr2Format unknown emit value "${emit}"`);
+    throw new Error(`CjsGr2Format unknown emit value "${emit}"; expected "${OUTPUT_JSON}", "${OUTPUT_GR2_JSON}", "${OUTPUT_CMF}" or "${OUTPUT_RAW}"`);
 }
 
 /**
- * Read the class map from a values object.
- *
- * @param {Gr2Values} values Read values.
- * @returns {Object<string, Function>} The class map, or an empty object.
- */
-function classMap(values)
-{
-    return values && values.classes ? values.classes : {};
-}
-
-/**
- * Copy a values object, including a shallow copy of its class map.
+ * Copy a values object.
  *
  * @param {Gr2Values} values Read values.
  * @returns {Gr2Values} The copy.
@@ -239,7 +218,6 @@ function cloneValues(values)
         rebuildMissingBiNormals: values.rebuildMissingBiNormals,
         rebuildMissingBounds: values.rebuildMissingBounds,
         grannyFileInfo: values.grannyFileInfo,
-        classes: { ...classMap(values) },
         meshIndex: values.meshIndex,
         lodIndex: values.lodIndex
     };
@@ -294,60 +272,6 @@ function validateRule(name, value)
 }
 
 /**
- * Validates a requested runtime class key for the GR2 format reader.
- *
- * @param {string} key Class key to check against `CLASS_KEYS`.
- * @throws {Error} When the key is unknown.
- */
-export function validateClassKey(key)
-{
-    if (!CLASS_KEYS.includes(key))
-    {
-        throw new Error(`CjsGr2Format unknown class type "${key}"`);
-    }
-}
-
-/**
- * Validates a resolved runtime class constructor for the GR2 format reader.
- *
- * @param {string} type Class key.
- * @param {*} Class Constructor registered for the key.
- * @throws {Error} When the key is unknown.
- * @throws {TypeError} When `Class` is not a function.
- */
-export function validateClass(type, Class)
-{
-    validateClassKey(type);
-    if (typeof Class !== "function")
-    {
-        throw new TypeError(`CjsGr2Format class "${type}" must be a constructor`);
-    }
-}
-
-/**
- * Merge validated constructors into a values object's class map.
- *
- * @param {Gr2Values} values Values to update in place.
- * @param {Object<string, Function>} classes Constructors keyed by class key.
- * @throws {TypeError} When `classes` is not an object.
- */
-function mergeClasses(values, classes)
-{
-    if (!classes || typeof classes !== "object")
-    {
-        throw new TypeError("CjsGr2Format classes option must be an object");
-    }
-
-    const next = { ...values.classes };
-    for (const [ type, Class ] of Object.entries(classes))
-    {
-        validateClass(type, Class);
-        next[type] = Class;
-    }
-    values.classes = next;
-}
-
-/**
  * Return the value of the first own key present in the options.
  *
  * @param {object} options Caller options.
@@ -376,13 +300,12 @@ function optionValue(options, keys)
  * @param {Gr2MeshRule} [options.rebuildMissingTangents] Generate absent tangents.
  * @param {Gr2MeshRule} [options.rebuildMissingBiNormals] Generate absent binormals.
  * @param {boolean} [options.rebuildMissingBounds] Compute absent mesh bounds.
- * @param {Object<string, Function>} [options.classes] Constructors to merge into the class map.
  * @param {number|null} [options.meshIndex] Mesh to keep; null or undefined keeps all.
  * @param {number|null} [options.lodIndex] LOD to keep in each mesh; null or undefined keeps all.
  * @param {boolean} [options.grannyFileInfo] Our internal read answers the file info itself (readFileInfoData).
  * @returns {Gr2Values} A new values object.
  * @throws {TypeError} When an option is unknown or invalid.
- * @throws {Error} When `emit` or a class key is unknown.
+ * @throws {Error} When `emit` is unknown.
  */
 export function normalizeValues(base = DEFAULT_VALUES, options = {})
 {
@@ -439,11 +362,6 @@ export function normalizeValues(base = DEFAULT_VALUES, options = {})
         values.rebuildMissingBounds = rebuildMissingBounds;
     }
 
-    if (Object.hasOwn(options, "classes"))
-    {
-        mergeClasses(values, options.classes);
-    }
-
     if (Object.hasOwn(options, "meshIndex"))
     {
         values.meshIndex = normalizeSelectIndex(options.meshIndex, "CjsGr2Format meshIndex");
@@ -454,17 +372,6 @@ export function normalizeValues(base = DEFAULT_VALUES, options = {})
     }
 
     return values;
-}
-
-/**
- * Whether a class map holds at least one constructor.
- *
- * @param {Object<string, Function>} classes Class map.
- * @returns {boolean} True when any value is a function.
- */
-function hasClasses(classes)
-{
-    return !!classes && Object.values(classes).some((Class) => typeof Class === "function");
 }
 
 /**
@@ -774,30 +681,27 @@ function finishProjection(reader, projected, raw, values)
 }
 
 /**
- * Build the GR2 JSON output, hydrated with classes when configured.
+ * Build the GR2 JSON output.
  *
  * @param {Gr2MeshRuleContext["reader"]} reader Format instance or class that started the read.
  * @param {import("./reader.js").RawGr2ReadResult} raw Raw reflected read result.
  * @param {Gr2Values} values Effective read values.
- * @returns {object} The GR2 JSON root, or a hydrated root instance.
+ * @returns {object} The GR2 JSON root.
  */
 function buildJson(reader, raw, values)
 {
     return finishProjection(reader, emitJson(raw.fileInfo, raw.version, {
-        classes: values.emit === OUTPUT_GR2 || ((values.emit === OUTPUT_JSON || values.emit === OUTPUT_GR2_JSON) && hasClasses(values.classes))
-            ? values.classes
-            : {},
         rebuildMissingBounds: values.rebuildMissingBounds
     }), raw, values);
 }
 
 /**
- * Build the CMF output from the shared projection and hydrate it with classes.
+ * Build the CMF output from the shared projection.
  *
  * @param {Gr2MeshRuleContext["reader"]} reader Format instance or class that started the read.
  * @param {import("./reader.js").RawGr2ReadResult} raw Raw reflected read result.
  * @param {Gr2Values} values Effective read values.
- * @returns {object} The hydrated CMF graph.
+ * @returns {object} The CMF graph.
  */
 function buildCmf(reader, raw, values)
 {
@@ -807,12 +711,12 @@ function buildCmf(reader, raw, values)
         raw,
         values
     );
-    // GR2 forwards no hydration source, unlike CMF: its options never accepted one.
     // The selection counts the meshes after their LOD siblings fold in, as
-    // Carbon publishes them.
+    // Carbon publishes them. hydrateCmf with no classes only shapes the plain
+    // graph (each mesh's first-LOD vertex and indices, and absent defaults).
     return hydrateCmf(
         selectCmfMeshes(buildCmfFromShared(reassembleGr2Lods(shared)), values.meshIndex, values.lodIndex),
-        values.classes,
+        {},
         {},
         "CjsGr2Format CMF"
     );
@@ -905,7 +809,7 @@ export function inspectRawGr2Result(parsed)
 }
 
 /**
- * Read our native shared GR2 data without selecting a JSON output or constructing classes.
+ * Read our native shared GR2 data without selecting a JSON output.
  * @param {Gr2MeshRuleContext["reader"]} reader Configured format instance.
  * @param {*} input GR2 bytes or reflected file data.
  * @param {Gr2Values} values Effective decode values.

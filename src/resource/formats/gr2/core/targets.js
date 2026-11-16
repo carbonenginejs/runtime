@@ -1,7 +1,6 @@
 import { buildCmfFromShared } from "../../cmf/core/shared.js";
 import { projectShared } from "./shared.js";
 
-export { CMF_CLASS_KEYS } from "../../cmf/core/constants.js";
 export { buildCmfFromShared };
 
 /**

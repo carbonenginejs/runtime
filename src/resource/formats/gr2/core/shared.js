@@ -42,62 +42,6 @@ const
     INV32767 = INV32767_VALUE;
 
 /**
- * Node keys accepted by {@link projectShared}'s `options.classes` map.
- *
- * Each key names one shared projection node shape; the mapped constructor is
- * instantiated with `new` and populated with that node's usual fields instead
- * of a plain object literal.
- */
-export const CLASS_KEYS = [
-    "Root", "Mesh", "BoneBinding", "IndexGroup", "MorphTarget", "Model",
-    "Skeleton", "Bone", "Animation", "TrackGroup", "TransformTrack", "VectorTrack", "Curve"
-];
-
-/**
- * Constructors used to hydrate shared projection nodes as class instances.
- *
- * Every key is optional; node types with no matching constructor keep the
- * default plain-object shape. See {@link CLASS_KEYS} for valid keys.
- *
- * @typedef {{[key: string]: new () => object}} Gr2NodeClasses
- */
-
-/**
- * Instantiate and populate a node class, or return the plain props unchanged.
- *
- * @param {Gr2NodeClasses} classes Opt-in node class map.
- * @param {string} key Node key to look up in `classes`.
- * @param {object} props Fields to populate onto the instance.
- * @param {object} [hydrationOptions] Extra `SetValues` options forwarded to the instance.
- * @returns {object} A populated class instance, or `props` when no
- * constructor is registered for `key`.
- */
-function build(classes, key, props, hydrationOptions = {})
-{
-    const Ctor = classes[key];
-    return Ctor ? populate(new Ctor(), props, hydrationOptions) : props;
-}
-
-/**
- * Populate a constructed node instance through its `SetValues` method.
- *
- * @param {object} instance Newly constructed node instance.
- * @param {object} props Fields to populate onto the instance.
- * @param {object} [hydrationOptions] Extra `SetValues` options; `skipUpdate` is forced on.
- * @returns {object} The populated instance.
- * @throws {TypeError} When the instance has no `SetValues` method.
- */
-function populate(instance, props, hydrationOptions = {})
-{
-    if (!instance || typeof instance.SetValues !== "function")
-    {
-        throw new TypeError("CjsGr2Format class population requires classes to implement SetValues(values)");
-    }
-    instance.SetValues(props, { ...hydrationOptions, skipUpdate: true });
-    return instance;
-}
-
-/**
  * Root object emitted in the shared GR2 shape.
  *
  * @typedef {object} Gr2SharedRoot
@@ -289,14 +233,13 @@ function uarr(a) { return scalarArray(a).map(x => x >>> 0); }
  * Project one Granny Curve2 object into shared form.
  *
  * @param {object} curve2 Reflected Granny curve object.
- * @param {Gr2NodeClasses} [classes] Opt-in node class map.
  * @param {number[]} [controlFallback=[0]] Controls used when the curve carries none.
  * @returns {object} Compact curve record with format-specific fields.
  */
-function emitCurve(curve2, classes = {}, controlFallback = [ 0 ])
+function emitCurve(curve2, controlFallback = [ 0 ])
 {
     const cd = curve2 && curve2.CurveData;
-    if (!cd) return build(classes, "Curve", { format: 0, degree: 0, error: "no curve data" });
+    if (!cd) return { format: 0, degree: 0, error: "no curve data" };
     const
         h = curveHeader(cd) || { Format: 0, Degree: 0 },
         format = h.Format,
@@ -372,7 +315,7 @@ function emitCurve(curve2, classes = {}, controlFallback = [ 0 ])
         default:
             o.error = `Unknown format ${format}`;
     }
-    return build(classes, "Curve", o);
+    return o;
 }
 
 /**
@@ -420,19 +363,18 @@ function addExtendedData(target, ext)
  * mesh's primary vertex data.
  *
  * @param {object} mt Reflected Granny `granny_morph_target` object.
- * @param {Gr2NodeClasses} [classes] Opt-in node class map.
  * @returns {object} Emitted morph-target record.
  */
-function emitMorphTarget(mt, classes = {})
+function emitMorphTarget(mt)
 {
     const
         vd = mt.VertexData,
         verts = (vd && vd.Vertices) || [];
-    return build(classes, "MorphTarget", {
+    return {
         name: mt.ScalarName ?? "",
         dataIsDeltas: !!mt.DataIsDeltas,
         vertex: emitVertexChannels(verts)
-    });
+    };
 }
 
 /**
@@ -487,10 +429,9 @@ function mappedAnnotationRows(set, vertexCount)
  *
  * @param {object} set Reflected Granny vertex annotation set.
  * @param {number} vertexCount Number of vertices in the owning mesh.
- * @param {Gr2NodeClasses} [classes] Opt-in node class map.
  * @returns {object|null} Emitted morph-target record, or null when the set maps no rows.
  */
-function emitVertexAnnotationTarget(set, vertexCount, classes = {})
+function emitVertexAnnotationTarget(set, vertexCount)
 {
     if (!set || !set.VertexAnnotations?.length) return null;
 
@@ -503,18 +444,17 @@ function emitVertexAnnotationTarget(set, vertexCount, classes = {})
         vertex: emitVertexChannels(mapped.rows)
     };
     if (mapped.vertexIndices) target.vertexIndices = mapped.vertexIndices;
-    return build(classes, "MorphTarget", target);
+    return target;
 }
 
 /**
  * Project a reflected Granny mesh.
  *
  * @param {object} mesh Reflected Granny mesh object.
- * @param {Gr2NodeClasses} [classes] Opt-in node class map.
  * @param {boolean} [rebuildMissingBounds=false] Compute mesh and group bounds from positions.
  * @returns {object} Emitted mesh record.
  */
-function emitMesh(mesh, classes = {}, rebuildMissingBounds = false)
+function emitMesh(mesh, rebuildMissingBounds = false)
 {
     const o = {};
     o.name = mesh.Name ?? "";
@@ -529,7 +469,7 @@ function emitMesh(mesh, classes = {}, rebuildMissingBounds = false)
     o.minBounds = vec3.create(); // alloc: published geometry owns this value beyond the decode call.
     o.maxBounds = vec3.create(); // alloc: published geometry owns this value beyond the decode call.
 
-    o.boneBindings = (mesh.BoneBindings || []).map(bb => build(classes, "BoneBinding", {
+    o.boneBindings = (mesh.BoneBindings || []).map(bb => ({
         name: bb.BoneName ?? "",
         minBounds: vec3.clone((bb.OBBMin || [ 0, 0, 0 ]).map(x => sf(fr(x)))), // alloc: published geometry owns this value beyond the decode call.
         maxBounds: vec3.clone((bb.OBBMax || [ 0, 0, 0 ]).map(x => sf(fr(x)))) // alloc: published geometry owns this value beyond the decode call.
@@ -547,8 +487,8 @@ function emitMesh(mesh, classes = {}, rebuildMissingBounds = false)
     // (TriGrannyRes.cpp:597-602 BakeBlendshape, :1252-1255, :1356-1357).
     const morphTargets = mesh.MorphTargets || [];
     o.morphTargets = morphTargets.length
-        ? morphTargets.map(mt => emitMorphTarget(mt, classes))
-        : (vd?.VertexAnnotationSets || []).map(set => emitVertexAnnotationTarget(set, verts.length, classes)).filter(Boolean);
+        ? morphTargets.map(mt => emitMorphTarget(mt))
+        : (vd?.VertexAnnotationSets || []).map(set => emitVertexAnnotationTarget(set, verts.length)).filter(Boolean);
 
     const
         topo = mesh.PrimaryTopology || {},
@@ -602,7 +542,7 @@ function emitMesh(mesh, classes = {}, rebuildMissingBounds = false)
                     }
                 }
             }
-            o.indices.push(build(classes, "IndexGroup", group));
+            o.indices.push(group);
         }
     }
     if (meshBounds)
@@ -610,7 +550,7 @@ function emitMesh(mesh, classes = {}, rebuildMissingBounds = false)
         o.minBounds = meshBounds.min;
         o.maxBounds = meshBounds.max;
     }
-    return build(classes, "Mesh", o);
+    return o;
 }
 
 /**
@@ -645,10 +585,9 @@ function boundsFromFaces(positions, faces, width = 3)
  * Project a reflected Granny skeleton bone.
  *
  * @param {object} bone Reflected Granny bone object.
- * @param {Gr2NodeClasses} [classes] Opt-in node class map.
  * @returns {object} Emitted bone record.
  */
-function emitBone(bone, classes = {})
+function emitBone(bone)
 {
     const
         t = bone.LocalTransform || bone.Transform ||
@@ -661,23 +600,22 @@ function emitBone(bone, classes = {})
     if (t.flags & 2) o.orientation = farr(t.orientation, [ 0, 0, 0, 1 ]);
     if (t.flags & 4) o.scaleShear = farr(t.scaleShear, [ 1, 0, 0, 0, 1, 0, 0, 0, 1 ]);
     addExtendedData(o, bone.ExtendedData);
-    return build(classes, "Bone", o);
+    return o;
 }
 
 /**
  * Project a reflected Granny skeleton.
  *
  * @param {object|null} skel Reflected Granny skeleton object.
- * @param {Gr2NodeClasses} [classes] Opt-in node class map.
  * @returns {object} Emitted skeleton record.
  */
-function emitSkeleton(skel, classes = {})
+function emitSkeleton(skel)
 {
     const o = {};
     o.name = skel ? (skel.Name ?? "") : "";
-    o.bones = skel ? (skel.Bones || []).map(b => emitBone(b, classes)) : [];
+    o.bones = skel ? (skel.Bones || []).map(b => emitBone(b)) : [];
     if (skel) addExtendedData(o, skel.ExtendedData);
-    return build(classes, "Skeleton", o);
+    return o;
 }
 
 /**
@@ -685,11 +623,10 @@ function emitSkeleton(skel, classes = {})
  *
  * @param {object} model Reflected Granny model object.
  * @param {object} fileInfo Root reflected Granny file-info object.
- * @param {Gr2NodeClasses} [classes] Opt-in node class map.
  * @param {WeakMap<object, object>} [skeletonCache] Emitted skeleton identity cache.
  * @returns {object} Emitted model record.
  */
-function emitModel(model, fileInfo, classes = {}, skeletonCache = new WeakMap())
+function emitModel(model, fileInfo, skeletonCache = new WeakMap())
 {
     const o = {};
     o.name = model.Name ?? "";
@@ -699,7 +636,7 @@ function emitModel(model, fileInfo, classes = {}, skeletonCache = new WeakMap())
     }
     else
     {
-        o.skeleton = emitSkeleton(model.Skeleton, classes);
+        o.skeleton = emitSkeleton(model.Skeleton);
         if (model.Skeleton) skeletonCache.set(model.Skeleton, o.skeleton);
     }
     // Required by Tr2GrannyAnimation.GetDynamicBounds: Carbon adds the model's
@@ -722,71 +659,67 @@ function emitModel(model, fileInfo, classes = {}, skeletonCache = new WeakMap())
         return idx;
     });
     addExtendedData(o, model.ExtendedData);
-    return build(classes, "Model", o);
+    return o;
 }
 
 /**
  * Project a reflected Granny transform track.
  *
  * @param {object} tt Reflected Granny transform-track object.
- * @param {Gr2NodeClasses} [classes] Opt-in node class map.
  * @returns {object} Emitted transform-track record.
  */
-function emitTransformTrack(tt, classes = {})
+function emitTransformTrack(tt)
 {
     // Neither runtime transform consumers nor JSON can use Granny's non-finite
     // controls. Preserve each channel's meaning with Granny's corresponding
     // identity rather than the scalar zero used for untyped data. Knot times
     // remain on the strict finite-zero projection path above.
-    return build(classes, "TransformTrack", {
+    return {
         name: tt.Name ?? "",
         flags: tt.Flags | 0,
-        orientation: emitCurve(tt.OrientationCurve, classes, [ 0, 0, 0, 1 ]),
-        position: emitCurve(tt.PositionCurve, classes, [ 0, 0, 0 ]),
-        scaleShear: emitCurve(tt.ScaleShearCurve, classes, [ 1, 0, 0, 0, 1, 0, 0, 0, 1 ])
-    });
+        orientation: emitCurve(tt.OrientationCurve, [ 0, 0, 0, 1 ]),
+        position: emitCurve(tt.PositionCurve, [ 0, 0, 0 ]),
+        scaleShear: emitCurve(tt.ScaleShearCurve, [ 1, 0, 0, 0, 1, 0, 0, 0, 1 ])
+    };
 }
 
 /**
  * Project a reflected Granny vector track.
  *
  * @param {object} vt Reflected Granny vector-track object.
- * @param {Gr2NodeClasses} [classes] Opt-in node class map.
  * @returns {object} Emitted vector-track record.
  */
-function emitVectorTrack(vt, classes = {})
+function emitVectorTrack(vt)
 {
-    return build(classes, "VectorTrack", {
+    return {
         name: vt.Name ?? "",
         dimension: vt.Dimension | 0,
-        valueCurve: emitCurve(vt.ValueCurve, classes)
-    });
+        valueCurve: emitCurve(vt.ValueCurve)
+    };
 }
 
 /**
  * Project a reflected Granny track group.
  *
  * @param {object} tg Reflected Granny track-group object.
- * @param {Gr2NodeClasses} [classes] Opt-in node class map.
  * @returns {object} Emitted track-group record.
  */
-function emitTrackGroup(tg, classes = {})
+function emitTrackGroup(tg)
 {
-    return build(classes, "TrackGroup", {
+    return {
         name: tg.Name ?? "",
-        transformTracks: (tg.TransformTracks || []).map(tt => emitTransformTrack(tt, classes)),
-        vectorTracks: (tg.VectorTracks || []).map(vt => emitVectorTrack(vt, classes))
-    });
+        transformTracks: (tg.TransformTracks || []).map(tt => emitTransformTrack(tt)),
+        vectorTracks: (tg.VectorTracks || []).map(vt => emitVectorTrack(vt))
+    };
 }
 
 /**
  * Project a reflected Granny animation.
  *
  * @param {object} anim Reflected Granny animation object.
- * @param {Gr2NodeClasses} [classes] Opt-in node class map.
  * @returns {object} Emitted animation record.
  */
-function emitAnimation(anim, classes = {})
+function emitAnimation(anim)
 {
     const o = {};
     o.name = anim.Name ?? "";
@@ -795,9 +728,9 @@ function emitAnimation(anim, classes = {})
     o.oversampling = sf(fr(anim.Oversampling));
     o.defaultLoopCount = anim.DefaultLoopCount | 0;
     o.flags = anim.Flags | 0;
-    o.trackGroups = (anim.TrackGroups || []).filter(t => t).map(tg => emitTrackGroup(tg, classes));
+    o.trackGroups = (anim.TrackGroups || []).filter(t => t).map(tg => emitTrackGroup(tg));
     addExtendedData(o, anim.ExtendedData);
-    return build(classes, "Animation", o);
+    return o;
 }
 
 /**
@@ -806,28 +739,21 @@ function emitAnimation(anim, classes = {})
  * The key order and numeric conversion rules are stable so downstream tools can
  * compare emitted data.
  *
- * When `options.classes` is given, matching node types are instantiated and
- * populated as class instances instead of plain object literals; an opt-in
- * alternative to walking the returned projection into application-specific
- * classes by hand. See {@link CLASS_KEYS} for the recognized keys.
- *
  * @param {object} fileInfo Reflected `granny_file_info` object from `reader.js`.
  * @param {number} version Granny file format revision.
  * @param {object} [options] Emission options.
- * @param {Gr2NodeClasses} [options.classes] Opt-in node class map.
  * @param {boolean} [options.rebuildMissingBounds=false] Compute mesh and group bounds from positions.
- * @returns {Gr2SharedRoot} Plain shared projection, or a
- * populated `classes.Root` instance when provided.
+ * @returns {Gr2SharedRoot} Plain shared projection.
  */
 export function projectShared(fileInfo, version, options = {})
 {
-    const { classes = {}, rebuildMissingBounds = false, ...hydrationOptions } = options;
+    const { rebuildMissingBounds = false } = options;
     const skeletonCache = new WeakMap();
-    return build(classes, "Root", {
+    return {
         grannyFileFormatRevision: version | 0,
         grannyFileSource: fileInfo.FromFileName ?? "",
-        meshes: (fileInfo.Meshes || []).filter(m => m).map(m => emitMesh(m, classes, rebuildMissingBounds)),
-        models: (fileInfo.Models || []).filter(m => m).map(m => emitModel(m, fileInfo, classes, skeletonCache)),
-        animations: (fileInfo.Animations || []).filter(a => a).map(a => emitAnimation(a, classes))
-    }, hydrationOptions);
+        meshes: (fileInfo.Meshes || []).filter(m => m).map(m => emitMesh(m, rebuildMissingBounds)),
+        models: (fileInfo.Models || []).filter(m => m).map(m => emitModel(m, fileInfo, skeletonCache)),
+        animations: (fileInfo.Animations || []).filter(a => a).map(a => emitAnimation(a))
+    };
 }

@@ -3,9 +3,7 @@
  * @author cppctamber
  */
 
-import { CLASS_KEYS, projectShared } from "./shared.js";
-
-export { CLASS_KEYS };
+import { projectShared } from "./shared.js";
 
 /**
  * Convert a reflected `granny_file_info` graph into the stable GR2 JSON shape.

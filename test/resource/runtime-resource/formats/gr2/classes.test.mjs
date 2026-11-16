@@ -1,6 +1,4 @@
-// Validates the opt-in options.classes node-hydration feature: emitJson
-// should instantiate and populate caller-supplied classes instead of plain
-// object literals, but only for node keys with a registered constructor.
+// Validates the GR2 format's plain projections, outputs and public profile API.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -9,35 +7,7 @@ import { CjsGr2Format } from "../../../../../src/resource/formats/gr2/index.js";
 import * as CjsGr2FormatModule from "../../../../../src/resource/formats/gr2/index.js";
 import { buildCmfFromRaw } from "../../../../../src/resource/formats/gr2/core/targets.js";
 import { decompressAnimationCurves } from "../../../../../src/resource/formats/gr2/core/curves.js";
-import { CLASS_KEYS, emitJson } from "../../../../../src/resource/formats/gr2/core/json.js";
-
-class TestModel
-{
-    SetValues(values)
-    {
-        Object.assign(this, values);
-        return this;
-    }
-}
-
-class Root extends TestModel {}
-class Mesh extends TestModel {}
-class BoneBinding extends TestModel {}
-class IndexGroup extends TestModel {}
-class MorphTarget extends TestModel {}
-class Model extends TestModel {}
-class Skeleton extends TestModel {}
-class Bone extends TestModel {}
-class Animation extends TestModel {}
-class TrackGroup extends TestModel {}
-class TransformTrack extends TestModel {}
-class VectorTrack extends TestModel {}
-class Curve extends TestModel {}
-
-const CLASSES = {
-    Root, Mesh, BoneBinding, IndexGroup, MorphTarget, Model, Skeleton, Bone,
-    Animation, TrackGroup, TransformTrack, VectorTrack, Curve
-};
+import { emitJson } from "../../../../../src/resource/formats/gr2/core/json.js";
 
 function buildFileInfo()
 {
@@ -267,15 +237,7 @@ function rounded(values)
     return Array.from(values, v => Math.round(v * 1000000) / 1000000);
 }
 
-test("CLASS_KEYS lists the recognized node keys", () =>
-{
-    assert.deepEqual([ ...CLASS_KEYS ].sort(), [
-        "Animation", "Bone", "BoneBinding", "Curve", "IndexGroup", "Mesh",
-        "MorphTarget", "Model", "Root", "Skeleton", "TrackGroup", "TransformTrack", "VectorTrack"
-    ].sort());
-});
-
-test("emitJson without options.classes returns plain objects (default, unchanged)", () =>
+test("emitJson returns plain objects", () =>
 {
     const json = emitJson(buildFileInfo(), 7);
     assert.equal(json.constructor, Object);
@@ -301,91 +263,55 @@ test("emitJson preserves shared reflected skeleton identity across models", () =
     assert.equal(json.models[0].skeleton, json.models[1].skeleton);
 });
 
-test("emitJson with options.classes hydrates registered node types", () =>
+test("emitJson projects every node type's fields", () =>
 {
-    const json = emitJson(buildFileInfo(), 7, { classes: CLASSES });
+    const json = emitJson(buildFileInfo(), 7);
 
-    assert.ok(json instanceof Root);
     assert.equal(json.grannyFileFormatRevision, 7);
     assert.equal(json.grannyFileSource, "test.gr2");
 
     const mesh = json.meshes[0];
-    assert.ok(mesh instanceof Mesh);
     assert.equal(mesh.name, "TestMesh");
-    assert.ok(mesh.boneBindings[0] instanceof BoneBinding);
     assert.equal(mesh.boneBindings[0].name, "root");
-    assert.ok(mesh.indices[0] instanceof IndexGroup);
     assert.equal(mesh.indices[0].name, "area_0");
     assert.deepEqual(Array.from(mesh.indices[0].faces), [ 0, 1, 2 ]);
     assert.equal(mesh.indices[0].faces.buffer, mesh.indexBuffer.buffer);
-    assert.ok(mesh.morphTargets[0] instanceof MorphTarget);
     assert.equal(mesh.morphTargets[0].name, "SmileShape");
     assert.equal(mesh.morphTargets[0].dataIsDeltas, true);
     assert.deepEqual(mesh.morphTargets[0].vertex.position, []);
 
     const model = json.models[0];
-    assert.ok(model instanceof Model);
     assert.equal(model.name, "TestModel");
     assert.deepEqual(Array.from(model.meshBindings), [ 0 ]);
 
     const skeleton = model.skeleton;
-    assert.ok(skeleton instanceof Skeleton);
     assert.equal(skeleton.name, "Skel");
 
     const bone = skeleton.bones[0];
-    assert.ok(bone instanceof Bone);
     assert.equal(bone.name, "root");
     assert.equal(bone.parentIndex, -1);
     assert.deepEqual(bone.position, [ 1, 2, 3 ]);
 
     const animation = json.animations[0];
-    assert.ok(animation instanceof Animation);
     assert.equal(animation.name, "anim1");
     assert.equal(animation.duration, 1.5);
 
     const trackGroup = animation.trackGroups[0];
-    assert.ok(trackGroup instanceof TrackGroup);
     assert.equal(trackGroup.name, "tg1");
 
     const track = trackGroup.transformTracks[0];
-    assert.ok(track instanceof TransformTrack);
     assert.equal(track.name, "root");
-    assert.ok(track.orientation instanceof Curve);
     assert.equal(track.orientation.error, "no curve data");
-    assert.ok(track.position instanceof Curve);
-    assert.ok(track.scaleShear instanceof Curve);
+    assert.equal(track.position.error, "no curve data");
+    assert.equal(track.scaleShear.error, "no curve data");
 
     const vectorTrack = trackGroup.vectorTracks[0];
-    assert.ok(vectorTrack instanceof VectorTrack);
     assert.equal(vectorTrack.name, "Blink");
     assert.equal(vectorTrack.dimension, 1);
-    assert.ok(vectorTrack.valueCurve instanceof Curve);
     assert.deepEqual(vectorTrack.valueCurve.controls, [ 0.375 ]);
     decompressAnimationCurves(json);
     assert.deepEqual(vectorTrack.valueCurve.knots, [ 0 ]);
     assert.equal(vectorTrack.valueCurve.dimension, 1);
-});
-
-test("emitJson with a partial classes map only hydrates the given keys", () =>
-{
-    const json = emitJson(buildFileInfo(), 7, { classes: { Mesh, Bone } });
-
-    assert.equal(json.constructor, Object);
-    assert.ok(json.meshes[0] instanceof Mesh);
-    assert.equal(json.meshes[0].boneBindings[0].constructor, Object);
-    assert.ok(json.models[0].skeleton.bones[0] instanceof Bone);
-    assert.equal(json.models[0].constructor, Object);
-    assert.equal(json.models[0].skeleton.constructor, Object);
-});
-
-test("emitJson requires registered classes to implement SetValues", () =>
-{
-    class BareMesh {}
-
-    assert.throws(
-        () => emitJson(buildFileInfo(), 7, { classes: { Mesh: BareMesh } }),
-        /requires classes to implement SetValues/
-    );
 });
 
 test("CjsGr2Format exposes the static package constants and helper namespaces", () =>
@@ -395,9 +321,8 @@ test("CjsGr2Format exposes the static package constants and helper namespaces", 
     assert.equal("gr2Json", "gr2Json");
     assert.equal("cmf", "cmf");
     assert.equal("raw", "raw");
-    for (const key of CLASS_KEYS) assert.ok(CjsGr2Format.classKeys.includes(key));
-    assert.ok(CjsGr2Format.classKeys.includes("VertexElement"));
-    assert.deepEqual(Object.values(CjsGr2Format.outputs).filter(entry => entry.role === "runtime").map(entry => entry.output), [ "gr2", "cmf" ]);
+    assert.equal(CjsGr2Format.classKeys, undefined);
+    assert.deepEqual(Object.values(CjsGr2Format.outputs).filter(entry => entry.role === "runtime").map(entry => entry.output), [ "cmf" ]);
     assert.deepEqual(Object.values(CjsGr2Format.outputs).filter(entry => entry.role === "debug").map(entry => entry.output), [ "json", "gr2Json", "raw" ]);
     assert.equal(typeof CjsGr2Format.curves.decode, "function");
     assert.equal(typeof CjsGr2Format.tangents.unpack, "function");
@@ -439,48 +364,23 @@ test("CjsGr2Format static read builds json from raw results", () =>
     );
 });
 
-test("CjsGr2Format static read hydrates registered node classes", () =>
+test("CjsGr2Format static read emits a plain CMF graph and refuses emit gr2", () =>
 {
     const raw = buildRaw();
 
-    const
-        constructed = CjsGr2Format.read(raw, { classes: { Root, Mesh } });
-
-    assert.ok(constructed instanceof Root);
-    assert.ok(constructed.meshes[0] instanceof Mesh);
-});
-
-test("CjsGr2Format static read emits explicit GR2 and CMF class targets", () =>
-{
-    class CmfRoot extends TestModel {}
-    class CmfMesh extends TestModel {}
-
-    const raw = buildRaw();
-
-    const gr2 =CjsGr2Format.read(raw, {
-        emit: "gr2",
-        classes: { Root, Mesh }
-    });
-    assert.ok(gr2 instanceof Root);
-    assert.ok(gr2.meshes[0] instanceof Mesh);
+    assert.throws(
+        () => CjsGr2Format.read(raw, { emit: "gr2" }),
+        /unknown emit value "gr2"; expected "json", "gr2Json", "cmf" or "raw"/
+    );
 
     // The shared projection fixture carries a metadata-only morph descriptor
     // with no vertex data. CMF has no empty morph-descriptor representation;
     // leave this target-shape test to exercise the valid remainder.
     raw.fileInfo.Meshes[0].MorphTargets = [];
     raw.fileInfo.Meshes[0].PrimaryTopology = { Indices: [], Groups: [] };
-    const plain = CjsGr2Format.read(raw, { emit: "cmf" });
-    assert.equal(Object.getPrototypeOf(plain), Object.prototype);
-    assert.equal(Object.getPrototypeOf(plain.meshes[0]), Object.prototype);
-    assert.equal(plain.version, 1);
-    assert.deepEqual(plain.skeletons[0].bones, [ "root" ]);
-
-    const cmf = CjsGr2Format.read(raw, {
-        emit: "cmf",
-        classes: { Root: CmfRoot, Mesh: CmfMesh }
-    });
-    assert.ok(cmf instanceof CmfRoot);
-    assert.ok(cmf.meshes[0] instanceof CmfMesh);
+    const cmf = CjsGr2Format.read(raw, { emit: "cmf" });
+    assert.equal(Object.getPrototypeOf(cmf), Object.prototype);
+    assert.equal(Object.getPrototypeOf(cmf.meshes[0]), Object.prototype);
     assert.deepEqual(cmf.meshes[0].decl, []);
     assert.deepEqual(cmf.meshes[0].boneBindings, []);
     assert.deepEqual(cmf.meshes[0].areas, []);
@@ -495,13 +395,7 @@ test("CjsGr2Format static read emits explicit GR2 and CMF class targets", () =>
 
 test("CjsGr2Format CMF target preserves morph target payloads", () =>
 {
-    class CmfRoot extends TestModel {}
-    class CmfMesh extends TestModel {}
-
-    const cmf = CjsGr2Format.read(buildGeometryRaw({ morphTargets: true }), {
-        emit: "cmf",
-        classes: { Root: CmfRoot, Mesh: CmfMesh }
-    });
+    const cmf = CjsGr2Format.read(buildGeometryRaw({ morphTargets: true }), { emit: "cmf" });
 
     const mesh = cmf.meshes[0];
 
@@ -527,38 +421,28 @@ test("CjsGr2Format CMF target preserves morph target payloads", () =>
 
 test("CjsGr2Format CMF target reassembles exact in-file Granny LOD siblings", () =>
 {
-    class CmfRoot extends TestModel {}
-    class CmfMesh extends TestModel {}
-
     const raw = buildGeometryRaw();
     const sibling = buildGeometryRaw().fileInfo.Meshes[0];
     raw.fileInfo.Meshes[0].Name = "Hull";
     sibling.Name = "Hull LOD 160";
     raw.fileInfo.Meshes.push(sibling);
 
-    const cmf = CjsGr2Format.read(raw, {
-        emit: "cmf",
-        classes: { Root: CmfRoot, Mesh: CmfMesh }
-    });
+    const cmf = CjsGr2Format.read(raw, { emit: "cmf" });
     assert.equal(cmf.meshes.length, 1);
     assert.deepEqual(cmf.meshes[0].lods.map(lod => lod.threshold), [ 0xffffffff, 160 ]);
 });
 
 test("CMF emission preserves packed tangents unless GR2 unpacking is explicit", () =>
 {
-    class CmfRoot extends TestModel {}
-    class CmfMesh extends TestModel {}
-
     const raw = buildGeometryRaw({ packedTangents: true, packedMorphTangents: true });
-    const classes = { Root: CmfRoot, Mesh: CmfMesh };
-    const preserved = CjsGr2Format.read(raw, { emit: "cmf", classes });
+    const preserved = CjsGr2Format.read(raw, { emit: "cmf" });
     assert.equal(preserved.meshes[0].decl.some(element => element.usage === "PackedTangentLegacy"), true);
     assert.equal(preserved.meshes[0].decl.some(element => element.usage === "Normal"), false);
     assert.deepEqual(preserved.meshes[0].morphTargets.decl.map(element => element.usage), [
         "Position", "PackedTangentLegacy"
     ]);
 
-    const unpacked = CjsGr2Format.read(raw, { emit: "cmf", classes, unpackTangents: true });
+    const unpacked = CjsGr2Format.read(raw, { emit: "cmf", unpackTangents: true });
     assert.equal(unpacked.meshes[0].decl.some(element => element.usage === "PackedTangentLegacy"), false);
     assert.deepEqual(
         unpacked.meshes[0].decl.filter(element => [ "Normal", "Tangent", "Binormal" ].includes(element.usage))
@@ -617,10 +501,9 @@ test("direct CMF emission retains reflected tangent-only x3 widths", () =>
 
 test("CjsGr2Format instances expose only the PascalCase public profile API", () =>
 {
-    // The class registry is inherited from CjsGeometryFormat.
     for (const name of [ "SetClasses", "SetClass", "GetClass", "HasClass" ])
     {
-        assert.equal(typeof CjsGr2Format.prototype[name], "function", name);
+        assert.equal(CjsGr2Format.prototype[name], undefined, name);
     }
     assert.deepEqual(Object.getOwnPropertyNames(CjsGr2Format.prototype).sort(), [
         "GetConfiguration",
@@ -645,36 +528,30 @@ test("CjsGr2Format instances expose only the PascalCase public profile API", () 
     assert.equal(typeof CjsGr2Format.Inspect, "undefined");
 });
 
-test("CjsGr2Format instances carry reusable values and classes", () =>
+test("CjsGr2Format instances carry reusable values", () =>
 {
     const reader = new CjsGr2Format({
-        classes: { Root, Mesh },
         decompressCurves: true,
         unpackTangents: false,
         rebuildMissingNormals: true,
         rebuildMissingTangents: false,
         rebuildMissingBiNormals: false
-    })
-        .SetClasses({ Bone })
-        .SetClass("Animation", Animation);
+    });
 
     const values = reader.GetConfiguration();
 
-    assert.equal(reader.HasClass("Root"), true);
-    assert.equal(reader.HasClass("Bone"), true);
-    assert.equal(reader.HasClass("Animation"), true);
-    assert.equal(reader.GetClass("Mesh"), Mesh);
-    assert.equal(reader.GetClass("Bone"), Bone);
+    assert.equal(Object.hasOwn(values, "classes"), false);
+    assert.throws(() => new CjsGr2Format({ classes: {} }), /unknown option "classes"/);
     assert.equal(values.decompressCurves, true);
     assert.equal(values.unpackTangents, false);
     assert.equal(values.rebuildMissingNormals, true);
     assert.equal(values.rebuildMissingTangents, false);
     assert.equal(values.rebuildMissingBiNormals, false);
 
-    const constructed = reader.Read(buildRaw(), { rebuildMissingNormals: false });
+    const json = reader.Read(buildRaw(), { rebuildMissingNormals: false });
 
-    assert.ok(constructed instanceof Root);
-    assert.ok(constructed.meshes[0] instanceof Mesh);
+    assert.equal(Object.getPrototypeOf(json), Object.prototype);
+    assert.equal(json.meshes[0].name, "TestMesh");
     assert.equal(reader.Read(buildRaw(), { emit: "raw" }).version, 7);
     assert.equal(reader.GetConfiguration({ emit: "raw" }).emit, "raw");
     assert.equal(reader.GetConfiguration().emit, "json");

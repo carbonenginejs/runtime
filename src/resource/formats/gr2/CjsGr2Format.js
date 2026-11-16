@@ -1,6 +1,5 @@
 import { CjsFormat } from "../../format/CjsFormat.js";
 import { canCloneFormatOptions } from "../../format/workerOptions.js";
-import { CjsGeometryFormat } from "../../format/CjsGeometryFormat.js";
 
 import { curves } from "./core/curves.js";
 import { GR2_MAGICS, bytesToHex } from "./core/reader.js";
@@ -8,10 +7,8 @@ import { tangents } from "./core/tangents.js";
 import { inspectGsfRaw, isGsfRaw, projectGsf } from "./core/gsf.js";
 import { writeGr2, writeSharedGr2 } from "./core/writer.js";
 import {
-    CLASS_KEYS,
     DEFAULT_VALUES,
     OUTPUT_CMF,
-    OUTPUT_GR2,
     OUTPUT_GR2_JSON,
     OUTPUT_JSON,
     OUTPUT_RAW,
@@ -29,19 +26,17 @@ import {
  *
  * The Cjs prefix marks this as a JavaScript format/construction boundary. It
  * reads `.gr2` geometry/skeleton/animation graphs and `.gsf` state profiles,
- * emits GR2 JSON, hydrated caller-supplied classes, or CMF-shaped output, and
- * writes pure-JavaScript GR2 geometry from CMF without pretending those
- * classes are the engine runtime itself. It needs no native Granny library,
- * GPU or filesystem. Section decompression covers None, Oodle1 and BitKnit2.
+ * emits GR2 JSON or CMF-shaped output as plain data, and writes
+ * pure-JavaScript GR2 geometry from CMF. The caller builds any objects from
+ * that data. It needs no native Granny library, GPU or filesystem. Section
+ * decompression covers None, Oodle1 and BitKnit2.
  *
- * `emit`: `"json"` (default) and its alias `"gr2Json"` return the plain GR2
- * graph; `"gr2"` and `"cmf"` return the GR2 or CMF graph, plain unless
- * `classes` maps a node; `"raw"` returns the reflected `granny_file_info`
- * result. With `"json"`/`"gr2Json"`, `classes` hydrates only the listed nodes.
- * After raw reflection the JSON and CMF paths branch from one shared
- * projection; CMF does not pass through the JSON output. The resMan route
- * (`ReadDataAsync`) returns the shared data or granny file info as plain data
- * and never hydrates.
+ * `emit`: `"json"` (default) and its alias `"gr2Json"` return the GR2
+ * graph; `"cmf"` returns the CMF graph; `"raw"` returns the reflected
+ * `granny_file_info` result. After raw reflection the JSON and CMF paths
+ * branch from one shared projection; CMF does not pass through the JSON
+ * output. The resMan route (`ReadDataAsync`) returns the shared data or
+ * granny file info.
  *
  * Read options (all default `false`): `decompressCurves` adds decoded
  * `knots`/`controls`/`dimension` to supported compressed curves while keeping
@@ -53,15 +48,13 @@ import {
  * `(context) => boolean` deciding per mesh; `context` carries `reader`,
  * `options`, `raw`, `json`, `mesh`, `meshIndex`, `feature` and `channel`.
  *
- * Hydration constructs each registered class with no arguments and calls
- * `SetConfiguration(fields)`; valid keys are in `CjsGr2Format.classKeys`.
  * `ToJSON`/`toJSON` return a JSON-compatible value, not JSON text.
  *
  * `readGsf` projects a Granny State (`.gsf`) document: container revision,
  * model and retarget hints, state machine, animation slots and sets,
  * referenced relative `.gr2` files, token count, editor data and extended data.
  */
-export class CjsGr2Format extends CjsGeometryFormat
+export class CjsGr2Format extends CjsFormat
 {
     /** Registered name; `constructor.name` does not survive minification. */
     static className = "CjsGr2Format";
@@ -79,8 +72,6 @@ export class CjsGr2Format extends CjsGeometryFormat
     _rebuildMissingBiNormals = DEFAULT_VALUES.rebuildMissingBiNormals;
 
     _rebuildMissingBounds = DEFAULT_VALUES.rebuildMissingBounds;
-
-    _classes = {};
 
     /** Mesh a read keeps, or null for all. */
     _meshIndex = DEFAULT_VALUES.meshIndex;
@@ -119,7 +110,6 @@ export class CjsGr2Format extends CjsGeometryFormat
         this._rebuildMissingTangents = values.rebuildMissingTangents;
         this._rebuildMissingBiNormals = values.rebuildMissingBiNormals;
         this._rebuildMissingBounds = values.rebuildMissingBounds;
-        this._classes = values.classes;
         this._meshIndex = values.meshIndex;
         this._lodIndex = values.lodIndex;
         this._grannyFileInfo = values.grannyFileInfo;
@@ -143,7 +133,6 @@ export class CjsGr2Format extends CjsGeometryFormat
             rebuildMissingTangents: this._rebuildMissingTangents,
             rebuildMissingBiNormals: this._rebuildMissingBiNormals,
             rebuildMissingBounds: this._rebuildMissingBounds,
-            classes: this._classes,
             meshIndex: this._meshIndex,
             lodIndex: this._lodIndex,
             grannyFileInfo: this._grannyFileInfo
@@ -151,12 +140,12 @@ export class CjsGr2Format extends CjsGeometryFormat
     }
 
     /**
-     * Parse a .gr2 buffer and return JSON by default, classes when configured,
-     * or raw reflection data when `emit` is "raw".
+     * Parse a .gr2 buffer and return JSON by default, the CMF graph when `emit`
+     * is "cmf", or raw reflection data when `emit` is "raw".
      *
      * @param {Uint8Array|Buffer|object} input Raw .gr2 bytes or an existing raw read result.
      * @param {object} [options] Per-call values.
-     * @returns {object} The GR2 JSON root, hydrated GR2 or CMF graph, or raw read result, per `emit`.
+     * @returns {object} The GR2 JSON root, CMF graph, or raw read result, per `emit`.
      */
     Read(input, options = {})
     {
@@ -183,7 +172,7 @@ export class CjsGr2Format extends CjsGeometryFormat
      */
     GetWorkerRequest(options = {})
     {
-        const { classes, emit, ...values } = this.GetConfiguration(options);
+        const { emit, ...values } = this.GetConfiguration(options);
         if (!this._workerEnabled || !canCloneFormatOptions(values)) return null;
         const { module, exportName } = this.constructor.worker;
         return { module: String(module), exportName, options: values };
@@ -288,7 +277,7 @@ export class CjsGr2Format extends CjsGeometryFormat
      *
      * @param {Uint8Array|Buffer|object} input Raw .gr2 bytes or an existing raw read result.
      * @param {object} [options] Reader and post-processing values.
-     * @returns {object} The GR2 JSON root, hydrated GR2 or CMF graph, or raw read result, per `emit`.
+     * @returns {object} The GR2 JSON root, CMF graph, or raw read result, per `emit`.
      */
     static read(input, options = {})
     {
@@ -409,15 +398,13 @@ export class CjsGr2Format extends CjsGeometryFormat
         return toJsonValue(value);
     }
 
-    /** Plain Granny data crosses the worker boundary; runtime class outputs do not. */
+    /** Plain Granny JSON crosses the worker boundary. */
     static worker = {
         module: import.meta.url,
         exportName: "CjsGr2Format",
         outputTypes: [ "json", "gr2Json" ],
         defaultOutput: "json"
     };
-
-    static classKeys = CLASS_KEYS;
 
     static id = "CjsGr2Format";
 
@@ -429,7 +416,6 @@ export class CjsGr2Format extends CjsGeometryFormat
     });
 
     static outputs = CjsFormat.defineOutputs({
-        gr2: { decoded: true },
         cmf: { decoded: true },
         json: { role: "debug", default: true, decoded: true },
         gr2Json: { role: "debug", decoded: true },
@@ -458,7 +444,7 @@ export class CjsGr2Format extends CjsGeometryFormat
      * Async read entrypoint for the resource-manager contract.
      *
      * @param {Uint8Array} bytes Source bytes.
-     * @param {object} [options] Read options (emit, classes, conversions).
+     * @param {object} [options] Read options (emit, conversions).
      * @returns {Promise<object>} The emitted GR2/GSF result.
      */
     static async readAsync(bytes, options = {})
