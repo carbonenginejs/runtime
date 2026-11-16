@@ -1470,6 +1470,12 @@ export class BlueResMan
   LoadObject(path, init = LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE, options = {})
   {
     BlueResMan.resManLoadObjectCalls++;
+    // Carbon (BlueResMan.cpp:662-666): an empty path is logged and answers null.
+    if (path === "")
+    {
+      CcpLog.CCP_LOGERR_CH(s_ch, "LoadObject called with an empty path");
+      return Promise.resolve(null);
+    }
     return this._LoadObject(path, options, true, init);
   }
 
@@ -1490,7 +1496,9 @@ export class BlueResMan
   }
 
   /** @cjs The error codes of a file that cannot be read, which LoadObject answers with null. */
-  static _fileReadFailures = new Set([ "CJS_RESMAN_FILE_NOT_FOUND", "CJS_BEPATHS_NO_FILE_SYSTEM" ]);
+  static _fileReadFailures = new Set([
+    "CJS_RESMAN_FILE_NOT_FOUND", "CJS_BEPATHS_NO_FILE_SYSTEM", "CJS_BEPATHS_NO_FORM", "CJS_RESOURCE_FETCH_FAILED"
+  ]);
 
   /**
    * Load shared source data, then build a fresh object for this caller only. A file that cannot be read is
@@ -1518,6 +1526,9 @@ export class BlueResMan
       // serves its protocol, or none has the file.
       if (!build || !BlueResMan._fileReadFailures.has(error?.code)) throw error;
       CcpLog.CCP_LOGERR_CH(s_ch, "%s", error.message);
+      // Carbon caches a builder only after its file was read (BlueResMan.cpp:748-775), so the next call retries.
+      const cacheKey = getMotherLodeKey(normalizeResourcePath(path), this.GetResourceVariant(options));
+      if (this.loadObjectCache.Lookup(cacheKey) === resource) this.loadObjectCache.Delete(cacheKey);
       return null;
     }
     if (!build) return result;

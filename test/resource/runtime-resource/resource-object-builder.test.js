@@ -488,4 +488,24 @@ test("LoadObject logs a file no file system has and answers null, as Carbon's do
   resMan.RegisterObjectBuilder("missing", () => ({ CreateObject() { return {}; } }));
   // BlueResMan.cpp:754-759: GetFileContentsWithYield fails, the error is logged, and LoadObject returns nullptr.
   assert.equal(await resMan.LoadObject("res:/no/such/file.missing", LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE), null);
+  // BlueResMan.cpp:662-666: an empty path is logged and answers null too.
+  assert.equal(await resMan.LoadObject(""), null);
+});
+
+test("LoadObject does not keep a file it could not read, so a later call reads it once it exists", async () =>
+{
+  let exists = false;
+  const resMan = new BlueResMan({ source: { Read(path)
+  {
+    if (exists) return new Uint8Array([ 7 ]);
+    const error = new Error(`BlueResMan: no file system has ${path}.`);
+    error.code = "CJS_RESMAN_FILE_NOT_FOUND";
+    throw error;
+  } } });
+  blue.resMan = resMan;
+  resMan.RegisterObjectBuilder("late", bytes => ({ CreateObject() { return { read: bytes[0] }; } }));
+  assert.equal(await resMan.LoadObject("res:/data/later.late"), null);
+  exists = true;
+  // BlueResMan.cpp:748-775: the builder enters the cache only after a successful read.
+  assert.deepEqual(await resMan.LoadObject("res:/data/later.late"), { read: 7 });
 });
