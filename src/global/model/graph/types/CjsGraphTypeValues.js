@@ -166,18 +166,23 @@ export class CjsGraphTypeValues
    */
   static _unalias(list, value)
   {
-    let held = null, copy = null;
+    const held = CjsGraphTypeValues._held;
+    let filled = false, copy = null;
     for (let i = 0; i < value.length; i++)
     {
       const element = value[i];
       if (!ArrayBuffer.isView(element) || element === list[i]) continue;
-      held ??= new Set(list); // alloc: only for typed input not at its own position.
+      if (!filled) { for (let j = 0; j < list.length; j++) held.add(list[j]); filled = true; }
       if (!held.has(element)) continue;
       copy ??= value.slice(); // alloc: only for an element moved within its own list.
       copy[i] = element.slice(); // alloc: as above.
     }
+    held.clear();
     return copy ?? value;
   }
+
+  /** @cjs One Set, reused and left empty: the elements a list holds, while _unalias looks for moved ones. */
+  static _held = new Set();
 
   /** Stable class identity. */
   static className = "CjsGraphTypeValues";

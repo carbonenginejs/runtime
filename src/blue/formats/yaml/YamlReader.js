@@ -1125,7 +1125,7 @@ export class YamlReader extends IRootReaderBase
         const held = item ? item[member.name] : null;
         const vectors = held instanceof Float32Array && held.length === count * 4 ? held
           : item ? new Float32Array(count * 4) // alloc: a row field of another shape gets its own.
-            : YamlReader._SkippedVector4s(count);
+            : YamlReader.scratch.float32array_0;
         if (count > 1) { this._ReadVectorBegin(); this._ReadVectorNext(); }
         for (let i = 0; i < count; ++i) this._ReadValue__Vector4(vectors.subarray(i * 4, i * 4 + 4)); // alloc: a Vector4 view.
         this._ReplaceNonFiniteElements(vectors, count * 4, member.name);
@@ -1165,21 +1165,11 @@ export class YamlReader extends IRootReaderBase
   }
 
   /**
-   * The one scratch a skipped row's Vector4 fields are read into, grown to the widest field met.
-   *
-   * @cjs Carbon reads a skipped item into stack storage (YamlReader.cpp:1553-1580).
-   * @param {number} count The field's Vector4 count.
-   * @returns {Float32Array} At least `count * 4` floats.
+   * @cjs The class's scratch. `float32array_0` holds a skipped row's Vector4 fields, as Carbon reads a skipped
+   * item into stack storage (YamlReader.cpp:1553-1580): a field holds at most 16 Vector4s (its count is 4 bits
+   * plus one), so 64 floats.
    */
-  static _SkippedVector4s(count)
-  {
-    const { scratch } = YamlReader;
-    if (scratch.float32array_0.length < count * 4) scratch.float32array_0 = new Float32Array(count * 4); // alloc: grown once.
-    return scratch.float32array_0;
-  }
-
-  /** @cjs The class's scratch: `float32array_0` holds a skipped row's Vector4 fields. */
-  static scratch = { float32array_0: new Float32Array(16) };
+  static scratch = { float32array_0: new Float32Array(64) };
 
   /** CE-209: UTF-8 anchor bytes truncate as memcpy into uint64 (YamlReader.cpp:929-948). */
   static _AnchorId(anchor)

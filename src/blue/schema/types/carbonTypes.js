@@ -556,16 +556,22 @@ export function coerceCarbonValuesInto(target, value, type)
     const kind = normalizeCarbonTypeDescriptor(type).kind;
     if (kind !== CARBON_TYPE.ARRAY && kind !== "list") return null;
 
-    let elements = null;
-    for (let i = 0; i < target.length; i++)
+    let aliased = false, filled = false;
+    for (let i = 0; i < target.length && !aliased; i++)
     {
         const held = target[i], next = value[i];
-        if (!ArrayBuffer.isView(held) || next === null || typeof next !== "object" || next.length !== held.length) return null;
+        if (!ArrayBuffer.isView(held) || next === null || typeof next !== "object" || next.length !== held.length)
+        {
+            HELD_ELEMENTS.clear();
+            return null;
+        }
         // An element the list holds at another position would be overwritten before it is read.
         if (!ArrayBuffer.isView(next) || next === held) continue;
-        elements ??= new Set(target); // alloc: only for typed input not at its own position.
-        if (elements.has(next)) return null;
+        if (!filled) { for (let j = 0; j < target.length; j++) HELD_ELEMENTS.add(target[j]); filled = true; }
+        aliased = HELD_ELEMENTS.has(next);
     }
+    HELD_ELEMENTS.clear();
+    if (aliased) return null;
 
     let changed = false;
     for (let i = 0; i < target.length; i++)
@@ -577,6 +583,9 @@ export function coerceCarbonValuesInto(target, value, type)
     }
     return changed;
 }
+
+/** One Set, reused and left empty: the elements a list holds, while coerceCarbonValuesInto checks for aliasing. */
+const HELD_ELEMENTS = new Set();
 
 /**
  * Whether a declared item is a math or typed-array value, which a list of it holds as typed storage.
