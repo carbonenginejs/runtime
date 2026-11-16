@@ -121,8 +121,7 @@ export class Tr2QuadRenderer
   /**
    * Drops a registered effect and the quads accumulated for it.
    *
-   * Custom: Carbon declares UnregisterEffect (Tr2QuadRenderer.h) and never
-   * defines it; this is the evident intent.
+   * @adapted CE-241: Carbon declares UnregisterEffect (Tr2QuadRenderer.h:33) and never defines or calls it; ours is defined, and Tr2ImpostorManager calls it.
    */
 
   UnregisterEffect(key)
