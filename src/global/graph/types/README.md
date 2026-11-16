@@ -29,8 +29,10 @@ Each takes the member: `Get(holder, key, member, options)`, `Set(holder, key, va
   array equals the typed array that holds the same values.
 - `IsValidValue` asks whether a value can set this thing: a plain array passes for a vector.
   Handlers do not validate; the graph calls it.
-- `Set` and `from` refuse NaN and Infinity. Readers replace them with 0, so none reaches a live
-  object, and `Get` throws on one as a bug. `IsArrayEqual`'s NaN quirk stays in `IsEqual` (CE-202).
+- Floating-point members keep NaN and Infinity, as Carbon's do. Values are JSON, so `Get` writes one as the
+  string `"NaN"`, `"Infinity"` or `"-Infinity"`, and `Set` and `from` take those back into a floating-point
+  member or element only; any other string is refused. The Black and Red readers still replace a file's
+  non-finite values with 0. `IsArrayEqual`'s NaN quirk stays in `IsEqual` (CE-202).
 - Fixed storage keeps its identity: a write goes into it. Only a missing array, or a variable
   length that changes, allocates.
 - 64-bit members hold a BigInt or a safe integer, and take a raw `[high, low]` pair.

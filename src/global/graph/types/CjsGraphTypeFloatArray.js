@@ -1,3 +1,5 @@
+import { CjsGraphTypeFloat } from "./CjsGraphTypeFloat.js";
+
 const TOLERANCE = Math.fround(1e-6);
 
 /**
@@ -13,19 +15,16 @@ export class CjsGraphTypeFloatArray
    * Returns an independent plain array.
    * @cjs A sized loop: Array.from cost 38% of get on real files.
    */
-  Get(holder, key, member)
+  Get(holder, key)
   {
     const storage = holder[key], count = storage.length, values = new Array(count); // alloc: the returned array.
-    let finite = 0;
 
     for (let i = 0; i < count; i++)
     {
       const item = storage[i];
-      values[i] = item;
-      finite += item - item;
+      // A non-finite element as the string values carry it (CjsGraphTypeFloat.nonFiniteText).
+      values[i] = item - item === 0 ? item : String(item);
     }
-
-    if (finite !== 0) throw new TypeError(`Non-finite number in graph member: ${member.name}`);
 
     return values;
   }
@@ -126,8 +125,7 @@ export class CjsGraphTypeFloatArray
 
     for (let i = 0; i < count; i++)
     {
-      const item = value[i];
-      if (typeof item !== "number" || item - item !== 0) return false;
+      if (!CjsGraphTypeFloat.isValidNumber(value[i])) return false;
     }
 
     return true;

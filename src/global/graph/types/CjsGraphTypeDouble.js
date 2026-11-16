@@ -1,23 +1,25 @@
+import { CjsGraphTypeFloat } from "./CjsGraphTypeFloat.js";
+
 const TOLERANCE = 1e-12;
 
 /**
  * DOUBLE members.
  * Modelled on: Be::DOUBLE (blueexposure/BlueVariable.cpp:225-247)
- * @cjs Owner and key replace native pointers, and a number refuses NaN and Infinity.
+ * @cjs Owner and key replace native pointers. NaN and Infinity are kept, and values carry them as strings
+ *   (CjsGraphTypeFloat.nonFiniteText).
  */
 export class CjsGraphTypeDouble
 {
 
   /**
-   * Returns the stored value.
-   * @cjs A non-finite number here is a bug: readers replace them and Set refuses them.
+   * Returns the stored value; a non-finite one as the string String() gives it.
+   * @cjs Carbon's member holds NaN and Infinity, and values are JSON, which cannot: "NaN", "Infinity" and
+   *   "-Infinity" carry them, and IsValidValue takes them back.
    */
-  Get(holder, key, member)
+  Get(holder, key)
   {
     const stored = holder[key];
-    if (stored - stored !== 0) throw new TypeError(`Non-finite number in graph member: ${member.name}`);
-
-    return stored;
+    return stored - stored === 0 ? stored : String(stored);
   }
 
   /**
@@ -60,10 +62,10 @@ export class CjsGraphTypeDouble
     return x === y || (x !== x && y !== y);
   }
 
-  /** Tests valid input: a finite number. @cjs */
+  /** Tests valid input: a number, or one of the strings values carry a non-finite number as. @cjs */
   IsValidValue(value)
   {
-    return typeof value === "number" && value - value === 0;
+    return CjsGraphTypeFloat.isValidNumber(value);
   }
 
   /** Stable class identity. */

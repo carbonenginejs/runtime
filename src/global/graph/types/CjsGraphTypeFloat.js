@@ -3,21 +3,21 @@ const TOLERANCE = Math.fround(1e-6);
 /**
  * FLOAT members.
  * Modelled on: Be::FLOAT (blueexposure/BlueVariable.cpp:200-222)
- * @cjs Owner and key replace native pointers, and a number refuses NaN and Infinity.
+ * @cjs Owner and key replace native pointers. NaN and Infinity are kept, as Carbon keeps them, and values carry
+ *   them as strings (nonFiniteText).
  */
 export class CjsGraphTypeFloat
 {
 
   /**
-   * Returns the stored value.
-   * @cjs A non-finite number here is a bug: readers replace them and Set refuses them.
+   * Returns the stored value; a non-finite one as the string String() gives it.
+   * @cjs Carbon's member holds NaN and Infinity, and values are JSON, which cannot: "NaN", "Infinity" and
+   *   "-Infinity" carry them, and IsValidValue takes them back.
    */
-  Get(holder, key, member)
+  Get(holder, key)
   {
     const stored = holder[key];
-    if (stored - stored !== 0) throw new TypeError(`Non-finite number in graph member: ${member.name}`);
-
-    return stored;
+    return stored - stored === 0 ? stored : String(stored);
   }
 
   /**
@@ -64,10 +64,29 @@ export class CjsGraphTypeFloat
     return x === y || (x !== x && y !== y);
   }
 
-  /** Tests valid input: a finite number. @cjs */
+  /** Tests valid input: a number, or one of the strings values carry a non-finite number as. @cjs */
   IsValidValue(value)
   {
-    return typeof value === "number" && value - value === 0;
+    return CjsGraphTypeFloat.isValidNumber(value);
+  }
+
+  /**
+   * The strings a values graph writes a non-finite number as, which String() gives and Number() reads back.
+   * Shared by every floating-point handler, and never written.
+   * @cjs JSON has no NaN or Infinity.
+   * @type {Set<string>}
+   */
+  static nonFiniteText = new Set([ "NaN", "Infinity", "-Infinity" ]);
+
+  /**
+   * Whether a value is a floating-point member's valid input: any number, or one of nonFiniteText.
+   * @cjs
+   * @param {*} value The value.
+   * @returns {boolean} True when valid.
+   */
+  static isValidNumber(value)
+  {
+    return typeof value === "number" || CjsGraphTypeFloat.nonFiniteText.has(value);
   }
 
   /** Stable class identity. */
