@@ -314,7 +314,7 @@ test("initialize: false builds without Initialize alike through the graph and Di
   const values = { _type: "LifecycleInitRoot", child: { _type: "LifecycleInitLeaf", value: 3 } };
   const run = build => { calls.length = 0; const root = build(); return { calls: calls.slice().sort(), value: root.child.value }; };
 
-  // Carbon (BlueResMan.cpp:781, DictReader.cpp:84-92, 163-169): no Initialize, and an IInitialize class is not told per member.
+  // Carbon (BlueResMan.cpp:780, DictReader.cpp:85-94, 163-169): no Initialize, and an IInitialize class is not told per member.
   const graphOff = run(() => CjsGraph.from(InitRoot, values, { initialize: false }));
   const readerOff = run(() => new DictReader({ initialize: false }).CreateObject(values, InitRoot));
   assert.deepEqual(graphOff, { calls: [], value: 3 });
@@ -324,4 +324,28 @@ test("initialize: false builds without Initialize alike through the graph and Di
   const readerOn = run(() => new DictReader().CreateObject(values, InitRoot));
   assert.deepEqual(graphOn, { calls: [ "leaf.Initialize 3", "root.Initialize" ], value: 3 });
   assert.deepEqual(readerOn, graphOn);
+});
+
+test("initialize: false also leaves an IInitialize object a load reads into untold, as Carbon's reader does", async () =>
+{
+  const { DictReader } = await import("../../src/blue/formats/graph/DictReader.js");
+  const { INotify } = await import("../../src/blue/exposure/INotify.js");
+  const calls = [];
+  class HeldLeaf { value = 0; Initialize() { calls.push("leaf.Initialize"); } OnModified(name) { calls.push(`leaf.OnModified ${name}`); } }
+  CjsSchema.define(HeldLeaf, { name: "LifecycleHeldLeaf", members: [
+    { name: "value", key: "value", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 23 }, edit: { persist: true, read: true, write: true, notify: true } }
+  ] });
+  CjsSchema.be.interface(IInitialize)(HeldLeaf);
+  CjsSchema.be.interface(INotify)(HeldLeaf);
+  // The constructor builds the child, so a load reads into it rather than creating one.
+  class HeldRoot { child = new HeldLeaf(); }
+  CjsSchema.define(HeldRoot, { name: "LifecycleHeldRoot", members: [
+    { name: "child", key: "child", type: { kind: "root", className: "LifecycleHeldLeaf" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } }
+  ] });
+  const values = { _type: "LifecycleHeldRoot", child: { value: 4 } };
+  const run = build => { calls.length = 0; build(); return calls.slice(); };
+
+  // DictReader.cpp:163-169: an IInitialize class gets no per-member notification, Initialize or not.
+  assert.deepEqual(run(() => CjsGraph.from(HeldRoot, values, { initialize: false })), []);
+  assert.deepEqual(run(() => new DictReader({ initialize: false }).CreateObject(values, HeldRoot)), []);
 });

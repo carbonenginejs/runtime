@@ -30,7 +30,8 @@ export class CjsGraphTypeList
   /**
    * Replaces the list's contents in place: objects stay, bags are new, the rest are removed.
    * A value that already matches the list is no change, and order counts: the same objects
-   * in another order are a change. A null empties the list, keeping the list object.
+   * in another order are a change. A null empties the list, keeping the list object; a structure-list load keeps
+   * the rows the list holds and appends none (CE-240).
    * Returns false, or the whole new contents as a plain array.
    * @cjs No positional matching of objects. A list that sends events waits for the end of the
    * operation, because they need the old items still in place. A list with neither is

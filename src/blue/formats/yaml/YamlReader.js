@@ -1166,8 +1166,8 @@ export class YamlReader extends IRootReaderBase
 
   /**
    * @cjs The class's scratch. `float32array_0` holds a skipped row's Vector4 fields, as Carbon reads a skipped
-   * item into stack storage (YamlReader.cpp:1554-1581): a field holds at most 16 Vector4s (its count is 4 bits
-   * plus one), so 64 floats.
+   * item into stack storage (`float itemStorage[16]`, YamlReader.cpp:1559). Ours holds a whole Vector4 field: at
+   * most 16 Vector4s (its count is 4 bits plus one), so 64 floats.
    */
   static scratch = { float32array_0: new Float32Array(64) };
 

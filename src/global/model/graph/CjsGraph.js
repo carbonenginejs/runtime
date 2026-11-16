@@ -812,7 +812,7 @@ export class CjsGraph
    * Creates an object and writes every value, with no comparison and no change tracking, then
    * returns it. Once references resolve each created object gets Initialize if it has one,
    * and otherwise OnModified per NOTIFY member: Carbon's readers make it either or
-   * (DictReader.cpp:162-167, BlackReader.cpp:414-420, YamlReader.cpp:1347-1352). A mapped list
+   * (DictReader.cpp:163-169, BlackReader.cpp:415-421, YamlReader.cpp:1348-1353). A mapped list
    * still gets LOADFINISHED, as ReadList sends it on a fresh load (DictReader.cpp:472-475).
    * type is a constructor, a registered name, or null when values names its own _type.
    * options as set; valuesMode returns plain values instead, leaving _type as data.
@@ -932,12 +932,14 @@ export class CjsGraph
     if (values._type !== undefined && !this.isType(object, values._type))
       throw new TypeError(`Expected ${info.declared.name} but got _type ${values._type}`);
 
-    const initialize = options.initialize, created = options.created;
-    options.initialize = options.initializeHeld ?? (options.initializeCreated && (options.creating || options.operation === GraphOperation.COPY));
-    options.created = null;
+    const initialize = options.initialize, declined = options.declined;
+    const initializing = options.creating || options.operation === GraphOperation.COPY;
+    options.initialize = options.initializeHeld ?? (options.initializeCreated && initializing);
+    // Initialize this read or copy would give, which `initialize: false` declined.
+    options.declined = options.initializeHeld === null && !options.initializeCreated && initializing;
     const changes = this._setMembers(object, info, values, options);
     options.initialize = initialize;
-    options.created = created;
+    options.declined = declined;
 
     return changes;
   }
@@ -956,17 +958,17 @@ export class CjsGraph
 
     const object = this._create(typeName);
     const info = this._getObjectInfo(object, type);
-    const creating = options.creating, initialize = options.initialize, created = options.created;
+    const creating = options.creating, initialize = options.initialize, declined = options.declined;
 
     if (info.compiled.defaults === null) this.captureDefaults(object);
 
     options.creating = true;
     options.initialize = options.initializeCreated;
-    options.created = object;
+    options.declined = !options.initializeCreated;
     this._setMembers(object, info, values, options);
     options.creating = creating;
     options.initialize = initialize;
-    options.created = created;
+    options.declined = declined;
 
     return object;
   }
@@ -1286,9 +1288,9 @@ export class CjsGraph
       skipEquality: options.skipEquality === true,
       skipEvents: options.skipEvents === true,
       initializeHeld: options.initializeHeld ?? null,
-      // Carbon's reader flag (SetDoInitialize, BlueResMan.cpp:781): false builds every object without Initialize.
+      // Carbon's reader flag (SetDoInitialize, BlueResMan.cpp:780): false builds every object without Initialize.
       initializeCreated: options.initialize !== false,
-      created: null,
+      declined: false,
       listEdits: [],
       anchors: options.idMap ?? new Map(),
       idMap: options.idMap ?? null,
@@ -1561,7 +1563,7 @@ export class CjsGraph
 
     if (!entry)
     {
-      options.completions.set(object, { object, info, changes, nested, values, initialize: options.initialize, created: options.created === object });
+      options.completions.set(object, { object, info, changes, nested, values, initialize: options.initialize, declined: options.declined });
       return;
     }
 
@@ -1610,7 +1612,7 @@ export class CjsGraph
   /**
    * Tells one object what happened: Initialize, or OnModified per member, never both.
    * Carbon: "If IInitialize is provided, don't do individual notifications"
-   * (DictReader.cpp:162-167, Copier.cpp:141-145).
+   * (DictReader.cpp:163-169, Copier.cpp:140-146).
    * @cjs On a live set, only members it changed are told.
    */
   static _complete(entry, options)
@@ -1622,9 +1624,10 @@ export class CjsGraph
       object.Initialize();
       return;
     }
-    // A created IInitialize object built without Initialize is not told per member either: Carbon's reader drops
-    // the notifications of any class that provides IInitialize (DictReader.cpp:163-169).
-    if (entry.created && info.declared.initialize) return;
+    // An IInitialize object whose Initialize `initialize: false` declined is not told per member either: Carbon's
+    // reader and Copier drop the notifications of any class that provides IInitialize (DictReader.cpp:163-169,
+    // Copier.cpp:140-146).
+    if (entry.declined && info.declared.initialize) return;
 
     const changes = entry.values ?? this._getOwnChanges(entry.changes, entry.nested);
     if (changes !== false) this._notify(object, info, this._getMemberNames(changes), options.operation === GraphOperation.COPY);
