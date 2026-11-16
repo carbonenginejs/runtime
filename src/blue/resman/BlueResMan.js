@@ -1489,8 +1489,12 @@ export class BlueResMan
     return this.LoadObject(path, init, options);
   }
 
+  /** @cjs The error codes of a file that cannot be read, which LoadObject answers with null. */
+  static _fileReadFailures = new Set([ "CJS_RESMAN_FILE_NOT_FOUND", "CJS_BEPATHS_NO_FILE_SYSTEM" ]);
+
   /**
-   * Load shared source data, then build a fresh object for this caller only.
+   * Load shared source data, then build a fresh object for this caller only. A file that cannot be read is
+   * logged and answers null, as Carbon's LoadObject does (BlueResMan.cpp:753-758).
    *
    * @cjs
    * @implemented
@@ -1498,12 +1502,24 @@ export class BlueResMan
    * @param {object} options Source and reader options.
    * @param {boolean} build Whether to construct a fresh graph for this caller.
    * @param {number} [init=LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE] This caller's `Be::LOADOBJECT_INIT_FLAG`.
-   * @returns {Promise<*>} Fresh graph or the load result.
+   * @returns {Promise<*>} Fresh graph or the load result; null for a file that cannot be read.
    */
   async _LoadObject(path, options, build, init = LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE)
   {
     const resource = this._GetLoadingObject(path, options);
-    const result = await this.Ready(resource);
+    let result;
+    try
+    {
+      result = await this.Ready(resource);
+    }
+    catch (error)
+    {
+      // Carbon's LoadObject logs a file it cannot read and returns null (BlueResMan.cpp:753-758): no file system
+      // serves its protocol, or none has the file.
+      if (!build || !BlueResMan._fileReadFailures.has(error?.code)) throw error;
+      CcpLog.CCP_LOGERR_CH(s_ch, "%s", error.message);
+      return null;
+    }
     if (!build) return result;
     if (this._IsObjectBuilderResource(resource)) return this._QueueObjectBuild(resource, init);
     return this._ObjectOutcome(resource, path, init);

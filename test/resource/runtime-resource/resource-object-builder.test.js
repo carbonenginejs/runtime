@@ -479,3 +479,13 @@ test("a Target constructs exactly one graph per caller, with no discarded prepar
   await resMan.LoadObject("res:/count.count");
   assert.equal(builds, 2);
 });
+
+test("LoadObject logs a file no file system has and answers null, as Carbon's does", async () =>
+{
+  // No source: the file is read through blue.paths, which has no file system for it.
+  const resMan = new BlueResMan();
+  blue.resMan = resMan;
+  resMan.RegisterObjectBuilder("missing", () => ({ CreateObject() { return {}; } }));
+  // BlueResMan.cpp:753-758: GetFileContentsWithYield fails, the error is logged, and LoadObject returns nullptr.
+  assert.equal(await resMan.LoadObject("res:/no/such/file.missing", LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE), null);
+});

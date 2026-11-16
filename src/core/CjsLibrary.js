@@ -1,4 +1,5 @@
 import { blue } from "../blue/index.js";
+import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { installBlueServices } from "../blue/blue.js";
 import { BeCallbackMan } from "../blue/services/BlueCallbackMan.js";
 import { BlueCallbackManTicker } from "../blue/services/BlueCallbackManTicker.js";
@@ -549,20 +550,19 @@ export class CjsLibrary
         {
           // The catalog's EveSOFData classes register on import; the SOF reads them through resMan.
           await import("../sof/index.js");
-          const { CjsBlackFormat } = await import("../blue/formats/black/CjsBlackFormat.js");
+          const { CjsGraph } = await import("../global/model/graph/index.js");
           const resMan = blue.resMan;
-          const paths = blue.paths;
           await createdSof.Register({
             // EveSOF's getObject is two-mode: catalog reads ask for runtime
             // objects; documents a build inlines (controllers, model curves,
-            // effect children) ask for the file's root as model values.
+            // effect children) ask for the file's root as model values. Both load through resMan, as Carbon's
+            // EveSOF loads each with BeResMan->LoadObject (EveSOF.cpp:1904, 1914, 2006, 2169, 2257); a document
+            // is built without Initialize and written with its class tags, aliases and every persisted member.
             resources: { getObject: async (path, context) =>
             {
               if (context?.output !== "values") return resMan.FetchObject(path);
-              const file = await paths.GetStreamFromPath(path);
-              if (!file) return null;
-              const read = CjsBlackFormat.read(file.data, { emit: "json" });
-              return (read.root ?? read).object ?? null;
+              const object = await resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE);
+              return object === null ? null : CjsGraph.get(object, { refs: true, forceTypeTags: true, persistOnly: true, full: true });
             } },
             paths: blue.paths,
             lazyData: true
