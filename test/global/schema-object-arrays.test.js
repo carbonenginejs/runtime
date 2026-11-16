@@ -213,6 +213,25 @@ test("a vector of values writes each element into the storage it holds", () =>
   assert.deepEqual(Array.from(owner.colors[0]), [ 0.5, 0.5, 0.5, 1 ]);
 });
 
+test("a vector element waiting on a _ref fills its own slot of the change record", () =>
+{
+  class ForwardRefOwner { refs = []; embeds = []; other = null; }
+  CjsSchema.define(ForwardRefOwner, { name: "ObjectArrayForwardRefOwner", fields: {
+    refs: [ type.object.ref.array("ObjectArrayItem"), CjsSchema.meta.mapAttribute(be.PERSIST) ],
+    embeds: [ type.object.embed.array("ObjectArrayItem"), CjsSchema.meta.mapAttribute(be.PERSIST) ],
+    other: [ type.object.ref("ObjectArrayItem"), CjsSchema.meta.mapAttribute(be.PERSIST) ]
+  } });
+  const owner = new ForwardRefOwner();
+  const changes = CjsGraph.set(owner, { refs: [ { value: 2 }, { _ref: 9 } ], embeds: [ { value: 4 }, { _ref: 9 } ], other: { _id: 9, value: 3 } });
+
+  assert.equal(owner.refs[1], owner.other);
+  assert.equal(owner.embeds[1].value, 3);
+  assert.ok(Array.isArray(changes.refs) && Array.isArray(changes.embeds), "a vector's record is an array");
+  assert.deepEqual([ changes.refs[0], changes.refs[1] ], [ owner.refs[0], owner.other ]);
+  assert.deepEqual([ changes.embeds[0], changes.embeds[1] ], [ owner.embeds[0], owner.embeds[1] ]);
+  assert.doesNotThrow(() => CjsGraph.set(new ForwardRefOwner(), changes), "the record replays through set");
+});
+
 test("DictReader and the Copier write a vector of values into the element storage it holds", () =>
 {
   const owner = new ObjectArrayValuesOwner();

@@ -36,7 +36,37 @@ export class CjsGraphTypeArray extends CjsGraphTypeValues
     else if (!CjsGraph.isWritingAll(options) && CjsGraph.isListLike(list, source, member.edgeType, options)) return false;
 
     // A changed vector of objects is recorded by its new contents, as a list's is: re-reading it would write bags.
-    return super.Set(target, key, source, member, options) ? Array.from(list) : false; // alloc: the change record.
+    const item = member.item, record = new Array(source.length); // alloc: the change record.
+    let changed = list.length !== source.length;
+
+    for (let i = 0; i < source.length; i++)
+    {
+      if (i >= list.length) list[i] = null;
+
+      if (source[i] === null)
+      {
+        if (list[i] !== null) changed = true;
+        list[i] = record[i] = null;
+        continue;
+      }
+
+      if (item.handler.Set(list, i, source[i], item, options)) changed = true;
+
+      // An element waiting on a _ref fills its own slot of this record once references resolve, as a list's does;
+      // left in options, it would stand for the whole member's value.
+      if (options.deferred !== null)
+      {
+        options.deferred.record = record;
+        options.deferred.recordKey = i;
+        options.deferred = null;
+        record[i] = null;
+        changed = true;
+      }
+      else record[i] = list[i];
+    }
+
+    list.length = source.length;
+    return changed ? record : false;
   }
 
   /** Stable class identity. */
