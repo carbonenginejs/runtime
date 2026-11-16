@@ -529,3 +529,40 @@ test("callback manager: a context the worker cannot clone rejects instead of wai
   await assert.rejects(man.Add__Name(DECODE_BITMAP_CALLBACK, { format: CjsPngFormat.id, input: () => {} }), { name: "DataCloneError" });
   assert.deepEqual(await man.Add__Name(DECODE_BITMAP_CALLBACK, decodeJob()), expectedBitmap);
 });
+
+test("resource worker: a failing worker that was handed a transferred buffer rejects instead of rereading it", async t =>
+{
+  recordWarnings(t, "ResMan");
+  const worker = new FakeResourceWorker({ load: false });
+  const loader = new CjsResManWorkerLoader({ worker });
+  let mainThreadReads = 0;
+  const buffer = new ArrayBuffer(8);
+  const source = {
+    Read(path) { ++mainThreadReads; return `main:${path}`; },
+    CreateWorkerRequest(path)
+    {
+      return {
+        operation: CjsResManWorker.Operation.FETCH,
+        payload: { url: path, path, responseType: "arraybuffer", options: {}, buffer },
+        transfer: [ buffer ]
+      };
+    }
+  };
+
+  await assert.rejects(loader.Read(source, "res:/a.bin"));
+  assert.equal(mainThreadReads, 0, "the detached buffer is never read again");
+});
+
+test("callback manager: an entry with transferred data whose worker never loads rejects instead of running through Update", async t =>
+{
+  recordWarnings(t, "CallbackMan");
+  const { make, built } = createCallbackWorkers({ load: false });
+  const man = imageManager(make, 1).Start(true);
+
+  const buffer = new ArrayBuffer(8);
+  const entry = man.Add__Name(DECODE_BITMAP_CALLBACK, decodeJob(), undefined, null, [ buffer ]);
+  await tick();
+  built[0].fail("module script failed to load");
+
+  await assert.rejects(drain(man, entry), { code: "CJS_CALLBACKMAN_WORKER_FAILED" });
+});

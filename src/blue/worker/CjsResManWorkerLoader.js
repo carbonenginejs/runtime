@@ -248,11 +248,13 @@ export class CjsResManWorkerLoader
     if (!request || !this.IsAvailable()) {
       return this.fallback.Read(source, path, options);
     }
+    const transfer = CjsResManWorkerLoader._normalizeTransferList(request.transfer);
     return this.Execute(request.operation, request.payload, {
       signal: request.signal || options.signal,
-      transfer: request.transfer
+      transfer
     }).catch(error => {
-      if (!this._workerFailures.has(error)) throw error;
+      // A transferred buffer is detached once posted, so the main thread cannot read it again.
+      if (!this._workerFailures.has(error) || transfer.length > 0) throw error;
       return this.fallback.Read(source, path, options);
     });
   }

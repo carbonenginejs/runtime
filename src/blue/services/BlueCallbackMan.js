@@ -1060,7 +1060,14 @@ export class BlueCallbackMan extends IBlueCallbackMan
       this._workerEntries.delete(pending.entry.id);
       // Not run yet, so it goes ahead of the waiting entries, in id order among
       // others handed back; a cancelled one has already been rejected and is dropped.
-      if (td.currentId === pending.entry.id)
+      if (td.currentId === pending.entry.id && pending.entry.transfer.length > 0)
+      {
+        // Its transfer list was detached when the entry was posted, so it cannot run again anywhere.
+        const error = new Error(`BlueCallbackMan: worker ${td.name} failed before loading, and its entry's transferred data is gone`);
+        error.code = "CJS_CALLBACKMAN_WORKER_FAILED";
+        pending.completion.reject(error);
+      }
+      else if (td.currentId === pending.entry.id)
       {
         const before = this._urgentQueue.findIndex(other => other.id > pending.entry.id);
         this._urgentQueue.splice(before === -1 ? this._urgentQueue.length : before, 0, pending.entry);
