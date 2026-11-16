@@ -50,15 +50,6 @@ const CHANNELS = Object.freeze({
     color0: 4
 });
 
-class ValueNode
-{
-    SetValues(values)
-    {
-        Object.assign(this, values);
-        return this;
-    }
-}
-
 async function* walk(dir)
 {
     for (const entry of await readdir(dir, { withFileTypes: true }))
@@ -441,12 +432,12 @@ test(
                     hash = createHash("sha256").update(bytes).digest("hex"),
                     [ expectedHash, resPath ] = EXPECTED.get(name),
                     gr2 = CjsGr2Format.read(bytes),
-                    source = CjsGr2Format.read(bytes, { emit: "cmf", classes: { Root: ValueNode } }),
+                    source = CjsGr2Format.read(bytes, { emit: "cmf" }),
                     first = CjsFbxFormat.write(source),
                     second = CjsFbxFormat.write(source),
                     inspect = CjsFbxFormat.inspect(first),
                     support = CjsFbxFormat.getSupport(first),
-                    result = CjsFbxFormat.read(first, { emit: "cmf", classes: { Root: ValueNode } }),
+                    result = CjsFbxFormat.read(first, { emit: "cmf" }),
                     metrics = { geometry: 0, direction: 0, skin: 0, animation: 0, rotation: 0 };
 
                 assert.equal(hash, expectedHash, `${name} SHA-256 for TQ build 3484357`);

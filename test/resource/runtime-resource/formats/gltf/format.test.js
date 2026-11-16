@@ -374,12 +374,9 @@ test("shares a full skeleton across Carbon per-mesh skin palettes and maps inver
         [ "BoneB" ]
     ]);
 
-    const Root = makeValueClass();
-    const Mesh = makeValueClass();
     const cmf = CjsGltfFormat.read(gltf, {
         emit: "cmf",
         buffers: [ buffer ],
-        classes: { Root, Mesh }
     });
     assert.equal(cmf.skeletons.length, 1);
     assert.deepEqual(cmf.meshes.map(mesh => mesh.skeleton), [ 0, 0 ]);
@@ -438,11 +435,9 @@ test("preserves authored identity animation channels and adaptively bakes cubic 
     overwriteFloatAccessor(identityFixture.gltf, identityFixture.buffer, sampler.input, [ 1 ]);
     overwriteFloatAccessor(identityFixture.gltf, identityFixture.buffer, sampler.output, [ 0, 0, 0, 1 ]);
 
-    const Root = makeValueClass();
     const cmf = CjsGltfFormat.read(identityFixture.gltf, {
         emit: "cmf",
         buffers: [ identityFixture.buffer ],
-        classes: { Root }
     });
     assert.deepEqual(cmf.animations[0].channels.map(channel => channel.targetType), [ "BoneRotation" ]);
 
@@ -519,11 +514,9 @@ test(`preserves glTF morph animation for ${meshTarget} through CMF binary output
     assert.deepEqual(shared.animations[0].trackGroups[0].vectorTracks.map(track => track.name), [ channelTarget ]);
     assert.deepEqual(shared.animations[0].trackGroups[0].vectorTracks[0].valueCurve.controls, [ 0, 1 ]);
 
-    const Root = makeValueClass();
     const cmf = CjsGltfFormat.read(gltf, {
         emit: "cmf",
         buffers: [ buffer ],
-        classes: { Root }
     });
     const roundTrip = CjsCmfFormat.read(CjsCmfFormat.writeShared(shared), { emit: "raw" });
     for (const result of [ cmf, roundTrip ])
@@ -546,11 +539,9 @@ test("imports dynamic UV/color channels and rejects unsupported extra influence 
     attributes.TEXCOORD_2 = attributes.TEXCOORD_0;
     attributes.COLOR_0 = attributes.NORMAL;
 
-    const Root = makeValueClass();
     const cmf = CjsGltfFormat.read(gltf, {
         emit: "cmf",
         buffers: [ buffer ],
-        classes: { Root }
     });
     assert.deepEqual(cmf.meshes[0].decl.map(({ usage, usageIndex, elementCount }) => ({
         usage,
@@ -602,11 +593,9 @@ test("imports only the default scene and reassembles Carbon MSFT_lod nodes", () 
     assert.equal(shared.meshes[0].lods.length, 3);
     assert.deepEqual(shared.meshes[0].lods.map(lod => lod.threshold), [ 0xffffffff, 1024, 512 ]);
 
-    const Root = makeValueClass();
     const cmf = CjsGltfFormat.read(gltf, {
         emit: "cmf",
         buffers: [ buffer ],
-        classes: { Root }
     });
     assert.equal(cmf.meshes.length, 1);
     assert.deepEqual(cmf.meshes[0].lods.map(lod => lod.threshold), [ 0xffffffff, 1024, 512 ]);
@@ -619,11 +608,9 @@ test("imports non-indexed glTF points as CMF PointList and rejects indexed point
     primitive.mode = 0;
     delete primitive.indices;
 
-    const Root = makeValueClass();
     const cmf = CjsGltfFormat.read(gltf, {
         emit: "cmf",
         buffers: [ buffer ],
-        classes: { Root }
     });
     assert.equal(cmf.meshes[0].topology, "PointList");
     assert.deepEqual(cmf.meshes[0].lods[0].ib, { index: 0, offset: 0, size: 0, stride: 0 });

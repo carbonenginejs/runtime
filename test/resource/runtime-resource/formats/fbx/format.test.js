@@ -121,10 +121,6 @@ test("emits gr2 classes for static binary mesh without debug parsing", () =>
 
 test("triangulates concave n-gon polygons for gr2 output", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        IndexGroup = makeValueClass();
 
     const bytes = makeBinaryFBX(7400, [
         makeBinaryNode7400("Objects", [], [
@@ -143,7 +139,6 @@ test("triangulates concave n-gon polygons for gr2 output", () =>
 
     const mesh = CjsFbxFormat.read(bytes, {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup }
     }).meshes[0];
 
     assert.deepEqual(mesh.indices[0].faces, [
@@ -155,10 +150,6 @@ test("triangulates concave n-gon polygons for gr2 output", () =>
 
 test("triangulates concave n-gon polygons outside the xy plane", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        IndexGroup = makeValueClass();
 
     const bytes = makeBinaryFBX(7400, [
         makeBinaryNode7400("Objects", [], [
@@ -177,7 +168,6 @@ test("triangulates concave n-gon polygons outside the xy plane", () =>
 
     const mesh = CjsFbxFormat.read(bytes, {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup }
     }).meshes[0];
 
     assert.deepEqual(mesh.indices[0].faces, [
@@ -189,10 +179,6 @@ test("triangulates concave n-gon polygons outside the xy plane", () =>
 
 test("preserves clockwise winding for concave n-gon triangulation", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        IndexGroup = makeValueClass();
 
     const bytes = makeBinaryFBX(7400, [
         makeBinaryNode7400("Objects", [], [
@@ -211,7 +197,6 @@ test("preserves clockwise winding for concave n-gon triangulation", () =>
 
     const mesh = CjsFbxFormat.read(bytes, {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup }
     }).meshes[0];
 
     const areas = [];
@@ -227,10 +212,6 @@ test("preserves clockwise winding for concave n-gon triangulation", () =>
 
 test("keeps concave n-gon material groups and layer channels", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        IndexGroup = makeValueClass();
 
     const bytes = makeBinaryFBX(7400, [
         makeBinaryNode7400("Objects", [], [
@@ -289,7 +270,6 @@ test("keeps concave n-gon material groups and layer channels", () =>
 
     const mesh = CjsFbxFormat.read(bytes, {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup }
     }).meshes[0];
 
     assert.deepEqual(mesh.indices.map(group => ({
@@ -323,10 +303,6 @@ test("keeps concave n-gon material groups and layer channels", () =>
 
 test("emits gr2 normals uvs and material index groups", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        IndexGroup = makeValueClass();
 
     const bytes = makeBinaryFBX(7400, [
         makeBinaryNode7400("Objects", [], [
@@ -402,7 +378,6 @@ test("emits gr2 normals uvs and material index groups", () =>
 
     const mesh = CjsFbxFormat.read(bytes, {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup }
     }).meshes[0];
 
     assert.deepEqual(mesh.vertex.position, [
@@ -440,7 +415,6 @@ test("emits gr2 normals uvs and material index groups", () =>
     const carbonMesh = CjsFbxFormat.read(bytes, {
         emit: "gr2",
         compatibility: "carbon",
-        classes: { Root, Mesh, IndexGroup }
     }).meshes[0];
     assert.deepEqual(carbonMesh.vertex.binormal, [
         0, 1, 0,
@@ -478,9 +452,6 @@ test("emits gr2 normals uvs and material index groups", () =>
 
 test("routes layer channels by TypedIndex rather than enclosing Layer number", () =>
 {
-    const Root = makeValueClass();
-    const Mesh = makeValueClass();
-    const IndexGroup = makeValueClass();
     const layerReference = (type, typedIndex) => makeBinaryNode7400("LayerElement", [], [
         makeBinaryNode7400("Type", [ type ]),
         makeBinaryNode7400("TypedIndex", [ typedIndex ])
@@ -525,7 +496,6 @@ test("routes layer channels by TypedIndex rather than enclosing Layer number", (
     const mesh = CjsFbxFormat.read(bytes, {
         emit: "gr2",
         flipV: false,
-        classes: { Root, Mesh, IndexGroup }
     }).meshes[0];
     assert.deepEqual(mesh.vertex.texcoord2, [ 0, 0, 2, 0, 0, 2 ]);
     assert.deepEqual(mesh.vertex.tangent3, [ 1, 0, 0, 1, 0, 0, 1, 0, 0 ]);
@@ -538,7 +508,6 @@ test("routes layer channels by TypedIndex rather than enclosing Layer number", (
     assert.throws(
         () => CjsFbxFormat.read(makeRoutedBytes(256), {
             emit: "gr2",
-            classes: { Root, Mesh, IndexGroup }
         }),
         /LayerElementUV TypedIndex 256 is outside CMF usage range 0\.\.255/u
     );
@@ -547,19 +516,13 @@ test("routes layer channels by TypedIndex rather than enclosing Layer number", (
 test("flips FBX UV V coordinates by default and supports raw V override", () =>
 {
     const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        IndexGroup = makeValueClass(),
-        classes = { Root, Mesh, IndexGroup },
         bytes = makeUvTriangleFBX();
 
     const defaultMesh = CjsFbxFormat.read(bytes, {
         emit: "gr2",
-        classes
     }).meshes[0];
     const rawMesh = CjsFbxFormat.read(bytes, {
         emit: "gr2",
-        classes,
         flipV: false
     }).meshes[0];
 
@@ -577,14 +540,9 @@ test("flips FBX UV V coordinates by default and supports raw V override", () =>
 
 test("generates base mesh tangent space when normals and uvs are present", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        IndexGroup = makeValueClass();
 
     const mesh = CjsFbxFormat.read(makeGeneratedTangentTriangleFBX(), {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup }
     }).meshes[0];
 
     assertFloatArrayClose(mesh.vertex.tangent, [
@@ -601,10 +559,6 @@ test("generates base mesh tangent space when normals and uvs are present", () =>
 
 test("applies model transforms and global unit scale to static meshes", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        IndexGroup = makeValueClass();
 
     const bytes = makeBinaryFBX(7400, [
         makeBinaryNode7400("GlobalSettings", [], [
@@ -646,7 +600,6 @@ test("applies model transforms and global unit scale to static meshes", () =>
 
     const mesh = CjsFbxFormat.read(bytes, {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup }
     }).meshes[0];
 
     assert.deepEqual(mesh.vertex.position, [
@@ -671,9 +624,6 @@ test("applies model transforms and global unit scale to static meshes", () =>
 test("matches Carbon direction transforms under non-uniform model scale", () =>
 {
     const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        IndexGroup = makeValueClass(),
         bytes = makeBinaryFBX(7400, [
             makeBinaryNode7400("Objects", [], [
                 makeBinaryNode7400("Geometry", [ 123, "Geometry::ScaledNormal", "Mesh" ], [
@@ -701,7 +651,6 @@ test("matches Carbon direction transforms under non-uniform model scale", () =>
         ]),
         mesh = CjsFbxFormat.read(bytes, {
             emit: "gr2",
-            classes: { Root, Mesh, IndexGroup }
         }).meshes[0],
         expected = [ 2 / Math.sqrt(13), 3 / Math.sqrt(13), 0 ];
 
@@ -710,10 +659,6 @@ test("matches Carbon direction transforms under non-uniform model scale", () =>
 
 test("applies FBX rotation pivots pre post rotations and geometric transforms", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        IndexGroup = makeValueClass();
 
     const bytes = makeBinaryFBX(7400, [
         makeBinaryNode7400("Objects", [], [
@@ -747,7 +692,6 @@ test("applies FBX rotation pivots pre post rotations and geometric transforms", 
 
     const mesh = CjsFbxFormat.read(bytes, {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup }
     }).meshes[0];
 
     assert.deepEqual(mesh.vertex.position, [
@@ -766,10 +710,6 @@ test("applies FBX rotation pivots pre post rotations and geometric transforms", 
 
 test("applies FBX multi axis rotation order in application order", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        IndexGroup = makeValueClass();
 
     const bytes = makeBinaryFBX(7400, [
         makeBinaryNode7400("Objects", [], [
@@ -795,7 +735,6 @@ test("applies FBX multi axis rotation order in application order", () =>
 
     const mesh = CjsFbxFormat.read(bytes, {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup }
     }).meshes[0];
 
     assert.deepEqual(mesh.vertex.position, [
@@ -958,10 +897,6 @@ test("computes bone binding bounds in bone local space", () =>
 test("keeps strongest four skin influences and reports truncation", () =>
 {
     const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        IndexGroup = makeValueClass(),
-        BoneBinding = makeValueClass(),
         objects = [
             makeBinaryNode7400("Geometry", [ 123, "Geometry::CrowdedSkin", "Mesh" ], [
                 makeBinaryNode7400("Vertices", [ new Float64Array([
@@ -1006,7 +941,6 @@ test("keeps strongest four skin influences and reports truncation", () =>
 
     const mesh = CjsFbxFormat.read(bytes, {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup, BoneBinding }
     }).meshes[0];
     const support = CjsFbxFormat.getSupport(bytes);
 
@@ -1086,30 +1020,9 @@ test("emits cmf bone declarations and bindings for skin clusters", () =>
 
 test("emits cmf area-local bone lists for partially skinned material groups", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        MeshLod = makeValueClass(),
-        VertexElement = makeValueClass(),
-        MeshArea = makeValueClass(),
-        LodMeshArea = makeValueClass(),
-        BoneBinding = makeValueClass(),
-        MorphTargets = makeValueClass(),
-        AudioOcclusionMesh = makeValueClass();
 
     const cmf = CjsFbxFormat.read(makeTwoMaterialPartiallySkinnedFBX(), {
         emit: "cmf",
-        classes: {
-            Root,
-            Mesh,
-            MeshLod,
-            VertexElement,
-            MeshArea,
-            LodMeshArea,
-            BoneBinding,
-            MorphTargets,
-            AudioOcclusionMesh
-        }
     });
 
     assert.deepEqual(cmf.meshes[0].areas.map(area => ({
@@ -1274,32 +1187,9 @@ test("emits cmf bone masks from user-defined numeric bone properties", () =>
 
 test("skips unusable skin clusters when associating skeletons", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        MeshLod = makeValueClass(),
-        VertexElement = makeValueClass(),
-        MeshArea = makeValueClass(),
-        LodMeshArea = makeValueClass(),
-        BoneBinding = makeValueClass(),
-        MorphTargets = makeValueClass(),
-        AudioOcclusionMesh = makeValueClass(),
-        Skeleton = makeValueClass();
 
     const cmf = CjsFbxFormat.read(makeSkinnedHierarchyFBX({ unusableCluster: true }), {
         emit: "cmf",
-        classes: {
-            Root,
-            Mesh,
-            MeshLod,
-            VertexElement,
-            MeshArea,
-            LodMeshArea,
-            BoneBinding,
-            MorphTargets,
-            AudioOcclusionMesh,
-            Skeleton
-        }
     });
 
     assert.equal(cmf.meshes[0].skeleton, 0);
@@ -1313,32 +1203,9 @@ test("skips unusable skin clusters when associating skeletons", () =>
 
 test("uses fbx bind pose matrices for cmf inverse bind transforms", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        MeshLod = makeValueClass(),
-        VertexElement = makeValueClass(),
-        MeshArea = makeValueClass(),
-        LodMeshArea = makeValueClass(),
-        BoneBinding = makeValueClass(),
-        MorphTargets = makeValueClass(),
-        AudioOcclusionMesh = makeValueClass(),
-        Skeleton = makeValueClass();
 
     const cmf = CjsFbxFormat.read(makeSkinnedHierarchyFBX({ bindPose: true }), {
         emit: "cmf",
-        classes: {
-            Root,
-            Mesh,
-            MeshLod,
-            VertexElement,
-            MeshArea,
-            LodMeshArea,
-            BoneBinding,
-            MorphTargets,
-            AudioOcclusionMesh,
-            Skeleton
-        }
     });
 
     assert.deepEqual(cmf.skeletons[0].restTransforms.map(transform => transform.position), [
@@ -1363,14 +1230,11 @@ test("uses fbx bind pose matrices for cmf inverse bind transforms", () =>
 
 test("composes missing child inverse binds after a non-commuting parent bind pose", () =>
 {
-    const Root = makeValueClass();
-    const Skeleton = makeValueClass();
     const cmf = CjsFbxFormat.read(makeSkinnedHierarchyFBX({
         bindPose: true,
         partialBindPose: true
     }), {
         emit: "cmf",
-        classes: { Root, Skeleton }
     });
 
     assertFloatArrayClose(cmf.skeletons[0].invBindTransforms[0], [
@@ -1413,15 +1277,9 @@ test("emits blend shape geometry as gr2 morph targets", () =>
 
 test("skips unsupported in-between blend shape channels", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        IndexGroup = makeValueClass(),
-        MorphTarget = makeValueClass();
 
     const mesh = CjsFbxFormat.read(makeMorphedTriangleFBX({ inBetweenMorph: true }), {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup, MorphTarget }
     }).meshes[0];
 
     assert.deepEqual(mesh.morphTargets, []);
@@ -1429,11 +1287,6 @@ test("skips unsupported in-between blend shape channels", () =>
 
 test("emits Carbon custom morph normals as gr2 morph target channels", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        IndexGroup = makeValueClass(),
-        MorphTarget = makeValueClass();
 
     const mesh = CjsFbxFormat.read(makeMorphedTriangleFBX({
         customMorphNormals: [
@@ -1443,7 +1296,6 @@ test("emits Carbon custom morph normals as gr2 morph target channels", () =>
         ]
     }), {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup, MorphTarget }
     }).meshes[0];
 
     assert.deepEqual(mesh.morphTargets[0].vertex.normal, [
@@ -1456,13 +1308,8 @@ test("emits Carbon custom morph normals as gr2 morph target channels", () =>
 test("deduplicates multiple skin clusters linked to the same bone", () =>
 {
     const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        IndexGroup = makeValueClass(),
-        BoneBinding = makeValueClass(),
         mesh = CjsFbxFormat.read(makeSkinnedHierarchyFBX({ duplicateBoneCluster: true }), {
             emit: "gr2",
-            classes: { Root, Mesh, IndexGroup, BoneBinding }
         }).meshes[0];
 
     assert.deepEqual(mesh.boneBindings.map(binding => binding.name), [ "BoneA", "BoneB" ]);
@@ -1473,10 +1320,6 @@ test("deduplicates multiple skin clusters linked to the same bone", () =>
 test("transforms Carbon custom morph normals with Carbon matrix semantics", () =>
 {
     const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        IndexGroup = makeValueClass(),
-        MorphTarget = makeValueClass(),
         sourceNormal = [ 1, 1, 0 ],
         expected = [ 2 / Math.sqrt(13), 3 / Math.sqrt(13), 0 ];
 
@@ -1485,7 +1328,6 @@ test("transforms Carbon custom morph normals with Carbon matrix semantics", () =
         customMorphNormals: [ ...sourceNormal, ...sourceNormal, ...sourceNormal ]
     }), {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup, MorphTarget }
     }).meshes[0];
 
     assertFloatArrayClose(mesh.morphTargets[0].vertex.normal, [ ...expected, ...expected, ...expected ]);
@@ -1551,17 +1393,6 @@ test("emits blend shape geometry as cmf morph target payloads", () =>
 
 test("emits Carbon custom morph normals as cmf morph target payloads", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        MeshLod = makeValueClass(),
-        VertexElement = makeValueClass(),
-        MeshArea = makeValueClass(),
-        LodMeshArea = makeValueClass(),
-        LodMorphTarget = makeValueClass(),
-        MorphTargets = makeValueClass(),
-        MorphTarget = makeValueClass(),
-        AudioOcclusionMesh = makeValueClass();
 
     const cmf = CjsFbxFormat.read(makeMorphedTriangleFBX({
         customMorphNormals: [
@@ -1571,18 +1402,6 @@ test("emits Carbon custom morph normals as cmf morph target payloads", () =>
         ]
     }), {
         emit: "cmf",
-        classes: {
-            Root,
-            Mesh,
-            MeshLod,
-            VertexElement,
-            MeshArea,
-            LodMeshArea,
-            LodMorphTarget,
-            MorphTargets,
-            MorphTarget,
-            AudioOcclusionMesh
-        }
     });
 
     const mesh = cmf.meshes[0];
@@ -1672,17 +1491,6 @@ test("emits cmf material areas with area-local bounds and morph flags", () =>
 
 test("builds cmf morph declaration from all morph target channels", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        MeshLod = makeValueClass(),
-        VertexElement = makeValueClass(),
-        MeshArea = makeValueClass(),
-        LodMeshArea = makeValueClass(),
-        LodMorphTarget = makeValueClass(),
-        MorphTargets = makeValueClass(),
-        MorphTarget = makeValueClass(),
-        AudioOcclusionMesh = makeValueClass();
 
     const cmf = CjsFbxFormat.read(makeMorphedTriangleFBX({
         secondMorphCustomNormals: [
@@ -1692,18 +1500,6 @@ test("builds cmf morph declaration from all morph target channels", () =>
         ]
     }), {
         emit: "cmf",
-        classes: {
-            Root,
-            Mesh,
-            MeshLod,
-            VertexElement,
-            MeshArea,
-            LodMeshArea,
-            LodMorphTarget,
-            MorphTargets,
-            MorphTarget,
-            AudioOcclusionMesh
-        }
     });
 
     const mesh = cmf.meshes[0];
@@ -1734,15 +1530,9 @@ test("builds cmf morph declaration from all morph target channels", () =>
 
 test("generates morph target tangent space when base mesh carries tangent space", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        IndexGroup = makeValueClass(),
-        MorphTarget = makeValueClass();
 
     const mesh = CjsFbxFormat.read(makeMorphedTriangleFBX({ tangentSpaceLayers: true }), {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup, MorphTarget }
     }).meshes[0];
 
     const
@@ -1769,32 +1559,9 @@ test("generates morph target tangent space when base mesh carries tangent space"
 
 test("emits generated morph tangent space as cmf morph target payloads", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        MeshLod = makeValueClass(),
-        VertexElement = makeValueClass(),
-        MeshArea = makeValueClass(),
-        LodMeshArea = makeValueClass(),
-        LodMorphTarget = makeValueClass(),
-        MorphTargets = makeValueClass(),
-        MorphTarget = makeValueClass(),
-        AudioOcclusionMesh = makeValueClass();
 
     const cmf = CjsFbxFormat.read(makeMorphedTriangleFBX({ tangentSpaceLayers: true }), {
         emit: "cmf",
-        classes: {
-            Root,
-            Mesh,
-            MeshLod,
-            VertexElement,
-            MeshArea,
-            LodMeshArea,
-            LodMorphTarget,
-            MorphTargets,
-            MorphTarget,
-            AudioOcclusionMesh
-        }
     });
 
     const mesh = cmf.meshes[0];
@@ -1821,18 +1588,12 @@ test("emits generated morph tangent space as cmf morph target payloads", () =>
 
 test("rejects malformed Carbon custom morph normals", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        IndexGroup = makeValueClass(),
-        MorphTarget = makeValueClass();
 
     assert.throws(
         () => CjsFbxFormat.read(makeMorphedTriangleFBX({
             customMorphNormals: [ 0, 0, 1 ]
         }), {
             emit: "gr2",
-            classes: { Root, Mesh, IndexGroup, MorphTarget }
         }),
         /custom normals "Smile" byte length 12 does not match expected 36/u
     );
@@ -1907,15 +1668,10 @@ test("emits blend shape weight animation as cmf animation curves", () =>
 
 test("accepts realistic FBX linear key flags that include tangent-mode bits", () =>
 {
-    const Root = makeValueClass();
-    const Animation = makeValueClass();
-    const AnimationChannel = makeValueClass();
-    const AnimationCurve = makeValueClass();
     const cmf = CjsFbxFormat.read(makeAnimatedMorphedTriangleFBX({
         keyAttrFlags: [ 0x2104, 0x6104 ]
     }), {
         emit: "cmf",
-        classes: { Root, Animation, AnimationChannel, AnimationCurve }
     });
 
     assert.equal(cmf.animations[0].curves[0].interpolation, "Linear");
@@ -1927,7 +1683,6 @@ test("rejects ConstantNext only when the interpolation mode is constant", () =>
         keyAttrFlags: [ 0x0102, 0x0102 ]
     }), {
         emit: "cmf",
-        classes: { Root: makeValueClass() }
     }), /ConstantNext animation interpolation is not supported/u);
 });
 
@@ -1967,15 +1722,12 @@ test("emits FBX animation through the GR2 compatibility target", () =>
 
 test("sorts blend shape animation keys and accepts KeyValue fallback", () =>
 {
-    const Root = makeValueClass();
 
     const sorted = CjsFbxFormat.read(makeAnimatedMorphedTriangleFBX({ unsortedAnimationCurve: true }), {
         emit: "cmf",
-        classes: { Root }
     });
     const keyValue = CjsFbxFormat.read(makeAnimatedMorphedTriangleFBX({ keyValueFallback: true }), {
         emit: "cmf",
-        classes: { Root }
     });
 
     assert.deepEqual(float32Values(sorted.animations[0].curves[0].knots), [ 0, 1 ]);
@@ -1986,7 +1738,6 @@ test("sorts blend shape animation keys and accepts KeyValue fallback", () =>
 
 test("rejects mismatched scalar animation key and value counts", () =>
 {
-    const Root = makeValueClass();
 
     assert.throws(
         () => CjsFbxFormat.read(makeAnimatedMorphedTriangleFBX({
@@ -1994,7 +1745,6 @@ test("rejects mismatched scalar animation key and value counts", () =>
             mismatchedAnimationCurve: true
         }), {
             emit: "cmf",
-            classes: { Root }
         }),
         /mismatched KeyTime and KeyValue lengths/u
     );
@@ -2002,38 +1752,9 @@ test("rejects mismatched scalar animation key and value counts", () =>
 
 test("skips in-between blend shape animation targets", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        MeshLod = makeValueClass(),
-        VertexElement = makeValueClass(),
-        MeshArea = makeValueClass(),
-        LodMeshArea = makeValueClass(),
-        LodMorphTarget = makeValueClass(),
-        MorphTargets = makeValueClass(),
-        MorphTarget = makeValueClass(),
-        AudioOcclusionMesh = makeValueClass(),
-        Animation = makeValueClass(),
-        AnimationChannel = makeValueClass(),
-        AnimationCurve = makeValueClass();
 
     const cmf = CjsFbxFormat.read(makeAnimatedMorphedTriangleFBX({ inBetweenMorph: true }), {
         emit: "cmf",
-        classes: {
-            Root,
-            Mesh,
-            MeshLod,
-            VertexElement,
-            MeshArea,
-            LodMeshArea,
-            LodMorphTarget,
-            MorphTargets,
-            MorphTarget,
-            AudioOcclusionMesh,
-            Animation,
-            AnimationChannel,
-            AnimationCurve
-        }
     });
 
     assert.deepEqual(cmf.meshes[0].morphTargets.targets, []);
@@ -2121,7 +1842,6 @@ test("emits bone transform animation as cmf animation curves", () =>
 
 test("Carbon compatibility bakes rotation-pivot motion into a P/R/S triplet", () =>
 {
-    const Root = makeValueClass();
     const cmf = CjsFbxFormat.read(makeSkinnedHierarchyFBX({
         animation: true,
         animationRoot: true,
@@ -2130,7 +1850,6 @@ test("Carbon compatibility bakes rotation-pivot motion into a P/R/S triplet", ()
     }), {
         emit: "cmf",
         compatibility: "carbon",
-        classes: { Root }
     });
     assert.deepEqual(cmf.animations[0].channels.map(channel => channel.targetType), [
         "BonePosition", "BoneRotation", "BoneScale"
@@ -2142,38 +1861,9 @@ test("Carbon compatibility bakes rotation-pivot motion into a P/R/S triplet", ()
 
 test("uses animation curve node defaults for missing bone animation axes", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        MeshLod = makeValueClass(),
-        VertexElement = makeValueClass(),
-        MeshArea = makeValueClass(),
-        LodMeshArea = makeValueClass(),
-        BoneBinding = makeValueClass(),
-        MorphTargets = makeValueClass(),
-        AudioOcclusionMesh = makeValueClass(),
-        Skeleton = makeValueClass(),
-        Animation = makeValueClass(),
-        AnimationChannel = makeValueClass(),
-        AnimationCurve = makeValueClass();
 
     const cmf = CjsFbxFormat.read(makeSkinnedHierarchyFBX({ animation: true, animationCurveNodeDefaults: true }), {
         emit: "cmf",
-        classes: {
-            Root,
-            Mesh,
-            MeshLod,
-            VertexElement,
-            MeshArea,
-            LodMeshArea,
-            BoneBinding,
-            MorphTargets,
-            AudioOcclusionMesh,
-            Skeleton,
-            Animation,
-            AnimationChannel,
-            AnimationCurve
-        }
     });
 
     assert.equal(cmf.animations[0].channels[0].targetType, "BonePosition");
@@ -2260,36 +1950,9 @@ test("emits skeleton root custom properties as cmf morph animation curves", () =
 
 test("uses animation stack local time span for cmf animation duration", () =>
 {
-    const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        MeshLod = makeValueClass(),
-        VertexElement = makeValueClass(),
-        MeshArea = makeValueClass(),
-        LodMeshArea = makeValueClass(),
-        LodMorphTarget = makeValueClass(),
-        MorphTargets = makeValueClass(),
-        AudioOcclusionMesh = makeValueClass(),
-        Animation = makeValueClass(),
-        AnimationChannel = makeValueClass(),
-        AnimationCurve = makeValueClass();
 
     const cmf = CjsFbxFormat.read(makeAnimatedMorphedTriangleFBX({ stackTimeSpan: true }), {
         emit: "cmf",
-        classes: {
-            Root,
-            Mesh,
-            MeshLod,
-            VertexElement,
-            MeshArea,
-            LodMeshArea,
-            LodMorphTarget,
-            MorphTargets,
-            AudioOcclusionMesh,
-            Animation,
-            AnimationChannel,
-            AnimationCurve
-        }
     });
 
     assert.equal(cmf.animations[0].duration, 2);
@@ -2376,15 +2039,11 @@ test("bakes linear Euler animation for CMF quaternion fidelity", () =>
         { options: { rotationZEnd: 1440 }, sample: 0.125, expectedZ: 180 }
     ])
     {
-        const Root = makeValueClass();
-        const Animation = makeValueClass();
-        const AnimationCurve = makeValueClass();
         const cmf = CjsFbxFormat.read(makeSkinnedHierarchyFBX({
             animation: true,
             ...options
         }), {
             emit: "cmf",
-            classes: { Root, Animation, AnimationCurve }
         });
         const rotation = cmf.animations[0].curves.find(curve => curve.valueDimension === 4);
         assert.ok(rotation.knotCount > 2);
@@ -2446,9 +2105,6 @@ test("preserves unsafe signed 64-bit ASCII FBX object identifiers exactly", () =
 test("normalizes binary fbx object names with embedded class separators", () =>
 {
     const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        IndexGroup = makeValueClass(),
         bytes = makeBinaryFBX(7400, [
             makeBinaryNode7400("Objects", [], [
                 makeBinaryNode7400("Geometry", [ 123, "MeshShape\u0000\u0001Geometry", "Mesh" ], [
@@ -2466,7 +2122,6 @@ test("normalizes binary fbx object names with embedded class separators", () =>
     const json = CjsFbxFormat.read(bytes, { emit: "fbxJson" });
     const gr2 = CjsFbxFormat.read(bytes, {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup }
     });
 
     assert.equal(json.root.objects.byId["123"].name, "MeshShape");
@@ -2578,27 +2233,21 @@ test("reports partial FBX feature warnings in support probe", () =>
 
 test("rejects FBX animation semantics that require ufbx baking", () =>
 {
-    const Root = makeValueClass();
     assert.throws(() => CjsFbxFormat.read(makeAnimatedMorphedTriangleFBX({
         secondAnimationLayer: true
     }), {
         emit: "cmf",
-        classes: { Root }
     }), /multiple layers/u);
     assert.throws(() => CjsFbxFormat.read(makeAnimatedMorphedTriangleFBX({
         keyAttrFlags: [ 0x08, 0x08 ]
     }), {
         emit: "cmf",
-        classes: { Root }
     }), /interpolation mode 8 is not supported/u);
 });
 
 test("inflates compressed binary arrays for debug and runtime outputs", () =>
 {
     const
-        Root = makeValueClass(),
-        Mesh = makeValueClass(),
-        IndexGroup = makeValueClass(),
         vertices = new Float64Array([
             0, 0, 0,
             1, 0, 0,
@@ -2617,7 +2266,6 @@ test("inflates compressed binary arrays for debug and runtime outputs", () =>
     const json = CjsFbxFormat.read(bytes, { emit: "fbxJson" });
     const gr2 = CjsFbxFormat.read(bytes, {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup }
     });
 
     assert.deepEqual(Array.from(json.nodes[0].children[0].children[0].properties[0]), Array.from(vertices));

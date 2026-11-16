@@ -3,19 +3,6 @@ import test from "node:test";
 import { packTangentFrames } from "#math/tangent";
 import { CjsFbxFormat } from "../../../../../src/resource/formats/fbx/index.js";
 
-class ValueNode
-{
-    SetValues(values)
-    {
-        Object.assign(this, values);
-        return this;
-    }
-}
-
-class Root extends ValueNode {}
-class Mesh extends ValueNode {}
-class IndexGroup extends ValueNode {}
-
 function floatBytes(values)
 {
     return Array.from(new Uint8Array(new Float32Array(values).buffer));
@@ -199,7 +186,6 @@ test("writes deterministic reader-compatible binary FBX 7400 geometry", () =>
 
     const gr2 = CjsFbxFormat.read(first, {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup }
     });
     assert.equal(gr2.meshes[0].name, "Triangle");
     assert.deepEqual(gr2.meshes[0].vertex.position, [ 0, 0, 0, 1, 0, 0, 0, 1, 0 ]);
@@ -242,7 +228,6 @@ test("routes GR2-shaped shared geometry through CMF before writing FBX", () =>
     });
     const gr2 = CjsFbxFormat.read(bytes, {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup }
     });
     assert.equal(gr2.meshes[0].name, "SharedTriangle");
     assert.deepEqual(gr2.meshes[0].vertex.position, [ 0, 0, 0, 2, 0, 0, 0, 2, 0 ]);
@@ -289,7 +274,7 @@ test("routes GR2 skeletons and animations through CMF before writing FBX", () =>
             } ]
         } ]
     });
-    const cmf = CjsFbxFormat.read(bytes, { emit: "cmf", classes: { Root, Mesh } });
+    const cmf = CjsFbxFormat.read(bytes, { emit: "cmf" });
     assert.deepEqual(cmf.skeletons[0].bones, [ "RootBone" ]);
     assert.equal(cmf.meshes[0].skeleton, 0);
     assert.equal(cmf.animations[0].channels[0].target, "RootBone");
@@ -315,7 +300,6 @@ test("unpacks GR2 tangent frames through the shared CMF boundary", () =>
     });
     const mesh = CjsFbxFormat.read(bytes, {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup }
     }).meshes[0];
 
     assert.deepEqual(mesh.vertex.normal.map(value => Math.round(value)), [
@@ -345,7 +329,6 @@ test("exports explicitly unpacked GR2 tangent and binormal vec4 channels", () =>
     });
     const mesh = CjsFbxFormat.read(bytes, {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup }
     }).meshes[0];
 
     assert.deepEqual(mesh.vertex.tangent, [ 1, 0, 0, 1, 0, 0, 1, 0, 0 ]);
@@ -367,7 +350,6 @@ test("routes indexed vec4 tangent frames through the canonical CMF builder", () 
     });
     const mesh = CjsFbxFormat.read(bytes, {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup }
     }).meshes[0];
     assert.deepEqual(mesh.vertex.tangent1, [ 1, 0, 0, 1, 0, 0, 1, 0, 0 ]);
     assert.deepEqual(mesh.vertex.binormal1, [ 0, 1, 0, 0, 1, 0, 0, 1, 0 ]);
@@ -395,7 +377,6 @@ test("round-trips CMF vertex layers and material areas", () =>
     const bytes = CjsFbxFormat.write(cmf);
     const gr2 = CjsFbxFormat.read(bytes, {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup }
     });
     assert.deepEqual(gr2.meshes[0].vertex.normal, [
         0, 0, 1, 0, 0, 1, 0, 0, 1,
@@ -419,7 +400,7 @@ test("round-trips CMF vertex layers and material areas", () =>
         0, 0, 2, 2, 0, 2
     ]);
     assert.equal(gr2.meshes[0].vertex.color1.length, 24);
-    const native = CjsFbxFormat.read(bytes, { emit: "cmf", classes: { Root, Mesh } });
+    const native = CjsFbxFormat.read(bytes, { emit: "cmf" });
     assert.deepEqual(native.meshes[0].decl.filter(element => element.usageIndex > 0).map(element =>
         [ element.usage, element.usageIndex ]), [
         [ "Normal", 1 ],
@@ -437,7 +418,6 @@ test("round-trips CMF skeletons, skin clusters, bind poses, and morph deltas", (
     const bytes = CjsFbxFormat.write(makeDeformedCmf());
     const cmf = CjsFbxFormat.read(bytes, {
         emit: "cmf",
-        classes: { Root, Mesh }
     });
     assert.deepEqual(cmf.skeletons[0].bones, [ "BoneA", "BoneB" ]);
     assert.equal(cmf.skeletons[0].name, "Rig");
@@ -451,7 +431,6 @@ test("round-trips CMF skeletons, skin clusters, bind poses, and morph deltas", (
     const carbon = CjsFbxFormat.read(bytes, {
         emit: "cmf",
         compatibility: "carbon",
-        classes: { Root, Mesh }
     });
     assert.equal(carbon.skeletons[0].name, "BoneA");
     assert.deepEqual(cmf.meshes[0].lods[0].vertex.blendIndice, [
@@ -490,7 +469,7 @@ test("omits unused CMF bone bindings while preserving skin influences", () =>
 
     const bytes = CjsFbxFormat.write(source);
     const support = CjsFbxFormat.getSupport(bytes);
-    const cmf = CjsFbxFormat.read(bytes, { emit: "cmf", classes: { Root, Mesh } });
+    const cmf = CjsFbxFormat.read(bytes, { emit: "cmf" });
 
     assert.equal(support.warnings.some(warning => /no Indexes|no positive Weights/u.test(warning)), false);
     assert.deepEqual(cmf.meshes[0].boneBindings.map(binding => binding.name), [ "BoneA", "BoneB" ]);
@@ -531,7 +510,6 @@ test("round-trips CMF morph normal deltas through Carbon FBX properties", () =>
     assert.ok(shape.children.some(entry => entry.name === "Normals"));
     const cmf = CjsFbxFormat.read(bytes, {
         emit: "cmf",
-        classes: { Root, Mesh }
     });
     assert.deepEqual(cmf.meshes[0].lods[0].morphTargets[0].vertex.normal, [
         0, 1, 0,
@@ -562,7 +540,6 @@ test("bakes linear quaternion motion at interior quarter points", () =>
         } ];
         const cmf = CjsFbxFormat.read(CjsFbxFormat.write(source), {
             emit: "cmf",
-            classes: { Root, Mesh }
         });
         const curve = cmf.animations[0].curves[0];
         assert.ok(curve.knotCount > 2);
@@ -596,7 +573,6 @@ test("treats adjacent opposite quaternion signs as one orientation", () =>
     } ];
     const cmf = CjsFbxFormat.read(CjsFbxFormat.write(source), {
         emit: "cmf",
-        classes: { Root, Mesh }
     });
     const rotation = cmf.animations[0].curves[0];
     assert.equal(rotation.knotCount, 2);
@@ -619,7 +595,6 @@ test("preserves duplicate and empty material groups by FBX slot identity", () =>
     ];
     const mesh = CjsFbxFormat.read(CjsFbxFormat.write(source), {
         emit: "gr2",
-        classes: { Root, Mesh, IndexGroup }
     }).meshes[0];
 
     assert.deepEqual(mesh.indices.map(group => group.name), [ "Same", "Same", "" ]);
@@ -630,7 +605,6 @@ test("round-trips CMF bone and morph animations with interpolation", () =>
 {
     const cmf = CjsFbxFormat.read(CjsFbxFormat.write(addAnimations(makeDeformedCmf())), {
         emit: "cmf",
-        classes: { Root, Mesh }
     });
     assert.equal(cmf.animations.length, 1);
     assert.equal(cmf.animations[0].name, "Act");
@@ -658,12 +632,10 @@ test("dual-authors Carbon morph animation on the skeleton root", () =>
     const source = CjsFbxFormat.read(bytes, {
         emit: "cmf",
         compatibility: "source",
-        classes: { Root, Mesh }
     });
     const carbon = CjsFbxFormat.read(bytes, {
         emit: "cmf",
         compatibility: "carbon",
-        classes: { Root, Mesh }
     });
     const sourceMorphs = source.animations[0].channels.filter(channel => channel.targetType === "MorphTarget");
     const carbonMorphs = carbon.animations[0].channels.filter(channel => channel.targetType === "MorphTarget");
@@ -683,7 +655,6 @@ test("dual-authors Carbon morph animation on the skeleton root", () =>
     const rewritten = CjsFbxFormat.read(CjsFbxFormat.write(carbon, { compatibility: "carbon" }), {
         emit: "cmf",
         compatibility: "carbon",
-        classes: { Root, Mesh }
     });
     const rewrittenMorph = rewritten.animations[0].channels.find(channel => channel.targetType === "MorphTarget");
     assert.deepEqual(
@@ -729,7 +700,6 @@ test("Carbon compatibility makes root motion relative with non-commuting rotatio
     const cmf = CjsFbxFormat.read(CjsFbxFormat.write(source), {
         emit: "cmf",
         compatibility: "carbon",
-        classes: { Root, Mesh }
     });
     const position = cmf.animations[0].channels.find(channel => channel.targetType === "BonePosition");
     const rotation = cmf.animations[0].channels.find(channel => channel.targetType === "BoneRotation");
@@ -764,7 +734,6 @@ test("Carbon compatibility bakes a one-key bone channel as a Linear P/R/S triple
     const cmf = CjsFbxFormat.read(CjsFbxFormat.write(source), {
         emit: "cmf",
         compatibility: "carbon",
-        classes: { Root, Mesh }
     });
     assert.deepEqual(cmf.animations[0].channels.map(channel => channel.targetType), [
         "BonePosition", "BoneRotation", "BoneScale"
@@ -819,19 +788,16 @@ test("round-trips component-mixed Linear and Step motion through FBX key flags",
     assert.deepEqual(readPosition(CjsFbxFormat.read(bytes, {
         emit: "cmf",
         compatibility: "source",
-        classes: { Root, Mesh }
     })), expected);
 
     const carbon = CjsFbxFormat.read(bytes, {
         emit: "cmf",
         compatibility: "carbon",
-        classes: { Root, Mesh }
     });
     assert.deepEqual(readPosition(carbon), expected);
     const rewritten = CjsFbxFormat.read(CjsFbxFormat.write(carbon, { compatibility: "carbon" }), {
         emit: "cmf",
         compatibility: "carbon",
-        classes: { Root, Mesh }
     });
     assert.deepEqual(readPosition(rewritten), expected);
 });
@@ -844,7 +810,7 @@ test("Carbon compatibility reverses the final FBX animation list", () =>
         { ...structuredClone(source.animations[0]), name: "Second" }
     ];
     const bytes = CjsFbxFormat.write(source);
-    const options = { emit: "cmf", classes: { Root, Mesh } };
+    const options = { emit: "cmf" };
     assert.deepEqual(CjsFbxFormat.read(bytes, {
         ...options,
         compatibility: "source"

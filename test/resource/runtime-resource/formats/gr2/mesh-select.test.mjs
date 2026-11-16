@@ -8,15 +8,6 @@ import { CjsGr2Format } from "../../../../../src/resource/formats/gr2/CjsGr2Form
  * `lodIndex` exists only for CMF output, where LODs are inside a mesh.
  */
 
-class TestModel
-{
-    SetValues(values)
-    {
-        Object.assign(this, values);
-        return this;
-    }
-}
-
 function reflectedMesh(name, offset)
 {
     const vertices = [
@@ -51,7 +42,7 @@ function buildRaw()
     };
 }
 
-const CMF = { emit: "cmf", classes: { Root: TestModel, Mesh: TestModel } };
+const CMF = { emit: "cmf" };
 
 test("JSON output keeps every file mesh by default", () =>
 {
