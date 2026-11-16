@@ -238,9 +238,8 @@ export class CjsPaperDollInstance
             if (option === undefined) continue;
             const target = { name, category: CjsCharacterLibraryManager.partCategory(name), path: option.path ?? CjsCharacterLibraryManager.partCategory(name) };
             if (worn.some(by => CjsPaperDollInstance._Occludes(by, target))) continue;
-            part.enabled = true;
-            part.OnModified("enabled");
-            if (!part.IsResolved(part.option)) resolving.push([ name, part.ResolveOption(part.option) ]);
+            const resolution = part.SwitchOn();
+            if (resolution) resolving.push([ name, resolution ]);
         }
         return resolving;
     }

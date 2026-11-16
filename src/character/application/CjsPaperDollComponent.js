@@ -157,6 +157,19 @@ export class CjsPaperDollComponent
         return !this._resolve || this._resolved.has(id);
     }
 
+    /**
+     * Switches the part on with its option and colours as they are: only `enabled` changes, and the option is resolved
+     * if it was not (a part switched off before it was ever applied). Switching back on is not selecting again.
+     * @cjs The paper doll is ours (the client's is Python).
+     * @returns {?Promise<?object>} The option's resolution when it had none yet, else null.
+     */
+    SwitchOn()
+    {
+        this.enabled = true;
+        this.OnModified("enabled");
+        return this.option !== "" && !this.IsResolved(this.option) ? this.ResolveOption(this.option) : null;
+    }
+
     /** The component's declared colour inputs used by the selected option. */
     GetControls()
     {

@@ -216,3 +216,27 @@ test("a recipe reads by the category rules in force: a library's generic categor
   library.InstallLibrary(installed);
   await assert.rejects(CjsCharacterFactory.readRecipe(PRS), /outer\/coat01: no outer option presets it \(variation 'v9', colour variation ''\)$/u);
 });
+
+test("switching a part back on keeps its option and colours; only an unapplied option is resolved", async t =>
+{
+  const { definition } = configuredDefinition(t);
+  await CjsCharacterFactory.build(definition, { sex: "female", parts: {} });
+  let reads = 0;
+  const part = definition.lipstick;
+  part.Configure([ { id: "a" } ], { option: "a", resolve: async () => { reads++; return { colorAreas: [ 0 ] }; } });
+  await part.ResolveOption("a");
+  part.enabled = true;
+  part.customColors = true;
+  const colors = part.GetColors().map(color => Array.from(color));
+  part.enabled = false;
+  assert.equal(part.SwitchOn(), null, "already resolved: nothing to read");
+  assert.deepEqual([ part.enabled, part.option, part.customColors, reads ], [ true, "a", true, 1 ]);
+  assert.deepEqual(part.GetColors().map(color => Array.from(color)), colors, "its colours as they were");
+  // A part switched off before its option was ever applied resolves it on the way back.
+  part.Configure([ { id: "b" } ], { option: "b", resolve: async () => { reads++; return { colorAreas: [ 0 ] }; } });
+  part.enabled = false;
+  const resolution = part.SwitchOn();
+  assert.ok(resolution);
+  await resolution;
+  assert.deepEqual([ part.IsResolved("b"), reads ], [ true, 2 ]);
+});
