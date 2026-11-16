@@ -2711,13 +2711,3 @@ CjsSchema.exposure.mapInterface(ICacheable)(TriGeometryRes);
 CjsSchema.exposure.mapInterface(ITr2InstanceData)(TriGeometryRes);
 // Carbon: TriGeometryRes::ExposeToBlue (trinity/trinity/Resources/TriGeometryRes_Blue.cpp:175).
 CjsSchema.be.chainTo(BlueAsyncRes)(TriGeometryRes);
-
-
-
-
-
-
-
-
-
-
