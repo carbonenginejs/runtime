@@ -1352,3 +1352,17 @@ test("a load leaves a class's captured Map default empty", () =>
   assert.deepEqual(CjsGraph.get(first), { values: { a: 1 } });
   assert.deepEqual(CjsGraph.get(new Weights()), {});
 });
+
+test("a Map of typed values keeps each key's storage when it is written, in the value's key order", () =>
+{
+  class Colors { values = new Map(); }
+  CjsGraph.define(Colors, { name: "GraphTypedValuesMap", members: [ { name: "values", type: "valuesMap", item: "vec4" } ] });
+
+  const colors = CjsGraph.from(null, { _type: "GraphTypedValuesMap", values: { a: [ 1, 2, 3, 4 ], b: [ 5, 6, 7, 8 ] } });
+  const a = colors.values.get("a");
+  CjsGraph.set(colors, { values: { b: [ 0, 0, 0, 1 ], a: [ 9, 9, 9, 9 ], c: [ 1, 1, 1, 1 ] } });
+
+  assert.equal(colors.values.get("a"), a, "no new typed array for a key the Map holds");
+  assert.deepEqual(Array.from(a), [ 9, 9, 9, 9 ]);
+  assert.deepEqual([ ...colors.values.keys() ], [ "b", "a", "c" ]);
+});

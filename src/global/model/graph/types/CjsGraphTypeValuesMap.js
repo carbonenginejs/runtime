@@ -42,22 +42,24 @@ export class CjsGraphTypeValuesMap
   }
 
   /**
-   * Stores a value with no comparison, keeping the Map object.
+   * Stores a value with no comparison, keeping the Map object and the storage each key already holds, in the
+   * value's key order.
    * @cjs
    */
   Write(target, key, value, member, options)
   {
     const { item } = member, map = target[key] ??= new Map(); // alloc: a member holding no Map gets one.
-    const entries = getEntries(value), slot = { value: null };
-
-    map.clear();
+    const entries = getEntries(value), slot = { value: null }, written = []; // alloc: the new order, while the Map refills.
 
     for (const [ name, entry ] of entries)
     {
-      slot.value = null;
+      slot.value = entry === null ? null : map.get(name) ?? null;
       if (entry !== null) item.handler.Write(slot, "value", entry, item, options);
-      map.set(name, slot.value);
+      written.push(name, slot.value);
     }
+
+    map.clear();
+    for (let i = 0; i < written.length; i += 2) map.set(written[i], written[i + 1]);
   }
 
   /** Tests whether two Maps hold equal values under the same keys. @cjs */
