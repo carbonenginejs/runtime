@@ -848,13 +848,20 @@ export class CjsGraph
   }
 
   /**
-   * Creates a separate graph with the same values and topology: get then from.
-   * Sharing follows copy.
-   * @cjs A preset, not Carbon's Copier.
+   * Creates a separate graph with the same values and topology, using copy's rules.
+   * Modelled on: Copier::CloneTo delegates to CopyTo (blueexposure/Copier.cpp:37-40).
+   * @cjs Get then create under COPY: constructor structure-list rows are replaced, as
+   * BlueStructureList::AssignTo assigns its vector (blueexposure/include/BlueStructureList.h:185-195).
    */
   static clone(source, options = {})
   {
-    return this.from(null, this.get(source, { persistOnly: true, ...options, typeTags: true, full: true, metadata: false }), { ...options, validate: false });
+    const values = this.get(source, { persistOnly: true, ...options, typeTags: true, full: true, metadata: false });
+    if (options.valuesMode === true) return this._copyValues(values);
+
+    const operation = this._beginSet({ ...options, validate: false }, GraphOperation.COPY);
+    const object = this.createObject(values, this._noTypes, operation);
+    this._finish(operation);
+    return object;
   }
 
   /**

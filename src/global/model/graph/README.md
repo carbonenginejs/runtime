@@ -47,8 +47,8 @@ are borrowed declaration data and must not be mutated behind registration; repla
 the definition to change them. Compilation never constructs instances or reads their
 properties. Generic decorators are still pending.
 
-`CjsGraph.get`, `set` and `from` are one engine, options last, and `copy` and `clone`
-are presets over them: get then set, get then from. Set returns a values bag of what
+`CjsGraph.get`, `set` and `from` are one engine, options last. `copy` and `clone`
+use Copier rules; clone creates its target. Set returns a values bag of what
 changed, or false: a nested object read in place is a nested bag, a replaced reference
 is the live object, and a changed list is its whole new plain array, so the record can
 be replayed through set. The graph validates with each handler's IsValidValue and tracks

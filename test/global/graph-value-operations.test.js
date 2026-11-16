@@ -615,6 +615,43 @@ test("clone rebuilds a separate graph, and copy writes into a target, keeping id
   assert.equal(target.items[0], target.child);
 });
 
+test("clone replaces constructor structure-list rows like Copier, while from still appends", async t =>
+{
+  class Seeded
+  {
+    rows = [ Object.assign(new Row(), { value: 10 }), Object.assign(new Row(), { value: 20 }) ];
+  }
+  CjsGraph.define(Seeded, { name: "GraphCloneSeededRows", members: [
+    { name: "rows", type: "list", edge: { kind: "embed", collection: true, type: Row } }
+  ] });
+
+  for (const values of [ [], [ 10, 20 ], [ 7, 8, 9 ] ])
+  {
+    await t.test(`source rows ${JSON.stringify(values)}`, () =>
+    {
+      const source = new Seeded();
+      source.rows = values.map(value => Object.assign(new Row(), { value }));
+      const bag = CjsGraph.get(source, { full: true });
+      const loaded = CjsGraph.from(Seeded, bag);
+      assert.deepEqual(loaded.rows.map(row => row.value), [ 10, 20 ].concat(values), "CE-240: loads append");
+
+      // Copier.cpp:37-40, 194-197 reaches BlueStructureList.h:185-195: vector assignment, not append.
+      const copied = new Seeded();
+      CjsGraph.copy(source, copied);
+      assert.deepEqual(copied.rows.map(row => row.value), values);
+
+      const cloned = CjsGraph.clone(source);
+      assert.deepEqual(cloned.rows.map(row => row.value), values);
+      assert.deepEqual(CjsGraph.get(cloned, { full: true }), CjsGraph.get(copied, { full: true }));
+      assert.notEqual(cloned.rows, source.rows);
+      for (let i = 0; i < source.rows.length; i++) assert.notEqual(cloned.rows[i], source.rows[i]);
+      assert.deepEqual(CjsGraph.clone(cloned).rows.map(row => row.value), values, "repeated cloning does not accumulate defaults");
+      if (cloned.rows.length) cloned.rows[0].value = 99;
+      assert.deepEqual(source.rows.map(row => row.value), values, "source rows remain independent");
+    });
+  }
+});
+
 test("ICjsGraphRoot forwards every operation and holds per-object state", () =>
 {
   class Rooted extends ICjsGraphRoot
