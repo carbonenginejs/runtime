@@ -252,6 +252,41 @@ test("DictReader and the Copier write a vector of values into the element storag
   assert.deepEqual(owner.colors.map(color => Array.from(color)), [ [ 1, 1, 1, 1 ] ], "another length is assigned");
 });
 
+test("a vector of values that starts empty gets typed elements, which later reads and copies fill", () =>
+{
+  class StartsEmpty { colors = []; tints = []; }
+  CjsSchema.define(StartsEmpty, { name: "ObjectArrayStartsEmpty", fields: {
+    colors: [ type.vec4.array(), CjsSchema.meta.mapAttribute(be.PERSIST) ],
+    tints: [ type.list("color"), CjsSchema.meta.mapAttribute(be.PERSIST) ]
+  } });
+  const owner = new StartsEmpty();
+  new DictReader().ReadInto(owner, { colors: [ [ 1, 2, 3, 4 ] ], tints: [ [ 1, 1, 1, 1 ] ] }, null);
+  assert.ok(owner.colors[0] instanceof Float32Array && owner.tints[0] instanceof Float32Array, "the first read stores typed storage");
+
+  const held = [ owner.colors[0], owner.tints[0] ];
+  new DictReader().ReadInto(owner, { colors: [ [ 5, 6, 7, 8 ] ], tints: [ [ 0, 0, 0, 1 ] ] }, null);
+  assert.deepEqual([ owner.colors[0] === held[0], owner.tints[0] === held[1] ], [ true, true ], "later reads fill it");
+  const source = Object.assign(new StartsEmpty(), { colors: [ new Float32Array([ 9, 9, 9, 9 ]) ], tints: [ new Float32Array([ 2, 2, 2, 2 ]) ] });
+  blue.classes.CopyTo(source, owner);
+  assert.deepEqual([ owner.colors[0] === held[0], owner.tints[0] === held[1] ], [ true, true ], "and copies");
+  assert.deepEqual([ Array.from(owner.colors[0]), Array.from(owner.tints[0]) ], [ [ 9, 9, 9, 9 ], [ 2, 2, 2, 2 ] ]);
+});
+
+test("a vector of values given its own elements in another order keeps every value", () =>
+{
+  const owner = new ObjectArrayValuesOwner();
+  const reorder = () => [ owner.colors[1], owner.colors[0] ];
+  owner.colors = [ new Float32Array([ 1, 1, 1, 1 ]), new Float32Array([ 2, 2, 2, 2 ]) ];
+  new DictReader().ReadInto(owner, { colors: reorder() }, null);
+  assert.deepEqual(owner.colors.map(color => color[0]), [ 2, 1 ], "DictReader");
+  CjsGraph.set(owner, { colors: reorder() });
+  assert.deepEqual(owner.colors.map(color => color[0]), [ 1, 2 ], "the graph");
+  const source = new ObjectArrayValuesOwner();
+  source.colors = reorder();
+  blue.classes.CopyTo(source, owner);
+  assert.deepEqual(owner.colors.map(color => color[0]), [ 2, 1 ], "the Copier");
+});
+
 test("a class's defaults keep their own element storage, so an in-place write does not change them", () =>
 {
   class DefaultColorsOwner { colors = [ new Float32Array([ 1, 1, 1, 1 ]) ]; }

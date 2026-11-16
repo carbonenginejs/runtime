@@ -520,7 +520,15 @@ export function normalizeCarbonValue(value, type)
             return createCarbonTypedArrayValue(descriptor, value);
         case CARBON_TYPE.ARRAY:
         case CARBON_TYPE.STRUCT_LIST:
+            // A list of math or typed-array values holds each element as its item type's storage, which a later
+            // read fills in place (coerceCarbonValuesInto).
+            if (descriptor.kind === CARBON_TYPE.ARRAY && Array.isArray(value) && isValueStorageItem(descriptor.itemType))
+                return value.map(item => item === null ? null : normalizeCarbonValue(item, descriptor.itemType));
             return Array.isArray(value) ? value.map(cloneCarbonValue) : [cloneCarbonValue(value)];
+        case "list":
+            if (Array.isArray(value) && isValueStorageItem(descriptor.itemType))
+                return value.map(item => item === null ? null : normalizeCarbonValue(item, descriptor.itemType));
+            return cloneCarbonValue(value);
         case CARBON_TYPE.MAP:
             return value instanceof Map ? cloneCarbonValue(value) : new Map(Object.entries(value || {}));
         case CARBON_TYPE.SET:
@@ -544,13 +552,19 @@ export function normalizeCarbonValue(value, type)
 export function coerceCarbonValuesInto(target, value, type)
 {
     if (!Array.isArray(target) || !Array.isArray(value) || target.length !== value.length) return null;
-    if (typeof type !== "object" || type === null || type.itemType === undefined) return null;
-    if (normalizeCarbonTypeDescriptor(type).kind !== CARBON_TYPE.ARRAY) return null;
+    if (typeof type !== "object" || type === null || !isValueStorageItem(type.itemType)) return null;
+    const kind = normalizeCarbonTypeDescriptor(type).kind;
+    if (kind !== CARBON_TYPE.ARRAY && kind !== "list") return null;
 
+    let elements = null;
     for (let i = 0; i < target.length; i++)
     {
         const held = target[i], next = value[i];
         if (!ArrayBuffer.isView(held) || next === null || typeof next !== "object" || next.length !== held.length) return null;
+        // An element the list holds at another position would be overwritten before it is read.
+        if (!ArrayBuffer.isView(next) || next === held) continue;
+        elements ??= new Set(target); // alloc: only for typed input not at its own position.
+        if (elements.has(next)) return null;
     }
 
     let changed = false;
@@ -562,6 +576,19 @@ export function coerceCarbonValuesInto(target, value, type)
         if (written) changed = true;
     }
     return changed;
+}
+
+/**
+ * Whether a declared item is a math or typed-array value, which a list of it holds as typed storage.
+ *
+ * @param {*} itemType The declared item.
+ * @returns {boolean} True for a math or typed-array item.
+ */
+function isValueStorageItem(itemType)
+{
+    if (itemType === undefined || itemType === null) return false;
+    const kind = normalizeCarbonTypeDescriptor(itemType).kind;
+    return CARBON_MATH_KINDS.has(kind) || kind === CARBON_TYPE.TYPED_ARRAY;
 }
 
 /** Clones portable Carbon values while preserving source-shaped object identity. */

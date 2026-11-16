@@ -175,7 +175,8 @@ test("a recipe reads into a DNA: each entry's option on, its weight and colours;
   const { dna, problems } = await CjsCharacterFactory.readRecipe(PRS);
   assert.equal(dna.sex, "female");
   assert.deepEqual(dna.parts.lipstick, { enabled: true, option: "lipstick_01", weight: 1,
-    colors: [ [ .1, .2, .3, 1 ], [ .4, .5, .6, 1 ], [ .7, .8, .9, 1 ] ],
+    // A recipe's colours are `color`s, float32 (operator, 2026-11-01: the files hold float32 printed at double precision).
+    colors: [ [ .1, .2, .3, 1 ], [ .4, .5, .6, 1 ], [ .7, .8, .9, 1 ] ].map(color => color.map(Math.fround)),
     specularColors: [ [ .5, .5, .5, 1 ], [ .5, .5, .5, 1 ], [ .5, .5, .5, 1 ] ] }, "its own colours, and their specular colours");
   assert.deepEqual(dna.parts.blush, { enabled: true, option: "blush_01", weight: .5, palette: ROOT + "makeup/blush/blush_01/pink.color" }, "the palette its colour variation names");
   assert.deepEqual(dna.parts.aging, { enabled: true, option: "aging_01_v1", weight: 1 }, "the option its variation selects");

@@ -36,6 +36,7 @@ export class CjsGraphTypeValues
   Set(target, key, value, member, options)
   {
     const list = target[key] ??= [], item = member.item; // alloc: a member holding no array gets one.
+    value = CjsGraphTypeValues._unalias(list, value);
     let changed = list.length !== value.length;
 
     for (let i = 0; i < value.length; i++)
@@ -61,6 +62,7 @@ export class CjsGraphTypeValues
   Write(target, key, value, member, options)
   {
     const list = target[key] ??= [], item = member.item; // alloc: a member holding no array gets one.
+    value = CjsGraphTypeValues._unalias(list, value);
 
     for (let i = 0; i < value.length; i++)
     {
@@ -153,6 +155,28 @@ export class CjsGraphTypeValues
     }
 
     return true;
+  }
+
+  /**
+   * The incoming array, or a copy of it in which each element the list holds at another position is copied: each
+   * element is written into the storage at its position, so a held element moved elsewhere would be overwritten
+   * before it is read. Only typed storage is looked for, which is what a list of values holds; a bag's plain
+   * arrays never are, and cost nothing here.
+   * @cjs Carbon's values come from Python objects and never share a member's storage (DictReader.cpp:369-392).
+   */
+  static _unalias(list, value)
+  {
+    let held = null, copy = null;
+    for (let i = 0; i < value.length; i++)
+    {
+      const element = value[i];
+      if (!ArrayBuffer.isView(element) || element === list[i]) continue;
+      held ??= new Set(list); // alloc: only for typed input not at its own position.
+      if (!held.has(element)) continue;
+      copy ??= value.slice(); // alloc: only for an element moved within its own list.
+      copy[i] = element.slice(); // alloc: as above.
+    }
+    return copy ?? value;
   }
 
   /** Stable class identity. */

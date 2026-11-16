@@ -67,7 +67,7 @@ test("recipes retain leading sex, typed modifiers, source refs and embedded deca
     assert.equal(recipe.sex, "female");
     assert.equal(Object.getPrototypeOf(recipe.modifiers[0]), CjsCharacterRecipeModifier.prototype);
     assert.equal(recipe.modifiers[0].colorVariation, "");
-    assert.deepEqual(recipe.modifiers[0].colors.map(color => Array.from(color)), [ [ 0.1, 0.2, 0.3, 1 ] ]);
+    assert.deepEqual(recipe.modifiers[0].colors.map(color => Array.from(color)), [ [ 0.1, 0.2, 0.3, 1 ].map(Math.fround) ], "a recipe colour is a float32 `color`");
     assert.equal(Object.getPrototypeOf(recipe.modifiers[0].decalData), CjsProjectedDecal.prototype);
     assert.equal(recipe.modifiers[0].decalData.layeres, 3);
     assert.equal(recipe.modifiers[0].decalData.texturePath, "res:/Original/Decal.dds");
