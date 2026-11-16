@@ -1268,6 +1268,117 @@ export class CjsCharacterLibraryManager
     }
 
     /**
+     * Foundation filename roles and required channels from the installed generic, else the shipped defaults.
+     * Ours (no Carbon counterpart): the client's paper doll is Python.
+     * @returns {{maps: Map<string, string>, required: string[], headModel: string}} Resource-selection rules.
+     * @throws {Error} For a required role without a configured filename ending.
+     */
+    _FoundationRules()
+    {
+        const installed = this._library.generic, shipped = this._ShippedGeneric();
+        const maps = new Map((installed.foundationMaps.length ? installed.foundationMaps : shipped.foundationMaps)
+            .map(entry => [ entry.name, entry.value ]));
+        const required = (installed.foundationRequiredMaps.length ? installed.foundationRequiredMaps : shipped.foundationRequiredMaps)
+            .map(entry => entry.str);
+        for (const role of required) if (!maps.has(role)) throw new Error("No foundation filename rule for " + role);
+        return { maps, required, headModel: installed.foundationHeadModel || shipped.foundationHeadModel };
+    }
+
+    /**
+     * Available archetypes, in their bloodline heads' order, and the ones lacking a required texture channel.
+     * Source identities and availability belong here; the consumer formats labels and selects an initial option.
+     * Ours (no Carbon counterpart): moves Graphene's foundation catalogue, preserving its selection rules.
+     * @param {string} sex The configured sex.
+     * @param {string} quality Requested texture quality, including fallback tier order.
+     * @returns {Promise<{options: object[], unavailable: object[]}>} Independent resource facts; no GPU work.
+     */
+    async FetchFoundationOptions(sex, quality)
+    {
+        if (quality === undefined) throw new TypeError("Foundation texture quality is required");
+        CjsCharacterTextureRoles.tierOrder(quality);
+        this._StartLazySource();
+        const generation = this._installGeneration;
+        const facts = this.GetSexFacts(sex), rules = this._FoundationRules();
+        const archetypes = await this.FetchOptions(sex, "archetypes");
+        const bloodlines = await Promise.all(archetypes.map(option => this.FetchBloodline(sex, option.path)));
+        const found = archetypes.map((option, index) => ({ option, bloodline: bloodlines[index] }))
+            .filter(entry => entry.bloodline)
+            .sort((a, b) => a.bloodline.head < b.bloodline.head ? -1 : a.bloodline.head > b.bloodline.head ? 1 : 0);
+        const options = [], unavailable = [];
+        for (const { option, bloodline } of found)
+        {
+            const name = bloodline.head.slice(bloodline.head.lastIndexOf("/") + 1);
+            const files = this._PaperDollFiles(facts.root + option.path + "/");
+            if (rules.required.some(role => CjsCharacterTextureRoles.tierCandidates(files, rules.maps.get(role), quality).length !== 1))
+            {
+                unavailable.push({ id: option.path, head: name, reason: "No complete head/body foundation diffuse maps; requires a different foundation resolver" });
+                continue;
+            }
+            options.push({ id: option.path, name, type: option.typePaths[0] ?? null, head: bloodline.head,
+                morphTarget: bloodline.morphTarget, metadataPath: facts.root + bloodline.head + "/metadata.yaml" });
+        }
+        if (generation !== this._installGeneration) throw new Error("Character library was replaced during a foundation listing.");
+        return { options, unavailable };
+    }
+
+    /**
+     * One available foundation's authored dependency closure and resource paths. The archetype component resolves
+     * these facts into bindings; this query neither constructs a character nor loads its textures or geometry.
+     * Part inventories contain configured library sources only; the library's source exclusions still apply.
+     * Quality is explicit and the result is not cached, so changing quality cannot reuse an earlier tier selection.
+     * Ours (no Carbon counterpart): moves Graphene's foundation closure and ambiguity checks unchanged.
+     * @param {string} sex The configured sex.
+     * @param {string} archetype An identity from FetchFoundationOptions.
+     * @param {string} quality Requested texture quality.
+     * @returns {Promise<object>} Independent selection, parts and configured fallback facts.
+     * @throws {Error} For unavailable, missing, ambiguous, unsupported or cyclic foundation content.
+     */
+    async FetchFoundation(sex, archetype, quality)
+    {
+        this._StartLazySource();
+        const generation = this._installGeneration;
+        const { options } = await this.FetchFoundationOptions(sex, quality);
+        const choice = options.find(entry => entry.id === archetype);
+        if (!choice) throw new Error("Unknown foundation " + archetype);
+        const facts = this.GetSexFacts(sex), rules = this._FoundationRules();
+        const definition = choice.type ? await this.FetchType(choice.type)
+            : { partPath: archetype, variation: "", colorVariant: "", bloodlineIDs: [] };
+        if (definition.variation || definition.colorVariant || definition.bloodlineIDs.length) throw new Error("Unsupported foundation definition");
+        const id = definition.partPath;
+        if (id !== archetype) throw new Error("Foundation type " + choice.type + " names " + id + ", not " + archetype);
+
+        const parts = new Map(), visiting = new Set();
+        const collect = async part =>
+        {
+            if (visiting.has(part)) throw new Error("Cyclic authored foundation dependency " + part);
+            if (parts.has(part)) return;
+            visiting.add(part);
+            const folder = facts.root + part + "/";
+            const files = this._PaperDollFiles(folder).filter(path => !path.slice(folder.length).includes("/"));
+            if (!files.length) throw new Error("Missing foundation part " + part);
+            const metadata = await this.FetchPartMetadata([ folder ]), metadataPath = folder + "metadata.yaml";
+            const dependencies = (metadata ? metadata.dependantParts : []).map(value => ({ part: value.path, weight: value.weight, source: metadataPath }));
+            const textures = {};
+            for (const [ role, ending ] of rules.maps)
+            {
+                const candidates = CjsCharacterTextureRoles.tierCandidates(files, ending, quality);
+                if (candidates.length > 1) throw new Error("Ambiguous foundation channel " + part + " " + role);
+                if (candidates.length) textures[role] = candidates[0];
+            }
+            const models = files.filter(path => path.endsWith(".black"));
+            const model = part === facts.genericHead ? folder + rules.headModel : models.length === 1 ? models[0] : null;
+            if (models.length && (!model || !models.includes(model))) throw new Error("Ambiguous foundation model " + part);
+            parts.set(part, { id: part, metadataPath: metadata ? metadataPath : null, metadata, dependencies, textures, model, inventory: files });
+            for (const edge of dependencies) await collect(edge.part);
+            visiting.delete(part);
+        };
+        for (const part of [ id, choice.head, facts.genericHead, facts.body, ...Object.values(facts.bodyFallbacks) ]) await collect(part);
+        if (generation !== this._installGeneration) throw new Error("Character library was replaced during a foundation load.");
+        return { id, definition: choice.type, head: choice.head, genericHead: facts.genericHead, body: facts.body,
+            skeleton: facts.skeleton, parts: [ ...parts.values() ], fallbacks: { ...facts.bodyFallbacks } };
+    }
+
+    /**
      * The generic head's eyelash material inputs: the sex data selects the option and target dimensions; the
      * option supplies the head colourise detail, zones, specular and colours through the existing parts queries.
      * A sex record predating these fields has all four empty: use the shipped eyelash configuration in that case,

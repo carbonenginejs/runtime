@@ -147,11 +147,12 @@ export class CjsCharacterTextureRoles
      * (non-carbon-extensions.md § *Character texture quality*).
      * @param {string[]} files The listed files.
      * @param {string} ending The name's end without tier or extension (`comp_head_d`).
+     * @param {string} [quality] Requested texture quality; the setting when omitted.
      * @returns {string[]} The matches at that tier; empty when no tier has one.
      */
-    static tierCandidates(files, ending)
+    static tierCandidates(files, ending, quality = CjsCharacterTextureRoles.characterTextureQuality)
     {
-        for (const tier of CjsCharacterTextureRoles.tierOrder())
+        for (const tier of CjsCharacterTextureRoles.tierOrder(quality))
         {
             const found = files.filter(file => file.endsWith(ending + tier + ".png"));
             if (found.length) return found;

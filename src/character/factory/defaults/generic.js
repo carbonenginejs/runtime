@@ -12,6 +12,17 @@ export const genericDefaults = {
     // Creator light rigs, moved from Graphene's menu. Other indexed rigs remain available through ListLightNames().
     lightSets: [ { name: "creator", value: "res:/graphics/character/global/paperdolllibrary/lights/" } ],
 
+    // Foundation resource selection, moved unchanged from Graphene's foundation reader. Channel fallbacks are
+    // the sex record's bodyFallbacks; these values describe source files, not composed output or GPU allocation.
+    foundationMaps: [
+        { name: "head.DiffuseMap", value: "head_d" }, { name: "head.NormalMap", value: "head_n" },
+        { name: "head.SpecularMap", value: "head_s" }, { name: "head.CutMaskMap", value: "head_m" },
+        { name: "body.DiffuseMap", value: "body_d" }, { name: "body.NormalMap", value: "body_n" },
+        { name: "body.SpecularMap", value: "body_s" }, { name: "body.CutMaskMap", value: "body_m" }
+    ],
+    foundationRequiredMaps: [ { str: "head.DiffuseMap" }, { str: "body.DiffuseMap" } ],
+    foundationHeadModel: "head_generic.black",
+
     // Sculpt limits by the bloodline's head folder and sex; the creator uses the default when that file is absent.
     sculptingLimitsPattern: "res:/graphics/character/global/facesetup/scultpinglimits/{head}_{sex}_blendshape_limits.yaml",
     sculptingLimitsDefault: "res:/graphics/character/global/facesetup/scultpinglimits/default_blendshape_limits.yaml",

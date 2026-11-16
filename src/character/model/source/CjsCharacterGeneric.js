@@ -117,6 +117,21 @@ export class CjsCharacterGeneric
     @type.list("CjsCharacterDataNamedValue")
     lightSets = [];
 
+    /** Foundation texture roles and filename endings; empty uses the shipped list as a whole. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.list("CjsCharacterDataNamedValue")
+    foundationMaps = [];
+
+    /** Texture roles required to offer a foundation; empty uses the shipped list. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.list("CjsCharacterDataString")
+    foundationRequiredMaps = [];
+
+    /** Model filename inside the configured generic-head folder; empty uses the shipped filename. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.string
+    foundationHeadModel = "";
+
     /** Sculpt-limit path template with `{head}` and `{sex}` tokens; empty uses the shipped template. */
     @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
