@@ -1158,12 +1158,7 @@ export class CjsGraph
   {
     if (stored === null || stored === undefined) return null;
 
-    if (member.edgeKind === null)
-    {
-      if (Array.isArray(stored)) return stored.slice();
-      if (stored instanceof Map) return new Map(stored); // alloc: a load refills the Map it finds.
-      return ArrayBuffer.isView(stored) ? stored.slice() : stored;
-    }
+    if (member.edgeKind === null) return this._copyDefault(stored);
 
     if (member.collection === "map") return stored.size;
     if (member.collection !== null) return stored.length;
@@ -1171,6 +1166,29 @@ export class CjsGraph
 
     const info = this._getObjectInfo(stored, member.edgeType);
     return { info, values: this._captureValues(stored, info, seen) };
+  }
+
+  /**
+   * A copy of a value member's default, down to its elements: a write fills the storage an object holds, so a
+   * default that shared it would change with the object it was captured from.
+   * @cjs Once per class, at capture.
+   */
+  static _copyDefault(stored)
+  {
+    if (ArrayBuffer.isView(stored)) return stored.slice(); // alloc: the class's default.
+    if (Array.isArray(stored))
+    {
+      const copy = new Array(stored.length); // alloc: the class's default.
+      for (let i = 0; i < stored.length; i++) copy[i] = stored[i] === null ? null : this._copyDefault(stored[i]);
+      return copy;
+    }
+    if (stored instanceof Map)
+    {
+      const copy = new Map(); // alloc: the class's default; a load refills the Map it finds.
+      for (const [ key, value ] of stored) copy.set(key, value === null ? null : this._copyDefault(value));
+      return copy;
+    }
+    return stored;
   }
 
   /** The defaults of a class, from one spare instance if nothing has been built yet. @cjs */

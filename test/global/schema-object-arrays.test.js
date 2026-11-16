@@ -213,6 +213,18 @@ test("a vector of values writes each element into the storage it holds", () =>
   assert.deepEqual(Array.from(owner.colors[0]), [ 0.5, 0.5, 0.5, 1 ]);
 });
 
+test("a class's defaults keep their own element storage, so an in-place write does not change them", () =>
+{
+  class DefaultColorsOwner { colors = [ new Float32Array([ 1, 1, 1, 1 ]) ]; }
+  CjsSchema.define(DefaultColorsOwner, { name: "ObjectArrayDefaultColorsOwner", fields: {
+    colors: [ type.vec4.array(), CjsSchema.meta.mapAttribute(be.PERSIST) ]
+  } });
+  const first = CjsGraph.from(DefaultColorsOwner, { colors: [ [ 9, 9, 9, 9 ] ] });
+  assert.deepEqual(Array.from(first.colors[0]), [ 9, 9, 9, 9 ]);
+  assert.deepEqual(CjsGraph.get(first).colors.map(color => Array.from(color)), [ [ 9, 9, 9, 9 ] ], "differs from the default");
+  assert.equal(CjsGraph.get(new DefaultColorsOwner()).colors, undefined, "a fresh instance is at its default");
+});
+
 test("Blue's own row holds an object array's count, before the graph writes", () =>
 {
   const { declaredMemberType } = compileClassInfoModule;
