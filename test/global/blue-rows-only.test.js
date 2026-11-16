@@ -7,6 +7,7 @@ import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
+import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 
 // Blue's file formats read and write Carbon's own rows only, as Carbon's member table holds them: a member our
 // class adds (`meta.mapAttribute`, an exposure with no macro) is left out unless the caller turns that off.
@@ -115,7 +116,7 @@ test("a reader told to read our rows reads a std::vector of objects, and refuses
   assert.throws(() => values.CreateObjectFromString("type: BlueRowsOnlyVectorOwner\nnumbers: [1, 2]\n"), { message: "Invalid attribute type: numbers" }, "Carbon's own message, unwrapped");
 });
 
-class BlueRowsChild { isResource = true; }
+class BlueRowsChild { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; }
 CjsSchema.define(BlueRowsChild, { name: "BlueRowsOnlyChild" });
 
 class BlueRowsParent { carbon = null; ours = null; }

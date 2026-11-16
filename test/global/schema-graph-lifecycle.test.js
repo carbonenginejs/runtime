@@ -25,6 +25,7 @@ function preorder(root)
 import { GetResources } from "../../src/blue/getResources.js";
 import { CjsGraph } from "../../src/global/graph/index.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
+import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
 import { IRoot } from "../../src/blue/exposure/IRoot.js";
 
 let fixtureId = 0;
@@ -137,8 +138,7 @@ function fixture()
     ] });
     class Resource
     {
-        static isResource = true;
-        isResource = true;
+        static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
         name = "resource";
         dependency = null;
         Initialize() { assert.fail("resources must not enter legacy initialization"); }

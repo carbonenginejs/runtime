@@ -1,5 +1,6 @@
 import { blue } from "../blue/index.js";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
+import { ResourceHandlerMode } from "#consts/resourceHandlerMode";
 import { installBlueServices } from "../blue/blue.js";
 import { BeCallbackMan } from "../blue/services/BlueCallbackMan.js";
 import { BlueCallbackManTicker } from "../blue/services/BlueCallbackManTicker.js";
@@ -780,7 +781,7 @@ function ValidateConfiguration(configuration)
               if (!plain(route)) return false;
               const { Res, extension, ex } = route;
               return typeof extension === "string" && extension.trim().replace(/^\./u, "") !== ""
-                && typeof Res === "function" && Res.isResource === true
+                && typeof Res === "function" && Res.resourceHandlerMode === ResourceHandlerMode.RESOURCE
                 && (ex === undefined || typeof ex === "string");
             })
             && (value.options === undefined || plain(value.options))
@@ -790,7 +791,7 @@ function ValidateConfiguration(configuration)
       else if (section === "extensions")
       {
         const Handler = typeof value === "function" ? value : value?.Handler;
-        valid = typeof Handler === "function" && (!!Handler.handlerMode || Handler.isResource === true);
+        valid = typeof Handler === "function" && !!Handler.resourceHandlerMode;
       }
       else if (section === "imageHandlers") valid = typeof value === "function";
       else if (section === "resourceConstructors") valid = typeof value === "function" || !!CjsSchema.cast(value, IBlueDynamicResourceConstructor);

@@ -19,6 +19,7 @@ function preorder(root)
     return visited;
 }
 import { GetResources } from "../../../src/blue/getResources.js";
+import { ResourceHandlerMode } from "../../../src/global/consts/resourceHandlerMode.js";
 import { ensureRuntimeState, getRuntimeState } from "../../../src/blue/compose/runtimeState.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -150,7 +151,7 @@ test("traversal children skip collections of values but keep interface-typed lis
 });
 
 test("EnumerateChildren walks are cycle-safe and GetResources visits every model", () => {
-    class GraphResource { isResource = true; }
+    class GraphResource { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; }
     CjsSchema.define(GraphResource, { name: "CoreTypesGraphResource" });
     class GraphModel {}
     for (const field of ["_geometryRes", "_textureRes", "_sharedRes"])

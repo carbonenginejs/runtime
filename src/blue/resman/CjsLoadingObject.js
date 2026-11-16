@@ -12,10 +12,14 @@ import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js"
  */
 export class CjsLoadingObject extends BlueAsyncRes
 {
-  /** Internal data carrier, not a domain resource. */
-  static isResource = false;
-  /** Object routes construct independently for each LoadObject caller. */
-  static handlerMode = ResourceHandlerMode.OBJECT;
+  /**
+   * Carries the object read rather than being the result; object routes
+   * construct independently for each LoadObject caller.
+   *
+   * @cjs Forced divergence: see BlueAsyncRes.resourceHandlerMode.
+   * @type {string}
+   */
+  static resourceHandlerMode = ResourceHandlerMode.OBJECT;
 
   /**
    * Read through the configured reader; resMan retains plain data/builders.

@@ -6,6 +6,8 @@ import { DictWriter } from "../../src/blue/formats/graph/DictWriter.js";
 import { BlueAsyncRes } from "../../src/blue/resman/BlueAsyncRes.js";
 import { exportCarbonValue } from "../../src/blue/schema/types/carbonTypes.js";
 import { GetResources } from "../../src/blue/getResources.js";
+import { blue, BlueResMan, CjsLoadingObject, getMotherLodeKey } from "../../src/blue/index.js";
+import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
 const be = CjsSchema.exposure;
 
 let sequence = 0;
@@ -265,3 +267,70 @@ for (const kind of ["list", "array"]) {
     assert.equal(shared.items[1]._ref, shared.items[0]._id);
   });
 }
+
+// resourceHandlerMode is read from the class: RESOURCE is the load's result,
+// OBJECT carries a LoadObject read, and a class without it is a plain child.
+test("a Res is collected by GetResources and lands in the schema's resources bucket", () => {
+  class Res extends BlueAsyncRes {}
+  const resName = name();
+  CjsSchema.define(Res, { name: resName });
+  class Owner { res = null; }
+  CjsSchema.define(Owner, { name: name(), fields: { res: type.rootRef(resName) } });
+  assert.equal(Res.resourceHandlerMode, ResourceHandlerMode.RESOURCE);
+  const schema = CjsSchema.getSchema(Owner);
+  assert.deepEqual(schema.resources.map(field => field.name), ["res"]);
+  assert.deepEqual(schema.children, []);
+  const owner = new Owner();
+  owner.res = new Res();
+  assert.deepEqual(GetResources(owner, []), [owner.res]);
+  assert.deepEqual(GetResources(owner.res, []), [owner.res], "a resource root is collected too");
+});
+
+test("a plain class is a child: walked through, never collected", () => {
+  class Res extends BlueAsyncRes {}
+  const resName = name(), plainName = name();
+  CjsSchema.define(Res, { name: resName });
+  class Plain { res = null; }
+  CjsSchema.define(Plain, { name: plainName, fields: { res: type.rootRef(resName) } });
+  class Owner { plain = null; }
+  CjsSchema.define(Owner, { name: name(), fields: { plain: type.rootRef(plainName) } });
+  assert.equal(Plain.resourceHandlerMode, undefined);
+  const schema = CjsSchema.getSchema(Owner);
+  assert.deepEqual(schema.children.map(field => field.name), ["plain"]);
+  assert.deepEqual(schema.resources, []);
+  const owner = new Owner();
+  owner.plain = new Plain();
+  owner.plain.res = new Res();
+  assert.deepEqual(GetResources(owner, []), [owner.plain.res]);
+});
+
+test("a CjsLoadingObject is never collected as a resource, and its LoadObject waiter gets the built payload", async t => {
+  class Built { value = 0; static from(values) { return Object.assign(new Built(), values); } }
+  class Format { static read() { return { value: 7 }; } }
+  const previous = blue.resMan;
+  const resMan = new BlueResMan({ source: { Read() { return new Uint8Array([1]); } } });
+  blue.resMan = resMan;
+  // Prepares run only in resMan's per-frame Update, so this test is its frame loop.
+  const frame = setInterval(() => resMan.Update(), 1);
+  t.after(() => { clearInterval(frame); blue.resMan = previous; });
+  resMan.RegisterExtension("handlermode", CjsLoadingObject, { Format, Target: Built });
+  assert.equal(resMan.GetExtensionRoute("handlermode").resourceHandlerMode, ResourceHandlerMode.OBJECT);
+
+  const path = "res:/data/one.handlermode";
+  const built = await resMan.LoadObject(path);
+  assert.equal(built.constructor, Built);
+  assert.equal(built.value, 7);
+
+  const carrier = resMan.loadObjectCache.Lookup(getMotherLodeKey(path, ""));
+  assert.equal(carrier.constructor, CjsLoadingObject);
+  assert.equal((await resMan.Ready(carrier)).value, 7, "the carrier's waiter resolves to the payload, not the carrier");
+  assert.equal(resMan.GetResourcePayload(carrier).value, 7);
+  assert.deepEqual(GetResources(carrier, []), []);
+
+  class Holder { load = null; }
+  CjsSchema.define(Holder, { name: name(), fields: { load: type.resource("BlueAsyncRes") } });
+  assert.deepEqual(CjsSchema.getSchema(Holder).resources.map(field => field.name), ["load"]);
+  const holder = new Holder();
+  holder.load = carrier;
+  assert.deepEqual(GetResources(holder, []), [], "a declared resource slot holding a carrier collects nothing");
+});

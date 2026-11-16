@@ -5,6 +5,7 @@ import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { Copier, DictReader, INotify, IInitialize } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
+import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 import { Tr2TextureReference, ITr2TextureProvider, Tr2Event } from "../../npm/dist/trinity/core/index.js";
 import { Tr2Effect } from "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { Tr2TextureAL } from "../../npm/dist/trinityal/index.js";
@@ -113,7 +114,7 @@ test("a texture reference yields no Blue resources and copies no texture or list
 {
   const reference = new Tr2TextureReference();
   // The texture is a plain field, never walked; the event is an embedded Tr2Event, which is not a resource.
-  reference.texture = { isResource: true };
+  reference.texture = new (class { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; })();
   assert.deepEqual(GetResources(reference, []), []);
   const copy = new Copier().CopyTo(reference);
   assert.equal(copy.GetTexture().IsValid(), false);

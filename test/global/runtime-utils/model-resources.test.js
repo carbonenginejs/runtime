@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { CjsSchema, type } from "../../../src/blue/schema/index.js";
+import { ResourceHandlerMode } from "../../../src/global/consts/resourceHandlerMode.js";
 
 
 function createResource(name)
@@ -44,16 +45,11 @@ CjsSchema.define(BranchHolder, { name: "BranchHolder" });
 /** Stands in for a Res class: what marks it is the static, as BlueAsyncRes does. */
 class TestRes
 {
-  static isResource = true;
+  static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
 
   constructor(name)
   {
     this.name = name;
-  }
-
-  get isResource()
-  {
-    return this.constructor.isResource === true;
   }
 }
 

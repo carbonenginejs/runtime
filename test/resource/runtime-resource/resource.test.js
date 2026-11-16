@@ -75,9 +75,9 @@ test("BlueResMan registers immutable extension handlers through every short form
   const resMan = new BlueResMan({ source });
   blue.resMan = resMan;
 
-  assert.equal(BlueAsyncRes.isResource, true);
-  assert.equal(CjsLoadingObject.handlerMode, ResourceHandlerMode.OBJECT);
-  assert.equal(new CjsLoadingObject().isResource, false);
+  assert.equal(BlueAsyncRes.resourceHandlerMode, ResourceHandlerMode.RESOURCE);
+  assert.equal(CjsLoadingObject.resourceHandlerMode, ResourceHandlerMode.OBJECT);
+  assert.equal("isResource" in new CjsLoadingObject(), false);
   assert.equal(resMan.RegisterExtension(".RoUtE", TestRouteResource, TestRouteFormat), resMan);
   const shortRoute = resMan.GetExtensionRoute("route");
   assert.equal(shortRoute.Handler, TestRouteResource);
@@ -95,10 +95,10 @@ test("BlueResMan registers immutable extension handlers through every short form
   await assert.rejects(resMan.LoadObject("res:/data/one.route"), /is a resource, not an object/u);
 
   class MissingMode extends TestValueResource {}
-  MissingMode.handlerMode = "other";
+  MissingMode.resourceHandlerMode = "other";
   assert.throws(
     () => resMan.RegisterExtension("bad", MissingMode, TestRouteFormat),
-    /Handler\.handlerMode/u
+    /Handler\.resourceHandlerMode/u
   );
 });
 

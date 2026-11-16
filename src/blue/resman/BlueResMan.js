@@ -1172,11 +1172,11 @@ export class BlueResMan
     {
       throw new TypeError("BlueResMan.RegisterExtension requires an extension.");
     }
-    const handlerMode = Handler.handlerMode ?? (Handler.isResource === true ? ResourceHandlerMode.RESOURCE : null);
-    if (!Object.values(ResourceHandlerMode).includes(handlerMode))
+    const resourceHandlerMode = Handler.resourceHandlerMode;
+    if (!Object.values(ResourceHandlerMode).includes(resourceHandlerMode))
     {
       throw new TypeError(
-        "BlueResMan.RegisterExtension Handler.handlerMode must be ResourceHandlerMode.RESOURCE or ResourceHandlerMode.OBJECT."
+        "BlueResMan.RegisterExtension Handler.resourceHandlerMode must be ResourceHandlerMode.RESOURCE or ResourceHandlerMode.OBJECT."
       );
     }
 
@@ -1205,13 +1205,13 @@ export class BlueResMan
     {
       throw new TypeError("BlueResMan.RegisterExtension accepts either Target or Identify, not both.");
     }
-    if ((Target || Identify) && handlerMode !== ResourceHandlerMode.OBJECT)
+    if ((Target || Identify) && resourceHandlerMode !== ResourceHandlerMode.OBJECT)
     {
       throw new TypeError("BlueResMan extension Target and Identify are valid only for object handlers.");
     }
     // An object route builds a Target or an Identify class; without one its
     // values are plain data, which is neither a resource nor an object.
-    if (!Target && !Identify && handlerMode === ResourceHandlerMode.OBJECT)
+    if (!Target && !Identify && resourceHandlerMode === ResourceHandlerMode.OBJECT)
     {
       throw new TypeError(`BlueResMan extension .${ext}: an object handler needs a Target or Identify; register a Res class for a resource.`);
     }
@@ -1248,7 +1248,7 @@ export class BlueResMan
     const route = {
       extension: ext,
       Handler,
-      handlerMode,
+      resourceHandlerMode,
       loader,
       formats: [ ...formats ],
       instance,
@@ -1414,7 +1414,7 @@ export class BlueResMan
 
     const ext = normalizeResourceExtension((options.ext || getResourceExtension(key)) + ex);
     const route = this.GetExtensionRoute(ext);
-    const Constructor = route?.handlerMode === ResourceHandlerMode.RESOURCE ? route.Handler : null;
+    const Constructor = route?.resourceHandlerMode === ResourceHandlerMode.RESOURCE ? route.Handler : null;
     if (!Constructor)
     {
       CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "No factory found for extension (%s, %s)", path, ex);
@@ -1578,7 +1578,7 @@ export class BlueResMan
     let Constructor = null;
     if (route)
     {
-      if (route.handlerMode !== ResourceHandlerMode.OBJECT)
+      if (route.resourceHandlerMode !== ResourceHandlerMode.OBJECT)
       {
         throw new TypeError(`BlueResMan.LoadObject: ${path} is a resource, not an object; get it with GetResource(path).`);
       }
@@ -1746,7 +1746,7 @@ export class BlueResMan
       ? this._resourceExtensionRoutes.get(existing) || null
       : this.GetExtensionRoute(ext);
     const buildsObjects = route
-      ? route.handlerMode === ResourceHandlerMode.OBJECT
+      ? route.resourceHandlerMode === ResourceHandlerMode.OBJECT
       : this._objectBuilderLoaders.has(this.GetObjectLoader(ext));
     return buildsObjects ? this.FetchObject(path, options) : this.FetchResource(path, options);
   }
@@ -3013,7 +3013,7 @@ export class BlueResMan
     if (resource._isGood) this._LogResourceEvent(resource, "prepared", "Prepared %s", resource.GetPath());
     else this._LogResourceEvent(resource, "failed", "Failed %s: %s", resource.GetPath(), resource._loadError.message);
     if (!operation) return;
-    if (resource._isGood) operation.resolve(resource.isResource ? resource : this._GetResourceRecord(resource).payload);
+    if (resource._isGood) operation.resolve(BlueResMan._isResourceResult(resource) ? resource : this._GetResourceRecord(resource).payload);
     else operation.reject(resource._loadError);
     if (operation.locked) this.UnlockResource(resource);
     operation.locked = false;
@@ -3063,10 +3063,11 @@ export class BlueResMan
     if (resource._isPrepared && resource._isGood)
     {
       const record = this._GetResourceRecord(resource);
-      if (resource.isResource || record.payload !== null)
+      const isResourceResult = BlueResMan._isResourceResult(resource);
+      if (isResourceResult || record.payload !== null)
       {
         this.KeepPayloadAlive(resource);
-        return Promise.resolve(resource.isResource ? resource : record.payload);
+        return Promise.resolve(isResourceResult ? resource : record.payload);
       }
       resource.Reload();
       return resource._loadAttempt.promise;
@@ -3111,7 +3112,7 @@ export class BlueResMan
    */
   GetResourcePayload(resource)
   {
-    return resource.isResource ? null : this._GetResourceRecord(resource).payload;
+    return BlueResMan._isResourceResult(resource) ? null : this._GetResourceRecord(resource).payload;
   }
 
   /**
@@ -3139,7 +3140,7 @@ export class BlueResMan
    */
   ReleaseResourcePayload(resource)
   {
-    if (resource.isResource) return;
+    if (BlueResMan._isResourceResult(resource)) return;
     this._GetResourceRecord(resource).payload = null;
   }
 
@@ -4296,6 +4297,19 @@ export class BlueResMan
       throw new TypeError("BlueResMan extension registration must be a handler or object.");
     }
     return registration;
+  }
+
+  /**
+   * Whether a handle is the load's result (a resource) rather than the carrier
+   * of a LoadObject read, whose result is its retained payload.
+   *
+   * @cjs
+   * @param {BlueAsyncRes} resource Handle whose class declares its resourceHandlerMode.
+   * @returns {boolean} True for a RESOURCE handler.
+   */
+  static _isResourceResult(resource)
+  {
+    return resource.constructor.resourceHandlerMode === ResourceHandlerMode.RESOURCE;
   }
 
   static _normalizeExtensionRouteOptions(value)

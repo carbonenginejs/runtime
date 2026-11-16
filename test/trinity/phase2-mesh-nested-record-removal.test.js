@@ -5,6 +5,7 @@ import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { Copier, DictReader } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
+import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 import { ITr2InstanceDataInstanceData, ITr2ImpostorSourceImpostorHash, ITr2InstanceData, ITr2ImpostorSource, Tr2RuntimeInstanceData } from "../../npm/dist/trinity/core/index.js";
 
 test("nested mesh records retain flattened identities without inheriting their enclosing interfaces", () =>
@@ -38,7 +39,7 @@ test("instance record defaults and borrowed opaque storage survive model removal
 {
   const record = new ITr2InstanceDataInstanceData();
   assert.deepEqual([record.buffer, record.offset, record.stride, record.count], [null, 0, 0, 0]);
-  const borrowed = { isResource: true };
+  const borrowed = new (class { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; })();
   record.buffer = borrowed;
   record.count = 3;
   assert.equal(record.buffer, borrowed);

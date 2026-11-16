@@ -4,6 +4,7 @@ import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
 import { type } from "../../src/blue/schema/index.js";
 import { blue } from "../../src/blue/index.js";
 import { GetResources } from "../../src/blue/getResources.js";
+import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
 class Graph
@@ -196,7 +197,7 @@ test("Carbon's stack walk handles a deep graph without recursion", () =>
 
 class Resource extends Graph
 {
-    isResource = true;
+    static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
 }
 CjsSchema.define(Resource, { name: "BlueTraversalResource" });
 

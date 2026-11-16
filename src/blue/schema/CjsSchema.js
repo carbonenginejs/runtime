@@ -17,6 +17,7 @@ import { composeValuesDecorator, createValuesTransport } from "../compose/values
 import { isExportableField, isTransportedDeclaration, isWritableField } from "../compose/fieldFlags.js";
 import { blueEnums, CjsBlueEnumRegistry } from "../enums/CjsBlueEnumRegistry.js";
 import { EDITFLAGS } from "../../global/consts/blue.js";
+import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { requireWrapperHolds } from "../../global/graph/blueMathWrappers.js";
 import { TriSettingNames } from "../../global/consts/trinity.js";
 import { CjsUnusedMethodError } from "../../global/utils/errors/CjsUnusedMethodError.js";
@@ -3195,7 +3196,7 @@ function addSchemaBuckets(schema)
 
         const entry = { name: field.name, many: MANY_KINDS.has(kind) };
 
-        if (type && resolveFieldClass(type)?.isResource === true)
+        if (type && resolveFieldClass(type)?.resourceHandlerMode === ResourceHandlerMode.RESOURCE)
         {
             resources.push(entry);
             continue;

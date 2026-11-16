@@ -1,4 +1,5 @@
 import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
+import { ResourceHandlerMode } from "../global/consts/resourceHandlerMode.js";
 import { BlueClasses } from "./exposure/BlueClasses.js";
 
 /**
@@ -30,7 +31,7 @@ export function GetResources(root, out)
     if (seen.has(obj)) continue;
     seen.add(obj);
 
-    if (obj.isResource === true) out.push(obj);
+    if (obj.constructor.resourceHandlerMode === ResourceHandlerMode.RESOURCE) out.push(obj);
 
     // Ours, for the resource watch and keep-alive: every reachable resource, also those only our members hold
     // (a light's profile, a mesh's low-resolution geometry), so it walks our rows as well as Carbon's.

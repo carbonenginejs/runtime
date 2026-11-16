@@ -1,7 +1,7 @@
 // Renewal stands in for Carbon's reference-counted MotherLode lifetime.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BlueAsyncRes, BlueResMan, blue } from "../../../npm/dist/blue/index.js";
+import { BlueAsyncRes, BlueResMan, blue, ResourceHandlerMode } from "../../../npm/dist/blue/index.js";
 import { RegisterDataLoader } from "../../support/testDataRes.js";
 import "../../support/frameLoop.js";
 
@@ -83,9 +83,8 @@ test("resources expose the inherited resource marker and no string state events"
 {
   class Derived extends BlueAsyncRes {}
   const resource = new Derived();
-  assert.equal(BlueAsyncRes.isResource, true);
-  assert.equal(Derived.isResource, true);
-  assert.equal(resource.isResource, true);
-  for (const name of ["OnEvent", "OnCompleted", "SetState", "state", "SetReloadHook", "SetLifecycleController"])
+  assert.equal(BlueAsyncRes.resourceHandlerMode, ResourceHandlerMode.RESOURCE);
+  assert.equal(Derived.resourceHandlerMode, ResourceHandlerMode.RESOURCE);
+  for (const name of ["isResource", "OnEvent", "OnCompleted", "SetState", "state", "SetReloadHook", "SetLifecycleController"])
     assert.equal(name in resource, false, name);
 });

@@ -6,6 +6,7 @@ import { CjsSchema, type } from "../../src/blue/schema/index.js";
 import * as CcpLog from "../../src/global/logging/ccpLog.js";
 import * as classRegistry from "../../src/blue/exposure/classes/registry.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
 
 const { ClassRegistrarNullFactory, getClassRegistrationRevision } = classRegistry;
 
@@ -274,7 +275,7 @@ test("registration revisions refresh schemas through both facades; defaults are 
   let constructions = 0;
   class Defaults { constructor() { this.value = ++constructions; } }
   CjsSchema.define(Defaults, { name: "RegistrationRevisionDefaults", fields: { value: type.uint32 } });
-  class Resource { static isResource = true; }
+  class Resource { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; }
   class Ordinary {}
   const registry = new BlueClasses();
   const before = CjsSchema.getSchema(Holder);

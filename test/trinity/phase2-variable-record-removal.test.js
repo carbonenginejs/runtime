@@ -4,6 +4,7 @@ import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { Copier, DictReader, IInitialize, IRoot } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
+import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandlerMode.js";
 import { Tr2ExpressionTermInfo, TriFloat, TriVariable, Tr2VariableStore } from "../../npm/dist/trinity/index.js";
 import { ITr2EffectValue, ResourceFlags } from "../../npm/dist/trinity/shader/index.js";
 import { TriVariableContentType } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
@@ -129,7 +130,8 @@ test("variable constant copying preserves matrix transposition and byte limits",
 
 test("variable resource adapter preserves binding while its discovery gap remains explicit", () =>
 {
-  const variable = new TriVariable(), texture = {}, provider = { isResource: true, GetTexture: () => texture };
+  class Provider { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; GetTexture() { return texture; } }
+  const variable = new TriVariable(), texture = {}, provider = new Provider();
   variable.contentType = TriVariable.ContentType.TRIVARIABLE_TEXTURE_RES;
   variable.SetValue(provider);
   const calls = [], resourceDesc = { SetSrv__TextureAL: (...args) => { calls.push(args); return true; } };
