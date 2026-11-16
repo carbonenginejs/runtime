@@ -131,8 +131,9 @@ selects an array slot. Missing/undefined edges, invalid slots and unknown dynami
 classes fail; explicit null object edges are absent. Plain structs use their declared
 type; class instances resolve their actual registered type from the prototype.
 
-The default follows embed/ref, what an object owns; `options.edges` may also include
-weak and refWeak. A `refWeak` edge keeps its target alive without owning it
+The default follows embed and ref, the edges an object holds strongly: it owns what it embeds,
+and shares what it references, which Destruct releases and never ends (graph plan § 2.5).
+`options.edges` may also include weak and refWeak. A `refWeak` edge keeps its target alive without owning it
 (`@type.object.ref.weak`), so a walk over everything reachable names it, and an ownership
 walk does not.
 `options.acceptMember(member, classInfo)` filters candidates before inherited name
