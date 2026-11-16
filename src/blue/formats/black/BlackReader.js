@@ -23,7 +23,7 @@ import { ClassInfo } from "../../../global/model/graph/ClassInfo.js";
 import { getWrapperLayout } from "../../../global/model/graph/blueMathWrappers.js";
 import { IRootReaderBase } from "./IRootReaderBase.js";
 
-/** The file's magic value (BlackReader.cpp:53). */
+/** The file's magic value (BlackReader.cpp:54). */
 const BLACK_MAGIC = 0xb1acf11e;
 
 /** Decodes the string table. */
@@ -434,7 +434,7 @@ export class BlackReader extends IRootReaderBase
 
         const typeName = this.ReadString();
 
-        // Carbon creates through the injected registry (BlackReader.cpp:347); without Blue there is no library.
+        // Carbon creates through the injected registry (BlackReader.cpp:348); without Blue there is no library.
         const instance = BeClasses.CreateInstanceFromName(typeName);
 
         if (instance === null)
@@ -442,7 +442,7 @@ export class BlackReader extends IRootReaderBase
             throw new IRootReaderException(`Failed to create an instance of ${typeName}`);
         }
 
-        // Carbon reads members through instance->ClassType() (IRootReader.cpp:58). IRoot.ClassType returns
+        // Carbon reads members through instance->ClassType() (IRootReader.cpp:59). IRoot.ClassType returns
         // ClassInfo.exposeToBlue(this.constructor), and 213 Blue classes do not extend IRoot yet, so the reader
         // asks for it directly: the port's current state (needs-owner.md), not a JavaScript limitation.
         const definition = ClassInfo.exposeToBlue(instance.constructor);
@@ -713,7 +713,7 @@ export class BlackReader extends IRootReaderBase
     /**
      * Reads a structure list into instances of its item class, one field at a time.
      *
-     * @adapted Carbon copies packed records and patches their strings (BlackReader.cpp:534-597); ours are objects, so
+     * @adapted Carbon copies packed records and patches their strings (BlackReader.cpp:535-598); ours are objects, so
      * each field goes through its handler at its offset. Not Carbon: a record may also end on a member boundary, for
      * data written before Carbon appended members (Locator.partTag, trinity a9a60056). The rest keep their defaults.
      * @param {object} holder The object holding the member.

@@ -91,21 +91,21 @@ export class VarEntry
   /**
    * Whether an integer member is signed.
    *
-   * @cjs Carbon reads the sign from the C++ member type (IRootReader.cpp:130-138).
+   * @cjs Carbon reads the sign from the C++ member type (IRootReader.cpp:131-139).
    */
   signed = false;
 
   /**
    * Whether a null item stays in the member's collection.
    *
-   * @cjs Ours only: Carbon always drops a null list item (BlackReader.cpp:497-502).
+   * @cjs Ours only: Carbon always drops a null list item (BlackReader.cpp:498-503).
    */
   keepsNulls = false;
 
   /**
    * A structure list's item class, or its registered name, or null.
    *
-   * @cjs Carbon's list object answers GetStructureDefinition() itself (BlackReader.cpp:546).
+   * @cjs Carbon's list object answers GetStructureDefinition() itself (BlackReader.cpp:547).
    */
   structClass = null;
 
@@ -214,7 +214,7 @@ export class VarEntry
    * graph's compile writes it again when it compiles the row, which it does last. For every persisted row the two
    * agree (graph-definitions-match-black.test.js).
    *
-   * @cjs Carbon casts the live member to find out (IRootReader.cpp:160-187); a plain JavaScript array cannot be
+   * @cjs Carbon casts the live member to find out (IRootReader.cpp:161-188); a plain JavaScript array cannot be
    * cast, so the row says.
    * @type {string|null}
    */

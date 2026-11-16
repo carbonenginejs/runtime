@@ -16,7 +16,7 @@ export class BlueCallbackManTicker extends IBlueEvents
   /** @type {import("./BlueCallbackMan.js").BlueCallbackMan} */
   _manager = null;
 
-  /** Seconds a tick may keep starting entries; Carbon's `m_mainThreadTimeSlice` (BlueResMan.cpp:77). */
+  /** Seconds a tick may keep starting entries; Carbon's `m_mainThreadTimeSlice` (BlueResMan.cpp:78). */
   mainThreadTimeSlice = 0.005;
 
   /**
@@ -32,7 +32,7 @@ export class BlueCallbackManTicker extends IBlueEvents
 
   /**
    * IBlueEvents: pumps the manager the way `BlueResMan::Update` pumps its
-   * main-thread queue (BlueResMan.cpp:446-463): at least one `Update`, then
+   * main-thread queue (BlueResMan.cpp:447-464): at least one `Update`, then
    * more while the tick is inside `mainThreadTimeSlice`, stopping as soon as
    * nothing ran. Carbon's backlog override (`m_maxAllowedInPrepareQueue`) is
    * not ported; nothing needs it yet.

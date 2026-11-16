@@ -77,7 +77,7 @@ const OBJECT_STORAGE = new Set([ VARTYPE.IROOT, VARTYPE.IROOTPTR, VARTYPE.IROOTW
 
 /**
  * A declared container's interface, the member's IID in Carbon (BlueTypeTraits.h:376-389), which Carbon's reader
- * casts the member to (IRootReader.cpp:160-187). A std::vector or std::set member has no Blue interface.
+ * casts the member to (IRootReader.cpp:161-188). A std::vector or std::set member has no Blue interface.
  */
 const CONTAINER_IIDS = Object.freeze({ list: "IList", set: null, map: "IBlueDict" });
 
@@ -607,7 +607,7 @@ function provides(mapped, Constructor, Interface)
 
 /**
  * Fills what the readers ask a class for: its persisted members by name, walked as Carbon's
- * `IRootReaderBase::FindEntry` does (IRootReader.cpp:303-319) - the class's
+ * `IRootReaderBase::FindEntry` does (IRootReader.cpp:304-320) - the class's
  * table, then each parent's, a row with PERSIST, first name wins - and the
  * interfaces they ask about. A row its class hides with `hideInherited` is left
  * out, as `BlueRttiType` does. Ours also reads a member Carbon exposes READ that

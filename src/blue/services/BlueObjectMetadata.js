@@ -5,8 +5,8 @@
 // BESIDE the object, never on it. Carbon keeps one static table
 // (`s_beObjectMetadata`, BlueObjectMetadata.cpp:8) keyed by the owner through
 // a weak reference (`m_metadata`, BlueObjectMetadata.h:38). Readers put a
-// bag's `__bluemetadata__` dictionary into it (DictReader.cpp:185-188,
-// YamlReader.cpp:1359-1361) and writers read it back out
+// bag's `__bluemetadata__` dictionary into it (DictReader.cpp:186-189,
+// YamlReader.cpp:1360-1362) and writers read it back out
 // (YamlWriter.cpp:329-341).
 //
 // `BeObjectMetadata` is the process-wide instance (BlueObjectMetadata.cpp:8-9).

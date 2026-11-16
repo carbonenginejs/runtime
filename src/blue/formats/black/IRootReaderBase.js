@@ -16,7 +16,7 @@
 // instead. That is the only change to the handler's job.
 //
 // WHAT A MEMBER IS. Carbon casts the destination to choose list, dict or
-// structure list (IRootReader.cpp:160-187). Ours mostly can too, but a member
+// structure list (IRootReader.cpp:161-188). Ours mostly can too, but a member
 // may hold plain JavaScript storage, so the compiled entry's iid (the interface
 // Carbon would cast to) and collection (how JavaScript stores it) say what it is,
 // and the cast decides only between a mapped IList and a plain array.
@@ -85,7 +85,7 @@ export class IRootReaderBase
     allowedOrigins = ClassInfo.blueOrigins;
 
     /**
-     * `s_propertyHandlers`: the handler for each VARTYPE (IRootReader.cpp:13-44).
+     * `s_propertyHandlers`: the handler for each VARTYPE (IRootReader.cpp:14-45).
      * Filled below the class, as `PropertyHandlerTableSetup` fills it.
      *
      * @type {Array<Function|null>}
@@ -180,7 +180,7 @@ export class IRootReaderBase
         if (entry.type === VARTYPE.BINARYBLOCK)
         {
             // Quirk, reproduced: a class without ICustomPersist does not consume the
-            // block, so the stream is left at its size field (IRootReader.cpp:83-87).
+            // block, so the stream is left at its size field (IRootReader.cpp:84-88).
             if (definition.isCustomPersist)
             {
                 this.ReadBinaryBlock(instance, attributeName);
@@ -340,7 +340,7 @@ export class IRootReaderBase
     {
         const value = holder[key];
 
-        // Carbon casts the member to IList, IBlueDict, then IBlueStructureList (IRootReader.cpp:160-187): the row's
+        // Carbon casts the member to IList, IBlueDict, then IBlueStructureList (IRootReader.cpp:161-188): the row's
         // iid names the interface, so the three tests are exclusive and their order does not matter; its collection
         // says how JavaScript stores what has none.
         if (entry.iid === "IBlueStructureList")
@@ -521,7 +521,7 @@ export class IRootReaderBase
     }
 
     /**
-     * Empty in Carbon too (IRootReader.cpp:284-287): HandleAttribute handles a binary block itself.
+     * Empty in Carbon too (IRootReader.cpp:285-288): HandleAttribute handles a binary block itself.
      *
      * @implemented
      * @param {object} holder The object or array holding the member.

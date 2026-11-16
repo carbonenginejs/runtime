@@ -1087,7 +1087,7 @@ export class CjsCharacterLibraryManager
 
     /**
      * A model's meshes and their areas, read once from its `.black` through blue.resMan, built without initializing
-     * (`LoadObject` with `LDOBJ_DONT_INITIALIZE`, BlueResMan.cpp:776-780: no object's Initialize runs, so here its effects and textures are not requested). Per mesh: its name,
+     * (`LoadObject` with `LDOBJ_DONT_INITIALIZE`, BlueResMan.cpp:777-781: no object's Initialize runs, so here its effects and textures are not requested). Per mesh: its name,
      * its `meshIndex` (Carbon's `Tr2MeshBase` binds a mesh to its geometry by this index, `Tr2MeshBase.cpp:154`, and an
      * area by its index, :283; that is the Incarna-era engine, and whether today's client binds the same way is not
      * established) and its geometry; per area, in the order `Tr2MeshBase.GetAreas` lists them by batch type: its batch

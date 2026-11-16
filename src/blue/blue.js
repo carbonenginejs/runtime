@@ -1,5 +1,5 @@
 // Source: blue/include/IBlueResMan.h:135, blue/include/IBluePaths.h:49,
-//   blue/include/IBlueOS.h:226, blue/src/BlueResMan.cpp:98-123.
+//   blue/include/IBlueOS.h:226, blue/src/BlueResMan.cpp:99-124.
 // Shared definitions are available before application startup. Each enum
 // registers at its defining module; the holder starts no service on import.
 import "../global/consts/graphics/trinityEnums.js";

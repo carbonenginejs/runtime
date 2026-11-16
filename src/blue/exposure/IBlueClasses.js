@@ -3,7 +3,7 @@ import { IRoot } from "./IRoot.js";
 //
 // The class registry as its CONSUMERS see it. Carbon reaches it through its
 // own extern, `BeClasses` (`blueexposure/BlueClasses.cpp:28`), which is how a
-// subsystem builds an object it does not import: `BlackReader.cpp:347` creates
+// subsystem builds an object it does not import: `BlackReader.cpp:348` creates
 // every loaded object through `BeClasses->CreateInstanceFromName`.
 //
 // That is also why it matters here. `resource` and `trinityal` are sibling

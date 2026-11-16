@@ -1,7 +1,7 @@
 // Source: blue/src/DictReader.h
 // Source: blue/src/DictReader.cpp
 // Source: blue/src/YamlReader.cpp (anchors: ExtractAnchorFromMappingStart, ReadIRootClass)
-// Source: blue/src/BlackReader.cpp (Initialize after an object's members, :394-403)
+// Source: blue/src/BlackReader.cpp (Initialize after an object's members, :395-404)
 import { exposure as be } from "#be";
 //
 // Blue's dictionary reader: builds objects from, and reads values into
@@ -15,24 +15,24 @@ import { exposure as be } from "#be";
 // are read exactly where Carbon reads the originals.
 //
 // WHAT FOLLOWS CARBON:
-// - keys are the SOURCE's, walked in order (`ReadMembers`, :147-186);
+// - keys are the SOURCE's, walked in order (`ReadMembers`, DictReader.cpp:157-201);
 // - an object pointer member takes an anchored object, or a new one of the
 //   class the bag names (or the member declares) - `ReadIRootClass`;
 // - an embedded (struct) member is read into the object it already holds;
 // - mapped IInitialize suppresses member notifications; otherwise mapped
-//   INotify receives OnModified(member) for NOTIFY members (:151-158).
+//   INotify receives OnModified(member) for NOTIFY members (DictReader.cpp:163-169; IRootReader.cpp:115-118).
 //
 // WHAT DOES NOT, declared (see the research page `blue-values-engine.md`):
 // - a key naming no member the class exposes is skipped with one warning, as
-//   YamlReader does (YamlReader.cpp:1367-1376). Carbon's DictReader lets the
-//   InvalidAttributeException fail the read (DictReader.cpp:25-40). A wrong type
+//   YamlReader does (YamlReader.cpp:1368-1377). Carbon's DictReader lets the
+//   InvalidAttributeException fail the read (DictReader.cpp:26-41). A wrong type
 //   for an exposed member still throws, as Carbon's readers do.
 // - completion waits until shared references resolve, then initializes newly
 //   created dependencies before their parents (rather than during recursion).
 // - `_id` registers BEFORE the object's members are read, and a `{ _ref }` to
 //   an id not yet read resolves when the outermost read ends. Carbon registers
-//   an anchor after the object is read (YamlReader.cpp:1033-1036) and throws
-//   on a cycle (DictReader.cpp:337-341); our interchange contract and clone's
+//   an anchor after the object is read (YamlReader.cpp:1034-1037) and throws
+//   on a cycle (DictReader.cpp:399-410); our interchange contract and clone's
 //   topology rule need cycles, self-references and forward references.
 // - A class with its own `from` builds through it: that static is the class's
 //   factory here, as `BeClasses->CreateInstance` is Carbon's, and several
@@ -128,7 +128,7 @@ export class DictReader extends IRootReaderBase
    * @param {boolean} [options.declarations=false] Use isolated declaration-driven construction.
    * @param {boolean} [options.liveLists=false] A Values edit: see _ReadLiveList.
    * @param {boolean} [options.initialize=true] Initialize owned declared objects after references resolve.
-   * @param {boolean} [options.strict=false] YamlReader's strict mode (YamlReader.cpp:382-393): an attribute the
+   * @param {boolean} [options.strict=false] YamlReader's strict mode (YamlReader.cpp:383-394): an attribute the
    *   class does not expose throws InvalidAttributeException instead of being skipped with a warning.
    * @param {Function|null} [populate=null] Optional values-service population policy.
    */
@@ -146,7 +146,7 @@ export class DictReader extends IRootReaderBase
   }
 
   /**
-   * Builds an object from a dictionary (`CreateObject`, DictReader.cpp:17-32).
+   * Builds an object from a dictionary (`CreateObject`, DictReader.cpp:23-42).
    *
    * @adapted
    * @param {object} source A values bag.
@@ -209,7 +209,7 @@ export class DictReader extends IRootReaderBase
       }
       if (source._id !== undefined && source._id !== null) this._anchors.register(source._id, instance);
 
-      // Carbon (DictReader.cpp:162-168): the object is told only through a BlueCastPtr to INotify, and not at all
+      // Carbon (DictReader.cpp:163-169): the object is told only through a BlueCastPtr to INotify, and not at all
       // when it is IInitialize. A caller's notify target goes through the same cast; no target means none.
       const target = this._options.declarations === true ? instance : notify;
       const changed = this.ReadMembers(instance, target ? this._DeclaredNotify(target) : null, onWrite);
@@ -323,7 +323,7 @@ export class DictReader extends IRootReaderBase
    * Releases an object whose population threw before anything held it.
    *
    * @adapted Carbon populates a new object through a local smart pointer
-   *   (`CreateObjectInternal`, DictReader.cpp:34-90), so a thrown read unwinds
+   *   (`CreateObjectInternal`, DictReader.cpp:45-97), so a thrown read unwinds
    *   that pointer and runs the destructor. JavaScript has no final-release
    *   destructor, so the reader calls the object's own `Destruct` before
    *   rethrowing; members it already filled, notify targets included, go with
@@ -337,7 +337,7 @@ export class DictReader extends IRootReaderBase
 
   /**
    * Leaves out an attribute the class does not expose, and warns once per class and name.
-   * Modelled on: YamlReader::ReadMembers (blue/src/YamlReader.cpp:1367-1376).
+   * Modelled on: YamlReader::ReadMembers (blue/src/YamlReader.cpp:1368-1377).
    *
    * @adapted Carbon's DictReader lets the InvalidAttributeException fail the read; values
    *   bags follow YamlReader, so a bag written by an older runtime still loads. The warning
@@ -358,7 +358,7 @@ export class DictReader extends IRootReaderBase
 
   /**
    * Reads one member, first checking a plain value against the member's declared type, as
-   * Carbon's DictReader::ReadValue overloads do (blue/src/DictReader.cpp:227-389).
+   * Carbon's DictReader::ReadValue overloads do (blue/src/DictReader.cpp:228-390).
    *
    * @adapted Carbon's DictReader throws on a value that does not convert; values bags warn and
    *   skip the member, which keeps its value, as `_SkipAttribute` does for an unexposed one.
@@ -404,7 +404,7 @@ export class DictReader extends IRootReaderBase
 
   /**
    * Carbon's DictReader message for a plain value its member's type cannot hold
-   * (blue/src/DictReader.cpp:227-389), or null when it can. Only plain values are checked: a
+   * (blue/src/DictReader.cpp:228-390), or null when it can. Only plain values are checked: a
    * dictionary, an alias or an object is read by its own path.
    *
    * @cjs Carbon has no message for a string member, whose ReadString answers null (:345-353).
@@ -742,7 +742,7 @@ export class DictReader extends IRootReaderBase
   }
 
   /**
-   * An object pointer member (`HandlePropertyIRootPtr`, IRootReader.cpp:223-245):
+   * An object pointer member (`HandlePropertyIRootPtr`, IRootReader.cpp:190-214):
    * null, an anchored object, a live object assigned as a reference, or a new
    * object from a dictionary.
    *
@@ -788,7 +788,7 @@ export class DictReader extends IRootReaderBase
       return source !== current;
     }
 
-    // A scalar or list is not an object (IRootReader.cpp:229).
+    // A scalar or list is not an object (IRootReader.cpp:200-205).
     if (!DictReader._IsPlainObject(source)) this._ThrowError("Incorrect type for member");
 
     // Editor values patch: the enclosing matched object owns this single slot.
@@ -888,7 +888,7 @@ export class DictReader extends IRootReaderBase
   }
 
   /**
-   * A list member (`ReadList`, DictReader.cpp:427-475). A list of objects builds each item as
+   * A list member (`ReadList`, DictReader.cpp:428-476). A list of objects builds each item as
    * `ReadIRootClass` does; a list of values is read by value.
    *
    * Mapped IList destinations use their operations and observer. Ordinary JS
@@ -987,14 +987,14 @@ export class DictReader extends IRootReaderBase
   }
 
   /**
-   * A dictionary member (`ReadDict`, DictReader.cpp:479-530): each value an anchored object,
+   * A dictionary member (`ReadDict`, DictReader.cpp:480-531): each value an anchored object,
    * a live object, or a new one built as `ReadIRootClass` builds it, assigned under its key.
    *
    * @adapted reads our values format (a dictionary or Map, not Carbon's flat key/value list) into a new Map;
    *   Carbon assigns into the dict the member holds, this replaces the map, as the value read did. A value
    *   without `_type` builds the map's declared class, as a list item does. A null value leaves its key out, as
-   *   Carbon's Black and Yaml ReadDict do (BlackReader.cpp:522-526, YamlReader.cpp:1440-1444); Carbon's
-   *   DictReader throws on one (CreateObjectInternal, DictReader.cpp:44-49), and our values writer writes null
+   *   Carbon's Black and Yaml ReadDict do (BlackReader.cpp:523-527, YamlReader.cpp:1441-1445); Carbon's
+   *   DictReader throws on one (CreateObjectInternal, DictReader.cpp:45-50), and our values writer writes null
    *   for an empty value. Declared reads keep their own path.
    * @param {object} instance The owner.
    * @param {object} field The map declaration.
@@ -1212,7 +1212,7 @@ export class DictReader extends IRootReaderBase
   }
 
   /**
-   * Populates an existing mapped IList (DictReader.cpp:427-475).
+   * Populates an existing mapped IList (DictReader.cpp:428-476).
    * Remove precedes observer capture/muting; Append rejection is ignored; every
    * successful load, including an empty one, sends one LOADFINISHED.
    *
@@ -1628,7 +1628,7 @@ export class DictReader extends IRootReaderBase
   }
 
   /**
-   * A dictionary carries no binary blocks (DictReader.cpp:718-721).
+   * A dictionary carries no binary blocks (DictReader.cpp:719-722).
    *
    * @implemented
    * @throws {IRootReaderException} Always.

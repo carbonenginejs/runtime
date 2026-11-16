@@ -157,7 +157,7 @@ export const VARTYPE = Object.freeze({
 // Source: blueexposure/include/BlueTypes.h:421-425 (Be::LOADOBJECT_INIT_FLAG)
 /**
  * Whether `BlueResMan.LoadObject` initializes the object it builds: the reader's `SetDoInitialize`
- * (BlueResMan.cpp:776-780).
+ * (BlueResMan.cpp:777-781).
  *
  * Carbon: Be::LOADOBJECT_INIT_FLAG (blueexposure/include/BlueTypes.h:421-425)
  */

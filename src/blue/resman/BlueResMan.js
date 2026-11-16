@@ -38,7 +38,7 @@ import {
 /** @type {WeakMap<object, CjsResourceReadContext>} */
 const READ_CONTEXTS = new WeakMap();
 
-/** `s_ch = CCP_LOG_DEFINE_CHANNEL( "ResMan" )` (BlueResMan.cpp:31): resMan's log channel. */
+/** `s_ch = CCP_LOG_DEFINE_CHANNEL( "ResMan" )` (BlueResMan.cpp:32): resMan's log channel. */
 const s_ch = CcpLog.CCP_LOG_DEFINE_CHANNEL("ResMan", "blue");
 
 /** BLUEQIOPT::BEQI_SILENT (BlueTypes.h); avoids the BlueClasses service import cycle. */
@@ -164,7 +164,7 @@ let nextLocalValueIdentity = 1;
  * @property {() => (*|Promise<*>)} [yield] Cooperative wait between checks.
  */
 
-// `dynamic:` protocol (BlueResMan.cpp:219-223): the name is the segment after
+// `dynamic:` protocol (BlueResMan.cpp:220-224): the name is the segment after
 // this prefix, and everything after the following slash is the query. Carbon
 // accepts both separators after the scheme (BlueFileUtil.cpp:33), and both are
 // nine characters, so the split below is the same either way.
@@ -183,7 +183,7 @@ const DYNAMIC_PREFIX_LENGTH = 9;
 export class BlueResMan
 {
   /**
-   * `resManGetResourceCalls` (BlueResMan.cpp:39, incremented at :175): every
+   * `resManGetResourceCalls` (BlueResMan.cpp:40, incremented at :176): every
    * `GetResource` call with a non-empty path.
    *
    * @adapted Carbon's `CCP_STATS_DECLARE` counters belong to its statistics
@@ -197,7 +197,7 @@ export class BlueResMan
   static resManGetResourceCalls = 0;
 
   /**
-   * `resManLoadObjectCalls` (BlueResMan.cpp:36, incremented at :656): every
+   * `resManLoadObjectCalls` (BlueResMan.cpp:37, incremented at :657): every
    * `LoadObject` call.
    *
    * @adapted A static field under Carbon's counter symbol name, as
@@ -251,12 +251,12 @@ export class BlueResMan
   /**
    * The resource cache: Carbon's process-wide `BeMotherLode`, which
    * `GetResource` looks resources up in and inserts them into
-   * (BlueResMan.cpp:183,242,288). Register may replace it.
+   * (BlueResMan.cpp:184,243,289). Register may replace it.
    */
   motherLode = new MotherLode({ now: () => this._activeTime });
 
   /**
-   * `m_loadObjectCache.SetCacheSize( 1*1024*1024 )` (BlueResMan.cpp:91): the
+   * `m_loadObjectCache.SetCacheSize( 1*1024*1024 )` (BlueResMan.cpp:92): the
    * load-object cache's byte budget. Carbon's value, not measured for ours:
    * our recorded bytes are not Carbon's builder sizes.
    */
@@ -265,7 +265,7 @@ export class BlueResMan
   /**
    * `PMotherLode m_loadObjectCache` (BlueResMan.h:123): LoadObject's own cache,
    * one builder per file, apart from MotherLode, so a resource lookup never
-   * finds a loading object (BlueResMan.cpp:722-773). Carbon's is a second
+   * finds a loading object (BlueResMan.cpp:723-774). Carbon's is a second
    * MotherLode, and so is ours: its entries keep the same keep-alive, load
    * lock, trim, opt-in idle sweep and revival as `motherLode`'s. It reads
    * `motherLode`'s clock, because the manager stamps one activity time on
@@ -299,51 +299,51 @@ export class BlueResMan
 
   /**
    * Background-queue concurrency, the configuration input for Carbon's
-   * `SetLoadingThreadCount` (BlueResMan.cpp:520-528), which sets it.
+   * `SetLoadingThreadCount` (BlueResMan.cpp:521-529), which sets it.
    */
   maxConcurrentLoads = 8;
 
   /**
    * Main-thread prepare time slice in seconds. The value of Carbon's
-   * `m_mainThreadTimeSlice( 0.005f )` (BlueResMan.cpp:77).
+   * `m_mainThreadTimeSlice( 0.005f )` (BlueResMan.cpp:78).
    */
   maxPrepareTime = 0.005;
 
   /**
-   * `m_maxAllowedInPrepareQueue( 256 )` (BlueResMan.cpp:84): `Update` keeps
+   * `m_maxAllowedInPrepareQueue( 256 )` (BlueResMan.cpp:85): `Update` keeps
    * preparing past its time slice while more than this many are waiting
-   * (BlueResMan.cpp:463).
+   * (BlueResMan.cpp:464).
    */
   maxAllowedInPrepareQueue = 256;
 
-  /** `m_pendingLoads` (BlueResMan.cpp:79): the background queue's size at the last `Update`. */
+  /** `m_pendingLoads` (BlueResMan.cpp:80): the background queue's size at the last `Update`. */
   pendingLoads = 0;
 
-  /** `m_pendingPrepares` (BlueResMan.cpp:80): the main queue's size at the last `Update`. */
+  /** `m_pendingPrepares` (BlueResMan.cpp:81): the main queue's size at the last `Update`. */
   pendingPrepares = 0;
 
-  /** `m_loadQueueTimeAverage` (BlueResMan.cpp:85): seconds, from the background queue at the last `Update`. */
+  /** `m_loadQueueTimeAverage` (BlueResMan.cpp:86): seconds, from the background queue at the last `Update`. */
   loadQueueTimeAverage = 0;
 
-  /** `m_loadQueueTimeMax` (BlueResMan.cpp:86): seconds, from the background queue at the last `Update`. */
+  /** `m_loadQueueTimeMax` (BlueResMan.cpp:87): seconds, from the background queue at the last `Update`. */
   loadQueueTimeMax = 0;
 
-  /** `m_prepareQueueTimeAverage` (BlueResMan.cpp:87): seconds, from the main queue at the last `Update`. */
+  /** `m_prepareQueueTimeAverage` (BlueResMan.cpp:88): seconds, from the main queue at the last `Update`. */
   prepareQueueTimeAverage = 0;
 
-  /** `m_prepareQueueTimeMax` (BlueResMan.cpp:88): seconds, from the main queue at the last `Update`. */
+  /** `m_prepareQueueTimeMax` (BlueResMan.cpp:89): seconds, from the main queue at the last `Update`. */
   prepareQueueTimeMax = 0;
 
-  /** `m_preparesHandledLastTick` (BlueResMan.cpp:81): prepares the last `Update` ran. */
+  /** `m_preparesHandledLastTick` (BlueResMan.cpp:82): prepares the last `Update` ran. */
   preparesHandledLastTick = 0;
 
-  /** `m_preparesHandledPerTickMax` (BlueResMan.cpp:82): the most prepares one `Update` has run. */
+  /** `m_preparesHandledPerTickMax` (BlueResMan.cpp:83): the most prepares one `Update` has run. */
   preparesHandledPerTickMax = 0;
 
-  /** `m_preparesHandledTotal` (BlueResMan.cpp:83): prepares run by every `Update`. */
+  /** `m_preparesHandledTotal` (BlueResMan.cpp:84): prepares run by every `Update`. */
   preparesHandledTotal = 0;
 
-  /** `m_mainThreadMaxTime` (BlueResMan.cpp:78): the longest prepare loop of one `Update`, in seconds. */
+  /** `m_mainThreadMaxTime` (BlueResMan.cpp:79): the longest prepare loop of one `Update`, in seconds. */
   mainThreadMaxTime = 0;
 
   /**
@@ -351,11 +351,11 @@ export class BlueResMan
    * of `preparesHandledTotal`, so a reader can take per-frame deltas.
    *
    * @cjs Carbon keeps only the maximum (`m_mainThreadMaxTime`); its
-   *   per-update `timeInUpdate` is a local (BlueResMan.cpp:447).
+   *   per-update `timeInUpdate` is a local (BlueResMan.cpp:448).
    */
   mainThreadTimeTotal = 0;
 
-  /** `m_urgentResourceLoads( false )` (BlueResMan.h:128, BlueResMan.cpp:73). */
+  /** `m_urgentResourceLoads( false )` (BlueResMan.h:128, BlueResMan.cpp:74). */
   urgentResourceLoads = false;
 
   _autoPurgePolicy = normalizeAutoPurgePolicy(BlueResMan.defaultAutoPurgePolicy, () => this.motherLode.GetActivityTime());
@@ -375,7 +375,7 @@ export class BlueResMan
   /** Objects waiting for every resource they reach to finish (`Watch`). */
   _watches = [];
   // Carbon caches a LoadObject BUILDER and creates a new object per call
-  // (BlueResMan.cpp:653-795). For an OBJECT-mode route that hydrates, the
+  // (BlueResMan.cpp:654-796). For an OBJECT-mode route that hydrates, the
   // payload is the decoded plain values - the builder - and this records what
   // builds from them.
   _objectBuilders = new WeakMap();
@@ -408,14 +408,14 @@ export class BlueResMan
   /**
    * `m_threadQueues[BRMQ_COUNT]` (BlueResMan.h:132): the callback managers,
    * indexed by `BlueResManQueue` and used as `m_threadQueues[BRMQ_MAIN]` and
-   * `m_threadQueues[BRMQ_BACKGROUND]` (BlueResMan.cpp:100-110).
+   * `m_threadQueues[BRMQ_BACKGROUND]` (BlueResMan.cpp:101-111).
    *
    * Adapted: Carbon's background slot is the process-wide `BeCallbackMan`
    * (BlueResMan.cpp:110), whose threads block on a quick local read. Ours is
    * resMan's own manager in `Update` mode, whose async slots wait on the
    * network, so loads in flight have their own count (`SetLoadingThreadCount`).
    * Neither runs its own threads. The main queue runs only in `Update`, each
-   * frame, as Carbon's (BlueResMan.cpp:439-464). The background queue refills
+   * frame, as Carbon's (BlueResMan.cpp:440-465). The background queue refills
    * as soon as a slot frees: its slot-free callback, which `Resume` also
    * calls, stands in for its threads' semaphore.
    */
@@ -622,7 +622,7 @@ export class BlueResMan
   }
 
   /**
-   * `AddToQueue` (BlueResMan.cpp:332-344) - queues a callback on one of the
+   * `AddToQueue` (BlueResMan.cpp:333-345) - queues a callback on one of the
    * manager's queues. The callback is called with the context, as Carbon's
    * `void (*)( void* pContext )` (IBlueCallbackMan.h:12); an async callback
    * returns its promise to the callback manager, which holds the slot until it
@@ -647,7 +647,7 @@ export class BlueResMan
   }
 
   /**
-   * `CancelFromQueue( q, id )` (BlueResMan.cpp:346-357): cancels one entry of
+   * `CancelFromQueue( q, id )` (BlueResMan.cpp:347-358): cancels one entry of
    * a queue through its callback manager's `Cancel`. Carbon skips a queue
    * that was never created; both of ours exist from construction.
    *
@@ -661,7 +661,7 @@ export class BlueResMan
   }
 
   /**
-   * `GetNextIdForQueue( q )` (BlueResMan.cpp:359-372): the id the queue's
+   * `GetNextIdForQueue( q )` (BlueResMan.cpp:360-373): the id the queue's
    * next entry will get, from its callback manager's `GetNextId`. Carbon
    * returns 0 for a queue that was never created; both of ours exist from
    * construction.
@@ -675,7 +675,7 @@ export class BlueResMan
   }
 
   /**
-   * `PumpMainThreadQueue` (BlueResMan.cpp:374-379) - one `Update` of the main
+   * `PumpMainThreadQueue` (BlueResMan.cpp:375-380) - one `Update` of the main
    * queue.
    *
    * @implemented
@@ -702,7 +702,7 @@ export class BlueResMan
   }
 
   /**
-   * `PauseQueue` (BlueResMan.cpp:381-389) - forwards to the queue's `Pause`.
+   * `PauseQueue` (BlueResMan.cpp:382-390) - forwards to the queue's `Pause`.
    *
    * @implemented
    */
@@ -711,7 +711,7 @@ export class BlueResMan
   }
 
   /**
-   * `ResumeQueue` (BlueResMan.cpp:391-399) - forwards to the queue's `Resume`.
+   * `ResumeQueue` (BlueResMan.cpp:392-400) - forwards to the queue's `Resume`.
    * A resumed background queue refills through its slot-free callback; the main
    * queue runs at the next `Update`.
    *
@@ -722,7 +722,7 @@ export class BlueResMan
   }
 
   /**
-   * `GetPendingLoads` (BlueResMan.cpp:505-508) - the background queue's entries, waiting or running.
+   * `GetPendingLoads` (BlueResMan.cpp:506-509) - the background queue's entries, waiting or running.
    *
    * @implemented
    */
@@ -731,7 +731,7 @@ export class BlueResMan
   }
 
   /**
-   * `GetPendingPrepares` (BlueResMan.cpp:510-513) - the main queue's entries, waiting or running.
+   * `GetPendingPrepares` (BlueResMan.cpp:511-514) - the main queue's entries, waiting or running.
    *
    * @implemented
    */
@@ -740,7 +740,7 @@ export class BlueResMan
   }
 
   /**
-   * The statistics tail of `BlueResMan::Update` (BlueResMan.cpp:466-500): copies
+   * The statistics tail of `BlueResMan::Update` (BlueResMan.cpp:467-501): copies
    * one prepare loop's count and time and both queues' sizes and waiting times
    * into Carbon's members. Our `Update` runs it straight after its prepare
    * loop, before the cache and purge housekeeping Carbon's has no part of.
@@ -768,7 +768,7 @@ export class BlueResMan
   }
 
   /**
-   * `SetLoadingThreadCount` (BlueResMan.cpp:520-528) - how many loads the
+   * `SetLoadingThreadCount` (BlueResMan.cpp:521-529) - how many loads the
    * background queue runs at once, at least one.
    *
    * @adapted Carbon stops the queue's threads, sets the count and runs them
@@ -831,7 +831,7 @@ export class BlueResMan
   }
 
   /**
-   * `IsOnMainThread` (BlueResMan.cpp:327) - whether the caller is on the thread
+   * `IsOnMainThread` (BlueResMan.cpp:328) - whether the caller is on the thread
    * that ticks the main queue.
    *
    * @adapted Carbon compares thread ids. Here the manager lives only on the
@@ -843,7 +843,7 @@ export class BlueResMan
   }
 
   /**
-   * `SaveObject` (BlueResMan.cpp:885-889) - writes an object to a black or
+   * `SaveObject` (BlueResMan.cpp:886-890) - writes an object to a black or
    * red file, through `SaveObjectW`.
    *
    * @implemented
@@ -853,12 +853,12 @@ export class BlueResMan
    * @throws {Error} Always, from `SaveObjectW`.
    */
   SaveObject(object, path) {
-    // Carbon (BlueResMan.cpp:885-889): widens the name and calls SaveObjectW; a JS string is both.
+    // Carbon (BlueResMan.cpp:886-890): widens the name and calls SaveObjectW; a JS string is both.
     return this.SaveObjectW(object, path);
   }
 
   /**
-   * `SaveObjectW` (BlueResMan.cpp:891-930) - writes an object to a black or
+   * `SaveObjectW` (BlueResMan.cpp:892-931) - writes an object to a black or
    * red file.
    *
    * Not implemented: writing goes through a host file system, and nothing
@@ -875,20 +875,20 @@ export class BlueResMan
   }
 
   /**
-   * `ReserveBackgroundLoadMemory` (BlueResMan.cpp:401-418).
+   * `ReserveBackgroundLoadMemory` (BlueResMan.cpp:402-419).
    *
    * Deliberate no-op: Carbon reserves a file's size before loading it; in the
    * browser that size is unknown or wrong (compressed transfers, decoded and
    * converted results), so loads are limited by counts and time instead.
    *
-   * Carbon's 256 MB budget (BlueResMan.cpp:75,401-418) is not a browser limit.
+   * Carbon's 256 MB budget (BlueResMan.cpp:76,402-419) is not a browser limit.
    */
   ReserveBackgroundLoadMemory(_size)
   {
   }
 
   /**
-   * `ReleaseBackgroundLoadMemory` (BlueResMan.cpp:420-432).
+   * `ReleaseBackgroundLoadMemory` (BlueResMan.cpp:421-433).
    *
    * Deliberate no-op paired with `ReserveBackgroundLoadMemory`; browser queue
    * concurrency and scheduling remain independent of Carbon's byte budget.
@@ -961,8 +961,8 @@ export class BlueResMan
 
   /**
    * The per-frame tick from `blue.os`, as Carbon's is: `BlueResMan::OnTick`
-   * is `Update()` (BlueResMan.cpp:434-437), and the manager registers for it
-   * (`BeOS->RegisterForTicks`, BlueResMan.cpp:113). MotherLode's trimming runs
+   * is `Update()` (BlueResMan.cpp:435-438), and the manager registers for it
+   * (`BeOS->RegisterForTicks`, BlueResMan.cpp:114). MotherLode's trimming runs
    * inside `Update`, so it ticks through the manager rather than registering
    * separately as Carbon's MotherLode does.
    *
@@ -984,7 +984,7 @@ export class BlueResMan
   }
 
   /**
-   * `Wait` (BlueResMan.cpp:935-982) - returns once both queues are empty:
+   * `Wait` (BlueResMan.cpp:936-983) - returns once both queues are empty:
    * `GetPendingLoads() + GetPendingPrepares()` is zero. Without Stackless,
    * Carbon runs `Update()` until then (`:971-977`), so it also waits for work
    * queued after the call, such as the textures a ship requests while it
@@ -1031,7 +1031,7 @@ export class BlueResMan
   }
 
   /**
-   * `WaitUrgent` (BlueResMan.cpp:984-1000): settles once the urgent loads and
+   * `WaitUrgent` (BlueResMan.cpp:985-1001): settles once the urgent loads and
    * reloads pending at the call have finished.
    *
    * @adapted Carbon sends a marker flagged `BCBF_FENCE | BCBF_URGENT` through the
@@ -1096,7 +1096,7 @@ export class BlueResMan
 
   /**
    * Registers how an extension's files become objects the way Carbon's
-   * LoadObject does (BlueResMan.cpp:653, cache :722-773): `CreateBuilder(bytes,
+   * LoadObject does (BlueResMan.cpp:654, cache :723-774): `CreateBuilder(bytes,
    * context)` returns an IBlueObjectBuilder - anything with
    * `CreateObject(objectMarker)` - which the manager keeps as the payload.
    * Every LoadObject then builds a new object from it, so the parse is shared
@@ -1274,7 +1274,7 @@ export class BlueResMan
 
   /**
    * Registers the constructor that builds `dynamic:/<name>/<query>` resources
-   * (BlueResMan.cpp:296-305). The name is lowercased, as Carbon's is; the
+   * (BlueResMan.cpp:297-306). The name is lowercased, as Carbon's is; the
    * constructor's `GetResource(query)` returns a resource for that query.
    *
    * @adapted
@@ -1295,7 +1295,7 @@ export class BlueResMan
   }
 
   /**
-   * Removes a dynamic resource constructor (BlueResMan.cpp:312-325).
+   * Removes a dynamic resource constructor (BlueResMan.cpp:313-326).
    *
    * @adapted
    * @param {string} name Name following `dynamic:/`.
@@ -1342,7 +1342,7 @@ export class BlueResMan
    *   the resource or null rather than a boolean and an output pointer.
    *   Only a Res class registered for the extension (plus `ex`) is served; for
    *   anything else - an object file, plain data - it logs "No factory found for
-   *   extension" and returns null, as Carbon's does (BlueResMan.cpp:266-273).
+   *   extension" and returns null, as Carbon's does (BlueResMan.cpp:267-274).
    * @param {string} path Carbon-style source resource path.
    * @param {object} [options={}] Factory suffix, source provenance and explicit reload settings.
    * @param {string} [options.ex=""] Carbon factory suffix, appended to the source extension.
@@ -1351,21 +1351,21 @@ export class BlueResMan
    *   `IBlueResManNotifications* notifications = nullptr` (IBlueResMan.h:50):
    *   told, during this call, whether the resource came from the cache or was
    *   newly created.
-   * Carbon: BlueResMan::GetResourceW/GetResourceHelper (blue/src/BlueResMan.cpp:143-290).
+   * Carbon: BlueResMan::GetResourceW/GetResourceHelper (blue/src/BlueResMan.cpp:144-291).
    * @returns {BlueAsyncRes|null} Cached or newly initialized handle, or null for an unsupported factory/interface.
    * @throws {TypeError} If the path, identity settings, or resource constructor are invalid.
    * @throws {Error} If MotherLode is inactive or displaced-resource cleanup fails.
    */
   GetResource(path, options = {}, notifications = null) {
     const resource = this._GetResource(path, options, notifications);
-    // Carbon: BlueResMan::GetResourceW (blue/src/BlueResMan.cpp:143-163).
+    // Carbon: BlueResMan::GetResourceW (blue/src/BlueResMan.cpp:144-164).
     // The requested interface validates the selected resource; it never selects
     // another factory or changes MotherLode identity.
     return resource ? IRoot.prototype.QueryInterface.call(resource, options.iid || IBlueResource, BEQI_SILENT) : null;
   }
 
   /**
-   * `GetResourceW` (BlueResMan.cpp:143-160) - `GetResource` for a
+   * `GetResourceW` (BlueResMan.cpp:144-161) - `GetResource` for a
    * wide-character path.
    *
    * @adapted
@@ -1375,7 +1375,7 @@ export class BlueResMan
    * @returns {BlueAsyncRes} As `GetResource`.
    */
   GetResourceW(path, options = {}, notifications = null) {
-    // Carbon (BlueResMan.cpp:130-141): GetResource widens its strings and calls GetResourceW; a JS string is both.
+    // Carbon (BlueResMan.cpp:131-142): GetResource widens its strings and calls GetResourceW; a JS string is both.
     return this.GetResource(path, options, notifications);
   }
 
@@ -1401,7 +1401,7 @@ export class BlueResMan
     if (existing)
     {
       this.motherLode.KeepAlive(cacheKey);
-      // Carbon (BlueResMan.cpp:188-210): LOOKUP_CACHED and LOOKUP_SUCCESS both
+      // Carbon (BlueResMan.cpp:189-211): LOOKUP_CACHED and LOOKUP_SUCCESS both
       // report the hit; our Lookup does not tell them apart.
       if (notifications) notifications.OnResourceFromCache(existing);
       if (options.reload === true)
@@ -1438,7 +1438,7 @@ export class BlueResMan
   /**
    * Resolve one object outcome for a canonical resource identity. For a
    * registered object builder this is Carbon's `BlueResMan::LoadObject`
-   * (blue/src/BlueResMan.cpp:653): the parsed file is cached (`m_loadObjectCache`,
+   * (blue/src/BlueResMan.cpp:654): the parsed file is cached (`m_loadObjectCache`,
    * one IBlueObjectBuilder per file, :722-773) and every call builds a new
    * object from it (:785). Concurrent callers share only the active operation. Once settled, a resident payload
    * is returned without rereading source data and its explicit payload lease is
@@ -1452,13 +1452,13 @@ export class BlueResMan
    * differs only in string encoding, which JavaScript strings do not have.
    *
    * @adapted Carbon's LoadObject yields its Stackless tasklet while it reads and builds
-   * (`GetFileContentsWithYield`, `CreateObjectWithYield`, BlueResMan.cpp:753,785), so its caller
+   * (`GetFileContentsWithYield`, `CreateObjectWithYield`, BlueResMan.cpp:754,786), so its caller
    * sees a plain return while the program keeps running. A browser cannot block on a read, and
    * `await` suspends only the function it is written in, so this returns a promise and every
    * caller that wants the object awaits it in turn; a caller cannot be made synchronous.
    *
    * `init` is Carbon's: it controls whether `IInitialize::Initialize` is called on the built objects
-   * (IBlueResMan.h:98; BlueResMan.cpp:776-780). It belongs to this call: callers sharing one load each
+   * (IBlueResMan.h:98; BlueResMan.cpp:777-781). It belongs to this call: callers sharing one load each
    * build with their own.
    *
    * @param {string} path Carbon-style source resource path.
@@ -1481,7 +1481,7 @@ export class BlueResMan
   }
 
   /**
-   * `LoadObject( const wchar_t* name, ... )` (BlueResMan.cpp:653) -
+   * `LoadObject( const wchar_t* name, ... )` (BlueResMan.cpp:654) -
    * `LoadObject` for a wide-character path.
    *
    * @adapted Forwards to LoadObject, the reverse of Carbon's direction: a JavaScript string has no encoding.
@@ -1492,7 +1492,7 @@ export class BlueResMan
    */
   LoadObject__WChars(path, init = LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE, options = {})
   {
-    // Carbon (BlueResMan.cpp:547-551): the const char* overload widens and calls this one; a JS string is both.
+    // Carbon (BlueResMan.cpp:548-552): the const char* overload widens and calls this one; a JS string is both.
     return this.LoadObject(path, init, options);
   }
 
@@ -1527,7 +1527,7 @@ export class BlueResMan
       // serves its protocol, or none has the file.
       if (!build || !BlueResMan._fileReadFailures.has(error?.code)) throw error;
       CcpLog.CCP_LOGERR_CH(s_ch, "%s", error.message);
-      // Carbon caches a builder only after its file was read (BlueResMan.cpp:748-775), so the next call retries.
+      // Carbon caches a builder only after its file was read (BlueResMan.cpp:749-776), so the next call retries.
       const cacheKey = getMotherLodeKey(normalizeResourcePath(path), this.GetResourceVariant(options));
       if (this.loadObjectCache.Lookup(cacheKey) === resource) this.loadObjectCache.Delete(cacheKey);
       return null;
@@ -1538,7 +1538,7 @@ export class BlueResMan
   }
 
   /**
-   * LoadObject's lookup in `loadObjectCache` (BlueResMan.cpp:722-773): the
+   * LoadObject's lookup in `loadObjectCache` (BlueResMan.cpp:723-774): the
    * cached loading object for path plus `ex`, or a new one for an object
    * route - a registered object builder, or an OBJECT-mode route with a Target
    * or Identify - initialized and inserted.
@@ -1617,7 +1617,7 @@ export class BlueResMan
    * What a settled load hands one LoadObject caller: a new object built from
    * what the load kept, a builder or a route's Target. Plain values - an
    * Identify that answered `true` - are refused: LoadObject returns objects only
-   * (BlueResMan.cpp:724-785).
+   * (BlueResMan.cpp:725-786).
    *
    * @param {BlueAsyncRes} resource The loading object.
    * @param {string} path The requested path, for the message.
@@ -1928,7 +1928,7 @@ export class BlueResMan
     }
 
     // Carbon retains the builder and constructs only when a caller asks for an
-    // object (BlueResMan.cpp:722-785). Do not allocate a discarded first graph.
+    // object (BlueResMan.cpp:723-786). Do not allocate a discarded first graph.
     this._objectBuilders.set(resource, { Target, context, values });
     return values;
   }
@@ -1976,9 +1976,9 @@ export class BlueResMan
 
   /**
    * One LoadObject build from a registered object builder, as a MAIN-queue
-   * task. Carbon builds with CreateObjectWithYield (BlueResMan.cpp:785), and a
+   * task. Carbon builds with CreateObjectWithYield (BlueResMan.cpp:786), and a
    * BlackReader serves one build at a time, a second caller waiting until the
-   * first is done (the m_allowYield wait, BlackReader.cpp:233-262). Here the
+   * first is done (the m_allowYield wait, BlackReader.cpp:234-263). Here the
    * queue is that wait: builds run FIFO (a re-entrant request queues behind
    * the rest), each whole - one construction is never split - and the prepare
    * loop stops once its time slice is spent, at least one build per pass. The
@@ -2032,7 +2032,7 @@ export class BlueResMan
   }
 
   /**
-   * `dynamic:` branch of BlueResMan::GetResourceHelper (BlueResMan.cpp:219-245).
+   * `dynamic:` branch of BlueResMan::GetResourceHelper (BlueResMan.cpp:220-246).
    * Carbon inserts every dynamic resource `CACHING_NOT_ALLOWED`; here the
    * constructor decides (`IBlueDynamicResourceConstructor.IsCacheable`), because
    * rebuilding costs a network fetch and a decode rather than a disk read.
@@ -2041,7 +2041,7 @@ export class BlueResMan
    * @param {string} key Normalized `dynamic:/<name>/<query>` path.
    * @param {string} cacheKey MotherLode key.
    * @param {IBlueResManNotifications|null} [notifications=null] Told of the
-   *   new resource before insertion (BlueResMan.cpp:237-240).
+   *   new resource before insertion (BlueResMan.cpp:238-241).
    * @returns {BlueAsyncRes|null} Canonical dynamic resource; null, as Carbon's,
    *   when no constructor is registered (logged) or it yields no resource.
    */
@@ -2698,7 +2698,7 @@ export class BlueResMan
 
   /**
    * Capture the configured route/request before native Initialize schedules loading.
-   * Carbon inserts into MotherLode after Initialize (BlueResMan.cpp:286-288).
+   * Carbon inserts into MotherLode after Initialize (BlueResMan.cpp:287-289).
    *
    * @cjs
    * @implemented
@@ -2708,7 +2708,7 @@ export class BlueResMan
    * @param {object} [options={}]
    * @param {object|null} [extensionRoute=null]
    * @param {IBlueResManNotifications|null} [notifications=null] Told of the new
-   *   resource before Initialize, as Carbon does (BlueResMan.cpp:281-286).
+   *   resource before Initialize, as Carbon does (BlueResMan.cpp:282-287).
    * @returns {BlueAsyncRes}
    */
   CreateResource(Constructor, path, ext, options = {}, extensionRoute = null, notifications = null)
@@ -2720,7 +2720,7 @@ export class BlueResMan
       this._resourceExtensionRoutes.set(resource, extensionRoute);
     }
     resource._request = { ...options, ...BlueResMan._getResourceLoaderOptions(options, options.source || this.source) };
-    // Carbon (BlueResMan.cpp:281-286): created, not yet Initialize()'d.
+    // Carbon (BlueResMan.cpp:282-287): created, not yet Initialize()'d.
     if (notifications) notifications.OnResourceCreated(resource);
     resource.Initialize(path, ext);
     return resource;
@@ -3356,7 +3356,7 @@ export class BlueResMan
   }
 
   /**
-   * The prepare loop of `BlueResMan::Update` (BlueResMan.cpp:446-464): unthrottle
+   * The prepare loop of `BlueResMan::Update` (BlueResMan.cpp:447-465): unthrottle
    * the background queue, run one main-queue entry, and repeat while under the
    * time slice or while more than `maxAllowedInPrepareQueue` are waiting.
    * `Update` reads its count and time for Carbon's statistics; `Wait` runs
@@ -3375,7 +3375,7 @@ export class BlueResMan
     let elapsed = 0;
 
     // Urgent mode only flags queue entries; the slice holds whatever the mode
-    // (BlueResMan.cpp:446-465).
+    // (BlueResMan.cpp:447-466).
     do
     {
       background.Unthrottle();
@@ -3402,7 +3402,7 @@ export class BlueResMan
 
   /**
    * Carbon logs and returns null for an unknown dynamic name or a constructor that
-   * yields nothing (BlueResMan.cpp:225-235). There is no log channel here, and a
+   * yields nothing (BlueResMan.cpp:226-236). There is no log channel here, and a
    * null handle breaks every caller that composes on GetResource, so the same
    * condition is raised, named.
    *
@@ -4215,7 +4215,7 @@ export class BlueResMan
     return new Promise(resolve => setTimeout(resolve, 0));
   }
 
-  /** BeTimer's role in `BlueResMan::Update` (BlueResMan.cpp:446): Blue's host milliseconds. */
+  /** BeTimer's role in `BlueResMan::Update` (BlueResMan.cpp:447): Blue's host milliseconds. */
   static _defaultQueueNow()
   {
     return BlueOS.monotonic();
@@ -4223,7 +4223,7 @@ export class BlueResMan
 
   /**
    * LoadObject's cache: a second MotherLode, as Carbon's `m_loadObjectCache`
-   * (BlueResMan.h:123), sized as `m_loadObjectCache.SetCacheSize` (BlueResMan.cpp:91).
+   * (BlueResMan.h:123), sized as `m_loadObjectCache.SetCacheSize` (BlueResMan.cpp:92).
    *
    * @param {number} cacheSize Byte budget.
    * @param {() => number} now The clock, in milliseconds.
@@ -4426,7 +4426,7 @@ export class BlueResMan
   }
 
   /**
-   * BlueResMan.cpp:776-792: set a reader's initialization from the caller's flag, then build one object.
+   * BlueResMan.cpp:777-793: set a reader's initialization from the caller's flag, then build one object.
    * `BlueCastPtr<IRootReader>` reads the builder's `MAP_INTERFACE` table, so this asks `QueryThisInterface`;
    * a builder that is not a reader is built as it is. Shared by all internal handler records.
    *

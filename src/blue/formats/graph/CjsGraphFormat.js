@@ -756,7 +756,7 @@ export class CjsGraphFormat extends CjsFormat
                                     }
                                     if (Object.hasOwn(source, "__bluemetadata__"))
                                     {
-                                                    // Into the table, never onto the object (DictReader.cpp:185-188). The
+                                                    // Into the table, never onto the object (DictReader.cpp:186-189). The
                                                     // bag's dictionary replaces the object's table whole.
                                                     try
                                                     {

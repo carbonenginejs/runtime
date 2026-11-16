@@ -1473,7 +1473,7 @@ export class MotherLode
  * The source path and promised-output variant are separated with an internal null byte;
  * variants therefore may not contain that delimiter.
  *
- * Carbon: BlueResMan::GetResourceHelper's cache key (blue/src/BlueResMan.cpp:179-181).
+ * Carbon: BlueResMan::GetResourceHelper's cache key (blue/src/BlueResMan.cpp:180-182).
  *
  * @adapted Carbon appends `ex` to the normalized path with no separator, so MotherLode can never take a key
  * apart. The null byte keeps the path recoverable, which `DeleteAllVariants`, `normalizeResolvedKey` and

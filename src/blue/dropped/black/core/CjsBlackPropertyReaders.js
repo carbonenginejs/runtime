@@ -526,7 +526,7 @@ export class CjsBlackPropertyReaders
 
     /**
      * Reads a Carbon BINARYBLOCK's int32 size and raw bytes
-     * (BlackReader::ReadBinaryBlock, BlackReader.cpp:599-612). The bytes are
+     * (BlackReader::ReadBinaryBlock, BlackReader.cpp:600-613). The bytes are
      * not decoded here: the object reader hands them to the instance's
      * ICustomPersist, and a payload read keeps this record.
      *
@@ -545,7 +545,7 @@ export class CjsBlackPropertyReaders
 
     /**
      * Populates the canonical mapped IList destination supplied by the reader.
-     * BlackReader.cpp:482-509 clears before reading and ignores Append rejection.
+     * BlackReader.cpp:483-510 clears before reading and ignores Append rejection.
      * JS restores the observer on failure; accepted items are not rolled back.
      *
      * @param {import("./CjsBlackBinaryReader.js").CjsBlackBinaryReader} reader Cursor positioned at the item count.
@@ -688,7 +688,7 @@ export class CjsBlackPropertyReaders
         const structure = descriptor.structure;
         if (structure)
         {
-            // Carbon throws on any size but its own (BlackReader.cpp:585-588).
+            // Carbon throws on any size but its own (BlackReader.cpp:586-589).
             // A class-derived layout also takes a record that ends exactly on
             // one of its member boundaries: data written before a later Carbon
             // revision appended members (Locator.partTag, trinity a9a60056,

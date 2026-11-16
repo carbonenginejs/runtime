@@ -2642,7 +2642,7 @@ function RejectDuplicateExposedNames(Constructor, schema)
  * Refuses a `type.binary` member Carbon could not have. Carbon's only
  * binary-block macro always gives PERSISTONLY (BlueExposureMacros.h:157-161),
  * and its readers and writers reach the bytes only through the instance's
- * ICustomPersist (IRootReader.cpp:77-88, IRootWriter.cpp:56-67).
+ * ICustomPersist (IRootReader.cpp:78-89, IRootWriter.cpp:56-67).
  *
  * @param {Function} Constructor The class being registered.
  * @param {object} schema Its schema, with effective members and fields built.

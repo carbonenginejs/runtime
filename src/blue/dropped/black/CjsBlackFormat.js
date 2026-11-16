@@ -238,7 +238,7 @@ export class CjsBlackFormat extends CjsFormat
     /**
      * The object builder for one file: a reader over its bytes whose
      * `CreateObject()` builds a new graph each call, as Carbon's resource
-     * manager keeps a BlackReader per file (BlueResMan.cpp:722-773).
+     * manager keeps a BlackReader per file (BlueResMan.cpp:723-774).
      *
      * @param {import("./core/helpers.js").BlackInput} input Black format input.
      * @param {Partial<import("./core/helpers.js").BlackReaderValues>} [options] Format values.
@@ -350,10 +350,10 @@ export class CjsBlackFormat extends CjsFormat
 
     /**
      * The builder for one object file: Carbon keeps a reader per file and builds a
-     * new object from it on every LoadObject (BlueResMan.cpp:722-773). The reader
+     * new object from it on every LoadObject (BlueResMan.cpp:723-774). The reader
      * follows the bytes, not the extension: a valid Black header gets a caching
      * BlackReader, and anything else is read as YAML by a caching YamlReader
-     * (BlueResMan.cpp:806-840). A .red path normally arrives as compiled Black
+     * (BlueResMan.cpp:807-841). A .red path normally arrives as compiled Black
      * bytes, since the file system swaps .red for .black (BlueFileUtil.cpp:374-387).
      * @meta.adapted JavaScript builder callback configured by CjsLibrary; a reader
      * that fails to cache throws with its message, where Carbon logs it and loads nothing.

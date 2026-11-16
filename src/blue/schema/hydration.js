@@ -88,7 +88,7 @@ export function getReaderMemberValue(instance, member)
  *
  * A persisted property (`MAP_PROPERTY_PERSISTED`) is written through its
  * setter, every time. Fixes CE-179: Carbon's HandleAttribute writes at
- * `instance + mOffset` whatever the entry is (IRootReader.cpp:69), and a
+ * `instance + mOffset` whatever the entry is (IRootReader.cpp:70), and a
  * property's offset is 0 (BlueExposureMacrosPython.h:216-230), so the setter
  * is never reached; ours calls the accessor (decision 2026-10-18).
  *
@@ -122,7 +122,7 @@ export function applyReaderMember(instance, member, value)
  *
  * A record's members are BlueStructureDefinition entries, not exposed PERSIST
  * attributes, and Carbon copies them into the packed record without
- * notification (BlackReader.cpp:573-596). Each value is written into the
+ * notification (BlackReader.cpp:574-597). Each value is written into the
  * record's own storage under the same rules as a persisted member.
  *
  * @param {object} record Destination record, an instance of the struct class.

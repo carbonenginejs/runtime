@@ -4,7 +4,7 @@ import { CjsSchema } from "#schema";
 import { YamlReader } from "../yaml/YamlReader.js";
 import { BlackReader } from "./BlackReader.js";
 
-/** The format's id, extension, magic and version (BlackReader.cpp:53, 123). */
+/** The format's id, extension, magic and version (BlackReader.cpp:54, 124). */
 const FORMAT_ID = "black";
 const EXTENSION = ".black";
 const FOURCC = 0xb1acf11e;
@@ -139,7 +139,7 @@ export class CjsBlackFormat extends CjsFormat
     /**
      * The object builder for one file: a caching BlackReader whose `CreateObject()`
      * builds a new graph each call, as Carbon's resource manager keeps a BlackReader
-     * per file (BlueResMan.cpp:722-773).
+     * per file (BlueResMan.cpp:723-774).
      *
      * @param {ArrayBuffer|ArrayBufferView} input Black bytes.
      * @param {{emit?: string}} [options] Format values.
@@ -236,10 +236,10 @@ export class CjsBlackFormat extends CjsFormat
 
     /**
      * The builder for one object file: Carbon keeps a reader per file and builds a
-     * new object from it on every LoadObject (BlueResMan.cpp:722-773). The reader
+     * new object from it on every LoadObject (BlueResMan.cpp:723-774). The reader
      * follows the bytes, not the extension: a valid Black header gets a caching
      * BlackReader, and anything else is read as YAML by a caching YamlReader
-     * (BlueResMan.cpp:806-840). A .red path normally arrives as compiled Black
+     * (BlueResMan.cpp:807-841). A .red path normally arrives as compiled Black
      * bytes, since the file system swaps .red for .black (BlueFileUtil.cpp:374-387).
      *
      * @adapted a reader that fails to cache throws with its message, where Carbon logs it and loads nothing.

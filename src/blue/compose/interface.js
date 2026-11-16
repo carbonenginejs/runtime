@@ -511,7 +511,7 @@ function OwnInterfaceTable(Constructor, decoratorName)
  *
  *     IInitializePtr init( BlueCastPtr( instance ) );
  *     if( !init ) { notify = BlueCastPtr( instance ); }
- *                                       // BlackReader.cpp:410-421
+ *                                       // BlackReader.cpp:411-422
  *
  * A class that MAPS `IInitialize` is hydrated by reading every member and
  * then calling `Initialize()` once, with NO per-property notification. One

@@ -182,7 +182,7 @@ export class ClassInfo
   /**
    * Ours, built on first use and cleared when the class or a parent recompiles:
    * the persisted rows by exposed name, found as `IRootReaderBase::FindEntry`
-   * finds them (IRootReader.cpp:303-319). Null until a reader asks.
+   * finds them (IRootReader.cpp:304-320). Null until a reader asks.
    *
    * @cjs Carbon keeps no such table: FindEntry walks the chain on every lookup.
    * @type {Map<string, import("./VarEntry.js").VarEntry>|null}
@@ -201,7 +201,7 @@ export class ClassInfo
   /**
    * Ours, built with `_entries`: whether instances are IInitialize.
    *
-   * @cjs Carbon casts each object (BlackReader.cpp:397); ours answers once per class.
+   * @cjs Carbon casts each object (BlackReader.cpp:398); ours answers once per class.
    * @type {boolean}
    */
   _isInitialize = false;
@@ -209,7 +209,7 @@ export class ClassInfo
   /**
    * Ours, built with `_entries`: whether instances are INotify.
    *
-   * @cjs Carbon casts each object (BlackReader.cpp:420); ours answers once per class.
+   * @cjs Carbon casts each object (BlackReader.cpp:421); ours answers once per class.
    * @type {boolean}
    */
   _isNotify = false;
@@ -217,7 +217,7 @@ export class ClassInfo
   /**
    * Ours, built with `_entries`: whether instances are IBlueObjectProxy.
    *
-   * @cjs Carbon casts each object (BlackReader.cpp:355); ours answers once per class.
+   * @cjs Carbon casts each object (BlackReader.cpp:356); ours answers once per class.
    * @type {boolean}
    */
   _isProxy = false;
@@ -225,7 +225,7 @@ export class ClassInfo
   /**
    * Ours, built with `_entries`: whether instances are ICustomPersist.
    *
-   * @cjs Carbon casts each object (IRootReader.cpp:84); ours answers once per class.
+   * @cjs Carbon casts each object (IRootReader.cpp:85); ours answers once per class.
    * @type {boolean}
    */
   _isCustomPersist = false;

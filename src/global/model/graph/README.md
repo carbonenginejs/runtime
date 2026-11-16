@@ -70,7 +70,7 @@ Member tables are cached per class and choice of flags on the compiled record.
   list is rebuilt. Initialize at the end if the target has it, even an existing one, with no
   OnModified; otherwise OnModified per changed member.
 - **Lists:** a mapped list goes through its ReplaceItems, even on a fresh load, because ReadList
-  sends LOADFINISHED (`DictReader.cpp:472-475`). An ordinary array on a live list-notified owner
+  sends LOADFINISHED (`DictReader.cpp:473-476`). An ordinary array on a live list-notified owner
   gets UNLOADSTART and INSERTED from the owner, with the old items still in place. Structure lists
   are silent. `skipEvents` writes everything raw.
 `get` leaves out what a new instance holds, by Carbon's `AreEqual` tolerance, and `full: true` keeps

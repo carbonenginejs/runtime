@@ -227,7 +227,7 @@ export class CjsBlueReader extends CjsReader
         if (context.declared)
         {
             // A binary block's bytes go to the instance (YamlReader::ReadBinaryBlock,
-            // YamlReader.cpp:539-556), never through the values transport.
+            // YamlReader.cpp:540-557), never through the values transport.
             for (const member of CjsBlueReader._BinaryMembers(target.constructor))
             {
                 if (!Object.hasOwn(values, member.name) || !ArrayBuffer.isView(values[member.name])) continue;
@@ -244,7 +244,7 @@ export class CjsBlueReader extends CjsReader
             // identities, and mapped NOTIFY follows each declared write.
             // Black has already constructed its object references;
             // the existing whole-graph finalizer still owns initialization.
-            // Strict: Carbon's BlackReader fails a load on an attribute the class does not expose (BlackReader.cpp:437, :287).
+            // Strict: Carbon's BlackReader fails a load on an attribute the class does not expose (BlackReader.cpp:438, :288).
             const reader = new DictReader({ declarations: true, initialize: false, strict: true });
             const declaredValues = {};
             for (const name of Object.keys(values))
@@ -263,11 +263,11 @@ export class CjsBlueReader extends CjsReader
     }
 
     /**
-     * A reader's `ReadBinaryBlock` (BlackReader.cpp:599-612,
-     * YamlReader.cpp:539-556): the bytes are copied into the buffer the
+     * A reader's `ReadBinaryBlock` (BlackReader.cpp:600-613,
+     * YamlReader.cpp:540-557): the bytes are copied into the buffer the
      * instance's `AllocateReadBuffer` returns, and `SetBufferAndSize` hands
      * them back for the instance to decode. An instance that does not map
-     * ICustomPersist is not given them (IRootReader.cpp:77-88).
+     * ICustomPersist is not given them (IRootReader.cpp:78-89).
      *
      * Adapted: the transport has already read the block, as size and bytes or
      * as a decoded base64 scalar; this is the half every reader shares. The

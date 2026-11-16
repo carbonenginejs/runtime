@@ -1,4 +1,4 @@
-// Source: blue/src/BlueResMan.cpp:109 - m_threadQueues[BRMQ_BACKGROUND] = BeCallbackMan
+// Source: blue/src/BlueResMan.cpp:110 - m_threadQueues[BRMQ_BACKGROUND] = BeCallbackMan
 //
 // The callback module BeCallbackMan decodes images from: "image.decodeBitmap"
 // reads encoded files and "image.convertBitmap" converts existing bitmap

@@ -7,7 +7,7 @@
 // the value source; this decides what a value becomes.
 //
 // HOW A MEMBER IS READ, by schema kind, following HandleAttribute's table
-// (IRootReader.cpp:40-64, 97-221):
+// (IRootReader.cpp:14-45, 57-214):
 //
 // | kind | Carbon VarType | read |
 // |---|---|---|
@@ -58,7 +58,7 @@ export class IRootReaderBase
   _nativePersistence = false;
 
   /**
-   * Reads one member (IRootReader.cpp:97-160): finds it, reads the current
+   * Reads one member (IRootReader.cpp:57-119): finds it, reads the current
    * source value into it by its kind, and then calls `notify.OnModified` with
    * the member's name when the member is NOTIFY - one member per call, as
    * INotify.h specifies.
@@ -89,7 +89,7 @@ export class IRootReaderBase
     {
       if (field.type?.binary === true)
       {
-        // BINARYBLOCK (IRootReader.cpp:77-88): the instance decodes the bytes,
+        // BINARYBLOCK (IRootReader.cpp:78-89): the instance decodes the bytes,
         // and one that does not map ICustomPersist is not given them.
         const persist = this._nativePersistence
           ? (mappedInterfaces(instance.constructor).has(ICustomPersist) ? instance : null)
@@ -111,7 +111,7 @@ export class IRootReaderBase
 
   /**
    * Reads the current source value into one member by the member's kind; the
-   * property handler table (IRootReader.cpp:40-64).
+   * property handler table (IRootReader.cpp:14-45).
    *
    * @param {object} instance Destination object.
    * @param {object} field Selected declaration.
@@ -159,7 +159,7 @@ export class IRootReaderBase
     {
       return this.ReadList(instance, field);
     }
-    // An IBlueDict member (IRootReader.cpp:169-172).
+    // An IBlueDict member (IRootReader.cpp:170-173).
     if (kind === "map")
     {
       const changed = this.ReadDict(instance, field);
@@ -188,7 +188,7 @@ export class IRootReaderBase
   }
 
   /**
-   * An embedded object member (`HandlePropertyIRoot`, IRootReader.cpp:195-221):
+   * An embedded object member (`HandlePropertyIRoot`, IRootReader.cpp:161-188):
    * read into the member's existing object. Adapted: a root member that holds
    * nothing yet is given a new object of its declared class, since a JavaScript
    * member is not storage the object already owns. A member that holds nothing
@@ -216,8 +216,8 @@ export class IRootReaderBase
   }
 
   /**
-   * A BlueStructureList member (`ReadStructureList`, IRootReader.cpp:179,
-   * DictReader.cpp:532-660): records held by value, each an instance of the
+   * A BlueStructureList member (`ReadStructureList`, IRootReader.cpp:180,
+   * DictReader.cpp:533-661): records held by value, each an instance of the
    * declared struct class. Records already held are filled in place, index by
    * index; missing ones are created and surplus ones dropped. A live record is
    * copied, never shared.

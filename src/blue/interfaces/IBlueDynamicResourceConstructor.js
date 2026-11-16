@@ -26,7 +26,7 @@ export class IBlueDynamicResourceConstructor
    * nothing holds it.
    *
    * Not Carbon: Carbon inserts every dynamic resource with
-   * `CACHING_NOT_ALLOWED` (`BlueResMan.cpp:233`) because it rebuilds from local
+   * `CACHING_NOT_ALLOWED` (`BlueResMan.cpp:243`) because it rebuilds from local
    * disk. We pay a network fetch and a decode, so each constructor says what its
    * resource costs to rebuild. The default is Carbon's.
    *

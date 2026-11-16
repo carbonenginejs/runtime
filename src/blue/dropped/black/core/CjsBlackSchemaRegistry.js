@@ -18,7 +18,7 @@ export class CjsBlackSchemaRegistry
     /**
      * Derives Black decoder records from Blue's stored declarations.
      * Native IRootReader::FindEntry selects the first inherited PERSIST entry
-     * (IRootReader.cpp:303-320), a `MAP_PROPERTY_PERSISTED` property included;
+     * (IRootReader.cpp:304-321), a `MAP_PROPERTY_PERSISTED` property included;
      * stored members are matched before properties. The declaration is
      * retained for the shared reader's storage operation, which reaches a
      * property through its setter (`applyReaderMember`).

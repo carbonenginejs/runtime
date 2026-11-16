@@ -90,7 +90,7 @@ export class BlueList extends Array
 
   /**
    * Replaces all the contents as ReadList does: Remove(-1), a quiet fill, then LOADFINISHED.
-   * Modelled on: DictReader::ReadList (blue/src/DictReader.cpp:427-476).
+   * Modelled on: DictReader::ReadList (blue/src/DictReader.cpp:428-477).
    *
    * @cjs The graph's list write. Null items are skipped, as ReadList skips them.
    * @param {Array} items The new contents.

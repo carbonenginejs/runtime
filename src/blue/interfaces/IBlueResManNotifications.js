@@ -5,7 +5,7 @@
 // guaranteed to be made during the (blocking) call to GetResource on the main
 // thread, so temporary lifetime objects that implement the callbacks are
 // valid." BlueResMan makes them at Carbon's sites: OnResourceFromCache on a
-// cache hit (BlueResMan.cpp:188-210), OnResourceCreated after the factory and
+// cache hit (BlueResMan.cpp:189-211), OnResourceCreated after the factory and
 // before Initialize (:237-240 for dynamic:, :281-286 otherwise).
 //
 // Both have empty bodies in Carbon rather than being pure virtual, so an

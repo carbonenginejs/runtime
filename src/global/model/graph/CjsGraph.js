@@ -813,7 +813,7 @@ export class CjsGraph
    * returns it. Once references resolve each created object gets Initialize if it has one,
    * and otherwise OnModified per NOTIFY member: Carbon's readers make it either or
    * (DictReader.cpp:163-169, BlackReader.cpp:415-421, YamlReader.cpp:1348-1353). A mapped list
-   * still gets LOADFINISHED, as ReadList sends it on a fresh load (DictReader.cpp:472-475).
+   * still gets LOADFINISHED, as ReadList sends it on a fresh load (DictReader.cpp:473-476).
    * type is a constructor, a registered name, or null when values names its own _type.
    * options as set; valuesMode returns plain values instead, leaving _type as data.
    * @cjs create + set + complete. An unknown class is an error, never a plain object.
@@ -1039,7 +1039,7 @@ export class CjsGraph
 
   /**
    * Whether a list is being loaded, which sends LOADFINISHED even when it is empty.
-   * Modelled on: DictReader::ReadList (blue/src/DictReader.cpp:471-475).
+   * Modelled on: DictReader::ReadList (blue/src/DictReader.cpp:472-476).
    * @cjs A copy is AssignTo, which only sends it for items (BlueListUtil.h:542).
    */
   static isLoadingList(options)
@@ -1384,7 +1384,7 @@ export class CjsGraph
 
   /**
    * Reads a bag's metadata into the store: string keys to string values.
-   * Modelled on: DictReader::ReadMetadata (blue/src/DictReader.cpp:188-213).
+   * Modelled on: DictReader::ReadMetadata (blue/src/DictReader.cpp:203-226).
    * @cjs
    */
   static _readMetadata(object, metadata)
@@ -1434,7 +1434,7 @@ export class CjsGraph
 
   /**
    * The row a name finds: the class's own, else the nearest along its exposure chain; undefined for no member.
-   * Modelled on: IRootReaderBase::FindEntry (blue/src/IRootReader.cpp:303-319), without its PERSIST test.
+   * Modelled on: IRootReaderBase::FindEntry (blue/src/IRootReader.cpp:304-320), without its PERSIST test.
    * @cjs A scan of the rows, as Carbon's is. A map by name was measured against it and bought nothing: the
    * value operations read the per-operation tables.
    * @param {ClassInfo} info The class.
@@ -1650,7 +1650,7 @@ export class CjsGraph
    * Writes a list that waited: a mapped list through its own ReplaceItems, and an ordinary array on
    * a list-notified owner with the owner's events. A copy sends what AssignTo does: the removal,
    * then LOADFINISHED only for items.
-   * Modelled on: DictReader::ReadList (blue/src/DictReader.cpp:427-476).
+   * Modelled on: DictReader::ReadList (blue/src/DictReader.cpp:428-477).
    * Modelled on: BlueList_Impl::AssignTo (blueexposure/include/BlueListUtil.h:506-545).
    * @cjs UNLOADSTART runs with the old items still in the list.
    */
@@ -1754,7 +1754,7 @@ export class CjsGraph
 
   /**
    * Whether a member takes a value from a set or a from. WRITE, PERSIST and RPERSIST each let one
-   * in, as DictReader::FindEntry does (blue/src/DictReader.cpp:690-713).
+   * in, as DictReader::FindEntry does (blue/src/DictReader.cpp:691-714).
    * @cjs A member with no access flags stays open to JavaScript.
    */
   static _isWritable(flags)

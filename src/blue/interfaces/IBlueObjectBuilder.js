@@ -4,7 +4,7 @@ import { IRoot } from "../exposure/IRoot.js";
 // What builds the object behind a BlueObjectProxy. The proxy hands back the
 // marker it was given in SetBuilder, so one builder (a reader holding a whole
 // file) can serve many proxies. BlackReader is Carbon's own builder
-// (BlackReader.cpp:198-208); here `CjsBlackReader` and the resource manager's
+// (BlackReader.cpp:199-209); here `CjsBlackReader` and the resource manager's
 // object builders already describe themselves as this interface.
 //
 // Two members have bodies in Carbon (`{}`): OnObjectDestroyed and OnSelected.

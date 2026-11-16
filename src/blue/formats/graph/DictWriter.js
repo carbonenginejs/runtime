@@ -212,7 +212,7 @@ export class DictWriter extends IRootWriter
    *
    * @adapted YamlWriter writes the bytes as a base64 `!!binary` scalar
    *   (YamlWriter.cpp:154-180), but DictReader, which reads these bags, refuses
-   *   a binary block (DictReader.cpp:718-721), so a bag that held one could not
+   *   a binary block (DictReader.cpp:719-722), so a bag that held one could not
    *   be read back. The Copier does not copy one either (BINARYBLOCK's member
    *   size is 0, so Copier.cpp:173-176 always finds it unchanged).
    * @param {object} _persist The instance's ICustomPersist.

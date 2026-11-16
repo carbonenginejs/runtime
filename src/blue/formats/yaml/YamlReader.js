@@ -79,7 +79,7 @@ export class YamlReader extends IRootReaderBase
   ReadFromStream(stream)
   {
     this._loggedNonFinite = false;
-    // CE-213: Carbon keeps its anchor map between streams (YamlReader.cpp:107-155).
+    // CE-213: Carbon keeps its anchor map between streams (YamlReader.cpp:108-156).
     this._dataStream = stream;
     this._cached = false;
     let result = null;
@@ -578,7 +578,7 @@ export class YamlReader extends IRootReaderBase
 
     const initialize = YamlReader._QueryInterface(instance, IInitialize);
     if (this._doInitialize && initialize) initialize.Initialize();
-    // CE-210: anchors become visible only AFTER completion (YamlReader.cpp:1033-1036).
+    // CE-210: anchors become visible only AFTER completion (YamlReader.cpp:1034-1037).
     if (anchor) this._anchorClassMap.set(anchor, instance);
     return instance;
   }
@@ -659,7 +659,7 @@ export class YamlReader extends IRootReaderBase
       catch (error)
       {
         if (cast(error, InvalidAttributeException) === null) throw error;
-        // CE-208: warns but does NOT call SkipValue (YamlReader.cpp:1369-1376).
+        // CE-208: warns but does NOT call SkipValue (YamlReader.cpp:1370-1377).
         this._ReportWarning(`Error handling attribute '${name}' - skipping it`);
       }
     }
@@ -889,7 +889,7 @@ export class YamlReader extends IRootReaderBase
         if (index !== -1) values[index] = value;
       }
     }
-    // CE-212: other lengths consume the event and do nothing (YamlReader.cpp:691-814).
+    // CE-212: other lengths consume the event and do nothing (YamlReader.cpp:671-797).
   }
 
   /**
@@ -1171,7 +1171,7 @@ export class YamlReader extends IRootReaderBase
    */
   static scratch = { float32array_0: new Float32Array(64) };
 
-  /** CE-209: UTF-8 anchor bytes truncate as memcpy into uint64 (YamlReader.cpp:929-948). */
+  /** CE-209: UTF-8 anchor bytes truncate as memcpy into uint64 (YamlReader.cpp:930-949). */
   static _AnchorId(anchor)
   {
     const bytes = new TextEncoder().encode(anchor ?? "");

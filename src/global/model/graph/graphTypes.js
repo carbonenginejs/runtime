@@ -87,7 +87,7 @@ export const GRAPH_TYPES = {
   valuesMap: scalar(VARTYPE.IROOT, "valuesMap")
 };
 
-/** The bag key that holds an object's metadata, as Carbon's readers name it (DictReader.cpp:185). */
+/** The bag key that holds an object's metadata, as Carbon's readers name it (DictReader.cpp:186). */
 export const GRAPH_METADATA_KEY = "__bluemetadata__";
 
 

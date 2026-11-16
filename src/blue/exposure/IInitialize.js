@@ -5,14 +5,14 @@ import { IRoot } from "./IRoot.js";
 // calls it and when.
 //
 // A READER CALLS THIS INSTEAD OF INotify, NEVER BOTH. Every reader casts for
-// each and, finding this one, drops the notify pointer - DictReader.cpp:163-168
+// each and, finding this one, drops the notify pointer - DictReader.cpp:164-169
 // says it outright: "If IInitialize is provided, don't do individual
 // notifications." So a class implementing this is asking to be told ONCE, after
 // every member has been written, rather than once per member as it is written.
 // That is the entire reason it exists.
 //
-// The call comes after ReadMembers returns (DictReader.cpp:82-91,
-// BlackReader.cpp:395-401, and the same shape in YamlReader), and only when the
+// The call comes after ReadMembers returns (DictReader.cpp:83-92,
+// BlackReader.cpp:396-402, and the same shape in YamlReader), and only when the
 // reader's own m_doInitialize flag is set - a reader can be configured to skip
 // it and leave the object uninitialised.
 //

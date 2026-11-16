@@ -64,7 +64,7 @@ export const DefaultConfiguration = {
   },
 
   // Carbon's LoadObject chooses its reader by header, so a YAML object file (a
-  // character lighting rig) loads through the same builder (BlueResMan.cpp:806-840).
+  // character lighting rig) loads through the same builder (BlueResMan.cpp:807-841).
   objectBuilders: {
     black: CjsBlackFormat.createBlackObjectBuilder,
     red: CjsBlackFormat.createBlackObjectBuilder,
@@ -94,7 +94,7 @@ export const DefaultConfiguration = {
   // and each thread is a worker, so the default is ours. workerModule
   // overrides the default worker entry, for bundled builds.
   // mainThreadTimeSlice bounds the tick that pumps it without workers, as
-  // BlueResMan's own slice does (BlueResMan.cpp:77, 0.005 s).
+  // BlueResMan's own slice does (BlueResMan.cpp:78, 0.005 s).
   callbackMan: { useWorkers: true, threadCount: 2, mainThreadTimeSlice: 0.005 },
 
   // Which effect tree shipped containers come from (`source`, e.g. "dx11"),

@@ -29,7 +29,7 @@ export function isWritableField(field)
  *
  * A stored member always does. A property (Carbon's `MAP_PROPERTY*` row) does
  * only when it is PERSIST: `DictReader::FindEntry` matches a property only on
- * PERSIST (blue/src/DictReader.cpp:706), and `MAP_PROPERTY_PERSISTED` is the
+ * PERSIST (blue/src/DictReader.cpp:707), and `MAP_PROPERTY_PERSISTED` is the
  * only macro that sets it (BlueExposureMacrosPython.h:216-230). Readers and
  * writers reach a selected property through its accessors. An accessor with
  * flags and no property declaration is an attribute over the accessor path

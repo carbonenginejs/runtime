@@ -14,7 +14,7 @@ import { IRoot } from "./IRoot.js";
 // The exposure gate above is not universal: explicit callers such as Copier
 // have their own selection rules. Keep those rules at the calling site.
 //
-// A reader calls this OR IInitialize, never both: DictReader.cpp:163-168 casts
+// A reader calls this OR IInitialize, never both: DictReader.cpp:164-169 casts
 // for each and, finding IInitialize, nulls the notify pointer with the comment
 // "If IInitialize is provided, don't do individual notifications."
 

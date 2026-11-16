@@ -434,7 +434,7 @@ export class BehaviorGroupBooster extends IRoot
    * before consuming copied flare values. Native resize copies only new entries;
    * a later SetupQuads does not refresh entries copied before initialization.
    * This is a potential lifecycle hazard, not a confirmed native execution bug.
-   * See BehaviorGroupBooster.cpp:177-215 and BlackReader.cpp:394-405.
+   * See BehaviorGroupBooster.cpp:177-215 and BlackReader.cpp:395-406.
    *
    * @adapted
    */

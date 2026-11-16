@@ -168,7 +168,7 @@ export class CjsBlackReader extends CjsBlueReader
 
     /**
      * Carbon's `IBlueObjectBuilder::CreateObject`, which BlackReader implements
-     * (blue/src/BlackReader.cpp:198-208): a new object graph from the cached
+     * (blue/src/BlackReader.cpp:199-209): a new object graph from the cached
      * bytes. The header and string tables are parsed once (`Inspect` keeps
      * them, as BlackReader keeps `m_objectMarkers`); the reference table lives
      * for one build only (`ResetReadState`, as `m_referenceMap.clear()`), so
@@ -191,7 +191,7 @@ export class CjsBlackReader extends CjsBlueReader
         finally
         {
             // Carbon CreateObjectHelper clears m_referenceMap after the build
-            // (BlackReader.cpp:298), not just before the next one. The cached
+            // (BlackReader.cpp:299), not just before the next one. The cached
             // builder owns bytes, never the last caller's live object graph.
             this.references.clear();
             this.runtimeInstances.length = 0;
