@@ -51,7 +51,6 @@ const RESOURCE_REQUEST_OPTION_KEYS = [
   "emit",
   "outputStreams",
   "format",
-  "classes",
   "formatOptions"
 ];
 
@@ -1189,7 +1188,6 @@ export class BlueResMan
     {
       // Registered reader policy is fixed; a new profile has a new cache identity.
       Object.freeze(instance.options);
-      Object.freeze(instance._classes);
       Object.freeze(instance);
     }
     const hasFormat = options.Format !== undefined || options.format !== undefined;
@@ -2134,7 +2132,7 @@ export class BlueResMan
    *
    * @param {object} descriptor Selected immutable registration descriptor.
    * @param {*} bytes Source bytes supplied to the format facade.
-   * @param {object} [options={}] Output, class, and `formatOptions` overrides.
+   * @param {object} [options={}] Output and `formatOptions` overrides.
    * @param {object|null} [formatOptions=null] Effective options already captured by ReadFormatOnce.
    * @returns {Promise<*>} Parsed format outcome.
    * @throws {TypeError|Error} If the facade lacks a reader or reading fails.
@@ -2776,7 +2774,7 @@ export class BlueResMan
    * @param {BlueAsyncRes} resource Resource whose normalized path identifies the source data.
    * @param {object} descriptor Registered format descriptor.
    * @param {*} bytes Source bytes or source-compatible reader input.
-   * @param {object} [options={}] Source provenance, reload, cacheFormat, emit, classes, and format options.
+   * @param {object} [options={}] Source provenance, reload, cacheFormat, emit, and format options.
    * @returns {Promise<*>} Promise for the parsed or converted format result.
    * @throws {TypeError|Error} If resource, source, revision, descriptor, cache policy, or format execution is invalid.
    */
@@ -3613,7 +3611,6 @@ export class BlueResMan
     const material = [
       options.emit,
       options.outputStreams,
-      options.classes,
       options.formatOptions
     ];
     if (!material.every(value => BlueResMan._isCanonicalFormatCacheValue(value))) return null;
@@ -4198,7 +4195,6 @@ export class BlueResMan
     }
     // Stream flags select a declared output; they are not decoder options.
     delete formatOptions.outputStreams;
-    if (options.classes !== undefined) formatOptions.classes = options.classes;
     return !descriptor.Format ? descriptor.GetConfiguration(formatOptions) : formatOptions;
   }
 

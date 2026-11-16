@@ -797,54 +797,6 @@ test("format caches isolate source objects and registration descriptors", async 
   assert.equal(formatReads, 4);
 });
 
-test("format cache identity distinguishes same-named class constructors", async () =>
-{
-  let sourceReads = 0;
-  let formatReads = 0;
-  const source = {
-    Read()
-    {
-      sourceReads += 1;
-      return new Uint8Array([ 1 ]);
-    }
-  };
-  const ClassA = class SharedName {};
-  const ClassB = class SharedName {};
-
-  class TestClassIdentityFormat
-  {
-    static extensions = Object.freeze([ ".classidentity" ]);
-    static outputs = Object.freeze({ "raw": Object.freeze({ output: "raw" }) })
-
-    static read(bytes, options)
-    {
-      formatReads += 1;
-      return { Constructor: options.classes.Root, byte: bytes[0] };
-    }
-  }
-
-  const path = "res:/data/classes.classidentity";
-  const resMan = new BlueResMan({ source }).RegisterFormat(TestClassIdentityFormat);
-  blue.resMan = resMan;
-  const first = await readDecodedData(resMan, path, {    emit: "raw",
-    classes: { Root: ClassA },
-    sourceRevision: 1,
-    cacheSource: true,
-    cacheFormat: true
-  });
-  const second = await readDecodedData(resMan, path, {    emit: "raw",
-    classes: { Root: ClassB },
-    sourceRevision: 1,
-    cacheFormat: true
-  });
-
-  assert.equal(first.Constructor, ClassA);
-  assert.equal(second.Constructor, ClassB);
-  assert.notEqual(first, second);
-  assert.equal(sourceReads, 1);
-  assert.equal(formatReads, 2);
-});
-
 test("non-canonical format options bypass retained format sharing", async () =>
 {
   let sourceReads = 0;

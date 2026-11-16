@@ -127,7 +127,6 @@ test("worker loader honors clone-safe format output declarations", () => {
   assert.equal(loader.CanReadFormat(descriptor, {}), true);
   assert.equal(loader.CanReadFormat(descriptor, { emit: "json" }), true);
   assert.equal(loader.CanReadFormat(descriptor, { emit: "runtime" }), false);
-  assert.equal(loader.CanReadFormat(descriptor, { classes: { Test() {} } }), false);
 });
 
 test("worker loader aborts requests and rejects every request on fatal worker failure", async () => {
