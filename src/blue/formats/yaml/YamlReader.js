@@ -1173,12 +1173,13 @@ export class YamlReader extends IRootReaderBase
    */
   static _SkippedVector4s(count)
   {
-    if (YamlReader._skippedVector4s.length < count * 4) YamlReader._skippedVector4s = new Float32Array(count * 4); // alloc: grown once.
-    return YamlReader._skippedVector4s;
+    const { scratch } = YamlReader;
+    if (scratch.float32array_0.length < count * 4) scratch.float32array_0 = new Float32Array(count * 4); // alloc: grown once.
+    return scratch.float32array_0;
   }
 
-  /** @cjs The scratch behind _SkippedVector4s. */
-  static _skippedVector4s = new Float32Array(16);
+  /** @cjs The class's scratch: `float32array_0` holds a skipped row's Vector4 fields. */
+  static scratch = { float32array_0: new Float32Array(16) };
 
   /** CE-209: UTF-8 anchor bytes truncate as memcpy into uint64 (YamlReader.cpp:929-948). */
   static _AnchorId(anchor)
