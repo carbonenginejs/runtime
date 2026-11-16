@@ -9,6 +9,9 @@ import { CjsCharacterPdpType } from "../../formats/characterPdpType.js";
  * EveSOFDataMgr.cpp:592-611): the client's paper doll is Python.
  */
 export const genericDefaults = {
+    // Creator light rigs, moved from Graphene's menu. Other indexed rigs remain available through ListLightNames().
+    lightSets: [ { name: "creator", value: "res:/graphics/character/global/paperdolllibrary/lights/" } ],
+
     // How the parts library finds each paper doll category's options, maps, palettes and colour
     // areas, by its path below the sex's paper doll root. Ours: the client's paper doll is Python. Derived: the
     // content does not state these rules. Each was found from the content (build 3670638) and from the sources that

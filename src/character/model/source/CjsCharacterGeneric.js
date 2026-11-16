@@ -112,6 +112,11 @@ export class CjsCharacterGeneric
     @type.list("CjsCharacterDataSex")
     sexes = [];
 
+    /** Named light-rig folders; an installed entry replaces the shipped set of the same name. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.list("CjsCharacterDataNamedValue")
+    lightSets = [];
+
     /**
      * The name rule that gives an archetype's bloodline from the head that depends on it, replacing the shipped
      * default (`factory/defaults/generic.js`, which says what each rule does). Empty: the default is in force.

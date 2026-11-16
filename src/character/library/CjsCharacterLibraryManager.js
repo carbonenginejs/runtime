@@ -2010,10 +2010,23 @@ export class CjsCharacterLibraryManager
         return this.GetKindRecord("lights", name);
     }
 
-    /** @returns {Promise<Array<string>>} Exact lights names after source identification. */
-    ListLightNames()
+    /**
+     * Lists exact light-rig identities, optionally restricted to a named folder in the generic's `lightSets`.
+     * @cjs The character library owns content selection; the caller names a set, never a folder.
+     * @param {?string} [set=null] The configured set, or null for every indexed and installed rig.
+     * @returns {Promise<Array<string>>} Sorted canonical identities, without loading the rigs.
+     * @throws {Error} For an unknown set or a configured folder without its trailing slash.
+     */
+    async ListLightNames(set = null)
     {
-        return this.ListKindNames("lights");
+        if (set === null) return this.ListKindNames("lights");
+
+        const entry = this._library.generic.lightSets.find(value => value.name === set)
+            ?? this._ShippedGeneric().lightSets.find(value => value.name === set);
+        if (!entry) throw new Error("Unknown character light set " + set);
+        if (!entry.value.endsWith("/")) throw new Error("Character light set " + set + " must name a folder with its trailing slash");
+
+        return (await this.ListKindNames("lights")).filter(name => name.startsWith(entry.value));
     }
 
     /**
