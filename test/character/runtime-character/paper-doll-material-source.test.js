@@ -103,6 +103,34 @@ test("a typed option resolves its variation, colour variant and metadata; the ho
   assert.equal((await definition.topMiddle.ResolveOption("shirtaf01_plain")).defaultPalette, TOP + "default.color", "no variant: its default palette (ResolveColors)");
 });
 
+test("the mesh hook receives the library option for typed selections and each recipe target", async t =>
+{
+  const { definition, sources } = await configured(t);
+  const source = sources.get("topMiddle"), received = [];
+  source.SetResolveHook(async (part, resolved, entry) =>
+  {
+    assert.equal(part, "topMiddle");
+    assert.equal(resolved.path, entry.path);
+    received.push(entry);
+  });
+  await definition.topMiddle.ResolveOption("shirtaf01_amarr");
+  assert.equal(received[0], source._options.get("shirtaf01_amarr").option);
+  assert.equal(received[0].typePath, TOP + "types/shirtaf01_amarr.type");
+
+  definition.topMiddle.recipePath = "topmiddle/shirtaf01";
+  definition.topMiddle.recipeVariation = "v1";
+  await definition.topMiddle.ResolveOption("recipe");
+  assert.equal(received[1], source._options.get("recipe").option);
+  assert.equal(received[1].typePath, null);
+  assert.equal(received[1].variation, "v1");
+
+  definition.topMiddle.recipeVariation = "";
+  definition.topMiddle.ForgetResolution("recipe");
+  await definition.topMiddle.ResolveOption("recipe");
+  assert.equal(received.at(-1).variation, "");
+  assert.notEqual(received.at(-1), received[1], "a changed recipe supplies its current target");
+});
+
 test("maps follow today's precedence: folder, then tier, then name; undrawn names are reported", async t =>
 {
   const { definition, sources, build, rebuilt, settle } = await configured(t);

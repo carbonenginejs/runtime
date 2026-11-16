@@ -1255,7 +1255,7 @@ export class CjsCharacterLibraryManager
      */
     async FetchOptionAreas(option)
     {
-        const folders = option.typePath !== null ? (await this.FetchOptionPart(option)).folders : [ option.folder ];
+        const folders = option.typePath !== null || option.variation ? (await this.FetchOptionPart(option)).folders : [ option.folder ];
         for (const folder of folders)
         {
             const models = this._PaperDollFiles(folder).filter(path => path.endsWith(".black") && path.lastIndexOf("/") === folder.length - 1 && !/_lod\d+\.black$/u.test(path));

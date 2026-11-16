@@ -119,7 +119,8 @@ test("options come from the index alone, one per .type, per underwear folder, or
         defaultMorphs: { LeftEyeMissingShape: Math.fround(0.05), RightEyeMissingShape: Math.fround(0.05) }, genericHead: "head/head_generic", headSkinMeshes: [ "meshShape" ],
         headEyeMeshes: [ "Eyeball_Right_GeoShape", "Eyeball_Left_GeoShape" ], headLashMeshes: [ "Eyelashes_GeoShape" ],
         body: "topinner/torso_nude", bodyFallbacks: { "body.NormalMap": "head/head_generic", "body.SpecularMap": "head/head_generic" },
-        eyeWetReference: "res:/graphics/character/unique/characterselect/deteismaleclothing/unique.black", eyeWetMesh: "EyeWet_GeoShape" });
+        eyeWetReference: "res:/graphics/character/unique/characterselect/deteismaleclothing/unique.black", eyeWetMesh: "EyeWet_GeoShape",
+        eyelashCategory: "makeup/eyelashes", eyelashOption: "eyelashes_01", eyelashWidth: 2048, eyelashHeight: 1024 });
     assert.equal(library.GetSexFacts("female").body, "basenude");
     library.GetSexFacts("male").defaultMorphs.LeftEyeMissingShape = 1;
     assert.equal(library.GetSexFacts("male").defaultMorphs.LeftEyeMissingShape, Math.fround(0.05), "the caller's own copy");
@@ -225,6 +226,21 @@ test("an option's model: the first folder's .black that is not a LOD, else none,
         "the variation folder holds only a LOD model, so the part folder's: the one named as its folder");
     assert.equal(await library.FetchOptionAreas(await option(library, "makeup/eyeshadow", "eyeshadow_01")), null, "a baked option has no model");
     assert.deepEqual(read, [ [ ROOT + "outer/coat01/coat01.black", "outer" ] ]);
+});
+
+test("a recipe model uses its variation folder before the base, with base fallback", async t =>
+{
+    const { library } = fixture(t);
+    const folder = ROOT + "outer/coat01/";
+    const files = [ folder + "coat01.black", folder + "v2/v2.black", folder + "v2/v2_lod1.black" ];
+    t.mock.method(library, "_PaperDollFiles", path => files.filter(file => file.startsWith(path)));
+    t.mock.method(library, "FetchModelAreas", async (model, category) => ({ model, category, meshes: [] }));
+    const varied = await library.FetchRecipeOption("female", "outer", { path: "outer/coat01", variation: "v2" });
+    assert.equal((await library.FetchOptionAreas(varied)).model, folder + "v2/v2.black");
+    const absent = await library.FetchRecipeOption("female", "outer", { path: "outer/coat01", variation: "v3" });
+    assert.equal((await library.FetchOptionAreas(absent)).model, folder + "coat01.black");
+    const plain = await library.FetchRecipeOption("female", "outer", { path: "outer/coat01" });
+    assert.equal((await library.FetchOptionAreas(plain)).model, folder + "coat01.black");
 });
 
 test("the body carriers: the nude parts, the dependants they name, then the garments' body pieces, each with its model", async t =>

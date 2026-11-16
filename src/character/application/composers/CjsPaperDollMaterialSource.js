@@ -48,7 +48,7 @@ export class CjsPaperDollMaterialSource
     /** Each option, by id. @type {Map<string, object>} */
     _options = new Map();
 
-    /** The host's mesh-fact reader, or null. @type {?function(string, object): Promise<void>} */
+    /** The host's mesh-fact reader, or null. @type {?function(string, object, object): Promise<void>} */
     _hook = null;
 
     /**
@@ -118,7 +118,8 @@ export class CjsPaperDollMaterialSource
 
     /**
      * Installs the host's mesh-fact reader, awaited as each option resolves (see the class).
-     * @param {function(string, object): Promise<void>} hook Called with the part and the resolved option.
+     * @param {function(string, object, object): Promise<void>} hook Called with the part, its resolved material
+     *   facts and the original library option (including the current recipe target), for further library queries.
      * @returns {void}
      */
     SetResolveHook(hook)
@@ -154,7 +155,7 @@ export class CjsPaperDollMaterialSource
         const occludes = [ ...new Set([ ...part.occludes, ...CjsPaperDollInstance.dependantOccludes(dependantParts.filter(Boolean)) ]) ];
         const resolved = { id: option.id, path: option.path, type: option.type, base: part.folders.at(-1), folders: part.folders, variation: part.variation,
             dependants: part.dependants, shapes: part.shapes, occludes, ownOccludes: part.occludes, defaultPalette, maps, masks, skipped, maskedNormal };
-        if (this._hook !== null) await this._hook(this.name, resolved);
+        if (this._hook !== null) await this._hook(this.name, resolved, option.option);
         // Drawn from here on: the maps load on the next draw.
         option.resolved = resolved;
         return {
