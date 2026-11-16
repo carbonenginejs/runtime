@@ -54,6 +54,32 @@ test("the YAML reader finds Carbon's rows only, and ours when told to", () =>
   assert.deepEqual([ all.carbon, all.ours ], [ 5, 6 ]);
 });
 
+// A Carbon READ row (no PERSIST in its exposure) that our values path persists: Carbon neither finds nor writes it.
+class BlueReadRowOwner { carbon = 0; readOnly = 0; }
+CjsSchema.define(BlueReadRowOwner, {
+  name: "BlueRowsOnlyReadOwner",
+  members: [
+    { name: "carbon", key: "carbon", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } },
+    { name: "readOnly", key: "readOnly", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, edit: { persist: true, read: true } }
+  ]
+});
+
+test("a Carbon row without Carbon's PERSIST is not Blue's, even when our values path persists it", () =>
+{
+  const { entries, entriesWithOurs } = ClassInfo.exposeToBlue(BlueReadRowOwner);
+  assert.deepEqual([ ...entries.keys() ], [ "carbon" ]);
+  assert.deepEqual([ ...entriesWithOurs.keys() ], [ "carbon", "readOnly" ]);
+
+  const value = Object.assign(new BlueReadRowOwner(), { carbon: 3, readOnly: 4 });
+  const written = parse(new YamlWriter().WriteObjectToString(value));
+  assert.equal(written.carbon, 3);
+  assert.equal("readOnly" in written, false);
+
+  const writer = new YamlWriter();
+  writer.blueRowsOnly = false;
+  assert.equal(parse(writer.WriteObjectToString(value)).readOnly, 4);
+});
+
 class BlueRowsChild { isResource = true; }
 CjsSchema.define(BlueRowsChild, { name: "BlueRowsOnlyChild" });
 

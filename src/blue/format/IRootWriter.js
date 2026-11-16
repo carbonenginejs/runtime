@@ -15,6 +15,7 @@
 // the full shape: graph values keep our rows. YamlWriter opts into Carbon's
 // persisted-only traversal, its own rows only, and default comparison.
 import { IRootReaderBase } from "./IRootReaderBase.js";
+import { EDITFLAGS } from "../../global/consts/blue.js";
 import { exposure as be } from "#be";
 import { CjsSchema, meta } from "#schema";
 import { IRoot } from "../exposure/IRoot.js";
@@ -62,9 +63,10 @@ export class IRootWriter extends IRoot
     for (const field of IRootReaderBase.getDictionaryDeclarations(instance.constructor).fields)
     {
       if (!CjsSchema.isFieldExported(field, options)) continue;
-      // A Carbon exposure names its macro; ours (`meta.mapAttribute`) does not. compileClassInfo sets a row's origin
-      // by the same test.
-      if (options.blueRowsOnly === true && typeof field.exposure?.macro !== "string") continue;
+      // Carbon's writer emits its own rows with PERSIST (BlueMemberIterator.cpp:169). A Carbon exposure names its
+      // macro, which is how compileClassInfo sets a row's origin; ours (`meta.mapAttribute`) does not, and a READ row
+      // our values path persists lacks Carbon's PERSIST bit.
+      if (options.blueRowsOnly === true && (typeof field.exposure?.macro !== "string" || (field.exposure.flags & EDITFLAGS.PERSIST) === 0)) continue;
 
       if (field.type?.binary === true)
       {
