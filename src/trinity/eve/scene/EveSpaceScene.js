@@ -2109,6 +2109,8 @@ export class EveSpaceScene
    * Registers the bone provider before effect hydration (EveSpaceScene.cpp:257-258),
    * and registers with the device as Carbon's Tr2DeviceResource base does
    * (Tr2DeviceResource.cpp:6-9); Destruct unregisters.
+   * Prepares picking resources before first use (EveSpaceScene.cpp:302).
+   * @adapted Registers the mixed-in Tr2DeviceResource base explicitly; JS has single inheritance.
    */
   constructor()
   {
@@ -2121,6 +2123,8 @@ export class EveSpaceScene
     const bones = Tr2RingBuffer.GetInstance("Float4x3", 48, Tr2RenderContext_GetMainThreadRenderContext());
     bones.SetName("BoneTransformsBuffer");
     Tr2VariableStore.globalStore().RegisterVariableInternal("BoneTransforms", TriVariableContentType.TRIVARIABLE_GPUBUFFER, bones);
+
+    this.PrepareResources();
   }
 
   // THE SCENE'S GLOBAL TEXTURES (EveSpaceScene.cpp:252-261). Carbon registers

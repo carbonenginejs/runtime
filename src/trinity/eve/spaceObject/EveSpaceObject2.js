@@ -2530,18 +2530,20 @@ export class EveSpaceObject2 extends EveEntity
   }
 
   /**
-   * Carbon GetBatchesFromOverlayVector (EveSpaceObject2.cpp:1236-1265): the
+   * Carbon GetBatchesFromOverlayVector (EveSpaceObject2.cpp:1240-1276): the
    * impact overlay's armor-damage shader draws over the TYPE_ALL blocks at
    * maximum priority, then each overlay effect draws over its overlay-type
    * blocks, through EveMeshOverlayEffect.emitDamageOverlayBatches/emitOverlayBatches.
    * The cached blocks are rebuilt lazily (see RebuildCachedData).
    *
-   * @adapted
+   * @adapted Returns whether a batch was committed; cached blocks are rebuilt lazily.
    */
   GetBatchesFromOverlayVector(batches, perObjectData, batchType, mesh)
   {
     const impactEffect = this.impactOverlay?.GetArmorDamageShader(batchType) ?? null;
     if (!impactEffect && !this.overlayEffects.length) return false;
+    if (!mesh) return false;
+
     this._EnsureCachedAreaBlocks();
 
     const geometry = mesh.GetGeometryResource();
