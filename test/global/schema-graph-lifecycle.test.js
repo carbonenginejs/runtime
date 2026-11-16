@@ -130,6 +130,8 @@ test("public inherited traversal order is independent of reader ownership", () =
     CjsSchema.define(Derived, { name: `${prefix}Derived`, fields: [
         { name: "derived", key: "derived", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
     ] });
+    // Carbon walks the parent's rows only through EXPOSURE_CHAINTO (Find.h:72-94).
+    CjsSchema.meta.exposureChainTo(Base)(Derived);
     const root = CjsSchema.from(CjsSchema.getClassName(Derived), {});
     assert.deepEqual(calls, ["root"]);
     assert.deepEqual(publicNames(root), ["root", "derived", "base"]);

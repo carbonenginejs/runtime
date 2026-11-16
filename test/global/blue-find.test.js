@@ -113,3 +113,17 @@ test("FindInterface tests only the object's own interface table, as Carbon's IsM
   assert.deepEqual(blue.FindInterface(root, "NoSuchInterface"), []);
   assert.deepEqual(blue.FindInterface(null, "BlueFindIMarker"), []);
 });
+
+test("Find follows only rows with Carbon's own PERSIST bit, not a READ row our values path persists (Find.cpp:243)", () =>
+{
+  class Owner { persisted = null; readOnly = null; }
+  CjsSchema.define(Owner, {
+    name: "BlueFindPersistOwner",
+    members: [
+      { name: "persisted", key: "persisted", type: { kind: "rootRef", className: Node }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } },
+      { name: "readOnly", key: "readOnly", type: { kind: "rootRef", className: Node }, exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, edit: { persist: true, read: true } }
+    ]
+  });
+  const owner = Object.assign(new Owner(), { persisted: new Node("persisted"), readOnly: new Node("read") });
+  assert.deepEqual(blue.classes.Find(owner, "x.BlueFindNode").map(value => value.name), [ "persisted" ]);
+});

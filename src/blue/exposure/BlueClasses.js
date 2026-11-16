@@ -43,6 +43,7 @@ import { IBlueClasses } from "./IBlueClasses.js";
 import { BlueRttiType } from "./BlueRttiType.js";
 import { Copier } from "./Copier.js";
 import { ClassInfo } from "../../global/model/graph/ClassInfo.js";
+import { EDITFLAGS } from "../../global/consts/blue.js";
 import { registerClassInfo } from "../schema/compileClassInfo.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 
@@ -493,7 +494,8 @@ export class BlueClasses extends IBlueClasses
         child => stack.push({ obj: child, level }),
         child => stack.push({ obj: child, level }),
         child => stack.push({ obj: child, level }),
-        member => member.edit !== undefined && member.edit.persist === true
+        // Carbon's own PERSIST bit (Find.cpp:243): a Carbon READ row that our values path persists is not followed.
+        member => member.exposure !== undefined && (member.exposure.flags & EDITFLAGS.PERSIST) !== 0
       );
     }
     return result;
@@ -714,9 +716,10 @@ export class BlueClasses extends IBlueClasses
    * @param {function(object, string, object, object): void} onDictItem
    *   Map value: child, key, member, map.
    * @param {function(object): boolean} filter Member declaration test.
-   * @param {boolean} [blueRowsOnly=true] Whether only Carbon's own rows are walked, as Carbon walks its member
-   *   table (Find.h:73-78). False also enters the members our classes add or type without exposing, for a caller
-   *   of ours that needs them.
+   * @param {boolean} [blueRowsOnly=true] Whether only Carbon's rows are walked, as Carbon walks them: the class's
+   *   own table, then each exposure parent's (Find.h:72-94), so a class whose exposure ends without
+   *   EXPOSURE_CHAINTO walks none of its JavaScript parent's rows. False walks every typed member of the
+   *   JavaScript class and its parents, ours included, for a caller of ours that needs them.
    * @cjs the trailing `blueRowsOnly`: Carbon's table holds only its own rows.
    * @returns {void}
    */
@@ -724,22 +727,53 @@ export class BlueClasses extends IBlueClasses
   {
     if (obj === null || typeof obj !== "object") return;
 
-    for (const member of CjsSchema.getSchema(obj.constructor).members)
+    if (!blueRowsOnly)
     {
-      if (member.role !== "member" || !filter(member)) continue;
-      // A Carbon exposure names its macro (a row of origin BLUE); ours and typed-only members do not.
-      if (blueRowsOnly && typeof member.exposure?.macro !== "string") continue;
-
-      let value = BlueClasses._readStorage(obj, member.key);
-      if (member.index !== undefined) value = BlueClasses._readStorage(value, member.index);
-
-      BlueClasses._enumerateValue(value, member.type, (child, kind, index, container) =>
+      for (const member of CjsSchema.getSchema(obj.constructor).members)
       {
-        if (kind === "list") onListItem(child, index, member, container);
-        else if (kind === "dict") onDictItem(child, index, member, container);
-        else onAttribute(child, member.declaringClass, member, 0);
-      });
+        BlueClasses._enumerateMember(obj, member, onAttribute, onListItem, onDictItem, filter);
+      }
+      return;
     }
+
+    const ci = ClassInfo.exposeToBlue(obj.constructor);
+    for (let type = ci; type !== null; type = type.parentClassInfo)
+    {
+      for (const row of type.memberTable)
+      {
+        // A Carbon exposure names its macro (a row of origin BLUE); ours does not. A JavaScript redeclaration
+        // hides the inherited row, as the readers' table does.
+        if (row.origin !== ClassInfo.Origin.BLUE || (type !== ci && ci.hiddenInherited.has(row.key))) continue;
+        BlueClasses._enumerateMember(obj, type.declarationOf(row), onAttribute, onListItem, onDictItem, filter);
+      }
+    }
+  }
+
+  /**
+   * Reports the objects one member holds, as Find's walk does for one row (Find.h:76-91).
+   *
+   * @cjs The body of enumerateChildren__Filter's loop, shared by its two member sets.
+   * @param {object} obj The object holding the member.
+   * @param {object} member The member's declaration.
+   * @param {function(object, Function, object, number): void} onAttribute Direct member child.
+   * @param {function(object, number, object, object): void} onListItem List or set item.
+   * @param {function(object, string, object, object): void} onDictItem Map value.
+   * @param {function(object): boolean} filter Member declaration test.
+   * @returns {void}
+   */
+  static _enumerateMember(obj, member, onAttribute, onListItem, onDictItem, filter)
+  {
+    if (member.role !== "member" || !filter(member)) return;
+
+    let value = BlueClasses._readStorage(obj, member.key);
+    if (member.index !== undefined) value = BlueClasses._readStorage(value, member.index);
+
+    BlueClasses._enumerateValue(value, member.type, (child, kind, index, container) =>
+    {
+      if (kind === "list") onListItem(child, index, member, container);
+      else if (kind === "dict") onDictItem(child, index, member, container);
+      else onAttribute(child, member.declaringClass, member, 0);
+    });
   }
 
   /**

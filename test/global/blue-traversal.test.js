@@ -103,11 +103,35 @@ test("native default is derived declarations before inherited storage, even unde
     ], properties: [
         { name: "child", key: "child", type: { kind: "rootRef", className: Graph }, property: { persisted: false }, exposure: { macro: "MAP_PROPERTY_READONLY", flags: 1 } }
     ] });
+    CjsSchema.meta.exposureChainTo(Base)(Derived);
     const root = new Derived();
     root.name = "root";
     root._baseChild = new Graph("base");
     root._ownChild = new Graph("derived");
     assert.deepEqual(names(root), ["root", "derived", "base"]);
+});
+
+test("Blue walks Carbon's chained table: an exposure that does not chain to its JavaScript parent walks none of its rows", () =>
+{
+    // EveChildExplosion extends EveChildContainer in both languages, but its exposure ends with EXPOSURE_END
+    // (EveChildExplosion_Blue.cpp:148), so Carbon's Find never enters the container's rows (Find.h:72-94).
+    class Base {}
+    CjsSchema.define(Base, { name: "BlueTraversalUnchainedBase", members: [
+        { name: "child", key: "baseChild", type: { kind: "rootRef", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
+    ] });
+    class Derived extends Base {}
+    CjsSchema.define(Derived, { name: "BlueTraversalUnchainedDerived", members: [
+        { name: "own", key: "ownChild", type: { kind: "rootRef", className: Graph }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
+    ] });
+    const root = new Derived();
+    root.name = "root";
+    root.baseChild = new Graph("base");
+    root.ownChild = new Graph("derived");
+    assert.deepEqual(names(root), ["root", "derived"]);
+
+    const all = [];
+    blue.EnumerateChildren(root, child => all.push(child.name), false);
+    assert.deepEqual(all, ["derived", "base"], "a caller of ours still walks every typed member");
 });
 
 test("stored aliases and indexed slots select backing data without accessor execution", () =>
