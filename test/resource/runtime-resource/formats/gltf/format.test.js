@@ -680,51 +680,13 @@ test("imports Carbon indexed normal and tangent attributes", () =>
     );
 });
 
-test("hydrates configured node classes", () => {
-    const Root = makeValueClass();
-    const Mesh = makeValueClass();
-    const Model = makeValueClass();
-    const Animation = makeValueClass();
-
-    const { gltf, buffer } = buildFixture({ skin: true });
-    const format = new CjsGltfFormat({
-        buffers: [ buffer ],
-        classes: { Root, Mesh }
-    });
-    format.SetClass("Model", Model);
-    format.SetClass("Animation", Animation);
-
-    const json = format.Read(gltf);
-
-    assert.ok(json instanceof Root);
-    assert.ok(json.meshes[0] instanceof Mesh);
-    assert.ok(json.models[0] instanceof Model);
-    assert.ok(json.animations[0] instanceof Animation);
-    assert.equal(json.__setValuesCalls, 1);
-    assert.equal(json.meshes[0].__setValuesCalls, 1);
-    assert.equal(json.models[0].__setValuesCalls, 1);
-    assert.equal(json.animations[0].__setValuesCalls, 1);
-    assert.equal(format.HasClass("Mesh"), true);
-    assert.equal(format.GetClass("Mesh"), Mesh);
-});
-
-test("requires SetValues on configured node classes", () => {
-    class Root {}
-
+test("emits plain GR2 and CMF targets and refuses a classes option", () => {
     const { gltf, buffer } = buildFixture();
 
     assert.throws(
-        () => CjsGltfFormat.read(gltf, { buffers: [ buffer ], classes: { Root } }),
-        /requires classes to implement SetValues/u
+        () => CjsGltfFormat.read(gltf, { emit: "cmf", buffers: [ buffer ], classes: {} }),
+        /unknown option "classes"/u
     );
-});
-
-test("emits explicit GR2 and CMF class targets", () => {
-    const Root = makeValueClass();
-    const Mesh = makeValueClass();
-    const VertexElement = makeValueClass();
-
-    const { gltf, buffer } = buildFixture();
 
     const plain = CjsGltfFormat.read(gltf, { emit: "cmf", buffers: [ buffer ] });
     assert.equal(Object.getPrototypeOf(plain), Object.prototype);
@@ -735,19 +697,14 @@ test("emits explicit GR2 and CMF class targets", () => {
     const gr2 = CjsGltfFormat.read(gltf, {
         emit: "gr2",
         buffers: [ buffer ],
-        classes: { Root, Mesh }
     });
-    assert.ok(gr2 instanceof Root);
-    assert.ok(gr2.meshes[0] instanceof Mesh);
+    assert.equal(Object.getPrototypeOf(gr2), Object.prototype);
+    assert.equal(Object.getPrototypeOf(gr2.meshes[0]), Object.prototype);
 
     const cmf = CjsGltfFormat.read(gltf, {
         emit: "cmf",
         buffers: [ buffer ],
-        classes: { Root, Mesh, VertexElement }
     });
-    assert.ok(cmf instanceof Root);
-    assert.ok(cmf.meshes[0] instanceof Mesh);
-    assert.ok(cmf.meshes[0].decl[0] instanceof VertexElement);
     assert.equal(cmf.version, 1);
     assert.deepEqual(
         cmf.meshes[0].decl.map(element => element.usage),
@@ -758,7 +715,6 @@ test("emits explicit GR2 and CMF class targets", () => {
     const skinnedCmf = CjsGltfFormat.read(skinnedFixture.gltf, {
         emit: "cmf",
         buffers: [ skinnedFixture.buffer ],
-        classes: { Root, Mesh, VertexElement }
     });
     assert.equal(skinnedCmf.skeletons.length, 1);
     assert.equal(skinnedCmf.meshes[0].skeleton, 0);
@@ -781,20 +737,3 @@ test("can pack authored glTF tangent frames for GR2-style shader inputs", () => 
     assert.deepEqual(mesh.vertex.binormal, []);
     assert.equal(mesh.vertex.tangent.length, 12);
 });
-
-function makeValueClass() {
-    return class {
-        SetValues(values = {}) {
-            Object.defineProperty(this, "__setValuesCalls", {
-                value: (this.__setValuesCalls || 0) + 1,
-                writable: true,
-                configurable: true,
-                enumerable: false
-            });
-            for (const [ key, value ] of Object.entries(values)) {
-                this[key] = value;
-            }
-            return this;
-        }
-    };
-}

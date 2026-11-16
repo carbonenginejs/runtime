@@ -1,6 +1,5 @@
 import { asUint8Array } from "#utils/bytes";
 import { CjsFormat } from "../../format/CjsFormat.js";
-import { CjsGeometryFormat } from "../../format/CjsGeometryFormat.js";
 /**
  * Exposed CarbonEngineJS-facing glTF/GLB format class.
  *
@@ -10,7 +9,6 @@ import { CjsGeometryFormat } from "../../format/CjsGeometryFormat.js";
  */
 
 import {
-    CLASS_KEYS,
     DEFAULT_VALUES,
     OUTPUT_CMF,
     OUTPUT_GLTF_JSON,
@@ -36,7 +34,7 @@ const FORMAT_NAME = "CjsGltfFormat";
  * CarbonEngineJS mesh, skeleton, and animation graph. JSON is an explicit
  * debug/output projection rather than an intermediate format contract.
  */
-export class CjsGltfFormat extends CjsGeometryFormat
+export class CjsGltfFormat extends CjsFormat
 {
     /** Registered name; `constructor.name` does not survive minification. */
     static className = "CjsGltfFormat";
@@ -56,8 +54,6 @@ export class CjsGltfFormat extends CjsGeometryFormat
     _rebuildMissingTangents = DEFAULT_VALUES.rebuildMissingTangents;
 
     _rebuildMissingBiNormals = DEFAULT_VALUES.rebuildMissingBiNormals;
-
-    _classes = DEFAULT_VALUES.classes;
 
     /**
      * Create a reusable format profile.
@@ -88,7 +84,6 @@ export class CjsGltfFormat extends CjsGeometryFormat
         this._rebuildMissingNormals = values.rebuildMissingNormals;
         this._rebuildMissingTangents = values.rebuildMissingTangents;
         this._rebuildMissingBiNormals = values.rebuildMissingBiNormals;
-        this._classes = values.classes;
 
         return this;
     }
@@ -109,8 +104,7 @@ export class CjsGltfFormat extends CjsGeometryFormat
             uvHandedness: this._uvHandedness,
             rebuildMissingNormals: this._rebuildMissingNormals,
             rebuildMissingTangents: this._rebuildMissingTangents,
-            rebuildMissingBiNormals: this._rebuildMissingBiNormals,
-            classes: this._classes
+            rebuildMissingBiNormals: this._rebuildMissingBiNormals
         }, options, FORMAT_NAME);
     }
 
@@ -127,7 +121,7 @@ export class CjsGltfFormat extends CjsGeometryFormat
     }
 
     /**
-     * Inspect glTF/GLB data without hydrating classes.
+     * Inspect glTF/GLB data.
      *
      * @param {object|string|ArrayBuffer|ArrayBufferView} input glTF object, JSON text/bytes, or GLB bytes.
      * @param {object} [options={}] Per-call value overrides.
@@ -219,8 +213,6 @@ export class CjsGltfFormat extends CjsGeometryFormat
             return false;
         }
     }
-
-    static classKeys = CLASS_KEYS;
 
     static id = "CjsGltfFormat";
 

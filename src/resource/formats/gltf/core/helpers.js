@@ -2,11 +2,9 @@
  * Internal read-pipeline glue for CjsGltfFormat.
  */
 
-import { CjsGeometryFormat } from "../../../format/CjsGeometryFormat.js";
 import { toJsonWithArrayValues as toJsonValue } from "../../../format/jsonPolicies.js";
-import { CLASS_KEYS as GR2_CLASS_KEYS, hydrateShared } from "./json.js";
+import { hydrateShared } from "./json.js";
 import { buildCmfFromShared } from "../../cmf/core/shared.js";
-import { CMF_CLASS_KEYS } from "../../cmf/core/constants.js";
 import {
     inspectGltf,
     isGlb,
@@ -26,11 +24,6 @@ import {
     cross,
     normalize
 } from "#math/vec3";
-
-export const CLASS_KEYS = Array.from(new Set([
-    ...GR2_CLASS_KEYS,
-    ...CMF_CLASS_KEYS
-]));
 
 export { isGlb };
 
@@ -60,7 +53,6 @@ export const OUTPUT_CMF = "cmf";
  * @property {boolean|function(object): boolean} rebuildMissingNormals Rule for generating absent normals.
  * @property {boolean|function(object): boolean} rebuildMissingTangents Rule for generating absent tangents.
  * @property {boolean|function(object): boolean} rebuildMissingBiNormals Rule for generating absent binormals.
- * @property {Object<string, Function>} classes Runtime classes keyed by class key.
  */
 
 /**
@@ -97,8 +89,7 @@ export const DEFAULT_VALUES = {
     uvHandedness: "right",
     rebuildMissingNormals: false,
     rebuildMissingTangents: false,
-    rebuildMissingBiNormals: false,
-    classes: {}
+    rebuildMissingBiNormals: false
 };
 
 const OPTION_KEYS = new Set([
@@ -109,62 +100,8 @@ const OPTION_KEYS = new Set([
     "uvHandedness",
     "rebuildMissingNormals",
     "rebuildMissingTangents",
-    "rebuildMissingBiNormals",
-    "classes"
+    "rebuildMissingBiNormals"
 ]);
-
-/**
- * Validates a requested runtime class key for the glTF format reader.
- *
- * @param {string} key Class key.
- * @param {string} [readerName="CjsGltfFormat"] Reader name used in errors.
- */
-export function validateClassKey(key, readerName = "CjsGltfFormat")
-{
-    CjsGeometryFormat.validateClassKey(key, CLASS_KEYS, readerName);
-}
-
-/**
- * Validates a resolved runtime class constructor for the glTF format reader.
- *
- * @param {string} key Class key.
- * @param {Function} Class Runtime class constructor.
- * @param {string} [readerName="CjsGltfFormat"] Reader name used in errors.
- */
-export function validateClass(key, Class, readerName = "CjsGltfFormat")
-{
-    CjsGeometryFormat.validateClass(key, Class, CLASS_KEYS, readerName);
-}
-
-/**
- * Merges caller classes over the base map; a null or undefined entry removes its key.
- *
- * @param {Object<string, Function>} base Current classes.
- * @param {Object<string, Function|null|undefined>} classes Caller classes.
- * @param {string} readerName Reader name used in errors.
- * @returns {Object<string, Function>} The merged map.
- * @throws {TypeError} When classes is not an object.
- */
-function mergeClasses(base, classes, readerName)
-{
-    if (!classes || typeof classes !== "object")
-    {
-        throw new TypeError(`${readerName}: classes option must be an object`);
-    }
-
-    const next = { ...base };
-    for (const [ key, Class ] of Object.entries(classes))
-    {
-        if (Class === null || Class === undefined)
-        {
-            delete next[key];
-            continue;
-        }
-        validateClass(key, Class, readerName);
-        next[key] = Class;
-    }
-    return next;
-}
 
 /**
  * Accepts a boolean or function rule.
@@ -223,9 +160,6 @@ export function normalizeValues(base, options = {}, readerName = "CjsGltfFormat"
 
     const values = { ...base, ...options };
     const emit = normalizeEmit(values.emit, readerName);
-    const classes = Object.prototype.hasOwnProperty.call(options, "classes")
-        ? mergeClasses(base.classes || {}, options.classes, readerName)
-        : { ...(base.classes || {}) };
     if (typeof values.source !== "string" || !values.source)
     {
         values.source = DEFAULT_VALUES.source;
@@ -239,8 +173,7 @@ export function normalizeValues(base, options = {}, readerName = "CjsGltfFormat"
         uvHandedness: normalizeUvHandedness(values.uvHandedness, readerName),
         rebuildMissingNormals: validateRule("rebuildMissingNormals", values.rebuildMissingNormals, readerName),
         rebuildMissingTangents: validateRule("rebuildMissingTangents", values.rebuildMissingTangents, readerName),
-        rebuildMissingBiNormals: validateRule("rebuildMissingBiNormals", values.rebuildMissingBiNormals, readerName),
-        classes
+        rebuildMissingBiNormals: validateRule("rebuildMissingBiNormals", values.rebuildMissingBiNormals, readerName)
     };
 }
 
@@ -522,7 +455,7 @@ function rebuildMissingMeshData(format, shared, values)
  * @param {import("../CjsGltfFormat.js").CjsGltfFormat|typeof import("../CjsGltfFormat.js").CjsGltfFormat} format Format profile or class, passed to function rules.
  * @param {object|string|ArrayBuffer|ArrayBufferView} input glTF object, JSON text or bytes, or GLB bytes.
  * @param {CjsGltfValues} values Normalized reader values.
- * @returns {object} The CMF, JSON or hydrated shared output that values.emit selects.
+ * @returns {object} The CMF, JSON or shared output that values.emit selects.
  */
 export function readWithValues(format, input, values)
 {
@@ -533,20 +466,16 @@ export function readWithValues(format, input, values)
         buffers: values.buffers
     });
     rebuildMissingMeshData(format, shared, values);
+    // With no classes, hydrateCmf and hydrateShared only shape the plain graph.
     if (values.emit === OUTPUT_CMF)
     {
-        return hydrateCmf(
-            buildCmfFromShared(shared),
-            values.classes,
-            { source: values.source },
-            "CjsGltfFormat CMF"
-        );
+        return hydrateCmf(buildCmfFromShared(shared), {}, {}, "CjsGltfFormat CMF");
     }
     if (values.emit === OUTPUT_JSON || values.emit === OUTPUT_GLTF_JSON)
     {
         return toJsonValue(shared);
     }
-    return hydrateShared(shared, { classes: values.classes, source: values.source });
+    return hydrateShared(shared);
 }
 
 /**
