@@ -116,6 +116,7 @@ test("options come from the index alone, one per .type, per underwear folder, or
     assert.throws(() => library.GetSexFacts("other"), /Unknown character sex/);
     assert.deepEqual(library.GetSexFacts("male"), { root: "res:/graphics/character/male/paperdoll/", skeleton: "res:/graphics/character/male/skeleton/masterskeletonmale.gr2",
         defaultMorphs: { LeftEyeMissingShape: Math.fround(0.05), RightEyeMissingShape: Math.fround(0.05) }, genericHead: "head/head_generic", headSkinMeshes: [ "meshShape" ],
+        headEyeMeshes: [ "Eyeball_Right_GeoShape", "Eyeball_Left_GeoShape" ], headLashMeshes: [ "Eyelashes_GeoShape" ],
         body: "topinner/torso_nude", bodyFallbacks: { "body.NormalMap": "head/head_generic", "body.SpecularMap": "head/head_generic" },
         eyeWetReference: "res:/graphics/character/unique/characterselect/deteismaleclothing/unique.black", eyeWetMesh: "EyeWet_GeoShape" });
     assert.equal(library.GetSexFacts("female").body, "basenude");
@@ -277,6 +278,8 @@ test("the sex facts: the shipped defaults, each replaced whole by an installed g
     male.bodyFallbacks.push(Object.assign(new CjsCharacterDataNamedValue(), { name: "body.NormalMap", value: "custom/normal" }));
     male.eyeWetMesh = "Custom_GeoShape";
     male.headSkinMeshes.push(Object.assign(new CjsCharacterDataString(), { str: "CustomSkin" }));
+    male.headEyeMeshes.push(Object.assign(new CjsCharacterDataString(), { str: "CustomIris" }));
+    male.headLashMeshes.push(Object.assign(new CjsCharacterDataString(), { str: "CustomLash" }));
     const library = new CjsCharacterLibraryManager(installed);
     assert.equal(library.GetSexFacts("male").root, "res:/graphics/character/male/paperdoll/", "nothing installed: the default");
 
@@ -293,6 +296,13 @@ test("the sex facts: the shipped defaults, each replaced whole by an installed g
 
     const reread = new CjsCharacterLibraryManager(installed.GetData()).GetSexFacts("male");
     assert.deepEqual(reread.headSkinMeshes, [ "CustomSkin" ], "skin mesh selection survives the library round trip");
+    for (const [ key, expected ] of [ [ "headEyeMeshes", [ "CustomIris" ] ], [ "headLashMeshes", [ "CustomLash" ] ] ])
+    {
+        assert.deepEqual(facts[key], expected, "the installed generic chooses " + key);
+        facts[key].push("unrelated");
+        assert.deepEqual(library.GetSexFacts("male")[key], expected, "the caller owns " + key);
+        assert.deepEqual(reread[key], expected, key + " survives the library round trip");
+    }
     assert.deepEqual([ reread.bodyFallbacks, reread.eyeWetMesh ], [ { "body.NormalMap": "custom/normal" }, "Custom_GeoShape" ], "and reads back");
 });
 

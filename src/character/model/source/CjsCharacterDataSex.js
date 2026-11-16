@@ -39,6 +39,16 @@ export class CjsCharacterDataSex
     @type.list("CjsCharacterDataString")
     headSkinMeshes = [];
 
+    /** The generic head's meshes receiving the composed iris material. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.list("CjsCharacterDataString")
+    headEyeMeshes = [];
+
+    /** The generic head's meshes receiving the composed lash material. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.list("CjsCharacterDataString")
+    headLashMeshes = [];
+
     /** The nude body's folder below the root. */
     @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
