@@ -149,6 +149,7 @@ export class CjsCharacterLibraryManager
      */
     async GetKindRecord(kind, name)
     {
+        this._StartLazySource();
         const generation = this._installGeneration;
         let record = this._library.GetKindRecord(kind, name);
         if (record) return CjsCharacterLibraryManager.copy(record);
@@ -174,6 +175,7 @@ export class CjsCharacterLibraryManager
      */
     async ListKindNames(kind)
     {
+        this._StartLazySource();
         const generation = this._installGeneration;
         const shared = CjsCharacterLibraryBuilder.isSharedFamily(kind);
         if (this._sourceBuilder && shared) await this._sourceBuilder.LoadKind(kind);
@@ -2573,7 +2575,7 @@ export class CjsCharacterLibraryManager
     }
 
     /**
-     * The shared library's lazy start: with nothing installed and no source builder, the first Fetch
+     * The shared library's lazy start: with nothing installed and no source builder, the first Fetch, Get or List
      * indexes the character sources through Blue's installed paths and resMan, loading no record yet.
      *
      * Ours (non-carbon-extensions.md § *The shared character library*).

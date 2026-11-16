@@ -3,9 +3,18 @@ import assert from "node:assert/strict";
 import { CjsCharacterLibrary, CjsCharacterLibraryManager, CjsCharacterLightRig } from "../../../npm/dist/character/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { CjsCharacterDataNamedValue } from "../../../npm/dist/character/model/source/CjsCharacterDataNamedValue.js";
+import { installPartsLibrary } from "../../support/partsLibrary.js";
 
 const CREATOR = "res:/graphics/character/global/paperdolllibrary/lights/";
 const CINEMATIC = "res:/animation_gstate/scenes/synthetic/lights.yaml";
+
+test("the first creator light listing starts the lazy index without reading records", async t =>
+{
+    const { library, reads } = installPartsLibrary(t, CREATOR, [ CREATOR + "default.yaml", CINEMATIC ]);
+    assert.deepEqual(await library.ListLightNames("creator"), [ CREATOR + "default.yaml" ]);
+    assert.deepEqual(await library.ListLightNames(), [ CINEMATIC, CREATOR + "default.yaml" ]);
+    assert.deepEqual(reads, [], "listing paths must not load the light rigs");
+});
 
 test("named light sets keep creator choices separate without hiding cinematic rigs", async () =>
 {

@@ -140,6 +140,17 @@ test("GetPart joins exact records without acquiring opaque resources", async t =
     await assert.rejects(manager.GetPart("topmiddle/missing"), /Unresolved/);
 });
 
+test("a first exact-kind Get starts the lazy source and reads only the requested record", async t =>
+{
+    const { reads } = fixture(t);
+    const manager = new CjsCharacterLibraryManager();
+    const camera = await manager.GetCamera(CAMERA);
+    assert.ok(camera instanceof CjsCharacterCamera);
+    assert.deepEqual(reads, [ CAMERA ]);
+    await manager.GetCamera(CAMERA);
+    assert.deepEqual(reads, [ CAMERA ], "the next Get reuses the loaded record");
+});
+
 test("FetchAvatarPartMetaData starts the lazy source and reads only that metadata file", async t =>
 {
     const { reads } = fixture(t);
