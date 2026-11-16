@@ -932,10 +932,12 @@ export class CjsGraph
     if (values._type !== undefined && !this.isType(object, values._type))
       throw new TypeError(`Expected ${info.declared.name} but got _type ${values._type}`);
 
-    const initialize = options.initialize;
-    options.initialize = options.initializeHeld ?? (options.creating || options.operation === GraphOperation.COPY);
+    const initialize = options.initialize, created = options.created;
+    options.initialize = options.initializeHeld ?? (options.initializeCreated && (options.creating || options.operation === GraphOperation.COPY));
+    options.created = null;
     const changes = this._setMembers(object, info, values, options);
     options.initialize = initialize;
+    options.created = created;
 
     return changes;
   }
@@ -943,7 +945,8 @@ export class CjsGraph
   /**
    * Creates the object a bag describes inside a running set, and reads the bag into it.
    * @cjs An object read into under a creation gets Initialize too, as Copier gives one to every
-   * object it fills, unless options.initializeHeld is false. CREATE decides this, not Set.
+   * object it fills, unless options.initializeHeld is false. CREATE decides this, not Set. An operation begun
+   * with `initialize: false` initializes nothing it creates, as a reader told SetDoInitialize(false) does.
    */
   static createObject(values, type, options)
   {
@@ -953,14 +956,17 @@ export class CjsGraph
 
     const object = this._create(typeName);
     const info = this._getObjectInfo(object, type);
-    const creating = options.creating, initialize = options.initialize;
+    const creating = options.creating, initialize = options.initialize, created = options.created;
 
     if (info.compiled.defaults === null) this.captureDefaults(object);
 
-    options.creating = options.initialize = true;
+    options.creating = true;
+    options.initialize = options.initializeCreated;
+    options.created = object;
     this._setMembers(object, info, values, options);
     options.creating = creating;
     options.initialize = initialize;
+    options.created = created;
 
     return object;
   }
@@ -1280,6 +1286,9 @@ export class CjsGraph
       skipEquality: options.skipEquality === true,
       skipEvents: options.skipEvents === true,
       initializeHeld: options.initializeHeld ?? null,
+      // Carbon's reader flag (SetDoInitialize, BlueResMan.cpp:781): false builds every object without Initialize.
+      initializeCreated: options.initialize !== false,
+      created: null,
       listEdits: [],
       anchors: options.idMap ?? new Map(),
       idMap: options.idMap ?? null,
@@ -1552,7 +1561,7 @@ export class CjsGraph
 
     if (!entry)
     {
-      options.completions.set(object, { object, info, changes, nested, values, initialize: options.initialize });
+      options.completions.set(object, { object, info, changes, nested, values, initialize: options.initialize, created: options.created === object });
       return;
     }
 
@@ -1613,6 +1622,9 @@ export class CjsGraph
       object.Initialize();
       return;
     }
+    // A created IInitialize object built without Initialize is not told per member either: Carbon's reader drops
+    // the notifications of any class that provides IInitialize (DictReader.cpp:163-169).
+    if (entry.created && info.declared.initialize) return;
 
     const changes = entry.values ?? this._getOwnChanges(entry.changes, entry.nested);
     if (changes !== false) this._notify(object, info, this._getMemberNames(changes), options.operation === GraphOperation.COPY);

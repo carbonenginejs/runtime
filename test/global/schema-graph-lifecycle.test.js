@@ -294,3 +294,34 @@ test("capabilities are declared in a definition: IRoot declares once, and the gr
     CjsSchema.be.define({ name: "CapabilityBagged", capabilities: [ "destruct" ] })(Bagged);
     assert.equal(CjsGraph.destruct(new Bagged()), true);
 });
+
+test("initialize: false builds without Initialize alike through the graph and DictReader, as LDOBJ_DONT_INITIALIZE does", async () =>
+{
+  const { DictReader } = await import("../../src/blue/formats/graph/DictReader.js");
+  const { INotify } = await import("../../src/blue/exposure/INotify.js");
+  const calls = [];
+  class InitLeaf { value = 0; Initialize() { calls.push(`leaf.Initialize ${this.value}`); } OnModified(name) { calls.push(`leaf.OnModified ${name}`); } }
+  CjsSchema.define(InitLeaf, { name: "LifecycleInitLeaf", members: [
+    { name: "value", key: "value", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 23 }, edit: { persist: true, read: true, write: true, notify: true } }
+  ] });
+  CjsSchema.be.interface(IInitialize)(InitLeaf);
+  CjsSchema.be.interface(INotify)(InitLeaf);
+  class InitRoot { child = null; Initialize() { calls.push("root.Initialize"); } }
+  CjsSchema.define(InitRoot, { name: "LifecycleInitRoot", members: [
+    { name: "child", key: "child", type: { kind: "rootRef", className: "LifecycleInitLeaf" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } }
+  ] });
+  CjsSchema.be.interface(IInitialize)(InitRoot);
+  const values = { _type: "LifecycleInitRoot", child: { _type: "LifecycleInitLeaf", value: 3 } };
+  const run = build => { calls.length = 0; const root = build(); return { calls: calls.slice().sort(), value: root.child.value }; };
+
+  // Carbon (BlueResMan.cpp:781, DictReader.cpp:84-92, 163-169): no Initialize, and an IInitialize class is not told per member.
+  const graphOff = run(() => CjsGraph.from(InitRoot, values, { initialize: false }));
+  const readerOff = run(() => new DictReader({ initialize: false }).CreateObject(values, InitRoot));
+  assert.deepEqual(graphOff, { calls: [], value: 3 });
+  assert.deepEqual(readerOff, graphOff);
+
+  const graphOn = run(() => CjsGraph.from(InitRoot, values));
+  const readerOn = run(() => new DictReader().CreateObject(values, InitRoot));
+  assert.deepEqual(graphOn, { calls: [ "leaf.Initialize 3", "root.Initialize" ], value: 3 });
+  assert.deepEqual(readerOn, graphOn);
+});
