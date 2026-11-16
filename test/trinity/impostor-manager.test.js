@@ -104,10 +104,10 @@ test('reset preserves the native pending queue until BeginUpdate, and release is
   const texture=m.atlas.GetRenderTarget();m.ReleaseResources();assert.equal(m.atlas.GetRenderTarget(),texture);assert.equal(texture.IsValid(),true);
 });
 
-test('retirement unregisters managers and effects, releases wrappers once and preserves another manager global binding',t=>{
+test('retirement unregisters managers, releases the effect, destroys wrappers once and preserves another manager global binding',t=>{
   const {manager,quad}=setup(t),m=manager(),other=manager();m.Create(8,8,4,4);const surfaces=[m.atlas.GetRenderTarget(),m._itemRt.GetRenderTarget(),m._ds.GetDepthStencil()];
   const destroys=surfaces.map(x=>t.mock.method(x,'Destroy')),effect=t.mock.method(m.effect,'Destruct');assert.ok(TriDevice.GetResourcesRegistered().includes(m));
-  m.Destruct();m.Destruct();assert.equal(effect.mock.callCount(),1);assert.ok(destroys.every(x=>x.mock.callCount()===1));assert.equal(quad.GetEffectRecords().has(m._effectKey),false);
+  m.Destruct();m.Destruct();assert.equal(effect.mock.callCount(),0);assert.equal(m.effect,null);assert.equal(m.atlas,null);assert.ok(destroys.every(x=>x.mock.callCount()===1));assert.equal(quad.GetEffectRecords().has(m._effectKey),false);
   assert.equal(TriDevice.GetResourcesRegistered().includes(m),false);assert.equal(Tr2VariableStore.globalStore().FindVariable('ImposterAtlasMap').GetValue(),other.atlas);
 });
 

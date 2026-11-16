@@ -182,12 +182,6 @@ export class EveChildLineSet extends EveChildTransform
 
   _psData = RawData.create("EveSpaceObjectPSData");
 
-  /** Only the default created here is owned; an assigned line set is borrowed. */
-  _ownedLineSet = null;
-
-  /** Replaced defaults stay alive until the final owner can account for sharing. */
-  _retiredLineSets = new Set();
-
   _instanceCursor = { view: null, offset: 0 };
 
   /**
@@ -205,44 +199,48 @@ export class EveChildLineSet extends EveChildTransform
   }
 
   /**
-   * Explicit destruction replaces C++ member destructors. The final graph owner
-   * may supply line sets whose lifetime it manages separately, including shared
-   * sets retained by another graph; JS has no BluePtr reference count.
+   * Drops the JavaScript view over the mapped instance storage, which Carbon does not have.
    *
-   * Carbon: EveChildLineSet destructor (trinity/trinity/Eve/SpaceObject/Children/EveChildLineSet.cpp:72-74).
-   * @adapted Retains existing explicit JS member cleanup; the graph dispatches base hooks.
+   * @cjs The DataView cursor replaces Carbon's uint8_t* walk (UpdateBuffer); C++ state ends in _Destructor.
    * @returns {boolean} True: nothing here refuses.
    */
-  OnDestruct(managedLineSets = null)
+  OnDestruct()
   {
-    this.ReleaseResources();
     this._instanceCursor.view = null;
-    if (this._ownedLineSet) this._retiredLineSets.add(this._ownedLineSet);
-    for (const lineSet of this._retiredLineSets)
-    {
-      if (!managedLineSets?.has(lineSet)) lineSet.Destruct();
-    }
-    this._retiredLineSets.clear();
-    this._ownedLineSet = null;
     return true;
   }
 
   /**
-   * Creates the default line set and regenerates paths (cpp:76-90). JS retains
-   * replaced defaults until final destruction can account for shared graphs;
-   * unlike BluePtr, assignment cannot tell whether another owner still uses one.
+   * Carbon: ~EveChildLineSet (trinity/trinity/Eve/SpaceObject/Children/EveChildLineSet.cpp:72-74).
+   * The body is empty; C++ then destroys the members, last declared first (EveChildLineSet.h:114-144):
+   * m_lines, a BlueList whose own destructor clears its notify; m_mesh and m_lineSet, Ptrs that drop their
+   * count; and m_vertexBuffer, a Tr2BufferAL held by value, which frees its buffer.
+   * A shared line set or mesh is released here, never destructed; one nobody else holds is freed by disuse
+   * (the device idle sweep). Nothing attaches a notify to `lines`, so there is none to clear, and its items
+   * stay, as a Tr2Controller list's do.
    *
-   * @adapted
+   * @implemented
+   * @returns {void}
+   */
+  _Destructor()
+  {
+    this.mesh = null;
+    this._vertexBuffer.Destroy();
+    this.lineSet = null;
+  }
+
+  /**
+   * Carbon EveChildLineSet::Initialize (cpp:76-90): creates a line set only if none is held, then regenerates
+   * paths. A line set replaced before this runs is dropped by the assignment, as a BluePtr assignment drops its
+   * count; one nobody else holds is freed by disuse.
+   *
+   * @implemented
+   * @returns {boolean} True, as Carbon's always answers.
    */
 
   Initialize()
   {
-    if (this._ownedLineSet && this.lineSet !== this._ownedLineSet)
-    {
-      this._retiredLineSets.add(this._ownedLineSet);
-      this._ownedLineSet = null;
-    }
-    if (!this.lineSet) this.lineSet = this._ownedLineSet = new EveCurveLineSet();
+    if (!this.lineSet) this.lineSet = new EveCurveLineSet();
     this.GenerateManagedPoints();
     this.InitializeLineSet();
     return true;

@@ -183,7 +183,6 @@ export class EveSpherePin
   _rebuildIndices = 0;
   _indexBuffer = new Tr2BufferAL();
   _indexResult = { primitives: 0, indices: [] };
-  _ownedEffects = new Set();
 
   /**
    * Carbon's constructor: creates its effects and bounds, and prepares.
@@ -201,33 +200,30 @@ export class EveSpherePin
   {
     this.pinEffect = new Tr2Effect();
     this.pickEffect = new Tr2Effect();
-    this._ownedEffects.add(this.pinEffect);
-    this._ownedEffects.add(this.pickEffect);
     this.pickEffect.SetEffectPathName("res:/Graphics/Effect/Managed/Space/UI/SpherePinPicking.fx");
     this.BuildBoundingSphere();
   }
 
   /**
-   * Explicit JS lifetime replaces native member destruction. Constructor effects
-   * stay owned after replacement; a graph retirement walk can retain or retire
-   * shared effects itself by including them in managedResources.
+   * Carbon: ~EveSpherePin (trinity/trinity/Eve/UI/EveSpherePin.cpp:61-70): removes the geometry notify target,
+   * calls ReleaseResources( TRISTORAGE_ALL ), then drops both effects. C++ then destroys the members, last
+   * declared first (EveSpherePin.h:163-182): m_indexBuffer, a Tr2BufferAL held by value, frees its buffer, and
+   * m_curveSets, a BlueList, clears its notify.
+   * The effects are released here, never destructed, so a pin effect another pin shares stays usable; one
+   * nobody else holds is freed by disuse (resMan link expiry). Nothing attaches a notify to `curveSets`, so there
+   * is none to clear, and its items stay, as a Tr2Controller list's do.
    *
-   * Carbon: EveSpherePin destructor (trinity/trinity/Eve/UI/EveSpherePin.cpp:61-70).
-   * @adapted Retains existing explicit JS member cleanup; the graph dispatches base hooks.
-   * @returns {boolean} True: nothing here refuses.
+   * @adapted no notify target to remove (InitializeGeometryResource polls), so the geometry and its index tree are
+   *   dropped; ReleaseResources already destroys m_indexBuffer, so the member's own destruction is not repeated.
+   * @returns {void}
    */
-  OnDestruct(managedResources = null)
+  _Destructor()
   {
-    this.ReleaseResources();
-    for (const effect of this._ownedEffects)
-    {
-      if (!managedResources?.has(effect)) effect.Destruct();
-    }
-    this._ownedEffects.clear();
     this._geometryResource = null;
     this._tree = null;
-    this.pinEffect = this.pickEffect = null;
-    return true;
+    this.ReleaseResources();
+    this.pinEffect = null;
+    this.pickEffect = null;
   }
 
   /**

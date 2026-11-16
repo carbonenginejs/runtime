@@ -114,7 +114,6 @@ export class Tr2ImpostorManager
   _atlasDirty = true;
   _effectKey = null;
   _quadRenderer = null;
-  _ownedEffects = new Set();
   _itemSize = vec4.create();
 
   /**
@@ -131,7 +130,6 @@ export class Tr2ImpostorManager
     this._itemRt._neverPurge = true;
     this._ds._neverPurge = true;
     this.effect = new Tr2Effect();
-    this._ownedEffects.add(this.effect);
     const store = Tr2VariableStore.globalStore();
     store.RegisterVariableInternal("ImposterAtlasMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this.atlas);
     store.RegisterVariableInternal("ImposterItemSize", TriVariableContentType.TRIVARIABLE_FLOAT4, this._itemSize);
@@ -488,30 +486,38 @@ export class Tr2ImpostorManager
   }
 
   /**
-   * Explicit JS retirement unregisters the quad effect and device resource,
-   * destroys owned surfaces/effects and drops source references. Shared graph
-   * effect retirement can be supplied as for other Trinity owners. Global
-   * variable bindings persist as in Carbon and may already name another manager.
+   * Unregisters the quad effect record. Global variable bindings persist as in Carbon and may already name
+   * another manager.
    *
-   * Carbon: Tr2ImpostorManager implicit destructor (trinity/trinity/Tr2ImpostorManager.h:58-70).
-   * @adapted Keeps existing JS ownership cleanup; the graph dispatches the device base.
+   * @cjs CE-241: Carbon never unregisters the record (its UnregisterEffect is declared and never defined), so its quad renderer keeps this manager's effect; ours unregisters it.
    * @returns {boolean} True: nothing here refuses.
    */
-  OnDestruct(managedResources = null)
+  OnDestruct()
   {
     this._quadRenderer.UnregisterEffect(this._effectKey);
-    this.atlas.Destroy();
-    this._itemRt.Destroy();
-    this._ds.Destroy();
-    for (const effect of this._ownedEffects)
-    {
-      if (!managedResources?.has(effect)) effect.Destruct();
-    }
-    this._ownedEffects.clear();
-    this._objects.clear();
-    this._renderQueue.length = 0;
-    this._atlas._free.length = 0;
     return true;
+  }
+
+  /**
+   * Carbon: ~Tr2ImpostorManager, implicit: m_rt, m_itemRt, m_ds, m_effect, m_atlas, m_objects, m_renderQueue (trinity/trinity/Tr2ImpostorManager.h:151-167).
+   * Carbon declares no destructor (h:66 declares the constructor only); C++ destroys the members, last declared
+   * first: the queue and object table empty, the atlas's free list goes, and the four Ptrs drop their count.
+   * The effect is released here, never destructed; one nobody else holds is freed by disuse (resMan link expiry).
+   *
+   * @adapted the three targets are _neverPurge (constructor), so disuse never frees them; they are destroyed here,
+   *   even while the global ImposterAtlasMap variable still holds the atlas, which Carbon's count would keep alive.
+   * @returns {void}
+   */
+  _Destructor()
+  {
+    this._renderQueue.length = 0;
+    this._objects.clear();
+    this._atlas._free.length = 0;
+    this.effect = null;
+    this._ds.Destroy();
+    this._itemRt.Destroy();
+    this.atlas.Destroy();
+    this.atlas = null;
   }
 
   /** Native private nested record identities, with separate JS source files. */

@@ -6,6 +6,7 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {blue, IInitialize, INotify, NotifyModified} from '../../npm/dist/blue/index.js';
 import {CjsSchema} from '../../npm/dist/blue/schema/index.js';
+import {CjsGraph} from '../../npm/dist/global/graph/CjsGraph.js';
 import {mat4} from '../../npm/dist/global/math/mat4.js';
 import {quat} from '../../npm/dist/global/math/quat.js';
 import {TriBatchType} from '../../npm/dist/global/consts/graphics/index.js';
@@ -188,8 +189,10 @@ test('owner buffer grows, reuses capacity, zeroes hidden nested paths, and relea
   group.display=false;c.UpdateBuffer(context);
   assert.ok(new Uint8Array(c._instanceCursor.view.buffer,c._instanceCursor.view.byteOffset,140*48).every(x=>x===0));
   c.lines=[circle(4)];c.Initialize();c.UpdateBuffer(context);assert.equal(buffer.GetDesc().count,140);assert.equal(c._totalObjectCount,4);
-  c.ReleaseResources();assert.equal(buffer.IsValid(),false);const owned=c.lineSet;
-  c.Destruct();assert.equal(buffer.IsValid(),false);assert.equal(TriDevice.GetResourcesRegistered().includes(c),false);assert.equal(TriDevice.GetResourcesRegistered().includes(owned),false);
+  c.ReleaseResources();assert.equal(buffer.IsValid(),false);const created=c.lineSet;
+  c.Destruct();assert.equal(buffer.IsValid(),false);assert.equal(TriDevice.GetResourcesRegistered().includes(c),false);
+  // The created line set is released, not destructed: disuse frees it, as Carbon's last count would.
+  assert.equal(c.lineSet,null);assert.equal(CjsGraph.isDestructed(created),false);
 });
 
 test('idle line-set storage recovers through batch use and the normal update',t=>{
@@ -215,13 +218,16 @@ test('idle line-set storage recovers through batch use and the normal update',t=
   c.Destruct();
 });
 
-test('replaced defaults survive until final destruction while assigned line sets remain borrowed',t=>{
+test('Initialize keeps an assigned line set, and Destruct releases both it and the replaced default',t=>{
   setup(t);const c=child(t),old=c.lineSet,assigned=new EveCurveLineSet();c.lineSet=assigned;c.Initialize();
+  assert.equal(c.lineSet,assigned);
   // Both in use, so both are registered device resources.
   old.IsGood();assigned.IsGood();
   assert.equal(TriDevice.GetResourcesRegistered().includes(old),true);assert.equal(TriDevice.GetResourcesRegistered().includes(assigned),true);
-  c.Destruct();assert.equal(TriDevice.GetResourcesRegistered().includes(old),false);
-  assert.equal(TriDevice.GetResourcesRegistered().includes(assigned),true);assigned.Destruct();
+  c.Destruct();assert.equal(c.lineSet,null);
+  // Neither is ended by the child; the device idle sweep frees whichever nobody uses.
+  assert.equal(CjsGraph.isDestructed(old),false);assert.equal(CjsGraph.isDestructed(assigned),false);
+  assert.equal(TriDevice.GetResourcesRegistered().includes(old),true);assert.equal(TriDevice.GetResourcesRegistered().includes(assigned),true);
 });
 
 test('allocation and mapping failures do not publish a fabricated instance update',t=>{

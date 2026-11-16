@@ -167,8 +167,10 @@ test('visibility places pins without frustum culling and bounds remain local',t=
   assert.equal(p.GetPerObjectData({Alloc:()=>null}),null);
 });
 
-test('final pin destruction releases default effects and registration but preserves assigned effects',t=>{
-  setup(t);const p=pin(),owned=[...p._ownedEffects],calls=owned.map(e=>t.mock.method(e,'Destruct'));
-  const borrowed={Destruct(){throw Error('borrowed effect destroyed');}};p.pinEffect=borrowed;p.Destruct();p.Destruct();
-  calls.forEach(c=>assert.equal(c.mock.callCount(),1));assert.equal(p._indexBuffer.IsValid(),false);assert.equal(TriDevice.GetResourcesRegistered().includes(p),false);
+test('final pin destruction releases every effect, ends its index buffer and registration, and drops its geometry',t=>{
+  setup(t);const p=pin(),created=[p.pinEffect,p.pickEffect],calls=created.map(e=>t.mock.method(e,'Destruct'));
+  p.IsGood();assert.equal(p._indexBuffer.IsValid(),true);assert.ok(p._geometryResource);
+  const assigned={Destruct(){throw Error('assigned effect destroyed');}};p.pinEffect=assigned;p.Destruct();p.Destruct();
+  calls.forEach(c=>assert.equal(c.mock.callCount(),0));assert.equal(p.pinEffect,null);assert.equal(p.pickEffect,null);
+  assert.equal(p._geometryResource,null);assert.equal(p._indexBuffer.IsValid(),false);assert.equal(TriDevice.GetResourcesRegistered().includes(p),false);
 });
