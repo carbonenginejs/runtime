@@ -6,7 +6,6 @@ import {
     generateNormals,
     generateTangents
 } from "#math/mesh";
-import { CMF_CLASS_KEYS, GR2_CLASS_KEYS } from "../../cmf/core/constants.js";
 import { buildGr2Animations } from "../../cmf/core/gr2Compat.js";
 import { buildCmfFromShared as buildCanonicalCmfFromShared } from "../../cmf/core/shared.js";
 import { hydrateCmf } from "../../cmf/core/utils/hydration.js";
@@ -23,7 +22,6 @@ import {
     quaternionSegmentNeedsSubdivision
 } from "../../cmf/core/utils/quaternion.js";
 
-export { CMF_CLASS_KEYS, GR2_CLASS_KEYS };
 
 export const OUTPUT_CMF = "cmf";
 export const OUTPUT_GR2 = "gr2";
@@ -33,18 +31,12 @@ export const OUTPUT_FBX_JSON = "fbxJson";
 export const COMPATIBILITY_SOURCE = "source";
 export const COMPATIBILITY_CARBON = "carbon";
 
-export const CLASS_KEYS = Array.from(new Set([
-    ...GR2_CLASS_KEYS,
-    ...CMF_CLASS_KEYS
-]));
-
 export const DEFAULT_VALUES = {
     emit: OUTPUT_RAW,
     inputType: "fbx",
     source: "",
     flipV: true,
     compatibility: COMPATIBILITY_SOURCE,
-    classes: {},
     maxBytes: 256 * 1024 * 1024,
     maxNodes: 250000,
     maxDepth: 128,
@@ -65,7 +57,6 @@ const OPTION_KEYS = new Set([
     "source",
     "flipV",
     "compatibility",
-    "classes",
     "maxBytes",
     "maxNodes",
     "maxDepth",
@@ -131,7 +122,6 @@ let fixedDeflateTables = null;
  * @property {string} source Resource path or label.
  * @property {boolean} flipV Whether imported UV V coordinates are flipped.
  * @property {string} compatibility "source" or "carbon".
- * @property {Object<string, Function>} classes Output node constructors by class key.
  * @property {number} maxBytes Maximum input byte length.
  * @property {number} maxNodes Maximum node count.
  * @property {number} maxDepth Maximum node depth.
@@ -700,44 +690,7 @@ export function normalizeValues(base = DEFAULT_VALUES, options = {}, readerName 
     values.maxArrayLength = normalizeIntegerLimit(values.maxArrayLength, "maxArrayLength", readerName);
     values.flipV = normalizeBooleanOption(values.flipV, "flipV", readerName);
     values.compatibility = normalizeCompatibility(values.compatibility, readerName);
-    values.classes = Object.hasOwn(options, "classes")
-        ? mergeClasses(baseValues.classes || {}, options.classes, readerName)
-        : normalizeClasses(baseValues.classes || {}, readerName);
     return values;
-}
-
-/**
- * Validate a node class key.
- *
- * @param {string} key Class key.
- * @param {string} [readerName] Reader name for errors.
- * @returns {string} The validated key.
- */
-export function validateClassKey(key, readerName = "CjsFbxFormat")
-{
-    if (!CLASS_KEYS.includes(key))
-    {
-        throw new Error(`${readerName}: unknown class key ${JSON.stringify(key)}; expected one of ${CLASS_KEYS.join(", ")}`);
-    }
-    return key;
-}
-
-/**
- * Validate a node class constructor.
- *
- * @param {string} key Class key.
- * @param {Function} Class Constructor.
- * @param {string} [readerName] Reader name for errors.
- * @returns {Function} The validated constructor.
- */
-export function validateClass(key, Class, readerName = "CjsFbxFormat")
-{
-    validateClassKey(key, readerName);
-    if (typeof Class !== "function")
-    {
-        throw new TypeError(`${readerName}: class ${key} must be a constructor`);
-    }
-    return Class;
 }
 
 /**
@@ -833,29 +786,31 @@ export function parseWithValues(input, values = DEFAULT_VALUES)
 }
 
 /**
- * Read static FBX mesh data into GR2-shaped caller classes.
+ * Read static FBX mesh data into a GR2-shaped root.
  *
  * @param {Uint8Array|ArrayBuffer|DataView} input FBX bytes.
  * @param {FbxReaderValues} [values=DEFAULT_VALUES] Normalized reader values.
- * @returns {object} Hydrated GR2-shaped root.
+ * @returns {object} GR2-shaped root.
  */
 export function readGr2WithValues(input, values = DEFAULT_VALUES)
 {
     const document = parseGr2DocumentWithValues(input, values);
-    return hydrateGr2(buildGr2FromFbxNodes(document.nodes, values), values.classes, { source: values.source });
+    return buildGr2Root(buildGr2FromFbxNodes(document.nodes, values));
 }
 
 /**
- * Read static FBX mesh data into CMF-shaped caller classes.
+ * Read static FBX mesh data into a CMF-shaped root.
  *
  * @param {Uint8Array|ArrayBuffer|DataView} input FBX bytes.
  * @param {FbxReaderValues} [values=DEFAULT_VALUES] Normalized reader values.
- * @returns {object} Hydrated CMF-shaped root.
+ * @returns {object} CMF-shaped root.
  */
 export function readCmfWithValues(input, values = DEFAULT_VALUES)
 {
     const document = parseGr2DocumentWithValues(input, values);
     const source = buildGr2FromFbxNodes(document.nodes, values);
+    // hydrateCmf with no classes only shapes the plain graph (each mesh's
+    // first-LOD vertex and indices, and absent defaults).
     return hydrateCmf(
         buildCanonicalCmfFromShared({
             metadata: buildCmfMetadata(source),
@@ -863,8 +818,8 @@ export function readCmfWithValues(input, values = DEFAULT_VALUES)
             skeletons: source.skeletons,
             animations: source.cmfAnimations
         }, { boneIndexType: "UInt8" }),
-        values.classes,
-        { source: values.source },
+        {},
+        {},
         "CjsFbxFormat"
     );
 }
@@ -7250,142 +7205,82 @@ function computeBounds(positions)
 }
 
 /**
- * Hydrate a GR2-shaped root into caller classes.
+ * Build the published GR2-shaped root from an imported root.
  *
  * @param {FbxGr2Root} root Imported root.
- * @param {Object<string, Function>} classes Output node constructors by class key.
- * @param {object} [hydrationOptions={}] Options passed to `SetValues`.
- * @returns {object} Hydrated root.
+ * @returns {object} GR2-shaped root.
  */
-function hydrateGr2(root, classes, hydrationOptions = {})
+function buildGr2Root(root)
 {
-    const hydrationClasses = createHydrationClasses(classes, hydrationOptions);
-    return hydrate("Root", {
+    return {
         grannyFileFormatRevision: root.grannyFileFormatRevision,
         grannyFileSource: root.grannyFileSource,
-        meshes: root.meshes.map(mesh => hydrate("Mesh", {
+        meshes: root.meshes.map(mesh => ({
             name: mesh.name,
-            morphTargets: mesh.morphTargets.map(target => hydrate("MorphTarget", target, hydrationClasses)),
+            morphTargets: mesh.morphTargets.slice(),
             minBounds: mesh.minBounds,
             maxBounds: mesh.maxBounds,
-            boneBindings: mesh.boneBindings.map(binding => hydrate("BoneBinding", binding, hydrationClasses)),
+            boneBindings: mesh.boneBindings.slice(),
             vertex: mesh.vertex,
-            indices: mesh.indices.map(group => hydrate("IndexGroup", group, hydrationClasses))
-        }, hydrationClasses)),
-        models: root.models.map(model => hydrateGr2Model(model, hydrationClasses)),
-        animations: root.animations.map(animation => hydrateGr2Animation(animation, hydrationClasses))
-    }, hydrationClasses, hydrationOptions);
+            indices: mesh.indices.slice()
+        })),
+        models: root.models.map(model => buildGr2Model(model)),
+        animations: root.animations.map(animation => buildGr2Animation(animation))
+    };
 }
 
 /**
- * Hydrate a GR2 animation and its track groups, tracks and curves.
+ * Copy a GR2 animation and its track groups and tracks.
  *
  * @param {object} animation GR2 animation.
- * @param {Object<string, Function>} classes Hydration class map.
- * @returns {object} Hydrated animation.
+ * @returns {object} The animation copy.
  */
-function hydrateGr2Animation(animation, classes)
+function buildGr2Animation(animation)
 {
-    return hydrate("Animation", {
+    return {
         ...animation,
-        trackGroups: (animation.trackGroups ?? []).map(trackGroup => hydrate("TrackGroup", {
+        trackGroups: (animation.trackGroups ?? []).map(trackGroup => ({
             ...trackGroup,
-            transformTracks: (trackGroup.transformTracks ?? []).map(track => hydrate("TransformTrack", {
+            transformTracks: (trackGroup.transformTracks ?? []).map(track => ({
                 ...track,
-                orientation: hydrate("Curve", track.orientation, classes),
-                position: hydrate("Curve", track.position, classes),
-                scaleShear: hydrate("Curve", track.scaleShear, classes)
-            }, classes)),
-            vectorTracks: (trackGroup.vectorTracks ?? []).map(track => hydrate("VectorTrack", {
+                orientation: track.orientation,
+                position: track.position,
+                scaleShear: track.scaleShear
+            })),
+            vectorTracks: (trackGroup.vectorTracks ?? []).map(track => ({
                 ...track,
-                valueCurve: hydrate("Curve", track.valueCurve, classes)
-            }, classes))
-        }, classes))
-    }, classes);
+                valueCurve: track.valueCurve
+            }))
+        }))
+    };
 }
 
 /**
- * Hydrate a GR2 model and its skeleton.
+ * Copy a GR2 model and its skeleton.
  *
  * @param {FbxGr2Model} model GR2 model.
- * @param {Object<string, Function>} classes Hydration class map.
- * @returns {object} Hydrated model.
+ * @returns {object} The model copy.
  */
-function hydrateGr2Model(model, classes)
+function buildGr2Model(model)
 {
-    return hydrate("Model", {
+    return {
         ...model,
-        skeleton: hydrateGr2Skeleton(model.skeleton, classes)
-    }, classes);
+        skeleton: buildGr2Skeleton(model.skeleton)
+    };
 }
 
 /**
- * Hydrate a GR2 skeleton and its bones.
+ * Copy a GR2 skeleton and its bone list.
  *
  * @param {{name: string, bones: FbxGr2Bone[]}} skeleton GR2 skeleton.
- * @param {Object<string, Function>} classes Hydration class map.
- * @returns {object} Hydrated skeleton.
+ * @returns {object} The skeleton copy.
  */
-function hydrateGr2Skeleton(skeleton, classes)
+function buildGr2Skeleton(skeleton)
 {
-    return hydrate("Skeleton", {
+    return {
         ...skeleton,
-        bones: skeleton.bones.map(bone => hydrate("Bone", bone, classes))
-    }, classes);
-}
-
-/**
- * Create a class instance for a class key and populate it, or return the fields unchanged.
- *
- * @param {string} type Class key.
- * @param {object} fields Fields.
- * @param {Object<string, Function>} classes Hydration class map.
- * @param {object} [hydrationOptions={}] Options passed to `SetValues`; empty uses the map's stored options.
- * @returns {object} Instance, or the fields when no class is registered.
- */
-function hydrate(type, fields, classes, hydrationOptions = {})
-{
-    const Class = classes?.[type];
-    if (!Class)
-    {
-        return fields;
-    }
-
-    const options = Object.keys(hydrationOptions).length > 0 ? hydrationOptions : classes?.__hydrationOptions || {};
-    return populate(new Class(), fields, options);
-}
-
-/**
- * Populate an instance through `SetValues`.
- *
- * @param {object} instance Class instance.
- * @param {object} fields Fields.
- * @param {object} [hydrationOptions={}] Options passed to `SetValues`.
- * @returns {object} The instance.
- * @throws {TypeError} When the instance has no `SetValues`.
- */
-function populate(instance, fields, hydrationOptions = {})
-{
-    if (!instance || typeof instance.SetValues !== "function")
-    {
-        throw new TypeError("CjsFbxFormat class population requires classes to implement SetValues(values)");
-    }
-    instance.SetValues(fields, { ...hydrationOptions, skipUpdate: true });
-    return instance;
-}
-
-/**
- * Create a class map that inherits from the caller's map and carries hydration options.
- *
- * @param {Object<string, Function>} classes Output node constructors.
- * @param {object} hydrationOptions Options passed to `SetValues`.
- * @returns {Object<string, Function>} Hydration class map.
- */
-function createHydrationClasses(classes, hydrationOptions)
-{
-    const map = Object.create(classes || null);
-    Object.defineProperty(map, "__hydrationOptions", { value: hydrationOptions, enumerable: false });
-    return map;
+        bones: skeleton.bones.slice()
+    };
 }
 
 /**
@@ -8126,65 +8021,6 @@ function normalizeCompatibility(value, readerName)
     throw new TypeError(
         `${readerName}: compatibility must be ${JSON.stringify(COMPATIBILITY_SOURCE)} or ${JSON.stringify(COMPATIBILITY_CARBON)}`
     );
-}
-
-/**
- * Validate and copy a class map.
- *
- * @param {Object<string, Function>|null|undefined} classes Class map.
- * @param {string} readerName Reader name for errors.
- * @returns {Object<string, Function>} Copied class map.
- * @throws {TypeError} When the map is not an object.
- */
-function normalizeClasses(classes, readerName)
-{
-    if (!classes)
-    {
-        return {};
-    }
-    if (typeof classes !== "object" || Array.isArray(classes))
-    {
-        throw new TypeError(`${readerName}: classes must be an object map`);
-    }
-
-    const normalized = {};
-    for (const [ key, Class ] of Object.entries(classes))
-    {
-        validateClass(key, Class, readerName);
-        normalized[key] = Class;
-    }
-    return normalized;
-}
-
-/**
- * Merge a class map over a base map; nullish entries delete keys.
- *
- * @param {Object<string, Function>} base Base class map.
- * @param {Object<string, Function|null>} classes Overrides.
- * @param {string} readerName Reader name for errors.
- * @returns {Object<string, Function>} Merged class map.
- * @throws {TypeError} When the overrides are not an object.
- */
-function mergeClasses(base, classes, readerName)
-{
-    if (!classes || typeof classes !== "object" || Array.isArray(classes))
-    {
-        throw new TypeError(`${readerName}: classes must be an object map`);
-    }
-
-    const normalized = normalizeClasses(base, readerName);
-    for (const [ key, Class ] of Object.entries(classes))
-    {
-        if (Class === null || Class === undefined)
-        {
-            validateClassKey(key, readerName);
-            delete normalized[key];
-            continue;
-        }
-        validateClass(key, Class, readerName);
-        normalized[key] = Class;
-    }
-    return normalized;
 }
 
 /**

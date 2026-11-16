@@ -1,8 +1,6 @@
 import { asUint8Array } from "#utils/bytes";
 import { CjsFormat } from "../../format/CjsFormat.js";
-import { CjsGeometryFormat } from "../../format/CjsGeometryFormat.js";
 import {
-    CLASS_KEYS,
     DEFAULT_VALUES,
     OUTPUT_CMF,
     OUTPUT_FBX_JSON,
@@ -14,9 +12,7 @@ import {
     probeSupportWithValues,
     normalizeValues,
     readWithValues,
-    toJsonValue,
-    validateClass,
-    validateClassKey
+    toJsonValue
 } from "./core/helpers.js";
 import { writeFbx, writeSharedFbx } from "./core/writer.js";
 
@@ -29,7 +25,7 @@ const FORMAT_NAME = "CjsFbxFormat";
  * and exported from native CMF in pure JavaScript. Geometry, skeletons, skin,
  * morph targets, and their animations are in scope; cameras and lights are not.
  */
-export class CjsFbxFormat extends CjsGeometryFormat
+export class CjsFbxFormat extends CjsFormat
 {
     /** Registered name; `constructor.name` does not survive minification. */
     static className = "CjsFbxFormat";
@@ -68,67 +64,6 @@ export class CjsFbxFormat extends CjsGeometryFormat
     GetConfiguration(options = {})
     {
         return normalizeValues(this._values, { inputType: "fbx", ...options }, FORMAT_NAME);
-    }
-
-    /**
-     * Set multiple output node constructors for this profile.
-     *
-     * These constructors are used only for explicit runtime output targets such
-     * as `emit: "gr2"` and `emit: "cmf"` paths. Debug `fbxJson` output
-     * remains plain data.
-     *
-     * @param {Object<string, Function|null>} [classes] Map of output node class keys to constructors.
-     * @returns {CjsFbxFormat} This format profile.
-     */
-    SetClasses(classes = {})
-    {
-        return this.SetConfiguration({ classes });
-    }
-
-    /**
-     * Set one output node constructor for this profile.
-     *
-     * @param {string} type Output node class key.
-     * @param {Function|null|undefined} Class Constructor to use, or nullish to delete.
-     * @returns {CjsFbxFormat} This format profile.
-     */
-    SetClass(type, Class)
-    {
-        validateClassKey(type, FORMAT_NAME);
-
-        if (Class === null || Class === undefined)
-        {
-            const classes = { ...this._values.classes };
-            delete classes[type];
-            this._values = { ...this._values, classes };
-            return this;
-        }
-
-        validateClass(type, Class, FORMAT_NAME);
-        return this.SetConfiguration({ classes: { [type]: Class } });
-    }
-
-    /**
-     * Get a configured output node constructor.
-     *
-     * @param {string} type Output node class key.
-     * @returns {Function|undefined} The registered constructor, if any.
-     */
-    GetClass(type)
-    {
-        validateClassKey(type, FORMAT_NAME);
-        return this._values.classes[type];
-    }
-
-    /**
-     * Whether this profile has a constructor registered for an output node key.
-     *
-     * @param {string} type Output node class key.
-     * @returns {boolean} True when a constructor is registered.
-     */
-    HasClass(type)
-    {
-        return !!this.GetClass(type);
     }
 
     /**
@@ -302,8 +237,6 @@ export class CjsFbxFormat extends CjsGeometryFormat
             return false;
         }
     }
-
-    static classKeys = CLASS_KEYS;
 
     static id = "CjsFbxFormat";
 
