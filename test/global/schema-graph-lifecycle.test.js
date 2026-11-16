@@ -436,3 +436,46 @@ test("initialize: false also leaves an IInitialize object a load reads into unto
   assert.deepEqual(run(() => CjsGraph.from(HeldRoot, values, { initialize: false })), { calls: [], value: 4 });
   assert.deepEqual(run(() => new DictReader({ initialize: false }).CreateObject(values, HeldRoot)), { calls: [], value: 4 });
 });
+
+test("review: an aliased embedded target merges its bag and deferred fill once", () =>
+{
+    for (const initializable of [true, false])
+    {
+        for (const creating of [true, false])
+        {
+            for (const initialize of [true, false])
+            {
+                const name = `LifecycleReviewAlias${++fixtureId}`, calls = [];
+                class Leaf
+                {
+                    value = 0;
+                    Initialize() { calls.push([this, "Initialize", this.value]); }
+                    OnModified(member) { calls.push([this, member, this.value]); }
+                }
+                CjsGraph.define(Leaf, { name: `${name}Leaf`, initialize: initializable, notify: true,
+                    members: [{ name: "value", type: "int32", flags: EDITFLAGS.READWRITE | EDITFLAGS.PERSIST | EDITFLAGS.NOTIFY }] });
+                let original;
+                class Root
+                {
+                    source = new Leaf();
+                    first = new Leaf();
+                    target = this.first;
+                    constructor() { original = this.target; }
+                }
+                CjsGraph.define(Root, { name, members: ["source", "first", "target"].map(member =>
+                    ({ name: member, type: "root", edge: { kind: "embed", type: Leaf } })) });
+                const values = { first: { value: 3 }, target: { _ref: 1 }, source: { _id: 1, value: 7 } };
+                const root = creating ? CjsGraph.from(Root, values, { initialize }) : new Root();
+                if (!creating) CjsGraph.set(root, values, { initialize });
+                assert.equal(root.target, original);
+                assert.equal(root.first, root.target);
+                assert.equal(root.target.value, 7, "deferred fill is the last actual write");
+                const notifications = calls.filter(call => call[0] === root.target).map(call => call.slice(1));
+                const expected = creating && initializable
+                    ? initialize ? [["Initialize", 7]] : []
+                    : [["value", 7]];
+                assert.deepEqual(notifications, expected);
+            }
+        }
+    }
+});
