@@ -76,7 +76,7 @@ export class IRootReaderBase
 
     /**
      * The rows attributes are found among, by origin: Carbon's own (BLUE) by default, as Carbon's member table
-     * holds them. Origins that include CJS (ClassInfo.blueAndOurOrigins) also find the rows our classes add with
+     * holds them. Origins that include BLUE_IMPOSTER (ClassInfo.valuesOrigins) also find the rows our classes add with
      * `meta.mapAttribute`; set them only to read a file our tools wrote with them.
      *
      * @cjs Carbon's table has no rows but its own.
@@ -569,7 +569,7 @@ export class IRootReaderBase
      */
     FindEntry(name, type)
     {
-        return (ClassInfo.allowsOurs(this.allowedOrigins) ? type.entriesWithOurs : type.entries).get(name) ?? null;
+        return (ClassInfo.allowsImposters(this.allowedOrigins) ? type.entriesWithOurs : type.entries).get(name) ?? null;
     }
 
     /** @abstract @returns {bigint} `ReadValue( int64_t& )`. */

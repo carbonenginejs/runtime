@@ -716,11 +716,11 @@ export class BlueClasses extends IBlueClasses
    * @param {function(object, string, object, object): void} onDictItem
    *   Map value: child, key, member, map.
    * @param {function(object): boolean} filter Member declaration test.
-   * @param {string[]} [allowedOrigins=ClassInfo.blueOrigins] The rows walked, by origin. Carbon's rows (BLUE) are walked as Carbon walks them: the class's
-   *   own table, then each exposure parent's (Find.h:72-94), so a class whose exposure ends without
-   *   EXPOSURE_CHAINTO walks none of its JavaScript parent's rows. Origins that include CJS
-   *   (ClassInfo.blueAndOurOrigins) walk every typed member of the JavaScript class and its parents, ours
-   *   included, for a caller of ours that needs them.
+   * @param {string[]} [allowedOrigins=ClassInfo.blueOrigins] The rows walked, by origin. Rows are walked as Carbon
+   *   walks them: the class's own table, then each exposure parent's (Find.h:72-94), so a class whose exposure ends
+   *   without EXPOSURE_CHAINTO walks none of its JavaScript parent's rows; BLUE_IMPOSTER adds our exposed rows to
+   *   Carbon's. Origins that include CJS (ClassInfo.typedOrigins) walk every typed member of the JavaScript class
+   *   and its parents, exposed or not, for a caller of ours that needs them.
    * @cjs the trailing `allowedOrigins`: Carbon's table holds only its own rows.
    * @returns {void}
    */
@@ -728,7 +728,7 @@ export class BlueClasses extends IBlueClasses
   {
     if (obj === null || typeof obj !== "object") return;
 
-    if (ClassInfo.allowsOurs(allowedOrigins))
+    if (ClassInfo.allowsUnexposed(allowedOrigins))
     {
       for (const member of CjsSchema.getSchema(obj.constructor).members)
       {
@@ -742,9 +742,9 @@ export class BlueClasses extends IBlueClasses
     {
       for (const row of type.memberTable)
       {
-        // A Carbon exposure names its macro (a row of origin BLUE); ours does not. A JavaScript redeclaration
-        // hides the inherited row, as the readers' table does.
-        if (row.origin !== ClassInfo.Origin.BLUE || (type !== ci && ci.hiddenInherited.has(row.key))) continue;
+        // A Carbon exposure names its macro (a row of origin BLUE); ours does not (BLUE_IMPOSTER). A JavaScript
+        // redeclaration hides the inherited row, as the readers' table does.
+        if (!allowedOrigins.includes(row.origin) || (type !== ci && ci.hiddenInherited.has(row.key))) continue;
         BlueClasses._enumerateMember(obj, type.declarationOf(row), onAttribute, onListItem, onDictItem, filter);
       }
     }

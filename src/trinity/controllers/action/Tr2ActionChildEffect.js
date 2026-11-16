@@ -295,7 +295,7 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
         seen.add(obj);
         // Ours, standing in for reference counts: every reachable object, also those only our members hold, so it
         // walks our rows as well as Carbon's.
-        blue.EnumerateChildren(obj, next => stack.push(next), ClassInfo.blueAndOurOrigins);
+        blue.EnumerateChildren(obj, next => stack.push(next), ClassInfo.typedOrigins);
       }
     };
     const retained = new Set();

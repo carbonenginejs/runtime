@@ -325,14 +325,15 @@ export class ClassInfo
 
   /**
    * Ours: whose a class, a member row or a method is. BLUE is Carbon's and exposed (`be.define`, a
-   * `be.map*` row), CARBON is Carbon's and not exposed (`meta.carbon`), CJS is ours (`meta.define`,
-   * a `meta.map*` row). For a row or a method it names whose exposure wrote it, so neither is ever CARBON:
-   * a `meta.map*` row on a `meta.carbon` class is CJS.
+   * `be.map*` row). BLUE_IMPOSTER is ours, exposed as Blue is (`meta.define`, a `meta.map*` row): values
+   * carry it beside BLUE, Blue's files do not. CARBON is Carbon's and not exposed (`meta.carbon`). CJS is a
+   * typed member with no exposure, which only our own walks enter. For a row or a method it names whose exposure
+   * wrote it, so neither is ever CARBON: a `meta.map*` row on a `meta.carbon` class is BLUE_IMPOSTER.
    *
    * @cjs Carbon has one origin, itself.
    * @enum {string}
    */
-  static Origin = Object.freeze({ BLUE: "BLUE", CARBON: "CARBON", CJS: "CJS" });
+  static Origin = Object.freeze({ BLUE: "BLUE", BLUE_IMPOSTER: "BLUE_IMPOSTER", CARBON: "CARBON", CJS: "CJS" });
 
   /**
    * Ours: the default `allowedOrigins` of Blue's readers, writers and walk, Carbon's rows only.
@@ -344,23 +345,46 @@ export class ClassInfo
   static blueOrigins = [ ClassInfo.Origin.BLUE ];
 
   /**
-   * Ours: `allowedOrigins` that also take our own rows, for a caller of ours (GetResources, the audio walks).
-   * Shared and never written.
+   * Ours: `allowedOrigins` that also take our exposed rows (BLUE_IMPOSTER), the rows a values graph carries. A
+   * reader or writer given them reads or writes a file our tools wrote. Shared and never written.
    *
    * @cjs Carbon has one origin.
    * @type {string[]}
    */
-  static blueAndOurOrigins = [ ClassInfo.Origin.BLUE, ClassInfo.Origin.CJS ];
+  static valuesOrigins = [ ClassInfo.Origin.BLUE, ClassInfo.Origin.BLUE_IMPOSTER ];
 
   /**
-   * Ours: whether `allowedOrigins` take our own rows (CJS) as well as Carbon's.
+   * Ours: `allowedOrigins` that take every typed member, exposed or not, for a walk of ours (GetResources, the
+   * audio walks). Shared and never written.
+   *
+   * @cjs Carbon has one origin.
+   * @type {string[]}
+   */
+  static typedOrigins = [ ClassInfo.Origin.BLUE, ClassInfo.Origin.BLUE_IMPOSTER, ClassInfo.Origin.CJS ];
+
+  /**
+   * Ours: whether `allowedOrigins` take our exposed rows (BLUE_IMPOSTER) as well as Carbon's.
+   *
+   * @cjs An operation picks its rows by origin; Carbon has one.
+   * @param {string[]} allowedOrigins The origins an operation allows, of ClassInfo.Origin.
+   * @returns {boolean} True when they include BLUE_IMPOSTER.
+   * @throws {TypeError} When allowedOrigins is not an array.
+   */
+  static allowsImposters(allowedOrigins)
+  {
+    if (!Array.isArray(allowedOrigins)) throw new TypeError("allowedOrigins must be an array of ClassInfo.Origin.");
+    return allowedOrigins.includes(ClassInfo.Origin.BLUE_IMPOSTER);
+  }
+
+  /**
+   * Ours: whether `allowedOrigins` take typed members with no exposure (CJS), which only a walk of ours enters.
    *
    * @cjs An operation picks its rows by origin; Carbon has one.
    * @param {string[]} allowedOrigins The origins an operation allows, of ClassInfo.Origin.
    * @returns {boolean} True when they include CJS.
    * @throws {TypeError} When allowedOrigins is not an array.
    */
-  static allowsOurs(allowedOrigins)
+  static allowsUnexposed(allowedOrigins)
   {
     if (!Array.isArray(allowedOrigins)) throw new TypeError("allowedOrigins must be an array of ClassInfo.Origin.");
     return allowedOrigins.includes(ClassInfo.Origin.CJS);

@@ -26,7 +26,7 @@ test("a Carbon exposure is a Blue row, ours is not", () =>
 {
   const { entries, entriesWithOurs } = ClassInfo.exposeToBlue(BlueRowsOwner);
   assert.equal(entries.get("carbon").origin, ClassInfo.Origin.BLUE);
-  assert.equal(entriesWithOurs.get("ours").origin, ClassInfo.Origin.CJS);
+  assert.equal(entriesWithOurs.get("ours").origin, ClassInfo.Origin.BLUE_IMPOSTER);
   assert.deepEqual([ ...entries.keys() ], [ "carbon" ]);
   assert.deepEqual([ ...entriesWithOurs.keys() ], [ "carbon", "ours" ]);
 });
@@ -38,7 +38,7 @@ test("the YAML writer writes Carbon's rows only, and ours when told to", () =>
   assert.equal("ours" in written, false);
 
   const writer = new YamlWriter();
-  writer.allowedOrigins = ClassInfo.blueAndOurOrigins;
+  writer.allowedOrigins = ClassInfo.valuesOrigins;
   assert.equal(parse(writer.WriteObjectToString(owner())).ours, 4);
 });
 
@@ -50,7 +50,7 @@ test("the YAML reader finds Carbon's rows only, and ours when told to", () =>
   assert.equal(read.ours, 0, "our row is not one of Carbon's, so the file's value is not read into it");
 
   const reader = new YamlReader();
-  reader.allowedOrigins = ClassInfo.blueAndOurOrigins;
+  reader.allowedOrigins = ClassInfo.valuesOrigins;
   const all = reader.CreateObjectFromString(text);
   assert.deepEqual([ all.carbon, all.ours ], [ 5, 6 ]);
 });
@@ -77,7 +77,7 @@ test("a Carbon row without Carbon's PERSIST is not Blue's, even when our values 
   assert.equal("readOnly" in written, false);
 
   const writer = new YamlWriter();
-  writer.allowedOrigins = ClassInfo.blueAndOurOrigins;
+  writer.allowedOrigins = ClassInfo.valuesOrigins;
   assert.equal(parse(writer.WriteObjectToString(value)).readOnly, 4);
 });
 
@@ -106,12 +106,12 @@ test("a reader told to read our rows reads a std::vector of objects, and refuses
   assert.equal(entriesWithOurs.get("numbers").type, VARTYPE.STD_VECTOR);
 
   const reader = new YamlReader();
-  reader.allowedOrigins = ClassInfo.blueAndOurOrigins;
+  reader.allowedOrigins = ClassInfo.valuesOrigins;
   const read = reader.CreateObjectFromString("type: BlueRowsOnlyVectorOwner\nitems:\n- {type: BlueRowsOnlyVectorItem, value: 2}\n- {type: BlueRowsOnlyVectorItem, value: 3}\n");
   assert.deepEqual(read.items.map(item => item.value), [ 2, 3 ]);
 
   const values = new YamlReader();
-  values.allowedOrigins = ClassInfo.blueAndOurOrigins;
+  values.allowedOrigins = ClassInfo.valuesOrigins;
   assert.throws(() => values.CreateObjectFromString("type: BlueRowsOnlyVectorOwner\nnumbers: [1, 2]\n"), { message: "Invalid attribute type: numbers" }, "Carbon's own message, unwrapped");
 });
 
@@ -138,7 +138,8 @@ test("Blue's walk enters Carbon's rows only, ours when told to; GetResources, ou
   };
   assert.deepEqual(children(undefined), [ parent.carbon ]);
   assert.deepEqual(children([ ClassInfo.Origin.BLUE ]), [ parent.carbon ]);
-  assert.deepEqual(children(ClassInfo.blueAndOurOrigins), [ parent.carbon, parent.ours ]);
+  assert.deepEqual(children(ClassInfo.valuesOrigins), [ parent.carbon, parent.ours ]);
+  assert.deepEqual(children(ClassInfo.typedOrigins), [ parent.carbon, parent.ours ], "every typed member, exposed or not");
   assert.deepEqual(GetResources(parent, []).length, 2);
   // The old boolean is refused, not read as Carbon's rows: allowedOrigins is an array of ClassInfo.Origin.
   assert.throws(() => children(false), /allowedOrigins must be an array/);

@@ -599,7 +599,7 @@ export class CjsAudioSystem
             }
 
             // Ours: every audio object in the graph, also those only our members hold.
-            blue.EnumerateChildren(value, child => stack.push(child), ClassInfo.blueAndOurOrigins);
+            blue.EnumerateChildren(value, child => stack.push(child), ClassInfo.typedOrigins);
         }
         return adopted;
     }
@@ -668,7 +668,7 @@ export class CjsAudioSystem
             }
 
             // Ours: every audio object in the graph, also those only our members hold.
-            blue.EnumerateChildren(value, child => stack.push(child), ClassInfo.blueAndOurOrigins);
+            blue.EnumerateChildren(value, child => stack.push(child), ClassInfo.typedOrigins);
         }
         return released;
     }

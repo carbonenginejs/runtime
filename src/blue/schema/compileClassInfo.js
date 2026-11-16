@@ -416,7 +416,7 @@ function varEntryOf(Constructor, member, entry)
   entry.description = member.jessica && member.jessica.description ? member.jessica.description : "";
   // Blue's stamp comes only from Carbon's exposure (`be`, which names its macro); ours (`meta.mapAttribute`, no macro) is
   // in the table but not Blue's.
-  entry.origin = typeof member.exposure?.macro === "string" ? ClassInfo.Origin.BLUE : ClassInfo.Origin.CJS;
+  entry.origin = typeof member.exposure?.macro === "string" ? ClassInfo.Origin.BLUE : ClassInfo.Origin.BLUE_IMPOSTER;
   entry.editFlags = getEditFlags(member);
   // A chooser names its enum, which may register after the class: the row resolves it on first read.
   const chooser = member.exposure ? (member.exposure.chooser ? member.chooser : null) : member.chooser ?? null;
@@ -455,7 +455,7 @@ export function compileClassInfo(Constructor)
 
   ci.classId = schema.className;
   ci.iid = schema.className;
-  ci.origin = schema.blue === true ? ClassInfo.Origin.BLUE : schema.carbon ? ClassInfo.Origin.CARBON : ClassInfo.Origin.CJS;
+  ci.origin = schema.blue === true ? ClassInfo.Origin.BLUE : schema.carbon ? ClassInfo.Origin.CARBON : ClassInfo.Origin.BLUE_IMPOSTER;
   ci.interfaceTable = [];
   const previous = ci.memberTable;
   ci.memberTable = [];
@@ -518,7 +518,7 @@ export function compileClassInfo(Constructor)
     for (const method of Schema.getDeclaredSchema(type).methods || [])
     {
       if (!method.exposure) continue;
-      const origin = typeof method.exposure.macro === "string" ? ClassInfo.Origin.BLUE : ClassInfo.Origin.CJS;
+      const origin = typeof method.exposure.macro === "string" ? ClassInfo.Origin.BLUE : ClassInfo.Origin.BLUE_IMPOSTER;
       for (const name of [ method.exposure.name ?? method.name, ...(method.exposure.aliases ?? []).map(alias => alias.name ?? method.name) ])
       {
         if (methodNames.has(name)) continue;

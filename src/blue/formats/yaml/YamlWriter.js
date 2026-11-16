@@ -26,7 +26,7 @@ export class YamlWriter extends IRootWriter
 
   /**
    * The rows written, by origin: Carbon's own (BLUE) by default, as Carbon's writer walks its member table. Origins
-   * that include CJS (ClassInfo.blueAndOurOrigins) also write the rows our classes add with `meta.mapAttribute`,
+   * that include BLUE_IMPOSTER (ClassInfo.valuesOrigins) also write the rows our classes add with `meta.mapAttribute`,
    * which EVE's readers do not know.
    *
    * @cjs Carbon's table has no rows but its own.

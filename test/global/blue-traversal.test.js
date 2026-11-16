@@ -131,7 +131,7 @@ test("Blue walks Carbon's chained table: an exposure that does not chain to its 
     assert.deepEqual(names(root), ["root", "derived"]);
 
     const all = [];
-    blue.EnumerateChildren(root, child => all.push(child.name), ClassInfo.blueAndOurOrigins);
+    blue.EnumerateChildren(root, child => all.push(child.name), ClassInfo.typedOrigins);
     assert.deepEqual(all, ["derived", "base"], "a caller of ours still walks every typed member");
 });
 
