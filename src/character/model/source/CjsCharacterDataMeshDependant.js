@@ -2,7 +2,7 @@ import { meta, type } from "#schema";
 import { vec2 } from "#math/vec2";
 
 /**
- * One dependant mesh the paper doll draws with its owner's diffuse (the drape; `CjsPaperDollInstance.meshDependantStates`).
+ * One dependant mesh the paper doll draws with a garment's diffuse (`CjsPaperDollInstance.meshDependantStates`).
  * The generic holds these in a list keyed by `path` (`CjsCharacterGeneric.meshDependants`); the shipped defaults are
  * `factory/defaults/generic.js`. Its areas take the setup the library resolves for its category
  * (`CjsCharacterLibraryManager.FetchModelAreas`).
@@ -23,7 +23,16 @@ export class CjsCharacterDataMeshDependant
     @type.string
     owner = "";
 
-    /** The owner's field naming the version to draw (`tuck`): 0 the folder's own model, n its `vN/` folder's. */
+    /**
+     * The member supplying the diffuse; empty uses the requesting owner. Ours: content leaves the tuck mesh's maps
+     * empty. Isolation showed that the top's diffuse fills its waist coverage, while the body diffuse paints skin.
+     * Without a worn, unsuppressed supplier the dependant is hidden; no substitute texture is selected.
+     */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.string
+    diffuseOwner = "";
+
+    /** The owner's version field (`tuck`); empty uses version 0. Version n selects the `vN/` folder. */
     @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     state = "";

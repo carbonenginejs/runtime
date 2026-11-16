@@ -291,7 +291,7 @@ export const genericDefaults = {
                     parameters: [ { name: "DecalClip", value: [ 1, 0, 0, 0 ] } ]
                 },
                 {
-                    categories: [ { str: "dependants/drape" } ],
+                    categories: [ { str: "dependants/drape" }, { str: "dependants/tuck" } ],
                     batches: [],
                     regions: [],
                     parameters: [ { name: "TransformUV0", value: [ 0, 0, 1, 1 ] }, { name: "DecalClip", value: [ 1, 0, 0, 0 ] } ]
@@ -628,7 +628,9 @@ export const genericDefaults = {
     // meshes draw, with whose diffuse or with which overrides, and the client's paper doll is Python. Each entry: path,
     // the dependant's modifier path; owner, the definition member whose worn garment lists it; state, the owner's field
     // naming the version to draw (0 the folder's own model, n its vN); diffuseSize, the width and height of the target
-    // its owner's colourised detail is drawn into (2048, the old body target's size). Its areas take the setup the
+    // the colourised detail is drawn into (2048, the old body target's size). diffuseOwner optionally names a different
+    // garment supplying that detail: the bottom requests the waist tuck mesh, but the top paints it. An empty state
+    // selects the folder's own model. Its areas take the setup the
     // library resolves for its category (FetchModelAreas over `areaShaders`, whose drape rule sets TransformUV0 and
     // DecalClip). Edit freely: the library reads this as data.
     meshDependants: [
@@ -636,6 +638,16 @@ export const genericDefaults = {
             path: "dependants/drape/standard",
             owner: "topMiddle",
             state: "tuck",
+            diffuseSize: [ 2048, 2048 ]
+        },
+        {
+            // Ours, inferred from the isolated mesh: Tuck_BodyUvShape's DoubleLinear has empty maps. The composed
+            // body diffuse paints skin at the waist; the top's diffuse fills the gap. No active top means no tuck
+            // mesh; outer tops are not an implicit substitute. The trousers' metadata requests this mesh.
+            path: "dependants/tuck/basic",
+            owner: "bottomOuter",
+            diffuseOwner: "topMiddle",
+            state: "",
             diffuseSize: [ 2048, 2048 ]
         }
     ],

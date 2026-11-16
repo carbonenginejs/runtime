@@ -327,24 +327,28 @@ export class CjsPaperDollInstance
      * Each drawn dependant mesh's state for one update, by the library's entries
      * (`CjsCharacterLibraryManager.FetchMeshDependants`): shown while its owner is worn with an option, not suppressed,
      * its resolved garment lists the dependant, and no worn garment's own occludes remove it (`dependantMeshShown`);
-     * its version is the owner's state field while shown, else 0.
+     * its diffuse supplier must also be worn and unsuppressed. An empty diffuseOwner uses the requesting owner.
+     * Its version is the owner's state field while shown, or 0 without a state field.
      *
      * Ours (no Carbon counterpart): the client's paper doll is Python. The library holds the entries; this applies them.
-     * @param {Array<{ path: string, owner: string, state: string, parameters: Object<string, number[]>, diffuseSize: number[] }>} entries The library's entries.
+     * @param {Array<{ path: string, owner: string, diffuseOwner: string, state: string, diffuseSize: number[] }>} entries The library's entries.
      * @param {object} value The definition's values as the update applies them (`value[member].option` and the state field).
      * @param {Set<string>} suppressed The suppressed members (`suppress`).
      * @param {(member: string, option: string) => string[]} dependantsOf The resolved garment's dependants.
      * @param {string[][]} ownOccludes The worn, unsuppressed garments' own occludes (`dependantMeshShown`).
-     * @returns {Array<{ path: string, owner: string, shown: boolean, state: number }>} One per entry, in order.
+     * @returns {Array<{ path: string, owner: string, diffuseOwner: string, shown: boolean, state: number }>} One per entry, in order.
      */
     static meshDependantStates(entries, value, suppressed, dependantsOf, ownOccludes)
     {
         return entries.map(entry =>
         {
             const owner = value[entry.owner];
+            const diffuseOwner = entry.diffuseOwner || entry.owner;
+            const diffuse = value[diffuseOwner];
             const shown = owner.option !== "" && !suppressed.has(entry.owner) && dependantsOf(entry.owner, owner.option).includes(entry.path)
+                && diffuse.option !== "" && !suppressed.has(diffuseOwner)
                 && CjsPaperDollInstance.dependantMeshShown(entry.path, ownOccludes);
-            return { path: entry.path, owner: entry.owner, shown, state: shown ? owner[entry.state] : 0 };
+            return { path: entry.path, owner: entry.owner, diffuseOwner, shown, state: shown && entry.state ? owner[entry.state] : 0 };
         });
     }
 

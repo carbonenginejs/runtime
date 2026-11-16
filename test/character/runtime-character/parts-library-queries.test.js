@@ -47,6 +47,7 @@ function fixture(t)
         [ "dependants/drape/standard/wide.black", OPAQUE ],
         [ "dependants/drape/standard/v2/bunchedup.black", OPAQUE ],
         [ "dependants/drape/standard/v1/tuck.black", OPAQUE ],
+        [ "dependants/tuck/basic/tuck.black", OPAQUE ],
         // A male drape with a gap: its own model and v2, no v1.
         [ "res:/graphics/character/male/paperdoll/dependants/drape/standard/standard.black", OPAQUE ],
         [ "res:/graphics/character/male/paperdoll/dependants/drape/standard/v2/loose.black", OPAQUE ],
@@ -254,10 +255,13 @@ test("the body carriers: the nude parts, the dependants they name, then the garm
 test("the drawn dependant meshes: each entry with its folder's model and one per version folder, in version order", async t =>
 {
     const { library, reads } = fixture(t);
-    const [ drape, ...rest ] = await library.FetchMeshDependants("female");
-    assert.deepEqual(rest, []);
+    const [ drape, tuck ] = await library.FetchMeshDependants("female");
     const { versions, category, ...entry } = drape;
-    assert.deepEqual([ entry ], new CjsCharacterLibraryManager()._MeshDependants());
+    assert.deepEqual(entry, new CjsCharacterLibraryManager()._MeshDependants()[0]);
+    assert.equal(tuck.diffuseOwner, "topMiddle");
+    assert.equal(tuck.owner, "bottomOuter");
+    assert.equal(tuck.state, "");
+    assert.deepEqual(tuck.versions.map(version => [ version.index, version.model.slice(ROOT.length) ]), [ [ 0, "dependants/tuck/basic/tuck.black" ] ]);
     assert.equal(category, "dependants/drape", "the dependant category, the folder its own folder sits in");
     assert.deepEqual(versions.map(version => [ version.index, version.name, version.model.slice(ROOT.length) ]), [
         [ 0, "wide", "dependants/drape/standard/wide.black" ],

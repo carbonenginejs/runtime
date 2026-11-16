@@ -150,9 +150,12 @@ test("the drape's decal areas sample the body atlas whole and clip as a decal, b
     const drape = fresh._ResolveAreaValues("skinnedavatarbrdfdoublelinear.fx", "dependants/drape", TriBatchType.TRIBATCHTYPE_DECAL,
         { textures: {}, parameters: { TransformUV0: [ 0, 0, 0.5, 1 ] } });
     assert.deepEqual(drape.parameters, { TransformUV0: [ 0, 0, 1, 1 ], DecalClip: [ 1, 0, 0, 0 ] });
+    const tuck = fresh._ResolveAreaValues("skinnedavatarbrdfdoublelinear.fx", "dependants/tuck", TriBatchType.TRIBATCHTYPE_DECAL,
+        { textures: {}, parameters: { TransformUV0: [ 0, 0, 0.5, 1 ] } });
+    assert.deepEqual(tuck.parameters, drape.parameters, "the separate waist mesh also samples the top's full atlas");
     const top = fresh._ResolveAreaValues("skinnedavatarbrdfdoublelinear.fx", "topmiddle", TriBatchType.TRIBATCHTYPE_DECAL,
         { textures: {}, parameters: { TransformUV0: [ 0, 0, 0.5, 1 ] } });
-    assert.equal(top.parameters.DecalClip, undefined, "the rule picks the drape's category only");
+    assert.equal(top.parameters.DecalClip, undefined, "the rule picks the dependant categories only");
     const outside = fresh._ResolveAreaValues("skinnedavatarbrdfdoublelinear.fx", "dependants/drape", TriBatchType.TRIBATCHTYPE_DECAL,
         { textures: {}, parameters: { TransformUV0: [ 0.25, 0.25, 0.75, 0.75 ] } });
     assert.deepEqual(outside.parameters.TransformUV0, [ 0, 0, 1, 1 ], "the whole atlas, whatever the authored rect");
