@@ -94,7 +94,8 @@ export class CjsGraphTypeList
    */
   _setRows(list, source, type, options)
   {
-    // A load starts from empty rows: a constructor's rows would show through a bag that left a default out.
+    // Ours: a load starts from empty rows, so a constructor's rows do not show through a bag that left a default
+    // out. Carbon's ReadStructureList appends to whatever the list holds (blue/src/DictReader.cpp:532-653).
     if (CjsGraph.isLoadingList(options)) list.length = 0;
 
     let changed = list.length !== source.length;
