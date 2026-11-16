@@ -486,6 +486,6 @@ test("LoadObject logs a file no file system has and answers null, as Carbon's do
   const resMan = new BlueResMan();
   blue.resMan = resMan;
   resMan.RegisterObjectBuilder("missing", () => ({ CreateObject() { return {}; } }));
-  // BlueResMan.cpp:753-758: GetFileContentsWithYield fails, the error is logged, and LoadObject returns nullptr.
+  // BlueResMan.cpp:754-759: GetFileContentsWithYield fails, the error is logged, and LoadObject returns nullptr.
   assert.equal(await resMan.LoadObject("res:/no/such/file.missing", LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE), null);
 });

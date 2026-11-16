@@ -1494,7 +1494,7 @@ export class BlueResMan
 
   /**
    * Load shared source data, then build a fresh object for this caller only. A file that cannot be read is
-   * logged and answers null, as Carbon's LoadObject does (BlueResMan.cpp:753-758).
+   * logged and answers null, as Carbon's LoadObject does (BlueResMan.cpp:754-759).
    *
    * @cjs
    * @implemented
@@ -1514,7 +1514,7 @@ export class BlueResMan
     }
     catch (error)
     {
-      // Carbon's LoadObject logs a file it cannot read and returns null (BlueResMan.cpp:753-758): no file system
+      // Carbon's LoadObject logs a file it cannot read and returns null (BlueResMan.cpp:754-759): no file system
       // serves its protocol, or none has the file.
       if (!build || !BlueResMan._fileReadFailures.has(error?.code)) throw error;
       CcpLog.CCP_LOGERR_CH(s_ch, "%s", error.message);

@@ -241,7 +241,7 @@ test("Tr2Effect shader options preserve referenced name and value", t =>
     }
 });
 
-// A load appends the bag's rows to the rows the list holds, as Carbon's DictReader does (DictReader.cpp:532-653,
+// A load appends the bag's rows to the rows the list holds, as Carbon's DictReader does (DictReader.cpp:533-654,
 // CE-240); a set into a live object writes them by position.
 class StructListPrefilled
 {

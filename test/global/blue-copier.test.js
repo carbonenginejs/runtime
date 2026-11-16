@@ -534,7 +534,7 @@ test("the Copier and DictReader create through the class registry, so an abstrac
   CjsSchema.define(CopierAbstract, { name: "CopierAbstractClass", abstract: true, members: [
     { name: "value", key: "value", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } }
   ] });
-  // Carbon's Copier (Copier.cpp:85) and DictReader (DictReader.cpp:79-80) ask BeClasses, whose abstract factory refuses.
+  // Carbon's Copier (Copier.cpp:85) and DictReader (DictReader.cpp:80-81) ask BeClasses, whose abstract factory refuses.
   assert.equal(blue.classes.CopyTo(Object.assign(new CopierAbstract(), { value: 2 }), null), null);
   assert.throws(() => new DictReader().CreateObject({ _type: "CopierAbstractClass", value: 2 }), /Failed to create an instance of CopierAbstractClass/);
 });

@@ -626,7 +626,7 @@ export function buildReaderEntries(ci)
     for (const row of type.memberTable)
     {
       if (type !== ci && ci.hiddenInherited.has(row.key)) continue;
-      // Carbon's FindEntry: a row of its own table with PERSIST, walked up the chain (IRootReader.cpp:303-317).
+      // Carbon's FindEntry: a row of its own table with PERSIST, walked up the chain (IRootReader.cpp:304-318).
       if (row.origin === ClassInfo.Origin.BLUE && (row.editFlags & EDITFLAGS.PERSIST) !== 0 && !entries.has(row.name)) entries.set(row.name, row);
       if (entriesWithOurs.has(row.name)) continue;
       const declaration = type.declarationOf(row);

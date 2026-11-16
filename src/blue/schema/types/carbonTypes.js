@@ -540,7 +540,7 @@ export function normalizeCarbonValue(value, type)
 
 /**
  * Writes a list of math or typed-array values into the list a member already holds, element by element, as
- * Carbon fills each FLOATARRAY row in place (DictReader.cpp:369-392, Copy<FLOATARRAY> BlueVariable.cpp:772-814).
+ * Carbon fills each FLOATARRAY row in place (DictReader.cpp:370-393, Copy<FLOATARRAY> BlueVariable.cpp:772-814).
  * Answers whether anything changed, or null when the member holds no list of that shape, for the caller to
  * assign instead; a null after some elements were written leaves them to that assignment.
  *

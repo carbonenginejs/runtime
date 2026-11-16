@@ -276,7 +276,7 @@ export class DictReader extends IRootReaderBase
       return Constructor.from(source, { ...this._options, importContext: this._anchors });
     }
 
-    // Carbon creates through the class registry (DictReader.cpp:79-80): the record's factory, so a class
+    // Carbon creates through the class registry (DictReader.cpp:80-81): the record's factory, so a class
     // registered as not constructible is not constructed.
     const { createFn } = ClassInfo.of(Constructor);
     const instance = createFn ? createFn() : null;
@@ -553,7 +553,7 @@ export class DictReader extends IRootReaderBase
     if (!Item) this._ThrowError(`Struct list ${field.name}: class ${className} is not registered`);
     const list = Array.isArray(current) ? current : [];
     const anchors = this._anchors;
-    // Carbon appends a read's rows to whatever the list holds (DictReader.cpp:532-653), so a created object keeps
+    // Carbon appends a read's rows to whatever the list holds (DictReader.cpp:533-654), so a created object keeps
     // its constructor's rows first (quirk, reproduced: CE-240). A set into a live object writes them by position.
     const created = this._options.declarations === true ? this._created.has(instance) : this._anchors.isCreated(instance);
     const start = created ? list.length : 0;
@@ -950,7 +950,7 @@ export class DictReader extends IRootReaderBase
     if (!holdsObjects)
     {
       const values = omitRuntimeValues(source, field.type);
-      // Each element into the storage the member holds, as Carbon fills each FLOATARRAY row (DictReader.cpp:369-392);
+      // Each element into the storage the member holds, as Carbon fills each FLOATARRAY row (DictReader.cpp:370-393);
       // a property takes its value through its setter.
       const filled = field.role === "member" ? coerceCarbonValuesInto(current, values, field.type) : null;
       if (filled !== null) return filled;

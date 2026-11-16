@@ -88,7 +88,7 @@ export class CjsGraphTypeList
 
   /**
    * Reads records into a structure list's rows. A load appends them to the rows the list holds, as Carbon's
-   * DictReader does (blue/src/DictReader.cpp:532-653), so a constructor's rows stay first.
+   * DictReader does (blue/src/DictReader.cpp:533-654), so a constructor's rows stay first.
    * Modelled on: Blue::DictReader::ReadStructureList.
    * @cjs A set into a live object writes the rows by position: rows are values with no identity, so they reuse
    * their position. A _ref holds its row and fills it once every source is read, so it counts as a change.

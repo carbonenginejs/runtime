@@ -1108,7 +1108,7 @@ export class YamlReader extends IRootReaderBase
   /**
    * Type codes choose readers; typed vectors preserve numeric storage while skipping or writing rows. A row's
    * field is read into the typed array its constructor made when that has the field's shape; a skipped row is
-   * read into one scratch, as Carbon reads a skipped item into stack storage (YamlReader.cpp:1553-1580).
+   * read into one scratch, as Carbon reads a skipped item into stack storage (YamlReader.cpp:1554-1581).
    *
    * @adapted Type codes choose readers; a row is an object with fields, not a buffer at offsets
    */
@@ -1166,7 +1166,7 @@ export class YamlReader extends IRootReaderBase
 
   /**
    * @cjs The class's scratch. `float32array_0` holds a skipped row's Vector4 fields, as Carbon reads a skipped
-   * item into stack storage (YamlReader.cpp:1553-1580): a field holds at most 16 Vector4s (its count is 4 bits
+   * item into stack storage (YamlReader.cpp:1554-1581): a field holds at most 16 Vector4s (its count is 4 bits
    * plus one), so 64 floats.
    */
   static scratch = { float32array_0: new Float32Array(64) };
