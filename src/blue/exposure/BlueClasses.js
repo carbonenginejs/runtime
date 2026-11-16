@@ -680,10 +680,10 @@ export class BlueClasses extends IBlueClasses
    * @param {object|null} obj Object whose immediate children are enumerated.
    * @param {function(object, object, (number|string|null)): void} onChild
    *   Receives the child, the member declaration, and the collection index or key.
-   * @param {boolean} [blueRowsOnly=true] Whether only Carbon's own rows are walked; see enumerateChildren__Filter.
+   * @param {string[]} [allowedOrigins=ClassInfo.blueOrigins] The rows walked, by origin; see enumerateChildren__Filter.
    * @returns {void}
    */
-  static enumerateChildren__OnChild(obj, onChild, blueRowsOnly = true)
+  static enumerateChildren__OnChild(obj, onChild, allowedOrigins = ClassInfo.blueOrigins)
   {
     BlueClasses.enumerateChildren__Filter(
       obj,
@@ -691,7 +691,7 @@ export class BlueClasses extends IBlueClasses
       (child, index, member) => onChild(child, member, index),
       (child, key, member) => onChild(child, member, key),
       () => true,
-      blueRowsOnly
+      allowedOrigins
     );
   }
 
@@ -716,18 +716,18 @@ export class BlueClasses extends IBlueClasses
    * @param {function(object, string, object, object): void} onDictItem
    *   Map value: child, key, member, map.
    * @param {function(object): boolean} filter Member declaration test.
-   * @param {boolean} [blueRowsOnly=true] Whether only Carbon's rows are walked, as Carbon walks them: the class's
+   * @param {string[]} [allowedOrigins=ClassInfo.blueOrigins] The rows walked, by origin. Carbon's rows (BLUE) are walked as Carbon walks them: the class's
    *   own table, then each exposure parent's (Find.h:72-94), so a class whose exposure ends without
    *   EXPOSURE_CHAINTO walks none of its JavaScript parent's rows. False walks every typed member of the
    *   JavaScript class and its parents, ours included, for a caller of ours that needs them.
-   * @cjs the trailing `blueRowsOnly`: Carbon's table holds only its own rows.
+   * @cjs the trailing `allowedOrigins`: Carbon's table holds only its own rows.
    * @returns {void}
    */
-  static enumerateChildren__Filter(obj, onAttribute, onListItem, onDictItem, filter, blueRowsOnly = true)
+  static enumerateChildren__Filter(obj, onAttribute, onListItem, onDictItem, filter, allowedOrigins = ClassInfo.blueOrigins)
   {
     if (obj === null || typeof obj !== "object") return;
 
-    if (!blueRowsOnly)
+    if (ClassInfo.allowsOurs(allowedOrigins))
     {
       for (const member of CjsSchema.getSchema(obj.constructor).members)
       {

@@ -191,7 +191,7 @@ export class ClassInfo
 
   /**
    * Ours, built with `_entries`: the persisted rows by name including our own (`meta.mapAttribute`), which a reader
-   * finds only when told to (`blueRowsOnly` false).
+   * finds only when its `allowedOrigins` include CJS.
    *
    * @cjs Carbon's table holds only its own rows.
    * @type {Map<string, import("./VarEntry.js").VarEntry>|null}
@@ -333,6 +333,38 @@ export class ClassInfo
    * @enum {string}
    */
   static Origin = Object.freeze({ BLUE: "BLUE", CARBON: "CARBON", CJS: "CJS" });
+
+  /**
+   * Ours: the default `allowedOrigins` of Blue's readers, writers and walk, Carbon's rows only.
+   * Shared and never written.
+   *
+   * @cjs Carbon has one origin.
+   * @type {string[]}
+   */
+  static blueOrigins = [ ClassInfo.Origin.BLUE ];
+
+  /**
+   * Ours: `allowedOrigins` that also take our own rows, for a caller of ours (GetResources, the audio walks).
+   * Shared and never written.
+   *
+   * @cjs Carbon has one origin.
+   * @type {string[]}
+   */
+  static blueAndOurOrigins = [ ClassInfo.Origin.BLUE, ClassInfo.Origin.CJS ];
+
+  /**
+   * Ours: whether `allowedOrigins` take our own rows (CJS) as well as Carbon's.
+   *
+   * @cjs An operation picks its rows by origin; Carbon has one.
+   * @param {string[]} allowedOrigins The origins an operation allows, of ClassInfo.Origin.
+   * @returns {boolean} True when they include CJS.
+   * @throws {TypeError} When allowedOrigins is not an array.
+   */
+  static allowsOurs(allowedOrigins)
+  {
+    if (!Array.isArray(allowedOrigins)) throw new TypeError("allowedOrigins must be an array of ClassInfo.Origin.");
+    return allowedOrigins.includes(ClassInfo.Origin.CJS);
+  }
 
   /**
    * Ours: the schema's compile, for a class asked about before or without

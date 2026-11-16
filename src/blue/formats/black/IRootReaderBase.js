@@ -20,6 +20,7 @@
 // may hold plain JavaScript storage, so the compiled entry's iid (the interface
 // Carbon would cast to) and collection (how JavaScript stores it) say what it is,
 // and the cast decides only between a mapped IList and a plain array.
+import { ClassInfo } from "../../../global/model/graph/ClassInfo.js";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { VARTYPE } from "../../../global/model/graph/graphTypes.js";
 import { cast, mappedInterfaces } from "../../compose/interface.js";
@@ -81,7 +82,7 @@ export class IRootReaderBase
      * @cjs Carbon's table has no rows but its own.
      * @type {boolean}
      */
-    blueRowsOnly = true;
+    allowedOrigins = ClassInfo.blueOrigins;
 
     /**
      * `s_propertyHandlers`: the handler for each VARTYPE (IRootReader.cpp:13-44).
@@ -568,7 +569,7 @@ export class IRootReaderBase
      */
     FindEntry(name, type)
     {
-        return (this.blueRowsOnly ? type.entries : type.entriesWithOurs).get(name) ?? null;
+        return (ClassInfo.allowsOurs(this.allowedOrigins) ? type.entriesWithOurs : type.entries).get(name) ?? null;
     }
 
     /** @abstract @returns {bigint} `ReadValue( int64_t& )`. */

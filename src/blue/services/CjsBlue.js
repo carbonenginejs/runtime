@@ -10,6 +10,7 @@
 //
 // NOTE ON DECORATORS: this folder cannot use `@` syntax (see CcpTime.js), so
 // the declarations are made imperatively at the bottom of the file.
+import { ClassInfo } from "../../global/model/graph/ClassInfo.js";
 import { CjsSchema } from "#schema";
 import { BluePaths } from "./BluePaths.js";
 import { BlueOS } from "./BlueOS.js";
@@ -83,13 +84,13 @@ export class CjsBlue
    * @param {function(object, object, (number|string|null)): void} onChild
    *   Receives the child, the member declaration, and the collection index or
    *   key (null for a direct member).
-   * @param {boolean} [blueRowsOnly=true] Whether only Carbon's own rows are walked (see
+   * @param {string[]} [allowedOrigins=ClassInfo.blueOrigins] The rows walked, by origin (see
    *   BlueClasses.enumerateChildren__Filter); false for a caller of ours that needs our members too.
    * @returns {void}
    */
-  EnumerateChildren(obj, onChild, blueRowsOnly = true)
+  EnumerateChildren(obj, onChild, allowedOrigins = ClassInfo.blueOrigins)
   {
-    BlueClasses.enumerateChildren__OnChild(obj, onChild, blueRowsOnly);
+    BlueClasses.enumerateChildren__OnChild(obj, onChild, allowedOrigins);
   }
 
   /**
@@ -102,12 +103,12 @@ export class CjsBlue
    * @param {function(object, number, object, object): void} onListItem List or set item.
    * @param {function(object, string, object, object): void} onDictItem Map value.
    * @param {function(object): boolean} filter Member declaration test.
-   * @param {boolean} [blueRowsOnly=true] Whether only Carbon's own rows are walked.
+   * @param {string[]} [allowedOrigins=ClassInfo.blueOrigins] The rows walked, by origin.
    * @returns {void}
    */
-  EnumerateChildren__Filter(obj, onAttribute, onListItem, onDictItem, filter, blueRowsOnly = true)
+  EnumerateChildren__Filter(obj, onAttribute, onListItem, onDictItem, filter, allowedOrigins = ClassInfo.blueOrigins)
   {
-    BlueClasses.enumerateChildren__Filter(obj, onAttribute, onListItem, onDictItem, filter, blueRowsOnly);
+    BlueClasses.enumerateChildren__Filter(obj, onAttribute, onListItem, onDictItem, filter, allowedOrigins);
   }
 
   /**

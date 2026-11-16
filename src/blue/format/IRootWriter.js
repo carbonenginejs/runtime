@@ -11,9 +11,10 @@
 // any member equal to a freshly constructed instance's (IRootWriter.cpp:25-37).
 // Ours writes every declared field, or the persisted ones when
 // `options.persistOnly` asks, and only Blue's own (a Carbon exposure, as the
-// row's origin BLUE says) when `options.blueRowsOnly` asks. DictWriter retains
+// row's origin BLUE says) when `options.allowedOrigins` leaves out CJS. DictWriter retains
 // the full shape: graph values keep our rows. YamlWriter opts into Carbon's
 // persisted-only traversal, its own rows only, and default comparison.
+import { ClassInfo } from "../../global/model/graph/ClassInfo.js";
 import { IRootReaderBase } from "./IRootReaderBase.js";
 import { EDITFLAGS } from "../../global/consts/blue.js";
 import { exposure as be } from "#be";
@@ -66,7 +67,8 @@ export class IRootWriter extends IRoot
       // Carbon's writer emits its own rows with PERSIST (BlueMemberIterator.cpp:169). A Carbon exposure names its
       // macro, which is how compileClassInfo sets a row's origin; ours (`meta.mapAttribute`) does not, and a READ row
       // our values path persists lacks Carbon's PERSIST bit.
-      if (options.blueRowsOnly === true && (typeof field.exposure?.macro !== "string" || (field.exposure.flags & EDITFLAGS.PERSIST) === 0)) continue;
+      if (options.allowedOrigins !== undefined && !ClassInfo.allowsOurs(options.allowedOrigins)
+        && (typeof field.exposure?.macro !== "string" || (field.exposure.flags & EDITFLAGS.PERSIST) === 0)) continue;
 
       if (field.type?.binary === true)
       {

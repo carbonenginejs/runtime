@@ -1,6 +1,7 @@
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionChildEffect.h
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionChildEffect.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionChildEffect_Blue.cpp
+import { ClassInfo } from "../../../global/model/graph/ClassInfo.js";
 import { exposure as be } from "#be";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { blue, BlueClasses } from "#blue";
@@ -294,7 +295,7 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
         seen.add(obj);
         // Ours, standing in for reference counts: every reachable object, also those only our members hold, so it
         // walks our rows as well as Carbon's.
-        blue.EnumerateChildren(obj, next => stack.push(next), false);
+        blue.EnumerateChildren(obj, next => stack.push(next), ClassInfo.blueAndOurOrigins);
       }
     };
     const retained = new Set();

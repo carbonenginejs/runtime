@@ -1,5 +1,6 @@
 // Source: blue/src/YamlWriter.h
 // Source: blue/src/YamlWriter.cpp
+import { ClassInfo } from "../../../global/model/graph/ClassInfo.js";
 import { exposure as be } from "#be";
 import { Alias, Document, Pair, Scalar, YAMLMap, YAMLSeq, isSeq } from "yaml";
 import { CjsSchema } from "#schema";
@@ -30,7 +31,7 @@ export class YamlWriter extends IRootWriter
    * @cjs Carbon's table has no rows but its own.
    * @type {boolean}
    */
-  blueRowsOnly = true;
+  allowedOrigins = ClassInfo.blueOrigins;
   _dataStream = null;
   _anchorNumber = 0;
   _document = null;
@@ -422,7 +423,7 @@ export class YamlWriter extends IRootWriter
         this._AddMappingEndEvent();
       }
     }
-    this.WriteMembers(instance, { persistOnly: true, blueRowsOnly: this.blueRowsOnly, skipDefaults: this._skipDefaults, defaultInstance });
+    this.WriteMembers(instance, { persistOnly: true, allowedOrigins: this.allowedOrigins, skipDefaults: this._skipDefaults, defaultInstance });
     this._AddMappingEndEvent();
   }
 

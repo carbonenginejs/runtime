@@ -6,6 +6,7 @@
 // Headless-first: constructing the system does NOT require an AudioContext -
 // pass one (or a factory) only when sound should actually be realized. Without
 // it, the graph runs in Carbon's null-manager/headless mode untouched.
+import { ClassInfo } from "../global/model/graph/ClassInfo.js";
 import { CjsSchema } from "../blue/schema/CjsSchema.js";
 import { blue } from "../blue/blue.js";
 import { AudGameObjResource } from "./trinity/audio/AudGameObjResource.js";
@@ -598,7 +599,7 @@ export class CjsAudioSystem
             }
 
             // Ours: every audio object in the graph, also those only our members hold.
-            blue.EnumerateChildren(value, child => stack.push(child), false);
+            blue.EnumerateChildren(value, child => stack.push(child), ClassInfo.blueAndOurOrigins);
         }
         return adopted;
     }
@@ -667,7 +668,7 @@ export class CjsAudioSystem
             }
 
             // Ours: every audio object in the graph, also those only our members hold.
-            blue.EnumerateChildren(value, child => stack.push(child), false);
+            blue.EnumerateChildren(value, child => stack.push(child), ClassInfo.blueAndOurOrigins);
         }
         return released;
     }
