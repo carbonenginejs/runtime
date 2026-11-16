@@ -1,5 +1,4 @@
 import { CjsFormat } from "../../format/CjsFormat.js";
-import { CjsGeometryFormat } from "../../format/CjsGeometryFormat.js";
 /*
  * Exposed CarbonEngineJS-facing CMF format class.
  *
@@ -13,7 +12,6 @@ import { packGraphBuffers } from "./core/pack.js";
 import { buildCmfFromShared } from "./core/shared.js";
 import { writeCmf, writeCmfAsync } from "./core/writer.js";
 import {
-    CLASS_KEYS,
     DEFAULT_VALUES,
     OUTPUT_CMF,
     OUTPUT_CMF_JSON,
@@ -38,10 +36,10 @@ import {
  *
  * The Cjs prefix marks this as a JavaScript format/construction boundary. It
  * can load CMF files, load CMF-native JSON, construct CMF-native data from
- * shared geometry, emit shared geometry when requested, or hydrate
- * caller-supplied CarbonEngineJS-style classes.
+ * shared geometry, or emit shared or GR2-shaped geometry when requested, all
+ * as plain data. The caller builds any objects from that data.
  */
-export class CjsCmfFormat extends CjsGeometryFormat
+export class CjsCmfFormat extends CjsFormat
 {
     /** Registered name; `constructor.name` does not survive minification. */
     static className = "CjsCmfFormat";
@@ -51,8 +49,6 @@ export class CjsCmfFormat extends CjsGeometryFormat
     _validateCrc = DEFAULT_VALUES.validateCrc;
 
     _decodeBuffers = DEFAULT_VALUES.decodeBuffers;
-
-    _classes = {};
 
     /** Mesh a read keeps, or null for all. */
     _meshIndex = DEFAULT_VALUES.meshIndex;
@@ -84,7 +80,6 @@ export class CjsCmfFormat extends CjsGeometryFormat
         this._emit = values.emit;
         this._validateCrc = values.validateCrc;
         this._decodeBuffers = values.decodeBuffers;
-        this._classes = values.classes;
         this._meshIndex = values.meshIndex;
         this._lodIndex = values.lodIndex;
 
@@ -103,7 +98,6 @@ export class CjsCmfFormat extends CjsGeometryFormat
             emit: this._emit,
             validateCrc: this._validateCrc,
             decodeBuffers: this._decodeBuffers,
-            classes: this._classes,
             meshIndex: this._meshIndex,
             lodIndex: this._lodIndex
         }, options);
@@ -502,8 +496,6 @@ export class CjsCmfFormat extends CjsGeometryFormat
         const packed = packGraphBuffers(buildCmfFromShared(input, options));
         return writeCmfAsync({ ...packed.graph, buffers: packed.buffers }, options);
     }
-
-    static classKeys = CLASS_KEYS;
 
     static id = "CjsCmfFormat";
 

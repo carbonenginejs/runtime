@@ -48,20 +48,17 @@ export function buildCmfFromShared(input, options = {})
  * reader.
  *
  * @param {import("./helpers.js").CmfGraph} raw CMF graph.
- * @param {import("./helpers.js").CmfClasses} classes Constructors used for hydration.
- * @param {import("./helpers.js").CmfHydrationOptions} [hydrationOptions={}] Values forwarded to SetValues.
- * @returns {object} The hydrated shared root, or its plain fields.
+ * @returns {object} The shared root.
  */
-export function buildSharedFromCmf(raw, classes, hydrationOptions = {})
+export function buildSharedFromCmf(raw)
 {
-    const hydrationClasses = createHydrationClasses(classes, hydrationOptions);
-    return hydrate("Root", {
+    return {
         cmfVersion: raw.version,
-        metadata: raw.metadata ? hydrateMetadata(raw.metadata, hydrationClasses) : null,
-        meshes: raw.meshes.map((mesh) => hydrateSharedMesh(mesh, hydrationClasses)),
-        skeletons: raw.skeletons.map((skeleton) => hydrateSkeleton(skeleton, hydrationClasses)),
-        animations: raw.animations.map((animation) => hydrateAnimation(animation, hydrationClasses))
-    }, hydrationClasses, hydrationOptions);
+        metadata: raw.metadata ? buildSharedMetadata(raw.metadata) : null,
+        meshes: raw.meshes.map((mesh) => buildSharedMesh(mesh)),
+        skeletons: raw.skeletons.slice(),
+        animations: raw.animations.slice()
+    };
 }
 
 /**
@@ -842,80 +839,54 @@ function normalizeMetadata(metadata)
 }
 
 /**
- * Hydrates one CMF mesh as a shared mesh.
+ * Builds one CMF mesh as a shared mesh.
  *
  * @param {import("./helpers.js").CmfMesh} mesh CMF mesh.
- * @param {import("./helpers.js").CmfClasses} classes Hydration class map.
- * @returns {object} The hydrated node, or its plain fields.
+ * @returns {object} The shared mesh.
  */
-function hydrateSharedMesh(mesh, classes)
+function buildSharedMesh(mesh)
 {
-    return hydrate("Mesh", {
+    return {
         name: mesh.name,
-        morphTargets: mesh.morphTargets.targets.map((target, index) => hydrate("MorphTarget", {
+        morphTargets: mesh.morphTargets.targets.map((target, index) => ({
             ...target,
             dataIsDeltas: false,
             vertex: mesh.lods[0]?.morphTargets[index]?.vertex ?? null
-        }, classes)),
+        })),
         minBounds: mesh.bounds.min,
         maxBounds: mesh.bounds.max,
-        boneBindings: mesh.boneBindings.map((binding) => hydrate("BoneBinding", {
+        boneBindings: mesh.boneBindings.map((binding) => ({
             name: binding.name,
             minBounds: binding.bounds.min,
             maxBounds: binding.bounds.max
-        }, classes)),
+        })),
         vertex: mesh.vertex ?? emptyVertex(),
         indexBuffer: mesh.indexBuffer ?? mesh.lods[0]?.indexBuffer ?? null,
-        indices: (mesh.indices ?? []).map((group) => hydrate("IndexGroup", {
+        indices: (mesh.indices ?? []).map((group) => ({
             name: group.name,
             bytesPerIndex: group.bytesPerIndex,
             firstElement: group.firstElement,
             elementCount: group.elementCount,
             pointCount: group.pointCount,
             faces: group.faces
-        }, classes)),
+        })),
         lods: mesh.lods,
         topology: mesh.topology,
         skeleton: mesh.skeleton
-    }, classes);
+    };
 }
 
 /**
- * Hydrates metadata and its entries.
+ * Builds shared metadata and its entries.
  *
  * @param {import("./helpers.js").CmfMetadata} metadata Metadata.
- * @param {import("./helpers.js").CmfClasses} classes Hydration class map.
- * @returns {object} The hydrated node, or its plain fields.
+ * @returns {object} The shared metadata.
  */
-function hydrateMetadata(metadata, classes)
+function buildSharedMetadata(metadata)
 {
-    return hydrate("Metadata", {
-        entries: metadata.entries.map((entry) => hydrate("MetadataEntry", entry, classes))
-    }, classes);
-}
-
-/**
- * Hydrates a skeleton.
- *
- * @param {import("./helpers.js").CmfSkeleton} skeleton Skeleton.
- * @param {import("./helpers.js").CmfClasses} classes Hydration class map.
- * @returns {object} The hydrated node, or its plain fields.
- */
-function hydrateSkeleton(skeleton, classes)
-{
-    return hydrate("Skeleton", skeleton, classes);
-}
-
-/**
- * Hydrates an animation.
- *
- * @param {import("./helpers.js").CmfAnimation} animation Animation.
- * @param {import("./helpers.js").CmfClasses} classes Hydration class map.
- * @returns {object} The hydrated node, or its plain fields.
- */
-function hydrateAnimation(animation, classes)
-{
-    return hydrate("Animation", animation, classes);
+    return {
+        entries: metadata.entries.slice()
+    };
 }
 
 /**
@@ -938,55 +909,4 @@ function emptyVertex()
         packedTangent: [],
         packedTangentLegacy: []
     };
-}
-
-/**
- * Constructs and populates the class registered for a key, or returns the
- * plain fields when none is registered.
- *
- * @param {string} type Class key.
- * @param {object} fields Field values.
- * @param {import("./helpers.js").CmfClasses} classes Hydration class map.
- * @param {import("./helpers.js").CmfHydrationOptions} [hydrationOptions={}] Values forwarded to SetValues.
- * @returns {object} The populated instance, or `fields`.
- */
-function hydrate(type, fields, classes, hydrationOptions = {})
-{
-    const Class = classes?.[type];
-    const options = Object.keys(hydrationOptions).length > 0 ? hydrationOptions : classes?.__hydrationOptions || {};
-    return Class ? populate(new Class(), fields, options) : fields;
-}
-
-/**
- * Populates an instance through its SetValues.
- *
- * @param {object} instance Instance to populate.
- * @param {object} fields Field values.
- * @param {import("./helpers.js").CmfHydrationOptions} [hydrationOptions={}] Values forwarded to SetValues.
- * @returns {object} The instance.
- * @throws {TypeError} When the instance has no SetValues.
- */
-function populate(instance, fields, hydrationOptions = {})
-{
-    if (!instance || typeof instance.SetValues !== "function")
-    {
-        throw new TypeError("CjsCmfFormat shared class population requires classes to implement SetValues(values)");
-    }
-    instance.SetValues(fields, { ...hydrationOptions, skipUpdate: true });
-    return instance;
-}
-
-/**
- * Creates a class map inheriting from the caller's map and carrying the
- * hydration options.
- *
- * @param {import("./helpers.js").CmfClasses} classes Caller class map.
- * @param {import("./helpers.js").CmfHydrationOptions} hydrationOptions Values forwarded to SetValues.
- * @returns {import("./helpers.js").CmfClasses} The derived class map.
- */
-function createHydrationClasses(classes, hydrationOptions)
-{
-    const map = Object.create(classes || null);
-    Object.defineProperty(map, "__hydrationOptions", { value: hydrationOptions, enumerable: false });
-    return map;
 }

@@ -53,42 +53,19 @@ test("can emit shared geometry from a CMF reader", () =>
     assert.deepEqual(mesh.indices[0].faces, [ 0, 0, 0 ]);
 });
 
-test("can emit GR2 compatibility classes from a CMF reader", () =>
+test("can emit GR2-shaped plain data from a CMF reader", () =>
 {
-    class TestModel
-    {
-        SetValues(values)
-        {
-            Object.assign(this, values);
-            return this;
-        }
-    }
-
-    class Root extends TestModel {}
-    class Mesh extends TestModel {}
-    class IndexGroup extends TestModel {}
-    class BareRoot {}
-
     const plain = CjsCmfFormat.read(makeTriangleCmf(false), { emit: "gr2" });
     assert.equal(Object.getPrototypeOf(plain), Object.prototype);
+    assert.equal(Object.getPrototypeOf(plain.meshes[0]), Object.prototype);
     assert.equal(plain.grannyFileSource, "cmf");
     assert.equal(plain.meshes[0].name, "tri");
     assert.deepEqual(plain.meshes[0].indices[0].faces, [ 0, 0, 0 ]);
 
     assert.throws(
-        () => CjsCmfFormat.read(makeTriangleCmf(false), { emit: "gr2", classes: { Root: BareRoot } }),
-        /requires classes to implement SetValues/
+        () => CjsCmfFormat.read(makeTriangleCmf(false), { emit: "gr2", classes: {} }),
+        /unknown option "classes"/
     );
-
-    const result = CjsCmfFormat.read(makeTriangleCmf(false), {
-        emit: "gr2",
-        classes: { Root, Mesh, IndexGroup }
-    });
-
-    assert.ok(result instanceof Root);
-    assert.ok(result.meshes[0] instanceof Mesh);
-    assert.ok(result.meshes[0].indices[0] instanceof IndexGroup);
-    assert.equal(result.grannyFileSource, "cmf");
 });
 
 test("loads shared geometry into CMF-native JSON", () =>

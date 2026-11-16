@@ -131,8 +131,3 @@ export const GR2_CLASS_KEYS = [
     "VectorTrack",
     "Curve"
 ];
-
-export const CLASS_KEYS = Array.from(new Set([
-    ...CMF_CLASS_KEYS,
-    ...GR2_CLASS_KEYS
-]));

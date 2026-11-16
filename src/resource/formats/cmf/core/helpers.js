@@ -1,4 +1,4 @@
-import { CLASS_KEYS, OUTPUT_CMF, OUTPUT_CMF_JSON, OUTPUT_GR2, OUTPUT_JSON, OUTPUT_NATIVE, OUTPUT_RAW, OUTPUT_SHARED } from "./constants.js";
+import { OUTPUT_CMF, OUTPUT_CMF_JSON, OUTPUT_GR2, OUTPUT_JSON, OUTPUT_NATIVE, OUTPUT_RAW, OUTPUT_SHARED } from "./constants.js";
 import { inspectCmf, readCmf } from "./schema.js";
 import { buildCmfFromShared, buildSharedFromCmf } from "./shared.js";
 import { buildGr2Animations, buildGr2Models } from "./gr2Compat.js";
@@ -6,7 +6,7 @@ import { hydrateCmf } from "./utils/hydration.js";
 import { validateCmfGraph } from "./validate.js";
 import { normalizeSelectIndex, selectCmfMeshes } from "./select.js";
 
-export { CLASS_KEYS, OUTPUT_CMF, OUTPUT_CMF_JSON, OUTPUT_GR2, OUTPUT_JSON, OUTPUT_NATIVE, OUTPUT_RAW, OUTPUT_SHARED };
+export { OUTPUT_CMF, OUTPUT_CMF_JSON, OUTPUT_GR2, OUTPUT_JSON, OUTPUT_NATIVE, OUTPUT_RAW, OUTPUT_SHARED };
 
 /**
  * Axis-aligned bounds.
@@ -333,7 +333,6 @@ export { CLASS_KEYS, OUTPUT_CMF, OUTPUT_CMF_JSON, OUTPUT_GR2, OUTPUT_JSON, OUTPU
  * @property {string} emit Output to emit.
  * @property {boolean} validateCrc Whether to check the file checksum.
  * @property {boolean} decodeBuffers Whether to decode GPU buffers.
- * @property {CmfClasses} classes Constructors used for hydration.
  * @property {number|null} meshIndex Mesh to keep, or null for all.
  * @property {number|null} lodIndex LOD to keep in each mesh, or null for all.
  * @property {string} [source] Source resource path.
@@ -343,7 +342,6 @@ export const DEFAULT_VALUES = {
     emit: OUTPUT_CMF,
     validateCrc: true,
     decodeBuffers: true,
-    classes: {},
     meshIndex: null,
     lodIndex: null
 };
@@ -354,31 +352,29 @@ export const DEFAULT_VALUES = {
  *
  * @param {object} [base={}] Base values.
  * @param {string} [base.emit] Output to emit.
- * @param {CmfClasses} [base.classes] Constructors used for hydration.
  * @param {object} [options={}] Values merged over the base.
  * @param {string} [options.emit] Output to emit.
  * @param {boolean} [options.validateCrc] Whether to check the file checksum.
  * @param {boolean} [options.decodeBuffers] Whether to decode GPU buffers.
- * @param {CmfClasses} [options.classes] Constructors used for hydration.
  * @param {number|null} [options.meshIndex] Mesh to keep; null or undefined keeps all.
  * @param {number|null} [options.lodIndex] LOD to keep in each mesh; null or undefined keeps all.
  * @returns {CmfValues} The normalized values.
- * @throws {TypeError} When an index is not a non-negative integer.
+ * @throws {TypeError} When `classes` is given, or an index is not a non-negative integer.
  */
 export function normalizeValues(base = {}, options = {})
 {
     const values = {
         ...DEFAULT_VALUES,
         ...base,
-        ...options,
-        classes: {
-            ...(base.classes ?? {}),
-            ...(options.classes ?? {})
-        }
+        ...options
     };
 
+    if (Object.hasOwn(values, "classes"))
+    {
+        throw new TypeError("CMF unknown option \"classes\"");
+    }
+
     values.emit = normalizeEmit(values.emit);
-    validateClasses(values.classes);
     values.decodeBuffers = !!values.decodeBuffers;
     values.meshIndex = normalizeSelectIndex(values.meshIndex, "CMF meshIndex");
     values.lodIndex = normalizeSelectIndex(values.lodIndex, "CMF lodIndex");
@@ -467,7 +463,7 @@ function selectRawMeshes(graph, options)
  * @param {object} owner Calling format instance or class; not read.
  * @param {Uint8Array|ArrayBuffer|ArrayBufferView|CmfGraph} input File bytes, or an existing raw graph.
  * @param {CmfValues} values Normalized reader values.
- * @returns {CmfGraph|object} The raw graph, or the hydrated CMF, shared or GR2 root.
+ * @returns {CmfGraph|object} The raw graph, or the CMF, shared or GR2 root.
  */
 export function readWithValues(owner, input, values)
 {
@@ -478,10 +474,10 @@ export function readWithValues(owner, input, values)
     }
 
     return values.emit === OUTPUT_SHARED
-        ? buildSharedFromCmf(raw, values.classes, { source: values.source })
+        ? buildSharedFromCmf(raw)
         : values.emit === OUTPUT_GR2
-            ? buildGr2FromCmf(raw, values.classes, { source: values.source })
-            : hydrateNativeRoot(raw, values.classes, { source: values.source });
+            ? buildGr2FromCmf(raw)
+            : buildNativeRoot(raw);
 }
 
 /**
@@ -491,7 +487,7 @@ export function readWithValues(owner, input, values)
  * @param {object} owner Calling format instance or class; not read.
  * @param {Uint8Array|ArrayBuffer|ArrayBufferView|CmfGraph} input File bytes, or an existing raw graph.
  * @param {CmfValues} values Normalized reader values.
- * @returns {Promise<CmfGraph|object>} The raw graph, or the hydrated CMF, shared or GR2 root.
+ * @returns {Promise<CmfGraph|object>} The raw graph, or the CMF, shared or GR2 root.
  */
 export async function readWithValuesAsync(owner, input, values)
 {
@@ -502,10 +498,10 @@ export async function readWithValuesAsync(owner, input, values)
     }
 
     return values.emit === OUTPUT_SHARED
-        ? buildSharedFromCmf(raw, values.classes, { source: values.source })
+        ? buildSharedFromCmf(raw)
         : values.emit === OUTPUT_GR2
-            ? buildGr2FromCmf(raw, values.classes, { source: values.source })
-            : hydrateNativeRoot(raw, values.classes, { source: values.source });
+            ? buildGr2FromCmf(raw)
+            : buildNativeRoot(raw);
 }
 
 /**
@@ -513,16 +509,16 @@ export async function readWithValuesAsync(owner, input, values)
  *
  * @param {object} input Shared geometry root or mesh.
  * @param {CmfValues} values Normalized reader values.
- * @returns {object} The hydrated CMF, shared or GR2 root.
+ * @returns {object} The CMF, shared or GR2 root.
  */
 export function loadSharedWithValues(input, values)
 {
     const native = selectCmfMeshes(buildCmfFromShared(input), values.meshIndex, values.lodIndex);
     return values.emit === OUTPUT_SHARED
-        ? buildSharedFromCmf(native, values.classes, { source: values.source })
+        ? buildSharedFromCmf(native)
         : values.emit === OUTPUT_GR2
-            ? buildGr2FromCmf(native, values.classes, { source: values.source })
-            : hydrateNativeRoot(native, values.classes, { source: values.source });
+            ? buildGr2FromCmf(native)
+            : buildNativeRoot(native);
 }
 
 /**
@@ -530,7 +526,7 @@ export function loadSharedWithValues(input, values)
  *
  * @param {CmfGraph} input CMF-native graph.
  * @param {CmfValues} values Normalized reader values.
- * @returns {CmfGraph|object} The selected input when `emit` is "raw", otherwise the hydrated CMF, shared or GR2 root.
+ * @returns {CmfGraph|object} The selected input when `emit` is "raw", otherwise the CMF, shared or GR2 root.
  */
 export function loadNativeWithValues(input, values)
 {
@@ -541,10 +537,10 @@ export function loadNativeWithValues(input, values)
     }
 
     return values.emit === OUTPUT_SHARED
-        ? buildSharedFromCmf(native, values.classes, { source: values.source })
+        ? buildSharedFromCmf(native)
         : values.emit === OUTPUT_GR2
-            ? buildGr2FromCmf(native, values.classes, { source: values.source })
-            : hydrateNativeRoot(native, values.classes, { source: values.source });
+            ? buildGr2FromCmf(native)
+            : buildNativeRoot(native);
 }
 
 /**
@@ -562,100 +558,94 @@ export function inspectRawCmfResult(input, options = {})
 }
 
 /**
- * Builds a hydrated GR2-shaped root from a CMF graph.
+ * Builds a GR2-shaped root from a CMF graph.
  *
  * @param {CmfGraph} raw CMF graph.
- * @param {CmfClasses} classes Constructors used for hydration.
- * @param {CmfHydrationOptions} [hydrationOptions={}] Values forwarded to SetValues.
- * @returns {object} The hydrated GR2 root.
+ * @returns {object} The GR2 root.
  */
-function buildGr2FromCmf(raw, classes, hydrationOptions = {})
+function buildGr2FromCmf(raw)
 {
-    const hydrationClasses = createHydrationClasses(classes, hydrationOptions);
-    return hydrate("Root", {
+    return {
         grannyFileFormatRevision: raw.version,
         grannyFileSource: "cmf",
-        meshes: raw.meshes.map((mesh) => hydrateGr2Mesh(mesh, hydrationClasses)),
-        models: buildGr2Models(raw).map((model) => hydrateGr2Model(model, hydrationClasses)),
-        animations: buildGr2Animations(raw).map((animation) => hydrateGr2Animation(animation, hydrationClasses))
-    }, hydrationClasses, hydrationOptions);
+        meshes: raw.meshes.map((mesh) => buildGr2Mesh(mesh)),
+        models: buildGr2Models(raw).map((model) => buildGr2Model(model)),
+        animations: buildGr2Animations(raw).map((animation) => buildGr2Animation(animation))
+    };
 }
 
 /**
- * Hydrates one CMF mesh as a GR2-shaped mesh.
+ * Builds one CMF mesh as a GR2-shaped mesh.
  *
  * @param {CmfMesh} mesh CMF mesh.
- * @param {CmfClasses} classes Hydration class map.
- * @returns {object} The hydrated mesh, or its plain fields.
+ * @returns {object} The GR2-shaped mesh.
  */
-function hydrateGr2Mesh(mesh, classes)
+function buildGr2Mesh(mesh)
 {
-    return hydrate("Mesh", {
+    return {
         name: mesh.name,
-        morphTargets: (mesh.morphTargets?.targets ?? []).map((target, index) => hydrate("MorphTarget", {
+        morphTargets: (mesh.morphTargets?.targets ?? []).map((target, index) => ({
             ...target,
             dataIsDeltas: true,
             vertex: mesh.lods?.[0]?.morphTargets?.[index]?.vertex ?? target.vertex ?? null
-        }, classes)),
+        })),
         minBounds: mesh.bounds?.min ?? [ 0, 0, 0 ],
         maxBounds: mesh.bounds?.max ?? [ 0, 0, 0 ],
-        boneBindings: (mesh.boneBindings ?? []).map((binding) => hydrate("BoneBinding", {
+        boneBindings: (mesh.boneBindings ?? []).map((binding) => ({
             name: binding.name,
             minBounds: binding.bounds?.min ?? [ 0, 0, 0 ],
             maxBounds: binding.bounds?.max ?? [ 0, 0, 0 ]
-        }, classes)),
+        })),
         vertex: mesh.vertex ?? emptyGr2Vertex(),
-        indices: (mesh.indices ?? []).map((group) => hydrate("IndexGroup", {
+        indices: (mesh.indices ?? []).map((group) => ({
             name: group.name ?? "",
             bytesPerIndex: group.bytesPerIndex ?? 2,
             faces: group.faces ?? []
-        }, classes))
-    }, classes);
+        }))
+    };
 }
 
 /**
- * Hydrates one GR2-shaped model and its skeleton.
+ * Copies one GR2-shaped model and its skeleton.
  *
  * @param {object} model GR2-shaped model from buildGr2Models.
- * @param {CmfClasses} classes Hydration class map.
- * @returns {object} The hydrated model, or its plain fields.
+ * @returns {object} The model copy.
  */
-function hydrateGr2Model(model, classes)
+function buildGr2Model(model)
 {
-    return hydrate("Model", {
+    return {
         ...model,
-        skeleton: hydrate("Skeleton", {
+        skeleton: {
             ...model.skeleton,
-            bones: model.skeleton.bones.map((bone) => hydrate("Bone", bone, classes))
-        }, classes)
-    }, classes);
+            bones: model.skeleton.bones.slice()
+        }
+    };
 }
 
 /**
- * Hydrates one GR2-shaped animation and its tracks.
+ * Copies one GR2-shaped animation and its tracks.
  *
  * @param {object} animation GR2-shaped animation from buildGr2Animations.
- * @param {CmfClasses} classes Hydration class map.
- * @returns {object} The hydrated animation, or its plain fields.
+ * @returns {object} The animation copy.
  */
-function hydrateGr2Animation(animation, classes)
+function buildGr2Animation(animation)
 {
-    return hydrate("Animation", {
+    return {
         ...animation,
-        trackGroups: animation.trackGroups.map((group) => hydrate("TrackGroup", {
+        trackGroups: animation.trackGroups.map((group) => ({
             ...group,
-            transformTracks: group.transformTracks.map((track) => hydrate("TransformTrack", {
+            transformTracks: group.transformTracks.map((track) => ({
                 ...track,
-                orientation: hydrate("Curve", track.orientation, classes),
-                position: hydrate("Curve", track.position, classes),
-                scaleShear: hydrate("Curve", track.scaleShear, classes)
-            }, classes)),
-            vectorTracks: group.vectorTracks.map((track) => hydrate("VectorTrack", {
+                orientation: track.orientation,
+                position: track.position,
+                scaleShear: track.scaleShear
+            })),
+            vectorTracks: group.vectorTracks.map((track) => ({
                 ...track,
-                valueCurve: hydrate("Curve", track.valueCurve, classes)
-            }, classes))
-        }, classes))
-    }, classes);
+                valueCurve: track.valueCurve
+            }))
+        }))
+    };
 }
 
 /**
@@ -719,57 +709,13 @@ export function toJsonValue(value)
 }
 
 /**
- * Validates a requested runtime class key for the CMF format reader.
- *
- * @param {string} type Class key.
- * @throws {TypeError} When the key is unknown.
- */
-export function validateClassKey(type)
-{
-    if (!CLASS_KEYS.includes(type))
-    {
-        throw new TypeError(`Unknown CMF class key "${type}"`);
-    }
-}
-
-/**
- * Validates a resolved runtime class constructor for the CMF format reader.
- *
- * @param {string} type Class key.
- * @param {Function} Class Constructor.
- * @throws {TypeError} When the constructor is not a function.
- */
-export function validateClass(type, Class)
-{
-    validateClassKey(type);
-    if (typeof Class !== "function")
-    {
-        throw new TypeError(`CMF class "${type}" must be a constructor`);
-    }
-}
-
-/**
- * Validates every entry of a class map.
- *
- * @param {CmfClasses} classes Class map.
- */
-function validateClasses(classes)
-{
-    for (const [ type, Class ] of Object.entries(classes ?? {}))
-    {
-        validateClass(type, Class);
-    }
-}
-
-/**
- * Hydrates a CMF-native root through the caller's classes.
+ * Builds the CMF-native root. hydrateCmf with no classes only shapes the plain
+ * graph (each mesh's first-LOD vertex and indices, and absent defaults).
  *
  * @param {CmfGraph} raw CMF graph.
- * @param {CmfClasses} classes Constructors used for hydration.
- * @param {CmfHydrationOptions} [hydrationOptions={}] Values forwarded to SetValues.
- * @returns {object} The hydrated root, or its plain fields.
+ * @returns {object} The CMF root.
  */
-function hydrateNativeRoot(raw, classes, hydrationOptions = {})
+function buildNativeRoot(raw)
 {
     return hydrateCmf({
         signature: raw.signature,
@@ -781,61 +727,5 @@ function hydrateNativeRoot(raw, classes, hydrationOptions = {})
         meshes: raw.meshes ?? [],
         skeletons: raw.skeletons ?? [],
         animations: raw.animations ?? []
-    }, classes, hydrationOptions);
-}
-
-/**
- * Constructs and populates the class registered for a key, or returns the
- * plain fields when none is registered.
- *
- * @param {string} type Class key.
- * @param {object} fields Field values.
- * @param {CmfClasses} classes Hydration class map.
- * @param {CmfHydrationOptions} [hydrationOptions={}] Values forwarded to SetValues.
- * @returns {object} The populated instance, or `fields`.
- */
-function hydrate(type, fields, classes, hydrationOptions = {})
-{
-    const Class = classes?.[type];
-    if (!Class)
-    {
-        return fields;
-    }
-
-    const options = Object.keys(hydrationOptions).length > 0 ? hydrationOptions : classes?.__hydrationOptions || {};
-    return populate(new Class(), fields, options);
-}
-
-/**
- * Populates an instance through its SetValues.
- *
- * @param {object} instance Instance to populate.
- * @param {object} fields Field values.
- * @param {CmfHydrationOptions} [hydrationOptions={}] Values forwarded to SetValues.
- * @returns {object} The instance.
- * @throws {TypeError} When the instance has no SetValues.
- */
-function populate(instance, fields, hydrationOptions = {})
-{
-    if (!instance || typeof instance.SetValues !== "function")
-    {
-        throw new TypeError("CjsCmfFormat class population requires classes to implement SetValues(values)");
-    }
-    instance.SetValues(fields, { ...hydrationOptions, skipUpdate: true });
-    return instance;
-}
-
-/**
- * Creates a class map inheriting from the caller's map and carrying the
- * hydration options.
- *
- * @param {CmfClasses} classes Caller class map.
- * @param {CmfHydrationOptions} hydrationOptions Values forwarded to SetValues.
- * @returns {CmfClasses} The derived class map.
- */
-function createHydrationClasses(classes, hydrationOptions)
-{
-    const map = Object.create(classes || null);
-    Object.defineProperty(map, "__hydrationOptions", { value: hydrationOptions, enumerable: false });
-    return map;
+    }, {}, {}, "CjsCmfFormat");
 }

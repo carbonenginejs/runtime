@@ -147,28 +147,20 @@ test("rejects malformed CMF animation channels at the GR2 boundary", () =>
     assert.throws(() => buildGr2Animations(cmf), /references a missing curve/u);
 });
 
-test("hydrates the complete CMF to GR2 compatibility graph", () =>
+test("builds the complete CMF to GR2 compatibility graph as plain data", () =>
 {
-    class Node
+    const result = CjsCmfFormat.load(makeCmf(), { emit: "gr2" });
+    for (const node of [
+        result,
+        result.models[0],
+        result.models[0].skeleton,
+        result.models[0].skeleton.bones[0],
+        result.animations[0].trackGroups[0],
+        result.animations[0].trackGroups[0].transformTracks[0],
+        result.animations[0].trackGroups[1].vectorTracks[0],
+        result.animations[0].trackGroups[1].vectorTracks[0].valueCurve
+    ])
     {
-        SetValues(values)
-        {
-            Object.assign(this, values);
-            return this;
-        }
+        assert.equal(Object.getPrototypeOf(node), Object.prototype);
     }
-    const classes = Object.fromEntries([
-        "Root", "Mesh", "BoneBinding", "IndexGroup", "MorphTarget", "Model", "Skeleton", "Bone",
-        "Animation", "TrackGroup", "TransformTrack", "VectorTrack", "Curve"
-    ].map((name) => [ name, class extends Node {} ]));
-
-    const result = CjsCmfFormat.load(makeCmf(), { emit: "gr2", classes });
-    assert.ok(result instanceof classes.Root);
-    assert.ok(result.models[0] instanceof classes.Model);
-    assert.ok(result.models[0].skeleton instanceof classes.Skeleton);
-    assert.ok(result.models[0].skeleton.bones[0] instanceof classes.Bone);
-    assert.ok(result.animations[0].trackGroups[0] instanceof classes.TrackGroup);
-    assert.ok(result.animations[0].trackGroups[0].transformTracks[0] instanceof classes.TransformTrack);
-    assert.ok(result.animations[0].trackGroups[1].vectorTracks[0] instanceof classes.VectorTrack);
-    assert.ok(result.animations[0].trackGroups[1].vectorTracks[0].valueCurve instanceof classes.Curve);
 });

@@ -1154,7 +1154,7 @@ export function writeGr2(input, writerOptions = {})
     {
         throw new CjsFormatWriteError("CjsGr2Format.write expects a native CMF v1 graph");
     }
-    const shared = buildSharedFromCmf(input, {});
+    const shared = buildSharedFromCmf(input);
     const fileInfo = buildFileInfo(input, shared, options);
     return writeGr2Container(FileInfo, fileInfo.root, fileInfo.types, {
         sectionCompression: options.sectionCompression
