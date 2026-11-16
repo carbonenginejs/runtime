@@ -57,13 +57,13 @@ nothing is allocated per member.
 
 There is no policy class or option: Blue's rules are the graph's own behaviour, and variations
 are plain options (`persistOnly`, `roundTrip`, `skipEquality`, `skipEvents`, `validate`, `idMap`,
-`initializeHeld`, `copyOverride`). The graph imports nothing from Blue: `Initialize`, `OnModified`
+`initialize`, `copyOverride`). The graph imports nothing from Blue: `Initialize`, `OnModified`
 and `OnListModified` are methods on objects, and flags are data: a member carries `flags`, and a
 definition says `initialize`, `notify` and `listNotify`.
 Member tables are cached per class and choice of flags on the compiled record.
 
 - **Set on a live object:** IsEqual, then commitValues(changedNames), children first and once
-  references resolve. It never calls Initialize unless `initializeHeld` is true.
+  references resolve. It never calls Initialize.
 - **from:** writes every value with no comparison and no change tracking, then Initialize once
   if the class has it, otherwise OnModified per NOTIFY member. Never both.
 - **copy:** Carbon's Copier. IsExactEqual skips what matches, a reference gets a new object, and a

@@ -936,13 +936,6 @@ test("set never calls Initialize, even on a class that has one", () =>
   assert.deepEqual(told(() => CjsGraph.set(object, { weight: 2 })), [ [ "OnModified", "a", "weight" ] ]);
 });
 
-test("initializeHeld true overrides that for a live set", () =>
-{
-  const object = started("a");
-
-  assert.deepEqual(told(() => CjsGraph.set(object, { weight: 2 }, { initializeHeld: true })), [ [ "Initialize", "a" ] ]);
-});
-
 test("IsEqual decides what changed on a live set: inside Carbon's tolerance is no change", () =>
 {
   const object = watched("a");
@@ -1030,7 +1023,7 @@ test("from completes children first, and a cycle completes each object once", ()
   assert.deepEqual(order, [ [ "Initialize", "child" ], [ "Initialize", "owner" ] ]);
 });
 
-test("a default child under a created owner gets Initialize, unless initializeHeld is false", () =>
+test("a default child under a created owner gets Initialize, and initialize: false withholds it from both", () =>
 {
   class Owner extends Started
   {
@@ -1043,11 +1036,9 @@ test("a default child under a created owner gets Initialize, unless initializeHe
     [ "Initialize", "owner" ]
   ]);
 
-  assert.deepEqual(told(() => CjsGraph.from(Owner, { name: "owner", child: { name: "held", weight: 3 } }, { initializeHeld: false })), [
-    [ "OnModified", "held", "name" ],
-    [ "OnModified", "held", "weight" ],
-    [ "Initialize", "owner" ]
-  ]);
+  // One flag for created and read-into objects, as Carbon's m_doInitialize (DictReader.cpp:83-92, 143-152); an
+  // IInitialize class is told nothing per member (:163-169).
+  assert.deepEqual(told(() => CjsGraph.from(Owner, { name: "owner", child: { name: "held", weight: 3 } }, { initialize: false })), []);
 });
 
 test("copy compares exactly, skips what matches and writes a difference inside tolerance", () =>

@@ -714,7 +714,7 @@ export class CjsGraph
    * records the live object, and a changed list records its whole new plain array, so the
    * record can be replayed through set. Returns that record, or false when nothing changed.
    * Then, children first and once references resolve, each changed object is told
-   * commitValues(changedNames). Set never calls Initialize, unless initializeHeld is true.
+   * commitValues(changedNames). Set never calls Initialize.
    * options: validate (default true) runs each handler's IsValidValue on the incoming value;
    * skipEquality writes every value; skipEvents tells nothing and writes lists raw; idMap, a Map
    * of id to object, is this set's _id table: its entries resolve _ref, and a record then holds
@@ -934,9 +934,10 @@ export class CjsGraph
 
     const initialize = options.initialize, declined = options.declined;
     const initializing = options.creating || options.operation === GraphOperation.COPY;
-    options.initialize = options.initializeHeld ?? (options.initializeCreated && initializing);
-    // Initialize this read or copy would give, which `initialize: false` declined.
-    options.declined = options.initializeHeld === null && !options.initializeCreated && initializing;
+    // Carbon's reader initializes an object it reads into as one it creates (DictReader.cpp:143-152), under the one
+    // flag; `initialize: false` declines both.
+    options.initialize = options.initializeCreated && initializing;
+    options.declined = !options.initializeCreated && initializing;
     const changes = this._setMembers(object, info, values, options);
     options.initialize = initialize;
     options.declined = declined;
@@ -947,8 +948,8 @@ export class CjsGraph
   /**
    * Creates the object a bag describes inside a running set, and reads the bag into it.
    * @cjs An object read into under a creation gets Initialize too, as Copier gives one to every
-   * object it fills, unless options.initializeHeld is false. CREATE decides this, not Set. An operation begun
-   * with `initialize: false` initializes nothing it creates, as a reader told SetDoInitialize(false) does.
+   * object it fills. CREATE decides this, not Set. An operation begun with `initialize: false` initializes
+   * nothing it creates or reads into, as a reader told SetDoInitialize(false) does.
    */
   static createObject(values, type, options)
   {
@@ -1287,7 +1288,6 @@ export class CjsGraph
       validate: options.validate !== false,
       skipEquality: options.skipEquality === true,
       skipEvents: options.skipEvents === true,
-      initializeHeld: options.initializeHeld ?? null,
       // Carbon's reader flag (SetDoInitialize, BlueResMan.cpp:780): false builds every object without Initialize.
       initializeCreated: options.initialize !== false,
       declined: false,

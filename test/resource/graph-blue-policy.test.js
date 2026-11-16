@@ -340,7 +340,7 @@ test("a fresh load still sends LOADFINISHED, which is how a mesh attaches its ar
 
   try
   {
-    const mesh = CjsGraph.from(Mesh, { opaqueAreas: [ { _type: "Tr2MeshArea", name: "a" } ] }, { initializeHeld: false });
+    const mesh = CjsGraph.from(Mesh, { opaqueAreas: [ { _type: "Tr2MeshArea", name: "a" } ] }, { initialize: false });
     assert.deepEqual(events, [ BLUELISTEVENT.BELIST_LOADFINISHED ], "DictReader.cpp:472-475");
     assert.equal(mesh.opaqueAreas.length, 1);
   }
