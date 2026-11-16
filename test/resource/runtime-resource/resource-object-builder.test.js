@@ -490,6 +490,7 @@ test("LoadObject logs a file no file system has and answers null, as Carbon's do
   assert.equal(await resMan.LoadObject("res:/no/such/file.missing", LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE), null);
   // BlueResMan.cpp:662-666: an empty path is logged and answers null too.
   assert.equal(await resMan.LoadObject(""), null);
+  assert.equal(await resMan.LoadObject(null), null);
 });
 
 test("LoadObject does not keep a file it could not read, so a later call reads it once it exists", async () =>

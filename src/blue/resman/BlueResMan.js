@@ -1470,8 +1470,9 @@ export class BlueResMan
   LoadObject(path, init = LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE, options = {})
   {
     BlueResMan.resManLoadObjectCalls++;
-    // Carbon (BlueResMan.cpp:662-666): an empty path is logged and answers null.
-    if (path === "")
+    // Carbon (BlueResMan.cpp:659-666): an empty path, a null one included (BlueFileUtil.cpp:27-31), is logged and
+    // answers null.
+    if (path === "" || path === null || path === undefined)
     {
       CcpLog.CCP_LOGERR_CH(s_ch, "LoadObject called with an empty path");
       return Promise.resolve(null);

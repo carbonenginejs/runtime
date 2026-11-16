@@ -85,7 +85,8 @@ export class CjsBlue
    *   Receives the child, the member declaration, and the collection index or
    *   key (null for a direct member).
    * @param {string[]} [allowedOrigins=ClassInfo.blueOrigins] The rows walked, by origin (see
-   *   BlueClasses.enumerateChildren__Filter); false for a caller of ours that needs our members too.
+   *   BlueClasses.enumerateChildren__Filter); ClassInfo.blueAndOurOrigins for a caller of ours that needs our
+   *   members too.
    * @returns {void}
    */
   EnumerateChildren(obj, onChild, allowedOrigins = ClassInfo.blueOrigins)

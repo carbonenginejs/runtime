@@ -75,12 +75,12 @@ export class IRootReaderBase
     static className = "IRootReaderBase";
 
     /**
-     * Whether attributes are found among Carbon's own rows only (origin BLUE), as Carbon's member table holds
-     * them. False also finds the rows our classes add with `meta.mapAttribute`; set it only to read a file our
-     * tools wrote with them.
+     * The rows attributes are found among, by origin: Carbon's own (BLUE) by default, as Carbon's member table
+     * holds them. Origins that include CJS (ClassInfo.blueAndOurOrigins) also find the rows our classes add with
+     * `meta.mapAttribute`; set them only to read a file our tools wrote with them.
      *
      * @cjs Carbon's table has no rows but its own.
-     * @type {boolean}
+     * @type {string[]}
      */
     allowedOrigins = ClassInfo.blueOrigins;
 

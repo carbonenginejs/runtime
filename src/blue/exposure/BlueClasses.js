@@ -718,8 +718,9 @@ export class BlueClasses extends IBlueClasses
    * @param {function(object): boolean} filter Member declaration test.
    * @param {string[]} [allowedOrigins=ClassInfo.blueOrigins] The rows walked, by origin. Carbon's rows (BLUE) are walked as Carbon walks them: the class's
    *   own table, then each exposure parent's (Find.h:72-94), so a class whose exposure ends without
-   *   EXPOSURE_CHAINTO walks none of its JavaScript parent's rows. False walks every typed member of the
-   *   JavaScript class and its parents, ours included, for a caller of ours that needs them.
+   *   EXPOSURE_CHAINTO walks none of its JavaScript parent's rows. Origins that include CJS
+   *   (ClassInfo.blueAndOurOrigins) walk every typed member of the JavaScript class and its parents, ours
+   *   included, for a caller of ours that needs them.
    * @cjs the trailing `allowedOrigins`: Carbon's table holds only its own rows.
    * @returns {void}
    */

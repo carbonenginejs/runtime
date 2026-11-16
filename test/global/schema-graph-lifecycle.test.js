@@ -343,9 +343,9 @@ test("initialize: false also leaves an IInitialize object a load reads into unto
     { name: "child", key: "child", type: { kind: "root", className: "LifecycleHeldLeaf" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } }
   ] });
   const values = { _type: "LifecycleHeldRoot", child: { value: 4 } };
-  const run = build => { calls.length = 0; build(); return calls.slice(); };
+  const run = build => { calls.length = 0; const root = build(); return { calls: calls.slice(), value: root.child.value }; };
 
   // DictReader.cpp:163-169: an IInitialize class gets no per-member notification, Initialize or not.
-  assert.deepEqual(run(() => CjsGraph.from(HeldRoot, values, { initialize: false })), []);
-  assert.deepEqual(run(() => new DictReader({ initialize: false }).CreateObject(values, HeldRoot)), []);
+  assert.deepEqual(run(() => CjsGraph.from(HeldRoot, values, { initialize: false })), { calls: [], value: 4 });
+  assert.deepEqual(run(() => new DictReader({ initialize: false }).CreateObject(values, HeldRoot)), { calls: [], value: 4 });
 });
