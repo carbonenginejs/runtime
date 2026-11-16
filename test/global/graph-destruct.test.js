@@ -78,7 +78,7 @@ test("only an answer of exactly false refuses", () =>
   assert.equal(destructed, 1);
 });
 
-test("an OnDestruct that throws leaves the object alive; a destructor that throws leaves it DESTRUCTING", () =>
+test("an OnDestruct that throws leaves the object alive; a destructor that throws leaves it DESTRUCTED and rethrows", () =>
 {
   let fail = true, destructed = 0;
   class Fragile extends ICjsGraphRoot { OnDestruct(options) { if (fail) throw new Error("hook failure"); return super.OnDestruct(options); } }
@@ -94,7 +94,8 @@ test("an OnDestruct that throws leaves the object alive; a destructor that throw
   CjsGraph.define(Broken, { name: "BrokenOwner", capabilities: [ "destruct" ], destructor() { throw new Error("destructor failure"); } });
   const broken = new Broken();
   assert.throws(() => broken.Destruct(), /destructor failure/);
-  assert.equal(broken.__cjs.state, CjsGraphState.State.DESTRUCTING);
+  assert.equal(broken.__cjs.state, CjsGraphState.State.DESTRUCTED, "never left half-destroyed");
+  assert.equal(broken.IsDestructed(), true);
   assert.equal(broken.Destruct(), false, "a retry answers false");
 });
 

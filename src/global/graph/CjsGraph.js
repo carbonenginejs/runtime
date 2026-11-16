@@ -521,8 +521,10 @@ export class CjsGraph
    *    becomes DESTRUCTED.
    * @cjs JavaScript ends nothing by itself, so the graph holds the state. OnDestruct is one method,
    * the most derived, found by ordinary dispatch. No member is entered and no reference is cleared.
-   * A _Destructor that throws leaves the state at DESTRUCTING. Only an answer of exactly false
-   * refuses. An object with no __cjs field gains one here.
+   * A _Destructor that throws still leaves the object DESTRUCTED, and the error is rethrown: a C++
+   * destructor that throws ends the program, so Carbon has no half-destroyed object to copy, and one
+   * left DESTRUCTING would read as alive to nothing and destructed to nothing. Only an answer of
+   * exactly false refuses. An object with no __cjs field gains one here.
    * @param {object} target The registered object.
    * @param {*} [options] Whatever the caller gave Destruct, handed to OnDestruct unchanged.
    * @returns {boolean} True if it ran; false on a second call or a refusal.
@@ -536,8 +538,14 @@ export class CjsGraph
 
     const state = this.getState(target);
     state.state = CjsGraphState.State.DESTRUCTING;
-    for (let i = 0; i < teardown.destructors.length; i++) teardown.destructors[i].call(target);
-    state.state = CjsGraphState.State.DESTRUCTED;
+    try
+    {
+      for (let i = 0; i < teardown.destructors.length; i++) teardown.destructors[i].call(target);
+    }
+    finally
+    {
+      state.state = CjsGraphState.State.DESTRUCTED;
+    }
     return true;
   }
 
