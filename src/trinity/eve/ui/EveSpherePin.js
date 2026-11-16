@@ -36,7 +36,7 @@ const treeMap = new WeakMap();
 /** A UI sphere pin: authored SRT placement plus the pin constant record. */
 @be.define({
   name: "EveSpherePin",
-  inherit: [ IInitialize, ITr2Renderable, IEveTransform, IEveSpaceObject2, ITr2Pickable, INotify, Tr2DeviceResource ],
+  inherit: [ IInitialize, ITr2Renderable, IEveTransform, IEveSpaceObject2, Tr2DeviceResource, ITr2Pickable, INotify ],
   // EveSpherePin_Blue.cpp:10-46, in Carbon's order.
   interfaces: [ IInitialize, ITr2Renderable, IEveTransform, IEveSpaceObject2, ITr2Pickable, INotify ],
   members: [

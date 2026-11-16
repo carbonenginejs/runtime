@@ -31,13 +31,14 @@ const PI_F = Math.fround(3.14159265);
  * variable-store metadata.
  */
 @be.define("Tr2IntSkinnedObject")
-@be.inherit(IInitialize, INotify, ITr2InteriorDynamic, ITr2Pickable, ITr2BoundingBox, IBluePlacementObserver)
-@be.mapInterface(IInitialize)
-@be.mapInterface(INotify)
-@be.mapInterface(ITr2Interior)
+// Tr2IntSkinnedObject.h:25-30 with Tr2SkinnedObject as the extends, and Tr2IntSkinnedObject_Blue.cpp:12-19, in Carbon's order.
+@be.inherit(ITr2InteriorDynamic, IInitialize, ITr2Pickable, IBluePlacementObserver, ITr2BoundingBox)
 @be.mapInterface(ITr2InteriorDynamic)
+@be.mapInterface(ITr2Interior)
+@be.mapInterface(IInitialize)
 @be.mapInterface(ITr2Pickable)
 @be.mapInterface(ITr2BoundingBox)
+@be.mapInterface(INotify)
 @be.mapInterface(IBluePlacementObserver)
 @be.exposureChainTo(Tr2SkinnedObject)
 export class Tr2IntSkinnedObject extends Tr2SkinnedObject

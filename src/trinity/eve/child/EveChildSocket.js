@@ -24,18 +24,17 @@ import { IEveSocketParameter } from "../socket/IEveSocketParameter.js";
 
 /** A named attachment point on a ship that resolves and hot-reloads a plugged-in child resource, forwarding controller and registration calls to it. */
 @be.define("EveChildSocket")
-@be.inherit(ITr2CurveSetOwner, IInitialize, INotify)
+// EveChildSocket.h:21-31 after EveSpaceObjectChild and EveChildTransform (the extends chain), in Carbon's order.
+@be.inherit(ITr2CurveSetOwner, IInitialize, INotify, IEveEffectChildrenOwner, ITr2DebugRenderable, IShaderConfigurer, ITr2SoundEmitterOwner, EveEntity)
 @be.mapInterface(EveSpaceObjectChild)
 @be.mapInterface(IEveSpaceObjectChild)
 @be.mapInterface(ITr2CurveSetOwner)
 @be.mapInterface(IInitialize)
 @be.mapInterface(INotify)
 @be.mapInterface(IEveEffectChildrenOwner)
-@be.mapInterface(ITr2DebugRenderable)
 @be.mapInterface(IShaderConfigurer)
 @be.mapInterface(ITr2SoundEmitterOwner)
 @be.mapInterface(EveEntity)
-@be.inherit(IEveEffectChildrenOwner, ITr2DebugRenderable, IShaderConfigurer, ITr2SoundEmitterOwner)
 @be.mapMethodAndWrap([ "RebuildLocalTransform", "GetParent", "GetOwner" ])
 @be.mapPropertyReadOnly__Field("partTag")
 @be.mapAttribute(be.READ, "worldTransform")

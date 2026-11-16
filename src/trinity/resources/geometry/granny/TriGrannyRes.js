@@ -3,7 +3,7 @@
 // Source: trinity/trinity/Resources/TriGrannyRes_Blue.cpp
 import { exposure as be } from "#be";
 import { CjsSchema, type } from "#schema";
-import { BlueAsyncRes, ICacheable, blue as blueService } from "#blue";
+import { BlueAsyncRes, IBlueResource, ICacheable, blue as blueService } from "#blue";
 import * as CcpLog from "../../../../global/logging/ccpLog.js";
 import { CjsGr2Format } from "../../../../resource/formats/gr2/CjsGr2Format.js";
 import { readGr2Sections } from "../../../../resource/formats/gr2/core/reader.js";
@@ -1461,6 +1461,8 @@ CjsSchema.decorateMethod(TriGrannyRes, "CreateGeometryRes", be.mapMethodAndWrap(
 CjsSchema.decorateMethod(TriGrannyRes, "BakeBlendshapeFromScript", be.mapMethodAndWrap("BakeBlendshape"));
 CjsSchema.exposure.define("TriGrannyRes")(TriGrannyRes);
 be.inherit(ICacheable)(TriGrannyRes, { kind: "class" });
+// TriGrannyRes_Blue.cpp:32-33, in Carbon's order.
+CjsSchema.exposure.mapInterface(IBlueResource)(TriGrannyRes);
 CjsSchema.exposure.mapInterface(ICacheable)(TriGrannyRes);
 // Carbon: TriGrannyRes::ExposeToBlue (trinity/trinity/Resources/TriGrannyRes_Blue.cpp:173).
 CjsSchema.be.chainTo(BlueAsyncRes)(TriGrannyRes);

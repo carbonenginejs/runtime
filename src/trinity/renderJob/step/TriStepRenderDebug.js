@@ -3,6 +3,7 @@ import { exposure as be } from "#be";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
+import { IRenderCallback } from "../../core/IRenderCallback.js";
 import { TriLineSet } from "../../core/line/TriLineSet.js";
 import { vec3 } from "#math/vec3";
 
@@ -14,6 +15,8 @@ import { vec3 } from "#math/vec3";
  * makes neither the raw buffer nor the text renderers.
  */
 @be.define("TriStepRenderDebug")
+// TriStepRenderDebug.h:18-20 after TriRenderStep (the extends); ITr2DebugRenderer is not ported yet, so it is left out.
+@be.inherit(IRenderCallback)
 @be.mapInterface(TriRenderStep)
 @be.exposureChainTo(TriRenderStep)
 export class TriStepRenderDebug extends TriRenderStep

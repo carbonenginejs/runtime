@@ -14,6 +14,7 @@ import { Failed, Tr2BufferDescriptionAL } from "#trinityal";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { Tr2RingVertexBuffer } from "../device/Tr2RingVertexBuffer.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
+import { IRoot } from "../../../blue/exposure/IRoot.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
 
@@ -39,6 +40,7 @@ function Lcm(a, b)
  */
 @be.define({
   name: "Tr2QuadRenderer",
+  // Tr2QuadRenderer.h:22-23 after IRoot (the extends).
   inherit: [ Tr2DeviceResource ],
   // Tr2QuadRenderer_Blue.cpp:11-19, in Carbon's order.
   members: [
@@ -46,7 +48,7 @@ function Lcm(a, b)
     [ be.PROP_RO, "instanceDataSize" ]
   ]
 })
-export class Tr2QuadRenderer
+export class Tr2QuadRenderer extends IRoot
 {
   /** @cjs Shared renderer infrastructure survives timer eviction; native release still applies on reset. */
   _neverPurge = true;
@@ -88,6 +90,7 @@ export class Tr2QuadRenderer
   /** Carbon's constructor (cpp:25-35): the ring grows 512 KiB at a time. */
   constructor()
   {
+    super();
     this._vertexBuffer = new Tr2RingVertexBuffer();
     this._vertexBuffer.SetSizeIncrement(512 * 1024);
   }

@@ -17,7 +17,7 @@ import "#consts/graphics/trinityEnums";
 /** Fires authored audio events as playback time crosses ordered event keys on a timeline curve. */
 @be.define({
   name: "AudEventCurve",
-  inherit: [ IInitialize, ITriFunction, ITriCurveLength ],
+  inherit: [ ITriFunction, IInitialize, ITriCurveLength ],
   // AudEventCurve_Blue.cpp:15-110, in Carbon's order.
   interfaces: [ ITriFunction, IInitialize, ITriCurveLength ],
   members: [

@@ -22,6 +22,7 @@ import { EveDamageOverlay } from "../../overlays/EveDamageOverlay.js";
 import { EveDamageOverlayOwnerInfo } from "../../overlays/EveDamageOverlayOwnerInfo.js";
 import { EveGetLocatorPose } from "../../locator/EveLocatorSets.js";
 import { ITr2Renderable } from "../../../core/ITr2Renderable.js";
+import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
 import { Tr2EffectStateManager } from "../../../shader/Tr2EffectStateManager.js";
 import { EveChildInstancedMeshArea } from "./EveChildInstancedMeshArea.js";
 import { EveChildInstancedMeshInstance } from "./EveChildInstancedMeshInstance.js";
@@ -67,13 +68,14 @@ function FindDamageLocators(sets)
  * raytracing build are unported). The Tr2DeviceResource hook still unregisters it.
  */
 @be.define("EveChildInstancedMeshes")
-@be.inherit(ITr2Renderable, IEveShadowCaster, IEveInstanceMeshProvider, Tr2DeviceResource)
+// EveChildInstancedMeshes.h:16-24 after EveSpaceObjectChild (the extends chain), in Carbon's order. IBlueAsyncResNotifyTarget
+// (h:19) is left out: declaring it installs notify-target throwers this class does not implement.
+@be.inherit(EveEntity, IEveShadowCaster, IEveInstanceMeshProvider, ITr2DebugRenderable, ITr2Renderable, Tr2DeviceResource)
 @be.mapInterface(EveSpaceObjectChild)
 @be.mapInterface(IEveSpaceObjectChild)
 @be.mapInterface(EveEntity)
-@be.mapInterface(ITr2Renderable)
 @be.mapInterface(IEveShadowCaster)
-@be.mapInterface(IEveInstanceMeshProvider)
+@be.mapInterface(ITr2Renderable)
 @be.mapMethodAndWrap([ "GetParent", "GetOwner" ])
 @be.mapPropertyReadOnly__Field("partTag")
 export class EveChildInstancedMeshes extends EveSpaceObjectChild

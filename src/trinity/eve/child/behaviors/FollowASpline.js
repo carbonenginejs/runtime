@@ -34,7 +34,7 @@ const DEBUG_TRANSFORM = mat4.create();
 /** A steering behaviour that pulls unassigned drones into spline tunnel entrances and steers locked drones along their assigned tunnel's points toward the exit. */
 @be.define({
   name: "FollowASpline",
-  inherit: [ IListNotify, INotify, IBehavior ],
+  inherit: [ IBehavior, IListNotify, INotify ],
   // FollowASpline_Blue.cpp:22-37, in Carbon's order.
   interfaces: [ IBehavior, INotify ],
   members: [

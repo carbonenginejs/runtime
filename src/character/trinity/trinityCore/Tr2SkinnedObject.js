@@ -29,7 +29,7 @@ import { TriCurveSet } from "../../../trinity/curves/TriCurveSet.js";
  * @abstract
  */
 @be.define("Tr2SkinnedObject")
-@be.inherit(ITr2Renderable, IWorldPosition, IListNotify, INotify, ITr2SkinnedObject, ITr2DebugRenderable)
+@be.inherit(ITr2Renderable, ITr2SkinnedObject, IWorldPosition, IListNotify, INotify, ITr2DebugRenderable)
 @be.mapInterface(ITr2Renderable)
 @be.mapInterface(IWorldPosition)
 @be.mapInterface(IListNotify)

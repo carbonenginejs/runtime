@@ -38,6 +38,7 @@ import { TriVariableContentType } from "../generated/trinityCore/enums.js";
 import { Tr2Renderer } from "../core/Tr2Renderer.js";
 import "./Tr2SpriteObjectBase.js";
 import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
+import { IRenderCallback } from "../core/IRenderCallback.js";
 
 /** Carbon's effect path for the 2D UI ubershader (Tr2Sprite2dScene.cpp:52). @type {string} */
 const EFFECT_UBERSHADER_RESPATH = "res:/Graphics/Effect/UI/UberShader.fx";
@@ -64,7 +65,8 @@ const s_layerIndices = [0, 1, 3, 3, 1, 2];
  */
 @be.define({
   name: "Tr2Sprite2dScene",
-  inherit: [ INotify, Tr2DeviceResource ],
+  // Tr2Sprite2dScene.h:29-32 after ITr2Scene (the extends), in Carbon's order.
+  inherit: [ INotify, IRenderCallback, Tr2DeviceResource ],
   interfaces: [ ITr2Scene, ITr2Updateable, INotify ],
   // Tr2Sprite2dScene_Blue.cpp:30-252, in Carbon's order.
   members: [

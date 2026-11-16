@@ -2,8 +2,7 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildTurret.cpp
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildTurret_Blue.cpp
 import { exposure as be } from "#be";
-import { INotify } from "../../../blue/exposure/INotify.js";
-import { IInitialize } from "../../../blue/exposure/IInitialize.js";
+import { ITr2PoseModifier } from "../../core/animation/ITr2PoseModifier.js";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { CjsSchema, type } from "#schema";
@@ -41,7 +40,8 @@ const INVERSE_WORLD_SCRATCH = mat4.create();
  */
 @be.define({
   name: "EveChildTurret",
-  inherit: [ IInitialize, INotify ],
+  // EveChildTurret.h:15-17 after EveChildMesh (the extends chain).
+  inherit: [ ITr2PoseModifier ],
   // EveChildTurret_Blue.cpp:13-108, in Carbon's order.
   members: [
     [ be.ATTR, "isOnline", be.READWRITE ],

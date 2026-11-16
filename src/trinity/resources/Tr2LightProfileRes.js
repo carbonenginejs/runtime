@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Resources/Tr2LightProfileRes.h
 import { exposure as be } from "#be";
 import { CjsSchema } from "#schema";
-import { BlueAsyncRes, ICacheable, blue as blueService } from "#blue";
+import { BlueAsyncRes, IBlueResource, ICacheable, blue as blueService } from "#blue";
 import { assertResourcePayloadObject } from "./resourceBoundary.js";
 import { HostBitmap, LoadParameters } from "#imageio";
 import { PixelFormat, TextureType } from "#consts/render-context";
@@ -469,6 +469,8 @@ CjsSchema.exposure.mapICacheableMethods()(Tr2LightProfileRes);
 CjsSchema.decorateMethod(Tr2LightProfileRes, "GetThumbnail", be.mapMethodAndWrap());
 CjsSchema.exposure.define("Tr2LightProfileRes")(Tr2LightProfileRes);
 be.inherit(ICacheable)(Tr2LightProfileRes, { kind: "class" });
+// Tr2LightProfileRes_Blue.cpp:33-34, in Carbon's order.
+CjsSchema.exposure.mapInterface(IBlueResource)(Tr2LightProfileRes);
 CjsSchema.exposure.mapInterface(ICacheable)(Tr2LightProfileRes);
 // Carbon: Tr2LightProfileRes::ExposeToBlue (trinity/trinity/Resources/Tr2LightProfileRes_Blue.cpp:44).
 CjsSchema.be.chainTo(BlueAsyncRes)(Tr2LightProfileRes);

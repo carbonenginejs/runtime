@@ -52,6 +52,7 @@ import { EveDamageOverlay } from "../overlays/EveDamageOverlay.js";
 import { EveDamageOverlayOwnerInfo } from "../overlays/EveDamageOverlayOwnerInfo.js";
 import { EveMeshOverlayEffect } from "../overlays/EveMeshOverlayEffect.js";
 import { ITr2Renderable } from "../../core/ITr2Renderable.js";
+import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 import { IEveChildTransformModifier } from "./modifiers/IEveChildTransformModifier.js";
@@ -81,7 +82,9 @@ const NO_BONE_TRANSFORMS = { bones: null, boneCount: 0 };
  */
 @be.define({
   name: "EveChildMesh",
-  inherit: [ ITr2Renderable, IEveShadowCaster, IListNotify, IInitialize, INotify, IListNotify, ITr2GrannyAnimationOwner, IEveSpaceObjectDecalOwner, IEveSpaceObjectAttachmentOwner, Tr2DeviceResource ],
+  // EveChildMesh.h:58-74 after EveSpaceObjectChild and EveChildTransform (the extends chain), in Carbon's order.
+  // ITr2MeshMorph (h:73, ITr2MeshMorph.h:8-12) is not ported yet, so it is left out.
+  inherit: [ ITr2Renderable, IInitialize, ITr2DebugRenderable, IListNotify, ITr2GrannyAnimationOwner, EveEntity, INotify, IEveSpaceObjectDecalOwner, IEveSpaceObjectAttachmentOwner, ITr2LightOwner, IEveShadowCaster, Tr2DeviceResource, ITr2Pickable ],
   // EveChildMesh_Blue.cpp:11-98, in Carbon's order.
   interfaces: [ EveEntity, IEveSpaceObjectDecalOwner, EveSpaceObjectChild, IEveSpaceObjectChild, ITr2Renderable, IInitialize, INotify, ITr2GrannyAnimationOwner, IEveSpaceObjectAttachmentOwner, ITr2LightOwner, ITr2Pickable, IEveShadowCaster ],
   members: [

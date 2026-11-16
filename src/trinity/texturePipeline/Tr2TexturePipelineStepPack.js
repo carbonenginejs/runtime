@@ -1,6 +1,5 @@
 import { exposure as be } from "#be";
 import { Tr2TexturePackChannel } from "./Tr2TexturePackChannel.js";
-import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepPack.h
 //   trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepPack.cpp
 // Schema: format-carbon resources/Tr2TexturePipelineStepPack.json; maintained by the runtime resource layer.
@@ -18,7 +17,7 @@ import { ITr2TexturePipelineStep } from "./ITr2TexturePipelineStep.js";
 const s_texturePipelineChannel = CcpLog.CCP_LOG_DEFINE_CHANNEL("TexturePipeline", "trinity");
 
 /** Persisted pipeline-step record mirroring Carbon's pack step, naming the target pixel format and the four per-channel pack sources. */
-export class Tr2TexturePipelineStepPack extends IRoot
+export class Tr2TexturePipelineStepPack extends ITr2TexturePipelineStep
 {
 
   /**

@@ -1063,6 +1063,8 @@ be.mapMethodAndWrap()(BlackReader.prototype, "CreateObjectFromStream");
 be.mapMethodAndWrap()(BlackReader.prototype, "CreateObjectFromFile");
 be.mapMethodAndWrap()(BlackReader.prototype, "GetVersionsSupported");
 be.mapICacheableMethods()(BlackReader);
+// BlackReader.h:17-21, in Carbon's order. IRootReaderBase, Carbon's last base, is the extends: it holds the implementation.
+be.inherit(IBlueObjectBuilder, ICacheable, IRootReader)(BlackReader);
 be.define("BlackReader")(BlackReader);
 be.mapInterface(IRootReader)(BlackReader);
 be.mapInterface(IBlueObjectBuilder)(BlackReader);

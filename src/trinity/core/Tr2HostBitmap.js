@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Tr2HostBitmap.h
 // Source: trinity/trinity/Tr2HostBitmap.cpp
 // Source: trinity/trinity/Tr2HostBitmap_Blue.cpp
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { IRoot } from "../../blue/exposure/IRoot.js";
 import { exposure as be } from "#be";
 // Maintained promotion: native ImageIO storage replaces the generated model snapshots.
 // Async saving and the explicit unimplemented Trinity methods remain unsupported.
@@ -53,17 +53,6 @@ function parseIntTuple(tuple, count)
 /** Describes a CPU-resident bitmap's dimensions, format, mip count, image type, and diagnostic name. */
 export class Tr2HostBitmap extends HostBitmap
 {
-
-  /**
-   * Ends this object, once: its C++ destruction, level by level.
-   * @cjs Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
-   * @param {*} [options] Handed to an OnDestruct, where a class below this one has one.
-   * @returns {boolean} True if it ran; false on a second call.
-   */
-  Destruct(options)
-  {
-    return CjsGraph.destruct(this, options);
-  }
 
   /**
    * Carbon: ~Tr2HostBitmap (trinity/trinity/Tr2HostBitmap.cpp:20-29): calls Destroy.
@@ -1134,6 +1123,10 @@ export class Tr2HostBitmap extends HostBitmap
 
 }
 
+// Tr2HostBitmap.h:20-21: IRoot, then HostBitmap (the extends) and Tr2AsyncSave, which is not ported yet. IRoot supplies Destruct.
+be.inherit(IRoot)(Tr2HostBitmap);
+// Tr2HostBitmap_Blue.cpp:438-660: its own table, IRoot and the class, ending without a chain.
+be.mapInterface()(Tr2HostBitmap);
 CjsSchema.be.define(Tr2HostBitmap, {
   name: "Tr2HostBitmap",
   capabilities: [ "destruct" ],

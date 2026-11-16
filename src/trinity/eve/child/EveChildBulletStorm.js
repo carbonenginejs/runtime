@@ -36,7 +36,8 @@ const INSTANCE_STRIDE = 40;
 /** Locator-driven bullet-storm child: instances, target blobs, and the clip-sphere state machine. */
 @be.define({
   name: "EveChildBulletStorm",
-  inherit: [ ITr2Renderable, Tr2DeviceResource, IInitialize ],
+  // EveChildBulletStorm.h:36-41 after EveSpaceObjectChild (the extends chain), in Carbon's order.
+  inherit: [ ITr2Renderable, Tr2DeviceResource, INotify, IInitialize ],
   // EveChildBulletStorm_Blue.cpp:10-41, in Carbon's order.
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, ITr2Renderable, INotify ],
   members: [

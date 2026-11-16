@@ -5,7 +5,7 @@ import { blue as blueService } from "#blue/blue";
 import { exposure as be } from "#be";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { CjsSchema, meta, type } from "#schema";
-import { BlueAsyncRes, ICacheable } from "#blue";
+import { BlueAsyncRes, IBlueResource, ICacheable } from "#blue";
 import { HostBitmap } from "#imageio";
 import { PixelFormat } from "#consts/render-context";
 import { resourcePayloadError, validateResourcePayload } from "../resourceBoundary.js";
@@ -207,6 +207,8 @@ CjsSchema.decorateMethod(Tr2ImageRes, "IsPixelOpaque", be.mapMethodAndWrap());
 CjsSchema.exposure.mapICacheableMethods()(Tr2ImageRes);
 be.define("Tr2ImageRes")(Tr2ImageRes);
 be.inherit(ICacheable)(Tr2ImageRes, { kind: "class" });
+// Tr2ImageRes_Blue.cpp:25-26, in Carbon's order.
+CjsSchema.exposure.mapInterface(IBlueResource)(Tr2ImageRes);
 CjsSchema.exposure.mapInterface(ICacheable)(Tr2ImageRes);
 // Carbon: Tr2ImageRes::ExposeToBlue (trinity/trinity/Resources/Tr2ImageRes_Blue.cpp:52).
 CjsSchema.be.chainTo(BlueAsyncRes)(Tr2ImageRes);

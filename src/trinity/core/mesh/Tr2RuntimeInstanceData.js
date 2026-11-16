@@ -24,14 +24,17 @@ import { ITr2GenericEmitter } from "../../particle/ITr2GenericEmitter/ITr2Generi
  * Owns a CPU instance stream and its shared AL allocation - a layout, packed
  * per-instance rows and their bounding box - and can spawn the same rows into a
  * particle system on demand.
+ *
+ * Bases are Tr2RuntimeInstanceData.h:23-27 and the table _Blue.cpp:401-405, in Carbon's order, plus ICopierCustomAssignment.
+ * @cjs ICopierCustomAssignment is inherited and mapped, which Carbon's is not: Copier copies the layout and rows, which are not members, only through a mapped AssignTo.
  */
 @be.define("Tr2RuntimeInstanceData")
-@be.inherit(ITr2InstanceData, ITr2GpuBuffer, ICopierCustomAssignment, Tr2DeviceResource)
+@be.inherit(ITr2GenericEmitter, Tr2DeviceResource, ITr2GpuBuffer, ICopierCustomAssignment)
 @be.mapInterface(ITr2InstanceData)
 @be.mapInterface(ITr2GenericEmitter)
 @be.mapInterface(ITr2GpuBuffer)
 @be.mapInterface(ICopierCustomAssignment)
-export class Tr2RuntimeInstanceData
+export class Tr2RuntimeInstanceData extends ITr2InstanceData
 {
   /**
    * Builds instance data from a values bag, which may carry `layout` and `rows`: SOF emits both

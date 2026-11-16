@@ -39,6 +39,7 @@ import {
   stampChildTransforms
 } from "../perObjectData/childPerObjectRecords.js";
 import { ITr2Renderable } from "../../core/ITr2Renderable.js";
+import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
 import { ITr2CurveSetOwner } from "../../curves/ITr2CurveSetOwner.js";
 import { ITr2SoundEmitterOwner } from "../ITr2SoundEmitterOwner.js";
 import { ITr2ControllerOwner } from "../../controllers/ITr2ControllerOwner.js";
@@ -67,7 +68,8 @@ const ZERO_VEC3 = vec3.create();
  */
 @be.define({
   name: "EveChildContainer",
-  inherit: [ ITr2Renderable, ITr2CurveSetOwner, IInitialize, ITr2SoundEmitterOwner, ITr2ControllerOwner, IEveInheritPropertiesOwner, IInitialize, IListNotify, INotify, IEveEffectChildrenOwner, IEveSpaceObjectAttachmentOwner ],
+  // EveChildContainer.h:33-49 after EveSpaceObjectChild and EveChildTransform (the extends chain), in Carbon's order.
+  inherit: [ ITr2Renderable, ITr2CurveSetOwner, IInitialize, INotify, IListNotify, IEveEffectChildrenOwner, ITr2DebugRenderable, IShaderConfigurer, ITr2SoundEmitterOwner, ITr2ControllerOwner, IEveInheritPropertiesOwner, IEveSpaceObjectAttachmentOwner, ITr2LightOwner, EveEntity ],
   // EveChildContainer_Blue.cpp:32-112, in Carbon's order.
   interfaces: [ EveEntity, ITr2LightOwner, EveSpaceObjectChild, IEveSpaceObjectChild, ITr2CurveSetOwner, IInitialize, IListNotify, INotify, IEveEffectChildrenOwner, IShaderConfigurer, ITr2SoundEmitterOwner, ITr2ControllerOwner, IEveInheritPropertiesOwner, IEveSpaceObjectAttachmentOwner, ITr2Renderable ],
   members: [

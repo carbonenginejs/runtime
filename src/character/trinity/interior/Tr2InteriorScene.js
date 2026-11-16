@@ -70,13 +70,13 @@ const UV_ADJUST = mat4.fromValues(0.5, 0, 0, 0, 0, -0.5, 0, 0, 0, 0, 1, 0, 0.5, 
  * Carbon: Tr2InteriorScene (trinity/trinity/Interior/Tr2InteriorScene.h:45-53)
  */
 @be.define("Tr2InteriorScene")
-@be.inherit(IInitialize, INotify, ITr2Scene, ITr2MultiPassScene, Tr2DeviceResource, ITr2VisualizationModeRenderer, ITr2DebugRenderable)
+// Tr2InteriorScene.h:45-53 after ITr2PickableScene (the extends), in Carbon's order.
+@be.inherit(IInitialize, INotify, IListNotify, ITr2Scene, ITr2MultiPassScene, Tr2DeviceResource, ITr2VisualizationModeRenderer, ITr2DebugRenderable)
 @be.mapInterface(ITr2Scene)
 @be.mapInterface(ITr2MultiPassScene)
 @be.mapInterface(IInitialize)
 @be.mapInterface(INotify)
 @be.mapInterface(ITr2Updateable)
-@be.inherit(IListNotify)
 export class Tr2InteriorScene extends ITr2PickableScene
 {
   /**

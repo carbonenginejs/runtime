@@ -35,7 +35,7 @@ import { trinity } from "../../../CjsTrinity.js";
  */
 @be.define({
   name: "EveSpaceObjectDecal",
-  inherit: [ IInitialize, INotify, ITr2Pickable, ITr2Renderable, Tr2DeviceResource ],
+  inherit: [ IInitialize, Tr2DeviceResource, INotify, ITr2Pickable, ITr2Renderable ],
   // EveSpaceObjectDecal_Blue.cpp:10-34, in Carbon's order.
   interfaces: [ INotify, IInitialize, ITr2Renderable, ITr2Pickable ],
   members: [

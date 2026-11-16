@@ -57,7 +57,7 @@ function GenerateDebugColor(minRange, maxRange)
 
 /** Represents the concrete content-facing audio emitter (ITr2AudEmitter) with authored placement and attenuation controls. */
 @be.define("AudEmitter")
-@be.inherit(ITr2AudEmitter, IBlueEventListener, IBluePlacementObserver, ITr2DebugRenderable)
+@be.inherit(IBlueEventListener, IBluePlacementObserver, ITr2DebugRenderable, ITr2AudEmitter)
 @be.mapInterface(IBlueEventListener)
 @be.mapInterface(IBluePlacementObserver)
 @be.mapInterface(ITr2AudEmitter)

@@ -62,7 +62,7 @@ import { Tr2DeviceResourceState } from "../../../core/device/deviceResourceState
  */
 @be.define({
   name: "EveBannerSet",
-  inherit: [ IInitialize, ITr2LightOwner, EveEntity, Tr2DeviceResource ],
+  inherit: [ IInitialize, Tr2DeviceResource, ITr2LightOwner, EveEntity ],
   // EveBannerSet_Blue.cpp:10-26, in Carbon's order.
   interfaces: [ IInitialize, IEveSpaceObjectAttachment, ITr2LightOwner, EveEntity ],
   members: [

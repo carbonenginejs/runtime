@@ -21,6 +21,7 @@ import { EveChildModifierAttachToBone } from "./modifiers/EveChildModifierAttach
 import { IEveChildTransformModifier } from "./modifiers/IEveChildTransformModifier.js";
 import { EveSpaceObject2 } from "../spaceObject/EveSpaceObject2.js";
 import { IShaderConfigurer } from "../../shader/IShaderConfigurer.js";
+import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
 import { EveEntity } from "../EveEntity.js";
 import { Tr2QuadRenderer } from "../../core/Tr2QuadRenderer/index.js";
 import { blue, BlueList, IsMatch } from "#blue";
@@ -29,7 +30,9 @@ import { IEveEffectChildrenOwner } from "./IEveEffectChildrenOwner.js";
 /** A child that instantiates a source template across a list of authored or locator-driven transforms, forwarding controller and registration calls to the instances. */
 @be.define({
   name: "EveChildInstanceContainer",
-  inherit: [ ITr2CurveSetOwner, INotify, IListNotify, ITr2ControllerOwner, IEveEffectChildrenOwner ],
+  // EveChildInstanceContainer.h:34-45 after EveSpaceObjectChild and EveChildTransform (the extends chain), in Carbon's order.
+  // IBlueStructureListNotify (h:43) is not ported yet, so it is left out.
+  inherit: [ ITr2CurveSetOwner, INotify, IEveEffectChildrenOwner, ITr2DebugRenderable, IShaderConfigurer, ITr2ControllerOwner, IListNotify, EveEntity ],
   // EveChildInstanceContainer_Blue.cpp:11-69, in Carbon's order.
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, ITr2CurveSetOwner, INotify, IEveEffectChildrenOwner, IShaderConfigurer, ITr2ControllerOwner, IListNotify, EveEntity ],
   members: [

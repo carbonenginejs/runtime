@@ -2705,7 +2705,7 @@ CjsSchema.decorateMethod(TriGeometryRes, "SaveMesh", be.mapMethodAndWrap());
 be.define("TriGeometryRes")(TriGeometryRes);
 // Carbon: BLUE_CLASS( TriGeometryRes ) : BlueAsyncRes, ICacheable, Tr2DeviceResource, ITr2InstanceData
 // (TriGeometryRes.h:261-265); MAP_INTERFACE rows from TriGeometryRes_Blue.cpp:40-43.
-be.inherit(ICacheable, ITr2InstanceData)(TriGeometryRes, { kind: "class" });
+be.inherit(ICacheable, Tr2DeviceResource, ITr2InstanceData)(TriGeometryRes, { kind: "class" });
 CjsSchema.exposure.mapInterface(IBlueResource)(TriGeometryRes);
 CjsSchema.exposure.mapInterface(ICacheable)(TriGeometryRes);
 CjsSchema.exposure.mapInterface(ITr2InstanceData)(TriGeometryRes);
@@ -2718,8 +2718,6 @@ CjsSchema.be.chainTo(BlueAsyncRes)(TriGeometryRes);
 
 
 
-
-be.inherit(Tr2DeviceResource)(TriGeometryRes, { kind: "class" });
 
 
 

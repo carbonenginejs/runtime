@@ -75,8 +75,8 @@ const DEBUG_CAP1 = vec3.fromValues(0, 0, -1);
  * invalid offset (EveChildBoosterSet.cpp:478).
  */
 @be.define("EveChildBoosterSet")
-@be.inherit(ITr2Renderable)
-@be.inherit(INotify, IInitialize, Tr2DeviceResource, ITr2ControllerOwner, ITr2DebugRenderable)
+// EveChildBoosterSet.h:78-86 after EveSpaceObjectChild (the extends chain), in Carbon's order.
+@be.inherit(IInitialize, INotify, Tr2DeviceResource, ITr2LightOwner, EveEntity, ITr2Renderable, ITr2ControllerOwner, ITr2DebugRenderable)
 @be.mapInterface(EveSpaceObjectChild)
 @be.mapInterface(IEveSpaceObjectChild)
 @be.mapInterface(INotify)
@@ -967,6 +967,3 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
   static SingleBoosterData = EveChildBoosterSetSingleBoosterData;
 
 }
-
-
-// EveChildBoosterSet_Blue.cpp: native exposure; unported contracts: ITr2LightOwner.

@@ -23,18 +23,17 @@ import { Tr2ExternalParameter } from "../../core/binding/Tr2ExternalParameter.js
 
 /** A container of child objects plugged into a socket, forwarding controller events, controller variables and component registration to what it contains. */
 @be.define("EveChildPlug")
-@be.inherit(ITr2CurveSetOwner, IInitialize, INotify, IListNotify)
+// EveChildPlug.h:21-32 after EveSpaceObjectChild and EveChildTransform (the extends chain), in Carbon's order.
+@be.inherit(ITr2CurveSetOwner, IInitialize, INotify, IListNotify, IEveEffectChildrenOwner, ITr2DebugRenderable, IShaderConfigurer, ITr2SoundEmitterOwner, EveEntity)
 @be.mapInterface(EveSpaceObjectChild)
 @be.mapInterface(IEveSpaceObjectChild)
 @be.mapInterface(ITr2CurveSetOwner)
 @be.mapInterface(IInitialize)
 @be.mapInterface(INotify)
 @be.mapInterface(IEveEffectChildrenOwner)
-@be.mapInterface(ITr2DebugRenderable)
 @be.mapInterface(IShaderConfigurer)
 @be.mapInterface(ITr2SoundEmitterOwner)
 @be.mapInterface(EveEntity)
-@be.inherit(IEveEffectChildrenOwner, ITr2DebugRenderable, IShaderConfigurer, ITr2SoundEmitterOwner)
 @be.mapMethodAndWrap([ "GetParent", "GetOwner" ])
 @be.mapPropertyReadOnly__Field("partTag")
 export class EveChildPlug extends EveChildTransform

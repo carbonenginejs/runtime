@@ -2,6 +2,7 @@
 import { exposure as be } from "#be";
 import { INotify } from "../../../../blue/exposure/INotify.js";
 import { IShaderConfigurer } from "../../../shader/IShaderConfigurer.js";
+import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
 import { EveEntity } from "../../EveEntity.js";
 import { ITr2SoundEmitterOwner } from "../../ITr2SoundEmitterOwner.js";
 import { IListNotify } from "../../../../blue/exposure/IListNotify.js";
@@ -26,7 +27,8 @@ import { IEveChildTransformModifier } from "../modifiers/IEveChildTransformModif
 /** EveChildProceduralContainer (eve/child/procedural) - generated from schema shapeHash 91d6cbc5.... */
 @be.define({
   name: "EveChildProceduralContainer",
-  inherit: [ ITr2CurveSetOwner, IEveInheritPropertiesOwner, ITr2SoundEmitterOwner, IInitialize, IListNotify, INotify ],
+  // EveChildProceduralContainer.h:15-26 after EveSpaceObjectChild and EveChildTransform (the extends chain), in Carbon's order.
+  inherit: [ ITr2CurveSetOwner, IEveInheritPropertiesOwner, ITr2SoundEmitterOwner, IInitialize, INotify, IListNotify, ITr2DebugRenderable, IShaderConfigurer, EveEntity ],
   // EveChildProceduralContainer_Blue.cpp:9-48, in Carbon's order.
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, ITr2CurveSetOwner, IInitialize, IListNotify, IShaderConfigurer, ITr2SoundEmitterOwner, IEveInheritPropertiesOwner, EveEntity ],
   members: [

@@ -19,7 +19,7 @@ import { IEveSmartLightGroup } from "./IEveSmartLightGroup.js";
 /** A child that drives a placement distribution and fans its per-frame update, visibility, rendering and registration across a set of smart-light groups. */
 @be.define({
   name: "EveChildSmartLightSet",
-  inherit: [ IEveInheritPropertiesOwner, ITr2DebugRenderable, INotify, IListNotify ],
+  inherit: [ ITr2DebugRenderable, IEveInheritPropertiesOwner, INotify, IListNotify ],
   // EveChildSmartLightSet_Blue.cpp:10-28, in Carbon's order.
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, ITr2DebugRenderable, INotify, IListNotify, IEveInheritPropertiesOwner, EveEntity ],
   members: [

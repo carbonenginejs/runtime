@@ -1,5 +1,6 @@
 import { exposure as be } from "#be";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { IRenderCallback } from "../IRenderCallback.js";
 // Source: trinity/trinity/TriLineSet.h
 // Source: trinity/trinity/TriLineSet.cpp
 // Hand-maintained from Carbon source, promoted out of generated intake.
@@ -23,7 +24,8 @@ const MAX_VERTICES = 100000;
 /** A debug line set that builds boxes, spheres, cylinders and cones out of coloured line segments. */
 @be.define({
   name: "TriLineSet",
-  inherit: [ IRoot ],
+  // TriLineSet.h:9-11 after IRoot (the extends).
+  inherit: [ IRenderCallback ],
   // TriLineSet_Blue.cpp:11-49, in Carbon's order.
   members: [
     [ be.METHOD, "Add", be.WRAP ],

@@ -2,6 +2,7 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildRef.cpp
 import { exposure as be } from "#be";
 import { IShaderConfigurer } from "../../shader/IShaderConfigurer.js";
+import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
 import { EveEntity } from "../EveEntity.js";
 import { ITr2SoundEmitterOwner } from "../ITr2SoundEmitterOwner.js";
 import { INotify } from "../../../blue/exposure/INotify.js";
@@ -30,7 +31,8 @@ import { IEveEffectChildrenOwner } from "./IEveEffectChildrenOwner.js";
  */
 @be.define({
   name: "EveChildRef",
-  inherit: [ ITr2CurveSetOwner, IInitialize, INotify, IEveEffectChildrenOwner, ITr2SoundEmitterOwner ],
+  // EveChildRef.h:18-28 after EveSpaceObjectChild and EveChildTransform (the extends chain), in Carbon's order.
+  inherit: [ ITr2CurveSetOwner, IInitialize, INotify, IEveEffectChildrenOwner, ITr2DebugRenderable, IShaderConfigurer, ITr2SoundEmitterOwner, EveEntity ],
   // EveChildRef_Blue.cpp:11-68, in Carbon's order.
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, ITr2CurveSetOwner, IInitialize, INotify, IEveEffectChildrenOwner, IShaderConfigurer, ITr2SoundEmitterOwner, EveEntity ],
   members: [

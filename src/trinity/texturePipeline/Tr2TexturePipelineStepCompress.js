@@ -1,5 +1,4 @@
 import { exposure as be } from "#be";
-import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepCompress.h
 // Schema: format-carbon resources/Tr2TexturePipelineStepCompress.json; maintained by the runtime resource layer.
 import { CjsSchema, type } from "#schema";
@@ -21,7 +20,7 @@ const MODES = new Map([
 ]);
 
 /** Persisted pipeline-step record mirroring Carbon's compress step, naming the target pixel format and per-channel error weights. */
-export class Tr2TexturePipelineStepCompress extends IRoot
+export class Tr2TexturePipelineStepCompress extends ITr2TexturePipelineStep
 {
 
   /**

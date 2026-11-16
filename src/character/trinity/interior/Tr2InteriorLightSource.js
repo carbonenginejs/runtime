@@ -20,7 +20,7 @@ import { TriCurveSet } from "../../../trinity/curves/TriCurveSet.js";
  */
 @be.define({
   name: "Tr2InteriorLightSource",
-  inherit: [ IInitialize, INotify, ITr2InteriorLight, ITr2DebugRenderable ],
+  inherit: [ INotify, IInitialize, ITr2InteriorLight, ITr2DebugRenderable ],
   // Tr2InteriorLightSource_Blue.cpp:13-34, in Carbon's order.
   interfaces: [ IInitialize, INotify, ITr2InteriorLight ],
   members: [

@@ -8,6 +8,7 @@ import { exposure as be } from "#be";
 import { CjsSchema } from "#schema";
 import { BlueAsyncRes } from "#blue/resman/BlueAsyncRes";
 import { ICacheable } from "#blue/interfaces/ICacheable";
+import { IBlueResource } from "#blue/interfaces/IBlueResource";
 import { validateResourcePayload } from "../resources/resourceBoundary.js";
 import { CjsCarbonEffectFormat } from "../../resource/formats/carbonEffect/index.js";
 import { Tr2Shader } from "./Tr2Shader.js";
@@ -748,6 +749,8 @@ CjsSchema.decorateMethod(Tr2EffectRes, "GetPermutationDescription", be.mapMethod
 CjsSchema.exposure.mapICacheableMethods()(Tr2EffectRes);
 be.define("Tr2EffectRes")(Tr2EffectRes);
 be.inherit(ICacheable)(Tr2EffectRes, { kind: "class" });
+// Tr2EffectRes_Blue.cpp:75-76, in Carbon's order.
+CjsSchema.exposure.mapInterface(IBlueResource)(Tr2EffectRes);
 CjsSchema.exposure.mapInterface(ICacheable)(Tr2EffectRes);
 // Carbon: Tr2EffectRes::ExposeToBlue (trinity/trinity/Resources/Tr2EffectRes_Blue.cpp:87).
 CjsSchema.be.chainTo(BlueAsyncRes)(Tr2EffectRes);

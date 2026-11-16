@@ -52,8 +52,8 @@ const DEBUG_CAP1 = vec3.fromValues(0, 0, -1);
 @be.inherit(IInitialize, INotify, Tr2DeviceResource, ITr2LightOwner)
 @be.mapInterface(INotify)
 @be.mapInterface(IInitialize)
-@be.mapInterface(EveEntity)
 @be.mapInterface(ITr2LightOwner)
+@be.mapInterface(EveEntity)
 export class EveBoosterSet2 extends EveEntity
 {
 
