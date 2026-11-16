@@ -28,7 +28,7 @@ test("a values bag from an older runtime loads, skipping what the class does not
   let lights;
   const warnings = warningsOf(() =>
   {
-    lights = CjsSchema.from("EveSpaceObject2", { _type: "EveSpaceObject2", lights: [ olderLight, { ...olderLight, radius: 5 } ] }).lights;
+    lights = CjsSchema.from("EveShip2", { _type: "EveShip2", lights: [ olderLight, { ...olderLight, radius: 5 } ] }).lights;
   });
 
   assert.equal(lights.length, 2);

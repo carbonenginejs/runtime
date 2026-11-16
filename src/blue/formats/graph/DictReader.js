@@ -55,6 +55,7 @@ import { LogType } from "../../../global/consts/ccpLog.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
 import { getClassRegistration } from "../../exposure/classes/registry.js";
+import { ClassInfo } from "../../../global/model/graph/ClassInfo.js";
 // Exposure is read from the table directly, not through blue.classes: the standalone
 // format readers import this file and must load without the blue singleton
 // (test/resource/format-standalone.test.js). Carbon's DictReader has no IList query.
@@ -275,7 +276,11 @@ export class DictReader extends IRootReaderBase
       return Constructor.from(source, { ...this._options, importContext: this._anchors });
     }
 
-    const instance = new Constructor();
+    // Carbon creates through the class registry (DictReader.cpp:79-80): the record's factory, so a class
+    // registered as not constructible is not constructed.
+    const { createFn } = ClassInfo.of(Constructor);
+    const instance = createFn ? createFn() : null;
+    if (!instance) this._ThrowError(`Failed to create an instance of ${CjsSchema.getClassName(Constructor) || source._type || "an unregistered class"}`);
     // Shared references resolve before each created object receives its mapped
     // native Initialize, dependencies first. Borrowed/default objects are not owned.
     this._anchors.registerCreated(instance, () =>

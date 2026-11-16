@@ -140,8 +140,10 @@ export class Copier extends ICopier
       const existing = this._pointers?.get(source);
       if (existing) return existing;
 
-      target = className ? CjsSchema.getConstructor(className) : null;
-      target = target ? new target() : null;
+      // Carbon creates the source's class through the class registry (Copier.cpp:85): the record's factory, so a
+      // class registered as not constructible is not constructed.
+      const { createFn } = ClassInfo.of(source.constructor);
+      target = className && createFn ? createFn() : null;
       if (!target) return null;
 
       // Recorded before recursing, so shared children and cycles resolve here.
