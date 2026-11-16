@@ -2,11 +2,9 @@
  * Internal pipeline glue for CjsStlFormat.
  */
 
-import { CjsGeometryFormat } from "../../../format/CjsGeometryFormat.js";
 import { toJsonWithArrayValues as toJsonValue } from "../../../format/jsonPolicies.js";
-import { hydrateJson } from "./json.js";
-import { buildCmfFromShared, CMF_CLASS_KEYS } from "./targets.js";
-import { GR2_CLASS_KEYS } from "../../cmf/core/constants.js";
+import { buildJson } from "./json.js";
+import { buildCmfFromShared } from "./targets.js";
 import { hydrateCmf } from "../../cmf/core/utils/hydration.js";
 import {
     inspectTriangles,
@@ -20,13 +18,6 @@ import {
     writeAsciiStl,
     writeBinaryStl
 } from "./stl.js";
-
-export { GR2_CLASS_KEYS };
-
-export const CLASS_KEYS = Array.from(new Set([
-    ...GR2_CLASS_KEYS,
-    ...CMF_CLASS_KEYS
-]));
 
 export { isBinaryStl, isStl, toText };
 
@@ -46,8 +37,7 @@ export const DEFAULT_VALUES = {
     weldVertices: false,
     weldTolerance: 1e-5,
     skipDegenerate: true,
-    requireWatertight: false,
-    classes: {}
+    requireWatertight: false
 };
 
 const OPTION_KEYS = new Set([
@@ -60,8 +50,7 @@ const OPTION_KEYS = new Set([
     "weldVertices",
     "weldTolerance",
     "skipDegenerate",
-    "requireWatertight",
-    "classes"
+    "requireWatertight"
 ]);
 
 function validateBoolean(name, value, readerName)
@@ -85,50 +74,6 @@ function validateNumber(name, value, readerName, { minExclusive = null, minInclu
         throw new TypeError(`${readerName}: ${name} must be at least ${minInclusive}`);
     }
     return value;
-}
-
-/**
- * Validate a `classes` node key against {@link CLASS_KEYS}.
- *
- * @param {string} key Candidate node key.
- * @param {string} [readerName] Format name used in thrown errors.
- */
-export function validateClassKey(key, readerName = "CjsStlFormat")
-{
-    CjsGeometryFormat.validateClassKey(key, CLASS_KEYS, readerName);
-}
-
-/**
- * Validate a single `classes` entry.
- *
- * @param {string} key Node key.
- * @param {Function} Class Candidate constructor.
- * @param {string} [readerName] Format name used in thrown errors.
- */
-export function validateClass(key, Class, readerName = "CjsStlFormat")
-{
-    CjsGeometryFormat.validateClass(key, Class, CLASS_KEYS, readerName);
-}
-
-function mergeClasses(base, classes, readerName)
-{
-    if (!classes || typeof classes !== "object")
-    {
-        throw new TypeError(`${readerName}: classes option must be an object`);
-    }
-
-    const next = { ...base };
-    for (const [ key, Class ] of Object.entries(classes))
-    {
-        if (Class === null || Class === undefined)
-        {
-            delete next[key];
-            continue;
-        }
-        validateClass(key, Class, readerName);
-        next[key] = Class;
-    }
-    return next;
 }
 
 function sanitizeName(value)
@@ -161,9 +106,6 @@ export function normalizeValues(base, options = {}, readerName = "CjsStlFormat")
 
     const values = { ...base, ...options };
     const emit = normalizeEmit(values.emit, readerName);
-    const classes = Object.prototype.hasOwnProperty.call(options, "classes")
-        ? mergeClasses(base.classes || {}, options.classes, readerName)
-        : { ...(base.classes || {}) };
     if (typeof values.source !== "string" || !values.source)
     {
         values.source = DEFAULT_VALUES.source;
@@ -179,8 +121,7 @@ export function normalizeValues(base, options = {}, readerName = "CjsStlFormat")
         weldVertices: validateBoolean("weldVertices", values.weldVertices, readerName),
         weldTolerance: validateNumber("weldTolerance", values.weldTolerance, readerName, { minInclusive: 0 }),
         skipDegenerate: validateBoolean("skipDegenerate", values.skipDegenerate, readerName),
-        requireWatertight: validateBoolean("requireWatertight", values.requireWatertight, readerName),
-        classes
+        requireWatertight: validateBoolean("requireWatertight", values.requireWatertight, readerName)
     };
 }
 
@@ -209,14 +150,10 @@ export function readWithValues(format, input, values)
     const json = trianglesToJson(parsed.triangles, values, parsed);
     if (values.emit === OUTPUT_CMF)
     {
-        return hydrateCmf(
-            buildCmfFromShared(json),
-            values.classes,
-            { source: values.source },
-            "CjsStlFormat CMF"
-        );
+        // hydrateCmf with no classes only shapes the plain graph.
+        return hydrateCmf(buildCmfFromShared(json), {}, {}, "CjsStlFormat CMF");
     }
-    return hydrateJson(json, { classes: values.classes, source: values.source });
+    return buildJson(json);
 }
 
 /**
@@ -253,7 +190,7 @@ export function writeWithValues(input, values)
 }
 
 /**
- * Inspect STL or shared JSON geometry without class hydration.
+ * Inspect STL or shared JSON geometry.
  *
  * @param {any} input STL text/bytes or shared JSON.
  * @param {object} values Normalized format values.

@@ -1,48 +1,28 @@
 /**
- * JSON hydration helpers for the shared CarbonEngineJS mesh schema.
+ * JSON output helpers for the shared CarbonEngineJS mesh schema.
  */
-
-export const CLASS_KEYS = [ "Root", "Mesh", "IndexGroup" ];
-
-function build(classes, key, props, hydrationOptions = {})
-{
-    const Ctor = classes[key];
-    return Ctor ? populate(new Ctor(), props, hydrationOptions) : props;
-}
-
-function populate(instance, props, hydrationOptions = {})
-{
-    if (!instance || typeof instance.SetValues !== "function")
-    {
-        throw new TypeError("CjsStlFormat class population requires classes to implement SetValues(values)");
-    }
-    instance.SetValues(props, { ...hydrationOptions, skipUpdate: true });
-    return instance;
-}
 
 /**
- * Hydrate the plain shared JSON schema with caller-supplied classes.
+ * Build the published shared JSON graph from the parsed one.
  *
  * @param {object} root Plain JSON graph.
- * @param {object} [options] Hydration options.
- * @param {object} [options.classes] Node constructor map.
- * @returns {object} Hydrated graph.
+ * @returns {object} The shared JSON graph.
  */
-export function hydrateJson(root, { classes = {}, ...hydrationOptions } = {})
+export function buildJson(root)
 {
-    return build(classes, "Root", {
+    return {
         grannyFileFormatRevision: root.grannyFileFormatRevision,
         grannyFileSource: root.grannyFileSource,
-        meshes: root.meshes.map(mesh => build(classes, "Mesh", {
+        meshes: root.meshes.map(mesh => ({
             name: mesh.name,
             morphTargets: mesh.morphTargets,
             minBounds: mesh.minBounds,
             maxBounds: mesh.maxBounds,
             boneBindings: mesh.boneBindings,
             vertex: mesh.vertex,
-            indices: mesh.indices.map(group => build(classes, "IndexGroup", group, hydrationOptions))
-        }, hydrationOptions)),
+            indices: mesh.indices.slice()
+        })),
         models: root.models,
         animations: root.animations
-    }, hydrationOptions);
+    };
 }

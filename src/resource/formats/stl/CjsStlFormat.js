@@ -1,14 +1,12 @@
 import { CjsFormat } from "../../format/CjsFormat.js";
-import { CjsGeometryFormat } from "../../format/CjsGeometryFormat.js";
 /**
  * Exposed CarbonEngineJS-facing STL format class.
  *
  * Keep this file small and reviewable: STL parsing, writing, printability
- * inspection, option normalization, and JSON hydration live under src/core.
+ * inspection, option normalization, and the JSON output live under src/core.
  */
 
 import {
-    CLASS_KEYS,
     DEFAULT_VALUES,
     OUTPUT_CMF,
     OUTPUT_GR2,
@@ -58,7 +56,6 @@ const FORMAT_NAME = "CjsStlFormat";
  * @property {number} [weldTolerance=1e-5] Non-negative read/inspection position tolerance.
  * @property {boolean} [skipDegenerate=true] Omit degenerate shared triangles during writes.
  * @property {boolean} [requireWatertight=false] Reject writes with printability topology issues.
- * @property {Record<string, Function>} [classes] Caller constructors used for read hydration.
  */
 
 /**
@@ -68,7 +65,7 @@ const FORMAT_NAME = "CjsStlFormat";
  * STL is a triangle-only import/export format; the JSON contract is the shared
  * CarbonEngineJS mesh schema.
  */
-export class CjsStlFormat extends CjsGeometryFormat
+export class CjsStlFormat extends CjsFormat
 {
     /** Registered name; `constructor.name` does not survive minification. */
     static className = "CjsStlFormat";
@@ -92,8 +89,6 @@ export class CjsStlFormat extends CjsGeometryFormat
     _skipDegenerate = DEFAULT_VALUES.skipDegenerate;
 
     _requireWatertight = DEFAULT_VALUES.requireWatertight;
-
-    _classes = DEFAULT_VALUES.classes;
 
     /**
      * Create a reusable format profile.
@@ -131,7 +126,6 @@ export class CjsStlFormat extends CjsGeometryFormat
         this._weldTolerance = values.weldTolerance;
         this._skipDegenerate = values.skipDegenerate;
         this._requireWatertight = values.requireWatertight;
-        this._classes = values.classes;
 
         return this;
     }
@@ -155,8 +149,7 @@ export class CjsStlFormat extends CjsGeometryFormat
             weldVertices: this._weldVertices,
             weldTolerance: this._weldTolerance,
             skipDegenerate: this._skipDegenerate,
-            requireWatertight: this._requireWatertight,
-            classes: this._classes
+            requireWatertight: this._requireWatertight
         }, options, FORMAT_NAME);
     }
 
@@ -285,8 +278,6 @@ export class CjsStlFormat extends CjsGeometryFormat
     {
         return isBinaryStl(input);
     }
-
-    static classKeys = CLASS_KEYS;
 
     static id = "CjsStlFormat";
 

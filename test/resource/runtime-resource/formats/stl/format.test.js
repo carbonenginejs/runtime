@@ -73,8 +73,7 @@ test("package root exports one public class", () =>
     assert.equal("cmf", "cmf");
     assert.deepEqual(Object.values(CjsStlFormat.outputs).filter(entry => entry.role === "runtime").map(entry => entry.output), [ "shared", "gr2", "cmf" ]);
     assert.deepEqual(Object.values(CjsStlFormat.outputs).filter(entry => entry.role === "debug").map(entry => entry.output), [ "json", "stlJson" ]);
-    assert.ok(CjsStlFormat.classKeys.includes("IndexGroup"));
-    assert.ok(CjsStlFormat.classKeys.includes("VertexElement"));
+    assert.equal(CjsStlFormat.classKeys, undefined);
 });
 
 test("writes ASCII STL from shared JSON", () =>
@@ -218,86 +217,22 @@ test("requireWatertight rejects open meshes during write", () =>
     );
 });
 
-test("hydrates caller-provided classes", () =>
+test("emits plain GR2 and CMF targets and refuses a classes option", () =>
 {
-    const Root = makeValueClass();
-    const Mesh = makeValueClass();
-    const IndexGroup = makeValueClass();
-
-    const text = CjsStlFormat.write(TETRA, { binary: false, solidName: "tetra" });
-    const format = new CjsStlFormat({
-        classes: { Root, Mesh, IndexGroup }
-    });
-
-    const json = format.Read(text);
-    assert.ok(json instanceof Root);
-    assert.ok(json.meshes[0] instanceof Mesh);
-    assert.ok(json.meshes[0].indices[0] instanceof IndexGroup);
-    assert.equal(json.__setValuesCalls, 1);
-    assert.equal(json.meshes[0].__setValuesCalls, 1);
-    assert.equal(json.meshes[0].indices[0].__setValuesCalls, 1);
-});
-
-test("requires SetValues on caller-provided classes", () =>
-{
-    class Root {}
-
     const text = CjsStlFormat.write(TETRA, { binary: false, solidName: "tetra" });
 
     assert.throws(
-        () => CjsStlFormat.read(text, { classes: { Root } }),
-        /requires classes to implement SetValues/u
+        () => CjsStlFormat.read(text, { emit: "cmf", classes: {} }),
+        /unknown option "classes"/u
     );
-});
 
-test("emits explicit GR2 and CMF class targets", () =>
-{
-    const Root = makeValueClass();
-    const Mesh = makeValueClass();
-    const VertexElement = makeValueClass();
+    const gr2 = CjsStlFormat.read(text, { emit: "gr2" });
+    assert.equal(Object.getPrototypeOf(gr2), Object.prototype);
+    assert.equal(Object.getPrototypeOf(gr2.meshes[0]), Object.prototype);
 
-    const text = CjsStlFormat.write(TETRA, { binary: false, solidName: "tetra" });
-
-    const plain = CjsStlFormat.read(text, { emit: "cmf" });
-    assert.equal(Object.getPrototypeOf(plain), Object.prototype);
-    assert.equal(plain.version, 1);
-    assert.equal(Object.getPrototypeOf(plain.meshes[0]), Object.prototype);
-    assert.equal(plain.meshes[0].decl[0].usage, "Position");
-
-    const gr2 = CjsStlFormat.read(text, {
-        emit: "gr2",
-        classes: { Root, Mesh }
-    });
-    assert.ok(gr2 instanceof Root);
-    assert.ok(gr2.meshes[0] instanceof Mesh);
-
-    const cmf = CjsStlFormat.read(text, {
-        emit: "cmf",
-        classes: { Root, Mesh, VertexElement }
-    });
-    assert.ok(cmf instanceof Root);
-    assert.ok(cmf.meshes[0] instanceof Mesh);
-    assert.ok(cmf.meshes[0].decl[0] instanceof VertexElement);
+    const cmf = CjsStlFormat.read(text, { emit: "cmf" });
+    assert.equal(Object.getPrototypeOf(cmf), Object.prototype);
+    assert.equal(Object.getPrototypeOf(cmf.meshes[0]), Object.prototype);
+    assert.equal(cmf.meshes[0].decl[0].usage, "Position");
     assert.equal(cmf.version, 1);
 });
-
-function makeValueClass()
-{
-    return class
-    {
-        SetValues(values = {})
-        {
-            Object.defineProperty(this, "__setValuesCalls", {
-                value: (this.__setValuesCalls || 0) + 1,
-                writable: true,
-                configurable: true,
-                enumerable: false
-            });
-            for (const [ key, value ] of Object.entries(values))
-            {
-                this[key] = value;
-            }
-            return this;
-        }
-    };
-}
