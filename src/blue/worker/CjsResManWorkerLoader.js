@@ -50,7 +50,8 @@ const MODULE_UNAVAILABLE = "CJS_RESOURCE_WORKER_MODULE_UNAVAILABLE";
  *   (`CJS_RESOURCE_WORKER_MODULE_UNAVAILABLE`): that module is unusable until
  *   Reset(), and its reads, this one included, run on the fallback.
  *
- * Each logs once, on the ResMan channel. A read that fails inside a working
+ * Each logs once, on the ResMan channel: a notice when the platform has no
+ * Worker (Node, tools-core), which is expected, and a warning otherwise. A read that fails inside a working
  * worker (a fetch that 404s, bytes the format rejects) is not a worker
  * failure: the main thread would fail the same way, so its error reaches the
  * caller. `Execute` itself never falls back. A read whose input was
@@ -157,7 +158,9 @@ export class CjsResManWorkerLoader
     } catch (error) {
       this.worker = null;
       this.failed = true;
-      this._LogFailure(error);
+      // A platform with no Worker at all (Node, tools-core) is expected, so it is a notice.
+      const noWorker = this.workerFactory === CjsResManWorkerLoader._defaultWorkerFactory && typeof Worker === "undefined";
+      this._LogFailure(error, noWorker ? CcpLog.LogType.LOGTYPE_NOTICE : CcpLog.LogType.LOGTYPE_WARN);
       return false;
     }
   }
@@ -475,14 +478,20 @@ export class CjsResManWorkerLoader
   _OnError(event) {
     const reason = event?.error || event || new Error("Resource worker failed.");
     this.Disable(reason);
-    this._LogFailure(reason);
+    this._LogFailure(reason, CcpLog.LogType.LOGTYPE_WARN);
   }
 
-  /** Log, once until Reset(), that the worker failed and reads run on the main thread. */
-  _LogFailure(reason) {
+  /**
+   * Log, once until Reset(), that the worker is unavailable and reads run on the main thread.
+   *
+   * @param {*} reason The failure.
+   * @param {number} type LogType: a notice when the platform has no Worker, else a warning.
+   * @returns {void}
+   */
+  _LogFailure(reason, type) {
     if (this._failureLogged) return;
     this._failureLogged = true;
-    CcpLog.CCP_LOGWARN_CH(s_ch, "Resource worker unavailable (%s); reads run on the main thread.",
+    CcpLog.LogFuncChannel(s_ch, type, 0, "Resource worker unavailable (%s); reads run on the main thread.",
       reason?.message || reason?.type || String(reason));
   }
 

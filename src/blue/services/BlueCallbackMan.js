@@ -53,6 +53,9 @@ const MAX_THREAD_COUNT = 32;
 /** Carbon's `CallbackMan` log channel (CallbackMan.cpp:10). */
 const CALLBACKMAN_CHANNEL = CcpLog.CCP_LOG_DEFINE_CHANNEL("CallbackMan", "blue");
 
+/** Creates a browser worker; the factory every manager starts with. */
+const defaultWorkerFactory = (module, options) => new Worker(module, options);
+
 /** Gives each manager a serial, so its entries' saga ids never meet another manager's. */
 let nextManagerSerial = 1;
 
@@ -102,7 +105,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
   _workerModule = null;
 
   /** @type {(module: string|URL, options: object) => Worker} */
-  _workerFactory = (module, options) => new Worker(module, options);
+  _workerFactory = defaultWorkerFactory;
 
   /** Named entries handed to a worker, by id, awaiting its answer. */
   _workerEntries = new Map();
@@ -417,7 +420,8 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * while running it, runs on this thread instead (`_CanRunHere`), and so do
    * that module's later entries. An error the callback itself throws is the
    * caller's and is not retried here. Each fallback logs once on the
-   * `CallbackMan` channel. Nothing times out: an entry whose worker never
+   * `CallbackMan` channel: a notice when the platform has no Worker (Node,
+   * tools-core), which is expected, and a warning otherwise. Nothing times out: an entry whose worker never
    * answers stays in progress.
    *
    * @param {boolean} useWorkers Whether the host allows workers.
@@ -440,7 +444,10 @@ export class BlueCallbackMan extends IBlueCallbackMan
     }
     catch (error)
     {
-      this._LogFallbackOnce("start", "%s: no worker could be created (%s); entries run through Update.", this._name, error.message);
+      // A platform with no Worker at all (Node, tools-core) is expected, so it is a notice.
+      const noWorker = this._workerFactory === defaultWorkerFactory && typeof Worker === "undefined";
+      this._LogFallbackOnce("start", noWorker ? CcpLog.LogType.LOGTYPE_NOTICE : CcpLog.LogType.LOGTYPE_WARN,
+        "%s: no worker could be created (%s); entries run through Update.", this._name, error.message);
       this._FallBackToUpdate();
     }
     return this;
@@ -451,15 +458,16 @@ export class BlueCallbackMan extends IBlueCallbackMan
    *
    * @cjs Carbon's threads always start, so it has no such line.
    * @param {string} kind What fell back: start, load, create, module or crash.
+   * @param {number} type LogType: a notice when the platform has no Worker, else a warning.
    * @param {string} format Printf format.
    * @param {...*} args Format arguments.
    * @returns {void}
    */
-  _LogFallbackOnce(kind, format, ...args)
+  _LogFallbackOnce(kind, type, format, ...args)
   {
     if (this._loggedFallbacks.has(kind)) return;
     this._loggedFallbacks.add(kind);
-    CcpLog.CCP_LOGWARN_CH(CALLBACKMAN_CHANNEL, format, ...args);
+    CcpLog.LogFuncChannel(CALLBACKMAN_CHANNEL, type, 0, format, ...args);
   }
 
   /**
@@ -914,7 +922,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
     const run = this._RunInstead(td, entry, error);
     if (this._fallBackToUpdate) td.dead = true;
     if (this._fallBackToUpdate && this._threads.every(thread => thread.dead)) this._FallBackIfEveryThreadDead(error.message);
-    else this._LogFallbackOnce("create", "%s: worker %s could not be created (%s); its entry runs on this thread.", this._name, td.name, error.message);
+    else this._LogFallbackOnce("create", CcpLog.LogType.LOGTYPE_WARN, "%s: worker %s could not be created (%s); its entry runs on this thread.", this._name, td.name, error.message);
     return run;
   }
 
@@ -979,7 +987,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
     {
       const module = this._callbackModules.get(pending.entry.name);
       this._workerUnusableModules.add(module);
-      this._LogFallbackOnce(`module:${module}`, "%s: a worker cannot import %s (%s); its entries run on this thread.", this._name, module, message.error.message);
+      this._LogFallbackOnce(`module:${module}`, CcpLog.LogType.LOGTYPE_WARN, "%s: a worker cannot import %s (%s); its entries run on this thread.", this._name, module, message.error.message);
       if (td.currentId === message.id)
       {
         const error = Object.assign(new Error(message.error.message), message.error);
@@ -1032,7 +1040,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
     error.code = "CJS_CALLBACKMAN_WORKER_FAILED";
     if (td.currentId === id && this._CanRunHere(pending.entry))
     {
-      this._LogFallbackOnce("crash", "%s: %s; its entry runs on this thread.", this._name, error.message);
+      this._LogFallbackOnce("crash", CcpLog.LogType.LOGTYPE_WARN, "%s: %s; its entry runs on this thread.", this._name, error.message);
       this._RunOnThisThread(td, pending.entry).then(pending.settle, pending.settle);
       return;
     }
@@ -1076,7 +1084,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
   {
     if (!this._threads.every(thread => thread.dead)) return;
 
-    this._LogFallbackOnce("load", "%s: no worker loaded (%s); entries run through Update.", this._name, reason);
+    this._LogFallbackOnce("load", CcpLog.LogType.LOGTYPE_WARN, "%s: no worker loaded (%s); entries run through Update.", this._name, reason);
     this._threads = [];
     this._isRunningOwnThreads = false;
     this._FallBackToUpdate();

@@ -27,15 +27,20 @@ import {
 const BROKEN_MODULE = new URL("./fixtures/absent-worker-module.mjs", import.meta.url).href;
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
-/** Collects the warnings logged on a channel while a test runs. */
+const { LOGTYPE_NOTICE: NOTICE, LOGTYPE_WARN: WARN } = CcpLog.LogType;
+
+/**
+ * Collects the notices and warnings logged on a channel while a test runs: a
+ * platform with no Worker is a notice, a worker that fails is a warning.
+ */
 function recordWarnings(t, object)
 {
   const lines = [];
   const echo = (channel, type, _userData, message) =>
   {
-    if (channel.object === object && type === CcpLog.LogType.LOGTYPE_WARN) lines.push(message);
+    if (channel.object === object && (type === NOTICE || type === WARN)) lines.push({ type, message });
   };
-  CcpLog.RegisterLogEcho(echo, CcpLog.LogType.LOGTYPE_WARN);
+  CcpLog.RegisterLogEcho(echo, NOTICE);
   t.after(() => CcpLog.UnregisterLogEcho(echo));
   return lines;
 }
@@ -140,7 +145,8 @@ test("resource worker: no Worker global reads on the main thread, logs once, and
   assert.equal(loader.failed, true);
   assert.equal(loader.IsAvailable(), false);
   assert.equal(warnings.length, 1);
-  assert.match(warnings[0], /Resource worker unavailable \(Browser Worker is not available\.\)/u);
+  assert.match(warnings[0].message, /Resource worker unavailable \(Browser Worker is not available\.\)/u);
+  assert.equal(warnings[0].type, NOTICE);
 });
 
 test("resource worker: a Worker constructor that throws reads on the main thread, logs once, and is not called again", async t =>
@@ -160,7 +166,8 @@ test("resource worker: a Worker constructor that throws reads on the main thread
   assert.deepEqual(await loader.ReadFormat(DDS, ddsBytes(), BITMAP), expected);
   assert.equal(constructed, 1);
   assert.equal(warnings.length, 1);
-  assert.match(warnings[0], /content security policy/u);
+  assert.match(warnings[0].message, /content security policy/u);
+  assert.equal(warnings[0].type, WARN);
 });
 
 test("resource worker: a worker whose module fails to load hands its reads to the main thread, and later reads skip it", async t =>
@@ -184,7 +191,8 @@ test("resource worker: a worker whose module fails to load hands its reads to th
   assert.equal(formatReads(worker).length, 2, "the later read never reached the worker");
   assert.equal(constructed, 1);
   assert.equal(warnings.length, 1);
-  assert.match(warnings[0], /module script failed to load/u);
+  assert.match(warnings[0].message, /module script failed to load/u);
+  assert.equal(warnings[0].type, WARN);
 });
 
 test("resource worker: a source fetch held by a failing worker is read from the source on the main thread", async t =>
@@ -229,7 +237,8 @@ test("resource worker: a worker that dies during a job hands that job to the mai
   assert.deepEqual(await loader.ReadFormat(DDS, ddsBytes(), BITMAP), expected);
   assert.equal(formatReads(worker).length, 2, "reads after the failure skip the worker");
   assert.equal(warnings.length, 1);
-  assert.match(warnings[0], /out of memory/u);
+  assert.match(warnings[0].message, /out of memory/u);
+  assert.equal(warnings[0].type, WARN);
 });
 
 test("resource worker: a format module the worker cannot import reads on the main thread, and that module skips the worker after", async t =>
@@ -247,7 +256,8 @@ test("resource worker: a format module the worker cannot import reads on the mai
   assert.equal(formatReads(worker).length, 1, "the second read never reached the worker");
   assert.equal(loader.IsAvailable(), true, "the worker itself stays in use for other modules");
   assert.equal(warnings.length, 1);
-  assert.match(warnings[0], /cannot import .*CjsDdsFormat\.js/u);
+  assert.match(warnings[0].message, /cannot import .*CjsDdsFormat\.js/u);
+  assert.equal(warnings[0].type, WARN);
 
   loader.Reset();
   assert.equal(loader.CanReadFormat(DDS, BITMAP), true, "Reset clears the module for another try");
@@ -261,7 +271,8 @@ test("resource worker: a format module without the export reads on the main thre
 
   assert.deepEqual(await loader.ReadFormat(DDS, ddsBytes(), BITMAP), await mainThreadRead(DDS, ddsBytes(), BITMAP));
   assert.equal(warnings.length, 1);
-  assert.match(warnings[0], /Worker format export was not found: NotTheFormat/u);
+  assert.match(warnings[0].message, /Worker format export was not found: NotTheFormat/u);
+  assert.equal(warnings[0].type, WARN);
 });
 
 test("resource worker: bad input in a healthy worker rejects with the worker's error and no fallback", async t =>
@@ -390,7 +401,8 @@ test("callback manager: no Worker global decodes through Update, logging once", 
   assert.deepEqual(await drain(man, man.Add__Name(DECODE_BITMAP_CALLBACK, decodeJob())), expectedBitmap);
   assert.deepEqual(await drain(man, man.Add__Name(DECODE_BITMAP_CALLBACK, decodeJob())), expectedBitmap);
   assert.equal(warnings.length, 1);
-  assert.match(warnings[0], /no worker could be created \(Worker is not defined\); entries run through Update/u);
+  assert.match(warnings[0].message, /no worker could be created \(Worker is not defined\); entries run through Update/u);
+  assert.equal(warnings[0].type, NOTICE);
 });
 
 test("callback manager: a Worker constructor that throws decodes through Update, logging once", async t =>
@@ -406,7 +418,8 @@ test("callback manager: a Worker constructor that throws decodes through Update,
   assert.equal(attempts, 1, "no worker is tried again");
   assert.equal(built.length, 0);
   assert.equal(warnings.length, 1);
-  assert.match(warnings[0], /content security policy/u);
+  assert.match(warnings[0].message, /content security policy/u);
+  assert.equal(warnings[0].type, WARN);
 });
 
 test("callback manager: a replacement worker that cannot be created hands its entry to this thread", async t =>
@@ -423,7 +436,8 @@ test("callback manager: a replacement worker that cannot be created hands its en
   assert.deepEqual(await drain(man, man.Add__Name(DECODE_BITMAP_CALLBACK, decodeJob())), expectedBitmap);
   assert.equal(built.length, 1);
   assert.equal(warnings.length, 1);
-  assert.match(warnings[0], /no worker loaded \(Refused by the content security policy\)/u);
+  assert.match(warnings[0].message, /no worker loaded \(Refused by the content security policy\)/u);
+  assert.equal(warnings[0].type, WARN);
 });
 
 test("callback manager: workers whose module fails to load hand their entries to Update, logging once", async t =>
@@ -443,7 +457,8 @@ test("callback manager: workers whose module fails to load hand their entries to
   assert.deepEqual(await drain(man, man.Add__Name(DECODE_BITMAP_CALLBACK, decodeJob())), expectedBitmap);
   assert.equal(built.length, 2, "dead workers are not replaced");
   assert.equal(warnings.length, 1);
-  assert.match(warnings[0], /no worker loaded \(module script failed to load\); entries run through Update/u);
+  assert.match(warnings[0].message, /no worker loaded \(module script failed to load\); entries run through Update/u);
+  assert.equal(warnings[0].type, WARN);
 });
 
 test("callback manager: a callback module the worker cannot import runs on this thread, and its later entries skip the worker", async t =>
@@ -458,7 +473,8 @@ test("callback manager: a callback module the worker cannot import runs on this 
   assert.equal(built[0].posted.filter(message => message.kind === "run").length, 1, "the second entry never reached the worker");
   assert.equal(man.IsRunningOwnThreads(), true, "the worker stays for other modules");
   assert.equal(warnings.length, 1);
-  assert.match(warnings[0], /a worker cannot import .*imageDecodeCallbacks\.js/u);
+  assert.match(warnings[0].message, /a worker cannot import .*imageDecodeCallbacks\.js/u);
+  assert.equal(warnings[0].type, WARN);
 });
 
 test("callback manager: a worker that dies during an entry hands it to this thread, and is replaced", async t =>
@@ -480,7 +496,8 @@ test("callback manager: a worker that dies during an entry hands it to this thre
   assert.equal(built.length, 2, "a worker that had loaded is replaced");
   assert.equal(built[1].posted.filter(message => message.kind === "run").length, 1);
   assert.equal(warnings.length, 1);
-  assert.match(warnings[0], /worker FallbackTest failed: worker ran out of memory; its entry runs on this thread/u);
+  assert.match(warnings[0].message, /worker FallbackTest failed: worker ran out of memory; its entry runs on this thread/u);
+  assert.equal(warnings[0].type, WARN);
 });
 
 test("callback manager: bad input in a healthy worker rejects with the callback's error and no fallback", async t =>
