@@ -1026,7 +1026,7 @@ export class CjsGraph
   {
     if (value._id !== undefined) this._setAnchor(value._id, fill, options);
 
-    const entry = { holder: null, key: null, id: value._ref, type, record: null, recordKey: null, fill };
+    const entry = { holder: null, key: null, id: value._ref, type, record: null, recordKey: null, fill, creating: options.creating };
     options.pending.push(entry);
     return entry;
   }
@@ -1569,6 +1569,8 @@ export class CjsGraph
 
     if (changes !== false) entry.changes = entry.changes === false ? changes : Object.assign(entry.changes, changes);
     if (nested !== null) entry.nested = entry.nested === null ? nested : entry.nested.concat(nested);
+    // A deferred embedded fill supplies the bag a newly created placeholder did not have yet.
+    if (values !== null) entry.values = Object.assign({}, entry.values, values);
   }
 
   /**
@@ -1685,7 +1687,8 @@ export class CjsGraph
 
   /**
    * Copies a forward _ref's values into an embedded object.
-   * @cjs A source that is itself waiting fills first. The cleared fill ends a cycle.
+   * @cjs A source that is itself waiting fills first. The cleared fill ends a cycle. Restore the
+   * read's creation context so setObject applies DictReader's Initialize rule (DictReader.cpp:143-169).
    */
   static _fill(entry, options)
   {
@@ -1701,7 +1704,13 @@ export class CjsGraph
 
     if (source === target) return;
 
-    this._setMembers(target, this._getObjectInfo(target, entry.type), this.getEmbeddedValues(source, options), options);
+    const completion = options.completions.get(target);
+    const creating = options.creating;
+    // A null embedded member or a new structure-list row was created from an empty bag,
+    // even when its owner is live. Its fill completes that creation, including default-valued members.
+    options.creating = entry.creating || (completion !== undefined && completion.values !== null);
+    this.setObject(target, this.getEmbeddedValues(source, options), entry.type, options);
+    options.creating = creating;
     if (entry.record !== null) entry.record[entry.recordKey] = target;
   }
 

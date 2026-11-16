@@ -24,9 +24,96 @@ function preorder(root)
 }
 import { GetResources } from "../../src/blue/getResources.js";
 import { CjsGraph } from "../../src/global/model/graph/index.js";
+import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { IRoot } from "../../src/blue/exposure/IRoot.js";
 
 let fixtureId = 0;
+
+function embeddedFillFixture(initializable, shape)
+{
+    const name = `LifecycleEmbeddedFill${++fixtureId}`;
+    const calls = [];
+    class Leaf
+    {
+        value = 0;
+        unchanged = 0;
+        Initialize() { calls.push({ object: this, method: "Initialize" }); }
+        OnModified(member) { calls.push({ object: this, method: member }); }
+    }
+    CjsGraph.define(Leaf, { name: `${name}Leaf`, initialize: initializable, notify: true, members:
+        [ "value", "unchanged" ].map(member => ({ name: member, type: "int32", flags: EDITFLAGS.READWRITE | EDITFLAGS.PERSIST | EDITFLAGS.NOTIFY })) });
+    class Root
+    {
+        source = new Leaf();
+        target = shape === "held" ? new Leaf() : shape === "rows" ? [] : null;
+    }
+    CjsGraph.define(Root, { name, members: [
+        { name: "source", type: "root", edge: { kind: "embed", type: Leaf } },
+        { name: "target", type: shape === "rows" ? "list" : "root", edge: { kind: "embed", collection: shape === "rows", type: Leaf } }
+    ] });
+    return { Root, calls };
+}
+
+for (const initializable of [ true, false ])
+{
+    test(`embedded _ref fills preserve ${initializable ? "Initialize" : "OnModified"} completion`, async t =>
+    {
+        for (const shape of [ "held", "empty", "rows" ])
+        {
+            for (const initialize of [ true, false ])
+            {
+                for (const forward of [ true, false ])
+                {
+                    await t.test(`${shape}, initialize=${initialize}, forward=${forward}`, () =>
+                    {
+                        const { Root, calls } = embeddedFillFixture(initializable, shape);
+                        const run = reference =>
+                        {
+                            calls.length = 0;
+                            const source = { _id: 1, value: 7, unchanged: 0 };
+                            const leaf = reference ? { _ref: 1 } : { value: 7, unchanged: 0 };
+                            const target = shape === "rows" ? [ leaf ] : leaf;
+                            const values = forward ? { target, source } : { source, target };
+                            const root = CjsGraph.from(Root, values, initialize ? {} : { initialize: false });
+                            const child = shape === "rows" ? root.target[0] : root.target;
+                            assert.equal(child.value, 7);
+                            assert.equal(child.unchanged, 0);
+                            assert.notEqual(child, root.source, "embedded references copy values, not identity");
+                            return calls.filter(call => call.object === child).map(call => call.method);
+                        };
+                        const expected = initializable ? initialize ? [ "Initialize" ] : [] : [ "value", "unchanged" ];
+                        assert.deepEqual(run(false), expected, "ordinary sibling bag establishes the lifecycle");
+                        assert.deepEqual(run(true), expected, "deferred fill must have the same lifecycle");
+                    });
+                }
+            }
+        }
+    });
+}
+
+test("a live embedded _ref set keeps held notifications distinct from newly created placeholders", () =>
+{
+    for (const shape of [ "held", "empty", "rows" ])
+    {
+        for (const initializable of [ true, false ])
+        {
+            const { Root, calls } = embeddedFillFixture(initializable, shape);
+            const root = new Root();
+            const held = root.target;
+            const values = { source: { _id: 1, value: 7 }, target: shape === "rows" ? [ { _ref: 1 } ] : { _ref: 1 } };
+            CjsGraph.set(root, values);
+            const child = shape === "rows" ? root.target[0] : root.target;
+            assert.equal(child.value, 7);
+            if (shape === "held") assert.equal(child, held);
+            const expected = shape === "held" ? [ "value" ] : initializable ? [ "Initialize" ] : [ "value", "unchanged" ];
+            assert.deepEqual(calls.filter(call => call.object === child).map(call => call.method), expected);
+            calls.length = 0;
+            CjsGraph.set(root, values);
+            assert.deepEqual(calls, [], "an unchanged live fill notifies nothing");
+        }
+    }
+});
+
 function fixture()
 {
     const prefix = `ModelBlueForwarding${++fixtureId}`;
