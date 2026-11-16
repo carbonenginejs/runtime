@@ -300,8 +300,8 @@ export class CjsBlackFormat extends CjsFormat
     static _view(input)
     {
         if (input instanceof Uint8Array) return input;
-        if (input instanceof ArrayBuffer) return new Uint8Array(input);
-        if (ArrayBuffer.isView(input)) return new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+        if (input instanceof ArrayBuffer) return new Uint8Array(input); // alloc: returned input-sized byte view; shares the caller's buffer
+        if (ArrayBuffer.isView(input)) return new Uint8Array(input.buffer, input.byteOffset, input.byteLength); // alloc: returned byte view preserves the caller's offset and length
         throw new TypeError("CjsBlackFormat reads bytes: an ArrayBuffer or a view of one.");
     }
 }

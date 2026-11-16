@@ -105,10 +105,10 @@ export class CjsCarbonEffectReader extends CjsCarbonEffectBodyReader
     sourceHash = null;
 
     /**
-     * The string-table arena bytes; set by the constructor.
+     * The string-table arena view; installed from the file before construction completes.
      * @type {Uint8Array}
      */
-    stringTableBytes = new Uint8Array(0);
+    stringTableBytes = null;
 
     /**
      * Permutation axes; set by the constructor.
