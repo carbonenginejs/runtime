@@ -644,7 +644,7 @@ export class EveSpaceSceneRenderDriver
    * Tr2DeviceResource base unregisters from the device
    * (Tr2DeviceResource.cpp:15-18).
    *
-   * Carbon: ~EveSpaceSceneRenderDriver (trinity/trinity/Eve/EveSpaceSceneRenderDriver.cpp:162-165).
+   * Carbon: ~EveSpaceSceneRenderDriver (trinity/trinity/Eve/EveSpaceSceneRenderDriver.cpp:166-169).
    * @adapted Retains existing JS teardown; the graph dispatches each base hook.
    * @returns {void}
    */

@@ -917,8 +917,8 @@ export class Tr2LightManager
   }
 
   /**
-   * Carbon: ~Tr2LightManager (trinity/trinity/Tr2LightManager.cpp:174-177).
-   * @adapted Explicit Destroy releases the by-value constant-buffer share (Tr2LightManager.h:188; trinityal/include/Tr2ConstantBufferAL.h:52); reference members retain their existing lifetime policy.
+   * Carbon: ~Tr2LightManager (trinity/trinity/Tr2LightManager.cpp:187-190).
+   * @adapted Explicit Destroy releases the by-value constant-buffer share (Tr2LightManager.h:258; trinityal/include/Tr2ConstantBufferAL.h:52); reference members retain their existing lifetime policy.
    * @adapted Native raytracing value resources have no working JS members to release.
    * @returns {void}
    */
@@ -929,7 +929,7 @@ export class Tr2LightManager
   }
 
   /**
-   * Carbon ResetVariableStore (trinity/trinity/Tr2LightManager.cpp:179-190).
+   * Carbon ResetVariableStore (trinity/trinity/Tr2LightManager.cpp:192-204).
    * @adapted LightProfileArray and ShadowMapAtlas publication is absent in JS, so their native re-registration is omitted.
    * @returns {void}
    */

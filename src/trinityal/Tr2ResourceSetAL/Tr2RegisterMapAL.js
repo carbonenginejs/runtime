@@ -1,5 +1,5 @@
-// Source: trinity/trinityal/include/Tr2ResourceSetAL.h:23
-// Source: trinity/trinityal/src/Tr2ResourceSetAL.cpp:27-144
+// Source: trinity/trinityal/include/Tr2RegisterMapAL.h:10
+// Source: trinity/trinityal/src/Tr2RegisterMapAL.cpp:8-125
 import { CjsSchema } from "#schema";
 import { ShaderType } from "#consts/render-context";
 
@@ -44,7 +44,7 @@ export class Tr2RegisterMapAL
     }
     for (let index = 0; index < signatures.length; index += 1)
     {
-      // Input order, including duplicate registers, is intentional (:34-119).
+      // Input order, including duplicate registers, is intentional (Tr2RegisterMapAL.cpp:15-100).
       for (const register of (signatures[index]?.registers ?? []))
       {
         const shaderStage = stages[index];
