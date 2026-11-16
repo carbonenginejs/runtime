@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { build } from "esbuild";
 import { minifyOptions } from "./minify-options.js";
-import { transformAsync } from "@babel/core";
+import { rewriteModuleUrls, usesModuleUrl } from "./lib/bundle-module-urls.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // npm/dist, or the staging directory build-npm-staged.js swaps in at the end.
@@ -20,38 +20,21 @@ await build({
     bundle: true,
     external: ["node:*"],
     plugins: [{
-        name: "worker-entry-relative-to-bundle",
+        name: "module-urls-relative-to-bundle",
         setup(build)
         {
-            // The worker is an independent entry already shipped in dist.
-            // Its URL must be relative to the bundle, not this former module.
-            // Format readers remain opt-in per-file entries, so retain their
-            // original module URLs when a reader is bundled internally.
-            build.onLoad({ filter: /Cjs(?:ResManWorkerLoader|BlackFormat|DdsFormat|WemFormat|BnkFormat|Gr2Format)\.js$/ }, async ({ path: file }) =>
+            // Worker entries, callback modules and format worker declarations
+            // name files through their module's URL; bundled, that URL is the
+            // bundle's. scripts/lib/bundle-module-urls.js rebuilds each module's
+            // own URL, which names the per-file tree shipped beside the bundle.
+            build.onLoad({ filter: /\.js$/ }, async ({ path: file }) =>
             {
+                const inDist = path.relative(dist, file);
+                if (inDist.startsWith("..") || path.isAbsolute(inDist)) return undefined;
                 const code = await fs.readFile(file, "utf8");
+                if (!usesModuleUrl(code)) return undefined;
                 const inputSourceMap = JSON.parse(await fs.readFile(`${file}.map`, "utf8"));
-                const result = await transformAsync(code, {
-                    filename: file, babelrc: false, configFile: false,
-                    inputSourceMap, sourceMaps: "inline",
-                    plugins: [({ types: t }) => ({ visitor: {
-                        ObjectProperty(p)
-                        {
-                            if (p.node.key.name === "module" && p.node.value.type === "MemberExpression"
-                                && p.node.value.object.type === "MetaProperty" && p.node.value.property.name === "url")
-                            {
-                                const relative = "./" + path.relative(dist, file).replaceAll("\\", "/");
-                                p.get("value").replaceWith(t.memberExpression(
-                                    t.newExpression(t.identifier("URL"), [t.stringLiteral(relative), p.node.value]), t.identifier("href")));
-                            }
-                        },
-                        NewExpression(p)
-                        {
-                            if (p.node.callee.name === "URL" && p.node.arguments[0]?.value === "./CjsResManWorker.js")
-                                p.node.arguments[0].value = "./blue/worker/CjsResManWorker.js";
-                        }
-                    } })]
-                });
+                const result = await rewriteModuleUrls(code, file, dist, inputSourceMap);
                 return { contents: result.code, loader: "js", resolveDir: path.dirname(file) };
             });
         }
