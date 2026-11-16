@@ -191,7 +191,7 @@ export class ClassInfo
 
   /**
    * Ours, built with `_entries`: the persisted rows by name including our own (`meta.mapAttribute`), which a reader
-   * finds only when its `allowedOrigins` include CJS.
+   * finds only when its `allowedOrigins` include BLUE_IMPOSTER.
    *
    * @cjs Carbon's table holds only its own rows.
    * @type {Map<string, import("./VarEntry.js").VarEntry>|null}

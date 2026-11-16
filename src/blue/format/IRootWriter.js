@@ -11,7 +11,7 @@
 // any member equal to a freshly constructed instance's (IRootWriter.cpp:25-37).
 // Ours writes every declared field, or the persisted ones when
 // `options.persistOnly` asks, and only Blue's own (a Carbon exposure, as the
-// row's origin BLUE says) when `options.allowedOrigins` leaves out CJS. DictWriter retains
+// row's origin BLUE says) when `options.allowedOrigins` leaves out BLUE_IMPOSTER. DictWriter retains
 // the full shape: graph values keep our rows. YamlWriter opts into Carbon's
 // persisted-only traversal, its own rows only, and default comparison.
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";

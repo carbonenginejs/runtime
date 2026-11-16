@@ -50,8 +50,8 @@ export class VarEntry
   key = "";
 
   /**
-   * Whose row this is, a `ClassInfo.Origin` value: BLUE when Carbon's exposure macro wrote it, CJS when
-   * ours did. Null on a row no exposure wrote (a typed member the graph compiled), which nothing states yet.
+   * Whose row this is, a `ClassInfo.Origin` value: BLUE when Carbon's exposure macro wrote it,
+   * BLUE_IMPOSTER when ours (`meta.map*`) did. Null on a row no exposure wrote (a typed member the graph compiled), which nothing states yet.
    *
    * @cjs Carbon's table holds only Carbon's rows.
    * @type {string|null}

@@ -5,9 +5,9 @@
 // C++ spends multiple inheritance freely; JavaScript has ONE `extends` slot.
 // The shape this replaces is the mixin tower - `withIEveTransform(
 // withIEveSpaceObject2(withITr2BoundingBox(Tr2Transform)))` - where every
-// wrapper mints a distinct anonymous intermediate class. Those anonymous
-// classes are the only reason the Symbol-brand `hasInstance` machinery exists,
-// because two towers over the same base produce two unrelated constructors.
+// wrapper mints a distinct anonymous intermediate class, so two towers over the
+// same base produced two unrelated constructors and needed hand-written
+// `Symbol.hasInstance` brands to answer a cast. Both are gone.
 //
 // A class takes its PRIMARY Carbon base with ordinary `extends`, and declares
 // each ADDITIONAL base with this decorator:
@@ -18,11 +18,9 @@
 // The primary base uses the prototype chain; additional declared bases supply
 // their members without replacing the class's own implementation.
 //
-// NO BRAND IS INSTALLED HERE, deliberately. Brands exist only where Carbon
-// itself casts (the BlueCastPtr ports); capability discovery and test lineage
-// checks are never a reason, and neither are typeof probes. A contract that
-// genuinely needs a cast declares its own `Symbol.hasInstance`, as the
-// dependency-free contracts under `global/interfaces` already do.
+// NO BRAND IS INSTALLED, here or anywhere: no contract declares a
+// `Symbol.hasInstance`. `cast` answers from the composed record and the
+// `extends` chain, and is the only place that asks.
 
 // This module imports neither Blue nor schema. CjsSchema installs these
 // decorators and supplies the registration lookup, so imports would cycle or
@@ -238,9 +236,8 @@ export function installInterface(Constructor, Contract, onInstalled = null)
  * C++ gets a retyped pointer the compiler then enforces; JavaScript has no
  * type to change, so this does the checking half only and returns the same
  * object. The value is that HOW the question is answered lives in one place:
- * today a composed record with an `instanceof` fallback for contracts still
- * carrying a hand-written brand, tomorrow whatever replaces both, with no
- * call site touched.
+ * the composed record of declared bases, then the `extends` chain, with no
+ * call site touched if either changes.
  *
  * This is an INVENTION - Carbon needs no predicate because the cast doubles as
  * one. A deliberate non-Carbon extension.
@@ -265,10 +262,8 @@ export function cast(value, Contract)
         return value;
     }
 
-    // Contracts still carrying a hand-written `Symbol.hasInstance` brand, and
-    // ordinary `extends` lineage, both answer here. Removing a brand therefore
-    // never changes an answer, which is what makes the 16 of them migratable
-    // one at a time.
+    // The primary base: ordinary `extends` lineage. The cast is the one place
+    // `instanceof` is used; everywhere else asks through the cast.
     return value instanceof Contract ? value : null;
 }
 
