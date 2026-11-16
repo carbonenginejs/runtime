@@ -208,6 +208,25 @@ export const genericDefaults = {
     // shader replaces the shipped one of its name. Edit freely: the library reads this file as data.
     areaShaders: [
         {
+            shader: "skinnedavatarfurshells.fx",
+            parameters: [],
+            defaultTextures: [],
+            defaultParameters: [],
+            // The beard compositor supplies a whole-head LengthTexture with its colour already applied. Moved
+            // from Graphene's beardSupport: full-canvas UVs and no second multiplication by the preview tint.
+            rules: [
+                {
+                    categories: [ { str: "beard" } ],
+                    batches: [ { str: "TRIBATCHTYPE_TRANSPARENT" } ],
+                    regions: [],
+                    parameters: [
+                        { name: "TransformUV0", value: [ 0, 0, 1, 1 ] },
+                        { name: "MaterialDiffuseColor", value: [ 1, 1, 1, 1 ] }
+                    ]
+                }
+            ]
+        },
+        {
             shader: "skinnedavatarbrdf.fx",
             parameters: [],
             defaultTextures: [

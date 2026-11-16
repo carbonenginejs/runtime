@@ -158,6 +158,31 @@ test("the drape's decal areas sample the body atlas whole and clip as a decal, b
     assert.deepEqual(outside.parameters.TransformUV0, [ 0, 0, 1, 1 ], "the whole atlas, whatever the authored rect");
 });
 
+test("bare beard effects use the same data-driven setup without changing the authored effect", () =>
+{
+    const manager = new CjsCharacterLibraryManager(), effect = new Tr2Effect();
+    effect.effectFilePath = SHADERS + "SkinnedAvatarFurShells.fx";
+    const uv = [ 0.1, 0.1, 0.9, 0.9 ], tint = [ 0.2, 0.3, 0.4, 1 ];
+    effect.SetParameter__Vector4("TransformUV0", uv);
+    effect.SetParameter__Vector4("MaterialDiffuseColor", tint);
+    effect.SetParameter__Vector4("FurLength", [ 0.25, 0, 0, 0 ]);
+    const before = Array.from(effect.FindParameterByName("TransformUV0").value);
+    const { setup } = manager.GetEffectSetup(effect, "beard", TriBatchType.TRIBATCHTYPE_TRANSPARENT);
+    assert.deepEqual(setup, { textures: {}, parameters: { TransformUV0: IDENTITY, MaterialDiffuseColor: [ 1, 1, 1, 1 ] } });
+    assert.deepEqual(Array.from(effect.FindParameterByName("TransformUV0").value), before, "resolution does not mutate the effect");
+    assert.deepEqual(manager.GetEffectSetup(effect, "hair", TriBatchType.TRIBATCHTYPE_TRANSPARENT).setup.parameters, {}, "only the composed beard consumer overrides the authored values");
+    assert.deepEqual(manager.GetEffectSetup(effect, "beard", TriBatchType.TRIBATCHTYPE_OPAQUE).setup.parameters, {}, "only its transparent batch is selected");
+
+    const library = manager.GetLibrary();
+    library.generic.areaShaders.push(Object.assign(new CjsCharacterDataShader(), { shader: "skinnedavatarfurshells.fx" }));
+    manager.InstallLibrary(library);
+    assert.deepEqual(manager.GetEffectSetup(effect, "beard", TriBatchType.TRIBATCHTYPE_TRANSPARENT).setup.parameters, {}, "an installed shader replaces the shipped beard rule");
+
+    CjsPaperDollInstance.applyAreaSetup(effect, setup);
+    assert.deepEqual(Array.from(effect.FindParameterByName("TransformUV0").value), IDENTITY);
+    assert.deepEqual(Array.from(effect.FindParameterByName("FurLength").value), [ 0.25, 0, 0, 0 ], "unrelated authored controls remain intact");
+});
+
 test("a library's generic area shader replaces the shipped default of that shader", async t =>
 {
     const installed = library(t);

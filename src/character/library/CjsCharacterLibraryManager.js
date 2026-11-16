@@ -1131,34 +1131,7 @@ export class CjsCharacterLibraryManager
                         record.shader = effect.effectFilePath.slice(effect.effectFilePath.lastIndexOf("/") + 1).toLowerCase();
                         record.effect = effect.name;
 
-                        // What the area authors: its textures' paths, its Vector4 parameters, and its float parameters in
-                        // the Vector4 form Carbon gives a float (`AddParameterFloat`).
-                        const authored = { textures: {}, parameters: {} }, floats = new Set(), others = new Set();
-                        for (const resource of effect.resources)
-                        {
-                            if (CjsSchema.getClassName(resource.constructor) === "TriTextureParameter") authored.textures[resource.name] = resource.resourcePath;
-                        }
-                        for (const parameter of effect.parameters)
-                        {
-                            const className = CjsSchema.getClassName(parameter.constructor);
-                            if (className === "Tr2Vector4Parameter") authored.parameters[parameter.name] = Array.from(parameter.value);
-                            else if (className === "Tr2FloatParameter") { const x = parameter.GetValue(); authored.parameters[parameter.name] = [ x, x, x, x ]; floats.add(parameter.name); }
-                            else others.add(parameter.name);
-                        }
-
-                        // The resolved values the authored effect does not already hold, compared at float precision.
-                        const resolved = this._ResolveAreaValues(record.shader, category, batchType, authored);
-                        const holds = (name, value) => floats.has(name) ? authored.parameters[name][0] === Math.fround(value[0])
-                            : authored.parameters[name] !== undefined && authored.parameters[name].every((component, index) => component === Math.fround(value[index]));
-                        record.region = resolved.region;
-                        record.setup.textures = Object.fromEntries(Object.entries(resolved.textures).filter(([ name, value ]) => authored.textures[name] !== value));
-                        record.setup.parameters = Object.fromEntries(Object.entries(resolved.parameters).filter(([ name, value ]) => !holds(name, value)));
-
-                        // The setup sets Vector4s; one that would change a parameter authored in another form is an error.
-                        for (const name of Object.keys(record.setup.parameters))
-                        {
-                            if (floats.has(name) || others.has(name)) throw new Error("Area " + area.name + " of " + path + " authors " + name + " as other than a Vector4");
-                        }
+                        Object.assign(record, this.GetEffectSetup(effect, category, batchType, "Area " + area.name + " of " + path));
                         areas.push(record);
                     }
                 }
@@ -1166,6 +1139,48 @@ export class CjsCharacterLibraryManager
             }
             return { model: path, meshes };
         });
+    }
+
+    /**
+     * The setup a loaded effect needs for its category and batch: the resolved values it does not already hold,
+     * compared at float precision. Shared by model areas and bare effects which the paper doll attaches to existing
+     * geometry. Reads authored fields only; does not initialize the effect or acquire graphics resources.
+     * Ours, as `FetchModelAreas`; `_ResolveAreaValues` remains the sole defaults, placement and rule resolver.
+     * @param {object} effect The authored Tr2Effect.
+     * @param {string} category The part category used by the library's shader rules.
+     * @param {number} batchType The consumer's TriBatchType.
+     * @param {string} [description] The area or effect identified in a parameter-type error.
+     * @returns {{region: ?string, setup: CjsCharacterAreaValues}} The caller's own setup.
+     * @throws {Error} For missing shader data or a changed parameter authored as other than a Vector4.
+     */
+    GetEffectSetup(effect, category, batchType, description = "Effect " + effect.name + " (" + effect.effectFilePath + ")")
+    {
+        const shader = effect.effectFilePath.slice(effect.effectFilePath.lastIndexOf("/") + 1).toLowerCase();
+        // Float parameters use Carbon's repeated-component Vector4 form (AddParameterFloat).
+        const authored = { textures: {}, parameters: {} }, floats = new Set(), others = new Set();
+        for (const resource of effect.resources)
+        {
+            if (CjsSchema.getClassName(resource.constructor) === "TriTextureParameter") authored.textures[resource.name] = resource.resourcePath;
+        }
+        for (const parameter of effect.parameters)
+        {
+            const className = CjsSchema.getClassName(parameter.constructor);
+            if (className === "Tr2Vector4Parameter") authored.parameters[parameter.name] = Array.from(parameter.value);
+            else if (className === "Tr2FloatParameter") { const x = parameter.GetValue(); authored.parameters[parameter.name] = [ x, x, x, x ]; floats.add(parameter.name); }
+            else others.add(parameter.name);
+        }
+        const resolved = this._ResolveAreaValues(shader, category, batchType, authored);
+        const holds = (name, value) => floats.has(name) ? authored.parameters[name][0] === Math.fround(value[0])
+            : authored.parameters[name] !== undefined && authored.parameters[name].every((component, index) => component === Math.fround(value[index]));
+        const setup = {
+            textures: Object.fromEntries(Object.entries(resolved.textures).filter(([ name, value ]) => authored.textures[name] !== value)),
+            parameters: Object.fromEntries(Object.entries(resolved.parameters).filter(([ name, value ]) => !holds(name, value)))
+        };
+        for (const name of Object.keys(setup.parameters))
+        {
+            if (floats.has(name) || others.has(name)) throw new Error(description + " authors " + name + " as other than a Vector4");
+        }
+        return { region: resolved.region, setup };
     }
 
     /**
