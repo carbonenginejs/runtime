@@ -35,8 +35,6 @@ const shaderExtensions = [...Tr2EffectRes.extensions, ...Tr2EffectRes.additional
  * is constructed.
  */
 export const DefaultConfiguration = {
-  formatOptions: { buildClasses: true },
-
   formats: {
     // TriGeometryRes reads the granny file info itself, as Carbon's does (GrannyGetFileInfo).
     gr2: { Format: CjsGr2Format, options: { grannyFileInfo: true },

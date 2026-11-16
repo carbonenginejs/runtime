@@ -316,11 +316,11 @@ test("effects commit the source tree, target and translator once, at startup", a
 });
 
 
-test("reattaching a cache restores its original geometry instances and Blue policy", async t =>
+test("reattaching a cache restores its original geometry instances", async t =>
 {
   const ownersA = services(), ownersB = services();
   const first = new CjsLibrary();
-  const second = new CjsLibrary({ formatOptions: { buildClasses: false },
+  const second = new CjsLibrary({
     formats: { custom: { ...DefaultConfiguration.formats.gr2,
       routes: [{ extension: "custom", Res: TriGeometryRes }] } } });
   t.after(() => { first.Shutdown(); second.Shutdown(); });
@@ -329,15 +329,12 @@ test("reattaching a cache restores its original geometry instances and Blue poli
   first.Shutdown();
   await second.Initialize(ownersB);
   assert.notEqual(blue.resMan.GetFormat("gr2"), original);
-  assert.equal(blue.resMan.GetFormat("gr2")._blue, null);
   assert.ok(blue.resMan.GetFormat("custom"));
   second.Shutdown();
   await first.Initialize(ownersA);
   assert.equal(blue.resMan.GetFormat("gr2"), original);
   assert.throws(() => blue.resMan.GetFormat("custom"), /no registered reader/u);
   assert.equal(ownersA.resMan.GetExtensionRoute("gr2").instance, original);
-  assert.equal(original._blue, blue);
-  assert.equal(first.GetConfiguration().configured.formatOptions.buildClasses, true);
 });
 
 

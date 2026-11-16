@@ -103,9 +103,6 @@ export class CjsFormat
 
   options = {};
 
-  /** Our main-thread construction service; never part of worker options. */
-  _blue = null;
-
   /** Our per-registration worker policy, separate from decoder options. */
   _workerEnabled = true;
 
@@ -139,17 +136,6 @@ export class CjsFormat
   GetConfiguration(options = null)
   {
     return { ...this.options, ...(options || {}) };
-  }
-
-  /**
-   * Supply our optional class-construction service without changing decode options.
-   * @param {object|null} blue Main-thread Blue service, or null for plain data.
-   * @returns {this} This format.
-   */
-  SetBlue(blue)
-  {
-    this._blue = blue;
-    return this;
   }
 
   /**
@@ -196,7 +182,7 @@ export class CjsFormat
    * @param {*} data Decoded data or transferred buffers.
    * @param {object} [_options={}] Per-call decoder options.
    * @param {object|null} [_context=null] Resource path context.
-   * @returns {*} Published data; formats with class mappings override this.
+   * @returns {*} Published data, unchanged.
    */
   FinishRead(data, _options = {}, _context = null)
   {

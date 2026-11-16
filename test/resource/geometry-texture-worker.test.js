@@ -368,54 +368,44 @@ test("direct unregistered file loads fail before I/O and cannot use the bare for
 });
 
 
-test("registered GR2 instances finish worker and in-place data once with Blue on and off", async t =>
+test("registered GR2 instances finish worker and in-place data once", async t =>
 {
   const { loader, messages } = workerLoader(t);
   const bytes = grannyBytes();
-  let populated = 0, finished = 0;
-  class Mesh
-  {
-    SetValues(values) { populated++; Object.assign(this, values); }
-  }
+  let finished = 0;
   const finish = CjsGr2Format.prototype.FinishRead;
   t.mock.method(CjsGr2Format.prototype, "FinishRead", function(data, options)
   {
     finished++;
     return finish.call(this, data, options);
   });
-  for (const buildClasses of [false, true])
+  const results = [];
+  for (const workers of [false, true])
   {
-    const results = [];
-    for (const workers of [false, true])
+    const before = messages.length;
+    const manager = new BlueResMan({ workerLoader: loader, source: { Read: () => bytes } });
+    await configureResourceManager(manager, {
+      formats: { gr2: { Format: CjsGr2Format, options: { rebuildMissingBounds: true },
+        workers, routes: [{ extension: "gr2", Res: TriGeometryRes }] } }
+    });
+    const resource = await manager.FetchResource("res:/parity.gr2");
+    const data = resource.GetGrannyInfo();
+    assert.equal(Object.getPrototypeOf(data.meshes[0]), Object.prototype);
+    assert.ok(data.meshes[0].vertex.position instanceof Float32Array);
+    assert.ok(ArrayBuffer.isView(data.meshes[0].indices[0].faces));
+    assert.equal(resource.GetCMFData().meshes[0].vertex.position, data.meshes[0].vertex.position);
+    const requests = messages.slice(before).filter(message => message.operation === "format.read");
+    assert.equal(requests.length, workers ? 1 : 0);
+    if (workers)
     {
-      const before = messages.length;
-      const manager = new BlueResMan({ workerLoader: loader, source: { Read: () => bytes } });
-      await configureResourceManager(manager, {
-        formatOptions: { buildClasses },
-        formats: { gr2: { Format: CjsGr2Format, options: { classes: { Mesh }, rebuildMissingBounds: true },
-          workers, routes: [{ extension: "gr2", Res: TriGeometryRes }] } }
-      });
-      const resource = await manager.FetchResource("res:/parity.gr2");
-      const data = resource.GetGrannyInfo();
-      assert.equal(data.meshes[0] instanceof Mesh, buildClasses);
-      assert.ok(data.meshes[0].vertex.position instanceof Float32Array);
-      assert.ok(ArrayBuffer.isView(data.meshes[0].indices[0].faces));
-      assert.equal(resource.GetCMFData().meshes[0].vertex.position, data.meshes[0].vertex.position);
-      const requests = messages.slice(before).filter(message => message.operation === "format.read");
-      assert.equal(requests.length, workers ? 1 : 0);
-      if (workers)
-      {
-        assert.equal(requests[0].payload.nativeData, true);
-        assert.equal(Object.hasOwn(requests[0].payload.options, "classes"), false);
-        assert.equal(Object.hasOwn(requests[0].payload.options, "emit"), false);
-      }
-      results.push(data);
-      manager.Clear();
+      assert.equal(requests[0].payload.nativeData, true);
+      assert.equal(Object.hasOwn(requests[0].payload.options, "emit"), false);
     }
-    assert.deepEqual(results[0], results[1]);
+    results.push(data);
+    manager.Clear();
   }
-  assert.equal(finished, 4);
-  assert.equal(populated, 2);
+  assert.deepEqual(results[0], results[1]);
+  assert.equal(finished, 2);
   assert.ok(bytes.byteLength > 0);
 });
 
@@ -470,20 +460,6 @@ test("captured geometry routes preserve explicit extensions and different ex pro
   ]);
   assert.equal(base.GetGrannyInfo().Meshes[0].PrimaryVertexData.Vertices.type.some(member => member.name === "Normal"), false, "the geometry reads the file's own vertices, with no rebuilt normals");
   assert.deepEqual(Array.from(normals.GetGrannyInfo().meshes[0].vertex.normal), [0,0,1, 0,0,1, 0,0,1]);
-});
-
-
-test("pending GR2 workers finish with the class mapping captured at dispatch", async t =>
-{
-  const { loader } = workerLoader(t);
-  class First { SetValues(values) { Object.assign(this, values); } }
-  class Second { SetValues(values) { Object.assign(this, values); } }
-  const classes = { Mesh: First };
-  const format = new CjsGr2Format().SetBlue({});
-  const pending = loader.ReadFormat(format, grannyBytes(), { classes });
-  classes.Mesh = Second;
-  const result = await pending;
-  assert.ok(result.meshes[0] instanceof First);
 });
 
 

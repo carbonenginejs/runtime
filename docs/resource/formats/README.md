@@ -75,14 +75,10 @@ projection with typed source channels and indices, preserving shared buffers.
 The internal path does not select a JSON output. Public static reads and their
 standalone emit choices remain available.
 
-The library-wide formatOptions.buildClasses switch defaults to true and
-supplies Blue to registered instances. Explicit node-class mappings are applied
-in the finish step; there are no default Blue targets for the shared GR2 nodes,
-so an unmapped read remains plain data. Setting the switch to false always
-returns plain data. Class references never cross the worker boundary. Callback
-options that cannot be cloned keep the read in place, and workers: false
-disables workers for that registration. Shared source-cache bytes are not
-detached.
+A registered read always returns plain data; the resource builds its own
+objects from it. Callback options that cannot be cloned keep the read in place,
+and workers: false disables workers for that registration. Shared source-cache
+bytes are not detached.
 
 CMF and CMF-raw remain declared but unrouted. GSF is state-machine data;
 gr2Json is an output, not an independently registered file reader. Other

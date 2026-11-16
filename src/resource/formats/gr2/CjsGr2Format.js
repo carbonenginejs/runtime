@@ -1,5 +1,4 @@
 import { CjsFormat } from "../../format/CjsFormat.js";
-import { hydrateShared } from "../../shared/hydrateShared.js";
 import { canCloneFormatOptions } from "../../format/workerOptions.js";
 import { CjsGeometryFormat } from "../../format/CjsGeometryFormat.js";
 
@@ -36,11 +35,13 @@ import {
  * GPU or filesystem. Section decompression covers None, Oodle1 and BitKnit2.
  *
  * `emit`: `"json"` (default) and its alias `"gr2Json"` return the plain GR2
- * graph; `"gr2"` and `"cmf"` return the GR2 or CMF graph hydrated with
- * caller classes and require a non-empty `classes` map; `"raw"` returns the
- * reflected `granny_file_info` result. With `"json"`/`"gr2Json"`, `classes`
- * hydrates only the listed nodes. After raw reflection the JSON and CMF paths
- * branch from one shared projection; CMF does not pass through the JSON output.
+ * graph; `"gr2"` and `"cmf"` return the GR2 or CMF graph, plain unless
+ * `classes` maps a node; `"raw"` returns the reflected `granny_file_info`
+ * result. With `"json"`/`"gr2Json"`, `classes` hydrates only the listed nodes.
+ * After raw reflection the JSON and CMF paths branch from one shared
+ * projection; CMF does not pass through the JSON output. The resMan route
+ * (`ReadDataAsync`) returns the shared data or granny file info as plain data
+ * and never hydrates.
  *
  * Read options (all default `false`): `decompressCurves` adds decoded
  * `knots`/`controls`/`dimension` to supported compressed curves while keeping
@@ -186,20 +187,6 @@ export class CjsGr2Format extends CjsGeometryFormat
         if (!this._workerEnabled || !canCloneFormatOptions(values)) return null;
         const { module, exportName } = this.constructor.worker;
         return { module: String(module), exportName, options: values };
-    }
-
-    /**
-     * Construct explicitly mapped nodes once, retaining transferred typed buffers.
-     * No native Blue class corresponds to the shared GR2 node keys by default.
-     * @param {object} data Shared geometry data.
-     * @param {object} [options={}] Per-call construction values.
-     * @returns {object} Shared data or caller-mapped classes.
-     */
-    FinishRead(data, options = {})
-    {
-        const { classes } = this.GetConfiguration(options);
-        if (data.grannyFileInfo) return data;
-        return this._blue && Object.keys(classes).length ? hydrateShared(data, { classes }) : data;
     }
 
     /**

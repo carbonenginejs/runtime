@@ -38,7 +38,7 @@ const BACKEND_CATEGORIES = Object.freeze({ webgpu: "WebGPU", webgl2: "WebGL2" })
 
 /** Reader/factory policy is installed at startup; changing it requires reboot. */
 const REBOOT_CONFIGURATION_SECTIONS = new Set([
-  "formats", "formatOptions", "objectLoaders", "objectBuilders", "extensions",
+  "formats", "objectLoaders", "objectBuilders", "extensions",
   "resourceConstructors", "imageHandlers", "callbackMan", "effects"
 ]);
 
@@ -178,7 +178,7 @@ export class CjsLibrary
     const { resMan, paths, settings } = this._configurationOwners;
     this._ValidateConfigurationOwners(configuration);
     this._configurationFailure = null;
-    for (const section of ["formatOptions", "resMan", "formats", "objectLoaders", "objectBuilders", "extensions",
+    for (const section of ["resMan", "formats", "objectLoaders", "objectBuilders", "extensions",
       "resourceConstructors", "imageHandlers", "paths", "settings", "callbackModules", "effects", "deviceResources"])
     {
       const entries = configuration[section] || {};
@@ -223,7 +223,6 @@ export class CjsLibrary
           if (section === "formats" && value.routes)
           {
             const format = new value.Format(value.options || {});
-            format.SetBlue(this._configuration.formatOptions.buildClasses ? blue : null);
             format.SetWorkerEnabled(value.workers !== false);
             for (const { extension, ex = "", Res } of value.routes)
             {
@@ -531,7 +530,7 @@ export class CjsLibrary
         const installedPolicy = installedResourcePolicies.get(blue.resMan) || null;
         if (this._configurationOwners?.resMan !== blue.resMan)
         {
-          for (const section of ["resMan", "formats", "formatOptions", "objectLoaders", "objectBuilders", "extensions", "resourceConstructors"])
+          for (const section of ["resMan", "formats", "objectLoaders", "objectBuilders", "extensions", "resourceConstructors"])
             delete this._configured[section];
         }
         if (installedPolicy) Object.assign(this._configured, CopyConfiguration(installedPolicy));
@@ -793,7 +792,6 @@ function ValidateConfiguration(configuration)
         const Handler = typeof value === "function" ? value : value?.Handler;
         valid = typeof Handler === "function" && (!!Handler.handlerMode || Handler.isResource === true);
       }
-      else if (section === "formatOptions") valid = key === "buildClasses" && typeof value === "boolean";
       else if (section === "imageHandlers") valid = typeof value === "function";
       else if (section === "resourceConstructors") valid = typeof value === "function" || !!CjsSchema.cast(value, IBlueDynamicResourceConstructor);
       else if (section === "paths") valid = !!CjsSchema.cast(value, IBlueResFileSystem);
