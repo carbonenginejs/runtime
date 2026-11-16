@@ -349,7 +349,9 @@ export const genericDefaults = {
     // (the eye-missing morphs at these weights seat the eyeball against the lids, which the shipped idle poses leave
     // proud of them; our setting: neither Carbon nor the client has default morph weights). Ours: the client's paper
     // doll is Python. Edit freely: the library reads this as data. `genericHead`: the generic head's folder below
-    // the root. `body`: the nude body's folder below the root. `bodyFallbacks`: for each foundation texture
+    // the root. `headSkinMeshes`: the generic head's face-skin meshes, carrying the composed head maps and sculpt-zone
+    // UVs (both shipped generic heads: meshShape, geometry mesh 0); moved from Graphene's name/index tests for R6.
+    // `body`: the nude body's folder below the root. `bodyFallbacks`: for each foundation texture
     // (`region.Channel`) an archetype does not ship, the folder below the root that supplies it. `eyeWetReference` and
     // `eyeWetMesh`, a workaround: the generic head's eye-wet mesh (`eyeWetMesh`) takes the effect of the matching area
     // of a baked character-select model (`eyeWetReference`; CjsCharacterLibraryManager.FetchEyeWet).
@@ -360,6 +362,7 @@ export const genericDefaults = {
             skeleton: "res:/graphics/character/female/skeleton/masterskeletonfemale.gr2",
             defaultMorphs: [ { name: "BothEyeMissingShape", value: 0.2 } ],
             genericHead: "head/head_generic",
+            headSkinMeshes: [ { str: "meshShape" } ],
             body: "basenude",
             bodyFallbacks: [
                 { name: "body.NormalMap", value: "head/head_generic" },
@@ -374,6 +377,7 @@ export const genericDefaults = {
             skeleton: "res:/graphics/character/male/skeleton/masterskeletonmale.gr2",
             defaultMorphs: [ { name: "LeftEyeMissingShape", value: 0.05 }, { name: "RightEyeMissingShape", value: 0.05 } ],
             genericHead: "head/head_generic",
+            headSkinMeshes: [ { str: "meshShape" } ],
             body: "topinner/torso_nude",
             bodyFallbacks: [
                 { name: "body.NormalMap", value: "head/head_generic" },

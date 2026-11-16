@@ -1,6 +1,7 @@
 import { meta, type } from "#schema";
 import "./CjsCharacterDataNamedValue.js";
 import "./CjsCharacterDataParameterFloat.js";
+import "./CjsCharacterDataString.js";
 
 /**
  * One character sex's resource facts. The generic holds these in a list keyed by `name` (`CjsCharacterGeneric.sexes`),
@@ -32,6 +33,11 @@ export class CjsCharacterDataSex
     @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     genericHead = "";
+
+    /** The generic head's meshes carrying the composed face maps and sculpt-zone UVs. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.list("CjsCharacterDataString")
+    headSkinMeshes = [];
 
     /** The nude body's folder below the root. */
     @meta.mapAttribute(meta.READWRITE | meta.PERSIST)

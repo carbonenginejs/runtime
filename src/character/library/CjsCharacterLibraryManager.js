@@ -71,7 +71,7 @@ const defaultPaperDolls = { female: defaultFemalePaperDoll, male: defaultMalePap
 /**
  * A sex's resource facts as `GetSexFacts` answers them, in the record's shape (`CjsCharacterDataSex` says what each
  * value means).
- * @typedef {{ root: string, skeleton: string, genericHead: string, body: string, bodyFallbacks: Object<string, string>,
+ * @typedef {{ root: string, skeleton: string, genericHead: string, headSkinMeshes: string[], body: string, bodyFallbacks: Object<string, string>,
  *   defaultMorphs: Object<string, number>, eyeWetReference: string, eyeWetMesh: string }} CjsCharacterSexFacts
  */
 
@@ -602,7 +602,8 @@ export class CjsCharacterLibraryManager
         const facts = this._Sexes().get(sex);
         if (facts === undefined) throw new Error("Unknown character sex " + sex);
         return {
-            root: facts.root, skeleton: facts.skeleton, genericHead: facts.genericHead, body: facts.body,
+            root: facts.root, skeleton: facts.skeleton, genericHead: facts.genericHead,
+            headSkinMeshes: facts.headSkinMeshes.map(entry => entry.str), body: facts.body,
             bodyFallbacks: Object.fromEntries(facts.bodyFallbacks.map(entry => [ entry.name, entry.value ])),
             defaultMorphs: Object.fromEntries(facts.defaultMorphs.map(entry => [ entry.name, entry.value ])),
             eyeWetReference: facts.eyeWetReference, eyeWetMesh: facts.eyeWetMesh

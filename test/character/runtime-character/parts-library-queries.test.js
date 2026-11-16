@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsCharacterDataNamedValue, CjsCharacterDataSex, CjsCharacterLibrary, CjsCharacterLibraryManager, CjsCharacterObjectBuilder } from "../../../npm/dist/character/index.js";
+import { CjsCharacterDataNamedValue, CjsCharacterDataSex, CjsCharacterDataString, CjsCharacterLibrary, CjsCharacterLibraryManager, CjsCharacterObjectBuilder } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import "../../support/frameLoop.js";
@@ -115,7 +115,7 @@ test("options come from the index alone, one per .type, per underwear folder, or
     await assert.rejects(library.FetchOptionMaps({ sex: "female", category: "bottominner", id: "long01" }), /No maps rule for the paper doll category bottominner/);
     assert.throws(() => library.GetSexFacts("other"), /Unknown character sex/);
     assert.deepEqual(library.GetSexFacts("male"), { root: "res:/graphics/character/male/paperdoll/", skeleton: "res:/graphics/character/male/skeleton/masterskeletonmale.gr2",
-        defaultMorphs: { LeftEyeMissingShape: Math.fround(0.05), RightEyeMissingShape: Math.fround(0.05) }, genericHead: "head/head_generic",
+        defaultMorphs: { LeftEyeMissingShape: Math.fround(0.05), RightEyeMissingShape: Math.fround(0.05) }, genericHead: "head/head_generic", headSkinMeshes: [ "meshShape" ],
         body: "topinner/torso_nude", bodyFallbacks: { "body.NormalMap": "head/head_generic", "body.SpecularMap": "head/head_generic" },
         eyeWetReference: "res:/graphics/character/unique/characterselect/deteismaleclothing/unique.black", eyeWetMesh: "EyeWet_GeoShape" });
     assert.equal(library.GetSexFacts("female").body, "basenude");
@@ -276,6 +276,7 @@ test("the sex facts: the shipped defaults, each replaced whole by an installed g
     male.root = "res:/custom/male/";
     male.bodyFallbacks.push(Object.assign(new CjsCharacterDataNamedValue(), { name: "body.NormalMap", value: "custom/normal" }));
     male.eyeWetMesh = "Custom_GeoShape";
+    male.headSkinMeshes.push(Object.assign(new CjsCharacterDataString(), { str: "CustomSkin" }));
     const library = new CjsCharacterLibraryManager(installed);
     assert.equal(library.GetSexFacts("male").root, "res:/graphics/character/male/paperdoll/", "nothing installed: the default");
 
@@ -285,9 +286,13 @@ test("the sex facts: the shipped defaults, each replaced whole by an installed g
     assert.deepEqual([ facts.root, facts.bodyFallbacks, facts.defaultMorphs, facts.eyeWetMesh ],
         [ "res:/custom/male/", { "body.NormalMap": "custom/normal" }, {}, "Custom_GeoShape" ], "installed after a query; replaced whole, not merged");
     assert.equal(library.GetSexFacts("female").body, "basenude", "a sex the generic does not hold is the default");
+    assert.deepEqual(facts.headSkinMeshes, [ "CustomSkin" ], "the installed generic chooses the skin mesh");
+    facts.headSkinMeshes.push("unrelated");
+    assert.deepEqual(library.GetSexFacts("male").headSkinMeshes, [ "CustomSkin" ], "the caller owns its mesh list");
     assert.deepEqual(installed.GetData().generic.sexes.map(sex => sex.name), [ "male" ], "the installed library is not changed");
 
     const reread = new CjsCharacterLibraryManager(installed.GetData()).GetSexFacts("male");
+    assert.deepEqual(reread.headSkinMeshes, [ "CustomSkin" ], "skin mesh selection survives the library round trip");
     assert.deepEqual([ reread.bodyFallbacks, reread.eyeWetMesh ], [ { "body.NormalMap": "custom/normal" }, "Custom_GeoShape" ], "and reads back");
 });
 
