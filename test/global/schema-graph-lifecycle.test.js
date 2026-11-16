@@ -350,7 +350,7 @@ test("IRoot holds the graph state and its own Destruct, and nothing pastes one o
 
 test("capabilities are declared in a definition: IRoot declares once, and the graph checks them", () =>
 {
-    assert.deepEqual(CjsSchema.getCapabilities(IRoot), [ "values", "destruct" ]);
+    assert.deepEqual(CjsSchema.getCapabilities(IRoot), [ "destruct" ]);
 
     // Below IRoot a class declares nothing and is destruct-capable along its base list.
     class Blue extends IRoot {}
@@ -375,6 +375,8 @@ test("capabilities are declared in a definition: IRoot declares once, and the gr
     // A capability that does not exist is refused when the class is defined.
     class Bad {}
     assert.throws(() => CjsSchema.define(Bad, { name: "CapabilityBadName", capabilities: [ "fly" ] }), /unknown capability fly/);
+    class Gone {}
+    assert.throws(() => CjsSchema.define(Gone, { name: "CapabilityGone", capabilities: [ "values" ] }), /unknown capability values/, "values and events were removed");
 
     // An exposure bag carries the key as any definition does.
     class Bagged { _Destructor() {} }

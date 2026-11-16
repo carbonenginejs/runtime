@@ -286,7 +286,7 @@ test("destruct is a declared capability: it passes down the base list and nowher
 {
   const calls = [];
   class Root {} class Below extends Root {} class Beside {} class Chained {}
-  CjsGraph.define(Root, { name: "CapabilityRoot", capabilities: [ "values", "destruct" ] });
+  CjsGraph.define(Root, { name: "CapabilityRoot", capabilities: [ "destruct" ] });
   CjsGraph.define(Below, { name: "CapabilityBelow", bases: [ Root ], destructor() { calls.push("~Below"); } });
   CjsGraph.define(Beside, { name: "CapabilityBeside", destructor() { calls.push("~Beside"); } });
   CjsGraph.define(Chained, { name: "CapabilityChained", chainTo: "CapabilityRoot", destructor() { calls.push("~Chained"); } });
@@ -309,7 +309,7 @@ test("destruct is a declared capability: it passes down the base list and nowher
   assert.throws(() => CjsGraph.define(Bad, { name: "CapabilityBad", capabilities: [ "fly" ] }), /unknown capability fly/);
   assert.throws(() => CjsGraph.define(Bad, { name: "CapabilityBad", capabilities: [ "destruct", "destruct" ] }), /listed twice/);
   assert.throws(() => CjsGraph.defineLifetime(Bad, { capabilities: [ "fly" ] }), /unknown capability fly/);
-  assert.deepEqual(Object.values(CjsGraph.Capability), [ "values", "destruct", "events" ]);
+  assert.deepEqual(Object.values(CjsGraph.Capability), [ "destruct" ], "values and events were read by nothing, and went");
 });
 
 test("hook errors propagate without introducing automatic member release", () =>

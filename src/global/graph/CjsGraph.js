@@ -73,9 +73,9 @@ export class CjsGraph
   /**
    * What a class's definition may say its instances can do. The graph gives none of them to a class:
    * each is declared by the class, and a door checks the declaration.
-   * @cjs Carbon has no such list: an IRoot has all three by being one.
+   * @cjs Carbon has no such list: an IRoot can be ended by being one.
    */
-  static Capability = { VALUES: "values", DESTRUCT: "destruct", EVENTS: "events" };
+  static Capability = { DESTRUCT: "destruct" };
 
   /** The teardown of an object whose class has no lifetime record: nothing to run. */
   static _noTeardown = { destruct: false, onDestruct: false, destructors: [] };
