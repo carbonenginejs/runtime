@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 import { BlueList, IListNotify } from "#blue";

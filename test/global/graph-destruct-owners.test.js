@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsGraph } from "../../npm/dist/global/model/graph/CjsGraph.js";
-import { ICjsGraphRoot } from "../../npm/dist/global/model/graph/ICjsGraphRoot.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
+import { ICjsGraphRoot } from "../../npm/dist/global/graph/ICjsGraphRoot.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 
 // All 86 maintained owner Destruct declarations at runtime089be93feed49cb892dcac51243f1930acab1d39.

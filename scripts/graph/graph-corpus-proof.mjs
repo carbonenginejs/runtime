@@ -37,7 +37,7 @@ const { BlackReader } = await load("blue/formats/black/BlackReader.js");
 const readBlack = bytes => { const reader = new BlackReader(); reader.SetDoInitialize(false); const root = reader.ReadFromStream(bytes); if (root === null) throw new Error(reader.GetErrorMessage()); return root; };
 const { DictReader } = await load("blue/formats/graph/DictReader.js");
 const { CjsBlueGraph } = await load("blue/formats/graph/index.js");
-const { CjsGraph } = await load("global/model/graph/index.js");
+const { CjsGraph } = await load("global/graph/index.js");
 const { Copier } = await load("blue/exposure/Copier.js");
 const { getClassRegistrations } = await load("blue/exposure/classes/registry.js");
 

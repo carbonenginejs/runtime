@@ -1,6 +1,6 @@
-import { BLUELISTEVENT, EDITFLAGS } from "../../consts/blue.js";
-import { ClassInfo } from "./ClassInfo.js";
-import { VarEntry } from "./VarEntry.js";
+import { BLUELISTEVENT, EDITFLAGS } from "../consts/blue.js";
+import { ClassInfo } from "../blueexposure/ClassInfo.js";
+import { VarEntry } from "../blueexposure/VarEntry.js";
 import { CjsGraphClassUIInfo } from "./CjsGraphClassUIInfo.js";
 import { CjsGraphState } from "./CjsGraphState.js";
 import { GRAPH_METADATA_KEY, GRAPH_TYPES, GraphMemberFlags, GraphOperation, VARTYPE } from "./graphTypes.js";

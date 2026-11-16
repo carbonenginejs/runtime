@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsGraph } from "../../npm/dist/global/model/graph/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/index.js";
 import { getClassRegistrations } from "../../npm/dist/blue/exposure/classes/registry.js";
 import { IRootReaderBase } from "../../npm/dist/blue/format/IRootReaderBase.js";
 import { CjsBlueGraph } from "../../npm/dist/blue/formats/graph/index.js";

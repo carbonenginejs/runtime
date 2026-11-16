@@ -55,7 +55,7 @@ import { LogType } from "../../../global/consts/ccpLog.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
 import { getClassRegistration } from "../../exposure/classes/registry.js";
-import { ClassInfo } from "../../../global/model/graph/ClassInfo.js";
+import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 // Exposure is read from the table directly, not through blue.classes: the standalone
 // format readers import this file and must load without the blue singleton
 // (test/resource/format-standalone.test.js). Carbon's DictReader has no IList query.

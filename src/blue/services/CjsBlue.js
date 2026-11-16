@@ -10,7 +10,7 @@
 //
 // NOTE ON DECORATORS: this folder cannot use `@` syntax (see CcpTime.js), so
 // the declarations are made imperatively at the bottom of the file.
-import { ClassInfo } from "../../global/model/graph/ClassInfo.js";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { CjsSchema } from "#schema";
 import { BluePaths } from "./BluePaths.js";
 import { BlueOS } from "./BlueOS.js";

@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import { ICjsGraphRoot } from "../../global/model/graph/ICjsGraphRoot.js";
+import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 
 /**
  * What a space object is, filled in by the library and read-only to a UI:

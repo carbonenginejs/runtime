@@ -1,8 +1,8 @@
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsGraph, ClassInfo, CjsGraphTypeFloat, GraphOperation, VARTYPE } from "../../src/global/model/graph/index.js";
-import { VarEntry } from "../../src/global/model/graph/VarEntry.js";
+import { CjsGraph, ClassInfo, CjsGraphTypeFloat, GraphOperation, VARTYPE } from "../../src/global/graph/index.js";
+import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 
 /** Each member name once, the nearest class's first: the order a class's values are listed in. */
 const namesOf = info => [ ...new Set(info.compiled.members.map(member => member.name)) ];

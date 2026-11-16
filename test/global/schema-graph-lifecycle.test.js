@@ -23,7 +23,7 @@ function preorder(root)
     return visited;
 }
 import { GetResources } from "../../src/blue/getResources.js";
-import { CjsGraph } from "../../src/global/model/graph/index.js";
+import { CjsGraph } from "../../src/global/graph/index.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { IRoot } from "../../src/blue/exposure/IRoot.js";
 

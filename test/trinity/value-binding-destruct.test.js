@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { TriValueBinding, Tr2FloatParameter } from "../../npm/dist/trinity/index.js";
-import { CjsGraph } from "../../npm/dist/global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 
 for (const weak of [false, true])
 {

@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Eve/EvePicking.h
 // Source: trinity/trinity/Eve/EveSpaceScene.cpp (PerformPicking)
-import { CjsGraph } from "../../../../global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { meta } from "#schema";
 import { Tr2ReadbackAL } from "#trinityal";
 import { PixelFormat } from "#consts/render-context";

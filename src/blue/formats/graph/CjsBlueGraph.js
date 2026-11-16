@@ -1,9 +1,9 @@
-// Blue's side of the independent graph (global/model/graph), which imports nothing of Blue.
+// Blue's side of the independent graph (global/graph), which imports nothing of Blue.
 // Blue supplies its classes, as definitions with their flags as data, and as a class library.
 // A class is defined to the graph when it is declared: the schema's compile calls `define` (bottom of this file).
 // Disconnected: DictReader and DictWriter stay the live path until the one reviewed cutover.
-import * as graph from "../../../global/model/graph/index.js";
-import { ClassInfo } from "../../../global/model/graph/ClassInfo.js";
+import * as graph from "../../../global/graph/index.js";
+import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { CjsSchema } from "#schema";
 import { getRegisteredClassName } from "../../compose/className.js";
 import { isTransportedDeclaration } from "../../compose/fieldFlags.js";

@@ -10,7 +10,6 @@
   "defineProperty": {
     "src/blue/compose/notify.js": 1,
     "src/blue/compose/runtimeState.js": 1,
-    "src/global/model/lifecycle/CjsLifecycleState.js": 1,
     "src/blue/formats/black/core/CjsBlackPropertyReaders.js": 1,
     "src/resource/formats/cmf/core/helpers.js": 1,
     "src/resource/formats/cmf/core/shared.js": 1,
@@ -26,7 +25,6 @@
   "held": {
     "src/blue/compose/notify.js": "awaiting ruling: declared field on a runtime-state class instead of the HasListener own-method override on the __state record.",
     "src/blue/compose/runtimeState.js": "awaiting ruling: WeakMap side table, or a declared __state field on a common base, for the __state expando on any instance.",
-    "src/global/model/lifecycle/CjsLifecycleState.js": "awaiting ruling: declared lifecycle field on a runtime-state class, decided with runtimeState.js.",
     "src/blue/formats/black/core/CjsBlackPropertyReaders.js": "awaiting ruling: extend the JSON-output-record exemption to decoded output records (keys stay data, e.g. __proto__), or build the record with Object.create(null), which changes its prototype for every consumer.",
     "src/resource/formats/fsd/64/core/CjsFsd64SchemaDecoder.js": "awaiting ruling: extend the JSON-output-record exemption to decoded output records (keys stay data, e.g. __proto__), or build the record with Object.create(null), which changes its prototype for every consumer.",
     "src/blue/formats/graph/core/dataTypes.js": "awaiting ruling: extend the JSON-output-record exemption to decoded output records (keys stay data, e.g. __proto__), or build the record with Object.create(null), which changes its prototype for every consumer.",

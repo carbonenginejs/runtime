@@ -1,6 +1,6 @@
 // Source: blue/src/YamlWriter.h
 // Source: blue/src/YamlWriter.cpp
-import { ClassInfo } from "../../../global/model/graph/ClassInfo.js";
+import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { exposure as be } from "#be";
 import { Alias, Document, Pair, Scalar, YAMLMap, YAMLSeq, isSeq } from "yaml";
 import { CjsSchema } from "#schema";

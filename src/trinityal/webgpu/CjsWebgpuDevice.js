@@ -1,5 +1,5 @@
 const DEVICE_BUFFERS = new WeakMap();
-import { CjsGraph } from "../../global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { CjsSchema, meta } from "#schema";
 import { setWgslDeviceFeatures } from "../../resource/formats/webgpu/core/wgsl/wgslDeviceFeatures.js";
 

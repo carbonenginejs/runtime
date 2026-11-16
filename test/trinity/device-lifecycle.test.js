@@ -14,7 +14,7 @@ import {
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { InitializeTrinityStub } from "../support/trinityStub.js";
-import { CjsGraph } from "../../npm/dist/global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 
 // The renderer clock and the device size read trinity.device.
 InitializeTrinityStub();

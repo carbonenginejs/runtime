@@ -1,6 +1,6 @@
 # Independent graph foundation
 
-This subtree imports only its own modules. Blue may use it; it does not load Blue,
+This subtree uses shared constants and the Carbon records in `../blueexposure`. Blue may use it; it does not load Blue,
 CjsSchema, formats, Trinity or the legacy model barrel.
 
 CjsGraph.define(Constructor, definition) registers a stable name and the class's own

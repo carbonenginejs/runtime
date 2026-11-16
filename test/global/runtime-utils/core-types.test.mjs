@@ -22,60 +22,19 @@ import { GetResources } from "../../../src/blue/getResources.js";
 import { ensureRuntimeState, getRuntimeState } from "../../../src/blue/compose/runtimeState.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import * as lifecycle from "../../../src/global/model/lifecycle/index.js";
 import * as schema from "../../../src/blue/schema/index.js";
 import * as types from "../../../src/blue/schema/types/index.js";
 import { exposure as be } from "#be";
 
-const coreTypes = { ...lifecycle, ...schema, ...types };
+const coreTypes = { ...schema, ...types };
 const {
     CARBON_TYPE,
-    CjsLifecycleState,
-    CJS_LIFECYCLE,
     CjsSchema,
     defaultCarbonValue,
     exportCarbonValue,
-    getLifecycleState,
-    initializeLifecycleState,
     normalizeCarbonValue,
     normalizeCarbonTypeDescriptor
 } = coreTypes;
-
-
-test("lifecycle state can be installed on a plain object", () => {
-    const target = {};
-    assert.equal(getLifecycleState(target), null);
-    assert.equal(Object.hasOwn(target, "__state"), false);
-
-    const lifecycle = initializeLifecycleState(target);
-
-    assert.equal(lifecycle instanceof CjsLifecycleState, true);
-    assert.equal(target.__state.lifecycle, lifecycle);
-    assert.equal(initializeLifecycleState(target), lifecycle);
-    assert.equal(getLifecycleState(target), lifecycle);
-    assert.equal(Object.keys(target).includes("__state"), false);
-    assert.equal(Object.getOwnPropertyDescriptor(target, "__state").writable, false);
-    assert.equal(Object.getOwnPropertyDescriptor(target.__state, "lifecycle").writable, false);
-    assert.throws(() => initializeLifecycleState(null), TypeError);
-    assert.throws(() => getLifecycleState(null), TypeError);
-});
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 test("objects nested in a raw struct's records keep their identity through a values round trip", () => {

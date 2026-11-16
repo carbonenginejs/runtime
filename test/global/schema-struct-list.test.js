@@ -6,7 +6,7 @@ import { Copier } from "../../npm/dist/blue/index.js";
 import { DictReader, CreateAnchorTable } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
-import { ClassInfo } from "../../npm/dist/global/model/graph/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import "../../npm/dist/trinity/index.js";
 import { composeStubResMan } from "../support/stubResMan.js";
 import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
@@ -253,7 +253,7 @@ CjsSchema.be.define(StructListPrefilled, { name: "StructListPrefilled", fields: 
 
 test("a load appends a structure list's rows after the constructor's, as Carbon's DictReader does", async () =>
 {
-    const { CjsGraph } = await import("../../npm/dist/global/model/graph/index.js");
+    const { CjsGraph } = await import("../../npm/dist/global/graph/index.js");
     const source = { _type: "StructListPrefilled", records: [ { name: "a" }, { name: "b" } ] };
 
     const read = new DictReader().CreateObject(source, StructListPrefilled);

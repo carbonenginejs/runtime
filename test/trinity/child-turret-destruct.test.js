@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { EveChildTurret, EveTurretFiringFX, Tr2GrannyAnimation, TriGeometryRes } from "../../npm/dist/trinity/index.js";
-import { CjsGraph } from "../../npm/dist/global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 
 test("child-turret teardown detaches its surviving updater and stops its firing effect", () =>
 {

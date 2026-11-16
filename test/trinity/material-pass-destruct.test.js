@@ -5,7 +5,7 @@ import { Tr2Vector4Parameter } from "../../npm/dist/trinity/shader/index.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
 import { Tr2ResourceSetAL } from "../../npm/dist/trinityal/index.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
-import { CjsGraph } from "../../npm/dist/global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 
 test("pass teardown disconnects rerouted parameters and releases owned stage/set handles", t =>
 {

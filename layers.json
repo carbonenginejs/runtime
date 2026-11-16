@@ -5,7 +5,6 @@
     "Before consolidation the package manager made a forbidden layer edge",
     "require a manifest edit. Inside one package this file and lint:layers",
     "replace that enforcement explicitly.",
-    "",
     "`mayImport` is exhaustive: a directory may import from itself and from the",
     "layers listed, and from nothing else. Layer names are directory paths, so",
     "the ordering INSIDE global is enforced too -- math is not allowed to reach",
@@ -40,7 +39,8 @@
         "global/interfaces",
         "blue",
         "blue/schema",
-        "global/model",
+        "global/graph",
+        "global/blueexposure",
         "resource",
         "trinity",
         "sof",
@@ -62,7 +62,8 @@
         "global/interfaces",
         "blue",
         "blue/schema",
-        "global/model",
+        "global/graph",
+        "global/blueexposure",
         "global/logging",
         "blue/exposure"
       ]
@@ -70,7 +71,8 @@
     "resource/index.js": {
       "mayImport": [
         "resource",
-        "global/model",
+        "global/graph",
+        "global/blueexposure",
         "blue",
         "trinity",
         "trinityal",
@@ -161,7 +163,8 @@
     },
     "blue/schema": {
       "mayImport": [
-        "global/model/graph",
+        "global/graph",
+        "global/blueexposure",
         "blue/base",
         "blue/enums",
         "blue/exposure/classes",
@@ -177,29 +180,14 @@
         "CcpLogChannel_t as a Carbon class."
       ]
     },
-    "global/model/graph": {
+    "global/graph": {
       "mayImport": [
-        "global/consts"
-      ],
-      "why": [
-        "Independent graph definitions, operations and handlers import only themselves.",
-        "Blue supplies its declarations and policy from outside; no schema or format imports."
-      ]
-    },
-    "global/model": {
-      "mayImport": [
-        "blue/compose",
-        "global/utils",
-        "global/math",
         "global/consts",
-        "blue/schema",
-        "blue",
-        "blue/exposure"
+        "global/blueexposure"
       ],
       "why": [
-        "CjsModel.get/set delegate to Blue's values engine (DictReader,",
-        "DictWriter): the reader and writer are Blue's, CjsModel only wraps",
-        "the editing contract around them. blue does not import model."
+        "Graph operations and handlers use Carbon exposure records and shared constants.",
+        "Blue supplies its declarations and policy from outside; no schema or format imports."
       ]
     },
     "global/interfaces": {
@@ -228,7 +216,8 @@
     "blue/exposure": {
       "mayImport": [
         "blue/base",
-        "global/model/graph",
+        "global/graph",
+        "global/blueexposure",
         "global/consts",
         "blue/exposure/classes",
         "blue/compose",
@@ -252,7 +241,8 @@
       "mayImport": [
         "blue/base",
         "global/consts",
-        "global/model/graph",
+        "global/graph",
+        "global/blueexposure",
         "blue/enums",
         "blue/exposure/classes",
         "blue/compose",
@@ -273,7 +263,8 @@
     "global/dropped": {
       "mayImport": [
         "blue/schema",
-        "global/model"
+        "global/graph",
+        "global/blueexposure"
       ],
       "why": [
         "Donor classes written but deliberately NOT live: every one carries its",
@@ -452,6 +443,14 @@
         "Carbon's HLSL effect compiler (trinity/shadercompiler), exported on its own:",
         "it writes containers through resource/format, reached through layers.json",
         "standalone, and imports nothing else, so it runs without the engine."
+      ]
+    },
+    "global/blueexposure": {
+      "mayImport": [
+        "global/consts"
+      ],
+      "why": [
+        "Carbon's ClassInfo and VarEntry records; shared by Blue and the graph."
       ]
     }
   }

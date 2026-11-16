@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Attachment and target ownership for the WebGPU backend.
 import { CjsSchema, meta } from "#schema";
 //

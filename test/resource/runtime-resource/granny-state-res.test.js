@@ -6,7 +6,7 @@ import { CjsFormatStore, Tr2GrannyStateRes, TriGrannyRes } from "../../../npm/di
 import { CjsGr2Format } from "../../../npm/dist/resource/formats/gr2/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
-import { CjsGraph } from "../../../npm/dist/global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 
 // The reader and the resource were never tested together, which is how a guard
 // demanding fields no reader emits survived. This asserts the join directly.

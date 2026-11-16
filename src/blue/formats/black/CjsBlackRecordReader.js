@@ -7,14 +7,14 @@
 // - nothing is constructed, and neither Initialize nor notification runs;
 // - a member holds no storage yet, so arrays and nested records are created;
 // - an object met again is a `{ _ref }` marker, and the object it means gets `_id`.
-import { VARTYPE } from "../../../global/model/graph/graphTypes.js";
+import { VARTYPE } from "../../../global/graph/graphTypes.js";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { BlackReader } from "./BlackReader.js";
 import { cast } from "../../compose/interface.js";
 import { BeClasses } from "../../exposure/classes/registry.js";
-import { ClassInfo } from "../../../global/model/graph/ClassInfo.js";
-import { BLUE_MATH_WRAPPERS, getWrapperLayout } from "../../../global/model/graph/blueMathWrappers.js";
+import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
+import { BLUE_MATH_WRAPPERS, getWrapperLayout } from "../../../global/graph/blueMathWrappers.js";
 import { IRootReaderBase } from "./IRootReaderBase.js";
 
 /** The record field that names the class. */
@@ -105,7 +105,7 @@ export class CjsBlackRecordReader extends BlackReader
      * decode its bytes, and returns the member that holds the result.
      *
      * @param {string} typeName The owner's class name, as the file gives it.
-     * @param {import("../../../global/model/graph/VarEntry.js").VarEntry} entry The block's member.
+     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The block's member.
      * @returns {*} The decoded member.
      */
     _ReadBinaryBlockValue(typeName, entry)
@@ -183,7 +183,7 @@ export class CjsBlackRecordReader extends BlackReader
      *   because struct field records reach here as plain objects
      * @param {object} holder The record.
      * @param {string} key The member's name.
-     * @param {import("../../../global/model/graph/VarEntry.js").VarEntry} entry The member's compiled entry.
+     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
      */
     HandlePropertyFloatArray(holder, key, entry)
     {
@@ -201,7 +201,7 @@ export class CjsBlackRecordReader extends BlackReader
      *
      * @param {object} holder The record.
      * @param {string} key The member's name.
-     * @param {import("../../../global/model/graph/VarEntry.js").VarEntry} entry The member's compiled entry.
+     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
      */
     HandlePropertyInt64(holder, key, entry)
     {
@@ -213,7 +213,7 @@ export class CjsBlackRecordReader extends BlackReader
      *
      * @param {object} holder The record.
      * @param {string} key The member's name.
-     * @param {import("../../../global/model/graph/VarEntry.js").VarEntry} entry The member's compiled entry.
+     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
      */
     HandlePropertyUInt64(holder, key, entry)
     {
@@ -225,7 +225,7 @@ export class CjsBlackRecordReader extends BlackReader
      *
      * @param {object} holder The record.
      * @param {string} key The member's name.
-     * @param {import("../../../global/model/graph/VarEntry.js").VarEntry} entry The member's compiled entry.
+     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
      */
     HandlePropertyIRootPtr(holder, key, entry)
     {
@@ -238,7 +238,7 @@ export class CjsBlackRecordReader extends BlackReader
      *
      * @param {object} holder The record.
      * @param {string} key The member's name.
-     * @param {import("../../../global/model/graph/VarEntry.js").VarEntry} entry The member's compiled entry.
+     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
      */
     HandlePropertyIRoot(holder, key, entry)
     {
@@ -273,7 +273,7 @@ export class CjsBlackRecordReader extends BlackReader
      *
      * @param {object} holder The record.
      * @param {string} key The member's name.
-     * @param {import("../../../global/model/graph/VarEntry.js").VarEntry} entry The member's compiled entry.
+     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
      */
     ReadArray(holder, key, entry)
     {
@@ -293,7 +293,7 @@ export class CjsBlackRecordReader extends BlackReader
      *
      * @param {object} holder The record.
      * @param {string} key The member's name.
-     * @param {import("../../../global/model/graph/VarEntry.js").VarEntry} entry The member's compiled entry.
+     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
      */
     ReadDict(holder, key, entry)
     {
@@ -314,7 +314,7 @@ export class CjsBlackRecordReader extends BlackReader
      *
      * @param {object} holder The record.
      * @param {string} key The member's name.
-     * @param {import("../../../global/model/graph/VarEntry.js").VarEntry} entry The member's compiled entry.
+     * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
      * @throws {IRootReaderException} When the records do not fit the layout.
      */
     ReadStructureList(holder, key, entry)

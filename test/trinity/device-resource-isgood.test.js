@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
 import { TriDevice, trinity, Tr2DeviceResource, Tr2Renderer, EveTrailsSet } from "../../npm/dist/trinity/index.js";
-import { CjsGraph } from "../../npm/dist/global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 const SECOND = 10000000;
 function setup(t) {
   const oldResources = TriDevice._resourcesRegistered, oldGenerations = TriDevice._registeredGenerations;

@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Tr2PickBuffer.h
 // Source: trinity/trinity/Tr2PickBuffer.cpp
-import { CjsGraph } from "../../../global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { CjsSchema, type } from "#schema";
 import { Tr2TextureAL, Tr2BitmapDimensions, Tr2TextureSubresource, Failed, ALResult } from "#trinityal";
 import { PixelFormat, Tr2GpuUsage, Tr2CpuUsage } from "#consts/render-context";

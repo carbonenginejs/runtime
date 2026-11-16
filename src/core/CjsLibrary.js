@@ -550,7 +550,7 @@ export class CjsLibrary
         {
           // The catalog's EveSOFData classes register on import; the SOF reads them through resMan.
           await import("../sof/index.js");
-          const { CjsGraph } = await import("../global/model/graph/index.js");
+          const { CjsGraph } = await import("../global/graph/index.js");
           const resMan = blue.resMan;
           await createdSof.Register({
             // EveSOF's getObject is two-mode: catalog reads ask for runtime

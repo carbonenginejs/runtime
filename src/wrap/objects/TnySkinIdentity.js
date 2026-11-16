@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import { ICjsGraphRoot } from "../../global/model/graph/ICjsGraphRoot.js";
+import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 
 /**
  * A CCP skin a ship wears, read-only. Ours. Null where it is not known.

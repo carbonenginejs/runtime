@@ -4,7 +4,7 @@ import { carbonChainToDecorator } from "../../src/blue/compose/interface.js";
 import "../../src/blue/index.js";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
-import { CjsGraph, GraphMemberFlags } from "../../src/global/model/graph/index.js";
+import { CjsGraph, GraphMemberFlags } from "../../src/global/graph/index.js";
 
 class Parent {}
 class Face {}

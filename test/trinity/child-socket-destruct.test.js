@@ -1,7 +1,7 @@
 import test from "node:test";
 import { EveChildSocket, EveChildPlug } from "../../npm/dist/trinity/index.js";
 import { assertChildOwnerDestruct } from "../support/childOwnerDestruct.js";
-import { CjsGraph } from "../../npm/dist/global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 
 test("socket teardown detaches its retained plug", () =>
 {

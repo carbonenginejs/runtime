@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { random as carbonRandom } from "#math/random";
 // Source: videoplayer/python/videoplayer/playlistresource.py:24-165,231-254
 // One host-defined playlist owns one texture, player and colour sampler.

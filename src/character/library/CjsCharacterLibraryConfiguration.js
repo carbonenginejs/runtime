@@ -1,6 +1,6 @@
 import { CjsCharacterPdpType } from "../formats/characterPdpType.js";
 import { CjsSchema } from "#schema";
-import { CjsGraph } from "../../global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { CjsCharacterGeneric } from "../model/source/CjsCharacterGeneric.js";
 import { genericDefaults } from "../factory/defaults/generic.js";
 

@@ -8,7 +8,7 @@ const { CjsSchema, type } = await ImportDist("blue/schema/index.js");
 const { exposure: be } = await ImportDist("blue/exposure/be.js");
 const { ClassInfo } = await ImportDist("blue/index.js");
 const { VARTYPE } = await ImportDist("global/consts/blue.js");
-const { CjsGraph, GraphMemberFlags } = await ImportDist("global/model/graph/index.js");
+const { CjsGraph, GraphMemberFlags } = await ImportDist("global/graph/index.js");
 await ImportDist("blue/formats/graph/index.js");
 
 /** The graph's row for a member of a defined class. */

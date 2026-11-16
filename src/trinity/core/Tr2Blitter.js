@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Tr2Blitter.h
 //   trinity/trinity/Tr2Blitter.cpp
 //

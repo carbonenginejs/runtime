@@ -4,7 +4,7 @@ import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
 import { type } from "../../src/blue/schema/index.js";
 import { blue } from "../../src/blue/index.js";
 import { GetResources } from "../../src/blue/getResources.js";
-import { ClassInfo } from "../../src/global/model/graph/ClassInfo.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
 class Graph
 {

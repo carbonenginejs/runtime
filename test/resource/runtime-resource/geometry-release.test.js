@@ -8,7 +8,7 @@ import { TriGeometryRes } from "../../../npm/dist/trinity/resources/geometry/ind
 import { CjsCmfFormat } from "../../../npm/dist/resource/formats/cmf/CjsCmfFormat.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
-import { CjsGraph } from "../../../npm/dist/global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 
 // One triangle is enough: the raycaster only has to build, not hit anything.
 function loadedGeometry()

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GraphMemberFlags, GraphOperation, VARTYPE } from "../../npm/dist/global/model/graph/index.js";
+import { GraphMemberFlags, GraphOperation, VARTYPE } from "../../npm/dist/global/graph/index.js";
 import { EDITFLAGS } from "../../npm/dist/global/consts/blue.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { CjsBlueGraph } from "../../npm/dist/blue/formats/graph/index.js";
-import { CjsGraph } from "../../npm/dist/global/model/graph/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/index.js";
 import { getClassRegistrations } from "../../npm/dist/blue/exposure/classes/registry.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 
@@ -12,7 +12,7 @@ await ImportAllDistModules();
 CjsBlueGraph.register(blue.classes);
 
 // What the readers read: each class's ClassInfo record (its persisted VarEntry rows).
-const { ClassInfo } = await import("../../npm/dist/global/model/graph/ClassInfo.js");
+const { ClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
 const { CjsSchema } = await import("../../npm/dist/blue/schema/CjsSchema.js");
 const { compileClassInfo, declaredMemberType, declaredTypes } = await import("../../npm/dist/blue/schema/compileClassInfo.js");
 const { IRootReaderBase } = await import("../../npm/dist/blue/format/IRootReaderBase.js");

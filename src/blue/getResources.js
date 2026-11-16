@@ -1,4 +1,4 @@
-import { ClassInfo } from "../global/model/graph/ClassInfo.js";
+import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
 import { BlueClasses } from "./exposure/BlueClasses.js";
 
 /**

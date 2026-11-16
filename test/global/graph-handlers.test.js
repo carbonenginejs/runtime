@@ -1,7 +1,7 @@
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsGraph, GRAPH_TYPES, VARTYPE, GraphMemberFlags, VarEntry } from "../../src/global/model/graph/index.js";
+import { CjsGraph, GRAPH_TYPES, VARTYPE, GraphMemberFlags, VarEntry } from "../../src/global/graph/index.js";
 
 /** A compiled member of a type, with its handler. */
 const member = (type, fields = {}) => CjsGraph.compileMember({ name: "value", type, ...fields });

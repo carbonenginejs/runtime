@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Tr2RegisterMapAL, Tr2ResourceSetDescriptionAL, Tr2RenderContextALStub, Tr2BufferDescriptionAL, Tr2BitmapDimensions } from "../../npm/dist/trinityal/index.js";
 import { Tr2GpuUsage, Tr2CpuUsage, PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
-import { CjsGraph } from "../../npm/dist/global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 
 test("resource-description teardown handles moved arrays and releases owned handles without damaging a copy", () =>
 {

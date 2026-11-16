@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import { ICjsGraphRoot } from "../../global/model/graph/ICjsGraphRoot.js";
+import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 
 /**
  * A SKINR design a ship wears, read-only. Ours. Its look (pattern and mesh

@@ -5,7 +5,7 @@ import { Tr2EffectTechniqueInputs } from "../../npm/dist/trinity/shader/material
 import { Tr2EffectPassParameters } from "../../npm/dist/trinity/shader/material/Tr2EffectPassParameters.js";
 import { Tr2EffectLibraryParameters } from "../../npm/dist/trinity/shader/material/Tr2EffectLibraryParameters.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
-import { CjsGraph } from "../../npm/dist/global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 
 test("material teardown releases both technique vectors without clearing their holders", () =>
 {

@@ -31,7 +31,7 @@ for (const file of walk(DIST).sort()) await import(pathToFileURL(file).href);
 const { blue } = await load("blue/index.js");
 const { CjsSchema } = await load("blue/schema/index.js");
 const { CjsBlueGraph } = await load("blue/formats/graph/index.js");
-const { CjsGraph } = await load("global/model/graph/index.js");
+const { CjsGraph } = await load("global/graph/index.js");
 const { CjsCharacterObjectBuilder } = await load("character/formats/CjsCharacterObjectBuilder.js");
 const { CjsCharacterLibraryConfiguration } = await load("character/library/CjsCharacterLibraryConfiguration.js");
 

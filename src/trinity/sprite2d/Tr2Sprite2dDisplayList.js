@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Sprite2d/Tr2Sprite2dDisplayList.cpp
 // Carbon's nested Tr2Sprite2dDisplayList::Entry is ported in
 // Tr2Sprite2dDisplayListEntry.js.
-import { CjsGraph } from "../../global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { meta } from "#schema";
 import { Tr2BufferAL } from "#trinityal";
 import { Tr2Sprite2dDisplayListEntry } from "./Tr2Sprite2dDisplayListEntry.js";

@@ -1,7 +1,7 @@
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsGraph } from "../../src/global/model/graph/index.js";
+import { CjsGraph } from "../../src/global/graph/index.js";
 
 
 test("declared traversal preserves DFS order, shares and cycles without reading undeclared values", () =>

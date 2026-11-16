@@ -1,5 +1,5 @@
 import { CjsSchema, meta, type } from "#schema";
-import { ICjsGraphRoot } from "../global/model/graph/ICjsGraphRoot.js";
+import { ICjsGraphRoot } from "../global/graph/ICjsGraphRoot.js";
 import { INotify } from "../blue/exposure/INotify.js";
 import { CjsLibrary } from "../core/CjsLibrary.js";
 import { EveSpaceScene } from "../trinity/eve/scene/EveSpaceScene.js";

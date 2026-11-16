@@ -8,7 +8,7 @@ import { DictWriter } from "../../src/blue/formats/graph/DictWriter.js";
 import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
 import { CjsSchema, type } from "../../src/blue/schema/index.js";
 import { getCarbonTypeDefinition } from "../../src/blue/schema/types/carbonTypes.js";
-import { CjsGraph } from "../../src/global/model/graph/index.js";
+import { CjsGraph } from "../../src/global/graph/index.js";
 import { exposure as be } from "#be";
 
 // `type.object.ref.weak` is IROOTPTR in every way but one fact: the member does not own its target.

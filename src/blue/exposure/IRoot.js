@@ -2,8 +2,8 @@
 // Source: blueexposure/include/BlueClass.h:31-161 (RootQIImpl, RootRefLock: the bodies Carbon wraps around a class).
 import { CjsSchema } from "#schema/CjsSchema";
 import { BeClasses } from "./classes/registry.js";
-import { ClassInfo } from "../../global/model/graph/ClassInfo.js";
-import { CjsGraph } from "../../global/model/graph/CjsGraph.js";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 
 /**
  * Carbon's `IRoot`: the interface every Blue object implements. Carbon's is

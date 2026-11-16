@@ -1,5 +1,5 @@
 // Source: blueexposure/include/BlueTypes.h:321-375 (Be::VarEntry)
-import { EDITFLAGS, VARTYPE } from "../../consts/blue.js";
+import { EDITFLAGS, VARTYPE } from "../consts/blue.js";
 
 /**
  * One row of a class's member table: Carbon's `Be::VarEntry`, which

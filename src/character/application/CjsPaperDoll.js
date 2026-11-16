@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { meta, type } from "#schema";
 import { CjsPaperDollDefinition } from "./CjsPaperDollDefinition.js";
 

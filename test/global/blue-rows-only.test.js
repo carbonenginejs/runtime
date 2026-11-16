@@ -5,7 +5,7 @@ import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { YamlWriter, blue } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
-import { ClassInfo } from "../../npm/dist/global/model/graph/ClassInfo.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
 
 // Blue's file formats read and write Carbon's own rows only, as Carbon's member table holds them: a member our

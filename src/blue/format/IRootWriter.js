@@ -14,7 +14,7 @@
 // row's origin BLUE says) when `options.allowedOrigins` leaves out CJS. DictWriter retains
 // the full shape: graph values keep our rows. YamlWriter opts into Carbon's
 // persisted-only traversal, its own rows only, and default comparison.
-import { ClassInfo } from "../../global/model/graph/ClassInfo.js";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { IRootReaderBase } from "./IRootReaderBase.js";
 import { EDITFLAGS } from "../../global/consts/blue.js";
 import { exposure as be } from "#be";

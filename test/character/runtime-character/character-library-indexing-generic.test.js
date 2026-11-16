@@ -6,7 +6,7 @@ import {
     CjsCharacterLibraryConfiguration, CjsCharacterLibraryManager, CjsCharacterDataListForm, CjsCharacterDataListFormRecords,
     CjsCharacterDataSourceRow, CjsCharacterDataSourceType, CjsCharacterGeneric, CjsCharacterPdpType
 } from "../../../npm/dist/character/index.js";
-import { CjsGraph } from "../../../npm/dist/global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 
 const shipped = CjsCharacterLibraryConfiguration.shippedGeneric();
 const incarna = path => /\/graphics\/interior\/character(creation|sheet)\//u.test(path) || /\/shaders\/shaderdescriptions\//u.test(path);

@@ -21,7 +21,7 @@
 // dynamic offset must be a multiple of.
 
 
-import { CjsGraph } from "../../../global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { CjsSchema } from "#schema";
 import { CjsWebgpuDevice } from "../CjsWebgpuDevice.js";
 function fail(message)

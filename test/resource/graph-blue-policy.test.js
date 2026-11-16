@@ -4,7 +4,7 @@ import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { CjsBlueGraph } from "../../npm/dist/blue/formats/graph/index.js";
-import { CjsGraph } from "../../npm/dist/global/model/graph/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/index.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 
 await ImportAllDistModules();

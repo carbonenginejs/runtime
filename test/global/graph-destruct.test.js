@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsGraph, ICjsGraphRoot, CjsGraphState } from "../../src/global/model/graph/index.js";
+import { CjsGraph, ICjsGraphRoot, CjsGraphState } from "../../src/global/graph/index.js";
 
 test("Destruct calls the most derived OnDestruct, which reaches its parents through super, arguments intact", () =>
 {

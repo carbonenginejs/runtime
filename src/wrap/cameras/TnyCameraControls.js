@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { CjsSchema, meta } from "#schema";
 import { mat4 } from "#math/mat4";
 import { TnyInputMan } from "../input/TnyInputMan.js";

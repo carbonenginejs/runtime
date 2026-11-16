@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { EveDistributionPlacementGeneratorVolume, EveSphereVolume } from "../../npm/dist/trinity/index.js";
-import { CjsGraph } from "../../npm/dist/global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 
 for (const hydrated of [false, true])
 {

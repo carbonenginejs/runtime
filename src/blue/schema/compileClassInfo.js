@@ -13,11 +13,11 @@
 import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
 import { CJS_CLASS_NAME } from "../compose/className.js";
 import { baseList, exposureChainTo, mappedInterfaces, ownMappedInterfaces, setExposureChangeListener } from "../compose/interface.js";
-import { CjsGraph } from "../../global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { getRegisteredConstructor, registerClass } from "../exposure/classes/registry.js";
-import { ClassInfo } from "../../global/model/graph/ClassInfo.js";
-import { VarEntry } from "../../global/model/graph/VarEntry.js";
-import { GRAPH_TYPES } from "../../global/model/graph/graphTypes.js";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { VarEntry } from "../../global/blueexposure/VarEntry.js";
+import { GRAPH_TYPES } from "../../global/graph/graphTypes.js";
 import { blueEnums } from "../enums/CjsBlueEnumRegistry.js";
 
 /** The schema, from `installClassInfoCompile`. @type {typeof import("./CjsSchema.js").CjsSchema} */

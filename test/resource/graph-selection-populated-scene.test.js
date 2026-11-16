@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { CjsGraph } from "../../src/global/model/graph/index.js";
+import { CjsGraph } from "../../src/global/graph/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/CjsSchema.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { blue } from "../../npm/dist/blue/blue.js";

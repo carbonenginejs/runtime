@@ -1,4 +1,4 @@
-import { CjsGraph } from "../../../global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/TriDevice.h

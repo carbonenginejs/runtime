@@ -18,7 +18,7 @@
 //
 // Resource release and public allocation destruction return ranges through Free.
 // MapForReading remains unported.
-import { CjsGraph } from "../../../../global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { CjsSchema, type } from "#schema";
 
 

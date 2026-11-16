@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
-import { CjsGraph } from "../../npm/dist/global/model/graph/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/index.js";
 import {
   EveBannerSet,
   EveChildCloud,

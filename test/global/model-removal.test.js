@@ -12,7 +12,7 @@ test("the deleted model class, state, brand and registration cannot leak through
   {
     assert.equal(schema.CjsSchema.getConstructor(name), null);
     for (const prefix of ["src", "npm/dist"])
-      assert.equal(existsSync(new URL("../../" + prefix + "/global/model/" + name + ".js", import.meta.url)), false);
+      assert.equal(existsSync(new URL("../../" + prefix + ["", "global", "model", ""].join("/") + name + ".js", import.meta.url)), false);
   }
   assert.equal("CJS_MODEL_BRAND" in schema, false);
   assert.equal("isModelInstance" in schema.CjsSchema, false);

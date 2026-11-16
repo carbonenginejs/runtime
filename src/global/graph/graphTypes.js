@@ -1,6 +1,6 @@
 // VARTYPE lives with Blue's other shared enums (global/consts/blue.js); re-exported here for the graph's importers.
-export { VARTYPE } from "../../consts/blue.js";
-import { VARTYPE } from "../../consts/blue.js";
+export { VARTYPE } from "../consts/blue.js";
+import { VARTYPE } from "../consts/blue.js";
 
 /**
  * Tests that a string can be a path: empty, or text with no control characters.

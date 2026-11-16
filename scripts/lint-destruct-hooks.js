@@ -17,7 +17,7 @@ import { UNSHIPPED_SOURCE_DIRS } from "./lib/unshipped-source.js";
 //   - it takes no arguments, returns nothing, and never calls super or another level's teardown;
 //   - its JSDoc names the destructor: `Carbon: ~Class (file:lines)`, or
 //     `Carbon: ~Class, implicit: members (file:lines)` where Carbon writes none.
-// Neither is called from anywhere but the graph (global/model/graph/CjsGraph.js).
+// Neither is called from anywhere but the graph (global/graph/CjsGraph.js).
 //
 // With CARBON_ROOT set, each cite is opened: a written destructor's lines must hold ~Class, and an
 // implicit one's must hold its first member. A cite into Carbon's history (a commit, then the path) is not opened.
@@ -29,7 +29,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const HOOKS = new Set([ "OnDestruct", "_Destructor" ]);
 
 /** The file whose code calls the hooks. */
-const GRAPH = "src/global/model/graph/CjsGraph.js";
+const GRAPH = "src/global/graph/CjsGraph.js";
 
 /** A _Destructor's donor line: the class, the members of an implicit destructor, the cites. */
 const CITE = /^\s*\* Carbon: ~(\w+)(?:, implicit: ([^(]+))? \(([^)]*:\d+[^)]*)\)/m;

@@ -17,7 +17,7 @@ import { composeValuesDecorator, createValuesTransport } from "../compose/values
 import { isExportableField, isTransportedDeclaration, isWritableField } from "../compose/fieldFlags.js";
 import { blueEnums, CjsBlueEnumRegistry } from "../enums/CjsBlueEnumRegistry.js";
 import { EDITFLAGS } from "../../global/consts/blue.js";
-import { requireWrapperHolds } from "../../global/model/graph/blueMathWrappers.js";
+import { requireWrapperHolds } from "../../global/graph/blueMathWrappers.js";
 import { TriSettingNames } from "../../global/consts/trinity.js";
 import { CjsUnusedMethodError } from "../../global/utils/errors/CjsUnusedMethodError.js";
 import { unregisterClass, getRegisteredConstructor, getClassRegistrationRevision, ClassRegistrarNullFactory } from "../exposure/classes/registry.js";

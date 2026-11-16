@@ -6,7 +6,7 @@
 // without preparing; idle scene content is purged, while explicitly flagged
 // infrastructure survives until teardown. Secondary bases use @be.inherit,
 // which installs methods without running this constructor or copying fields.
-import { CjsGraph } from "../../../global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { CjsSchema, meta } from "#schema";
 import { Tr2DeviceResourceState } from "./deviceResourceState.js";
 

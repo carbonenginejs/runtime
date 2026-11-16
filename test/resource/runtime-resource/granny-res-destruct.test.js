@@ -4,7 +4,7 @@ import { BlueResMan } from "../../../npm/dist/blue/index.js";
 import { CjsGr2Format } from "../../../npm/dist/resource/formats/gr2/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
-import { CjsGraph } from "../../../npm/dist/global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 
 test("prepared Granny resource destruction releases its decoded file without invalidating readers or peers", async () =>
 {

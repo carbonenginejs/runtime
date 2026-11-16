@@ -6,7 +6,7 @@ import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { getClassRegistrations } from "../../npm/dist/blue/exposure/classes/registry.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
-import { CjsGraph } from "../../npm/dist/global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 
 // Every registered class with its own hook (OnDestruct, or _Destructor on a Carbon class): Destruct runs once
 // and a second call answers false; a resource refuses; and the runner may run the destructors again,

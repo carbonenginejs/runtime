@@ -6,7 +6,7 @@ import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { CjsBlueGraph } from "../../npm/dist/blue/formats/graph/index.js";
-import { CjsGraph } from "../../npm/dist/global/model/graph/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/index.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 
 // Compares graph operations with DictWriter and DictReader on every Nth .black file of the

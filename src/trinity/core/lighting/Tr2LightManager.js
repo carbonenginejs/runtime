@@ -25,7 +25,7 @@
 // The packing below follows Carbon's PerLightData layout, packed flag word,
 // premultiply and fade band.
 
-import { CjsGraph } from "../../../global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { CjsSchema, meta, type } from "#schema";
 import { num } from "#math/num";
 import { mat4 } from "#math/mat4";

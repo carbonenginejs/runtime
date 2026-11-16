@@ -22,7 +22,7 @@
 // layer is imported straight from source by its tests and raw Node cannot parse
 // decorator syntax.
 
-import { CjsGraph } from "../global/model/graph/CjsGraph.js";
+import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { CjsSchema } from "#schema";
 import { isNumber } from "#utils/is";
 import { Tr2MsaaDesc } from "./Tr2HalHelperStructures/Tr2MsaaDesc.js";
