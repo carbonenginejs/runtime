@@ -49,6 +49,26 @@ export class CjsCharacterDataSex
     @type.list("CjsCharacterDataString")
     headLashMeshes = [];
 
+    /** The category supplying the generic head's eyelash material. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.string
+    eyelashCategory = "";
+
+    /** The option id in that category; independent of its position in the catalogue. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.string
+    eyelashOption = "";
+
+    /** The composed eyelash material's width in pixels. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.uint32
+    eyelashWidth = 0;
+
+    /** The composed eyelash material's height in pixels. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.uint32
+    eyelashHeight = 0;
+
     /** The nude body's folder below the root. */
     @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string

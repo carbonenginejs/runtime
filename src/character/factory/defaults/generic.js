@@ -365,6 +365,8 @@ export const genericDefaults = {
     // (`region.Channel`) an archetype does not ship, the folder below the root that supplies it. `eyeWetReference` and
     // `eyeWetMesh`, a workaround: the generic head's eye-wet mesh (`eyeWetMesh`) takes the effect of the matching area
     // of a baked character-select model (`eyeWetReference`; CjsCharacterLibraryManager.FetchEyeWet).
+    // Eyelash category, option and target dimensions move the creator's existing selection into data. These are
+    // our defaults, not authored content rules: both sexes previously took eyelashes_01 and composed at 2048x1024.
     sexes: [
         {
             name: "female",
@@ -375,6 +377,10 @@ export const genericDefaults = {
             headSkinMeshes: [ { str: "meshShape" } ],
             headEyeMeshes: [ { str: "Eyeball_Right_GeoShape" }, { str: "Eyeball_Left_GeoShape" } ],
             headLashMeshes: [ { str: "Eyelashes_GeoShape" } ],
+            eyelashCategory: "makeup/eyelashes",
+            eyelashOption: "eyelashes_01",
+            eyelashWidth: 2048,
+            eyelashHeight: 1024,
             body: "basenude",
             bodyFallbacks: [
                 { name: "body.NormalMap", value: "head/head_generic" },
@@ -392,6 +398,10 @@ export const genericDefaults = {
             headSkinMeshes: [ { str: "meshShape" } ],
             headEyeMeshes: [ { str: "Eyeball_Right_GeoShape" }, { str: "Eyeball_Left_GeoShape" } ],
             headLashMeshes: [ { str: "Eyelashes_GeoShape" } ],
+            eyelashCategory: "makeup/eyelashes",
+            eyelashOption: "eyelashes_01",
+            eyelashWidth: 2048,
+            eyelashHeight: 1024,
             body: "topinner/torso_nude",
             bodyFallbacks: [
                 { name: "body.NormalMap", value: "head/head_generic" },

@@ -72,7 +72,8 @@ const defaultPaperDolls = { female: defaultFemalePaperDoll, male: defaultMalePap
  * A sex's resource facts as `GetSexFacts` answers them, in the record's shape (`CjsCharacterDataSex` says what each
  * value means).
  * @typedef {{ root: string, skeleton: string, genericHead: string, headSkinMeshes: string[], headEyeMeshes: string[], headLashMeshes: string[], body: string, bodyFallbacks: Object<string, string>,
- *   defaultMorphs: Object<string, number>, eyeWetReference: string, eyeWetMesh: string }} CjsCharacterSexFacts
+ *   defaultMorphs: Object<string, number>, eyeWetReference: string, eyeWetMesh: string,
+ *   eyelashCategory: string, eyelashOption: string, eyelashWidth: number, eyelashHeight: number }} CjsCharacterSexFacts
  */
 
 /** Installs, loads, and queries one combined hydrated character library. */
@@ -608,7 +609,9 @@ export class CjsCharacterLibraryManager
             body: facts.body,
             bodyFallbacks: Object.fromEntries(facts.bodyFallbacks.map(entry => [ entry.name, entry.value ])),
             defaultMorphs: Object.fromEntries(facts.defaultMorphs.map(entry => [ entry.name, entry.value ])),
-            eyeWetReference: facts.eyeWetReference, eyeWetMesh: facts.eyeWetMesh
+            eyeWetReference: facts.eyeWetReference, eyeWetMesh: facts.eyeWetMesh,
+            eyelashCategory: facts.eyelashCategory, eyelashOption: facts.eyelashOption,
+            eyelashWidth: facts.eyelashWidth, eyelashHeight: facts.eyelashHeight
         };
     }
 
@@ -1260,6 +1263,46 @@ export class CjsCharacterLibraryManager
             if (models.length) return this.FetchModelAreas(models.includes(named) ? named : models[0], option.category);
         }
         return null;
+    }
+
+    /**
+     * The generic head's eyelash material inputs: the sex data selects the option and target dimensions; the
+     * option supplies the head colourise detail, zones, specular and colours through the existing parts queries.
+     * A sex record predating these fields has all four empty: use the shipped eyelash configuration in that case,
+     * retaining the installed sex's root and other facts. A partial configuration is an error, not a field merge.
+     * No textures are loaded or composed here. Ours (no Carbon counterpart): the client's paper doll is Python.
+     * @param {string} sex The sex.
+     * @returns {Promise<{option: object, detail: string, zones: string, specular: string, colors: Float32Array[],
+     *   palette: ?string, width: number, height: number}>} Independent values for the caller.
+     * @throws {Error} When the configured option, required maps, colours or target dimensions are absent.
+     */
+    FetchEyelashes(sex)
+    {
+        return this._Query("eyelashes|" + sex, async () =>
+        {
+            let { eyelashCategory, eyelashOption, eyelashWidth, eyelashHeight } = this.GetSexFacts(sex);
+            if (!eyelashCategory && !eyelashOption && eyelashWidth === 0 && eyelashHeight === 0)
+            {
+                const shipped = this._ShippedGeneric().sexes.find(entry => entry.name === sex);
+                if (!shipped) throw new Error("No eyelash configuration for " + sex);
+                ({ eyelashCategory, eyelashOption, eyelashWidth, eyelashHeight } = shipped);
+            }
+            if (!eyelashCategory || !eyelashOption) throw new Error("Incomplete eyelash configuration for " + sex);
+            if (!(eyelashWidth > 0 && eyelashHeight > 0)) throw new Error("No eyelash target size for " + sex);
+            const options = await this.FetchOptions(sex, eyelashCategory);
+            const option = options.find(entry => entry.id === eyelashOption);
+            if (!option) throw new Error("No eyelash option " + eyelashOption + " for " + sex);
+            const [ maps, colors ] = await Promise.all([ this.FetchOptionMaps(option), this.ResolveColors(option) ]);
+            const detail = maps.roles.find(role => role.family === "colorize" && role.region === "head" && role.suffix === "l");
+            const zones = maps.roles.find(role => role.family === "colorize" && role.region === "head" && role.suffix === "z");
+            const specular = maps.roles.find(role => role.family === "comp" && role.region === "head" && role.suffix === "s");
+            if (!detail || !zones || !specular) throw new Error("Incomplete eyelash maps for " + option.id);
+            if (!colors.colors.length || colors.colors.some(color => !color)) throw new Error("Incomplete eyelash colours for " + option.id);
+            return {
+                option, detail: detail.path, zones: zones.path, specular: specular.path,
+                colors: colors.colors, palette: colors.palette, width: eyelashWidth, height: eyelashHeight
+            };
+        });
     }
 
     /**
