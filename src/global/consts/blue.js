@@ -148,7 +148,10 @@ export const VARTYPE = Object.freeze({
   UINT8CLAMPEDARRAY: 102,
   INT16ARRAY: 103,
   UINT16ARRAY: 104,
-  UINT32ARRAY: 105
+  UINT32ARRAY: 105,
+  // Ours: a ported std::vector, of values or objects alike; its item row says which. Carbon's VARTYPE has none
+  // (BlueTypes.h:216-262), so only our rows hold it.
+  STD_VECTOR: 106
 });
 
 // Source: blueexposure/include/BlueTypes.h:421-425 (Be::LOADOBJECT_INIT_FLAG)

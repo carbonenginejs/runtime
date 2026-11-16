@@ -365,3 +365,4 @@ HANDLERS[VARTYPE.UINT64] = prototype.HandlePropertyUInt64;
 HANDLERS[VARTYPE.IROOT] = prototype.HandlePropertyIRoot;
 HANDLERS[VARTYPE.IROOTPTR] = prototype.HandlePropertyIRootPtr;
 HANDLERS[VARTYPE.IROOTWEAKREF] = prototype.HandlePropertyIRootPtr;
+HANDLERS[VARTYPE.STD_VECTOR] = prototype.HandlePropertyStdVector;

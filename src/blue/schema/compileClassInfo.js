@@ -299,19 +299,19 @@ export function declaredMemberType(declared, key = undefined)
   else if (Object.hasOwn(CONTAINER_IIDS, kind))
   {
     let itemType = kind === "map" ? type.valueType : type.itemType;
-    // A list of values (`type.vec4.array()`) has no VARTYPE: Carbon exposes no container of values.
-    if (isValueItem(itemType))
-    {
-      result.length = type.length ?? 0;
-      return result;
-    }
+    const valueItem = isValueItem(itemType);
     // A string item names a class, except `unknown` (`type.array("unknown")`), which has no VARTYPE.
-    if (typeof itemType === "function" || (typeof itemType === "string" && itemType !== "unknown")) itemType = { kind: "rootRef" };
-    if (itemType?.kind === "root" || itemType?.kind === "rootRef" || itemType?.kind === "rootWeak")
+    if (!valueItem && (typeof itemType === "function" || (typeof itemType === "string" && itemType !== "unknown"))) itemType = { kind: "rootRef" };
+    const objectItem = !valueItem && (itemType?.kind === "root" || itemType?.kind === "rootRef" || itemType?.kind === "rootWeak");
+    result.length = valueItem || objectItem ? type.length ?? 0 : 0;
+    // A ported std::vector (`type.vec4.array()`, `type.object.embed.array("X")`) is STD_VECTOR, ours, whatever it
+    // holds; the row's item, or its edge, says which.
+    if (kind === "array" && (valueItem || objectItem)) result.type = VARTYPE.STD_VECTOR;
+    // Any other container of values has no VARTYPE: Carbon exposes no container of values.
+    else if (objectItem)
     {
       result.type = VARTYPE.IROOT;
       result.iid = CONTAINER_IIDS[kind];
-      result.length = type.length ?? 0;
     }
   }
   return result;

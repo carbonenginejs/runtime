@@ -90,13 +90,13 @@ test("the graph holds each item as its object type does", () =>
   ]);
 });
 
-test("each array's row is an object container with no Blue interface", () =>
+test("each array's row is a STD_VECTOR with no Blue interface", () =>
 {
   const entries = ClassInfo.exposeToBlue(ObjectArrayOwner).entriesWithOurs;
   for (const name of [ "embedded", "counted", "uncounted", "raw", "fixed" ])
   {
     const { type: vartype, collection, iid } = entries.get(name);
-    assert.deepEqual({ vartype, collection, iid }, { vartype: VARTYPE.IROOT, collection: "array", iid: null }, name);
+    assert.deepEqual({ vartype, collection, iid }, { vartype: VARTYPE.STD_VECTOR, collection: "array", iid: null }, name);
   }
   assert.equal(entries.get("fixed").length, 3);
 });
@@ -120,7 +120,7 @@ test("an array whose item names its object type holds any object that way, in bo
   } });
   const row = ClassInfo.exposeToBlue(AnyRefOwner).entriesWithOurs.get("items");
   assert.deepEqual({ vartype: row.type, collection: row.collection, edgeKind: row.edgeKind, edgeType: row.edgeType },
-    { vartype: VARTYPE.IROOT, collection: "array", edgeKind: "ref", edgeType: [] });
+    { vartype: VARTYPE.STD_VECTOR, collection: "array", edgeKind: "ref", edgeType: [] });
 });
 
 test("values build each embedded item as an instance of its class", () =>

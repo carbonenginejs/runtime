@@ -6,6 +6,7 @@ import { YamlWriter, blue } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { ClassInfo } from "../../npm/dist/global/model/graph/ClassInfo.js";
+import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
 
 // Blue's file formats read and write Carbon's own rows only, as Carbon's member table holds them: a member our
 // class adds (`meta.mapAttribute`, an exposure with no macro) is left out unless the caller turns that off.
@@ -78,6 +79,40 @@ test("a Carbon row without Carbon's PERSIST is not Blue's, even when our values 
   const writer = new YamlWriter();
   writer.blueRowsOnly = false;
   assert.equal(parse(writer.WriteObjectToString(value)).readOnly, 4);
+});
+
+// A ported std::vector is ours (VARTYPE.STD_VECTOR): a reader told to read our rows reads one of objects, and a
+// vector of values still has no Blue form.
+class BlueVectorItem { value = 0; }
+CjsSchema.define(BlueVectorItem, {
+  name: "BlueRowsOnlyVectorItem",
+  members: [
+    { name: "value", key: "value", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } }
+  ]
+});
+class BlueVectorOwner { items = []; numbers = []; }
+CjsSchema.define(BlueVectorOwner, {
+  name: "BlueRowsOnlyVectorOwner",
+  members: [
+    { name: "items", key: "items", type: { kind: "array", itemType: "BlueRowsOnlyVectorItem" }, exposure: { flags: 19 }, edit: { persist: true, read: true, write: true } },
+    { name: "numbers", key: "numbers", type: { kind: "array", itemType: "uint32" }, exposure: { flags: 19 }, edit: { persist: true, read: true, write: true } }
+  ]
+});
+
+test("a reader told to read our rows reads a std::vector of objects, and refuses one of values", () =>
+{
+  const { entriesWithOurs } = ClassInfo.exposeToBlue(BlueVectorOwner);
+  assert.equal(entriesWithOurs.get("items").type, VARTYPE.STD_VECTOR);
+  assert.equal(entriesWithOurs.get("numbers").type, VARTYPE.STD_VECTOR);
+
+  const reader = new YamlReader();
+  reader.blueRowsOnly = false;
+  const read = reader.CreateObjectFromString("type: BlueRowsOnlyVectorOwner\nitems:\n- {type: BlueRowsOnlyVectorItem, value: 2}\n- {type: BlueRowsOnlyVectorItem, value: 3}\n");
+  assert.deepEqual(read.items.map(item => item.value), [ 2, 3 ]);
+
+  const values = new YamlReader();
+  values.blueRowsOnly = false;
+  assert.throws(() => values.CreateObjectFromString("type: BlueRowsOnlyVectorOwner\nnumbers: [1, 2]\n"), /Invalid attribute type: numbers/);
 });
 
 class BlueRowsChild { isResource = true; }

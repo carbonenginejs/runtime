@@ -360,11 +360,6 @@ export class IRootReaderBase
             this.ReadDict(holder, key, entry);
             return;
         }
-        else if (entry.collection === "array")
-        {
-            this.ReadArray(holder, key, entry);
-            return;
-        }
         else if (entry.collection === "set")
         {
             this.ReadSet(holder, key, entry);
@@ -386,6 +381,22 @@ export class IRootReaderBase
 
         // Carbon wrote into the member itself; a property takes it back through its setter.
         if (entry.isProperty) holder[key] = value;
+    }
+
+    /**
+     * Reads a ported std::vector of objects, a member Carbon does not expose, so only a reader told to read our rows
+     * reaches it. A vector of values has no Blue form and is an invalid attribute type, as before it had a VARTYPE.
+     *
+     * @cjs VARTYPE.STD_VECTOR is ours.
+     * @param {object} holder The object or array holding the member.
+     * @param {string|number} key The member's place in the holder.
+     * @param {object} entry The member's compiled entry.
+     * @throws {IRootReaderException} When the vector holds values.
+     */
+    HandlePropertyStdVector(holder, key, entry)
+    {
+        if (entry.item !== null) throw new IRootReaderException(`Invalid attribute type: ${entry.name}`);
+        this.ReadArray(holder, key, entry);
     }
 
     /**
@@ -700,3 +711,4 @@ handlers[VARTYPE.BYTE] = prototype.HandlePropertyByte;
 handlers[VARTYPE.SHORT] = prototype.HandlePropertyShort;
 handlers[VARTYPE.SHAREDSTRING] = prototype.HandlePropertySharedString;
 handlers[VARTYPE.SHAREDSTRINGW] = prototype.HandlePropertySharedStringW;
+handlers[VARTYPE.STD_VECTOR] = prototype.HandlePropertyStdVector;

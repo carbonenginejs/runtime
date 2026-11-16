@@ -32,10 +32,10 @@ test("declared types give Carbon's VARTYPE, a container's interface and its stor
   assert.deepEqual(facts({ kind: "list", itemType: { kind: "rootRef" } }), { type: VARTYPE.IROOT, collection: "list", iid: "IList" });
   assert.deepEqual(facts({ kind: "map", valueType: { kind: "rootRef" } }), { type: VARTYPE.IROOT, collection: "map", iid: "IBlueDict" });
   assert.deepEqual(facts({ kind: "set", itemType: { kind: "rootRef" } }), { type: VARTYPE.IROOT, collection: "set", iid: null });
-  assert.deepEqual(facts({ kind: "array", itemType: "EveLocator" }), { type: VARTYPE.IROOT, collection: "array", iid: null });
+  assert.deepEqual(facts({ kind: "array", itemType: "EveLocator" }), { type: VARTYPE.STD_VECTOR, collection: "array", iid: null });
   assert.deepEqual(facts({ kind: "structList", className: "EveLocator" }), { type: VARTYPE.IROOT, collection: "list", iid: "IBlueStructureList" });
-  // A list of values is not a list of objects: Carbon has no VARTYPE for it.
-  assert.deepEqual(facts({ kind: "array", itemType: "vec4" }), { type: VARTYPE.INVALID, collection: "array", iid: null });
+  // A std::vector of values is STD_VECTOR too; any other container of values has no VARTYPE, as Carbon has none.
+  assert.deepEqual(facts({ kind: "array", itemType: "vec4" }), { type: VARTYPE.STD_VECTOR, collection: "array", iid: null });
   assert.equal(declaredMemberType({ kind: "array", itemType: "uint32", length: 4 }).length, 4);
   assert.deepEqual(facts({ kind: "list", itemType: { kind: "float32" } }), { type: VARTYPE.INVALID, collection: "list", iid: null });
   assert.equal(declaredMemberType({ kind: "path" }).type, VARTYPE.STDSTRING);
