@@ -451,14 +451,43 @@ export class CjsPaperDollInstance
      */
     static async PrepareBodyCarrier({ modelPath, category, skeleton }, build)
     {
-        const carrier = await build.Ready(blue.resMan.LoadObject(modelPath));
-        if (!carrier) throw new Error("Cannot load body carrier " + modelPath);
-        carrier.geometryResPath = skeleton;
-        carrier.Initialize();
-        for (const mesh of carrier.meshes) mesh.InitializeGeometryResource();
-        await build.Ready(Promise.all(carrier.meshes.map(mesh => blue.resMan.Ready(mesh.GetGeometryResource()))));
-        const listed = await build.Ready(blue.characterLibrary.FetchModelAreas(modelPath, category));
-        for (const [ position, mesh ] of carrier.meshes.entries())
+        const carrier = await this._PrepareSkinnedModel(modelPath, skeleton, build, false, false, "body carrier");
+        for (const { effect, setup } of await this.ResolveModelAreas(carrier, modelPath, category, build))
+        {
+            await build.Ready(blue.resMan.Ready(effect.effectResource));
+            this.applyAreaSetup(effect, setup);
+        }
+        return carrier;
+    }
+
+    /**
+     * Prepares a foundation body or generic head, including its skeleton and cached mesh data.
+     * Area setup is separate: the generic head borrows its eye-wet effect after this call.
+     * @param {string} path The library-selected model path.
+     * @param {string} skeleton The foundation skeleton path.
+     * @param {{Ready: function(Promise<*>): Promise<*>}} build Cancellation-aware build waits.
+     * @returns {Promise<object>} The same resMan-owned model, ready for host material binding.
+     * @adapted Moves active foundation model preparation from Graphene into the existing instance owner.
+     */
+    static PrepareFoundationModel(path, skeleton, build)
+    {
+        return this._PrepareSkinnedModel(path, skeleton, build, true, true, "skinned model");
+    }
+
+    /**
+     * Pairs the library's resolved area records with a loaded model by mesh position and per-batch ordinal.
+     * This does not apply setup: the host can first replace a borrowed eye-wet effect.
+     * @param {object} model The loaded model.
+     * @param {string} path Its library model path.
+     * @param {string} category The library area category.
+     * @param {{Ready: function(Promise<*>): Promise<*>}} build Cancellation-aware build waits.
+     * @returns {Promise<object[]>} Area, effect, region and setup records in library order.
+     */
+    static async ResolveModelAreas(model, path, category, build)
+    {
+        const listed = await build.Ready(blue.characterLibrary.FetchModelAreas(path, category));
+        const areas = [];
+        for (const [ position, mesh ] of model.meshes.entries())
         {
             const counts = new Map();
             for (const record of listed.meshes[position].areas)
@@ -466,12 +495,27 @@ export class CjsPaperDollInstance
                 const ordinal = counts.get(record.batchType) ?? 0;
                 counts.set(record.batchType, ordinal + 1);
                 if (!record.shader) continue;
-                const effect = mesh.GetAreas(record.batchType)[ordinal].effect;
-                await build.Ready(blue.resMan.Ready(effect.effectResource));
-                this.applyAreaSetup(effect, record.setup);
+                const area = mesh.GetAreas(record.batchType)[ordinal];
+                areas.push({ mesh, area, effect: area.effect, region: record.region, setup: record.setup });
             }
         }
-        return carrier;
+        return areas;
+    }
+
+    /** Shared resource sequence for required carriers and foundation models; only the latter rebuilds its cache. */
+    static async _PrepareSkinnedModel(path, skeleton, build, waitSkeleton, rebuild, label)
+    {
+        const model = await build.Ready(blue.resMan.LoadObject(path));
+        if (!model) throw new Error("Cannot load " + label + " " + path);
+        model.geometryResPath = skeleton;
+        model.Initialize();
+        for (const mesh of model.meshes) mesh.InitializeGeometryResource();
+        await build.Ready(Promise.all([
+            ...(waitSkeleton ? [ blue.resMan.Ready(model.geometryRes) ] : []),
+            ...model.meshes.map(mesh => blue.resMan.Ready(mesh.GetGeometryResource()))
+        ]));
+        if (rebuild) model.RebuildCachedData();
+        return model;
     }
 
     static scratch = { vec3_0: vec3.create(), vec4_0: vec4.create() };
