@@ -23,8 +23,8 @@ import { CjsCharacterLibraryManager } from "../../library/CjsCharacterLibraryMan
  * character factory's defaults data. A loaded recipe's garments are not applied yet (the recipe reading moves to the
  * character factory).
  *
- * The mesh facts (model, utility shapes, promoted dependency shapes) are the host's until the instance owns meshes
- * (R6): `SetResolveHook` installs what reads them when an option resolves.
+ * The resolved option carries its utility shapes and promoted dependant shapes with its material facts. The host
+ * owns the garment mesh and may extend resolution through `SetResolveHook`.
  *
  * Ours (no Carbon counterpart): Carbon ships no paper doll; the client's is Python. The name is a working name.
  */
@@ -185,7 +185,7 @@ export class CjsPaperDollMaterialSource
     }
 
     /**
-     * Installs the host's mesh-fact reader, awaited as each option resolves (see the class).
+     * Installs an optional host resolution hook, awaited before an option is published.
      * @param {function(string, object, object): Promise<void>} hook Called with the part, its resolved material
      *   facts and the original library option (including the current recipe target), for further library queries.
      * @returns {void}
@@ -230,8 +230,18 @@ export class CjsPaperDollMaterialSource
         const dependantParts = await build.Ready(Promise.all(part.dependants
             .map(path => library.FetchDependantPart(build.content.sex, path, part.variation))));
         const occludes = [ ...new Set([ ...part.occludes, ...CjsPaperDollInstance.dependantOccludes(dependantParts.filter(Boolean)) ]) ];
+        // Reuse the dependant records already read for occlusion; a resolved option owns its fitting facts too.
+        const promoted = { dependants: [], withoutMetadata: [] };
+        part.dependants.forEach((path, index) =>
+        {
+            if (/^utilityshapes\//iu.test(path)) return;
+            const record = dependantParts[index];
+            if (record) promoted.dependants.push({ path: record.path, ...CjsPaperDollInstance.dependantShapes([ record ]) });
+            else promoted.withoutMetadata.push(build.content.root + path.toLowerCase() + "/");
+        });
         const resolved = { id: option.id, path: option.path, type: option.type, base: part.folders.at(-1), folders: part.folders, variation: part.variation,
-            dependants: part.dependants, shapes: part.shapes, occludes, ownOccludes: part.occludes, defaultPalette, maps, masks, skipped, maskedNormal };
+            dependants: part.dependants, shapes: part.shapes, occludes, ownOccludes: part.occludes, defaultPalette, maps, masks, skipped, maskedNormal,
+            fitting: { utility: part.shapes, promoted } };
         checkCurrent();
         if (this._hook !== null) await this._hook(this.name, resolved, option.option, checkCurrent);
         checkCurrent();

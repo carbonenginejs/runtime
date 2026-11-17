@@ -104,6 +104,34 @@ test("a typed option resolves its variation, colour variant and metadata; the ho
   assert.equal((await definition.topMiddle.ResolveOption("shirtaf01_plain")).defaultPalette, TOP + "default.color", "no variant: its default palette (ResolveColors)");
 });
 
+test("a resolved garment carries its own utility shapes and reports a dependant without metadata", async t =>
+{
+  const { definition, sources } = await configured(t);
+  await definition.topMiddle.ResolveOption("shirtaf01_amarr");
+  const resolved = sources.get("topMiddle").GetResolved("shirtaf01_amarr");
+  assert.deepEqual(resolved.fitting, {
+    utility: { requests: [ { modifierPath: "utilityshapes/x", targetName: "x", weight: 1, explicitWeight: false } ], occlusions: [] },
+    promoted: { dependants: [], withoutMetadata: [ ROOT + "dependants/masktuck/standard/" ] }
+  });
+});
+
+test("a resolved garment carries decoded fitting shapes from its dependant", async t =>
+{
+  const { definition, sources } = await configured(t);
+  const request = { modifierPath: "utilityshapes/tuckshape", targetName: "tuckshape", weight: 0.5, explicitWeight: true };
+  const occlusion = { modifierPath: "utilityshapes/pinchshape", targetName: "pinchshape", weight: null, protectedOwner: null };
+  t.mock.method(blue.characterLibrary, "FetchDependantPart", async (sex, path, variation) =>
+  {
+    assert.deepEqual([ sex, path, variation ], [ "female", "dependants/masktuck/standard", "v1" ]);
+    return { path, occludes: [], shapes: { requests: [ request ], occlusions: [ occlusion ] } };
+  });
+  await definition.topMiddle.ResolveOption("shirtaf01_amarr");
+  assert.deepEqual(sources.get("topMiddle").GetResolved("shirtaf01_amarr").fitting.promoted, {
+    dependants: [ { path: "dependants/masktuck/standard", requests: [ request ], occlusions: [ occlusion ] } ],
+    withoutMetadata: []
+  });
+});
+
 test("the mesh hook receives the library option for typed selections and each recipe target", async t =>
 {
   const { definition, sources } = await configured(t);
@@ -225,6 +253,10 @@ test("superseded recipe facts cannot replace the current component or fitting ho
   assert.deepEqual(published, [ "" ]);
   assert.deepEqual(component.GetOptions().find(value => value.id === "recipe").occludes, []);
   assert.deepEqual(source.GetResolved("recipe").occludes, []);
+  assert.deepEqual(source.GetResolved("recipe").fitting, {
+    utility: { requests: [], occlusions: [] },
+    promoted: { dependants: [], withoutMetadata: [] }
+  }, "the current recipe publishes only its own fitting facts");
 });
 
 test("forgetting an in-flight component resolution prevents its late fields from publishing", async () =>
