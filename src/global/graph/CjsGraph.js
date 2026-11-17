@@ -49,9 +49,12 @@ export class CjsGraph
     {
       return CjsGraph._names.get(typeName)?.ctor;
     },
+    /** @adapted Uses the record's factory as BlueClasses.cpp:429-464 does; graph-only records retain ordinary construction. */
     Create(typeName)
     {
-      return new (this.Get(typeName))();
+      const info = CjsGraph._names.get(typeName);
+      // Null means no live registration; abstract/interface refusal is a callable factory returning null.
+      return info.createFn === null ? new info.ctor() : info.createFn();
     }
   } ];
 
