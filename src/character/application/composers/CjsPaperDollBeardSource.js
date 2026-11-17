@@ -138,6 +138,23 @@ export class CjsPaperDollBeardSource
     }
 
     /**
+     * Prepares one style's maps, baked dependencies and authored fur effect in order.
+     * The caller retains its preparation cache; this method neither caches nor retries failed work.
+     * @param {object} style Resolved maps and palette, library option, effect path and category.
+     * @param {object} library The caller's captured library, queried for this option's baked dependencies.
+     * @returns {Promise<{layer: object, dependencies: object[], effect: ?object}>} The prepared references without copying.
+     * @adapted Moves the host's existing beard preparation sequence into its source without changing waits or ownership.
+     */
+    async PrepareStyle(style, library)
+    {
+        const layer = await this.PrepareMaps(style);
+        const dependencyPaths = await this._build.Ready(library.FetchBeardDependencyDiffuses(style.option));
+        const dependencies = await this.PrepareDependencies(dependencyPaths);
+        const effect = await this.PrepareEffect(style.effectPath, style.category);
+        return { layer, dependencies, effect };
+    }
+
+    /**
      * Loads the optional maps and default palette together, then prepares the coverage-masked beard layer.
      * A baked diffuse substitutes for missing colourise detail; the supplied zones remain unchanged.
      * @param {{detail: ?string, zones: ?string, diffuse: ?string, normal: ?string, specular: ?string, palette: ?string}} style
