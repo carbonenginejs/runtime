@@ -164,7 +164,8 @@ export class ClassInfo
    * Own ancestry and exposure facts supplied separately from values or lifetime. Null lets those definitions supply them.
    * A null interfaces list means no own table: use the native parent's table. An empty list is an own, empty table.
    * @cjs A schema can declare type identity before opting into graph values or lifecycle behavior.
-   * @type {{bases: Function[], interfaces: string[]|null, chainTo: Function|string|null}|null}
+   * Interface constructor references retain dependencies before their own stable names register.
+   * @type {{name: string|null, bases: Function[], interfaces: (string|Function)[]|null, chainTo: Function|string|null}|null}
    */
   _typeDeclaration = null;
 

@@ -249,3 +249,90 @@ test("canonical reader completion honors the same table without changing member 
   finalizeReaderObject(suppressed, { initialize: false });
   assert.deepEqual(suppressed.calls, [], "mapped IInitialize still suppresses notify when initialization is disabled");
 });
+
+test("compose publishes before the schema hook and late own names update mapped dependents", () =>
+{
+  const compose = new URL("../../src/blue/compose/interface.js", import.meta.url).href;
+  const classInfo = new URL("../../src/global/blueexposure/ClassInfo.js", import.meta.url).href;
+  const names = new URL("../../src/blue/compose/className.js", import.meta.url).href;
+  execFileSync(process.execPath, [ "--input-type=module", "--eval", `
+    import assert from "node:assert/strict";
+    import { carbonInterfaceDecorator, installInterface, registerGraphType } from ${JSON.stringify(compose)};
+    import { ClassInfo } from ${JSON.stringify(classInfo)};
+    import { CJS_CLASS_NAME } from ${JSON.stringify(names)};
+    class Other { static className = "EarlyOther"; }
+    class NamedBase { static className = "EarlyNamedBase"; }
+    class Unnamed extends NamedBase {}
+    class Early { static className = "EarlyReceiver"; }
+    registerGraphType(Other);
+    registerGraphType(NamedBase);
+    carbonInterfaceDecorator([Other])(Unnamed);
+    carbonInterfaceDecorator([Unnamed])(Early);
+    const info = ClassInfo.of(Early);
+    assert.deepEqual([...info.interfaces], ["IRoot", "EarlyReceiver"]);
+    assert.equal(info.declared, null);
+    assert.equal(info.lifetime, null);
+    Object.defineProperty(Unnamed, CJS_CLASS_NAME, {value:"EarlyOwnName"});
+    registerGraphType(Unnamed);
+    assert.ok(info.interfaces.has("EarlyOwnName"));
+    assert.equal(info.interfaces.has("EarlyNamedBase"), false);
+    assert.equal(info.interfaces.has("EarlyOther"), false, "mapping does not import a contract's exposure table");
+    class Leaf {}
+    class Middle {}
+    class Concrete {}
+    installInterface(Middle, Leaf);
+    installInterface(Concrete, Middle);
+    assert.ok(ClassInfo.of(Concrete).bases.includes(Leaf));
+  ` ], { stdio: "pipe" });
+});
+
+test("flat interface membership inherits an absent own table but stops at an explicit own table", async () =>
+{
+  const { ClassInfo } = await import("../../src/global/blueexposure/ClassInfo.js");
+  const { carbonInterfaceDecorator, registerGraphType } = await import("../../src/blue/compose/interface.js");
+  class Contract { static className = "ClosureAbsentContract"; }
+  class Parent { static className = "ClosureAbsentParent"; }
+  class Inherited extends Parent { static className = "ClosureAbsentInherited"; }
+  class Explicit extends Parent { static className = "ClosureAbsentExplicit"; }
+  registerGraphType(Contract);
+  carbonInterfaceDecorator([ Contract ])(Parent);
+  registerGraphType(Inherited);
+  carbonInterfaceDecorator([])(Explicit);
+  assert.ok(ClassInfo.of(Inherited).interfaces.has("ClosureAbsentContract"));
+  assert.ok(ClassInfo.of(Inherited).interfaces.has("ClosureAbsentParent"));
+  assert.equal(ClassInfo.of(Inherited).interfaces.has("ClosureAbsentInherited"), false);
+  assert.deepEqual([ ...ClassInfo.of(Explicit).interfaces ], [ "IRoot", "ClosureAbsentExplicit" ]);
+});
+
+test("schema compilation publishes names and closures before the values adapter loads", () =>
+{
+  const schema = new URL("../../src/blue/schema/CjsSchema.js", import.meta.url).href;
+  const classInfo = new URL("../../src/global/blueexposure/ClassInfo.js", import.meta.url).href;
+  execFileSync(process.execPath, [ "--input-type=module", "--eval", `
+    import assert from "node:assert/strict";
+    import { CjsSchema } from ${JSON.stringify(schema)};
+    import { ClassInfo } from ${JSON.stringify(classInfo)};
+    class Interface {}
+    class Early {}
+    CjsSchema.exposure.define("CompileEarlyInterface")(Interface);
+    CjsSchema.exposure.define({ name: "CompileEarlyReceiver", inherit: [Interface], interfaces: [Interface] })(Early);
+    const info = ClassInfo.of(Early);
+    assert.equal(info.declared, null, "no values adapter was imported");
+    assert.ok(info.bases.includes(Interface));
+    assert.ok(info.interfaces.has("CompileEarlyReceiver"));
+    assert.ok(info.interfaces.has("CompileEarlyInterface"));
+  ` ], { stdio: "pipe" });
+});
+
+test("rejected exposure cycle preserves the own-table distinction and published closure", async () =>
+{
+  const { ClassInfo } = await import("../../src/global/blueexposure/ClassInfo.js");
+  const { carbonChainToDecorator, hasOwnInterfaceTable, registerGraphType } = await import("../../src/blue/compose/interface.js");
+  class Parent { static className = "ClosureCycleParent"; }
+  class Child extends Parent {}
+  registerGraphType(Parent);
+  const before = ClassInfo.of(Parent).interfaces;
+  assert.throws(() => carbonChainToDecorator(Child)(Parent), /cycle/i);
+  assert.equal(hasOwnInterfaceTable(Parent), false);
+  assert.equal(ClassInfo.of(Parent).interfaces, before);
+});

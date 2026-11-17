@@ -350,3 +350,47 @@ test("a declaration on an ANCESTOR of the named base is carried too", () =>
   assert.equal(CjsSchema.getMethod(Impl, "FromRoot").impl.status, "noop");
   assert.equal(CjsSchema.getMethod(Impl, "Own")?.impl?.status, undefined, "a real body is not abstract");
 });
+
+test("direct composition publishes transitive bases without a values definition or destructor", async () =>
+{
+  const { ClassInfo } = await import("../../src/global/blueexposure/ClassInfo.js");
+  class Leaf {}
+  class Middle {}
+  class Concrete {}
+  installInterface(Middle, Leaf);
+  installInterface(Concrete, Middle);
+  const info = ClassInfo.of(Concrete);
+  assert.ok(info.bases.includes(Middle));
+  assert.ok(info.bases.includes(Leaf));
+  assert.equal(info.declared, null);
+  assert.equal(info.lifetime, null);
+});
+
+test("a rejected secondary-base cycle restores declarations and installs no members", async () =>
+{
+  const { ClassInfo } = await import("../../src/global/blueexposure/ClassInfo.js");
+  const { baseList } = await import("../../src/blue/compose/interface.js");
+  class First { FirstOnly() {} }
+  class Second { SecondOnly() {} }
+  installInterface(First, Second);
+  const before = ClassInfo.of(Second).bases;
+  assert.throws(() => installInterface(Second, First), /cycl/i);
+  assert.deepEqual(baseList(Second), []);
+  assert.equal(ClassInfo.of(Second).bases, before);
+  assert.equal(Object.hasOwn(Second.prototype, "FirstOnly"), false);
+});
+
+test("legacy and bag inheritance publish the same transitive base facts", async () =>
+{
+  const { ClassInfo } = await import("../../src/global/blueexposure/ClassInfo.js");
+  class Leaf {}
+  class Middle {}
+  class Legacy {}
+  class Bag {}
+  installInterface(Middle, Leaf);
+  CjsSchema.exposure.inherit(Middle)(Legacy);
+  CjsSchema.exposure.define("ComposeClosureLegacy")(Legacy);
+  CjsSchema.exposure.define({ name: "ComposeClosureBag", inherit: [ Middle ] })(Bag);
+  assert.deepEqual(ClassInfo.of(Legacy).bases, ClassInfo.of(Bag).bases);
+  assert.ok(ClassInfo.of(Bag).bases.includes(Leaf));
+});

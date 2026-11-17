@@ -12,7 +12,7 @@
 // before it defines its own classes, so the two never import each other.
 import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
 import { CJS_CLASS_NAME } from "../compose/className.js";
-import { baseList, exposureChainTo, mappedInterfaces, ownMappedInterfaces, setExposureChangeListener } from "../compose/interface.js";
+import { baseList, exposureChainTo, mappedInterfaces, ownMappedInterfaces, registerGraphType, setExposureChangeListener } from "../compose/interface.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { getRegisteredConstructor, registerClass } from "../exposure/classes/registry.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
@@ -447,6 +447,7 @@ const CHAINED_FROM = new WeakMap();
  */
 export function compileClassInfo(Constructor)
 {
+  registerGraphType(Constructor);
   registerGraphLifetime(Constructor);
   const schema = Schema.getDeclaredSchema(Constructor);
   const ci = classInfoOf(Constructor);

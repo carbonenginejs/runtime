@@ -1,3 +1,6 @@
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { CJS_CLASS_NAME } from "./className.js";
+
 // Source: blueexposure MAP_INTERFACE (BlueExposureMacros.h:171) - Carbon's multiple-inheritance declaration,
 // e.g. `BLUE_CLASS( Tr2RenderContext ) : public Tr2RenderContextBase,
 // public Tr2RenderContextAL` (Tr2RenderContext.h:85-87).
@@ -26,6 +29,82 @@
 // decorators and supplies the registration lookup, so imports would cycle or
 // reverse the dependency direction. Member decoration is also injected;
 // see `onInstalled`.
+
+/**
+ * Publishes only own type facts, even before the schema installs its change listener.
+ * @cjs JavaScript records secondary bases and exposure separately from value/lifetime definitions.
+ * @param {Function} Constructor The declared class.
+ * @returns {object} The shared class record.
+ */
+export function registerGraphType(Constructor)
+{
+    const name = Object.hasOwn(Constructor, CJS_CLASS_NAME) ? Constructor[CJS_CLASS_NAME]
+        : Object.hasOwn(Constructor, "className") && typeof Constructor.className === "string" ? Constructor.className : null;
+    const own = hasOwnInterfaceTable(Constructor);
+    return CjsGraph._defineType(Constructor, {
+        name,
+        bases: baseList(Constructor),
+        interfaces: own ? [ "IRoot", ...ownMappedInterfaces(Constructor) ] : null,
+        chainTo: own ? exposureChainTo(Constructor) : null
+    });
+}
+
+/** Publish added direct bases before installing members; a rejected closure leaves the declaration intact. @cjs */
+function DeclareBases(Constructor, bases)
+{
+    const previous = Object.getOwnPropertyDescriptor(Constructor, BASES);
+    Object.defineProperty(Constructor, BASES, { value: [ ...baseList(Constructor), ...bases ], configurable: true });
+    try { registerGraphType(Constructor); }
+    catch (error)
+    {
+        if (previous) Object.defineProperty(Constructor, BASES, previous);
+        else delete Constructor[BASES];
+        throw error;
+    }
+}
+
+/**
+ * Installs one secondary base and publishes its declaration, independently of schema registration.
+ * @cjs JavaScript has no native multiple inheritance.
+ * @param {Function} Constructor The receiver.
+ * @param {Function} Contract The additional base.
+ * @param {Function|null} onInstalled Optional member metadata installer.
+ * @returns {Function} The receiver.
+ */
+export function installInterface(Constructor, Contract, onInstalled = null)
+{
+    if (typeof Constructor !== "function") throw new TypeError("carbon.inherit requires a class constructor.");
+    if (typeof Contract !== "function" || !Contract.prototype) throw new TypeError("carbon.inherit requires a base class.");
+    DeclareBases(Constructor, [ Contract ]);
+    InstallMembers(Constructor, Contract, onInstalled);
+    exposureChanged(Constructor);
+    return Constructor;
+}
+
+/** Publish an edited own exposure table, restoring its declaration if closure validation rejects it. @cjs */
+function EditInterfaceTable(Constructor, decoratorName, edit)
+{
+    if (typeof Constructor !== "function" || !Constructor.prototype)
+        throw new TypeError(`carbon.${decoratorName} requires a class constructor.`);
+    const previous = Object.getOwnPropertyDescriptor(Constructor, MAPPED);
+    const table = OwnInterfaceTable(Constructor, decoratorName);
+    const interfaces = [ ...table.interfaces ], chainTo = table.chainTo;
+    try
+    {
+        edit(table);
+        registerGraphType(Constructor);
+    }
+    catch (error)
+    {
+        table.interfaces.clear();
+        for (const Interface of interfaces) table.interfaces.add(Interface);
+        table.chainTo = chainTo;
+        if (previous) Object.defineProperty(Constructor, MAPPED, previous);
+        else delete Constructor[MAPPED];
+        throw error;
+    }
+    exposureChanged(Constructor);
+}
 
 let resolveInterfaceClass = () => null;
 
@@ -182,7 +261,7 @@ function CollectMembers(Contract)
  *   Injected rather than imported; see the note at the top of this file.
  * @returns {Function} The same constructor.
  */
-export function installInterface(Constructor, Contract, onInstalled = null)
+function InstallMembers(Constructor, Contract, onInstalled = null)
 {
     if (typeof Constructor !== "function")
     {
@@ -334,9 +413,9 @@ export function carbonInheritDecorator(Contracts, onInstalled = null)
             throw new TypeError("carbon.inherit only supports classes.");
         }
 
-        Object.defineProperty(Constructor, BASES, { value: [ ...baseList(Constructor), ...bases ], configurable: true });
+        DeclareBases(Constructor, bases);
 
-        for (const Contract of bases) installInterface(Constructor, Contract, onInstalled);
+        for (const Contract of bases) InstallMembers(Constructor, Contract, onInstalled);
         exposureChanged(Constructor);
     };
 }
@@ -536,25 +615,26 @@ export function carbonInterfaceDecorator(Interfaces, sourceOrder = false)
     {
         if (context && typeof context === "object" && context.kind !== "class")
             throw new TypeError("carbon.interface only supports classes.");
-        const table = OwnInterfaceTable(value, "interface");
-        if (sourceOrder && context)
+        EditInterfaceTable(value, "interface", table =>
         {
-            // Stage-3 applies class decorators bottom-up. Insert each source row
-            // after the implicit self entry so the native query order stays top-down.
-            const entries = [ ...table.interfaces ];
-            let index = entries.indexOf(value) + 1;
-            for (const Interface of mapped)
+            if (sourceOrder && context)
             {
-                if (!entries.includes(Interface)) entries.splice(index++, 0, Interface);
+                // Stage-3 applies class decorators bottom-up. Insert each source row
+                // after the implicit self entry so the native query order stays top-down.
+                const entries = [ ...table.interfaces ];
+                let index = entries.indexOf(value) + 1;
+                for (const Interface of mapped)
+                {
+                    if (!entries.includes(Interface)) entries.splice(index++, 0, Interface);
+                }
+                table.interfaces.clear();
+                for (const Interface of entries) table.interfaces.add(Interface);
             }
-            table.interfaces.clear();
-            for (const Interface of entries) table.interfaces.add(Interface);
-        }
-        else
-        {
-            for (const Interface of mapped) table.interfaces.add(Interface);
-        }
-        exposureChanged(value);
+            else
+            {
+                for (const Interface of mapped) table.interfaces.add(Interface);
+            }
+        });
     };
 }
 
@@ -576,11 +656,11 @@ export function carbonChainToDecorator(Parent)
     {
         if (context && typeof context === "object" && context.kind !== "class")
             throw new TypeError("carbon.chainTo only supports classes.");
-        const table = OwnInterfaceTable(value, "chainTo");
-        if (table.chainTo) throw new TypeError("carbon.chainTo may be declared once per class.");
-        ResolveInterfaceTable(value, new Set(), { Constructor: value, table: { interfaces: table.interfaces, chainTo: Parent } });
-        table.chainTo = Parent;
-        exposureChanged(value);
+        EditInterfaceTable(value, "chainTo", table =>
+        {
+            if (table.chainTo) throw new TypeError("carbon.chainTo may be declared once per class.");
+            ResolveInterfaceTable(value, new Set(), { Constructor: value, table: { interfaces: table.interfaces, chainTo: Parent } });
+            table.chainTo = Parent;
+        });
     };
 }
-

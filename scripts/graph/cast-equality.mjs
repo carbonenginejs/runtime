@@ -9,6 +9,8 @@
 // Each class is probed with Object.create(C.prototype), so no constructor runs and nothing is changed.
 //   node scripts/graph/cast-equality.mjs
 // Reads the shared dist (CJS_GRAPH_DIST as in graph-corpus-proof.mjs), so hold BUILD.lock around a run.
+// CJS_GRAPH_CHECK_CLOSURES=1 additionally checks published base/interface caches against declaration facts;
+// any cache discrepancy sets a failing exit code. A/B/C remain the independent old-versus-design reports.
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -36,6 +38,38 @@ console.log = () => {};
 const COMPOSED = Symbol.for("carbonenginejs.compose.interfaces");
 const SILENT = blue.classes.constructor.BLUEQIOPT.BEQI_SILENT;
 const FLAGS = { IInitialize: "isInitialize", INotify: "isNotify", IBlueObjectProxy: "isProxy", ICustomPersist: "isCustomPersist" };
+const checkClosures = process.env.CJS_GRAPH_CHECK_CLOSURES === "1";
+const closureBases = [], closureInterfaces = [];
+
+/** The independent declaration-based base closure: native ancestry and every level's own secondary bases. */
+function declaredBaseClosure(Constructor, bases = new Set(), visiting = new Set())
+{
+  if (visiting.has(Constructor)) throw new Error(`Cyclic base declaration: ${label(Constructor)}`);
+  visiting.add(Constructor);
+  for (const level of lineage(Constructor))
+  {
+    if (level !== Constructor) bases.add(level);
+    for (const Base of baseList(level))
+    {
+      if (visiting.has(Base)) throw new Error(`Cyclic base declaration: ${label(Base)}`);
+      if (bases.has(Base)) continue;
+      bases.add(Base);
+      declaredBaseClosure(Base, bases, visiting);
+    }
+  }
+  visiting.delete(Constructor);
+  return bases;
+}
+
+/** Extra and missing entries; expected never reads the cache being checked. */
+function closureDifference(actual, expected, describe)
+{
+  const present = new Set(actual);
+  const missing = [ ...expected ].filter(item => !present.has(item)).map(describe);
+  const extra = [ ...present ].filter(item => !expected.has(item)).map(describe);
+  const duplicate = present.size !== (actual.size ?? actual.length);
+  return missing.length || extra.length || duplicate ? { missing, extra, duplicate } : null;
+}
 
 /** The extends chain of a class, itself first, stopping before Function.prototype. */
 function* lineage(C)
@@ -135,6 +169,16 @@ for (const [ C, name ] of classes)
 {
   const probe = Object.create(C.prototype);
   const ci = ClassInfo.exposeToBlue(C);
+  if (checkClosures)
+  {
+    const baseDifference = closureDifference(ci.bases, declaredBaseClosure(C), label);
+    if (baseDifference) closureBases.push({ name, ...baseDifference });
+    const interfaces = new Set();
+    for (let owner = ci; owner; owner = owner.parentClassInfo)
+      for (const iid of owner.interfaceTable) if (typeof iid === "string" && iid) interfaces.add(iid);
+    const interfaceDifference = closureDifference(ci.interfaces, interfaces, name => name);
+    if (interfaceDifference) closureInterfaces.push({ name, ...interfaceDifference });
+  }
   for (const K of contracts)
   {
     pairs++;
@@ -198,6 +242,14 @@ log(`contracts not registered under their own name (isInstanceOf, isType not ask
 log(`A old cast vs new cast: ${countA}`);
 log(`B old QueryThisInterface vs new: ${countB}`);
 log(`C answers in use disagreeing: ${countC}`);
+if (checkClosures)
+{
+  log(`D flat base closure mismatches: ${closureBases.length} classes`);
+  log(`E flat interface closure mismatches: ${closureInterfaces.length} classes`);
+  for (const row of closureBases) log(`D ${JSON.stringify(row)}`);
+  for (const row of closureInterfaces) log(`E ${JSON.stringify(row)}`);
+  if (closureBases.length || closureInterfaces.length) process.exitCode = 1;
+}
 print("A. cast: old vs new", groupsA);
 print("B. QueryThisInterface: old vs new", groupsB);
 print("C. answers in use: cast, QI, isInstanceOf, isType, provides (- = not asked)", groupsC);

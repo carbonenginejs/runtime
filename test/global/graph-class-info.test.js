@@ -7,6 +7,24 @@ import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 /** Each member name once, the nearest class's first: the order a class's values are listed in. */
 const namesOf = info => [ ...new Set(info.compiled.members.map(member => member.name)) ];
 
+test("mapped constructor dependencies acquire only their own registered names, even when named late", () =>
+{
+  class NamedParent {}
+  class Mapped extends NamedParent {}
+  class Holder {}
+  CjsGraph._defineType(NamedParent, { name: "GraphLateNameParent", interfaces: [ "GraphMustNotLeak" ] });
+  const holder = CjsGraph._defineType(Holder, { interfaces: [ Mapped ] });
+  assert.deepEqual([ ...holder.interfaces ], [], "neither an inherited name nor a function name fabricates an IID");
+  CjsGraph._defineType(Mapped, { name: "GraphLateNameMapped", interfaces: [ "GraphAlsoNotMapped" ] });
+  assert.deepEqual([ ...holder.interfaces ], [ "GraphLateNameMapped" ]);
+  assert.deepEqual(holder.bases, []);
+  CjsGraph._defineType(Mapped, { name: "GraphLateNameReplaced", interfaces: [ "GraphAlsoNotMapped" ] });
+  assert.deepEqual([ ...holder.interfaces ], [ "GraphLateNameReplaced" ]);
+  const closure = holder.interfaces;
+  CjsGraph._defineType(Holder, { interfaces: [ Mapped ] });
+  assert.equal(holder.interfaces, closure, "publishing identical own facts does not rebuild");
+});
+
 test("type closures are independent of values and lifetime, and distinguish bases from mapped interfaces", () =>
 {
   class Root {}

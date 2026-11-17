@@ -223,6 +223,9 @@ export class CjsGraph
     for (const base of info.declared?.bases ?? []) from.push(base);
     for (const base of info._typeDeclaration?.bases ?? []) from.push(base);
     if (info._typeDeclaration?.chainTo) from.push(info._typeDeclaration.chainTo);
+    // Naming a mapped class updates its IID references; mapping it does not import its table or bases.
+    for (const Interface of info._typeDeclaration?.interfaces ?? info.declared?.interfaces ?? [])
+      if (typeof Interface === "function") from.push(Interface);
 
     // An unregistered native intermediate has no record to forward invalidation. Track its ancestors too,
     // including the native ancestry of secondary bases, so defining any of them later reaches this class.
@@ -305,20 +308,26 @@ export class CjsGraph
    * Publishes own type facts without claiming values or lifecycle behavior. Values definitions keep these facts.
    * @cjs Hosts normalize their declarations here; the graph imports no schema or exposure decorators.
    * @param {Function} ctor The constructor.
-   * @param {{bases?: Function[], interfaces?: string[]|null, chainTo?: Function|string|null}} definition Own facts.
+   * @param {{name?: string|null, bases?: Function[], interfaces?: (string|Function)[]|null, chainTo?: Function|string|null}} definition Own facts.
    * @returns {ClassInfo} The shared record, with closures built atomically for it and its dependents.
    */
-  static _defineType(ctor, { bases = [], interfaces = null, chainTo = null })
+  static _defineType(ctor, { name = null, bases = [], interfaces = null, chainTo = null })
   {
     if (typeof ctor !== "function") throw new TypeError("Graph type requires a constructor.");
+    if (name !== null && (typeof name !== "string" || !name)) throw new TypeError("Graph type name must be a stable name or null.");
     if (!Array.isArray(bases) || bases.some(base => typeof base !== "function")) throw new TypeError("Graph type bases must be constructors.");
-    if (interfaces !== null && (!Array.isArray(interfaces) || interfaces.some(name => typeof name !== "string" || !name)))
-      throw new TypeError("Graph interfaces must be registered IID names.");
+    if (interfaces !== null && (!Array.isArray(interfaces) || interfaces.some(item => typeof item !== "function" && (typeof item !== "string" || !item))))
+      throw new TypeError("Graph interfaces must be registered IID names or constructor references.");
     if (chainTo !== null && typeof chainTo !== "function" && (typeof chainTo !== "string" || !chainTo))
       throw new TypeError("Graph exposure parent must be a constructor or registered name.");
     if (interfaces === null && chainTo !== null) throw new TypeError("Graph exposure parent requires an own interface table.");
     const info = ClassInfo.of(ctor);
-    this._replace(info, info.declared, info.lifetime, { bases: bases.slice(), interfaces: interfaces?.slice() ?? null, chainTo });
+    const previous = info._typeDeclaration;
+    if (previous && previous.name === name && previous.chainTo === chainTo
+      && previous.bases.length === bases.length && previous.bases.every((base, index) => base === bases[index])
+      && (previous.interfaces === null ? interfaces === null : interfaces !== null
+        && previous.interfaces.length === interfaces.length && previous.interfaces.every((item, index) => item === interfaces[index]))) return info;
+    this._replace(info, info.declared, info.lifetime, { name, bases: bases.slice(), interfaces: interfaces?.slice() ?? null, chainTo });
     return info;
   }
 
@@ -379,8 +388,12 @@ export class CjsGraph
       if (names === null) visit(Object.getPrototypeOf(ctor));
       else
       {
-        for (const name of names)
+        for (const item of names)
         {
+          const mapped = typeof item === "function" ? this._classes.get(item) : null;
+          const name = typeof item === "function" ? mapped?._typeDeclaration?.name ?? mapped?.declared?.name : item;
+          // The dependency on the constructor is already recorded. Its later registration supplies the IID.
+          if (typeof item === "function" && name == null) continue;
           if (typeof name !== "string" || !name) throw new TypeError("Graph interfaces must be registered IID names.");
           interfaces.add(name);
         }

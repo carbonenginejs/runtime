@@ -150,7 +150,13 @@
       ]
     },
     "blue/compose": {
-      "mayImport": []
+      "mayImport": [
+        "global/graph"
+      ],
+      "why": [
+        "Composition publishes own base and exposure facts to the independent graph before schema registration.",
+        "The graph does not import compose or schema; values and lifetime remain separate declarations."
+      ]
     },
     "blue/base": {
       "mayImport": [
