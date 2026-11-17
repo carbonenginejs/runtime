@@ -10,6 +10,8 @@ import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
 import { BlackReader } from "../../src/blue/formats/black/BlackReader.js";
 import { CjsBlackRecordReader } from "../../src/blue/formats/black/CjsBlackRecordReader.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { IBlueObjectProxy } from "../../src/blue/interfaces/IBlueObjectProxy.js";
+import { ICustomPersist } from "../../src/blue/exposure/ICustomPersist.js";
 
 const blue = CjsSchema.be;
 
@@ -523,4 +525,106 @@ test("explicitly untyped strong and weak edges still accept objects and null", (
             else assert.ok(root[key] instanceof Other);
         }
     }
+});
+
+for (const [ name, notify, expected ] of [
+    [ "INotify", false, [] ], [ "IInitialize", true, [ "value" ] ], [ "IBlueObjectProxy", false, [] ]
+])
+{
+    test(`an unregistered ${name} spelling does not authorize reader behavior`, () =>
+    {
+        class Unregistered { static className = name; }
+        class Host
+        {
+            value = 0;
+            calls = [];
+            Initialize() { this.calls.push("initialize"); return true; }
+            OnModified(member) { this.calls.push(member); return true; }
+        }
+        const className = `BlackPortSpoof${name}`;
+        CjsSchema.decorateField(Host, "value", be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY), type.uint32);
+        be.define(className)(Host);
+        blue.interface(Unregistered)(Host);
+        if (notify) blue.interface(INotify)(Host);
+
+        const f = new Fixture();
+        const root = read(f.Finish(f.Object(1, className, [ [ "value", u32(7) ] ])));
+        assert.equal(root.value, 7);
+        assert.deepEqual(root.calls, expected);
+    });
+}
+
+test("native IInitialize ancestry does not bypass an own exposure table that omits it", () =>
+{
+    class Host extends IInitialize
+    {
+        value = 0;
+        calls = [];
+        Initialize() { this.calls.push("initialize"); return true; }
+        OnModified(member) { this.calls.push(member); return true; }
+    }
+    CjsSchema.decorateField(Host, "value", be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY), type.uint32);
+    be.define("BlackPortNativeInitialize")(Host);
+    blue.interface(INotify)(Host);
+    assert.ok(new Host() instanceof IInitialize);
+
+    const f = new Fixture();
+    const root = read(f.Finish(f.Object(1, "BlackPortNativeInitialize", [ [ "value", u32(7) ] ])));
+    assert.equal(root.value, 7);
+    assert.deepEqual(root.calls, [ "value" ]);
+});
+
+for (const [ Interface, property ] of [
+    [ IInitialize, "isInitialize" ], [ INotify, "isNotify" ],
+    [ IBlueObjectProxy, "isProxy" ], [ ICustomPersist, "isCustomPersist" ]
+])
+{
+    test(`${property} requires the registered exposed interface`, () =>
+    {
+        const name = CjsSchema.getClassName(Interface);
+        class Registered {}
+        be.define(`BlackPortRegistered${name}`)(Registered);
+        blue.interface(Interface)(Registered);
+        assert.equal(ClassInfo.exposeToBlue(Registered)[property], true);
+
+        class Unregistered { static className = name; }
+        class Spoofed {}
+        be.define(`BlackPortUnregistered${name}`)(Spoofed);
+        blue.interface(Unregistered)(Spoofed);
+        assert.equal(ClassInfo.exposeToBlue(Spoofed)[property], false);
+    });
+}
+
+test("an absent graph declaration grants no reader capability from names or methods", () =>
+{
+    class Undeclared
+    {
+        static className = "IInitialize";
+        Initialize() {}
+        OnModified() {}
+        SetBuilder() {}
+        AllocateReadBuffer() {}
+    }
+    const info = ClassInfo.of(Undeclared);
+    assert.equal(info._typeDeclaration, null);
+    for (const property of [ "isInitialize", "isNotify", "isProxy", "isCustomPersist" ])
+    {
+        assert.equal(info[property], false);
+    }
+    assert.equal(info._typeDeclaration, null, "reading capabilities must not fabricate a declaration");
+    assert.equal(info.declared, null);
+});
+
+test("an undeclared subclass inherits a genuine exposed interface table without fabricating its own", () =>
+{
+    class ExposedBase {}
+    be.define("BlackPortInheritedInitializeBase")(ExposedBase);
+    blue.interface(IInitialize)(ExposedBase);
+    class Inherited extends ExposedBase {}
+    const info = ClassInfo.of(Inherited);
+    assert.equal(info._typeDeclaration, null);
+    assert.equal(info.isInitialize, true);
+    assert.equal(info.isNotify, false);
+    assert.equal(info._typeDeclaration, null);
+    assert.equal(info.declared, null);
 });

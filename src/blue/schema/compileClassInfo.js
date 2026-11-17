@@ -12,7 +12,7 @@
 // before it defines its own classes, so the two never import each other.
 import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
 import { CJS_CLASS_NAME } from "../compose/className.js";
-import { baseList, exposureChainTo, mappedInterfaces, ownMappedInterfaces, registerGraphType, setExposureChangeListener } from "../compose/interface.js";
+import { baseList, exposureChainTo, ownMappedInterfaces, registerGraphType, setExposureChangeListener } from "../compose/interface.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { getRegisteredConstructor, registerClass } from "../exposure/classes/registry.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
@@ -589,24 +589,6 @@ function registerGraphLifetime(Constructor, visited = new Set())
 }
 
 /**
- * Whether a class provides an interface, by registered name: mapped along its exposure, or a base.
- *
- * @param {Set<Function>} mapped The class's mapped interfaces.
- * @param {Function} Constructor The class.
- * @param {string} Interface The interface's registered name.
- * @returns {boolean} True when it provides it.
- */
-function provides(mapped, Constructor, Interface)
-{
-  for (const each of mapped) if (Schema.getClassName(each) === Interface) return true;
-  for (let type = Constructor; type && type !== Function.prototype; type = Object.getPrototypeOf(type))
-  {
-    if (Schema.getClassName(type) === Interface) return true;
-  }
-  return false;
-}
-
-/**
  * Fills what the readers ask a class for: its persisted members by name, walked as Carbon's
  * `IRootReaderBase::FindEntry` does (IRootReader.cpp:304-320) - the class's
  * table, then each parent's, a row with PERSIST, first name wins - and the
@@ -635,12 +617,12 @@ export function buildReaderEntries(ci)
       entriesWithOurs.set(row.name, row);
     }
   }
-  const Constructor = ci.ctor, mapped = mappedInterfaces(Constructor);
-  // By registered name: the interface classes extend IRoot, which the base must not import.
-  ci._isInitialize = provides(mapped, Constructor, "IInitialize");
-  ci._isNotify = provides(mapped, Constructor, "INotify");
-  ci._isProxy = provides(mapped, Constructor, "IBlueObjectProxy");
-  ci._isCustomPersist = provides(mapped, Constructor, "ICustomPersist");
+  const interfaces = CjsGraph._getTypeInfo(ci.ctor).interfaces;
+  // Reader capabilities follow registered exposure IIDs, independently of native base casts.
+  ci._isInitialize = interfaces.has("IInitialize");
+  ci._isNotify = interfaces.has("INotify");
+  ci._isProxy = interfaces.has("IBlueObjectProxy");
+  ci._isCustomPersist = interfaces.has("ICustomPersist");
   ci._entries = entries;
   ci._entriesWithOurs = entriesWithOurs;
 }
