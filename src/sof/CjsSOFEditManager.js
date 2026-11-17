@@ -23,19 +23,20 @@ export class CjsSOFEditManager
   }
 
   /**
-   * Writes explicitly editable fields through the existing values service.
+   * Writes live authoring properties through their setters and stored fields through the values service.
    * The caller targets the actual edited object, not a nested graph patch.
    * @param {object} target Authored object.
    * @param {object} values Declared field names and replacement values.
    * @param {*} context Caller-owned record context, returned untouched.
-   * @returns {*} The values service's result.
+   * @returns {*} The values service's result for stored-only edits; changed names for property or mixed edits.
    */
   SetValues(target, values, context = null)
   {
     const names = Object.keys(values);
-    for (const name of names)
+    const fields = names.map(name => this._Field(target, name));
+    for (const field of fields)
     {
-      const field = this._Field(target, name);
+      const name = field.name;
       if (!field.edit.write || field.type.runtimeOnly)
         throw new TypeError(`SOF field is not editable: ${name}`);
       // Structural editing has its own capability/ownership rules. A nested
@@ -43,7 +44,25 @@ export class CjsSOFEditManager
       if (["root", "rootRef", "rootWeak", "list", "structList", "array", "map", "set", "rawStruct"].includes(field.type?.kind))
         throw new TypeError(`Use a structural edit for SOF field: ${name}`);
     }
-    return this.Apply(target, names, () => this._schema.setValues(target, values), context, "set");
+    if (!fields.some(field => field.property))
+      return this.Apply(target, names, () => this._schema.setValues(target, values), context, "set");
+    return this.Apply(target, names, () =>
+    {
+      const changed = new Set();
+      for (const field of fields)
+      {
+        const before = this._Read(target, field), value = values[field.name];
+        if (field.property)
+        {
+          const key = field.key ?? field.name;
+          if (field.index === undefined) target[key] = value;
+          else target[key][field.index] = value;
+        }
+        else this._schema.setValues(target, { [field.name]: value });
+        if (!this._Equal(before, this._Read(target, field))) changed.add(field.name);
+      }
+      return changed;
+    }, context, "set");
   }
 
   /**
@@ -90,10 +109,11 @@ export class CjsSOFEditManager
     if (this._receive) this._receive({ target, context, operation: "addRoot", changes: [] });
   }
 
-  /** Resolves declared names, including indexed fields. */
+  /** Selects the live authoring property before its same-name storage row, including renamed and indexed routes. */
   _Field(target, name)
   {
-    const field = this._schema.getField(target.constructor, name);
+    const property = this._schema.getSchema(target.constructor).properties.find(field => field.name === name);
+    const field = property ?? this._schema.getField(target.constructor, name);
     if (!field || field.type?.runtimeOnly) throw new TypeError(`Unknown authored SOF field: ${name}`);
     return field;
   }
