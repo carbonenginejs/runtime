@@ -9,6 +9,8 @@ import { CjsCharacterDataListFormPositional } from "../../npm/dist/character/mod
 import { CjsCharacterDataListFormRecords } from "../../npm/dist/character/model/source/CjsCharacterDataListFormRecords.js";
 import { CjsCharacterLibraryConfiguration } from "../../npm/dist/character/library/CjsCharacterLibraryConfiguration.js";
 import { CjsCharacterObjectBuilder } from "../../npm/dist/character/formats/CjsCharacterObjectBuilder.js";
+// The shipped configuration validates every character source class, as the public builder entry does.
+import "../../npm/dist/character/index.js";
 
 test("real character list forms retain origin and QI facts while their declared record chain admits both forms", () =>
 {
