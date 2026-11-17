@@ -761,6 +761,8 @@ export class CjsPaperDollInstance
             return { changed, errors };
         };
         const attachment = {
+            /** The areas actually appended, for the host's existing diagnostic report. */
+            describe: () => owned.map(({ mesh, area }) => ({ mesh: mesh.name, index: area.index, count: area.count })),
             apply: effect =>
             {
                 signal.throwIfAborted();

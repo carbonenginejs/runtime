@@ -56,9 +56,11 @@ test("beard snapshots borrowed face ranges once and reuses its areas across effe
     assert.deepEqual(owned.map(a => [a.index, a.count]), f.originals.map(a => [a.index, a.count]));
     assert.equal(new Set(owned).size, 6);
     assert.ok(owned.every(a => a.effect === first && a.display));
+    assert.deepEqual(f.slot.describe(), f.originals.map(row => ({ mesh: row.mesh.name, index: row.index, count: row.count })));
     assert.deepEqual(f.events, ["reset"]);
     f.slot.apply(first); f.slot.apply(second); f.slot.apply(null); f.slot.apply(first);
     assert.deepEqual(f.owned(), owned);
+    assert.equal(f.slot.describe().length, owned.length, "hidden and replaced effects retain the same attached ranges");
     assert.deepEqual(f.events, ["reset"], "visibility/effect changes do not change membership");
     f.assertBorrowed();
 });
