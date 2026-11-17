@@ -54,12 +54,12 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { LogType } from "../../../global/consts/ccpLog.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
-import { getClassRegistration } from "../../exposure/classes/registry.js";
+import { getClassRegistration, BeClasses } from "../../exposure/classes/registry.js";
+import { BlueClasses } from "../../exposure/BlueClasses.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
-// Exposure is read from the table directly, not through blue.classes: the standalone
-// format readers import this file and must load without the blue singleton
-// (test/resource/format-standalone.test.js). Carbon's DictReader has no IList query.
+// The explicit class service supplies IList admission without importing the blue singleton.
+// Remaining notification and dependency checks still read the exposure table directly.
 import { mappedInterfaces } from "../../compose/interface.js";
 import { finalizeReaderObject } from "../../schema/hydration.js";
 import { BLUELISTEVENT } from "#consts/blue";
@@ -911,7 +911,8 @@ export class DictReader extends IRootReaderBase
     // Changed nested lists still use their ordinary values replacement contract.
     if (this._options.reuseObjects === true && DictReader._MatchesListValues(current, source)) return false;
 
-    if (current && typeof current === "object" && mappedInterfaces(current.constructor).has(IList))
+    if (current && typeof current === "object"
+      && BeClasses.QueryThisInterface(current, IList, current.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
     {
       const live = this._options.liveLists === true && Array.isArray(source) && mappedInterfaces(instance.constructor).has(IListNotify)
         && !(this._options.declarations === true ? this._created.has(instance) : this._anchors.isCreated(instance));

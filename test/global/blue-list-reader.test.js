@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { spawnSync } from "node:child_process";
 import { CjsSchema } from "../../src/blue/schema/index.js";
 import { BlueList } from "../../src/blue/exposure/BlueList.js";
 import { IList } from "../../src/blue/exposure/IList.js";
@@ -579,4 +580,120 @@ test("ordinary object and value arrays retain their existing null/reference beha
   new DictReader().ReadInto(owner, { ordinary: null, numbers: null });
   assert.equal(owner.ordinary, null);
   assert.equal(owner.numbers, null);
+});
+
+test("standalone dictionary list admission follows canonical IList registration in an isolated process", () =>
+{
+  const readerURL = new URL("../../src/blue/formats/graph/DictReader.js", import.meta.url).href;
+  const schemaURL = new URL("../../src/blue/schema/index.js", import.meta.url).href;
+  const listURL = new URL("../../src/blue/exposure/IList.js", import.meta.url).href;
+  const classesURL = new URL("../../src/blue/exposure/BlueClasses.js", import.meta.url).href;
+  const probe = spawnSync(process.execPath, [ "--input-type=module", "--eval", `
+    import assert from "node:assert/strict";
+    import { registerHooks } from "node:module";
+    registerHooks({ load(url, context, nextLoad) {
+      if (/\\/(?:src|dist)\\/(?:audio|character|trinity|trinityal|sof|input|core|tools)\\//.test(url)
+        || /\\/(?:src|dist)\\/blue\\/blue\\.js$/.test(url)) throw new Error("Unexpected engine import: " + url);
+      return nextLoad(url, context);
+    } });
+    for (const name of ["fetch", "setTimeout", "setInterval", "requestAnimationFrame"])
+      globalThis[name] = () => { throw new Error("Unexpected startup: " + name); };
+    const { DictReader } = await import(process.argv[1]);
+    const { CjsSchema, type } = await import(process.argv[2]);
+    const { IList } = await import(process.argv[3]);
+    const be = CjsSchema.exposure;
+    class Item { value = 0; }
+    CjsSchema.decorateField(Item, "value", be.mapAttribute(be.READWRITE | be.PERSIST), type.int32);
+    be.define("DictListAdmissionItem")(Item);
+    class Storage
+    {
+      items = [];
+      calls = [];
+      GetSize() { return this.items.length; }
+      GetAt(index) { return this.items[index]; }
+      Remove(key) { assert.equal(key, -1); this.calls.push("remove"); this.items.length = 0; }
+      GetInfo(info) { info.notify = { OnListModified: () => this.calls.push("finished") }; }
+      SetNotify(value) { this.calls.push(value === null ? "silence" : "restore"); }
+      Append(value) { this.calls.push("append"); this.items.push(value); }
+    }
+    CjsSchema.be.interface(IList)(Storage);
+    be.define("DictListAdmissionStorage")(Storage);
+    class Chained extends Storage {}
+    CjsSchema.be.chainTo(Storage)(Chained);
+    be.define("DictListAdmissionChained")(Chained);
+    class Omitted extends Storage {}
+    be.define("DictListAdmissionOmitted")(Omitted);
+    function ownerClass(name, create)
+    {
+      class Owner { items = create(); }
+      CjsSchema.decorateField(Owner, "items", be.mapAttribute(be.READWRITE | be.PERSIST), type.list("DictListAdmissionItem"));
+      be.define(name)(Owner);
+      return Owner;
+    }
+    const MappedOwner = ownerClass("DictListAdmissionMappedOwner", () => new Storage());
+    const ChainedOwner = ownerClass("DictListAdmissionChainedOwner", () => new Chained());
+    const OmittedOwner = ownerClass("DictListAdmissionOmittedOwner", () => new Omitted());
+    const ArrayOwner = ownerClass("DictListAdmissionArrayOwner", () => []);
+    function checkList(Owner, declarations)
+    {
+      const owner = new Owner(), held = owner.items;
+      new DictReader({ declarations }).ReadInto(owner, { items: [{value: 7}] });
+      assert.equal(owner.items, held);
+      assert.deepEqual(held.calls, ["remove", "silence", "append", "restore", "finished"]);
+      assert.equal(held.items.length, 1);
+      assert.ok(held.items[0] instanceof Item);
+      assert.equal(held.items[0].value, 7);
+    }
+    function checkArray(declarations)
+    {
+      const owner = new ArrayOwner(), held = owner.items;
+      new DictReader({ declarations }).ReadInto(owner, { items: [null, {value: 8}] });
+      assert.equal(owner.items, held);
+      assert.equal(held.length, 2);
+      assert.equal(held[0], null);
+      assert.ok(held[1] instanceof Item);
+      assert.equal(held[1].value, 8);
+    }
+    function checkFallback(Owner, declarations)
+    {
+      const owner = new Owner(), held = owner.items;
+      new DictReader({ declarations }).ReadInto(owner, { items: [] });
+      assert.deepEqual(held.calls, []);
+      assert.deepEqual(owner.items, []);
+      assert.notEqual(owner.items, held);
+    }
+    // The first admitted reads must work before the test explicitly imports the service.
+    for (const declarations of [false, true])
+    {
+      checkList(MappedOwner, declarations);
+      checkList(ChainedOwner, declarations);
+      checkArray(declarations);
+      checkFallback(OmittedOwner, declarations);
+    }
+    const { BlueClasses } = await import(process.argv[4]);
+    const classes = new BlueClasses();
+    const registration = classes.GetClassRegistration("IList");
+    assert.ok(registration);
+    try
+    {
+      classes.UnregisterClasses([{ name: "IList" }]);
+      assert.equal(classes.QueryThisInterface(new Storage(), IList, Storage, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
+      for (const declarations of [false, true])
+      {
+        checkFallback(MappedOwner, declarations);
+        checkFallback(ChainedOwner, declarations);
+        checkArray(declarations);
+      }
+    }
+    finally
+    {
+      classes.RegisterClasses([registration]);
+    }
+    for (const declarations of [false, true])
+    {
+      checkList(MappedOwner, declarations);
+      checkList(ChainedOwner, declarations);
+    }
+  `, readerURL, schemaURL, listURL, classesURL ], { encoding: "utf8", timeout: 15000 });
+  assert.equal(probe.status, 0, probe.error?.message ?? (probe.stderr || probe.stdout));
 });
