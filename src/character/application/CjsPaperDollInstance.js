@@ -461,6 +461,40 @@ export class CjsPaperDollInstance
     }
 
     /**
+     * Prepares the supplied carriers and installs their same mesh references in the destination body model.
+     * The destination list changes only after preparation and classification; its cache is then rebuilt once.
+     * @param {object} model The destination body model, whose existing mesh array is updated in place.
+     * @param {string} skeleton The supplied foundation skeleton path.
+     * @param {object} data Resolved carrier records and shell, backing-cutout and mesh-copy rules from the library.
+     * @param {{Ready: function(Promise<*>): Promise<*>}} build Cancellation-aware preparation waits.
+     * @returns {Promise<object[]>} Carrier records with their original mesh references and resolved replacement records.
+     * @adapted Moves the existing paper-doll assembly sequence from Graphene; partial source mutations and rebuild failures retain their existing behavior.
+     */
+    static async PrepareBodyCarrierAssembly(model, skeleton, data, build)
+    {
+        const carriers = [], meshes = [];
+        for (const { path: part, category, garment, model: modelPath, occludes, shapes } of data.carriers)
+        {
+            const carrier = await this.PrepareBodyCarrier({ modelPath, category, skeleton }, build);
+            if (garment) for (const mesh of carrier.meshes) mesh.display = false;
+            carriers.push({ part, category, path: part, garment, meshes: [ ...carrier.meshes ], occludes, utility: shapes, shown: !garment });
+            meshes.push(...carrier.meshes);
+        }
+        for (const carrier of carriers)
+        {
+            carrier.shells = new Set(carrier.garment ? [] : this.carrierShells(carrier.meshes, data.cutMaskClip));
+            if (!data.shells.draw) for (const mesh of carrier.shells) mesh.display = false;
+            this.clearBackingCutout(carrier.meshes, data.backingCutout);
+        }
+        for (const dependant of carriers.filter(carrier => carrier.garment))
+            dependant.replaces = carriers.filter(part => !part.garment && this.meshReplacesWhole(dependant.meshes, part.meshes, data.meshCopy.positionScale));
+        model.meshes.length = 0;
+        model.meshes.push(...meshes);
+        model.RebuildCachedData();
+        return carriers;
+    }
+
+    /**
      * Prepares a foundation body or generic head, including its skeleton and cached mesh data.
      * Area setup is separate: the generic head borrows its eye-wet effect after this call.
      * @param {string} path The library-selected model path.
