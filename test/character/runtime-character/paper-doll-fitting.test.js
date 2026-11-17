@@ -79,3 +79,67 @@ test("fitting item labels own and promoted shapes without mutating their sources
     assert.equal(dependantOcclusion.protectedOwner, "topMiddle");
     assert.equal(CjsPaperDollInstance.CreateFittingItem("carrier", "body", record).occlusions[0].protectedOwner, null);
 });
+
+function garmentOption()
+{
+    const own = decodeUtilityShape("utilityshapes/own###0.4");
+    const first = decodeUtilityShape("utilityshapes/first###0.7");
+    const second = decodeUtilityShape("utilityshapes/second###0.3");
+    const ownOcclusion = { ...decodeUtilityOcclusion("utilityshapes/unrelated"), protectedOwner: "old" };
+    const promotedOcclusion = { ...decodeUtilityOcclusion("utilityshapes/another"), protectedOwner: "bottomOuter" };
+    const dependant = { path: "dependants/first/standard", requests: [first, first], occlusions: [promotedOcclusion] };
+    const option = {
+        path: "topmiddle/fixture", occludes: [ "topunderwear" ], dependants: [dependant.path, "dependants/second/standard"],
+        utility: { requests: [], occlusions: [] },
+        fitting: { utility: { requests: [own], occlusions: [ownOcclusion] }, promoted: {
+            dependants: [dependant, { path: "dependants/second/standard", requests: [second], occlusions: [] }, dependant]
+        } }
+    };
+    return { option, own, first, second, ownOcclusion, promotedOcclusion };
+}
+
+test("garment fitting preserves dependant order and duplicates, annotates copies and retains path arrays", () =>
+{
+    const f = garmentOption(), before = structuredClone(f.option);
+    const item = CjsPaperDollInstance.CreateGarmentFittingItem("topMiddle", f.option, []);
+    assert.equal(item.owner, "topMiddle");
+    assert.equal(item.category, "topmiddle");
+    assert.equal(item.path, f.option.path);
+    assert.equal(item.occludes, f.option.occludes);
+    assert.equal(item.dependants, f.option.dependants);
+    assert.deepEqual(item.requests, [f.own, f.first, f.first, f.second, f.first, f.first].map(value => ({ ...value, owner: "topMiddle" })));
+    assert.deepEqual(item.occlusions, [
+        { ...f.ownOcclusion, owner: "topMiddle", protectedOwner: null },
+        { ...f.promotedOcclusion, owner: "topMiddle" }, { ...f.promotedOcclusion, owner: "topMiddle" }
+    ]);
+    assert.notEqual(item.requests[1], item.requests[2], "duplicate inputs still produce independent annotated records");
+    item.requests[0].weight = 9;
+    item.occlusions[1].protectedOwner = "changed";
+    assert.deepEqual(f.option, before);
+});
+
+test("garment fitting removes only occluded dependant shapes before the existing aggregate fitting walk", () =>
+{
+    const f = garmentOption(), definition = new CjsPaperDollDefinition();
+    const item = CjsPaperDollInstance.CreateGarmentFittingItem("topMiddle", f.option, [["dependants/first"]]);
+    assert.deepEqual(item.requests.map(value => value.targetName), [f.own.targetName, f.second.targetName]);
+    assert.equal(item.occlusions.length, 1, "the removed dependants contribute no occlusions");
+    assert.equal(item.dependants, f.option.dependants, "metadata paths stay intact even when their shapes are hidden");
+    assert.deepEqual(CjsPaperDollInstance.fitting(definition, [item], none).weights, { own: .4, second: .3 });
+    assert.deepEqual(CjsPaperDollInstance.fitting(definition, [item], { suppressed: ["topMiddle"], cyclic: [] }).weights, {});
+    const all = CjsPaperDollInstance.CreateGarmentFittingItem("topMiddle", f.option, []);
+    assert.deepEqual(CjsPaperDollInstance.fitting(definition, [all], none).weights, { own: .4, first: .7, second: .3 });
+});
+
+test("garment fitting preserves projection errors before category lookup and category errors before annotation", () =>
+{
+    const f = garmentOption(), failure = Error("dependant requests failed");
+    Object.defineProperty(f.option.fitting.promoted.dependants[0], "requests", { get() { throw failure; } });
+    assert.throws(() => CjsPaperDollInstance.CreateGarmentFittingItem("unknown", f.option, []), error => error === failure);
+    const valid = garmentOption().option;
+    Object.defineProperty(valid.fitting, "utility", { get() { assert.fail("category lookup precedes own utility access"); } });
+    assert.throws(() => CjsPaperDollInstance.CreateGarmentFittingItem("unknown", valid, []), { message: "No paper doll part unknown" });
+    const malformed = garmentOption().option;
+    malformed.fitting.promoted.dependants = null;
+    assert.throws(() => CjsPaperDollInstance.CreateGarmentFittingItem("topMiddle", malformed, []), TypeError);
+});

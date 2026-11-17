@@ -892,6 +892,22 @@ export class CjsPaperDollInstance
     }
 
     /**
+     * Projects one resolved garment's shown dependant shapes into its fitting item.
+     * @param {string} member The wearing paper-doll member, whose category the library supplies.
+     * @param {object} option Resolved garment facts with own utility shapes and promoted dependants.
+     * @param {string[][]} ownOccludes The active garments' own occlusion lists.
+     * @returns {object} The annotated fitting item with the option's original dependant-path array.
+     * @adapted Moves the host's existing garment fitting projection beside its dependant visibility and item annotation rules.
+     */
+    static CreateGarmentFittingItem(member, option, ownOccludes)
+    {
+        const kept = CjsPaperDollInstance.shownDependants(option.fitting.promoted.dependants, ownOccludes);
+        const shapes = { requests: kept.flatMap(dependant => dependant.requests), occlusions: kept.flatMap(dependant => dependant.occlusions) };
+        return { ...CjsPaperDollInstance.CreateFittingItem(member, CjsCharacterLibraryManager.partCategory(member),
+            { ...option, utility: option.fitting.utility }, shapes), dependants: option.dependants };
+    }
+
+    /**
      * The fitting of the worn items (garments, the shown body carriers, hair and accessories): every item is active
      * unless the suppression walk suppressed its owner (a shown carrier is never occluded by an active item, so never
      * suppressed). The active items' utility shapes resolve by `resolveUtilityShapes`: an occluded shape is dropped,
