@@ -307,28 +307,25 @@ export class VarEntry
   }
 
   /**
-   * The classes in `edgeType` that are registered; empty means any object. Kept once
-   * every name has resolved, so a class registered later still counts.
+   * The classes in `edgeType`; only an explicitly untyped edge returns an empty list.
+   * Resolve on access so declarations can precede registration; cache only a complete result.
    *
    * @cjs
-   * @returns {Function[]} The classes.
+   * @returns {Function[]} The declared classes.
+   * @throws {TypeError} When a declared edge type is not registered at access time.
    */
   get iids()
   {
     if (this._iids !== null && this._iidsOf === this.edgeType) return this._iids;
     const found = [];
-    let complete = true;
     for (const accepted of this.edgeType ?? [])
     {
       const Class = typeof accepted === "function" ? accepted : VarEntry.classResolver(accepted);
-      if (Class) found.push(Class);
-      else complete = false;
+      if (!Class) throw new TypeError(`Graph edge type '${accepted}' is not registered.`);
+      found.push(Class);
     }
-    if (complete)
-    {
-      this._iids = found;
-      this._iidsOf = this.edgeType;
-    }
+    this._iids = found;
+    this._iidsOf = this.edgeType;
     return found;
   }
 

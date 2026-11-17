@@ -9,6 +9,7 @@ import { INotify } from "../../src/blue/exposure/INotify.js";
 import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
 import { BlackReader } from "../../src/blue/formats/black/BlackReader.js";
 import { CjsBlackRecordReader } from "../../src/blue/formats/black/CjsBlackRecordReader.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
 const blue = CjsSchema.be;
 
@@ -449,4 +450,77 @@ test("the first non-finite number marks the file as logged, and a finite file is
     const clean = new BlackReader();
     clean.ReadFromStream(f.Finish(f.Object(1, "BlackPortNumbers", [ [ "single", f32(-0) ], [ "wide", f64(1.5) ] ])));
     assert.equal(clean._loggedNonFinite, false);
+});
+
+for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.object.weak ] ])
+{
+    test(`an unresolved ${kind.toLowerCase()} edge rejects objects but permits null and later registration`, () =>
+    {
+        const targetName = `BlackPortLate${kind}`;
+        const hostName = `BlackPortLate${kind}Host`;
+        class Host { held = null; }
+        CjsSchema.decorateField(Host, "held", be.mapAttribute(be.READWRITE | be.PERSIST), declare(targetName));
+        be.define(hostName)(Host);
+        const entry = ClassInfo.exposeToBlue(Host).entries.get("held");
+        const data = childName =>
+        {
+            const f = new Fixture();
+            return f.Finish(f.Object(1, hostName, [ [ "held", childName === null ? f.Object(0) : f.Object(2, childName) ] ]));
+        };
+        const expected = { name: "TypeError", message: `Graph edge type '${targetName}' is not registered.` };
+
+        assert.equal(read(data(null)).held, null);
+        assert.throws(() => new BlackReader().ReadFromStream(data("BlackPortOther")), expected);
+        assert.throws(() => entry.iids, expected);
+
+        class Late {}
+        be.define(targetName)(Late);
+        assert.deepEqual(entry.iids, [ Late ], "the same row resolves after failed reads without caching a miss");
+        assert.ok(read(data(targetName)).held instanceof Late);
+        assert.equal(failure(data("BlackPortOther")), "held: Incorrect type for member");
+    });
+}
+
+test("a partially unresolved union rejects even a currently matching object and recovers after registration", () =>
+{
+    class Host { held = null; }
+    CjsSchema.decorateField(Host, "held", be.mapAttribute(be.READWRITE | be.PERSIST),
+        type.object.ref([ "BlackPortLeaf", "BlackPortLateUnion" ]));
+    be.define("BlackPortLateUnionHost")(Host);
+    const entry = ClassInfo.exposeToBlue(Host).entries.get("held");
+    const data = childName =>
+    {
+        const f = new Fixture();
+        return f.Finish(f.Object(1, "BlackPortLateUnionHost", [ [ "held", f.Object(2, childName) ] ]));
+    };
+    assert.throws(() => new BlackReader().ReadFromStream(data("BlackPortLeaf")), {
+        name: "TypeError", message: "Graph edge type 'BlackPortLateUnion' is not registered."
+    });
+
+    class Late {}
+    be.define("BlackPortLateUnion")(Late);
+    assert.deepEqual(entry.iids, [ Leaf, Late ], "a partial resolution must not poison the row cache");
+    assert.ok(read(data("BlackPortLeaf")).held instanceof Leaf);
+    assert.ok(read(data("BlackPortLateUnion")).held instanceof Late);
+});
+
+test("explicitly untyped strong and weak edges still accept objects and null", () =>
+{
+    class Host { strong = null; weak = null; }
+    CjsSchema.decorateField(Host, "strong", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref());
+    CjsSchema.decorateField(Host, "weak", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.weak());
+    be.define("BlackPortUntypedEdges")(Host);
+    for (const childName of [ "BlackPortOther", null ])
+    {
+        const f = new Fixture();
+        const root = read(f.Finish(f.Object(1, "BlackPortUntypedEdges", [
+            [ "strong", childName === null ? f.Object(0) : f.Object(2, childName) ],
+            [ "weak", childName === null ? f.Object(0) : f.Object(3, childName) ]
+        ])));
+        for (const key of [ "strong", "weak" ])
+        {
+            if (childName === null) assert.equal(root[key], null);
+            else assert.ok(root[key] instanceof Other);
+        }
+    }
 });
