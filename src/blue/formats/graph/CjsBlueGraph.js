@@ -10,10 +10,7 @@ import { isTransportedDeclaration } from "../../compose/fieldFlags.js";
 import { baseList, exposureChainTo, mappedInterfaces } from "../../compose/interface.js";
 import { declaredMemberType, getDeclaredEditFlags, installGraphDefine } from "../../schema/compileClassInfo.js";
 import { ICustomPersist } from "../../exposure/ICustomPersist.js";
-import { IInitialize } from "../../exposure/IInitialize.js";
 import { IList } from "../../exposure/IList.js";
-import { IListNotify } from "../../exposure/IListNotify.js";
-import { INotify } from "../../exposure/INotify.js";
 import { getClassRegistrations } from "../../exposure/classes/registry.js";
 import { IBlueObjectProxy } from "../../interfaces/IBlueObjectProxy.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
@@ -66,9 +63,6 @@ export class CjsBlueGraph
 
     return CjsGraph.define(ctor, {
       name,
-      initialize: mapped.has(IInitialize),
-      notify: mapped.has(INotify),
-      listNotify: mapped.has(IListNotify),
       customPersist: mapped.has(ICustomPersist),
       list: mapped.has(IList),
       proxy: mapped.has(IBlueObjectProxy),

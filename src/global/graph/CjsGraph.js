@@ -1242,7 +1242,9 @@ export class CjsGraph
     if (options.skipEvents) return false;
     if (Object.getPrototypeOf(list) !== Array.prototype) return true;
 
-    return !options.creating && this._getObjectInfo(owner, this._noTypes).declared.listNotify;
+    if (options.creating) return false;
+    const info = this._getObjectInfo(owner, this._noTypes);
+    return info._typeDeclaration !== null ? info.interfaces.has("IListNotify") : info.declared.listNotify;
   }
 
   /** Whether a value is a _ref. @cjs */
@@ -1601,7 +1603,8 @@ export class CjsGraph
    */
   static _notify(object, info, names, all = false)
   {
-    if (!info.declared.notify) return;
+    const notify = info._typeDeclaration !== null ? info.interfaces.has("INotify") : info.declared.notify;
+    if (!notify) return;
 
     const { members } = info.compiled;
 
@@ -1804,7 +1807,9 @@ export class CjsGraph
   {
     const { object, info } = entry;
 
-    if (entry.initialize && info.declared.initialize)
+    // Independently declared exposure owns event eligibility; graph-only definitions keep their explicit flags.
+    const initialize = info._typeDeclaration !== null ? info.interfaces.has("IInitialize") : info.declared.initialize;
+    if (entry.initialize && initialize)
     {
       object.Initialize();
       return;
@@ -1812,7 +1817,7 @@ export class CjsGraph
     // An IInitialize object whose Initialize `initialize: false` declined is not told per member either: Carbon's
     // reader and Copier drop the notifications of any class that provides IInitialize (DictReader.cpp:163-169,
     // Copier.cpp:140-146).
-    if (entry.declined && info.declared.initialize) return;
+    if (entry.declined && initialize) return;
 
     const changes = entry.values ?? this._getOwnChanges(entry.changes, entry.nested);
     if (changes !== false) this._notify(object, info, this._getMemberNames(changes), options.operation === GraphOperation.COPY);
