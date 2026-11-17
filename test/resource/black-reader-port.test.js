@@ -804,3 +804,103 @@ test("standalone BlackReader initializes canonical QI without starting domain se
     `, readerURL, schemaURL, fixtureURL ], { encoding: "utf8", timeout: 15000 });
     assert.equal(probe.status, 0, probe.error?.message ?? (probe.stderr || probe.stdout));
 });
+
+test("embedded list dispatch follows canonical IList admission in an isolated registry", () =>
+{
+    const readerURL = new URL("../../src/blue/formats/black/BlackReader.js", import.meta.url).href;
+    const schemaURL = new URL("../../src/blue/schema/index.js", import.meta.url).href;
+    const fixtureURL = new URL("../support/blackFixture.js", import.meta.url).href;
+    const listURL = new URL("../../src/blue/exposure/IList.js", import.meta.url).href;
+    const classesURL = new URL("../../src/blue/exposure/BlueClasses.js", import.meta.url).href;
+    const probe = spawnSync(process.execPath, [ "--input-type=module", "--eval", `
+        import assert from "node:assert/strict";
+        const { BlackReader } = await import(process.argv[1]);
+        const { CjsSchema, type } = await import(process.argv[2]);
+        const { Fixture } = await import(process.argv[3]);
+        const { IList } = await import(process.argv[4]);
+        const { BlueClasses } = await import(process.argv[5]);
+        const be = CjsSchema.exposure;
+        class Item {}
+        be.define("BlackListDispatchItem")(Item);
+        class Storage
+        {
+            items = [];
+            calls = [];
+            Remove(key) { assert.equal(key, -1); this.calls.push("remove"); this.items.length = 0; }
+            GetInfo(info) { info.notify = { OnListModified: () => this.calls.push("finished") }; }
+            SetNotify(value) { this.calls.push(value === null ? "silence" : "restore"); }
+            Append(value) { this.calls.push("append"); this.items.push(value); }
+        }
+        CjsSchema.be.interface(IList)(Storage);
+        be.define("BlackListDispatchStorage")(Storage);
+        class Chained extends Storage {}
+        CjsSchema.be.chainTo(Storage)(Chained);
+        be.define("BlackListDispatchChained")(Chained);
+        class Omitted extends Storage {}
+        be.define("BlackListDispatchOmitted")(Omitted);
+        class NativeOnly extends IList {}
+        be.define("BlackListDispatchNativeOnly")(NativeOnly);
+        let held;
+        function bytesFor(name, create)
+        {
+            class Owner { list = held = create(); }
+            CjsSchema.decorateField(Owner, "list", be.mapAttribute(be.READWRITE | be.PERSIST), type.list("BlackListDispatchItem"));
+            be.define(name)(Owner);
+            const f = new Fixture();
+            return f.Finish(f.Object(1, name, [["list", f.List([
+                f.Object(0), f.Object(2, "BlackListDispatchItem"), f.Object(2)
+            ])]]));
+        }
+        function read(data)
+        {
+            const reader = new BlackReader();
+            const result = reader.ReadFromStream(data);
+            assert.ok(result, reader.GetErrorMessage());
+            assert.equal(reader.GetErrorMessage(), "");
+            assert.equal(result.list, held);
+            return result.list;
+        }
+        function rejects(data)
+        {
+            const reader = new BlackReader();
+            assert.equal(reader.ReadFromStream(data), null);
+            assert.equal(reader.GetErrorMessage(), "list: Member list has incompatible array storage");
+        }
+        const mapped = bytesFor("BlackListDispatchMappedOwner", () => new Storage());
+        const chained = bytesFor("BlackListDispatchChainedOwner", () => new Chained());
+        const plain = bytesFor("BlackListDispatchArrayOwner", () => []);
+        for (const data of [mapped, chained])
+        {
+            const list = read(data);
+            assert.deepEqual(list.calls, ["remove", "silence", "append", "append", "restore", "finished"]);
+            assert.equal(list.items.length, 2);
+            assert.ok(list.items[0] instanceof Item);
+            assert.equal(list.items[0], list.items[1]);
+        }
+        const array = read(plain);
+        assert.equal(array.length, 2);
+        assert.ok(array[0] instanceof Item);
+        assert.equal(array[0], array[1]);
+        rejects(bytesFor("BlackListDispatchOmittedOwner", () => new Omitted()));
+        rejects(bytesFor("BlackListDispatchNativeOwner", () => new NativeOnly()));
+
+        const classes = new BlueClasses();
+        const registration = classes.GetClassRegistration("IList");
+        assert.ok(registration);
+        try
+        {
+            classes.UnregisterClasses([{ name: "IList" }]);
+            assert.equal(classes.QueryThisInterface(new Storage(), IList, Storage, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
+            rejects(mapped);
+            rejects(chained);
+            assert.equal(read(plain).length, 2);
+        }
+        finally
+        {
+            classes.RegisterClasses([registration]);
+        }
+        assert.equal(read(mapped).items.length, 2);
+        assert.equal(read(chained).items.length, 2);
+    `, readerURL, schemaURL, fixtureURL, listURL, classesURL ], { encoding: "utf8", timeout: 15000 });
+    assert.equal(probe.status, 0, probe.error?.message ?? (probe.stderr || probe.stdout));
+});

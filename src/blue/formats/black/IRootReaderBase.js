@@ -23,7 +23,7 @@
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { VARTYPE } from "../../../global/graph/graphTypes.js";
-import { cast, mappedInterfaces } from "../../compose/interface.js";
+import { cast } from "../../compose/interface.js";
 import { IList } from "../../exposure/IList.js";
 import { BlueClasses } from "../../exposure/BlueClasses.js";
 import { BeClasses } from "../../exposure/classes/registry.js";
@@ -351,7 +351,7 @@ export class IRootReaderBase
         }
         if (entry.iid === "IList")
         {
-            if (value === null || value === undefined || !mappedInterfaces(value.constructor).has(IList))
+            if (value === null || value === undefined || BeClasses.QueryThisInterface(value, IList, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) === null)
             {
                 this.ReadArray(holder, key, entry);
                 return;
