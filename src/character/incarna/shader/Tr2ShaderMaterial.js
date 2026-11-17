@@ -23,11 +23,12 @@ const libraryLoads = new WeakMap();
  * persisted members and their flags are those of
  * `Shader/Tr2ShaderMaterial_Blue.cpp` at a198e5da~1. Carbon's class also mapped
  * IInitialize, to bind device shaders, and INotify; ours binds none, so it maps
- * neither. It maps itself, as `MAP_INTERFACE( Tr2ShaderMaterial )` did, so a member's type check can find it.
+ * neither. It maps itself and, as a JavaScript compatibility adaptation, Tr2Effect
+ * so an area can hold it until conversion. This adds no effect methods or lifecycle interfaces.
  *
  * It is read, then converted: `CreateEffect` gives the Tr2Effect it becomes, and
  * the owner drops the material. Until then it sits in
- * `Tr2MeshArea.effect`, which accepts this class beside Carbon's Tr2Effect.
+ * `Tr2MeshArea.effect`, through that compatibility interface.
  *
  * @adapted converted to a Tr2Effect, not bound as a device resource
  */
@@ -203,4 +204,4 @@ export class Tr2ShaderMaterial extends IRoot
 
 }
 
-CjsSchema.be.interface()(Tr2ShaderMaterial, { kind: "class" });
+CjsSchema.be.interface(Tr2Effect)(Tr2ShaderMaterial, { kind: "class" });

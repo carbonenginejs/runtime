@@ -51,8 +51,8 @@ export class Tr2MeshArea extends IRoot
   @be.mapAttribute(be.READWRITE | be.NOTIFY | be.PERSIST)
 
 
-  // Carbon declares Tr2EffectPtr (Tr2MeshArea.h:77). Incarna content holds its retired Tr2ShaderMaterial here.
-  @type.object.ref([ "Tr2Effect", "Tr2ShaderMaterial" ])
+  // Carbon declares Tr2EffectPtr (Tr2MeshArea.h:77); legacy materials map that interface until converted.
+  @type.object.ref("Tr2Effect")
   effect = null;
 
   // DIVERGENCE (deliberate, precedent: EvePlaneSetItem.blinkData): Carbon
