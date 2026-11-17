@@ -532,7 +532,8 @@ export class BlueClasses extends IBlueClasses
    *
    * @adapted the type is the schema type kind, not Carbon's numeric
    *   `Be::VarType` (see GetTypeInfo); the element count is the vector or
-   *   matrix length the kind defines.
+   *   matrix length the kind defines. Only Blue-origin rows are listed, and
+   *   parent rows hidden by a JavaScript declaration are omitted.
    * @returns {string} The report.
    */
   GetPersistedClassesReport()
@@ -540,10 +541,17 @@ export class BlueClasses extends IBlueClasses
     const classes = [];
     for (const registration of getClassRegistrations())
     {
-      // BlueMemberIterator walks every PERSIST entry, a persisted property included.
-      const info = CjsSchema.getSchema(registration.type);
-      const members = CjsSchema.orderByExposureRows(registration.type, [ ...info.members, ...info.properties ])
-        .filter(member => member.edit !== undefined && (member.edit.persist === true || member.edit.rpersist === true));
+      // BlueMemberIterator's class-info constructor selects write-mode PERSIST rows (BlueMemberIterator.cpp:35-42,151-175).
+      const ci = registration.classInfo, members = [];
+      for (let level = ci; level; level = level.parentClassInfo)
+      {
+        for (const row of level.memberTable)
+        {
+          if (row.origin !== ClassInfo.Origin.BLUE || (row.editFlags & EDITFLAGS.PERSIST) === 0) continue;
+          if (level !== ci && ci.hiddenInherited.has(row.key)) continue;
+          members.push(level.declarationOf(row));
+        }
+      }
       if (members.length) classes.push({ name: registration.name, members });
     }
     classes.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
