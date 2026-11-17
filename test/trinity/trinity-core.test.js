@@ -19,6 +19,9 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
+import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { DictWriter } from "../../npm/dist/blue/index.js";
 import { TriGeometryRes } from "../../npm/dist/resource/index.js";
 import { Tr2Effect } from "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { GrannyBoneOffset, Tr2DepthStencil, Tr2DirectInstanceData, Tr2ExpressionTermInfo, Tr2GpuBuffer, Tr2InstancedMesh, Tr2Mesh, Tr2MeshArea, Tr2MeshBase, Tr2PrimaryRenderContext, Tr2RenderContext, Tr2RenderTarget, Tr2RuntimeGpuBuffer, Tr2RuntimeInstanceData, Tr2SwapChain, Tr2VariableStore, Tr2VisibilityResults, TriDevice, TriObserverLocal, TriProjection, TriRect, TriSettings, TriVariable, TriView, TriViewport } from "../../npm/dist/trinity/core/index.js";
@@ -745,6 +748,44 @@ test("TriProjection exposes its source-backed schema and identity default", () =
   }
   assertEquals(projection.GetProjectionType(), 0);
   assertMatrixValues(projection.GetTransform(mat4.create()), mat4.create());
+});
+
+test("TriProjection keeps explicit exposure order and its cached transform adaptation", () =>
+{
+  const rows = CjsSchema.getSchema(TriProjection).exposureRows;
+  assert.deepEqual(rows.map(row => [row.name, row.macro]), [
+    ["PerspectiveFov", "MAP_METHOD_AND_WRAP"],
+    ["PerspectiveOffCenter", "MAP_METHOD_AND_WRAP"],
+    ["PerspectiveOrthographic", "MAP_METHOD_AND_WRAP"],
+    ["GetProjectionType", "MAP_METHOD_AND_WRAP"],
+    ["CustomProjection", "MAP_METHOD_AND_WRAP"],
+    ["transform", "MAP_ATTRIBUTE"]
+  ]);
+  assert.deepEqual([...mappedInterfaces(TriProjection)], [ExposureRoot, TriProjection]);
+  const field = CjsSchema.getField(TriProjection, "transform");
+  assert.equal(field.edit.read, true);
+  assert.notEqual(field.edit.write, true);
+  assert.notEqual(field.edit.persist, true);
+
+  const projection = new TriProjection();
+  const cached = projection.transform;
+  projection.PerspectiveFov(Math.PI / 2, 2, 1, 11);
+  assert.equal(projection.transform, cached);
+  assertAlmostEquals(cached[0], 0.5);
+  projection.aspect = 4;
+  assertAlmostEquals(cached[0], 0.5);
+  const out = mat4.create();
+  assert.equal(projection.GetTransform(out), out);
+  assert.equal(projection.transform, cached);
+  assertAlmostEquals(cached[0], 0.25);
+  assertMatrixValues(out, cached);
+  out[0] = 9;
+  assertAlmostEquals(cached[0], 0.25);
+  const written = new DictWriter().WriteObject(projection, {}, {persistOnly: true});
+  for (const key of ["transform", "projectionType", "fov", "aspect", "left", "right", "bottom", "top", "zn", "zf", "customTransform"])
+  {
+    assert.equal(Object.hasOwn(written, key), false, key + " is not persisted");
+  }
 });
 
 test("TriProjection constructs Carbon's right-handed perspective and orthographic matrices", () =>

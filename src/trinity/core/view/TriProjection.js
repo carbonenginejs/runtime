@@ -14,9 +14,23 @@ const VIEWPORT_ADJUSTMENT = mat4.create();
 /**
  * The camera projection: the selected projection mode with its parameters, plus
  * the 4x4 matrix built from them.
+ * TriProjection_Blue.cpp:15-48 supplies the explicit member order below.
+ * Its readonly GetTransform property remains a READ attribute of the cached
+ * matrix here, preserving the existing cached-storage adaptation.
  */
-@be.define("TriProjection")
-@be.inherit(IRoot)
+@be.define({
+  name: "TriProjection",
+  inherit: [IRoot],
+  interfaces: [IRoot],
+  members: [
+    [be.METHOD, "PerspectiveFov", be.WRAP],
+    [be.METHOD, "PerspectiveOffCenter", be.WRAP],
+    [be.METHOD, "PerspectiveOrthographic", be.WRAP],
+    [be.METHOD, "GetProjectionType", be.WRAP],
+    [be.METHOD, "CustomProjection", be.WRAP],
+    [be.ATTR, "transform", be.READ]
+  ]
+})
 export class TriProjection extends IRoot
 {
   static FOV = 1;
@@ -57,7 +71,6 @@ export class TriProjection extends IRoot
   @type.mat4
   customTransform = mat4.create();
 
-  @be.mapAttribute(be.READ)
   @type.mat4
   transform = mat4.create();
 
@@ -67,7 +80,6 @@ export class TriProjection extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   PerspectiveFov(fov, aspect, zn, zf)
   {
     this.projectionType = TriProjection.FOV;
@@ -84,7 +96,6 @@ export class TriProjection extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   PerspectiveOffCenter(left, right, bottom, top, zn, zf)
   {
     this.projectionType = TriProjection.OFF_CENTER;
@@ -103,7 +114,6 @@ export class TriProjection extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   PerspectiveOrthographic(width, height, front, back)
   {
     this.projectionType = TriProjection.ORTHO;
@@ -118,9 +128,8 @@ export class TriProjection extends IRoot
    * Adopts a caller-supplied matrix verbatim as the projection, copying it
    * rather than retaining the caller's buffer.
    *
-   * @adapted
+   * @adapted Copies the supplied matrix into JavaScript-owned storage.
    */
-  @be.mapMethodAndWrap()
   CustomProjection(value)
   {
     this.projectionType = TriProjection.CUSTOM;
@@ -216,7 +225,6 @@ export class TriProjection extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetProjectionType()
   {
     return this.projectionType;

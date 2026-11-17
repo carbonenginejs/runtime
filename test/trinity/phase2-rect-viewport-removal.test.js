@@ -29,12 +29,25 @@ for (const [Type, className, values, query] of [
     assert.notEqual(field.edit.notify, true);
     assert.equal(field.type.kind, ["minZ", "maxZ"].includes(field.name) ? "float32" : "int32");
   }
-  const created = new DictReader({declarations: true}).CreateObject({_type: className, ...values});
+  const methods = Type === TriRect
+    ? [["__init__", "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", 4], ["SetRect", "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", 4]]
+    : [["__init__", "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", 6], ["GetAspectRatio", "MAP_METHOD_AND_WRAP", undefined]];
+  const rows = CjsSchema.getSchema(Type).exposureRows;
+  assert.deepEqual(rows.map(row => row.name), [...Object.keys(values), ...methods.map(([name]) => name)]);
+  assert.deepEqual(rows.filter(row => row.role === "method").map(row => [row.key, row.macro, row.numOptional]), methods);
+  const reversedValues = Object.fromEntries(Object.entries(values).reverse());
+  const created = new DictReader({declarations: true}).CreateObject({_type: className, ...reversedValues});
   const clone = new Copier().CloneTo(created);
   assert.ok(clone instanceof Type);
   assert.notEqual(clone, created);
   const written = new DictWriter().WriteObject(clone, {}, {persistOnly: true});
-  for (const [key, value] of Object.entries(values)) assert.equal(written[key], value);
+  assert.deepEqual(Object.keys(written).filter(key => Object.hasOwn(values, key)), Object.keys(values));
+  const restored = new DictReader({declarations: true}).CreateObject(written);
+  for (const [key, value] of Object.entries(values))
+  {
+    assert.equal(written[key], value);
+    assert.equal(restored[key], value);
+  }
 });
 
 test("rectangle exposed optional-argument adapters preserve untouched edges", () =>

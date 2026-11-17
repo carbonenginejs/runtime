@@ -8,45 +8,47 @@ import { type } from "#schema";
 /**
  * A screen viewport rectangle in pixels together with its minimum and maximum
  * depth. Native IRoot contributes no JavaScript storage or lifecycle services;
- * the native query table exposes only this concrete class.
+ * native exposure explicitly maps this concrete class, with implicit IRoot.
+ * TriViewport_Blue.cpp:46-56 maps py__init__ to the exposed __init__ name
+ * retained by the JS method below.
  */
-@be.define("TriViewport")
-@be.inherit(IRoot)
+@be.define({
+  name: "TriViewport",
+  inherit: [IRoot],
+  members: [
+    [be.ATTR, "x", be.READWRITE | be.PERSIST],
+    [be.ATTR, "y", be.READWRITE | be.PERSIST],
+    [be.ATTR, "width", be.READWRITE | be.PERSIST],
+    [be.ATTR, "height", be.READWRITE | be.PERSIST],
+    [be.ATTR, "minZ", be.READWRITE | be.PERSIST],
+    [be.ATTR, "maxZ", be.READWRITE | be.PERSIST],
+    [be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 6],
+    [be.METHOD, "GetAspectRatio", be.WRAP]
+  ]
+})
 export class TriViewport extends IRoot
 {
   /** Horizontal raster origin; negative window coordinates are valid. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
-
   @type.int32
   x = 0;
 
   /** Vertical raster origin; negative window coordinates are valid. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
-
   @type.int32
   y = 0;
 
   /** Raster width in pixels. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
-
   @type.int32
   width = 1;
 
   /** Raster height in pixels. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
-
   @type.int32
   height = 1;
 
   /** Minimum viewport depth. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
-
   @type.float32
   minZ = 0;
 
   /** Maximum viewport depth. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
-
   @type.float32
   maxZ = 1;
 
@@ -56,9 +58,8 @@ export class TriViewport extends IRoot
    * JavaScript default arguments replace the native optional Python wrapper;
    * direct field assignments preserve the existing JavaScript number adapter.
    *
-   * @adapted
+   * @adapted JavaScript defaults replace the native optional-argument wrapper.
    */
-  @be.mapMethodAndWrapOptionalArgs(6)
   __init__(x = 0, y = 0, width = 1, height = 1, minZ = 0, maxZ = 1)
   {
     this.x = x;
@@ -74,7 +75,6 @@ export class TriViewport extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetAspectRatio()
   {
     return this.width / this.height;

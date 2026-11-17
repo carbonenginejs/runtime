@@ -9,31 +9,38 @@ import { type } from "#schema";
 /**
  * An integer screen rectangle given by its left, top, right and bottom edges.
  * Native storage comes from a plain four-int Tr2Rect struct, represented here
- * by direct fields. The native query table contains only IPythonMethods, whose
- * Python host bridge is unavailable in JavaScript. The supported query table
- * is therefore empty, not a claim of complete native interface parity. Neither
- * the native concrete self query nor a model-service base is exposed.
+ * by direct fields. Native exposure explicitly maps IPythonMethods, whose
+ * Python host bridge is unavailable in JavaScript. The JS query table retains
+ * implicit IRoot and self entries; this is not native interface parity.
+ * TriRect_Blue.cpp:47-65 maps SetDimentions and PySetRect to the exposed
+ * names retained by the JS methods below.
  */
-@be.define("TriRect")
+@be.define({
+  name: "TriRect",
+  members: [
+    [be.ATTR, "left", be.READWRITE | be.PERSIST],
+    [be.ATTR, "top", be.READWRITE | be.PERSIST],
+    [be.ATTR, "right", be.READWRITE | be.PERSIST],
+    [be.ATTR, "bottom", be.READWRITE | be.PERSIST],
+    [be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 4],
+    [be.METHOD, "SetRect", be.WRAP_OPTIONAL_ARGS, 4]
+  ]
+})
 export class TriRect extends IRoot
 {
   /** Stored signed left edge. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.int32
   left = 0;
 
   /** Stored signed top edge. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.int32
   top = 0;
 
   /** Stored signed right edge. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.int32
   right = 0;
 
   /** Stored signed bottom edge. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.int32
   bottom = 0;
 
@@ -42,9 +49,8 @@ export class TriRect extends IRoot
    * zero. JavaScript defaults adapt the exposed native SetDimentions wrapper;
    * direct assignments retain the existing JavaScript number representation.
    *
-   * @adapted
+   * @adapted JavaScript defaults replace the native optional-argument wrapper.
    */
-  @be.mapMethodAndWrapOptionalArgs(4)
   __init__(left = 0, top = 0, right = 0, bottom = 0)
   {
     this.left = left;
@@ -59,9 +65,8 @@ export class TriRect extends IRoot
    * wrapper, using undefined instead of Be::Optional assignment state; it is
    * not the unexposed native SetRect(Tr2Rect*) overload.
    *
-   * @adapted
+   * @adapted Undefined arguments replace native Be::Optional assignment state.
    */
-  @be.mapMethodAndWrapOptionalArgs(4)
   SetRect(left, top, right, bottom)
   {
     if (left !== undefined)
