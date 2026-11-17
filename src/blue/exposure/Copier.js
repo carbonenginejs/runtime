@@ -44,6 +44,9 @@ import { createInstance, getRegisteredConstructor } from "../../global/blueexpos
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { cloneCarbonValue, coerceCarbonMathInto, coerceCarbonTypedArrayInto, coerceCarbonValuesInto } from "../schema/types/index.js";
 import { ICopier } from "./ICopier.js";
+import { IInitialize } from "./IInitialize.js";
+import { INotify } from "./INotify.js";
+import { ICopierCustomAssignment } from "./ICopierCustomAssignment.js";
 import { hasOwnInterfaceTable, mappedInterfaces } from "../compose/interface.js";
 
 const { OverrideResult } = ICopier;
@@ -201,8 +204,8 @@ export class Copier extends ICopier
    */
   _CopyToInternal(source, dest)
   {
-    const initialize = Copier._mapsInterface(dest.constructor, "IInitialize");
-    const notify = !initialize && Copier._mapsInterface(dest.constructor, "INotify");
+    const initialize = Copier._mapsInterface(dest.constructor, "IInitialize", IInitialize);
+    const notify = !initialize && Copier._mapsInterface(dest.constructor, "INotify", INotify);
 
     // Runtime-only resources stay owned by the destination. A derived stored
     // declaration also blocks an inherited persisted route with the same name.
@@ -263,7 +266,7 @@ export class Copier extends ICopier
       if (notify && dest.OnModified(field.name) === false) return false;
     }
 
-    if (Copier._mapsInterface(source.constructor, "ICopierCustomAssignment")
+    if (Copier._mapsInterface(source.constructor, "ICopierCustomAssignment", ICopierCustomAssignment)
       && source.AssignTo(dest, this) === false) return false;
 
     return initialize ? dest.Initialize() !== false : true;
@@ -380,8 +383,16 @@ export class Copier extends ICopier
     return true;
   }
 
-  /** Queries registered interface facts while retaining unnamed-mapping validation and template exceptions. */
-  static _mapsInterface(Constructor, name)
+  /**
+   * Queries interface facts while retaining ordered unnamed-mapping validation and template exceptions.
+   * @adapted Copier.cpp:140-146,197-198 casts registered callback interfaces; JavaScript checks their constructor ownership.
+   *   IList keeps mapped template admission so a withdrawn name cannot turn configured storage into plain-array replacement.
+   * @param {Function} Constructor The class whose mappings are queried.
+   * @param {string} name The interface name.
+   * @param {Function|null} [Required=null] The callback interface that must own the registration.
+   * @returns {boolean} Whether the class admits the requested interface.
+   */
+  static _mapsInterface(Constructor, name, Required = null)
   {
     for (const Interface of mappedInterfaces(Constructor))
     {
@@ -392,7 +403,8 @@ export class Copier extends ICopier
       // unnamed LISTED interface is an error.
       if (!identity && hasOwnInterfaceTable(Interface)) continue;
       if (!identity) throw new TypeError("Copier interface mappings require a declared class identity.");
-      if (identity === name) return CjsGraph._getTypeInfo(Constructor).interfaces.has(name);
+      if (identity === name) return (Required === null || getRegisteredConstructor(name) === Required)
+        && CjsGraph._getTypeInfo(Constructor).interfaces.has(name);
     }
     return false;
   }
@@ -413,7 +425,7 @@ export class Copier extends ICopier
   {
     if (!Copier._isList(source) || !Copier._isList(dest)
       || source.constructor !== dest.constructor
-      || !Copier._mapsInterface(source.constructor, "ICopierCustomAssignment")) return false;
+      || !Copier._mapsInterface(source.constructor, "ICopierCustomAssignment", ICopierCustomAssignment)) return false;
     const sourceInfo = {};
     const destInfo = {};
     source.GetInfo(sourceInfo);
