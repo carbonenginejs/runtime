@@ -56,6 +56,7 @@ import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
 import { getClassRegistration } from "../../exposure/classes/registry.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Exposure is read from the table directly, not through blue.classes: the standalone
 // format readers import this file and must load without the blue singleton
 // (test/resource/format-standalone.test.js). Carbon's DictReader has no IList query.
@@ -1589,10 +1590,10 @@ export class DictReader extends IRootReaderBase
     return registration;
   }
 
-  /** Native reader notification policy uses mapped interfaces, never method presence. */
+  /** DictReader.cpp:162-169 queries registered interfaces; IInitialize suppresses member notifications. */
   _DeclaredNotify(instance)
   {
-    const names = new Set(Array.from(mappedInterfaces(instance.constructor), Interface => CjsSchema.getClassName(Interface)));
+    const names = CjsGraph._getTypeInfo(instance.constructor).interfaces;
     return !names.has("IInitialize") && names.has("INotify") ? instance : null;
   }
 

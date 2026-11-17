@@ -68,3 +68,23 @@ test("a null notify target stays null", () =>
   assert.equal(object.speed, 2);
   assert.deepEqual(object.calls, []);
 });
+
+test("an unregistered mapped INotify spelling does not authorize member notifications", () =>
+{
+  class UnregisteredNotify { static className = "INotify"; }
+  const Impostor = Probe("NotifyCastUnregisteredNotify", [ UnregisteredNotify ]);
+  const object = new Impostor();
+  new DictReader().ReadInto(object, { speed: 2 }, object);
+  assert.equal(object.speed, 2);
+  assert.deepEqual(object.calls, []);
+});
+
+test("an unregistered mapped IInitialize spelling does not suppress a registered notifier", () =>
+{
+  class UnregisteredInitialize { static className = "IInitialize"; }
+  const Impostor = Probe("NotifyCastUnregisteredInitialize", [ INotify, UnregisteredInitialize ]);
+  const object = new Impostor();
+  new DictReader().ReadInto(object, { speed: 2 }, object);
+  assert.equal(object.speed, 2);
+  assert.deepEqual(object.calls, [ "speed" ]);
+});
