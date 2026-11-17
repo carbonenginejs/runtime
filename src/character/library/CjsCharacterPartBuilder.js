@@ -12,6 +12,8 @@ import { Tr2Vector4Parameter } from "../../trinity/shader/parameter/Tr2Vector4Pa
  */
 export class CjsCharacterPartBuilder
 {
+    static className = "CjsCharacterPartBuilder";
+
     /**
      * Builds a caller-owned part, preserving its facts and replacing its model values with an inert native model.
      * The caller chooses when to initialize and prepare it before assembly; this method performs no reads.
