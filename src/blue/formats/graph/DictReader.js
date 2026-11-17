@@ -57,8 +57,9 @@ import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.j
 import { getClassRegistration, BeClasses } from "../../exposure/classes/registry.js";
 import { BlueClasses } from "../../exposure/BlueClasses.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { CjsGraph } from "../../../global/graph/CjsGraph.js";
-import { finalizeReaderObject } from "../../schema/hydration.js";
+import { readerInterfaces } from "../../schema/hydration.js";
+import { IInitialize } from "../../exposure/IInitialize.js";
+import { INotify } from "../../exposure/INotify.js";
 import { BLUELISTEVENT } from "#consts/blue";
 import { IList } from "../../exposure/IList.js";
 import { IListNotify } from "../../exposure/IListNotify.js";
@@ -283,7 +284,7 @@ export class DictReader extends IRootReaderBase
     // native Initialize, dependencies first. Borrowed/default objects are not owned.
     this._anchors.registerCreated(instance, () =>
     {
-      finalizeReaderObject(instance, { initialize: this._doInitialize && this._options.initialize !== false });
+      this._FinalizeObject(instance);
     });
     if (source._id !== undefined && source._id !== null) this._anchors.register(source._id, instance);
 
@@ -1513,7 +1514,7 @@ export class DictReader extends IRootReaderBase
             // are cheap no-ops, without widening access to unrelated live getters.
             visitValue(IRootReaderBase.readDictionaryValue(instance, field));
           }
-          if (this._created.has(instance)) finalizeReaderObject(instance, { initialize: this._doInitialize && this._options.initialize !== false });
+          if (this._created.has(instance)) this._FinalizeObject(instance);
         };
         const containers = new Set();
         const visitValue = value =>
@@ -1589,11 +1590,27 @@ export class DictReader extends IRootReaderBase
     return registration;
   }
 
-  /** DictReader.cpp:162-169 queries registered interfaces; IInitialize suppresses member notifications. */
+  /**
+   * Selects member notification through the registered interfaces.
+   * @adapted DictReader.cpp:162-169 uses BlueCastPtr; JavaScript returns the queried object or null.
+   */
   _DeclaredNotify(instance)
   {
-    const names = CjsGraph._getTypeInfo(instance.constructor).interfaces;
-    return !names.has("IInitialize") && names.has("INotify") ? instance : null;
+    if (BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT)) return null;
+    return BeClasses.QueryThisInterface(instance, INotify, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+  }
+
+  /**
+   * Completes an owned object at the reader's existing dependency-ordered completion point.
+   * @adapted DictReader.cpp:140-153 queries IInitialize; JavaScript retains mapped-identity validation before dispatch.
+   */
+  _FinalizeObject(instance)
+  {
+    if (!this._doInitialize || this._options.initialize === false) return;
+    // Preserve the old finalizer's validation timing without using its lifecycle flags or invoking it again.
+    readerInterfaces(instance.constructor);
+    const initialize = BeClasses.QueryThisInterface(instance, IInitialize, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+    if (initialize) initialize.Initialize();
   }
 
   /** Schema cache revisions do not change the populated declaration's identity. */

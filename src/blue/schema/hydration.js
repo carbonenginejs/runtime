@@ -163,8 +163,14 @@ export function finalizeReaderObject(instance, { initialize = true } = {})
     return instance;
 }
 
-/** Reads mapped interface identities without importing their implementations. */
-function readerInterfaces(Constructor)
+/**
+ * Validates every mapped interface identity and returns the legacy lifecycle flags.
+ * @cjs Table-bearing unnamed classes remain valid; a tableless unnamed mapping throws.
+ *   DictReader retains this validation at completion but dispatches through the registered interface query.
+ * @param {Function} Constructor The class whose mapped interfaces are validated.
+ * @returns {{initialize: boolean, notify: boolean}} Flags used by legacy hydration callers.
+ */
+export function readerInterfaces(Constructor)
 {
     let initialize = false;
     let notify = false;
