@@ -691,6 +691,33 @@ export class CjsPaperDollInstance
     }
 
     /**
+     * Applies the existing carrier visibility rules to the supplied meshes in order.
+     * All carrier states settle before replacement lookup; earlier mesh updates remain if a later operation fails.
+     * @param {object[]} carriers Prepared carriers with their mesh, shell and replacement references.
+     * @param {object[]} worn The caller's already-selected worn items.
+     * @param {object[]} garmentMeshes Shown garment meshes whose same-named copies may replace carrier meshes.
+     * @param {{meshCopy: {positionScale: number, share: number}, shells: {draw: boolean}}} rules The library's carrier rules.
+     * @returns {Array<{name: string, share: number}>} Copy-share evidence in encounter order, without display formatting.
+     * @adapted Moves ordered paper-doll mesh visibility application from Graphene; Carbon exposes mesh display but no carrier-selection sequence.
+     */
+    static ApplyBodyCarrierVisibility(carriers, worn, garmentMeshes, rules)
+    {
+        const shares = [];
+        const copyShares = mesh => garmentMeshes.filter(copy => copy.name === mesh.name).map(copy =>
+        {
+            const share = this.meshCopyShare(copy, mesh, rules.meshCopy.positionScale);
+            shares.push({ name: copy.name, share });
+            return share;
+        });
+        for (const carrier of carriers) carrier.shown = this.carrierShown(carrier, worn);
+        const replacedParts = new Set(carriers.filter(carrier => carrier.garment && carrier.shown).flatMap(carrier => carrier.replaces));
+        for (const carrier of carriers) for (const mesh of carrier.meshes)
+            mesh.display = this.carrierMeshDrawn({ shown: carrier.shown, garment: carrier.garment, replaced: replacedParts.has(carrier),
+                shell: carrier.shells.has(mesh), copyShares: carrier.shown && !carrier.garment ? copyShares(mesh) : [] }, rules);
+        return shares;
+    }
+
+    /**
      * The nude carrier area effects the composed cut mask clips, by the library's rule
      * (`CjsCharacterLibraryManager.FetchBodyCarriers(sex)`, its `cutMaskClip`): those holding the rule's mask resource whose
      * influence parameter is above its threshold. The caller sets the rule's clip parameter on them and passes only

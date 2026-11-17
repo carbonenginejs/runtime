@@ -8,6 +8,74 @@ import { CjsCharacterDataBodyCarrier, CjsCharacterLibrary, CjsCharacterLibraryMa
 /** The shipped body carrier rules, as the library builds them from the shipped generic. */
 const fileCarriers = () => structuredClone(new CjsCharacterLibraryManager()._BodyCarriers());
 
+const visibilityCarrier = (part, mesh, extra = {}) => ({ part, path: part, category: part.split("/")[0],
+    garment: false, shown: false, meshes: [ mesh ], shells: new Set(), replaces: [], ...extra });
+
+test("carrier visibility recomputes replacement by object identity across consecutive outfits", t =>
+{
+    const base = visibilityCarrier("base/nude", { name: "base" });
+    const equalPath = visibilityCarrier("base/nude", { name: "other" });
+    const piece = visibilityCarrier("dependants/collar", { name: "piece" }, { garment: true, replaces: [ base ] });
+    const carriers = [ base, equalPath, piece ], rules = { meshCopy: { share: .5, positionScale: 123 }, shells: { draw: true } };
+    t.mock.method(CjsPaperDollInstance, "meshCopyShare", () => assert.fail("no matching garment mesh"));
+    CjsPaperDollInstance.ApplyBodyCarrierVisibility(carriers, [ { category: "top", occludes: [], dependants: [ "dependants/collar" ] } ], [], rules);
+    assert.deepEqual(carriers.map(carrier => carrier.shown), [ true, true, true ]);
+    assert.deepEqual(carriers.map(carrier => carrier.meshes[0].display), [ false, true, true ]);
+    CjsPaperDollInstance.ApplyBodyCarrierVisibility(carriers, [], [], rules);
+    assert.deepEqual(carriers.map(carrier => carrier.meshes[0].display), [ true, true, false ]);
+});
+
+test("shown nude meshes collect exact-name duplicate copy shares even when shells or replacements hide them", t =>
+{
+    const mesh = { name: "Exact" }, shell = { name: "Exact" }, hidden = { name: "Exact" }, garment = { name: "Exact" };
+    const base = visibilityCarrier("base/nude", mesh);
+    const shellCarrier = visibilityCarrier("shell/nude", shell, { shells: new Set([ shell ]) });
+    const hiddenCarrier = visibilityCarrier("hidden/nude", hidden);
+    const piece = visibilityCarrier("dependants/piece", garment, { garment: true, replaces: [ base ] });
+    const carriers = [ base, shellCarrier, hiddenCarrier, piece ];
+    const first = { name: "Exact" }, mismatch = { name: "exact" }, second = { name: "Exact" }, calls = [];
+    const rules = { meshCopy: { share: .5, positionScale: 321 }, shells: { draw: false } };
+    t.mock.method(CjsPaperDollInstance, "meshCopyShare", (copy, original, scale) =>
+    {
+        calls.push([ copy, original, scale ]);
+        return copy === first ? .2 : .6;
+    });
+    const shares = CjsPaperDollInstance.ApplyBodyCarrierVisibility(carriers,
+        [ { category: "top", occludes: [ "hidden" ], dependants: [ "dependants/piece" ] } ], [ first, mismatch, second, first ], rules);
+    assert.deepEqual(calls, [ [ first, mesh, 321 ], [ second, mesh, 321 ], [ first, mesh, 321 ],
+        [ first, shell, 321 ], [ second, shell, 321 ], [ first, shell, 321 ] ]);
+    assert.deepEqual(shares, [ .2, .6, .2, .2, .6, .2 ].map(share => ({ name: "Exact", share })));
+    assert.deepEqual(carriers.map(carrier => carrier.meshes[0].display), [ false, false, false, true ]);
+});
+
+test("all carrier visibility facts are computed before display changes, and display failure retains prior updates", t =>
+{
+    const carriers = [ "first", "second", "last" ].map(name => visibilityCarrier(name + "/nude", { name, display: "untouched" }));
+    const error = Error("display failed"), order = [];
+    t.mock.method(CjsPaperDollInstance, "carrierShown", carrier => { order.push(carrier.part); return true; });
+    let displays = 0;
+    t.mock.method(CjsPaperDollInstance, "carrierMeshDrawn", () =>
+    {
+        assert.ok(carriers.every(carrier => carrier.shown));
+        if (++displays === 2) throw error;
+        return true;
+    });
+    assert.throws(() => CjsPaperDollInstance.ApplyBodyCarrierVisibility(carriers, [], [], fileCarriers()), value => value === error);
+    assert.deepEqual(order, carriers.map(carrier => carrier.part));
+    assert.deepEqual(carriers.map(carrier => carrier.meshes[0].display), [ true, "untouched", "untouched" ]);
+});
+
+test("a carrier visibility failure preserves earlier facts without starting mesh updates", t =>
+{
+    const carriers = [ "first", "second", "last" ].map(name => visibilityCarrier(name + "/nude", { name, display: "untouched" }));
+    const error = Error("visibility failed");
+    t.mock.method(CjsPaperDollInstance, "carrierShown", carrier => { if (carrier === carriers[1]) throw error; return true; });
+    t.mock.method(CjsPaperDollInstance, "carrierMeshDrawn", () => assert.fail("display pass started early"));
+    assert.throws(() => CjsPaperDollInstance.ApplyBodyCarrierVisibility(carriers, [], [], fileCarriers()), value => value === error);
+    assert.deepEqual(carriers.map(carrier => carrier.shown), [ true, false, false ]);
+    assert.deepEqual(carriers.map(carrier => carrier.meshes[0].display), [ "untouched", "untouched", "untouched" ]);
+});
+
 test("the shipped generic holds the body carriers, and the library has no public getter or setter for them", () =>
 {
     const carriers = fileCarriers();
