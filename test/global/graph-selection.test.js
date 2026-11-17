@@ -5,6 +5,55 @@ import { CjsGraph } from "../../src/global/graph/index.js";
 
 const matchClass = info => info.declared.resource === true;
 
+test("selection uses published interface chains and invalidates when their mappings change", () =>
+{
+  class Contract {}
+  class ExposureParent {}
+  class Implementation {}
+  class Root { child = null; }
+  CjsGraph.define(Contract, { name: "SelectFlatContract" });
+  CjsGraph.define(ExposureParent, { name: "SelectFlatParent" });
+  CjsGraph.define(Implementation, { name: "SelectFlatImplementation", resource: true });
+  CjsGraph._defineType(ExposureParent, { name: "SelectFlatParent", interfaces: [ "SelectFlatContract" ] });
+  CjsGraph._defineType(Implementation, { name: "SelectFlatImplementation", interfaces: [], chainTo: ExposureParent });
+  CjsGraph.define(Root, { name: "SelectFlatRoot", members: [
+    { name: "child", type: "rootRef", edge: { kind: "ref", type: Contract } }
+  ] });
+  const root = new Root();
+  root.child = new Implementation();
+  assert.deepEqual(CjsGraph.getClassInfo(Implementation).declared.interfaces, [], "the old declaration array is not the admission source");
+  const selection = CjsGraph.compileSelection({ matchClass });
+  sameIdentities(CjsGraph.select(root, selection, []), [ root.child ]);
+  sameIdentities(CjsGraph.select(root, selection, [], { prune: false }), [ root.child ]);
+  CjsGraph._defineType(ExposureParent, { name: "SelectFlatParent", interfaces: [] });
+  assert.deepEqual(CjsGraph.select(root, selection, []), []);
+  assert.throws(() => CjsGraph.select(root, selection, [], { prune: false }), /not assignable/);
+  CjsGraph._defineType(ExposureParent, { name: "SelectFlatParent", interfaces: [ "SelectFlatContract" ] });
+  sameIdentities(CjsGraph.select(root, selection, []), [ root.child ]);
+  sameIdentities(CjsGraph.select(root, selection, [], { prune: false }), [ root.child ]);
+});
+
+test("plain structs remain reachable by declared type without any exposed IID", () =>
+{
+  class Struct {}
+  class Root { child = null; }
+  CjsGraph.define(Struct, { name: "SelectUnexposedStruct", resource: true });
+  CjsGraph._defineType(Struct, { interfaces: [] });
+  CjsGraph.define(Root, { name: "SelectUnexposedStructRoot", members: [
+    { name: "child", type: "rootRef", edge: { kind: "embed", type: Struct } }
+  ] });
+  const root = new Root(), selection = CjsGraph.compileSelection({ matchClass });
+  for (const value of [ {}, Object.create(null) ])
+  {
+    root.child = value;
+    sameIdentities(CjsGraph.select(root, selection, []), [ value ]);
+    sameIdentities(CjsGraph.select(root, selection, [], { prune: false }), [ value ]);
+  }
+  root.child = new Struct();
+  assert.throws(() => CjsGraph.select(root, selection, []), /not assignable/);
+  assert.throws(() => CjsGraph.select(root, selection, [], { prune: false }), /not assignable/);
+});
+
 test("mapped implementations remain reachable without native inheritance across redefinitions", () =>
 {
   class Contract {}
@@ -154,7 +203,7 @@ test("reachability propagates through mutually recursive class declarations", ()
   sameIdentities(CjsGraph.select(root, selection, [], { prune: false }), [root.b.resource]);
 });
 
-test("manually established prototype inheritance uses the same assignability for pruning and traversal", () =>
+test("manual prototype ancestry requires an exposed IID for typed-edge admission", () =>
 {
   class Base {}
   class Derived {}
@@ -168,6 +217,9 @@ test("manually established prototype inheritance uses the same assignability for
   const root = new Root();
   root.child = new Derived();
   const selection = CjsGraph.compileSelection({ matchClass });
+  assert.deepEqual(CjsGraph.select(root, selection, []), []);
+  assert.throws(() => CjsGraph.select(root, selection, [], { prune: false }), /not assignable/);
+  CjsGraph.define(Derived, { name: "SelectPrototypeDerived", interfaces: [ "SelectPrototypeBase" ], resource: true });
   sameIdentities(CjsGraph.select(root, selection, []), [root.child]);
   sameIdentities(CjsGraph.select(root, selection, [], { prune: false }), [root.child]);
 });

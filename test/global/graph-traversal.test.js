@@ -3,6 +3,35 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../src/global/graph/index.js";
 
+test("typed edges require interface membership while unconstrained edges retain registered objects", () =>
+{
+  class Base {}
+  class NativeOnly extends Base {}
+  class Mapped {}
+  class Root { child = null; }
+  CjsGraph.define(Base, { name: "WalkAdmissionBase" });
+  CjsGraph.define(NativeOnly, { name: "WalkAdmissionNative" });
+  CjsGraph.define(Mapped, { name: "WalkAdmissionMapped" });
+  CjsGraph._defineType(Mapped, { name: "WalkAdmissionMapped", interfaces: [ "WalkAdmissionBase" ] });
+  CjsGraph.define(Root, { name: "WalkAdmissionRoot", members: [
+    { name: "child", type: "rootRef", edge: { kind: "ref", type: Base } }
+  ] });
+  const root = new Root();
+  root.child = new NativeOnly();
+  assert.equal(CjsGraph.cast(root.child, Base), root.child);
+  assert.throws(() => CjsGraph.traverse(root, () => {}), /not assignable/);
+  root.child = new Mapped();
+  assert.equal(CjsGraph.cast(root.child, Base), null);
+  assert.equal(CjsGraph.traverse(root, () => {}), 2);
+  CjsGraph.define(Root, { name: "WalkAdmissionRoot", members: [
+    { name: "child", type: "rootRef", edge: { kind: "ref" } }
+  ] });
+  root.child = new NativeOnly();
+  assert.equal(CjsGraph.traverse(root, () => {}), 2);
+  root.child = {};
+  assert.throws(() => CjsGraph.traverse(root, () => {}), /no declared type for a plain object/);
+});
+
 
 test("declared traversal preserves DFS order, shares and cycles without reading undeclared values", () =>
 {

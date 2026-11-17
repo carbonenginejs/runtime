@@ -2125,7 +2125,11 @@ export class CjsGraph
     return { kind: edge.kind, types, collection };
   }
 
-  /** Resolves actual classes, using the declared type only for plain struct storage. @cjs */
+  /**
+   * Resolves actual classes, using the declared type only for plain struct storage.
+   * Modelled on: IRootReaderBase::HandlePropertyIRootPtr (blue/src/IRootReader.cpp:203).
+   * @adapted JavaScript reads the compiled IID set instead of an offset-adjusted QueryInterface pointer.
+   */
   static _getObjectInfo(object, types)
   {
     if (typeof object !== "object") throw new TypeError("Graph edge requires an object.");
@@ -2140,7 +2144,7 @@ export class CjsGraph
       for (let i = 0; i < types.length; i++)
       {
         const declared = this.getClassInfo(types[i]);
-        if (declared.ctor.prototype.isPrototypeOf(object) || info.declared.interfaces.includes(declared.declared.name)) return info;
+        if (info.interfaces.has(declared.declared.name)) return info;
       }
 
       throw new TypeError(`Graph edge is not assignable to ${this.getClassInfo(types[0]).declared.name}: holds ${info.declared.name}.`);
@@ -2152,16 +2156,14 @@ export class CjsGraph
 
   /**
    * Derives reachability by propagating matches/dynamic edges through reverse dependencies.
-   * @cjs Cycles need no recursion or repeated whole-registry fixed-point scan. Registered derived
-   * classes are possible targets too. Unknown targets remain conservative until registration.
+   * @cjs Cycles need no recursion or repeated whole-registry fixed-point scan. Classes exposing a declared
+   * IID are possible targets too. Unknown targets remain conservative until registration.
    */
   static _compileSelection(selection, diagnostics)
   {
     const revision = this._revision;
-    const classes = new Map(), descendants = new Map(), prototypes = new Map();
+    const classes = new Map(), descendants = new Map();
     const queue = [];
-
-    for (const info of this._classes.values()) if (info.declared) prototypes.set(info.ctor.prototype, info);
 
     for (const info of this._classes.values())
     {
@@ -2174,17 +2176,10 @@ export class CjsGraph
       classes.set(info, row);
       if (matches) queue.push(row);
 
-      // Use the same instance-prototype relation as runtime assignability, including
-      // classes whose prototype inheritance was established without `extends`.
-      const admitted = new Set();
-      for (let prototype = info.ctor.prototype; prototype; prototype = Object.getPrototypeOf(prototype))
-      {
-        const base = prototypes.get(prototype);
-        if (base) admitted.add(base);
-      }
-      // Until typed-edge admission switches to the flat interface closure, mirror its existing
-      // declared-interface arm too. A mapped implementation need not inherit the contract.
-      for (const name of info.declared.interfaces)
+      // Plain structs use their declared type even without an own IID. Keep that path conservatively;
+      // object instances otherwise use exactly the same flat interface closure as runtime admission.
+      const admitted = new Set([ info ]);
+      for (const name of info.interfaces)
       {
         const base = this._names.get(name);
         if (base) admitted.add(base);
