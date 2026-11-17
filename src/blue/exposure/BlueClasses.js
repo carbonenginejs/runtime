@@ -317,8 +317,8 @@ export class BlueClasses extends IBlueClasses
 
   /**
    * `GetRtti( const Be::ClassInfo *ci )` (BlueClasses.cpp:586-593): the
-   * class's flattened run-time type information, built on the first request
-   * and kept on the class info.
+   * class's run-time type information view, built on the first request
+   * and kept on the class info. The view reads its current canonical rows.
    *
    * @implemented
    * @param {import("../../global/blueexposure/ClassInfo.js").ClassInfo} ci The class information, from `ClassInfo.exposeToBlue(Class)`.

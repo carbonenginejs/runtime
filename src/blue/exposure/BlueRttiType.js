@@ -1,47 +1,29 @@
 // Source: blueexposure/BlueClasses.cpp:72-231 (BlueRttiType)
 // Source: blueexposure/include/IBlueRtti.h:14-35 (BlueRttiValue, IBlueRtti)
 import { CjsSchema } from "#schema";
+import { EDITFLAGS } from "../../global/consts/blue.js";
 import { IBlueRtti } from "./IBlueRtti.js";
 import { BlueRttiValue } from "./BlueRttiValue.js";
 
 /**
- * A class's run-time type information: every exposed member and method under
- * its name, flattened once from the class and its parents so a lookup never
- * walks the class tree. Carbon's `BlueRttiType`, which `BlueClasses::GetRtti`
- * builds on first request and keeps on the `ClassInfo` (BlueClasses.cpp:586-593).
- *
- * A value is a BlueRttiValue, built once in Init: `var` for a member, `pyProperty` for a
- * property and `pyMethod` for a method, with `type` naming which.
- *
- * Adapted: Carbon's `mXtraOffset` and `mTotalOffset` locate a member's bytes
- * through each parent's offset; a JavaScript member is reached by its key on
- * the object, so neither is kept. Carbon's generic thunkers
- * (`RegisterThunker`) are not added: nothing registers one here.
+ * A class's run-time type information, read from its canonical ClassInfo rows.
+ * BlueClasses.GetRtti keeps this view on the record (BlueClasses.cpp:586-593).
+ * Lookups follow Carbon's attribute-before-method and derived-first precedence.
  *
  * Carbon: BlueRttiType (blueexposure/BlueClasses.cpp:72-231)
  *
- * @adapted no member offsets are kept, and parent rows a class hides with `hideInherited` are left out (see `Init`).
+ * @adapted Queries walk the current record instead of flattening name maps. Each result wraps the canonical row
+ * anew; no member offsets or generic Python thunkers are kept, and hideInherited filters parent rows.
  */
 export class BlueRttiType extends IBlueRtti
 {
+  /** The canonical record; a held RTTI view observes its later recompiles. @cjs */
+  _classInfo = null;
 
   /**
-   * `mVarMap`: members and properties by name.
+   * BlueRttiType(const Be::ClassInfo* ci) (BlueClasses.cpp:74-77).
    *
-   * @implemented
-   */
-  varMap = new Map();
-
-  /**
-   * `mFullMap`: members, properties and methods by name.
-   *
-   * @implemented
-   */
-  fullMap = new Map();
-
-  /**
-   * `BlueRttiType( const Be::ClassInfo* ci )` (BlueClasses.cpp:74-77).
-   *
+   * @adapted Retains the class record instead of a flattened snapshot.
    * @param {import("../../global/blueexposure/ClassInfo.js").ClassInfo} ci The class.
    */
   constructor(ci)
@@ -51,93 +33,100 @@ export class BlueRttiType extends IBlueRtti
   }
 
   /**
-   * `Init( const Be::ClassInfo *ci )` (BlueClasses.cpp:82-187): collects the
-   * class's members, then each parent's, then its methods, and inserts them
-   * in that order without replacing a name already present, so a derived
-   * class's entry wins. Hidden members are left out, as in Carbon.
+   * Binds the class whose rows answer subsequent queries (BlueClasses.cpp:82-187).
    *
-   * @adapted parent rows the class hides with `hideInherited` are left out
-   *   too (ours, see ClassInfo), and no offsets are kept (see the class).
+   * @adapted No name maps or cached result wrappers are built.
    * @param {import("../../global/blueexposure/ClassInfo.js").ClassInfo} ci The class.
    */
   Init(ci)
   {
-    const tmp = [];
-    for (let type = ci; type; type = type.parentClassInfo)
-    {
-      const memberTable = type.memberTable;
-      for (let i = 0; i < memberTable.length; i++)
-      {
-        const entry = memberTable[i];
-        // Be::HIDDEN (BlueTypes.h:292).
-        if (entry.editFlags & 0x008) continue;
-        if (type !== ci && ci.hiddenInherited.has(entry.key)) continue;
-        const value = new BlueRttiValue();
-        if (entry.getProperty)
-        {
-          value.type = BlueRttiValue.Type.pyproperty;
-          value.pyProperty = entry;
-        }
-        else
-        {
-          value.var = entry;
-        }
-        tmp.push([ entry.name, value ]);
-      }
-    }
-    // mPyMethodTable holds the class's methods and its parents' (BlueClasses.cpp:126-138).
-    const methodTable = ci.pyMethodTable;
-    for (let i = 0; i < methodTable.length; i++)
-    {
-      const value = new BlueRttiValue();
-      value.type = BlueRttiValue.Type.pymethod;
-      value.pyMethod = methodTable[i];
-      tmp.push([ methodTable[i].name, value ]);
-    }
-    for (let i = 0; i < tmp.length; i++)
-    {
-      const [ name, value ] = tmp[i];
-      if (!this.fullMap.has(name)) this.fullMap.set(name, value);
-      if (value.type !== BlueRttiValue.Type.pymethod && !this.varMap.has(name)) this.varMap.set(name, value);
-    }
+    this._classInfo = ci;
   }
 
   /**
-   * `GetMethodsAsList()` (BlueClasses.cpp:191-207): the names of every method.
+   * Finds the first visible attribute row along the exposure chain (BlueClasses.cpp:104-125).
    *
-   * @adapted Carbon builds a Python list under `BLUE_WITH_PYTHON`; JavaScript
-   *   stands in for Python (decorator-upgrade.md § 00), so this is an array.
+   * @adapted Reads canonical rows directly; hideInherited additionally excludes parent keys.
+   * @param {string} name Exposed name.
+   * @returns {import("../../global/blueexposure/VarEntry.js").VarEntry|null} The member or property row.
+   */
+  _FindAttribute(name)
+  {
+    const ci = this._classInfo;
+    for (let owner = ci; owner; owner = owner.parentClassInfo)
+    {
+      for (const row of owner.memberTable)
+      {
+        if (row.name !== name || (row.editFlags & EDITFLAGS.HIDDEN)) continue;
+        if (owner !== ci && ci.hiddenInherited.has(row.key)) continue;
+        return row;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * GetMethodsAsList() (BlueClasses.cpp:191-207): names that resolve to methods.
+   *
+   * @adapted Returns an array in method-table order; visible attributes take names before methods.
    * @returns {string[]} Method names.
    */
   GetMethodsAsList()
   {
-    const list = [];
-    for (const [ name, value ] of this.fullMap) if (value.type === BlueRttiValue.Type.pymethod) list.push(name);
+    const list = [], names = new Set();
+    for (const method of this._classInfo.pyMethodTable)
+    {
+      if (names.has(method.name)) continue;
+      names.add(method.name);
+      if (this._FindAttribute(method.name) === null) list.push(method.name);
+    }
     return list;
   }
 
   /**
-   * `FindAttribute( const char* name )` (BlueClasses.cpp:209-218).
+   * FindAttribute(const char* name) (BlueClasses.cpp:209-218).
    *
-   * @implemented
+   * @adapted Returns a fresh tagged wrapper around the current canonical row.
    * @param {string} name Exposed name.
    * @returns {BlueRttiValue|null} The member or property, or null.
    */
   FindAttribute(name)
   {
-    return this.varMap.get(name) ?? null;
+    const row = this._FindAttribute(name);
+    if (row === null) return null;
+    const value = new BlueRttiValue();
+    if (row.getProperty)
+    {
+      value.type = BlueRttiValue.Type.pyproperty;
+      value.pyProperty = row;
+    }
+    else
+    {
+      value.var = row;
+    }
+    return value;
   }
 
   /**
-   * `FindMethod( const char* name )` (BlueClasses.cpp:220-229): any entry, member or method.
+   * FindMethod(const char* name) (BlueClasses.cpp:220-229): any entry, member or method.
    *
-   * @implemented
+   * @adapted Searches current attributes before methods and wraps the canonical row anew.
    * @param {string} name Exposed name.
    * @returns {BlueRttiValue|null} The entry, or null.
    */
   FindMethod(name)
   {
-    return this.fullMap.get(name) ?? null;
+    const attribute = this.FindAttribute(name);
+    if (attribute !== null) return attribute;
+    for (const method of this._classInfo.pyMethodTable)
+    {
+      if (method.name !== name) continue;
+      const value = new BlueRttiValue();
+      value.type = BlueRttiValue.Type.pymethod;
+      value.pyMethod = method;
+      return value;
+    }
+    return null;
   }
 
   /**
@@ -147,7 +136,6 @@ export class BlueRttiType extends IBlueRtti
    * @implemented
    */
   static className = "BlueRttiType";
-
 }
 
 CjsSchema.exposure.mapInterface(IBlueRtti)(BlueRttiType);

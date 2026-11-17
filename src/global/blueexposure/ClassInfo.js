@@ -11,8 +11,8 @@
  * `ExposeToBlue()` builds once from its exposure macros and keeps
  * (`EXPOSURE_BEGIN_IMP`, BlueExposureMacrosPython.h:23-24). Here the macros
  * are the class's `be`/`meta` decorators, and the schema compiles them once,
- * when the class registers. The flattened lookup is `BlueRttiType`, which
- * `BlueClasses.GetRtti` builds from it on demand.
+ * when the class registers. `BlueClasses.GetRtti` supplies a `BlueRttiType`
+ * view that queries these current rows on demand.
  *
  * Carbon: Be::ClassInfo (blueexposure/include/BlueTypes.h:378-400)
  *

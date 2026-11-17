@@ -79,7 +79,8 @@ test("every exposed schema row is found by its exposed name with its flags and k
   const problems = [];
   for (const { name, type } of registrations)
   {
-    const rtti = classes.GetRtti(ClassInfo.exposeToBlue(type));
+    const ci = ClassInfo.exposeToBlue(type);
+    const rtti = classes.GetRtti(ci);
     // The rows its exposure holds along the chain; the schema's own lineage follows extends, the bases. A typed member
     // without exposure is private and stays out of the table.
     const levels = CjsSchema.getExposedDeclarations(type);
@@ -110,7 +111,13 @@ test("every exposed schema row is found by its exposed name with its flags and k
       if (entry.editFlags !== flags) problems.push(`${name}.${rowName}: flags ${entry.editFlags}, schema ${flags}`);
       if (entry.key !== (row.key ?? row.name)) problems.push(`${name}.${rowName}: key ${entry.key}, schema ${row.key}`);
     }
-    for (const varName of rtti.varMap.keys()) if (!byName.has(varName)) problems.push(`${name}.${varName}: not in the schema`);
+    for (let owner = ci; owner; owner = owner.parentClassInfo)
+    {
+      for (const row of owner.memberTable)
+      {
+        if (rtti.FindAttribute(row.name) && !byName.has(row.name)) problems.push(`${name}.${row.name}: not in the schema`);
+      }
+    }
   }
   assert.deepEqual(problems, []);
 });
