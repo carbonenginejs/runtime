@@ -468,14 +468,14 @@ const privateShader = name => "res:/" + name + "/skinnedavatarbrdfdoublelinear.f
 const privateCrop = [ .25, .125, .5, .75 ];
 const privateFull = [ 0, 0, 1, 1 ];
 
-function privateModel()
+function privateModel(bodyOnly = false)
 {
     const f = new Fixture();
     let reference = 3;
     const area = (name, shader, transform) => f.Object(reference++, "Tr2MeshArea", [
         [ "name", f.S(name) ],
         ...(shader ? [ [ "effect", f.Object(reference++, "Tr2Effect", [
-            [ "effectFilePath", f.S(privateShader(shader)) ],
+            [ "effectFilePath", f.S(bodyOnly ? "res:/fixture/skinnedavatarbrdflinear.fx" : privateShader(shader)) ],
             [ "parameters", f.List([ f.Object(reference++, "Tr2Vector4Parameter", [
                 [ "name", f.S("TransformUV0") ], [ "value", floats(transform) ]
             ]) ]) ]
@@ -485,19 +485,19 @@ function privateModel()
         [ "name", f.S("Specimen") ],
         [ "meshes", f.List([ f.Object(2, "Tr2Mesh", [
             [ "name", f.S("GlassesMesh") ], [ "geometryResPath", f.S("res:/specimen.gr2") ],
-            [ "opaqueAreas", f.List([
+            [ "opaqueAreas", f.List(bodyOnly ? [ area("body", "body", [ 0, 0, .5, 1 ]) ] : [
                 area("bare"), area("same", "body", [ 0, 0, .5, 1 ]),
                 area("head without sampled channels", "head-empty", [ .5, 0, 1, .5 ]),
                 area("identity", "identity", privateFull)
             ]) ],
-            [ "transparentAreas", f.List([ area("same", "head", [ .5, 0, 1, .5 ]) ]) ]
+            [ "transparentAreas", f.List(bodyOnly ? [] : [ area("same", "head", [ .5, 0, 1, .5 ]) ]) ]
         ]) ]) ]
     ]));
 }
 
 /** Real library, graph, slot, native parameters and layers with mocked acquisition and GPU operations. */
 async function privateGlassesFixture(t, { colorCount = 2, headDiffuse = true, alternateLocation = null,
-    implantVariations = false, baseOccludes = "accessories/nose", retireMaterials = async () => {}, expectedRetirementError = null } = {})
+    implantVariations = false, customEars = false, baseOccludes = "accessories/nose", retireMaterials = async () => {}, expectedRetirementError = null } = {})
 {
     const metadata = "!!python/object:paperDoll.AvatarPartMetaData\n";
     const files = {
@@ -530,6 +530,22 @@ async function privateGlassesFixture(t, { colorCount = 2, headDiffuse = true, al
         if (alternateLocation === "earslow")
             files[alternatePart + "metadata.yaml"] = metadata
                 + "occludesModifiers: [accessories/brow]\ndependantModifiers: [utilityshapes/earfit###0.25]\n";
+    }
+    if (customEars)
+    {
+        for (const name of [ "plain", "tinted" ])
+        {
+            const folder = privateRoot + "accessories/ears/" + name + "/";
+            files[folder + "types/" + name + ".type"] = "!!python/tuple [accessories/ears/" + name + ", '', '']\n";
+            files[folder + name + ".black"] = privateModel(true);
+            for (const map of [ "colorize_acc_l", "colorize_acc_z", "colorize_acc_n", "spec_acc_s" ]) files[folder + map + ".png"] = "indexed";
+            if (name === "tinted")
+            {
+                files[folder + "metadata.yaml"] = metadata + "numColorAreas: 1\noccludesModifiers: []\n";
+                files[folder + "black.color"] = COLOR(.25);
+                files[folder + "default.color"] = COLOR(.75);
+            }
+        }
     }
     const { library, reads } = installPartsLibrary(t, privateRoot, Object.keys(files), { text: files });
     // Start the synthetic index before installing settings, retaining its existing lazy source.
@@ -575,6 +591,7 @@ async function privateGlassesFixture(t, { colorCount = 2, headDiffuse = true, al
     t.mock.method(Tr2Mesh.prototype, "InitializeGeometryResource", () => {});
     t.mock.method(Tr2Mesh.prototype, "GetGeometryResource", () => geometry);
     const reflection = new Map([
+        [ "res:/fixture/skinnedavatarbrdflinear.fx", privateChannels ],
         [ privateShader("body"), [ "DiffuseMap", "NormalMap" ] ],
         [ privateShader("head"), [ "SpecularMap" ] ],
         [ privateShader("head-empty"), [] ],
@@ -1231,4 +1248,89 @@ test("every shipped piercing destination uses the same private slot contract bes
         assert.equal(f.slot.shownMeshes().length, 1);
         assert.deepEqual(slot.shownMeshes(), []);
     });
+});
+
+test("custom ears use the private owner with neutral normals, palette-free detail and first offered colours", { timeout: 3000 }, async t =>
+{
+    const f = await privateGlassesFixture(t, { customEars: true, alternateLocation: "earslow" });
+    const retired = deferred(), release = deferred();
+    let fenceDisposal = false;
+    const ears = f.createPrivateSlot("ears", async effects =>
+    {
+        if (fenceDisposal) { retired.resolve(effects); await release.promise; }
+    });
+    const piercing = f.createPrivateSlot("earsLow", async () => {});
+    t.after(async () => { release.resolve(); await ears.dispose(); await piercing.dispose(); });
+    await ears.prepare(null);
+    await piercing.prepare(null);
+    const component = f.definition.ears;
+    assert.deepEqual(component.GetOptions().map(value => value.id), [ "ears/plain/plain", "ears/tinted/tinted" ]);
+    await preparePrivateGlasses(f);
+    Object.assign(f.definition.earsLow, { enabled: true, option: alternatePrivateId });
+    component.enabled = true;
+    component.option = "ears/tinted/tinted";
+    await f.instance.PrepareGarments(f.definition, []);
+    assert.deepEqual(f.shown, [], "preparation publishes no effective fitting");
+    assert.deepEqual(component.GetColorAreas(), [ 1 ]);
+    const selected = await component.ResolveOption(component.option);
+    const folder = privateRoot + "accessories/ears/tinted/";
+    assert.equal(selected.defaultPalette, folder + "black.color");
+    assert.deepEqual(ears.boundOf(component.option), new Set([ "body" ]));
+    f.instance.Update(f.definition, []);
+    const shown = f.shown.find(value => value.args[0]?.owner === "ears").args[0];
+    assert.deepEqual(shown, { owner: "ears", category: "accessories/ears", path: "accessories/ears/tinted", occludes: [], requests: [], occlusions: [] });
+    const [ mesh ] = ears.shownMeshes(), effect = mesh.opaqueAreas[0].effect;
+    const diffuse = f.draws.find(value => value.effect.map.path === folder + "colorize_acc_l.png");
+    assert.equal(diffuse.effect.kind, "colorised");
+    assert.equal(diffuse.allocation.width, 8);
+    assert.equal(diffuse.allocation.height, 16);
+    assert.equal(effect.GetResourceByName("DiffuseMap").GetResource(), diffuse.allocation.resource);
+    const normal = f.draws.find(value => value.allocation.resource === effect.GetResourceByName("NormalMap").GetResource());
+    assert.equal(normal.effect.map.path, "dynamic:/color/0.5,0.5,0,1");
+    assert.equal(f.sources.has(folder + "colorize_acc_n.png"), false);
+    const specular = f.draws.find(value => value.allocation.resource === effect.GetResourceByName("SpecularMap").GetResource());
+    assert.equal(specular.effect.map.path, folder + "spec_acc_s.png");
+    const glassMeshes = f.slot.shownMeshes(), piercingMeshes = piercing.shownMeshes();
+
+    component.option = "ears/plain/plain";
+    component.OnModified("option");
+    await f.instance.PrepareGarments(f.definition, []);
+    assert.deepEqual(component.GetColorAreas(), []);
+    assert.deepEqual(component.GetPalettes(), []);
+    f.instance.Update(f.definition, []);
+    const plainPath = privateRoot + "accessories/ears/plain/colorize_acc_l.png";
+    assert.equal(f.draws.find(value => value.effect.map.path === plainPath).effect.kind, "simple");
+    assert.deepEqual(f.slot.shownMeshes(), glassMeshes);
+    assert.deepEqual(piercing.shownMeshes(), piercingMeshes);
+    component.enabled = false;
+    component.OnModified("enabled");
+    f.instance.Update(f.definition, []);
+    assert.deepEqual(f.shown.at(-1).args, [ null ]);
+    assert.deepEqual(ears.shownMeshes(), []);
+
+    const source = f.sources.get(plainPath);
+    source.phase = "failed";
+    source.error = Error("custom ear texture failed");
+    component.enabled = true;
+    component.OnModified("enabled");
+    await f.instance.PrepareGarments(f.definition, []);
+    assert.equal(ears.skipped(component.option), true);
+    f.instance.Update(f.definition, []);
+    assert.equal(component.option, "ears/plain/plain");
+    assert.deepEqual(ears.shownMeshes(), []);
+    assert.deepEqual(f.slot.shownMeshes(), glassMeshes);
+    assert.deepEqual(piercing.shownMeshes(), piercingMeshes);
+    const models = ears.models();
+    let closed = false;
+    fenceDisposal = true;
+    const close = ears.dispose().then(() => { closed = true; });
+    const retiringEffects = await retired.promise;
+    assert.ok(retiringEffects.includes(effect), "the retained tinted ear owns this disposal fence");
+    assert.equal(closed, false);
+    assert.ok(models.every(value => !f.disposed.includes(value)));
+    release.resolve();
+    await close;
+    assert.ok(models.every(value => f.disposed.includes(value)));
+    assert.deepEqual(f.slot.shownMeshes(), glassMeshes);
+    assert.deepEqual(piercing.shownMeshes(), piercingMeshes);
 });

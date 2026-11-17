@@ -454,3 +454,55 @@ test("piercing destination rules preserve redirects, identity and palette choice
         assert.equal(library.GetGarmentRules(category).failure, "skip", "old installed data inherits the shipped failure rule");
     });
 });
+
+test("custom ears retain palette-free and first-palette options with body-region accessory maps", async t =>
+{
+    const files = {};
+    for (const name of [ "plain", "tinted" ])
+    {
+        const folder = ROOT + "accessories/ears/" + name + "/";
+        files[folder + "types/" + name + ".type"] = "!!python/tuple [accessories/ears/" + name + ", '', '']\n";
+        files[folder + name + ".black"] = OPAQUE;
+        for (const map of [ "colorize_acc_l", "colorize_acc_z", "colorize_acc_n", "spec_acc_s" ]) files[folder + map + ".png"] = OPAQUE;
+    }
+    const tinted = ROOT + "accessories/ears/tinted/";
+    files[tinted + "metadata.yaml"] = META + "numColorAreas: 1\noccludesModifiers: []\n";
+    files[tinted + "black.color"] = COLOR;
+    files[tinted + "default.color"] = COLOR;
+    // Legacy masks and cross-location types remain raw sources, not implicit destinations.
+    files[ROOT + "accessories/masks/source/types/inward.type"] = "!!python/tuple [accessories/ears/tinted, '', '']\n";
+    files[ROOT + "accessories/ears/outward/types/mask.type"] = "!!python/tuple [accessories/masks/specimen, '', '']\n";
+    files[ROOT + "accessories/masks/specimen/specimen.black"] = OPAQUE;
+    files[ROOT + "accessories/masks/specimen/comp_head_m.png"] = OPAQUE;
+    const { library } = installPartsLibrary(t, ROOT, Object.keys(files), { text: files });
+    const raw = await library.FetchOptions("female", "accessories/ears");
+    const options = await library.FetchOptions("female", "accessories/ears", { resolveLocation: true });
+    assert.deepEqual(options.map(value => value.selectionId), [ "masks/source/inward", "ears/plain/plain", "ears/tinted/tinted" ]);
+    assert.ok(raw.some(value => value.id === "mask"), "outward redirects stay in the raw source catalogue");
+    assert.deepEqual(await library.FetchOptions("female", "accessories/ears"), raw);
+    assert.deepEqual(await library.FetchOptions("male", "accessories/ears", { resolveLocation: true }), []);
+    const plain = options.find(value => value.selectionId === "ears/plain/plain"), colored = options.find(value => value.selectionId === "ears/tinted/tinted");
+    assert.deepEqual(await library.FetchPalettes(plain), []);
+    assert.deepEqual(await library.FetchColorAreas(plain), []);
+    assert.equal((await library.ResolveColors(plain)).palette, null);
+    assert.deepEqual(await library.FetchColorAreas(colored), [ 1 ]);
+    assert.equal((await library.ResolveColors(colored)).palette, tinted + "black.color");
+    assert.equal((await library.ResolveColors(colored, { palette: "default" })).palette, tinted + "default.color");
+    const roles = library.GetTextureRoles();
+    assert.deepEqual(CjsCharacterTextureRoles.placeInRegion(roles, [ 0, 0, .5, 1 ]), { region: "body", transform: [ 0, 0, 1, 1 ] });
+    for (const option of [ plain, colored ])
+    {
+        const { regions } = await library.FetchOptionMaps(option);
+        const folder = ROOT + (await library.FetchOptionPart(option)).part + "/";
+        assert.deepEqual(regions.body, {
+            l: { path: folder + "colorize_acc_l.png", fallback: true },
+            z: { path: folder + "colorize_acc_z.png", fallback: true }, d: null, n: null,
+            s: { path: folder + "spec_acc_s.png", fallback: true }
+        }, "the existing picker keeps colorize_acc_n unselected");
+    }
+    const mask = raw.find(value => value.id === "mask");
+    const maskMaps = await library.FetchOptionMaps(mask);
+    assert.ok(Object.values(maskMaps.regions.head).every(value => value === null), "the existing D/N/S path does not apply a head-cut map");
+    await assert.rejects(library.FetchOptions("female", "accessories/masks", { resolveLocation: true }), /Incomplete location/);
+    assert.equal(library.GetGarmentRules("accessories/ears").failure, "skip");
+});
