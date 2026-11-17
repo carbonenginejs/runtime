@@ -58,7 +58,7 @@ test("an installed library that holds groups replaces the shipped set whole", ()
 function DressedDoll()
 {
     const doll = new CjsPaperDoll();
-    const names = [ "topMiddle", "topOuter", "hair", "headwear" ];
+    const names = [ "topMiddle", "topOuter", "hair", "glasses" ];
     for (let i = 0; i < names.length; i++)
     {
         const name = names[i];
@@ -92,10 +92,10 @@ test("a manager applies replacement library groups supplied on the next update",
     manager.Update(currentLibrary.GetExclusiveParts());
     assert.equal(doll.definition.topMiddle.enabled, false);
     assert.equal(doll.definition.hair.enabled, true);
-    assert.equal(doll.definition.headwear.enabled, true);
+    assert.equal(doll.definition.glasses.enabled, true);
 
     const installed = new CjsCharacterLibrary(), group = new CjsCharacterDataPartGroup();
-    group.members.push(Object.assign(new CjsCharacterDataString(), { str: "hair" }), Object.assign(new CjsCharacterDataString(), { str: "headwear" }));
+    group.members.push(Object.assign(new CjsCharacterDataString(), { str: "hair" }), Object.assign(new CjsCharacterDataString(), { str: "glasses" }));
     installed.generic.exclusiveParts.push(group);
     currentLibrary.InstallLibrary(installed);
     doll.definition.topMiddle.enabled = true;
@@ -104,5 +104,5 @@ test("a manager applies replacement library groups supplied on the next update",
     assert.equal(doll.definition.topMiddle.enabled, true, "replacement groups no longer exclude the tops");
     assert.equal(doll.definition.topOuter.enabled, true);
     assert.equal(doll.definition.hair.enabled, false);
-    assert.equal(doll.definition.headwear.enabled, true);
+    assert.equal(doll.definition.glasses.enabled, true);
 });
