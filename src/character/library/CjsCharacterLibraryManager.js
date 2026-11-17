@@ -1768,15 +1768,18 @@ export class CjsCharacterLibraryManager
 
     /**
      * Ordinary garment preparation/binding settings and the category's explicit failed-part outcome.
-     * @cjs Defaults remain library data; the application applies them without selecting a content-specific rule.
+     * @adapted Caller failure choices precede validation; omitted choices retain the library's existing defaults.
      * @param {string} category The garment's library category.
+     * @param {{failure?: string}} [options] Optional caller-selected skip or error outcome.
      * @returns {{region: string, diffuse: string, surface: string[], support: string[], failure: string}} Independent final settings.
      * @throws {Error} For missing or unsupported settings.
      */
-    GetGarmentRules(category)
+    GetGarmentRules(category, { failure: providedFailure } = {})
     {
         const installed = this._library.generic, shipped = this._ShippedGeneric();
-        const failure = this._Categories().get(category)?.partFailure || shipped.categories.find(value => value.name === category)?.partFailure;
+        const failure = providedFailure === undefined
+            ? this._Categories().get(category)?.partFailure || shipped.categories.find(value => value.name === category)?.partFailure
+            : providedFailure;
         const result = {
             region: installed.garmentRegion || shipped.garmentRegion,
             diffuse: installed.garmentDiffuseMap || shipped.garmentDiffuseMap,

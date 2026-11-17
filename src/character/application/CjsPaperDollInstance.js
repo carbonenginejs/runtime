@@ -886,10 +886,99 @@ export class CjsPaperDollInstance
      *   occlusions), or null on removal. Preparation, failed draws and cancelled work publish no fitting record.
      * @returns {object} The application-owned slot, including explicit pending/ready/failed state and retry.
      */
-    CreateGarment(name, source, component, { host, skeleton, supportBindings, surface, diffuse, signal, onReady, onError, onShown, retireMaterials, privateTextures = null })
+    CreateGarment(name, source, component, options)
+    {
+        options.signal.throwIfAborted();
+        if (this._garments.has(name)) throw new Error("Garment slot already exists: " + name);
+        if (options.privateTextures != null && source !== null) throw new TypeError("Private texture slots own their source");
+        const provider = source === null ? null : {
+            rules: source.GetGarmentRules({ failure: options.failure }),
+            key: id => JSON.stringify([ id, ...source.GetSelectionKey(id) ]),
+            input: (id, provided) => source.FetchPartBuildInput(id, provided),
+            material: (id, retry) => source.PrepareMaps(id, retry),
+            waiting: id => source.MapsWaiting(id, true)
+        };
+        return this._CreatePart(name, provider, component, options).slot;
+    }
+
+    /**
+     * Owns a hair selection's optional geometry and borrowed composed outputs on the shared part lifetime.
+     * The source resolves catalogue and material prerequisites; this owner commits native consumers only after
+     * preparation and morph setup succeed. A failed skipped selection contributes no layers or fitting facts.
+     * @adapted Application hair attachment reuses native part ownership; Carbon has no paper-doll application.
+     * @param {object} source The configured hair selection/material source.
+     * @param {object} component The hair component, whose requested selection is retained on failure.
+     * @param {object} options Native host, skeleton/support bindings, head consumers, signal and lifetime callbacks.
+     * @param {string} options.failure The caller's failed selection outcome, skip or error.
+     * @returns {object} The shared mesh slot plus hair composition and fitting operations.
+     */
+    CreateHair(source, component, options)
+    {
+        options.signal.throwIfAborted();
+        if (this._garments.has("hair")) throw new Error("Garment slot already exists: hair");
+        const rules = blue.characterLibrary.GetGarmentRules(CjsCharacterLibraryManager.partCategory("hair"), { failure: options.failure });
+        const { slot, current } = this._CreatePart("hair", {
+            rules, key: id => id,
+            input: (id, provided, retry) => source.FetchPartBuildInput(id, provided, retry),
+            material: (id, retry) => source.PrepareSelection(id, retry),
+            waiting: id => source.SelectionWaiting(id)
+        }, component, {
+            ...options, modelRequired: false,
+            bindArea: (effect, names, region, opaque) => source.GetAreaBindings(effect, names, region, opaque, options),
+            beforeShow: (entry, capture) => source.DrawMaps(source.GetSelection(entry.id).maps.value, capture.colors)
+        });
+        const prepared = value =>
+        {
+            if (!value.option || !slot.ready(value.option)) return null;
+            const entry = current(value.option);
+            entry.material = source.GetSelection(value.option).maps.value;
+            return entry;
+        };
+        return Object.assign(slot, {
+            apply(value, suppressed = false)
+            {
+                slot.show(suppressed ? null : value.option || null, value);
+            },
+            diffuse(value)
+            {
+                const entry = prepared(value);
+                return entry ? source.GetHeadDiffuse(entry.material, value.colors) : null;
+            },
+            surface(value, region, channel)
+            {
+                if (region !== "head") return [];
+                const entry = prepared(value);
+                return entry ? source.GetHeadSurface(entry.material, channel) : [];
+            },
+            wornItems(value)
+            {
+                const entry = prepared(value);
+                if (!entry) return [];
+                const input = entry.input;
+                return [{ owner: "hair", category: input.category, path: input.path, occludes: input.occludes.slice(),
+                    requests: input.shapes.requests.map(request => ({ ...request, owner: "hair" })),
+                    occlusions: input.shapes.occlusions.map(occlusion => ({ ...occlusion, owner: "hair", protectedOwner: null })) }];
+            }
+        });
+    }
+
+    /**
+     * Shared internal preparation, attachment and retirement for garment and hair entries. Providers adapt
+     * genuine source operations; geometry requirements and borrowed bindings come from their application owner.
+     * @adapted Keeps a single asynchronous native-part lifetime for the application's material owners.
+     * @param {string} name The definition member.
+     * @param {?object} source Internal callbacks for rules, identity, construction input and material readiness.
+     * @param {object} component The definition component.
+     * @param {object} options Native host, material ownership and notification inputs.
+     * @returns {{slot: object, current: Function}} Public slot and internal prepared-entry lookup.
+     */
+    _CreatePart(name, source, component, { host, skeleton, supportBindings, surface, diffuse, signal, onReady, onError, onShown, retireMaterials,
+        privateTextures = null, failure, modelRequired = true, bindArea = null, beforeShow = null })
     {
         signal.throwIfAborted();
         if (this._garments.has(name)) throw new Error("Garment slot already exists: " + name);
+        if (failure !== undefined && ![ "skip", "error" ].includes(failure)) throw new TypeError("Invalid part failure outcome");
+        if (privateTextures !== null && bindArea !== null) throw new TypeError("Private targets cannot borrow area bindings");
         const entries = new Map(), work = new Set(), cleanupErrors = [];
         let shown = null, onModel = null, disposed = false, cleanup = null, regional = null;
         const assertOpen = () => { signal.throwIfAborted(); if (disposed) throw new Error("Garment slot is disposed"); };
@@ -913,7 +1002,7 @@ export class CjsPaperDollInstance
         {
             if (source !== null) throw new TypeError("Private texture slots own their source");
             const library = blue.characterLibrary, category = CjsCharacterLibraryManager.partCategory(name);
-            const settings = library.GetGarmentRules(category), roles = library.GetTextureRoles();
+            const settings = library.GetGarmentRules(category, { failure }), roles = library.GetTextureRoles();
             // These are the existing material-layer/publication channels, not category-specific binding policy.
             if (roles.table.d.property !== "DiffuseMap" || roles.table.l.property !== "DiffuseMap"
                 || roles.table.n.property !== "NormalMap" || roles.table.s.property !== "SpecularMap")
@@ -1063,11 +1152,11 @@ export class CjsPaperDollInstance
             };
             source = {
                 /** Existing library-owned failure/support settings; private placement uses area records. */
-                GetGarmentRules: () => settings,
-                /** Routed catalogue selections have no recipe alias. */
-                GetSelectionKey: () => [],
+                rules: settings,
+                /** Routed catalogue identity already includes its source. */
+                key: id => id,
                 /** Resolves controls before requesting the library's final inert construction facts. */
-                async FetchPartBuildInput(id, provided)
+                async input(id, provided)
                 {
                     await regional.configuration;
                     assertOpen();
@@ -1076,7 +1165,7 @@ export class CjsPaperDollInstance
                     return library.FetchPartBuildInput(optionOf(id).value, provided);
                 },
                 /** Prepares one selection through the compositor/resMan and returns its private regional layers. */
-                async PrepareMaps(id, retry = false)
+                async material(id, retry = false)
                 {
                     await regional.configuration;
                     assertOpen();
@@ -1099,10 +1188,9 @@ export class CjsPaperDollInstance
                     return maps.value;
                 },
                 /** Required readiness propagates terminal failures and renews the current resource handles. */
-                MapsWaiting(id, required = false)
+                waiting(id)
                 {
                     const maps = currentMaps(optionOf(id));
-                    if (!required) return maps.state === "pending";
                     if (maps.state === "failed") throw maps.error;
                     if (maps.state !== "ready") return true;
                     let waiting = false;
@@ -1121,8 +1209,8 @@ export class CjsPaperDollInstance
                 }
             };
         }
-        const rules = source.GetGarmentRules();
-        const keyOf = id => JSON.stringify([ id, ...source.GetSelectionKey(id) ]);
+        const rules = { ...source.rules, failure: failure === undefined ? source.rules.failure : failure };
+        const keyOf = id => source.key(id);
         const current = id => entries.get(keyOf(id));
         const active = entry =>
         {
@@ -1244,13 +1332,17 @@ export class CjsPaperDollInstance
         const prepare = async entry =>
         {
             active(entry);
-            const input = await source.FetchPartBuildInput(entry.id, { skeleton });
+            const input = await source.input(entry.id, { skeleton }, entry.retry);
             active(entry);
             entry.input = input;
-            entry.material = await source.PrepareMaps(entry.id, entry.retry);
+            entry.material = await source.material(entry.id, entry.retry);
             active(entry);
             const part = CjsCharacterPartBuilder.Build(input);
-            if (part.model === null) throw new Error("Garment model is unavailable: " + entry.id);
+            if (part.model === null)
+            {
+                if (modelRequired || input.modelPath !== null) throw new Error("Garment model is unavailable: " + entry.id);
+                return;
+            }
             // Keep the target reachable if normal initialization throws, so its owners can be released.
             entry.model = new Tr2SkinnedModel();
             try { CjsGraph.copy(part.model, entry.model); }
@@ -1267,7 +1359,7 @@ export class CjsPaperDollInstance
             if (!entry.model.GetSkeleton()) throw new Error("Garment skeleton is unavailable: " + input.skeleton);
             const bind = [];
             const placements = new Map();
-            if (regional)
+            if (regional || bindArea)
                 for (let i = 0; i < input.meshes.length; i++)
                 {
                     const counts = new Map();
@@ -1312,6 +1404,17 @@ export class CjsPaperDollInstance
                             if (!targets.has(channel)) targets.set(channel, regional.compositor.TargetTexture(width, height, true, component.constructor.targets));
                         for (const channel of channels)
                             if (names.has(channel)) entry.privateConsumers.push({ area, region, channel, parameter: effect.GetResourceByName(channel) });
+                    }
+                }
+                else if (bindArea)
+                {
+                    const plan = bindArea(effect, names, placements.get(area), mesh.opaqueAreas.includes(area));
+                    bound = plan ? plan.region : null;
+                    if (!plan) area.display = false;
+                    else
+                    {
+                        for (const [ parameter, resource ] of plan.resources) parameter.SetResource(resource);
+                        bind.push(...plan.consumers);
                     }
                 }
                 else
@@ -1361,9 +1464,9 @@ export class CjsPaperDollInstance
         {
             const entry = start(id);
             if (entry.status !== "ready") return false;
-            if (!entry.model) return false;
-            try { if (source.MapsWaiting(id, true)) return false; }
+            try { if (source.waiting(id)) return false; }
             catch (error) { track(fail(entry, error)); return false; }
+            if (!entry.model) return !modelRequired && entry.input.modelPath === null;
             if (regional)
             {
                 entry.material = regional.options.get(id).maps.value;
@@ -1432,7 +1535,7 @@ export class CjsPaperDollInstance
                     if (entry.status !== "ready") return;
                     try
                     {
-                        entry.material = await source.PrepareMaps(id);
+                        entry.material = await source.material(id);
                         active(entry);
                         if (regional)
                             for (const region of new Set(entry.areas.map(area => area.bound).filter(Boolean)))
@@ -1467,6 +1570,12 @@ export class CjsPaperDollInstance
                 assertOpen();
                 const entry = id ? current(id) : null;
                 const next = entry?.status === "ready" ? entry : null;
+                if (beforeShow && next)
+                {
+                    if (!capture) throw new TypeError("Part material draw requires its captured values");
+                    if (!ready(id)) throw new Error("Part is not ready: " + id);
+                    beforeShow(next, capture);
+                }
                 if (regional && next)
                 {
                     if (!capture) throw new TypeError("Private garment show requires its captured values");
@@ -1558,7 +1667,7 @@ export class CjsPaperDollInstance
         };
         signal.addEventListener("abort", slot.dispose, { once: true });
         this._garments.set(name, slot);
-        return slot;
+        return { slot, current };
     }
 
     /**

@@ -130,12 +130,13 @@ export class CjsPaperDollMaterialSource
 
     /**
      * Final ordinary-garment application settings for this source's category.
-     * @cjs The library owns binding names and optional-part failure defaults.
+     * @adapted The library resolves binding names and defaults after the application's optional failure choice.
+     * @param {{failure?: string}} [options] The caller's failed selection outcome, when supplied.
      * @returns {object} The library's independent settings.
      */
-    GetGarmentRules()
+    GetGarmentRules(options)
     {
-        return blue.characterLibrary.GetGarmentRules(CjsCharacterLibraryManager.partCategory(this.name));
+        return blue.characterLibrary.GetGarmentRules(CjsCharacterLibraryManager.partCategory(this.name), options);
     }
 
     /**
