@@ -440,6 +440,40 @@ export class CjsPaperDollInstance
         for (const [ name, value ] of Object.entries(setup.parameters)) effect.SetParameter__Vector4(name, value);
     }
 
+    /**
+     * Loads one required body carrier, prepares its geometry and library-resolved areas, and hands the same model
+     * to the caller. The caller moves its meshes into the combined body and owns that assembly; resMan owns reads.
+     * This deliberately does not rebuild the carrier's cache before its meshes move.
+     * @param {{modelPath: string, category: string, skeleton: string}} facts The library carrier and foundation paths.
+     * @param {{Ready: function(Promise<*>): Promise<*>}} build Cancellation-aware build waits.
+     * @returns {Promise<object>} The loaded carrier model, not attached or disposed here.
+     * @adapted Moves required carrier preparation from Graphene without introducing a selected garment lifetime.
+     */
+    static async PrepareBodyCarrier({ modelPath, category, skeleton }, build)
+    {
+        const carrier = await build.Ready(blue.resMan.LoadObject(modelPath));
+        if (!carrier) throw new Error("Cannot load body carrier " + modelPath);
+        carrier.geometryResPath = skeleton;
+        carrier.Initialize();
+        for (const mesh of carrier.meshes) mesh.InitializeGeometryResource();
+        await build.Ready(Promise.all(carrier.meshes.map(mesh => blue.resMan.Ready(mesh.GetGeometryResource()))));
+        const listed = await build.Ready(blue.characterLibrary.FetchModelAreas(modelPath, category));
+        for (const [ position, mesh ] of carrier.meshes.entries())
+        {
+            const counts = new Map();
+            for (const record of listed.meshes[position].areas)
+            {
+                const ordinal = counts.get(record.batchType) ?? 0;
+                counts.set(record.batchType, ordinal + 1);
+                if (!record.shader) continue;
+                const effect = mesh.GetAreas(record.batchType)[ordinal].effect;
+                await build.Ready(blue.resMan.Ready(effect.effectResource));
+                this.applyAreaSetup(effect, record.setup);
+            }
+        }
+        return carrier;
+    }
+
     static scratch = { vec3_0: vec3.create(), vec4_0: vec4.create() };
 
     /** Each garment mesh's share of vertices on a carrier mesh, by garment mesh then carrier mesh (`meshCopyShare`). */
