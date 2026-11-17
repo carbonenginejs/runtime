@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { spawnSync } from "node:child_process";
 import { parse } from "yaml";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { blue, YamlWriter, DictWriter, BeObjectMetadata } from "../../npm/dist/blue/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
+import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
 
 let serial = 0;
 function register(Constructor, fields, extra = {})
@@ -196,6 +198,92 @@ test("structure lists retain definition codes, offsets, order and typed rows", (
   const raw = parse(write(root));
   assert.deepEqual(raw.rows.structure, [["time", 4, 0], ["value", 10, 4]]);
   assert.deepEqual(raw.rows.items, [[0.25, 4294967295]]);
+});
+
+test("mapped binary persistence writes and releases buffers without native ancestry", () => {
+  class Root
+  {
+    binary = Uint8Array.of(1, 2, 3);
+    releases = 0;
+    GetWriteBufferAndSize(name) { assert.equal(name, "binary"); return this.binary; }
+    ReleaseWriteBuffer(buffer) { assert.equal(buffer, this.binary); this.releases++; }
+  }
+  CjsSchema.be.interface(ICustomPersist)(Root);
+  register(Root, {}, { members: [{
+    name: "binary", key: "binary", type: { kind: "typedArray", binary: true, scalar: "uint8" },
+    exposure: { macro: "MAP_ATTRIBUTE", flags: 24 }, edit: { persist: true, persistOnly: true, hidden: true }
+  }] });
+  const root = new Root();
+  assert.equal(CjsSchema.cast(root, ICustomPersist), null, "interface exposure does not imply a native base");
+  assert.equal(parse(write(root)).binary, "AQID");
+  assert.equal(root.releases, 1);
+  root.binary = new Uint8Array(0);
+  assert.equal(parse(write(root)).binary, undefined);
+  assert.equal(root.releases, 1, "Carbon does not release empty buffers");
+  root.binary = Uint8Array.of(1);
+  assert.throws(() => write(root), /one-byte binary/);
+  assert.equal(root.releases, 2, "a failed nonempty block still releases its buffer");
+  root.binary = Uint8Array.of(1, 2);
+  assert.equal(parse(write(root)).binary, "AQI=");
+  assert.equal(root.releases, 3);
+});
+
+test("binary persistence follows an explicit exposure chain", () => {
+  class Parent
+  {
+    binary = Uint8Array.of(4, 5, 6);
+    releases = 0;
+    GetWriteBufferAndSize() { return this.binary; }
+    ReleaseWriteBuffer(buffer) { assert.equal(buffer, this.binary); this.releases++; }
+  }
+  CjsSchema.be.interface(ICustomPersist)(Parent);
+  register(Parent, {});
+  class Child extends Parent {}
+  CjsSchema.be.chainTo(Parent)(Child);
+  register(Child, {}, { members: [{
+    name: "binary", key: "binary", type: { kind: "typedArray", binary: true, scalar: "uint8" },
+    exposure: { macro: "MAP_ATTRIBUTE", flags: 24 }, edit: { persist: true, persistOnly: true, hidden: true }
+  }] });
+  const child = new Child();
+  assert.equal(parse(write(child)).binary, "BAUG");
+  assert.equal(child.releases, 1);
+});
+
+test("standalone binary writes initialize canonical QI without loading domain services", () => {
+  const writerURL = new URL("../../npm/dist/blue/formats/yaml/YamlWriter.js", import.meta.url).href;
+  const schemaURL = new URL("../../npm/dist/blue/schema/index.js", import.meta.url).href;
+  const persistURL = new URL("../../npm/dist/blue/exposure/ICustomPersist.js", import.meta.url).href;
+  const probe = spawnSync(process.execPath, ["--input-type=module", "--eval", `
+    import assert from "node:assert/strict";
+    import { registerHooks } from "node:module";
+    registerHooks({ load(url, context, nextLoad) {
+      if (/\\/(?:src|dist)\\/(?:audio|character|trinity|trinityal|sof)\\//.test(url)) throw new Error("Unexpected domain import: " + url);
+      return nextLoad(url, context);
+    } });
+    for (const name of ["fetch", "setTimeout", "setInterval", "requestAnimationFrame"]) {
+      globalThis[name] = () => { throw new Error("Unexpected startup: " + name); };
+    }
+    const { YamlWriter } = await import(process.argv[1]);
+    const { CjsSchema } = await import(process.argv[2]);
+    const { ICustomPersist } = await import(process.argv[3]);
+    for (const native of [false, true]) {
+      class Root extends (native ? ICustomPersist : class {}) {
+        bytes = Uint8Array.of(1, 2, 3);
+        releases = 0;
+        GetWriteBufferAndSize() { return this.bytes; }
+        ReleaseWriteBuffer(buffer) { assert.equal(buffer, this.bytes); this.releases++; }
+      }
+      CjsSchema.be.interface(ICustomPersist)(Root);
+      CjsSchema.define(Root, {name: "StandaloneBinaryWriter" + native, members: [{
+        name: "bytes", key: "bytes", type: {kind: "typedArray", binary: true, scalar: "uint8"},
+        exposure: {macro: "MAP_ATTRIBUTE", flags: 24}, edit: {persist: true, persistOnly: true, hidden: true}
+      }]});
+      const value = new Root();
+      assert.match(new YamlWriter().WriteObjectToString(value), /bytes: AQID/);
+      assert.equal(value.releases, 1);
+    }
+  `, writerURL, schemaURL, persistURL], { encoding: "utf8" });
+  assert.equal(probe.status, 0, probe.stderr || probe.stdout);
 });
 
 test("binary blocks release nonempty buffers, reproduce empty and one-byte quirks", () => {

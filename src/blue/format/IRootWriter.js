@@ -23,6 +23,8 @@ import { IRoot } from "../exposure/IRoot.js";
 import { omitRuntimeValues } from "../schema/CjsSchema.js";
 import { exportCarbonValue } from "../schema/types/index.js";
 import { ICustomPersist } from "../exposure/ICustomPersist.js";
+import { BeClasses } from "../exposure/classes/registry.js";
+import { BlueClasses } from "../exposure/BlueClasses.js";
 import { isWritableField } from "../compose/fieldFlags.js";
 import { BeObjectMetadata } from "../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../interfaces/IBlueObjectMetadata.js";
@@ -78,7 +80,7 @@ export class IRootWriter extends IRoot
       {
         // BINARYBLOCK (IRootWriter.cpp:56-67): the instance supplies the bytes,
         // and the writer writes the member name itself.
-        const persist = CjsSchema.cast(instance, ICustomPersist);
+        const persist = BeClasses.QueryThisInterface(instance, ICustomPersist, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
         if (persist) this.WriteBinaryBlock(persist, field.name);
         continue;
       }
