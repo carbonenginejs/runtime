@@ -14,7 +14,7 @@ function services(t)
 {
   const fetched = [];
   const { paths } = installPartsLibrary(t, "res:/graphics/character/female/paperdoll/", FILES.map(path => path.replace(/\.red$/u, ".black")),
-    { overrides: { FetchPalette: async (path, options) => { fetched.push([ path, options ]); return { colors: PALETTE }; } } });
+    { overrides: { FetchColorAreas: async () => [ 1, 3 ], FetchPalette: async (path, options) => { fetched.push([ path, options ]); return { colors: PALETTE }; } } });
   return { paths, fetched };
 }
 
@@ -35,7 +35,7 @@ class StubCompositor
     const data = new Uint8Array(32 * 32 * 4).fill(51);
     return { path, cutoutX: 0, cutoutY: 0, cutoutWidth: 1, cutoutHeight: .5, width: 32, height: 32, loadedBitmap: { GetMipRawData: () => data, GetPitch: () => 128 } };
   }
-  async ColorAreas(detail) { return detail.path.includes("head") ? [ 1, 2 ] : [ 2, 3 ]; }
+  async ColorAreas() { assert.fail("the compositor must not discover colour availability"); }
   async Copy(source) { const effect = new Tr2Effect(); effect.source = source; return effect; }
   async Colorized(detail, region, zone, zoneRegion, colors) { const effect = new Tr2Effect(); effect.detail = detail; CjsPaperDollMaterialLayer.setColors(effect, colors); return effect; }
   TargetTexture(width, height) { const index = this.made++; return { target: { index, width, height }, resource: { index } }; }
@@ -73,13 +73,16 @@ test("listFiles lists a directory from the index, each stored .black under its o
   assert.deepEqual(CjsPaperDollDefinition.listFiles(ROOT, paths), listed, "an explicit paths service lists the same");
 });
 
-test("Prepare configures the skin from the folder's palettes and the regions' colour areas, and draws the initial skin", async t =>
+test("Prepare configures the skin from the folder's palettes and the library's final colour areas, and draws the initial skin", async t =>
 {
   const { compositor, doll, build, fetched } = await prepared(t);
   const [ options, values ] = doll.skin.configured;
   assert.deepEqual(values, { option: "basic" });
   assert.equal(options[0].defaultPalette, undefined, "no code-picked palette: the character factory's defaults set it");
-  assert.deepEqual(options[0].colorAreas, [ 1, 2, 3 ], "the union of head and body areas");
+  assert.deepEqual(options[0].colorAreas, [ 1, 3 ], "the library's final supported slots are authoritative");
+  assert.deepEqual(build.report.skin.colorAreas, [ 1, 3 ]);
+  assert.equal("colorAreas" in build.report.skin.regions.head, false, "no invented per-region availability");
+  assert.equal(compositor.draws[1].value.FindParameterByName("Color2"), null, "initial and captured values cannot enable unsupported slot 2");
   assert.deepEqual(options[0].palettes.map(value => value.name), [ "default", "deteis_default", "deteis_light" ], "raw records, nested palettes left out; the panel labels them");
   assert.deepEqual(fetched, [], "no palette is read: the paint starts neutral");
   assert.equal(build.report.skin.regions.body.detail, ROOT + "colorize_body_l.png", "the setting's tier, falling back to the unsuffixed map");
@@ -95,6 +98,7 @@ test("Apply draws into the other target each time, binds the body base and repor
   const first = skin.bodyTexture;
   skin.Apply({ order: [ "skin" ], lists: { order: [ "skin" ] }, skin: { option: "basic", colors: PALETTE } });
   assert.notEqual(skin.bodyTexture, first);
+  assert.equal(compositor.draws.at(-1).value.FindParameterByName("Color2"), null, "an edit retains its raw value without writing an unsupported slot");
   assert.equal(body[0].bound, skin.bodyTexture);
   assert.deepEqual(Array.from(compositor.draws.at(-1).value.FindParameterByName("Color1").value), PALETTE[0].map(Math.fround));
   skin.Apply({ order: [ "skin" ], lists: { order: [ "skin" ] }, skin: { option: "", colors: PALETTE } });

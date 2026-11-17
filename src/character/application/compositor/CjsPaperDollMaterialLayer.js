@@ -54,8 +54,9 @@ export class CjsPaperDollMaterialLayer
 
     /**
      * Writes a selection's colours into a colourised diffuse; a plain diffuse keeps its own.
-     * @param {ArrayLike<number>[]} colors The three RGBA colours.
+     * @param {Array<?ArrayLike<number>>} colors The three RGBA colours, null for unsupported areas.
      * @returns {void}
+     * @adapted Application-owned paper-doll colour inputs use final library support; Carbon has no native counterpart.
      */
     SetColors(colors)
     {
@@ -65,14 +66,18 @@ export class CjsPaperDollMaterialLayer
     static className = "CjsPaperDollMaterialLayer";
 
     /**
-     * Writes three colours into a colourise effect's `Color1` to `Color3`, one per colour area.
+     * Writes supplied colours into a colourise effect's `Color1` to `Color3`, one per colour area; null stays unset.
+     * When final supported areas are supplied, other slots stay unset even if an edit retains a colour for them.
      * @param {object} effect The Tr2Effect.
-     * @param {ArrayLike<number>[]} colors The three RGBA colours.
+     * @param {Array<?ArrayLike<number>>} colors The three RGBA colours, null for unsupported areas.
+     * @param {?number[]} [colorAreas=null] The library's final supported areas; null adds no slot restriction.
      * @returns {void}
+     * @adapted Application-owned paper-doll colour inputs use final library support; Carbon has no native counterpart.
      */
-    static setColors(effect, colors)
+    static setColors(effect, colors, colorAreas = null)
     {
-        for (let i = 0; i < 3; i++) effect.SetParameter__Vector4("Color" + (i + 1), colors[i]);
+        for (let i = 0; i < 3; i++) if (colors[i] !== null && (colorAreas === null || colorAreas.includes(i + 1)))
+            effect.SetParameter__Vector4("Color" + (i + 1), colors[i]);
     }
 
 }

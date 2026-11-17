@@ -30,7 +30,7 @@ class StubCompositor
   effect(kind, source) { const effect = new Tr2Effect(); Object.assign(effect, { kind, source, recorded: {} }); effect.SetParameter = (name, value) => { effect.recorded[name] = value; }; effect.SetParameter__Vector4 = (name, value) => { effect.recorded[name] = Array.from(value); }; return effect; }
   async Colorized(detail) { return this.effect("colorized", detail); }
   async ColorizedMasked(source) { return this.effect("colorizedMasked", source); }
-  async BlitIntoAlphaWithZones(source) { return this.effect("gloss", source); }
+  async BlitIntoAlphaWithZones(source, region, zone, zoneRegion, detail, detailRegion, value) { const effect = this.effect("gloss", source); effect.initialGloss = Array.from(value); return effect; }
 }
 
 async function configured(t)
@@ -55,7 +55,10 @@ test("a style with a specular map draws its specular colour and gloss in the app
   assert.equal(colour.effect.source.path, LIP + "lipstick_01/comp_head_s.png");
   assert.deepEqual(colour.effect.recorded.Color1.map(v => Math.round(v * 10) / 10), [ .1, .2, .3, 1.3 ]);
   assert.equal(gloss.effect.kind, "gloss");
-  assert.deepEqual(gloss.effect.recorded.Color1.map(v => Math.round(v * 10) / 10), [ 1.3, 1.2, 0, 0 ], "each area's gloss is its specular colour's W");
+  assert.deepEqual(gloss.effect.initialGloss, [ 1, 0, 0, 0 ], "initial gloss uses final supported slots too");
+  assert.equal(colour.effect.recorded.Color2, undefined);
+  assert.equal(colour.effect.recorded.Color3, undefined);
+  assert.deepEqual(gloss.effect.recorded.Color1.map(v => Math.round(v * 10) / 10), [ 1.3, 0, 0, 0 ], "only supported areas contribute their specular colour's W");
   assert.deepEqual(source.GetLayers({ ...value, palette: "" }, "head", "SpecularMap"), [], "custom colours: no palette, no specular");
   assert.equal(source.GetLayers(value, "head", "DiffuseMap").length, 1);
   assert.equal(source.GetLayers(value, "head", "DiffuseMap")[0].effect.recorded.Strength, undefined, "lipstick has no weight: full strength");
@@ -70,3 +73,43 @@ test("a style without a specular map draws its diffuse only (the male lipstick)"
   assert.equal(source.GetLayers(value, "head", "DiffuseMap").length, 1);
 });
 
+
+test("lipstick preparation stays unpublished if cancelled during its final gloss await", async t =>
+{
+  services(t);
+  const controller = new AbortController();
+  const build = {
+    content: { root: ROOT, sex: "female" },
+    CheckActive() { controller.signal.throwIfAborted(); },
+    async Ready(value) { const result = await value; this.CheckActive(); return result; }
+  };
+  let entered, release;
+  const started = new Promise(resolve => { entered = resolve; });
+  const finish = new Promise(resolve => { release = resolve; });
+  const compositor = new StubCompositor();
+  const original = compositor.BlitIntoAlphaWithZones;
+  compositor.BlitIntoAlphaWithZones = async (...args) =>
+  {
+    const effect = await original.apply(compositor, args);
+    entered();
+    await finish;
+    return effect;
+  };
+  const definition = new CjsPaperDollDefinition();
+  const source = new CjsPaperDollColorizedSource(compositor, build, "lipstick");
+  await source.Configure(definition);
+  const pending = definition.lipstick.ResolveOption("lipstick_01");
+  await Promise.race([ started, pending ]);
+  const value = { option: "lipstick_01", colors: specular, palette: "", specularColors: specular };
+  assert.equal(source.IsPrepared("lipstick_01"), false, "diffuse cannot publish ahead of gloss");
+  assert.deepEqual(source.GetLayers(value, "head", "DiffuseMap"), []);
+  assert.deepEqual(source.Describe(), []);
+  const reason = new Error("character replaced");
+  controller.abort(reason);
+  const rejected = assert.rejects(pending, error => error === reason);
+  release();
+  await rejected;
+  assert.equal(source.IsPrepared("lipstick_01"), false);
+  assert.deepEqual(source.GetLayers(value, "head", "DiffuseMap"), []);
+  assert.deepEqual(source.Describe(), []);
+});

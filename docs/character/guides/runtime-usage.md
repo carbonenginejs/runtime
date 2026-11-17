@@ -1,7 +1,7 @@
 # Runtime character usage
 
 Status: Evolving
-Reviewed: 2026-11-11
+Reviewed: 2026-11-17
 Scope: `@carbonenginejs/runtime/character`
 Audience: Runtime and application integrators
 Summary: Reads character files into typed records, keeps them by kind, and hands every caller its own copy.
@@ -50,7 +50,35 @@ tools-core. The data format is version 2 (2026-11-16: keyed collections are list
 hold no maps); earlier formats are not read. Each item carries its library ID, the name it was stored under;
 change a kind's items with `AddKind`/`RemoveKind`.
 
+## Application inputs and publication
+
+`CjsPaperDollCompositor(context, signal)` and `CjsPaperDollComposition(context, signal)` require the caller's
+`AbortSignal`. Give each character replacement its own cancellation lifetime. A host may combine that signal with
+its mode's signal; stopping one character must not cancel shared resMan requests or another character's work.
+
+`CjsPaperDoll.Update(exclusiveGroups)` and `CjsPaperDollManager.Update(exclusiveGroups)` require the current exclusive
+part groups. Obtain them from `blue.characterLibrary.GetExclusiveParts()` at the host update boundary so installing
+a replacement library takes effect on the next update. An explicit empty list applies no exclusion groups.
+
+The doll owns aggregate material publication: `doll.PublishMaterials(effects, signal, changed)`. Calls share one
+in-flight promise. Live composed outputs stay bound during readback; all prepared outputs are adopted together.
+A failed live operation restores the last completed bindings and retains its captured outputs for a retry with
+`changed = false`. Cancellation or destruction discards late results without rebinding disposed materials.
+The host checks `doll.publication` and `doll.publicationNeeded` when scheduling composition and retries.
+
+## Supported colour slots
+
+`FetchColorAreas(option)` supplies final availability. `ResolveColors(option, provided)` applies palette values,
+category defaults and overrides only to those areas. An unsupported whole colour or specular vector is `null`;
+components within a supplied vector are numbers. Supported areas with no supplied value may also remain `null`.
+Consumers must preserve this absence rather than infer availability from palette contents or raw metadata.
+
+Runtime preparation carries the library's facts into skin, eyes and colourised options. Their paint preparation
+and later parameter writes use that option's supported slots, while raw editing buffers may retain values for a
+future selection. A retained carrier uses its own prepared option's support.
+
 ## Resource and graphics boundary
 
-The library is GPU-free. Rendering, texture loading and resource lifetime stay with Trinity and resMan; see
-`src/character/trinity/README.md`.
+The library owns content facts. Mask-backed colour availability uses its existing texture-resource and CPU-bitmap
+queries through resMan; obtaining final colour values may therefore wait for those inputs. Composition, drawing
+and resource lifetime remain with the existing Trinity and resMan owners. See `src/character/trinity/README.md`.

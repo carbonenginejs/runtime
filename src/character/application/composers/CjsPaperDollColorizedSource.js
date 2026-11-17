@@ -1,3 +1,4 @@
+import { vec4 } from "#math/vec4";
 import { blue } from "#blue";
 import { CjsPaperDollCompositor } from "../compositor/CjsPaperDollCompositor.js";
 import { CjsPaperDollMaterialLayer } from "../compositor/CjsPaperDollMaterialLayer.js";
@@ -165,30 +166,36 @@ export class CjsPaperDollColorizedSource
      * @param {object} style The style.
      * @returns {Promise<{ colorAreas: number[] }>} The component option's resolved fields.
      * @throws {Error} For a style without one colourise detail and zone map.
+     * @adapted Application-owned paper-doll colour inputs use final library support; Carbon has no native counterpart.
      */
     async _Resolve(style)
     {
         const build = this._build, c = this._compositor, { roles, skipped } = await build.Ready(blue.characterLibrary.FetchOptionMaps(style.option));
         // Maps named outside the composed naming are not drawn (derived: today's look; eyeshadow_02's aa_female_head_s).
-        style.skipped = skipped;
         const detailMap = CjsCharacterTextureRoles.one(roles, role => role.region === "head" && role.operation === "Colorized");
         const zoneMap = CjsCharacterTextureRoles.one(roles, role => role.region === "head" && role.inputOf === "l");
         if (!detailMap || !zoneMap) throw new Error("Incomplete " + this.name + " style " + style.folder);
         const [ detail, zone, initial, colorAreas ] = await Promise.all([
             build.Ready(c.Texture(detailMap.path)), build.Ready(c.Texture(zoneMap.path)),
             style.defaultPalette !== null ? build.Ready(blue.characterLibrary.FetchPalette(style.defaultPalette, { specular: true })) : { colors: CjsPaperDollColorizedSource.neutral(), specularColors: CjsPaperDollColorizedSource.neutral() },
-            build.Ready(blue.characterLibrary.FetchMaterialMaskAreas__Zone(zoneMap.path))
+            build.Ready(blue.characterLibrary.FetchColorAreas(style.option))
         ]);
         build.CheckActive();
-        style.region = CjsPaperDollCompositor.crop(detail);
-        style.paint = await c.Colorized(detail, style.region, zone, CjsPaperDollCompositor.crop(zone), initial.colors);
+        initial.colors = initial.colors.map((color, index) => colorAreas.includes(index + 1) ? color : null);
+        const region = CjsPaperDollCompositor.crop(detail);
+        const paint = await c.Colorized(detail, region, zone, CjsPaperDollCompositor.crop(zone), initial.colors);
         const specularMap = CjsCharacterTextureRoles.one(roles, role => role.region === "head" && role.property === "SpecularMap");
+        let specular = null, gloss = null, glossColor = null;
         if (specularMap)
         {
-            const specular = await build.Ready(c.Texture(specularMap.path)), crop = CjsPaperDollCompositor.crop;
-            style.specular = await c.ColorizedMasked(specular, crop(specular), zone, crop(zone), detail, style.region, initial.specularColors);
-            style.gloss = await c.BlitIntoAlphaWithZones(specular, crop(specular), zone, crop(zone), detail, style.region, Float32Array.of(1, 1, 1, 0));
+            const specularTexture = await build.Ready(c.Texture(specularMap.path)), crop = CjsPaperDollCompositor.crop;
+            specular = await c.ColorizedMasked(specularTexture, crop(specularTexture), zone, crop(zone), detail, region, initial.specularColors.map((color, index) => colorAreas.includes(index + 1) ? color : null));
+            glossColor = vec4.create();
+            for (let i = 0; i < colorAreas.length; i++) glossColor[colorAreas[i] - 1] = 1;
+            gloss = await c.BlitIntoAlphaWithZones(specularTexture, crop(specularTexture), zone, crop(zone), detail, region, glossColor);
         }
+        build.CheckActive();
+        Object.assign(style, { skipped, colorAreas, region, paint, specular, gloss, glossColor });
         return { colorAreas };
     }
 
@@ -196,6 +203,7 @@ export class CjsPaperDollColorizedSource
      * Lists the part's options by the catalog rule and configures the definition's component with them: no option, off.
      * @param {import("../CjsPaperDollDefinition.js").CjsPaperDollDefinition} definition The paper doll definition.
      * @returns {Promise<void>}
+     * @adapted Application-owned paper-doll colour inputs use final library support; Carbon has no native counterpart.
      */
     async ConfigureCatalog(definition)
     {
@@ -208,7 +216,7 @@ export class CjsPaperDollColorizedSource
         // recipe's DNA).
         component.Configure(catalog.options.map(option => ({
             id: option.id,
-            colorAreas: [],
+            colorAreas: option.colorAreas,
             ...(option.defaultPalette !== null ? { defaultPalette: option.defaultPalette } : {}),
             palettes: option.palettes.map(record => CjsPaperDollColorizedSource.record(record.path))
         })), { option: "", weight: 0, resolve: id => this._ResolveCatalog(id) });
@@ -224,13 +232,13 @@ export class CjsPaperDollColorizedSource
      * @param {string} id The option.
      * @returns {Promise<{ colorAreas: number[] }>} The component option's resolved fields.
      * @throws {Error} For an option with geometry, dependants or maps other than a colourise detail and zone map.
+     * @adapted Application-owned paper-doll colour inputs use final library support; Carbon has no native counterpart.
      */
     async _ResolveCatalog(id)
     {
         const build = this._build, c = this._compositor, option = this._catalog.get(id);
         const dependants = option.metadata ? option.metadata.dependantModifiers : [], carrier = this._type.carrier === true;
         if (option.geometry.length || dependants.length) throw new Error("Unqualified " + this.name + " geometry or dependency " + option.definition);
-        if (carrier && option.metadata && ![ -1, 2 ].includes(option.metadata.numColorAreas)) throw new Error("Unqualified " + this.name + " colour areas " + option.definition);
         const textureRoles = blue.characterLibrary.GetTextureRoles();
         const roles = Object.values(option.channels).map(value => CjsCharacterTextureRoles.lookup(textureRoles, value.path));
         // Without a carrier the option is a colourise detail and zone map only; a carrier's material adds n and s.
@@ -240,8 +248,8 @@ export class CjsPaperDollColorizedSource
         const zoneMap = CjsCharacterTextureRoles.one(roles, role => role.inputOf === "l");
         if (!detailMap || !zoneMap) throw new Error("Incomplete " + this.name + " inputs " + option.definition);
         const [ detail, zone ] = await Promise.all([ build.Ready(c.Texture(detailMap.path)), build.Ready(c.Texture(zoneMap.path)) ]);
-        const region = CjsPaperDollCompositor.crop(detail), neutral = CjsPaperDollColorizedSource.neutral();
-        const style = { id, region, paint: await c.Colorized(detail, region, zone, CjsPaperDollCompositor.crop(zone), neutral), carrier: null, material: null, skipped: [], specular: null, gloss: null };
+        const region = CjsPaperDollCompositor.crop(detail), neutral = CjsPaperDollColorizedSource.neutral().map((color, index) => option.colorAreas.includes(index + 1) ? color : null);
+        const style = { id, region, colorAreas: option.colorAreas, paint: await c.Colorized(detail, region, zone, CjsPaperDollCompositor.crop(zone), neutral), carrier: null, material: null, skipped: [], specular: null, gloss: null };
         if (carrier)
         {
             const normalMap = CjsCharacterTextureRoles.one(roles, role => role.property === "NormalMap");
@@ -253,10 +261,12 @@ export class CjsPaperDollColorizedSource
             for (const resource of Object.values(style.material)) if (CjsPaperDollCompositor.crop(resource).some((value, i) => value !== CjsPaperDollCompositor.full[i]))
                 throw new Error(this.name + " material requires atlas placement " + resource.GetPath());
             style.carrier = await c.ColorizedCopy(detail, region, zone, CjsPaperDollCompositor.crop(zone), neutral);
+            build.CheckActive();
             this._carrierStyle ??= style;
         }
+        build.CheckActive();
         this._styles.set(id, style);
-        return { colorAreas: await c.ColorAreas(detail, zone) };
+        return { colorAreas: option.colorAreas };
     }
 
     /**
@@ -266,6 +276,7 @@ export class CjsPaperDollColorizedSource
      * @param {string} region The output's region.
      * @param {string} channel The output's channel.
      * @returns {Array<{ effect: object, region: Float32Array }>}
+     * @adapted Application-owned paper-doll colour inputs use final library support; Carbon has no native counterpart.
      */
     GetLayers(value, region, channel)
     {
@@ -275,12 +286,19 @@ export class CjsPaperDollColorizedSource
         {
             // The specular passes take the applied palette's specular colours; custom colours or no palette draw none.
             if (style.specular === null || !value.palette || value.specularColors.length < 3) return [];
-            CjsPaperDollMaterialLayer.setColors(style.specular, value.specularColors);
-            style.gloss.SetParameter__Vector4("Color1", Float32Array.of(value.specularColors[0][3], value.specularColors[1][3], value.specularColors[2][3], 0));
+            CjsPaperDollMaterialLayer.setColors(style.specular, value.specularColors, style.colorAreas);
+            const gloss = style.glossColor;
+            vec4.set(gloss, 0, 0, 0, 0);
+            for (let i = 0; i < style.colorAreas.length; i++)
+            {
+                const index = style.colorAreas[i] - 1, color = value.specularColors[index];
+                if (color !== null) gloss[index] = color[3];
+            }
+            style.gloss.SetParameter__Vector4("Color1", gloss);
             return [ { effect: style.specular, region: style.region }, { effect: style.gloss, region: style.region } ];
         }
         if (channel !== "DiffuseMap") return [];
-        CjsPaperDollMaterialLayer.setColors(style.paint, value.colors);
+        CjsPaperDollMaterialLayer.setColors(style.paint, value.colors, style.colorAreas);
         if (this._weighted) style.paint.SetParameter("Strength", value.weight);
         return [ { effect: style.paint, region: style.region } ];
     }
@@ -292,13 +310,14 @@ export class CjsPaperDollColorizedSource
      * hidden while the part is off, so the carrier's colour does not show then.
      * @param {{ option: string, colors: Float32Array[] }} value The part's capture.
      * @returns {{ effect: object, region: Float32Array, material: { NormalMap: object, SpecularMap: object } }}
+     * @adapted Application-owned paper-doll colour inputs use final library support; Carbon has no native counterpart.
      */
     GetCarrier(value)
     {
         const style = value.option ? this._styles.get(value.option) : undefined;
         if (style !== undefined && style.carrier !== null) this._carrierStyle = style;
         const carrier = this._carrierStyle;
-        CjsPaperDollMaterialLayer.setColors(carrier.carrier, value.colors);
+        CjsPaperDollMaterialLayer.setColors(carrier.carrier, value.colors, carrier.colorAreas);
         return { effect: carrier.carrier, region: carrier.region, material: carrier.material };
     }
 

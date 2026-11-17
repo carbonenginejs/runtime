@@ -4,7 +4,8 @@ import { blue } from "#blue";
  * A makeup category's options (eyes, eyebrows, blush), from the parts library (`blue.characterLibrary`): each option
  * (`FetchOptions`, one per `.type`) with its part folder's channel maps (`FetchOptionMaps` by the catalog rule: one
  * per stem, at the texture quality), its metadata and models (`FetchOptionPart`), its default palette
- * (`ResolveColors`) and the palettes it and the category offer (`FetchPalettes`).
+ * (`ResolveColors`), the final supported colour areas (`FetchColorAreas`) and the palettes it and the category offer
+ * (`FetchPalettes`). Consumers apply these facts without rediscovering colour availability from textures or metadata.
  *
  * Ours (no Carbon counterpart): Carbon ships no paper doll; the client's is Python. Moved from Graphene's
  * `componentCatalog.js` (character-structure-and-plugins.md R5); the name is a working name.
@@ -22,18 +23,19 @@ export class CjsPaperDollMakeupCatalog
      *   is accepted and not used: the library lists.
      * @returns {Promise<{ options: object[], untypedDirectories: string[], build: string }>} The options, by `.type`.
      * @throws {Error} For a type with a variation, or a channel stem with more than one map at its tier (`FetchOptionMaps`).
+     * @adapted Application-owned paper-doll colour inputs use final library support; Carbon has no native counterpart.
      */
     static async read(category, build, { characterLibrary = blue.characterLibrary } = {})
     {
         const options = [];
         for (const option of await build.Ready(characterLibrary.FetchOptions(build.content.sex, "makeup/" + category)))
         {
-            const [ part, maps, palettes, colors ] = await Promise.all([ characterLibrary.FetchOptionPart(option), characterLibrary.FetchOptionMaps(option),
-                characterLibrary.FetchPalettes(option), characterLibrary.ResolveColors(option) ].map(value => build.Ready(value)));
+            const [ part, maps, palettes, colors, colorAreas ] = await Promise.all([ characterLibrary.FetchOptionPart(option), characterLibrary.FetchOptionMaps(option),
+                characterLibrary.FetchPalettes(option), characterLibrary.ResolveColors(option), characterLibrary.FetchColorAreas(option) ].map(value => build.Ready(value)));
             options.push({
                 id: option.id, part: part.part, definition: option.typePath,
                 channels: Object.fromEntries(Object.entries(maps.channels).map(([ stem, path ]) => [ stem, { path } ])),
-                metadata: part.metadata, defaultPalette: colors.palette,
+                metadata: part.metadata, defaultPalette: colors.palette, colorAreas,
                 palettes: palettes.map(record => ({ path: record.path, label: record.name })), geometry: part.models
             });
         }

@@ -139,26 +139,10 @@ export class CjsPaperDollCompositor
     }
 
     /**
-     * The colour areas a detail and zone map pair use. The material-mask decode is the one character library's, by
-     * the textures' paths.
-     * @param {object} detail The colourise detail texture.
-     * @param {object} zones Its zone map texture.
-     * @returns {Promise<number[]>} The colour areas.
-     * @adapted Host-owned paper-doll cancellation uses a standard AbortSignal.
-     */
-    async ColorAreas(detail, zones)
-    {
-        this._signal.throwIfAborted();
-        const areas = await blue.characterLibrary.FetchMaterialMaskAreas(detail.GetPath(), zones.GetPath());
-        this._signal.throwIfAborted();
-        return areas;
-    }
-
-    /**
      * A compositing effect, ready, with its textures, vectors and scalars set; this compositor releases it.
      * @param {string} name The effect's name under `res:/graphics/effect/utility/compositing/`.
      * @param {Object<string, object>} resources Texture resources by effect resource name.
-     * @param {Object<string, ArrayLike<number>>} [vectors={}] Vector parameters by name.
+     * @param {Object<string, ?ArrayLike<number>>} [vectors={}] Vector parameters by name; null leaves the parameter unset.
      * @param {Object<string, number>} [scalars={}] Scalar parameters by name.
      * @returns {Promise<Tr2Effect>} The effect.
      * @adapted Host-owned paper-doll cancellation uses a standard AbortSignal.
@@ -176,7 +160,7 @@ export class CjsPaperDollCompositor
             value.SetResourceTexture2D(key, resource.GetPath());
             value.GetResourceByName(key).SetResource(resource);
         }
-        for (const [ key, vector ] of Object.entries(vectors)) value.SetParameter__Vector4(key, vector);
+        for (const [ key, vector ] of Object.entries(vectors)) if (vector !== null) value.SetParameter__Vector4(key, vector);
         for (const [ key, scalar ] of Object.entries(scalars)) value.SetParameter(key, scalar);
         return value;
     }

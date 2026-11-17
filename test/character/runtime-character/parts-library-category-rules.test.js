@@ -150,6 +150,7 @@ test("lashes: one option per .type, their composed maps, no palette, so the cate
         "makeup/eyelashes/eyelashes_01/comp_head_s.png"
     ]);
     assert.deepEqual(await library.FetchPalettes(options[0]), []);
+    t.mock.method(library, "FetchMaterialMaskAreas__Zone", async () => [ 1, 2, 3 ]);
     const resolved = await library.ResolveColors(options[0]);
     assert.equal(resolved.palette, null);
     assert.deepEqual(resolved.colors.map(color => Array.from(color)), [ [ 0, 0, 0, 1 ], [ 0, 0, 0, 1 ], [ 0, 0, 0, 1 ] ]);

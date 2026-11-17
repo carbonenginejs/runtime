@@ -12,7 +12,6 @@ test("a cancelled compositor starts no resource requests or target writes", asyn
     const compositor = new CjsPaperDollCompositor(null, controller.signal);
     await assert.rejects(compositor.Texture("res:/unused.dds"), error => error === reason);
     await assert.rejects(compositor.Effect("unused", {}), error => error === reason);
-    await assert.rejects(compositor.ColorAreas({}, {}), error => error === reason);
     assert.throws(() => compositor.MakeTarget(1, 1), error => error === reason);
     assert.throws(() => compositor.Draw(), error => error === reason);
     assert.deepEqual(compositor.effects, []);
@@ -37,21 +36,6 @@ test("cancelling one texture consumer leaves shared readiness and another compos
     resolve();
     await assert.rejects(firstLoad, error => error === reason);
     assert.equal(await secondLoad, resource);
-});
-
-test("material-mask readiness cannot return a result after cancellation", async t =>
-{
-    const previous = blue.characterLibrary;
-    t.after(() => { blue.characterLibrary = previous; });
-    let resolve;
-    blue.characterLibrary = { FetchMaterialMaskAreas: () => new Promise(yes => { resolve = yes; }) };
-    const controller = new AbortController();
-    const compositor = new CjsPaperDollCompositor(null, controller.signal);
-    const pending = compositor.ColorAreas({ GetPath: () => "detail" }, { GetPath: () => "zones" });
-    const reason = new Error("character replaced");
-    controller.abort(reason);
-    resolve([ 1 ]);
-    await assert.rejects(pending, error => error === reason);
 });
 
 test("shader readiness cannot bind effect parameters after cancellation", async t =>

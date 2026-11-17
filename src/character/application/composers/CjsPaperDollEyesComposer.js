@@ -116,6 +116,7 @@ export class CjsPaperDollEyesComposer
      * @param {string} region The output's region.
      * @param {string} channel The output's channel.
      * @returns {Array<{ effect: object, region: Float32Array, writeRGBA?: boolean }>}
+     * @adapted Application-owned paper-doll colour inputs use final library support; Carbon has no native counterpart.
      */
     GetLayers(value, region, channel)
     {
@@ -123,7 +124,7 @@ export class CjsPaperDollEyesComposer
         if (!prepared || region !== "eyes") return [];
         if (channel === "DiffuseMap")
         {
-            if (prepared.coloured) CjsPaperDollMaterialLayer.setColors(prepared.paint, value.colors ?? NEUTRAL);
+            if (prepared.coloured) CjsPaperDollMaterialLayer.setColors(prepared.paint, value.colors ?? NEUTRAL, prepared.colorAreas);
             return [ { effect: prepared.paint, region: prepared.region } ];
         }
         // N/S are material data. Copy their RGBA within their independent cutouts; specular alpha is the highlight
@@ -161,7 +162,8 @@ export class CjsPaperDollEyesComposer
      * Loads and prepares an option's maps the first time it is applied (`CjsPaperDollComponent.ResolveOption`).
      * @param {object} option The catalogue option.
      * @returns {Promise<{ colorAreas: number[] }>} Its colour areas.
-     * @throws {Error} For an option with dependencies, ambiguous or incomplete inputs, or colour metadata that conflicts.
+     * @throws {Error} For an option with dependencies, or ambiguous or incomplete inputs.
+     * @adapted Application-owned paper-doll colour inputs use final library support; Carbon has no native counterpart.
      */
     async _PrepareOption(option)
     {
@@ -175,14 +177,13 @@ export class CjsPaperDollEyesComposer
         const detailRole = one(role => role.property === "DiffuseMap" && role.operation !== ""), zoneRole = one(role => role.inputOf === "l");
         const coloured = detailRole?.operation === "Colorized";
         if (!detailRole || coloured !== !!zoneRole) throw new Error("Ambiguous diffuse inputs " + option.definition);
-        if (option.metadata?.numColorAreas === 0 && coloured) throw new Error("Colour metadata conflicts with channel inputs");
         const patchRoles = { NormalMap: one(role => role.property === "NormalMap"), SpecularMap: one(role => role.property === "SpecularMap") };
         if (!patchRoles.NormalMap || !patchRoles.SpecularMap) throw new Error("Incomplete eye material " + option.definition);
         const [ detail, zone, ...patchTextures ] = await Promise.all([ detailRole, zoneRole, patchRoles.NormalMap, patchRoles.SpecularMap ]
             .map(role => role ? c.Texture(role.path) : null));
         const region = CjsPaperDollCompositor.crop(detail);
         const paint = coloured
-            ? await c.Colorized(detail, region, zone, CjsPaperDollCompositor.crop(zone), NEUTRAL)
+            ? await c.Colorized(detail, region, zone, CjsPaperDollCompositor.crop(zone), NEUTRAL.map((color, index) => option.colorAreas.includes(index + 1) ? color : null))
             : await c.Simple(detail, region);
         const patches = {};
         for (const [ index, name ] of [ "NormalMap", "SpecularMap" ].entries())
@@ -190,7 +191,8 @@ export class CjsPaperDollEyesComposer
             const resource = patchTextures[index];
             patches[name] = { effect: await c.Copy(resource, CjsPaperDollCompositor.crop(resource), name === "NormalMap"), region: CjsPaperDollCompositor.crop(resource) };
         }
-        const colorAreas = coloured ? await c.ColorAreas(detail, zone) : [];
+        this._build.CheckActive();
+        const colorAreas = option.colorAreas;
         this._prepared.set(option.id, { option, coloured, roles, paint, region, patches, colorAreas });
         return { colorAreas };
     }

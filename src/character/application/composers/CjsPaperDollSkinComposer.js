@@ -61,6 +61,7 @@ export class CjsPaperDollSkinComposer
      * @param {object[]} bodyParameters The body effects' diffuse parameters the composed body base binds to.
      * @param {function(string): void} onChange Notes a change.
      * @returns {Promise<void>}
+     * @adapted Application-owned paper-doll colour inputs use final library support; Carbon has no native counterpart.
      */
     async Prepare(definition, foundation, foundations, bodyParameters, onChange)
     {
@@ -80,7 +81,10 @@ export class CjsPaperDollSkinComposer
         // defaults; no defaults are picked in code).
         const initial = { colors: [ 0, 1, 2 ].map(() => Float32Array.of(.5, .5, .5, 1)) };
 
-        const areas = new Set(), { roles, skipped } = await build.Ready(library.FetchOptionMaps(option));
+        const [ colorAreas, { roles, skipped } ] = await Promise.all([
+            build.Ready(library.FetchColorAreas(option)), build.Ready(library.FetchOptionMaps(option))
+        ]);
+        initial.colors = initial.colors.map((color, index) => colorAreas.includes(index + 1) ? color : null);
         if (skipped.length) throw new Error("Skin tone maps the role lookup does not name: " + skipped.join(", "));
         for (const region of [ "head", "body" ])
         {
@@ -93,9 +97,7 @@ export class CjsPaperDollSkinComposer
                 c.Texture(detailMap.path),
                 c.Texture(zoneMap.path)
             ]);
-            const colorAreas = await c.ColorAreas(detail, zone);
             const skinAlpha = CjsPaperDollSkinComposer.medianAlpha(detail);
-            for (const area of colorAreas) areas.add(area);
             // With the skin-tone layer drawn, the composite takes that layer's alpha: the base's colour with the
             // detail's alpha, which is uniform (50/255, within 2, over the whole head and body detail), set as the
             // current base copy's alpha multiplier (so a foundation switch keeps it). The avatar shaders darken the
@@ -123,18 +125,18 @@ export class CjsPaperDollSkinComposer
 
         definition.skin.Configure([ {
             id: "basic",
-            colorAreas: [ ...areas ].sort(),
+            colorAreas,
             palettes: records.map(({ path, name }) => ({ path, name }))
         } ], { option: "basic" });
         build.report.skin = {
             build: "resource index",
+            colorAreas,
             regions: Object.fromEntries(Object.entries(this._regions).map(([ key, r ]) => [ key, {
                 base: r.base.path,
                 detail: r.detail.path,
                 zone: r.zone.path,
                 detailCrop: Array.from(CjsPaperDollCompositor.crop(r.detail)),
-                zoneCrop: Array.from(CjsPaperDollCompositor.crop(r.zone)),
-                colorAreas: r.colorAreas
+                zoneCrop: Array.from(CjsPaperDollCompositor.crop(r.zone))
             } ])),
             updates: 0,
             baseFile: "deteis.base retained as evidence; not multiplied into colours"
@@ -149,12 +151,13 @@ export class CjsPaperDollSkinComposer
      * @param {string} region The output's region.
      * @param {string} channel The output's channel.
      * @returns {Array<{ effect: object, region: Float32Array }>}
+     * @adapted Application-owned paper-doll colour inputs use final library support; Carbon has no native counterpart.
      */
     GetLayers(value, region, channel)
     {
         const r = this._regions[region];
         if (!value.option || !r || channel !== "DiffuseMap") return [];
-        CjsPaperDollMaterialLayer.setColors(r.paint, value.colors);
+        CjsPaperDollMaterialLayer.setColors(r.paint, value.colors, r.colorAreas);
         return [ { effect: r.paint, region: CjsPaperDollCompositor.crop(r.detail) } ];
     }
 

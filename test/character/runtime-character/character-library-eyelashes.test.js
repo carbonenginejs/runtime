@@ -13,7 +13,7 @@ function fixture(t, omitSpecular = false)
         `types/${name}.type`, "colorize_head_l.png", "colorize_head_z.png",
         ...(omitSpecular ? [] : [ "comp_head_s.png" ])
     ].map(file => ROOT + CATEGORY + name + "/" + file));
-    return installPartsLibrary(t, ROOT, files);
+    return installPartsLibrary(t, ROOT, files, { overrides: { FetchMaterialMaskAreas__Zone: async () => [ 1, 2, 3 ] } });
 }
 
 test("eyelash facts select the configured option rather than the first and return independent cached values", async t =>
@@ -78,4 +78,13 @@ test("pre-existing sex records use shipped eyelash configuration without replaci
     sex.eyelashWidth = 512;
     library.InstallLibrary(installed);
     await assert.rejects(library.FetchEyelashes("female"), /Incomplete eyelash configuration/);
+});
+
+test("eyelash facts retain null for unsupported slots instead of rejecting or filling them", async t =>
+{
+    const { library } = fixture(t);
+    t.mock.method(library, "FetchMaterialMaskAreas__Zone", async () => [ 2 ]);
+    const result = await library.FetchEyelashes("female");
+    assert.deepEqual(result.colorAreas, [ 2 ]);
+    assert.deepEqual(result.colors, [ null, Float32Array.of(0, 0, 0, 1), null ]);
 });

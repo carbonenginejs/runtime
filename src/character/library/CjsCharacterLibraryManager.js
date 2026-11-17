@@ -1049,7 +1049,8 @@ export class CjsCharacterLibraryManager
      * the named palette's colours, else the palette its `.type`'s colour variant names, else its `default` palette
      * (`default_a` for a shared ink), else its category's fallback (`_FallbackPalette`), else its category's
      * `defaultColors` (the lashes' black), else none; a palette sets only its own areas (`paletteRecord`). Then each provided colour is laid over the area it is for, where the option paints that area
-     * (`FetchColorAreas`); the rest are ignored. Provided values are not otherwise read.
+     * (`FetchColorAreas`); the rest are ignored. Palette and category defaults also set only supported areas.
+     * Provided values are not otherwise read.
      *
      * Ours, derived (non-carbon-extensions.md § *The shared character library*): Carbon has no counterpart. The shape
      * follows ccpwgl's `EveSOFDataGeneric.GetShaderConfig` (its result, then the provided values that the shader uses
@@ -1061,10 +1062,13 @@ export class CjsCharacterLibraryManager
      * @param {Array<?ArrayLike<number>>} [provided.colors] Colours for areas 1 to 3 (a recipe's own colours).
      * @param {Array<?ArrayLike<number>>} [provided.specularColors] Specular colours for areas 1 to 3.
      * @returns {Promise<{ palette: ?string, colors: Array<?Float32Array>, specularColors: Array<?Float32Array>, pattern: ?object }>}
-     *   The palette used (its path), and per area its colour and specular colour, null where nothing sets it.
+     *   The palette used (its path), and per area its colour and specular colour; unsupported areas and supported
+     *   areas nothing sets remain null. A palette, default or override cannot make an unsupported area available.
+     * @adapted Application-owned paper-doll colour inputs use final library support; Carbon has no native counterpart.
      */
     async ResolveColors(option, { palette = "", colors = null, specularColors = null } = {})
     {
+        const colorAreas = await this.FetchColorAreas(option);
         const palettes = await this.FetchPalettes(option), named = name => name ? palettes.find(record => record.name === name) ?? null : null;
         const colorVariant = option.typePath !== null ? (await this.FetchOptionPart(option)).colorVariant : "";
         const chosen = named(palette) ?? named(colorVariant) ?? named("default") ?? named("default_a") ?? this._FallbackPalette(option, palettes);
@@ -1072,8 +1076,9 @@ export class CjsCharacterLibraryManager
         if (chosen)
         {
             const values = await this.FetchPalette(chosen.path, { specular: true });
-            for (const area of chosen.areas)
+            for (const area of colorAreas)
             {
+                if (!chosen.areas.includes(area)) continue;
                 result.colors[area - 1] = values.colors[area - 1];
                 result.specularColors[area - 1] = values.specularColors[area - 1];
             }
@@ -1082,10 +1087,14 @@ export class CjsCharacterLibraryManager
         else
         {
             const defaults = this._Categories().get(option.category).defaultColors;
-            for (let index = 0; index < defaults.length; index++) result.colors[index] = Float32Array.from(defaults[index]);
+            for (const area of colorAreas)
+            {
+                const value = defaults[area - 1];
+                if (value) result.colors[area - 1] = Float32Array.from(value);
+            }
         }
         if (colors === null && specularColors === null) return result;
-        for (const area of await this.FetchColorAreas(option))
+        for (const area of colorAreas)
         {
             if (colors !== null && colors[area - 1]) result.colors[area - 1] = Float32Array.from(colors[area - 1]);
             if (specularColors !== null && specularColors[area - 1]) result.specularColors[area - 1] = Float32Array.from(specularColors[area - 1]);
@@ -1383,11 +1392,13 @@ export class CjsCharacterLibraryManager
      * option supplies the head colourise detail, zones, specular and colours through the existing parts queries.
      * A sex record predating these fields has all four empty: use the shipped eyelash configuration in that case,
      * retaining the installed sex's root and other facts. A partial configuration is an error, not a field merge.
-     * No textures are loaded or composed here. Ours (no Carbon counterpart): the client's paper doll is Python.
+     * Colour availability is resolved through the existing library/resMan queries; nothing is composed here.
+     * Ours (no Carbon counterpart): the client's paper doll is Python.
      * @param {string} sex The sex.
-     * @returns {Promise<{option: object, detail: string, zones: string, specular: string, colors: Float32Array[],
-     *   palette: ?string, width: number, height: number}>} Independent values for the caller.
+     * @returns {Promise<{option: object, detail: string, zones: string, specular: string, colors: Array<?Float32Array>,
+     *   colorAreas: number[], palette: ?string, width: number, height: number}>} Independent values; unsupported colours stay null.
      * @throws {Error} When the configured option, required maps, colours or target dimensions are absent.
+     * @adapted Application-owned paper-doll colour inputs use final library support; Carbon has no native counterpart.
      */
     FetchEyelashes(sex)
     {
@@ -1405,15 +1416,15 @@ export class CjsCharacterLibraryManager
             const options = await this.FetchOptions(sex, eyelashCategory);
             const option = options.find(entry => entry.id === eyelashOption);
             if (!option) throw new Error("No eyelash option " + eyelashOption + " for " + sex);
-            const [ maps, colors ] = await Promise.all([ this.FetchOptionMaps(option), this.ResolveColors(option) ]);
+            const [ maps, colors, colorAreas ] = await Promise.all([ this.FetchOptionMaps(option), this.ResolveColors(option), this.FetchColorAreas(option) ]);
             const detail = maps.roles.find(role => role.family === "colorize" && role.region === "head" && role.suffix === "l");
             const zones = maps.roles.find(role => role.family === "colorize" && role.region === "head" && role.suffix === "z");
             const specular = maps.roles.find(role => role.family === "comp" && role.region === "head" && role.suffix === "s");
             if (!detail || !zones || !specular) throw new Error("Incomplete eyelash maps for " + option.id);
-            if (!colors.colors.length || colors.colors.some(color => !color)) throw new Error("Incomplete eyelash colours for " + option.id);
+            if (colorAreas.some(area => colors.colors[area - 1] === null)) throw new Error("Incomplete eyelash colours for " + option.id);
             return {
                 option, detail: detail.path, zones: zones.path, specular: specular.path,
-                colors: colors.colors, palette: colors.palette, width: eyelashWidth, height: eyelashHeight
+                colors: colors.colors, colorAreas, palette: colors.palette, width: eyelashWidth, height: eyelashHeight
             };
         });
     }

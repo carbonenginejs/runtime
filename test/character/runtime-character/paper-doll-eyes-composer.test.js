@@ -15,7 +15,7 @@ const COLOURS = [ [ .1, .2, .3, 1 ], [ .4, .5, .6, 1 ], [ .7, .8, .9, 1 ] ];
 
 function services(t)
 {
-  const overrides = { FetchType: async path => ({ partPath: path.slice(ROOT.length, path.indexOf("/types/")), variation: "", colorVariant: "" }) };
+  const overrides = { FetchColorAreas: async option => option.id === "eyes_01" ? [ 2 ] : [], FetchType: async path => ({ partPath: path.slice(ROOT.length, path.indexOf("/types/")), variation: "", colorVariant: "" }) };
   installPartsLibrary(t, ROOT, FILES, { overrides });
 }
 
@@ -26,9 +26,9 @@ class StubCompositor
   made = 0;
   async Texture(path) { return { path, cutoutX: 0, cutoutY: 0, cutoutWidth: .5, cutoutHeight: .5, width: 64, height: 64 }; }
   async Copy(source, region, normal) { const effect = new Tr2Effect(); Object.assign(effect, { copy: source, normal }); return effect; }
-  async Colorized(detail) { const effect = new Tr2Effect(); effect.colorized = detail; return effect; }
+  async Colorized(detail, region, zone, zoneRegion, colors) { const effect = new Tr2Effect(); effect.colorized = detail; effect.initialColors = colors; return effect; }
   async Simple(detail) { const effect = new Tr2Effect(); effect.simple = detail; return effect; }
-  async ColorAreas() { return [ 1, 2, 3 ]; }
+  async ColorAreas() { assert.fail("the compositor must not discover colour availability"); }
   TargetTexture(width, height) { const index = this.made++; return { target: { index, width, height }, resource: { index } }; }
   Draw(target, width, height, value, region, clear = false, writeRGBA = clear) { this.draws.push({ target: target.index, width, height, value, clear, writeRGBA }); }
 }
@@ -61,6 +61,7 @@ test("the makeup catalogue reads each type's channels, palettes and default pale
   assert.deepEqual(catalog.options.map(option => option.id), [ "eyes_01", "eyes_02" ]);
   assert.deepEqual(Object.keys(catalog.options[0].channels).sort(), [ "colorize_head_l", "colorize_head_z", "comp_head_n", "comp_head_s" ]);
   assert.equal(catalog.options[1].defaultPalette, PLAIN + "default.color");
+  assert.deepEqual(catalog.options.map(option => option.colorAreas), [ [ 2 ], [] ]);
   assert.deepEqual(catalog.options[0].palettes.map(value => value.label), [ "blue" ]);
 });
 
@@ -82,8 +83,36 @@ test("a resolved coloured option draws its colourised diffuse, and its normal an
   const layers = compositor.draws.filter(draw => !draw.clear);
   assert.equal(layers.length, 3);
   assert.ok(layers[0].value.colorized && !layers[0].writeRGBA);
-  assert.deepEqual(Array.from(layers[0].value.FindParameterByName("Color1").value), COLOURS[0].map(Math.fround));
+  assert.deepEqual(Array.from(layers[0].value.FindParameterByName("Color2").value), COLOURS[1].map(Math.fround));
+  assert.deepEqual(layers[0].value.initialColors.map(color => color === null), [ true, false, true ], "initial neutral paint respects final support");
+  assert.equal(layers[0].value.FindParameterByName("Color1"), null, "raw captured colour does not enable unsupported slot 1");
+  assert.equal(layers[0].value.FindParameterByName("Color3"), null);
   assert.ok(layers[1].value.normal === true && layers[1].writeRGBA, "normal patch");
   assert.ok(layers[2].value.normal === false && layers[2].writeRGBA, "specular patch");
   for (const { bound } of consumers) assert.equal(bound.NormalMap, composition.GetOutput(PaperDollTarget.EYES, "eyes", "NormalMap"));
+});
+
+test("eye preparation trusts final colour areas despite raw metadata and shader channels", async t =>
+{
+  const { definition, eyes } = await prepared(t);
+  eyes._options.get("eyes_01").metadata = { numColorAreas: 0 };
+  const option = await definition.eyes.ResolveOption("eyes_01");
+  assert.deepEqual(option.colorAreas, [ 2 ]);
+  assert.deepEqual(eyes._prepared.get("eyes_01").colorAreas, [ 2 ]);
+});
+
+test("cancellation at the final eye preparation await does not cache the option", async t =>
+{
+  const { definition, eyes, compositor, build } = await prepared(t);
+  const reason = new Error("character replaced"), copy = compositor.Copy.bind(compositor);
+  let copies = 0, cancelled = false;
+  t.mock.method(build, "CheckActive", () => { if (cancelled) throw reason; });
+  t.mock.method(compositor, "Copy", async (...args) =>
+  {
+    const result = await copy(...args);
+    if (++copies === 2) cancelled = true;
+    return result;
+  });
+  await assert.rejects(definition.eyes.ResolveOption("eyes_01"), error => error === reason);
+  assert.equal(eyes._prepared.has("eyes_01"), false);
 });

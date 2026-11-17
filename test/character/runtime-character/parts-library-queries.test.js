@@ -201,6 +201,7 @@ test("colours: the library's palette, then each provided colour the option paint
     const { library } = fixture(t);
     const coat = await option(library, "outer", "coat01_black");
     const own = await library.ResolveColors(coat);
+    assert.equal(own.colors[2], null, "the palette cannot fill an unsupported area");
     assert.equal(own.palette, ROOT + "outer/coat01/black.color", "the colour variant's palette");
     assert.deepEqual(Array.from(own.colors[0]), [ 0.25, 0, 0, 1 ]);
     const red = await library.ResolveColors(coat, { palette: "red" });
@@ -209,9 +210,10 @@ test("colours: the library's palette, then each provided colour the option paint
     assert.equal(custom.palette, ROOT + "outer/coat01/black.color", "an unknown name falls back");
     assert.deepEqual(Array.from(custom.colors[0]), [ 1, 1, 1, 1 ], "area 1 is painted: overridden");
     assert.deepEqual(Array.from(custom.colors[1]), [ 0, 0.25, 0, 1 ], "no value provided: the palette's");
-    assert.deepEqual(Array.from(custom.colors[2]), [ 0, 0, 0.25, 1 ], "area 3 is not painted (numColorAreas 2): not applied");
+    assert.equal(custom.colors[2], null, "neither palette nor override can fill unsupported area 3");
     assert.equal((await library.ResolveColors(await option(library, "outer", "coat01_plain"))).palette, ROOT + "outer/coat01/black.color",
         "a garment whose colour variant names no palette takes its first");
+    t.mock.method(library, "FetchMaterialMaskAreas__Zone", async () => [ 1, 2, 3 ]);
     const shadow = await library.ResolveColors(await option(library, "makeup/eyeshadow", "eyeshadow_01"), { palette: "aqua_a" });
     assert.deepEqual(shadow.colors.map(color => color === null), [ false, true, true ], "an _a palette sets area 1 only");
     assert.equal((await library.ResolveColors(await option(library, "makeup/aging", "aging_01_v1"))).palette, null);

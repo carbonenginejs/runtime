@@ -17,7 +17,8 @@ function services(t)
 {
   const overrides = {
     FetchPalette: async path => ({ colors: [ 0, 1, 2 ].map(() => Float32Array.of(path.length / 100, 0, 0, 1)) }),
-    FetchMaterialMaskAreas__Zone: async () => [ 1, 2, 3 ]
+    FetchColorAreas: async () => [ 1, 3 ],
+    FetchMaterialMaskAreas__Zone: async () => assert.fail("source preparation must request final library facts")
   };
   installPartsLibrary(t, ROOT, FILES, { overrides });
 }
@@ -74,7 +75,16 @@ test("a style's paint draws in the captured colours at the captured weight, into
   assert.equal(layer.effect.detail.path, SHADOW + "eyeshadow_02/colorize_head_l.png");
   assert.equal(layer.effect.zone.path, SHADOW + "eyeshadow_02/colorize_head_z.png");
   assert.equal(layer.effect.recorded.Strength, .4);
-  assert.deepEqual([ 1, 2, 3 ].map(area => layer.effect.recorded["Color" + area]), colors.map(color => Array.from(color)));
+  assert.deepEqual([ 1, 3 ].map(area => layer.effect.recorded["Color" + area]), [ colors[0], colors[2] ].map(color => Array.from(color)));
+  assert.equal(layer.effect.recorded.Color2, undefined, "unsupported retained edits are not written");
+  assert.equal(layer.effect.initial[1], null, "the initial palette also leaves the unsupported slot unset");
   assert.deepEqual(source.GetLayers({ option: "eyeshadow_02", colors, weight: .4 }, "body", "DiffuseMap"), []);
   assert.deepEqual(source.GetLayers({ option: "eyeshadow_02", colors, weight: .4 }, "head", "NormalMap"), []);
+});
+
+test("a noncatalog source applies final library slots without querying the pixel mask", async t =>
+{
+  const { definition } = await configured(t);
+  const option = await definition.eyeshadow.ResolveOption("eyeshadow_01");
+  assert.deepEqual(option.colorAreas, [ 1, 3 ]);
 });
