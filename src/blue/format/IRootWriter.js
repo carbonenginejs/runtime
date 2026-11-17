@@ -23,7 +23,7 @@ import { IRoot } from "../exposure/IRoot.js";
 import { omitRuntimeValues } from "../schema/CjsSchema.js";
 import { exportCarbonValue } from "../schema/types/index.js";
 import { ICustomPersist } from "../exposure/ICustomPersist.js";
-import { BeClasses } from "../exposure/classes/registry.js";
+import { BeClasses, createInstance, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { BlueClasses } from "../exposure/BlueClasses.js";
 import { isWritableField } from "../compose/fieldFlags.js";
 import { BeObjectMetadata } from "../services/BlueObjectMetadata.js";
@@ -54,7 +54,7 @@ export class IRootWriter extends IRoot
   /**
    * Writes each member of an object (`WriteMembers`, IRootWriter.cpp:9-157).
    *
-   * @adapted
+   * @adapted JavaScript fields replace native member storage; comparison defaults use the exact registered class factory.
    * @param {object} instance The object.
    * @param {object} options `persistOnly`, and what the writer reads.
    */
@@ -63,9 +63,10 @@ export class IRootWriter extends IRoot
     let defaults = options.skipDefaults ? options.defaultInstance ?? null : null;
     if (options.skipDefaults && defaults === null)
     {
-      // Carbon creates comparison defaults through the class factory without Initialize (IRootWriter.cpp:25-30).
-      const { createFn } = ClassInfo.of(instance.constructor);
-      defaults = createFn ? createFn() : null;
+      // Carbon creates comparison defaults by class ID without Initialize (IRootWriter.cpp:23-30).
+      // An alias's factory cannot supply defaults for that ID, nor can a different constructor that inherited its name.
+      const className = ClassInfo.of(instance.constructor).classId;
+      defaults = getRegisteredConstructor(className) === instance.constructor ? createInstance(className) : null;
     }
     for (const field of IRootReaderBase.getDictionaryDeclarations(instance.constructor).fields)
     {
