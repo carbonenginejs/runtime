@@ -54,7 +54,7 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { LogType } from "../../../global/consts/ccpLog.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
-import { getClassRegistration, BeClasses } from "../../exposure/classes/registry.js";
+import { createInstance, getClassRegistration, BeClasses } from "../../../global/blueexposure/registry.js";
 import { BlueClasses } from "../../exposure/BlueClasses.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { readerInterfaces } from "../../schema/hydration.js";
@@ -232,7 +232,7 @@ export class DictReader extends IRootReaderBase
    * :34-90): the class the bag names, else the declared one; members read, then
    * `Initialize`.
    *
-   * @adapted
+   * @adapted JavaScript static from overrides precede registered factories; bags without _type retain the declared constructor fallback.
    */
   _CreateObjectInternal(Declared)
   {
@@ -265,7 +265,8 @@ export class DictReader extends IRootReaderBase
     if (!DictReader._IsPlainObject(source)) this._ThrowError("Expected a dictionary");
     if (DictReader._IsReference(source)) this._ThrowError(`Unresolved root _ref ${JSON.stringify(source._ref)}`);
 
-    const Constructor = this._ResolveClass(source._type, Declared);
+    const typeName = source._type;
+    const Constructor = this._ResolveClass(typeName, Declared);
     this._contextStack[this._contextStack.length - 1] += `(${CjsSchema.getClassName(Constructor)})`;
 
     // A class's own `from` is its factory; it reads through a reader sharing
@@ -275,10 +276,15 @@ export class DictReader extends IRootReaderBase
       return Constructor.from(source, { ...this._options, importContext: this._anchors });
     }
 
-    // Carbon creates through the class registry (DictReader.cpp:80-81): the record's factory, so a class
-    // registered as not constructible is not constructed.
-    const { createFn } = ClassInfo.of(Constructor);
-    const instance = createFn ? createFn() : null;
+    // Carbon resolves the dictionary's type before creating through that exact registration (DictReader.cpp:50-81).
+    // The JavaScript constructor-only fallback retains its first-live factory when the bag names no type.
+    let instance;
+    if (typeof typeName === "string") instance = createInstance(typeName);
+    else
+    {
+      const { createFn } = ClassInfo.of(Constructor);
+      instance = createFn ? createFn() : null;
+    }
     if (!instance) this._ThrowError(`Failed to create an instance of ${CjsSchema.getClassName(Constructor) || source._type || "an unregistered class"}`);
     // Shared references resolve before each created object receives its mapped
     // native Initialize, dependencies first. Borrowed/default objects are not owned.
