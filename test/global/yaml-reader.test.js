@@ -10,6 +10,7 @@ import { IBlueObjectProxy } from "../../npm/dist/blue/interfaces/IBlueObjectProx
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
+import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { BeObjectMetadata } from "../../npm/dist/blue/services/BlueObjectMetadata.js";
 import "../../npm/dist/blue/values.js";
@@ -328,4 +329,28 @@ test("binary decoding writes bytes into a bounded wider typed allocation", () =>
   assert.deepEqual(root.binary, new Uint32Array([1, 2]));
   assert.equal(root.storage[0], 0xdeadbeef);
   assert.equal(root.storage[3], 0xdeadbeef);
+});
+
+test("initialization follows the requested IID registration through removal and restoration", () => {
+  class Root { initialized = 0; Initialize() { this.initialized++; return true; } }
+  const name = register(Root, {});
+  CjsSchema.be.interface(IInitialize)(Root);
+  const text = `type: ${name}\n`;
+  const classes = new BlueClasses();
+  const registration = classes.GetClassRegistration("IInitialize");
+  assert.equal(registration.type, IInitialize);
+  assert.equal(read(text).initialized, 1);
+
+  try {
+    classes.UnregisterClasses([ { name: "IInitialize" } ]);
+    assert.equal(classes.GetClassRegistration("IInitialize"), null);
+    assert.equal(classes.QueryThisInterface(new Root(), IInitialize, Root, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
+    assert.equal(read(text).initialized, 0);
+  } finally {
+    classes.RegisterClasses([ registration ]);
+  }
+
+  assert.deepEqual(classes.GetClassRegistration("IInitialize"), registration);
+  assert.equal(registration.classInfo.createFn, registration.createFn);
+  assert.equal(read(text).initialized, 1);
 });

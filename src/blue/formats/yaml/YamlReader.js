@@ -22,9 +22,12 @@ import { IList } from "../../exposure/IList.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
 import { BeClasses } from "../../exposure/classes/registry.js";
-import { cast, mappedInterfaces } from "../../compose/interface.js";
+import { cast } from "../../compose/interface.js";
 import { BLUELISTEVENT } from "#consts/blue";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
+
+/** BLUEQIOPT::BEQI_SILENT (BlueTypes.h:468-472); avoids importing the BlueClasses service into standalone readers. */
+const BEQI_SILENT = 0x1;
 
 /**
  * Carbon's class-driven Red reader. Adapted: the yaml package supplies nodes,
@@ -1240,10 +1243,10 @@ export class YamlReader extends IRootReaderBase
     return text + decoder.decode();
   }
 
-  /** Native QueryInterface uses the exposed IID table, not C++ dynamic_cast lineage. */
+  /** Native QueryInterface uses registered IID ownership and exposure membership, independently of native casts. */
   static _QueryInterface(value, Interface)
   {
-    return value && mappedInterfaces(value.constructor).has(Interface) ? value : null;
+    return value ? BeClasses.QueryThisInterface(value, Interface, value.constructor, BEQI_SILENT) : null;
   }
 }
 
