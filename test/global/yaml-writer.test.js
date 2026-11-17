@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
-import { YamlWriter, DictWriter, BeObjectMetadata } from "../../npm/dist/blue/index.js";
+import { blue, YamlWriter, DictWriter, BeObjectMetadata } from "../../npm/dist/blue/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
+import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 
 let serial = 0;
 function register(Constructor, fields, extra = {})
@@ -31,6 +32,66 @@ test("type first, persisted members only, defaults omitted with native tolerance
   const bag = new DictWriter().WriteObject(root, {});
   assert.equal(bag.a, root.a, "DictWriter keeps its full-value default policy");
   assert.equal(bag.b, root.b);
+});
+
+test("registered factory defaults preserve YAML values and are not initialized", () => {
+  let factoryCalls = 0, initialized = 0;
+  class Root { value = 1; Initialize() { initialized++; } }
+  register(Root, { value: "int32" });
+  CjsSchema.be.interface(IInitialize)(Root);
+  const name = CjsSchema.getClassName(Root), saved = blue.classes.GetClassRegistration(name);
+  const root = new Root();
+  try
+  {
+    blue.classes.UnregisterClasses([{ name }]);
+    blue.classes.RegisterClasses([{ ...saved, createFn: () => {
+      factoryCalls++;
+      return Object.assign(new Root(), { value: 7 });
+    } }]);
+    const text = write(root);
+    assert.equal(factoryCalls, 1);
+    assert.equal(initialized, 0, "comparison defaults are not initialized");
+    assert.equal(parse(text).value, 1, "a constructor default differing from the factory default must be written");
+    assert.equal(new YamlReader().CreateObjectFromString(text).value, 1);
+    const beforeWrite = initialized;
+    assert.equal(write(Object.assign(new Root(), { value: 7 })), `type: ${name}\n`);
+    assert.equal(initialized, beforeWrite);
+  }
+  finally
+  {
+    blue.classes.UnregisterClasses([{ name }]);
+    blue.classes.RegisterClasses([saved]);
+  }
+  assert.equal(write(root), `type: ${name}\n`, "restoring registration restores ordinary constructor defaults");
+});
+
+test("supplied defaults and disabled comparison do not call the registered factory", () => {
+  class Root { value = 1; }
+  register(Root, { value: "int32" });
+  const name = CjsSchema.getClassName(Root), saved = blue.classes.GetClassRegistration(name);
+  const root = new Root(), defaults = new Root();
+  try
+  {
+    blue.classes.UnregisterClasses([{ name }]);
+    blue.classes.RegisterClasses([{ ...saved, createFn: () => { throw new Error("unexpected comparison factory"); } }]);
+    assert.deepEqual(new DictWriter().WriteObject(root, {}, { skipDefaults: true, defaultInstance: defaults }), {});
+    assert.deepEqual(new DictWriter().WriteObject(root, {}, { skipDefaults: false }), { value: 1 });
+  }
+  finally
+  {
+    blue.classes.UnregisterClasses([{ name }]);
+    blue.classes.RegisterClasses([saved]);
+  }
+});
+
+test("a refusal factory does not construct comparison defaults or omit values", () => {
+  let constructions = 0;
+  class Root { value = 1; constructor() { constructions++; } }
+  register(Root, { value: "int32" }, { abstract: true });
+  const root = new Root();
+  constructions = 0;
+  assert.equal(parse(write(root)).value, 1);
+  assert.equal(constructions, 0);
 });
 
 test("native float precision, ties, negative zero, decimal integers and bool", () => {

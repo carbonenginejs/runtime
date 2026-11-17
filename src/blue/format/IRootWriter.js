@@ -58,9 +58,13 @@ export class IRootWriter extends IRoot
    */
   WriteMembers(instance, options = {})
   {
-    const defaults = options.skipDefaults
-      ? options.defaultInstance ?? new instance.constructor()
-      : null;
+    let defaults = options.skipDefaults ? options.defaultInstance ?? null : null;
+    if (options.skipDefaults && defaults === null)
+    {
+      // Carbon creates comparison defaults through the class factory without Initialize (IRootWriter.cpp:25-30).
+      const { createFn } = ClassInfo.of(instance.constructor);
+      defaults = createFn ? createFn() : null;
+    }
     for (const field of IRootReaderBase.getDictionaryDeclarations(instance.constructor).fields)
     {
       if (!CjsSchema.isFieldExported(field, options)) continue;
