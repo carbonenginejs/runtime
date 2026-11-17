@@ -475,6 +475,26 @@ export class CjsPaperDollInstance
     }
 
     /**
+     * Selects generic-head meshes by the library's sex-specific names, requiring exactly one mesh per name.
+     * The returned groups retain mesh references when the host moves them into the shared skinned model.
+     *
+     * Ours (no Carbon counterpart): the client's paper doll is Python.
+     * @param {{ meshes: object[] }} model The prepared generic head.
+     * @param {{ headSkinMeshes: string[], headEyeMeshes: string[], headLashMeshes: string[] }} facts The library's sex facts.
+     * @returns {{ skin: object[], eyes: object[], lashes: object[] }} Mesh references in each authored list's order.
+     */
+    static ResolveHeadMeshes(model, facts)
+    {
+        const resolve = names => names.map(name =>
+        {
+            const matches = model.meshes.filter(mesh => mesh.name === name);
+            if (matches.length !== 1) throw new Error("Expected one head mesh named " + name + ", found " + matches.length);
+            return matches[0];
+        });
+        return { skin: resolve(facts.headSkinMeshes), eyes: resolve(facts.headEyeMeshes), lashes: resolve(facts.headLashMeshes) };
+    }
+
+    /**
      * Pairs the library's resolved area records with a loaded model by mesh position and per-batch ordinal.
      * This does not apply setup: the host can first replace a borrowed eye-wet effect.
      * @param {object} model The loaded model.
