@@ -12,9 +12,10 @@ import { meta } from "#schema";
  * - `garment`: the garment map names by the map they give, each searched in order (`pickGarmentMaps`);
  * - `accessorySizes`: private target pixel dimensions by body/head/hair/acc, independently configured from atlas UVs.
  * - `hairSizes`: hair material and scalp-only target pixel dimensions, independent of accessory targets and source maps.
+ * - `beardSize`: fur-shell length target pixel dimensions, independent of hair and accessory targets.
  * @typedef {{ regions: string[], atlas: Object<string, number[]>, atlasTolerance: number,
  *   table: Object<string, CjsCharacterTextureRoleEntry>, garment: Object<string, string[]>, accessorySizes: Object<string, number[]>,
- *   hairSizes: {hair: number[], scalp: number[]} }} CjsCharacterTextureRoleSet
+ *   hairSizes: {hair: number[], scalp: number[]}, beardSize: number[] }} CjsCharacterTextureRoleSet
  */
 
 /**

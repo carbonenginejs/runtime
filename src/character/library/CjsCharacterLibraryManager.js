@@ -1875,9 +1875,9 @@ export class CjsCharacterLibraryManager
      * members (`textureRoles`, `textureRegions`, `textureAtlas`, `textureAtlasTolerance`, `textureGarmentMaps`) when it
      * holds texture roles, else the shipped defaults (in the generic's own shape, built by the graph); one set, never
      * mixed. An installed set must be complete: roles, regions, an atlas, garment names and a tolerance above 0.
-     * Accessory and hair pixel dimensions are independent of that set and of source-map sizes.
+     * Accessory, hair and beard pixel dimensions are independent of that set and of source-map sizes.
      * @returns {import("./CjsCharacterTextureRoles.js").CjsCharacterTextureRoleSet} The tables; not to be changed.
-     * @throws {Error} For an incomplete installed role set or invalid accessory or hair target dimensions.
+     * @throws {Error} For an incomplete installed role set or invalid accessory, hair or beard target dimensions.
      * @adapted Pixel dimensions preserve the application's configured targets; Carbon has no wardrobe texture-role set.
      */
     _TextureRoles()
@@ -1912,7 +1912,8 @@ export class CjsCharacterLibraryManager
                 garment: {},
                 accessorySizes: { body: size("accessoryBodySize"), head: size("accessoryHeadSize"),
                     hair: size("accessoryHairSize"), acc: size("accessoryAccSize") },
-                hairSizes: { hair: size("hairTargetSize", "Hair"), scalp: size("hairScalpTargetSize", "Hair") }
+                hairSizes: { hair: size("hairTargetSize", "Hair"), scalp: size("hairScalpTargetSize", "Hair") },
+                beardSize: size("beardLengthTargetSize", "Beard")
             };
             // One garment name per entry, in order, grouped by the map it gives.
             for (const entry of generic.textureGarmentMaps) (this._textureRoles.garment[entry.name] ??= []).push(entry.value);

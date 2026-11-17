@@ -21,6 +21,7 @@ export const genericDefaults = {
     // Existing hair material and scalp-only target dimensions, independent of accessory targets.
     hairTargetSize: [ 1024, 1024 ],
     hairScalpTargetSize: [ 2048, 1024 ],
+    beardLengthTargetSize: [ 2048, 1024 ],
     // Ordinary garment bindings and optional-part failure policy, owned by the library.
     garmentRegion: "body",
     garmentDiffuseMap: "DiffuseMap",

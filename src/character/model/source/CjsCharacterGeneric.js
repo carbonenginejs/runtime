@@ -59,6 +59,11 @@ export class CjsCharacterGeneric
     @type.vec2
     hairScalpTargetSize = vec2.create();
 
+    /** Beard fur-shell length target dimensions in pixels; [0, 0] uses the shipped size. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.vec2
+    beardLengthTargetSize = vec2.create();
+
     /** The composed target label used by ordinary garment areas. */
     @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
