@@ -2131,7 +2131,7 @@ export class CjsGraph
   /**
    * Resolves actual classes, using the declared type only for plain struct storage.
    * Modelled on: IRootReaderBase::HandlePropertyIRootPtr (blue/src/IRootReader.cpp:203).
-   * @adapted JavaScript accepts exact declared records (including Carbon structs without QI), otherwise reads the compiled IID set.
+   * @adapted JavaScript accepts exact records and explicit member-chain parents without a self IID; interface targets use the compiled IID set.
    */
   static _getObjectInfo(object, types)
   {
@@ -2148,6 +2148,7 @@ export class CjsGraph
       {
         const declared = this.getClassInfo(types[i]);
         if (info === declared || info.interfaces.has(declared.declared.name)) return info;
+        if (!declared.interfaces.has(declared.declared.name) && this._GetExposureChain(info).includes(declared)) return info;
       }
 
       throw new TypeError(`Graph edge is not assignable to ${this.getClassInfo(types[0]).declared.name}: holds ${info.declared.name}.`);
@@ -2179,9 +2180,13 @@ export class CjsGraph
       classes.set(info, row);
       if (matches) queue.push(row);
 
-      // Exact declared records and plain structs need no own IID. Other object instances use
-      // exactly the same flat interface closure as runtime admission.
+      // Exact records, plain structs and explicit member-chain parents without a self IID need no QI.
+      // Interface targets use exactly the same flat interface closure as runtime admission.
       const admitted = new Set([ info ]);
+      for (const parent of this._GetExposureChain(info))
+      {
+        if (!parent.interfaces.has(parent.declared.name)) admitted.add(parent);
+      }
       for (const name of info.interfaces)
       {
         const base = this._names.get(name);
