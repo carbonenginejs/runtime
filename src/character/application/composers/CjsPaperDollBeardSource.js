@@ -5,8 +5,9 @@ import { TriBatchType } from "#consts/graphics";
 
 /**
  * Prepares one beard style's base material layer and draws its stable fur length target using the
- * caller's compositor and build waits. The compositor retains target and effects, resMan owns
- * loaded textures, and the caller owns selection, caching, dependencies and the fur effect.
+ * caller's compositor and build waits. The compositor retains generated targets and effects,
+ * resMan owns loaded textures and the authored fur effect, and the caller owns discovery,
+ * selection, caching and attachment lifetime.
  *
  * Ours (no Carbon counterpart): the client's paper doll is Python. Moved from Graphene's beard preparation.
  */
