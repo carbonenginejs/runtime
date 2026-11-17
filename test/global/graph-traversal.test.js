@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../src/global/graph/index.js";
 
-test("typed edges require interface membership while unconstrained edges retain registered objects", () =>
+test("typed edges require exact class or interface membership while unconstrained edges retain registered objects", () =>
 {
   class Base {}
   class NativeOnly extends Base {}
@@ -30,6 +30,33 @@ test("typed edges require interface membership while unconstrained edges retain 
   assert.equal(CjsGraph.traverse(root, () => {}), 2);
   root.child = {};
   assert.throws(() => CjsGraph.traverse(root, () => {}), /no declared type for a plain object/);
+});
+
+
+test("exact declared records without an IID admit constructor, name and union targets", () =>
+{
+  class Record {}
+  class Other {}
+  class Derived extends Record {}
+  class Root { child = null; }
+  CjsGraph.define(Record, { name: "WalkUnexposedRecord" });
+  CjsGraph._defineType(Record, { interfaces: [] });
+  CjsGraph.define(Other, { name: "WalkOtherRecord" });
+  CjsGraph.define(Derived, { name: "WalkUnexposedDerived" });
+  CjsGraph._defineType(Derived, { interfaces: [] });
+  const root = new Root();
+  for (const type of [ Record, "WalkUnexposedRecord", [ Other, Record ] ])
+  {
+    CjsGraph.define(Root, { name: "WalkExactRecordRoot", members: [
+      { name: "child", type: "rootRef", edge: { kind: "embed", type } }
+    ] });
+    root.child = new Record();
+    assert.equal(CjsGraph.traverse(root, () => {}), 2);
+    root.child = new Derived();
+    assert.equal(CjsGraph.cast(root.child, Record), root.child);
+    assert.throws(() => CjsGraph.traverse(root, () => {}), /not assignable/);
+  }
+  assert.equal(CjsGraph.getClassInfo(Record).interfaces.size, 0, "admission does not invent an IID");
 });
 
 

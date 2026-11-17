@@ -33,7 +33,7 @@ test("selection uses published interface chains and invalidates when their mappi
   sameIdentities(CjsGraph.select(root, selection, [], { prune: false }), [ root.child ]);
 });
 
-test("plain structs remain reachable by declared type without any exposed IID", () =>
+test("plain structs and exact declared instances remain reachable without any exposed IID", () =>
 {
   class Struct {}
   class Root { child = null; }
@@ -43,13 +43,16 @@ test("plain structs remain reachable by declared type without any exposed IID", 
     { name: "child", type: "rootRef", edge: { kind: "embed", type: Struct } }
   ] });
   const root = new Root(), selection = CjsGraph.compileSelection({ matchClass });
-  for (const value of [ {}, Object.create(null) ])
+  for (const value of [ {}, Object.create(null), new Struct() ])
   {
     root.child = value;
     sameIdentities(CjsGraph.select(root, selection, []), [ value ]);
     sameIdentities(CjsGraph.select(root, selection, [], { prune: false }), [ value ]);
   }
-  root.child = new Struct();
+  class Derived extends Struct {}
+  CjsGraph.define(Derived, { name: "SelectUnexposedDerived", resource: true });
+  CjsGraph._defineType(Derived, { interfaces: [] });
+  root.child = new Derived();
   assert.throws(() => CjsGraph.select(root, selection, []), /not assignable/);
   assert.throws(() => CjsGraph.select(root, selection, [], { prune: false }), /not assignable/);
 });
