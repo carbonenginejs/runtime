@@ -45,6 +45,9 @@ export class CjsPaperDollBodyComposer
     /** The cut mask's base: white over the whole target. @type {object} */
     _white = null;
 
+    /** Dependant diffuse targets by their stable borrowed resource; the shared compositor owns retirement. */
+    _dependantDiffuse = new Map();
+
     /**
      * @param {CjsPaperDollComposition} composition The character's composition.
      * @param {{ Ready: function(Promise<*>): Promise<*> }} build The build served.
@@ -83,6 +86,40 @@ export class CjsPaperDollBodyComposer
             base: () => this._white, consumers: cutMaskConsumers
         });
         this.composition.Render(PaperDollTarget.BODY, CjsPaperDollInstance.ready(definition, PaperDollTarget.BODY));
+    }
+
+    /**
+     * Creates one dependant's stable diffuse output at its library size, with a mip chain.
+     * The composition's compositor retains and retires the native target with the other character outputs.
+     * @adapted Application dependant composition uses native targets; Carbon has no paper-doll output selector.
+     * @param {{diffuseSize: number[]}} entry The resolved library mesh-dependant entry.
+     * @returns {object} The texture resource borrowed by the dependant's native effects.
+     */
+    CreateDependantDiffuse(entry)
+    {
+        const [ width, height ] = entry.diffuseSize;
+        const { target, resource } = this.composition.compositor.TargetTexture(width, height, true);
+        this._dependantDiffuse.set(resource, { target, width, height });
+        return resource;
+    }
+
+    /**
+     * Draws a selected supplier's diffuse and coverage, then completes mips before the caller shows the mesh.
+     * A missing supplier leaves the existing target unchanged. Draw and mip failures propagate to the caller.
+     * @adapted Application dependant composition preserves the host's crop, clear and RGBA-write semantics.
+     * @param {object} resource An output previously returned by CreateDependantDiffuse.
+     * @param {?{effect: object, region: Float32Array}} diffuse The selected supplier's effect and atlas crop.
+     * @returns {boolean} Whether the dependant has a supplier and completed its draw.
+     */
+    ApplyDependantDiffuse(resource, diffuse)
+    {
+        if (diffuse === null) return false;
+        const output = this._dependantDiffuse.get(resource);
+        if (!output) throw new TypeError("Unknown dependant diffuse output");
+        const c = this.composition.compositor;
+        c.Draw(output.target, output.width, output.height, diffuse.effect, diffuse.region, true, true);
+        c.Finish(output.target);
+        return true;
     }
 
     /**

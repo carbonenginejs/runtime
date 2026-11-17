@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsPaperDollBodyComposer, CjsPaperDollComposition, CjsPaperDollDefinition, PaperDollTarget } from "../../../npm/dist/character/index.js";
-import { Tr2Effect } from "../../../npm/dist/trinity/index.js";
+import { Tr2Effect, Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext, TriDevice } from "../../../npm/dist/trinity/index.js";
+import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import "../../support/frameLoop.js";
 
 /** A compositor recording draws, targets and how each base was made. */
@@ -62,3 +63,124 @@ test("a part the capture hands over draws its diffuse and cuts the mask; one it 
   body.Apply({ topMiddle: { option: "shirtaf01" }, lists: { order: [] } });
   assert.deepEqual(compositor.draws.filter(draw => !draw.clear), []);
 });
+
+function dependantFixture(t)
+{
+  const composition = new CjsPaperDollComposition(null, new AbortController().signal);
+  const compositor = composition.compositor, calls = [], released = [], outputs = [];
+  t.mock.method(compositor.blitter, "Destruct", () => released.push("blitter"));
+  t.mock.method(compositor, "TargetTexture", (width, height, mips) =>
+  {
+    calls.push([ "target", width, height, mips ]);
+    const target = { Dispose() { released.push(target); } };
+    const output = { target, resource: {}, width, height };
+    outputs.push(output);
+    compositor.targets.push(target);
+    return output;
+  });
+  t.mock.method(compositor, "Draw", (...args) => calls.push([ "draw", ...args ]));
+  t.mock.method(compositor, "Finish", target => calls.push([ "finish", target ]));
+  t.after(() => composition.Destruct());
+  const body = new CjsPaperDollBodyComposer(composition, { Ready: value => value });
+  return { composition, compositor, body, calls, outputs, released };
+}
+
+test("a real dependant target participates in shared native lifetime, revisions and release notifications", t =>
+{
+  const context = Tr2RenderContext_GetMainThreadRenderContext(), previousAL = context.GetRenderContextAL();
+  const resources = TriDevice._resourcesRegistered, generations = TriDevice._registeredGenerations, activeTime = TriDevice.activeTime;
+  const al = new Tr2RenderContextALStub();
+  let composition;
+  t.after(() =>
+  {
+    composition?.Destruct();
+    context.SetRenderContextAL(previousAL);
+    al.Destroy();
+    TriDevice._resourcesRegistered = resources;
+    TriDevice._registeredGenerations = generations;
+    TriDevice.activeTime = activeTime;
+  });
+  TriDevice._resourcesRegistered = [];
+  TriDevice._registeredGenerations = [];
+  TriDevice.activeTime = 1000 * 10000000;
+  al.CreateDevice({ mode: { width: 64, height: 64 } });
+  context.SetRenderContextAL(al);
+  t.mock.method(Tr2Renderer, "IsResourceCreationAllowed", () => true);
+  composition = new CjsPaperDollComposition(context, new AbortController().signal);
+  const c = composition.compositor, body = new CjsPaperDollBodyComposer(composition, {});
+  const resource = body.CreateDependantDiffuse({ diffuseSize: [ 16, 8 ] });
+  assert.equal(c.targets.length, 1);
+  const target = c.targets[0], surface = target.GetRenderTarget();
+  assert.equal(resource.GetTexture(), surface);
+  assert.equal(target.GetMipCount(), 5);
+  assert.equal(c._targetListeners.get(target).bits, ~0);
+  assert.equal(c._targetRevisions.get(target), 0);
+  assert.ok(TriDevice._resourcesRegistered.includes(target));
+  t.mock.method(c.blitter, "Draw__Effect", () => true);
+  for (const name of [ "BeginFrame", "EndFrame", "BeginRenderContext", "EndRenderContext" ])
+    t.mock.method(Tr2Renderer, name, () => {});
+  body.ApplyDependantDiffuse(resource, { effect: {}, region: Float32Array.of(0, 0, 1, 1) });
+  assert.equal(c._targetRevisions.get(target), 1);
+  assert.equal(resource.GetTexture(), surface, "drawing retains the borrowed resource's native target");
+  const dispose = target.Dispose;
+  let releases = 0;
+  t.mock.method(target, "Dispose", function(...args) { releases++; return dispose.apply(this, args); });
+  composition.Destruct();
+  composition.Destruct();
+  assert.equal(releases, 1);
+  assert.equal(surface.IsValid(), false);
+  assert.deepEqual(c.targets, []);
+  assert.equal(c._targetRevisions.size, 0);
+});
+
+test("dependant diffuse targets retain independent library sizes and stable resources on the shared compositor", t =>
+{
+  const f = dependantFixture(t), entry = { diffuseSize: [ 128, 256 ] };
+  const first = f.body.CreateDependantDiffuse(entry);
+  const second = f.body.CreateDependantDiffuse({ diffuseSize: [ 512, 64 ] });
+  assert.equal(first, f.outputs[0].resource);
+  assert.equal(second, f.outputs[1].resource);
+  assert.notEqual(first, second);
+  assert.deepEqual(f.calls, [ [ "target", 128, 256, true ], [ "target", 512, 64, true ] ]);
+  entry.diffuseSize[0] = 1;
+  const effect = {}, region = Float32Array.of(.125, .25, .5, .25);
+  f.calls.length = 0;
+  assert.equal(f.body.ApplyDependantDiffuse(first, { effect, region }), true);
+  assert.equal(f.body.ApplyDependantDiffuse(second, { effect, region }), true);
+  assert.deepEqual(f.calls, [
+    [ "draw", f.outputs[0].target, 128, 256, effect, region, true, true ], [ "finish", f.outputs[0].target ],
+    [ "draw", f.outputs[1].target, 512, 64, effect, region, true, true ], [ "finish", f.outputs[1].target ]
+  ]);
+  assert.equal(f.calls[0][5], region, "the source crop is forwarded unchanged");
+  assert.equal(f.body.ApplyDependantDiffuse(first, { effect: {}, region }), true);
+  assert.equal(f.outputs.length, 2, "new supplies draw into the existing target");
+  assert.deepEqual(f.released, []);
+  f.composition.Destruct();
+  f.composition.Destruct();
+  assert.deepEqual(f.released, [ f.outputs[0].target, f.outputs[1].target, "blitter" ]);
+});
+
+test("absent dependant diffuse is a no-op and a present diffuse requires an owned resource", t =>
+{
+  const f = dependantFixture(t), resource = f.body.CreateDependantDiffuse({ diffuseSize: [ 16, 8 ] });
+  f.calls.length = 0;
+  assert.equal(f.body.ApplyDependantDiffuse(resource, null), false);
+  assert.deepEqual(f.calls, []);
+  assert.throws(() => f.body.ApplyDependantDiffuse({}, { effect: {}, region: Float32Array.of(0, 0, 1, 1) }), TypeError);
+  assert.deepEqual(f.calls, []);
+});
+
+for (const stage of [ "Draw", "Finish" ])
+{
+  test(`dependant diffuse preserves ${stage} failure without running later operations or disposing its target`, t =>
+  {
+    const f = dependantFixture(t), resource = f.body.CreateDependantDiffuse({ diffuseSize: [ 16, 8 ] });
+    const error = Error(stage + " failed");
+    t.mock.method(f.compositor, stage, () => { f.calls.push([ stage ]); throw error; });
+    f.calls.length = 0;
+    assert.throws(() => f.body.ApplyDependantDiffuse(resource, { effect: {}, region: Float32Array.of(0, 0, 1, 1) }), value => value === error);
+    assert.deepEqual(f.calls.map(call => call[0]), stage === "Draw" ? [ "Draw" ] : [ "draw", "Finish" ]);
+    assert.deepEqual(f.released, []);
+    assert.equal(f.outputs.length, 1);
+  });
+}
