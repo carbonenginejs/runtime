@@ -48,6 +48,9 @@ export class CjsPaperDollInstance
     /** Required foundation carriers, including pending preparation and retirement. */
     _browAttachments = new Set();
 
+    /** Mesh-dependant version groups, including their pending loads and retirement. */
+    _drapeAttachments = new Set();
+
     /** Fur-shell areas attached to borrowed face meshes. */
     _beardAttachments = new Set();
 
@@ -873,6 +876,300 @@ export class CjsPaperDollInstance
         this._beardAttachments.add(attachment);
         return attachment;
     }
+
+    /**
+     * Owns a dependant's version models, lazy switching and native retirement. Library versions and composed
+     * materials are inputs; this operation creates no wardrobe selection or material target.
+     * @adapted Application drape ownership uses native meshes and binding resets; Carbon has no paper-doll manager.
+     * @param {object} entry The actual library mesh-dependant entry, including its ordered versions.
+     * @param {object} foundation The resolved skeleton and support bindings.
+     * @param {object} options Host, shared surface consumers, signal, retirement fence and host callbacks.
+     * @returns {Promise<object>} Prepared initial model and explicit morph, state and lifetime operations.
+     */
+    async CreateDrapeAttachment(entry, foundation, { host, surface, signal, retireMaterials, onReady, onError })
+    {
+        signal.throwIfAborted();
+        if (typeof retireMaterials !== "function") throw new TypeError("Drape attachment needs a retirement fence");
+        const facts = structuredClone(entry), base = structuredClone(foundation);
+        const states = facts.versions.map((version, index) => ({ name: version.name, index, value: null, loading: null }));
+        const owners = new Set();
+        let closed = false, cleanup = null, listener = null, diffuse = null, current = 0, shown = null, visible = false;
+        const active = () => { signal.throwIfAborted(); if (closed) throw new Error("Drape attachment is disposed"); };
+        const wait = async resource =>
+        {
+            if (!resource) throw new Error("Drape attachment resource is unavailable");
+            await blue.resMan.Ready(resource);
+            active();
+        };
+        const bindDiffuse = owner =>
+        {
+            if (diffuse) for (const effect of owner.effects) effect.GetResourceByName("DiffuseMap").SetResource(diffuse);
+        };
+        const move = (owner, join) =>
+        {
+            if (join)
+            {
+                owner.model.meshes.length = 0;
+                for (const mesh of owner.meshes) if (!host.meshes.includes(mesh)) host.meshes.push(mesh);
+            }
+            else
+            {
+                for (const mesh of owner.meshes)
+                {
+                    const index = host.meshes.indexOf(mesh);
+                    if (index !== -1) host.meshes.splice(index, 1);
+                    if (!owner.model.meshes.includes(mesh)) owner.model.meshes.push(mesh);
+                }
+            }
+            for (const mesh of owner.meshes) mesh.display = join;
+        };
+        const retire = owner =>
+        {
+            if (owner.retirement) return owner.retirement;
+            owner.retirement = (async () =>
+            {
+                // These are raw preparation/morph operations, never their handlers which request retirement.
+                await Promise.allSettled([ owner.work, owner.morphWork ]);
+                const errors = [];
+                let changed = false;
+                for (const mesh of owner.meshes)
+                {
+                    mesh.display = false;
+                    const index = host.meshes.indexOf(mesh);
+                    if (index !== -1)
+                        try { host.meshes.splice(index, 1); changed = true; }
+                        catch (error) { errors.push(error); }
+                }
+                if (changed)
+                    try { host.ResetAnimationBindings(); }
+                    catch (error) { errors.push(error); }
+                for (const effect of owner.registered)
+                {
+                    const index = surface.indexOf(effect);
+                    if (index !== -1) surface.splice(index, 1);
+                }
+                owner.registered.length = 0;
+                if (owner.model)
+                    try { this.RemoveMorphEntries(owner.model); }
+                    catch (error) { errors.push(error); }
+                if (shown === owner) shown = null;
+                if (owner.state.value === owner) owner.state.value = null;
+                let retired = false;
+                try { await retireMaterials([ ...owner.effects ]); retired = true; }
+                catch (error) { errors.push(error); }
+                if (owner.meshes.some(mesh => host.meshes.includes(mesh))) errors.push(new Error("Drape remains attached to host"));
+                else if (retired)
+                {
+                    try
+                    {
+                        for (const effect of owner.effects) CjsGraph.finalDelete(effect);
+                        for (const mesh of owner.meshes) CjsGraph.finalDelete(mesh);
+                        if (owner.model) CjsGraph.finalDelete(owner.model);
+                        owners.delete(owner);
+                    }
+                    catch (error) { errors.push(error); }
+                }
+                if (errors.length) throw new AggregateError(errors, "Drape state retirement failed");
+            })();
+            owner.retirement.catch(() => {});
+            return owner.retirement;
+        };
+        const morph = owner =>
+        {
+            if (owner.morphStarted) return owner.morphWork;
+            owner.morphStarted = true;
+            // Retain the fence before invoking the listener: it may close the character synchronously.
+            let resolve, reject;
+            const work = new Promise((done, failed) => { resolve = done; reject = failed; });
+            owner.morphWork = work.then(() =>
+            {
+                active();
+                for (const effect of owner.effects)
+                {
+                    surface.push(effect);
+                    owner.registered.push(effect);
+                }
+                owner.ready = true;
+            });
+            try { Promise.resolve(listener(owner.model)).then(resolve, reject); }
+            catch (error) { reject(error); }
+            return owner.morphWork;
+        };
+        const load = state =>
+        {
+            if (state.loading) return state.loading;
+            active();
+            const owner = { state, model: null, meshes: [], effects: new Set(), areas: [], registered: [],
+                ready: false, morphStarted: false, morphWork: Promise.resolve(), work: null, retirement: null };
+            owners.add(owner);
+            owner.work = Promise.resolve().then(async () =>
+            {
+                active();
+                const input = await blue.characterLibrary.FetchMeshDependantInput(facts, state.index, base);
+                active();
+                const part = CjsCharacterPartBuilder.Build(input);
+                if (!part.model) throw new Error("Required drape state model is unavailable");
+                owner.model = new Tr2SkinnedModel();
+                try { CjsGraph.copy(part.model, owner.model); }
+                finally
+                {
+                    owner.meshes.push(...owner.model.meshes);
+                    for (const mesh of owner.meshes) for (const area of CjsPaperDollInstance.garmentAreas(mesh))
+                        if (area.effect) owner.effects.add(area.effect);
+                }
+                active();
+                await wait(owner.model.geometryRes);
+                for (const mesh of owner.meshes)
+                {
+                    mesh.InitializeGeometryResource();
+                    await wait(mesh.GetGeometryResource());
+                    mesh.display = false;
+                }
+                owner.model.RebuildCachedData();
+                if (!owner.model.GetSkeleton()) throw new Error("Drape skeleton is unavailable");
+                for (let position = 0; position < owner.meshes.length; position++)
+                {
+                    const mesh = owner.meshes[position], counts = new Map();
+                    for (const record of input.meshes[position].areas)
+                    {
+                        const ordinal = counts.get(record.batchType) || 0;
+                        counts.set(record.batchType, ordinal + 1);
+                        if (!record.shader) continue;
+                        const effect = mesh.GetAreas(record.batchType)[ordinal].effect;
+                        await wait(effect.effectResource);
+                        for (const [ name, path ] of Object.entries(input.supportBindings))
+                            if (effect.GetResourceByName(name)) effect.SetResourceTexture2D(name, path);
+                        if (diffuse) effect.GetResourceByName("DiffuseMap").SetResource(diffuse);
+                        owner.areas.push({ state: state.name, mesh: mesh.name, shader: effect.effectFilePath,
+                            authoredUV: record.authoredUV, setup: record.setup });
+                        for (const parameter of effect.resources)
+                        {
+                            const texture = CjsSchema.cast(parameter, TriTextureParameter), resource = texture?.GetResource();
+                            if (resource && resource !== diffuse) await wait(resource);
+                        }
+                    }
+                }
+                if (listener) await morph(owner);
+                active();
+                bindDiffuse(owner);
+                state.value = owner;
+            });
+            const operation = owner.work.catch(async error =>
+            {
+                try { await retire(owner); }
+                catch (failure) { throw new AggregateError([ error, failure ], "Drape preparation and retirement failed"); }
+                throw error;
+            });
+            state.loading = operation;
+            operation.then(() => { if (state.loading === operation) state.loading = null; },
+                () => { if (state.loading === operation) state.loading = null; });
+            return operation;
+        };
+        const attachment = {
+            states: states.map(state => state.name),
+            models: () => states.flatMap(state => state.value ? [ state.value.model ] : []),
+            meshes: () => states.flatMap(state => state.value ? state.value.meshes : []),
+            shownMeshes: () => shown ? shown.meshes : [],
+            describe: () => ({ states: states.map(state => state.name),
+                areas: structuredClone(states.flatMap(state => state.value ? state.value.areas : [])),
+                visible, state: states[current]?.name }),
+            setModelListener: value =>
+            {
+                active();
+                if (typeof value !== "function") throw new TypeError("Drape morph listener is required");
+                listener = value;
+                return Promise.all(states.filter(state => state.value).map(state =>
+                {
+                    const owner = state.value;
+                    return morph(owner).catch(async error =>
+                    {
+                        try { await retire(owner); }
+                        catch (failure) { throw new AggregateError([ error, failure ], "Drape morph and retirement failed"); }
+                        throw error;
+                    });
+                }));
+            },
+            setDiffuse: resource =>
+            {
+                active();
+                diffuse = resource;
+                for (const state of states) if (state.value)
+                    for (const effect of state.value.effects) effect.GetResourceByName("DiffuseMap").SetResource(resource);
+            },
+            show: (value, index = 0) =>
+            {
+                active();
+                const state = states[index];
+                if (!state) throw new RangeError("No drape tuck state " + index);
+                if (!state.value && !state.loading)
+                    load(state).then(() => { active(); return onReady(); }).catch(error =>
+                    {
+                        if (!closed && !signal.aborted) onError(error);
+                    });
+                const previous = current;
+                if (state.value?.ready && index !== current)
+                {
+                    bindDiffuse(state.value);
+                    current = index;
+                }
+                const next = value && states[current].value?.ready ? states[current].value : null;
+                if (shown !== next)
+                {
+                    try
+                    {
+                        if (shown) move(shown, false);
+                        if (next) move(next, true);
+                        host.ResetAnimationBindings();
+                    }
+                    catch (error)
+                    {
+                        current = previous;
+                        try
+                        {
+                            if (next) move(next, false);
+                            if (shown) move(shown, true);
+                            host.ResetAnimationBindings();
+                        }
+                        catch (failure) { throw new AggregateError([ error, failure ], "Drape switch and rollback failed"); }
+                        throw error;
+                    }
+                    shown = next;
+                }
+                visible = value;
+            },
+            dispose: () =>
+            {
+                if (cleanup) return cleanup;
+                closed = true;
+                signal.removeEventListener("abort", aborted);
+                cleanup = Promise.allSettled([ ...owners ].map(retire)).then(results =>
+                {
+                    const errors = results.filter(result => result.status === "rejected").map(result => result.reason);
+                    if (errors.length) throw new AggregateError(errors, "Drape attachment retirement failed");
+                    this._drapeAttachments.delete(attachment);
+                });
+                cleanup.catch(() => {});
+                return cleanup;
+            }
+        };
+        const aborted = () => { attachment.dispose().catch(() => {}); };
+        this._drapeAttachments.add(attachment);
+        signal.addEventListener("abort", aborted, { once: true });
+        try
+        {
+            if (!states.length) throw new RangeError("No drape tuck state 0");
+            await load(states[0]);
+            active();
+            return attachment;
+        }
+        catch (error)
+        {
+            try { await attachment.dispose(); }
+            catch (failure) { throw new AggregateError([ error, failure ], "Drape preparation and retirement failed"); }
+            throw error;
+        }
+    }
+
 
     /**
      * Prepares one required foundation carrier and owns its later attachment and retirement. The library
@@ -1972,12 +2269,13 @@ export class CjsPaperDollInstance
      */
     DisposeGarments()
     {
-        if (!this._garments.size && !this._beardAttachments.size && !this._browAttachments.size && this._garmentCleanup) return this._garmentCleanup;
+        if (!this._garments.size && !this._beardAttachments.size && !this._browAttachments.size && !this._drapeAttachments.size && this._garmentCleanup) return this._garmentCleanup;
         const retiring = [];
         if (this._garmentCleanup) retiring.push(this._garmentCleanup);
         for (const slot of this._garments.values()) retiring.push(slot.dispose());
         for (const attachment of this._beardAttachments) retiring.push(attachment.dispose());
         for (const attachment of this._browAttachments) retiring.push(attachment.dispose());
+        for (const attachment of this._drapeAttachments) retiring.push(attachment.dispose());
         this._garments.clear();
         this._morphEntries.clear();
         const completion = Promise.allSettled(retiring).then(results =>

@@ -468,6 +468,47 @@ export class CjsCharacterLibraryManager
     }
 
     /**
+     * Resolves one actual drawn-dependant version without inventing a wardrobe option or initializing resources.
+     * @param {{path: string, category: string, versions: Array<{index: number, name: string, model: string}>}} entry The library's dependant entry.
+     * @param {number} index The version's array index, matching its authored contiguous version index.
+     * @param {{skeleton: string, supportBindings: {CutMaskMap: string}}} foundation The resolved skeleton and support input.
+     * @returns {Promise<{part: string, category: string, version: {index: number, name: string, model: string},
+     *   modelPath: string, model: object, meshes: object[], skeleton: string, supportBindings: {CutMaskMap: string}}>} Independent inert construction facts and authored UV evidence.
+     * @throws {RangeError} For a missing or invalid version index, before any model read.
+     * @throws {Error} For failed model reads or library replacement while reading.
+     * @adapted Application dependant construction uses existing library facts; Carbon has no paper-doll dependant query.
+     */
+    async FetchMeshDependantInput(entry, index, foundation)
+    {
+        if (!Number.isInteger(index) || index < 0 || !entry.versions[index] || entry.versions[index].index !== index)
+            throw new RangeError("No drape tuck state " + index);
+        const generation = this._installGeneration;
+        const selected = CjsCharacterLibraryManager.copy(entry), support = CjsCharacterLibraryManager.copy(foundation);
+        const version = selected.versions[index], path = version.model;
+        const areas = await this.FetchModelAreas(path, selected.category);
+        if (generation !== this._installGeneration) throw new Error("Character library was replaced during a mesh dependant load.");
+        const model = await this._FetchModelValues(path);
+        if (generation !== this._installGeneration) throw new Error("Character library was replaced during a mesh dependant load.");
+        const native = CjsGraph.from(null, model, { initialize: false });
+        const meshes = CjsCharacterLibraryManager.copy(areas.meshes);
+        for (let position = 0; position < meshes.length; position++)
+        {
+            const counts = new Map();
+            for (const area of meshes[position].areas)
+            {
+                const ordinal = counts.get(area.batchType) || 0;
+                counts.set(area.batchType, ordinal + 1);
+                const effect = native.meshes[position].GetAreas(area.batchType)[ordinal].effect;
+                const transform = effect ? effect.FindParameterByName("TransformUV0") : null;
+                area.authoredUV = transform ? Array.from(transform.value) : null;
+            }
+        }
+        return { part: selected.path, category: selected.category, version, modelPath: path,
+            model: CjsCharacterLibraryManager.copy(model), meshes, skeleton: support.skeleton,
+            supportBindings: { CutMaskMap: support.supportBindings.CutMaskMap } };
+    }
+
+    /**
      * Lists part folders represented by indexed source files, including those with no metadata.
      * Type files belong to the folder above their explicit types subdirectory.
      * @returns {Array<string>} Canonical folder identities, without fetching bytes.
