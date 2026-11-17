@@ -4,6 +4,9 @@ import { CjsGraphFormat as Format, opaqueBytes } from "../../src/blue/formats/gr
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
 import { registerClass } from "../../src/blue/exposure/classes/registry.js";
 import { fixtures } from "./graph-fixtures.js";
+import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
+import { INotify } from "../../src/blue/exposure/INotify.js";
+import { IList } from "../../src/blue/exposure/IList.js";
 
 const { Node, name } = fixtures("GraphText");
 const options = { customHandlers: { state: opaqueBytes("state") } };
@@ -138,8 +141,6 @@ test("numbers never silently wrap or lose unsafe 64-bit precision", () =>
 
 test("mapped lifecycle runs once, after cycles resolve, and method presence alone does not run it", () =>
 {
-    class IInitialize {}
-    CjsSchema.define(IInitialize, { name: "IInitialize" });
     let calls = 0;
     class Life { peer = null; Initialize() { assert.equal(this.peer.peer, this); calls++; } }
     CjsSchema.define(Life, { name: "GraphLife", members: [{ name: "peer", key: "peer", type: { kind: "rootRef", className: "GraphLife" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }] });
@@ -150,6 +151,63 @@ test("mapped lifecycle runs once, after cycles resolve, and method presence alon
     read(graph);
     assert.equal(calls, 2);
 });
+
+test("an unregistered mapped name cannot initialize a runtime graph object", () =>
+{
+    class Spoof { static className = "IInitialize"; }
+    let calls = 0;
+    class Owner { Initialize() { calls++; } }
+    CjsSchema.define(Owner, { name: "GraphSpoofInitialize" });
+    CjsSchema.be.interface(Spoof)(Owner);
+    const result = read({ _type: "GraphSpoofInitialize" });
+    assert.equal(result.root.constructor, Owner);
+    assert.deepEqual(result.reports, []);
+    assert.equal(calls, 0);
+});
+
+test("a genuine chained initializer runs once and respects initialize false", () =>
+{
+    let calls = 0;
+    class Parent { Initialize() { calls++; } }
+    class Child extends Parent {}
+    CjsSchema.define(Parent, { name: "GraphInitializeParent" });
+    CjsSchema.be.interface(IInitialize)(Parent);
+    CjsSchema.define(Child, { name: "GraphInitializeChild" });
+    CjsSchema.be.chainTo(Parent)(Child);
+    assert.deepEqual(read({ _type: "GraphInitializeChild" }).reports, []);
+    assert.equal(calls, 1);
+    const input = JSON.stringify({ format: Format.wireFormat, version: 1, root: { _type: "GraphInitializeChild" } });
+    assert.deepEqual(Format.read(input, { emit: "runtime", initialize: false }).reports, []);
+    assert.equal(calls, 1);
+});
+
+for (const spoofInitialize of [false, true])
+{
+    test(`unregistered mapped names ${spoofInitialize ? "do not suppress genuine" : "do not enable"} notifications`, () =>
+    {
+        class Spoof { static className = spoofInitialize ? "IInitialize" : "INotify"; }
+        class Owner
+        {
+            value = 0;
+            notifications = [];
+            initialized = 0;
+            OnModified(member) { this.notifications.push(member); }
+            Initialize() { this.initialized++; }
+        }
+        const name = spoofInitialize ? "GraphSpoofSuppressNotify" : "GraphSpoofNotify";
+        CjsSchema.define(Owner, { name, members: [{
+            name: "value", key: "value", type: { kind: "int32" },
+            exposure: { macro: "MAP_ATTRIBUTE", flags: CjsSchema.be.PERSIST | CjsSchema.be.NOTIFY },
+            edit: { persist: true, notify: true }
+        }] });
+        CjsSchema.be.interface(...(spoofInitialize ? [INotify, Spoof] : [Spoof]))(Owner);
+        const result = read({ _type: name, value: 7 });
+        assert.deepEqual(result.reports, []);
+        assert.equal(result.root.value, 7);
+        assert.deepEqual(result.root.notifications, spoofInitialize ? ["value"] : []);
+        assert.equal(result.root.initialized, 0);
+    });
+}
 
 test("struct collections allocate new value storage and embedded aliases resolve canonically", () =>
 {
@@ -236,8 +294,6 @@ test("failed struct collections retain every previous element unchanged", () =>
 
 test("native IList rejection restores previous contents and does not initialize rejected children", () =>
 {
-    class IList {}
-    CjsSchema.define(IList, { name: "IList" });
     let initialized = 0;
     class Item { value = 0; Initialize() { initialized++; } }
     class NativeList extends Array

@@ -2,7 +2,7 @@ import { createHandlers } from "./core/dataTypes.js";
 import { readEnvelope, writeEnvelope } from "./core/text.js";
 import { CjsSchema } from "../../schema/CjsSchema.js";
 import { getClassRegistration } from "../../exposure/classes/registry.js";
-import { mappedInterfaces } from "../../compose/interface.js";
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { dataType, isRecord, memberPath, put } from "./core/dataTypes.js";
 const RESERVED = new Set(["_type", "_id", "_ref", "__bluemetadata__"]);
@@ -140,7 +140,7 @@ export class CjsGraphFormat extends CjsFormat
     }
 
     /**
-     * Read interface metadata, never infer exposure from the presence of a method.
+     * Read qualified interface names from the graph record, never infer exposure from a method or name stamp.
      *
      * @param {object} instance Instance to test.
      * @param {string} name Interface class name.
@@ -148,11 +148,7 @@ export class CjsGraphFormat extends CjsFormat
      */
     static _mapped(instance, name)
     {
-                    for (const Interface of mappedInterfaces(instance.constructor))
-                    {
-                                    if (CjsSchema.getClassName(Interface) === name) return true;
-                    }
-                    return false;
+                    return CjsGraph._getTypeInfo(instance.constructor).interfaces.has(name);
     }
 
     /**
