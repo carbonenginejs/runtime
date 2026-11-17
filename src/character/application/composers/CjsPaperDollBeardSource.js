@@ -1,5 +1,7 @@
 import { blue } from "#blue";
 import { CjsPaperDollCompositor } from "../compositor/CjsPaperDollCompositor.js";
+import { CjsPaperDollInstance } from "../CjsPaperDollInstance.js";
+import { TriBatchType } from "#consts/graphics";
 
 /**
  * Prepares one beard style's base material layer and draws its stable fur length target using the
@@ -69,6 +71,52 @@ export class CjsPaperDollBeardSource
         const own = layer.DiffuseMap;
         c.Draw(target.target, target.width, target.height, own.effect, own.region, false, true);
         c.Finish(target.target);
+    }
+
+    /**
+     * Loads and qualifies the authored fur effect, waits for its resources, applies the library's shader setup,
+     * then binds the stable length target. The resource manager owns the effect; this source never deletes it.
+     * @param {?string} path The caller-discovered `stubble.black`, or null for a baked-only style.
+     * @param {string} category The library's beard category for shader setup.
+     * @returns {Promise<?object>} The prepared effect, or null for a baked-only style.
+     * @adapted Moves the application's fur effect preparation from Graphene without changing discovery or lifetime.
+     */
+    async PrepareEffect(path, category)
+    {
+        if (!path) return null;
+        if (!this._length || !this._neutral) throw new Error("Beard length target is not prepared");
+        const effect = await this._build.Ready(blue.resMan.LoadObject(path));
+        // LoadObject logs failed reads and returns null, as Carbon's does.
+        if (!effect) throw new Error("Cannot load beard effect " + path);
+        if (!/\/skinnedavatarfurshells\.fx$/iu.test(effect.effectFilePath)) throw new Error("Unqualified beard effect " + path);
+        await this._build.Ready(blue.resMan.Ready(effect.effectResource));
+        for (const parameter of effect.resources)
+        {
+            const resource = parameter.GetResource();
+            if (resource) await this._build.Ready(blue.resMan.Ready(resource));
+        }
+        const { setup } = blue.characterLibrary.GetEffectSetup(effect, category, TriBatchType.TRIBATCHTYPE_TRANSPARENT);
+        CjsPaperDollInstance.applyAreaSetup(effect, setup);
+        effect.GetResourceByName("LengthTexture").SetResource(this._length.resource);
+        return effect;
+    }
+
+    /**
+     * Polls every resource even after one fails, so resource renewal remains independent.
+     * @param {?object} effect The prepared fur effect, or null for a baked-only style.
+     * @returns {boolean} Whether the effect and all its non-null resources are good.
+     */
+    IsEffectReady(effect)
+    {
+        if (!effect) return true;
+        let ready = true;
+        if (!effect.IsGood()) ready = false;
+        for (const parameter of effect.resources)
+        {
+            const resource = parameter.GetResource();
+            if (resource && !resource.IsGood()) ready = false;
+        }
+        return ready;
     }
 
     /**
