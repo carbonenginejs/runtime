@@ -26,13 +26,13 @@ for (const entry of [ "trinity/index.js", "sof/index.js", "audio/index.js", "cha
 
 const { blue } = await load("blue/index.js");
 const { CjsSchema } = await load("blue/schema/index.js");
-const { CjsBlueGraph } = await load("blue/formats/graph/index.js");
+const { BeObjectMetadata } = await load("blue/services/BlueObjectMetadata.js");
 const { CjsGraph } = await load("global/graph/index.js");
 const { ClassInfo } = await load("global/blueexposure/ClassInfo.js");
 const { getClassRegistrations, getRegisteredConstructor } = await load("global/blueexposure/registry.js");
 const { baseList, hasOwnInterfaceTable, mappedInterfaces } = await load("blue/compose/interface.js");
 
-CjsBlueGraph.register(blue.classes);
+CjsGraph.setMetadataStore(BeObjectMetadata);
 console.log = () => {};
 
 const COMPOSED = Symbol.for("carbonenginejs.compose.interfaces");

@@ -28,14 +28,14 @@ function walk(dir, files = [])
 }
 for (const file of walk(DIST).sort()) await import(pathToFileURL(file).href);
 
-const { blue } = await load("blue/index.js");
+await load("blue/index.js");
 const { CjsSchema } = await load("blue/schema/index.js");
-const { CjsBlueGraph } = await load("blue/formats/graph/index.js");
+const { BeObjectMetadata } = await load("blue/services/BlueObjectMetadata.js");
 const { CjsGraph } = await load("global/graph/index.js");
 const { CjsCharacterObjectBuilder } = await load("character/formats/CjsCharacterObjectBuilder.js");
 const { CjsCharacterLibraryConfiguration } = await load("character/library/CjsCharacterLibraryConfiguration.js");
 
-CjsBlueGraph.register(blue.classes);
+CjsGraph.setMetadataStore(BeObjectMetadata);
 
 // BlueVariable's double AreEqual, which SkipEquals uses: a get leaves out what is this close to a default.
 const DOUBLE_TOLERANCE = 1e-12;
@@ -166,7 +166,6 @@ for (const entry of all)
 const { BlackReader } = await load("blue/formats/black/BlackReader.js");
 /** A file root through BlackReader, without Initialize; throws its message when the read fails. */
 const readBlack = bytes => { const reader = new BlackReader(); reader.SetDoInitialize(false); const root = reader.ReadFromStream(bytes); if (root === null) throw new Error(reader.GetErrorMessage()); return root; };
-const { BeObjectMetadata } = await load("blue/services/BlueObjectMetadata.js");
 const { EveSOFDataMgr } = await load("sof/EveSOFDataMgr.js");
 const dataMgr = new EveSOFDataMgr();
 const metadata = stats.metadata = { hulls: 0, items: 0, get: 0, kept: 0, lost: 0, diff: 0, threw: 0 };

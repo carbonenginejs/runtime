@@ -30,18 +30,18 @@ function walk(dir, files = [])
 }
 for (const file of walk(DIST).sort()) await import(pathToFileURL(file).href);
 
-const { blue } = await load("blue/index.js");
+await load("blue/index.js");
 const { CjsSchema } = await load("blue/schema/index.js");
 const { BlackReader } = await load("blue/formats/black/BlackReader.js");
 /** A file root through BlackReader, without Initialize; throws its message when the read fails. */
 const readBlack = bytes => { const reader = new BlackReader(); reader.SetDoInitialize(false); const root = reader.ReadFromStream(bytes); if (root === null) throw new Error(reader.GetErrorMessage()); return root; };
 const { DictReader } = await load("blue/formats/graph/DictReader.js");
-const { CjsBlueGraph } = await load("blue/formats/graph/index.js");
+const { BeObjectMetadata } = await load("blue/services/BlueObjectMetadata.js");
 const { CjsGraph } = await load("global/graph/index.js");
 const { Copier } = await load("blue/exposure/Copier.js");
 const { getClassRegistrations } = await load("global/blueexposure/registry.js");
 
-CjsBlueGraph.register(blue.classes);
+CjsGraph.setMetadataStore(BeObjectMetadata);
 
 process.on("unhandledRejection", () => {});
 process.on("uncaughtException", () => {});
