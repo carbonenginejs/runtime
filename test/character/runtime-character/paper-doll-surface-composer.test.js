@@ -6,6 +6,93 @@ import { Tr2Effect } from "../../../npm/dist/trinity/index.js";
 import "../../support/frameLoop.js";
 
 const ROOT = "res:/graphics/character/female/paperdoll/";
+
+function surfaceLayerFixture(t, outputs = [ [ "head", "NormalMap" ] ])
+{
+  const composition = new CjsPaperDollComposition(null, new AbortController().signal), draws = [], notes = [];
+  const c = composition.compositor;
+  t.mock.method(c, "TargetTexture", () => ({ target: {}, resource: {} }));
+  t.mock.method(c, "Draw", (...args) => draws.push(args));
+  t.mock.method(c.blitter, "Destruct", () => {});
+  t.after(() => composition.Destruct());
+  for (const [ region, channel ] of outputs) composition.AddOutput({ target: PaperDollTarget.SURFACE, region, channel,
+    width: 16, height: 8, base: () => "base" });
+  const build = { report: { surfaceDetails: { updates: 0 } } }, surface = new CjsPaperDollSurfaceComposer(composition, build);
+  surface._decals = new Map();
+  surface._onChange = message => notes.push(message);
+  const capture = names => ({ order: names, lists: { order: names }, paint: {}, later: {},
+    scars: { option: "" }, aging: { option: "" }, scarring: { option: "" } });
+  return { composition, surface, build, draws, notes, capture };
+}
+
+test("surface selectors receive current values for normal and specular in any region, with standalone invocation and unchanged layers", t =>
+{
+  const f = surfaceLayerFixture(t, [ [ "hair", "NormalMap" ], [ "body", "SpecularMap" ], [ "head", "DiffuseMap" ] ]);
+  const effect = {}, region = [], layer = { effect, region, writeRGBA: true }, calls = [];
+  f.surface.SetLayers(function(...args) { assert.equal(this, undefined); calls.push(args); return [ layer, layer ]; });
+  const capture = f.capture([ "paint" ]);
+  f.surface.Apply(capture);
+  assert.deepEqual(calls, [ [ "paint", capture.paint, "hair", "NormalMap" ], [ "paint", capture.paint, "body", "SpecularMap" ] ]);
+  assert.equal(calls[0][1], capture.paint);
+  const draws = f.draws.filter(args => args[3] === effect);
+  assert.equal(draws.length, 4);
+  assert.ok(draws.every(args => args[4] === region && args[6] === true));
+  const sourceLayers = f.composition._sources.get("paint").GetLayers(capture.paint, "head", "NormalMap");
+  assert.equal(sourceLayers[0], layer);
+  assert.equal(sourceLayers[1], layer);
+  assert.equal(f.build.report.surfaceDetails.updates, 1);
+});
+
+test("surface parts register once despite duplicate order entries, exclude direct sources and use replacement selectors", t =>
+{
+  const f = surfaceLayerFixture(t), registered = [], original = f.composition.AddPartLayers.bind(f.composition);
+  t.mock.method(f.composition, "AddPartLayers", (name, handler) => { registered.push(name); return original(name, handler); });
+  const direct = { GetLayers: () => [] };
+  f.composition.SetSource("runtime", direct);
+  const old = [], next = [];
+  f.surface.SetLayers((...args) => { old.push(args); return []; });
+  f.surface.Apply(f.capture([ "paint", "paint", "runtime" ]));
+  assert.deepEqual(registered, [ "paint" ]);
+  assert.equal(old.length, 2);
+  f.surface.SetLayers((...args) => { next.push(args); return []; });
+  f.surface.Apply(f.capture([ "runtime", "paint" ]));
+  assert.deepEqual(registered, [ "paint" ]);
+  assert.equal(old.length, 2);
+  assert.equal(next.length, 1);
+  assert.equal(f.composition._sources.get("runtime"), direct);
+});
+
+test("surface registration failure retains its handled marker, stops reporting, and does not retry on later apply", t =>
+{
+  const f = surfaceLayerFixture(t), failure = Error("registration failed"), registrations = [];
+  const original = f.composition.AddPartLayers.bind(f.composition);
+  t.mock.method(f.composition, "AddPartLayers", (name, handler) =>
+  {
+    registrations.push(name);
+    if (name === "paint") throw failure;
+    return original(name, handler);
+  });
+  assert.throws(() => f.surface.Apply(f.capture([ "paint", "later" ])), error => error === failure);
+  assert.deepEqual(f.draws, []);
+  assert.equal(f.build.report.surfaceDetails.updates, 0);
+  assert.deepEqual(f.notes, []);
+  f.surface.Apply(f.capture([ "paint", "later" ]));
+  assert.deepEqual(registrations, [ "paint", "later" ]);
+  assert.equal(f.composition.HasSource("paint"), false);
+  assert.equal(f.composition.HasSource("later"), true);
+  assert.equal(f.build.report.surfaceDetails.updates, 1);
+});
+
+test("surface selector failure stops layer rendering and leaves its report and notifications unchanged", t =>
+{
+  const f = surfaceLayerFixture(t), failure = Error("selector failed");
+  f.surface.SetLayers(() => { throw failure; });
+  const report = structuredClone(f.build.report.surfaceDetails);
+  assert.throws(() => f.surface.Apply(f.capture([ "paint" ])), error => error === failure);
+  assert.deepEqual(f.draws.map(args => args[3]), [ "base" ]);
+  assert.deepEqual(f.build.report.surfaceDetails, report);
+  assert.deepEqual(f.notes, []);
+});
 const AGING = ROOT + "makeup/aging/aging_01/";
 const FILES = [ AGING + "types/aging_01.type", AGING + "comp_head_tn.png", AGING + "comp_head_s.png", AGING + "comp_body_s.png",
   ROOT + "makeup/scarring/scarring_01/types/scarring_01.type", ROOT + "makeup/scarring/scarring_01/comp_head_tn.png" ];

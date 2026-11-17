@@ -36,6 +36,12 @@ export class CjsPaperDollSurfaceComposer
     /** Notes a change, for the build's log. @type {function(string): void} */
     _onChange = null;
 
+    /** Current selector for parts without a directly installed source. @type {Function} */
+    _layerSource = () => [];
+
+    /** Parts whose surface handler has already been registered. @type {Set<string>} */
+    _surfaceHandled = new Set();
+
     /**
      * @param {CjsPaperDollComposition} composition The character's composition.
      * @param {{ Ready: function(Promise<*>): Promise<*>, report: object, content: { root: string } }} build The build served.
@@ -110,12 +116,34 @@ export class CjsPaperDollSurfaceComposer
     }
 
     /**
+     * Replaces the selector used by existing and future surface layer handlers.
+     * @param {function(string, object, string, string): object[]} select Ordered layers for a part, capture, region and channel.
+     * @returns {void}
+     * @adapted Moves the host's replaceable surface selector into the existing composer; the host retains rebuild requests.
+     */
+    SetLayers(select)
+    {
+        this._layerSource = select;
+    }
+
+    /**
      * The target's binding (`CjsPaperDollInstance`'s `surface`): draws the captured surface and binds the four maps.
      * @param {object} target The surface target's capture.
      * @returns {void}
+     * @adapted Registers the host's existing surface handlers before drawing, retaining once-per-part and failed-registration state.
      */
     Apply(target)
     {
+        for (const name of target.order) if (!this._surfaceHandled.has(name) && !this.composition.HasRuntimeSource(name))
+        {
+            this._surfaceHandled.add(name);
+            this.composition.AddPartLayers(name, (part, region, channel) =>
+            {
+                if (!CHANNELS.includes(channel)) return [];
+                const select = this._layerSource;
+                return select(name, part, region, channel);
+            });
+        }
         this.composition.Apply(PaperDollTarget.SURFACE, target);
         const report = this._build.report.surfaceDetails;
         // Options prepared since Prepare (each loads on first apply) join the report.
