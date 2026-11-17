@@ -435,21 +435,18 @@ test("custom assignment precedes mapped initialization, which suppresses notific
   assert.equal(rejecting.value, 4, "initialization failure retains completed member writes");
 });
 
-test("mapped interface identity survives inherited mappings and other constructor identities", () =>
+test("registered initialization survives an explicit inherited exposure chain", () =>
 {
-  class AnotherInitializeContract {}
-  Object.defineProperty(AnotherInitializeContract, CJS_CLASS_NAME, { value: "IInitialize" });
   class CopierMappedBase
   {
     initialized = 0;
     Initialize() { this.initialized++; return true; }
   }
-  CjsSchema.be.interface(AnotherInitializeContract)(CopierMappedBase);
+  CjsSchema.be.interface(IInitialize)(CopierMappedBase);
   CjsSchema.define(CopierMappedBase, { name: "CopierMappedBase", fields: {} });
   class CopierMappedDerived extends CopierMappedBase {}
   CjsSchema.define(CopierMappedDerived, { name: "CopierMappedDerived", fields: {} });
   CjsSchema.meta.exposureChainTo(CopierMappedBase)(CopierMappedDerived);
-  assert.notEqual(AnotherInitializeContract, IInitialize);
   assert.equal(blue.classes.CopyTo(new CopierMappedDerived(), null).initialized, 1);
 });
 
@@ -537,4 +534,50 @@ test("the Copier and DictReader create through the class registry, so an abstrac
   // Carbon's Copier (Copier.cpp:85) and DictReader (DictReader.cpp:80-81) ask BeClasses, whose abstract factory refuses.
   assert.equal(blue.classes.CopyTo(Object.assign(new CopierAbstract(), { value: 2 }), null), null);
   assert.throws(() => new DictReader().CreateObject({ _type: "CopierAbstractClass", value: 2 }), /Failed to create an instance of CopierAbstractClass/);
+});
+
+for (const [ name, stamp, notify, expected ] of [
+  [ "INotify", "className", false, [] ],
+  [ "IInitialize", "className", true, [ "value" ] ],
+  [ "ICopierCustomAssignment", "className", false, [] ],
+  [ "IInitialize", CJS_CLASS_NAME, true, [ "value" ] ]
+])
+{
+  test(`an unregistered ${name} ${String(stamp)} mapping cannot authorize copy callbacks`, () =>
+  {
+    class UnregisteredContract {}
+    Object.defineProperty(UnregisteredContract, stamp, { value: name });
+    class CopierUnregisteredMapping
+    {
+      value = 0;
+      calls = [];
+      OnModified(member) { this.calls.push(member); return true; }
+      Initialize() { this.calls.push("initialize"); return true; }
+      AssignTo(other) { other.calls.push("assign"); return true; }
+    }
+    CjsSchema.be.define(CopierUnregisteredMapping, {
+      name: `CopierUnregistered${name}${typeof stamp === "symbol" ? "Symbol" : "Name"}`,
+      fields: { value: [ type.int32, be.mapAttribute(be.PERSIST) ] }
+    });
+    CjsSchema.be.interface(UnregisteredContract)(CopierUnregisteredMapping);
+    if (notify) CjsSchema.be.interface(INotify)(CopierUnregisteredMapping);
+
+    const source = Object.assign(new CopierUnregisteredMapping(), { value: 7 });
+    const dest = new CopierUnregisteredMapping();
+    assert.equal(blue.classes.CopyTo(source, dest), dest);
+    assert.equal(dest.value, 7);
+    assert.deepEqual(dest.calls, expected);
+  });
+}
+
+test("an unnamed listed interface still rejects the copy", () =>
+{
+  class UnnamedContract {}
+  class CopierUnnamedMapping {}
+  CjsSchema.be.define(CopierUnnamedMapping, { name: "CopierUnnamedMapping", fields: {} });
+  CjsSchema.be.interface(UnnamedContract)(CopierUnnamedMapping);
+  assert.throws(() => new Copier().CopyTo(new CopierUnnamedMapping(), new CopierUnnamedMapping()), {
+    name: "TypeError",
+    message: "Copier interface mappings require a declared class identity."
+  });
 });

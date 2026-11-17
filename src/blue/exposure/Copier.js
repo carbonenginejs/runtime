@@ -40,6 +40,7 @@
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { CjsSchema } from "#schema";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { cloneCarbonValue, coerceCarbonMathInto, coerceCarbonTypedArrayInto, coerceCarbonValuesInto } from "../schema/types/index.js";
 import { ICopier } from "./ICopier.js";
 import { hasOwnInterfaceTable, mappedInterfaces } from "../compose/interface.js";
@@ -379,7 +380,7 @@ export class Copier extends ICopier
     return true;
   }
 
-  /** Queries native exposure mappings by their stable declared identity. */
+  /** Queries registered interface facts while retaining unnamed-mapping validation and template exceptions. */
   static _mapsInterface(Constructor, name)
   {
     for (const Interface of mappedInterfaces(Constructor))
@@ -391,7 +392,7 @@ export class Copier extends ICopier
       // unnamed LISTED interface is an error.
       if (!identity && hasOwnInterfaceTable(Interface)) continue;
       if (!identity) throw new TypeError("Copier interface mappings require a declared class identity.");
-      if (identity === name) return true;
+      if (identity === name) return CjsGraph._getTypeInfo(Constructor).interfaces.has(name);
     }
     return false;
   }
