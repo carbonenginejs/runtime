@@ -80,6 +80,34 @@ export class CjsPaperDollHairSource
     }
 
     /**
+     * The ready scalp layer's diffuse in the captured colours, retaining its effect and cutout identities.
+     * @param {{head: ?object}} maps The selected style's prepared maps.
+     * @param {ArrayLike<number>[]} colors The captured diffuse colours.
+     * @returns {?{effect: object, region: Float32Array}} A fresh layer wrapper, or null without a scalp layer.
+     * @adapted Application head-layer selection moves from the host without adding readiness or suppression policy.
+     */
+    GetHeadDiffuse(maps, colors)
+    {
+        if (!maps.head) return null;
+        maps.head.SetColors(colors);
+        const { effect, region } = maps.head.DiffuseMap;
+        return { effect, region };
+    }
+
+    /**
+     * The ready scalp layer for a requested channel, without changing its colours.
+     * @param {{head: ?object}} maps The selected style's prepared maps.
+     * @param {string} channel The channel requested by the composition.
+     * @returns {object[]} A fresh array retaining the existing layer, or empty where absent.
+     * @adapted Preserves the application's channel lookup; region gating and lazy selection remain with the caller.
+     */
+    GetHeadSurface(maps, channel)
+    {
+        const layer = maps.head && maps.head[channel];
+        return layer ? [ layer ] : [];
+    }
+
+    /**
      * Prepares the hair region before the scalp region, retaining each material layer's independent cutouts.
      * @param {{ roles: object[], defaultPalette: ?string }} style The resolved library roles and palette path.
      * @returns {Promise<{hair: ?object, head: ?object}>} The material layers; null where a region has no diffuse source.
