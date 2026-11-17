@@ -133,7 +133,7 @@ test("DisposeGarments waits for an attached beard's retirement", async t =>
 
 test("beard retains a partially inserted area when rollback removal fails", async t =>
 {
-    const f = fixture(t), face = f.faceMeshes[0], second = f.faceMeshes[1].transparentAreas;
+    const f = fixture(t), face = f.faceMeshes[0], second = f.faceMeshes[1];
     const remove = face.RemoveArea;
     let failed = false;
     t.mock.method(face, "RemoveArea", function(batch, area)
@@ -141,7 +141,7 @@ test("beard retains a partially inserted area when rollback removal fails", asyn
         if (!failed) { failed = true; throw Error("synthetic rollback removal failure"); }
         return remove.call(this, batch, area);
     });
-    t.mock.method(second, "Append", () => { throw Error("synthetic insertion failure"); });
+    t.mock.method(second, "AddArea", () => { throw Error("synthetic insertion failure"); });
     assert.throws(() => f.slot.apply(new Tr2Effect()), /Beard attachment rollback failed/);
     const retained = f.owned();
     assert.equal(retained.length, 1, "the unremoved area is still owned by the attachment");
@@ -179,11 +179,11 @@ for (const mode of ["remove", "reset"]) test(`beard disposal reports ${mode} fai
 
 for (const mode of ["refuse", "throw-after-insert"]) test(`beard rolls back partial insertion: ${mode}`, async t =>
 {
-    const f = fixture(t), list = f.faceMeshes[1].transparentAreas, append = list.Append;
-    t.mock.method(list, "Append", function(area)
+    const f = fixture(t), mesh = f.faceMeshes[1], add = mesh.AddArea;
+    t.mock.method(mesh, "AddArea", function(batch, area)
     {
         if (mode === "refuse") return false;
-        append.call(this, area);
+        add.call(this, batch, area);
         throw Error("synthetic insertion failure");
     });
     assert.throws(() => f.slot.apply(new Tr2Effect()));
