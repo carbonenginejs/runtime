@@ -45,6 +45,9 @@ export class CjsPaperDollInstance
     /** Garment slots owned by this instance, by definition member. */
     _garments = new Map();
 
+    /** Required foundation carriers, including pending preparation and retirement. */
+    _browAttachments = new Set();
+
     /** Fur-shell areas attached to borrowed face meshes. */
     _beardAttachments = new Set();
 
@@ -870,6 +873,184 @@ export class CjsPaperDollInstance
         this._beardAttachments.add(attachment);
         return attachment;
     }
+
+    /**
+     * Prepares one required foundation carrier and owns its later attachment and retirement. The library
+     * supplies inert facts; composed brow outputs remain borrowed. Initial bulk morph preparation may finish
+     * before attach(), while a later foundation supplies its awaited model hook to that operation.
+     * @adapted Application-owned foundation geometry uses native graph/resource lifetimes; Carbon has no brow application.
+     * @param {object} foundation The actual resolved foundation, including its dependency closure.
+     * @param {object} options Host, borrowed diffuse/material resources, build signal and material retirement fence.
+     * @returns {Promise<object>} Prepared carrier with explicit morph-before-join and disposal operations.
+     */
+    async CreateBrowAttachment(foundation, { host, diffuse, material, signal, retireMaterials })
+    {
+        signal.throwIfAborted();
+        if (typeof retireMaterials !== "function") throw new TypeError("Brow attachment needs a retirement fence");
+        const meshes = [], effects = new Set(), areas = [];
+        let input = null, model = null, closed = false, attached = false, selected = false;
+        let preparation = null, morphWork = Promise.resolve(), joining = null, cleanup = null;
+        const active = () => { signal.throwIfAborted(); if (closed) throw new Error("Brow attachment is disposed"); };
+        const wait = async resource =>
+        {
+            if (!resource) throw new Error("Brow attachment resource is unavailable");
+            await blue.resMan.Ready(resource);
+            active();
+        };
+        const attachment = {
+            get model() { return model; },
+            meshes,
+            get part() { return input.part; },
+            describe: () => ({ path: input.modelPath, dependency: structuredClone(input.dependencies),
+                areas: structuredClone(areas) }),
+            bindMaterial: values =>
+            {
+                active();
+                for (const effect of effects) for (const [ name, resource ] of Object.entries(values))
+                    effect.GetResourceByName(name).SetResource(resource);
+            },
+            attach: (onModel = null) =>
+            {
+                active();
+                if (attached) return Promise.resolve();
+                if (joining) return joining;
+                // Capture an already-running initial morph promise before cancellation can retire this owner.
+                // Disposal waits the raw work, not the rejection handler that itself requests disposal.
+                try { morphWork = Promise.resolve(onModel ? onModel(model) : null); }
+                catch (error) { morphWork = Promise.reject(error); }
+                joining = morphWork.then(() =>
+                {
+                    active();
+                    model.meshes.length = 0;
+                    for (const mesh of meshes) host.meshes.push(mesh);
+                    host.ResetAnimationBindings();
+                    attached = true;
+                }).catch(async error =>
+                {
+                    try { await attachment.dispose(); }
+                    catch (failure) { throw new AggregateError([ error, failure ], "Brow attachment and retirement failed"); }
+                    throw error;
+                });
+                return joining;
+            },
+            select: (value, enabled) =>
+            {
+                active();
+                selected = value;
+                for (const mesh of meshes) mesh.display = selected && enabled;
+            },
+            apply: capture =>
+            {
+                active();
+                const visible = selected && !!capture.eyebrows.option && !CjsPaperDollDefinition.occludes(capture.occluded, input.part);
+                for (const mesh of meshes) mesh.display = visible;
+            },
+            dispose: () =>
+            {
+                if (cleanup) return cleanup;
+                closed = true;
+                signal.removeEventListener("abort", aborted);
+                cleanup = (async () =>
+                {
+                    await Promise.allSettled([ preparation, morphWork ]);
+                    const errors = [];
+                    let changed = false;
+                    for (const mesh of meshes)
+                    {
+                        mesh.display = false;
+                        const index = host.meshes.indexOf(mesh);
+                        if (index !== -1)
+                            try { host.meshes.splice(index, 1); changed = true; }
+                            catch (error) { errors.push(error); }
+                    }
+                    if (changed)
+                        try { host.ResetAnimationBindings(); }
+                        catch (error) { errors.push(error); }
+                    if (model) this.RemoveMorphEntries(model);
+                    let retired = false;
+                    try { await retireMaterials([ ...effects ]); retired = true; }
+                    catch (error) { errors.push(error); }
+                    if (meshes.some(mesh => host.meshes.includes(mesh)))
+                        errors.push(new Error("Brow carrier remains attached to the host"));
+                    else if (retired)
+                    {
+                        try
+                        {
+                            for (const effect of effects) CjsGraph.finalDelete(effect);
+                            for (const mesh of meshes) CjsGraph.finalDelete(mesh);
+                            if (model) CjsGraph.finalDelete(model);
+                            this._browAttachments.delete(attachment);
+                        }
+                        catch (error) { errors.push(error); }
+                    }
+                    attached = false;
+                    if (errors.length) throw new AggregateError(errors, "Brow attachment retirement failed");
+                })();
+                cleanup.catch(() => {});
+                return cleanup;
+            }
+        };
+        const aborted = () => { attachment.dispose().catch(() => {}); };
+        this._browAttachments.add(attachment);
+        signal.addEventListener("abort", aborted, { once: true });
+        preparation = Promise.resolve().then(async () =>
+        {
+            active();
+            input = await blue.characterLibrary.FetchBrowCarrierInput(foundation);
+            active();
+            const part = CjsCharacterPartBuilder.Build(input);
+            if (!part.model) throw new Error("Required brow carrier model is unavailable");
+            model = new Tr2SkinnedModel();
+            try { CjsGraph.copy(part.model, model); }
+            finally
+            {
+                meshes.push(...model.meshes);
+                for (const mesh of meshes) for (const area of CjsPaperDollInstance.garmentAreas(mesh))
+                    if (area.effect) effects.add(area.effect);
+            }
+            active();
+            await wait(model.geometryRes);
+            for (const mesh of meshes)
+            {
+                mesh.InitializeGeometryResource();
+                await wait(mesh.GetGeometryResource());
+                mesh.display = false;
+            }
+            model.RebuildCachedData();
+            if (!model.GetSkeleton()) throw new Error("Brow carrier skeleton is unavailable");
+            for (let position = 0; position < meshes.length; position++)
+            {
+                const mesh = meshes[position], counts = new Map();
+                for (const record of input.meshes[position].areas)
+                {
+                    const ordinal = counts.get(record.batchType) || 0;
+                    counts.set(record.batchType, ordinal + 1);
+                    if (!record.shader) continue;
+                    const effect = mesh.GetAreas(record.batchType)[ordinal].effect;
+                    await wait(effect.effectResource);
+                    for (const [ name, path ] of Object.entries(input.supportBindings)) effect.SetResourceTexture2D(name, path);
+                    for (const [ name, resource ] of Object.entries(material)) effect.GetResourceByName(name).SetResource(resource);
+                    effect.GetResourceByName("DiffuseMap").SetResource(diffuse);
+                    areas.push({ name: mesh.name, meshIndex: mesh.meshIndex, shader: effect.effectFilePath, authoredUV: record.authoredUV });
+                    const borrowed = new Set([ diffuse, ...Object.values(material) ]);
+                    for (const parameter of effect.resources)
+                    {
+                        const texture = CjsSchema.cast(parameter, TriTextureParameter), resource = texture?.GetResource();
+                        if (resource && !borrowed.has(resource)) await wait(resource);
+                    }
+                }
+            }
+            active();
+        });
+        try { await preparation; return attachment; }
+        catch (error)
+        {
+            try { await attachment.dispose(); }
+            catch (failure) { throw new AggregateError([ error, failure ], "Brow preparation and retirement failed"); }
+            throw error;
+        }
+    }
+
 
     /**
      * Owns one garment's preparation and mesh attachment. The source resolves library facts; the builder
@@ -1791,11 +1972,12 @@ export class CjsPaperDollInstance
      */
     DisposeGarments()
     {
-        if (!this._garments.size && !this._beardAttachments.size && this._garmentCleanup) return this._garmentCleanup;
+        if (!this._garments.size && !this._beardAttachments.size && !this._browAttachments.size && this._garmentCleanup) return this._garmentCleanup;
         const retiring = [];
         if (this._garmentCleanup) retiring.push(this._garmentCleanup);
         for (const slot of this._garments.values()) retiring.push(slot.dispose());
         for (const attachment of this._beardAttachments) retiring.push(attachment.dispose());
+        for (const attachment of this._browAttachments) retiring.push(attachment.dispose());
         this._garments.clear();
         this._morphEntries.clear();
         const completion = Promise.allSettled(retiring).then(results =>

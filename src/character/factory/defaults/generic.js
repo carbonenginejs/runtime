@@ -40,6 +40,7 @@ export const genericDefaults = {
     ],
     foundationRequiredMaps: [ { str: "head.DiffuseMap" }, { str: "body.DiffuseMap" } ],
     foundationHeadModel: "head_generic.black",
+    browSupportPrefix: "accessories/browbase/",
 
     // Sculpt limits by the bloodline's head folder and sex; the creator uses the default when that file is absent.
     sculptingLimitsPattern: "res:/graphics/character/global/facesetup/scultpinglimits/{head}_{sex}_blendshape_limits.yaml",

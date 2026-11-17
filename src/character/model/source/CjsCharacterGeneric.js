@@ -188,6 +188,11 @@ export class CjsCharacterGeneric
     @type.string
     foundationHeadModel = "";
 
+    /** Qualified foundation dependency prefix identifying its required brow carrier. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.string
+    browSupportPrefix = "";
+
     /** Sculpt-limit path template with `{head}` and `{sex}` tokens; empty uses the shipped template. */
     @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string

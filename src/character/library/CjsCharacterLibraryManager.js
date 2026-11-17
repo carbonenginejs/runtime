@@ -1418,7 +1418,8 @@ export class CjsCharacterLibraryManager
     /**
      * Foundation filename roles and required channels from the installed generic, else the shipped defaults.
      * Ours (no Carbon counterpart): the client's paper doll is Python.
-     * @returns {{maps: Map<string, string>, required: string[], headModel: string}} Resource-selection rules.
+     * @adapted Foundation carrier qualification comes from the library's configured prefix rather than application content names.
+     * @returns {{maps: Map<string, string>, required: string[], headModel: string, browSupportPrefix: string}} Resource-selection rules.
      * @throws {Error} For a required role without a configured filename ending.
      */
     _FoundationRules()
@@ -1429,7 +1430,47 @@ export class CjsCharacterLibraryManager
         const required = (installed.foundationRequiredMaps.length ? installed.foundationRequiredMaps : shipped.foundationRequiredMaps)
             .map(entry => entry.str);
         for (const role of required) if (!maps.has(role)) throw new Error("No foundation filename rule for " + role);
-        return { maps, required, headModel: installed.foundationHeadModel || shipped.foundationHeadModel };
+        return { maps, required, headModel: installed.foundationHeadModel || shipped.foundationHeadModel,
+            browSupportPrefix: installed.browSupportPrefix || shipped.browSupportPrefix };
+    }
+
+    /**
+     * Resolves the foundation's required brow carrier using its actual qualified dependency and model path.
+     * Authored UV evidence is read from an inert native model before construction applies library area setup.
+     * @param {{models: Array<{part: string, path: string}>, skeleton: string, dependencies: object[],
+     *   supportBindings: {CutMaskMap: string}}} foundation The resolved foundation and its provenance.
+     * @returns {Promise<{part: string, category: string, modelPath: string, model: object, meshes: object[],
+     *   skeleton: string, dependencies: object[], supportBindings: {CutMaskMap: string}}>} Independent construction facts.
+     * @throws {Error} For an ambiguous or absent carrier, failed model reads, or library replacement during a read.
+     * @adapted Application brow-carrier input preserves the host's qualified dependency selection; Carbon has no paper-doll counterpart.
+     */
+    async FetchBrowCarrierInput(foundation)
+    {
+        const generation = this._installGeneration, prefix = this._FoundationRules().browSupportPrefix;
+        const snapshot = CjsCharacterLibraryManager.copy(foundation);
+        const supports = snapshot.models.filter(value => value.part.startsWith(prefix));
+        if (supports.length !== 1) throw new Error("Foundation requires one qualified brow support");
+        const { part, path } = supports[0], category = CjsCharacterLibraryManager.partPathCategory(part);
+        const areas = await this.FetchModelAreas(path, category);
+        if (generation !== this._installGeneration) throw new Error("Character library was replaced during a brow carrier load.");
+        const model = await this._FetchModelValues(path);
+        if (generation !== this._installGeneration) throw new Error("Character library was replaced during a brow carrier load.");
+        const native = CjsGraph.from(null, model, { initialize: false });
+        const meshes = CjsCharacterLibraryManager.copy(areas.meshes);
+        for (let index = 0; index < meshes.length; index++)
+        {
+            const counts = new Map();
+            for (const area of meshes[index].areas)
+            {
+                const ordinal = counts.get(area.batchType) || 0;
+                counts.set(area.batchType, ordinal + 1);
+                const effect = native.meshes[index].GetAreas(area.batchType)[ordinal].effect;
+                area.authoredUV = area.shader ? Array.from(effect.FindParameterByName("TransformUV0").value) : null;
+            }
+        }
+        return { part, category, modelPath: path, model: CjsCharacterLibraryManager.copy(model), meshes,
+            skeleton: snapshot.skeleton, dependencies: snapshot.dependencies.filter(value => value.to === part),
+            supportBindings: { CutMaskMap: snapshot.supportBindings.CutMaskMap } };
     }
 
     /**
