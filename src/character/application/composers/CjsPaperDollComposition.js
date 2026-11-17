@@ -34,6 +34,9 @@ export class CjsPaperDollComposition
     /** Each part's layer source, by definition part name. @type {Map<string, { GetLayers: function(*, string, string): object[] }>} */
     _sources = new Map();
 
+    /** Ordered handlers for parts supplied through AddPartLayers. @type {Map<string, Function[]>} */
+    _partLayerHandlers = new Map();
+
     /**
      * @param {object} context The main render context.
      * @param {AbortSignal} signal Cancellation for this composition's compositor.
@@ -81,6 +84,38 @@ export class CjsPaperDollComposition
     HasSource(name)
     {
         return this._sources.has(name);
+    }
+
+    /**
+     * Appends a part's layer handler, installing its combined source on first registration.
+     * Handlers retain registration order and duplicates; each result is flattened once.
+     * @param {string} name The definition part.
+     * @param {function(object, string, string): object[]} layers The part's layers for a captured value, region and channel.
+     * @returns {void}
+     * @throws {Error} If the part already has a directly installed source and no handler registration.
+     * @adapted Moves the existing host part-layer registry into its composition without changing source replacement or failed-registration behavior.
+     */
+    AddPartLayers(name, layers)
+    {
+        let handlers = this._partLayerHandlers.get(name);
+        if (!handlers)
+        {
+            if (this.HasSource(name)) throw new Error(name + " has a runtime source");
+            this._partLayerHandlers.set(name, handlers = []);
+            this.SetSource(name, { GetLayers: (value, region, channel) => handlers.flatMap(handler => handler(value, region, channel)) });
+        }
+        handlers.push(layers);
+    }
+
+    /**
+     * Whether a part has a directly installed source without an existing layer-handler registration.
+     * @param {string} name The definition part.
+     * @returns {boolean} Whether the source excludes first-time handler registration.
+     * @adapted Preserves the host's runtime-source distinction, including subsequent SetSource replacement behavior.
+     */
+    HasRuntimeSource(name)
+    {
+        return this.HasSource(name) && !this._partLayerHandlers.has(name);
     }
 
     /**
