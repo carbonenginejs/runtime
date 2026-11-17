@@ -8,6 +8,7 @@
  */
 
 export { CjsCharacterLibraryBuilder } from "./library/CjsCharacterLibraryBuilder.js";
+export { CjsCharacterPartBuilder } from "./library/CjsCharacterPartBuilder.js";
 export { CjsCharacterLibrary } from "./library/CjsCharacterLibrary.js";
 export { CjsCharacterLibraryManager } from "./library/CjsCharacterLibraryManager.js";
 export { CjsCharacterTextureRoles } from "./library/CjsCharacterTextureRoles.js";

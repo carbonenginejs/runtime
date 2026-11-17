@@ -19,6 +19,7 @@ import { CjsCharacterMorphCorrections } from "../model/morph/CjsCharacterMorphCo
 import { CjsCharacterAppearanceResolver } from "../model/resolution/CjsCharacterAppearanceResolver.js";
 import { PaperDollPaletteKind } from "./characterPalettes.js";
 import { CjsSchema } from "#schema";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { TriBatchType } from "#consts/graphics";
 
 /** The default paper doll of each sex (`defaultPaperDoll`). */
@@ -1103,6 +1104,24 @@ export class CjsCharacterLibraryManager
     }
 
     /**
+     * Reads authored model values through the existing object reader without initializing geometry, shaders or textures.
+     * Area queries and part construction share this one structural read; neither owns a decoder or resource cache.
+     * @cjs The library caches facts; resMan retains loading and decoding ownership.
+     * @param {string} path The model's resource path.
+     * @returns {Promise<object>} A caller-owned graph value snapshot.
+     * @throws {Error} When resMan cannot read the model.
+     */
+    _FetchModelValues(path)
+    {
+        return this._Query("modelValues|" + path, async () =>
+        {
+            const model = await blue.resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE);
+            if (model === null) throw new Error("Cannot read character model " + path);
+            return CjsGraph.get(model, { roundTrip: true, typeTags: true, full: true });
+        });
+    }
+
+    /**
      * A model's meshes and their areas, read once from its `.black` through blue.resMan, built without initializing
      * (`LoadObject` with `LDOBJ_DONT_INITIALIZE`, BlueResMan.cpp:777-781: no object's Initialize runs, so here its effects and textures are not requested). Per mesh: its name,
      * its `meshIndex` (Carbon's `Tr2MeshBase` binds a mesh to its geometry by this index, `Tr2MeshBase.cpp:154`, and an
@@ -1124,12 +1143,14 @@ export class CjsCharacterLibraryManager
      *   generic data (`_ResolveAreaValues`), or one whose resolved value would change a parameter it authors as other
      *   than a Vector4, or a default would set one it authors as neither a Vector4 nor a float (none in the shipped
      *   content).
+     * @cjs Resolves areas from the shared inert model snapshot, without initializing resources.
      */
     FetchModelAreas(path, category)
     {
         return this._Query("model|" + category + "|" + path, async () =>
         {
-            const root = await blue.resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE), className = CjsSchema.getClassName(root.constructor);
+            const values = await this._FetchModelValues(path);
+            const root = CjsGraph.from(null, values, { initialize: false }), className = CjsSchema.getClassName(root.constructor);
             // A beard's model is a bare effect, with no meshes.
             if (className === "Tr2Effect") return { model: path, meshes: [] };
             if (className !== "Tr2SkinnedModel") throw new Error("Unsupported character model " + className + ": " + path);
@@ -1274,6 +1295,44 @@ export class CjsCharacterLibraryManager
             if (models.length) return this.FetchModelAreas(models.includes(named) ? named : models[0], option.category);
         }
         return null;
+    }
+
+    /**
+     * Resolves one wardrobe item's complete construction input using the existing library queries. The model is
+     * an inert value snapshot; nullable colour vectors and missing dependant metadata remain explicit facts.
+     * This resolution can read data and colour-mask inputs through resMan. CjsCharacterPartBuilder itself performs
+     * no acquisition. Composition, failure policy, resource preparation and character attachment are not this query.
+     * @cjs Single-item construction facts for the approved wardrobe/application boundary; no Carbon counterpart.
+     * @param {object} option An existing FetchOptions result, including its sex and category.
+     * @param {object} [provided] Per-item inputs; colour options have ResolveColors semantics.
+     * @param {string} [provided.skeleton] A target skeleton path; the library's sex default when omitted.
+     * @param {string} [provided.palette] The selected palette name.
+     * @param {Array<?ArrayLike<number>>} [provided.colors] Diffuse overrides, only where supported.
+     * @param {Array<?ArrayLike<number>>} [provided.specularColors] Specular overrides, only where supported.
+     * @returns {Promise<{id: string, sex: string, category: string, path: string, variation: string,
+     *   modelPath: ?string, model: ?object, meshes: CjsCharacterModelMesh[], skeleton: string,
+     *   colorAreas: number[], colors: Array<?Float32Array>, specularColors: Array<?Float32Array>,
+     *   palette: ?string, pattern: ?object, occludes: string[], shapes: object,
+     *   dependants: Array<{path: string, facts: ?object}>}>} Independent final facts for one item.
+     */
+    async FetchPartBuildInput(option, provided = {})
+    {
+        const [ part, areas, colorAreas, colors ] = await Promise.all([
+            this.FetchOptionPart(option), this.FetchOptionAreas(option), this.FetchColorAreas(option), this.ResolveColors(option, provided)
+        ]);
+        const dependants = [];
+        for (const path of part.dependants)
+        {
+            const facts = await this.FetchDependantPart(option.sex, path, part.variation);
+            dependants.push({ path: path.toLowerCase(), facts });
+        }
+        return {
+            id: option.id, sex: option.sex, category: option.category, path: part.part, variation: part.variation,
+            modelPath: areas ? areas.model : null, model: areas ? await this._FetchModelValues(areas.model) : null,
+            meshes: areas ? areas.meshes : [], skeleton: provided.skeleton ?? this.GetSexFacts(option.sex).skeleton,
+            colorAreas, colors: colors.colors, specularColors: colors.specularColors, palette: colors.palette,
+            pattern: colors.pattern, occludes: part.occludes, shapes: part.shapes, dependants
+        };
     }
 
     /**

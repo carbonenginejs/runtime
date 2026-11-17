@@ -82,3 +82,28 @@ future selection. A retained carrier uses its own prepared option's support.
 The library owns content facts. Mask-backed colour availability uses its existing texture-resource and CPU-bitmap
 queries through resMan; obtaining final colour values may therefore wait for those inputs. Composition, drawing
 and resource lifetime remain with the existing Trinity and resMan owners. See `src/character/trinity/README.md`.
+
+## Construct one skinned wardrobe part
+
+`CjsCharacterLibraryManager.FetchPartBuildInput(option, provided)` resolves the existing option's model and area
+setup, sex skeleton (or `provided.skeleton`), supported colours, occlusions, utility shapes and dependant metadata.
+Model selection and category rules remain library decisions. This asynchronous resolution may read files and
+mask-backed colour facts through resMan. Missing dependant metadata is retained as `{ path, facts: null }`.
+
+```js
+import { CjsCharacterPartBuilder } from "@carbonenginejs/runtime/character";
+
+const input = await blue.characterLibrary.FetchPartBuildInput(option, { colors });
+const part = CjsCharacterPartBuilder.Build(input);        // independent, inert Tr2SkinnedModel
+const values = CjsCharacterPartBuilder.BuildValues(input); // independent graph values
+// The application chooses when to initialize, prepare and attach the part.
+```
+
+Both builder methods consume final facts without resource reads, pixel decoding, initialization or a character
+host. They preserve unsupported whole colour vectors as `null` and authored model/area fields, applying only the
+library's resolved area changes. A part with no model keeps `model: null`; a non-skinned model is rejected by this
+builder. This is a single skinned-part boundary, not the catalogue-building `CjsCharacterLibraryBuilder`.
+
+The application still owns readiness, failure policy, composed material binding, morph fitting and host attachment.
+Initialization begins resource work; it does not establish readiness or successful preparation. This API does not
+yet replace the garment slot's application flow or remove its LazyLoad consumer.
