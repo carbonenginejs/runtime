@@ -6,6 +6,91 @@ import { Tr2Effect } from "../../../npm/dist/trinity/index.js";
 import "../../support/frameLoop.js";
 
 const ROOT = "res:/graphics/character/female/paperdoll/";
+
+function makeupFixture(t, outputs = [ [ "head", "DiffuseMap" ] ])
+{
+  const composition = new CjsPaperDollComposition(null, new AbortController().signal), draws = [], bound = [];
+  const c = composition.compositor;
+  t.mock.method(c, "TargetTexture", () => ({ target: {}, resource: {} }));
+  t.mock.method(c, "Draw", (...args) => draws.push(args));
+  t.mock.method(c.blitter, "Destruct", () => {});
+  t.after(() => composition.Destruct());
+  for (const [ region, channel ] of outputs) composition.AddOutput({ target: PaperDollTarget.HEAD, region, channel,
+    width: 16, height: 8, base: () => "base", consumers: [ resource => bound.push(resource) ] });
+  return { composition, head: new CjsPaperDollHeadComposer(composition, {}), draws, bound };
+}
+
+test("makeup selectors run lazily only for head diffuse and receive the current captured value unchanged", t =>
+{
+  const f = makeupFixture(t, [ [ "body", "DiffuseMap" ], [ "head", "NormalMap" ], [ "head", "DiffuseMap" ] ]);
+  const effect = {}, region = Float32Array.of(.25, .5, .5, .25), values = [];
+  f.head.AddMakeupLayers("paint", value => { values.push(value); return { effect, region, writeRGBA: true }; });
+  assert.deepEqual(values, []);
+  const first = {}, second = {};
+  for (const value of [ first, second ]) f.composition.Apply(PaperDollTarget.HEAD, { paint: value, lists: { order: [ "paint" ] } });
+  assert.deepEqual(values, [ first, second ]);
+  assert.equal(values[0], first);
+  assert.equal(values[1], second);
+  const layers = f.draws.filter(args => args[3] === effect);
+  assert.equal(layers.length, 2);
+  assert.ok(layers.every(args => args[4] === region));
+  assert.ok(layers.every(args => args[6] === false), "makeup projection does not carry writeRGBA");
+  assert.equal(f.bound.length, 6);
+});
+
+test("makeup source arrays retain ordered duplicates and project only effect and region", t =>
+{
+  const f = makeupFixture(t), region = [], a = { effect: {}, region, writeRGBA: true, extra: "discard" }, b = { effect: {}, region: [] };
+  f.head.AddMakeupLayers("paint", () => ({ effect: "ignored outer", sources: [ a, { effect: null }, b, a, { effect: false } ] }));
+  const layers = f.composition._sources.get("paint").GetLayers({}, "head", "DiffuseMap");
+  assert.deepEqual(layers.map(layer => Object.keys(layer).sort()), [ [ "effect", "region" ], [ "effect", "region" ], [ "effect", "region" ] ]);
+  assert.notEqual(layers[0], a);
+  assert.equal(layers[0].effect, a.effect);
+  assert.equal(layers[0].region, a.region);
+  assert.notEqual(layers[0], layers[2]);
+  f.composition.Render(PaperDollTarget.HEAD, { paint: {}, lists: { order: [ "paint" ] } });
+  assert.deepEqual(f.draws.slice(1).map(args => args[3]), [ a.effect, b.effect, a.effect ]);
+});
+
+test("falsy makeup selections and empty source arrays draw nothing while null sources use the single layer", t =>
+{
+  const f = makeupFixture(t), effect = {}, region = [];
+  let selected;
+  f.head.AddMakeupLayers("paint", () => selected);
+  for (const value of [ undefined, null, false, 0, { effect: null }, { effect, region, sources: [] } ])
+  {
+    selected = value;
+    f.draws.length = 0;
+    f.composition.Render(PaperDollTarget.HEAD, { paint: {}, lists: { order: [ "paint" ] } });
+    assert.deepEqual(f.draws.map(args => args[3]), [ "base" ]);
+  }
+  selected = { effect, region, sources: null };
+  f.draws.length = 0;
+  f.composition.Render(PaperDollTarget.HEAD, { paint: {}, lists: { order: [ "paint" ] } });
+  assert.equal(f.draws[1][3], effect);
+  assert.equal(f.draws[1][4], region);
+});
+
+test("makeup preserves source conflicts, selector failures and malformed source errors without partial layer draws", t =>
+{
+  const f = makeupFixture(t), failure = Error("selection failed"), direct = { GetLayers: () => [] };
+  f.composition.SetSource("direct", direct);
+  assert.throws(() => f.head.AddMakeupLayers("direct", () => []), error => error.message === "direct has a runtime source");
+  assert.equal(f.composition._sources.get("direct"), direct);
+  let selected = () => { throw failure; };
+  f.head.AddMakeupLayers("paint", value => selected(value));
+  const render = () => f.composition.Apply(PaperDollTarget.HEAD, { paint: {}, lists: { order: [ "paint" ] } });
+  assert.throws(render, error => error === failure);
+  assert.deepEqual(f.bound, []);
+  for (const sources of [ [ { effect: {}, region: [] }, null ], {} ])
+  {
+    selected = () => ({ sources });
+    f.draws.length = 0;
+    assert.throws(render, TypeError);
+    assert.deepEqual(f.draws.map(args => args[3]), [ "base" ]);
+    assert.deepEqual(f.bound, []);
+  }
+});
 const SCAR = ROOT + "scars/head/heroscar01/";
 const FRECKLES = ROOT + "makeup/freckles/freckles_01/";
 const AUG = ROOT + "makeup/augmentations/face_paint/";

@@ -95,6 +95,24 @@ export class CjsPaperDollHeadComposer
     }
 
     /**
+     * Adds a selector's diffuse layers to the head output, preserving its ordered source list when supplied.
+     * Other regions and channels do not invoke the selector; entries without an effect do not draw.
+     * @param {string} name The definition part whose layers are registered.
+     * @param {function(object): ?object} select Selects one layer or an object with an ordered sources list from a captured value.
+     * @returns {void}
+     * @adapted Moves the host's existing head-diffuse layer selection into the head composer, retaining composition registration and exceptions.
+     */
+    AddMakeupLayers(name, select)
+    {
+        this.composition.AddPartLayers(name, (value, region, channel) =>
+        {
+            if (region !== "head" || channel !== "DiffuseMap") return [];
+            const layer = select(value);
+            return layer ? (layer.sources ?? [ layer ]).filter(source => source.effect).map(source => ({ effect: source.effect, region: source.region })) : [];
+        });
+    }
+
+    /**
      * Composes the library's eyelash detail and zones into their configured target. The caller owns the registered
      * compositor, including cleanup when preparation fails; source textures remain owned by resMan.
      * @param {object} context The main render context.
