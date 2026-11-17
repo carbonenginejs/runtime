@@ -509,6 +509,26 @@ export class CjsPaperDollInstance
     }
 
     /**
+     * Prepares each supplied body area's shader, binds its input maps, then waits for its current texture resources.
+     * Areas remain ordered; each area's resource waits run together after its native texture parameters are updated.
+     * @param {object[]} areas The body mesh areas in their existing preparation order.
+     * @param {Record<string, string>} bindings The supplied resource names and paths, applied in entry order.
+     * @param {{Ready: function(Promise<*>): Promise<*>}} build Cancellation-aware waits before binding and before the next area.
+     * @returns {Promise<void>} Resolves when every area's current resources have finished preparing.
+     * @adapted Moves initial paper-doll body material application from Graphene, preserving native parameter creation and partial bindings on failure.
+     */
+    static async PrepareBodyAreaMaterials(areas, bindings, build)
+    {
+        for (const area of areas)
+        {
+            const effect = area.effect;
+            await build.Ready(blue.resMan.Ready(effect.effectResource));
+            for (const [ name, path ] of Object.entries(bindings)) effect.SetResourceTexture2D(name, path);
+            await build.Ready(Promise.all(effect.resources.map(parameter => parameter.GetResource()).filter(Boolean).map(resource => blue.resMan.Ready(resource))));
+        }
+    }
+
+    /**
      * Gives the supplied head area the exact effect of the library-selected reference area.
      * Both models and the shared effect retain their existing owners; this operation creates no attachment.
      * @param {object} head The prepared generic head model.
