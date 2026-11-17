@@ -38,7 +38,7 @@ import { exposure as be } from "#be";
 import { unregisterClass, getClassRegistration, getClassRegistrations, BeClasses, setBeClasses } from "./classes/registry.js";
 import { CjsSchema, meta } from "#schema";
 import { getCarbonTypeDefinition, inferCarbonTypeFromCpp } from "../schema/types/carbonTypes.js";
-import { mappedInterfaces, ownMappedInterfaces, exposureChainTo } from "../compose/interface.js";
+import { ownMappedInterfaces, exposureChainTo } from "../compose/interface.js";
 import { IBlueClasses } from "./IBlueClasses.js";
 import { BlueRttiType } from "./BlueRttiType.js";
 import { Copier } from "./Copier.js";
@@ -639,7 +639,8 @@ export class BlueClasses extends IBlueClasses
     };
 
     const interfaces = {};
-    for (const Interface of mappedInterfaces(Constructor)) interfaces[CjsSchema.getClassName(Interface)] = 0;
+    // Project the qualified IID names already compiled from the exposure tables and their chain.
+    for (const name of CjsGraph._getTypeInfo(Constructor).interfaces) interfaces[name] = 0;
 
     // TypeInfo.cpp:118-148 walks mMemberTable up mParentClassInfo.
     const members = {};

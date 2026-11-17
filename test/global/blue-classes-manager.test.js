@@ -85,6 +85,60 @@ test("GetTypeInfo returns class, interface, member and method records (TypeInfo.
   assert.throws(() => blue.classes.GetTypeInfo(undefined), /Value is not a Blue object/);
 });
 
+test("type information omits unresolved IIDs and reports them after registration", () =>
+{
+  class Late {}
+  class LateHolder {}
+  CjsSchema.be.define(LateHolder, { name: "TypeInfoLateHolder" });
+  CjsSchema.be.interface(Late)(LateHolder);
+  const value = new LateHolder();
+  const before = blue.classes.GetTypeInfo(value)[1];
+  const listedBefore = blue.classes.GetClassTypes().find(([ info ]) => info.classname === "TypeInfoLateHolder")[1];
+
+  CjsSchema.define(Late, { name: "TypeInfoLateContract" });
+  const after = blue.classes.GetTypeInfo(value)[1];
+  const listedAfter = blue.classes.GetClassTypes().find(([ info ]) => info.classname === "TypeInfoLateHolder")[1];
+  assert.deepEqual(after, { IRoot: 0, TypeInfoLateHolder: 0, TypeInfoLateContract: 0 });
+  assert.deepEqual(listedAfter, after);
+  assert.deepEqual(before, { IRoot: 0, TypeInfoLateHolder: 0 }, "an unresolved constructor is not an IID named null");
+  assert.deepEqual(listedBefore, before);
+});
+
+test("type information does not advertise a registered IID from an unregistered name collision", () =>
+{
+  class Contract {}
+  class Spoof { static className = "TypeInfoRegisteredContract"; }
+  class SpoofHolder {}
+  CjsSchema.define(Contract, { name: "TypeInfoRegisteredContract" });
+  CjsSchema.be.define(SpoofHolder, { name: "TypeInfoSpoofHolder" });
+  CjsSchema.be.interface(Spoof)(SpoofHolder);
+  const expected = { IRoot: 0, TypeInfoSpoofHolder: 0 };
+  assert.deepEqual(blue.classes.GetTypeInfo(new SpoofHolder())[1], expected);
+  assert.deepEqual(blue.classes.GetClassTypes().find(([ info ]) => info.classname === "TypeInfoSpoofHolder")[1], expected);
+});
+
+test("type information preserves inherited tables, explicit chains and own-table boundaries", () =>
+{
+  class Contract {}
+  class Parent {}
+  class Inherited extends Parent {}
+  class Chained extends Parent {}
+  class Isolated extends Parent {}
+  CjsSchema.define(Contract, { name: "TypeInfoChainContract" });
+  CjsSchema.be.define(Parent, { name: "TypeInfoChainParent" });
+  CjsSchema.be.interface(Contract)(Parent);
+  CjsSchema.be.define(Chained, { name: "TypeInfoChained" });
+  CjsSchema.be.chainTo(Parent)(Chained);
+  CjsSchema.be.define(Isolated, { name: "TypeInfoIsolated" });
+  CjsSchema.be.interface()(Isolated);
+  assert.deepEqual(blue.classes.GetTypeInfo(new Parent())[1], { IRoot: 0, TypeInfoChainParent: 0, TypeInfoChainContract: 0 });
+  assert.deepEqual(blue.classes.GetTypeInfo(new Inherited())[1], { IRoot: 0, TypeInfoChainParent: 0, TypeInfoChainContract: 0 });
+  assert.deepEqual(blue.classes.GetTypeInfo(new Chained())[1], {
+    IRoot: 0, TypeInfoChained: 0, TypeInfoChainParent: 0, TypeInfoChainContract: 0
+  });
+  assert.deepEqual(blue.classes.GetTypeInfo(new Isolated())[1], { IRoot: 0, TypeInfoIsolated: 0 });
+});
+
 test("GetClassTypes lists every registration and refuses a module filter it cannot apply", () =>
 {
   const types = blue.classes.GetClassTypes();
