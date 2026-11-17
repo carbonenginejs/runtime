@@ -54,6 +54,7 @@ export { CjsPaperDollColorizedSource } from "./composers/CjsPaperDollColorizedSo
 export { CjsPaperDollProjectionSource } from "./composers/CjsPaperDollProjectionSource.js";
 export { CjsPaperDollMaterialSource } from "./composers/CjsPaperDollMaterialSource.js";
 export { CjsPaperDollHairSource } from "./composers/CjsPaperDollHairSource.js";
+export { CjsPaperDollBeardSource } from "./composers/CjsPaperDollBeardSource.js";
 export { CjsPaperDollComposition } from "./composers/CjsPaperDollComposition.js";
 export { CjsPaperDollEyesComposer } from "./composers/CjsPaperDollEyesComposer.js";
 export { CjsPaperDollHeadComposer } from "./composers/CjsPaperDollHeadComposer.js";
