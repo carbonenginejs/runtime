@@ -1859,7 +1859,7 @@ export class CjsCharacterLibraryManager
     /**
      * The paper doll texture tables in force (`CjsCharacterTextureRoles` reads every map name by them): the installed
      * library's generic texture members when it holds texture roles, else the shipped `factory/defaults/generic.js`,
-     * whole (`_TextureRoles`). Accessory target pixel sizes independently use installed nonzero pairs or shipped defaults.
+     * whole (`_TextureRoles`). Accessory and hair target pixel sizes independently use installed nonzero pairs or shipped defaults.
      *
      * Ours (no Carbon counterpart): the client's paper doll is Python.
      * @returns {import("./CjsCharacterTextureRoles.js").CjsCharacterTextureRoleSet} A copy the caller may change.
@@ -1875,9 +1875,9 @@ export class CjsCharacterLibraryManager
      * members (`textureRoles`, `textureRegions`, `textureAtlas`, `textureAtlasTolerance`, `textureGarmentMaps`) when it
      * holds texture roles, else the shipped defaults (in the generic's own shape, built by the graph); one set, never
      * mixed. An installed set must be complete: roles, regions, an atlas, garment names and a tolerance above 0.
-     * Accessory pixel dimensions are independent of that set and of source-map sizes.
+     * Accessory and hair pixel dimensions are independent of that set and of source-map sizes.
      * @returns {import("./CjsCharacterTextureRoles.js").CjsCharacterTextureRoleSet} The tables; not to be changed.
-     * @throws {Error} For an incomplete installed role set or invalid accessory target dimensions.
+     * @throws {Error} For an incomplete installed role set or invalid accessory or hair target dimensions.
      * @adapted Pixel dimensions preserve the application's configured targets; Carbon has no wardrobe texture-role set.
      */
     _TextureRoles()
@@ -1890,12 +1890,12 @@ export class CjsCharacterLibraryManager
             if (!generic.textureRegions.length || !generic.textureAtlas.length || !generic.textureGarmentMaps.length || !(generic.textureAtlasTolerance > 0))
                 throw new Error("An installed library's texture roles need their regions, atlas, atlas tolerance and garment names too");
 
-            const size = field =>
+            const size = (field, label = "Accessory") =>
             {
                 const value = installed[field];
                 const result = Array.from(value[0] === 0 && value[1] === 0 ? this._ShippedGeneric()[field] : value);
                 if (result.length !== 2 || result.some(component => !Number.isInteger(component) || component <= 0))
-                    throw new Error("Accessory target size requires two positive integers: " + field);
+                    throw new Error(label + " target size requires two positive integers: " + field);
                 return result;
             };
 
@@ -1911,7 +1911,8 @@ export class CjsCharacterLibraryManager
                 } ])),
                 garment: {},
                 accessorySizes: { body: size("accessoryBodySize"), head: size("accessoryHeadSize"),
-                    hair: size("accessoryHairSize"), acc: size("accessoryAccSize") }
+                    hair: size("accessoryHairSize"), acc: size("accessoryAccSize") },
+                hairSizes: { hair: size("hairTargetSize", "Hair"), scalp: size("hairScalpTargetSize", "Hair") }
             };
             // One garment name per entry, in order, grouped by the map it gives.
             for (const entry of generic.textureGarmentMaps) (this._textureRoles.garment[entry.name] ??= []).push(entry.value);

@@ -1,9 +1,10 @@
 import { blue } from "#blue";
 
 /**
- * Prepares a hair style's hair and scalp material layers from resolved library roles and its default palette.
+ * Prepares a hair style's material layers and draws them into stable hair and scalp targets sized by library data.
  * The caller schedules preparation and owns the supplied compositor; effects stay with that compositor and
- * loaded textures stay with resMan. This source owns no targets, cache, retries or disposal policy.
+ * loaded textures stay with resMan. Target wrappers are retained here, but their lifetime remains with the compositor.
+ * This source adds no cache, retries or disposal policy.
  *
  * Ours (no Carbon counterpart): the client's paper doll is Python. Moved from Graphene's hair preparation.
  */
@@ -18,6 +19,15 @@ export class CjsPaperDollHairSource
     /** The build's cancellation-aware waits. @type {object} */
     _build = null;
 
+    /** The stable hair material targets, in diffuse/normal/specular order. @type {?object} */
+    _hairMaps = null;
+
+    /** The stable scalp-only diffuse target. @type {?object} */
+    _scalp = null;
+
+    /** The existing neutral layers used where a selected style supplies no channel. @type {?object} */
+    _neutral = null;
+
     /**
      * @param {import("../compositor/CjsPaperDollCompositor.js").CjsPaperDollCompositor} compositor The existing compositor.
      * @param {{ Ready: function(Promise<*>): Promise<*> }} build The build served.
@@ -27,6 +37,46 @@ export class CjsPaperDollHairSource
     {
         this._compositor = compositor;
         this._build = build;
+    }
+
+    /**
+     * Prepares this source's targets once, before mesh consumers bind their stable texture resources. Partial
+     * initialization remains owned by the supplied compositor if allocation or neutral preparation fails.
+     * @param {{hair: number[], scalp: number[]}} sizes Validated target dimensions from the character library.
+     * @returns {Promise<{hair: Object<string, object>, scalp: object}>} The stable hair channels and scalp-only diffuse.
+     * @adapted Application hair targets preserve the existing allocation order and mip chains with library-owned sizes.
+     */
+    async PrepareTargets({ hair, scalp })
+    {
+        const target = size => this._compositor.TargetTexture(size[0], size[1], true);
+        this._hairMaps = { DiffuseMap: target(hair), NormalMap: target(hair), SpecularMap: target(hair) };
+        this._scalp = target(scalp);
+        this._neutral = await this._compositor.NeutralLayers();
+        return { hair: Object.fromEntries(Object.entries(this._hairMaps).map(([ key, map ]) => [ key, map.resource ])),
+            scalp: this._scalp.resource };
+    }
+
+    /**
+     * Draws ready material layers into the existing targets, then finishes all four mip chains. Selection,
+     * suppression and mesh visibility remain the caller's; failed draws keep their existing partial-write behavior.
+     * @param {{hair: ?object, head: ?object}} maps The prepared hair and scalp layers.
+     * @param {ArrayLike<number>[]} colors The captured diffuse colours.
+     * @returns {void}
+     * @adapted Moves the application's stable hair target pass without adding publication, rollback or lifetime policy.
+     */
+    DrawMaps({ hair, head }, colors)
+    {
+        hair?.SetColors(colors);
+        head?.SetColors(colors);
+        const c = this._compositor;
+        for (const [ key, map ] of Object.entries(this._hairMaps))
+        {
+            const drawn = hair?.[key] || this._neutral[key];
+            c.Draw(map.target, map.width, map.height, drawn.effect, drawn.region, true, true);
+        }
+        const scalp = head ? head.DiffuseMap : this._neutral.DiffuseMap;
+        c.Draw(this._scalp.target, this._scalp.width, this._scalp.height, scalp.effect, scalp.region, true, true);
+        for (const map of [ ...Object.values(this._hairMaps), this._scalp ]) c.Finish(map.target);
     }
 
     /**

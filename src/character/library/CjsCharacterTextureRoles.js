@@ -11,8 +11,10 @@ import { meta } from "#schema";
  *   `<family>_<suffix>` a role for that family alone, read before the suffix's own (`comp_z`);
  * - `garment`: the garment map names by the map they give, each searched in order (`pickGarmentMaps`);
  * - `accessorySizes`: private target pixel dimensions by body/head/hair/acc, independently configured from atlas UVs.
+ * - `hairSizes`: hair material and scalp-only target pixel dimensions, independent of accessory targets and source maps.
  * @typedef {{ regions: string[], atlas: Object<string, number[]>, atlasTolerance: number,
- *   table: Object<string, CjsCharacterTextureRoleEntry>, garment: Object<string, string[]>, accessorySizes: Object<string, number[]> }} CjsCharacterTextureRoleSet
+ *   table: Object<string, CjsCharacterTextureRoleEntry>, garment: Object<string, string[]>, accessorySizes: Object<string, number[]>,
+ *   hairSizes: {hair: number[], scalp: number[]} }} CjsCharacterTextureRoleSet
  */
 
 /**
