@@ -1,6 +1,12 @@
+import { blue } from "../../../npm/dist/blue/blue.js";
+import { TriTextureRes } from "../../../npm/dist/trinity/index.js";
+import { CjsPaperDollCompositor } from "../../../npm/dist/character/application/compositor/CjsPaperDollCompositor.js";
+import { CjsPaperDollMaterialLayer } from "../../../npm/dist/character/application/compositor/CjsPaperDollMaterialLayer.js";
+import { Fixture, floats } from "../../support/blackFixture.js";
+import { COLOR, installPartsLibrary } from "../../support/partsLibrary.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsCharacterDataCategory, CjsCharacterLibrary, CjsCharacterLibraryManager, CjsPaperDollDefinition,
+import { CjsCharacterDataCategory, CjsCharacterLibrary, CjsCharacterLibraryManager, CjsPaperDoll, CjsPaperDollDefinition,
     CjsPaperDollInstance, PaperDollTarget, Tr2SkinnedModel } from "../../../npm/dist/character/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { BlueResMan } from "../../../npm/dist/blue/index.js";
@@ -449,4 +455,629 @@ test("foundation support maps cannot overwrite composed garment diffuse and surf
     const effect = slot.meshes()[0].opaqueAreas[1].effect;
     assert.equal(effect.GetResourceByName("CutMaskMap").resourcePath, "res:/cut.png");
     for (const name of [ "DiffuseMap", "NormalMap", "SpecularMap" ]) assert.equal(effect.GetResourceByName(name).resourcePath, "");
+});
+
+const privateRoot = "res:/graphics/character/female/paperdoll/";
+const privatePart = privateRoot + "accessories/glasses/specimen/";
+const privateType = privateRoot + "accessories/piercings/source/types/specimen.type";
+const privateId = "piercings/source/specimen";
+const alternatePrivateId = "piercings/source/alternate";
+const privateChannels = [ "DiffuseMap", "NormalMap", "SpecularMap" ];
+const privateShader = name => "res:/" + name + "/skinnedavatarbrdfdoublelinear.fx";
+const privateCrop = [ .25, .125, .5, .75 ];
+const privateFull = [ 0, 0, 1, 1 ];
+
+function privateModel()
+{
+    const f = new Fixture();
+    let reference = 3;
+    const area = (name, shader, transform) => f.Object(reference++, "Tr2MeshArea", [
+        [ "name", f.S(name) ],
+        ...(shader ? [ [ "effect", f.Object(reference++, "Tr2Effect", [
+            [ "effectFilePath", f.S(privateShader(shader)) ],
+            [ "parameters", f.List([ f.Object(reference++, "Tr2Vector4Parameter", [
+                [ "name", f.S("TransformUV0") ], [ "value", floats(transform) ]
+            ]) ]) ]
+        ]) ] ] : [])
+    ]);
+    return f.Finish(f.Object(1, "Tr2SkinnedModel", [
+        [ "name", f.S("Specimen") ],
+        [ "meshes", f.List([ f.Object(2, "Tr2Mesh", [
+            [ "name", f.S("GlassesMesh") ], [ "geometryResPath", f.S("res:/specimen.gr2") ],
+            [ "opaqueAreas", f.List([
+                area("bare"), area("same", "body", [ 0, 0, .5, 1 ]),
+                area("head without sampled channels", "head-empty", [ .5, 0, 1, .5 ]),
+                area("identity", "identity", privateFull)
+            ]) ],
+            [ "transparentAreas", f.List([ area("same", "head", [ .5, 0, 1, .5 ]) ]) ]
+        ]) ]) ]
+    ]));
+}
+
+/** Real library, graph, slot, native parameters and layers with mocked acquisition and GPU operations. */
+async function privateGlassesFixture(t, { colorCount = 2, headDiffuse = true, alternateLocation = null,
+    retireMaterials = async () => {}, expectedRetirementError = null } = {})
+{
+    const metadata = "!!python/object:paperDoll.AvatarPartMetaData\n";
+    const files = {
+        [privateType]: "!!python/tuple [accessories/glasses/specimen, v1, default]\n",
+        [privatePart + "specimen.black"]: privateModel(),
+        [privatePart + "metadata.yaml"]: metadata + "numColorAreas: " + colorCount + "\noccludesModifiers: [accessories/nose]\n",
+        [privatePart + "v1/metadata.yaml"]: metadata + "numColorAreas: 1\noccludesModifiers: [head]\ndependantModifiers: [utilityshapes/tuck###0.5]\n",
+        [privatePart + "default.color"]: COLOR(.25),
+        [privateType.replace("types/specimen.type", "default.color")]: COLOR(.75),
+        [privatePart + "colorize_body_l.png"]: "indexed",
+        [privatePart + "colorize_body_z.png"]: "indexed",
+        [privatePart + "comp_head_n.png"]: "indexed"
+    };
+    if (headDiffuse) files[privatePart + "comp_head_d.png"] = "indexed";
+    const alternatePart = alternateLocation && privateRoot + "accessories/" + alternateLocation + "/alternate/";
+    if (alternatePart)
+    {
+        files[privateType.replace("specimen.type", "alternate.type")] =
+            "!!python/tuple [accessories/" + alternateLocation + "/alternate, '', '']\n";
+        files[alternatePart + "alternate.black"] = privateModel();
+        files[alternatePart + "comp_head_d.png"] = "indexed";
+    }
+    const { library, reads } = installPartsLibrary(t, privateRoot, Object.keys(files), { text: files });
+    // Start the synthetic index before installing settings, retaining its existing lazy source.
+    await library.ListTypeNames();
+    const data = library.GetLibrary();
+    data.generic.accessoryBodySize.set([ 8, 16 ]);
+    data.generic.accessoryHeadSize.set([ 16, 8 ]);
+    if (alternateLocation === "nose")
+    {
+        const glasses = library.GetCategoryRules().get("accessories/glasses");
+        data.generic.categories.push(Object.assign(new CjsCharacterDataCategory(), glasses, { name: "accessories/nose" }));
+    }
+    library.InstallLibrary(data);
+
+    const events = [], errors = [], allocations = [], draws = [], colors = [], disposed = [];
+    const sources = new Map(), effectResources = new Map(), renderHandles = new WeakSet();
+    const resource = path =>
+    {
+        const handle = { path, phase: "prepared", cutoutX: privateCrop[0], cutoutY: privateCrop[1],
+            cutoutWidth: privateCrop[2], cutoutHeight: privateCrop[3],
+            IsGood() { return this.phase === "prepared"; },
+            Reload() { this.phase = "prepared"; } };
+        renderHandles.add(handle);
+        return handle;
+    };
+    const skeleton = resource("res:/private-skeleton.gr2"), geometry = resource("res:/specimen.gr2");
+    const getResource = path =>
+    {
+        if (!sources.has(path)) sources.set(path, resource(path));
+        return sources.get(path);
+    };
+    const ready = blue.resMan.Ready, status = blue.resMan.GetResourceStatus;
+    t.mock.method(blue.resMan, "GetResource", getResource);
+    t.mock.method(blue.resMan, "Ready", async function(value)
+    {
+        if (!renderHandles.has(value)) return ready.call(this, value);
+        if (value.phase === "failed") throw value.error;
+        return value;
+    });
+    t.mock.method(blue.resMan, "GetResourceStatus", function(value)
+    {
+        return renderHandles.has(value) ? { phase: value.phase, error: value.error } : status.call(this, value);
+    });
+    t.mock.method(Tr2SkinnedModel.prototype, "Initialize", function() { this.geometryRes = skeleton; });
+    t.mock.method(Tr2SkinnedModel.prototype, "GetSkeleton", () => skeleton);
+    t.mock.method(Tr2SkinnedModel.prototype, "RebuildCachedData", () => {});
+    t.mock.method(Tr2Mesh.prototype, "Initialize", () => {});
+    t.mock.method(Tr2Mesh.prototype, "InitializeGeometryResource", () => {});
+    t.mock.method(Tr2Mesh.prototype, "GetGeometryResource", () => geometry);
+    const reflection = new Map([
+        [ privateShader("body"), [ "DiffuseMap", "NormalMap" ] ],
+        [ privateShader("head"), [ "SpecularMap" ] ],
+        [ privateShader("head-empty"), [] ],
+        [ privateShader("identity"), privateChannels ]
+    ]);
+    t.mock.method(Tr2Effect.prototype, "Initialize", function()
+    {
+        if (!effectResources.has(this.effectFilePath))
+        {
+            const shader = (reflection.get(this.effectFilePath) ?? []).map(name => ({ name }));
+            effectResources.set(this.effectFilePath, Object.assign(resource(this.effectFilePath), { GetShader: () => shader }));
+        }
+        this.effectResource = effectResources.get(this.effectFilePath);
+    });
+    t.mock.method(Tr2Effect.prototype, "RebuildCachedDataInternal", () => {});
+    t.mock.method(Tr2Effect.prototype, "IsGood", function() { return this.effectResource.IsGood(); });
+    t.mock.method(Tr2Effect, "iterateShaderStages", resources => [ { exists: true, resources } ]);
+    t.mock.method(Tr2Effect, "iterateResources", resources => resources);
+    t.mock.method(TriTextureParameter.prototype, "Initialize", function()
+    {
+        if (this.resourcePath) this.resource = getResource(this.resourcePath);
+    });
+    t.mock.method(CjsGraph, "finalDelete", object => disposed.push(object));
+
+    const makeLayerEffect = kind => async function(map)
+    {
+        const effectResource = getResource("effect:" + map.path);
+        const value = { map, kind, effectResource, resources: [], IsGood: () => effectResource.IsGood(),
+            SetParameter__Vector4() {}, Destruct() { disposed.push(this); } };
+        this.effects.push(value);
+        await this._ReadyResource(effectResource);
+        return value;
+    };
+    t.mock.method(CjsPaperDollCompositor.prototype, "Simple", makeLayerEffect("simple"));
+    t.mock.method(CjsPaperDollCompositor.prototype, "Colorized", makeLayerEffect("colorised"));
+    const setColors = CjsPaperDollMaterialLayer.prototype.SetColors;
+    t.mock.method(CjsPaperDollMaterialLayer.prototype, "SetColors", function(values)
+    {
+        colors.push({ layer: this, values });
+        setColors.call(this, values);
+    });
+    t.mock.method(CjsPaperDollCompositor.prototype, "TargetTexture", function(width, height, mips, bits)
+    {
+        const allocation = { width, height, mips, bits, resource: new TriTextureRes() };
+        // A newly created surface can exist before TriDevice marks the target prepared.
+        const listeners = new Map();
+        let broadcasting = false;
+        const targetEvent = {
+            RegisterListener(owner, method)
+            {
+                assert.equal(broadcasting, false);
+                listeners.set(owner, method);
+                allocation.state.waitStarted?.resolve();
+            },
+            UnregisterListener(owner, method)
+            {
+                assert.equal(broadcasting, false, "target listeners must retire after broadcast");
+                if (method === undefined || listeners.get(owner) === method) listeners.delete(owner);
+            }
+        };
+        allocation.state = {
+            surface: { IsValid: () => true },
+            prepared: false,
+            renewals: 0,
+            listeners,
+            attempt(allocate)
+            {
+                this.surface = allocate();
+                this.notify();
+                this.prepared = true;
+            },
+            notify()
+            {
+                broadcasting = true;
+                try { for (const [ owner, method ] of listeners) method.call(owner); }
+                finally { broadcasting = false; }
+            }
+        };
+        allocation.target = {
+            IsGood() { allocation.state.renewals++; return allocation.state.prepared; },
+            IsValid: () => !!allocation.state.surface?.IsValid(),
+            GetRenderTarget: () => allocation.state.surface,
+            OnTextureChange: () => targetEvent
+        };
+        allocation.Draw = (effect, crop, clear, writeRGBA) =>
+        {
+            assert.ok(allocation.target.GetRenderTarget()?.IsValid(), "draws require a live target surface");
+            draws.push({ allocation, effect, crop: Array.from(crop), clear, writeRGBA });
+            events.push("draw");
+        };
+        allocation.Finish = () => events.push("finish");
+        allocations.push(allocation);
+        return allocation;
+    });
+    t.mock.method(CjsPaperDollCompositor.prototype, "Destruct", () => events.push("destroy-compositor"));
+
+    const definition = new CjsPaperDollDefinition(), component = definition.glasses;
+    const doll = new CjsPaperDoll(definition);
+    const controller = new AbortController(), instance = new CjsPaperDollInstance(), host = new Tr2SkinnedModel();
+    const bodyMesh = new Tr2Mesh(), { compositors } = doll, surface = [], diffuse = [];
+    doll.front = instance;
+    host.meshes.push(bodyMesh);
+    t.mock.method(host, "ResetAnimationBindings", () => events.push("reset"));
+    const ignore = () => {};
+    instance.Initialize({ error: assert.fail, foundation: ignore, skin: ignore, eyes: ignore,
+        body: ignore, head: ignore, surface: ignore });
+    const createPrivateSlot = (name, retire) => instance.CreateGarment(name, null, definition[name], {
+        host, skeleton: skeleton.path, supportBindings: {}, surface, diffuse, signal: controller.signal,
+        onReady: () => events.push("ready"), onError: error => errors.push(error),
+        onShown: () => events.push("shown"), retireMaterials: retire,
+        privateTextures: { context: {}, sex: "female", compositors }
+    });
+    const slot = createPrivateSlot("glasses", retireMaterials);
+    t.after(async () =>
+    {
+        try { await slot.dispose(); }
+        catch (error) { if (!error.errors?.includes(expectedRetirementError)) throw error; }
+    });
+    return { doll, instance, definition, component, slot, controller, host, bodyMesh, surface, diffuse, compositors,
+        events, errors, allocations, draws, colors, disposed, reads, sources, library, effectResources, alternatePart, createPrivateSlot };
+}
+
+async function preparePrivateGlasses(f)
+{
+    await f.slot.prepare(null);
+    f.component.option = privateId;
+    f.component.enabled = true;
+    await f.instance.PrepareGarments(f.definition, []);
+    assert.deepEqual(f.errors, []);
+    assert.equal(f.slot.status(privateId), "ready");
+}
+
+test("a routed private garment prepares, draws and binds two library regions on its native areas", async t =>
+{
+    const f = await privateGlassesFixture(t);
+    assert.equal(f.compositors.length, 1);
+    await f.slot.prepare(null);
+    assert.equal(f.component.option, "");
+    assert.equal(f.component.enabled, false);
+    assert.deepEqual(f.component.GetOptions().map(option => option.id), [ privateId ]);
+    assert.equal(f.reads.includes(privatePart + "specimen.black"), false);
+    await preparePrivateGlasses(f);
+    const option = await f.component.ResolveOption(privateId);
+    assert.deepEqual(option.occludes, [ "accessories/nose" ]);
+    assert.deepEqual(f.component.GetColorAreas(), [ 1, 2 ]);
+    assert.deepEqual(f.component.GetPalettes().map(palette => palette.label).sort(),
+        [ "glasses/specimen/default", "piercings/source/default" ]);
+    const routed = (await f.library.FetchOptions("female", "accessories/glasses", { resolveLocation: true }))[0];
+    const input = await f.library.FetchPartBuildInput(routed);
+    assert.deepEqual([ input.id, input.category, input.selectionId, input.destinationCategory ],
+        [ "specimen", "accessories/piercings", privateId, "accessories/glasses" ]);
+    assert.equal(input.shapes.requests[0].weight, .5);
+    assert.equal(input.colors[2], null);
+    assert.deepEqual(f.surface, []);
+    assert.deepEqual(f.diffuse, []);
+    assert.deepEqual(f.slot.boundOf(privateId), new Set([ "body", "head" ]));
+    assert.equal(f.allocations.length, 6);
+    const body = f.allocations.filter(entry => entry.width === 8 && entry.height === 16);
+    const head = f.allocations.filter(entry => entry.width === 16 && entry.height === 8);
+    assert.equal(body.length, 3);
+    assert.equal(head.length, 3);
+    assert.ok(f.allocations.every(entry => entry.mips && entry.bits === f.component.constructor.targets));
+    const [ mesh ] = f.slot.meshes();
+    const [ bare, bodyArea, emptyHead, identity ] = mesh.opaqueAreas;
+    const [ headArea ] = mesh.transparentAreas;
+    assert.equal(bare.effect, null);
+    assert.equal(bare.display, true);
+    assert.equal(bodyArea.name, headArea.name);
+    assert.equal(emptyHead.display, true);
+    assert.equal(identity.display, false);
+    for (const key of privateChannels) assert.equal(emptyHead.effect.GetResourceByName(key), null);
+    assert.equal(bodyArea.effect.GetResourceByName("NormalMap").GetResource(), null);
+    assert.equal(headArea.effect.GetResourceByName("SpecularMap").GetResource(), null);
+    assert.deepEqual(Array.from(f.host.meshes), [ f.bodyMesh ]);
+    assert.deepEqual(f.draws, []);
+
+    f.instance.Update(f.definition, []);
+    assert.equal(f.events.filter(event => event === "draw").length, 6);
+    assert.ok(f.events.lastIndexOf("finish") < f.events.indexOf("reset"), "binding reset follows all six draws and mips");
+    assert.deepEqual(Array.from(f.host.meshes), [ f.bodyMesh, mesh ]);
+    f.draws.length = 0;
+    f.colors.length = 0;
+    f.events.length = 0;
+    f.component.color1.set([ 1, .5, .25, 1 ]);
+    f.component.Rebuild();
+    f.instance.Update(f.definition, []);
+    assert.equal(f.colors.length, 2);
+    assert.deepEqual(Array.from(f.colors.find(record => record.layer.colourised).values[0]), [ 1, .5, .25, 1 ]);
+    assert.equal(f.draws.length, 6);
+    assert.equal(f.events.filter(event => event === "finish").length, 6);
+    assert.ok(f.draws.every(draw => draw.clear && draw.writeRGBA));
+    const bodyDiffuse = f.draws.find(draw => body.includes(draw.allocation) && draw.effect.map.path.endsWith("colorize_body_l.png"));
+    const headDiffuse = f.draws.find(draw => head.includes(draw.allocation) && draw.effect.map.path.endsWith("comp_head_d.png"));
+    assert.deepEqual(bodyDiffuse.crop, privateCrop);
+    assert.deepEqual(headDiffuse.crop, privateCrop);
+    const bodyNormal = f.draws.find(draw => body.includes(draw.allocation) && draw.effect.map.path === "dynamic:/color/0.5,0.5,0,1");
+    assert.deepEqual(bodyNormal.crop, privateFull);
+    assert.equal(bodyArea.effect.GetResourceByName("DiffuseMap").GetResource(), bodyDiffuse.allocation.resource);
+    assert.equal(bodyArea.effect.GetResourceByName("NormalMap").GetResource(), bodyNormal.allocation.resource);
+    const headSpecular = f.draws.find(draw => head.includes(draw.allocation) && draw.effect.map.path === "dynamic:/color/0,0,0,0");
+    assert.equal(headArea.effect.GetResourceByName("SpecularMap").GetResource(), headSpecular.allocation.resource);
+    assert.equal(bodyArea.effect.GetResourceByName("SpecularMap"), null);
+    assert.equal(headArea.effect.GetResourceByName("NormalMap"), null);
+    assert.deepEqual(Array.from(f.host.meshes), [ f.bodyMesh, mesh ]);
+});
+
+test("a private garment with a palette but zero supported areas uses plain detail and a diffuse-less region uses neutral layers", async t =>
+{
+    const f = await privateGlassesFixture(t, { colorCount: 0, headDiffuse: false });
+    await preparePrivateGlasses(f);
+    assert.deepEqual(f.component.GetColorAreas(), []);
+    assert.deepEqual(f.component.GetPalettes(), []);
+    const [ option ] = await f.library.FetchOptions("female", "accessories/glasses", { resolveLocation: true });
+    const { regions } = await f.library.FetchOptionMaps(option);
+    assert.equal(regions.head.n.path, privatePart + "comp_head_n.png");
+    f.instance.Update(f.definition, []);
+    const body = f.draws.filter(draw => draw.allocation.width === 8);
+    const head = f.draws.filter(draw => draw.allocation.width === 16);
+    assert.equal(body.find(draw => draw.effect.map.path.endsWith("colorize_body_l.png")).effect.kind, "simple");
+    assert.equal(head.length, 3);
+    assert.ok(head.every(draw => draw.effect.map.path.startsWith("dynamic:/color/")));
+});
+
+test("private map work holds attachment, skips on failure and recovers the unchanged requested selection", { timeout: 3000 }, async t =>
+{
+    const f = await privateGlassesFixture(t), requested = deferred(), release = deferred();
+    await f.slot.prepare(null);
+    f.component.option = privateId;
+    f.component.enabled = true;
+    const path = privatePart + "colorize_body_l.png", ready = blue.resMan.Ready;
+    let failed = false;
+    t.mock.method(blue.resMan, "Ready", async function(resource)
+    {
+        if (resource.path === path && !failed)
+        {
+            requested.resolve();
+            await release.promise;
+            failed = true;
+            resource.phase = "failed";
+            resource.error = Error("private detail failed");
+        }
+        return ready.call(this, resource);
+    });
+    const pending = f.instance.PrepareGarments(f.definition, []);
+    await requested.promise;
+    assert.equal(f.slot.pending(privateId), true);
+    assert.equal(f.instance.Update(f.definition, []), false);
+    assert.deepEqual(Array.from(f.host.meshes), [ f.bodyMesh ]);
+    release.resolve();
+    await pending;
+    assert.equal(f.slot.skipped(privateId), true);
+    assert.equal(f.component.option, privateId);
+    assert.match(f.errors[0].message, /private detail failed/);
+    f.instance.Update(f.definition, []);
+    assert.deepEqual(f.draws, []);
+    assert.deepEqual(f.instance.GetSuppression().suppressed, [ "glasses" ]);
+    await f.slot.retry(privateId);
+    assert.equal(f.slot.ready(privateId), true);
+    f.instance.Update(f.definition, []);
+    assert.equal(f.component.option, privateId);
+    assert.equal(f.host.meshes.length, 2);
+});
+
+function losePrivateSurface(allocation)
+{
+    const state = allocation.state;
+    state.surface = null;
+    state.prepared = false;
+    state.waitStarted = deferred();
+    return state;
+}
+
+test("direct private preparation waits through target release and a subsequent failed recreation attempt, then reapplies", { timeout: 3000 }, async t =>
+{
+    const f = await privateGlassesFixture(t);
+    await preparePrivateGlasses(f);
+    f.instance.Update(f.definition, []);
+    const state = losePrivateSurface(f.allocations[0]);
+    f.draws.length = 0;
+    assert.equal(f.instance.Update(f.definition, []), false);
+    let complete = false;
+    const pending = f.instance.PrepareGarments(f.definition, []).then(() => { complete = true; });
+    await state.waitStarted.promise;
+    assert.ok(state.renewals > 0);
+    assert.equal(complete, false);
+    assert.equal(state.listeners.size, 1);
+    // A device attempt that throws before it can broadcast leaves the target nonprepared and emits nothing.
+    assert.throws(() => state.attempt(() => { throw Error("device allocation attempt"); }), /device allocation attempt/);
+    await Promise.resolve();
+    assert.equal(complete, false);
+    assert.equal(state.listeners.size, 1);
+    state.attempt(() => ({ IsValid: () => true }));
+    await pending;
+    assert.equal(state.listeners.size, 0);
+    f.instance.Update(f.definition, []);
+    assert.equal(f.draws.length, 6, "recreation invalidates the formerly applied capture");
+});
+
+test("a completed target allocation with no render surface settles as a skipped private selection", { timeout: 3000 }, async t =>
+{
+    const f = await privateGlassesFixture(t);
+    await preparePrivateGlasses(f);
+    f.instance.Update(f.definition, []);
+    const state = losePrivateSurface(f.allocations[0]);
+    f.draws.length = 0;
+    const pending = f.instance.PrepareGarments(f.definition, []);
+    await state.waitStarted.promise;
+    state.attempt(() => null);
+    await pending;
+    assert.equal(state.listeners.size, 0);
+    assert.equal(f.slot.skipped(privateId), true);
+    assert.equal(f.component.option, privateId);
+    assert.equal(f.errors.length, 1);
+    f.instance.Update(f.definition, []);
+    assert.deepEqual(f.draws, []);
+    assert.deepEqual(Array.from(f.host.meshes), [ f.bodyMesh ]);
+});
+
+test("aborting a private target wait removes its listener and closes without a later attach", { timeout: 3000 }, async t =>
+{
+    const f = await privateGlassesFixture(t);
+    await preparePrivateGlasses(f);
+    const state = losePrivateSurface(f.allocations[0]);
+    const pending = f.slot.prepare(privateId);
+    await state.waitStarted.promise;
+    f.controller.abort();
+    await f.slot.dispose();
+    await Promise.allSettled([ pending ]);
+    assert.equal(state.listeners.size, 0);
+    state.surface = { IsValid: () => true };
+    state.notify();
+    assert.deepEqual(Array.from(f.host.meshes), [ f.bodyMesh ]);
+    assert.deepEqual(f.draws, []);
+    assert.deepEqual(f.errors, []);
+    assert.deepEqual(f.compositors, []);
+});
+
+test("private draw failure leaves the plan dirty and the requested selection prepared", async t =>
+{
+    const f = await privateGlassesFixture(t);
+    await preparePrivateGlasses(f);
+    const allocation = f.allocations[1], draw = allocation.Draw;
+    allocation.Draw = () => { throw Error("private draw"); };
+    assert.throws(() => f.instance.Update(f.definition, []), /private draw/);
+    assert.equal(f.component.IsDirty(), true);
+    assert.equal(f.component.option, privateId);
+    assert.equal(f.slot.ready(privateId), true);
+    assert.deepEqual(Array.from(f.host.meshes), [ f.bodyMesh ]);
+    allocation.Draw = draw;
+    f.draws.length = 0;
+    f.instance.Update(f.definition, []);
+    assert.equal(f.draws.length, 6);
+    assert.equal(f.host.meshes.length, 2);
+});
+
+test("private close waits for captured consumers before deleting native owners and the single owned compositor", { timeout: 3000 }, async t =>
+{
+    const retired = deferred(), fence = deferred(), f = await privateGlassesFixture(t, { async retireMaterials(effects)
+    {
+        retired.resolve(effects);
+        await fence.promise;
+    } });
+    const other = {};
+    f.compositors.push(other);
+    f.slot.setModelListener(model => f.instance.RegisterMorphEntry(model, { mesh: model.meshes[0] }));
+    await preparePrivateGlasses(f);
+    f.instance.Update(f.definition, []);
+    const [ model ] = f.slot.models();
+    assert.equal(f.instance.GetMorphEntries().length, 1);
+    const cleanup = f.instance.DisposeGarments();
+    assert.equal(f.instance.DisposeGarments(), cleanup);
+    const close = f.slot.dispose();
+    assert.equal(f.slot.dispose(), close);
+    assert.ok((await retired.promise).length > 0);
+    assert.deepEqual(f.instance.GetMorphEntries(), []);
+    assert.deepEqual(Array.from(f.host.meshes), [ f.bodyMesh ]);
+    assert.equal(f.disposed.includes(model), false);
+    assert.equal(f.compositors.length, 2);
+    assert.equal(f.events.includes("destroy-compositor"), false);
+    fence.resolve();
+    await cleanup;
+    await close;
+    assert.equal(f.disposed.includes(model), true);
+    assert.deepEqual(f.compositors, [ other ]);
+    assert.equal(f.events.filter(event => event === "destroy-compositor").length, 1);
+});
+
+test("overlapping private map preparations isolate a failed effect from the next selection and doll readiness", { timeout: 3000 }, async t =>
+{
+    const f = await privateGlassesFixture(t, { alternateLocation: "glasses" });
+    await f.slot.prepare(null);
+    const started = deferred(), release = deferred(), ready = blue.resMan.Ready;
+    const path = "effect:" + privatePart + "colorize_body_l.png";
+    const failure = Error("specimen colour layer failed");
+    t.signal.addEventListener("abort", () => release.resolve(), { once: true });
+    t.mock.method(blue.resMan, "Ready", async function(resource)
+    {
+        if (resource.path === path)
+        {
+            started.resolve();
+            await release.promise;
+            resource.phase = "failed";
+            resource.error = failure;
+        }
+        return ready.call(this, resource);
+    });
+    const specimen = f.slot.prepare(privateId);
+    await started.promise;
+    const [ compositor ] = f.compositors;
+    const failedEffect = compositor.effects.find(effect => effect.effectResource.path === path);
+    const alternate = f.slot.prepare(alternatePrivateId);
+    try
+    {
+        await f.component.ResolveOption(alternatePrivateId);
+        assert.equal(f.slot.pending(alternatePrivateId), true);
+        assert.equal(f.sources.has(f.alternatePart + "comp_head_d.png"), false);
+    }
+    finally
+    {
+        release.resolve();
+    }
+    await Promise.all([ specimen, alternate ]);
+    assert.equal(f.slot.skipped(privateId), true);
+    assert.equal(f.errors[0].cause, failure);
+    assert.equal(compositor.effects.includes(failedEffect), false);
+    assert.equal(f.slot.ready(alternatePrivateId), true);
+    assert.equal(f.doll.IsGood(), true);
+    f.component.option = alternatePrivateId;
+    f.component.enabled = true;
+    f.instance.Update(f.definition, []);
+    assert.equal(f.host.meshes.length, 2);
+    assert.ok(f.draws.some(draw => draw.effect.map.path === f.alternatePart + "comp_head_d.png"));
+    const previousEffects = compositor.effects.slice(), pathToRenew = f.alternatePart + "comp_head_d.png";
+    f.sources.get(pathToRenew).phase = "purged";
+    f.sources.delete(pathToRenew);
+    f.draws.length = 0;
+    await f.instance.PrepareGarments(f.definition, []);
+    f.instance.Update(f.definition, []);
+    assert.ok(previousEffects.every(effect => !compositor.effects.includes(effect)));
+    assert.equal(f.allocations.length, 6);
+    assert.equal(f.draws.length, 6);
+    assert.equal(f.doll.IsGood(), true);
+});
+
+test("a failed private replacement retains the displayed predecessor until the effective skip is applied", async t =>
+{
+    const f = await privateGlassesFixture(t, { alternateLocation: "glasses" });
+    await preparePrivateGlasses(f);
+    f.instance.Update(f.definition, []);
+    const [ previousMesh ] = f.slot.shownMeshes(), [ compositor ] = f.compositors;
+    const previousEffects = compositor.effects.slice();
+    const ready = blue.resMan.Ready, path = "effect:" + f.alternatePart + "comp_head_d.png";
+    t.mock.method(blue.resMan, "Ready", async function(resource)
+    {
+        if (resource.path === path) throw Error("alternate nested effect failed");
+        return ready.call(this, resource);
+    });
+    f.component.option = alternatePrivateId;
+    await f.slot.prepare(alternatePrivateId);
+    assert.equal(f.slot.skipped(alternatePrivateId), true);
+    assert.deepEqual(f.slot.shownMeshes(), [ previousMesh ]);
+    assert.deepEqual(compositor.effects, previousEffects);
+    assert.equal(f.doll.IsGood(), true);
+    f.instance.Update(f.definition, []);
+    assert.equal(f.component.option, alternatePrivateId);
+    assert.deepEqual(Array.from(f.host.meshes), [ f.bodyMesh ]);
+});
+
+test("aggregate disposal waits for another private slot after the first retirement rejects", { timeout: 3000 }, async t =>
+{
+    const failure = Error("first publication fence failed"), waiting = deferred(), release = deferred();
+    const f = await privateGlassesFixture(t, {
+        alternateLocation: "nose", expectedRetirementError: failure,
+        async retireMaterials() { throw failure; }
+    });
+    const alternate = f.createPrivateSlot("nose", async () =>
+    {
+        waiting.resolve();
+        await release.promise;
+    });
+    t.after(() => release.resolve());
+    await preparePrivateGlasses(f);
+    await alternate.prepare(null);
+    await alternate.prepare(alternatePrivateId);
+    assert.equal(alternate.ready(alternatePrivateId), true);
+    const [ firstModel ] = f.slot.models(), [ secondModel ] = alternate.models();
+    assert.ok(firstModel && secondModel);
+    let settled = false;
+    const aggregate = f.instance.DisposeGarments().then(
+        () => { settled = true; return null; },
+        error => { settled = true; return error; }
+    );
+    let firstError;
+    try
+    {
+        await waiting.promise;
+        firstError = await f.slot.dispose().then(() => assert.fail("first fence unexpectedly retired"), error => error);
+        assert.deepEqual(firstError.errors, [ failure ]);
+        await Promise.resolve();
+        assert.equal(settled, false);
+        assert.equal(f.disposed.includes(firstModel), false);
+        assert.equal(f.disposed.includes(secondModel), false);
+        assert.equal(f.events.includes("destroy-compositor"), false);
+    }
+    finally
+    {
+        release.resolve();
+    }
+    assert.deepEqual((await aggregate).errors, [ firstError ]);
+    assert.equal(f.disposed.includes(firstModel), false);
+    assert.equal(f.disposed.includes(secondModel), true);
+    assert.equal(f.events.filter(event => event === "destroy-compositor").length, 1);
 });

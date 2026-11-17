@@ -14,6 +14,7 @@ import { PaperDollTarget } from "./paperDollOrder.js";
 import { TriGeometryRes } from "../../trinity/resources/geometry/TriGeometryRes.js";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
+import { CjsPaperDollCompositor } from "./compositor/CjsPaperDollCompositor.js";
 
 /**
  * One built paper doll character: what was made from a definition. It owns
@@ -40,8 +41,11 @@ export class CjsPaperDollInstance
 
     _bindings = null;
 
-    /** Ordinary garment slots owned by this instance, by definition member. */
+    /** Garment slots owned by this instance, by definition member. */
     _garments = new Map();
+
+    /** The aggregate retirement fence, retained when repeated disposal finds no registered slots. @type {?Promise<void>} */
+    _garmentCleanup = null;
 
     /** Morph registrations grouped by the native model whose lifetime owns them. */
     _morphEntries = new Map();
@@ -180,7 +184,16 @@ export class CjsPaperDollInstance
             this._appliedFoundation = foundation;
             for (const plan of plans)
             {
-                if (plan.changed) this._bindings[plan.binding](plan.state);
+                if (plan.changed)
+                {
+                    for (const [ name, slot ] of this._garments)
+                        if (slot.privateTarget & plan.target)
+                        {
+                            const capture = plan.state[name];
+                            slot.show(capture && !plan.state.suppressed.includes(name) ? capture.option : null, capture);
+                        }
+                    this._bindings[plan.binding](plan.state);
+                }
                 this._applied.set(plan.target, plan.state);
             }
         }
@@ -704,22 +717,253 @@ export class CjsPaperDollInstance
     }
 
     /**
-     * Owns one ordinary garment's preparation and mesh attachment. The source resolves library facts; the builder
+     * Owns one garment's preparation and mesh attachment. The source resolves library facts; the builder
      * constructs the inert part, normal graph copy initializes it, and resMan owns every resource request/wait.
-     * @cjs Moves the ordinary garment slot from the UI without creating another loading service.
+     * @adapted Optional private region targets use the existing compositor; Carbon has no wardrobe application.
      * @param {string} name The definition member.
-     * @param {object} source Its CjsPaperDollMaterialSource.
+     * @param {?object} source Its material source; null when privateTextures selects the instance-owned source.
      * @param {object} component The requested definition component; selection is never changed here.
      * @param {object} options Host model, skeleton/support paths, composed consumers, signal and report callbacks.
+     * @param {?{context: object, sex: string, compositors: object[]}} [options.privateTextures=null] Private region
+     *   outputs registered with the doll's live compositor array. The caller serializes Update/show with publication.
      * @returns {object} The application-owned slot, including explicit pending/ready/failed state and retry.
      */
-    CreateGarment(name, source, component, { host, skeleton, supportBindings, surface, diffuse, signal, onReady, onError, onShown, retireMaterials })
+    CreateGarment(name, source, component, { host, skeleton, supportBindings, surface, diffuse, signal, onReady, onError, onShown, retireMaterials, privateTextures = null })
     {
         signal.throwIfAborted();
         if (this._garments.has(name)) throw new Error("Garment slot already exists: " + name);
-        const rules = source.GetGarmentRules(), entries = new Map();
-        let shown = null, onModel = null, disposed = false;
+        const entries = new Map(), work = new Set(), cleanupErrors = [];
+        let shown = null, onModel = null, disposed = false, cleanup = null, regional = null;
         const assertOpen = () => { signal.throwIfAborted(); if (disposed) throw new Error("Garment slot is disposed"); };
+        const track = (promise, retirement = false) =>
+        {
+            work.add(promise);
+            promise.then(() => work.delete(promise), error =>
+            {
+                work.delete(promise);
+                if (retirement) cleanupErrors.push(error);
+            });
+            return promise;
+        };
+        const emit = () =>
+        {
+            if (regional) this.RebuildTargets(component.constructor.targets);
+            component.Rebuild();
+            onReady();
+        };
+        if (privateTextures !== null)
+        {
+            if (source !== null) throw new TypeError("Private texture slots own their source");
+            const library = blue.characterLibrary, category = CjsCharacterLibraryManager.partCategory(name);
+            const settings = library.GetGarmentRules(category), roles = library.GetTextureRoles();
+            // These are the existing material-layer/publication channels, not category-specific binding policy.
+            if (roles.table.d.property !== "DiffuseMap" || roles.table.l.property !== "DiffuseMap"
+                || roles.table.n.property !== "NormalMap" || roles.table.s.property !== "SpecularMap")
+                throw new Error("Private material publication requires canonical texture properties");
+            const controller = new AbortController(), compositor = new CjsPaperDollCompositor(privateTextures.context, controller.signal);
+            regional = { controller, compositor, roles, options: new Map(), targets: new Map(), configuration: null, preparation: Promise.resolve() };
+            privateTextures.compositors.push(compositor);
+            const optionOf = id =>
+            {
+                const option = regional.options.get(id);
+                if (!option) throw new Error("No private garment option " + id);
+                return option;
+            };
+            const resolve = async id =>
+            {
+                const option = optionOf(id);
+                const [ part, palettes, areas, colors ] = await Promise.all([
+                    library.FetchOptionPart(option.value), library.FetchPalettes(option.value),
+                    library.FetchColorAreas(option.value), library.ResolveColors(option.value)
+                ]);
+                assertOpen();
+                const policy = library.GetCategoryRules().get(category);
+                const base = policy.occlusionSource === "base" ? await library.FetchPartMetadata([ part.folders.at(-1) ]) : null;
+                assertOpen();
+                return { path: part.part, occludes: policy.occlusionSource === "base" ? base?.occludes ?? [] : part.occludes,
+                    colorAreas: palettes.length ? areas : [], defaultPalette: palettes.length && areas.length ? colors.palette : null,
+                    palettes: palettes.length && areas.length ? palettes.map(value => ({ path: value.path,
+                        label: value.path.slice((library.GetSexFacts(privateTextures.sex).root + policy.selectionRoot).length, -".color".length) })) : [] };
+            };
+            regional.configuration = track((async () =>
+            {
+                const values = await library.FetchOptions(privateTextures.sex, category, { resolveLocation: true });
+                assertOpen();
+                for (const value of values) regional.options.set(value.selectionId, { value, maps: null });
+                component.Configure(values.map(value => ({ id: value.selectionId, path: value.path, palettes: [] })),
+                    { option: "", resolve: id => track(resolve(id)) });
+                component.enabled = false;
+            })());
+            // Observe configuration immediately; prepare(null) still receives its original rejection.
+            regional.configuration.catch(error => { if (!disposed && !signal.aborted) onError(error); }).catch(() => {});
+            const retireEffects = effects =>
+            {
+                for (const effect of effects)
+                {
+                    const index = compositor.effects.indexOf(effect);
+                    if (index !== -1) compositor.effects.splice(index, 1);
+                    effect.Destruct();
+                }
+            };
+            const failMaps = (maps, error, effects = maps.effects) =>
+            {
+                maps.state = "failed";
+                maps.error = error;
+                if (error.resource) maps.resources.add(error.resource);
+                retireEffects(effects);
+                maps.effects.clear();
+            };
+            const loadMaps = option =>
+            {
+                const maps = { state: "pending", value: null, error: null, resources: new Set(), effects: new Set(), promise: null };
+                option.maps = maps;
+                // Only this queue creates effects here; a snapshot also tolerates obsolete sets retiring mid-wait.
+                maps.promise = track(regional.preparation.then(async () =>
+                {
+                    const existingEffects = new Set(compositor.effects);
+                    const retain = layers =>
+                    {
+                        for (const channel of [ "DiffuseMap", "NormalMap", "SpecularMap" ])
+                        {
+                            const effect = layers?.[channel]?.effect;
+                            if (!effect) continue;
+                            maps.effects.add(effect);
+                            if (effect.effectResource) maps.resources.add(effect.effectResource);
+                            for (const value of effect.resources)
+                            {
+                                const parameter = CjsSchema.cast(value, TriTextureParameter);
+                                const resource = parameter?.GetResource();
+                                if (resource) maps.resources.add(resource);
+                            }
+                        }
+                        return layers;
+                    };
+                    const texture = async path =>
+                    {
+                        if (!path) return null;
+                        try
+                        {
+                            const resource = await compositor.Texture(path);
+                            maps.resources.add(resource);
+                            assertOpen();
+                            return resource;
+                        }
+                        catch (error)
+                        {
+                            if (error.resource) maps.resources.add(error.resource);
+                            throw error;
+                        }
+                    };
+                    try
+                    {
+                        assertOpen();
+                        const [ selected, colors, areas ] = await Promise.all([
+                            library.FetchOptionMaps(option.value), library.ResolveColors(option.value), library.FetchColorAreas(option.value)
+                        ]);
+                        assertOpen();
+                        const regions = {};
+                        for (const region of Object.keys(roles.accessorySizes))
+                        {
+                            const values = selected.regions[region];
+                            const [ detail, zones, baked, normal, specular ] = await Promise.all([
+                                values.l, values.z, values.d, values.n, values.s
+                            ].map(value => track(texture(value ? value.path : null))));
+                            assertOpen();
+                            regions[region] = detail || baked ? retain(await compositor.CreateMaterialLayer(
+                                { detail: detail || baked, zones: detail ? zones : null, normal, specular },
+                                colors.palette && areas.length ? colors.colors : null)) : null;
+                            assertOpen();
+                        }
+                        const neutral = retain(await compositor.NeutralLayers());
+                        assertOpen();
+                        if (option.maps !== maps) throw new Error("Private garment maps were superseded");
+                        maps.value = { regions, neutral };
+                        maps.state = "ready";
+                        emit();
+                    }
+                    catch (error)
+                    {
+                        failMaps(maps, error, compositor.effects.filter(effect => !existingEffects.has(effect)));
+                        throw error;
+                    }
+                }));
+                regional.preparation = maps.promise.catch(() => {});
+                return maps;
+            };
+            const currentMaps = option =>
+            {
+                if (option.maps?.state === "ready")
+                    for (const resource of option.maps.resources)
+                        if (!resource.IsGood() && blue.resMan.GetResourceStatus(resource).phase === "purged")
+                        {
+                            // Displayed native areas sample the composed targets, not these replaced blit effects.
+                            retireEffects(option.maps.effects);
+                            option.maps = null;
+                            break;
+                        }
+                return option.maps || loadMaps(option);
+            };
+            source = {
+                /** Existing library-owned failure/support settings; private placement uses area records. */
+                GetGarmentRules: () => settings,
+                /** Routed catalogue selections have no recipe alias. */
+                GetSelectionKey: () => [],
+                /** Resolves controls before requesting the library's final inert construction facts. */
+                async FetchPartBuildInput(id, provided)
+                {
+                    await regional.configuration;
+                    assertOpen();
+                    await component.ResolveOption(id);
+                    assertOpen();
+                    return library.FetchPartBuildInput(optionOf(id).value, provided);
+                },
+                /** Prepares one selection through the compositor/resMan and returns its private regional layers. */
+                async PrepareMaps(id, retry = false)
+                {
+                    await regional.configuration;
+                    assertOpen();
+                    await component.ResolveOption(id);
+                    assertOpen();
+                    const option = optionOf(id);
+                    if (retry && option.maps)
+                    {
+                        for (const resource of option.maps.resources)
+                            if (blue.resMan.GetResourceStatus(resource).phase === "failed") resource.Reload();
+                        if (option.maps.state === "failed") option.maps = null;
+                    }
+                    const maps = currentMaps(option);
+                    await maps.promise;
+                    try
+                    {
+                        for (const resource of maps.resources) { await blue.resMan.Ready(resource); assertOpen(); }
+                    }
+                    catch (error) { failMaps(maps, error); throw error; }
+                    return maps.value;
+                },
+                /** Required readiness propagates terminal failures and renews the current resource handles. */
+                MapsWaiting(id, required = false)
+                {
+                    const maps = currentMaps(optionOf(id));
+                    if (!required) return maps.state === "pending";
+                    if (maps.state === "failed") throw maps.error;
+                    if (maps.state !== "ready") return true;
+                    let waiting = false;
+                    for (const resource of maps.resources)
+                    {
+                        const status = blue.resMan.GetResourceStatus(resource);
+                        if (status.phase === "failed")
+                        {
+                            const error = status.error || new Error("Private garment resource failed");
+                            failMaps(maps, error);
+                            throw error;
+                        }
+                        if (!resource.IsGood()) waiting = true;
+                    }
+                    return waiting;
+                }
+            };
+        }
+        const rules = source.GetGarmentRules();
         const keyOf = id => JSON.stringify([ id, ...source.GetSelectionKey(id) ]);
         const current = id => entries.get(keyOf(id));
         const active = entry =>
@@ -728,7 +972,48 @@ export class CjsPaperDollInstance
             assertOpen();
             entry.controller.signal.throwIfAborted();
         };
-        const emit = () => { component.Rebuild(); onReady(); };
+        // Fresh targets already have a surface before their first device bookkeeping tick.
+        const targetReady = target =>
+        {
+            const prepared = target.IsGood(), surface = target.GetRenderTarget();
+            if (surface && surface.IsValid()) return true;
+            if (prepared) throw new Error("Private garment target recreation failed");
+            return false;
+        };
+        const waitTarget = (entry, target) => new Promise((resolve, reject) =>
+        {
+            const event = target.OnTextureChange();
+            let settled = false, waited = false;
+            const finish = error =>
+            {
+                if (settled) return;
+                settled = true;
+                event.UnregisterListener(listener, listener.Changed);
+                entry.controller.signal.removeEventListener("abort", changed);
+                if (error) reject(error); else resolve();
+            };
+            const check = () =>
+            {
+                if (settled) return;
+                try
+                {
+                    active(entry);
+                    if (targetReady(target))
+                    {
+                        if (waited) this.RebuildTargets(component.constructor.targets);
+                        finish(null);
+                    }
+                    else waited = true;
+                }
+                catch (error) { finish(error); }
+            };
+            const changed = () => queueMicrotask(check);
+            const listener = { Changed: changed };
+            event.RegisterListener(listener, listener.Changed);
+            entry.controller.signal.addEventListener("abort", changed, { once: true });
+            // Deferral keeps unregistration outside native event broadcast and device state changes.
+            changed();
+        });
 
         // Native models have no mesh-list notification; a swap explicitly resets the host's animation bindings.
         const move = (entry, join) =>
@@ -760,6 +1045,7 @@ export class CjsPaperDollInstance
                 if (index !== -1) list.splice(index, 1);
             }
             entry.consumers.length = 0;
+            entry.privateConsumers.length = 0;
             if (!entry.model) return entry.retirement;
             const model = entry.model, meshes = entry.meshes;
             this.RemoveMorphEntries(model);
@@ -767,12 +1053,12 @@ export class CjsPaperDollInstance
             const effects = new Set(meshes.flatMap(mesh => CjsPaperDollInstance.garmentAreas(mesh).map(area => area.effect).filter(Boolean)));
             entry.model = null;
             entry.meshes = [];
-            entry.retirement = Promise.resolve(retireMaterials([ ...effects ])).then(() =>
+            entry.retirement = track(Promise.resolve().then(() => retireMaterials([ ...effects ])).then(() =>
             {
                 for (const effect of effects) CjsGraph.finalDelete(effect);
                 for (const mesh of meshes) CjsGraph.finalDelete(mesh);
                 CjsGraph.finalDelete(model);
-            });
+            }), true);
             return entry.retirement;
         };
         const fail = async (entry, error) =>
@@ -803,7 +1089,7 @@ export class CjsPaperDollInstance
             const input = await source.FetchPartBuildInput(entry.id, { skeleton });
             active(entry);
             entry.input = input;
-            await source.PrepareMaps(entry.id, entry.retry);
+            entry.material = await source.PrepareMaps(entry.id, entry.retry);
             active(entry);
             const part = CjsCharacterPartBuilder.Build(input);
             if (part.model === null) throw new Error("Garment model is unavailable: " + entry.id);
@@ -822,6 +1108,18 @@ export class CjsPaperDollInstance
             entry.model.RebuildCachedData();
             if (!entry.model.GetSkeleton()) throw new Error("Garment skeleton is unavailable: " + input.skeleton);
             const bind = [];
+            const placements = new Map();
+            if (regional)
+                for (let i = 0; i < input.meshes.length; i++)
+                {
+                    const counts = new Map();
+                    for (const record of input.meshes[i].areas)
+                    {
+                        const ordinal = counts.get(record.batchType) || 0;
+                        counts.set(record.batchType, ordinal + 1);
+                        placements.set(entry.meshes[i].GetAreas(record.batchType)[ordinal], record.region);
+                    }
+                }
             for (const mesh of entry.meshes) for (const area of CjsPaperDollInstance.garmentAreas(mesh))
             {
                 const effect = area.effect;
@@ -831,7 +1129,8 @@ export class CjsPaperDollInstance
                 if (!shader) throw new Error("No shader for " + effect.effectFilePath);
                 const names = new Set(Tr2Effect.iterateShaderStages(shader).filter(stage => stage.exists)
                     .flatMap(stage => Tr2Effect.iterateResources(stage.resources).map(resource => resource.name)));
-                for (const key of [ rules.diffuse, ...rules.surface ])
+                const channels = regional ? Object.keys(entry.material.neutral) : [ rules.diffuse, ...rules.surface ];
+                for (const key of channels)
                     if (names.has(key) && !effect.GetResourceByName(key)) effect.SetResourceTexture2D(key);
                 for (const key of rules.support)
                     if (names.has(key) && supportBindings[key]) effect.SetResourceTexture2D(key, supportBindings[key]);
@@ -840,12 +1139,33 @@ export class CjsPaperDollInstance
                     const texture = CjsSchema.cast(parameter, TriTextureParameter);
                     if (texture && texture.resourcePath) await waitResource(entry, texture.GetResource(), texture.resourcePath);
                 }
-                const additions = [];
-                if (names.has(rules.diffuse)) additions.push([ diffuse, effect.GetResourceByName(rules.diffuse) ]);
-                if (rules.surface.every(key => names.has(key))) additions.push([ surface, effect ]);
-                bind.push(...additions);
-                entry.areas.push({ mesh: mesh.name, shader: effect.effectFilePath, bound: rules.region });
+                let bound = rules.region;
+                if (regional)
+                {
+                    const region = placements.get(area);
+                    bound = Object.hasOwn(regional.roles.accessorySizes, region) ? region : null;
+                    if (bound === null) area.display = false;
+                    else
+                    {
+                        if (!regional.targets.has(region)) regional.targets.set(region, new Map());
+                        const targets = regional.targets.get(region), [ width, height ] = regional.roles.accessorySizes[region];
+                        // Retain partial allocation on failure; an explicit retry fills only missing channels.
+                        for (const channel of channels)
+                            if (!targets.has(channel)) targets.set(channel, regional.compositor.TargetTexture(width, height, true, component.constructor.targets));
+                        for (const channel of channels)
+                            if (names.has(channel)) entry.privateConsumers.push({ area, region, channel, parameter: effect.GetResourceByName(channel) });
+                    }
+                }
+                else
+                {
+                    if (names.has(rules.diffuse)) bind.push([ diffuse, effect.GetResourceByName(rules.diffuse) ]);
+                    if (rules.surface.every(key => names.has(key))) bind.push([ surface, effect ]);
+                }
+                entry.areas.push({ mesh: mesh.name, shader: effect.effectFilePath, bound });
             }
+            if (regional)
+                for (const region of new Set(entry.areas.map(area => area.bound).filter(Boolean)))
+                    for (const output of regional.targets.get(region).values()) await waitTarget(entry, output.target);
             for (const mesh of entry.meshes) mesh.display = false;
             active(entry);
             if (onModel) await onModel(entry.model);
@@ -868,14 +1188,14 @@ export class CjsPaperDollInstance
             if (!entries.has(key))
             {
                 const entry = { id, key, status: "pending", error: null, input: null, model: null, meshes: [], areas: [],
-                    consumers: [], resources: new Set(), controller: new AbortController(), promise: null, retirement: null, retry, obsolete: false };
+                    consumers: [], privateConsumers: [], material: null, resources: new Set(), controller: new AbortController(), promise: null, retirement: null, retry, obsolete: false };
                 entries.set(key, entry);
-                entry.promise = Promise.resolve(retirement).then(() => prepare(entry)).then(() =>
+                entry.promise = track(Promise.resolve(retirement).then(() => prepare(entry)).then(() =>
                 {
                     active(entry);
                     entry.status = "ready";
                     emit();
-                }).catch(error => fail(entry, error));
+                }).catch(error => fail(entry, error)));
             }
             return entries.get(key);
         };
@@ -885,12 +1205,22 @@ export class CjsPaperDollInstance
             if (entry.status !== "ready") return false;
             if (!entry.model) return false;
             try { if (source.MapsWaiting(id, true)) return false; }
-            catch (error) { void fail(entry, error); return false; }
+            catch (error) { track(fail(entry, error)); return false; }
+            if (regional)
+            {
+                entry.material = regional.options.get(id).maps.value;
+                try
+                {
+                    for (const region of new Set(entry.areas.map(area => area.bound).filter(Boolean)))
+                        for (const output of regional.targets.get(region).values()) if (!targetReady(output.target)) return false;
+                }
+                catch (error) { track(fail(entry, error)); return false; }
+            }
             let good = !!entry.model.GetSkeleton();
             const resources = new Set([ entry.model.geometryRes ]);
             if (!good && entry.model.geometryRes && blue.resMan.GetResourceStatus(entry.model.geometryRes).phase === "prepared")
             {
-                void fail(entry, new Error("Garment skeleton is unavailable: " + entry.input.skeleton));
+                track(fail(entry, new Error("Garment skeleton is unavailable: " + entry.input.skeleton)));
                 return false;
             }
             for (const mesh of entry.meshes)
@@ -916,33 +1246,46 @@ export class CjsPaperDollInstance
             {
                 if (!resource) { good = false; continue; }
                 const status = blue.resMan.GetResourceStatus(resource);
-                if (status.phase === "failed") { void fail(entry, status.error || new Error("Garment resource failed")); return false; }
+                if (status.phase === "failed") { track(fail(entry, status.error || new Error("Garment resource failed"))); return false; }
                 if (!resource.IsGood()) good = false;
             }
             return good;
         };
         const slot = {
+            privateTarget: regional ? component.constructor.targets : 0,
             models: () => [ ...entries.values() ].filter(entry => entry.status === "ready" && entry.model).map(entry => entry.model),
             meshes: () => [ ...entries.values() ].filter(entry => entry.status === "ready").flatMap(entry => entry.meshes),
             shownMeshes: () => shown ? shown.meshes : [],
-            boundOf: id => new Set(current(id)?.areas.map(area => area.bound) ?? []),
+            boundOf: id => new Set((current(id)?.areas.map(area => area.bound) ?? []).filter(value => !regional || value !== null)),
             setModelListener: listener => { onModel = listener; },
             /** Waits for this one requested garment's preparation outcome. */
-            async prepare(id)
+            prepare(id)
             {
-                const entry = start(id);
-                await entry.promise;
-                if (entry.status !== "ready") return;
-                try
+                return track((async () =>
                 {
-                    await source.PrepareMaps(id);
-                    active(entry);
-                    ready(id);
+                    if (regional)
+                    {
+                        await regional.configuration;
+                        assertOpen();
+                        if (id === null) return;
+                    }
+                    const entry = start(id);
+                    await entry.promise;
                     if (entry.status !== "ready") return;
-                    for (const resource of entry.resources) await waitResource(entry, resource, resource.path || entry.id);
-                    active(entry);
-                }
-                catch (error) { await fail(entry, error); }
+                    try
+                    {
+                        entry.material = await source.PrepareMaps(id);
+                        active(entry);
+                        if (regional)
+                            for (const region of new Set(entry.areas.map(area => area.bound).filter(Boolean)))
+                                for (const output of regional.targets.get(region).values()) await waitTarget(entry, output.target);
+                        ready(id);
+                        if (entry.status !== "ready") return;
+                        for (const resource of entry.resources) await waitResource(entry, resource, resource.path || entry.id);
+                        active(entry);
+                    }
+                    catch (error) { await fail(entry, error); }
+                })());
             },
             ready,
             failed: id => current(id)?.status === "failed",
@@ -960,12 +1303,31 @@ export class CjsPaperDollInstance
                 }
                 return true;
             },
-            /** Moves only a successfully prepared selection into the host; null removes it. */
-            show(id)
+            /** Draws private outputs from the target capture, then moves a prepared selection; null removes it. */
+            show(id, capture = null)
             {
                 assertOpen();
                 const entry = id ? current(id) : null;
                 const next = entry?.status === "ready" ? entry : null;
+                if (regional && next)
+                {
+                    if (!capture) throw new TypeError("Private garment show requires its captured values");
+                    if (!ready(id)) throw new Error("Private garment is not ready: " + id);
+                    for (const region of new Set(next.areas.map(area => area.bound).filter(Boolean)))
+                    {
+                        const layer = next.material.regions[region];
+                        if (layer) layer.SetColors(capture.colors);
+                        for (const [ channel, output ] of regional.targets.get(region))
+                        {
+                            if (!targetReady(output.target)) throw new Error("Private garment target is not ready");
+                            const draw = layer?.[channel] || next.material.neutral[channel];
+                            output.Draw(draw.effect, draw.region, true, true);
+                            output.Finish();
+                        }
+                    }
+                    for (const consumer of next.privateConsumers)
+                        consumer.parameter.SetResource(regional.targets.get(consumer.region).get(consumer.channel).resource);
+                }
                 if (next !== shown)
                 {
                     const previous = shown;
@@ -998,17 +1360,31 @@ export class CjsPaperDollInstance
             },
             describe: () => ({ shown: shown?.id ?? null, models: [ ...entries.values() ].map(entry =>
                 ({ option: entry.id, path: entry.input?.modelPath ?? null, status: entry.status, error: entry.error?.message ?? null, areas: entry.areas })) }),
-            /** Ends this slot's work; late results are discarded at the next awaited boundary. */
+            /** Invalidates immediately; its idempotent promise fences every retirement before private target teardown. */
             dispose()
             {
-                if (disposed) return;
+                if (disposed) return cleanup;
                 disposed = true;
                 signal.removeEventListener("abort", slot.dispose);
+                if (regional) regional.controller.abort();
                 for (const entry of new Set([ ...entries.values(), ...(shown ? [ shown ] : []) ]))
                 {
                     entry.controller.abort();
                     if (entry.status !== "pending") discard(entry);
                 }
+                cleanup = (async () =>
+                {
+                    while (work.size) await Promise.allSettled(Array.from(work));
+                    if (cleanupErrors.length) throw new AggregateError(cleanupErrors, "Garment retirement failed");
+                    if (regional)
+                    {
+                        const index = privateTextures.compositors.indexOf(regional.compositor);
+                        if (index !== -1) privateTextures.compositors.splice(index, 1);
+                        regional.compositor.Destruct();
+                    }
+                })();
+                cleanup.catch(error => { try { onError(error); } catch { /* The returned cleanup still carries failure. */ } });
+                return cleanup;
             }
         };
         signal.addEventListener("abort", slot.dispose, { once: true });
@@ -1131,15 +1507,25 @@ export class CjsPaperDollInstance
     }
 
     /**
-     * Releases every ordinary garment owned by this instance, including pending work.
-     * @cjs Character lifetime ends its own owners; shared resource requests are not cancelled.
-     * @returns {void}
+     * Invalidates every garment now and waits for its native consumers and private targets to retire.
+     * @adapted Character lifetime fences application-owned targets; Carbon has no wardrobe slot owner.
+     * @returns {Promise<void>} Completion of owned retirement; shared resource requests are not cancelled.
      */
     DisposeGarments()
     {
-        for (const slot of this._garments.values()) slot.dispose();
+        if (!this._garments.size && this._garmentCleanup) return this._garmentCleanup;
+        const retiring = [];
+        if (this._garmentCleanup) retiring.push(this._garmentCleanup);
+        for (const slot of this._garments.values()) retiring.push(slot.dispose());
         this._garments.clear();
         this._morphEntries.clear();
+        const completion = Promise.allSettled(retiring).then(results =>
+        {
+            const errors = results.filter(result => result.status === "rejected").map(result => result.reason);
+            if (errors.length) throw new AggregateError(errors, "Garment cleanup failed");
+        });
+        completion.catch(() => {}); // Per-slot cleanup reports failure; callers may also await this aggregate.
+        return this._garmentCleanup = completion;
     }
 
     /**
