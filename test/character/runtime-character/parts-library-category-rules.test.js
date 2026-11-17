@@ -406,3 +406,51 @@ test("the shipped categories are records built from the shipped generic, every f
     assert.deepEqual(rules.get("hair").defaultColors, [], "a category that lists none has none");
     assert.equal(CjsCharacterLibraryManager.partCategory("eyes"), "makeup/eyes", "which category a part reads is its own table");
 });
+
+test("piercing destination rules preserve redirects, identity and palette choices for both sexes", async t =>
+{
+    for (const [ member, location ] of [ [ "earsLow", "earslow" ], [ "earsHigh", "earshigh" ], [ "nose", "nose" ], [ "lips", "lips" ], [ "chin", "chin" ], [ "brow", "brow" ] ])
+    for (const sex of [ "female", "male" ]) await t.test(member + " " + sex, async t =>
+    {
+        const root = `res:/graphics/character/${sex}/paperdoll/`;
+        const files = {
+            "accessories/glasses/first/first.black": OPAQUE,
+            "accessories/glasses/ear/types/shared.type": "!!python/tuple [accessories/earslow/ear, v1, GoLd]\n",
+            "accessories/earslow/ear/types/shared.type": "!!python/tuple [accessories/earslow/ear, v1, '']\n",
+            "accessories/earslow/out/types/glass.type": "!!python/tuple [accessories/glasses/first, v1, GoLd]\n",
+            "accessories/piercings/ear/types/shared.type": "!!python/tuple [accessories/earslow/ear, v1, missing]\n",
+            "accessories/earslow/ear/ear.black": OPAQUE,
+            "accessories/earslow/ear/metadata.yaml": META + "numColorAreas: 2\n",
+            "accessories/earslow/ear/a.color": COLOR,
+            "accessories/earslow/ear/default.color": COLOR,
+            "accessories/earslow/ear/gold.color": COLOR,
+            "accessories/earslow/ear/pattern.color": COLOR.replace("pattern: ''", "pattern: 'res:/synthetic.png'")
+        };
+        const text = Object.fromEntries(Object.entries(files).map(([ path, value ]) => [
+            root + path.replaceAll("earslow", location), typeof value === "string" ? value.replaceAll("earslow", location) : value
+        ]));
+        const { library } = installPartsLibrary(t, root, Object.keys(text), { text });
+        const category = "accessories/" + location;
+        const raw = await library.FetchOptions(sex, category);
+        const routed = await library.FetchOptions(sex, category, { resolveLocation: true });
+        assert.deepEqual(routed.map(value => value.selectionId), [ "glasses/ear/shared", location + "/ear/shared", "piercings/ear/shared" ]);
+        assert.deepEqual(routed.map(value => value.category), [ "accessories/glasses", category, "accessories/piercings" ]);
+        assert.ok(routed.every(value => value.destinationCategory === category && value.id === "shared"));
+        assert.deepEqual(await library.FetchOptions(sex, category), raw);
+        assert.ok(raw.some(value => value.id === "glass"));
+        const glasses = await library.FetchOptions(sex, "accessories/glasses", { resolveLocation: true });
+        assert.ok(glasses.some(value => value.selectionId === location + "/out/glass"));
+        assert.ok(!glasses.some(value => value.selectionId === "glasses/ear/shared"));
+        const palette = name => root + "accessories/" + location + "/ear/" + name + ".color";
+        assert.equal((await library.ResolveColors(routed[0])).palette, palette("gold"));
+        assert.equal((await library.ResolveColors(routed[0], { palette: "default" })).palette, palette("default"));
+        for (const value of routed.slice(1)) assert.equal((await library.ResolveColors(value)).palette, palette("a"));
+        assert.deepEqual((await library.FetchPalettes(routed[0])).map(value => value.name), [ "a", "default", "gold" ]);
+        assert.equal((await library.ResolveColors(raw.find(value => value.id === "shared"))).palette, palette("default"));
+        assert.equal(library.GetCategoryRules().get(category).occlusionSource, "base");
+        assert.equal(library.GetGarmentRules(category).failure, "skip");
+        installGeneric(library, { categories: [{ name: category, options: "type", maps: "accessory", palettes: "folders", areas: "stated", requiresModel: true }] });
+        assert.deepEqual(await library.FetchOptions(sex, category, { resolveLocation: true }), routed);
+        assert.equal(library.GetGarmentRules(category).failure, "skip", "old installed data inherits the shipped failure rule");
+    });
+});

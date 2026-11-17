@@ -1,5 +1,9 @@
 import { CjsCharacterPdpType } from "../../formats/characterPdpType.js";
 
+/** Raw accessory catalogues in creator order; their types may redirect into any destination location. */
+const accessoryOptionSources = [ "accessories/glasses", "accessories/earslow", "accessories/earshigh", "accessories/nose",
+    "accessories/lips", "accessories/chin", "accessories/brow", "accessories/masks", "accessories/ears", "accessories/piercings" ];
+
 /**
  * The character library's shipped generic: `CjsCharacterGeneric`'s starting values, in its own values shape, built
  * once with the graph (`CjsGraph.from`) and overridden by an installed library's generic. Edit freely: the engine
@@ -118,6 +122,11 @@ export const genericDefaults = {
         {
             name: "accessories/brow",
             options: "type",
+            optionSources: accessoryOptionSources,
+            selectionRoot: "accessories/",
+            paletteOrder: [ "provided", "variant", "first" ],
+            occlusionSource: "base",
+            partFailure: "skip",
             maps: "accessory",
             palettes: "folders",
             areas: "stated",
@@ -127,6 +136,11 @@ export const genericDefaults = {
         {
             name: "accessories/chin",
             options: "type",
+            optionSources: accessoryOptionSources,
+            selectionRoot: "accessories/",
+            paletteOrder: [ "provided", "variant", "first" ],
+            occlusionSource: "base",
+            partFailure: "skip",
             maps: "accessory",
             palettes: "folders",
             areas: "stated",
@@ -145,6 +159,11 @@ export const genericDefaults = {
         {
             name: "accessories/earshigh",
             options: "type",
+            optionSources: accessoryOptionSources,
+            selectionRoot: "accessories/",
+            paletteOrder: [ "provided", "variant", "first" ],
+            occlusionSource: "base",
+            partFailure: "skip",
             maps: "accessory",
             palettes: "folders",
             areas: "stated",
@@ -154,6 +173,11 @@ export const genericDefaults = {
         {
             name: "accessories/earslow",
             options: "type",
+            optionSources: accessoryOptionSources,
+            selectionRoot: "accessories/",
+            paletteOrder: [ "provided", "variant", "first" ],
+            occlusionSource: "base",
+            partFailure: "skip",
             maps: "accessory",
             palettes: "folders",
             areas: "stated",
@@ -164,8 +188,7 @@ export const genericDefaults = {
             name: "accessories/glasses",
             options: "type",
             // Opt-in location resolution retains the creator's source order and full relative type identities.
-            optionSources: [ "accessories/glasses", "accessories/earslow", "accessories/earshigh", "accessories/nose",
-                "accessories/lips", "accessories/chin", "accessories/brow", "accessories/masks", "accessories/ears", "accessories/piercings" ],
+            optionSources: accessoryOptionSources,
             selectionRoot: "accessories/",
             paletteOrder: [ "provided", "variant", "first" ],
             occlusionSource: "base",
@@ -179,6 +202,11 @@ export const genericDefaults = {
         {
             name: "accessories/lips",
             options: "type",
+            optionSources: accessoryOptionSources,
+            selectionRoot: "accessories/",
+            paletteOrder: [ "provided", "variant", "first" ],
+            occlusionSource: "base",
+            partFailure: "skip",
             maps: "accessory",
             palettes: "folders",
             areas: "stated",
@@ -197,6 +225,11 @@ export const genericDefaults = {
         {
             name: "accessories/nose",
             options: "type",
+            optionSources: accessoryOptionSources,
+            selectionRoot: "accessories/",
+            paletteOrder: [ "provided", "variant", "first" ],
+            occlusionSource: "base",
+            partFailure: "skip",
             maps: "accessory",
             palettes: "folders",
             areas: "stated",

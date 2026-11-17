@@ -497,13 +497,13 @@ function privateModel()
 
 /** Real library, graph, slot, native parameters and layers with mocked acquisition and GPU operations. */
 async function privateGlassesFixture(t, { colorCount = 2, headDiffuse = true, alternateLocation = null,
-    implantVariations = false, retireMaterials = async () => {}, expectedRetirementError = null } = {})
+    implantVariations = false, baseOccludes = "accessories/nose", retireMaterials = async () => {}, expectedRetirementError = null } = {})
 {
     const metadata = "!!python/object:paperDoll.AvatarPartMetaData\n";
     const files = {
         [privateType]: "!!python/tuple [accessories/glasses/specimen, v1, default]\n",
         [privatePart + "specimen.black"]: privateModel(),
-        [privatePart + "metadata.yaml"]: metadata + "numColorAreas: " + colorCount + "\noccludesModifiers: [accessories/nose]\n",
+        [privatePart + "metadata.yaml"]: metadata + "numColorAreas: " + colorCount + "\noccludesModifiers: [" + baseOccludes + "]\n",
         [privatePart + "v1/metadata.yaml"]: metadata + "numColorAreas: 1\noccludesModifiers: [head]\ndependantModifiers: [utilityshapes/tuck###0.5]\n",
         [privatePart + "default.color"]: COLOR(.25),
         [privateType.replace("types/specimen.type", "default.color")]: COLOR(.75),
@@ -527,6 +527,9 @@ async function privateGlassesFixture(t, { colorCount = 2, headDiffuse = true, al
             "!!python/tuple [accessories/" + alternateLocation + "/alternate, '', '']\n";
         files[alternatePart + "alternate.black"] = privateModel();
         files[alternatePart + "comp_head_d.png"] = "indexed";
+        if (alternateLocation === "earslow")
+            files[alternatePart + "metadata.yaml"] = metadata
+                + "occludesModifiers: [accessories/brow]\ndependantModifiers: [utilityshapes/earfit###0.25]\n";
     }
     const { library, reads } = installPartsLibrary(t, privateRoot, Object.keys(files), { text: files });
     // Start the synthetic index before installing settings, retaining its existing lazy source.
@@ -534,11 +537,6 @@ async function privateGlassesFixture(t, { colorCount = 2, headDiffuse = true, al
     const data = library.GetLibrary();
     data.generic.accessoryBodySize.set([ 8, 16 ]);
     data.generic.accessoryHeadSize.set([ 16, 8 ]);
-    if (alternateLocation === "nose")
-    {
-        const glasses = library.GetCategoryRules().get("accessories/glasses");
-        data.generic.categories.push(Object.assign(new CjsCharacterDataCategory(), glasses, { name: "accessories/nose" }));
-    }
     library.InstallLibrary(data);
 
     const events = [], errors = [], allocations = [], draws = [], colors = [], disposed = [], shown = [];
@@ -1152,4 +1150,85 @@ test("aggregate disposal waits for another private slot after the first retireme
     assert.equal(f.disposed.includes(firstModel), false);
     assert.equal(f.disposed.includes(secondModel), true);
     assert.equal(f.events.filter(event => event === "destroy-compositor").length, 1);
+});
+
+test("shipped lower-earring rules share the private owner without sharing glasses fitting or materials", async t =>
+{
+    const f = await privateGlassesFixture(t, { alternateLocation: "earslow" });
+    const ear = f.createPrivateSlot("earsLow", async () => {});
+    t.after(() => ear.dispose());
+    await ear.prepare(null);
+    assert.deepEqual(f.definition.earsLow.GetOptions().map(value => value.id), [ alternatePrivateId ]);
+    await preparePrivateGlasses(f);
+    f.definition.earsLow.enabled = true;
+    f.definition.earsLow.option = alternatePrivateId;
+    await f.instance.PrepareGarments(f.definition, []);
+    assert.deepEqual(f.shown, [], "preparation does not publish fitting");
+    f.instance.Update(f.definition, []);
+    assert.equal(f.host.meshes.length, 3);
+    const glassRecord = f.shown.find(value => value.args[0]?.owner === "glasses").args[0];
+    const earRecord = f.shown.find(value => value.args[0]?.owner === "earsLow").args[0];
+    assert.equal(earRecord.category, "accessories/earslow");
+    assert.equal(earRecord.path, "accessories/earslow/alternate");
+    assert.deepEqual(earRecord.occludes, [ "accessories/brow" ]);
+    assert.equal(earRecord.requests[0].targetName, "earfit");
+    assert.equal(earRecord.requests[0].weight, .25);
+    const glassMeshes = f.slot.shownMeshes(), glassDraws = f.draws.slice(0, 6).map(value => value.allocation);
+    assert.equal(f.compositors.length, 2);
+    assert.equal(f.allocations.length, 12);
+    assert.ok(f.draws.slice(6).every(value => !glassDraws.includes(value.allocation)));
+    f.definition.earsLow.enabled = false;
+    f.definition.earsLow.OnModified("enabled");
+    f.instance.Update(f.definition, []);
+    assert.deepEqual(f.shown.at(-1).args, [ null ]);
+    assert.deepEqual(f.slot.shownMeshes(), glassMeshes);
+    assert.equal(f.host.meshes.length, 2);
+    assert.deepEqual(CjsPaperDollInstance.fitting(f.definition, [ glassRecord ], f.instance.GetSuppression()).weights, { tuck: .5 });
+
+    const path = f.alternatePart + "comp_head_d.png", resource = f.sources.get(path);
+    resource.phase = "failed";
+    resource.error = Error("earring texture failed");
+    f.definition.earsLow.enabled = true;
+    f.definition.earsLow.OnModified("enabled");
+    await f.instance.PrepareGarments(f.definition, []);
+    assert.equal(ear.skipped(alternatePrivateId), true);
+    const count = f.shown.length;
+    f.instance.Update(f.definition, []);
+    assert.equal(f.shown.length, count, "failed selection cannot publish a fitting record");
+    assert.equal(f.definition.earsLow.option, alternatePrivateId);
+    assert.deepEqual(f.slot.shownMeshes(), glassMeshes);
+    assert.deepEqual(ear.shownMeshes(), []);
+    assert.equal(f.errors.length, 1);
+});
+
+test("every shipped piercing destination uses the same private slot contract beside glasses", async t =>
+{
+    for (const [ member, location ] of [ [ "earsLow", "earslow" ], [ "earsHigh", "earshigh" ], [ "nose", "nose" ], [ "lips", "lips" ], [ "chin", "chin" ], [ "brow", "brow" ] ]) await t.test(member, async t =>
+    {
+        const f = await privateGlassesFixture(t, { alternateLocation: location, baseOccludes: "accessories/masks" });
+        const slot = f.createPrivateSlot(member, async () => {});
+        t.after(() => slot.dispose());
+        await slot.prepare(null);
+        assert.deepEqual(f.definition[member].GetOptions().map(value => value.id), [ alternatePrivateId ]);
+        await preparePrivateGlasses(f);
+        f.definition[member].enabled = true;
+        f.definition[member].option = alternatePrivateId;
+        await f.instance.PrepareGarments(f.definition, []);
+        assert.deepEqual(f.shown, []);
+        f.instance.Update(f.definition, []);
+        assert.equal(slot.ready(alternatePrivateId), true);
+        assert.equal(f.host.meshes.length, 3);
+        const records = f.shown.map(value => value.args[0]);
+        assert.deepEqual(records.map(value => value.owner), [ "glasses", member ]);
+        assert.equal(records[1].category, "accessories/" + location);
+        assert.equal(records[1].path, "accessories/" + location + "/alternate");
+        assert.equal(f.compositors.length, 2);
+        assert.deepEqual(f.errors, []);
+        f.definition[member].enabled = false;
+        f.definition[member].OnModified("enabled");
+        f.instance.Update(f.definition, []);
+        assert.deepEqual(f.shown.at(-1).args, [ null ]);
+        assert.equal(f.slot.shownMeshes().length, 1);
+        assert.deepEqual(slot.shownMeshes(), []);
+    });
 });
