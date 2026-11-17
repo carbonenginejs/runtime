@@ -72,6 +72,8 @@ never a requirement.
 [Browser video playback](video-playback.md) covers shared billboard and plane
 textures, cached lighting colour, browser requirements and cleanup.
 
+[Exposure batch checks](exposure-batch-checks.md) describes qualified donor reports, explicit class coverage and ordered before/after evidence for exposure conversions.
+
 ## Start here
 
 Run the current structural checks from the repository root:
