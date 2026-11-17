@@ -266,10 +266,12 @@ test("a created IInitialize object is initialised once and not told of its membe
   assert.deepEqual(told, [ [ "Initialize", "x" ] ]);
 });
 
-test("a class that only happens to have a method is not called: flags say what it maps", () =>
+test("a class with an Initialize method but no IInitialize mapping is not initialized", () =>
 {
   const ctor = blue.classes.Get("Tr2StateMachineTransition");
-  assert.equal(CjsGraph.getClassInfo(ctor).declared.initialize, false);
+  const told = withPrototypeSpy(ctor, [ "Initialize" ], () => CjsGraph.from(ctor, { name: "x" }));
+
+  assert.deepEqual(told, []);
 });
 
 test("UpdateValues with a name tells the same OnModified as Set", () =>
