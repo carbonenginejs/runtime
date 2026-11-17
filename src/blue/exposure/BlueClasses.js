@@ -35,10 +35,10 @@ import { exposure as be } from "#be";
 // ProcessAllPendingDeletes, Copy, Find, GetTypeInfo, GetPersistedClassesReport),
 // blueexposure/TypeInfo.cpp:66-190 (PyGetTypeInfo), blueexposure/Find.cpp:147-246
 // (FindSingle, PyFindImpl).
-import { unregisterClass, getClassRegistration, getClassRegistrations, BeClasses, setBeClasses } from "./classes/registry.js";
+import { unregisterClass, getClassRegistration, getClassRegistrations, getRegisteredConstructor, BeClasses, setBeClasses } from "./classes/registry.js";
 import { CjsSchema, meta } from "#schema";
 import { getCarbonTypeDefinition, inferCarbonTypeFromCpp } from "../schema/types/carbonTypes.js";
-import { ownMappedInterfaces, exposureChainTo } from "../compose/interface.js";
+import { exposureChainTo } from "../compose/interface.js";
 import { IBlueClasses } from "./IBlueClasses.js";
 import { BlueRttiType } from "./BlueRttiType.js";
 import { Copier } from "./Copier.js";
@@ -928,7 +928,8 @@ export class BlueClasses extends IBlueClasses
    *
    * Carbon: Find (blueexposure/include/Find.h:57)
    *
-   * @implemented
+   * @adapted constructor references in the canonical declaration retain interface identity;
+   *   named entries resolve through the registry, including the current implicit IRoot.
    * @param {object|null} obj Root object.
    * @param {string} iidName Interface name.
    * @returns {object[]} Objects mapping the interface.
@@ -938,7 +939,7 @@ export class BlueClasses extends IBlueClasses
     const result = [];
     if (!obj) return result;
 
-    const Interface = CjsSchema.getConstructor(iidName);
+    const Interface = getRegisteredConstructor(iidName);
     const stack = [ obj ];
     const seen = new Set();
     while (stack.length)
@@ -947,7 +948,18 @@ export class BlueClasses extends IBlueClasses
       if (seen.has(current)) continue;
       seen.add(current);
 
-      if (Interface && ownMappedInterfaces(current.constructor).has(Interface)) result.push(current);
+      if (Interface)
+      {
+        for (let Constructor = current.constructor; typeof Constructor === "function" && Constructor !== Function.prototype; Constructor = Object.getPrototypeOf(Constructor))
+        {
+          const interfaces = ClassInfo._byType.get(Constructor)?._typeDeclaration?.interfaces;
+          // A JavaScript subclass with no own table uses its native parent's; an own table never follows chainTo.
+          if (interfaces === null || interfaces === undefined) continue;
+          if (interfaces.some(entry => (typeof entry === "string" ? getRegisteredConstructor(entry) : entry) === Interface))
+            result.push(current);
+          break;
+        }
+      }
 
       BlueClasses.enumerateChildren__OnChild(current, child => stack.push(child));
     }

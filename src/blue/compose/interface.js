@@ -33,6 +33,7 @@ import { CJS_CLASS_NAME } from "./className.js";
 /**
  * Publishes only own type facts, even before the schema installs its change listener.
  * @cjs JavaScript records secondary bases and exposure separately from value/lifetime definitions.
+ *   The implicit IRoot remains a name; only self and explicit mappings publish constructor references.
  * @param {Function} Constructor The declared class.
  * @returns {object} The shared class record.
  */
@@ -46,7 +47,7 @@ export function registerGraphType(Constructor)
         // Keep its constructor references so actual registration can supply the name later.
         name: name !== null && resolveInterfaceClass(name) === Constructor ? name : null,
         bases: baseList(Constructor),
-        interfaces: own ? [ "IRoot", ...ownMappedInterfaces(Constructor) ] : null,
+        interfaces: own ? [ "IRoot", ...Constructor[MAPPED].interfaces ] : null,
         chainTo: own ? exposureChainTo(Constructor) : null
     });
 }
@@ -436,13 +437,16 @@ export function mappedInterfaces(Constructor)
  * test this table alone (`blueexposure/Find.cpp:159-173`).
  *
  * @param {Function} Constructor The class to ask about.
- * @returns {Set<Function>} Empty when nothing is mapped. Do not mutate.
+ * @adapted the implicit IRoot is resolved on each read, without changing the declaration.
+ * @returns {Set<Function>} A resolved copy, empty when nothing is mapped.
  */
 export function ownMappedInterfaces(Constructor)
 {
     if (typeof Constructor !== "function") return new Set();
     const table = Constructor[MAPPED];
-    return table ? table.interfaces : new Set();
+    if (!table) return new Set();
+    const root = resolveInterfaceClass("IRoot");
+    return new Set(root ? [ root, ...table.interfaces ] : table.interfaces);
 }
 
 
@@ -462,7 +466,9 @@ export function exposureChainTo(Constructor)
 }
 
 
-/** Resolves an exposure table, optionally validating an unpublished replacement. */
+/** Resolves an exposure table, optionally validating an unpublished replacement.
+ * @adapted implicit IRoot is resolved without storing it in the declaration.
+ */
 function ResolveInterfaceTable(Constructor, visiting = null, replacement = null)
 {
     if (typeof Constructor !== "function") return new Set();
@@ -492,7 +498,8 @@ function ResolveInterfaceTable(Constructor, visiting = null, replacement = null)
     visiting ??= new Set();
     if (visiting.has(table)) throw new TypeError("carbon.chainTo exposure chain contains a cycle.");
     visiting.add(table);
-    const result = new Set(table.interfaces);
+    const root = resolveInterfaceClass("IRoot");
+    const result = new Set(root ? [ root, ...table.interfaces ] : table.interfaces);
     if (table.chainTo)
     {
         for (const Interface of ResolveInterfaceTable(table.chainTo, visiting, replacement)) result.add(Interface);
@@ -519,10 +526,9 @@ export function hasOwnInterfaceTable(Constructor)
  * The class's own exposure table: EXPOSURE_BEGIN_IMP inserts IRoot, then the
  * class, before MAP_INTERFACE (BlueExposureMacrosPython.h:31,39-42).
  *
- * Adapted: IRoot is resolved lazily through the schema-supplied registration
- * lookup when entries are read, avoiding a Blue dependency or import cycle. Tables
- * declared before IRoot registers receive its entry on their next access.
- * Unregistered IRoot is never represented by a fabricated class or null entry.
+ * @adapted only self and explicit mappings are stored here. The resolved read
+ *   views prepend the current registered IRoot, avoiding an import cycle without
+ *   making an implicit root constructor part of the declaration.
  *
  * @param {Function} Constructor The class being declared.
  * @param {string} decoratorName For the error message.
@@ -533,22 +539,7 @@ function OwnInterfaceTable(Constructor, decoratorName)
     if (typeof Constructor !== "function" || !Constructor.prototype)
         throw new TypeError(`carbon.${decoratorName} requires a class constructor.`);
     if (Object.hasOwn(Constructor, MAPPED)) return Constructor[MAPPED];
-    const interfaces = new Set([ Constructor ]);
-    const table = {
-        get interfaces()
-        {
-            const root = resolveInterfaceClass("IRoot");
-            if (root && interfaces.values().next().value !== root)
-            {
-                const entries = new Set(interfaces);
-                interfaces.clear();
-                interfaces.add(root);
-                for (const entry of entries) interfaces.add(entry);
-            }
-            return interfaces;
-        },
-        chainTo: null
-    };
+    const table = { interfaces: new Set([ Constructor ]), chainTo: null };
     Object.defineProperty(Constructor, MAPPED, { value: table, configurable: true });
     return table;
 }
