@@ -40,7 +40,8 @@ for (const [Type, className, values, query] of [
   const clone = new Copier().CloneTo(created);
   assert.ok(clone instanceof Type);
   assert.notEqual(clone, created);
-  const written = new DictWriter().WriteObject(clone, {}, {persistOnly: true});
+  const written = new DictWriter().WriteObject(clone, {}, {persistOnly: true, forceTypeTags: true});
+  assert.equal(written._type, className);
   assert.deepEqual(Object.keys(written).filter(key => Object.hasOwn(values, key)), Object.keys(values));
   const restored = new DictReader({declarations: true}).CreateObject(written);
   for (const [key, value] of Object.entries(values))
