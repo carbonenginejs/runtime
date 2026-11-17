@@ -8,6 +8,7 @@ import { CjsCharacterTextureRoles } from "../../../npm/dist/character/library/Cj
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import "../../support/frameLoop.js";
+import { installPartsLibrary } from "../../support/partsLibrary.js";
 
 const ROOT = "res:/graphics/character/female/paperdoll/";
 const MALE = "res:/graphics/character/male/paperdoll/";
@@ -89,6 +90,187 @@ function fixture(t)
 }
 
 const local = path => path.slice(ROOT.length);
+
+/** Synthetic redirects into and out of glasses, with conflicting palette choices and repeated basename ids. */
+function locationFixture(t, sex = "female", extra = {})
+{
+    const root = `res:/graphics/character/${sex}/paperdoll/`;
+    const text = Object.fromEntries(Object.entries({
+        "accessories/glasses/first/types/shared.type": "!!python/tuple [accessories/glasses/first, v1, GoLd]\n",
+        "accessories/glasses/first/types/empty.type": "!!python/tuple [accessories/glasses/first, v1, '']\n",
+        "accessories/glasses/first/types/missing.type": "!!python/tuple [accessories/glasses/first, v1, missing]\n",
+        "accessories/glasses/first/first.black": OPAQUE,
+        "accessories/glasses/first/metadata.yaml": META + "numColorAreas: 2\n",
+        "accessories/glasses/first/v1/metadata.yaml": META + "numColorAreas: 1\n",
+        "accessories/glasses/first/0pattern.color": COLOR.replace("pattern: ''", "pattern: 'res:/synthetic.png'"),
+        "accessories/glasses/first/a.color": COLOR,
+        "accessories/glasses/first/default.color": COLOR,
+        "accessories/glasses/first/default_a.color": COLOR,
+        "accessories/glasses/first/gold.color": COLOR,
+        "accessories/glasses/second/types/shared.type": "!!python/tuple [accessories/glasses/second, '', '']\n",
+        "accessories/glasses/second/second.black": OPAQUE,
+        "accessories/glasses/outward/types/nose.type": "!!python/tuple [accessories/nose/pin, '', '']\n",
+        "accessories/nose/pin/pin.black": OPAQUE,
+        "accessories/glasses/lod/types/lod.type": "!!python/tuple [accessories/glasses/lod, '', '']\n",
+        "accessories/glasses/lod/lod_lod1.black": OPAQUE,
+        "accessories/piercings/set01/types/shared.type": "!!python/tuple [accessories/glasses/first, v1, '']\n",
+        ...extra
+    }).map(([ path, value ]) => [ root + path, value ]));
+    return { ...installPartsLibrary(t, root, Object.keys(text), { text }), root };
+}
+
+/** Replace the library through its public installation path, preserving the fixture's loaded/source records. */
+function installGeneric(library, generic)
+{
+    const data = library.GetLibrary();
+    data.generic = CjsGraph.from(CjsCharacterGeneric, generic, { initialize: false });
+    library.InstallLibrary(data);
+}
+
+test("location options are opt-in, preserve raw recipes and source identities, and do not share returned state", async t =>
+{
+    for (const sex of [ "female", "male" ]) await t.test(sex, async t =>
+    {
+        const { library } = locationFixture(t, sex);
+        const raw = await library.FetchOptions(sex, "accessories/glasses");
+        const recipe = await library.ResolveRecipeEntry(sex, { path: "accessories/glasses/first", variation: "v1", colorVariation: "" });
+        const [ routed, again ] = await Promise.all([
+            library.FetchOptions(sex, "accessories/glasses", { resolveLocation: true }),
+            library.FetchOptions(sex, "accessories/glasses", { resolveLocation: true })
+        ]);
+        assert.deepEqual(routed.map(value => value.selectionId), [ "glasses/first/empty", "glasses/first/missing", "glasses/first/shared",
+            "glasses/second/shared", "piercings/set01/shared" ]);
+        assert.ok(raw.some(value => value.id === "nose"), "an outward redirect stays in the raw source listing");
+        assert.ok(!raw.some(value => value.id === "lod"));
+        assert.ok(raw.every(value => !Object.hasOwn(value, "selectionId") && !Object.hasOwn(value, "destinationCategory")));
+        const incoming = routed.at(-1);
+        assert.equal(incoming.id, "shared");
+        assert.equal(incoming.category, "accessories/piercings");
+        assert.equal(incoming.destinationCategory, "accessories/glasses");
+        assert.ok(incoming.typePath.endsWith("/accessories/piercings/set01/types/shared.type"));
+        assert.equal(routed.filter(value => value.id === "shared").length, 3, "basename ids are not selection keys");
+        assert.deepEqual(await library.FetchOptions(sex, "accessories/glasses"), raw);
+        assert.deepEqual(await library.ResolveRecipeEntry(sex, { path: "accessories/glasses/first", variation: "v1", colorVariation: "" }), recipe);
+        assert.deepEqual(await library.ResolveRecipeEntry(sex, { path: "accessories/nose/pin" }), { category: "accessories/nose", option: null });
+        routed[0].typePaths.length = 0;
+        assert.equal(again[0].typePaths.length, 1);
+        assert.equal((await library.FetchOptions(sex, "accessories/glasses", { resolveLocation: true }))[0].typePaths.length, 1);
+    });
+});
+
+test("routed palette precedence is provided then case-normalized variant then first offered, while raw precedence stays unchanged", async t =>
+{
+    const { library, root } = locationFixture(t);
+    const routed = await library.FetchOptions("female", "accessories/glasses", { resolveLocation: true });
+    const get = id => routed.find(value => value.selectionId === "glasses/first/" + id);
+    const palette = name => root + "accessories/glasses/first/" + name + ".color";
+    assert.deepEqual((await library.FetchPalettes(get("shared"))).map(value => value.name), [ "a", "default", "default_a", "gold" ]);
+    assert.equal((await library.ResolveColors(get("shared"))).palette, palette("gold"));
+    assert.equal((await library.ResolveColors(get("shared"), { palette: "default" })).palette, palette("default"));
+    for (const id of [ "empty", "missing" ]) assert.equal((await library.ResolveColors(get(id))).palette, palette("a"));
+    const raw = (await library.FetchOptions("female", "accessories/glasses")).find(value => value.id === "empty");
+    assert.equal((await library.ResolveColors(raw)).palette, palette("default"));
+    const colors = await library.ResolveColors(get("empty"), { colors: [ [ 1, 0, 1, 1 ], null, [ 1, 1, 1, 1 ] ] });
+    assert.deepEqual(colors.colors.map(value => value && Array.from(value)), [ [ 1, 0, 1, 1 ], [ 0, .5, 0, 1 ], null ]);
+    assert.equal((await library.ResolveColors(routed.find(value => value.selectionId === "glasses/second/shared"))).palette, null);
+});
+
+test("old installed category records inherit new location fields only, and route caches change on installation", async t =>
+{
+    const { library } = locationFixture(t);
+    const before = await library.FetchOptions("female", "accessories/glasses", { resolveLocation: true });
+    const old = { name: "accessories/glasses", options: "type", maps: "accessory", palettes: "folders", areas: "stated", requiresModel: true };
+    installGeneric(library, { categories: [ old ] });
+    const rules = library.GetCategoryRules().get(old.name);
+    assert.deepEqual(rules.paletteOrder, [ "provided", "variant", "first" ]);
+    assert.equal(rules.selectionRoot, "accessories/");
+    assert.equal(rules.occlusionSource, "base");
+    assert.equal(rules.skipPatternedPalettes, false, "existing fields still replace rather than inherit");
+    assert.equal(rules.partFailure, "", "existing fields retain their neutral storage default");
+    assert.deepEqual(await library.FetchOptions("female", old.name, { resolveLocation: true }), before);
+    installGeneric(library, { categories: [ { ...old, optionSources: [ "accessories/piercings", old.name, "accessories/piercings" ],
+        paletteOrder: [ "first" ], occlusionSource: "base", selectionRoot: "accessories/" } ] });
+    const reordered = await library.FetchOptions("female", old.name, { resolveLocation: true });
+    assert.equal(reordered[0].selectionId, "piercings/set01/shared", "a repeated source keeps first insertion position");
+    assert.equal(reordered.length, before.length, "repeated sources do not duplicate selections");
+    assert.deepEqual(library.GetCategoryRules().get(old.name).paletteOrder, [ "first" ]);
+});
+
+test("location configuration and failed queries remain explicit and retryable", async t =>
+{
+    const { library } = locationFixture(t);
+    await assert.rejects(library.FetchOptions("female", "hair", { resolveLocation: true }), /Incomplete location/);
+    await assert.rejects(library.FetchOptions("female", "accessories/glasses", { resolveLocation: "yes" }), /boolean/);
+    const spy = t.mock.method(library, "FetchOptionPart", async () => { throw new Error("transient type read"); });
+    await assert.rejects(library.FetchOptions("female", "accessories/glasses", { resolveLocation: true }), /transient/);
+    spy.mock.restore();
+    assert.equal((await library.FetchOptions("female", "accessories/glasses", { resolveLocation: true })).length, 5);
+    installGeneric(library, { categories: [ { name: "accessories/glasses", paletteOrder: [ "unknown" ] } ] });
+    assert.throws(() => library.GetCategoryRules(), /Unknown palette order/);
+});
+
+test("location resolution accepts category-direct types and rejects malformed or out-of-root identities", async t =>
+{
+    await t.test("category-direct type", async t =>
+    {
+        const { library } = locationFixture(t, "female", {
+            "accessories/glasses/types/direct.type": "!!python/tuple [accessories/glasses/first, v1, GoLd]\n"
+        });
+        const raw = (await library.FetchOptions("female", "accessories/glasses")).find(value => value.id === "direct");
+        const routed = (await library.FetchOptions("female", "accessories/glasses", { resolveLocation: true }))
+            .find(value => value.selectionId === "glasses/direct");
+        assert.deepEqual(routed, { ...raw, selectionId: "glasses/direct", destinationCategory: "accessories/glasses" });
+    });
+    await t.test("empty type basename", async t =>
+    {
+        const { library } = locationFixture(t, "female", {
+            "accessories/glasses/bad/types/.type": "!!python/tuple [accessories/glasses/first, '', '']\n"
+        });
+        assert.ok((await library.FetchOptions("female", "accessories/glasses")).some(value => value.id === ""));
+        await assert.rejects(library.FetchOptions("female", "accessories/glasses", { resolveLocation: true }), /Invalid location option type path/);
+    });
+    await t.test("source outside the configured identity root", async t =>
+    {
+        const { library } = locationFixture(t, "female", {
+            "hair/outside/types/outside.type": "!!python/tuple [accessories/glasses/first, '', '']\n"
+        });
+        await library.FetchOptions("female", "hair");
+        installGeneric(library, { categories: [ { name: "accessories/glasses", options: "type", optionSources: [ "hair" ] } ] });
+        assert.equal((await library.FetchOptions("female", "hair")).length, 1);
+        await assert.rejects(library.FetchOptions("female", "accessories/glasses", { resolveLocation: true }), /Invalid location option type path/);
+    });
+});
+
+test("accessory target dimensions round-trip, use independent installed defaults and never alter atlas facts", t =>
+{
+    const library = fixture(t), expected = { body: [ 512, 1024 ], head: [ 1024, 512 ], hair: [ 512, 512 ], acc: [ 512, 512 ] };
+    const initial = library.GetTextureRoles();
+    assert.deepEqual(initial.accessorySizes, expected);
+    const values = { accessoryBodySize: [ 256, 768 ], accessoryHeadSize: [ 0, 0 ], accessoryHairSize: [ 128, 256 ], accessoryAccSize: [ 64, 128 ],
+        categories: [ { name: "accessories/glasses", optionSources: [ "accessories/glasses" ], selectionRoot: "accessories/",
+            paletteOrder: [ "variant", "first" ], occlusionSource: "base" } ] };
+    const generic = CjsGraph.from(CjsCharacterGeneric, values, { initialize: false });
+    const roundTrip = CjsGraph.from(CjsCharacterGeneric, CjsGraph.get(generic, { full: true, roundTrip: true }), { initialize: false });
+    assert.deepEqual(Array.from(roundTrip.accessoryBodySize), values.accessoryBodySize);
+    assert.deepEqual(Array.from(roundTrip.categories[0].optionSources), values.categories[0].optionSources);
+    assert.deepEqual(Array.from(roundTrip.categories[0].paletteOrder), values.categories[0].paletteOrder);
+    assert.equal(roundTrip.categories[0].selectionRoot, "accessories/");
+    assert.equal(roundTrip.categories[0].occlusionSource, "base");
+    installGeneric(library, values);
+    const changed = library.GetTextureRoles();
+    assert.deepEqual(changed.accessorySizes, { body: [ 256, 768 ], head: expected.head, hair: [ 128, 256 ], acc: [ 64, 128 ] });
+    assert.deepEqual(changed.atlas, initial.atlas);
+    assert.deepEqual(changed.table, initial.table);
+    changed.accessorySizes.body[0] = 1;
+    assert.equal(library.GetTextureRoles().accessorySizes.body[0], 256);
+    for (const size of [ [ 0, 1 ], [ -1, 2 ], [ 1.5, 2 ], [ Infinity, 2 ], [ NaN, 2 ] ])
+    {
+        installGeneric(library, { accessoryBodySize: size });
+        assert.throws(() => library.GetTextureRoles(), /two positive integers/);
+    }
+    installGeneric(library, {});
+    assert.deepEqual(library.GetTextureRoles().accessorySizes, expected);
+});
 
 test("hair: one option per .type, maps from the variation folder else the style's, palettes and areas by its type and metadata", async t =>
 {
@@ -218,7 +400,8 @@ test("the shipped categories are records built from the shipped generic, every f
     const rules = new CjsCharacterLibraryManager().GetCategoryRules();
     assert.equal(rules.size, 45);
     assert.deepEqual(rules.get("makeup/eyelashes"), { options: "type", maps: "composed", palettes: "own", areas: "zone",
-        defaultColors: [ [ 0, 0, 0, 1 ], [ 0, 0, 0, 1 ], [ 0, 0, 0, 1 ] ], requiresModel: false, skipPatternedPalettes: false });
+        defaultColors: [ [ 0, 0, 0, 1 ], [ 0, 0, 0, 1 ], [ 0, 0, 0, 1 ] ], requiresModel: false, skipPatternedPalettes: false,
+        partFailure: "", optionSources: [], selectionRoot: "", paletteOrder: [], occlusionSource: "" });
     assert.deepEqual([ rules.get("accessories/brow").requiresModel, rules.get("accessories/brow").skipPatternedPalettes ], [ true, true ]);
     assert.deepEqual(rules.get("hair").defaultColors, [], "a category that lists none has none");
     assert.equal(CjsCharacterLibraryManager.partCategory("eyes"), "makeup/eyes", "which category a part reads is its own table");

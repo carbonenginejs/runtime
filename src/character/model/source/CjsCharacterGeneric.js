@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { vec2 } from "#math/vec2";
 import "./CjsCharacterDataCategory.js";
 import "./CjsCharacterDataShader.js";
 import "./CjsCharacterDataSex.js";
@@ -27,6 +28,26 @@ import "./CjsCharacterDataListFormRecords.js";
 @meta.define("CjsCharacterGeneric")
 export class CjsCharacterGeneric
 {
+
+    /** Accessory body target dimensions in pixels; [0, 0] uses the shipped size. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.vec2
+    accessoryBodySize = vec2.create();
+
+    /** Accessory head target dimensions in pixels; [0, 0] uses the shipped size. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.vec2
+    accessoryHeadSize = vec2.create();
+
+    /** Accessory hair target dimensions in pixels; [0, 0] uses the shipped size. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.vec2
+    accessoryHairSize = vec2.create();
+
+    /** Accessory atlas-region target dimensions in pixels; [0, 0] uses the shipped size. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.vec2
+    accessoryAccSize = vec2.create();
 
     /** The composed target label used by ordinary garment areas. */
     @meta.mapAttribute(meta.READWRITE | meta.PERSIST)

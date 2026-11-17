@@ -58,7 +58,8 @@ const defaultPaperDolls = { female: defaultFemalePaperDoll, male: defaultMalePap
  * One paper doll category's rules in force (`factory/defaults/generic.js` says what each value means).
  * @typedef {{ options: (""|"type"|"folder"|"self"), maps: (""|"name"|"composed"|"variation"|"accessory"|"catalog"|"garment"),
  *   palettes: (""|"own"|"shared"|"variant"|"folders"|"styles"), areas: (""|"zone"|"detail"|"count"|"stated"|"none"),
- *   defaultColors: number[][], requiresModel: boolean, skipPatternedPalettes: boolean }} CjsCharacterCategoryRule
+ *   defaultColors: number[][], requiresModel: boolean, skipPatternedPalettes: boolean, partFailure: string,
+ *   optionSources: string[], selectionRoot: string, paletteOrder: string[], occlusionSource: string }} CjsCharacterCategoryRule
  */
 
 /**
@@ -644,16 +645,47 @@ export class CjsCharacterLibraryManager
      *
      * @param {"female"|"male"} sex The sex.
      * @param {string} category The category path below the root (a key of `GetCategoryRules`).
-     * @returns {Promise<Array<{ sex: string, category: string, id: string, typePath: ?string, typePaths: string[], folder: string, path: string, bloodlines: string[] }>>}
-     *   The options; the caller's own copy.
-     * @throws {Error} For a category the library has no rule for.
+     * @param {object} [options] Optional application-location resolution; omitted keeps the raw catalogue unchanged.
+     * @param {boolean} [options.resolveLocation=false] Resolve configured source categories into this destination.
+     * @returns {Promise<Array<{ sex: string, category: string, id: string, typePath: ?string, typePaths: string[], folder: string, path: string, bloodlines: string[], selectionId?: string, destinationCategory?: string }>>}
+     *   The options; the caller's own copy. Routed records add a selection identity and destination without replacing source identity.
+     * @throws {Error} For missing category/location rules or a malformed location type path.
+     * @adapted Opt-in application-location facts preserve the creator listing; Carbon has no wardrobe catalogue.
      */
-    async FetchOptions(sex, category)
+    async FetchOptions(sex, category, { resolveLocation = false } = {})
     {
+        if (typeof resolveLocation !== "boolean") throw new TypeError("resolveLocation must be a boolean");
         const rule = this._CategoryRule(category, "options");
-        return (await this._Query("options|" + sex + "|" + category, async () =>
+        return (await this._Query((resolveLocation ? "locationOptions|" : "options|") + sex + "|" + category, async () =>
         {
             const root = this.GetSexFacts(sex).root, folder = root + category + "/", files = this._PaperDollFiles(folder);
+            if (resolveLocation)
+            {
+                const { optionSources, selectionRoot } = rule;
+                if (!optionSources.length || !selectionRoot || !selectionRoot.endsWith("/")
+                    || !category.startsWith(selectionRoot) || category.slice(selectionRoot.length).includes("/"))
+                    throw new Error("Incomplete location option rules for " + category);
+                const location = category.slice(selectionRoot.length), typeRoot = root + selectionRoot, selected = new Map();
+                for (const source of optionSources)
+                {
+                    if (this._CategoryRule(source, "options").options !== "type") throw new Error("Location source requires type options: " + source);
+                    // Default calls are raw: a location query never awaits its own cached promise.
+                    for (const value of await this.FetchOptions(sex, source))
+                    {
+                        const path = value.typePath;
+                        const segments = path && path.startsWith(typeRoot) ? path.slice(typeRoot.length).split("/") : [];
+                        if (segments.length < 3 || segments.at(-2) !== "types" || !segments.at(-1).endsWith(".type")
+                            || segments.at(-1).length <= ".type".length || segments.some(value => !value || value === "." || value === ".."))
+                            throw new Error("Invalid location option type path: " + path);
+                        const part = await this.FetchOptionPart(value);
+                        // Retain the creator's decoded location segment, including types stored at another location.
+                        if (part.part.split("/")[1] !== location) continue;
+                        const selectionId = path.slice(typeRoot.length, -".type".length).replace("/types/", "/");
+                        selected.set(selectionId, { ...value, selectionId, destinationCategory: category });
+                    }
+                }
+                return Array.from(selected.values());
+            }
             const option = (id, typePath, typePaths, optionFolder, bloodlines) =>
                 ({ sex, category, id, typePath, typePaths, folder: optionFolder, path: optionFolder.slice(root.length, -1), bloodlines });
             if (rule.options === "self") return [ option(category.split("/").at(-1), null, [], folder, []) ];
@@ -1067,14 +1099,24 @@ export class CjsCharacterLibraryManager
      * @returns {Promise<{ palette: ?string, colors: Array<?Float32Array>, specularColors: Array<?Float32Array>, pattern: ?object }>}
      *   The palette used (its path), and per area its colour and specular colour; unsupported areas and supported
      *   areas nothing sets remain null. A palette, default or override cannot make an unsupported area available.
-     * @adapted Application-owned paper-doll colour inputs use final library support; Carbon has no native counterpart.
+     * @adapted Application-owned colour inputs and opt-in destination palette precedence use library data; no Carbon counterpart.
      */
     async ResolveColors(option, { palette = "", colors = null, specularColors = null } = {})
     {
         const colorAreas = await this.FetchColorAreas(option);
         const palettes = await this.FetchPalettes(option), named = name => name ? palettes.find(record => record.name === name) ?? null : null;
         const colorVariant = option.typePath !== null ? (await this.FetchOptionPart(option)).colorVariant : "";
-        const chosen = named(palette) ?? named(colorVariant) ?? named("default") ?? named("default_a") ?? this._FallbackPalette(option, palettes);
+        const order = option.destinationCategory ? this._CategoryRule(option.destinationCategory, "options").paletteOrder : [];
+        let chosen = null;
+        if (order.length)
+        {
+            for (const choice of order)
+            {
+                chosen = choice === "provided" ? named(palette) : choice === "variant" ? named(colorVariant.toLowerCase()) : palettes[0] ?? null;
+                if (chosen) break;
+            }
+        }
+        else chosen = named(palette) ?? named(colorVariant) ?? named("default") ?? named("default_a") ?? this._FallbackPalette(option, palettes);
         const result = { palette: chosen ? chosen.path : null, colors: [ null, null, null ], specularColors: [ null, null, null ], pattern: null };
         if (chosen)
         {
@@ -1285,7 +1327,8 @@ export class CjsCharacterLibraryManager
      *
      * @param {object} option An option from `FetchOptions`.
      * @returns {Promise<?{ model: string, meshes: CjsCharacterModelMesh[] }>} The areas, or null for an option without a
-     *   model.
+     *   model. Routed options apply destination area rules while retaining source catalogue identity.
+     * @adapted Destination setup belongs to the library; Carbon has no wardrobe option query.
      */
     async FetchOptionAreas(option)
     {
@@ -1294,7 +1337,7 @@ export class CjsCharacterLibraryManager
         {
             const models = this._PaperDollFiles(folder).filter(path => path.endsWith(".black") && path.lastIndexOf("/") === folder.length - 1 && !/_lod\d+\.black$/u.test(path));
             const named = folder + folder.slice(0, -1).split("/").at(-1) + ".black";
-            if (models.length) return this.FetchModelAreas(models.includes(named) ? named : models[0], option.category);
+            if (models.length) return this.FetchModelAreas(models.includes(named) ? named : models[0], option.destinationCategory ?? option.category);
         }
         return null;
     }
@@ -1304,7 +1347,7 @@ export class CjsCharacterLibraryManager
      * an inert value snapshot; nullable colour vectors and missing dependant metadata remain explicit facts.
      * This resolution can read data and colour-mask inputs through resMan. CjsCharacterPartBuilder itself performs
      * no acquisition. Composition, failure policy, resource preparation and character attachment are not this query.
-     * @cjs Single-item construction facts for the approved wardrobe/application boundary; no Carbon counterpart.
+     * @adapted Inert construction facts include opt-in destination occlusion policy; Carbon has no wardrobe query.
      * @param {object} option An existing FetchOptions result, including its sex and category.
      * @param {object} [provided] Per-item inputs; colour options have ResolveColors semantics.
      * @param {string} [provided.skeleton] A target skeleton path; the library's sex default when omitted.
@@ -1315,7 +1358,8 @@ export class CjsCharacterLibraryManager
      *   modelPath: ?string, model: ?object, meshes: CjsCharacterModelMesh[], skeleton: string,
      *   colorAreas: number[], colors: Array<?Float32Array>, specularColors: Array<?Float32Array>,
      *   palette: ?string, pattern: ?object, occludes: string[], shapes: object,
-     *   dependants: Array<{path: string, facts: ?object}>}>} Independent final facts for one item.
+     *   dependants: Array<{path: string, facts: ?object}>, selectionId?: string, destinationCategory?: string}>}
+     *   Independent final facts; routed base occludes do not change variation-first shapes or raw part metadata.
      */
     async FetchPartBuildInput(option, provided = {})
     {
@@ -1328,12 +1372,16 @@ export class CjsCharacterLibraryManager
             const facts = await this.FetchDependantPart(option.sex, path, part.variation);
             dependants.push({ path: path.toLowerCase(), facts });
         }
+        let occludes = part.occludes;
+        if (option.destinationCategory && this._CategoryRule(option.destinationCategory, "options").occlusionSource === "base")
+            occludes = (await this.FetchPartMetadata([ part.folders.at(-1) ]))?.occludes ?? [];
         return {
             id: option.id, sex: option.sex, category: option.category, path: part.part, variation: part.variation,
+            ...(option.destinationCategory ? { selectionId: option.selectionId, destinationCategory: option.destinationCategory } : {}),
             modelPath: areas ? areas.model : null, model: areas ? await this._FetchModelValues(areas.model) : null,
             meshes: areas ? areas.meshes : [], skeleton: provided.skeleton ?? this.GetSexFacts(option.sex).skeleton,
             colorAreas, colors: colors.colors, specularColors: colors.specularColors, palette: colors.palette,
-            pattern: colors.pattern, occludes: part.occludes, shapes: part.shapes, dependants
+            pattern: colors.pattern, occludes, shapes: part.shapes, dependants
         };
     }
 
@@ -1593,14 +1641,15 @@ export class CjsCharacterLibraryManager
     }
 
     /**
-     * An option's identity for the query caches: its sex, category, id, folder and variation (a recipe option is told
+     * An option's identity for the query caches: its sex, source/destination categories, id, folder and variation (a recipe option is told
      * apart by its folder and variation).
-     * @param {{ sex: string, category: string, id: string, folder: string, variation?: string }} option The option.
+     * @param {{ sex: string, category: string, id: string, folder: string, variation?: string, destinationCategory?: string }} option The option.
      * @returns {string}
+     * @adapted Cache destination setup separately from source-category facts; no Carbon option cache counterpart.
      */
     static _OptionKey(option)
     {
-        return [ option.sex, option.category, option.id, option.folder, option.variation ?? "" ].join("|");
+        return [ option.sex, option.category, option.id, option.folder, option.variation ?? "", option.destinationCategory ?? option.category ].join("|");
     }
 
     /**
@@ -1760,7 +1809,7 @@ export class CjsCharacterLibraryManager
      * `defaultColors` has none; one that lists no `requiresModel` or `skipPatternedPalettes` has them off (the record's
      * defaults).
      * @returns {Map<string, CjsCharacterCategoryRule>} The rules; not to be changed.
-     * @cjs Includes the library-owned optional-part failure outcome.
+     * @adapted New location fields inherit individually for older installed data; existing category fields still replace.
      */
     _Categories()
     {
@@ -1770,10 +1819,20 @@ export class CjsCharacterLibraryManager
             const rules = new Map();
             for (const category of [ ...shipped.categories, ...this._library.generic.categories ])
             {
+                const defaults = shipped.categories.find(value => value.name === category.name);
+                // Only the new location fields inherit individually; existing installed fields still replace the row.
+                const optionSources = Array.from(category.optionSources.length ? category.optionSources : defaults?.optionSources ?? []);
+                const selectionRoot = category.selectionRoot || defaults?.selectionRoot || "";
+                const paletteOrder = Array.from(category.paletteOrder.length ? category.paletteOrder : defaults?.paletteOrder ?? []);
+                const occlusionSource = category.occlusionSource || defaults?.occlusionSource || "";
+                if (paletteOrder.some(value => ![ "provided", "variant", "first" ].includes(value)))
+                    throw new Error("Unknown palette order for " + category.name);
+                if (occlusionSource !== "" && occlusionSource !== "base") throw new Error("Unknown occlusion source for " + category.name);
                 rules.set(category.name, {
                     options: category.options, maps: category.maps, palettes: category.palettes, areas: category.areas,
                     defaultColors: category.defaultColors.map(color => Array.from(color)),
-                    requiresModel: category.requiresModel, skipPatternedPalettes: category.skipPatternedPalettes, partFailure: category.partFailure
+                    requiresModel: category.requiresModel, skipPatternedPalettes: category.skipPatternedPalettes, partFailure: category.partFailure,
+                    optionSources, selectionRoot, paletteOrder, occlusionSource
                 });
             }
             this._categories = rules;
@@ -1800,7 +1859,7 @@ export class CjsCharacterLibraryManager
     /**
      * The paper doll texture tables in force (`CjsCharacterTextureRoles` reads every map name by them): the installed
      * library's generic texture members when it holds texture roles, else the shipped `factory/defaults/generic.js`,
-     * whole (`_TextureRoles`).
+     * whole (`_TextureRoles`). Accessory target pixel sizes independently use installed nonzero pairs or shipped defaults.
      *
      * Ours (no Carbon counterpart): the client's paper doll is Python.
      * @returns {import("./CjsCharacterTextureRoles.js").CjsCharacterTextureRoleSet} A copy the caller may change.
@@ -1816,8 +1875,10 @@ export class CjsCharacterLibraryManager
      * members (`textureRoles`, `textureRegions`, `textureAtlas`, `textureAtlasTolerance`, `textureGarmentMaps`) when it
      * holds texture roles, else the shipped defaults (in the generic's own shape, built by the graph); one set, never
      * mixed. An installed set must be complete: roles, regions, an atlas, garment names and a tolerance above 0.
+     * Accessory pixel dimensions are independent of that set and of source-map sizes.
      * @returns {import("./CjsCharacterTextureRoles.js").CjsCharacterTextureRoleSet} The tables; not to be changed.
-     * @throws {Error} For an installed set that holds roles but lacks one of the other members.
+     * @throws {Error} For an incomplete installed role set or invalid accessory target dimensions.
+     * @adapted Pixel dimensions preserve the application's configured targets; Carbon has no wardrobe texture-role set.
      */
     _TextureRoles()
     {
@@ -1829,6 +1890,15 @@ export class CjsCharacterLibraryManager
             if (!generic.textureRegions.length || !generic.textureAtlas.length || !generic.textureGarmentMaps.length || !(generic.textureAtlasTolerance > 0))
                 throw new Error("An installed library's texture roles need their regions, atlas, atlas tolerance and garment names too");
 
+            const size = field =>
+            {
+                const value = installed[field];
+                const result = Array.from(value[0] === 0 && value[1] === 0 ? this._ShippedGeneric()[field] : value);
+                if (result.length !== 2 || result.some(component => !Number.isInteger(component) || component <= 0))
+                    throw new Error("Accessory target size requires two positive integers: " + field);
+                return result;
+            };
+
             this._textureRoles = {
                 regions: generic.textureRegions.map(entry => entry.str),
                 atlas: Object.fromEntries(generic.textureAtlas.map(entry => [ entry.name, Array.from(entry.value) ])),
@@ -1839,7 +1909,9 @@ export class CjsCharacterLibraryManager
                     operation: role.operation, inputOf: role.inputOf, plan: role.plan, covered: role.covered,
                     source: role.source, derived: role.derived
                 } ])),
-                garment: {}
+                garment: {},
+                accessorySizes: { body: size("accessoryBodySize"), head: size("accessoryHeadSize"),
+                    hair: size("accessoryHairSize"), acc: size("accessoryAccSize") }
             };
             // One garment name per entry, in order, grouped by the map it gives.
             for (const entry of generic.textureGarmentMaps) (this._textureRoles.garment[entry.name] ??= []).push(entry.value);

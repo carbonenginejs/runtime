@@ -23,6 +23,26 @@ export class CjsCharacterDataCategory
     @type.string
     options = "";
 
+    /** Raw source categories searched only by an explicitly location-resolved option query; empty inherits shipped data. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.string.array()
+    optionSources = [];
+
+    /** Root below the sex folder for location selection identities; empty inherits shipped data. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.string
+    selectionRoot = "";
+
+    /** Routed palette precedence: provided, variant or first; empty inherits shipped data. Raw queries retain their policy. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.string.array()
+    paletteOrder = [];
+
+    /** Routed construction occludes: base, or empty for variation-first; empty inherits shipped data. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.string
+    occlusionSource = "";
+
     /** How an option's maps are found: `name`, `composed`, `variation`, `accessory`, `catalog` or `garment`. */
     @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string

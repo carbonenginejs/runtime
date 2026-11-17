@@ -9,6 +9,11 @@ import { CjsCharacterPdpType } from "../../formats/characterPdpType.js";
  * EveSOFDataMgr.cpp:592-611): the client's paper doll is Python.
  */
 export const genericDefaults = {
+    // Existing private accessory target dimensions, independently overridable without changing atlas UVs.
+    accessoryBodySize: [ 512, 1024 ],
+    accessoryHeadSize: [ 1024, 512 ],
+    accessoryHairSize: [ 512, 512 ],
+    accessoryAccSize: [ 512, 512 ],
     // Ordinary garment bindings and optional-part failure policy, owned by the library.
     garmentRegion: "body",
     garmentDiffuseMap: "DiffuseMap",
@@ -158,6 +163,13 @@ export const genericDefaults = {
         {
             name: "accessories/glasses",
             options: "type",
+            // Opt-in location resolution retains the creator's source order and full relative type identities.
+            optionSources: [ "accessories/glasses", "accessories/earslow", "accessories/earshigh", "accessories/nose",
+                "accessories/lips", "accessories/chin", "accessories/brow", "accessories/masks", "accessories/ears", "accessories/piercings" ],
+            selectionRoot: "accessories/",
+            paletteOrder: [ "provided", "variant", "first" ],
+            occlusionSource: "base",
+            partFailure: "skip",
             maps: "accessory",
             palettes: "folders",
             areas: "stated",

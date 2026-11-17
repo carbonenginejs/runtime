@@ -13,7 +13,7 @@ const META = "!!python/object:paperDoll.AvatarPartMetaData\n";
 const IDENTITY = [ 0, 0, 1, 1 ];
 
 /** An authored garment, including a bare area before an effect-bearing area of the same batch. */
-function model()
+function model({ regions = false } = {})
 {
     const f = new Fixture();
     let reference = 2;
@@ -22,7 +22,7 @@ function model()
         [ "effect", f.Object(reference++, "Tr2Effect", [
             [ "effectFilePath", f.S("res:/graphics/effect/managed/interior/avatar/SkinnedAvatarBRDFDoubleLinear.fx") ],
             [ "parameters", f.List([ f.Object(reference++, "Tr2Vector4Parameter", [
-                [ "name", f.S("TransformUV0") ], [ "value", floats([ 0, 0, 0.5, 1 ]) ]
+                [ "name", f.S("TransformUV0") ], [ "value", floats(regions && name === "seam" ? [ .5, 0, 1, .5 ] : [ 0, 0, .5, 1 ]) ]
             ]) ]) ],
             [ "resources", f.List([ f.Object(reference++, "TriTextureParameter", [
                 [ "name", f.S("ColorNdotLLookupMap") ], [ "resourcePath", f.S("res:/authored.png") ]
@@ -178,4 +178,86 @@ test("failed model reads reject and can retry; unsupported model kinds fail cons
     assert.ok(input.model);
     input.model = CjsGraph.get(new Tr2Effect(), { roundTrip: true, typeTags: true, full: true });
     assert.throws(() => CjsCharacterPartBuilder.Build(input), /requires a Tr2SkinnedModel/);
+});
+
+/** A redirected glasses model with deliberately different base and variation facts and source/destination shader rules. */
+function glassesFixture(t, { base = true, variation = true } = {})
+{
+    const part = ROOT + "accessories/glasses/test/", type = ROOT + "accessories/piercings/source/types/test.type";
+    const text = {
+        [type]: "!!python/tuple [accessories/glasses/test, v1, default]\n",
+        [part + "test.black"]: model({ regions: true }),
+        [part + "default.color"]: "colors: [!!python/tuple [0.2,0.3,0.4,1], !!python/tuple [0.5,0.6,0.7,1], !!python/tuple [0.8,0.9,1,1]]\npattern: ''\n",
+        [part + "colorize_acc_l.png"]: "indexed only",
+        [part + "colorize_acc_z.png"]: "indexed only"
+    };
+    if (base) text[part + "metadata.yaml"] = META + "numColorAreas: 2\noccludesModifiers: [accessories/nose]\ndependantModifiers: []\n";
+    if (variation) text[part + "v1/metadata.yaml"] = META + "numColorAreas: 1\noccludesModifiers: [head]\ndependantModifiers: [utilityshapes/lefteyemissingshape]\n";
+    const installed = installPartsLibrary(t, ROOT, Object.keys(text), { text });
+    return { ...installed, part };
+}
+
+test("routed build facts use base occludes and variation shapes without changing raw facts or reading render resources", async t =>
+{
+    for (const settings of [ {}, { base: false }, { variation: false } ]) await t.test(JSON.stringify(settings), async t =>
+    {
+        const { library, part, reads } = glassesFixture(t, settings);
+        const forbidden = () => { throw new Error("library requested a render texture"); };
+        const spy = t.mock.method(blue.resMan, "GetResource", forbidden);
+        const [ raw ] = await library.FetchOptions("female", "accessories/piercings");
+        const [ routed ] = await library.FetchOptions("female", "accessories/glasses", { resolveLocation: true });
+        const partFacts = await library.FetchOptionPart(raw);
+        const rawInput = await library.FetchPartBuildInput(raw);
+        const input = await library.FetchPartBuildInput(routed);
+        assert.deepEqual(input.occludes, settings.base === false ? [] : [ "accessories/nose" ]);
+        assert.deepEqual(rawInput.occludes, settings.variation === false ? [ "accessories/nose" ] : [ "head" ]);
+        assert.deepEqual(input.shapes, partFacts.shapes);
+        assert.deepEqual(await library.FetchOptionPart(routed), partFacts, "raw metadata provenance is not overwritten");
+        assert.equal(partFacts.metadataPath, part + (settings.variation === false ? "metadata.yaml" : "v1/metadata.yaml"));
+        assert.equal(input.selectionId, "piercings/source/test");
+        assert.equal(input.category, "accessories/piercings");
+        assert.equal(input.destinationCategory, "accessories/glasses");
+        assert.ok(!Object.hasOwn(rawInput, "selectionId"));
+        assert.deepEqual(input.colorAreas, settings.base === false ? [] : [ 1, 2 ]);
+        assert.equal(spy.mock.callCount(), 0);
+        const count = reads.length;
+        const built = CjsCharacterPartBuilder.Build(input);
+        assert.equal(reads.length, count, "the builder stays acquisition-free");
+        assert.equal(built.model.constructor, Tr2SkinnedModel);
+        input.occludes.length = 0;
+        assert.deepEqual((await library.FetchPartBuildInput(routed)).occludes, settings.base === false ? [] : [ "accessories/nose" ]);
+        spy.mock.restore();
+    });
+});
+
+test("routed area setup uses destination category while maps keep source rules and inert model values stay isolated", async t =>
+{
+    const { library } = glassesFixture(t);
+    // Start lazy indexing before installing overrides on the same library, preserving its source index.
+    const [ raw ] = await library.FetchOptions("female", "accessories/piercings");
+    const data = library.GetLibrary();
+    CjsGraph.set(data.generic, {
+        categories: [ { name: "accessories/glasses", options: "type", maps: "", palettes: "", areas: "" } ],
+        areaShaders: [ { shader: "skinnedavatarbrdfdoublelinear.fx", rules: [
+            { categories: [ { str: "accessories/piercings" } ], parameters: [ { name: "DecalClip", value: [ .25, 0, 0, 0 ] } ] },
+            { categories: [ { str: "accessories/glasses" } ], parameters: [ { name: "DecalClip", value: [ .75, 0, 0, 0 ] } ] }
+        ] } ]
+    }, { initialize: false });
+    library.InstallLibrary(data);
+    const [ routed ] = await library.FetchOptions("female", "accessories/glasses", { resolveLocation: true });
+    const [ sourceAreas, destinationAreas, maps ] = await Promise.all([
+        library.FetchOptionAreas(raw), library.FetchOptionAreas(routed), library.FetchOptionMaps(routed)
+    ]);
+    assert.deepEqual(destinationAreas.meshes[0].areas.filter(area => area.shader).map(area => area.region), [ "body", "head", "body" ]);
+    assert.equal(sourceAreas.meshes[0].areas[1].setup.parameters.DecalClip[0], .25);
+    assert.equal(destinationAreas.meshes[0].areas[1].setup.parameters.DecalClip[0], .75);
+    assert.ok(maps.regions.acc.l.path.endsWith("colorize_acc_l.png"), "source category supplies maps despite empty destination map rule");
+    const input = await library.FetchPartBuildInput(routed);
+    const original = structuredClone(input.model);
+    const built = CjsCharacterPartBuilder.Build(input);
+    assert.equal(built.model.meshes[0].opaqueAreas[1].effect.FindParameterByName("DecalClip").value[0], .75);
+    assert.deepEqual(input.model, original);
+    destinationAreas.meshes[0].areas[1].setup.parameters.DecalClip[0] = 0;
+    assert.equal((await library.FetchOptionAreas(raw)).meshes[0].areas[1].setup.parameters.DecalClip[0], .25);
+    assert.equal((await library.FetchPartBuildInput(routed)).meshes[0].areas[1].setup.parameters.DecalClip[0], .75);
 });
