@@ -105,5 +105,23 @@ library's resolved area changes. A part with no model keeps `model: null`; a non
 builder. This is a single skinned-part boundary, not the catalogue-building `CjsCharacterLibraryBuilder`.
 
 The application still owns readiness, failure policy, composed material binding, morph fitting and host attachment.
-Initialization begins resource work; it does not establish readiness or successful preparation. This API does not
-yet replace the garment slot's application flow or remove its LazyLoad consumer.
+Initialization begins resource work; it does not establish readiness or successful preparation.
+
+## Prepare and apply an ordinary garment
+
+`instance.CreateGarment(name, source, component, options)` owns the ordinary garment's preparation and native mesh
+attachment. Supply its host model, skeleton, support bindings, composed surface/diffuse consumers, character signal,
+report callbacks and `retireMaterials: effects => doll.RetireMaterials(effects)`. The material source supplies the
+library's binding and failure rules. The returned slot exposes `prepare`, `pending`, `ready`, `status`, `show` and
+explicit `retry`; a failure is never reported as ready.
+
+Before a direct update and publication, await `instance.PrepareGarments(definition, exclusiveGroups)`. Regular
+`Update` also holds target capture until required garment steps settle. Optional failures keep the requested
+selection while contributing no fitting, coverage or occlusion. The displayed predecessor stays attached until
+the update applies its replacement or skip. Retry renews failed shared handles through their existing resource
+owners; it does not cancel another character's requests.
+
+Register morph consumers with `RegisterMorphEntry(model, entry)` and obtain current entries with `GetMorphEntries()`.
+Retiring a garment unregisters its entries, waits for captured material publication, then releases its native
+owners. `DisposeGarments()` ends the instance's garment work. Hair, accessories and foundation fallback remain
+outside this ordinary-garment application boundary.

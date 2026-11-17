@@ -182,3 +182,41 @@ test("already aborted work never starts and non-texture parameters are not inspe
     assert.equal(parameter.GetResource(), null);
     assert.equal(doll.publicationNeeded, false);
 });
+
+
+test("material retirement waits for captured publication and removes future rollback and retry references", async () =>
+{
+    const doll = new CjsPaperDoll(), signal = new AbortController().signal, gate = Deferred();
+    const parameter = Parameter("working"), effects = [ { resources: [ parameter ] } ];
+    doll.compositors = [ { PublishMaterials: () => gate.promise } ];
+    const pending = doll.PublishMaterials(effects, signal);
+    let retired = false;
+    const retirement = doll.RetireMaterials(effects).then(() => { retired = true; });
+    await Promise.resolve();
+    assert.equal(retired, false);
+    gate.resolve(Prepared(parameter, "published"));
+    await pending;
+    await retirement;
+    assert.equal(parameter.GetResource(), "published");
+    parameter.SetResource = () => assert.fail("retired parameter received a publication write");
+    doll.compositors = [ { PublishMaterials: async () => { throw Error("next failed"); } } ];
+    await assert.rejects(doll.PublishMaterials([], signal), /next failed/);
+    doll.compositors = [];
+    await doll.PublishMaterials([], signal, false);
+});
+
+test("failed publication also releases requested bindings before material retirement", async () =>
+{
+    const doll = new CjsPaperDoll(), signal = new AbortController().signal, gate = Deferred();
+    const parameter = Parameter("working"), effects = [ { resources: [ parameter ] } ];
+    doll.compositors = [ { PublishMaterials: () => gate.promise } ];
+    const pending = doll.PublishMaterials(effects, signal);
+    const rejected = assert.rejects(pending, /readback failed/);
+    const retirement = doll.RetireMaterials(effects);
+    gate.reject(Error("readback failed"));
+    await rejected;
+    await retirement;
+    parameter.SetResource = () => assert.fail("retired parameter received a retry write");
+    doll.compositors = [];
+    await doll.PublishMaterials([], signal, false);
+});

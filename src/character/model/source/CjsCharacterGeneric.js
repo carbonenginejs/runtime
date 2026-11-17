@@ -28,6 +28,26 @@ import "./CjsCharacterDataListFormRecords.js";
 export class CjsCharacterGeneric
 {
 
+    /** The composed target label used by ordinary garment areas. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.string
+    garmentRegion = "";
+
+    /** The ordinary garment's composed diffuse parameter. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.string
+    garmentDiffuseMap = "";
+
+    /** Parameters required together for the ordinary garment's surface binding. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.string.array()
+    garmentSurfaceMaps = [];
+
+    /** Authored support maps forwarded to ordinary garments. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.string.array()
+    garmentSupportMaps = [];
+
     /** Distinct animationInfo source documents, indexed by the library. */
     @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterAnimationInfo")

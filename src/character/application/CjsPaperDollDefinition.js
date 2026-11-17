@@ -329,10 +329,12 @@ export class CjsPaperDollDefinition
      * and modifier paths, including geometry the doll does not collect (the
      * brow base a face paint occludes).
      * @returns {string[]} The targets, each once.
+     * @param {string[]} [excluded] Failed optional parts omitted from the effective outfit.
+     * @cjs Requested selections remain untouched while the application excludes failed contributions.
      */
-    GetOccluded()
+    GetOccluded(excluded = [])
     {
-        return [ ...new Set(CjsPaperDollDefinition.parts.flatMap(name => this._Occludes(name))) ].sort();
+        return [ ...new Set(CjsPaperDollDefinition.parts.filter(name => !excluded.includes(name)).flatMap(name => this._Occludes(name))) ].sort();
     }
 
     /**

@@ -1,3 +1,11 @@
+import { blue } from "#blue";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { CjsSchema } from "#schema";
+import { TriBatchType } from "#consts/graphics";
+import { CjsCharacterPartBuilder } from "../library/CjsCharacterPartBuilder.js";
+import { Tr2SkinnedModel } from "../trinity/trinityCore/Tr2SkinnedModel.js";
+import { Tr2Effect } from "../../trinity/shader/Tr2Effect.js";
+import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
 import { meta } from "#schema";
 import { CjsCharacterAppearanceResolver } from "../model/resolution/CjsCharacterAppearanceResolver.js";
 import { CjsPaperDollDefinition } from "./CjsPaperDollDefinition.js";
@@ -31,6 +39,12 @@ export class CjsPaperDollInstance
 {
 
     _bindings = null;
+
+    /** Ordinary garment slots owned by this instance, by definition member. */
+    _garments = new Map();
+
+    /** Morph registrations grouped by the native model whose lifetime owns them. */
+    _morphEntries = new Map();
 
     _appliedFoundation = null;
 
@@ -118,17 +132,23 @@ export class CjsPaperDollInstance
      */
     Update(definition, exclusiveGroups)
     {
-        if (this._applying) return false;
+        if (this._applying || this._GarmentsPending(definition)) return false;
+        let excluded = [ ...this._garments ].filter(([ name, slot ]) => slot.skipped(definition[name].option)).map(([ name ]) => name);
         const archetype = definition.archetype;
         const foundationPending = archetype.IsDirty();
         const foundation = foundationPending ? archetype.Resolve() : this._appliedFoundation;
         // A geometry-only strength edit must not rebuild skin or cosmetic maps.
         const forced = definition.IsForced();
         const dirtyTargets = definition.GetDirtyTargets() | this._targetDirty;
-        CjsPaperDollInstance.exclusiveParts(definition, this._exclusiveWorn, exclusiveGroups);
-        for (const [ name, resolving ] of CjsPaperDollInstance.holdParts(definition))
+        CjsPaperDollInstance.exclusiveParts(definition, this._exclusiveWorn, exclusiveGroups, excluded);
+        for (const [ name, resolving ] of CjsPaperDollInstance.holdParts(definition, excluded))
             resolving.catch(error => this._bindings.error(name + " could not be held on: " + error.message));
-        const suppression = this._suppression = CjsPaperDollInstance.suppress(definition);
+        if (this._GarmentsPending(definition)) return false;
+        excluded = [ ...this._garments ].filter(([ name, slot ]) => slot.skipped(definition[name].option)).map(([ name ]) => name);
+        // A failed former occluder can reveal another protected part; all such slots have now been prepared.
+        for (const [ name, resolving ] of CjsPaperDollInstance.holdParts(definition, excluded))
+            resolving.catch(error => this._bindings.error(name + " could not be held on: " + error.message));
+        const suppression = this._suppression = CjsPaperDollInstance.suppress(definition, excluded);
         const plans = [];
         let changedTargets = 0;
         for (const { target, binding, whenSelected, reads } of CjsPaperDollInstance.targetOrder)
@@ -140,9 +160,9 @@ export class CjsPaperDollInstance
             const passForced = forced || reshaped || (dirtyTargets & target) !== 0 || (changedTargets & reads) !== 0;
             // Another target's part can change what this one hides (a robe resolving its occludes hides the hair and head).
             const occlusionChanged = previous !== null && (suppression.suppressed.join() !== previous.suppressed.join()
-                || definition.GetOccluded().join() !== previous.occluded.join());
+                || definition.GetOccluded(excluded).join() !== previous.occluded.join());
             const pending = passForced || !previous || occlusionChanged || names.some(name => definition[name].IsDirty());
-            const state = pending ? CjsPaperDollInstance.ready(definition, target, names, suppression) : previous;
+            const state = pending ? CjsPaperDollInstance.ready(definition, target, names, suppression, excluded) : previous;
             // No archetype selected resolves no foundation, and so no generic head to occlude.
             if (pending && target === PaperDollTarget.HEAD) state.headOccluded = foundation !== null && CjsPaperDollDefinition.occludes(state.occluded, foundation.genericHead);
             const selected = !whenSelected || names.some(name => state[name].option || (previous !== null && previous[name].option));
@@ -200,13 +220,15 @@ export class CjsPaperDollInstance
      * @param {Map<number, ?string>} last The part each group wore at the previous call, by group index; updated.
      * @param {string[][]} groups The groups, each its definition members.
      * @returns {string[]} The parts switched off.
+     * @param {string[]} [excluded] Failed optional parts omitted from the effective outfit.
+     * @cjs Excludes failed contributions without changing requested selections.
      */
-    static exclusiveParts(definition, last, groups)
+    static exclusiveParts(definition, last, groups, excluded = [])
     {
         const off = [];
         for (const [ index, group ] of groups.entries())
         {
-            const worn = group.filter(name => definition[name].enabled && definition[name].option !== "");
+            const worn = group.filter(name => !excluded.includes(name) && definition[name].enabled && definition[name].option !== "");
             const keep = worn.length > 1 ? worn.findLast(name => name !== last.get(index)) : worn[0] ?? null;
             for (const name of worn) if (name !== keep) { definition[name].enabled = false; definition[name].OnModified("enabled"); off.push(name); }
             last.set(index, keep);
@@ -225,24 +247,43 @@ export class CjsPaperDollInstance
      * Ours (no Carbon counterpart): the client's paper doll is Python.
      * @param {import("./CjsPaperDollDefinition.js").CjsPaperDollDefinition} definition The settings.
      * @returns {Array<[ string, Promise<*> ]>} Each held part whose option is resolving, and the resolution.
+     * @param {string[]} [excluded] Failed optional parts omitted from the effective outfit.
+     * @cjs Excludes failed contributions without changing requested selections.
      */
-    static holdParts(definition)
+    static holdParts(definition, excluded = [])
+    {
+        const resolving = [];
+        for (const name of CjsPaperDollInstance.heldParts(definition, excluded))
+        {
+            const resolution = definition[name].SwitchOn();
+            if (resolution) resolving.push([ name, resolution ]);
+        }
+        return resolving;
+    }
+
+    /**
+     * The disabled protected parts the current outfit's hold rule would enable.
+     * @cjs Shared by readiness and the existing hold operation so hidden parts acquire no new prerequisites.
+     * @param {CjsPaperDollDefinition} definition The requested outfit.
+     * @param {string[]} [excluded] Failed optional parts.
+     * @returns {string[]} Parts that would be switched on.
+     */
+    static heldParts(definition, excluded = [])
     {
         // What is actually worn: the worn parts the suppression walk leaves.
-        const { suppressed } = CjsPaperDollInstance.suppress(definition), resolving = [];
-        const worn = CjsPaperDollInstance._Worn(definition).filter(item => !suppressed.includes(item.name));
+        const { suppressed } = CjsPaperDollInstance.suppress(definition, excluded), held = [];
+        const worn = CjsPaperDollInstance._Worn(definition, excluded).filter(item => !suppressed.includes(item.name));
         for (const name of CjsPaperDollDefinition.parts)
         {
             const part = definition[name];
-            if (part.overridable || part.enabled || part.option === "") continue;
+            if (excluded.includes(name) || part.overridable || part.enabled || part.option === "") continue;
             const option = part.GetOptions().find(value => value.id === part.option);
             if (option === undefined) continue;
             const target = { name, category: CjsCharacterLibraryManager.partCategory(name), path: option.path ?? CjsCharacterLibraryManager.partCategory(name) };
             if (worn.some(by => CjsPaperDollInstance._Occludes(by, target))) continue;
-            const resolution = part.SwitchOn();
-            if (resolution) resolving.push([ name, resolution ]);
+            held.push(name);
         }
-        return resolving;
+        return held;
     }
 
     /**
@@ -250,13 +291,15 @@ export class CjsPaperDollInstance
      * category) and what it occludes.
      * @param {import("./CjsPaperDollDefinition.js").CjsPaperDollDefinition} definition The settings.
      * @returns {Array<{ name: string, category: string, path: string, occludes: string[] }>}
+     * @param {string[]} [excluded] Failed optional parts omitted from the effective outfit.
+     * @cjs Excludes failed contributions without changing requested selections.
      */
-    static _Worn(definition)
+    static _Worn(definition, excluded = [])
     {
         return CjsPaperDollDefinition.parts.filter(name =>
         {
             const part = definition[name];
-            return part.enabled && part.option !== "" && part.IsResolved(part.option);
+            return !excluded.includes(name) && part.enabled && part.option !== "" && part.IsResolved(part.option);
         }).map(name =>
         {
             const part = definition[name], option = part.GetOptions().find(value => value.id === part.option);
@@ -289,10 +332,12 @@ export class CjsPaperDollInstance
      * any (content, resource index of build 3670638).
      * @param {import("./CjsPaperDollDefinition.js").CjsPaperDollDefinition} definition The settings.
      * @returns {{ suppressed: string[], cyclic: string[] }} The suppressed parts and the parts a cycle kept active.
+     * @param {string[]} [excluded] Failed optional parts omitted from the effective outfit.
+     * @cjs Excludes failed contributions without changing requested selections.
      */
-    static suppress(definition)
+    static suppress(definition, excluded = [])
     {
-        const worn = CjsPaperDollInstance._Worn(definition);
+        const worn = CjsPaperDollInstance._Worn(definition, excluded);
         const edges = new Map();
         for (const target of worn) for (const by of worn)
         {
@@ -301,7 +346,7 @@ export class CjsPaperDollInstance
             edges.get(target).push({ owner: by, rules: new Set([ "occludesModifiers" ]) });
         }
         const { cyclic, applied } = CjsCharacterAppearanceResolver.resolveSuppressions(worn, edges);
-        return { suppressed: [ ...applied.keys() ].map(item => item.name).sort(), cyclic: cyclic.map(item => item.name) };
+        return { suppressed: [ ...new Set([ ...excluded, ...[ ...applied.keys() ].map(item => item.name) ]) ].sort(), cyclic: cyclic.map(item => item.name) };
     }
 
     /**
@@ -641,10 +686,14 @@ export class CjsPaperDollInstance
      * @param {{ suppressed: string[], cyclic: string[] }} [suppression] The walk; `suppress`'s by default.
      * @returns {object} The capture: each part's settings by name, `order` (the ready order), `lists`, `suppressed`,
      *   `cyclic` and `occluded`.
+     * @param {string[]} [excluded] Failed optional parts omitted from the effective outfit.
+     * @cjs Excludes failed contributions without changing requested selections.
      */
-    static ready(definition, target, names = definition.GetLayerOrder(target), suppression = CjsPaperDollInstance.suppress(definition))
+    static ready(definition, target, names = definition.GetLayerOrder(target), suppression = CjsPaperDollInstance.suppress(definition), excluded = [])
     {
         const state = definition.CaptureTarget(target, names);
+        state.occluded = definition.GetOccluded(excluded);
+        for (const name of excluded) if (state[name]) state[name].option = "";
         const order = names.filter(name => !suppression.suppressed.includes(name));
         const brow = order.indexOf("eyebrows");
         state.order = order;
@@ -652,6 +701,445 @@ export class CjsPaperDollInstance
         state.suppressed = suppression.suppressed;
         state.cyclic = suppression.cyclic;
         return state;
+    }
+
+    /**
+     * Owns one ordinary garment's preparation and mesh attachment. The source resolves library facts; the builder
+     * constructs the inert part, normal graph copy initializes it, and resMan owns every resource request/wait.
+     * @cjs Moves the ordinary garment slot from the UI without creating another loading service.
+     * @param {string} name The definition member.
+     * @param {object} source Its CjsPaperDollMaterialSource.
+     * @param {object} component The requested definition component; selection is never changed here.
+     * @param {object} options Host model, skeleton/support paths, composed consumers, signal and report callbacks.
+     * @returns {object} The application-owned slot, including explicit pending/ready/failed state and retry.
+     */
+    CreateGarment(name, source, component, { host, skeleton, supportBindings, surface, diffuse, signal, onReady, onError, onShown, retireMaterials })
+    {
+        signal.throwIfAborted();
+        if (this._garments.has(name)) throw new Error("Garment slot already exists: " + name);
+        const rules = source.GetGarmentRules(), entries = new Map();
+        let shown = null, onModel = null, disposed = false;
+        const assertOpen = () => { signal.throwIfAborted(); if (disposed) throw new Error("Garment slot is disposed"); };
+        const keyOf = id => JSON.stringify([ id, ...source.GetSelectionKey(id) ]);
+        const current = id => entries.get(keyOf(id));
+        const active = entry =>
+        {
+            if (entry.key !== keyOf(entry.id)) entry.controller.abort();
+            assertOpen();
+            entry.controller.signal.throwIfAborted();
+        };
+        const emit = () => { component.Rebuild(); onReady(); };
+
+        // Native models have no mesh-list notification; a swap explicitly resets the host's animation bindings.
+        const move = (entry, join) =>
+        {
+            if (!entry.model) return;
+            if (join)
+            {
+                entry.model.meshes.length = 0;
+                for (const mesh of entry.meshes) host.meshes.push(mesh);
+            }
+            else
+            {
+                for (const mesh of entry.meshes)
+                {
+                    const index = host.meshes.indexOf(mesh);
+                    if (index !== -1) host.meshes.splice(index, 1);
+                    entry.model.meshes.push(mesh);
+                }
+            }
+            for (const mesh of entry.meshes) mesh.display = join;
+            host.ResetAnimationBindings();
+        };
+        const discard = entry =>
+        {
+            if (shown === entry) { move(entry, false); shown = null; }
+            for (const [ list, value ] of entry.consumers)
+            {
+                const index = list.indexOf(value);
+                if (index !== -1) list.splice(index, 1);
+            }
+            entry.consumers.length = 0;
+            if (!entry.model) return entry.retirement;
+            const model = entry.model, meshes = entry.meshes;
+            this.RemoveMorphEntries(model);
+            // Release only this part's native owners, never the shared resources they refer to.
+            const effects = new Set(meshes.flatMap(mesh => CjsPaperDollInstance.garmentAreas(mesh).map(area => area.effect).filter(Boolean)));
+            entry.model = null;
+            entry.meshes = [];
+            entry.retirement = Promise.resolve(retireMaterials([ ...effects ])).then(() =>
+            {
+                for (const effect of effects) CjsGraph.finalDelete(effect);
+                for (const mesh of meshes) CjsGraph.finalDelete(mesh);
+                CjsGraph.finalDelete(model);
+            });
+            return entry.retirement;
+        };
+        const fail = async (entry, error) =>
+        {
+            if (entry.key !== keyOf(entry.id)) entry.controller.abort();
+            entry.obsolete = true;
+            const retirement = entry === shown && !disposed ? null : discard(entry);
+            entry.error = error;
+            entry.status = disposed || signal.aborted || entry.controller.signal.aborted ? "cancelled" : "failed";
+            if (entry.status === "failed")
+            {
+                component.Rebuild();
+                try { onError(error); }
+                catch (reportError) { entry.error = new AggregateError([ error, reportError ], "Garment preparation and reporting failed"); }
+            }
+            await retirement;
+        };
+        const waitResource = async (entry, resource, path) =>
+        {
+            if (!resource) throw new Error("Garment resource is unavailable: " + path);
+            entry.resources.add(resource);
+            await blue.resMan.Ready(resource);
+            active(entry);
+        };
+        const prepare = async entry =>
+        {
+            active(entry);
+            const input = await source.FetchPartBuildInput(entry.id, { skeleton });
+            active(entry);
+            entry.input = input;
+            await source.PrepareMaps(entry.id, entry.retry);
+            active(entry);
+            const part = CjsCharacterPartBuilder.Build(input);
+            if (part.model === null) throw new Error("Garment model is unavailable: " + entry.id);
+            // Keep the target reachable if normal initialization throws, so its owners can be released.
+            entry.model = new Tr2SkinnedModel();
+            try { CjsGraph.copy(part.model, entry.model); }
+            finally { entry.meshes = Array.from(entry.model.meshes); }
+            active(entry);
+            await waitResource(entry, entry.model.geometryRes, input.skeleton);
+            for (const mesh of entry.meshes)
+            {
+                // Authored deferred geometry still becomes a displayed prerequisite for this application step.
+                mesh.InitializeGeometryResource();
+                await waitResource(entry, mesh.GetGeometryResource(), mesh.geometryResPath);
+            }
+            entry.model.RebuildCachedData();
+            if (!entry.model.GetSkeleton()) throw new Error("Garment skeleton is unavailable: " + input.skeleton);
+            const bind = [];
+            for (const mesh of entry.meshes) for (const area of CjsPaperDollInstance.garmentAreas(mesh))
+            {
+                const effect = area.effect;
+                if (!effect) continue;
+                await waitResource(entry, effect.effectResource, effect.effectFilePath);
+                const shader = effect.effectResource.GetShader(effect.options);
+                if (!shader) throw new Error("No shader for " + effect.effectFilePath);
+                const names = new Set(Tr2Effect.iterateShaderStages(shader).filter(stage => stage.exists)
+                    .flatMap(stage => Tr2Effect.iterateResources(stage.resources).map(resource => resource.name)));
+                for (const key of [ rules.diffuse, ...rules.surface ])
+                    if (names.has(key) && !effect.GetResourceByName(key)) effect.SetResourceTexture2D(key);
+                for (const key of rules.support)
+                    if (names.has(key) && supportBindings[key]) effect.SetResourceTexture2D(key, supportBindings[key]);
+                for (const parameter of effect.resources)
+                {
+                    const texture = CjsSchema.cast(parameter, TriTextureParameter);
+                    if (texture && texture.resourcePath) await waitResource(entry, texture.GetResource(), texture.resourcePath);
+                }
+                const additions = [];
+                if (names.has(rules.diffuse)) additions.push([ diffuse, effect.GetResourceByName(rules.diffuse) ]);
+                if (rules.surface.every(key => names.has(key))) additions.push([ surface, effect ]);
+                bind.push(...additions);
+                entry.areas.push({ mesh: mesh.name, shader: effect.effectFilePath, bound: rules.region });
+            }
+            for (const mesh of entry.meshes) mesh.display = false;
+            active(entry);
+            if (onModel) await onModel(entry.model);
+            active(entry);
+            for (const [ list, value ] of bind) { list.push(value); entry.consumers.push([ list, value ]); }
+        };
+        const start = (id, retirement = null, retry = false) =>
+        {
+            assertOpen();
+            const key = keyOf(id);
+            for (const [ previousKey, entry ] of entries)
+            {
+                if (entry.id !== id || previousKey === key) continue;
+                entry.controller.abort();
+                entry.obsolete = true;
+                if (entry.status !== "pending" && entry !== shown) discard(entry);
+                entries.delete(previousKey);
+            }
+            if (entries.get(key)?.status === "cancelled") entries.delete(key);
+            if (!entries.has(key))
+            {
+                const entry = { id, key, status: "pending", error: null, input: null, model: null, meshes: [], areas: [],
+                    consumers: [], resources: new Set(), controller: new AbortController(), promise: null, retirement: null, retry, obsolete: false };
+                entries.set(key, entry);
+                entry.promise = Promise.resolve(retirement).then(() => prepare(entry)).then(() =>
+                {
+                    active(entry);
+                    entry.status = "ready";
+                    emit();
+                }).catch(error => fail(entry, error));
+            }
+            return entries.get(key);
+        };
+        const ready = id =>
+        {
+            const entry = start(id);
+            if (entry.status !== "ready") return false;
+            if (!entry.model) return false;
+            try { if (source.MapsWaiting(id, true)) return false; }
+            catch (error) { void fail(entry, error); return false; }
+            let good = !!entry.model.GetSkeleton();
+            const resources = new Set([ entry.model.geometryRes ]);
+            if (!good && entry.model.geometryRes && blue.resMan.GetResourceStatus(entry.model.geometryRes).phase === "prepared")
+            {
+                void fail(entry, new Error("Garment skeleton is unavailable: " + entry.input.skeleton));
+                return false;
+            }
+            for (const mesh of entry.meshes)
+            {
+                const geometry = mesh.GetGeometryResource();
+                resources.add(geometry);
+                if (!geometry || !geometry.IsGood()) good = false;
+                for (const area of CjsPaperDollInstance.garmentAreas(mesh))
+                {
+                    const effect = area.effect;
+                    if (!effect) continue;
+                    if (!effect.IsGood()) good = false;
+                    resources.add(effect.effectResource);
+                    for (const parameter of effect.resources)
+                    {
+                        const texture = CjsSchema.cast(parameter, TriTextureParameter);
+                        if (texture && texture.resourcePath) resources.add(texture.GetResource());
+                    }
+                }
+            }
+            entry.resources = resources;
+            for (const resource of entry.resources)
+            {
+                if (!resource) { good = false; continue; }
+                const status = blue.resMan.GetResourceStatus(resource);
+                if (status.phase === "failed") { void fail(entry, status.error || new Error("Garment resource failed")); return false; }
+                if (!resource.IsGood()) good = false;
+            }
+            return good;
+        };
+        const slot = {
+            models: () => [ ...entries.values() ].filter(entry => entry.status === "ready" && entry.model).map(entry => entry.model),
+            meshes: () => [ ...entries.values() ].filter(entry => entry.status === "ready").flatMap(entry => entry.meshes),
+            shownMeshes: () => shown ? shown.meshes : [],
+            boundOf: id => new Set(current(id)?.areas.map(area => area.bound) ?? []),
+            setModelListener: listener => { onModel = listener; },
+            /** Waits for this one requested garment's preparation outcome. */
+            async prepare(id)
+            {
+                const entry = start(id);
+                await entry.promise;
+                if (entry.status !== "ready") return;
+                try
+                {
+                    await source.PrepareMaps(id);
+                    active(entry);
+                    ready(id);
+                    if (entry.status !== "ready") return;
+                    for (const resource of entry.resources) await waitResource(entry, resource, resource.path || entry.id);
+                    active(entry);
+                }
+                catch (error) { await fail(entry, error); }
+            },
+            ready,
+            failed: id => current(id)?.status === "failed",
+            skipped: id => rules.failure === "skip" && current(id)?.status === "failed",
+            status: id => disposed ? "disposed" : current(id)?.status ?? "idle",
+            /** Whether the selected operation or renewed dependencies still owe completion. */
+            pending(id)
+            {
+                if (ready(id)) return false;
+                const entry = current(id);
+                if (entry.status === "failed")
+                {
+                    if (rules.failure === "skip") return false;
+                    throw entry.error;
+                }
+                return true;
+            },
+            /** Moves only a successfully prepared selection into the host; null removes it. */
+            show(id)
+            {
+                assertOpen();
+                const entry = id ? current(id) : null;
+                const next = entry?.status === "ready" ? entry : null;
+                if (next !== shown)
+                {
+                    const previous = shown;
+                    if (previous) move(previous, false);
+                    if (next) move(next, true);
+                    shown = next;
+                    if (previous?.obsolete) discard(previous);
+                    onShown();
+                }
+            },
+            /** Explicitly retries one selection through its existing resource owners. */
+            retry(id)
+            {
+                assertOpen();
+                const key = keyOf(id), entry = entries.get(key);
+                if (entry?.status === "pending" && entry.retry) return entry.promise;
+                let retirement = null;
+                if (entry)
+                {
+                    entry.controller.abort();
+                    // An explicit retry renews failed handles through resMan, never by decoding or replacing them here.
+                    for (const resource of entry.resources)
+                        if (resource && blue.resMan.GetResourceStatus(resource).phase === "failed") resource.Reload();
+                    entry.obsolete = true;
+                    retirement = entry.status === "pending" ? entry.promise : entry === shown ? null : discard(entry);
+                    entries.delete(key);
+                }
+                component.Rebuild();
+                return start(id, retirement, true).promise;
+            },
+            describe: () => ({ shown: shown?.id ?? null, models: [ ...entries.values() ].map(entry =>
+                ({ option: entry.id, path: entry.input?.modelPath ?? null, status: entry.status, error: entry.error?.message ?? null, areas: entry.areas })) }),
+            /** Ends this slot's work; late results are discarded at the next awaited boundary. */
+            dispose()
+            {
+                if (disposed) return;
+                disposed = true;
+                signal.removeEventListener("abort", slot.dispose);
+                for (const entry of new Set([ ...entries.values(), ...(shown ? [ shown ] : []) ]))
+                {
+                    entry.controller.abort();
+                    if (entry.status !== "pending") discard(entry);
+                }
+            }
+        };
+        signal.addEventListener("abort", slot.dispose, { once: true });
+        this._garments.set(name, slot);
+        return slot;
+    }
+
+    /**
+     * The existing native area lists of one garment, in batch order.
+     * @cjs Iterates the native batch enum rather than adding an application-owned area table.
+     * @param {object} mesh The skinned mesh.
+     * @returns {object[]} Its authored areas.
+     */
+    static garmentAreas(mesh)
+    {
+        const areas = [];
+        for (let batch = 0; batch < TriBatchType.TRIBATCHTYPE_COUNT_OF_BATCH_TYPES; batch++) areas.push(...mesh.GetAreas(batch));
+        return areas;
+    }
+
+    /**
+     * Checks required garment steps until failures reveal no newly held protected part.
+     * @cjs A bounded walk over registered slots closes the existing hold rule before any target capture.
+     * @param {CjsPaperDollDefinition} definition The requested outfit.
+     * @returns {boolean} Whether any required step is still preparing.
+     */
+    _GarmentsPending(definition)
+    {
+        const checked = new Set();
+        let waiting = false;
+        for (;;)
+        {
+            const next = this._RequestedGarments(definition).filter(([ name ]) => !checked.has(name));
+            if (!next.length) return waiting;
+            for (const [ name, slot ] of next)
+            {
+                checked.add(name);
+                if (slot.pending(definition[name].option)) waiting = true;
+            }
+        }
+    }
+
+    /**
+     * Registered garment steps that are selected or will be enabled by the current hold rule.
+     * @cjs Shares the paper doll's existing hold decision without changing selection during preparation.
+     * @param {CjsPaperDollDefinition} definition The requested outfit.
+     * @returns {Array<[string, object]>} The required application steps.
+     */
+    _RequestedGarments(definition)
+    {
+        const excluded = [ ...this._garments ].filter(([ name, slot ]) => slot.skipped(definition[name].option)).map(([ name ]) => name);
+        const held = CjsPaperDollInstance.heldParts(definition, excluded);
+        return [ ...this._garments ].filter(([ name ]) => definition[name].option && (definition[name].enabled || held.includes(name)));
+    }
+
+    /**
+     * Waits for the currently requested ordinary garments before a direct update/publication.
+     * @cjs Uses only registered application steps; resource waits remain with resMan.
+     * @param {CjsPaperDollDefinition} definition The current requested selections.
+     * @param {string[][]} exclusiveGroups The caller's current library groups, also used by Update.
+     * @returns {Promise<void>} Completion, including configured optional-part skips.
+     */
+    async PrepareGarments(definition, exclusiveGroups)
+    {
+        const prepared = new Set();
+        let selected = false;
+        for (;;)
+        {
+            const requested = this._RequestedGarments(definition).filter(([ name ]) => !prepared.has(name));
+            if (!requested.length)
+            {
+                if (selected) return;
+                const excluded = [ ...this._garments ].filter(([ name, slot ]) => slot.skipped(definition[name].option)).map(([ name ]) => name);
+                CjsPaperDollInstance.exclusiveParts(definition, this._exclusiveWorn, exclusiveGroups, excluded);
+                selected = true;
+                continue;
+            }
+            await Promise.all(requested.map(async ([ name, slot ]) =>
+            {
+                await slot.prepare(definition[name].option);
+                if (slot.pending(definition[name].option)) throw new Error("Garment is not ready: " + name);
+                prepared.add(name);
+            }));
+        }
+    }
+
+    /**
+     * Registers one native model's morph consumer for that model's lifetime.
+     * @cjs Application ownership prevents retired meshes from rejoining the morph update.
+     * @param {object} model The owner.
+     * @param {object} entry The prepared morph consumer.
+     * @returns {object} The same entry.
+     */
+    RegisterMorphEntry(model, entry)
+    {
+        if (!this._morphEntries.has(model)) this._morphEntries.set(model, []);
+        this._morphEntries.get(model).push(entry);
+        return entry;
+    }
+
+    /**
+     * Returns the morph consumers whose native models are still owned.
+     * @cjs Supplies the existing morph application with the current lifetime set.
+     * @returns {object[]} Current registrations.
+     */
+    GetMorphEntries()
+    {
+        return [ ...this._morphEntries.values() ].flat();
+    }
+
+    /**
+     * Unregisters all morph consumers before their native model is released.
+     * @cjs Application lifetime cleanup; borrowed geometry remains with its producer.
+     * @param {object} model The retiring owner.
+     * @returns {void}
+     */
+    RemoveMorphEntries(model)
+    {
+        this._morphEntries.delete(model);
+    }
+
+    /**
+     * Releases every ordinary garment owned by this instance, including pending work.
+     * @cjs Character lifetime ends its own owners; shared resource requests are not cancelled.
+     * @returns {void}
+     */
+    DisposeGarments()
+    {
+        for (const slot of this._garments.values()) slot.dispose();
+        this._garments.clear();
+        this._morphEntries.clear();
     }
 
     /**

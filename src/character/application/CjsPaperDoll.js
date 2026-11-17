@@ -186,6 +186,29 @@ export class CjsPaperDoll
     }
 
     /**
+     * Waits for captured publication work, then forgets the retiring material parameters before native destruction.
+     * @cjs Keeps the existing publication transaction as the lifetime fence for an optional part's materials.
+     * @param {object[]} effects Detached effects whose consumers have already been removed.
+     * @returns {Promise<void>} Safe retirement after both successful and failed publication.
+     */
+    async RetireMaterials(effects)
+    {
+        const parameters = effects.flatMap(effect => Array.from(effect.resources))
+            .map(value => CjsSchema.cast(value, TriTextureParameter)).filter(Boolean);
+        while (this.publication)
+        {
+            try { await this.publication; }
+            catch { /* The publication caller owns its error; retirement must still release these bindings. */ }
+        }
+        for (const parameter of parameters)
+        {
+            this._completedBindings.delete(parameter);
+            this._requestedBindings?.delete(parameter);
+            this._liveBindings.delete(parameter);
+        }
+    }
+
+    /**
      * Renews everything this character needs to be drawn, animated and recomposed, and answers whether all of it
      * is good: its compositors' effects and the targets they own, its skeleton and clips, and the geometry and area
      * effects of its drawn objects.

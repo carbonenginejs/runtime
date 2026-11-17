@@ -9,6 +9,11 @@ import { CjsCharacterPdpType } from "../../formats/characterPdpType.js";
  * EveSOFDataMgr.cpp:592-611): the client's paper doll is Python.
  */
 export const genericDefaults = {
+    // Ordinary garment bindings and optional-part failure policy, owned by the library.
+    garmentRegion: "body",
+    garmentDiffuseMap: "DiffuseMap",
+    garmentSurfaceMaps: [ "NormalMap", "SpecularMap" ],
+    garmentSupportMaps: [ "CutMaskMap" ],
     // Creator light rigs, moved from Graphene's menu. Other indexed rigs remain available through ListLightNames().
     lightSets: [ { name: "creator", value: "res:/graphics/character/global/paperdolllibrary/lights/" } ],
 
@@ -82,11 +87,11 @@ export const genericDefaults = {
             areas: "detail"
         },
         { name: "bottommiddle", options: "type", maps: "garment", palettes: "own", areas: "detail" },
-        { name: "bottomouter", options: "type", maps: "garment", palettes: "own", areas: "detail" },
+        { name: "bottomouter", options: "type", maps: "garment", palettes: "own", areas: "detail", partFailure: "skip" },
         { name: "topmiddle", options: "type", maps: "garment", palettes: "own", areas: "detail" },
-        { name: "topouter", options: "type", maps: "garment", palettes: "own", areas: "detail" },
-        { name: "outer", options: "type", maps: "garment", palettes: "own", areas: "detail" },
-        { name: "feet", options: "type", maps: "garment", palettes: "own", areas: "detail" },
+        { name: "topouter", options: "type", maps: "garment", palettes: "own", areas: "detail", partFailure: "skip" },
+        { name: "outer", options: "type", maps: "garment", palettes: "own", areas: "detail", partFailure: "skip" },
+        { name: "feet", options: "type", maps: "garment", palettes: "own", areas: "detail", partFailure: "skip" },
         { name: "bottomunderwear", options: "folder", maps: "garment", palettes: "own", areas: "detail" },
         { name: "topunderwear", options: "folder", maps: "garment", palettes: "own", areas: "detail" },
         { name: "hair", options: "type", maps: "variation", palettes: "variant", areas: "count" },

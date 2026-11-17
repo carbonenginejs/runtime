@@ -95,6 +95,18 @@ export class CjsPaperDollCompositor
     }
 
     /**
+     * Preserves a failed prerequisite on the error so an application-owned explicit retry can renew it.
+     * @cjs Waiting and resource identity remain with resMan, including nested pattern and effect preparation.
+     * @param {object} resource The existing resource handle.
+     * @returns {Promise<object>} The prepared handle.
+     */
+    async _ReadyResource(resource)
+    {
+        try { return await blue.resMan.Ready(resource); }
+        catch (cause) { throw Object.assign(new Error(cause.message, { cause }), { resource }); }
+    }
+
+    /**
      * A texture resource by path, ready. Resource identity is the source path plus ex, as TriTextureParameter's.
      * @param {string} path The texture's `res:` or `dynamic:` path.
      * @returns {Promise<object>} The ready resource.
@@ -104,7 +116,7 @@ export class CjsPaperDollCompositor
     {
         this._signal.throwIfAborted();
         const result = blue.resMan.GetResource(path);
-        await blue.resMan.Ready(result);
+        await this._ReadyResource(result);
         this._signal.throwIfAborted();
         return result;
     }
@@ -153,7 +165,7 @@ export class CjsPaperDollCompositor
         const value = new Tr2Effect();
         this.effects.push(value);
         value.SetEffectPathName("res:/graphics/effect/utility/compositing/" + name + ".fx");
-        await blue.resMan.Ready(value.effectResource);
+        await this._ReadyResource(value.effectResource);
         this._signal.throwIfAborted();
         for (const [ key, resource ] of Object.entries(resources))
         {

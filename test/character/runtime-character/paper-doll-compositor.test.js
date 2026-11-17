@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsPaperDollCompositor, CjsPaperDollCompositionTarget, CjsPaperDollMaterialLayer } from "../../../npm/dist/character/index.js";
-import { Tr2HostBitmap, Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext } from "../../../npm/dist/trinity/index.js";
+import { Tr2Effect, Tr2HostBitmap, Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext } from "../../../npm/dist/trinity/index.js";
 import { RealizeTexture } from "../../../npm/dist/trinity/core/Tr2ImageIOHelpers.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { PixelFormat } from "../../../npm/dist/global/consts/renderContext/index.js";
@@ -198,4 +198,26 @@ test("a prepared publication cannot be adopted after its character is cancelled"
     assert.equal(compositor._publications.size, 0);
     assert.equal(resource.GetBitmap(), null, "cancelled preparation releases its unpublished bytes");
     assert.equal(effect.GetResourceByName("DiffuseMap").GetResource(), target.resource);
+});
+
+
+test("texture and shader preparation preserve the exact failed prerequisite for explicit retry", async t =>
+{
+    const { BlueResMan } = await import("../../../npm/dist/blue/index.js");
+    const { installBlueServices } = await import("../../../npm/dist/blue/blue.js");
+    const resMan = new BlueResMan(), previous = installBlueServices({ resMan }, false);
+    t.after(() => installBlueServices(previous, previous.running));
+    const failure = Error("preparation failed");
+    const resource = { failed: true, Reload() { this.failed = false; } };
+    t.mock.method(resMan, "GetResource", () => resource);
+    t.mock.method(resMan, "Ready", async value => { if (value.failed) throw failure; return value; });
+    t.mock.method(Tr2Effect.prototype, "SetEffectPathName", function() { this.effectResource = resource; });
+    const compositor = new CjsPaperDollCompositor(null, signal);
+    const check = error => error.cause === failure && error.resource === resource;
+    await assert.rejects(compositor.Texture("res:/nested.png"), check);
+    await assert.rejects(compositor.Effect("nested", {}), check);
+    assert.equal(Object.hasOwn(failure, "resource"), false, "shared resMan error is not mutated");
+    resource.Reload();
+    assert.equal(await compositor.Texture("res:/nested.png"), resource);
+    assert.equal((await compositor.Effect("nested", {})).effectResource, resource);
 });

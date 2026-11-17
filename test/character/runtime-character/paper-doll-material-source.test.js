@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { CjsCharacterLibraryManager, CjsPaperDollDefinition, CjsPaperDollMaterialSource, CjsCharacterTextureRoles, PaperDollPalettes } from "../../../npm/dist/character/index.js";
 import { Tr2Effect } from "../../../npm/dist/trinity/index.js";
 import { installPartsLibrary } from "../../support/partsLibrary.js";
+import { blue } from "../../../npm/dist/blue/blue.js";
 
 const ROOT = "res:/graphics/character/female/paperdoll/";
 const TOP = ROOT + "topmiddle/shirtaf01/";
@@ -42,7 +43,7 @@ function services(t)
 /** A compositor recording textures and layers. */
 class StubCompositor
 {
-  async Texture(path) { return { path, cutoutX: 0, cutoutY: 0, cutoutWidth: 1, cutoutHeight: 1, width: 64, height: 64 }; }
+  async Texture(path) { return { path, cutoutX: 0, cutoutY: 0, cutoutWidth: 1, cutoutHeight: 1, width: 64, height: 64, IsGood: () => true }; }
   async ColorAreas() { return [ 1, 2, 3 ]; }
   async Simple(source, region, mask = source) { const effect = new Tr2Effect(); return Object.assign(effect, { kind: "simple", source, mask }); }
   async CreateMaterialLayer(maps, palette)
@@ -194,4 +195,142 @@ test("the recipe option takes the part folder and variation the component names,
   component.recipePath = "topmiddle/missing01";
   component.ForgetResolution("recipe");
   await assert.rejects(component.ResolveOption("recipe"), /No topMiddle part folder topmiddle\/missing01/);
+});
+
+
+test("superseded recipe facts cannot replace the current component or fitting hook result", async t =>
+{
+  const { definition, sources } = await configured(t);
+  const source = sources.get("topMiddle"), component = definition.topMiddle;
+  let release, entered;
+  const wait = new Promise(resolve => { release = resolve; });
+  const started = new Promise(resolve => { entered = resolve; });
+  const published = [];
+  source.SetResolveHook(async (_name, resolved, _option, checkCurrent) =>
+  {
+    if (resolved.variation === "v1") { entered(); await wait; }
+    checkCurrent();
+    published.push(resolved.variation);
+  });
+  component.recipePath = "topmiddle/shirtaf01";
+  component.recipeVariation = "v1";
+  const stale = component.ResolveOption("recipe");
+  const rejected = assert.rejects(stale, /superseded/);
+  await started;
+  component.recipeVariation = "";
+  component.ForgetResolution("recipe");
+  await component.ResolveOption("recipe");
+  release();
+  await rejected;
+  assert.deepEqual(published, [ "" ]);
+  assert.deepEqual(component.GetOptions().find(value => value.id === "recipe").occludes, []);
+  assert.deepEqual(source.GetResolved("recipe").occludes, []);
+});
+
+test("forgetting an in-flight component resolution prevents its late fields from publishing", async () =>
+{
+  const definition = new CjsPaperDollDefinition(), component = definition.feet;
+  let finish;
+  const wait = new Promise(resolve => { finish = resolve; });
+  let count = 0;
+  component.Configure([ { id: "one", path: "feet/a" } ], { resolve: () => ++count === 1 ? wait : Promise.resolve({ occludes: [], colorAreas: [] }) });
+  const old = component.ResolveOption("one");
+  const rejected = assert.rejects(old, /superseded/);
+  component.ForgetResolution("one");
+  await component.ResolveOption("one");
+  finish({ occludes: [ "hair" ], colorAreas: [ 1 ] });
+  await rejected;
+  assert.deepEqual(component.GetOptions()[0].occludes, []);
+  assert.deepEqual(component.GetOptions()[0].colorAreas, []);
+});
+
+test("map preparation awaits cut masks and renewals, then explicitly retries failed handles", async t =>
+{
+  const { definition, sources, composition } = await configured(t);
+  const source = sources.get("topMiddle"), id = "shirtaf01_amarr";
+  await definition.topMiddle.ResolveOption(id);
+  let release, entered;
+  const gate = new Promise(resolve => { release = resolve; });
+  const started = new Promise(resolve => { entered = resolve; });
+  const textures = new Map(), texture = composition.compositor.Texture.bind(composition.compositor);
+  t.mock.method(composition.compositor, "Texture", async path =>
+  {
+    if (path.endsWith("comp_body_m.png")) { entered(); await gate; }
+    if (!textures.has(path)) textures.set(path, Object.assign(await texture(path), {
+      phase: "prepared", IsGood() { return this.phase === "prepared"; }, Reload() { this.phase = "prepared"; }
+    }));
+    return textures.get(path);
+  });
+  t.mock.method(blue.resMan, "Ready", async value => { if (value.phase === "failed") throw Error("map failed"); return value; });
+  t.mock.method(blue.resMan, "GetResourceStatus", value => ({ phase: value.phase, error: Error("map failed") }));
+  let done = false;
+  const pending = source.PrepareMaps(id).then(() => { done = true; });
+  await started;
+  assert.equal(done, false);
+  assert.equal(source.MapsWaiting(id, true), true);
+  release();
+  await pending;
+  assert.equal(source.MapsWaiting(id, true), false);
+  const resource = textures.values().next().value;
+  resource.phase = "failed";
+  assert.throws(() => source.MapsWaiting(id, true), /map failed/);
+  await source.PrepareMaps(id, true);
+  assert.equal(resource.phase, "prepared");
+  assert.equal(source.MapsWaiting(id, true), false);
+});
+
+test("retry renews a failed nested compositor prerequisite before rebuilding maps", async t =>
+{
+  const { definition, sources, composition } = await configured(t);
+  const source = sources.get("topMiddle"), id = "shirtaf01_amarr";
+  await definition.topMiddle.ResolveOption(id);
+  const nested = { phase: "failed", reloads: 0, Reload() { this.phase = "prepared"; this.reloads++; } };
+  const original = composition.compositor.CreateMaterialLayer.bind(composition.compositor);
+  t.mock.method(composition.compositor, "CreateMaterialLayer", async (...args) =>
+  {
+    if (nested.phase === "failed") throw Object.assign(Error("nested shader failed"), { resource: nested });
+    return original(...args);
+  });
+  t.mock.method(blue.resMan, "GetResourceStatus", value => ({ phase: value.phase || "prepared" }));
+  t.mock.method(blue.resMan, "Ready", async value => value);
+  await assert.rejects(source.PrepareMaps(id), /nested shader failed/);
+  await source.PrepareMaps(id, true);
+  assert.equal(nested.reloads, 1);
+  assert.equal(source.GetLayers({ option: id, colors: [] }, "body", "DiffuseMap").length, 1);
+});
+
+test("a purged cached map is rebound through the compositor to its current shared handle", async t =>
+{
+  const { definition, sources, composition } = await configured(t);
+  const source = sources.get("topMiddle"), id = "shirtaf01_amarr";
+  await definition.topMiddle.ResolveOption(id);
+  const original = composition.compositor.Texture.bind(composition.compositor), handles = new Map();
+  t.mock.method(composition.compositor, "Texture", async path =>
+  {
+    if (!handles.has(path)) handles.set(path, Object.assign(await original(path), {
+      phase: "prepared", IsGood() { return this.phase === "prepared"; }
+    }));
+    return handles.get(path);
+  });
+  t.mock.method(blue.resMan, "GetResourceStatus", value => ({ phase: value.phase }));
+  t.mock.method(blue.resMan, "Ready", async value => { assert.notEqual(value.phase, "purged", "obsolete handle awaited"); return value; });
+  await source.PrepareMaps(id);
+  const [ path, old ] = handles.entries().next().value;
+  old.phase = "purged";
+  const replacement = Object.assign(await original(path), { phase: "prepared", IsGood: () => true });
+  handles.set(path, replacement);
+  assert.equal(source.MapsWaiting(id, true), true);
+  await source.PrepareMaps(id);
+  assert.equal(source.MapsWaiting(id, true), false);
+  assert.equal(source._options.get(id).maps.resources.get(path), replacement);
+});
+
+test("selection identity ignores recipe controls for named options", async t =>
+{
+  const { definition, sources } = await configured(t);
+  const source = sources.get("topMiddle");
+  definition.topMiddle.recipePath = "topmiddle/shirtaf01";
+  definition.topMiddle.recipeVariation = "v1";
+  assert.deepEqual(source.GetSelectionKey("shirtaf01_amarr"), []);
+  assert.deepEqual(source.GetSelectionKey("recipe"), [ "topmiddle/shirtaf01", "v1" ]);
 });

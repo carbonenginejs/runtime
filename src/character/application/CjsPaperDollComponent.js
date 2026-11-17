@@ -121,6 +121,7 @@ export class CjsPaperDollComponent
             const resolving = this._resolving, resolved = this._resolved;
             const operation = this._resolve(id).then(fields =>
             {
+                if (resolving.get(id) !== operation) throw new Error("Part resolution was superseded");
                 Object.assign(record, fields, { colorAreas: [...new Set(fields.colorAreas ?? [])].sort() });
                 resolved.add(id);
                 this.Rebuild();

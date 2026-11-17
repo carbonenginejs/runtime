@@ -117,6 +117,73 @@ export class CjsPaperDollMaterialSource
     }
 
     /**
+     * The inputs distinguishing the current recipe target from a named option.
+     * @cjs Recipe control identity belongs to its source, not the native mesh owner.
+     * @param {string} id The option id.
+     * @returns {string[]} Stable selection fields used by the application owner.
+     */
+    GetSelectionKey(id)
+    {
+        const component = this._definition[this.name];
+        return id === "recipe" ? [ component.recipePath, component.recipeVariation ] : [];
+    }
+
+    /**
+     * Final ordinary-garment application settings for this source's category.
+     * @cjs The library owns binding names and optional-part failure defaults.
+     * @returns {object} The library's independent settings.
+     */
+    GetGarmentRules()
+    {
+        return blue.characterLibrary.GetGarmentRules(CjsCharacterLibraryManager.partCategory(this.name));
+    }
+
+    /**
+     * Resolves a requested option before fetching its final inert-construction input from the library.
+     * @cjs Keeps recipe resolution and resource reads in their existing runtime owners.
+     * @param {string} id The requested option id.
+     * @param {object} provided Item inputs, including the target skeleton.
+     * @returns {Promise<object>} The library's final construction input.
+     */
+    async FetchPartBuildInput(id, provided)
+    {
+        await this._build.Ready(this._definition[this.name].ResolveOption(id));
+        const option = this._options.get(id);
+        if (!option?.option) throw new Error("No garment option " + id);
+        return this._build.Ready(blue.characterLibrary.FetchPartBuildInput(option.option, provided));
+    }
+
+    /**
+     * Prepares the requested garment's material maps through their existing source operation.
+     * @cjs Makes the source's composition prerequisites part of the ordinary garment step.
+     * @param {string} id The requested option.
+     * @param {boolean} [retry=false] Explicitly renew failed texture handles and restart failed map preparation.
+     * @returns {Promise<void>} The maps are prepared, or their failure is propagated to the part owner.
+     */
+    async PrepareMaps(id, retry = false)
+    {
+        await this._build.Ready(this._definition[this.name].ResolveOption(id));
+        const option = this._options.get(id);
+        if (!option?.resolved) throw new Error("Unresolved garment maps: " + id);
+        if (retry && option.maps)
+        {
+            const failed = option.maps.error?.resource;
+            if (failed && blue.resMan.GetResourceStatus(failed).phase === "failed") failed.Reload();
+            for (const [ path, value ] of option.maps.resources)
+            {
+                const resource = value || blue.resMan.GetResource(path);
+                if (resource && blue.resMan.GetResourceStatus(resource).phase === "failed") resource.Reload();
+            }
+            if (option.maps.state === "failed") option.maps = null;
+        }
+        this._Maps(option);
+        const maps = option.maps;
+        await this._build.Ready(maps.promise);
+        if (maps.state !== "ready") throw maps.error || new Error("Garment maps are not ready: " + id);
+        for (const resource of maps.resources.values()) await this._build.Ready(blue.resMan.Ready(resource));
+    }
+
+    /**
      * Installs the host's mesh-fact reader, awaited as each option resolves (see the class).
      * @param {function(string, object, object): Promise<void>} hook Called with the part, its resolved material
      *   facts and the original library option (including the current recipe target), for further library queries.
@@ -133,15 +200,24 @@ export class CjsPaperDollMaterialSource
      * host's hook, its mesh facts.
      * @param {object} option The option.
      * @returns {Promise<object>} The component option's resolved fields.
+     * @cjs Guards current garment facts and exposes their existing preparation to the application step.
      */
     async _Resolve(option)
     {
-        const build = this._build, library = blue.characterLibrary;
+        const build = this._build, library = blue.characterLibrary, component = this._definition[this.name];
+        const recipePath = component.recipePath, recipeVariation = component.recipeVariation;
+        option = { ...option, resolved: null, maps: null };
+        this._options.set(option.id, option);
+        const checkCurrent = () =>
+        {
+            build.CheckActive();
+            if (this._options.get(option.id) !== option || (option.recipe && (component.recipePath !== recipePath || component.recipeVariation !== recipeVariation)))
+                throw new Error("Garment resolution was superseded");
+        };
         if (option.recipe === true)
         {
             // The recipe option takes the part folder and variation the component names now.
-            const component = this._definition[this.name];
-            const target = await build.Ready(library.FetchRecipeOption(build.content.sex, CjsCharacterLibraryManager.partCategory(this.name), { path: component.recipePath, variation: component.recipeVariation }));
+            const target = await build.Ready(library.FetchRecipeOption(build.content.sex, CjsCharacterLibraryManager.partCategory(this.name), { path: recipePath, variation: recipeVariation }));
             if (target === null) throw new Error("No " + this.name + " part folder " + component.recipePath);
             Object.assign(option, { option: target, base: target.folder, path: target.path, records: await build.Ready(library.FetchPalettes(target)), resolved: null, maps: null });
         }
@@ -155,7 +231,9 @@ export class CjsPaperDollMaterialSource
         const occludes = [ ...new Set([ ...part.occludes, ...CjsPaperDollInstance.dependantOccludes(dependantParts.filter(Boolean)) ]) ];
         const resolved = { id: option.id, path: option.path, type: option.type, base: part.folders.at(-1), folders: part.folders, variation: part.variation,
             dependants: part.dependants, shapes: part.shapes, occludes, ownOccludes: part.occludes, defaultPalette, maps, masks, skipped, maskedNormal };
-        if (this._hook !== null) await this._hook(this.name, resolved, option.option);
+        checkCurrent();
+        if (this._hook !== null) await this._hook(this.name, resolved, option.option, checkCurrent);
+        checkCurrent();
         // Drawn from here on: the maps load on the next draw.
         option.resolved = resolved;
         return {
@@ -172,17 +250,27 @@ export class CjsPaperDollMaterialSource
      * rebuilds the definition when it lands. Null until then, and after a failed load (reported once).
      * @param {object} option The option.
      * @returns {?object}
+     * @cjs Guards current garment facts and exposes their existing preparation to the application step.
      */
     _Maps(option)
     {
         if (option.resolved === null) return null;
-        option.maps ??= { state: "idle", value: null };
+        if (option.maps?.state === "ready")
+        {
+            // A purged borrowed handle cannot revive after another owner acquires its path. Rebuild through the
+            // same compositor entry so the layer takes the current shared handles instead of retaining the old ones.
+            for (const resource of option.maps.resources.values())
+                if (!resource.IsGood() && blue.resMan.GetResourceStatus(resource).phase === "purged") { option.maps = null; break; }
+        }
+        option.maps ??= { state: "idle", value: null, error: null, promise: null, resources: new Map() };
         const maps = option.maps;
         if (maps.state === "idle")
         {
             maps.state = "loading";
-            this._LoadMaps(option).then(value =>
+            maps.promise = this._LoadMaps(option, maps.resources).then(value =>
             {
+                this._build.CheckActive();
+                if (this._options.get(option.id) !== option || option.maps !== maps) throw new Error("Garment maps were superseded");
                 Object.assign(maps, { state: "ready", value });
                 this._definition.Rebuild();
             }).catch(error =>
@@ -190,6 +278,8 @@ export class CjsPaperDollMaterialSource
                 // A load cut short because the character closed begins again when next asked.
                 if (this._build.closed) { maps.state = "idle"; return; }
                 maps.state = "failed";
+                maps.error = error;
+                if (this._options.get(option.id) !== option || option.maps !== maps) return;
                 this._build.Error("garment " + option.id + ": " + error.message);
                 this._build.Note("garment " + option.id + " failed: " + error.message);
             });
@@ -203,20 +293,29 @@ export class CjsPaperDollMaterialSource
      * @param {object} option The option.
      * @returns {Promise<object>} The material layer, with `masks` and `clear`.
      * @throws {Error} For an option without a detail map.
+     * @cjs Guards current garment facts and exposes their existing preparation to the application step.
      */
-    async _LoadMaps(option)
+    async _LoadMaps(option, resources)
     {
         const build = this._build, c = this._compositor, crop = CjsPaperDollCompositor.crop, { folders, defaultPalette, maps, masks, skipped, maskedNormal } = option.resolved;
+        const texture = async path =>
+        {
+            resources.set(path, null);
+            const pending = c.Texture(path);
+            const resource = await build.Ready(pending);
+            resources.set(path, resource);
+            return resource;
+        };
         if (!maps.detail) throw new Error("Garment without a detail map " + folders[0]);
         // The default's colours, and which palettes are patterned (composed through patternblit).
         const paths = option.records.map(record => record.path), reads = [ ...new Set([ ...(defaultPalette ? [ defaultPalette ] : []), ...paths ]) ];
         const [ detail, zones, normal, specular, twist, ...read ] = await Promise.all([
-            ...[ maps.detail, maps.zone, maps.normal, maps.specular, maps.twist ].map(path => path ? build.Ready(c.Texture(path)) : null),
+            ...[ maps.detail, maps.zone, maps.normal, maps.specular, maps.twist ].map(path => path ? texture(path) : null),
             ...reads.map(path => build.Ready(blue.characterLibrary.FetchPalette(path)))
         ]);
         const palette = defaultPalette ? read[reads.indexOf(defaultPalette)].colors : null;
         const patterns = new Map(reads.map((path, index) => [ path, read[index].pattern ]).filter(([ path, pattern ]) => pattern && paths.includes(path)));
-        const [ flatNormal, noSpecular ] = await Promise.all([ "0.5,0.5,1,1", "0,0,0,1" ].map(color => build.Ready(c.Texture("dynamic:/color/" + color))));
+        const [ flatNormal, noSpecular ] = await Promise.all([ "0.5,0.5,1,1", "0,0,0,1" ].map(color => texture("dynamic:/color/" + color)));
         const layer = await c.CreateMaterialLayer({ detail, zones, normal, specular }, palette, { coverage: true, patterns });
         // A masked normal (`mn`) carries its own coverage and encoding (maskednormalblit), not the detail's; a twist normal
         // (`tn`) adds over the normal (twistnormalblit). The `mn` and `tn` roles: the library's texture roles (`GetTextureRoles`).
@@ -225,8 +324,8 @@ export class CjsPaperDollMaterialSource
         return Object.assign(layer, {
             masks: await Promise.all(masks.map(async path =>
             {
-                const texture = await build.Ready(c.Texture(path));
-                return { effect: await c.Simple(texture, crop(texture)), region: crop(texture), path };
+                const resource = await texture(path);
+                return { effect: await c.Simple(resource, crop(resource)), region: crop(resource), path };
             })),
             twist: twistLayer,
             clear: {
@@ -301,12 +400,25 @@ export class CjsPaperDollMaterialSource
      * wait.
      * @param {string} id The option.
      * @returns {boolean}
+     * @cjs Guards current garment facts and exposes their existing preparation to the application step.
      */
-    MapsWaiting(id)
+    MapsWaiting(id, required = false)
     {
         const option = this._options.get(id);
         if (option === undefined || option.resolved === null) return false;
-        return this._Maps(option) === null && (option.maps.state === "idle" || option.maps.state === "loading");
+        this._Maps(option);
+        const maps = option.maps;
+        if (!required) return maps.value === null && (maps.state === "idle" || maps.state === "loading");
+        if (maps.state === "failed") throw maps.error;
+        if (maps.state !== "ready") return true;
+        let waiting = false;
+        for (const resource of maps.resources.values())
+        {
+            const status = blue.resMan.GetResourceStatus(resource);
+            if (status.phase === "failed") throw status.error || new Error("Garment map failed");
+            if (!resource.IsGood()) waiting = true;
+        }
+        return waiting;
     }
 
     /**

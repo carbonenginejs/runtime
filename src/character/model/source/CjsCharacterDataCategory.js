@@ -48,6 +48,11 @@ export class CjsCharacterDataCategory
     @type.boolean
     requiresModel = false;
 
+    /** Failure outcome for an optional prepared part: skip or error; empty means no policy is configured. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.string
+    partFailure = "";
+
     /** Whether a patterned palette is left out of an option's palettes, because nothing composes its pattern yet. */
     @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.boolean

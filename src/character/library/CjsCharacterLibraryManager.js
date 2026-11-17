@@ -1716,6 +1716,29 @@ export class CjsCharacterLibraryManager
     }
 
     /**
+     * Ordinary garment preparation/binding settings and the category's explicit failed-part outcome.
+     * @cjs Defaults remain library data; the application applies them without selecting a content-specific rule.
+     * @param {string} category The garment's library category.
+     * @returns {{region: string, diffuse: string, surface: string[], support: string[], failure: string}} Independent final settings.
+     * @throws {Error} For missing or unsupported settings.
+     */
+    GetGarmentRules(category)
+    {
+        const installed = this._library.generic, shipped = this._ShippedGeneric();
+        const failure = this._Categories().get(category)?.partFailure || shipped.categories.find(value => value.name === category)?.partFailure;
+        const result = {
+            region: installed.garmentRegion || shipped.garmentRegion,
+            diffuse: installed.garmentDiffuseMap || shipped.garmentDiffuseMap,
+            surface: Array.from(installed.garmentSurfaceMaps.length ? installed.garmentSurfaceMaps : shipped.garmentSurfaceMaps),
+            support: Array.from(installed.garmentSupportMaps.length ? installed.garmentSupportMaps : shipped.garmentSupportMaps),
+            failure
+        };
+        if (!result.region || !result.diffuse || !result.surface.length || ![ "skip", "error" ].includes(failure))
+            throw new Error("Incomplete garment rules for " + category);
+        return result;
+    }
+
+    /**
      * The paper doll category rules in force, by category path below the sex's paper doll root (`_Categories`): the
      * shipped defaults (`factory/defaults/generic.js`, which says what each value means) with the installed
      * library's generic categories over them. An empty rule is no rule.
@@ -1735,6 +1758,7 @@ export class CjsCharacterLibraryManager
      * `defaultColors` has none; one that lists no `requiresModel` or `skipPatternedPalettes` has them off (the record's
      * defaults).
      * @returns {Map<string, CjsCharacterCategoryRule>} The rules; not to be changed.
+     * @cjs Includes the library-owned optional-part failure outcome.
      */
     _Categories()
     {
@@ -1747,7 +1771,7 @@ export class CjsCharacterLibraryManager
                 rules.set(category.name, {
                     options: category.options, maps: category.maps, palettes: category.palettes, areas: category.areas,
                     defaultColors: category.defaultColors.map(color => Array.from(color)),
-                    requiresModel: category.requiresModel, skipPatternedPalettes: category.skipPatternedPalettes
+                    requiresModel: category.requiresModel, skipPatternedPalettes: category.skipPatternedPalettes, partFailure: category.partFailure
                 });
             }
             this._categories = rules;
