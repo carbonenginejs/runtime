@@ -33,7 +33,7 @@ function fixture(t, resolve = async id => input(id), retireMaterials = async () 
 {
     const resMan = new BlueResMan(), previous = installBlueServices({ resMan }, false);
     t.after(() => installBlueServices(previous, previous.running));
-    const events = [], errors = [], disposed = [], initialized = [];
+    const events = [], errors = [], disposed = [], initialized = [], shown = [];
     const resource = name => ({ name, phase: "prepared", error: new Error(name + " failed"), IsGood() { return this.phase === "prepared"; },
         Reload() { events.push("reload:" + name); this.phase = "prepared"; } });
     const skeleton = resource("skeleton"), geometry = resource("geometry"), effectResource = resource("effect");
@@ -66,11 +66,11 @@ function fixture(t, resolve = async id => input(id), retireMaterials = async () 
     const slot = instance.CreateGarment("feet", source, definition.feet, {
         host, skeleton: "res:/skeleton.gr2", supportBindings: {}, surface, diffuse, signal: controller.signal,
         onReady: () => events.push("ready"), onError: error => errors.push(error),
-        onShown: () => events.push("shown"), retireMaterials
+        onShown: (...args) => { shown.push(args); events.push("shown"); }, retireMaterials
     });
     t.after(() => slot.dispose());
     return { instance, definition, slot, source, controller, host, bodyMesh, surface, diffuse, reset,
-        events, errors, disposed, initialized, skeleton, geometry, effectResource };
+        events, errors, disposed, initialized, shown, skeleton, geometry, effectResource };
 }
 
 test("ordinary garments initialize, prepare and capture morphs before moving their native meshes", async t =>
@@ -104,6 +104,7 @@ test("ordinary garments initialize, prepare and capture morphs before moving the
     f.slot.show(null);
     assert.deepEqual(Array.from(f.host.meshes), [ f.bodyMesh ]);
     assert.ok(f.reset.mock.callCount() >= 3);
+    assert.deepEqual(f.shown, [ [], [], [] ], "ordinary attachment callbacks retain their zero-argument contract");
 });
 
 test("failed optional parts retain requested selection but contribute no coverage, occlusion or fitting", async t =>
@@ -496,7 +497,7 @@ function privateModel()
 
 /** Real library, graph, slot, native parameters and layers with mocked acquisition and GPU operations. */
 async function privateGlassesFixture(t, { colorCount = 2, headDiffuse = true, alternateLocation = null,
-    retireMaterials = async () => {}, expectedRetirementError = null } = {})
+    implantVariations = false, retireMaterials = async () => {}, expectedRetirementError = null } = {})
 {
     const metadata = "!!python/object:paperDoll.AvatarPartMetaData\n";
     const files = {
@@ -511,6 +512,14 @@ async function privateGlassesFixture(t, { colorCount = 2, headDiffuse = true, al
         [privatePart + "comp_head_n.png"]: "indexed"
     };
     if (headDiffuse) files[privatePart + "comp_head_d.png"] = "indexed";
+    if (implantVariations)
+    {
+        files[privateType.replace("specimen.type", "alternate.type")] = "!!python/tuple [accessories/glasses/specimen, v0, default]\n";
+        for (const [ variation, requested, occluded ] of [ [ "v1", "left", "right" ], [ "v0", "right", "left" ] ])
+            files[privatePart + variation + "/metadata.yaml"] = metadata
+                + "numColorAreas: 1\noccludesModifiers: [head, utilityshapes/" + occluded + "eyemissingshape]\n"
+                + "dependantModifiers: [utilityshapes/" + requested + "eyemissingshape]\n";
+    }
     const alternatePart = alternateLocation && privateRoot + "accessories/" + alternateLocation + "/alternate/";
     if (alternatePart)
     {
@@ -532,7 +541,7 @@ async function privateGlassesFixture(t, { colorCount = 2, headDiffuse = true, al
     }
     library.InstallLibrary(data);
 
-    const events = [], errors = [], allocations = [], draws = [], colors = [], disposed = [];
+    const events = [], errors = [], allocations = [], draws = [], colors = [], disposed = [], shown = [];
     const sources = new Map(), effectResources = new Map(), renderHandles = new WeakSet();
     const resource = path =>
     {
@@ -677,7 +686,7 @@ async function privateGlassesFixture(t, { colorCount = 2, headDiffuse = true, al
     const createPrivateSlot = (name, retire) => instance.CreateGarment(name, null, definition[name], {
         host, skeleton: skeleton.path, supportBindings: {}, surface, diffuse, signal: controller.signal,
         onReady: () => events.push("ready"), onError: error => errors.push(error),
-        onShown: () => events.push("shown"), retireMaterials: retire,
+        onShown: (...args) => { shown.push({ args, meshCount: host.meshes.length, drawCount: draws.length }); events.push("shown"); }, retireMaterials: retire,
         privateTextures: { context: {}, sex: "female", compositors }
     });
     const slot = createPrivateSlot("glasses", retireMaterials);
@@ -687,7 +696,7 @@ async function privateGlassesFixture(t, { colorCount = 2, headDiffuse = true, al
         catch (error) { if (!error.errors?.includes(expectedRetirementError)) throw error; }
     });
     return { doll, instance, definition, component, slot, controller, host, bodyMesh, surface, diffuse, compositors,
-        events, errors, allocations, draws, colors, disposed, reads, sources, library, effectResources, alternatePart, createPrivateSlot };
+        events, errors, allocations, draws, colors, disposed, shown, reads, sources, library, effectResources, alternatePart, createPrivateSlot };
 }
 
 async function preparePrivateGlasses(f)
@@ -699,6 +708,60 @@ async function preparePrivateGlasses(f)
     assert.deepEqual(f.errors, []);
     assert.equal(f.slot.status(privateId), "ready");
 }
+
+test("private attachment publishes independent effective fitting facts for both implant variations", async t =>
+{
+    const f = await privateGlassesFixture(t, { implantVariations: true });
+    await preparePrivateGlasses(f);
+    assert.deepEqual(f.shown, [], "configuration and preparation publish no displayed fitting");
+    f.instance.Update(f.definition, []);
+    const first = f.shown.at(-1), record = first.args[0];
+    assert.equal(first.args.length, 1);
+    assert.equal(first.meshCount, 2);
+    assert.equal(first.drawCount, 6);
+    assert.equal(record.owner, "glasses");
+    assert.equal(record.category, "accessories/glasses", "the source catalogue is piercings");
+    assert.equal(record.path, "accessories/glasses/specimen");
+    assert.deepEqual(record.occludes, [ "accessories/nose" ], "base occlusion and variation shapes stay independent");
+    assert.equal(record.requests[0].targetName, "lefteyemissingshape");
+    assert.equal(record.requests[0].owner, "glasses");
+    assert.equal(record.occlusions[0].targetName, "righteyemissingshape");
+    assert.equal(record.occlusions[0].owner, "glasses");
+    assert.equal(record.occlusions[0].protectedOwner, null);
+    assert.deepEqual(CjsPaperDollInstance.fitting(f.definition, [ record ], f.instance.GetSuppression()).weights,
+        { lefteyemissingshape: 1 });
+    record.occludes.push("hair");
+    record.requests[0].weight = 9;
+    record.occlusions[0].protectedOwner = "mutated";
+    f.component.option = "";
+    f.instance.Update(f.definition, []);
+    assert.deepEqual(f.shown.at(-1).args, [ null ]);
+    assert.equal(f.shown.at(-1).meshCount, 1);
+    f.component.option = privateId;
+    f.instance.Update(f.definition, []);
+    const fresh = f.shown.at(-1).args[0];
+    assert.notEqual(fresh, record);
+    assert.deepEqual(fresh.occludes, [ "accessories/nose" ]);
+    assert.equal(fresh.requests[0].weight, 1);
+    assert.equal(fresh.occlusions[0].protectedOwner, null);
+    const beforeReplacement = f.shown.length;
+    f.component.option = alternatePrivateId;
+    await f.slot.prepare(alternatePrivateId);
+    assert.equal(f.shown.length, beforeReplacement);
+    f.instance.Update(f.definition, []);
+    const right = f.shown.at(-1).args[0];
+    assert.equal(right.requests[0].targetName, "righteyemissingshape");
+    assert.equal(right.occlusions[0].targetName, "lefteyemissingshape");
+    assert.deepEqual(CjsPaperDollInstance.fitting(f.definition, [ right ], f.instance.GetSuppression()).weights,
+        { righteyemissingshape: 1 });
+    const beforeRetry = f.shown.length;
+    await f.slot.retry(alternatePrivateId);
+    assert.equal(f.shown.length, beforeRetry, "same-ID retry remains unapplied during preparation");
+    f.instance.Update(f.definition, []);
+    assert.equal(f.shown.length, beforeRetry + 1);
+    assert.notEqual(f.shown.at(-1).args[0], right);
+    assert.deepEqual(f.shown.at(-1).args[0], right);
+});
 
 test("a routed private garment prepares, draws and binds two library regions on its native areas", async t =>
 {
@@ -903,6 +966,7 @@ test("aborting a private target wait removes its listener and closes without a l
     assert.deepEqual(f.draws, []);
     assert.deepEqual(f.errors, []);
     assert.deepEqual(f.compositors, []);
+    assert.deepEqual(f.shown, [], "cancelled preparation cannot publish effective fitting");
 });
 
 test("private draw failure leaves the plan dirty and the requested selection prepared", async t =>
@@ -916,11 +980,14 @@ test("private draw failure leaves the plan dirty and the requested selection pre
     assert.equal(f.component.option, privateId);
     assert.equal(f.slot.ready(privateId), true);
     assert.deepEqual(Array.from(f.host.meshes), [ f.bodyMesh ]);
+    assert.deepEqual(f.shown, [], "a failed draw cannot publish effective fitting");
     allocation.Draw = draw;
     f.draws.length = 0;
     f.instance.Update(f.definition, []);
     assert.equal(f.draws.length, 6);
     assert.equal(f.host.meshes.length, 2);
+    assert.equal(f.shown.length, 1);
+    assert.equal(f.shown[0].args[0].owner, "glasses");
 });
 
 test("private close waits for captured consumers before deleting native owners and the single owned compositor", { timeout: 3000 }, async t =>
@@ -1019,6 +1086,8 @@ test("a failed private replacement retains the displayed predecessor until the e
     f.instance.Update(f.definition, []);
     const [ previousMesh ] = f.slot.shownMeshes(), [ compositor ] = f.compositors;
     const previousEffects = compositor.effects.slice();
+    const previousFitting = f.shown.at(-1).args[0];
+    assert.equal(previousFitting.requests[0].weight, .5);
     const ready = blue.resMan.Ready, path = "effect:" + f.alternatePart + "comp_head_d.png";
     t.mock.method(blue.resMan, "Ready", async function(resource)
     {
@@ -1031,9 +1100,12 @@ test("a failed private replacement retains the displayed predecessor until the e
     assert.deepEqual(f.slot.shownMeshes(), [ previousMesh ]);
     assert.deepEqual(compositor.effects, previousEffects);
     assert.equal(f.doll.IsGood(), true);
+    assert.equal(f.shown.length, 1);
+    assert.equal(f.shown.at(-1).args[0], previousFitting);
     f.instance.Update(f.definition, []);
     assert.equal(f.component.option, alternatePrivateId);
     assert.deepEqual(Array.from(f.host.meshes), [ f.bodyMesh ]);
+    assert.deepEqual(f.shown.at(-1).args, [ null ]);
 });
 
 test("aggregate disposal waits for another private slot after the first retirement rejects", { timeout: 3000 }, async t =>

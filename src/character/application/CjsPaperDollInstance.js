@@ -726,6 +726,9 @@ export class CjsPaperDollInstance
      * @param {object} options Host model, skeleton/support paths, composed consumers, signal and report callbacks.
      * @param {?{context: object, sex: string, compositors: object[]}} [options.privateTextures=null] Private region
      *   outputs registered with the doll's live compositor array. The caller serializes Update/show with publication.
+     * @param {Function} options.onShown Called after attachment changes. Ordinary slots pass no arguments; private
+     *   slots pass an independent effective fitting record (owner, destination category, path, occludes, requests and
+     *   occlusions), or null on removal. Preparation, failed draws and cancelled work publish no fitting record.
      * @returns {object} The application-owned slot, including explicit pending/ready/failed state and retry.
      */
     CreateGarment(name, source, component, { host, skeleton, supportBindings, surface, diffuse, signal, onReady, onError, onShown, retireMaterials, privateTextures = null })
@@ -1335,7 +1338,18 @@ export class CjsPaperDollInstance
                     if (next) move(next, true);
                     shown = next;
                     if (previous?.obsolete) discard(previous);
-                    onShown();
+                    if (regional)
+                    {
+                        const input = next?.input;
+                        // Final library facts follow the displayed transition, not the requested or pending choice.
+                        onShown(input ? {
+                            owner: name, category: input.destinationCategory ?? input.category, path: input.path,
+                            occludes: input.occludes.slice(),
+                            requests: input.shapes.requests.map(request => ({ ...request, owner: name })),
+                            occlusions: input.shapes.occlusions.map(occlusion => ({ ...occlusion, owner: name, protectedOwner: null }))
+                        } : null);
+                    }
+                    else onShown();
                 }
             },
             /** Explicitly retries one selection through its existing resource owners. */
