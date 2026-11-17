@@ -7,6 +7,121 @@ import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 /** Each member name once, the nearest class's first: the order a class's values are listed in. */
 const namesOf = info => [ ...new Set(info.compiled.members.map(member => member.name)) ];
 
+test("type closures are independent of values and lifetime, and distinguish bases from mapped interfaces", () =>
+{
+  class Root {}
+  class Secondary {}
+  class Mapped {}
+  class Derived extends Root {}
+  CjsGraph._defineType(Secondary, { bases: [ Root ], interfaces: [ "GraphTypeSecondary", "GraphNotInherited" ] });
+  CjsGraph._defineType(Root, { interfaces: [ "GraphTypeRoot" ] });
+  const info = CjsGraph._defineType(Derived, { bases: [ Secondary ], interfaces: [ "GraphTypeDerived", "GraphMapped" ] });
+  assert.deepEqual(info.bases, [ Root, Secondary ]);
+  assert.deepEqual([ ...info.interfaces ], [ "GraphTypeDerived", "GraphMapped" ]);
+  assert.equal(info.bases.includes(Mapped), false);
+  assert.equal(info.declared, null);
+  assert.equal(info.lifetime, null);
+  assert.equal(info.compiled, null);
+  assert.equal(CjsGraph.hasLifetime(Derived), false);
+
+  CjsGraph.define(Derived, { name: "GraphTypeDerived", members: [], interfaces: [ "GraphFlattenedAdapterValue" ] });
+  assert.equal(ClassInfo.of(Derived), info);
+  assert.deepEqual([ ...info.interfaces ], [ "GraphTypeDerived", "GraphMapped" ], "value registration preserves explicit exposure facts");
+  assert.deepEqual(info.bases, [ Root, Secondary ]);
+});
+
+test("transitive secondary bases and unregistered native intermediates invalidate without lifetime work", () =>
+{
+  class First {}
+  class Second {}
+  class Parent {}
+  class Intermediate extends Parent {}
+  class Child extends Intermediate {}
+  class ViaSecondary {}
+  class Unrelated {}
+  const child = CjsGraph._defineType(Child, {});
+  const secondary = CjsGraph._defineType(ViaSecondary, { bases: [ Intermediate ] });
+  const unrelated = CjsGraph._defineType(Unrelated, {});
+  const untouched = unrelated.bases;
+  CjsGraph._defineType(Parent, { bases: [ First ] });
+  assert.deepEqual(child.bases, [ Intermediate, Parent, First ]);
+  assert.deepEqual(secondary.bases, [ Intermediate, Parent, First ]);
+  CjsGraph._defineType(First, { bases: [ Second ] });
+  assert.deepEqual(child.bases, [ Intermediate, Parent, First, Second ]);
+  CjsGraph._defineType(Parent, { bases: [ Second ] });
+  assert.deepEqual(child.bases, [ Intermediate, Parent, Second ]);
+  assert.deepEqual(secondary.bases, [ Intermediate, Parent, Second ]);
+  assert.equal(unrelated.bases, untouched);
+});
+
+test("diamonds flatten once while direct lifetime base order stays intact", () =>
+{
+  class Shared {}
+  class Left extends Shared {}
+  class Right extends Shared {}
+  class Diamond {}
+  CjsGraph.defineLifetime(Diamond, { bases: [ Left, Right ] });
+  const info = ClassInfo.of(Diamond);
+  assert.deepEqual(info.bases, [ Left, Shared, Right ]);
+  assert.deepEqual(info.lifetime.bases, [ Left, Right ]);
+});
+
+test("absent tables inherit native exposure; own tables follow only their explicit chain", () =>
+{
+  class Parent {}
+  class Child extends Parent {}
+  class Chained {}
+  CjsGraph._defineType(Parent, { interfaces: [ "GraphInterfaceParent" ] });
+  const child = CjsGraph._defineType(Child, {});
+  assert.deepEqual([ ...child.interfaces ], [ "GraphInterfaceParent" ]);
+  CjsGraph._defineType(Parent, { interfaces: [ "GraphInterfaceReplaced" ] });
+  assert.deepEqual([ ...child.interfaces ], [ "GraphInterfaceReplaced" ]);
+  CjsGraph._defineType(Child, { interfaces: [] });
+  assert.deepEqual([ ...child.interfaces ], []);
+  CjsGraph._defineType(Chained, { interfaces: [ "GraphInterfaceChain" ] });
+  CjsGraph._defineType(Child, { interfaces: [ "GraphInterfaceChild" ], chainTo: Chained });
+  assert.deepEqual([ ...child.interfaces ], [ "GraphInterfaceChild", "GraphInterfaceChain" ]);
+  assert.equal(child.interfaces.has("GraphInterfaceReplaced"), false);
+  CjsGraph._defineType(Chained, { interfaces: [ "GraphInterfaceChainUpdated" ] });
+  assert.deepEqual([ ...child.interfaces ], [ "GraphInterfaceChild", "GraphInterfaceChainUpdated" ]);
+});
+
+test("failed ancestry or exposure replacement leaves every published closure and dependency usable", () =>
+{
+  class Base {}
+  class Child extends Base {}
+  class Next {}
+  const base = CjsGraph._defineType(Base, { interfaces: [ "GraphRollbackBase" ] });
+  const child = CjsGraph._defineType(Child, {});
+  const held = [ base.bases, base.interfaces, base._typeDeclaration, child.bases, child.interfaces ];
+  assert.throws(() => CjsGraph._defineType(Base, { bases: [ Child ] }), /cycle/);
+  assert.throws(() => CjsGraph._defineType(Base, { interfaces: [], chainTo: Child }), /cycle/);
+  assert.deepEqual([ base.bases, base.interfaces, base._typeDeclaration, child.bases, child.interfaces ], held);
+  assert.equal(base.bases, held[0]);
+  assert.equal(child.interfaces, held[4]);
+  CjsGraph._defineType(Base, { bases: [ Next ], interfaces: [ "GraphRollbackUpdated" ] });
+  assert.deepEqual(child.bases, [ Base, Next ]);
+  assert.deepEqual([ ...child.interfaces ], [ "GraphRollbackUpdated" ]);
+});
+
+test("ordinary graph definitions build and atomically replace closures without explicit type facts", () =>
+{
+  class Base {}
+  class Child extends Base {}
+  class Secondary {}
+  CjsGraph.define(Base, { name: "GraphDirectTypeBase", bases: [ Secondary ], interfaces: [ "GraphDirectInterface" ] });
+  const child = CjsGraph.define(Child, { name: "GraphDirectTypeChild", chainTo: "GraphDirectTypeBase" });
+  assert.deepEqual(child.bases, [ Base, Secondary ]);
+  assert.deepEqual([ ...child.interfaces ], [ "GraphDirectTypeChild", "GraphDirectTypeBase", "GraphDirectInterface" ]);
+  const bases = child.bases, interfaces = child.interfaces;
+  assert.throws(() => CjsGraph.define(Base, { name: "GraphDirectTypeBase", bases: [ "GraphTypeMissing" ] }), /Unknown graph base/);
+  assert.equal(child.bases, bases);
+  assert.equal(child.interfaces, interfaces);
+  CjsGraph.define(Base, { name: "GraphDirectTypeBase", interfaces: [ "GraphDirectReplacement" ] });
+  assert.deepEqual(child.bases, [ Base ]);
+  assert.deepEqual([ ...child.interfaces ], [ "GraphDirectTypeChild", "GraphDirectTypeBase", "GraphDirectReplacement" ]);
+});
+
 
 test("source declarations and compiled members share one stable class record", () =>
 {

@@ -147,6 +147,28 @@ export class ClassInfo
   compiled = null;
 
   /**
+   * Every native and declared base, transitively, as constructor identities. Rebuilt at definition.
+   * @cjs JavaScript has no multiple-inheritance RTTI; the graph compiles the declared ancestry once.
+   * @type {Function[]}
+   */
+  bases = [];
+
+  /**
+   * The registered IIDs reached through this class's exposure table and its declared exposure parents.
+   * @adapted BlueClasses.cpp:388-400 walks static native tables; mutable JavaScript definitions compile that membership once.
+   * @type {Set<string>}
+   */
+  interfaces = new Set();
+
+  /**
+   * Own ancestry and exposure facts supplied separately from values or lifetime. Null lets those definitions supply them.
+   * A null interfaces list means no own table: use the native parent's table. An empty list is an own, empty table.
+   * @cjs A schema can declare type identity before opting into graph values or lifecycle behavior.
+   * @type {{bases: Function[], interfaces: string[]|null, chainTo: Function|string|null}|null}
+   */
+  _typeDeclaration = null;
+
+  /**
    * Ours: what ends an instance: the class's base list, its own `_Destructor` and its declared capabilities.
    * Null for a class with nothing to end.
    *
