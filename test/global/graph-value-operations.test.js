@@ -2,6 +2,8 @@ import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph, ICjsGraphRoot, CjsGraphTypeFloat, GraphMemberFlags } from "../../src/global/graph/index.js";
+import { registerClassInfo } from "../../src/blue/schema/compileClassInfo.js";
+import { unregisterClass } from "../../src/blue/exposure/classes/registry.js";
 
 const float = new CjsGraphTypeFloat();
 
@@ -550,30 +552,36 @@ test("copyOverride shares what it returns, as Copier's m_override does, and the 
   assert.notEqual(CjsGraph.clone(holder).child, shared);
 });
 
-test("a registered library names _type: the last registered wins, and Create makes the instance", () =>
+test("an exact registration takes precedence over a standalone graph name until it is removed", () =>
 {
+  class Standalone {}
   class First {}
   class Second {}
-  CjsGraph.define(First, { name: "GraphValueLibraryFirst", members: [] });
-  CjsGraph.define(Second, { name: "GraphValueLibrarySecond", members: [] });
+  const name = "GraphValueRegistrationPriority";
+  CjsGraph.define(Standalone, { name, members: [] });
+  CjsGraph.define(First, { name: "GraphValueRegistrationFirst", members: [] });
+  CjsGraph.define(Second, { name: "GraphValueRegistrationSecond", members: [] });
+  const type = { _type: name };
+  assert.equal(CjsGraph.from(null, type).constructor, Standalone);
+  try
+  {
+    assert.equal(registerClassInfo({ name, type: First, classInfo: CjsGraph.getClassInfo(First) }), true);
+    assert.equal(CjsGraph.from(null, type).constructor, First);
+    assert.equal(CjsGraph.isType(new First(), name), true);
+    assert.equal(CjsGraph.isType(new Standalone(), name), false);
 
-  const made = [];
-  const library = classes => ({
-    Get(typeName) { return classes[typeName]; },
-    Create(typeName) { made.push(typeName); return new classes[typeName](); }
-  });
-
-  CjsGraph.registerLibrary(library({ GraphValueLibraryName: First }));
-  assert.equal(CjsGraph.from(null, { _type: "GraphValueLibraryName" }).constructor, First);
-
-  CjsGraph.registerLibrary(library({ GraphValueLibraryName: Second }));
-  assert.equal(CjsGraph.from(null, { _type: "GraphValueLibraryName" }).constructor, Second);
-  assert.deepEqual(made, [ "GraphValueLibraryName", "GraphValueLibraryName" ]);
-
-  // An older library still answers for the names newer ones do not define.
-  assert.equal(CjsGraph.from(null, { _type: "GraphValueLeaf" }).constructor, Leaf);
-  assert.equal(CjsGraph.isType(new Second(), "GraphValueLibraryName"), true);
-  assert.equal(CjsGraph.isType(new First(), "GraphValueLibraryName"), false);
+    assert.equal(unregisterClass(name), true);
+    assert.equal(registerClassInfo({ name, type: Second, classInfo: CjsGraph.getClassInfo(Second) }), true);
+    assert.equal(CjsGraph.from(null, type).constructor, Second);
+    assert.equal(CjsGraph.isType(new First(), name), false);
+    assert.equal(CjsGraph.isType(new Second(), name), true);
+  }
+  finally
+  {
+    unregisterClass(name);
+  }
+  assert.equal(CjsGraph.from(null, type).constructor, Standalone);
+  assert.equal(CjsGraph.isType(new Standalone(), name), true);
 });
 
 test("values mode leaves _type as data and needs no class", () =>

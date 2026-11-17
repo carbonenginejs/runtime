@@ -1,5 +1,6 @@
 import { BLUELISTEVENT, EDITFLAGS } from "../consts/blue.js";
 import { ClassInfo } from "../blueexposure/ClassInfo.js";
+import { getClassRegistration, getRegisteredConstructor } from "../blueexposure/registry.js";
 import { VarEntry } from "../blueexposure/VarEntry.js";
 import { CjsGraphClassUIInfo } from "./CjsGraphClassUIInfo.js";
 import { CjsGraphState } from "./CjsGraphState.js";
@@ -39,24 +40,6 @@ export class CjsGraph
 
   /** Number of currently active synchronous traversals. */
   static _traversalDepth = 0;
-
-  /**
-   * Class libraries, oldest first. The graph's own definitions are the oldest, so a
-   * registered library replaces them by name.
-   */
-  static _libraries = [ {
-    Get(typeName)
-    {
-      return CjsGraph._names.get(typeName)?.ctor;
-    },
-    /** @adapted Uses the record's factory as BlueClasses.cpp:429-464 does; graph-only records retain ordinary construction. */
-    Create(typeName)
-    {
-      const info = CjsGraph._names.get(typeName);
-      // Null means no live registration; abstract/interface refusal is a callable factory returning null.
-      return info.createFn === null ? new info.ctor() : info.createFn();
-    }
-  } ];
 
   /** A member's flags when its definition gives none. */
   static _defaultFlags = EDITFLAGS.READWRITE | EDITFLAGS.PERSIST;
@@ -806,17 +789,6 @@ export class CjsGraph
   static traverse(root, visit, options = {})
   {
     return this._traverse(root, visit, options, null, null);
-  }
-
-  /**
-   * Registers a class library that defines _type names; the last registered wins.
-   * library.Get(typeName) returns the class, or nothing; library.Create(typeName) creates one.
-   * @cjs Blue's classes are one library, and our own classes can be another.
-   */
-  static registerLibrary(library)
-  {
-    this._libraries.push(library);
-    return library;
   }
 
   /**
@@ -1913,27 +1885,26 @@ export class CjsGraph
     return true;
   }
 
-  /** The newest library's class for a name. @cjs */
+  /** Resolves a named registration, or a standalone graph definition. @cjs */
   static _getClass(typeName)
   {
-    for (let i = this._libraries.length - 1; i >= 0; i--)
-    {
-      const ctor = this._libraries[i].Get(typeName);
-      if (ctor) return ctor;
-    }
-
+    const ctor = getRegisteredConstructor(typeName) ?? this._names.get(typeName)?.ctor;
+    if (ctor) return ctor;
     throw new TypeError(`Unknown graph class: ${typeName}`);
   }
 
-  /** Creates an instance through the newest library that names the class. @cjs */
+  /**
+   * Creates through the named registration's factory, including an alias's own factory.
+   * @adapted BlueClasses.cpp:429-464 calls the selected registration without falling back on refusal;
+   *   standalone graph definitions retain their record factory or ordinary constructor.
+   */
   static _create(typeName)
   {
-    for (let i = this._libraries.length - 1; i >= 0; i--)
-    {
-      if (this._libraries[i].Get(typeName)) return this._libraries[i].Create(typeName);
-    }
-
-    throw new TypeError(`Unknown graph class: ${typeName}`);
+    const registration = getClassRegistration(typeName);
+    if (registration !== null) return registration.createFn();
+    const info = this._names.get(typeName);
+    if (info === undefined) throw new TypeError(`Unknown graph class: ${typeName}`);
+    return info.createFn === null ? new info.ctor() : info.createFn();
   }
 
   /** Copies plain values, leaving _type, _id and _ref as data. @cjs Values mode. */

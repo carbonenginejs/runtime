@@ -80,10 +80,10 @@ nothing; a list is one whole value. Object metadata travels as `__bluemetadata__
 given to `setMetadataStore`, and `copy` leaves it. `getClassUIInfo` builds a class's presentation on
 first ask, and `defineUI` layers a host's over it. No value operation reads either.
 
-`_type` names resolve through
-`CjsGraph.registerLibrary(library)`, newest first, ending in the graph's own definitions.
-A library has `Get(typeName)` and `Create(typeName)`. A failed operation completes
-nothing and rolls nothing back.
+`_type` names resolve through the shared named class registry. Each name or alias selects its own
+registered factory; refusal and factory errors do not fall back to construction. A standalone graph
+definition without a named registration uses its record factory or ordinary constructor. A failed
+operation completes nothing and rolls nothing back.
 
 A definition lists its class's own members; the rest come along `chainTo`. It may name
 `interfaces`, the classes an instance also counts as without inheriting from them.

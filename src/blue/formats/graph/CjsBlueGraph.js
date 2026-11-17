@@ -1,5 +1,5 @@
 // Blue's side of the independent graph (global/graph), which imports nothing of Blue.
-// Blue supplies its classes, as definitions with their flags as data, and as a class library.
+// Blue supplies class definitions with their flags as data; named factories use the shared registry.
 // A class is defined to the graph when it is declared: the schema's compile calls `define` (bottom of this file).
 // Disconnected: DictReader and DictWriter stay the live path until the one reviewed cutover.
 import * as graph from "../../../global/graph/index.js";
@@ -26,13 +26,11 @@ export class CjsBlueGraph
 {
 
   /**
-   * Adds Blue's class library and metadata store to the graph. It defines no class: each is defined when declared.
-   * @param {object} classes The class library, normally blue.classes.
+   * Installs Blue's metadata store. Classes and named factories are already registered when declared.
    * @returns {void}
    */
-  static register(classes)
+  static register()
   {
-    CjsGraph.registerLibrary(classes);
     CjsGraph.setMetadataStore(BeObjectMetadata);
   }
 

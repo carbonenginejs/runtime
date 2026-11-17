@@ -15,7 +15,7 @@ test("graph-only declarations retain their ordinary constructor when no factory 
   assert.equal(Object.getPrototypeOf(CjsGraph.from(null, { _type: "FactoryGraphOnly" })), Record.prototype);
 });
 
-test("the graph default library uses the registered factory, independently of registration flags", () =>
+test("the graph uses the registered factory, independently of registration flags", () =>
 {
   let constructed = 0, called = 0;
   class Record { constructor() { constructed++; } }
@@ -54,7 +54,7 @@ test("a registered factory exception propagates without constructor fallback", (
   assert.equal(constructed, 0);
 });
 
-test("the default library reads late registration and the first remaining factory from the shared record", () =>
+test("the graph reads late registration and the first remaining factory from the shared record", () =>
 {
   class Record {}
   CjsGraph.define(Record, { name: "FactoryLate" });
@@ -80,20 +80,59 @@ test("the default library reads late registration and the first remaining factor
   }
 });
 
-test("newer class libraries retain creation priority and do not fall back after refusal", () =>
+test("an exact alias uses its own factory, including refusal and failure", () =>
 {
   class Record {}
-  const base = new Record(), override = new Record();
-  registerClassInfo({ name: "FactoryLibraryPriority", type: Record, createFn: () => base });
-  CjsGraph.define(Record, { name: "FactoryLibraryPriority" });
-  let result = override, calls = 0;
-  CjsGraph.registerLibrary({
-    Get(name) { return name === "FactoryLibraryPriority" ? Record : null; },
-    Create() { calls++; return result; }
-  });
-  assert.equal(CjsGraph.from(Record, {}), override);
-  result = null;
-  assert.equal(CjsGraph._create("FactoryLibraryPriority"), null);
-  assert.throws(() => CjsGraph.from(Record, {}), TypeError);
-  assert.equal(calls, 3);
+  const primary = "FactoryExactPrimary", alias = "FactoryExactAlias";
+  const base = new Record(), special = new Record();
+  const failure = new Error("alias factory failed");
+  let aliasFactory = () => special;
+  CjsGraph.define(Record, { name: primary });
+  assert.equal(registerClassInfo({ name: primary, type: Record, createFn: () => base }), true);
+  assert.equal(registerClassInfo({ name: alias, type: Record, createFn: () => aliasFactory() }), true);
+  try
+  {
+    assert.equal(CjsGraph.from(Record, {}), base);
+    assert.equal(CjsGraph.from(null, { _type: alias }), special);
+    assert.equal(CjsGraph.isType(special, alias), true);
+
+    aliasFactory = () => null;
+    assert.equal(CjsGraph._create(alias), null);
+    assert.throws(() => CjsGraph.from(null, { _type: alias }), TypeError);
+
+    aliasFactory = () => { throw failure; };
+    assert.throws(() => CjsGraph.from(null, { _type: alias }), error => error === failure);
+
+    assert.equal(unregisterClass(alias), true);
+    assert.throws(() => CjsGraph.from(null, { _type: alias }), /Unknown graph class: FactoryExactAlias/);
+    assert.throws(() => CjsGraph.isType(special, alias), /Unknown graph class: FactoryExactAlias/);
+    assert.equal(CjsGraph.from(Record, {}), base);
+  }
+  finally
+  {
+    unregisterClass(alias);
+    unregisterClass(primary);
+  }
+});
+
+test("the Blue graph adapter installs metadata support for graph values", async () =>
+{
+  const { CjsBlueGraph } = await import("../../src/blue/formats/graph/CjsBlueGraph.js");
+  const { BeObjectMetadata } = await import("../../src/blue/services/BlueObjectMetadata.js");
+  const previous = CjsGraph._metadata;
+  class Record {}
+  CjsGraph.define(Record, { name: "FactoryGraphMetadata" });
+  const metadata = { note: "kept through the Blue side table" };
+
+  try
+  {
+    CjsBlueGraph.register();
+    const record = CjsGraph.from(Record, { __bluemetadata__: metadata });
+    assert.equal(BeObjectMetadata.GetMetadata(record)?.note, metadata.note);
+    assert.deepEqual(CjsGraph.get(record, { metadata: true, full: true }), { __bluemetadata__: metadata });
+  }
+  finally
+  {
+    CjsGraph.setMetadataStore(previous);
+  }
 });
