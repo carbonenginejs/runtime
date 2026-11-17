@@ -171,7 +171,7 @@ test("failed model reads reject and can retry; unsupported model kinds fail cons
 {
     const { library, option } = await fixture(t);
     const load = blue.resMan.LoadObject.bind(blue.resMan);
-    const spy = t.mock.method(blue.resMan, "LoadObject", (path, flags) => path === MODEL ? Promise.resolve(null) : load(path, flags));
+    const spy = t.mock.method(blue.resMan, "LoadObject", (...args) => args[0] === MODEL ? Promise.resolve(null) : load(...args));
     await assert.rejects(library.FetchPartBuildInput(option), /Cannot read character model/);
     spy.mock.restore();
     const input = await library.FetchPartBuildInput(option);
