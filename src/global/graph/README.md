@@ -120,7 +120,17 @@ on the same class record without claiming a value definition. `isDefined` remain
 false until `define` supplies the member definition; later value registration
 preserves the separately registered lifetime facts. Blue supplies these facts at
 class registration, without importing object readers into the graph.
-Blue's side is `blue/formats/graph/CjsBlueGraph.js`, which supplies definitions and flags.
+Blue's declarations publish graph definitions during their shared class compile. The compatibility
+API in `blue/formats/graph/CjsBlueGraph.js` retains explicit definition and metadata setup calls.
+
+Manual registration through `CjsSchema.setConstructor` or `BlueClasses.RegisterClasses` registers
+named factories; it does not declare graph values. This holds before and after importing Blue or
+`CjsBlueGraph`: imports no longer backfill a definition under the first registered alias. Every alias
+still selects its registered factory, and an existing standalone graph definition remains unchanged.
+Declare members through `be.define`/`meta.define` or `CjsGraph.define`. The explicit compatibility
+call `CjsBlueGraph.define(Constructor, name)` can still publish the class's schema declarations.
+Metadata setup remains opt-in through `CjsGraph.setMetadataStore(store)` or the compatibility
+`CjsBlueGraph.register()` call; importing either module does not install a store.
 
 `CjsGraph.traverse(root, visit, options)` follows declared object edges, once per
 object, depth-first in declaration/list order. A member's `edge` declares `kind`
