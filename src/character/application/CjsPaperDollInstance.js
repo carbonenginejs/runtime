@@ -475,6 +475,28 @@ export class CjsPaperDollInstance
     }
 
     /**
+     * Gives the supplied head area the exact effect of the library-selected reference area.
+     * Both models and the shared effect retain their existing owners; this operation creates no attachment.
+     * @param {object} head The prepared generic head model.
+     * @param {{head: {mesh: string, batchType: number, area: number}, reference: {model: string, mesh: string, batchType: number, area: number}}} borrow The library-resolved area addresses.
+     * @param {{Ready: function(Promise<*>): Promise<*>}} build Cancellation-aware build waits.
+     * @returns {Promise<object>} The head's eye-wet mesh, with its selected area updated.
+     * @throws {Error} If the reference cannot be loaded or either addressed area is absent.
+     * @adapted Moves the existing paper-doll eye-wet borrow into application code; Carbon exposes the area's effect pointer but no such preparation sequence.
+     */
+    static async PrepareEyeWetMaterial(head, borrow, build)
+    {
+        const wet = head.meshes.find(mesh => mesh.name === borrow.head.mesh);
+        const bakedReference = await build.Ready(blue.resMan.LoadObject(borrow.reference.model));
+        if (!bakedReference) throw Error("Cannot load the eye-wet reference " + borrow.reference.model);
+        const wetReference = bakedReference.visualModel.meshes.find(mesh => mesh.name === borrow.reference.mesh);
+        const wetArea = wet?.GetAreas(borrow.head.batchType)?.[borrow.head.area], referenceArea = wetReference?.GetAreas(borrow.reference.batchType)?.[borrow.reference.area];
+        if (!wetArea || !referenceArea) throw Error("Missing authored eye-wetness material");
+        wetArea.effect = referenceArea.effect;
+        return wet;
+    }
+
+    /**
      * Selects generic-head meshes by the library's sex-specific names, requiring exactly one mesh per name.
      * The returned groups retain mesh references when the host moves them into the shared skinned model.
      *
