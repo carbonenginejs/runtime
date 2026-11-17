@@ -141,10 +141,11 @@ test("values build an embedded item that names no class as the declared item cla
   assert.equal(owner.embedded[0].value, 6);
 });
 
-// A subclass, so a vector of ObjectArrayItem may hold it.
+// Expose the base IID as well as inheriting its implementation.
 class ObjectArrayOtherItem extends ObjectArrayItem
 {
 }
+CjsSchema.be.interface(ObjectArrayItem)(ObjectArrayOtherItem);
 CjsSchema.be.define(ObjectArrayOtherItem, { name: "ObjectArrayOtherItem", fields: {
   value: [ type.int32, be.mapAttribute(be.PERSIST) ]
 } });
