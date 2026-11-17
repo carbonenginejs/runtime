@@ -9,6 +9,7 @@ import { Fixture } from "../support/blackFixture.js";
 // Exercise the production declarations without a generated tree. Only decorated source modules
 // need transformation; imports keep their original URLs and share one registration identity.
 const sourceRoot = new URL("../../src/", import.meta.url).href;
+const transformedSources = new Set();
 const hooks = registerHooks({
   load(url, context, nextLoad)
   {
@@ -16,12 +17,23 @@ const hooks = registerHooks({
     if (!url.startsWith(sourceRoot) || !url.endsWith(".js") || result.format !== "module") return result;
     const source = typeof result.source === "string" ? result.source : Buffer.from(result.source).toString();
     if (!/(^|\n)\s*@/u.test(source)) return result;
-    return { ...result, source: transformSync(source, {
+    const transformed = transformSync(source, {
       filename: fileURLToPath(url), babelrc: false, configFile: false,
       plugins: [ [ decorators, { version: "2023-11" } ] ]
-    }).code };
+    }).code;
+    transformedSources.add(url);
+    return { ...result, source: transformed };
   }
 });
+
+/** Loads a decorated module through the transform hook and verifies it never ran as raw source. */
+async function importDecoratedSource(path)
+{
+  const url = new URL(path, sourceRoot).href;
+  const module = await import(url);
+  assert.ok(transformedSources.has(url), "the source loader must transform " + path);
+  return module;
+}
 
 const { CjsSchema, type } = await import("../../src/blue/schema/index.js");
 const { exposure: be } = await import("../../src/blue/exposure/be.js");
@@ -33,8 +45,8 @@ const { BlueClasses } = await import("../../src/blue/exposure/BlueClasses.js");
 const { BlackReader } = await import("../../src/blue/formats/black/BlackReader.js");
 const { IInitialize } = await import("../../src/blue/exposure/IInitialize.js");
 const { INotify } = await import("../../src/blue/exposure/INotify.js");
-const { Tr2MeshArea } = await import("../../src/trinity/core/mesh/Tr2MeshArea.js");
-const { Tr2Effect } = await import("../../src/trinity/shader/Tr2Effect.js");
+const { Tr2MeshArea } = await importDecoratedSource("trinity/core/mesh/Tr2MeshArea.js");
+const { Tr2Effect } = await importDecoratedSource("trinity/shader/Tr2Effect.js");
 CjsBlueGraph.register(blue.classes);
 
 /** A synthetic area with one effect object and no resource paths. */
@@ -64,7 +76,7 @@ await test("Trinity-only mesh areas hydrate ordinary effects without character r
   assert.deepEqual(ClassInfo.exposeToBlue(Tr2MeshArea).entries.get("effect").iids, [ Tr2Effect ]);
 });
 
-const { Tr2ShaderMaterial } = await import("../../src/character/incarna/shader/Tr2ShaderMaterial.js");
+const { Tr2ShaderMaterial } = await importDecoratedSource("character/incarna/shader/Tr2ShaderMaterial.js");
 
 await test("registered legacy materials satisfy the effect edge without acquiring effect lifecycle hooks", () =>
 {
@@ -86,8 +98,8 @@ await test("registered legacy materials satisfy the effect edge without acquirin
 
 await test("interior binding skips an unconverted material and binds its converted effect", async t =>
 {
-  const { Tr2InteriorStatic } = await import("../../src/character/incarna/interior/Tr2InteriorStatic.js");
-  const { Tr2FloatParameter } = await import("../../src/trinity/shader/parameter/Tr2FloatParameter.js");
+  const { Tr2InteriorStatic } = await importDecoratedSource("character/incarna/interior/Tr2InteriorStatic.js");
+  const { Tr2FloatParameter } = await importDecoratedSource("trinity/shader/parameter/Tr2FloatParameter.js");
   const area = read(areaBytes("Tr2ShaderMaterial"));
   const material = area.effect;
   material.highLevelShaderName = "SyntheticMaterial";
