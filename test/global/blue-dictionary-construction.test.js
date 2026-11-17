@@ -6,7 +6,7 @@ import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { BeObjectMetadata } from "../../npm/dist/blue/services/BlueObjectMetadata.js";
-import { registerClass, unregisterClass } from "../../npm/dist/blue/exposure/classes/registry.js";
+import { registerClass, unregisterClass } from "../../npm/dist/global/blueexposure/registry.js";
 const be = CjsSchema.exposure;
 
 let sequence = 0;

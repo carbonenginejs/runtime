@@ -12,7 +12,7 @@ const FSD_ROOT = path.join(PACKAGE_ROOT, "npm", "dist", "resource", "formats", "
 const SHARED_FORMAT_MODULES = new Set([
     "blue/exposure/IRoot.js",
     "global/blueexposure/ClassInfo.js",
-    "blue/exposure/classes/registry.js",
+    "global/blueexposure/registry.js",
     "blue/compose/interface.js",
     "global/consts/blue.js",
     "global/consts/ccpLog.js",

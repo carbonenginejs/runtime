@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
-import { getClassRegistrations } from "../../npm/dist/blue/exposure/classes/registry.js";
+import { getClassRegistrations } from "../../npm/dist/global/blueexposure/registry.js";
 import "../../npm/dist/trinity/index.js";
 import "../../npm/dist/sof/index.js";
 import "../../npm/dist/audio/index.js";

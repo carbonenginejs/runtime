@@ -6,7 +6,7 @@ import "../../../npm/dist/character/index.js";
 import { BlueAsyncRes, BlueResMan, blue } from "../../../npm/dist/blue/index.js";
 import { IBlueAsyncResNotifyTarget } from "../../../npm/dist/blue/interfaces/IBlueAsyncResNotifyTarget.js";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
-import { getClassRegistrations, getRegisteredConstructor } from "../../../npm/dist/blue/exposure/classes/registry.js";
+import { getClassRegistrations, getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 import { Tr2GrannyAnimation } from "../../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
 import { TriGrannyRes } from "../../../npm/dist/resource/index.js";
 

@@ -39,7 +39,7 @@ const { DictReader } = await load("blue/formats/graph/DictReader.js");
 const { CjsBlueGraph } = await load("blue/formats/graph/index.js");
 const { CjsGraph } = await load("global/graph/index.js");
 const { Copier } = await load("blue/exposure/Copier.js");
-const { getClassRegistrations } = await load("blue/exposure/classes/registry.js");
+const { getClassRegistrations } = await load("global/blueexposure/registry.js");
 
 CjsBlueGraph.register(blue.classes);
 

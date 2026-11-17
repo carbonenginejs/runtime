@@ -29,7 +29,7 @@ const { CjsSchema } = await load("blue/schema/index.js");
 const { CjsBlueGraph } = await load("blue/formats/graph/index.js");
 const { CjsGraph } = await load("global/graph/index.js");
 const { ClassInfo } = await load("global/blueexposure/ClassInfo.js");
-const { getClassRegistrations, getRegisteredConstructor } = await load("blue/exposure/classes/registry.js");
+const { getClassRegistrations, getRegisteredConstructor } = await load("global/blueexposure/registry.js");
 const { baseList, hasOwnInterfaceTable, mappedInterfaces } = await load("blue/compose/interface.js");
 
 CjsBlueGraph.register(blue.classes);

@@ -8,7 +8,7 @@ import { ImportDist } from "../support/allDistClasses.js";
 
 const { CjsSchema, type } = await ImportDist("blue/schema/index.js");
 const { exposure: be } = await ImportDist("blue/exposure/be.js");
-const { getClassRegistration } = await ImportDist("blue/exposure/classes/registry.js");
+const { getClassRegistration } = await ImportDist("global/blueexposure/registry.js");
 const { ClassInfo, blue } = await ImportDist("blue/index.js");
 const { EDITFLAGS } = await ImportDist("global/consts/blue.js");
 

@@ -129,7 +129,7 @@ for (const entry of [ "trinity/index.js", "sof/index.js", "audio/index.js", "cha
 const { blue } = await load("blue/index.js");
 const { CjsSchema } = await load("blue/schema/index.js");
 const { CjsBlueGraph } = await load("blue/formats/graph/index.js");
-const { getClassRegistrations, getRegisteredConstructor } = await load("blue/exposure/classes/registry.js");
+const { getClassRegistrations, getRegisteredConstructor } = await load("global/blueexposure/registry.js");
 const { baseList, hasOwnInterfaceTable, ownMappedInterfaces, exposureChainTo } = await load("blue/compose/interface.js");
 CjsBlueGraph.register(blue.classes);
 console.log = () => {};

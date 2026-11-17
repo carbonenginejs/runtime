@@ -3,7 +3,7 @@ import test from "node:test";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
-import { getClassRegistrations } from "../../npm/dist/blue/exposure/classes/registry.js";
+import { getClassRegistrations } from "../../npm/dist/global/blueexposure/registry.js";
 import { Tr2DeviceResource, Tr2Renderer, Tr2RenderContext_GetMainThreadRenderContext, TriDevice } from "../../npm/dist/trinity/index.js";
 import { Tr2BaseDeviceResourceAL, Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js";

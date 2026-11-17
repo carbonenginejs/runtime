@@ -8,7 +8,7 @@ import { ImportAllDistModules, ImportDist } from "../support/allDistClasses.js";
 
 await ImportAllDistModules();
 const { CjsSchema } = await ImportDist("blue/schema/CjsSchema.js");
-const { getClassRegistrations, unregisterClass } = await ImportDist("blue/exposure/classes/registry.js");
+const { getClassRegistrations, unregisterClass } = await ImportDist("global/blueexposure/registry.js");
 const { ClassInfo, BlueClasses, BlueRttiValue } = await ImportDist("blue/index.js");
 const { getCarbonTypeDefinition } = await ImportDist("blue/schema/types/carbonTypes.js");
 const { declaredMemberType, getEditFlags, registerClassInfo } = await ImportDist("blue/schema/compileClassInfo.js");

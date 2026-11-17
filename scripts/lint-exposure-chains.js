@@ -140,7 +140,7 @@ async function check(carbon)
 
     const load = file => import(pathToFileURL(path.join(DIST, file)).href);
     const { CjsSchema } = await load("blue/schema/index.js");
-    const { getClassRegistrations } = await load("blue/exposure/classes/registry.js");
+    const { getClassRegistrations } = await load("global/blueexposure/registry.js");
     const { exposureChainTo, hasOwnInterfaceTable } = await load("blue/compose/interface.js");
 
     const findings = failedImports.map(line => `import failed: ${line}`);

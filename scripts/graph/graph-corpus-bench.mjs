@@ -38,7 +38,7 @@ const { Copier } = await load("blue/exposure/Copier.js");
 CjsBlueGraph.register(blue.classes);
 
 // Hooks are called and do nothing: timing the walk, not resource requests.
-const { getClassRegistrations } = await load("blue/exposure/classes/registry.js");
+const { getClassRegistrations } = await load("global/blueexposure/registry.js");
 const seenFns = new Set();
 for (const { type } of getClassRegistrations())
 {

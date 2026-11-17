@@ -5,7 +5,7 @@ import "../../../npm/dist/character/index.js";
 import { BlueAsyncRes, BlueResMan, blue } from "../../../npm/dist/blue/index.js";
 import { IBlueAsyncResNotifyTarget } from "../../../npm/dist/blue/interfaces/IBlueAsyncResNotifyTarget.js";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
-import { getClassRegistrations, getRegisteredConstructor } from "../../../npm/dist/blue/exposure/classes/registry.js";
+import { getClassRegistrations, getRegisteredConstructor } from "../../../npm/dist/global/blueexposure/registry.js";
 
 /** A class's teardown hook: _Destructor on a Carbon class, OnDestruct on one of ours. */
 const hookOf = type => type.prototype._Destructor ?? type.prototype.OnDestruct;
