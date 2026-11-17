@@ -221,6 +221,11 @@ export const genericDefaults = {
         {
             name: "accessories/masks",
             options: "type",
+            optionSources: accessoryOptionSources,
+            selectionRoot: "accessories/",
+            paletteOrder: [ "provided", "variant", "first" ],
+            occlusionSource: "base",
+            partFailure: "skip",
             maps: "accessory",
             palettes: "folders",
             areas: "stated",

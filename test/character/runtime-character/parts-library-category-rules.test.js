@@ -503,6 +503,60 @@ test("custom ears retain palette-free and first-palette options with body-region
     const mask = raw.find(value => value.id === "mask");
     const maskMaps = await library.FetchOptionMaps(mask);
     assert.ok(Object.values(maskMaps.regions.head).every(value => value === null), "the existing D/N/S path does not apply a head-cut map");
-    await assert.rejects(library.FetchOptions("female", "accessories/masks", { resolveLocation: true }), /Incomplete location/);
+    assert.deepEqual((await library.FetchOptions("female", "accessories/masks", { resolveLocation: true })).map(value => value.selectionId), [ "ears/outward/mask" ]);
     assert.equal(library.GetGarmentRules("accessories/ears").failure, "skip");
+});
+
+for (const [ sex, root ] of [ [ "female", ROOT ], [ "male", MALE ] ])
+test("mask catalogue preserves " + sex + " palette, baked and redirect facts without head-cut maps", async t =>
+{
+    const files = {}, baseOccludes = [ "accessories/chin", "accessories/lips", "accessories/nose", ...(sex === "male" ? [ "beard" ] : []) ];
+    for (const name of [ "colored", "baked" ])
+    {
+        const folder = root + "accessories/masks/" + name + "/";
+        files[folder + "types/" + name + ".type"] = "!!python/tuple [accessories/masks/" + name + ", v1, " + (name === "colored" ? "ink" : "''") + "]\n";
+        files[folder + "v1/" + name + ".black"] = OPAQUE;
+        files[folder + "metadata.yaml"] = META + "numColorAreas: 3\noccludesModifiers: [" + baseOccludes.join(", ") + "]\n";
+        files[folder + "v1/metadata.yaml"] = META + "occludesModifiers: [head]\n";
+        files[folder + "comp_head_m.png"] = OPAQUE;
+        for (const role of name === "colored" ? [ "colorize_acc_l", "colorize_acc_z", "mask_n", "mask_s" ] : [ "mask_d", "mask_n", "mask_s" ])
+            files[folder + role + ".png"] = OPAQUE;
+        if (name === "colored")
+        {
+            files[folder + "first.color"] = COLOR;
+            files[folder + "ink.color"] = COLOR;
+            files[folder + "types/fallback.type"] = "!!python/tuple [accessories/masks/colored, v1, '']\n";
+        }
+    }
+    files[root + "accessories/glasses/source/types/inward.type"] = "!!python/tuple [accessories/masks/baked, v1, '']\n";
+    files[root + "accessories/masks/source/types/outward.type"] = "!!python/tuple [accessories/ears/ear, '', '']\n";
+    files[root + "accessories/ears/ear/ear.black"] = OPAQUE;
+    const { library } = installPartsLibrary(t, root, Object.keys(files), { text: files });
+    const raw = await library.FetchOptions(sex, "accessories/masks");
+    assert.ok(raw.some(value => value.id === "outward"));
+    const options = await library.FetchOptions(sex, "accessories/masks", { resolveLocation: true });
+    assert.deepEqual(options.map(value => value.selectionId), [ "glasses/source/inward", "masks/baked/baked", "masks/colored/colored", "masks/colored/fallback" ]);
+    assert.deepEqual(await library.FetchOptions(sex, "accessories/masks"), raw);
+    assert.deepEqual((await library.FetchOptions(sex, "accessories/ears", { resolveLocation: true })).map(value => value.selectionId), [ "masks/source/outward" ]);
+    const colored = options.find(value => value.selectionId === "masks/colored/colored");
+    const baked = options.find(value => value.selectionId === "masks/baked/baked");
+    const folder = root + "accessories/masks/colored/";
+    assert.equal((await library.ResolveColors(colored)).palette, folder + "ink.color");
+    assert.equal((await library.ResolveColors(colored, { palette: "first" })).palette, folder + "first.color");
+    assert.equal((await library.ResolveColors(options.at(-1))).palette, folder + "first.color");
+    assert.deepEqual(await library.FetchColorAreas(colored), [ 1, 2, 3 ]);
+    assert.deepEqual(await library.FetchPalettes(baked), []);
+    assert.equal((await library.ResolveColors(baked)).palette, null);
+    for (const option of [ colored, baked ])
+    {
+        const part = await library.FetchOptionPart(option);
+        assert.deepEqual((await library.FetchPartMetadata([ part.folders.at(-1) ])).occludes, baseOccludes);
+        const { regions } = await library.FetchOptionMaps(option);
+        assert.ok(Object.values(regions).every(region => Object.values(region).every(value => !value?.path.endsWith("comp_head_m.png"))), "comp_head_m is not a private D/N/S map");
+        assert.ok(regions.body.n.path.endsWith("mask_n.png"));
+        assert.ok(regions.body.s.path.endsWith("mask_s.png"));
+        assert.equal(regions.body.d === null, option === colored);
+        assert.equal(regions.body.l === null, option === baked);
+    }
+    assert.equal(library.GetGarmentRules("accessories/masks").failure, "skip");
 });

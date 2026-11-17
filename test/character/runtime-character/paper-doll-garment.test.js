@@ -2,7 +2,7 @@ import { blue } from "../../../npm/dist/blue/blue.js";
 import { TriTextureRes } from "../../../npm/dist/trinity/index.js";
 import { CjsPaperDollCompositor } from "../../../npm/dist/character/application/compositor/CjsPaperDollCompositor.js";
 import { CjsPaperDollMaterialLayer } from "../../../npm/dist/character/application/compositor/CjsPaperDollMaterialLayer.js";
-import { Fixture, floats } from "../../support/blackFixture.js";
+import { Fixture, floats, f32 } from "../../support/blackFixture.js";
 import { COLOR, installPartsLibrary } from "../../support/partsLibrary.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -11,7 +11,7 @@ import { CjsCharacterDataCategory, CjsCharacterLibrary, CjsCharacterLibraryManag
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { BlueResMan } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
-import { Tr2Effect, Tr2Mesh, TriTextureParameter } from "../../../npm/dist/trinity/index.js";
+import { Tr2Effect, Tr2Mesh, TriTextureParameter, Tr2FloatParameter, Tr2Vector4Parameter } from "../../../npm/dist/trinity/index.js";
 
 const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; };
 const settings = { region: "body", diffuse: "DiffuseMap", surface: [ "NormalMap", "SpecularMap" ], support: [ "CutMaskMap" ], failure: "skip" };
@@ -468,7 +468,7 @@ const privateShader = name => "res:/" + name + "/skinnedavatarbrdfdoublelinear.f
 const privateCrop = [ .25, .125, .5, .75 ];
 const privateFull = [ 0, 0, 1, 1 ];
 
-function privateModel(bodyOnly = false)
+function privateModel(bodyOnly = false, glow = false)
 {
     const f = new Fixture();
     let reference = 3;
@@ -478,7 +478,11 @@ function privateModel(bodyOnly = false)
             [ "effectFilePath", f.S(bodyOnly ? "res:/fixture/skinnedavatarbrdflinear.fx" : privateShader(shader)) ],
             [ "parameters", f.List([ f.Object(reference++, "Tr2Vector4Parameter", [
                 [ "name", f.S("TransformUV0") ], [ "value", floats(transform) ]
-            ]) ]) ]
+            ]), ...(glow ? [
+                f.Object(reference++, "Tr2FloatParameter", [ [ "name", f.S("SkinGlowThreshold") ], [ "value", f32(.625) ] ]),
+                f.Object(reference++, "Tr2FloatParameter", [ [ "name", f.S("SkinGlowSpecularAlpha") ], [ "value", f32(.75) ] ]),
+                f.Object(reference++, "Tr2Vector4Parameter", [ [ "name", f.S("SkinGlowColor") ], [ "value", floats([ .25, .5, .75, 1 ]) ] ])
+            ] : []) ]) ]
         ]) ] ] : [])
     ]);
     return f.Finish(f.Object(1, "Tr2SkinnedModel", [
@@ -497,7 +501,7 @@ function privateModel(bodyOnly = false)
 
 /** Real library, graph, slot, native parameters and layers with mocked acquisition and GPU operations. */
 async function privateGlassesFixture(t, { colorCount = 2, headDiffuse = true, alternateLocation = null,
-    implantVariations = false, customEars = false, baseOccludes = "accessories/nose", retireMaterials = async () => {}, expectedRetirementError = null } = {})
+    implantVariations = false, customEars = false, masks = false, sex = "female", baseOccludes = "accessories/nose", retireMaterials = async () => {}, expectedRetirementError = null } = {})
 {
     const metadata = "!!python/object:paperDoll.AvatarPartMetaData\n";
     const files = {
@@ -547,7 +551,28 @@ async function privateGlassesFixture(t, { colorCount = 2, headDiffuse = true, al
             }
         }
     }
-    const { library, reads } = installPartsLibrary(t, privateRoot, Object.keys(files), { text: files });
+    if (masks)
+    {
+        for (const name of [ "colored", "baked" ])
+        {
+            const folder = privateRoot + "accessories/masks/" + name + "/";
+            files[folder + "types/" + name + ".type"] = "!!python/tuple [accessories/masks/" + name + ", v1, " + (name === "colored" ? "ink" : "''") + "]\n";
+            files[folder + "metadata.yaml"] = metadata + "numColorAreas: 3\noccludesModifiers: [accessories/chin, accessories/lips, accessories/nose" + (sex === "male" ? ", beard" : "") + "]\n";
+            files[folder + "v1/metadata.yaml"] = metadata + "occludesModifiers: [head]\ndependantModifiers: [utilityshapes/maskfit###0.25]\n";
+            files[folder + "v1/" + name + ".black"] = privateModel(true, name === "baked");
+            files[folder + "comp_head_m.png"] = "indexed";
+            for (const map of name === "colored" ? [ "colorize_acc_l", "colorize_acc_z", "mask_n", "mask_s" ] : [ "mask_d", "mask_n", "mask_s" ])
+                files[folder + map + ".png"] = "indexed";
+            if (name === "colored")
+            {
+                files[folder + "first.color"] = COLOR(.25);
+                files[folder + "ink.color"] = COLOR(.75);
+            }
+        }
+    }
+    const fixtureRoot = privateRoot.replace("/female/", "/" + sex + "/");
+    const fixtureFiles = Object.fromEntries(Object.entries(files).map(([ path, value ]) => [ path.replace(privateRoot, fixtureRoot), value ]));
+    const { library, reads } = installPartsLibrary(t, fixtureRoot, Object.keys(fixtureFiles), { text: fixtureFiles });
     // Start the synthetic index before installing settings, retaining its existing lazy source.
     await library.ListTypeNames();
     const data = library.GetLibrary();
@@ -702,7 +727,7 @@ async function privateGlassesFixture(t, { colorCount = 2, headDiffuse = true, al
         host, skeleton: skeleton.path, supportBindings: {}, surface, diffuse, signal: controller.signal,
         onReady: () => events.push("ready"), onError: error => errors.push(error),
         onShown: (...args) => { shown.push({ args, meshCount: host.meshes.length, drawCount: draws.length }); events.push("shown"); }, retireMaterials: retire,
-        privateTextures: { context: {}, sex: "female", compositors }
+        privateTextures: { context: {}, sex, compositors }
     });
     const slot = createPrivateSlot("glasses", retireMaterials);
     t.after(async () =>
@@ -1333,4 +1358,93 @@ test("custom ears use the private owner with neutral normals, palette-free detai
     assert.ok(models.every(value => f.disposed.includes(value)));
     assert.deepEqual(f.slot.shownMeshes(), glassMeshes);
     assert.deepEqual(piercing.shownMeshes(), piercingMeshes);
+});
+
+test("masks preserve base facial and beard occlusion, baked glow and private body maps without head cuts", { timeout: 5000 }, async t =>
+{
+    const f = await privateGlassesFixture(t, { masks: true, sex: "male", baseOccludes: "" });
+    const retired = deferred(), release = deferred();
+    let fenceDisposal = false, retainedEffect = null;
+    const slot = f.createPrivateSlot("mask", async effects => { if (fenceDisposal) { if (effects.includes(retainedEffect)) retired.resolve(effects); await release.promise; } });
+    t.after(async () => { release.resolve(); await slot.dispose(); });
+    await slot.prepare(null);
+    const component = f.definition.mask, root = privateRoot.replace("/female/", "/male/");
+    const colored = root + "accessories/masks/colored/", baked = root + "accessories/masks/baked/";
+    assert.deepEqual(component.GetOptions().map(value => value.id), [ "masks/baked/baked", "masks/colored/colored" ]);
+    for (const member of [ "chin", "lips", "nose", "beard" ])
+    {
+        f.definition[member].Configure([ { id: "selected", path: (member === "beard" ? "" : "accessories/") + member + "/selected", colorAreas: [] } ], { option: "selected" });
+        f.definition[member].enabled = true;
+    }
+    await preparePrivateGlasses(f);
+    Object.assign(component, { enabled: true, option: "masks/colored/colored" });
+    await f.instance.PrepareGarments(f.definition, []);
+    assert.deepEqual(component.GetColorAreas(), [ 1, 2, 3 ]);
+    assert.equal((await component.ResolveOption(component.option)).defaultPalette, colored + "ink.color");
+    assert.deepEqual(slot.boundOf(component.option), new Set([ "body" ]));
+    assert.equal(f.shown.length, 0, "prepared facts alone do not publish fitting");
+    f.instance.Update(f.definition, []);
+    assert.deepEqual(f.instance.GetSuppression().suppressed.slice().sort(), [ "beard", "chin", "lips", "nose" ]);
+    const fitting = f.shown.find(value => value.args[0]?.owner === "mask").args[0];
+    assert.deepEqual(fitting.occludes, [ "accessories/chin", "accessories/lips", "accessories/nose", "beard" ]);
+    assert.deepEqual(fitting.requests, [ { modifierPath: "utilityshapes/maskfit", targetName: "maskfit", weight: .25, explicitWeight: true, owner: "mask" } ]);
+    assert.equal(fitting.category, "accessories/masks");
+    const glassesMeshes = f.slot.shownMeshes();
+    assert.equal(slot.shownMeshes().length, 1);
+    assert.equal(f.draws.find(value => value.effect.map.path === colored + "colorize_acc_l.png").effect.kind, "colorised");
+    const ownerEffect = slot.shownMeshes()[0].opaqueAreas[0].effect;
+    for (const channel of privateChannels)
+        assert.ok(f.allocations.some(value => value.width === 8 && value.height === 16 && value.resource === ownerEffect.GetResourceByName(channel).GetResource()));
+    assert.deepEqual(Array.from(ownerEffect.FindParameterByName("TransformUV0").value), [ 0, 0, 1, 1 ]);
+
+    component.option = "masks/baked/baked";
+    await f.instance.PrepareGarments(f.definition, []);
+    assert.deepEqual(component.GetColorAreas(), []);
+    assert.deepEqual(component.GetPalettes(), []);
+    f.instance.Update(f.definition, []);
+    const effect = slot.shownMeshes()[0].opaqueAreas[0].effect;
+    assert.equal(effect.FindParameterByName("SkinGlowThreshold").constructor, Tr2FloatParameter);
+    assert.equal(effect.FindParameterByName("SkinGlowColor").constructor, Tr2Vector4Parameter);
+    assert.equal(effect.FindParameterByName("SkinGlowThreshold").GetValue(), .625);
+    assert.equal(effect.FindParameterByName("SkinGlowSpecularAlpha").GetValue(), .75);
+    assert.deepEqual(Array.from(effect.FindParameterByName("SkinGlowColor").value), [ .25, .5, .75, 1 ]);
+    assert.equal(f.draws.find(value => value.effect.map.path === baked + "mask_d.png").effect.kind, "simple");
+    assert.ok(![ ...f.sources.keys() ].some(path => path.endsWith("comp_head_m.png")), "head-cut maps remain unused");
+    assert.deepEqual(f.slot.shownMeshes(), glassesMeshes);
+    component.enabled = false;
+    component.OnModified("enabled");
+    f.instance.Update(f.definition, []);
+    assert.deepEqual(f.instance.GetSuppression().suppressed, []);
+    assert.deepEqual(slot.shownMeshes(), []);
+    assert.deepEqual(f.shown.at(-1).args, [ null ]);
+
+    const source = f.sources.get(baked + "mask_d.png");
+    source.phase = "failed";
+    source.error = Error("mask texture failed");
+    component.enabled = true;
+    component.OnModified("enabled");
+    await f.instance.PrepareGarments(f.definition, []);
+    assert.equal(slot.skipped(component.option), true);
+    f.instance.Update(f.definition, []);
+    assert.equal(component.option, "masks/baked/baked");
+    assert.deepEqual(slot.shownMeshes(), []);
+    assert.ok(!f.instance.GetSuppression().suppressed.includes("beard"), "a failed mask does not suppress the beard");
+    source.phase = "prepared";
+    await slot.retry(component.option);
+    f.instance.Update(f.definition, []);
+    assert.equal(slot.shownMeshes().length, 1);
+    assert.ok(f.instance.GetSuppression().suppressed.includes("beard"));
+    retainedEffect = slot.shownMeshes()[0].opaqueAreas[0].effect;
+    const models = slot.models();
+    fenceDisposal = true;
+    let closed = false;
+    const close = slot.dispose().then(() => { closed = true; });
+    const retiringEffects = await retired.promise;
+    assert.ok(retiringEffects.includes(retainedEffect), "the shown baked mask owns this retirement fence");
+    assert.equal(closed, false);
+    assert.ok(models.every(model => !f.disposed.includes(model)));
+    release.resolve();
+    await close;
+    assert.ok(models.every(model => f.disposed.includes(model)));
+    assert.deepEqual(f.slot.shownMeshes(), glassesMeshes);
 });
