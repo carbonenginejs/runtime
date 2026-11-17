@@ -15,6 +15,9 @@ import { exposure as be } from "#be";
 import { IRootReader } from "../../format/IRootReader.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { IBlueObjectBuilder } from "../../interfaces/IBlueObjectBuilder.js";
+import { IInitialize } from "../../exposure/IInitialize.js";
+import { INotify } from "../../exposure/INotify.js";
+import { IBlueObjectProxy } from "../../interfaces/IBlueObjectProxy.js";
 import { ICacheable } from "../../interfaces/ICacheable.js";
 import { BLUELISTEVENT } from "#consts/blue";
 import { cast } from "../../compose/interface.js";
@@ -447,7 +450,8 @@ export class BlackReader extends IRootReaderBase
         // asks for it directly: the port's current state (needs-owner.md), not a JavaScript limitation.
         const definition = ClassInfo.exposeToBlue(instance.constructor);
 
-        if (definition.isProxy)
+        const proxy = BlackReader._QueryInterface(instance, IBlueObjectProxy);
+        if (proxy !== null)
         {
             // Note that the proxy might be empty
             if (this._curData < startPos + dataSize)
@@ -467,7 +471,7 @@ export class BlackReader extends IRootReaderBase
 
                     this._curData += proxiedDataSize;
 
-                    instance.SetBuilder(this, objectMarker);
+                    proxy.SetBuilder(this, objectMarker);
                 }
                 else
                 {
@@ -480,9 +484,10 @@ export class BlackReader extends IRootReaderBase
             this.ReadMembers(instance, definition, startPos + dataSize);
         }
 
-        if (this._doInitialize && definition.isInitialize)
+        if (this._doInitialize)
         {
-            instance.Initialize();
+            const initialize = BlackReader._QueryInterface(instance, IInitialize);
+            if (initialize !== null) initialize.Initialize();
         }
 
         this._referenceMap.set(referenceIx, instance);
@@ -502,7 +507,8 @@ export class BlackReader extends IRootReaderBase
     {
         // Unless IInitialize is present, we look for INotify to pass down
         // to HandleProperty, to issue notifications to the object.
-        const notify = !definition.isInitialize && definition.isNotify ? instance : null;
+        const initialize = BlackReader._QueryInterface(instance, IInitialize);
+        const notify = initialize === null ? BlackReader._QueryInterface(instance, INotify) : null;
 
         while (this._curData < streamEnd)
         {
@@ -858,9 +864,10 @@ export class BlackReader extends IRootReaderBase
 
         this.ReadMembers(obj, definition, startPos + dataSize);
 
-        if (this._doInitialize && definition.isInitialize)
+        if (this._doInitialize)
         {
-            obj.Initialize();
+            const initialize = BlackReader._QueryInterface(obj, IInitialize);
+            if (initialize !== null) initialize.Initialize();
         }
     }
 

@@ -17,6 +17,7 @@ import { InvalidAttributeException } from "../../format/InvalidAttributeExceptio
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { IBlueObjectProxy } from "../../interfaces/IBlueObjectProxy.js";
+import { INotify } from "../../exposure/INotify.js";
 import { IInitialize } from "../../exposure/IInitialize.js";
 import { IList } from "../../exposure/IList.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
@@ -25,9 +26,6 @@ import { BeClasses } from "../../exposure/classes/registry.js";
 import { cast } from "../../compose/interface.js";
 import { BLUELISTEVENT } from "#consts/blue";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
-
-/** BLUEQIOPT::BEQI_SILENT (BlueTypes.h:468-472); avoids importing the BlueClasses service into standalone readers. */
-const BEQI_SILENT = 0x1;
 
 /**
  * Carbon's class-driven Red reader. Adapted: the yaml package supplies nodes,
@@ -647,7 +645,8 @@ export class YamlReader extends IRootReaderBase
   {
     // instance->ClassType(), as BlackReader.CreateObject explains.
     const definition = ClassInfo.exposeToBlue(instance.constructor);
-    const notify = !definition.isInitialize && definition.isNotify ? instance : null;
+    const initialize = YamlReader._QueryInterface(instance, IInitialize);
+    const notify = initialize === null ? YamlReader._QueryInterface(instance, INotify) : null;
     let first = true;
     for (let name = this._ReadMemberName(); name !== null; name = this._ReadMemberName())
     {
@@ -1243,11 +1242,6 @@ export class YamlReader extends IRootReaderBase
     return text + decoder.decode();
   }
 
-  /** Native QueryInterface uses registered IID ownership and exposure membership, independently of native casts. */
-  static _QueryInterface(value, Interface)
-  {
-    return value ? BeClasses.QueryThisInterface(value, Interface, value.constructor, BEQI_SILENT) : null;
-  }
 }
 
 // Explicit registration keeps the public Blue source importable without a decorator transform (YamlReader_Blue.cpp:11-60).

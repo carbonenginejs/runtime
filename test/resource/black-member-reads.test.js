@@ -7,6 +7,7 @@ import { carbonInterfaceDecorator } from "../../npm/dist/blue/compose/interface.
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
+import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
@@ -122,9 +123,9 @@ test("each stored write of a NOTIFY member is reported, and an unmapped Initiali
   CjsSchema.be.define(Notified, { name: "BlackReadsNotified", members: [
     member("value", "uint32", { key: "_value", exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } }), member("quiet", "uint32")
   ] });
-  assert.equal(ClassInfo.exposeToBlue(Notified).isInitialize, false);
   const f = new Fixture();
   const root = readBlack(f.Finish(f.Object(1, "BlackReadsNotified", [ [ "value", u32(7) ], [ "value", u32(7) ], [ "quiet", u32(9) ] ])));
+  assert.equal(new BlueClasses().QueryThisInterface(root, IInitialize, Notified, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
   assert.equal(root.quiet, 9);
   assert.deepEqual(notifications, [ [ "value", 7, 0 ], [ "value", 7, 0 ] ]);
 });
@@ -307,6 +308,7 @@ test("OnModified is called only on a class that maps INotify", () =>
     const owner = readBlack(f.Finish(f.Object(1, CjsSchema.getClassName(Type), [ [ "value", i32(9) ] ])));
     assert.equal(owner.value, 9);
     assert.deepEqual(owner.notifications, Type === Notified ? [ [ "value", 9 ] ] : []);
+    const exposed = new BlueClasses().QueryThisInterface(owner, INotify, Type, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+    assert.equal(exposed, Type === Notified ? owner : null);
   }
-  assert.equal(ClassInfo.exposeToBlue(UnexposedNotify).isNotify, false);
 });

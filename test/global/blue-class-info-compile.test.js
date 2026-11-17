@@ -55,11 +55,12 @@ test("a late chain and interface recompile into the ClassInfo already held", () 
   assert.equal(held.entries.has("size"), true);
 
   const notify = blue.classes.GetClassRegistration("INotify").type;
-  assert.equal(held.isNotify, false);
+  const instance = new LateChainChild();
+  assert.equal(blue.classes.QueryThisInterface(instance, notify, LateChainChild, 1), null);
   be.mapInterface(notify)(LateChainChild);
   assert.equal(ClassInfo.exposeToBlue(LateChainChild), held);
   assert.ok(held.interfaceTable.includes("INotify"));
-  assert.equal(held.isNotify, true);
+  assert.equal(blue.classes.QueryThisInterface(instance, notify, LateChainChild, 1), instance);
 });
 
 test("an enum that registers after its class resolves on first read", () =>

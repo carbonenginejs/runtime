@@ -590,13 +590,14 @@ function registerGraphLifetime(Constructor, visited = new Set())
 /**
  * Fills what the readers ask a class for: its persisted members by name, walked as Carbon's
  * `IRootReaderBase::FindEntry` does (IRootReader.cpp:304-320) - the class's
- * table, then each parent's, a row with PERSIST, first name wins - and the
- * interfaces they ask about. A row its class hides with `hideInherited` is left
+ * table, then each parent's, a row with PERSIST, first name wins.
+ * A row its class hides with `hideInherited` is left
  * out, as `BlueRttiType` does. Ours also reads a member Carbon exposes READ that
  * our values path persists (non-carbon-extensions.md). `entries` holds what Carbon's FindEntry finds: its own rows
  * (origin BLUE) with its own PERSIST bit, first name wins among those alone; `entriesWithOurs` adds ours and that
  * values extension, for a reader told to read them.
  *
+ * @adapted JavaScript caches persisted row lookups, including the optional values extension.
  * @param {ClassInfo} ci The class information.
  * @returns {void}
  */
@@ -616,12 +617,6 @@ export function buildReaderEntries(ci)
       entriesWithOurs.set(row.name, row);
     }
   }
-  const interfaces = CjsGraph._getTypeInfo(ci.ctor).interfaces;
-  // Reader capabilities follow registered exposure IIDs, independently of native base casts.
-  ci._isInitialize = interfaces.has("IInitialize");
-  ci._isNotify = interfaces.has("INotify");
-  ci._isProxy = interfaces.has("IBlueObjectProxy");
-  ci._isCustomPersist = interfaces.has("ICustomPersist");
   ci._entries = entries;
   ci._entriesWithOurs = entriesWithOurs;
 }

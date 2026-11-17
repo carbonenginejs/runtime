@@ -577,24 +577,27 @@ test("native IInitialize ancestry does not bypass an own exposure table that omi
     assert.deepEqual(root.calls, [ "value" ]);
 });
 
-for (const [ Interface, property ] of [
-    [ IInitialize, "isInitialize" ], [ INotify, "isNotify" ],
-    [ IBlueObjectProxy, "isProxy" ], [ ICustomPersist, "isCustomPersist" ]
-])
+function queryInterface(object, Interface)
 {
-    test(`${property} requires the registered exposed interface`, () =>
+    return new BlueClasses().QueryThisInterface(object, Interface, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+}
+
+for (const Interface of [ IInitialize, INotify, IBlueObjectProxy, ICustomPersist ])
+{
+    test(`${CjsSchema.getClassName(Interface)} requires the registered exposed interface`, () =>
     {
         const name = CjsSchema.getClassName(Interface);
         class Registered {}
         be.define(`BlackPortRegistered${name}`)(Registered);
         blue.interface(Interface)(Registered);
-        assert.equal(ClassInfo.exposeToBlue(Registered)[property], true);
+        const registered = new Registered();
+        assert.equal(queryInterface(registered, Interface), registered);
 
         class Unregistered { static className = name; }
         class Spoofed {}
         be.define(`BlackPortUnregistered${name}`)(Spoofed);
         blue.interface(Unregistered)(Spoofed);
-        assert.equal(ClassInfo.exposeToBlue(Spoofed)[property], false);
+        assert.equal(queryInterface(new Spoofed(), Interface), null);
     });
 }
 
@@ -610,9 +613,10 @@ test("an absent graph declaration grants no reader capability from names or meth
     }
     const info = ClassInfo.of(Undeclared);
     assert.equal(info._typeDeclaration, null);
-    for (const property of [ "isInitialize", "isNotify", "isProxy", "isCustomPersist" ])
+    const object = new Undeclared();
+    for (const Interface of [ IInitialize, INotify, IBlueObjectProxy, ICustomPersist ])
     {
-        assert.equal(info[property], false);
+        assert.equal(queryInterface(object, Interface), null);
     }
     assert.equal(info._typeDeclaration, null, "reading capabilities must not fabricate a declaration");
     assert.equal(info.declared, null);
@@ -626,8 +630,9 @@ test("an undeclared subclass inherits a genuine exposed interface table without 
     class Inherited extends ExposedBase {}
     const info = ClassInfo.of(Inherited);
     assert.equal(info._typeDeclaration, null);
-    assert.equal(info.isInitialize, true);
-    assert.equal(info.isNotify, false);
+    const object = new Inherited();
+    assert.equal(queryInterface(object, IInitialize), object);
+    assert.equal(queryInterface(object, INotify), null);
     assert.equal(info._typeDeclaration, null);
     assert.equal(info.declared, null);
 });

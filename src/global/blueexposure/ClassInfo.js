@@ -225,38 +225,6 @@ export class ClassInfo
   _entriesWithOurs = null;
 
   /**
-   * Ours, built with `_entries`: whether instances are IInitialize.
-   *
-   * @cjs Carbon casts each object (BlackReader.cpp:398); ours answers once per class.
-   * @type {boolean}
-   */
-  _isInitialize = false;
-
-  /**
-   * Ours, built with `_entries`: whether instances are INotify.
-   *
-   * @cjs Carbon casts each object (BlackReader.cpp:421); ours answers once per class.
-   * @type {boolean}
-   */
-  _isNotify = false;
-
-  /**
-   * Ours, built with `_entries`: whether instances are IBlueObjectProxy.
-   *
-   * @cjs Carbon casts each object (BlackReader.cpp:356); ours answers once per class.
-   * @type {boolean}
-   */
-  _isProxy = false;
-
-  /**
-   * Ours, built with `_entries`: whether instances are ICustomPersist.
-   *
-   * @cjs Carbon casts each object (IRootReader.cpp:85); ours answers once per class.
-   * @type {boolean}
-   */
-  _isCustomPersist = false;
-
-  /**
    * The persisted rows by exposed name.
    *
    * @cjs The lazy face of `_entries`: built on the first ask after a compile.
@@ -278,54 +246,6 @@ export class ClassInfo
   {
     if (this._entries === null) ClassInfo.entriesBuilder(this);
     return this._entriesWithOurs;
-  }
-
-  /**
-   * Whether instances are IInitialize.
-   *
-   * @cjs The lazy face of `_entries`: built on the first ask after a compile.
-   * @returns {boolean} True when they are.
-   */
-  get isInitialize()
-  {
-    if (this._entries === null) ClassInfo.entriesBuilder(this);
-    return this._isInitialize;
-  }
-
-  /**
-   * Whether instances are INotify.
-   *
-   * @cjs The lazy face of `_entries`: built on the first ask after a compile.
-   * @returns {boolean} True when they are.
-   */
-  get isNotify()
-  {
-    if (this._entries === null) ClassInfo.entriesBuilder(this);
-    return this._isNotify;
-  }
-
-  /**
-   * Whether instances are IBlueObjectProxy.
-   *
-   * @cjs The lazy face of `_entries`: built on the first ask after a compile.
-   * @returns {boolean} True when they are.
-   */
-  get isProxy()
-  {
-    if (this._entries === null) ClassInfo.entriesBuilder(this);
-    return this._isProxy;
-  }
-
-  /**
-   * Whether instances are ICustomPersist.
-   *
-   * @cjs The lazy face of `_entries`: built on the first ask after a compile.
-   * @returns {boolean} True when they are.
-   */
-  get isCustomPersist()
-  {
-    if (this._entries === null) ClassInfo.entriesBuilder(this);
-    return this._isCustomPersist;
   }
 
   /**
@@ -426,7 +346,7 @@ export class ClassInfo
   static compiler = null;
 
   /**
-   * Ours: the schema's builder for `entries` and the four interface answers. Null until the schema loads.
+   * Ours: the schema's builder for the persisted member lookup tables. Null until the schema loads.
    *
    * @cjs
    * @type {((ci: ClassInfo) => void)|null}

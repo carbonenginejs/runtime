@@ -24,6 +24,7 @@ import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { VARTYPE } from "../../../global/graph/graphTypes.js";
 import { cast } from "../../compose/interface.js";
+import { ICustomPersist } from "../../exposure/ICustomPersist.js";
 import { IList } from "../../exposure/IList.js";
 import { BlueClasses } from "../../exposure/BlueClasses.js";
 import { BeClasses } from "../../exposure/classes/registry.js";
@@ -74,6 +75,19 @@ export class IRootReaderBase
 {
     /** Registered name; `constructor.name` does not survive minification. */
     static className = "IRootReaderBase";
+
+    /**
+     * Queries an object's registered exposure interface.
+     *
+     * @adapted The shared registry supplies Carbon's instance QueryInterface dispatch.
+     * @param {object|null} value The object to query.
+     * @param {Function} Interface The requested registered interface.
+     * @returns {object|null} The interface, or null when unavailable.
+     */
+    static _QueryInterface(value, Interface)
+    {
+        return value ? BeClasses.QueryThisInterface(value, Interface, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
+    }
 
     /**
      * The rows attributes are found among, by origin: Carbon's own (BLUE) by default, as Carbon's member table
@@ -182,9 +196,10 @@ export class IRootReaderBase
         {
             // Quirk, reproduced: a class without ICustomPersist does not consume the
             // block, so the stream is left at its size field (IRootReader.cpp:84-88).
-            if (definition.isCustomPersist)
+            const customPersist = IRootReaderBase._QueryInterface(instance, ICustomPersist);
+            if (customPersist !== null)
             {
-                this.ReadBinaryBlock(instance, attributeName);
+                this.ReadBinaryBlock(customPersist, attributeName);
             }
         }
         else
