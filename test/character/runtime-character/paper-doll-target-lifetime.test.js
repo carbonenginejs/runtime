@@ -11,7 +11,7 @@ import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 // bits to CjsPaperDollInstance.RebuildTargets so they are baked again.
 
 const SECOND = 10000000;
-const build = { CheckActive() {}, Ready: value => value };
+const signal = new AbortController().signal;
 
 /** A device with an empty registry, a settable clock, and the stub backend on the main-thread context. */
 function setup(t)
@@ -43,7 +43,7 @@ function setup(t)
 /** A doll with one compositor owning a head target, and a front instance that records what it is asked to rebuild. */
 function doll(t, context)
 {
-    const compositor = new CjsPaperDollCompositor(context, build);
+    const compositor = new CjsPaperDollCompositor(context, signal);
     t.after(() => compositor.Destruct());
     // The stub draws nothing and no frame clock runs here; the blit and the frame brackets are stood in so Draw's own
     // target handling runs.
@@ -89,7 +89,7 @@ test("a live doll that is not drawn keeps its composition targets", t =>
 
     assert.equal(surface.IsValid(), true, "renewed through the compositor that owns it");
     assert.equal(target._renderTarget, surface);
-    assert.equal(character.Update(), false);
+    assert.equal(character.Update([]), false);
     assert.deepEqual(rebuilt, [], "nothing was released, so nothing is baked again");
 });
 
@@ -110,7 +110,7 @@ test("a doll that stops being asked has its targets freed, and its next Update b
     // The doll is used again. It is not good until the device tick has prepared the target, and a bake attempted
     // before then draws nothing.
     assert.equal(character.IsGood(), false);
-    assert.equal(character.Update(), true);
+    assert.equal(character.Update([]), true);
     assert.deepEqual(rebuilt, [ PaperDollTarget.HEAD ], "the freed target's bit goes to RebuildTargets");
     assert.equal(compositor._targetRevisions.get(target), revision, "no surface yet, so nothing was drawn");
 
@@ -119,7 +119,7 @@ test("a doll that stops being asked has its targets freed, and its next Update b
     const recreated = target.GetRenderTarget();
     assert.ok(recreated && recreated.IsValid() && recreated !== surface, "blank, so it must be baked again");
 
-    assert.equal(character.Update(), true);
+    assert.equal(character.Update([]), true);
     assert.deepEqual(rebuilt, [ PaperDollTarget.HEAD, PaperDollTarget.HEAD ]);
     assert.equal(compositor._targetRevisions.get(target), revision + 1, "this time the bake drew into the target");
     assert.equal(bakes(), 2);
@@ -129,7 +129,7 @@ test("a doll that stops being asked has its targets freed, and its next Update b
 test("a target made without bits asks for every target", t =>
 {
     const { device, context, at } = setup(t);
-    const compositor = new CjsPaperDollCompositor(context, build);
+    const compositor = new CjsPaperDollCompositor(context, signal);
     t.after(() => compositor.Destruct());
     compositor.MakeTarget(8, 8);
     device._PreparePendingResources();

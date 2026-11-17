@@ -50,7 +50,7 @@ async function prepared(t)
 {
   services(t);
   const build = { content: { root: ROOT, sex: "female" }, report: {}, CheckActive() {}, Ready: value => value };
-  const composition = new CjsPaperDollComposition(null, build);
+  const composition = new CjsPaperDollComposition(null, new AbortController().signal);
   const compositor = composition.compositor = new StubCompositor();
   const definition = new CjsPaperDollDefinition();
   const decals = await CjsPaperDollMapDecalSource.prepareAll(composition, definition, build);

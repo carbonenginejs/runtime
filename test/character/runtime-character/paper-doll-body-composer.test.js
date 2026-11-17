@@ -21,7 +21,7 @@ class StubCompositor
 async function prepared()
 {
   const build = { report: {}, CheckActive() {}, Ready: value => value };
-  const composition = new CjsPaperDollComposition(null, build);
+  const composition = new CjsPaperDollComposition(null, new AbortController().signal);
   const compositor = composition.compositor = new StubCompositor();
   // The skin target's body output, which the body diffuse copies.
   composition.AddOutput({ target: PaperDollTarget.SKIN, region: "body", channel: "DiffuseMap", width: 2048, height: 2048, base: () => null });

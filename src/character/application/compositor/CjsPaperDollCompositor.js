@@ -1,5 +1,6 @@
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { blue } from "#blue";
+import { CjsSchema } from "#schema";
 import { vec4 } from "#math/vec4";
 import { PixelFormat } from "#consts/render-context";
 import { RenderingMode } from "#consts/graphics";
@@ -56,10 +57,10 @@ export class CjsPaperDollCompositor
     _context = null;
 
     /**
-     * The build this compositor serves: its cancellation check (`CheckActive`) and `Ready(promise)`.
-     * @type {?{ CheckActive: function(): void, Ready: function(Promise<*>): Promise<*> }}
+     * Cancellation owned by this compositor's caller; shared resource loads are never cancelled.
+     * @type {?AbortSignal}
      */
-    _build = null;
+    _signal = null;
 
     /**
      * The targets made with a mip chain, which `Finish` regenerates.
@@ -84,25 +85,27 @@ export class CjsPaperDollCompositor
 
     /**
      * @param {object} context The main render context.
-     * @param {{ CheckActive: function(): void, Ready: function(Promise<*>): Promise<*> }} build The build it serves: its
-     *   cancellation check after every read and draw, and the wait that a cancellation interrupts.
+     * @param {AbortSignal} signal Stops this compositor after reads and before drawing or binding.
+     * @adapted Paper-doll composition has no Carbon counterpart; cancellation uses the caller's standard signal.
      */
-    constructor(context, build)
+    constructor(context, signal)
     {
         this._context = context;
-        this._build = build;
+        this._signal = signal;
     }
 
     /**
      * A texture resource by path, ready. Resource identity is the source path plus ex, as TriTextureParameter's.
      * @param {string} path The texture's `res:` or `dynamic:` path.
      * @returns {Promise<object>} The ready resource.
+     * @adapted Host-owned paper-doll cancellation uses a standard AbortSignal.
      */
     async Texture(path)
     {
+        this._signal.throwIfAborted();
         const result = blue.resMan.GetResource(path);
         await blue.resMan.Ready(result);
-        this._build.CheckActive();
+        this._signal.throwIfAborted();
         return result;
     }
 
@@ -141,10 +144,14 @@ export class CjsPaperDollCompositor
      * @param {object} detail The colourise detail texture.
      * @param {object} zones Its zone map texture.
      * @returns {Promise<number[]>} The colour areas.
+     * @adapted Host-owned paper-doll cancellation uses a standard AbortSignal.
      */
     async ColorAreas(detail, zones)
     {
-        return this._build.Ready(blue.characterLibrary.FetchMaterialMaskAreas(detail.GetPath(), zones.GetPath()));
+        this._signal.throwIfAborted();
+        const areas = await blue.characterLibrary.FetchMaterialMaskAreas(detail.GetPath(), zones.GetPath());
+        this._signal.throwIfAborted();
+        return areas;
     }
 
     /**
@@ -154,14 +161,16 @@ export class CjsPaperDollCompositor
      * @param {Object<string, ArrayLike<number>>} [vectors={}] Vector parameters by name.
      * @param {Object<string, number>} [scalars={}] Scalar parameters by name.
      * @returns {Promise<Tr2Effect>} The effect.
+     * @adapted Host-owned paper-doll cancellation uses a standard AbortSignal.
      */
     async Effect(name, resources, vectors = {}, scalars = {})
     {
+        this._signal.throwIfAborted();
         const value = new Tr2Effect();
         this.effects.push(value);
         value.SetEffectPathName("res:/graphics/effect/utility/compositing/" + name + ".fx");
         await blue.resMan.Ready(value.effectResource);
-        this._build.CheckActive();
+        this._signal.throwIfAborted();
         for (const [ key, resource ] of Object.entries(resources))
         {
             value.SetResourceTexture2D(key, resource.GetPath());
@@ -183,9 +192,11 @@ export class CjsPaperDollCompositor
      * @param {number} [targets=~0] The `PaperDollTarget` bits to bake again when the idle sweep frees this target;
      *   every target when the caller does not say.
      * @returns {Tr2RenderTarget} The render target.
+     * @adapted Host-owned paper-doll cancellation uses a standard AbortSignal.
      */
     MakeTarget(width, height, mips = false, targets = ~0)
     {
+        this._signal.throwIfAborted();
         const target = new Tr2RenderTarget();
         // Carbon refuses to generate mips for BGR formats (Tr2TextureAL.GenerateMipMaps), so a mipped target is RGBA.
         target.Create(width, height, mips ? 1 + Math.floor(Math.log2(Math.max(width, height))) : 1,
@@ -220,13 +231,14 @@ export class CjsPaperDollCompositor
      * WebGPU work queue encodes it only inside a frame, so it runs in one, as each draw does.
      * @param {Tr2RenderTarget} target The target; one without mips is left alone.
      * @returns {void}
+     * @adapted Host-owned paper-doll cancellation uses a standard AbortSignal.
      */
     Finish(target)
     {
         if (!this._mipped.has(target)) return;
         // Nothing was drawn into a target with no surface (see Draw), so there is no chain to regenerate.
         if (!target.GetRenderTarget()) return;
-        this._build.CheckActive();
+        this._signal.throwIfAborted();
         Tr2Renderer.BeginFrame();
         Tr2Renderer.BeginRenderContext();
         try
@@ -317,10 +329,11 @@ export class CjsPaperDollCompositor
      * @param {boolean} [clear=false] Whether to clear the whole target first.
      * @param {boolean} [writeRGBA=clear] Whether to write RGBA as is (opaque states) rather than add (alpha-additive).
      * @returns {void}
+     * @adapted Host-owned paper-doll cancellation uses a standard AbortSignal.
      */
     Draw(target, width, height, value, region, clear = false, writeRGBA = clear)
     {
-        this._build.CheckActive();
+        this._signal.throwIfAborted();
 
         // A target the idle sweep freed has no surface until the device tick prepares it. Nothing is drawn, and its
         // bits stay marked so the next update bakes it.
@@ -370,10 +383,11 @@ export class CjsPaperDollCompositor
      * @param {object[]} effects The material consumers, with their selected shader reflection ready.
      * @returns {Promise<{bindings: Map<object, TriTextureRes>, complete: function(boolean): void}>} Prepared bindings
      *   and their ownership completion. No material parameter is changed here.
+     * @adapted Host-owned paper-doll cancellation uses a standard AbortSignal.
      */
     async PublishMaterials(effects)
     {
-        this._build.CheckActive();
+        this._signal.throwIfAborted();
         if (this._disposed) throw new Error("Compositor closed");
         const requests = new Map();
         const bindings = new Map();
@@ -390,7 +404,8 @@ export class CjsPaperDollCompositor
                     const name = names[j];
                     const parameter = effect.GetResourceByName(name);
                     const resource = parameter?.GetResource();
-                    let target = resource?.wrappedRenderTarget;
+                    const texture = CjsSchema.cast(resource, TriTextureRes);
+                    let target = texture ? texture.wrappedRenderTarget : null;
                     if (!target)
                     {
                         for (const [ candidate, record ] of this._publications)
@@ -420,7 +435,7 @@ export class CjsPaperDollCompositor
                 let resource = request.previous?.resource;
                 if (request.source)
                 {
-                    this._build.CheckActive();
+                    this._signal.throwIfAborted();
                     if (this._disposed) throw new Error("Compositor closed");
                     const bitmap = new Tr2HostBitmap();
                     try
@@ -428,7 +443,7 @@ export class CjsPaperDollCompositor
                         if (!await pipeline.Execute(bitmap, new Map(), undefined,
                             { source: request.source, renderContext: this._context }))
                             throw new Error("Composition sRGB publication failed");
-                        this._build.CheckActive();
+                        this._signal.throwIfAborted();
                         if (this._disposed || this._targetRevisions.get(target) !== request.revision)
                             throw new Error("Composition changed during sRGB publication");
                         resource = new TriTextureRes();
@@ -462,7 +477,7 @@ export class CjsPaperDollCompositor
                 completed = true;
                 for (const [ target, record ] of created)
                 {
-                    if (accepted && !this._disposed)
+                    if (accepted && !this._disposed && !this._signal.aborted)
                     {
                         this._publications.get(target)?.resource.Shutdown();
                         this._publications.set(target, record);
@@ -498,9 +513,11 @@ export class CjsPaperDollCompositor
      * @param {object} source The texture.
      * @returns {Promise<object>} The source itself when already full colour, else its expansion's texture resource.
      * @throws {Error} For a compact source that does not cover its whole image.
+     * @adapted Host-owned paper-doll cancellation uses a standard AbortSignal.
      */
     async Material(source)
     {
+        this._signal.throwIfAborted();
         const type = this._Encoding(source);
         if (type !== 0 && type !== 4) return source;
         if (CjsPaperDollCompositor.crop(source).some((v, i) => v !== CjsPaperDollCompositor.full[i])) throw Error("Material expansion requires full-space input " + source.path);
@@ -681,12 +698,14 @@ export class CjsPaperDollCompositor
      * The layers a worn item's map draws where it has none of its own: transparent diffuse and specular, and a flat
      * normal (0.5, 0.5 in the two-channel encoding), each over the whole target.
      * @returns {Promise<Record<"DiffuseMap"|"NormalMap"|"SpecularMap", { effect: object, region: Float32Array }>>}
+     * @adapted Host-owned paper-doll cancellation uses a standard AbortSignal.
      */
     async NeutralLayers()
     {
         const layers = {};
         for (const [ key, color ] of [ [ "DiffuseMap", "0,0,0,0" ], [ "NormalMap", "0.5,0.5,0,1" ], [ "SpecularMap", "0,0,0,0" ] ])
             layers[key] = { effect: await this.Simple(await this.Texture("dynamic:/color/" + color), CjsPaperDollCompositor.full), region: CjsPaperDollCompositor.full };
+        this._signal.throwIfAborted();
         return layers;
     }
 
@@ -699,6 +718,7 @@ export class CjsPaperDollCompositor
      *   the detail's coverage; `patterns`: the patterned palettes the item offers (palette path to its pattern), each
      *   prepared as a patternblit diffuse when the diffuse is colourised.
      * @returns {Promise<CjsPaperDollMaterialLayer>} The layer.
+     * @adapted Host-owned paper-doll cancellation uses a standard AbortSignal.
      */
     async CreateMaterialLayer({ detail, zones = null, normal = null, specular = null }, palette, { coverage = false, patterns = new Map() } = {})
     {
@@ -710,6 +730,7 @@ export class CjsPaperDollCompositor
         layer.NormalMap = normal ? { effect: await covered(normal), region: crop(normal) } : null;
         layer.SpecularMap = specular ? { effect: await covered(specular), region: crop(specular) } : null;
         if (layer.colourised) for (const [ path, pattern ] of patterns) layer.patterns.set(path, await this._Patterned(detail, zones, pattern));
+        this._signal.throwIfAborted();
         return layer;
     }
 

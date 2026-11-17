@@ -4,7 +4,8 @@ import { CjsCharacterLibraryManager, CjsPaperDollDefinition, CjsPaperDollInstanc
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 
 // The archetype reads its sex's default morphs from the library; a bare library holds the shipped defaults.
-installBlueServices({ characterLibrary: new CjsCharacterLibraryManager() }, false);
+const library = new CjsCharacterLibraryManager();
+installBlueServices({ characterLibrary: library }, false);
 
 /** The smallest foundation the archetype accepts: a head declaring it, a generic head and a body. */
 function Foundation()
@@ -36,24 +37,24 @@ test("sculpt weights reach the foundation binding as a shape-only edit", () =>
     doll.archetype.Configure([ Foundation() ], { option: "archetype", strength: 1 });
     const { foundations, bindings } = Bindings();
     const instance = new CjsPaperDollInstance().Initialize({ error: message => assert.fail(message), ...bindings });
-    instance.Update(doll);
+    instance.Update(doll, library.GetExclusiveParts());
     assert.deepEqual(foundations.at(-1).sculpt, {});
 
     doll.archetype.SetSculpt("CheeksUpper_rightShape", 0.4);
     doll.archetype.SetSculpt("thinShape", -1.5);
     assert.equal(doll.archetype.IsDirty(), true);
     assert.equal(doll.archetype.IsFoundationDirty(), false, "a sculpt keeps the foundation's materials");
-    instance.Update(doll);
+    instance.Update(doll, library.GetExclusiveParts());
     assert.deepEqual(foundations.at(-1).sculpt, { CheeksUpper_rightShape: Math.fround(0.4), thinShape: -1.5 });
 
     // Unchanged: nothing rebuilds.
     doll.archetype.SetSculpt("thinShape", -1.5);
-    assert.equal(instance.Update(doll), false);
+    assert.equal(instance.Update(doll, library.GetExclusiveParts()), false);
 
     doll.archetype.SetSculpt("thinShape", 0);
     assert.deepEqual(doll.archetype.GetSculpts(), { CheeksUpper_rightShape: Math.fround(0.4) });
     doll.archetype.ClearSculpts();
-    instance.Update(doll);
+    instance.Update(doll, library.GetExclusiveParts());
     assert.deepEqual(foundations.at(-1).sculpt, {});
 });
 

@@ -1,5 +1,4 @@
 import { meta } from "#schema";
-import { blue } from "#blue";
 import { CjsCharacterAppearanceResolver } from "../model/resolution/CjsCharacterAppearanceResolver.js";
 import { CjsPaperDollDefinition } from "./CjsPaperDollDefinition.js";
 import { CjsCharacterLibraryManager } from "../library/CjsCharacterLibraryManager.js";
@@ -112,10 +111,12 @@ export class CjsPaperDollInstance
      * failed targets retry. Edits made during a binding remain dirty for the
      * following Update.
      * @param {import("./CjsPaperDollDefinition.js").CjsPaperDollDefinition} definition The settings to build from.
+     * @param {string[][]} exclusiveGroups The current exclusive part groups supplied by the caller; an empty array applies none.
      * @returns {boolean} Whether any output was rebuilt.
      * @throws {Error} Whatever a binding throws; the failed targets are rebuilt on the next Update.
+     * @cjs Applies caller-supplied character rules; Carbon has no paper-doll application.
      */
-    Update(definition)
+    Update(definition, exclusiveGroups)
     {
         if (this._applying) return false;
         const archetype = definition.archetype;
@@ -124,7 +125,7 @@ export class CjsPaperDollInstance
         // A geometry-only strength edit must not rebuild skin or cosmetic maps.
         const forced = definition.IsForced();
         const dirtyTargets = definition.GetDirtyTargets() | this._targetDirty;
-        CjsPaperDollInstance.exclusiveParts(definition, this._exclusiveWorn, blue.characterLibrary.GetExclusiveParts());
+        CjsPaperDollInstance.exclusiveParts(definition, this._exclusiveWorn, exclusiveGroups);
         for (const [ name, resolving ] of CjsPaperDollInstance.holdParts(definition))
             resolving.catch(error => this._bindings.error(name + " could not be held on: " + error.message));
         const suppression = this._suppression = CjsPaperDollInstance.suppress(definition);

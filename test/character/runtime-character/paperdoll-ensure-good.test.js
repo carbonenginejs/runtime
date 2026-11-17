@@ -28,7 +28,7 @@ async function hiddenDoll(manager, name)
 {
   const [ texture, skeleton, clip ] = [ "texture", "skeleton", "clip" ].map(kind => manager.GetResource(`res:/${name}/${kind}.json`));
   await Promise.all([ texture, skeleton, clip ].map(resource => manager.Ready(resource)));
-  const compositor = new CjsPaperDollCompositor(null, null);
+  const compositor = new CjsPaperDollCompositor(null, new AbortController().signal);
   // Stands in for a Tr2Effect: its IsGood renews the texture it draws from.
   compositor.effects.push({ IsGood: () => texture.IsGood() });
   const doll = new CjsPaperDoll();
@@ -73,7 +73,7 @@ test("a destructed doll renews nothing it owned", async t =>
 
 test("a bad character dependency never skips later renewals or the geometry owner link", () =>
 {
-  const calls = [], doll = new CjsPaperDoll(), compositor = new CjsPaperDollCompositor(null, null);
+  const calls = [], doll = new CjsPaperDoll(), compositor = new CjsPaperDollCompositor(null, new AbortController().signal);
   const dependency = (name, good) => ({ IsGood(owner) { calls.push([name, owner]); return good; } });
   compositor.effects.push(dependency("effect1", false), dependency("effect2", true));
   doll.compositors = [compositor];

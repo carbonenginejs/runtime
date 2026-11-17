@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { CjsCharacterLibraryManager, CjsPaperDollDefinition, CjsPaperDollInstance } from "../../../npm/dist/character/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 
-// The paper doll asks the installed library for its rules (the exclusive part groups).
-installBlueServices({ characterLibrary: new CjsCharacterLibraryManager() }, false);
+// The caller supplies exclusive groups; the installed library also supplies archetype defaults.
+const library = new CjsCharacterLibraryManager();
+installBlueServices({ characterLibrary: library }, false);
 
 /** The smallest foundation the archetype accepts: a head declaring it, a generic head and a body. */
 function Foundation()
@@ -45,19 +46,19 @@ test("a top's tuck state is captured into the body pass and rebuilds it when cha
     const doll = Doll();
     const { calls, bindings } = Bindings();
     const instance = new CjsPaperDollInstance().Initialize({ error: message => assert.fail(message), ...bindings });
-    instance.Update(doll);
+    instance.Update(doll, library.GetExclusiveParts());
     assert.deepEqual(calls.body, [ 0 ]);
 
     CjsSchema.setValues(doll.topMiddle, { tuck: 3 });
-    assert.equal(instance.Update(doll), true);
+    assert.equal(instance.Update(doll, library.GetExclusiveParts()), true);
     assert.deepEqual(calls.body, [ 0, 3 ]);
 
     // Unchanged: nothing rebuilds.
     CjsSchema.setValues(doll.topMiddle, { tuck: 3 });
-    assert.equal(instance.Update(doll), false);
+    assert.equal(instance.Update(doll, library.GetExclusiveParts()), false);
 
     doll.topMiddle.Reset();
-    instance.Update(doll);
+    instance.Update(doll, library.GetExclusiveParts());
     assert.equal(doll.topMiddle.tuck, 0);
     assert.equal(calls.body.at(-1), 0);
 });

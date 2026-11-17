@@ -60,13 +60,15 @@ export class CjsPaperDollManager
     /**
      * Applies every doll's pending edits, in the order the dolls were added.
      * Runs before the frame, never inside a render pass.
+     * @param {string[][]} exclusiveGroups The current exclusive part groups supplied by the caller, applied to every doll.
      * @returns {boolean} Whether any doll rebuilt an output.
      * @throws {Error} Whatever a doll's bindings throw; later dolls are not updated this call.
+     * @cjs Applies caller-supplied character rules; Carbon has no paper-doll application.
      */
-    Update()
+    Update(exclusiveGroups)
     {
         let rebuilt = false;
-        for (const doll of this.dolls) rebuilt = doll.Update() || rebuilt;
+        for (const doll of this.dolls) rebuilt = doll.Update(exclusiveGroups) || rebuilt;
         return rebuilt;
     }
 

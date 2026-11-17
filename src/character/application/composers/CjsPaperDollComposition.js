@@ -36,12 +36,12 @@ export class CjsPaperDollComposition
 
     /**
      * @param {object} context The main render context.
-     * @param {{ CheckActive: function(): void, Ready: function(Promise<*>): Promise<*> }} build The build served, as
-     *   `CjsPaperDollCompositor` takes it.
+     * @param {AbortSignal} signal Cancellation for this composition's compositor.
+     * @adapted Paper-doll composition has no Carbon counterpart; the host owns cancellation.
      */
-    constructor(context, build)
+    constructor(context, signal)
     {
-        this.compositor = new CjsPaperDollCompositor(context, build);
+        this.compositor = new CjsPaperDollCompositor(context, signal);
     }
 
     /**

@@ -1,5 +1,7 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { meta, type } from "#schema";
+import { CjsSchema, meta, type } from "#schema";
+import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
+import { TriTextureRes } from "../../trinity/resources/texture/TriTextureRes.js";
 import { CjsPaperDollDefinition } from "./CjsPaperDollDefinition.js";
 
 /**
@@ -52,6 +54,24 @@ export class CjsPaperDoll
      */
     animationResources = null;
 
+    /** One aggregate material publication in flight; concurrent calls share it. @type {?Promise<void>} */
+    publication = null;
+
+    /** Initial or failed publication still needs completion. @type {boolean} */
+    publicationNeeded = true;
+
+    /** The material bindings from the last fully completed publication. @type {Map<object, object>} */
+    _completedBindings = new Map();
+
+    /** Captured composed bindings retained for a retry after a failed readback. @type {?Map<object, object>} */
+    _requestedBindings = null;
+
+    /** Each texture parameter's live composition output, before publication replaces it. @type {Map<object, object>} */
+    _liveBindings = new Map();
+
+    /** Whether teardown has ended this doll's publication ownership. @type {boolean} */
+    _disposed = false;
+
     /**
      * @param {CjsPaperDollDefinition} [definition] The character's settings; a new, empty definition when omitted.
      */
@@ -63,10 +83,12 @@ export class CjsPaperDoll
     /**
      * Applies the definition's pending edits to the front instance. A composition target the idle sweep freed
      * comes back blank, so the targets its compositors report are baked again first.
+     * @param {string[][]} exclusiveGroups The current library's mutually exclusive part groups.
      * @returns {boolean} Whether any output was rebuilt; false with no front instance.
      * @throws {Error} Whatever the instance's bindings throw.
+     * @cjs Applies caller-supplied character rules; Carbon has no paper-doll application.
      */
-    Update()
+    Update(exclusiveGroups)
     {
         if (!this.front) return false;
 
@@ -74,7 +96,93 @@ export class CjsPaperDoll
         for (const compositor of this.compositors) released |= compositor.TakeReleasedTargets();
         if (released) this.front.RebuildTargets(released);
 
-        return this.front.Update(this.definition);
+        return this.front.Update(this.definition, exclusiveGroups);
+    }
+
+    /**
+     * Publishes every compositor's prepared material bindings together. Live composed outputs remain bound while
+     * readbacks run. A failure restores the last completed bindings and retains the requested outputs for retry.
+     * An aborted or destroyed owner discards prepared outputs without touching its material parameters again.
+     *
+     * @cjs Coordinates this doll's compositors; Carbon has no paper-doll publication transaction.
+     * @param {object[]} effects This character's material consumers.
+     * @param {AbortSignal} signal Cancellation for this character build, including replacement or host closure.
+     * @param {boolean} [changed=true] Capture newly composed bindings, or retry the previous captured set.
+     * @returns {Promise<void>} Shared completion while a publication is in flight.
+     */
+    PublishMaterials(effects, signal, changed = true)
+    {
+        if (this.publication) return this.publication;
+        signal.throwIfAborted();
+        if (this._disposed) throw new Error("Paper doll is destroyed");
+        this.publicationNeeded = true;
+
+        if (changed || !this._requestedBindings)
+        {
+            this._requestedBindings = new Map();
+            for (const effect of effects)
+            {
+                for (const resourceParameter of effect.resources)
+                {
+                    const parameter = CjsSchema.cast(resourceParameter, TriTextureParameter);
+                    if (!parameter) continue;
+                    const resource = parameter.GetResource();
+                    const texture = CjsSchema.cast(resource, TriTextureRes);
+                    if (texture && texture.wrappedRenderTarget) this._liveBindings.set(parameter, resource);
+                    const live = resource === this._completedBindings.get(parameter) ? this._liveBindings.get(parameter) : null;
+                    this._requestedBindings.set(parameter, live ?? resource);
+                }
+            }
+        }
+        const desired = this._requestedBindings;
+
+        // Capture every compositor before yielding, including successful preparations before a synchronous failure.
+        const operation = (async () =>
+        {
+            const pending = [];
+            try
+            {
+                for (const [ parameter, resource ] of desired) parameter.SetResource(resource);
+                for (const compositor of this.compositors) pending.push(compositor.PublishMaterials(effects));
+            }
+            catch (error)
+            {
+                pending.push(Promise.reject(error));
+            }
+            const results = await Promise.allSettled(pending);
+            const prepared = results.filter(result => result.status === "fulfilled").map(result => result.value);
+
+            try
+            {
+                signal.throwIfAborted();
+                if (this._disposed) throw new Error("Paper doll is destroyed");
+                const failed = results.find(result => result.status === "rejected");
+                if (failed) throw failed.reason;
+                const completed = new Map(desired);
+                for (const result of prepared)
+                    for (const [ parameter, resource ] of result.bindings) completed.set(parameter, resource);
+                for (const [ parameter, resource ] of completed) parameter.SetResource(resource);
+                for (const result of prepared) result.complete(true);
+                this._completedBindings = completed;
+                this._requestedBindings = null;
+                this.publicationNeeded = false;
+            }
+            catch (error)
+            {
+                try
+                {
+                    if (!signal.aborted && !this._disposed)
+                        for (const [ parameter, resource ] of this._completedBindings) parameter.SetResource(resource);
+                }
+                finally
+                {
+                    for (const result of prepared) result.complete(false);
+                }
+                throw error;
+            }
+        })();
+        this.publication = operation.finally(() => { this.publication = null; });
+        return this.publication;
     }
 
     /**
@@ -136,6 +244,10 @@ export class CjsPaperDoll
      */
     OnDestruct()
     {
+        this._disposed = true;
+        this._completedBindings.clear();
+        this._requestedBindings = null;
+        this._liveBindings.clear();
         this.compositors = [];
         this.skeletonResource = null;
         this.animationResources = null;

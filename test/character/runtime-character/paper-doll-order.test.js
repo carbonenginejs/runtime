@@ -4,15 +4,16 @@ import assert from "node:assert/strict";
 import { CjsCharacterLibraryManager, CjsPaperDollDefinition, CjsPaperDollInstance, PaperDollLayer, PaperDollTarget } from "../../../npm/dist/character/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 
-// The paper doll asks the installed library for its rules (the exclusive part groups).
-installBlueServices({ characterLibrary: new CjsCharacterLibraryManager() }, false);
+// The caller supplies exclusive groups; the installed library also supplies archetype defaults.
+const library = new CjsCharacterLibraryManager();
+installBlueServices({ characterLibrary: library }, false);
 
 /** One instance per bindings object, so repeated updates keep their applied state. */
 const instances = new WeakMap();
 function Update(definition, bindings)
 {
     if (!instances.has(bindings)) instances.set(bindings, new CjsPaperDollInstance().Initialize({ error: message => assert.fail(message), ...bindings }));
-    return instances.get(bindings).Update(definition);
+    return instances.get(bindings).Update(definition, library.GetExclusiveParts());
 }
 
 /** The smallest foundation the archetype accepts: a head declaring it, a generic head and a body. */

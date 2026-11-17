@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { CjsCharacterLibraryManager, CjsPaperDoll, CjsPaperDollDefinition, CjsPaperDollInstance, CjsPaperDollManager } from "../../../npm/dist/character/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 
-// The paper doll asks the installed library for its rules (the exclusive part groups).
-installBlueServices({ characterLibrary: new CjsCharacterLibraryManager() }, false);
+// The caller supplies exclusive groups; the installed library also supplies archetype defaults.
+const library = new CjsCharacterLibraryManager();
+installBlueServices({ characterLibrary: library }, false);
 
 /** Records which dynamics a manager adds and removes. */
 function Scene()
@@ -36,7 +37,7 @@ test("a doll without a front instance updates nothing", () =>
     const doll = new CjsPaperDoll();
     assert.ok(doll.definition instanceof CjsPaperDollDefinition);
     assert.equal(doll.back, null);
-    assert.equal(doll.Update(), false);
+    assert.equal(doll.Update(library.GetExclusiveParts()), false);
 });
 
 test("the manager puts each doll's objects in its scene and takes them out again", () =>
@@ -62,12 +63,12 @@ test("two dolls build from their own definitions: an edit to one never reaches t
     const first = Doll("first"), second = Doll("second");
     manager.AddDoll(first.doll);
     manager.AddDoll(second.doll);
-    manager.Update();
+    manager.Update(library.GetExclusiveParts());
     first.bindings.heads.length = second.bindings.heads.length = 0;
 
     CjsSchema.setValues(first.doll.definition.lipstick, { option: "lipstick_01" });
-    assert.equal(manager.Update(), true);
+    assert.equal(manager.Update(library.GetExclusiveParts()), true);
     assert.deepEqual(first.bindings.heads, [ "lipstick_01" ]);
     assert.deepEqual(second.bindings.heads, [], "the other doll's head pass did not run");
-    assert.equal(manager.Update(), false, "nothing is pending afterwards");
+    assert.equal(manager.Update(library.GetExclusiveParts()), false, "nothing is pending afterwards");
 });

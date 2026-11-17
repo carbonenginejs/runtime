@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { CjsCharacterLibraryManager, CjsPaperDollDefinition, CjsPaperDollInstance } from "../../../npm/dist/character/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 
-// The paper doll asks the installed library for its rules (the exclusive part groups).
-installBlueServices({ characterLibrary: new CjsCharacterLibraryManager() }, false);
+// The caller supplies exclusive groups; the installed library also supplies archetype defaults.
+const library = new CjsCharacterLibraryManager();
+installBlueServices({ characterLibrary: library }, false);
 
 /** The smallest foundation the archetype accepts, with the generic head at its content path. */
 function Foundation()
@@ -32,15 +33,15 @@ test("the head capture says whether a worn item occludes the generic head, and a
     const noop = () => {};
     const instance = new CjsPaperDollInstance().Initialize({ error: message => assert.fail(message), foundation: noop, skin: noop, surface: noop, eyes: noop,
         head: state => heads.push(state.headOccluded), body: noop });
-    instance.Update(doll);
+    instance.Update(doll, library.GetExclusiveParts());
     assert.deepEqual(heads, [ false ]);
 
     // The robe is not a head part: selecting it must still re-capture the head, whose occlusion it changes.
     CjsSchema.setValues(doll.outer, { option: "robe" });
-    instance.Update(doll);
+    instance.Update(doll, library.GetExclusiveParts());
     assert.deepEqual(heads, [ false, true ]);
 
     CjsSchema.setValues(doll.outer, { enabled: false });
-    instance.Update(doll);
+    instance.Update(doll, library.GetExclusiveParts());
     assert.deepEqual(heads, [ false, true, false ]);
 });

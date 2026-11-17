@@ -55,7 +55,7 @@ async function prepared(t)
 {
   const { fetched } = services(t);
   const build = { content: { root: "res:/graphics/character/female/paperdoll/", sex: "female" }, report: {}, CheckActive() {}, Ready: value => value };
-  const composition = new CjsPaperDollComposition(null, build);
+  const composition = new CjsPaperDollComposition(null, new AbortController().signal);
   const compositor = composition.compositor = new StubCompositor();
   const skin = new CjsPaperDollSkinComposer(composition, build);
   const doll = definition(), notes = [], body = [ { SetResource(value) { this.bound = value; } } ];

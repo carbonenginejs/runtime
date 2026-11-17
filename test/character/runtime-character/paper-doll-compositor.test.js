@@ -6,7 +6,7 @@ import { RealizeTexture } from "../../../npm/dist/trinity/core/Tr2ImageIOHelpers
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { PixelFormat } from "../../../npm/dist/global/consts/renderContext/index.js";
 
-const build = { CheckActive() {}, Ready: value => value };
+const signal = new AbortController().signal;
 
 function stubContext(t)
 {
@@ -51,7 +51,7 @@ test("a material layer draws its pattern for a patterned palette, else its diffu
 test("the compositor makes, finishes and releases its targets; a composition target draws through it", t =>
 {
     const context = stubContext(t);
-    const compositor = new CjsPaperDollCompositor(context, build);
+    const compositor = new CjsPaperDollCompositor(context, signal);
     const plain = compositor.MakeTarget(64, 32);
     const mipped = compositor.MakeTarget(64, 32, true);
     assert.deepEqual(compositor.targets, [ plain, mipped ]);
@@ -77,7 +77,7 @@ test("the compositor makes, finishes and releases its targets; a composition tar
 
 test("the compositor's encoding flags follow the source's channel count", t =>
 {
-    const compositor = new CjsPaperDollCompositor(stubContext(t), build);
+    const compositor = new CjsPaperDollCompositor(stubContext(t), signal);
     assert.deepEqual(compositor._Flags({ format: PixelFormat.PIXEL_FORMAT_R8_UNORM }, "texture"), { texture_L8: 1, texture_L8A8: 0 });
     assert.deepEqual(compositor._Flags({ format: PixelFormat.PIXEL_FORMAT_R8G8_UNORM }, "zonemap"), { zonemap_L8: 0, zonemap_L8A8: 1 });
     assert.deepEqual(compositor._Flags({ format: PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM }, "detailmap"), { detailmap_L8: 0, detailmap_L8A8: 0 });
@@ -103,7 +103,7 @@ function material(resources, srgb = [ "DiffuseMap", "SpecularMap" ])
 
 test("publication uses selected reflection only for owned diffuse/specular and shares one readback per target", async t =>
 {
-    const compositor = new CjsPaperDollCompositor(stubContext(t), build);
+    const compositor = new CjsPaperDollCompositor(stubContext(t), signal);
     t.after(() => compositor.Destruct());
     const colour = compositor.TargetTexture(4, 2, true);
     const normal = compositor.TargetTexture(4, 2);
@@ -161,7 +161,7 @@ test("publication uses selected reflection only for owned diffuse/specular and s
 
 test("publication rejects missing reflection and disposes retained readback handles on failure or closure", async t =>
 {
-    const compositor = new CjsPaperDollCompositor(stubContext(t), build);
+    const compositor = new CjsPaperDollCompositor(stubContext(t), signal);
     t.after(() => compositor.Destruct());
     const target = compositor.TargetTexture(2, 2);
     const effect = material({ DiffuseMap: target.resource });
@@ -182,4 +182,20 @@ test("publication rejects missing reflection and disposes retained readback hand
     await assert.rejects(compositor.PublishMaterials([ effect ]), /changed during sRGB publication/);
     assert.equal(retained.IsValid(), false, "the retained value is released even when the build closes");
     assert.equal(compositor._publications.size, 0);
+});
+
+test("a prepared publication cannot be adopted after its character is cancelled", async t =>
+{
+    const controller = new AbortController();
+    const compositor = new CjsPaperDollCompositor(stubContext(t), controller.signal);
+    t.after(() => compositor.Destruct());
+    const target = compositor.TargetTexture(2, 2);
+    const effect = material({ DiffuseMap: target.resource });
+    const prepared = await compositor.PublishMaterials([ effect ]);
+    const resource = prepared.bindings.get(effect.GetResourceByName("DiffuseMap"));
+    controller.abort(new Error("character replaced"));
+    prepared.complete(true);
+    assert.equal(compositor._publications.size, 0);
+    assert.equal(resource.GetBitmap(), null, "cancelled preparation releases its unpublished bytes");
+    assert.equal(effect.GetResourceByName("DiffuseMap").GetResource(), target.resource);
 });
