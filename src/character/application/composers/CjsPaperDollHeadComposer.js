@@ -1,5 +1,7 @@
+import { blue } from "#blue";
 import { CjsPaperDollInstance } from "../CjsPaperDollInstance.js";
 import { PaperDollTarget } from "../paperDollOrder.js";
+import { CjsPaperDollCompositor } from "../compositor/CjsPaperDollCompositor.js";
 import { CjsPaperDollComposition } from "./CjsPaperDollComposition.js";
 
 /**
@@ -90,6 +92,33 @@ export class CjsPaperDollHeadComposer
     Apply(capture)
     {
         this.composition.Apply(PaperDollTarget.HEAD, capture);
+    }
+
+    /**
+     * Composes the library's eyelash detail and zones into their configured target. The caller owns the registered
+     * compositor, including cleanup when preparation fails; source textures remain owned by resMan.
+     * @param {object} context The main render context.
+     * @param {{ signal: AbortSignal, Ready: function(Promise<*>): Promise<*>, compositors: object[] }} build The build's
+     *   cancellation, waits and live compositor owners.
+     * @param {string} sex The authored asset family passed to the library.
+     * @returns {Promise<{texture: object, specular: string, inputs: object, detailCutout: Float32Array,
+     *   zoneCutout: Float32Array, shader: string, dispose: function(): boolean}>} The composed material and its facts.
+     * @adapted Approved application composition moved from Graphene; Carbon has no native paper-doll counterpart.
+     */
+    static async composeLashes(context, build, sex)
+    {
+        const inputs = await build.Ready(blue.characterLibrary.FetchEyelashes(sex));
+        const compositor = new CjsPaperDollCompositor(context, build.signal);
+        build.compositors.push(compositor);
+        const detail = await compositor.Texture(inputs.detail), zone = await compositor.Texture(inputs.zones);
+        const detailCutout = CjsPaperDollCompositor.crop(detail), zoneCutout = CjsPaperDollCompositor.crop(zone);
+        const effect = await compositor.ColorizedCopy(detail, detailCutout, zone, zoneCutout, inputs.colors);
+        const lashes = compositor.TargetTexture(inputs.width, inputs.height);
+        lashes.Draw(effect, detailCutout, true);
+        return {
+            texture: lashes.resource, specular: inputs.specular, inputs, detailCutout, zoneCutout,
+            shader: effect.effectFilePath, dispose: () => compositor.Destruct()
+        };
     }
 
 }
