@@ -257,13 +257,15 @@ test("compose publishes before the schema hook and late own names update mapped 
   const names = new URL("../../src/blue/compose/className.js", import.meta.url).href;
   execFileSync(process.execPath, [ "--input-type=module", "--eval", `
     import assert from "node:assert/strict";
-    import { carbonInterfaceDecorator, installInterface, registerGraphType } from ${JSON.stringify(compose)};
+    import { carbonInterfaceDecorator, installInterface, registerGraphType, setInterfaceClassResolver } from ${JSON.stringify(compose)};
     import { ClassInfo } from ${JSON.stringify(classInfo)};
     import { CJS_CLASS_NAME } from ${JSON.stringify(names)};
     class Other { static className = "EarlyOther"; }
     class NamedBase { static className = "EarlyNamedBase"; }
     class Unnamed extends NamedBase {}
     class Early { static className = "EarlyReceiver"; }
+    const registrations = new Map([["EarlyOther", Other], ["EarlyNamedBase", NamedBase], ["EarlyReceiver", Early]]);
+    setInterfaceClassResolver(name => registrations.get(name) ?? null);
     registerGraphType(Other);
     registerGraphType(NamedBase);
     carbonInterfaceDecorator([Other])(Unnamed);
@@ -273,6 +275,7 @@ test("compose publishes before the schema hook and late own names update mapped 
     assert.equal(info.declared, null);
     assert.equal(info.lifetime, null);
     Object.defineProperty(Unnamed, CJS_CLASS_NAME, {value:"EarlyOwnName"});
+    registrations.set("EarlyOwnName", Unnamed);
     registerGraphType(Unnamed);
     assert.ok(info.interfaces.has("EarlyOwnName"));
     assert.equal(info.interfaces.has("EarlyNamedBase"), false);
@@ -294,6 +297,8 @@ test("flat interface membership inherits an absent own table but stops at an exp
   class Parent { static className = "ClosureAbsentParent"; }
   class Inherited extends Parent { static className = "ClosureAbsentInherited"; }
   class Explicit extends Parent { static className = "ClosureAbsentExplicit"; }
+  const { registerClass } = await import("../../src/blue/exposure/classes/registry.js");
+  for (const Constructor of [ Contract, Parent, Inherited, Explicit ]) registerClass({ name: Constructor.className, type: Constructor });
   registerGraphType(Contract);
   carbonInterfaceDecorator([ Contract ])(Parent);
   registerGraphType(Inherited);

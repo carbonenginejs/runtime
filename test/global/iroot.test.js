@@ -17,6 +17,7 @@ blue.interface()(RootTestObject);
 blue.chainTo(IRoot)(RootTestObject);
 
 class RootTestChild extends RootTestObject {}
+CjsSchema.define(RootTestChild, { name: "IRootTestChild" });
 blue.interface()(RootTestChild);
 blue.chainTo(RootTestObject)(RootTestChild);
 
@@ -45,6 +46,7 @@ test("instance and service queries honor explicit exposure instead of method inh
 {
   class Hidden {}
   class Child extends RootTestObject {}
+  CjsSchema.define(Child, { name: "IRootExplicitChild" });
   blue.interface(IRoot)(Child);
   const value = new Child();
   assert.equal(value.QueryInterface(Child), value);
@@ -55,6 +57,7 @@ test("instance and service queries honor explicit exposure instead of method inh
   assert.equal(classes.QueryThisInterface(value, Hidden, value.constructor, 1), null);
   // Existing classes have not yet migrated to extends IRoot.
   class Legacy {}
+  CjsSchema.define(Legacy, { name: "IRootLegacySelf" });
   blue.interface()(Legacy);
   const legacy = new Legacy();
   assert.equal(classes.QueryThisInterface(legacy, Legacy, legacy.constructor), legacy);

@@ -43,6 +43,7 @@ import { IBlueClasses } from "./IBlueClasses.js";
 import { BlueRttiType } from "./BlueRttiType.js";
 import { Copier } from "./Copier.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { EDITFLAGS } from "../../global/consts/blue.js";
 import { registerClassInfo } from "../schema/compileClassInfo.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
@@ -238,7 +239,8 @@ export class BlueClasses extends IBlueClasses
    *   here, and JavaScript has no offsets, so it is `self` or null. `type` is
    *   the class itself, a JavaScript class being its own type information. The
    *   log names the class without Carbon's module prefix, which JavaScript
-   *   classes do not carry.
+   *   classes do not carry. The graph compiles table/chain membership into a flat IID set;
+   *   the requested constructor must own the registration for its IID name.
    * @param {object} self The object to query.
    * @param {Function} riid The interface or class to ask for.
    * @param {Function|null} type The class whose exposure table is walked, usually `self.constructor`.
@@ -247,7 +249,9 @@ export class BlueClasses extends IBlueClasses
    */
   QueryThisInterface(self, riid, type, options = BlueClasses.BLUEQIOPT.BEQI_NONE)
   {
-    if (mappedInterfaces(type).has(riid)) return self;
+    const iid = CjsSchema.getClassName(riid);
+    if (typeof type === "function" && iid !== null && getClassRegistration(iid)?.type === riid
+      && CjsGraph._getTypeInfo(type).interfaces.has(iid)) return self;
     if (type && (options & BlueClasses.BLUEQIOPT.BEQI_SILENT) === 0)
     {
       CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "Interface %s not found on class %s",

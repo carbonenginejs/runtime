@@ -383,6 +383,17 @@ export class CjsGraph
     if (value instanceof Contract) return value;
     const Constructor = value.constructor;
     if (typeof Constructor !== "function") return null;
+    return this._getTypeInfo(Constructor).bases.includes(Contract) ? value : null;
+  }
+
+  /**
+   * Returns the type record, building an undeclared class's inherited facts once without defining values.
+   * @cjs JavaScript subclasses can first appear at a query; discovery does not change graph declarations.
+   * @param {Function} Constructor The class whose type facts are requested.
+   * @returns {ClassInfo} Its shared record with current base and interface closures.
+   */
+  static _getTypeInfo(Constructor)
+  {
     const info = ClassInfo.of(Constructor);
     // No own declaration is fabricated: a later values definition can still supply its type facts.
     if (!info._typeCompiled)
@@ -392,7 +403,7 @@ export class CjsGraph
       this._build([ info ]);
       this._setDerived(info, true);
     }
-    return info.bases.includes(Contract) ? value : null;
+    return info;
   }
 
   /**
@@ -419,7 +430,9 @@ export class CjsGraph
         for (const item of names)
         {
           const mapped = typeof item === "function" ? this._classes.get(item) : null;
-          const name = typeof item === "function" ? mapped?._typeDeclaration?.name ?? mapped?.declared?.name : item;
+          const name = typeof item === "function"
+            ? mapped?._typeDeclaration ? mapped._typeDeclaration.name : mapped?.declared?.name
+            : item;
           // The dependency on the constructor is already recorded. Its later registration supplies the IID.
           if (typeof item === "function" && name == null) continue;
           if (typeof name !== "string" || !name) throw new TypeError("Graph interfaces must be registered IID names.");

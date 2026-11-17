@@ -42,7 +42,9 @@ export function registerGraphType(Constructor)
         : Object.hasOwn(Constructor, "className") && typeof Constructor.className === "string" ? Constructor.className : null;
     const own = hasOwnInterfaceTable(Constructor);
     return CjsGraph._defineType(Constructor, {
-        name,
+        // A stable spelling alone is not an IID: an unregistered class can repeat another class's name.
+        // Keep its constructor references so actual registration can supply the name later.
+        name: name !== null && resolveInterfaceClass(name) === Constructor ? name : null,
         bases: baseList(Constructor),
         interfaces: own ? [ "IRoot", ...ownMappedInterfaces(Constructor) ] : null,
         chainTo: own ? exposureChainTo(Constructor) : null

@@ -6,9 +6,85 @@ import { CjsSchema, type } from "../../src/blue/schema/index.js";
 import * as CcpLog from "../../src/global/logging/ccpLog.js";
 import * as classRegistry from "../../src/blue/exposure/classes/registry.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+import { registerGraphType } from "../../src/blue/compose/interface.js";
 import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
 
 const { ClassRegistrarNullFactory, getClassRegistrationRevision } = classRegistry;
+
+test("QI requires the requested IID's own registration, including late mapped names", () =>
+{
+  class Contract {}
+  class Holder {}
+  class Late {}
+  CjsSchema.define(Contract, { name: "QIRegisteredContract" });
+  CjsSchema.define(Holder, { name: "QIRegisteredHolder" });
+  CjsSchema.be.interface(Contract, Late)(Holder);
+  class InheritedName extends Contract {}
+  class Spoof { static className = "QIRegisteredContract"; }
+  const value = new Holder(), classes = new BlueClasses(), silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;
+  assert.equal(classes.QueryThisInterface(value, Contract, Holder, silent), value);
+  assert.equal(classes.QueryThisInterface(value, InheritedName, Holder, silent), null);
+  assert.equal(classes.QueryThisInterface(value, Spoof, Holder, silent), null);
+  assert.equal(classes.QueryThisInterface(value, Late, Holder, silent), null);
+  CjsSchema.define(Late, { name: "QILateMappedContract" });
+  assert.equal(classes.QueryThisInterface(value, Late, Holder, silent), value);
+  assert.equal(CjsSchema.cast(value, Contract), null, "mapping an IID does not add a native base");
+
+  class MappedSpoof { static className = "QIRegisteredContract"; }
+  class SpoofHolder {}
+  class ValueContract { static className = "QIIndependentValueName"; }
+  classRegistry.registerClass({ name: ValueContract.className, type: ValueContract });
+  registerGraphType(MappedSpoof);
+  // An independent values definition cannot override the explicit unregistered IID fact.
+  CjsGraph.define(MappedSpoof, { name: "QIIndependentValueName" });
+  CjsSchema.define(SpoofHolder, { name: "QIMappedSpoofHolder" });
+  CjsSchema.be.interface(MappedSpoof)(SpoofHolder);
+  const spoofHolder = new SpoofHolder();
+  assert.equal(classes.QueryThisInterface(spoofHolder, Contract, SpoofHolder, silent), null,
+    "mapping an unregistered name collision must not expose the registered constructor");
+  assert.equal(classes.QueryThisInterface(spoofHolder, ValueContract, SpoofHolder, silent), null,
+    "a values name cannot replace an explicitly absent IID");
+  CjsSchema.define(MappedSpoof, { name: "QIFormerSpoofOwnName" });
+  assert.equal(classes.QueryThisInterface(spoofHolder, MappedSpoof, SpoofHolder, silent), spoofHolder);
+  assert.equal(classes.QueryThisInterface(spoofHolder, Contract, SpoofHolder, silent), null);
+});
+
+test("QI discovers inherited tables without changing an active traversal and observes later table edits", () =>
+{
+  class First {}
+  class Later {}
+  class Parent {}
+  class Child extends Parent {}
+  class Explicit extends Parent {}
+  class Root {}
+  CjsSchema.define(First, { name: "QIDiscoveryFirst" });
+  CjsSchema.define(Later, { name: "QIDiscoveryLater" });
+  CjsSchema.define(Parent, { name: "QIDiscoveryParent" });
+  CjsSchema.be.interface(First)(Parent);
+  CjsSchema.define(Explicit, { name: "QIDiscoveryExplicit" });
+  CjsSchema.be.interface()(Explicit);
+  CjsGraph.define(Root, { name: "QIDiscoveryTraversalRoot" });
+  const classes = new BlueClasses(), value = new Child(), explicit = new Explicit(), silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;
+  const revision = CjsGraph._revision;
+  assert.equal(CjsGraph.traverse(new Root(), () => {
+    assert.equal(classes.QueryThisInterface(value, First, Child, silent), value);
+  }), 1);
+  const info = ClassInfo.of(Child), interfaces = info.interfaces;
+  assert.equal(CjsGraph._revision, revision);
+  assert.equal(info.declared, null);
+  assert.equal(info.lifetime, null);
+  assert.equal(classes.QueryThisInterface(value, Child, Child, silent), null, "an inherited name is not its own IID");
+  assert.equal(classes.QueryThisInterface(value, First, Child, silent), value);
+  assert.equal(info.interfaces, interfaces, "a warm query reuses the published closure");
+  assert.equal(classes.QueryThisInterface(explicit, First, Explicit, silent), null);
+  assert.equal(CjsSchema.cast(explicit, Parent), explicit);
+  assert.equal(classes.QueryThisInterface(explicit, Parent, Explicit, silent), null, "native bases do not bypass the own table");
+  assert.equal(classes.QueryThisInterface(explicit, First, Parent, silent), explicit, "the supplied type controls the query");
+  CjsSchema.be.interface(Later)(Parent);
+  assert.equal(classes.QueryThisInterface(value, Later, Child, silent), value);
+  assert.equal(classes.QueryThisInterface(explicit, Later, Explicit, silent), null);
+});
 
 
 class Unschemed
@@ -402,6 +478,8 @@ test("QueryThisInterface walks the exposure table and chain, logging a miss unle
   assert.equal(classes.QueryThisInterface(child, IThing, child.constructor), child);
   assert.deepEqual(errors, []);
 
+  assert.equal(classes.QueryThisInterface(child, IThing, null), null);
+  assert.deepEqual(errors, [], "a missing type does not log, as in Carbon");
   assert.equal(classes.QueryThisInterface(child, Unrelated, child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
   assert.deepEqual(errors, []);
   assert.equal(classes.QueryThisInterface(child, Unrelated, child.constructor), null);
