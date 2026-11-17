@@ -697,3 +697,95 @@ test("standalone dictionary list admission follows canonical IList registration 
   `, readerURL, schemaURL, listURL, classesURL ], { encoding: "utf8", timeout: 15000 });
   assert.equal(probe.status, 0, probe.error?.message ?? (probe.stderr || probe.stdout));
 });
+
+test("ordinary-array live owner notifications use canonical IListNotify admission in an isolated process", () =>
+{
+  const readerURL = new URL("../../src/blue/formats/graph/DictReader.js", import.meta.url).href;
+  const schemaURL = new URL("../../src/blue/schema/index.js", import.meta.url).href;
+  const notifyURL = new URL("../../src/blue/exposure/IListNotify.js", import.meta.url).href;
+  const classesURL = new URL("../../src/blue/exposure/BlueClasses.js", import.meta.url).href;
+  const constantsURL = new URL("../../src/global/consts/blue.js", import.meta.url).href;
+  const probe = spawnSync(process.execPath, [ "--input-type=module", "--eval", `
+    import assert from "node:assert/strict";
+    const { DictReader } = await import(process.argv[1]);
+    const { CjsSchema, type } = await import(process.argv[2]);
+    const { IListNotify } = await import(process.argv[3]);
+    const { BlueClasses } = await import(process.argv[4]);
+    const { BLUELISTEVENT } = await import(process.argv[5]);
+    const { BELIST_UNLOADSTART, BELIST_INSERTED } = BLUELISTEVENT;
+    const be = CjsSchema.exposure;
+    class Item { value = 0; }
+    CjsSchema.decorateField(Item, "value", be.mapAttribute(be.READWRITE | be.PERSIST), type.int32);
+    be.define("DictOwnerAdmissionItem")(Item);
+    class Owner
+    {
+      items = [new Item()];
+      events = [];
+      OnListModified(event, key, key2, value, list) { this.events.push([event, key, list.length]); }
+    }
+    function defineOwner(Constructor, name, interfaces = [])
+    {
+      CjsSchema.be.interface(...interfaces)(Constructor);
+      CjsSchema.decorateField(Constructor, "items", be.mapAttribute(be.READWRITE | be.PERSIST), type.list("DictOwnerAdmissionItem"));
+      be.define(name)(Constructor);
+    }
+    defineOwner(Owner, "DictOwnerAdmissionOwner", [IListNotify]);
+    class Chained extends Owner {}
+    CjsSchema.be.chainTo(Owner)(Chained);
+    defineOwner(Chained, "DictOwnerAdmissionChained");
+    class Omitted extends Owner {}
+    defineOwner(Omitted, "DictOwnerAdmissionOmitted");
+    class NativeOnly extends IListNotify
+    {
+      items = [new Item()];
+      events = [];
+      OnListModified(event) { this.events.push(event); }
+    }
+    defineOwner(NativeOnly, "DictOwnerAdmissionNativeOnly");
+    function check(Constructor, declarations, admitted)
+    {
+      const owner = new Constructor(), held = owner.items;
+      new DictReader({ declarations }).ReadInto(owner, { items: [{value: 2}, null] });
+      assert.equal(owner.items, held);
+      assert.equal(held.length, 2);
+      assert.ok(held[0] instanceof Item);
+      assert.equal(held[0].value, 2);
+      assert.equal(held[1], null);
+      assert.deepEqual(owner.events, admitted ? [[BELIST_UNLOADSTART, 0, 1], [BELIST_INSERTED, 1, 1]] : []);
+    }
+    for (const declarations of [false, true])
+    {
+      check(Owner, declarations, true);
+      check(Chained, declarations, true);
+      check(Omitted, declarations, false);
+      check(NativeOnly, declarations, false);
+      const created = new DictReader({ declarations }).CreateObject({ items: [{value: 3}, null] }, Owner);
+      assert.equal(created.items[0].value, 3);
+      assert.equal(created.items[1], null);
+      assert.deepEqual(created.events, []);
+    }
+    const classes = new BlueClasses();
+    const registration = classes.GetClassRegistration("IListNotify");
+    assert.ok(registration);
+    try
+    {
+      classes.UnregisterClasses([{ name: "IListNotify" }]);
+      assert.equal(classes.QueryThisInterface(new Owner(), IListNotify, Owner, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
+      for (const declarations of [false, true])
+      {
+        check(Owner, declarations, false);
+        check(Chained, declarations, false);
+      }
+    }
+    finally
+    {
+      classes.RegisterClasses([registration]);
+    }
+    for (const declarations of [false, true])
+    {
+      check(Owner, declarations, true);
+      check(Chained, declarations, true);
+    }
+  `, readerURL, schemaURL, notifyURL, classesURL, constantsURL ], { encoding: "utf8", timeout: 15000 });
+  assert.equal(probe.status, 0, probe.error?.message ?? (probe.stderr || probe.stdout));
+});

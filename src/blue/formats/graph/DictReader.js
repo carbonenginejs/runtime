@@ -962,7 +962,8 @@ export class DictReader extends IRootReaderBase
     }
 
     const created = this._options.declarations === true ? this._created.has(instance) : this._anchors.isCreated(instance);
-    if (Array.isArray(current) && !created && mappedInterfaces(instance.constructor).has(IListNotify))
+    if (Array.isArray(current) && !created
+      && BeClasses.QueryThisInterface(instance, IListNotify, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
     {
       return this._ReadLiveList(instance, field, current, source, itemClassName);
     }
