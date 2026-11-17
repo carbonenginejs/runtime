@@ -12,23 +12,20 @@
 // before it defines its own classes, so the two never import each other.
 import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
 import { CJS_CLASS_NAME } from "../compose/className.js";
-import { baseList, exposureChainTo, ownMappedInterfaces, registerGraphType, setExposureChangeListener } from "../compose/interface.js";
+import { baseList, exposureChainTo, mappedInterfaces, ownMappedInterfaces, registerGraphType, setExposureChangeListener } from "../compose/interface.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { getRegisteredConstructor, registerClass } from "../exposure/classes/registry.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../global/blueexposure/VarEntry.js";
-import { GRAPH_TYPES } from "../../global/graph/graphTypes.js";
+import { isTransportedDeclaration } from "../compose/fieldFlags.js";
+import { GRAPH_TYPES, GraphMemberFlags } from "../../global/graph/graphTypes.js";
 import { blueEnums } from "../enums/CjsBlueEnumRegistry.js";
 
 /** The schema, from `installClassInfoCompile`. @type {typeof import("./CjsSchema.js").CjsSchema} */
 let Schema = null;
 
-/**
- * Defines a class to the graph from its declarations, from `installGraphDefine`. Null until CjsBlueGraph has
- * loaded: it reads classes that are themselves compiled here, and defines those when it hands this over.
- * @type {((Constructor: Function, name: string) => object)|null}
- */
-let DefineGraphClass = null;
+/** Ownership of the graph view on the existing record; explicit standalone definitions carry no mark. */
+const SCHEMA_DEFINITION = Symbol("schema graph definition");
 
 /** Every class compiled so far, for a late change to a base class to reach its subclasses. */
 const COMPILED = new Set();
@@ -499,6 +496,7 @@ export function compileClassInfo(Constructor)
     }
   }
 
+  const graphRows = new Map();
   const rows = Schema.orderByExposureRows(Constructor, declared.filter(member => member.exposure));
   for (const member of rows)
   {
@@ -508,6 +506,7 @@ export function compileClassInfo(Constructor)
     row.owner = ci;
     ci.memberTable.push(row);
     ci._declarations.set(row, member);
+    graphRows.set(member, row);
   }
 
   // mPyMethodTable holds the class's methods and its parents' along the exposure chain. Only a method with an
@@ -529,7 +528,9 @@ export function compileClassInfo(Constructor)
   }
 
   // The class is declared: the graph holds its definition from here, and again after each recompile.
-  defineGraphClass(Constructor, schema.className);
+  if (getRegisteredConstructor(schema.className) === Constructor
+    && (ci.declared === null || ci.declared[SCHEMA_DEFINITION] === true))
+    publishGraphDefinition(Constructor, schema.className, schema, ci, graphRows);
 
   // The classes chaining to this one see its new rows through parentClassInfo; their own derived state
   // (hidden keys, method tables, persisted members) is rebuilt.
@@ -538,25 +539,120 @@ export function compileClassInfo(Constructor)
 }
 
 /**
- * Defines a compiled class to the graph, when it is the class registered under the name. A class whose name
- * another holds has no registration, and no definition.
- *
+ * Republishes only the graph view for the compatibility adapter, including an explicit alias.
+ * Normal declarations publish while compiling their rows and never enter this path.
+ * @cjs Preserves the adapter's graph-only operation without rebuilding Blue tables or reader caches.
  * @param {Function} Constructor The class.
- * @param {string} name Its registered name.
+ * @param {string} name The explicit graph name.
+ * @returns {ClassInfo} The shared record.
  */
-function defineGraphClass(Constructor, name)
+export function defineGraphClass(Constructor, name)
 {
-  if (DefineGraphClass !== null && getRegisteredConstructor(name) === Constructor) DefineGraphClass(Constructor, name);
+  const schema = Schema.getDeclaredSchema(Constructor);
+  const ci = ClassInfo.exposeToBlue(Constructor), rows = new Map();
+  for (const field of [ ...schema.members, ...schema.properties ])
+  {
+    const key = field.key ?? field.name, index = field.index ?? -1;
+    const row = ci.memberTable.find(each => each.name === field.name && each.key === key && each.index === index
+      && ci.declarationOf(each).declaringClass === field.declaringClass);
+    if (row !== undefined) rows.set(field, row);
+  }
+  return publishGraphDefinition(Constructor, name, schema, ci, rows);
 }
 
 /**
- * Takes the function that defines a class to the graph. CjsBlueGraph calls it once, when it loads.
- *
- * @param {(Constructor: Function, name: string) => object} define Defines one class from its declarations.
+ * Publishes the graph's view of this compile's declarations and actual rows.
+ * @cjs Temporary selection and row associations are discarded; ClassInfo owns the resulting rows.
+ * @param {Function} Constructor The class.
+ * @param {string} name Its graph name.
+ * @param {object} schema The declaration export already read by this compile.
+ * @param {ClassInfo} ci The shared record.
+ * @param {Map<object, VarEntry>} rows This compile's declaration-to-row associations.
+ * @returns {ClassInfo} The shared record.
  */
-export function installGraphDefine(define)
+function publishGraphDefinition(Constructor, name, schema, ci, rows)
 {
-  DefineGraphClass = define;
+  const own = new Set(), Parent = registeredParent(Constructor);
+  for (let type = Constructor; type && type !== Parent; type = Object.getPrototypeOf(type)) own.add(type);
+  const fields = [], names = new Set();
+  for (const declarations of [ schema.members, schema.properties ])
+  {
+    for (const field of declarations)
+    {
+      if (!own.has(field.declaringClass) || names.has(field.name) || !isTransportedDeclaration(field)) continue;
+      names.add(field.name);
+      fields.push(field);
+    }
+  }
+  const ordered = Schema.orderByExposureRows(Constructor, fields);
+  const carried = new Set(ordered.map(field => rows.get(field)));
+  for (const row of ci.memberTable)
+  {
+    if (!carried.has(row)) CjsGraph.compileMember({ ...graphMember(ci.declarationOf(row)), row });
+  }
+
+  const mapped = mappedInterfaces(Constructor), parent = Object.getPrototypeOf(Constructor);
+  const chained = exposureChainTo(Constructor), definition = schema.structureDefinition;
+  let layout = null;
+  if (definition)
+  {
+    const keys = new Map(schema.members.map(member => [ member.name, member.key ]));
+    layout = {
+      size: definition.size, boundaries: definition.boundaries ?? [],
+      fields: definition.members.map(({ name: field, offset, type }) => ({ name: field, key: keys.get(field), offset, dataType: type }))
+    };
+  }
+  return CjsGraph.define(Constructor, {
+    [SCHEMA_DEFINITION]: true,
+    name,
+    customPersist: mapped.has(getRegisteredConstructor("ICustomPersist")),
+    list: mapped.has(getRegisteredConstructor("IList")),
+    proxy: mapped.has(getRegisteredConstructor("IBlueObjectProxy")),
+    layout,
+    ui: () => graphUI(Constructor),
+    ownValues: Constructor.ownValues === true,
+    interfaces: Array.from(mapped, item => Schema.getClassName(item)),
+    bases: parent === Function.prototype ? baseList(Constructor).slice() : [ parent, ...baseList(Constructor) ],
+    chainTo: chained === null ? null : Schema.getClassName(chained),
+    members: ordered.map(field =>
+    {
+      const member = graphMember(field), row = rows.get(field);
+      if (row !== undefined) member.row = row;
+      return member;
+    })
+  });
+}
+
+/**
+ * The graph fields of one declaration; Carbon's row fields remain on the supplied VarEntry.
+ * @cjs Uses the same type translation as the native member table.
+ * @param {object} field The declaration.
+ * @returns {object} Graph member input.
+ */
+function graphMember(field)
+{
+  return {
+    name: field.name, key: field.key, index: field.index, role: field.role,
+    flags: getDeclaredEditFlags(field)
+      | (field.type?.binary === true ? GraphMemberFlags.BINARY : 0)
+      | (field.type?.runtimeOnly === true ? GraphMemberFlags.RUNTIMEONLY : 0)
+      | (field.type?.nullable === true ? GraphMemberFlags.NULLABLE : 0),
+    ...declaredMemberType(field.type, field.key).graph
+  };
+}
+
+/**
+ * Resolves presentation only when an editor asks, without retaining a second declaration snapshot.
+ * @cjs Uses the same dictionary selection as existing reader and writer presentation.
+ * @param {Function} Constructor The class.
+ * @returns {{members: object}} Presentation by member name.
+ */
+function graphUI(Constructor)
+{
+  const members = {};
+  for (const field of Schema.getDictionaryDeclarations(Constructor).fields)
+    if (field.jessica) members[field.name] = field.jessica;
+  return { members };
 }
 
 /**

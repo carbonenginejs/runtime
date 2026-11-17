@@ -197,9 +197,8 @@ test("public exposure edits change event eligibility on already defined graph va
     assert.deepEqual(CjsGraph.from(Edited, { value: 3 }).events, [ "initialize" ]);
 });
 
-test("Blue's values adapter supplies events through the shared interface record", async () =>
+test("Blue declarations supply events through the shared interface record", () =>
 {
-    await import("../../src/blue/formats/graph/CjsBlueGraph.js");
     class Item { value = 0; }
     CjsSchema.decorateField(Item, "value", CjsSchema.exposure.mapAttribute(EDITFLAGS.READWRITE | EDITFLAGS.PERSIST), type.float32);
     CjsSchema.define(Item, { name: "GraphInterfaceBridgeItem" });

@@ -44,8 +44,6 @@ const CONTAINER_KINDS = new Set([ "list", "array", "map", "set" ]);
 
 /** Kinds read as a list of objects or values (BlueList). */
 const LIST_KINDS = new Set([ "list", "array" ]);
-import { isTransportedDeclaration } from "../compose/fieldFlags.js";
-const VIEWS = new WeakMap();
 
 /**
  * `IRootReaderBase` - reads one member of an instance by the member's type.
@@ -398,44 +396,14 @@ export class IRootReaderBase
   }
 
   /**
-   * Selects the JavaScript dictionary values view, not native persistence.
-   * Derived owners claim exposed names first; within one owner stored members
-   * precede live properties. A property takes part only when it is persisted
-   * (`isTransportedDeclaration`). Filters run after selection, without falling back
-   * to a shadowed declaration; a decorated redeclaration already carries the
-   * metadata it inherits, resolved by the schema. This keeps export/import
-   * addressing identical, including the unrestricted all-fields values view.
+   * Returns the schema-owned dictionary selection used by readers, writers and graph presentation.
+   * @cjs Retains the reader entry point without owning another declaration view.
    * @param {Function} Constructor Declared class.
-   * @returns {object} Selected fields and their exact-name lookup map.
+   * @returns {object} Selected fields and exact-name lookup.
    */
   static getDictionaryDeclarations(Constructor)
   {
-      const schema = CjsSchema.getSchema(Constructor);
-      const levels = CjsSchema.getExposedDeclarations(Constructor);
-      const previous = VIEWS.get(Constructor);
-      // getSchema invalidates its identity on schema and registration revisions; the levels change with the chain.
-      if (previous?.schema === schema && previous.levels === levels) return previous;
-
-      const fields = [];
-      const byName = new Map();
-      // FindEntry walks mParentClassInfo, which only EXPOSURE_CHAINTO sets (IRootReaderBase.cpp).
-      for (const level of levels)
-      {
-          for (const declarations of [level.members, level.properties])
-          {
-              for (const field of declarations)
-              {
-                  if (byName.has(field.name) || !isTransportedDeclaration(field)) continue;
-                  byName.set(field.name, field);
-                  fields.push(field);
-              }
-          }
-      }
-
-      // A class whose exposure is a bag walks in Carbon's member order (CjsSchema.orderByExposureRows); others keep this order.
-      const view = { schema, levels, fields: CjsSchema.orderByExposureRows(Constructor, fields), byName };
-      VIEWS.set(Constructor, view);
-      return view;
+    return CjsSchema.getDictionaryDeclarations(Constructor);
   }
 
   /**
