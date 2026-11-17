@@ -969,6 +969,36 @@ export class CjsCharacterLibraryManager
     }
 
     /**
+     * A beard option's baked diffuse dependants, in the order its metadata names them. Each dependant must be
+     * another beard option with a composed head diffuse and no model. Where several options name one part,
+     * the first listed option supplies its variation's map, as the original beard style table did.
+     * @param {object} option A beard option from `FetchOptions`.
+     * @returns {Promise<string[]>} Qualified diffuse texture paths, copied for the caller.
+     * @throws {Error} For a missing style, composed head diffuse, or a style with a model.
+     * @adapted Moves the application's beard dependency qualification from Graphene into the library.
+     */
+    FetchBeardDependencyDiffuses(option)
+    {
+        if (option.category !== "beard") throw new Error("Beard dependencies require a beard option");
+        return this._Query("beardDependencies|" + CjsCharacterLibraryManager._OptionKey(option), async () =>
+        {
+            const facts = await this.FetchOptionPart(option), styles = await this.FetchOptions(option.sex, "beard");
+            const candidates = await Promise.all(styles.map(async style => ({ option: style, facts: await this.FetchOptionPart(style) })));
+            const paths = [];
+            for (const part of facts.dependants)
+            {
+                const dependency = candidates.find(value => value.facts.part === part.toLowerCase());
+                if (!dependency || dependency.facts.models.length) throw new Error("Unqualified beard dependency " + part);
+                const maps = await this.FetchOptionMaps(dependency.option);
+                const diffuse = maps.roles.find(role => role.family === "comp" && role.region === "head" && role.suffix === "d")?.path;
+                if (!diffuse) throw new Error("Unqualified beard dependency " + part);
+                paths.push(diffuse);
+            }
+            return paths;
+        });
+    }
+
+    /**
      * An option's palettes by path, with their kinds (`paletteRecord`), by its category's rule (`GetCategoryRules`): `own`,
      * the `.color` files directly in its folder; `shared`, those, then those in the category's `colors/`; `variant`,
      * its own where its `.type`'s colour variant names one of them, else the category's `colors/`; `folders`, the

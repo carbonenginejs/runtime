@@ -72,6 +72,23 @@ export class CjsPaperDollBeardSource
     }
 
     /**
+     * Prepares baked head diffuse dependencies in authored order, leaving their layers with the supplied compositor.
+     * @param {string[]} paths Qualified diffuse paths from the character library.
+     * @returns {Promise<object[]>} The dependency diffuse layers in the same order.
+     * @adapted Moves the application's beard dependency layers from Graphene without changing selection.
+     */
+    async PrepareDependencies(paths)
+    {
+        const layers = [];
+        for (const path of paths)
+        {
+            const detail = await this._compositor.Texture(path);
+            layers.push((await this._compositor.CreateMaterialLayer({ detail }, null)).DiffuseMap);
+        }
+        return layers;
+    }
+
+    /**
      * Loads the optional maps and default palette together, then prepares the coverage-masked beard layer.
      * A baked diffuse substitutes for missing colourise detail; the supplied zones remain unchanged.
      * @param {{detail: ?string, zones: ?string, diffuse: ?string, normal: ?string, specular: ?string, palette: ?string}} style

@@ -17,7 +17,7 @@ const COLOR = "colors: [!!python/tuple [0.5,0,0,1], !!python/tuple [0,0.5,0,1], 
 const OPAQUE = "opaque";
 
 /** A synthetic build of the categories whose rules moved from Graphene: hair and accessories. */
-function fixture(t)
+function fixture(t, additions = {})
 {
     const text = new Map([
         // A style with a variation folder, its own palette its type does not name, and its colour areas stated.
@@ -73,6 +73,11 @@ function fixture(t)
         [ MALE + "beard/fiveoc/v1/comp_head_d.png", OPAQUE ],
         [ MALE + "beard/fiveoc/v1/default.color", COLOR ]
     ].map(([ path, value ]) => [ path.startsWith("res:") ? path : ROOT + path, value ]));
+    for (const [path, value] of Object.entries(additions))
+    {
+        if (value === null) text.delete(path);
+        else text.set(path, value);
+    }
     const cache = new RemoteFileCache();
     cache.AddFileIndex([ ...text.keys() ].map((path, index) => `${path},synthetic/${index},checksum,1`).join("\n"));
     const paths = new BluePaths();
@@ -391,6 +396,40 @@ test("beards: maps from the variation folder else the style's, every style's def
     assert.deepEqual((await library.FetchPalettes(beard)).map(record => male(record.path)), [ "beard/beard_01/default.color", "beard/fiveoc/v1/default.color" ]);
     assert.equal(male((await library.ResolveColors(fiveoc)).palette), "beard/fiveoc/v1/default.color", "a style takes its own default");
     assert.deepEqual(await library.FetchColorAreas(fiveoc), [], "a baked style paints no colour areas");
+});
+
+test("beard dependencies use authored order and the first matching option's variation diffuse", async t =>
+{
+    const library = fixture(t, {
+        [MALE + "beard/beard_01/metadata.yaml"]: META + "dependantModifiers: [beard/another, beard/fiveoc]\n",
+        [MALE + "beard/another/types/another.type"]: "!!python/tuple [beard/another, '', '']\n",
+        [MALE + "beard/another/comp_head_d.png"]: OPAQUE,
+        [MALE + "beard/fiveoc/types/z_other.type"]: "!!python/tuple [beard/fiveoc, '', '']\n"
+    });
+    const beard = (await library.FetchOptions("male", "beard")).find(option => option.id === "beard_01");
+    assert.deepEqual(await library.FetchBeardDependencyDiffuses(beard), [
+        MALE + "beard/another/comp_head_d.png", MALE + "beard/fiveoc/v1/comp_head_d.png"
+    ]);
+});
+
+test("beard dependencies reject unmatched parts, missing diffuse and model-bearing styles", async t =>
+{
+    const cases = [
+        { name: "unmatched", additions: { [MALE + "beard/beard_01/metadata.yaml"]: META + "dependantModifiers: [beard/absent]\n" } },
+        { name: "missing diffuse", additions: { [MALE + "beard/beard_01/metadata.yaml"]: META + "dependantModifiers: [beard/fiveoc]\n",
+            [MALE + "beard/fiveoc/comp_head_d.png"]: null, [MALE + "beard/fiveoc/v1/comp_head_d.png"]: null } },
+        { name: "model", additions: { [MALE + "beard/beard_01/metadata.yaml"]: META + "dependantModifiers: [beard/fiveoc]\n",
+            [MALE + "beard/fiveoc/fiveoc.black"]: OPAQUE } }
+    ];
+    for (const entry of cases)
+    {
+        await t.test(entry.name, async child =>
+        {
+            const library = fixture(child, entry.additions);
+            const beard = (await library.FetchOptions("male", "beard")).find(option => option.id === "beard_01");
+            await assert.rejects(library.FetchBeardDependencyDiffuses(beard), /Unqualified beard dependency/);
+        });
+    }
 });
 
 test("the shipped categories are records built from the shipped generic, every field carried", () =>

@@ -90,3 +90,17 @@ test("a texture failure propagates without disposing the caller's compositor", a
         specular: null, palette: null }), error => error === failure);
     assert.deepEqual(f.layers, []);
 });
+
+test("baked beard dependencies prepare ordered diffuse layers without palette or coverage", async t =>
+{
+    const f = fixture(t), paths = [ "first", "second" ];
+    f.compositor.CreateMaterialLayer = async (maps, colors) =>
+    {
+        f.calls.push([ "layer", maps.detail.path ]);
+        assert.equal(colors, null);
+        return { DiffuseMap: { path: maps.detail.path } };
+    };
+    assert.deepEqual(await f.source.PrepareDependencies(paths), [ { path: "first" }, { path: "second" } ]);
+    assert.deepEqual(f.calls, [ [ "texture", "first" ], [ "layer", "first" ],
+        [ "texture", "second" ], [ "layer", "second" ] ]);
+});
