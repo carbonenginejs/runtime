@@ -743,6 +743,32 @@ export class CjsPaperDollInstance
     }
 
     /**
+     * Labels one worn item's own and promoted utility shapes for the fitting walk. Its own occlusions protect no
+     * owner; promoted dependant occlusions keep their decoded protection. No source record is mutated.
+     *
+     * Ours (no Carbon counterpart): the client's paper doll is Python.
+     * @param {string} owner The wearing member or carrier part.
+     * @param {string} category The item's category.
+     * @param {{ path: string, occludes: string[], utility: { requests: object[], occlusions: object[] } }} record The selected option or carrier.
+     * @param {?{ requests: object[], occlusions: object[] }} [promoted] Shown dependant shapes.
+     * @returns {{ owner: string, category: string, path: string, occludes: string[], requests: object[], occlusions: object[] }} The fitting item.
+     */
+    static CreateFittingItem(owner, category, record, promoted = null)
+    {
+        return {
+            owner,
+            category,
+            path: record.path,
+            occludes: record.occludes,
+            requests: [ ...record.utility.requests, ...(promoted ? promoted.requests : []) ].map(request => ({ ...request, owner })),
+            occlusions: [
+                ...record.utility.occlusions.map(occlusion => ({ ...occlusion, protectedOwner: null, owner })),
+                ...(promoted ? promoted.occlusions : []).map(occlusion => ({ ...occlusion, owner }))
+            ]
+        };
+    }
+
+    /**
      * The fitting of the worn items (garments, the shown body carriers, hair and accessories): every item is active
      * unless the suppression walk suppressed its owner (a shown carrier is never occluded by an active item, so never
      * suppressed). The active items' utility shapes resolve by `resolveUtilityShapes`: an occluded shape is dropped,

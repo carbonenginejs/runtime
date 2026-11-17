@@ -55,3 +55,27 @@ test("a body carrier has no layer: its own setting applies, and a conflict with 
     const items = [ Item("carrier", [], [ "utilityshapes/pushdrapeshape#0.25" ]), Item("outer", [], [ "utilityshapes/pushdrapeshape#0.0" ]) ];
     assert.throws(() => CjsPaperDollInstance.fitting(definition, items, none), /No paper doll rule for utilityshapes\/pushdrapeshape/);
 });
+
+test("fitting item labels own and promoted shapes without mutating their sources", () =>
+{
+    const ownRequest = { modifierPath: "utilityshapes/own", targetName: "own", weight: 1 };
+    const ownOcclusion = { modifierPath: "utilityshapes/own", protectedOwner: "old" };
+    const dependantRequest = { modifierPath: "utilityshapes/tuck", targetName: "tuck", weight: .5 };
+    const dependantOcclusion = { modifierPath: "utilityshapes/tuck", protectedOwner: "topMiddle" };
+    const record = { path: "topmiddle/shirt", occludes: [ "topunderwear" ],
+        utility: { requests: [ ownRequest ], occlusions: [ ownOcclusion ] } };
+    const promoted = { requests: [ dependantRequest ], occlusions: [ dependantOcclusion ] };
+    const item = CjsPaperDollInstance.CreateFittingItem("topMiddle", "topmiddle", record, promoted);
+    assert.deepEqual(item, {
+        owner: "topMiddle", category: "topmiddle", path: "topmiddle/shirt", occludes: [ "topunderwear" ],
+        requests: [ { ...ownRequest, owner: "topMiddle" }, { ...dependantRequest, owner: "topMiddle" } ],
+        occlusions: [ { ...ownOcclusion, protectedOwner: null, owner: "topMiddle" },
+            { ...dependantOcclusion, owner: "topMiddle" } ]
+    });
+    item.requests[0].owner = "changed";
+    item.occlusions[1].protectedOwner = "changed";
+    assert.equal(ownRequest.owner, undefined);
+    assert.equal(ownOcclusion.protectedOwner, "old");
+    assert.equal(dependantOcclusion.protectedOwner, "topMiddle");
+    assert.equal(CjsPaperDollInstance.CreateFittingItem("carrier", "body", record).occlusions[0].protectedOwner, null);
+});
