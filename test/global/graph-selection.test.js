@@ -5,6 +5,31 @@ import { CjsGraph } from "../../src/global/graph/index.js";
 
 const matchClass = info => info.declared.resource === true;
 
+test("mapped implementations remain reachable without native inheritance across redefinitions", () =>
+{
+  class Contract {}
+  class Implementation {}
+  class Root { child = null; }
+  CjsGraph.define(Contract, { name: "SelectMappedContract" });
+  CjsGraph.define(Implementation, { name: "SelectMappedImplementation", resource: true });
+  CjsGraph.define(Root, { name: "SelectMappedRoot", members: [
+    { name: "child", type: "rootRef", edge: { kind: "ref", type: Contract } }
+  ] });
+  const root = new Root();
+  root.child = new Implementation();
+  const selection = CjsGraph.compileSelection({ matchClass });
+  assert.deepEqual(CjsGraph.select(root, selection, []), []);
+  assert.throws(() => CjsGraph.select(root, selection, [], { prune: false }), /not assignable/);
+  CjsGraph.define(Implementation, { name: "SelectMappedImplementation", interfaces: [ "SelectMappedContract" ], resource: true });
+  assert.deepEqual(CjsGraph.select(root, selection, []), [ root.child ]);
+  assert.deepEqual(CjsGraph.select(root, selection, [], { prune: false }), [ root.child ]);
+  CjsGraph.define(Implementation, { name: "SelectMappedImplementation", interfaces: [], resource: true });
+  assert.deepEqual(CjsGraph.select(root, selection, []), []);
+  assert.throws(() => CjsGraph.select(root, selection, [], { prune: false }), /not assignable/);
+  CjsGraph.define(Implementation, { name: "SelectMappedImplementation", interfaces: [ "SelectMappedContract" ], resource: true });
+  assert.deepEqual(CjsGraph.select(root, selection, []), [ root.child ]);
+});
+
 test("lifetime-only declarations remain unknown value edges until full registration", () =>
 {
   class Resource {}

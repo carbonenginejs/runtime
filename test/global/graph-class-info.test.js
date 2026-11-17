@@ -7,6 +7,54 @@ import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 /** Each member name once, the nearest class's first: the order a class's values are listed in. */
 const namesOf = info => [ ...new Set(info.compiled.members.map(member => member.name)) ];
 
+test("unwired graph cast discovers an undeclared subclass once and tracks later base changes", () =>
+{
+  class First {}
+  class Second {}
+  class Parent {}
+  class Intermediate extends Parent {}
+  class Child extends Intermediate {}
+  CjsGraph._defineType(Parent, { bases: [ First ], interfaces: [ "CastInheritedInterface" ] });
+  const child = new Child(), info = ClassInfo.of(Child);
+  assert.equal(info._typeCompiled, false);
+  assert.equal(CjsGraph.cast(child, First), child);
+  assert.equal(info.declared, null);
+  assert.equal(info.lifetime, null);
+  assert.equal(info._typeDeclaration, null);
+  assert.deepEqual(info.bases, [ Intermediate, Parent, First ]);
+  assert.ok(info.interfaces.has("CastInheritedInterface"));
+  const bases = info.bases, revision = CjsGraph._revision;
+  assert.equal(CjsGraph.cast(child, First), child);
+  assert.equal(info.bases, bases);
+  assert.equal(CjsGraph._revision, revision);
+  CjsGraph._defineType(Parent, { bases: [ Second ], interfaces: [ "CastChangedInterface" ] });
+  assert.equal(CjsGraph.cast(child, First), null);
+  assert.equal(CjsGraph.cast(child, Second), child);
+  assert.deepEqual([ ...info.interfaces ], [ "CastChangedInterface" ]);
+  assert.throws(() => CjsGraph._defineType(Parent, { bases: [ Child ] }), /cycle/);
+  assert.equal(CjsGraph.cast(child, Second), child);
+  CjsGraph.define(Child, { name: "CastDiscoveredChild", interfaces: [ "CastOwnInterface" ] });
+  assert.deepEqual([ ...info.interfaces ], [ "CastDiscoveredChild", "CastOwnInterface" ]);
+});
+
+test("unwired graph cast preserves null, native/unregistered and invalid-contract behavior", () =>
+{
+  class NativeParent {}
+  class NativeChild extends NativeParent {}
+  class Missing {}
+  const child = new NativeChild(), error = new TypeError("probe");
+  assert.equal(CjsGraph.cast(null, null), null);
+  assert.equal(CjsGraph.cast(undefined, null), null);
+  assert.throws(() => CjsGraph.cast(child, {}), /contract class/);
+  assert.throws(() => CjsGraph.cast(child, () => {}), /contract class/);
+  assert.equal(CjsGraph.cast(child, NativeParent), child);
+  assert.equal(CjsGraph.cast(error, Error), error);
+  assert.equal(CjsGraph.cast(child, Missing), null);
+  assert.equal(CjsGraph.cast(Object.create(null), Missing), null);
+  assert.equal(CjsGraph.cast(3, Number), null);
+  assert.equal(ClassInfo.of(NativeChild).declared, null);
+});
+
 test("mapped constructor dependencies acquire only their own registered names, even when named late", () =>
 {
   class NamedParent {}

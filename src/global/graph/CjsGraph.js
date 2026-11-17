@@ -301,6 +301,7 @@ export class CjsGraph
       record.teardown = built[i++];
       record.bases = built[i++];
       record.interfaces = built[i++];
+      record._typeCompiled = true;
     }
   }
 
@@ -365,6 +366,27 @@ export class CjsGraph
     };
     visit(info.ctor);
     return bases;
+  }
+
+  /**
+   * Returns a value when its native or declared base ancestry contains the contract.
+   * @cjs JavaScript lacks C++ multiple-inheritance casts. An undeclared subclass builds its type closures on first use.
+   * @param {*} value The value to test.
+   * @param {Function} Contract The base constructor.
+   * @returns {*} The value on a match, otherwise null.
+   */
+  static cast(value, Contract)
+  {
+    if (value === null || value === undefined) return null;
+    if (typeof Contract !== "function" || !Contract.prototype)
+      throw new TypeError("CjsSchema.cast requires a contract class.");
+    if (value instanceof Contract) return value;
+    const Constructor = value.constructor;
+    if (typeof Constructor !== "function") return null;
+    const info = ClassInfo.of(Constructor);
+    // No own declaration is fabricated: a later values definition can still supply its type facts.
+    if (!info._typeCompiled) this._replace(info, info.declared, info.lifetime);
+    return info.bases.includes(Contract) ? value : null;
   }
 
   /**
@@ -2135,10 +2157,21 @@ export class CjsGraph
 
       // Use the same instance-prototype relation as runtime assignability, including
       // classes whose prototype inheritance was established without `extends`.
+      const admitted = new Set();
       for (let prototype = info.ctor.prototype; prototype; prototype = Object.getPrototypeOf(prototype))
       {
         const base = prototypes.get(prototype);
-        if (!base) continue;
+        if (base) admitted.add(base);
+      }
+      // Until typed-edge admission switches to the flat interface closure, mirror its existing
+      // declared-interface arm too. A mapped implementation need not inherit the contract.
+      for (const name of info.declared.interfaces)
+      {
+        const base = this._names.get(name);
+        if (base) admitted.add(base);
+      }
+      for (const base of admitted)
+      {
         let targets = descendants.get(base);
         if (!targets) descendants.set(base, targets = []);
         targets.push(row);

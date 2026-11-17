@@ -160,6 +160,9 @@ export class ClassInfo
    */
   interfaces = new Set();
 
+  /** Whether the graph has built type closures, including a type-only record with no value definition. @cjs */
+  _typeCompiled = false;
+
   /**
    * Own ancestry and exposure facts supplied separately from values or lifetime. Null lets those definitions supply them.
    * A null interfaces list means no own table: use the native parent's table. An empty list is an own, empty table.

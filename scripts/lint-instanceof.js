@@ -106,6 +106,14 @@ export function findOwnedInstanceof(source, filename = "input.js")
         BinaryExpression(p)
         {
             if (p.node.operator !== "instanceof") return;
+            // The approved cast home retains the native first-base check. This exemption belongs
+            // only to that method, not the file or a higher per-file baseline during migration.
+            const method = p.getFunctionParent();
+            if (filename.replaceAll("\\", "/").endsWith("/src/global/graph/CjsGraph.js")
+                && method?.isClassMethod() && method.node.static && method.node.key.name === "cast"
+                && method.parentPath.parentPath.node.id?.name === "CjsGraph"
+                && p.node.left.type === "Identifier" && p.node.left.name === "value"
+                && p.node.right.type === "Identifier" && p.node.right.name === "Contract") return;
             let right = p.node.right;
             while (right.type === "MemberExpression") right = right.object;
             if (right.type === "Identifier" && !PLATFORM.has(right.name)) owned.push(right.name);
