@@ -21,6 +21,8 @@ import { PaperDollPaletteKind } from "./characterPalettes.js";
 import { CjsSchema } from "#schema";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { TriBatchType } from "#consts/graphics";
+import { HostBitmap, LoadParameters, Metadata } from "#imageio";
+import { ImageIO } from "../../resource/imageio/ImageIO.js";
 
 /** The default paper doll of each sex (`defaultPaperDoll`). */
 const defaultPaperDolls = { female: defaultFemalePaperDoll, male: defaultMalePaperDoll };
@@ -2051,8 +2053,8 @@ export class CjsCharacterLibraryManager
 
     /**
      * The colour areas (1 to 3) a detail map paints through its zone map: the material-mask decode
-     * (`CjsCharacterTexture.usedColourAreas`) over both ready textures, read from blue.resMan by path and
-     * released after the decode. Each pair is decoded once for every character; a failed decode is retried.
+     * (`CjsCharacterTexture.usedColourAreas`) over CPU images read through resMan and ImageIO, without
+     * creating render texture resources. Each pair is decoded once for every character; a failed decode is retried.
      *
      * Ours (non-carbon-extensions.md § *The shared character library*): Graphene's composers decoded each pair
      * themselves (`textureComposer.colorAreas`); the material mask is part data the library resolves.
@@ -2822,13 +2824,32 @@ export class CjsCharacterLibraryManager
 }
 
 /**
- * A ready texture resource from blue.resMan, as a composer loads it (the path's resource, waited on).
- * @param {string} path The texture's `res:` path.
- * @returns {Promise<object>} The ready resource, with its CPU bitmap.
+ * Reads source pixels through the registered image handler, retaining native channels and atlas placement.
+ * @cjs Colour-area facts need CPU pixels, not a render texture or its resource lifecycle.
+ * @param {string} path The image's `res:` path.
+ * @returns {Promise<object>} CPU bitmap, native format, dimensions and cutout for the material-mask decode.
+ * @throws {Error} For source-read or image-decode failure; failures are not cached by the library.
  */
 async function LoadTexture(path)
 {
-    const resource = blue.resMan.GetResource(path);
-    await blue.resMan.Ready(resource);
-    return resource;
+    const bytes = await blue.resMan.ReadResource(path);
+    const bitmap = new HostBitmap(), metadata = new Metadata();
+    try
+    {
+        const result = await ImageIO.readImageAsync(bytes, new LoadParameters(path), bitmap, metadata);
+        if (!result.IsOk()) throw new Error(result.GetErrorMessage());
+    }
+    catch (cause)
+    {
+        if (cause.name === "AbortError") throw cause;
+        const error = new Error(`${path}: ${cause.message}`, { cause });
+        error.code = "CJS_RESOURCE_IMAGE_READ_FAILED";
+        throw error;
+    }
+
+    return {
+        loadedBitmap: bitmap, format: bitmap.GetFormat(), width: bitmap.GetWidth(), height: bitmap.GetHeight(),
+        cutoutX: metadata.cutout.x, cutoutY: metadata.cutout.y,
+        cutoutWidth: metadata.cutout.width, cutoutHeight: metadata.cutout.height
+    };
 }
