@@ -5,6 +5,7 @@ import { TriBatchType } from "#consts/graphics";
 import { CjsCharacterPartBuilder } from "../library/CjsCharacterPartBuilder.js";
 import { Tr2SkinnedModel } from "../trinity/trinityCore/Tr2SkinnedModel.js";
 import { Tr2Effect } from "../../trinity/shader/Tr2Effect.js";
+import { Tr2MeshArea } from "../../trinity/core/mesh/Tr2MeshArea.js";
 import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
 import { meta } from "#schema";
 import { CjsCharacterAppearanceResolver } from "../model/resolution/CjsCharacterAppearanceResolver.js";
@@ -43,6 +44,9 @@ export class CjsPaperDollInstance
 
     /** Garment slots owned by this instance, by definition member. */
     _garments = new Map();
+
+    /** Fur-shell areas attached to borrowed face meshes. */
+    _beardAttachments = new Set();
 
     /** The aggregate retirement fence, retained when repeated disposal finds no registered slots. @type {?Promise<void>} */
     _garmentCleanup = null;
@@ -714,6 +718,155 @@ export class CjsPaperDollInstance
         state.suppressed = suppression.suppressed;
         state.cyclic = suppression.cyclic;
         return state;
+    }
+
+    /**
+     * Attaches an already-prepared beard fur effect to borrowed face ranges. The application owns only the
+     * appended transparent areas; the host, source ranges, effects and composed texture remain with their owners.
+     * The caller decides whether a selected beard has fur, and passes null for a baked-only or suppressed beard.
+     * @cjs Carbon has no paper doll; this is the application seam for Graphene's existing fur-shell attachment.
+     * @param {object} options Borrowed host and face meshes, diagnostic area name, build signal and publication fence.
+     * @returns {{apply: function(?object): void, dispose: function(): Promise<void>}} The owned attachment.
+     */
+    CreateBeardAttachment({ host, faceMeshes, areaName = "", signal, retireMaterials })
+    {
+        signal.throwIfAborted();
+        if (this._beardAttachments.size) throw new Error("Beard attachment already exists");
+        if (typeof retireMaterials !== "function") throw new TypeError("Beard attachment needs a retirement fence");
+        // Snapshot before inserting anything: newly appended shells must never become source ranges.
+        const ranges = [];
+        for (const mesh of new Set(faceMeshes))
+            for (const batch of [ TriBatchType.TRIBATCHTYPE_OPAQUE, TriBatchType.TRIBATCHTYPE_DECAL,
+                TriBatchType.TRIBATCHTYPE_TRANSPARENT ])
+                for (const source of mesh.GetAreas(batch))
+                    ranges.push({ mesh, index: source.index, count: source.count });
+        const owned = [], effects = new Set();
+        let closed = false, cleanup = null;
+        const batch = TriBatchType.TRIBATCHTYPE_TRANSPARENT;
+        const detach = pairs =>
+        {
+            let changed = false;
+            const errors = [];
+            for (const { mesh, area } of pairs)
+            {
+                area.display = false;
+                area.effect = null;
+                try
+                {
+                    // RemoveArea guards a missing identity. BlueList.Remove(-1) would clear the entire list.
+                    if (mesh.RemoveArea(batch, area)) changed = true;
+                }
+                catch (error) { errors.push(error); }
+            }
+            return { changed, errors };
+        };
+        const attachment = {
+            apply: effect =>
+            {
+                signal.throwIfAborted();
+                if (closed) throw new Error("Beard attachment is disposed");
+                if (effect && !owned.length && ranges.length)
+                {
+                    const inserted = [];
+                    try
+                    {
+                        for (const { mesh, index, count } of ranges)
+                        {
+                            const area = new Tr2MeshArea();
+                            area.name = areaName;
+                            area.index = index;
+                            area.count = count;
+                            area.effect = effect;
+                            area.display = true;
+                            // A list notification may throw after insertion; retain that area for rollback too.
+                            try
+                            {
+                                if (!mesh.AddArea(batch, area)) throw new Error("Cannot attach beard area");
+                            }
+                            catch (error)
+                            {
+                                if (mesh.transparentAreas.FindKey(area) >= 0) inserted.push({ mesh, area });
+                                else CjsGraph.finalDelete(area);
+                                throw error;
+                            }
+                            inserted.push({ mesh, area });
+                        }
+                        host.ResetAnimationBindings();
+                    }
+                    catch (error)
+                    {
+                        const rollback = detach(inserted);
+                        if (rollback.changed)
+                            try { host.ResetAnimationBindings(); }
+                            catch (failure) { rollback.errors.push(failure); }
+                        for (const pair of inserted)
+                        {
+                            if (pair.area.GetOwnerMeshes().length) owned.push(pair);
+                            else CjsGraph.finalDelete(pair.area);
+                        }
+                        if (owned.length) effects.add(effect);
+                        if (rollback.errors.length)
+                        {
+                            closed = true; // Failed rollback keeps its owned areas for disposal; no retry may duplicate them.
+                            throw new AggregateError([ error, ...rollback.errors ], "Beard attachment rollback failed");
+                        }
+                        throw error;
+                    }
+                    owned.push(...inserted);
+                }
+                if (effect && owned.length) effects.add(effect);
+                for (const { area } of owned)
+                {
+                    area.effect = effect;
+                    area.display = !!effect;
+                }
+            },
+            dispose: () =>
+            {
+                if (cleanup) return cleanup;
+                closed = true;
+                signal.removeEventListener("abort", aborted);
+                cleanup = (async () =>
+                {
+                    const detached = detach(owned), errors = detached.errors;
+                    if (detached.changed)
+                        try { host.ResetAnimationBindings(); }
+                        catch (error) { errors.push(error); }
+                    // Keep the area objects alive until the prior draw's material publication has retired.
+                    let retired = false;
+                    try { await retireMaterials([ ...effects ]); retired = true; }
+                    catch (error) { errors.push(error); }
+                    if (retired)
+                    {
+                        const retained = [];
+                        for (const pair of owned)
+                        {
+                            if (pair.area.GetOwnerMeshes().length)
+                            {
+                                retained.push(pair);
+                                errors.push(new Error("Beard area remains attached to a mesh"));
+                            }
+                            else try { CjsGraph.finalDelete(pair.area); }
+                                catch (error) { retained.push(pair); errors.push(error); }
+                        }
+                        owned.splice(0, owned.length, ...retained);
+                    }
+                    if (!owned.length)
+                    {
+                        ranges.length = 0;
+                        effects.clear();
+                        this._beardAttachments.delete(attachment);
+                    }
+                    if (errors.length) throw new AggregateError(errors, "Beard attachment retirement failed");
+                })();
+                cleanup.catch(() => {}); // The returned cleanup still reports a failed retirement.
+                return cleanup;
+            }
+        };
+        const aborted = () => { attachment.dispose().catch(() => {}); };
+        signal.addEventListener("abort", aborted, { once: true });
+        this._beardAttachments.add(attachment);
+        return attachment;
     }
 
     /**
@@ -1527,10 +1680,11 @@ export class CjsPaperDollInstance
      */
     DisposeGarments()
     {
-        if (!this._garments.size && this._garmentCleanup) return this._garmentCleanup;
+        if (!this._garments.size && !this._beardAttachments.size && this._garmentCleanup) return this._garmentCleanup;
         const retiring = [];
         if (this._garmentCleanup) retiring.push(this._garmentCleanup);
         for (const slot of this._garments.values()) retiring.push(slot.dispose());
+        for (const attachment of this._beardAttachments) retiring.push(attachment.dispose());
         this._garments.clear();
         this._morphEntries.clear();
         const completion = Promise.allSettled(retiring).then(results =>
