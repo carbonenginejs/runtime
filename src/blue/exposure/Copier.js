@@ -40,6 +40,7 @@
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { CjsSchema } from "#schema";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { createInstance, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { cloneCarbonValue, coerceCarbonMathInto, coerceCarbonTypedArrayInto, coerceCarbonValuesInto } from "../schema/types/index.js";
 import { ICopier } from "./ICopier.js";
@@ -141,10 +142,9 @@ export class Copier extends ICopier
       const existing = this._pointers?.get(source);
       if (existing) return existing;
 
-      // Carbon creates the source's class through the class registry (Copier.cpp:85): the record's factory, so a
-      // class registered as not constructible is not constructed.
-      const { createFn } = ClassInfo.of(source.constructor);
-      target = className && createFn ? createFn() : null;
+      // Carbon creates by the source's class id (Copier.cpp:61,85), through its current registration.
+      // JavaScript subclasses can inherit a name without owning its registration; they cannot construct its owner.
+      target = getRegisteredConstructor(className) === source.constructor ? createInstance(className) : null;
       if (!target) return null;
 
       // Recorded before recursing, so shared children and cycles resolve here.

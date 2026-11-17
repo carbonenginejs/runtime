@@ -35,7 +35,7 @@ import { exposure as be } from "#be";
 // ProcessAllPendingDeletes, Copy, Find, GetTypeInfo, GetPersistedClassesReport),
 // blueexposure/TypeInfo.cpp:66-190 (PyGetTypeInfo), blueexposure/Find.cpp:147-246
 // (FindSingle, PyFindImpl).
-import { unregisterClass, getClassRegistration, getClassRegistrations, getRegisteredConstructor, BeClasses, setBeClasses } from "./classes/registry.js";
+import { createInstance, unregisterClass, getClassRegistration, getClassRegistrations, getRegisteredConstructor, BeClasses, setBeClasses } from "./classes/registry.js";
 import { CjsSchema, meta } from "#schema";
 import { getCarbonTypeDefinition, inferCarbonTypeFromCpp } from "../schema/types/carbonTypes.js";
 import { exposureChainTo } from "../compose/interface.js";
@@ -167,9 +167,7 @@ export class BlueClasses extends IBlueClasses
    */
   CreateInstance(clsid)
   {
-    const registration = this.GetClassRegistration(clsid);
-
-    return registration ? registration.createFn() : null;
+    return createInstance(clsid);
   }
 
   /**

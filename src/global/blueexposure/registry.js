@@ -100,6 +100,19 @@ export function getClassRegistration(name)
 }
 
 /**
+ * Creates through the exact named registration, or returns null when the name is absent.
+ *
+ * @adapted BlueClasses.cpp:429-464 returns an instance instead of a bool/out-pointer pair.
+ * @param {string} name The registered class name.
+ * @returns {object|null} The factory result; refusal and exceptions never fall back to another factory.
+ */
+export function createInstance(name)
+{
+    const registration = getClassRegistration(name);
+    return registration ? registration.createFn() : null;
+}
+
+/**
  * Returns the registered constructor without allocating a registration copy.
  * @param {string} name Explicit class name.
  * @returns {Function|null} Constructor or null.
