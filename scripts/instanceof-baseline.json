@@ -9,7 +9,6 @@
   "src/core/platform/backendSelection.js": 3,
   "src/core/platform/Tr2PlatformInfo.js": 1,
   "src/core/platform/Tr2VideoAdapter.js": 1,
-  "src/blue/compose/interface.js": 1,
   "src/input/Tr2MainWindow.js": 4,
   "src/input/Tr2MainWindowState.js": 1,
   "src/input/UIScancode.js": 1,

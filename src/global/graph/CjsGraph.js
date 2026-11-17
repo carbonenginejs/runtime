@@ -385,7 +385,13 @@ export class CjsGraph
     if (typeof Constructor !== "function") return null;
     const info = ClassInfo.of(Constructor);
     // No own declaration is fabricated: a later values definition can still supply its type facts.
-    if (!info._typeCompiled) this._replace(info, info.declared, info.lifetime);
+    if (!info._typeCompiled)
+    {
+      // Discovering ancestry changes no value or edge declaration and must not invalidate an active walk.
+      // Track dependencies after a successful build so later real definitions still rebuild this record.
+      this._build([ info ]);
+      this._setDerived(info, true);
+    }
     return info.bases.includes(Contract) ? value : null;
   }
 

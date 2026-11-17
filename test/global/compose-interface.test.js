@@ -2,7 +2,50 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { CjsSchema } from "#schema";
-import { composedContracts, installInterface } from "../../src/blue/compose/interface.js";
+import { cast, composedContracts, installInterface, mappedInterfaces } from "../../src/blue/compose/interface.js";
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
+
+test("live cast follows secondary bases transitively while interface mappings stay distinct", () =>
+{
+  class Leaf {}
+  class Middle {}
+  class MappedOnly {}
+  class Concrete {}
+  installInterface(Middle, Leaf);
+  installInterface(Concrete, Middle);
+  CjsSchema.be.interface(MappedOnly)(Concrete);
+  const value = new Concrete();
+  assert.equal(CjsSchema.cast(value, Leaf), value);
+  assert.equal(cast(value, Leaf), value);
+  assert.equal(CjsSchema.cast(value, MappedOnly), null);
+  assert.equal(mappedInterfaces(Concrete).has(Leaf), false);
+  assert.equal(mappedInterfaces(Concrete).has(MappedOnly), true);
+});
+
+test("first-use casting during a walk preserves its revision, but a real definition invalidates it", () =>
+{
+  class Root {}
+  class Parent {}
+  class Child extends Parent {}
+  class First {}
+  class Second {}
+  CjsGraph.define(Root, { name: "LiveCastTraversalRoot" });
+  CjsGraph._defineType(Parent, { bases: [ First ] });
+  const child = new Child(), root = new Root(), revision = CjsGraph._revision;
+  assert.equal(CjsGraph.traverse(root, () => { assert.equal(CjsSchema.cast(child, First), child); }), 1);
+  assert.equal(CjsGraph._revision, revision);
+  const info = ClassInfo.of(Child);
+  assert.equal(info.declared, null);
+  assert.equal(info.lifetime, null);
+  assert.throws(() => CjsGraph.getClassInfo(Child), /Unknown graph class/);
+  assert.throws(() => CjsGraph.traverse(root, () => {
+    CjsGraph._defineType(Parent, { bases: [ Second ] });
+  }), /Graph declarations changed during traversal/);
+  assert.ok(CjsGraph._revision > revision);
+  assert.equal(CjsSchema.cast(child, First), null);
+  assert.equal(CjsSchema.cast(child, Second), child);
+});
 
 // Carbon declares additional bases with MAP_INTERFACE; JS has one `extends`
 // slot. These pin the behaviour the mixin towers had, so the 33 sites that

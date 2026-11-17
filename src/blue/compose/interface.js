@@ -315,11 +315,9 @@ function InstallMembers(Constructor, Contract, onInstalled = null)
  * C++ gets a retyped pointer the compiler then enforces; JavaScript has no
  * type to change, so this does the checking half only and returns the same
  * object. The value is that HOW the question is answered lives in one place:
- * the composed record of declared bases, then the `extends` chain, with no
- * call site touched if either changes.
+ * CjsGraph's native check and flat base closure, with no call site touched if either changes.
  *
- * This is an INVENTION - Carbon needs no predicate because the cast doubles as
- * one. A deliberate non-Carbon extension.
+ * @cjs JavaScript has no C++ multiple-inheritance cast; this compatibility door forwards to the graph.
  *
  * @param {*} value The object to test.
  * @param {Function} Contract The contract to test against.
@@ -327,23 +325,7 @@ function InstallMembers(Constructor, Contract, onInstalled = null)
  */
 export function cast(value, Contract)
 {
-    if (value === null || value === undefined) return null;
-
-    if (typeof Contract !== "function" || !Contract.prototype)
-    {
-        throw new TypeError("CjsSchema.cast requires a contract class.");
-    }
-
-    const Constructor = value.constructor;
-
-    if (typeof Constructor === "function" && Constructor[COMPOSED]?.has(Contract))
-    {
-        return value;
-    }
-
-    // The primary base: ordinary `extends` lineage. The cast is the one place
-    // `instanceof` is used; everywhere else asks through the cast.
-    return value instanceof Contract ? value : null;
+    return CjsGraph.cast(value, Contract);
 }
 
 
