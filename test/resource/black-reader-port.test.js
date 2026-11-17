@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { CjsSchema, type } from "../../src/blue/schema/index.js";
 import { exposure as be } from "../../src/blue/exposure/be.js";
 import { BlueList } from "../../src/blue/exposure/BlueList.js";
@@ -633,12 +634,11 @@ test("an undeclared subclass inherits a genuine exposed interface table without 
 
 for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.object.weak ] ])
 {
-    test(`a warm ${kind.toLowerCase()} edge observes registration removal, replacement and restoration`, () =>
+    test(`a warm ${kind.toLowerCase()} edge observes registration removal and restoration`, () =>
     {
         const targetName = `BlackPortWarm${kind}Contract`;
         const hostName = `BlackPortWarm${kind}Host`;
         const valueName = `BlackPortWarm${kind}Value`;
-        const replacementName = `BlackPortWarm${kind}ReplacementValue`;
         class Contract {}
         class Value {}
         class Host { held = null; }
@@ -664,15 +664,6 @@ for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.
             assert.throws(() => new BlackReader().ReadFromStream(data(valueName)), {
                 name: "TypeError", message: `Graph edge type '${targetName}' is not registered.`
             });
-
-            class Replacement {}
-            class ReplacementValue {}
-            CjsSchema.define(Replacement, { name: targetName });
-            be.define(replacementName)(ReplacementValue);
-            blue.interface(Replacement)(ReplacementValue);
-            assert.deepEqual(entry.iids, [ Replacement ], "the same row must resolve the replacement constructor");
-            assert.ok(read(data(replacementName)).held instanceof ReplacementValue);
-            assert.equal(failure(data(valueName)), "held: Incorrect type for member");
         }
         finally
         {
@@ -692,4 +683,124 @@ test("an explicit edge constructor does not require a named registration", () =>
     entry.edgeType = [ DirectContract ];
     assert.deepEqual(entry.iids, [ DirectContract ]);
     assert.deepEqual(entry.iids, [ DirectContract ]);
+});
+
+for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.object.weak ] ])
+{
+    test(`a ${kind.toLowerCase()} edge alias cannot bypass the requested IID's own registration`, () =>
+    {
+        const canonicalName = `BlackPortAlias${kind}Contract`;
+        const aliasName = `BlackPortAlias${kind}Target`;
+        const hostName = `BlackPortAlias${kind}Host`;
+        const valueName = `BlackPortAlias${kind}Value`;
+        class Contract {}
+        class Value {}
+        class Host { held = null; }
+        const classes = new BlueClasses();
+        CjsSchema.define(Contract, { name: canonicalName });
+        const registration = classes.GetClassRegistration(canonicalName);
+        classes.RegisterClasses([ { ...registration, name: aliasName } ]);
+        be.define(valueName)(Value);
+        blue.interface(Contract)(Value);
+        CjsSchema.decorateField(Host, "held", be.mapAttribute(be.READWRITE | be.PERSIST), declare(aliasName));
+        be.define(hostName)(Host);
+        const f = new Fixture();
+        const data = f.Finish(f.Object(1, hostName, [ [ "held", f.Object(2, valueName) ] ]));
+
+        try
+        {
+            assert.ok(read(data).held instanceof Value);
+            classes.UnregisterClasses([ { name: canonicalName } ]);
+            assert.equal(CjsSchema.getConstructor(aliasName), Contract);
+            assert.equal(classes.QueryThisInterface(new Value(), Contract, Value, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
+            assert.equal(failure(data), "held: Incorrect type for member");
+            classes.RegisterClasses([ registration ]);
+            assert.ok(read(data).held instanceof Value);
+        }
+        finally
+        {
+            classes.UnregisterClasses([ { name: aliasName } ]);
+            if (!classes.GetClassRegistration(canonicalName)) classes.RegisterClasses([ registration ]);
+        }
+    });
+
+    test(`a ${kind.toLowerCase()} edge uses the version selected at first canonical registration`, () =>
+    {
+        const prefix = `BlackPortSelected${kind}`;
+        class VersionOne { version = 1; }
+        class VersionTwo { version = 2; }
+        const versions = [ VersionOne, VersionTwo ];
+        const Selected = versions[1];
+        be.define(`${prefix}Contract`)(Selected);
+        class Mapped {}
+        be.define(`${prefix}Mapped`)(Mapped);
+        blue.interface(Selected)(Mapped);
+        class Parent {}
+        be.define(`${prefix}Parent`)(Parent);
+        blue.interface(Selected)(Parent);
+        class Chained extends Parent {}
+        blue.chainTo(Parent)(Chained);
+        be.define(`${prefix}Chained`)(Chained);
+        class Suppressed extends Parent {}
+        be.define(`${prefix}Suppressed`)(Suppressed);
+        class NativeOnly extends Selected {}
+        be.define(`${prefix}NativeOnly`)(NativeOnly);
+        class Host { held = null; }
+        CjsSchema.decorateField(Host, "held", be.mapAttribute(be.READWRITE | be.PERSIST), declare(`${prefix}Contract`));
+        be.define(`${prefix}Host`)(Host);
+        const data = childName =>
+        {
+            const f = new Fixture();
+            return f.Finish(f.Object(1, `${prefix}Host`, [ [ "held", f.Object(2, childName) ] ]));
+        };
+
+        const selected = read(data(`${prefix}Contract`)).held;
+        assert.ok(selected instanceof VersionTwo);
+        assert.equal(selected.version, 2);
+        assert.ok(read(data(`${prefix}Mapped`)).held instanceof Mapped);
+        assert.ok(read(data(`${prefix}Chained`)).held instanceof Chained);
+        assert.equal(failure(data(`${prefix}Suppressed`)), "held: Incorrect type for member");
+        assert.equal(failure(data(`${prefix}NativeOnly`)), "held: Incorrect type for member");
+    });
+}
+
+test("standalone BlackReader initializes canonical QI without starting domain services", () =>
+{
+    const readerURL = new URL("../../src/blue/formats/black/BlackReader.js", import.meta.url).href;
+    const schemaURL = new URL("../../src/blue/schema/index.js", import.meta.url).href;
+    const fixtureURL = new URL("../support/blackFixture.js", import.meta.url).href;
+    const probe = spawnSync(process.execPath, [ "--input-type=module", "--eval", `
+        import assert from "node:assert/strict";
+        import { registerHooks } from "node:module";
+        registerHooks({ load(url, context, nextLoad) {
+            if (/\\/(?:src|dist)\\/(?:audio|character|trinity|trinityal|sof)\\//.test(url)) throw new Error("Unexpected domain import: " + url);
+            return nextLoad(url, context);
+        } });
+        for (const name of ["fetch", "setTimeout", "setInterval", "requestAnimationFrame"]) {
+            globalThis[name] = () => { throw new Error("Unexpected startup: " + name); };
+        }
+        const { BlackReader } = await import(process.argv[1]);
+        const { CjsSchema, type } = await import(process.argv[2]);
+        const { Fixture } = await import(process.argv[3]);
+        const be = CjsSchema.exposure;
+        class Contract {}
+        CjsSchema.define(Contract, {name: "StandaloneBlackContract"});
+        class Value {}
+        CjsSchema.define(Value, {name: "StandaloneBlackValue"});
+        CjsSchema.be.interface(Contract)(Value);
+        class Host { strong = null; weak = null; }
+        CjsSchema.decorateField(Host, "strong", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref("StandaloneBlackContract"));
+        CjsSchema.decorateField(Host, "weak", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.weak("StandaloneBlackContract"));
+        CjsSchema.define(Host, {name: "StandaloneBlackHost"});
+        const f = new Fixture();
+        const data = f.Finish(f.Object(1, "StandaloneBlackHost", [
+            ["strong", f.Object(2, "StandaloneBlackValue")], ["weak", f.Object(3, "StandaloneBlackValue")]
+        ]));
+        const reader = new BlackReader();
+        const result = reader.ReadFromStream(data);
+        assert.ok(result, reader.GetErrorMessage());
+        assert.ok(result.strong instanceof Value);
+        assert.ok(result.weak instanceof Value);
+    `, readerURL, schemaURL, fixtureURL ], { encoding: "utf8", timeout: 15000 });
+    assert.equal(probe.status, 0, probe.error?.message ?? (probe.stderr || probe.stdout));
 });

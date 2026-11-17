@@ -25,6 +25,8 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { VARTYPE } from "../../../global/graph/graphTypes.js";
 import { cast, mappedInterfaces } from "../../compose/interface.js";
 import { IList } from "../../exposure/IList.js";
+import { BlueClasses } from "../../exposure/BlueClasses.js";
+import { BeClasses } from "../../exposure/classes/registry.js";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { BLUE_MATH_WRAPPERS, getWrapperLayout } from "../../../global/graph/blueMathWrappers.js";
@@ -45,8 +47,8 @@ function storedInt64(value)
 }
 
 /**
- * Carbon's QueryInterface against `mIID`, for a member that accepts several classes: the
- * exposed interface table decides, not JavaScript inheritance, so a class must map itself.
+ * Carbon's QueryInterface against `mIID`, for a member that accepts several classes.
+ * @adapted JavaScript admits any declared target through the canonical compiled interface table.
  *
  * @param {object} obj The object read.
  * @param {object} entry The member's compiled entry.
@@ -56,10 +58,9 @@ function isAccepted(obj, entry)
 {
     const { iids } = entry;
     if (iids.length === 0) return true;
-    const interfaces = mappedInterfaces(obj.constructor);
     for (let i = 0; i < iids.length; i++)
     {
-        if (interfaces.has(iids[i])) return true;
+        if (BeClasses.QueryThisInterface(obj, iids[i], obj.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null) return true;
     }
     return false;
 }
