@@ -58,9 +58,6 @@ import { getClassRegistration, BeClasses } from "../../exposure/classes/registry
 import { BlueClasses } from "../../exposure/BlueClasses.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
-// The explicit class service supplies IList admission without importing the blue singleton.
-// Remaining notification and dependency checks still read the exposure table directly.
-import { mappedInterfaces } from "../../compose/interface.js";
 import { finalizeReaderObject } from "../../schema/hydration.js";
 import { BLUELISTEVENT } from "#consts/blue";
 import { IList } from "../../exposure/IList.js";
@@ -914,7 +911,7 @@ export class DictReader extends IRootReaderBase
     if (current && typeof current === "object"
       && BeClasses.QueryThisInterface(current, IList, current.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
     {
-      const live = this._options.liveLists === true && Array.isArray(source) && mappedInterfaces(instance.constructor).has(IListNotify)
+      const live = this._options.liveLists === true && Array.isArray(source) && BeClasses.QueryThisInterface(instance, IListNotify, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null
         && !(this._options.declarations === true ? this._created.has(instance) : this._anchors.isCreated(instance));
       if (!live) return this._ReadIList(current, field, source);
 
@@ -930,7 +927,7 @@ export class DictReader extends IRootReaderBase
       const itemClassName = typeof itemType === "string" || typeof itemType === "function" ? itemType : itemType?.className ?? null;
       const holdsObjects = (itemClassName && CjsSchema.getConstructor(itemClassName))
         || (Array.isArray(current) && current.some(DictReader._IsObjectItem));
-      if (holdsObjects && Array.isArray(current) && !created && mappedInterfaces(instance.constructor).has(IListNotify))
+      if (holdsObjects && Array.isArray(current) && !created && BeClasses.QueryThisInterface(instance, IListNotify, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
       {
         this._ReadLiveList(instance, field, current, [], null, next);
         return current !== next;
@@ -1183,7 +1180,7 @@ export class DictReader extends IRootReaderBase
         try
         {
           if (replacement === list && list.length === staged.length && list.every((item, index) => item === staged[index])) return;
-          if (mappedInterfaces(list.constructor).has(IList))
+          if (BeClasses.QueryThisInterface(list, IList, list.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
           {
             list.Remove(-1);
             for (const item of staged)
@@ -1522,7 +1519,7 @@ export class DictReader extends IRootReaderBase
         const visitValue = value =>
         {
           if (!value || typeof value !== "object" || ArrayBuffer.isView(value)) return;
-          if (mappedInterfaces(value.constructor).has(IList))
+          if (BeClasses.QueryThisInterface(value, IList, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
           {
             if (containers.has(value)) return;
             containers.add(value);
@@ -1844,7 +1841,7 @@ export function CreateAnchorTable()
       const visitValue = value =>
       {
         if (!value || typeof value !== "object" || ArrayBuffer.isView(value)) return;
-        if (mappedInterfaces(value.constructor).has(IList))
+        if (BeClasses.QueryThisInterface(value, IList, value.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
         {
           if (containers.has(value)) return;
           containers.add(value);
