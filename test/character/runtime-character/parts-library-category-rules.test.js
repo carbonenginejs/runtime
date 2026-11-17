@@ -398,6 +398,37 @@ test("beards: maps from the variation folder else the style's, every style's def
     assert.deepEqual(await library.FetchColorAreas(fiveoc), [], "a baked style paints no colour areas");
 });
 
+test("beard fur effect discovery is variation-first, falls back to base and ignores other models", async t =>
+{
+    const library = fixture(t, {
+        [MALE + "beard/fiveoc/stubble.black"]: OPAQUE,
+        [MALE + "beard/fiveoc/v1/stubble.black"]: OPAQUE,
+        [MALE + "beard/fiveoc/v1/other.black"]: OPAQUE
+    });
+    const options = await library.FetchOptions("male", "beard");
+    const fur = options.find(option => option.id === "fiveoc");
+    assert.equal(await library.FetchBeardEffectPath(fur), MALE + "beard/fiveoc/v1/stubble.black");
+    assert.equal(await library.FetchBeardEffectPath(options.find(option => option.id === "beard_01")), MALE + "beard/beard_01/stubble.black");
+    const hair = (await library.FetchOptions("female", "hair"))[0];
+    assert.throws(() => library.FetchBeardEffectPath(hair), /beard option/);
+});
+
+test("beard fur effect discovery returns base fallback or baked-only null", async t =>
+{
+    await t.test("base fallback", async child =>
+    {
+        const library = fixture(child, { [MALE + "beard/fiveoc/stubble.black"]: OPAQUE });
+        const fur = (await library.FetchOptions("male", "beard")).find(option => option.id === "fiveoc");
+        assert.equal(await library.FetchBeardEffectPath(fur), MALE + "beard/fiveoc/stubble.black");
+    });
+    await t.test("baked only", async child =>
+    {
+        const library = fixture(child, { [MALE + "beard/fiveoc/v1/other.black"]: OPAQUE });
+        const fur = (await library.FetchOptions("male", "beard")).find(option => option.id === "fiveoc");
+        assert.equal(await library.FetchBeardEffectPath(fur), null);
+    });
+});
+
 test("beard dependencies use authored order and the first matching option's variation diffuse", async t =>
 {
     const library = fixture(t, {

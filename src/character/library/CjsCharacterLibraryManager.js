@@ -969,6 +969,24 @@ export class CjsCharacterLibraryManager
     }
 
     /**
+     * The authored fur effect directly in a beard style's resolved folders, variation first then base.
+     * Other `.black` files do not qualify; a baked-only style answers null without loading an object.
+     * @param {object} option A beard option from `FetchOptions`.
+     * @returns {Promise<?string>} The indexed `stubble.black` path, or null.
+     * @adapted Moves the application's beard effect discovery convention from Graphene into the library.
+     */
+    FetchBeardEffectPath(option)
+    {
+        if (option.category !== "beard") throw new Error("Beard effect discovery requires a beard option");
+        return this._Query("beardEffect|" + CjsCharacterLibraryManager._OptionKey(option), async () =>
+        {
+            const facts = await this.FetchOptionPart(option);
+            return facts.folders.map(folder => folder + "stubble.black")
+                .find(path => this._PaperDollFiles(path.slice(0, path.lastIndexOf("/") + 1)).includes(path)) ?? null;
+        });
+    }
+
+    /**
      * A beard option's baked diffuse dependants, in the order its metadata names them. Each dependant must be
      * another beard option with a composed head diffuse and no model. Where several options name one part,
      * the first listed option supplies its variation's map, as the original beard style table did.
