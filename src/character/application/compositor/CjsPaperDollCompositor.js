@@ -523,6 +523,25 @@ export class CjsPaperDollCompositor
     }
 
     /**
+     * Expands and binds supplied material parameters in order, retaining completed bindings if a later one fails.
+     * @param {Iterable<object|null>} parameters Native texture parameters, read when each is reached.
+     * @returns {Promise<void>} Resolves after every supplied parameter has been prepared.
+     * @adapted Application-owned sequencing checks the character AbortSignal before binding each prepared resource.
+     */
+    async PrepareMaterialParameters(parameters)
+    {
+        for (const parameter of parameters)
+        {
+            if (parameter?.GetResource())
+            {
+                const resource = await this.Material(parameter.GetResource());
+                this._signal.throwIfAborted();
+                parameter.SetResource(resource);
+            }
+        }
+    }
+
+    /**
      * A colourise effect (colorizedblit or colorizedcopyblit) of a detail through its zone map.
      * @param {string} name The effect's name.
      * @param {object} source The detail texture.

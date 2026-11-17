@@ -8,6 +8,99 @@ import { PixelFormat } from "../../../npm/dist/global/consts/renderContext/index
 
 const signal = new AbortController().signal;
 
+function materialParameterFixture(t)
+{
+    const controller = new AbortController(), compositor = new CjsPaperDollCompositor(null, controller.signal);
+    t.mock.method(compositor.blitter, "Destruct", () => {});
+    t.after(() => compositor.Destruct());
+    return { compositor, controller };
+}
+
+test("material parameters read and bind sequentially, including repeated parameters and their current resources", { timeout: 5000 }, async t =>
+{
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    t.after(() => release());
+    const { compositor } = materialParameterFixture(t), calls = [], initial = {}, first = {}, second = {};
+    let current = initial;
+    const parameter = { GetResource() { calls.push("read"); return current; }, SetResource(value) { calls.push("bind"); current = value; } };
+    const inputs = [];
+    t.mock.method(compositor, "Material", async source =>
+    {
+        inputs.push(source);
+        if (inputs.length === 1) { await gate; return first; }
+        return second;
+    });
+    const operation = compositor.PrepareMaterialParameters([ parameter, parameter ]);
+    assert.equal(inputs.length, 1);
+    assert.ok(!calls.includes("bind"));
+    release();
+    await operation;
+    assert.deepEqual(inputs, [ initial, first ]);
+    assert.equal(current, second);
+    const firstBind = calls.indexOf("bind");
+    assert.ok(firstBind > 0);
+    assert.ok(calls.slice(firstBind + 1).includes("read"), "the repeated parameter is read after the first binding");
+});
+
+test("material parameter skips and failure retain completed bindings and stop later resource reads", async t =>
+{
+    const { compositor } = materialParameterFixture(t), initial = {}, converted = {}, failure = Error("material failed");
+    let current = initial, reads = 0, conversions = 0;
+    const first = { GetResource: () => current, SetResource: value => { current = value; } };
+    const failing = { GetResource: () => ({}), SetResource: () => assert.fail("failed conversion bound") };
+    const later = { GetResource() { reads++; return {}; }, SetResource() {} };
+    t.mock.method(compositor, "Material", async () => { if (++conversions === 1) return converted; throw failure; });
+    await assert.rejects(compositor.PrepareMaterialParameters([ null, { GetResource: () => null }, first, failing, later ]), error => error === failure);
+    assert.equal(current, converted);
+    assert.equal(conversions, 2);
+    assert.equal(reads, 0);
+});
+
+test("cancellation during material conversion prevents binding and leaves allocated targets for normal destruction", async t =>
+{
+    const { compositor, controller } = materialParameterFixture(t), reason = Error("cancelled"), initial = {};
+    let current = initial, releases = 0;
+    const target = { Dispose() { releases++; } };
+    t.mock.method(compositor, "Material", async () =>
+    {
+        compositor.targets.push(target);
+        controller.abort(reason);
+        return {};
+    });
+    await assert.rejects(compositor.PrepareMaterialParameters([ { GetResource: () => current, SetResource: value => { current = value; } } ]), error => error === reason);
+    assert.equal(current, initial);
+    assert.deepEqual(compositor.targets, [ target ]);
+    assert.equal(releases, 0);
+    compositor.Destruct();
+    compositor.Destruct();
+    assert.equal(releases, 1);
+});
+
+test("parameter preparation retains Material's full-colour passthrough and compact full-space expansion", async t =>
+{
+    const { compositor } = materialParameterFixture(t), calls = [], outputs = [];
+    const full = format => ({ format, width: 16, height: 8, cutoutX: 0, cutoutY: 0, cutoutWidth: 1, cutoutHeight: 1 });
+    const sources = [ full(PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM), full(PixelFormat.PIXEL_FORMAT_R8_UNORM), full(PixelFormat.PIXEL_FORMAT_R8G8_UNORM) ];
+    const parameters = sources.map(resource => ({ resource, GetResource() { return this.resource; }, SetResource(value) { this.resource = value; } }));
+    t.mock.method(compositor, "Copy", async source => { calls.push([ "copy", source ]); return source; });
+    t.mock.method(compositor, "TargetTexture", (...args) =>
+    {
+        calls.push([ "target", ...args ]);
+        const resource = {};
+        outputs.push(resource);
+        return { resource, Draw: (...draw) => calls.push([ "draw", ...draw ]) };
+    });
+    await compositor.PrepareMaterialParameters(parameters);
+    assert.equal(parameters[0].resource, sources[0]);
+    assert.equal(parameters[1].resource, outputs[0]);
+    assert.equal(parameters[2].resource, outputs[1]);
+    assert.deepEqual(calls, [
+        [ "target", 16, 8 ], [ "copy", sources[1] ], [ "draw", sources[1], CjsPaperDollCompositor.full, true, true ],
+        [ "target", 16, 8 ], [ "copy", sources[2] ], [ "draw", sources[2], CjsPaperDollCompositor.full, true, true ]
+    ]);
+});
+
 function stubContext(t)
 {
     const context = Tr2RenderContext_GetMainThreadRenderContext(), oldAL = context.GetRenderContextAL();
