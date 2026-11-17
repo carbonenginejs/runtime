@@ -158,20 +158,10 @@
         "The graph does not import compose or schema; values and lifetime remain separate declarations."
       ]
     },
-    "blue/base": {
-      "mayImport": [
-        "global/consts"
-      ],
-      "why": [
-        "Blue's passive type records (ClassInfo, VarEntry, ClassInfoMeta, PersistedMember): what the schema compiles",
-        "each class into at registration. They import only constants, so every Blue layer can hold them."
-      ]
-    },
     "blue/schema": {
       "mayImport": [
         "global/graph",
         "global/blueexposure",
-        "blue/base",
         "blue/enums",
         "blue/exposure/classes",
         "blue/compose",
@@ -213,15 +203,14 @@
     },
     "blue/exposure/classes": {
       "mayImport": [
-        "global/logging"
+        "global/blueexposure"
       ],
       "why": [
-        "Complete class-registration storage shared by blueexposure and schema, and Carbon's global BeClasses; logging depends only on constants and its plain channel record. This leaf never imports either facade or a domain."
+        "Compatibility re-export of the shared class registry in global/blueexposure."
       ]
     },
     "blue/exposure": {
       "mayImport": [
-        "blue/base",
         "global/graph",
         "global/blueexposure",
         "global/consts",
@@ -245,7 +234,6 @@
     },
     "blue": {
       "mayImport": [
-        "blue/base",
         "global/consts",
         "global/graph",
         "global/blueexposure",
@@ -453,10 +441,11 @@
     },
     "global/blueexposure": {
       "mayImport": [
-        "global/consts"
+        "global/consts",
+        "global/logging"
       ],
       "why": [
-        "Carbon's ClassInfo and VarEntry records; shared by Blue and the graph."
+        "Carbon's ClassInfo, VarEntry and class registry, shared by Blue and the graph; registry diagnostics use CcpLog."
       ]
     }
   }

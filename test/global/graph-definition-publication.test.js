@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { execFileSync } from "node:child_process";
 import { CjsSchema, type } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { BeClasses } from "../../src/global/blueexposure/registry.js";
@@ -135,4 +136,31 @@ test("explicit standalone values survive schema refresh after the compatibility 
     CjsSchema.be.interface(INotify)(Host);
     assert.notEqual(info.declared, published, "automatic refresh resumes for the schema-owned projection");
     assert.equal(info.declared.members[0], info.memberTable[0]);
+});
+
+test("early graph interface names remain identical after root registration and republication", () =>
+{
+    const schema = new URL("../../src/blue/schema/CjsSchema.js", import.meta.url).href;
+    const records = new URL("../../src/global/blueexposure/ClassInfo.js", import.meta.url).href;
+    const registry = new URL("../../src/global/blueexposure/registry.js", import.meta.url).href;
+    const error = new URL("../../src/global/utils/errors/CjsUnusedMethodError.js", import.meta.url).href;
+    const root = new URL("../../src/blue/exposure/IRoot.js", import.meta.url).href;
+    const bridge = new URL("../../src/blue/formats/graph/CjsBlueGraph.js", import.meta.url).href;
+    execFileSync(process.execPath, [ "--input-type=module", "--eval", `
+        import assert from "node:assert/strict";
+        import { CjsSchema } from ${JSON.stringify(schema)};
+        import { ClassInfo } from ${JSON.stringify(records)};
+        import { getRegisteredConstructor } from ${JSON.stringify(registry)};
+        import { CjsUnusedMethodError } from ${JSON.stringify(error)};
+        assert.equal(getRegisteredConstructor("IRoot"), null);
+        const info = ClassInfo.of(CjsUnusedMethodError);
+        const early = info.declared.interfaces.slice();
+        assert.deepEqual(early, [ "IRoot", "CjsUnusedMethodError" ]);
+        assert.deepEqual(early, [...info.interfaces]);
+        await import(${JSON.stringify(root)});
+        assert.deepEqual(info.declared.interfaces, early);
+        const { CjsBlueGraph } = await import(${JSON.stringify(bridge)});
+        assert.equal(CjsBlueGraph.define(CjsUnusedMethodError, "CjsUnusedMethodError"), info);
+        assert.deepEqual(info.declared.interfaces, early);
+    ` ], { encoding: "utf8", timeout: 30000, windowsHide: true });
 });

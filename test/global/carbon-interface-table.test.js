@@ -322,7 +322,7 @@ test("schema compilation publishes names and closures before the values adapter 
     CjsSchema.exposure.define("CompileEarlyInterface")(Interface);
     CjsSchema.exposure.define({ name: "CompileEarlyReceiver", inherit: [Interface], interfaces: [Interface] })(Early);
     const info = ClassInfo.of(Early);
-    assert.equal(info.declared, null, "no values adapter was imported");
+    assert.equal(info.declared.name, "CompileEarlyReceiver", "schema compilation publishes values without an adapter");
     assert.ok(info.bases.includes(Interface));
     assert.ok(info.interfaces.has("CompileEarlyReceiver"));
     assert.ok(info.interfaces.has("CompileEarlyInterface"));

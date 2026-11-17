@@ -5,7 +5,7 @@ import { blue, GetResources } from "../../npm/dist/blue/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
-import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
+import { exposureChainTo, mappedInterfaces, ownMappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { Tr2Sprite2dPickingMask } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dPickingMask.js";
 import { Tr2Sprite2dTransform } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dTransform.js";
 import { Tr2Sprite2dContainerBase } from "../../npm/dist/trinity/sprite2d/Tr2Sprite2dContainerBase.js";
@@ -64,8 +64,7 @@ test("actual sprite PickPoint consumes the preserved nine-slice mask and strict 
 
 test("Transform retains its native base, ordered notifications and IRoot plus itself in its local exposure",()=>{
  assert.equal(Object.getPrototypeOf(Tr2Sprite2dTransform.prototype),Tr2Sprite2dContainerBase.prototype);
- const table=Object.getOwnPropertyDescriptor(Tr2Sprite2dTransform,Symbol.for("carbonenginejs.carbon.mappedInterfaces"))?.value;
- assert.ok(table);assert.deepEqual([...table.interfaces],[ExposureRoot, Tr2Sprite2dTransform]);assert.equal(table.chainTo,Tr2Sprite2dContainerBase);
+ assert.deepEqual([...ownMappedInterfaces(Tr2Sprite2dTransform)],[ExposureRoot, Tr2Sprite2dTransform]);assert.equal(exposureChainTo(Tr2Sprite2dTransform),Tr2Sprite2dContainerBase);
  assert.deepEqual([...mappedInterfaces(Tr2Sprite2dTransform)],[...new Set([ExposureRoot, Tr2Sprite2dTransform, ...mappedInterfaces(Tr2Sprite2dContainerBase)])]);
  const names=["rotationCenter","rotation","scalingCenter","scalingRotation","scale"];
  const own=CjsSchema.getSchema(Tr2Sprite2dTransform).fields.filter(f=>names.includes(f.name));assert.deepEqual(own.map(f=>f.name),names);
