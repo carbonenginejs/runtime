@@ -12,6 +12,8 @@ import { CjsBlackRecordReader } from "../../src/blue/formats/black/CjsBlackRecor
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { IBlueObjectProxy } from "../../src/blue/interfaces/IBlueObjectProxy.js";
 import { ICustomPersist } from "../../src/blue/exposure/ICustomPersist.js";
+import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
+import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 
 const blue = CjsSchema.be;
 
@@ -627,4 +629,67 @@ test("an undeclared subclass inherits a genuine exposed interface table without 
     assert.equal(info.isNotify, false);
     assert.equal(info._typeDeclaration, null);
     assert.equal(info.declared, null);
+});
+
+for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.object.weak ] ])
+{
+    test(`a warm ${kind.toLowerCase()} edge observes registration removal, replacement and restoration`, () =>
+    {
+        const targetName = `BlackPortWarm${kind}Contract`;
+        const hostName = `BlackPortWarm${kind}Host`;
+        const valueName = `BlackPortWarm${kind}Value`;
+        const replacementName = `BlackPortWarm${kind}ReplacementValue`;
+        class Contract {}
+        class Value {}
+        class Host { held = null; }
+        CjsSchema.define(Contract, { name: targetName });
+        be.define(valueName)(Value);
+        blue.interface(Contract)(Value);
+        CjsSchema.decorateField(Host, "held", be.mapAttribute(be.READWRITE | be.PERSIST), declare(targetName));
+        be.define(hostName)(Host);
+        const data = childName =>
+        {
+            const f = new Fixture();
+            return f.Finish(f.Object(1, hostName, [ [ "held", f.Object(2, childName) ] ]));
+        };
+        const entry = ClassInfo.exposeToBlue(Host).entries.get("held");
+        assert.ok(read(data(valueName)).held instanceof Value);
+        assert.deepEqual(entry.iids, [ Contract ]);
+        const classes = new BlueClasses();
+        const registration = classes.GetClassRegistration(targetName);
+
+        try
+        {
+            classes.UnregisterClasses([ { name: targetName } ]);
+            assert.throws(() => new BlackReader().ReadFromStream(data(valueName)), {
+                name: "TypeError", message: `Graph edge type '${targetName}' is not registered.`
+            });
+
+            class Replacement {}
+            class ReplacementValue {}
+            CjsSchema.define(Replacement, { name: targetName });
+            be.define(replacementName)(ReplacementValue);
+            blue.interface(Replacement)(ReplacementValue);
+            assert.deepEqual(entry.iids, [ Replacement ], "the same row must resolve the replacement constructor");
+            assert.ok(read(data(replacementName)).held instanceof ReplacementValue);
+            assert.equal(failure(data(valueName)), "held: Incorrect type for member");
+        }
+        finally
+        {
+            classes.UnregisterClasses([ { name: targetName } ]);
+            classes.RegisterClasses([ registration ]);
+        }
+
+        assert.deepEqual(entry.iids, [ Contract ]);
+        assert.ok(read(data(valueName)).held instanceof Value);
+    });
+}
+
+test("an explicit edge constructor does not require a named registration", () =>
+{
+    class DirectContract {}
+    const entry = new VarEntry();
+    entry.edgeType = [ DirectContract ];
+    assert.deepEqual(entry.iids, [ DirectContract ]);
+    assert.deepEqual(entry.iids, [ DirectContract ]);
 });

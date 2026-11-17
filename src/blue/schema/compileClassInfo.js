@@ -379,7 +379,6 @@ function rowFor(previous, member)
   row.chooserTable = null;
   row.getProperty = null;
   row.setProperty = null;
-  row._iids = null;
   row._structure = undefined;
   return row;
 }

@@ -228,12 +228,6 @@ export class VarEntry
    */
   owner = null;
 
-  /** The resolved classes, once every name has resolved. */
-  _iids = null;
-
-  /** The `edgeType` list `_iids` resolved. */
-  _iidsOf = null;
-
   /** The structure layout, once asked for. */
   _structure = undefined;
 
@@ -308,7 +302,7 @@ export class VarEntry
 
   /**
    * The classes in `edgeType`; only an explicitly untyped edge returns an empty list.
-   * Resolve on access so declarations can precede registration; cache only a complete result.
+   * Resolve names on each access so declarations can precede registration and observe removal or replacement.
    *
    * @cjs
    * @returns {Function[]} The declared classes.
@@ -316,7 +310,6 @@ export class VarEntry
    */
   get iids()
   {
-    if (this._iids !== null && this._iidsOf === this.edgeType) return this._iids;
     const found = [];
     for (const accepted of this.edgeType ?? [])
     {
@@ -324,8 +317,6 @@ export class VarEntry
       if (!Class) throw new TypeError(`Graph edge type '${accepted}' is not registered.`);
       found.push(Class);
     }
-    this._iids = found;
-    this._iidsOf = this.edgeType;
     return found;
   }
 
