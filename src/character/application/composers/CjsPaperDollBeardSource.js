@@ -1,9 +1,10 @@
 import { blue } from "#blue";
+import { CjsPaperDollCompositor } from "../compositor/CjsPaperDollCompositor.js";
 
 /**
- * Prepares one beard style's base material layer using the caller's compositor and build waits.
- * The compositor retains generated effects, resMan owns loaded textures, and the caller owns
- * selection, caching, dependencies, the fur effect and target composition.
+ * Prepares one beard style's base material layer and draws its stable fur length target using the
+ * caller's compositor and build waits. The compositor retains target and effects, resMan owns
+ * loaded textures, and the caller owns selection, caching, dependencies and the fur effect.
  *
  * Ours (no Carbon counterpart): the client's paper doll is Python. Moved from Graphene's beard preparation.
  */
@@ -18,6 +19,12 @@ export class CjsPaperDollBeardSource
     /** The build's cancellation-aware waits. @type {object} */
     _build = null;
 
+    /** The stable fur length target; its lifetime remains with the supplied compositor. @type {?object} */
+    _length = null;
+
+    /** The neutral clear layer prepared for that target. @type {?object} */
+    _neutral = null;
+
     /**
      * @param {import("../compositor/CjsPaperDollCompositor.js").CjsPaperDollCompositor} compositor The existing compositor.
      * @param {{ Ready: function(Promise<*>): Promise<*> }} build The build served.
@@ -26,6 +33,42 @@ export class CjsPaperDollBeardSource
     {
         this._compositor = compositor;
         this._build = build;
+    }
+
+    /**
+     * Allocates the one stable mipped fur length target before the authored effect binds its resource.
+     * A second call cannot replace a resource already bound by the caller. Partial allocation remains
+     * with the supplied compositor if neutral preparation fails.
+     * @param {number[]} size Validated [width, height] from the character library.
+     * @returns {Promise<object>} The stable texture resource to bind as the fur effect's length input.
+     * @adapted Moves the application's beard target allocation without adding disposal or publication policy.
+     */
+    async PrepareTarget(size)
+    {
+        if (this._length) throw new Error("Beard length target is already prepared");
+        this._length = this._compositor.TargetTexture(size[0], size[1], true);
+        this._neutral = await this._compositor.NeutralLayers();
+        return this._length.resource;
+    }
+
+    /**
+     * Repaints the stable length target from the selected beard's own diffuse, excluding baked dependencies.
+     * The caller skips this method when the beard is absent, unready or suppressed.
+     * @param {object} layer The selected style's prepared material layer.
+     * @param {ArrayLike<number>[]} colors The captured diffuse colours.
+     * @returns {void}
+     * @adapted Preserves the neutral clear, own-layer RGBA write and mip finish in that order.
+     */
+    DrawLength(layer, colors)
+    {
+        if (!this._length || !this._neutral) throw new Error("Beard length target is not prepared");
+        layer.SetColors(colors);
+        const c = this._compositor, target = this._length;
+        c.Draw(target.target, target.width, target.height, this._neutral.DiffuseMap.effect,
+            CjsPaperDollCompositor.full, true, true);
+        const own = layer.DiffuseMap;
+        c.Draw(target.target, target.width, target.height, own.effect, own.region, false, true);
+        c.Finish(target.target);
     }
 
     /**
