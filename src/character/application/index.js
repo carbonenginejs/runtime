@@ -2,6 +2,7 @@
 export { CjsPaperDoll } from "./CjsPaperDoll.js";
 export { CjsPaperDollDefinition } from "./CjsPaperDollDefinition.js";
 export { CjsPaperDollInstance } from "./CjsPaperDollInstance.js";
+export { CjsPaperDollMorphController } from "./CjsPaperDollMorphController.js";
 export { CjsPaperDollManager } from "./CjsPaperDollManager.js";
 export { CjsCharacterBackdrops } from "./CjsCharacterBackdrops.js";
 export { CjsPaperDollEyes } from "./CjsPaperDollEyes.js";
