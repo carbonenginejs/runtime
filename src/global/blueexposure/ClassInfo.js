@@ -286,13 +286,15 @@ export class ClassInfo
   /** Creates or populates the constructor's one record from a complete definition bag. @cjs */
   static create(Constructor, definition)
   {
+    this.of(Constructor);
     return this.setData(Constructor, definition);
   }
 
-  /** Assigns definition data and method references directly to the one class record. @cjs */
+  /** Assigns definition data and method references to an existing record; throws if none exists. @cjs */
   static setData(Constructor, data)
   {
-    const info = this.of(Constructor);
+    const info = this.getData(Constructor);
+    if (info === null) throw new TypeError("ClassInfo.setData requires an existing class definition.");
     const previousName = info.declared?.name;
     const nextName = data.declared?.name;
     const named = nextName ? this._byName.get(nextName) : null;

@@ -12,12 +12,14 @@ test("ClassInfo owns direct data assignment and compiles shared rows without con
   const method = () => 42;
   assert.equal(ClassInfo.hasData(Parent), false);
   assert.equal(ClassInfo.getData(Parent), null);
+  assert.throws(() => ClassInfo.setData(Parent, { classId: "NotCreated" }), /existing class definition/);
+  assert.equal(ClassInfo.hasData(Parent), false, "a rejected update does not create a record");
   const row = Object.assign(new VarEntry(), {
     name: "amount", key: "amount", origin: ClassInfo.Origin.BLUE,
     editFlags: EDITFLAGS.READWRITE | EDITFLAGS.PERSIST
   });
   const parent = ClassInfo.create(Parent, { classId: "StandaloneParent", memberTable: [ row ], interfaceTable: [ "IParent" ], pyMethodTable: [ { name: "Read", method } ] });
-  const child = ClassInfo.setData(Child, { classId: "StandaloneChild", parentClassInfo: parent });
+  const child = ClassInfo.create(Child, { classId: "StandaloneChild", parentClassInfo: parent });
   assert.equal(parent, ClassInfo.of(Parent));
   assert.equal(ClassInfo.create(Parent, { description: "Complete definition" }), parent);
   assert.equal(parent.description, "Complete definition");
@@ -67,7 +69,7 @@ test("direct class data shares identity without replacing a Graph name registrat
   class Direct {}
   CjsGraph.define(Registered, { name: "ClassInfoStoreRegistered" });
   const held = CjsGraph.getClassInfo(Registered);
-  ClassInfo.setData(Direct, { classId: "ClassInfoStoreRegistered" });
+  ClassInfo.create(Direct, { classId: "ClassInfoStoreRegistered" });
   assert.equal(CjsGraph.getClassInfo("ClassInfoStoreRegistered"), held);
   assert.throws(() => ClassInfo.setData(Direct, { declared: { name: "ClassInfoStoreRegistered" } }), /already registered/);
   assert.equal(ClassInfo.getData(Direct).declared, null);
