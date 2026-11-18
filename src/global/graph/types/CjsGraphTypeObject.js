@@ -59,6 +59,7 @@ export class CjsGraphTypeObject
         options.deferred = CjsGraph.deferReference(target, key, value._ref, type, null, null, options);
         return true;
       }
+      CjsGraph._getObjectInfo(object, type);
     }
 
     if (object === current) return false;

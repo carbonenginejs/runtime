@@ -105,7 +105,11 @@ export class CjsGraphTypeMap
     if (value._ref === undefined) return CjsGraph.createObject(value, type, options);
 
     const object = options.anchors.get(value._ref);
-    if (object !== undefined) return object;
+    if (object !== undefined)
+    {
+      CjsGraph._getObjectInfo(object, type);
+      return object;
+    }
 
     CjsGraph.deferReference(map, name, value._ref, type, record, String(name), options);
     return null;

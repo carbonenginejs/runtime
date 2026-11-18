@@ -1239,7 +1239,12 @@ export class CjsGraph
   {
     if (object === null || value === null) return object === value;
     if (!this.isPlain(value)) return object === value;
-    if (value._ref !== undefined) return options.anchors.get(value._ref) === object;
+    if (value._ref !== undefined)
+    {
+      const referenced = options.anchors.get(value._ref);
+      if (referenced !== undefined) this._getObjectInfo(referenced, type);
+      return referenced === object;
+    }
     if (value._type !== undefined && !this.isType(object, value._type)) return false;
 
     const info = this._getObjectInfo(object, type);

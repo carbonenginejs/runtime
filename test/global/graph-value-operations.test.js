@@ -10,6 +10,45 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
 const float = new CjsGraphTypeFloat();
 
+test("anchored references enforce declared types in either input order", () =>
+{
+  class Expected {}
+  class Derived extends Expected {}
+  class Wrong {}
+  class Aliases { anchor = null; object = null; items = []; map = new Map(); }
+  CjsGraph.define(Expected, { name: "GraphAliasExpected", members: [] });
+  CjsGraph.define(Derived, { name: "GraphAliasDerived", chainTo: "GraphAliasExpected", members: [] });
+  CjsGraph.define(Wrong, { name: "GraphAliasWrong", members: [] });
+  CjsGraph.define(Aliases, { name: "GraphAliasOwner", members: [
+    { name: "anchor", type: "rootRef", edge: { kind: "ref" } },
+    { name: "object", type: "rootRef", edge: { kind: "ref", type: Expected } },
+    { name: "items", type: "list", edge: { kind: "ref", collection: true, type: Expected } },
+    { name: "map", type: "map", edge: { kind: "ref", map: true, type: Expected } }
+  ] });
+  const options = { allowedOrigins: ClassInfo.typedOrigins };
+  const shapes = [ ["object", ref => ref], ["items", ref => [ref]], ["map", ref => ({ item: ref })] ];
+  for (const [key, wrap] of shapes)
+  {
+    for (const forward of [false, true])
+    {
+      const values = type => Object.fromEntries(forward
+        ? [[key, wrap({ _ref: "target" })], ["anchor", { _type: type, _id: "target" }]]
+        : [["anchor", { _type: type, _id: "target" }], [key, wrap({ _ref: "target" })]]);
+      assert.throws(() => CjsGraph.from(Aliases, values("GraphAliasWrong"), options), /not assignable/);
+      assert.throws(() => CjsGraph.set(new Aliases(), values("GraphAliasWrong"), options), /not assignable/);
+      const result = CjsGraph.from(Aliases, values("GraphAliasDerived"), options);
+      const held = key === "object" ? result.object : key === "items" ? result.items[0] : result.map.get("item");
+      assert.equal(held, result.anchor);
+      assert.ok(held instanceof Derived);
+    }
+    // Equality shortcuts must not admit a previously invalid stored alias either.
+    const invalid = new Aliases(), wrong = new Wrong();
+    invalid[key] = key === "map" ? new Map([["item", wrong]]) : wrap(wrong);
+    assert.throws(() => CjsGraph.set(invalid, { [key]: wrap({ _ref: "target" }) },
+      { ...options, idMap: new Map([["target", wrong]]) }), /not assignable/);
+  }
+});
+
 test("value operations honor explicit row origins through nested objects and cached tables", () =>
 {
   class OriginValue
