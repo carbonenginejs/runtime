@@ -1,22 +1,20 @@
+import { EDITFLAGS } from "../consts/blue.js";
 // Source: blueexposure/include/BlueTypes.h:378-400 (Be::ClassInfo)
 // Source: blueexposure/include/BlueExposureMacrosPython.h:20-67 (ExposeToBlue, EXPOSURE_BEGIN_IMP, EXPOSURE_END_IMPL)
 //
-// The bridge's one record per class. It imports nothing: the schema compiles a
-// class's Carbon tables into it at registration (blue/schema/compileClassInfo.js),
-// the graph keeps its own parts on the same object, and the registration
-// carries that object too.
+// One stored record per constructor, shared by declaration producers and Blue/Graph consumers.
 
-/**
+  /**
  * A class's Blue type information: Carbon's `Be::ClassInfo`, which a class's
  * `ExposeToBlue()` builds once from its exposure macros and keeps
  * (`EXPOSURE_BEGIN_IMP`, BlueExposureMacrosPython.h:23-24). Here the macros
- * are the class's `be`/`meta` decorators, and the schema compiles them once,
- * when the class registers. `BlueClasses.GetRtti` supplies a `BlueRttiType`
+ * supply definition data; ClassInfo stores and compiles it independently.
+ * `BlueClasses.GetRtti` supplies a `BlueRttiType`
  * view that queries these current rows on demand.
  *
  * Carbon: Be::ClassInfo (blueexposure/include/BlueTypes.h:378-400)
  *
- * @adapted compiled once at registration from the class's decorator metadata, which stands in for Carbon's exposure macros.
+ * @adapted JavaScript definition data replaces native static exposure tables; compilation prepares shared traversal rows.
  */
 export class ClassInfo
 {
@@ -121,8 +119,8 @@ export class ClassInfo
   ctor = null;
 
   /**
-   * Ours: whether Blue has taken this record, when the schema registers or compiles the class.
-   * A record the graph made first, for a lifetime, is not yet Blue's.
+   * Whether an exposure definition has been supplied for this record.
+   * Creating a record alone does not declare an exposure table.
    *
    * @cjs
    * @type {boolean}
@@ -138,10 +136,8 @@ export class ClassInfo
   declared = null;
 
   /**
-   * Ours: the graph's compiled view of `declared`, or null. `CjsGraph.define` builds it, for the class and for
-   * every class derived from it.
-   *
-   * @cjs
+   * Compiled traversal rows and operation caches, or null before compilation.
+   * @cjs JavaScript compiles typed member declarations for repeated traversal.
    * @type {object|null}
    */
   compiled = null;
@@ -232,7 +228,7 @@ export class ClassInfo
    */
   get entries()
   {
-    if (this._entries === null) ClassInfo.entriesBuilder(this);
+    if (this._entries === null) ClassInfo._buildReaderEntries(this);
     return this._entries;
   }
 
@@ -244,7 +240,7 @@ export class ClassInfo
    */
   get entriesWithOurs()
   {
-    if (this._entries === null) ClassInfo.entriesBuilder(this);
+    if (this._entries === null) ClassInfo._buildReaderEntries(this);
     return this._entriesWithOurs;
   }
 
@@ -268,6 +264,79 @@ export class ClassInfo
    * @type {Map<Function, ClassInfo>}
    */
   static _byType = new Map();
+
+  /** Named definitions share the constructor's record. @cjs */
+  static _byName = new Map();
+
+  /** Changes when compiled class information changes. @cjs */
+  static _revision = 0;
+
+  /** Returns existing class data without creating a record. @cjs */
+  static getData(Constructor)
+  {
+    return this._byType.get(Constructor) ?? null;
+  }
+
+  /** Whether the constructor has a class record. @cjs */
+  static hasData(Constructor)
+  {
+    return this._byType.has(Constructor);
+  }
+
+  /** Assigns definition data and method references directly to the one class record. @cjs */
+  static setData(Constructor, data)
+  {
+    const info = this.of(Constructor);
+    const previousName = info.declared?.name;
+    const nextName = data.declared?.name;
+    const named = nextName ? this._byName.get(nextName) : null;
+    if (named && named !== info) throw new TypeError(`Class name already registered: ${nextName}`);
+    Object.assign(info, data);
+    if ("interfaceTable" in data) info.exposed = true;
+    if ("memberTable" in data || "parentClassInfo" in data || "hiddenInherited" in data)
+    {
+      info._entries = null;
+      info._entriesWithOurs = null;
+    }
+    const name = info.declared?.name;
+    if (previousName && previousName !== name) this._byName.delete(previousName);
+    if (name) this._byName.set(name, info);
+    return info;
+  }
+
+  /**
+   * Compiles stored rows and type relationships without Graph, Schema or instance construction.
+   * @cjs Carbon's static tables need no JavaScript traversal compilation.
+   * @returns {void}
+   */
+  static compile()
+  {
+    this._compileRecords(this._byType.values());
+    this._revision++;
+    for (const info of this._byType.values())
+    {
+      info._entries = null;
+      info._entriesWithOurs = null;
+    }
+  }
+
+  /** Rebuilds traversal and type tables for the supplied records. @cjs */
+  static _compileRecords(records)
+  {
+    const built = [];
+    for (const info of records)
+    {
+      built.push([ info, info.declared || info.exposed || info.parentClassInfo || info.memberTable.length ? this._compile(info) : null, this._compileBases(info), this._compileInterfaces(info) ]);
+    }
+    for (const [ info, compiled, bases, interfaces ] of built)
+    {
+      info.compiled = compiled;
+      info.bases = bases;
+      info.interfaces = interfaces;
+      info._typeCompiled = true;
+
+    }
+  }
 
   /**
    * Ours: whose a class, a member row or a method is. BLUE is Carbon's and exposed (`be.define`, a
@@ -336,27 +405,10 @@ export class ClassInfo
     return allowedOrigins.includes(ClassInfo.Origin.CJS);
   }
 
-  /**
-   * Ours: the schema's compile, for a class asked about before or without
-   * registering (it stores what it compiles). Null until the schema loads.
-   *
-   * @cjs
-   * @type {((Constructor: Function) => ClassInfo)|null}
-   */
-  static compiler = null;
-
-  /**
-   * Ours: the schema's builder for the persisted member lookup tables. Null until the schema loads.
-   *
-   * @cjs
-   * @type {((ci: ClassInfo) => void)|null}
-   */
-  static entriesBuilder = null;
 
   /**
    * `ExposeToBlue()` (BlueExposureMacrosPython.h:20-67): the class's
-   * information. The compile at registration stored it; a class not yet
-   * compiled is compiled now.
+   * information. Definition producers populate the stored record directly.
    *
    * @adapted one static takes the class, where Carbon generates one `ExposeToBlue` per class from its macros.
    * @param {Function} Constructor A class.
@@ -364,8 +416,7 @@ export class ClassInfo
    */
   static exposeToBlue(Constructor)
   {
-    const ci = ClassInfo._byType.get(Constructor);
-    return ci !== undefined && ci.exposed ? ci : ClassInfo.compiler(Constructor);
+    return ClassInfo.of(Constructor);
   }
 
   /**
@@ -387,12 +438,158 @@ export class ClassInfo
     return ci;
   }
 
-  /**
-   * Ours: the registered name, which minification cannot change.
-   *
-   * @cjs
-   * @implemented
+/**
+   * Builds every native and declared base, once, without reading previously compiled closures.
+   * @cjs JavaScript has no C++ multiple-inheritance RTTI; constructor identities stand for its base types.
+   * @param {ClassInfo} info The class whose bases are built.
+   * @returns {Function[]} Every base, with native ancestry visited first. Lifetime order stays separate.
    */
+  static _compileBases(info)
+  {
+    const bases = [], visited = new Set(), visiting = new Set();
+    const visit = ctor =>
+    {
+      if (visiting.has(ctor)) throw new TypeError("Graph base ancestry contains a cycle.");
+      if (visited.has(ctor)) return;
+      visiting.add(ctor);
+      const record = this._byType.get(ctor);
+      const own = record?._typeDeclaration?.bases ?? record?.declared?.bases ?? record?.lifetime?.bases ?? [];
+      const native = Object.getPrototypeOf(ctor);
+      const direct = typeof native === "function" && native !== Function.prototype ? [ native, ...own ] : own;
+      for (const base of direct)
+      {
+        const parent = typeof base === "string" ? this._byName.get(base)?.ctor : base;
+        if (typeof parent !== "function") throw new TypeError(`Unknown graph base: ${String(base)}`);
+        if (visiting.has(parent)) throw new TypeError("Graph base ancestry contains a cycle.");
+        if (!visited.has(parent))
+        {
+          bases.push(parent);
+          visit(parent);
+        }
+      }
+      visiting.delete(ctor);
+      visited.add(ctor);
+    };
+    visit(info.ctor);
+    return bases;
+  }
+
+/**
+   * Compiles own IID names and the exposure chain; a class without a table inherits its native parent's table.
+   * Modelled on: BlueClasses::QueryThisInterface (blueexposure/BlueClasses.cpp:388-400).
+   * @adapted JavaScript represents every native interface offset with the same object; membership is compiled at definition.
+   * @param {ClassInfo} info The class whose exposed interfaces are built.
+   * @returns {Set<string>} Registered IID names, without importing mapped classes' tables or base ancestry.
+   */
+  static _compileInterfaces(info)
+  {
+    const interfaces = new Set(), visiting = new Set();
+    const visit = ctor =>
+    {
+      if (typeof ctor !== "function" || ctor === Function.prototype) return;
+      if (visiting.has(ctor)) throw new TypeError("Graph exposure chain contains a cycle.");
+      visiting.add(ctor);
+      const record = this._byType.get(ctor);
+      const own = record?._typeDeclaration;
+      const names = own ? own.interfaces : record?.declared ? [ record.declared.name, ...record.declared.interfaces ] : record?.exposed ? record.interfaceTable : null;
+      if (names === null) visit(record?.parentClassInfo?.ctor ?? Object.getPrototypeOf(ctor));
+      else
+      {
+        for (const item of names)
+        {
+          const mapped = typeof item === "function" ? this._byType.get(item) : null;
+          const name = typeof item === "function"
+            ? mapped?._typeDeclaration ? mapped._typeDeclaration.name : mapped?.declared?.name
+            : item;
+          // The dependency on the constructor is already recorded. Its later registration supplies the IID.
+          if (typeof item === "function" && name == null) continue;
+          if (typeof name !== "string" || !name) throw new TypeError("Graph interfaces must be registered IID names.");
+          interfaces.add(name);
+        }
+        const parent = own ? own.chainTo : record.declared?.chainTo ?? record.parentClassInfo?.ctor;
+        if (parent) visit(typeof parent === "string" ? this._byName.get(parent)?.ctor : parent);
+      }
+      visiting.delete(ctor);
+    };
+    visit(info.ctor);
+    return interfaces;
+  }
+
+/**
+   * A class and the classes its exposure chains to, by their declared chainTo names, derived first.
+   * A chain naming a class with no definition ends there.
+   * @cjs Carbon's ClassInfo holds the parent pointer itself.
+   * @param {ClassInfo} info The class.
+   * @returns {ClassInfo[]} The chain, the class first.
+   */
+  static _GetExposureChain(info)
+  {
+    const chain = [];
+    for (let owner = info; owner && !chain.includes(owner); owner = owner.declared ? (owner.declared.chainTo ? this._byName.get(owner.declared.chainTo) : null) : owner.parentClassInfo)
+    {
+      chain.push(owner);
+    }
+    return chain;
+  }
+
+/**
+   * Resolves inherited members without reading or constructing any instance.
+   * Modelled on: BlueRttiType::Init (blueexposure/BlueClasses.cpp:82-125).
+   * @adapted JS keys replace native offsets; flags are retained, and read by _getMemberTable.
+   */
+  static _compile(info)
+  {
+    const members = [];
+
+    // Every row in derived-first order, a name as often as the chain declares it. Flags filter BEFORE
+    // resolving a name; e.g. a runtime-only derived declaration must not erase a visible base declaration.
+    // Carbon's FindEntry walks mParentClassInfo, which only EXPOSURE_CHAINTO sets: the declared chainTo,
+    // never the prototype chain, which is the class's bases.
+    for (const owner of this._GetExposureChain(info))
+    {
+      // The row itself, never a copy: every table lists the same objects.
+      for (const member of (owner.declared?.members ?? owner.memberTable)) members.push(member);
+    }
+
+    // The class's own facts (its name, bases, chain, interfaces and what its instances take) are in `declared`, once.
+    // Stored beside the rows: only the per-operation tables, which measure about twice as fast as deriving them.
+    return { members, tables: [], defaults: null, ui: null };
+  }
+
+  /**
+   * Fills what the readers ask a class for: its persisted members by name, walked as Carbon's
+   * `IRootReaderBase::FindEntry` does (IRootReader.cpp:304-320) - the class's
+   * table, then each parent's, a row with PERSIST, first name wins.
+   * A row its class hides with `hideInherited` is left
+   * out, as `BlueRttiType` does. Ours also reads a member Carbon exposes READ that
+   * our values path persists (non-carbon-extensions.md). `entries` holds what Carbon's FindEntry finds: its own rows
+   * (origin BLUE) with its own PERSIST bit, first name wins among those alone; `entriesWithOurs` adds ours and that
+   * values extension, for a reader told to read them.
+   *
+   * @adapted JavaScript caches persisted row lookups, including the optional values extension.
+   * @param {ClassInfo} ci The class information.
+   * @returns {void}
+   */
+  static _buildReaderEntries(ci)
+  {
+    const entries = new Map(), entriesWithOurs = new Map();
+    for (let type = ci; type; type = type.parentClassInfo)
+    {
+      for (const row of type.memberTable)
+      {
+        if (type !== ci && ci.hiddenInherited.has(row.key)) continue;
+        // Carbon's FindEntry: a row of its own table with PERSIST, walked up the chain (IRootReader.cpp:304-318).
+        if (row.origin === ClassInfo.Origin.BLUE && (row.editFlags & EDITFLAGS.PERSIST) !== 0 && !entries.has(row.name)) entries.set(row.name, row);
+        if (entriesWithOurs.has(row.name)) continue;
+        if (!((row.editFlags | row.flags) & EDITFLAGS.PERSIST)) continue;
+        entriesWithOurs.set(row.name, row);
+      }
+    }
+    ci._entries = entries;
+    ci._entriesWithOurs = entriesWithOurs;
+  }
+
+  /** Stable class identity. */
   static className = "ClassInfo";
 
 }

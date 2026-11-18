@@ -8,7 +8,7 @@ import { GRAPH_METADATA_KEY, GRAPH_TYPES, GraphMemberFlags, GraphOperation, VART
 import { getGraphHandler } from "./types/index.js";
 
 /**
- * Independent graph declarations and their compiled class records.
+ * Object traversal and value operations over shared ClassInfo records.
  * @cjs Independent registration, declared-edge traversal and value operations.
  */
 export class CjsGraph
@@ -21,10 +21,10 @@ export class CjsGraph
   static _noTypes = [];
 
   /** Stable declared names, never inferred from Function.name. */
-  static _names = new Map();
+  static _names = ClassInfo._byName;
 
   /** Counts definitions: a selection compiled before the last one is rebuilt on its next use, and a walk under way fails. */
-  static _revision = 0;
+  static get _revision() { return ClassInfo._revision; }
 
   /**
    * The classes derived from each class: native ancestry, declared bases and exposure parents, under the
@@ -171,7 +171,7 @@ export class CjsGraph
       this._setDeclared(info, previous, previousLifetime, previousType);
       throw error;
     }
-    this._revision++;
+    ClassInfo._revision++;
   }
 
   /**
@@ -188,9 +188,7 @@ export class CjsGraph
   {
     this._setDerived(info, false);
     if (info.declared) this._names.delete(info.declared.name);
-    info.declared = declared;
-    info.lifetime = lifetime;
-    info._typeDeclaration = typeDeclaration;
+    ClassInfo.setData(info.ctor, { declared, lifetime, _typeDeclaration: typeDeclaration });
     if (declared) this._names.set(declared.name, info);
     this._setDerived(info, true);
   }
@@ -272,23 +270,11 @@ export class CjsGraph
    */
   static _build(records)
   {
-    const built = [];
-
-    for (const record of records)
-    {
-      built.push(record.declared ? this._compile(record) : null, record.lifetime ? this._compileTeardown(record) : null,
-        this._compileBases(record), this._compileInterfaces(record));
-    }
-
-    let i = 0;
-    for (const record of records)
-    {
-      record.compiled = built[i++];
-      record.teardown = built[i++];
-      record.bases = built[i++];
-      record.interfaces = built[i++];
-      record._typeCompiled = true;
-    }
+    const teardowns = [];
+    for (const record of records) teardowns.push(record.lifetime ? this._compileTeardown(record) : null);
+    ClassInfo._compileRecords(records);
+    let index = 0;
+    for (const record of records) record.teardown = teardowns[index++];
   }
 
   /**
@@ -318,41 +304,7 @@ export class CjsGraph
     return info;
   }
 
-  /**
-   * Builds every native and declared base, once, without reading previously compiled closures.
-   * @cjs JavaScript has no C++ multiple-inheritance RTTI; constructor identities stand for its base types.
-   * @param {ClassInfo} info The class whose bases are built.
-   * @returns {Function[]} Every base, with native ancestry visited first. Lifetime order stays separate.
-   */
-  static _compileBases(info)
-  {
-    const bases = [], visited = new Set(), visiting = new Set();
-    const visit = ctor =>
-    {
-      if (visiting.has(ctor)) throw new TypeError("Graph base ancestry contains a cycle.");
-      if (visited.has(ctor)) return;
-      visiting.add(ctor);
-      const record = this._classes.get(ctor);
-      const own = record?._typeDeclaration?.bases ?? record?.declared?.bases ?? record?.lifetime?.bases ?? [];
-      const native = Object.getPrototypeOf(ctor);
-      const direct = typeof native === "function" && native !== Function.prototype ? [ native, ...own ] : own;
-      for (const base of direct)
-      {
-        const parent = typeof base === "string" ? this._names.get(base)?.ctor : base;
-        if (typeof parent !== "function") throw new TypeError(`Unknown graph base: ${String(base)}`);
-        if (visiting.has(parent)) throw new TypeError("Graph base ancestry contains a cycle.");
-        if (!visited.has(parent))
-        {
-          bases.push(parent);
-          visit(parent);
-        }
-      }
-      visiting.delete(ctor);
-      visited.add(ctor);
-    };
-    visit(info.ctor);
-    return bases;
-  }
+
 
   /**
    * Returns a value when its native or declared base ancestry contains the contract.
@@ -392,46 +344,7 @@ export class CjsGraph
     return info;
   }
 
-  /**
-   * Compiles own IID names and the exposure chain; a class without a table inherits its native parent's table.
-   * Modelled on: BlueClasses::QueryThisInterface (blueexposure/BlueClasses.cpp:388-400).
-   * @adapted JavaScript represents every native interface offset with the same object; membership is compiled at definition.
-   * @param {ClassInfo} info The class whose exposed interfaces are built.
-   * @returns {Set<string>} Registered IID names, without importing mapped classes' tables or base ancestry.
-   */
-  static _compileInterfaces(info)
-  {
-    const interfaces = new Set(), visiting = new Set();
-    const visit = ctor =>
-    {
-      if (typeof ctor !== "function" || ctor === Function.prototype) return;
-      if (visiting.has(ctor)) throw new TypeError("Graph exposure chain contains a cycle.");
-      visiting.add(ctor);
-      const record = this._classes.get(ctor);
-      const own = record?._typeDeclaration;
-      const names = own ? own.interfaces : record?.declared ? [ record.declared.name, ...record.declared.interfaces ] : null;
-      if (names === null) visit(Object.getPrototypeOf(ctor));
-      else
-      {
-        for (const item of names)
-        {
-          const mapped = typeof item === "function" ? this._classes.get(item) : null;
-          const name = typeof item === "function"
-            ? mapped?._typeDeclaration ? mapped._typeDeclaration.name : mapped?.declared?.name
-            : item;
-          // The dependency on the constructor is already recorded. Its later registration supplies the IID.
-          if (typeof item === "function" && name == null) continue;
-          if (typeof name !== "string" || !name) throw new TypeError("Graph interfaces must be registered IID names.");
-          interfaces.add(name);
-        }
-        const parent = own ? own.chainTo : record.declared.chainTo;
-        if (parent) visit(typeof parent === "string" ? this._names.get(parent)?.ctor : parent);
-      }
-      visiting.delete(ctor);
-    };
-    visit(info.ctor);
-    return interfaces;
-  }
+
 
   /**
    * Compiles one member definition to the row every walk reads. A definition that names a `row`
@@ -516,7 +429,7 @@ export class CjsGraph
     if (info.compiled.ui !== null) return info.compiled.ui;
 
     // Along the exposure chain, the class it chains to first.
-    const ui = new CjsGraphClassUIInfo(), owners = this._GetExposureChain(info).reverse();
+    const ui = new CjsGraphClassUIInfo(), owners = ClassInfo._GetExposureChain(info).reverse();
 
     for (const owner of owners)
     {
@@ -2362,7 +2275,7 @@ export class CjsGraph
       {
         const declared = this.getClassInfo(types[i]);
         if (info === declared || info.interfaces.has(declared.declared.name)) return info;
-        if (!declared.interfaces.has(declared.declared.name) && this._GetExposureChain(info).includes(declared)) return info;
+        if (!declared.interfaces.has(declared.declared.name) && ClassInfo._GetExposureChain(info).includes(declared)) return info;
       }
 
       throw new TypeError(`Graph edge is not assignable to ${this.getClassInfo(types[0]).declared.name}: holds ${info.declared.name}.`);
@@ -2397,7 +2310,7 @@ export class CjsGraph
       // Exact records, plain structs and explicit member-chain parents without a self IID need no QI.
       // Interface targets use exactly the same flat interface closure as runtime admission.
       const admitted = new Set([ info ]);
-      for (const parent of this._GetExposureChain(info))
+      for (const parent of ClassInfo._GetExposureChain(info))
       {
         if (!parent.interfaces.has(parent.declared.name)) admitted.add(parent);
       }
@@ -2517,46 +2430,9 @@ export class CjsGraph
     frame.items = null;
   }
 
-  /**
-   * A class and the classes its exposure chains to, by their declared chainTo names, derived first.
-   * A chain naming a class with no definition ends there.
-   * @cjs Carbon's ClassInfo holds the parent pointer itself.
-   * @param {ClassInfo} info The class.
-   * @returns {ClassInfo[]} The chain, the class first.
-   */
-  static _GetExposureChain(info)
-  {
-    const chain = [];
-    for (let owner = info; owner && !chain.includes(owner); owner = owner.declared.chainTo ? this._names.get(owner.declared.chainTo) : undefined)
-    {
-      chain.push(owner);
-    }
-    return chain;
-  }
 
-  /**
-   * Resolves inherited members without reading or constructing any instance.
-   * Modelled on: BlueRttiType::Init (blueexposure/BlueClasses.cpp:82-125).
-   * @adapted JS keys replace native offsets; flags are retained, and read by _getMemberTable.
-   */
-  static _compile(info)
-  {
-    const members = [];
 
-    // Every row in derived-first order, a name as often as the chain declares it. Flags filter BEFORE
-    // resolving a name; e.g. a runtime-only derived declaration must not erase a visible base declaration.
-    // Carbon's FindEntry walks mParentClassInfo, which only EXPOSURE_CHAINTO sets: the declared chainTo,
-    // never the prototype chain, which is the class's bases.
-    for (const owner of this._GetExposureChain(info))
-    {
-      // The row itself, never a copy: every table lists the same objects.
-      for (const member of owner.declared.members) members.push(member);
-    }
 
-    // The class's own facts (its name, bases, chain, interfaces and what its instances take) are in `declared`, once.
-    // Stored beside the rows: only the per-operation tables, which measure about twice as fast as deriving them.
-    return { members, tables: [], defaults: null, ui: null };
-  }
 
   /** Stable class identity. */
   static className = "CjsGraph";

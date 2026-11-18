@@ -471,7 +471,7 @@ export function compileClassInfo(Constructor)
   if (ci.interfaceTable.length && ci.interfaceTable[0] !== "IRoot") ci.interfaceTable.unshift("IRoot");
 
   const Chained = exposureChainTo(Constructor);
-  ci.parentClassInfo = Chained ? ClassInfo.exposeToBlue(Chained) : null;
+  ci.parentClassInfo = Chained ? (ClassInfo.of(Chained).exposed ? ClassInfo.of(Chained) : compileClassInfo(Chained)) : null;
   if (previousParent && previousParent !== Chained) CHAINED_FROM.get(previousParent)?.delete(Constructor);
   if (Chained) (CHAINED_FROM.get(Chained) ?? CHAINED_FROM.set(Chained, new Set()).get(Chained)).add(Constructor);
   for (let parent = ci.parentClassInfo; parent; parent = parent.parentClassInfo)
@@ -551,7 +551,7 @@ export function compileClassInfo(Constructor)
 export function defineGraphClass(Constructor, name)
 {
   const schema = Schema.getDeclaredSchema(Constructor);
-  const ci = ClassInfo.exposeToBlue(Constructor), rows = new Map();
+  const ci = (ClassInfo.of(Constructor).exposed ? ClassInfo.of(Constructor) : compileClassInfo(Constructor)), rows = new Map();
   for (const field of [ ...schema.members, ...schema.properties ])
   {
     const key = field.key ?? field.name, index = field.index ?? -1;
@@ -686,39 +686,7 @@ function registerGraphLifetime(Constructor, visited = new Set())
   CjsGraph.defineLifetime(Constructor, { name, bases, destructor: destructor ? destructor.value : null, capabilities });
 }
 
-/**
- * Fills what the readers ask a class for: its persisted members by name, walked as Carbon's
- * `IRootReaderBase::FindEntry` does (IRootReader.cpp:304-320) - the class's
- * table, then each parent's, a row with PERSIST, first name wins.
- * A row its class hides with `hideInherited` is left
- * out, as `BlueRttiType` does. Ours also reads a member Carbon exposes READ that
- * our values path persists (non-carbon-extensions.md). `entries` holds what Carbon's FindEntry finds: its own rows
- * (origin BLUE) with its own PERSIST bit, first name wins among those alone; `entriesWithOurs` adds ours and that
- * values extension, for a reader told to read them.
- *
- * @adapted JavaScript caches persisted row lookups, including the optional values extension.
- * @param {ClassInfo} ci The class information.
- * @returns {void}
- */
-export function buildReaderEntries(ci)
-{
-  const entries = new Map(), entriesWithOurs = new Map();
-  for (let type = ci; type; type = type.parentClassInfo)
-  {
-    for (const row of type.memberTable)
-    {
-      if (type !== ci && ci.hiddenInherited.has(row.key)) continue;
-      // Carbon's FindEntry: a row of its own table with PERSIST, walked up the chain (IRootReader.cpp:304-318).
-      if (row.origin === ClassInfo.Origin.BLUE && (row.editFlags & EDITFLAGS.PERSIST) !== 0 && !entries.has(row.name)) entries.set(row.name, row);
-      if (entriesWithOurs.has(row.name)) continue;
-      const declaration = type.declarationOf(row);
-      if (!(row.editFlags & EDITFLAGS.PERSIST) && declaration.edit?.persist !== true && declaration.edit?.persistOnly !== true) continue;
-      entriesWithOurs.set(row.name, row);
-    }
-  }
-  ci._entries = entries;
-  ci._entriesWithOurs = entriesWithOurs;
-}
+
 
 /**
  * A structure list's layout: the item class's `meta.struct` record, each field as
@@ -800,7 +768,7 @@ export function registerClassInfo(registration)
 {
   // registerClass rejects a non-constructor; compiling one first would fail on its missing prototype instead.
   const isConstructor = typeof registration.type === "function";
-  const classInfo = registration.classInfo ?? (isConstructor ? ClassInfo.exposeToBlue(registration.type) : null);
+  const classInfo = registration.classInfo ?? (isConstructor ? (ClassInfo.of(registration.type).exposed ? ClassInfo.of(registration.type) : compileClassInfo(registration.type)) : null);
   // The registry's own default, made here so the record and the registration hold one function.
   const createFn = registration.createFn ?? (isConstructor ? () => new registration.type() : undefined);
   if (!registerClass({ ...registration, createFn, classInfo })) return false;
@@ -855,8 +823,6 @@ export function installClassInfoCompile(schema)
 {
   Schema = schema;
   setExposureChangeListener(onExposureChanged);
-  ClassInfo.compiler = compileClassInfo;
-  ClassInfo.entriesBuilder = buildReaderEntries;
   VarEntry.chooserResolver = blueEnumChooser;
   VarEntry.classResolver = name => Schema.getConstructor(name);
   VarEntry.structureResolver = structureLayout;
