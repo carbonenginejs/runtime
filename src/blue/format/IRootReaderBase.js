@@ -100,7 +100,7 @@ export class IRootReaderBase
     }
     catch (error)
     {
-      if (CjsSchema.isInstanceOf("IRootReaderException", error)) throw new IRootReaderException(`${attributeName}: ${error.message}`);
+      if (error instanceof IRootReaderException) throw new IRootReaderException(`${attributeName}: ${error.message}`);
       throw error;
     }
 

@@ -23,7 +23,6 @@ import { IList } from "../../exposure/IList.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
 import { BeClasses } from "../../exposure/classes/registry.js";
-import { cast } from "../../compose/interface.js";
 import { BLUELISTEVENT } from "#consts/blue";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 
@@ -101,7 +100,7 @@ export class YamlReader extends IRootReaderBase
     }
     catch (error)
     {
-      if (cast(error, IRootReaderException) === null) throw error;
+      if (!(error instanceof IRootReaderException)) throw error;
       result = null;
       this._errorMessage = error.message;
     }
@@ -139,7 +138,7 @@ export class YamlReader extends IRootReaderBase
     }
     catch (error)
     {
-      if (cast(error, IRootReaderException) === null) throw error;
+      if (!(error instanceof IRootReaderException)) throw error;
       this._errorMessage = error.message;
       this._ClearCachedEvents();
       return false;
@@ -279,7 +278,7 @@ export class YamlReader extends IRootReaderBase
     try { return this.ReadIRootClass(); }
     catch (error)
     {
-      if (cast(error, IRootReaderException) === null) throw error;
+      if (!(error instanceof IRootReaderException)) throw error;
       this._errorMessage = error.message;
       return null;
     }
@@ -660,7 +659,7 @@ export class YamlReader extends IRootReaderBase
       try { this.HandleAttribute(name, instance, definition, notify); }
       catch (error)
       {
-        if (cast(error, InvalidAttributeException) === null) throw error;
+        if (!(error instanceof InvalidAttributeException)) throw error;
         // CE-208: warns but does NOT call SkipValue (YamlReader.cpp:1370-1377).
         this._ReportWarning(`Error handling attribute '${name}' - skipping it`);
       }

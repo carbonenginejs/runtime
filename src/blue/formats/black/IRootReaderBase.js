@@ -23,7 +23,6 @@
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { VARTYPE } from "../../../global/graph/graphTypes.js";
-import { cast } from "../../compose/interface.js";
 import { ICustomPersist } from "../../exposure/ICustomPersist.js";
 import { IList } from "../../exposure/IList.js";
 import { BlueClasses } from "../../exposure/BlueClasses.js";
@@ -218,7 +217,7 @@ export class IRootReaderBase
             }
             catch (exc)
             {
-                if (cast(exc, IRootReaderException) === null) throw exc;
+                if (!(exc instanceof IRootReaderException)) throw exc;
                 throw new IRootReaderException(`${attributeName}: ${exc.message}`);
             }
         }

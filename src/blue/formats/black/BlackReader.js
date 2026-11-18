@@ -20,7 +20,6 @@ import { INotify } from "../../exposure/INotify.js";
 import { IBlueObjectProxy } from "../../interfaces/IBlueObjectProxy.js";
 import { ICacheable } from "../../interfaces/ICacheable.js";
 import { BLUELISTEVENT } from "#consts/blue";
-import { cast } from "../../compose/interface.js";
 import { BeClasses } from "../../exposure/classes/registry.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { getWrapperLayout } from "../../../global/graph/blueMathWrappers.js";
@@ -194,7 +193,7 @@ export class BlackReader extends IRootReaderBase
         }
         catch (exc)
         {
-            if (cast(exc, IRootReaderException) === null) throw exc;
+            if (!(exc instanceof IRootReaderException)) throw exc;
             this._errorMessage = exc.message;
             return false;
         }
@@ -392,7 +391,7 @@ export class BlackReader extends IRootReaderBase
         catch (exc)
         {
             if (exc.name === "RangeError") this._errorMessage = "Reading out of bounds";
-            else if (cast(exc, IRootReaderException) !== null) this._errorMessage = exc.message;
+            else if (exc instanceof IRootReaderException) this._errorMessage = exc.message;
             else
             {
                 this._referenceMap.clear();

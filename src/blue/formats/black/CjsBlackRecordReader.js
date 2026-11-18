@@ -11,7 +11,6 @@ import { VARTYPE } from "../../../global/graph/graphTypes.js";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { BlackReader } from "./BlackReader.js";
-import { cast } from "../../compose/interface.js";
 import { BeClasses } from "../../exposure/classes/registry.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { BLUE_MATH_WRAPPERS, getWrapperLayout } from "../../../global/graph/blueMathWrappers.js";
@@ -95,7 +94,7 @@ export class CjsBlackRecordReader extends BlackReader
         }
         catch (exc)
         {
-            if (cast(exc, IRootReaderException) === null) throw exc;
+            if (!(exc instanceof IRootReaderException)) throw exc;
             throw new IRootReaderException(`${attributeName}: ${exc.message}`);
         }
     }

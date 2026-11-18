@@ -1,5 +1,4 @@
 // Source: blue/src/IRootReader.h
-import { CjsSchema } from "#schema";
 import { IRootReaderException } from "./IRootReaderException.js";
 
 /** `InvalidAttributeException` - a key names no member the reader may write (IRootReader.h:46-53). */
@@ -16,7 +15,3 @@ export class InvalidAttributeException extends IRootReaderException
     super(message);
   }
 }
-
-CjsSchema.meta.carbon("InvalidAttributeException")(InvalidAttributeException);
-// Carbon gives InvalidAttributeException no ClassInfo, so this chain is ours.
-CjsSchema.meta.exposureChainTo(IRootReaderException)(InvalidAttributeException);
