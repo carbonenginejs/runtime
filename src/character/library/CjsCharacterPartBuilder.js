@@ -55,7 +55,7 @@ export class CjsCharacterPartBuilder
     static BuildValues(input)
     {
         const result = this.Build(input);
-        if (result.model !== null) result.model = CjsGraph.get(result.model, { roundTrip: true, typeTags: true, full: true });
+        if (result.model !== null) result.model = CjsGraph.get(result.model, { roundTrip: true, typeTags: true, full: true, persistOnly: false });
         return result;
     }
 

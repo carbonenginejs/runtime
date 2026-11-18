@@ -98,7 +98,7 @@ test("inert construction applies area facts without reads or initialization and 
     ];
     const first = CjsCharacterPartBuilder.Build(input), second = CjsCharacterPartBuilder.Build(input);
     const values = CjsCharacterPartBuilder.BuildValues(input);
-    assert.deepEqual(values.model, CjsGraph.get(first.model, { roundTrip: true, typeTags: true, full: true }));
+    assert.deepEqual(values.model, CjsGraph.get(first.model, { roundTrip: true, typeTags: true, full: true, persistOnly: false }));
     assert.deepEqual(input, before, "construction never changes the library result");
     assert.equal(reads.length, readCount);
     assert.ok(spies.every(spy => spy.mock.callCount() === 0));

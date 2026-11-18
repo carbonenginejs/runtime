@@ -1250,7 +1250,7 @@ export class CjsCharacterLibraryManager
         {
             const model = await blue.resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE);
             if (model === null) throw new Error("Cannot read character model " + path);
-            return CjsGraph.get(model, { roundTrip: true, typeTags: true, full: true });
+            return CjsGraph.get(model, { roundTrip: true, typeTags: true, full: true, persistOnly: false });
         });
     }
 

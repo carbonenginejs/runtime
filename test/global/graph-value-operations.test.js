@@ -32,12 +32,12 @@ test("value operations honor explicit row origins through nested objects and cac
   const exposed = { allowedOrigins: ClassInfo.valuesOrigins, full: true, skipEvents: true };
 
   // Warm the unrestricted cache first: a later filtered request must not reuse its rows.
-  assert.equal(CjsGraph.get(value, { full: true }).privateValue, 3);
+  assert.equal(CjsGraph.get(value, { full: true, persistOnly: false }).privateValue, 3);
   assert.deepEqual(CjsGraph.get(value, blue), { native: 1, child: { native: 4, child: null } });
   assert.deepEqual(CjsGraph.get(value, exposed), { native: 1, extra: 2, child: { native: 4, extra: 5, child: null } });
   assert.deepEqual(CjsGraph.get(value, { full: true, allowedOrigins: [] }), {});
   assert.deepEqual(CjsGraph.get(value, { full: true, allowedOrigins: [ ClassInfo.Origin.BLUE_IMPOSTER ] }), { extra: 2 });
-  assert.deepEqual(CjsGraph.get(value, { full: true, allowedOrigins: [ ClassInfo.Origin.CJS ] }), { privateValue: 3 });
+  assert.deepEqual(CjsGraph.get(value, { full: true, persistOnly: false, allowedOrigins: [ ClassInfo.Origin.CJS ] }), { privateValue: 3 });
 
   const input = { native: 7, extra: 8, privateValue: 9, child: { native: 10, extra: 11, privateValue: 12 } };
   assert.deepEqual(CjsGraph.diff(value, input, blue), { native: 7, child: { native: 10 } });
@@ -1319,7 +1319,8 @@ test("get filters by flags, and a hidden derived declaration leaves the visible 
     { name: "secret", type: "float32", flags: GraphMemberFlags.RUNTIMEONLY }
   ] });
 
-  assert.deepEqual(CjsGraph.get(new Derived(), { full: true }), { value: 2 });
+  assert.deepEqual(CjsGraph.get(new Derived(), { full: true, persistOnly: false }), { value: 2 });
+  assert.deepEqual(CjsGraph.get(new Derived(), { full: true }), { value: 1 });
   assert.deepEqual(CjsGraph.get(new Derived(), { full: true, persistOnly: true }), { value: 1 });
   // BlueMemberIterator::SkipEquals compares the same row in both objects (BlueMemberIterator.cpp:121-148).
   assert.deepEqual(CjsGraph.get(new Derived(), { persistOnly: true }), {});
@@ -1328,9 +1329,26 @@ test("get filters by flags, and a hidden derived declaration leaves the visible 
   assert.deepEqual(CjsGraph.get(changedBase, { persistOnly: true }), { value: 2 });
 
   const flags = new Flags();
-  assert.deepEqual(CjsGraph.get(flags, { full: true }), { shown: 1, transient: 2, readOnly: 3 });
+  // IRootWriter skips constructor defaults; BlueMemberIterator independently selects PERSIST rows.
+  assert.deepEqual(CjsGraph.get(flags), {});
+  assert.deepEqual(CjsGraph.get(flags, { full: true }), { shown: 1 });
+  flags.transient = 9;
+  assert.deepEqual(CjsGraph.get(flags), {});
+  assert.deepEqual(CjsGraph.get(flags, { persistOnly: false }), { transient: 9 });
+  const target = new Flags();
+  CjsGraph.set(target, CjsGraph.getEmbeddedValues(flags, {}));
+  assert.equal(target.transient, 9, "live input keeps non-persisted writable fields, as a plain bag does");
+  class Holder { child = new Flags(); }
+  CjsGraph.define(Holder, { name: "GraphFlagHolder", members: [
+    { name: "child", type: "root", edge: { kind: "embed", type: Flags } }
+  ] });
+  const holder = new Holder();
+  CjsGraph.set(holder, { child: flags });
+  assert.equal(holder.child.transient, 9);
+  flags.transient = 2;
+  assert.deepEqual(CjsGraph.get(flags, { full: true, persistOnly: false }), { shown: 1, transient: 2, readOnly: 3 });
   assert.deepEqual(CjsGraph.get(flags, { full: true, persistOnly: true }), { shown: 1 });
-  assert.deepEqual(CjsGraph.get(flags, { full: true, roundTrip: true }), { shown: 1, transient: 2 });
+  assert.deepEqual(CjsGraph.get(flags, { full: true, persistOnly: false, roundTrip: true }), { shown: 1, transient: 2 });
 
   assert.equal(CjsGraph.set(flags, { readOnly: 9, secret: 9 }), false, "skipped, as DictReader skips what it may not write");
   assert.equal(flags.readOnly, 3);

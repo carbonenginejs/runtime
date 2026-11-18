@@ -113,7 +113,7 @@ export class TnyScene extends ICjsGraphRoot
      */
     GetValues(options)
     {
-        return super.GetValues({ full: true, copyOverride: object => object === this.ballpark ? object : undefined, ...options });
+        return super.GetValues({ full: true, persistOnly: false, copyOverride: object => object === this.ballpark ? object : undefined, ...options });
     }
 
     /**

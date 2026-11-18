@@ -17,6 +17,10 @@ const quiet = { notify: false, markDirty: false, reuseObjects: true };
 test("Blue-only graph values exclude the mesh area's values-only depth-generation setting", () =>
 {
   const area = create("Tr2MeshArea");
+  assert.deepEqual(CjsGraph.get(area), {});
+  area.display = false;
+  assert.equal(Object.hasOwn(CjsGraph.get(area, { full: true }), "display"), false);
+  assert.equal(CjsGraph.get(area, { persistOnly: false }).display, false);
   area.name = "origin-filter";
   area.generateDepthArea = true;
   const options = { persistOnly: true, allowedOrigins: ClassInfo.blueOrigins };
@@ -165,7 +169,7 @@ test("a member declared by a Carbon alias names the class it stands for, and a p
 
   // A Carbon-private member is `_` and its name, a key the graph can read; a #private one is not.
   const manager = create("Tr2ShLightingManager");
-  assert.deepEqual(Array.from(CjsGraph.get(manager, { full: true })._sunDirection), [ 0, 1, 0 ]);
+  assert.deepEqual(Array.from(CjsGraph.get(manager, { full: true, persistOnly: false })._sunDirection), [ 0, 1, 0 ]);
 });
 
 test("a member that declares a Carbon interface holds a class that maps it", () =>

@@ -297,7 +297,7 @@ export class TnySpaceObject extends ICjsGraphRoot
      */
     GetValues(options)
     {
-        return super.GetValues({ full: true, ...options });
+        return super.GetValues({ full: true, persistOnly: false, ...options });
     }
 
     /**

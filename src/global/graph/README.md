@@ -76,8 +76,9 @@ are compared by canonical row, not exposed name, so a filtered shadow cannot hid
   sends LOADFINISHED (`DictReader.cpp:473-476`). An ordinary array on a live list-notified owner
   gets UNLOADSTART and INSERTED from the owner, with the old items still in place. Structure lists
   are silent. `skipEvents` writes everything raw.
-`get` leaves out what a new instance holds, by Carbon's `AreEqual` tolerance, and `full: true` keeps
-everything. Defaults come from the first object a door creates, straight after its constructor,
+`get` writes PERSIST members by default; `persistOnly: false` includes other readable members.
+It leaves out what a new instance holds, by Carbon's `AreEqual` tolerance; `full: true` includes defaults among
+those members. Defaults come from the first object a door creates, straight after its constructor,
 or from one spare instance. `diff(object, values)` returns what `set` would change and writes
 nothing; a list is one whole value. Object metadata travels as `__bluemetadata__` through the store
 given to `setMetadataStore`, and `copy` leaves it. `getClassUIInfo` builds a class's presentation on

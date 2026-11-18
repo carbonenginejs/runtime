@@ -843,7 +843,7 @@ export class CjsGraph
   /**
    * Returns an object's values as a plain bag, written from its compiled members. A member equal
    * to a new instance's is left out, as a writer's m_skipDefaults does (IRootWriter.cpp:10,41).
-   * options: full writes every member; persistOnly writes PERSIST members; roundTrip writes only
+   * options: full includes constructor defaults; persistOnly defaults to true and writes PERSIST members; roundTrip writes only
    * members a read takes back; refs (default true) writes a shared object once, then _ref, while false
    * writes it at every reference and a cycle never ends; typeTags writes _type where the class
    * differs from the declared one; forceTypeTags writes it always; copyOverride(object) may
@@ -1282,7 +1282,7 @@ export class CjsGraph
    */
   static getEmbeddedValues(value, options)
   {
-    return this.isPlain(value) ? value : this.get(value, { refs: false, full: true, allowedOrigins: options.allowedOrigins });
+    return this.isPlain(value) ? value : this.get(value, { refs: false, full: true, persistOnly: false, allowedOrigins: options.allowedOrigins });
   }
 
   /**
@@ -1409,7 +1409,7 @@ export class CjsGraph
   static _beginGet(options)
   {
     return {
-      persistOnly: options.persistOnly === true,
+      persistOnly: options.persistOnly !== false,
       allowedOrigins: options.allowedOrigins,
       roundTrip: options.roundTrip === true,
       refs: options.refs !== false,
