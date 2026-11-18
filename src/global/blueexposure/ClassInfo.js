@@ -283,6 +283,12 @@ export class ClassInfo
     return this._byType.has(Constructor);
   }
 
+  /** Creates or populates the constructor's one record from a complete definition bag. @cjs */
+  static create(Constructor, definition)
+  {
+    return this.setData(Constructor, definition);
+  }
+
   /** Assigns definition data and method references directly to the one class record. @cjs */
   static setData(Constructor, data)
   {
