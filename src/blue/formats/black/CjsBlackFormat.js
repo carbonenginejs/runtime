@@ -1,6 +1,6 @@
 import { CjsFormat } from "../../../resource/format/CjsFormat.js";
 import { toJsonAcyclic } from "../../../resource/format/jsonPolicies.js";
-import { CjsSchema } from "#schema";
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { YamlReader } from "../yaml/YamlReader.js";
 import { BlackReader } from "./BlackReader.js";
 
@@ -19,7 +19,7 @@ const OUTPUTS = new Set([ OUTPUT_JSON, OUTPUT_PAYLOAD, OUTPUT_RUNTIME ]);
  * What GetValues writes for the payload and json outputs: the persisted members, every object's class, and shared
  * objects as `_id`/`_ref`. A values consumer (SOF's values fragments) needs the class on every identified object.
  */
-const VALUES_OPTIONS = Object.freeze({ refs: true, forceTypeTags: true, persistOnly: true });
+const VALUES_OPTIONS = Object.freeze({ refs: true, forceTypeTags: true, persistOnly: true, full: true });
 
 /**
  * CarbonEngineJS's Black format profile. Every read goes through BlackReader,
@@ -171,7 +171,7 @@ export class CjsBlackFormat extends CjsFormat
     {
         CjsBlackFormat._normalizeOptions(options, OUTPUT_PAYLOAD);
         const { root } = CjsBlackFormat.readRuntime(input);
-        return { comments: [], object: CjsSchema.getValues(root, {}, VALUES_OPTIONS) };
+        return { comments: [], object: CjsGraph.get(root, VALUES_OPTIONS) };
     }
 
     /**

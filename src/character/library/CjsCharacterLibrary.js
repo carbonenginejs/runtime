@@ -1,7 +1,7 @@
 import { CjsCharacterLibraryConfiguration } from "./CjsCharacterLibraryConfiguration.js";
 import { CjsCharacterGeneric } from "../model/source/CjsCharacterGeneric.js";
 import { CjsSchema, meta, type } from "#schema";
-import { DictWriter } from "../../blue/formats/graph/DictWriter.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { DictReader } from "../../blue/formats/graph/DictReader.js";
 // The record classes the kinds name (by class name) register themselves on import.
 import "../model/index.js";
@@ -167,13 +167,13 @@ export class CjsCharacterLibrary
     schemaVersion = 2;
 
     /**
-     * The library's data: every item's, by kind, written by Blue's dict writer (persisted members, with type tags).
+     * The library's data: every item's, by kind, written as graph values (all persisted members, with type tags).
      * The document a cache stores and `SetData` reads.
      * @returns {object} The data.
      */
     GetData()
     {
-        return new DictWriter().WriteObject(this, {}, { persistOnly: true, typeTags: true });
+        return CjsGraph.get(this, { persistOnly: true, typeTags: true, full: true });
     }
 
     /**

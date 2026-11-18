@@ -1,6 +1,6 @@
 import { blue } from "#blue";
 import { DictReader } from "../../blue/formats/graph/DictReader.js";
-import { DictWriter } from "../../blue/formats/graph/DictWriter.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { CjsPaperDollDefinition } from "../application/CjsPaperDollDefinition.js";
 import { CjsCharacterLibraryManager } from "../library/CjsCharacterLibraryManager.js";
 import { CjsCharacterObjectBuilder } from "../formats/CjsCharacterObjectBuilder.js";
@@ -430,13 +430,13 @@ export class CjsCharacterFactory
 
     /**
      * A recipe entry's values as a DNA keeps them: every field whose value is not the empty record's, as plain JSON
-     * values (Blue's dict writer).
+     * values (the graph writer).
      * @param {CjsCharacterRecipeModifier} entry The recipe entry.
      * @returns {object} Its values.
      */
     static modifierValues(entry)
     {
-        const values = new DictWriter().WriteObject(entry, {}, {}), empty = CjsCharacterFactory._emptyModifier();
+        const values = CjsGraph.get(entry, { full: true, persistOnly: false }), empty = CjsCharacterFactory._emptyModifier();
         for (const key of Object.keys(values)) if (JSON.stringify(values[key]) === JSON.stringify(empty[key])) delete values[key];
         return values;
     }
@@ -447,7 +447,7 @@ export class CjsCharacterFactory
      */
     static _emptyModifier()
     {
-        if (CjsCharacterFactory._emptyModifierCache === null) CjsCharacterFactory._emptyModifierCache = new DictWriter().WriteObject(new CjsCharacterRecipeModifier(), {}, {});
+        if (CjsCharacterFactory._emptyModifierCache === null) CjsCharacterFactory._emptyModifierCache = CjsGraph.get(new CjsCharacterRecipeModifier(), { full: true, persistOnly: false });
         return CjsCharacterFactory._emptyModifierCache;
     }
 

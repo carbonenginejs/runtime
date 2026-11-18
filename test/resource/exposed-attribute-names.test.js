@@ -46,6 +46,13 @@ test("Black reads m_dampingRatio into dampingRatio and keeps the exposed name in
     assert.equal(Object.hasOwn(instance, "m_dampingRatio"), false);
     const payload = CjsBlackFormat.readPayload(bytes).object;
     assert.equal(payload.m_dampingRatio, 0.25);
+    assert.deepEqual(payload, CjsSchema.getValues(instance, {}, { refs: true, forceTypeTags: true, persistOnly: true }), "payload preserves the existing full-data contract");
+    const defaults = new BlackFixture();
+    const empty = defaults.Finish(defaults.Object(1, DAMPING, []));
+    const defaultPayload = CjsBlackFormat.readPayload(empty).object;
+    assert.equal(defaultPayload._type, DAMPING);
+    assert.equal(Object.hasOwn(defaultPayload, "m_dampingRatio"), true);
+    assert.equal(defaultPayload.m_dampingRatio, new EveVirtualCameraBehaviourVector3Damping().dampingRatio);
     assert.equal(Object.hasOwn(payload, "dampingRatio"), false);
 
     // The JS key is not a Black field name.
