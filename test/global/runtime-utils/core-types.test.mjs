@@ -300,10 +300,9 @@ test("schema.hideInherited removes inherited fields only from the schema surface
     });
     CjsSchema.meta.exposureChainTo(HideBase)(HideChild);
 
-    // A hidden or undeclared key is not a member the values reader knows: it is
-    // skipped with a warning, as YamlReader does (YamlReader.cpp:1367-1376).
+    // Hidden declared keys are skipped; unknown keys fail the graph values contract.
     assert.equal(CjsSchema.from(CjsSchema.getClassName(HideChild), { hidden: "hidden-loaded" }).hidden, "hidden-default");
-    assert.equal(Object.hasOwn(CjsSchema.from(CjsSchema.getClassName(HideChild), { unknown: "rejected" }), "unknown"), false);
+    assert.throws(() => CjsSchema.from(CjsSchema.getClassName(HideChild), { unknown: "rejected" }), /Unknown graph member: HideChild.unknown/);
 
     const child = CjsSchema.from(CjsSchema.getClassName(HideChild), {
         visible: "visible-loaded",
@@ -692,7 +691,7 @@ test("uses schema metadata as the default schema value shape", () => {
     assert.equal(node.__state.dirty, true);
 });
 
-test("hydrates canonical model fields and lists without constructing raw objects", () => {
+test("hydrates canonical model fields, lists and declared payloads", () => {
     class CanonicalChild
     {
         label = "";
@@ -738,8 +737,9 @@ test("hydrates canonical model fields and lists without constructing raw objects
         payload: { native: 7 }
     });
     // A typed member does not keep a plain object: it builds its class, and a
-    // key that class does not expose is skipped with a warning.
-    const unknownReference = CjsSchema.from(CjsSchema.getClassName(CanonicalParent), { reference: { name: "root" } }).reference;
+    // key that class does not declare is rejected.
+    assert.throws(() => CjsSchema.from(CjsSchema.getClassName(CanonicalParent), { reference: { name: "root" } }), /Unknown graph member: IRoot.name/);
+    const unknownReference = CjsSchema.from(CjsSchema.getClassName(CanonicalParent), { reference: {} }).reference;
     assert.notEqual(Object.getPrototypeOf(unknownReference), Object.prototype, "the reference is built, not kept plain");
     assert.equal(Object.hasOwn(unknownReference, "name"), false);
     const existingChild = CjsSchema.from(CjsSchema.getClassName(CanonicalChild), { label: "existing" });
@@ -752,9 +752,10 @@ test("hydrates canonical model fields and lists without constructing raw objects
     assert.equal(parent.children[0] instanceof CanonicalChild, true);
     assert.equal(referencingParent.child, existingChild);
     assert.equal(referencingParent.children[0], existingChild);
-    assert.deepEqual(parent.payload, { native: 7 });
+    assert.equal(parent.payload instanceof NativePayload, true);
+    assert.equal(parent.payload.native, 7);
     assert.equal(parent.reference, null);
-    assert.equal(CjsSchema.getClassName(parent.payload.constructor) !== null, false);
+    assert.equal(CjsSchema.getClassName(parent.payload.constructor), "NativePayload");
     assert.deepEqual(CjsSchema.getValues(parent), {
         child: { label: "one" },
         children: [{ label: "two" }],
@@ -832,7 +833,7 @@ test("hydrates list schema items as registered model classes", () => {
     assert.deepEqual(CjsSchema.getValues(parent), { children: [{ label: "nested" }] });
 });
 
-test("keeps unknown list item types as plain values", () => {
+test("construction ignores typed-only lists without exposure", () => {
     class UnknownListNode
     {
         items = [];
@@ -842,8 +843,7 @@ test("keeps unknown list item types as plain values", () => {
     CjsSchema.define(UnknownListNode, { name: "UnknownListNode" });
 
     const node = CjsSchema.from(CjsSchema.getClassName(UnknownListNode), { items: [{ value: 7 }] });
-    assert.deepEqual(node.items, [{ value: 7 }]);
-    assert.equal(CjsSchema.getClassName(node.items[0].constructor) !== null, false);
+    assert.deepEqual(node.items, []);
 });
 
 test("GetValues export options control persistence, type tags and refs", () => {
@@ -1094,12 +1094,12 @@ test("reference import errors are loud and specific", () => {
     });
 
     // An unresolved reference names the missing id.
-    assert.throws(() => CjsSchema.from(CjsSchema.getClassName(StrictRefHost), { nodes: [{ _ref: 99 }] }), /Unresolved _ref ids: 99/);
+    assert.throws(() => CjsSchema.from(CjsSchema.getClassName(StrictRefHost), { nodes: [{ _ref: 99 }] }), /Unresolved _ref: 99/);
 
     // Duplicate ids never silently rebind identity.
     assert.throws(
         () => CjsSchema.from(CjsSchema.getClassName(StrictRefHost), { nodes: [{ _id: 1, name: "a" }, { _id: 1, name: "b" }] }),
-        /Duplicate _id 1/
+        /Duplicate _id.*1/
     );
 
     // A root cannot be constructed from a bare reference.
@@ -1113,6 +1113,7 @@ test("reference import errors are loud and specific", () => {
         node: { _ref: 4 }
     });
     assert.equal(crossTyped.node, crossTyped.others[0]);
+
 });
 
 // Removed: "keyed list maps accept _ref entries..." - keyed lists: the feature has no Blue counterpart and no production caller, and was dropped with the move to Blue's values engine (docs research/blue-values-engine.md).

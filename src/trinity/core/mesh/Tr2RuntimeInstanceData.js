@@ -28,11 +28,31 @@ import { ITr2GenericEmitter } from "../../particle/ITr2GenericEmitter/ITr2Generi
  * Bases are Tr2RuntimeInstanceData.h:23-27 and the table _Blue.cpp:401-405, in Carbon's order, plus ICopierCustomAssignment.
  * @cjs ICopierCustomAssignment is inherited and mapped, which Carbon's is not: Copier copies the layout and rows, which are not members, only through a mapped AssignTo.
  */
-@be.define("Tr2RuntimeInstanceData")
-@be.inherit(ITr2GenericEmitter, Tr2DeviceResource, ITr2GpuBuffer, ICopierCustomAssignment)
-@be.mapInterface(ITr2InstanceData)
-@be.mapInterface(ITr2GenericEmitter)
-@be.mapInterface(ITr2GpuBuffer)
+@be.define({
+  name: "Tr2RuntimeInstanceData",
+  inherit: [ ITr2GenericEmitter, Tr2DeviceResource, ITr2GpuBuffer, ICopierCustomAssignment ],
+  interfaces: [ ITr2InstanceData, ITr2GenericEmitter, ITr2GpuBuffer ],
+  // Tr2RuntimeInstanceData_Blue.cpp:401-521, in Carbon's order.
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "particleSystem", be.READWRITE | be.PERSIST ],
+    [ be.PROP_RO, "count" ],
+    [ be.METHOD, "SetElementLayout", undefined, "PySetElementLayout" ],
+    [ be.METHOD, "SetData", undefined, "PySetData" ],
+    [ be.METHOD, "GetItem", undefined, "PyGetItem" ],
+    [ be.METHOD, "SetItem", undefined, "PySetItem" ],
+    [ be.METHOD, "GetItemElement", undefined, "PyGetItemElement" ],
+    [ be.METHOD, "SetItemElement", undefined, "PySetItemElement" ],
+    [ be.METHOD, "UpdateData", be.WRAP ],
+    [ be.METHOD, "UpdateBoundingBox", be.WRAP ],
+    [ be.METHOD, "SetBoundingBox", be.WRAP ],
+    [ be.METHOD, "Spawn", be.WRAP ],
+    [ be.METHOD, "SaveToCMF", be.WRAP ],
+    [ be.METHOD, "SaveToGranny", be.WRAP ],
+    [ be.ATTR, "aabbMin", be.READ ],
+    [ be.ATTR, "aabbMax", be.READ ]
+  ]
+})
 @be.mapInterface(ICopierCustomAssignment)
 export class Tr2RuntimeInstanceData extends ITr2InstanceData
 {
@@ -58,15 +78,67 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
     return instance;
   }
 
-  /** @cjs This class holds values that are not members (GetOwnValues). */
-  static ownValues = true;
+  /**
+   * Exposes Carbon's SetElementLayout binding (Tr2RuntimeInstanceData_Blue.cpp:424-480).
+   * @adapted Direct JavaScript calls retain the exposed name of the Python adapter.
+   */
+  SetElementLayout(layout)
+  {
+    return this.PySetElementLayout(layout);
+  }
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
+  /**
+   * Exposes Carbon's SetData binding (Tr2RuntimeInstanceData_Blue.cpp:424-480).
+   * @adapted Direct JavaScript calls retain the exposed name of the Python adapter.
+   */
+  SetData(rows)
+  {
+    return this.PySetData(rows);
+  }
+
+  /**
+   * Exposes Carbon's GetItem binding (Tr2RuntimeInstanceData_Blue.cpp:424-480).
+   * @adapted Direct JavaScript calls retain the exposed name of the Python adapter.
+   */
+  GetItem(index)
+  {
+    return this.PyGetItem(index);
+  }
+
+  /**
+   * Exposes Carbon's SetItem binding (Tr2RuntimeInstanceData_Blue.cpp:424-480).
+   * @adapted Direct JavaScript calls retain the exposed name of the Python adapter.
+   */
+  SetItem(index, row)
+  {
+    return this.PySetItem(index, row);
+  }
+
+  /**
+   * Exposes Carbon's GetItemElement binding (Tr2RuntimeInstanceData_Blue.cpp:424-480).
+   * @adapted Direct JavaScript calls retain the exposed name of the Python adapter.
+   */
+  GetItemElement(index, elementIndex)
+  {
+    return this.PyGetItemElement(index, elementIndex);
+  }
+
+  /**
+   * Exposes Carbon's SetItemElement binding (Tr2RuntimeInstanceData_Blue.cpp:424-480).
+   * @adapted Direct JavaScript calls retain the exposed name of the Python adapter.
+   */
+  SetItemElement(index, elementIndex, value)
+  {
+    return this.PySetItemElement(index, elementIndex, value);
+  }
+
+  /** @cjs This class holds values that are not members (GetOwnValues). */
+  static get ownValues() { return true; }
+
 
   @type.string
   name = "";
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("Tr2ParticleSystem")
   particleSystem = null;
@@ -79,7 +151,6 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   explicitBoundingBox = false;
 
   /** Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2RuntimeInstanceData_Blue.cpp:419); getter GetCount only reads m_count. */
-  @be.mapPropertyReadOnly__Field()
   @type.uint32
   count = 0;
 
@@ -90,7 +161,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * @adapted Persisted by the JavaScript values format; Carbon exposes this field read-only.
    * @type {vec3}
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
+  @meta.mapAttribute(meta.PERSIST)
   @type.vec3
   aabbMin = vec3.create();
 
@@ -101,7 +172,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * @adapted Persisted by the JavaScript values format; Carbon exposes this field read-only.
    * @type {vec3}
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
+  @meta.mapAttribute(meta.PERSIST)
   @type.vec3
   aabbMax = vec3.create();
 
@@ -349,9 +420,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * @adapted
    */
-  @be.mapMethod()
   @meta.invalidates("#dirty")
-  SetElementLayout(layout)
+  PySetElementLayout(layout)
   {
     this._setElementLayout(layout);
     this.DestroyData();
@@ -363,9 +433,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * @adapted
    */
-  @be.mapMethod()
   @meta.invalidates("#dirty")
-  SetData(rows)
+  PySetData(rows)
   {
     this._setData(rows);
   }
@@ -376,8 +445,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * @implemented
    */
-  @be.mapMethod()
-  GetItem(index)
+  PyGetItem(index)
   {
     this._assertItemIndex(index);
     return this._rows[index].map(Tr2RuntimeInstanceData._cloneValue);
@@ -389,9 +457,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * @adapted
    */
-  @be.mapMethod()
   @meta.invalidates("#dirty")
-  SetItem(index, row)
+  PySetItem(index, row)
   {
     this._assertItemIndex(index);
     const normalized = this._normalizeRow(row, index);
@@ -405,8 +472,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * @implemented
    */
-  @be.mapMethod()
-  GetItemElement(index, elementIndex)
+  PyGetItemElement(index, elementIndex)
   {
     this._assertItemIndex(index);
     this._assertElementIndex(elementIndex);
@@ -419,9 +485,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * @adapted
    */
-  @be.mapMethod()
   @meta.invalidates("#dirty")
-  SetItemElement(index, elementIndex, value)
+  PySetItemElement(index, elementIndex, value)
   {
     this._assertItemIndex(index);
     this._assertElementIndex(elementIndex);
@@ -449,7 +514,6 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   UpdateData()
   {
     if (!this._dirty)
@@ -479,7 +543,6 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   UpdateBoundingBox()
   {
     if (this.explicitBoundingBox)
@@ -518,7 +581,6 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   SetBoundingBox(bounds, maxBounds)
   {
     const min = maxBounds === undefined ? bounds?.min ?? bounds?.minBounds : bounds;
@@ -665,7 +727,6 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * @adapted Maps Carbon vertex semantics into the maintained CPU particle-system
    *   declaration without GPU buffers.
    */
-  @be.mapMethodAndWrap()
   Spawn()
   {
     const particleSystem = this.particleSystem;
@@ -767,7 +828,6 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   SaveToCMF(...args)
   {
     throw new Error("Tr2RuntimeInstanceData.SaveToCMF is not implemented in CarbonEngineJS.");
@@ -778,7 +838,6 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   SaveToGranny(...args)
   {
     throw new Error("Tr2RuntimeInstanceData.SaveToGranny is not implemented in CarbonEngineJS.");

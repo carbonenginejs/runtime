@@ -366,3 +366,22 @@ test("a fresh load still sends LOADFINISHED, which is how a mesh attaches its ar
   }
   finally { Mesh.prototype.OnListModified = original; }
 });
+
+test("instance data publishes its own-values capability at class definition", () =>
+{
+  assert.equal(CjsGraph.getClassInfo("Tr2RuntimeInstanceData").declared.ownValues, true);
+});
+
+test("Graph construction retains instance-data layout and rows", () =>
+{
+  const source = create("Tr2RuntimeInstanceData");
+  source.SetTransformInstances([ [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2, 3, 4, 1 ] ]);
+  const values = CjsGraph.get(source, { typeTags: true });
+  const copy = CjsGraph.from(null, values, { initialize: false });
+  assert.deepEqual(copy.GetOwnValues(), source.GetOwnValues());
+  assert.equal(copy.count, 1);
+  assert.deepEqual(copy.GetItem(0), copy.PyGetItem(0));
+  copy.SetItem(0, copy.GetItem(0));
+  copy.SetItemElement(0, 0, copy.GetItemElement(0, 0));
+  assert.deepEqual(copy.GetOwnValues(), source.GetOwnValues());
+});

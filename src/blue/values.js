@@ -33,7 +33,9 @@ CjsSchema.registerValuesService({
             throw new TypeError(`CjsSchema.from has no class registered for "${String(className)}".`);
         }
         if (typeof Constructor.from === "function") return Constructor.from(values, options);
-        return new DictReader(options, applyValues).CreateObject(values, Constructor);
+        // A caller-owned reader context still owns shared fixups and allocation tracking.
+        if (options.importContext) return new DictReader(options, applyValues).CreateObject(values, Constructor);
+        return CjsGraph.from(values._type === undefined || values._type === null ? Constructor : null, values, options);
     }
 });
 

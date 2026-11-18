@@ -32,27 +32,25 @@ test("CjsSchema.from resolves the class, applies values, and calls a mapped clas
   const built = CjsSchema.from("Tr2ControllerFloatVariable", { name: "built" });
   assert.ok(built instanceof Tr2ControllerFloatVariable);
   assert.equal(built.name, "built");
+  assert.equal(CjsSchema.from("Tr2ControllerFloatVariable", { _type: null, name: "fallback" }).name, "fallback");
 
   const order = [];
   class ProbeFromTarget
   {
     name = "";
-    SetValues(values)
-    {
-      order.push("SetValues");
-      Object.assign(this, values);
-      return true;
-    }
+
     Initialize()
     {
-      order.push("Initialize");
+      order.push(["Initialize", this.name]);
     }
   }
-  CjsSchema.setConstructor("ProbeFromTarget", ProbeFromTarget);
+  CjsSchema.be.define(ProbeFromTarget, { name: "ProbeFromTarget", fields: [
+    { name: "name", type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { read: true, write: true, persist: true } }
+  ] });
   CjsSchema.be.interface(IInitialize)(ProbeFromTarget);
   const probe = CjsSchema.from("ProbeFromTarget", { name: "p" });
   assert.equal(probe.name, "p");
-  assert.deepEqual(order, [ "SetValues", "Initialize" ], "populate first, Initialize once at the end");
+  assert.deepEqual(order, [["Initialize", "p"]], "populate first, Initialize once at the end");
 
   assert.throws(() => CjsSchema.from("NoSuchRegisteredClass", {}), /no class registered/);
 });

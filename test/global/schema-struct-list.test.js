@@ -18,7 +18,7 @@ const { meta } = CjsSchema;
 class StructListRecord
 {
     name = "";
-    value = [0, 0, 0, 0];
+    value = new Float32Array(4);
 }
 CjsSchema.be.define(StructListRecord, { name: "StructListRecord", struct: { size: 24 }, fields: {
     name: [ be.mapAttribute(be.PERSIST), meta.struct.SHAREDSTRING_1(0) ],
@@ -139,8 +139,8 @@ for (const forward of [false, true]) test(`struct-list ${forward ? "forward" : "
 
 class StructReferenceRoot { first = null; second = null; }
 CjsSchema.define(StructReferenceRoot, { name: "StructReferenceRoot", fields: {
-    first: { type: { kind: "rootRef", className: "StructListOwner" } },
-    second: { type: { kind: "rootRef", className: "StructListOwner" } }
+    first: [type.object.ref("StructListOwner"), be.mapAttribute(be.PERSIST)],
+    second: [type.object.ref("StructListOwner"), be.mapAttribute(be.PERSIST)]
 } });
 
 for (const declarations of [false, true]) test(`struct references share the enclosing graph (${declarations ? "declared" : "values"})`, () =>
@@ -188,8 +188,8 @@ test("struct reference import rejects missing, duplicate and wrong-type anchors"
 {
     assert.throws(() => CjsSchema.from("StructListOwner", { records: [{ _ref: "missing" }] }), /Unresolved _ref/);
     assert.throws(() => CjsSchema.from("StructListOwner", { records: [{ _id: "same" }, { _id: "same" }] }), /Duplicate _id/);
-    assert.throws(() => CjsSchema.from("StructListOwner", { _id: "owner", records: [{ _ref: "owner" }] }), /requires StructListRecord/);
-    assert.throws(() => CjsSchema.from("StructListOwner", { records: [{ _type: "StructListOwner" }] }), /requires StructListRecord/);
+    assert.throws(() => CjsSchema.from("StructListOwner", { _id: "owner", records: [{ _ref: "owner" }] }), /not assignable to StructListRecord/);
+    assert.throws(() => CjsSchema.from("StructListOwner", { records: [{ _type: "StructListOwner" }] }), /not assignable to StructListRecord/);
 });
 
 test("a later struct-list edit supersedes pending reference copies", () =>

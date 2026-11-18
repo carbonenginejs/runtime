@@ -159,7 +159,7 @@ test("mapped initialization suppresses construction notifications while later ed
   {
     const record = CjsSchema.from("SharedLoaderConstructionRecord", values, options);
     assert.deepEqual(record.calls, [["initialize", 2]]);
-    if (options.skipUpdate) assert.equal(record.__state.dirty, true);
+    assert.equal(record.__state, undefined, "construction creates no legacy dirty state");
   }
 });
 

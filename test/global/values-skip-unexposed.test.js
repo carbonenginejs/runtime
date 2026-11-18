@@ -1,3 +1,4 @@
+import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
@@ -23,12 +24,12 @@ function warningsOf(fn)
 // exposure (Tr2Light_Blue.cpp maps none), and the rest are Tr2PointLight's own rows.
 const olderLight = { _type: "Tr2PointLight", startTime: 42.5, type: 1, isDynamic: false, flags: 9, radius: 4, boneIndex: 7, position: [ 1, 2, 3 ] };
 
-test("a values bag from an older runtime loads, skipping what the class does not expose with one warning each", () =>
+test("the dictionary reader loads an older bag, skipping what the class does not expose with one warning each", () =>
 {
   let lights;
   const warnings = warningsOf(() =>
   {
-    lights = CjsSchema.from("EveShip2", { _type: "EveShip2", lights: [ olderLight, { ...olderLight, radius: 5 } ] }).lights;
+    lights = new DictReader().CreateObject({ _type: "EveShip2", lights: [ olderLight, { ...olderLight, radius: 5 } ] }).lights;
   });
 
   assert.equal(lights.length, 2);
@@ -48,7 +49,7 @@ test("a values bag from an older runtime loads, skipping what the class does not
 
 test("strict, the same bag fails the read, as Carbon's DictReader and BlackReader do", () =>
 {
-  assert.throws(() => CjsSchema.from("Tr2PointLight", olderLight, { strict: true }), /Invalid attribute: startTime/u);
+  assert.throws(() => new DictReader({ strict: true }).CreateObject(olderLight), /Invalid attribute: startTime/u);
 });
 
 test("a wrong-typed exposed member keeps its default, with one warning", () =>
@@ -57,7 +58,7 @@ test("a wrong-typed exposed member keeps its default, with one warning", () =>
   let light;
   const warnings = warningsOf(() =>
   {
-    light = CjsSchema.from("Tr2PointLight", { radius: "far", boneIndex: 7 });
+    light = new DictReader().CreateObject({ _type: "Tr2PointLight", radius: "far", boneIndex: 7 });
   });
 
   assert.equal(light.radius, defaultRadius);
@@ -74,5 +75,11 @@ test("a wrong-typed exposed member keeps its default, with one warning", () =>
 
 test("strict, a wrong-typed member fails the read with Carbon's DictReader message", () =>
 {
-  assert.throws(() => CjsSchema.from("Tr2PointLight", { radius: "far" }, { strict: true }), /radius[\s\S]*Expected a float/u);
+  assert.throws(() => new DictReader({ strict: true }).CreateObject({ _type: "Tr2PointLight", radius: "far" }), /radius[\s\S]*Expected a float/u);
+});
+
+test("graph construction rejects unknown or wrong-typed values", () =>
+{
+  assert.throws(() => CjsSchema.from("Tr2PointLight", olderLight), /Unknown graph member: Tr2PointLight.startTime/);
+  assert.throws(() => CjsSchema.from("Tr2PointLight", { radius: "far" }), /Invalid value for graph member: Tr2PointLight.radius/);
 });
