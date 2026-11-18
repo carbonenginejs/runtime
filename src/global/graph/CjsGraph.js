@@ -1766,6 +1766,29 @@ export class CjsGraph
   static _finish(options)
   {
     const settle = options.operation === GraphOperation.SET && options.pending.some(entry => entry.fill !== null);
+    this._resolveReferences(options);
+
+    for (const edit of options.listEdits) this._replaceList(edit.owner, edit.list, edit.items, options);
+
+    if (settle) for (const entry of options.completions.values()) this._settleCompletion(entry, options);
+
+    for (let i = 0; i < options.recorded.length; i += 2)
+    {
+      if (Object.hasOwn(options.recorded[i], options.recorded[i + 1]))
+        this._recordReferences(options.recorded[i], options.recorded[i + 1], options);
+    }
+
+    if (options.skipEvents) return;
+
+    for (const entry of options.completions.values()) this._complete(entry, options);
+  }
+
+  /**
+   * Resolves aliases and embedded fills before publishing lists or completing objects.
+   * @cjs The reference phase uses the operation's existing anchors and pending records.
+   */
+  static _resolveReferences(options)
+  {
     for (const entry of options.pending)
     {
       const object = options.anchors.get(entry.id);
@@ -1785,20 +1808,6 @@ export class CjsGraph
     {
       if (entry.fill !== null) this._fill(entry, options);
     }
-
-    for (const edit of options.listEdits) this._replaceList(edit.owner, edit.list, edit.items, options);
-
-    if (settle) for (const entry of options.completions.values()) this._settleCompletion(entry, options);
-
-    for (let i = 0; i < options.recorded.length; i += 2)
-    {
-      if (Object.hasOwn(options.recorded[i], options.recorded[i + 1]))
-        this._recordReferences(options.recorded[i], options.recorded[i + 1], options);
-    }
-
-    if (options.skipEvents) return;
-
-    for (const entry of options.completions.values()) this._complete(entry, options);
   }
 
   /**
