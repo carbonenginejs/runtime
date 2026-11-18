@@ -57,10 +57,13 @@ nothing is allocated per member.
 
 There is no policy class or option: Blue's rules are the graph's own behaviour, and variations
 are plain options (`persistOnly`, `roundTrip`, `skipEquality`, `skipEvents`, `validate`, `idMap`,
-`initialize`, `copyOverride`). The graph imports nothing from Blue: `Initialize`, `OnModified`
+`initialize`, `copyOverride`, `allowedOrigins`). The graph imports nothing from Blue: `Initialize`, `OnModified`
 and `OnListModified` are methods on objects, and flags are data: a member carries `flags`, and a
 definition says `initialize`, `notify` and `listNotify`.
-Member tables are cached per class and choice of flags on the compiled record.
+Member tables are cached per class, flags and allowed row origins on the compiled record.
+Explicit `allowedOrigins` applies through nested get/set/from/diff/copy/clone operations; omitted, the current
+values API retains all typed members. Metadata and own-values hooks have their separate contracts. Defaults
+are compared by canonical row, not exposed name, so a filtered shadow cannot hide a changed base member.
 
 - **Set on a live object:** IsEqual, then commitValues(changedNames), children first and once
   references resolve. It never calls Initialize.

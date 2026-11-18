@@ -4,8 +4,111 @@ import { test } from "node:test";
 import { CjsGraph, ICjsGraphRoot, CjsGraphTypeFloat, GraphMemberFlags } from "../../src/global/graph/index.js";
 import { registerClassInfo } from "../../src/blue/schema/compileClassInfo.js";
 import { unregisterClass } from "../../src/blue/exposure/classes/registry.js";
+import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
 const float = new CjsGraphTypeFloat();
+
+test("value operations honor explicit row origins through nested objects and cached tables", () =>
+{
+  class OriginValue
+  {
+    native = 0;
+    extra = 0;
+    privateValue = 0;
+    child = null;
+  }
+  const { exposure: be, meta, type } = CjsSchema;
+  CjsSchema.decorateField(OriginValue, "native", be.mapAttribute(be.READWRITE | be.PERSIST), type.int32);
+  CjsSchema.decorateField(OriginValue, "extra", meta.mapAttribute(meta.PERSIST), type.int32);
+  CjsSchema.decorateField(OriginValue, "privateValue", type.int32);
+  CjsSchema.decorateField(OriginValue, "child", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref("GraphOriginValue"));
+  be.define("GraphOriginValue")(OriginValue);
+
+  const value = new OriginValue();
+  Object.assign(value, { native: 1, extra: 2, privateValue: 3, child: new OriginValue() });
+  Object.assign(value.child, { native: 4, extra: 5, privateValue: 6 });
+  const blue = { allowedOrigins: ClassInfo.blueOrigins, full: true, skipEvents: true };
+  const exposed = { allowedOrigins: ClassInfo.valuesOrigins, full: true, skipEvents: true };
+
+  // Warm the unrestricted cache first: a later filtered request must not reuse its rows.
+  assert.equal(CjsGraph.get(value, { full: true }).privateValue, 3);
+  assert.deepEqual(CjsGraph.get(value, blue), { native: 1, child: { native: 4, child: null } });
+  assert.deepEqual(CjsGraph.get(value, exposed), { native: 1, extra: 2, child: { native: 4, extra: 5, child: null } });
+  assert.deepEqual(CjsGraph.get(value, { full: true, allowedOrigins: [] }), {});
+  assert.deepEqual(CjsGraph.get(value, { full: true, allowedOrigins: [ ClassInfo.Origin.BLUE_IMPOSTER ] }), { extra: 2 });
+  assert.deepEqual(CjsGraph.get(value, { full: true, allowedOrigins: [ ClassInfo.Origin.CJS ] }), { privateValue: 3 });
+
+  const input = { native: 7, extra: 8, privateValue: 9, child: { native: 10, extra: 11, privateValue: 12 } };
+  assert.deepEqual(CjsGraph.diff(value, input, blue), { native: 7, child: { native: 10 } });
+  CjsGraph.set(value, input, blue);
+  assert.equal(value.native, 7);
+  assert.equal(value.extra, 2);
+  assert.equal(value.privateValue, 3);
+  assert.equal(value.child.native, 10);
+  assert.equal(value.child.extra, 5);
+  assert.equal(value.child.privateValue, 6);
+  assert.equal(CjsGraph.diff(value, input, blue), false);
+
+  const made = CjsGraph.from(OriginValue, input, blue);
+  assert.deepEqual([ made.native, made.extra, made.privateValue, made.child.native, made.child.extra ], [ 7, 0, 0, 10, 0 ]);
+  const clone = CjsGraph.clone(value, blue);
+  assert.deepEqual(CjsGraph.get(clone, { full: true }), CjsGraph.get(made, { full: true }));
+  const copied = new OriginValue();
+  CjsGraph.copy(value, copied, blue);
+  assert.deepEqual(CjsGraph.get(copied, { full: true }), CjsGraph.get(made, { full: true }));
+
+  // Mutating an option array or changing request order cannot retain the previous selection.
+  const origins = [ ClassInfo.Origin.BLUE ];
+  assert.equal(Object.hasOwn(CjsGraph.get(value, { full: true, allowedOrigins: origins }), "extra"), false);
+  origins.push(ClassInfo.Origin.BLUE_IMPOSTER);
+  assert.equal(CjsGraph.get(value, { full: true, allowedOrigins: origins }).extra, 2);
+  assert.throws(() => CjsGraph.get(value, { allowedOrigins: null }), /allowedOrigins must be an array/);
+  const incoming = new OriginValue();
+  Object.defineProperty(incoming, "extra", { get() { assert.fail("excluded live member was read"); } });
+  assert.deepEqual(CjsGraph.getEmbeddedValues(incoming, blue), { native: 0, child: null });
+});
+
+test("origin-filtered default comparison uses the selected row when an exposed name is shadowed", () =>
+{
+  class OriginBase { native = 1; }
+  class OriginDerived extends OriginBase { extra = 2; }
+  const { exposure: be, meta, type } = CjsSchema;
+  CjsSchema.decorateField(OriginBase, "native", be.mapAttribute(be.PERSIST, "value"), type.int32);
+  be.define("GraphOriginBase")(OriginBase);
+  CjsSchema.decorateField(OriginDerived, "extra", meta.mapAttribute(meta.PERSIST, "value"), type.int32);
+  be.exposureChainTo(OriginBase)(OriginDerived);
+  be.define("GraphOriginDerived")(OriginDerived);
+
+  const value = new OriginDerived();
+  const options = { allowedOrigins: ClassInfo.blueOrigins };
+  assert.deepEqual(CjsGraph.get(value, options), {});
+  value.native = 2;
+  assert.deepEqual(CjsGraph.get(value, options), { value: 2 }, "the base change cannot equal the shadowing row's default");
+  assert.deepEqual(CjsGraph.get(value), {}, "the ordinary values view still selects the derived row");
+});
+
+test("nested captured defaults are discarded when their class publishes new member rows", () =>
+{
+  class DefaultLeaf { value = 1; }
+  class DefaultChild { leaf = new DefaultLeaf(); }
+  class DefaultParent { child = new DefaultChild(); reference = new DefaultChild(); }
+  CjsGraph.define(DefaultLeaf, { name: "OriginDefaultLeaf", members: [ { name: "value", type: "int32" } ] });
+  const childDefinition = () => ({ name: "OriginDefaultChild", members: [
+    { name: "leaf", type: "root", edge: { kind: "embed", type: DefaultLeaf } }
+  ] });
+  CjsGraph.define(DefaultChild, childDefinition());
+  CjsGraph.define(DefaultParent, { name: "OriginDefaultParent", members: [
+    { name: "child", type: "root", edge: { kind: "embed", type: DefaultChild } },
+    { name: "reference", type: "rootRef", edge: { kind: "ref", type: DefaultChild } }
+  ] });
+  const parent = new DefaultParent();
+  CjsGraph.get(parent);
+  CjsGraph.define(DefaultChild, childDefinition());
+  parent.child.leaf.value = 2;
+  parent.reference.leaf.value = 3;
+  assert.deepEqual(CjsGraph.get(parent), { child: { leaf: { value: 2 } }, reference: { leaf: { value: 3 } } });
+});
 
 
 class Leaf
@@ -1217,7 +1320,12 @@ test("get filters by flags, and a hidden derived declaration leaves the visible 
   ] });
 
   assert.deepEqual(CjsGraph.get(new Derived(), { full: true }), { value: 2 });
-  assert.deepEqual(CjsGraph.get(new Derived(), { persistOnly: true }), { value: 1 });
+  assert.deepEqual(CjsGraph.get(new Derived(), { full: true, persistOnly: true }), { value: 1 });
+  // BlueMemberIterator::SkipEquals compares the same row in both objects (BlueMemberIterator.cpp:121-148).
+  assert.deepEqual(CjsGraph.get(new Derived(), { persistOnly: true }), {});
+  const changedBase = new Derived();
+  changedBase.value = 2;
+  assert.deepEqual(CjsGraph.get(changedBase, { persistOnly: true }), { value: 2 });
 
   const flags = new Flags();
   assert.deepEqual(CjsGraph.get(flags, { full: true }), { shown: 1, transient: 2, readOnly: 3 });

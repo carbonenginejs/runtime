@@ -848,6 +848,7 @@ export class CjsGraph
    * writes it at every reference and a cycle never ends; typeTags writes _type where the class
    * differs from the declared one; forceTypeTags writes it always; copyOverride(object) may
    * return an object to hold in place of writing a held one, which set then keeps as a reference.
+   * allowedOrigins restricts rows to the supplied ClassInfo origins. Omitted, it retains all typed members.
    * Modelled on: YamlWriter::WriteIRoot (blue/src/YamlWriter.cpp:322-376).
    * @cjs Plain values replace YAML events. A second sight anchors the first bag, as YamlWriter does.
    */
@@ -867,6 +868,7 @@ export class CjsGraph
    * skipEquality writes every value; skipEvents tells nothing and writes lists raw; idMap, a Map
    * of id to object, is this set's _id table: its entries resolve _ref, and a record then holds
    * _ref in place of a live object, with the map holding the object.
+   * allowedOrigins restricts rows as in get, including on nested objects.
    * A nested object is the child's own set, so its owner is told only of its own members.
    * A failure rolls nothing back and tells nothing.
    * Modelled on: Blue::DictReader::ReadMembers, without its notification during the walk.
@@ -1065,7 +1067,7 @@ export class CjsGraph
       if (defaults !== null)
       {
         if (this._isDefault(object, member, defaults, options)) continue;
-        options.heldDefault = defaults[member.name];
+        options.heldDefault = defaults.get(member);
       }
 
       bag[member.name] = this._getMember(object, member, options);
@@ -1280,7 +1282,7 @@ export class CjsGraph
    */
   static getEmbeddedValues(value, options)
   {
-    return this.isPlain(value) ? value : this.get(value, { refs: false, full: true });
+    return this.isPlain(value) ? value : this.get(value, { refs: false, full: true, allowedOrigins: options.allowedOrigins });
   }
 
   /**
@@ -1294,21 +1296,20 @@ export class CjsGraph
     const held = options.heldDefault;
     options.heldDefault = null;
 
-    return held !== null && held !== undefined && held.info === info ? held.values : this._getDefaults(info);
+    return held !== null && held !== undefined && held.info === info && held.compiled === info.compiled
+      ? held.values : this._getDefaults(info);
   }
 
-  /** What each member of a new instance holds, as compared by _isDefault. @cjs */
+  /** What each member row of a new instance holds; shadowed names retain their own defaults. @cjs */
   static _captureValues(object, info, seen = new Set())
   {
-    const values = Object.create(null); // alloc: once per class.
+    const values = new Map(); // alloc: once per class, keyed by the canonical member rows.
     seen.add(object);
 
     for (const member of info.compiled.members)
     {
-      if (member.name in values) continue;
-
       const stored = this._readMember(object, member);
-      values[member.name] = this._captureValue(stored, member, seen);
+      values.set(member, this._captureValue(stored, member, seen));
     }
 
     return values;
@@ -1331,7 +1332,7 @@ export class CjsGraph
     if ((member.flags & EDITFLAGS.PERSIST) === 0 || typeof stored !== "object" || seen.has(stored)) return true;
 
     const info = this._getObjectInfo(stored, member.edgeType);
-    return { info, values: this._captureValues(stored, info, seen) };
+    return { info, compiled: info.compiled, values: this._captureValues(stored, info, seen) };
   }
 
   /**
@@ -1384,7 +1385,7 @@ export class CjsGraph
    */
   static _isDefault(object, member, defaults, options)
   {
-    const stored = this._readMember(object, member), value = defaults[member.name];
+    const stored = this._readMember(object, member), value = defaults.get(member);
 
     if (stored === null || value === null) return stored === value;
     if (member.edgeKind === null) return member.handler.IsEqual(stored, value, member);
@@ -1393,7 +1394,7 @@ export class CjsGraph
     if (member.edgeKind !== "embed" || value === true) return false;
 
     const info = this._getObjectInfo(stored, member.edgeType);
-    if (info !== value.info) return false;
+    if (info !== value.info || info.compiled !== value.compiled) return false;
 
     const { members } = this._getMemberTable(info, GraphOperation.GET, options);
     for (let i = 0; i < members.length; i++)
@@ -1409,6 +1410,7 @@ export class CjsGraph
   {
     return {
       persistOnly: options.persistOnly === true,
+      allowedOrigins: options.allowedOrigins,
       roundTrip: options.roundTrip === true,
       refs: options.refs !== false,
       full: options.full === true,
@@ -1442,6 +1444,7 @@ export class CjsGraph
   {
     return {
       operation,
+      allowedOrigins: options.allowedOrigins,
       validate: options.validate !== false,
       skipEquality: options.skipEquality === true,
       skipEvents: options.skipEvents === true,
@@ -1939,7 +1942,15 @@ export class CjsGraph
   {
     const reading = operation === GraphOperation.GET;
     const persistOnly = reading && options.persistOnly, roundTrip = reading && options.roundTrip;
-    const index = reading ? (persistOnly ? 1 : 0) + (roundTrip ? 2 : 0) : 4;
+    const origins = options.allowedOrigins;
+    let index = reading ? (persistOnly ? 1 : 0) + (roundTrip ? 2 : 0) : 4;
+    if (origins !== undefined)
+    {
+      const imposters = ClassInfo.allowsImposters(origins), unexposed = ClassInfo.allowsUnexposed(origins);
+      const blue = origins.includes(ClassInfo.Origin.BLUE);
+      const originIndex = (blue ? 1 : 0) + (imposters ? 2 : 0) + (unexposed ? 4 : 0);
+      index += 5 * (1 + originIndex);
+    }
 
     let table = info.compiled.tables[index];
     if (table) return table;
@@ -1947,6 +1958,8 @@ export class CjsGraph
     const members = [], byName = Object.create(null);
     for (const member of info.compiled.members)
     {
+      // Typed members without exposure still carry null until declaration publication assigns their CJS origin.
+      if (origins !== undefined && !origins.includes(member.origin === null ? ClassInfo.Origin.CJS : member.origin)) continue;
       if (byName[member.name] || (member.flags & this._unread) !== 0) continue;
       if ((!reading || roundTrip) && !this._isWritable(member.flags)) continue;
       if (persistOnly && (member.flags & EDITFLAGS.PERSIST) === 0) continue;

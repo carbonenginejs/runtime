@@ -6,12 +6,26 @@ import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { CjsBlueGraph } from "../../npm/dist/blue/formats/graph/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/index.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
+import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 
 await ImportAllDistModules();
 CjsBlueGraph.register(blue.classes);
 
 const create = name => new (blue.classes.Get(name))();
 const quiet = { notify: false, markDirty: false, reuseObjects: true };
+
+test("Blue-only graph values exclude the mesh area's values-only depth-generation setting", () =>
+{
+  const area = create("Tr2MeshArea");
+  area.name = "origin-filter";
+  area.generateDepthArea = true;
+  const options = { persistOnly: true, allowedOrigins: ClassInfo.blueOrigins };
+  assert.equal(CjsGraph.get(area).generateDepthArea, true);
+  const values = CjsGraph.get(area, options);
+  assert.equal(values.name, "origin-filter");
+  assert.equal(Object.hasOwn(values, "generateDepthArea"), false);
+  assert.equal(CjsGraph.get(area, { ...options, allowedOrigins: ClassInfo.valuesOrigins }).generateDepthArea, true);
+});
 
 /** Records what an instance is told, without running its hooks. */
 function spy(object)
