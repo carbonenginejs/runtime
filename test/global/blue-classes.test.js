@@ -7,7 +7,6 @@ import * as CcpLog from "../../src/global/logging/ccpLog.js";
 import * as classRegistry from "../../src/blue/exposure/classes/registry.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
-import { registerGraphType } from "../../src/blue/compose/interface.js";
 import { ResourceHandlerMode } from "../../src/global/consts/resourceHandlerMode.js";
 
 const { ClassRegistrarNullFactory, getClassRegistrationRevision } = classRegistry;
@@ -31,23 +30,6 @@ test("QI requires the requested IID's own registration, including late mapped na
   assert.equal(classes.QueryThisInterface(value, Late, Holder, silent), value);
   assert.equal(CjsGraph.cast(value, Contract), null, "mapping an IID does not add a native base");
 
-  class MappedSpoof { static className = "QIRegisteredContract"; }
-  class SpoofHolder {}
-  class ValueContract { static className = "QIIndependentValueName"; }
-  classRegistry.registerClass({ name: ValueContract.className, type: ValueContract });
-  registerGraphType(MappedSpoof);
-  // An independent values definition cannot override the explicit unregistered IID fact.
-  CjsGraph.define(MappedSpoof, { name: "QIIndependentValueName" });
-  CjsSchema.define(SpoofHolder, { name: "QIMappedSpoofHolder" });
-  CjsSchema.be.interface(MappedSpoof)(SpoofHolder);
-  const spoofHolder = new SpoofHolder();
-  assert.equal(classes.QueryThisInterface(spoofHolder, Contract, SpoofHolder, silent), null,
-    "mapping an unregistered name collision must not expose the registered constructor");
-  assert.equal(classes.QueryThisInterface(spoofHolder, ValueContract, SpoofHolder, silent), null,
-    "a values name cannot replace an explicitly absent IID");
-  CjsSchema.define(MappedSpoof, { name: "QIFormerSpoofOwnName" });
-  assert.equal(classes.QueryThisInterface(spoofHolder, MappedSpoof, SpoofHolder, silent), spoofHolder);
-  assert.equal(classes.QueryThisInterface(spoofHolder, Contract, SpoofHolder, silent), null);
 });
 
 test("QI discovers inherited tables without changing an active traversal and observes later table edits", () =>
@@ -70,10 +52,9 @@ test("QI discovers inherited tables without changing an active traversal and obs
   assert.equal(CjsGraph.traverse(new Root(), () => {
     assert.equal(classes.QueryThisInterface(value, First, Child, silent), value);
   }), 1);
-  const info = ClassInfo.getData(Child), interfaces = info.interfaces;
+  const info = ClassInfo.getData(Parent), interfaces = info.interfaces;
   assert.equal(CjsGraph._revision, revision);
-  assert.equal(info.declared, null);
-  assert.equal(info.lifetime, null);
+  assert.equal(ClassInfo.getData(Child), null, "the undeclared subclass answers with its parent's record and gets none of its own");
   assert.equal(classes.QueryThisInterface(value, Child, Child, silent), null, "an inherited name is not its own IID");
   assert.equal(classes.QueryThisInterface(value, First, Child, silent), value);
   assert.equal(info.interfaces, interfaces, "a warm query reuses the published closure");

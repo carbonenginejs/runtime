@@ -1105,14 +1105,11 @@ test("reference import errors are loud and specific", () => {
     // A root cannot be constructed from a bare reference.
     assert.throws(() => CjsSchema.from(CjsSchema.getClassName(StrictRefHost), { _ref: 1 }), TypeError);
 
-    // A reference assigns like a direct instance: Carbon contracts may be
-    // declared through interface names with no runtime inheritance, so a
-    // resolved reference is not constrained by the declared field class.
-    const crossTyped = CjsSchema.from(CjsSchema.getClassName(StrictRefHost), {
+    // A reference assigns like a direct instance, so it must answer the member's class.
+    assert.throws(() => CjsSchema.from(CjsSchema.getClassName(StrictRefHost), {
         others: [{ _id: 4, name: "o" }],
         node: { _ref: 4 }
-    });
-    assert.equal(crossTyped.node, crossTyped.others[0]);
+    }), /not assignable to StrictRefNode: holds StrictOther/);
 
 });
 

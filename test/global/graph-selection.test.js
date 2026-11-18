@@ -87,7 +87,7 @@ test("lifetime-only declarations remain unknown value edges until full registrat
   class Resource {}
   class Late { resource = null; }
   class Root { late = null; }
-  CjsGraph.defineLifetime(Late, {});
+  CjsGraph.defineLifetime(Late, { name: "SelectionLifetimeLate" });
   CjsGraph.define(Resource, { name: "SelectionLifetimeResource", resource: true });
   CjsGraph.define(Root, { name: "SelectionLifetimeRoot", members: [
     { name: "late", type: "rootRef", edge: { kind: "ref", type: Late } }

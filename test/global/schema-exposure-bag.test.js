@@ -41,6 +41,7 @@ const BODY = `
 const PER_MEMBER = `
   class Interface1 {}
   class Interface2 {}
+  @be.define("BagProbeParent")
   class Parent {}
   @be.define("BagProbePerMember")
   @be.inherit(Interface1)

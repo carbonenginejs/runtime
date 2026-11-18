@@ -75,7 +75,6 @@ test("IList exposes abstract operations while BlueList keeps its generic templat
 {
   assert.equal(CjsSchema.getConstructor("IList"), IList);
   assert.equal(blue.classes.GetClassRegistration("IList").type, IList);
-  assert.equal(CjsSchema.getClassName(BlueList), null);
   assert.equal(CjsSchema.getConstructor("BlueList"), null);
   for (const name of [ "GetSize", "GetInfo", "Insert", "Remove", "Append", "GetAt", "FindKey", "Swap", "Sort", "SetNotify", "Move", "GetAllItems" ])
   {

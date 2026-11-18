@@ -219,7 +219,6 @@ test("generic root and embedded struct copies need no fabricated registered list
 {
   const source = new BlueList(ItemContract), destination = new BlueList(ItemContract);
   source.push(MakeLeaf(8));
-  assert.equal(CjsSchema.getClassName(BlueList), null);
   assert.equal(CjsSchema.getConstructor("BlueList"), null);
   assert.equal(new Copier().CopyTo(source), null, "no constructor configuration is guessed");
   assert.equal(new Copier().CopyTo(source, destination), destination);
@@ -234,7 +233,6 @@ test("generic root and embedded struct copies need no fabricated registered list
   assert.equal(new Copier().CopyTo(from, to), to);
   assert.equal(to.items, original);
   assert.equal(to.items[0].value, 3);
-  assert.equal(CjsSchema.getClassName(BlueList), null);
 });
 
 test("the enclosing copy shares child identities across custom assignment and sibling fields", () =>

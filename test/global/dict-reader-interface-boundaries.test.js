@@ -143,7 +143,7 @@ test("deferred list completion rechecks destination admission at completion time
   const Owner = ownerClass("BoundaryDeferredOwner", list);
   // A BlueList rejected as IList still has an observable push: preserve the existing
   // observer notification plus the ordinary-array branch's explicit owner callback.
-  class OmittedList extends BlueList {}
+  class OmittedList extends BlueList { static className = "BoundaryOmittedList"; }
   blue.interface()(OmittedList);
   const OmittedOwner = ownerClass("BoundaryDeferredOmittedOwner", () => {
     const value = new OmittedList(Item, {className: "BoundaryItem"});

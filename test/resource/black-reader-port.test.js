@@ -605,21 +605,17 @@ test("an absent graph declaration grants no reader capability from names or meth
 {
     class Undeclared
     {
-        static className = "IInitialize";
         Initialize() {}
         OnModified() {}
         SetBuilder() {}
         AllocateReadBuffer() {}
     }
-    const info = ClassInfo.getData(Undeclared);
-    assert.equal(info._typeDeclaration, null);
     const object = new Undeclared();
     for (const Interface of [ IInitialize, INotify, IBlueObjectProxy, ICustomPersist ])
     {
         assert.equal(queryInterface(object, Interface), null);
     }
-    assert.equal(info._typeDeclaration, null, "reading capabilities must not fabricate a declaration");
-    assert.equal(info.declared, null);
+    assert.equal(ClassInfo.getData(Undeclared), null, "reading capabilities makes no record");
 });
 
 test("an undeclared subclass inherits a genuine exposed interface table without fabricating its own", () =>
@@ -628,13 +624,10 @@ test("an undeclared subclass inherits a genuine exposed interface table without 
     be.define("BlackPortInheritedInitializeBase")(ExposedBase);
     blue.interface(IInitialize)(ExposedBase);
     class Inherited extends ExposedBase {}
-    const info = ClassInfo.getData(Inherited);
-    assert.equal(info._typeDeclaration, null);
     const object = new Inherited();
     assert.equal(queryInterface(object, IInitialize), object);
     assert.equal(queryInterface(object, INotify), null);
-    assert.equal(info._typeDeclaration, null);
-    assert.equal(info.declared, null);
+    assert.equal(ClassInfo.getData(Inherited), null, "the subclass answers with its parent's record and gets none of its own");
 });
 
 for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.object.weak ] ])

@@ -45,7 +45,7 @@ test("a raw schema definition publishes shared graph rows immediately", () =>
     assert.equal(BeClasses, null);
 });
 
-test("graph publication tracks a late exposure parent on the same record", () =>
+test("graph publication resolves a late exposure parent when the record compiles", () =>
 {
     class Parent { inherited = 0; }
     class Child extends Parent { value = 0; }
@@ -53,13 +53,13 @@ test("graph publication tracks a late exposure parent on the same record", () =>
     CjsSchema.be.define(Child, { name: "GraphPublishedRawChild", fields: {
         value: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.uint32 ]
     } });
+    const info = ClassInfo.getData(Child);
+    assert.throws(() => CjsGraph.getClassInfo(Child), /Missing class definition for exposure parent/);
 
-    const info = CjsGraph.getClassInfo(Child);
-    const child = CjsGraph.from(Child, { value: 3 });
-    assert.deepEqual(CjsGraph.get(child), { value: 3 });
     CjsSchema.be.define(Parent, { name: "GraphPublishedRawParent", fields: {
         inherited: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.uint32 ]
     } });
+    const child = CjsGraph.from(Child, { value: 3 });
 
     assert.equal(CjsGraph.getClassInfo(Child), info);
     assert.equal(info.parentClassInfo, ClassInfo.exposeToBlue(Parent));
@@ -94,10 +94,9 @@ test("the compatibility graph publisher leaves the Blue exposure views in place"
         value: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.uint32 ]
     } });
     const classes = new BlueClasses(), info = ClassInfo.exposeToBlue(Host);
-    const table = info.memberTable, entries = info.entries, rtti = classes.GetRtti(info);
+    const table = info.memberTable, rtti = classes.GetRtti(info);
     assert.equal(CjsBlueGraph.define(Host, name), info);
     assert.equal(info.memberTable, table);
-    assert.equal(info.entries, entries);
     assert.equal(classes.GetRtti(info), rtti);
     assert.equal(info.declared.members[0], table[0]);
 });

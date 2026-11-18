@@ -73,9 +73,11 @@ test("class identity cannot be duplicated or updated after definition", async ()
   CjsGraph.define(Registered, { name: "ClassInfoStoreRegistered" });
   const held = CjsGraph.getClassInfo(Registered);
   assert.throws(() => new ClassInfo(Registered, { classId: "AnotherClassId" }), /constructor is already defined/);
-  assert.throws(() => new ClassInfo(Direct, { classId: "ClassInfoStoreRegistered" }), /Class ID already defined/);
-  assert.throws(() => new ClassInfo(Direct, {}), /definition with a classId/);
-  assert.equal(ClassInfo.getData(Direct), null);
+  // A second class under a taken name keeps the first, as BlueClasses::RegisterSingleClass does (BlueClasses.cpp:266-280).
+  new ClassInfo(Direct, { classId: "ClassInfoStoreRegistered" });
+  class Unnamed {}
+  assert.throws(() => new ClassInfo(Unnamed, {}), /definition with a classId/);
+  assert.equal(ClassInfo.getData(Unnamed), null);
   for (const data of [ { classId: "AnotherClassId" }, { iid: "AnotherIID" }, { ctor: Direct } ])
     assert.throws(() => ClassInfo.setData(Registered, data), /identity is established/);
   assert.equal(CjsGraph.getClassInfo("ClassInfoStoreRegistered"), held);
@@ -89,31 +91,16 @@ test("class identity cannot be duplicated or updated after definition", async ()
   assert.equal(ClassInfo.getData(Registered), held);
 });
 
-test("compilation requires definitions for references and accepts them after they are supplied", () =>
+test("an unrecorded native ancestor and a registered interface name pass through compilation", () =>
 {
-  class MissingBase {}
-  class MissingInterface {}
-  class MissingEdgeTarget {}
-  class Owner extends MissingBase {}
-  const info = new ClassInfo(Owner, { classId: "StrictReferenceOwner" });
-
-  assert.throws(() => ClassInfo.compile(), /Missing class definition for a base of StrictReferenceOwner/);
-  assert.equal(ClassInfo.getData(MissingBase), null);
-  new ClassInfo(MissingBase, { classId: "StrictReferenceBase" });
-
-  ClassInfo.setData(Owner, { interfaceTable: [ "StrictReferenceInterface" ] });
-  assert.throws(() => ClassInfo.compile(), /Missing class definition for interface: StrictReferenceInterface/);
-  assert.equal(ClassInfo.getData("StrictReferenceInterface"), null);
-  new ClassInfo(MissingInterface, { classId: "StrictReferenceInterface" });
-
-  const row = Object.assign(new VarEntry(), { name: "target", key: "target", edgeType: [ MissingEdgeTarget ] });
-  ClassInfo.setData(Owner, { memberTable: [ row ] });
-  assert.throws(() => ClassInfo.compile(), /Missing class definition for StrictReferenceOwner\.target/);
-  assert.equal(ClassInfo.getData(MissingEdgeTarget), null);
-  new ClassInfo(MissingEdgeTarget, { classId: "StrictReferenceEdgeTarget" });
-
+  // A class Blue never declares, such as a reader base, is ordinary JS ancestry: its record-less
+  // ancestor is kept as a base, and an interface is held as its registered name.
+  class NativeBase {}
+  class Owner extends NativeBase {}
+  const info = new ClassInfo(Owner, { classId: "PassThroughOwner" });
+  ClassInfo.setData(Owner, { interfaceTable: [ "PassThroughInterface" ] });
   ClassInfo.compile();
-  assert.deepEqual(info.bases, [ MissingBase ]);
-  assert.deepEqual([ ...info.interfaces ], [ "StrictReferenceInterface" ]);
-  assert.deepEqual(info.compiled.members, [ row ]);
+  assert.deepEqual(info.bases, [ NativeBase ]);
+  assert.deepEqual([ ...info.interfaces ], [ "PassThroughInterface" ]);
+  assert.equal(ClassInfo.getData(NativeBase), null, "compiling makes no record for the ancestor");
 });

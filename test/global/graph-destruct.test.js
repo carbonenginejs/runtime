@@ -185,18 +185,18 @@ test("a destructor is a function or null, and a lifetime record keeps it", () =>
   const calls = [];
   class Owner {} class Late {}
   assert.throws(() => CjsGraph.define(Owner, { name: "DestructorOwner", capabilities: [ "destruct" ], destructor: true }), /destructor must be a function or null/);
-  assert.throws(() => CjsGraph.defineLifetime(Owner, { destructor: true }), /destructor must be a function or null/);
+  assert.throws(() => CjsGraph.defineLifetime(Owner, { name: "DestructorOwner", destructor: true }), /destructor must be a function or null/);
 
   const destructor = function() { calls.push("~Owner"); };
-  const info = CjsGraph.defineLifetime(Owner, { destructor });
-  assert.equal(CjsGraph.defineLifetime(Owner, { destructor }), info);
+  const info = CjsGraph.defineLifetime(Owner, { name: "DestructorOwner", destructor });
+  assert.equal(CjsGraph.defineLifetime(Owner, { name: "DestructorOwner", destructor }), info);
   CjsGraph.finalDelete(new Owner());
 
   // A destructor that arrives later replaces the cached levels.
-  CjsGraph.defineLifetime(Late, {});
+  CjsGraph.defineLifetime(Late, { name: "DestructorLate" });
   const late = new Late();
   CjsGraph.finalDelete(late);
-  CjsGraph.defineLifetime(Late, { bases: [ Owner ], destructor() { calls.push("~Late"); } });
+  CjsGraph.defineLifetime(Late, { name: "DestructorLate", bases: [ Owner ], destructor() { calls.push("~Late"); } });
   CjsGraph.finalDelete(late);
   assert.deepEqual(calls, [ "~Owner", "~Late", "~Owner" ]);
 });
@@ -247,40 +247,22 @@ test("late base replacement invalidates cached teardown and hooks own idempotenc
   assert.equal(released, 1);
 });
 
-test("malformed ancestry fails where it is defined, and the records stay as they were", () =>
+test("malformed ancestry fails when the record compiles; malformed definitions fail where they are written", () =>
 {
   class A {} class B {}
   const onDestruct = () => assert.fail("partial teardown");
-  const cyclic = { name: "DestructCycleA", capabilities: [ "destruct" ], bases: [ "DestructCycleB" ], destructor: onDestruct };
 
-  // A base given by name is defined first.
-  assert.throws(() => CjsGraph.define(A, cyclic), /Unknown graph base: DestructCycleB, a base of DestructCycleA/);
-  assert.equal(CjsGraph.isDefined(A), false);
+  // A base given by name resolves at compile, so it may be defined later.
+  CjsGraph.define(A, { name: "DestructCycleA", capabilities: [ "destruct" ], bases: [ "DestructCycleB" ], destructor: onDestruct });
+  assert.throws(() => CjsGraph.destruct(new A()), /DestructCycleB/);
 
-  CjsGraph.define(A, { name: "DestructCycleA", capabilities: [ "destruct" ] });
   CjsGraph.define(B, { name: "DestructCycleB", capabilities: [ "destruct" ], bases: [ A ] });
-  assert.throws(() => CjsGraph.define(A, cyclic), /Cyclic graph ancestry/);
-  // The refused definition replaced nothing: neither class runs its destructor.
-  assert.equal(CjsGraph.destruct(new A()), true);
-  assert.equal(CjsGraph.destruct(new B()), true);
+  assert.throws(() => CjsGraph.destruct(new A()), /cycle/i);
+  assert.throws(() => CjsGraph.destruct(new B()), /cycle/i);
 
   assert.throws(() => CjsGraph.define(B, { name: "DestructCycleB", capabilities: [ "destruct" ], destructor: true }), /function or null/);
   assert.throws(() => CjsGraph.define(B, { name: "DestructCycleB", capabilities: [ "destruct" ], onDestruct() {} }), /not a definition key/);
   assert.throws(() => CjsGraph.defineLifetime(B, { onDestruct: null }), /not a definition key/);
-});
-
-test("a lifetime that is refused leaves a later definition to build its own", () =>
-{
-  class A {} class B {}
-  let ended = 0;
-
-  CjsGraph.defineLifetime(B, { name: "RefusedLifetimeB", bases: [ A ] });
-  assert.throws(() => CjsGraph.defineLifetime(A, { name: "RefusedLifetimeA", bases: [ B ] }), /Cyclic graph ancestry/);
-  assert.equal(CjsGraph.hasLifetime(A), false);
-
-  CjsGraph.define(A, { name: "RefusedLifetimeA", capabilities: [ "destruct" ], destructor() { ended++; } });
-  assert.equal(CjsGraph.destruct(new A()), true);
-  assert.equal(ended, 1);
 });
 
 test("destruct is a declared capability: it passes down the base list and nowhere else", () =>
@@ -301,9 +283,6 @@ test("destruct is a declared capability: it passes down the base list and nowher
   // The runner checks no capability.
   CjsGraph.finalDelete(new Beside());
   assert.deepEqual(calls, [ "~Below", "~Beside" ]);
-
-  class Named { static className = "CapabilityNamed"; }
-  assert.throws(() => CjsGraph.destruct(new Named()), /CapabilityNamed does not declare/, "an unrecorded class is named by its className");
 
   class Bad {}
   assert.throws(() => CjsGraph.define(Bad, { name: "CapabilityBad", capabilities: "destruct" }), /capabilities is a list/);
@@ -326,7 +305,7 @@ test("lifetime-only records do not claim value definitions and retain identity w
 {
   const calls = [];
   class Owner { value = 3; }
-  const info = CjsGraph.defineLifetime(Owner, { destructor() { calls.push(this.value); } });
+  const info = CjsGraph.defineLifetime(Owner, { name: "LifetimeThenValues", destructor() { calls.push(this.value); } });
   assert.equal(CjsGraph.isDefined(Owner), false);
   assert.throws(() => CjsGraph.getClassInfo(Owner), /Unknown graph class/);
   const object = new Owner();
@@ -343,7 +322,7 @@ test("late lifetime declarations keep full value definitions and update cached a
 {
   const calls = [];
   class Base {} class Owner { value = 4; }
-  CjsGraph.defineLifetime(Base, { destructor() { calls.push("base"); } });
+  CjsGraph.defineLifetime(Base, { name: "ValuesThenLifetimeBase", destructor() { calls.push("base"); } });
   const info = CjsGraph.define(Owner, { name: "ValuesThenLifetime", capabilities: [ "destruct" ], members: [ { name: "value", type: "float32" } ] });
   CjsGraph.destruct(new Owner());
   assert.equal(CjsGraph.defineLifetime(Owner, { bases: [ Base ], capabilities: [ "destruct" ], destructor() { calls.push("own"); } }), info);

@@ -9,9 +9,9 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 test("live cast follows secondary bases transitively while interface mappings stay distinct", () =>
 {
   class Leaf {}
-  class Middle {}
+  class Middle { static className = "LiveCastMiddle"; }
   class MappedOnly {}
-  class Concrete {}
+  class Concrete { static className = "LiveCastConcrete"; }
   installInterface(Middle, Leaf);
   installInterface(Concrete, Middle);
   CjsSchema.be.interface(MappedOnly)(Concrete);
@@ -23,7 +23,7 @@ test("live cast follows secondary bases transitively while interface mappings st
   assert.equal(mappedInterfaces(Concrete).has(MappedOnly), true);
 });
 
-test("first-use casting during a walk preserves its revision, but a real definition invalidates it", () =>
+test("casting during a walk preserves its revision, but a real definition invalidates it", () =>
 {
   class Root {}
   class Parent {}
@@ -31,14 +31,11 @@ test("first-use casting during a walk preserves its revision, but a real definit
   class First {}
   class Second {}
   CjsGraph.define(Root, { name: "LiveCastTraversalRoot" });
-  CjsGraph._defineType(Parent, { bases: [ First ] });
+  CjsGraph._defineType(Parent, { classId: "LiveCastTraversalParent", bases: [ First ] });
   const child = new Child(), root = new Root(), revision = CjsGraph._revision;
   assert.equal(CjsGraph.traverse(root, () => { assert.equal(CjsGraph.cast(child, First), child); }), 1);
   assert.equal(CjsGraph._revision, revision);
-  const info = ClassInfo.getData(Child);
-  assert.equal(info.declared, null);
-  assert.equal(info.lifetime, null);
-  assert.throws(() => CjsGraph.getClassInfo(Child), /Unknown graph class/);
+  assert.equal(ClassInfo.getData(Child), null, "a lookup never makes a record for the undeclared subclass");
   assert.throws(() => CjsGraph.traverse(root, () => {
     CjsGraph._defineType(Parent, { bases: [ Second ] });
   }), /Graph declarations changed during traversal/);
@@ -213,7 +210,7 @@ test("through the namespace, installed members carry impl.abstract", () =>
 
 test("cast returns the value when the contract was composed", () =>
 {
-  class Thing extends Base {}
+  class Thing extends Base { static className = "CastComposedThing"; }
   installInterface(Thing, Contract);
 
   const thing = new Thing();
@@ -231,7 +228,7 @@ test("cast returns null when the contract was not composed", () =>
 
 test("cast answers for a subclass that was never itself decorated", () =>
 {
-  class Thing extends Base {}
+  class Thing extends Base { static className = "CastSubclassThing"; }
   installInterface(Thing, Contract);
   class Sub extends Thing {}
 
@@ -243,10 +240,10 @@ test("declaring a contract on a subclass does not reach back into the parent", (
 {
   class Other { Only() { return "other-only"; } }
 
-  class Parent extends Base {}
+  class Parent extends Base { static className = "CastReachParent"; }
   installInterface(Parent, Contract);
 
-  class Child extends Parent {}
+  class Child extends Parent { static className = "CastReachChild"; }
   installInterface(Child, Other);
 
   assert.ok(CjsGraph.cast(new Child(), Other), "the child has both");
@@ -306,7 +303,7 @@ test("a declared base records its own bases, as dynamic_cast walks them", () =>
   class IBase { Alpha() {} }
   class IMid extends IBase { Beta() {} }
   class ILeaf extends IMid { Gamma() {} }
-  class Impl {}
+  class Impl { static className = "DeclaredBaseImpl"; }
 
   CjsSchema.be.inherit(ILeaf)(Impl, { kind: "class" });
 
@@ -340,7 +337,7 @@ test("a CONCRETE ancestor is recorded too, because Carbon really derives that wa
   // would be the opposite bug to the one the walk fixed, and just as quiet.
   class ConcreteBase { Heavy() {} }
   class IFace extends ConcreteBase { Verb() {} }
-  class Impl {}
+  class Impl { static className = "ConcreteAncestorImpl"; }
 
   CjsSchema.be.inherit(IFace)(Impl, { kind: "class" });
 
@@ -398,42 +395,38 @@ test("direct composition publishes transitive bases without a values definition 
 {
   const { ClassInfo } = await import("../../src/global/blueexposure/ClassInfo.js");
   class Leaf {}
-  class Middle {}
-  class Concrete {}
+  class Middle { static className = "DirectCompositionMiddle"; }
+  class Concrete { static className = "DirectCompositionConcrete"; }
   installInterface(Middle, Leaf);
   installInterface(Concrete, Middle);
-  const info = ClassInfo.getData(Concrete);
+  const info = ClassInfo.ready(ClassInfo.getData(Concrete));
   assert.ok(info.bases.includes(Middle));
   assert.ok(info.bases.includes(Leaf));
   assert.equal(info.declared, null);
   assert.equal(info.lifetime, null);
 });
 
-test("a rejected secondary-base cycle restores declarations and installs no members", async () =>
+test("a secondary-base cycle fails when the record compiles", () =>
 {
-  const { ClassInfo } = await import("../../src/global/blueexposure/ClassInfo.js");
-  const { baseList } = await import("../../src/blue/compose/interface.js");
-  class First { FirstOnly() {} }
-  class Second { SecondOnly() {} }
+  class First { static className = "CycleFirst"; FirstOnly() {} }
+  class Second { static className = "CycleSecond"; SecondOnly() {} }
   installInterface(First, Second);
-  const before = ClassInfo.getData(Second).bases;
-  assert.throws(() => installInterface(Second, First), /cycl/i);
-  assert.deepEqual(baseList(Second), []);
-  assert.equal(ClassInfo.getData(Second).bases, before);
-  assert.equal(Object.hasOwn(Second.prototype, "FirstOnly"), false);
+  installInterface(Second, First);
+  assert.throws(() => CjsGraph.cast(new Second(), First), /cycl/i);
 });
 
 test("legacy and bag inheritance publish the same transitive base facts", async () =>
 {
   const { ClassInfo } = await import("../../src/global/blueexposure/ClassInfo.js");
   class Leaf {}
-  class Middle {}
+  class Middle { static className = "ComposeClosureMiddle"; }
   class Legacy {}
   class Bag {}
   installInterface(Middle, Leaf);
   CjsSchema.exposure.inherit(Middle)(Legacy);
   CjsSchema.exposure.define("ComposeClosureLegacy")(Legacy);
   CjsSchema.exposure.define({ name: "ComposeClosureBag", inherit: [ Middle ] })(Bag);
-  assert.deepEqual(ClassInfo.getData(Legacy).bases, ClassInfo.getData(Bag).bases);
-  assert.ok(ClassInfo.getData(Bag).bases.includes(Leaf));
+  const legacy = ClassInfo.ready(ClassInfo.getData(Legacy)), bag = ClassInfo.ready(ClassInfo.getData(Bag));
+  assert.deepEqual(legacy.bases, bag.bases);
+  assert.ok(bag.bases.includes(Leaf));
 });

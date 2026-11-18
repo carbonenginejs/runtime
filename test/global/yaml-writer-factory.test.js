@@ -7,16 +7,22 @@ import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
 import { DictWriter } from "../../src/blue/formats/graph/DictWriter.js";
 import { registerClassInfo } from "../../src/blue/schema/compileClassInfo.js";
 
-test("writer defaults follow the canonical registration without falling back to an alias", () =>
+test("writer defaults come from the factory registered for the instance's class ID", () =>
 {
     const be = CjsSchema.exposure;
-    const name = "YamlWriterCanonicalDefaults", alias = "YamlWriterCanonicalDefaultsAlias";
-    let initialized = 0, aliasCalls = 0, factoryCalls = 0;
+    const name = "YamlWriterCanonicalDefaults";
+    let initialized = 0, factoryCalls = 0;
     class Source
     {
         value = 1;
         Initialize() { initialized++; return true; }
     }
+    let factory = () => Object.assign(new Source(), { value: 7 });
+    assert.equal(registerClassInfo({ name, type: Source, createFn()
+    {
+        factoryCalls++;
+        return factory();
+    } }), true);
     be.mapInterface(IInitialize)(Source);
     CjsSchema.be.define(Source, { name, fields: {
         value: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.int32 ]
@@ -27,21 +33,7 @@ test("writer defaults follow the canonical registration without falling back to 
 
     try
     {
-        assert.equal(registerClassInfo({ name: alias, type: Source, createFn()
-        {
-            aliasCalls++;
-            return new Source();
-        } }), true);
-        assert.equal(CjsSchema.deleteConstructor(name), true);
-        // Carbon compares using the factory for the source's class ID (IRootWriter.cpp:23-30).
-        assert.equal(write(source), all);
-
-        let factory = () => Object.assign(new Source(), { value: 7 });
-        assert.equal(registerClassInfo({ name, type: Source, createFn()
-        {
-            factoryCalls++;
-            return factory();
-        } }), true);
+        // Carbon creates the default instance from instance.ClassType()'s class ID (IRootWriter.cpp:23-30).
         const serialized = write(source);
         assert.equal(serialized, all);
         const reader = new YamlReader();
@@ -53,13 +45,11 @@ test("writer defaults follow the canonical registration without falling back to 
         factory = () => new Source();
         assert.equal(write(source), `type: ${name}\n`);
 
+        // An unexposed subclass's ClassType() is its parent's, so the parent's factory makes its defaults.
         class Child extends Source {}
-        CjsSchema.decorateField(Child, "value", be.mapAttribute(be.READWRITE | be.PERSIST), type.int32);
-        // This unregistered class inherits the text name, but has no factory of its own.
         const beforeChild = factoryCalls;
-        assert.equal(CjsSchema.getClassName(Child), name);
-        assert.equal(write(new Child()), all);
-        assert.equal(factoryCalls, beforeChild);
+        assert.equal(write(new Child()), `type: ${name}\n`);
+        assert.equal(factoryCalls, beforeChild + 1);
 
         const failure = new Error("canonical defaults failed");
         factory = () => { throw failure; };
@@ -69,13 +59,10 @@ test("writer defaults follow the canonical registration without falling back to 
         assert.deepEqual(dictWriter.WriteObject(source, {}, { skipDefaults: true, defaultInstance: new Source() }), {});
         assert.deepEqual(dictWriter.WriteObject(source, {}, { skipDefaults: false }), { value: 1 });
         assert.equal(factoryCalls, beforeOverrides);
-        assert.equal(aliasCalls, 0);
         assert.equal(initialized, 0);
     }
     finally
     {
         CjsSchema.deleteConstructor(name);
-        CjsSchema.deleteConstructor(alias);
     }
 });
-

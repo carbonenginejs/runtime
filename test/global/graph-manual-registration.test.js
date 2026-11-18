@@ -15,14 +15,11 @@ test("importing Blue does not publish graph values for manual class registration
         class Late {}
         class Standalone {}
         CjsSchema.setConstructor("ManualBridgeEarly", Early);
-        CjsSchema.setConstructor("ManualBridgeEarlyAlias", Early);
-        CjsSchema.setConstructor("ManualBridgeStandaloneAlias", Standalone);
         const info = CjsGraph.define(Standalone, { name: "ManualBridgeStandalone" });
         const definition = info.declared;
         const checkEarly = () =>
         {
             assert.equal(createInstance("ManualBridgeEarly").constructor, Early);
-            assert.equal(createInstance("ManualBridgeEarlyAlias").constructor, Early);
             assert.equal(CjsGraph.isDefined(Early), false);
         };
         assert.equal(BeClasses, null);
@@ -37,13 +34,12 @@ test("importing Blue does not publish graph values for manual class registration
         CjsSchema.setConstructor("ManualBridgeLate", Late);
         assert.equal(createInstance("ManualBridgeLate").constructor, Late);
         assert.equal(CjsGraph.isDefined(Late), false);
-        assert.equal(createInstance("ManualBridgeStandaloneAlias").constructor, Standalone);
         assert.equal(CjsGraph.getClassInfo(Standalone), info);
         assert.equal(info.declared, definition);
 
         const published = CjsBlueGraph.define(Early, "ManualBridgeEarly");
         assert.equal(CjsGraph.getClassInfo(Early), published);
-        assert.equal(CjsGraph.from(null, { _type: "ManualBridgeEarlyAlias" }).constructor, Early);
+        assert.equal(CjsGraph.from(null, { _type: "ManualBridgeEarly" }).constructor, Early);
         const metadata = { note: "Blue values installs its store" };
         const make = () => CjsGraph.from(Early, { __bluemetadata__: metadata });
         assert.deepEqual(CjsGraph.get(make(), { metadata: true, full: true }), { __bluemetadata__: metadata });

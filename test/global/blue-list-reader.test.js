@@ -259,7 +259,7 @@ test("observer capture occurs after clear and before muting", () =>
 
 test("composition without an exact IList mapping retains the ordinary array path", () =>
 {
-  class UnexposedList extends BlueList {}
+  class UnexposedList extends BlueList { static className = "ReaderUnexposedList"; }
   blue.interface()(UnexposedList);
   const { owner, observer } = Setup();
   const list = new UnexposedList(Item, { className: itemName });

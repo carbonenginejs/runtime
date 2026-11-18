@@ -10,7 +10,7 @@ import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 /** Each member name once, the nearest class's first: the order a class's values are listed in. */
 const namesOf = info => [ ...new Set(info.compiled.members.map(member => member.name)) ];
 
-test("graph cast uses explicitly compiled secondary bases and tracks later changes", () =>
+test("graph cast compiles secondary bases on use and tracks later changes", () =>
 {
   class First {}
   class Second {}
@@ -24,8 +24,6 @@ test("graph cast uses explicitly compiled secondary bases and tracks later chang
   const info = new ClassInfo(Child, { classId: "CastDiscoveredChild" });
   CjsGraph._defineType(Parent, { bases: [ First ], interfaces: [ "CastInheritedInterface" ] });
   const child = new Child();
-  assert.throws(() => CjsGraph.cast(child, First), /must be compiled/);
-  ClassInfo.compile();
   assert.equal(CjsGraph.cast(child, First), child);
   assert.equal(info.declared, null);
   assert.equal(info.lifetime, null);
@@ -65,13 +63,13 @@ test("unwired graph cast preserves null, native/unregistered and invalid-contrac
   assert.throws(() => CjsGraph.cast(child, () => {}), /contract class/);
   assert.equal(CjsGraph.cast(child, NativeParent), child);
   assert.equal(CjsGraph.cast(error, Error), error);
-  assert.throws(() => CjsGraph.cast(child, Missing), /Missing class definition/);
+  assert.equal(CjsGraph.cast(child, Missing), null, "a class that is not Blue answers no interface");
   assert.equal(CjsGraph.cast(Object.create(null), Missing), null);
-  assert.throws(() => CjsGraph.cast(3, Number), /Missing class definition/);
+  assert.equal(CjsGraph.cast(3, Number), null);
   assert.equal(ClassInfo.getData(NativeChild), null);
 });
 
-test("mapped constructor references resolve only to their explicit registered IDs", () =>
+test("mapped constructor references resolve to their registered IDs once their class is defined", () =>
 {
   class NamedParent {}
   class Mapped extends NamedParent {}
@@ -79,7 +77,8 @@ test("mapped constructor references resolve only to their explicit registered ID
   new ClassInfo(NamedParent, { classId: "GraphLateNameParent" });
   new ClassInfo(Holder, { classId: "GraphLateNameHolder" });
   const holder = CjsGraph._defineType(Holder, { interfaces: [ Mapped ] });
-  assert.throws(() => ClassInfo.compile(), /Missing class definition for interface/);
+  ClassInfo.compile();
+  assert.deepEqual([ ...holder.interfaces ], [], "an undefined mapping names nothing yet");
   assert.equal(ClassInfo.getData(Mapped), null);
   new ClassInfo(Mapped, { classId: "GraphLateNameMapped" });
   ClassInfo.compile();

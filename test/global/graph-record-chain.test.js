@@ -17,18 +17,20 @@ for (const late of [ false, true ])
     if (!late) CjsSchema.meta.define(baseName)(Base);
     CjsSchema.meta.exposureChainTo(Base)(Child);
     CjsSchema.meta.define(childName)(Child);
-    const childInfo = CjsGraph.getClassInfo(Child);
     CjsGraph.define(Root, { name: `RecordChainRoot${late}`, members: [
       { name: "items", type: "list", edge: { kind: "embed", type: Base, collection: true } }
     ] });
-    const selection = CjsGraph.compileSelection({ matchClass: info => info === childInfo });
     if (late)
     {
-      assert.equal(childInfo._typeDeclaration.chainTo, Base);
-      assert.equal(childInfo.declared.chainTo, null);
-      assert.throws(() => CjsGraph.from(Root, { items: [ { _type: childName } ] }, { allowedOrigins: ClassInfo.typedOrigins }), /Unknown graph class/);
+      // The parent is held by reference until compile; using the child before it is defined fails there.
+      const held = ClassInfo.getData(Child);
+      assert.equal(held._typeDeclaration.chainTo, Base);
+      assert.equal(held.declared.chainTo, null);
+      assert.throws(() => CjsGraph.getClassInfo(Child), /Missing class definition for exposure parent/);
       CjsSchema.meta.define(baseName)(Base);
     }
+    const childInfo = CjsGraph.getClassInfo(Child);
+    const selection = CjsGraph.compileSelection({ matchClass: info => info === childInfo });
     const baseInfo = CjsGraph.getClassInfo(Base);
     assert.equal(CjsGraph.getClassInfo(Child), childInfo);
     assert.equal(baseInfo.origin, "BLUE_IMPOSTER");
