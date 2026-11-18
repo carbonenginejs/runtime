@@ -69,7 +69,7 @@ test("a wrong-typed exposed member keeps its default, with one warning", () =>
 
   // The default radius is 0, so a member that already holds a value shows it is skipped, not coerced to 0.
   CjsSchema.setValues(light, { radius: 4 });
-  warningsOf(() => CjsSchema.setValues(light, { radius: "far" }));
+  assert.throws(() => CjsSchema.setValues(light, { radius: "far" }), /Invalid value for graph member/);
   assert.equal(light.radius, 4);
 });
 

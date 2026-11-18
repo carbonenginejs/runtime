@@ -1583,3 +1583,51 @@ test("editing a list can replace a provisional identity from its equality probe"
   assert.equal(object.items[0].name, "changed");
   assert.throws(() => CjsGraph.from(Holder, { items: [{ _id: 1, name: "a" }, { _id: 1, name: "b" }] }, options), /Duplicate _id: 1/);
 });
+
+test("equal deferred values settle through nested structure lists and embedded members", () =>
+{
+  class Nested { rows = []; }
+  class Outer { rows = []; first = new Row(); second = new Row(); }
+  CjsGraph.define(Nested, { name: "GraphDeferredNestedRows", members: [
+    { name: "rows", type: "list", edge: { kind: "embed", collection: true, type: Row } }
+  ] });
+  CjsGraph.define(Outer, { name: "GraphDeferredOuterRows", members: [
+    { name: "rows", type: "list", edge: { kind: "embed", collection: true, type: Nested } },
+    { name: "first", type: "rawStruct", edge: { kind: "embed", type: Row } },
+    { name: "second", type: "rawStruct", edge: { kind: "embed", type: Row } }
+  ] });
+  const options = { allowedOrigins: ClassInfo.typedOrigins };
+  const values = { rows: [{ rows: [{ _ref: "row" }, { _id: "row", value: 4 }] }], first: { _ref: "scalar" }, second: { _id: "scalar", value: 8 } };
+  const object = CjsGraph.from(Outer, values, options);
+  assert.equal(CjsGraph.set(object, values, options), false);
+  values.rows[0].rows[1].value = 5;
+  values.second.value = 9;
+  assert.notEqual(CjsGraph.set(object, values, options), false);
+  assert.equal(object.rows[0].rows[0].value, 5);
+  assert.equal(object.first.value, 9);
+  assert.equal(CjsGraph.set(object, values, options), false);
+});
+
+test("embedded vector references retain replayable change records", () =>
+{
+  class Vector { rows = []; }
+  CjsGraph.define(Vector, { name: "GraphDeferredVector", members: [
+    { name: "rows", type: "array", edge: { kind: "embed", collection: true, type: Row },
+      item: { type: "rawStruct", edge: { kind: "embed", type: Row } } }
+  ] });
+  const options = { allowedOrigins: ClassInfo.typedOrigins };
+  const values = { rows: [{ _ref: "row" }, { _id: "row", value: 1 }] };
+  const object = CjsGraph.from(Vector, values, options);
+  values.rows[1].value = 2;
+  const changes = CjsGraph.set(object, values, options);
+  assert.equal(changes.rows[0], object.rows[0]);
+  assert.equal(changes.rows[0].value, 2);
+  const replay = new Vector();
+  CjsGraph.set(replay, changes, options);
+  assert.deepEqual(replay.rows.map(row => row.value), [2, 2]);
+  values.rows[1].value = 3;
+  const idMap = new Map();
+  const references = CjsGraph.set(object, values, { ...options, idMap });
+  assert.equal(idMap.get(references.rows[0]._ref), object.rows[0]);
+  assert.equal(object.rows[0].value, 3);
+});

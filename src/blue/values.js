@@ -21,7 +21,11 @@ CjsSchema.registerValuesService({
     setValues(target, values = {}, options = {})
     {
         if (options.useClassSetter !== false && target && typeof target.SetValues === "function") return target.SetValues(values, options);
-        return ReadValues(target, values, options);
+        // These legacy reader options own lifecycle or scoped-list behavior not yet cut over.
+        if (options.importContext || (options.lists !== undefined && options.lists !== "replace") || options.notify === false
+            || options.markDirty === false || options.skipUpdate === true) return ReadValues(target, values, options);
+        const changed = CjsGraph.set(target, values, options);
+        return options.returnBoolean === true ? changed !== false : new Set(changed === false ? [] : Object.keys(changed));
     },
     /** Resolves a registered values factory, preserving its class-owned normalization. */
     from(className, values = {}, options = {})

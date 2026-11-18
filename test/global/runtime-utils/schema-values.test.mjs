@@ -65,10 +65,27 @@ test("a plain decorated class without a setter goes through the state-free trans
 
   const plain = new Plain();
   assert.equal(typeof plain.SetValues, "undefined", "the class carries neither method");
-  assert.deepEqual([ ...CjsSchema.setValues(plain, { n: 7 }) ], [ "n" ]);
-  assert.equal(plain.n, 7);
+  assert.deepEqual([ ...CjsSchema.setValues(plain, { n: 7 }) ], []);
+  assert.equal(plain.n, 0, "typed-only members are graph-walk-only");
   assert.deepEqual(CjsSchema.getValues(plain), {}, "typed-only members belong to walks, not values");
 
   // A values export requires a declared class; plain input belongs to from/set.
   assert.throws(() => CjsSchema.getValues({}), /no declared type|Unknown graph class/);
+});
+
+test("ordinary schema edits use Graph validation without legacy dirty state", () =>
+{
+  const variable = new Tr2ControllerFloatVariable();
+  assert.deepEqual(CjsSchema.setValues(variable, { name: "edited" }), new Set([ "name" ]));
+  assert.equal(variable.__state, undefined);
+  assert.deepEqual(CjsSchema.setValues(variable, { name: "edited" }), new Set());
+  assert.equal(CjsSchema.setValues(variable, { name: "edited" }, { returnBoolean: true }), false);
+  assert.equal(CjsSchema.setValues(variable, { name: "changed" }, { returnBoolean: true }), true);
+  assert.throws(() => CjsSchema.setValues(variable, { name: 42 }), /Invalid value for graph member/);
+  assert.throws(() => CjsSchema.setValues(variable, { unknown: true }), /Unknown graph member/);
+});
+
+test("legacy list modes retain reader validation", () =>
+{
+  assert.throws(() => CjsSchema.setValues(new Tr2ControllerFloatVariable(), { name: "x" }, { lists: "invalid" }), /lists/);
 });

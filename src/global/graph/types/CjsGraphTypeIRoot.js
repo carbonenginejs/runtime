@@ -23,8 +23,16 @@ export class CjsGraphTypeIRoot extends CjsGraphTypeObject
 
     if (CjsGraph.isReference(value))
     {
+      const held = target[key] !== null;
       target[key] ??= CjsGraph.createObject({}, type, options);
-      options.deferred = CjsGraph.deferValues(target[key], value, type, options);
+      const fill = CjsGraph.deferValues(target[key], value, type, options);
+      options.deferred = fill;
+      if (!CjsGraph.isWritingAll(options))
+      {
+        fill.object = target[key];
+        fill.changes = false;
+        fill.group = { definite: !held, rows: [ fill ], value: target[key] };
+      }
       return true;
     }
 

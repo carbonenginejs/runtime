@@ -92,13 +92,15 @@ export class CjsGraphTypeList
    * DictReader does (blue/src/DictReader.cpp:533-654), so a constructor's rows stay first.
    * Modelled on: Blue::DictReader::ReadStructureList.
    * @cjs A set into a live object writes the rows by position: rows are values with no identity, so they reuse
-   * their position. A _ref holds its row and fills it once every source is read, so it counts as a change.
+   * their position. A _ref fills its row after every source is read; completion decides whether it changed.
    */
   _setRows(list, source, type, options)
   {
     // Quirk, reproduced (CE-240): Carbon's DictReader and YamlReader append, its BlackReader replaces the rows.
     const start = CjsGraph.isLoadingList(options) ? list.length : 0;
     let changed = start > 0 ? source.length > 0 : list.length !== source.length;
+    const tracking = !CjsGraph.isWritingAll(options), resized = changed, pendingStart = options.pending.length;
+    let deferred = null;
 
     for (let index = 0; index < source.length; index++)
     {
@@ -108,7 +110,15 @@ export class CjsGraphTypeList
       if (CjsGraph.isReference(source[index]))
       {
         if (!held) list[i] = CjsGraph.createObject({}, type, options);
-        CjsGraph.deferValues(list[i], source[index], type, options);
+        const fill = CjsGraph.deferValues(list[i], source[index], type, options);
+        if (tracking)
+        {
+          deferred ??= { definite: resized, rows: [] };
+          deferred.definite ||= !held;
+          fill.object = list[i];
+          fill.changes = false;
+          deferred.rows.push(fill);
+        }
         changed = true;
         continue;
       }
@@ -117,16 +127,28 @@ export class CjsGraphTypeList
 
       if (held)
       {
-        if (CjsGraph.setObject(list[i], values, type, options) !== false) changed = true;
+        const changes = CjsGraph.setObject(list[i], values, type, options);
+        if (changes !== false) changed = true;
+        if (tracking && changes !== false)
+        {
+          deferred ??= { definite: resized, rows: [] };
+          deferred.rows.push({ object: list[i], changes });
+        }
       }
       else
       {
         list[i] = CjsGraph.createObject(values, type, options);
+        if (tracking)
+        {
+          deferred ??= { definite: resized, rows: [] };
+          deferred.definite = true;
+        }
         changed = true;
       }
     }
 
     list.length = start + source.length;
+    if (deferred && options.pending.length > pendingStart) options.deferred = deferred;
     return changed ? Array.from(list) : false;
   }
 

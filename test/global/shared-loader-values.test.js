@@ -1,3 +1,4 @@
+import { ReadValues } from "../../npm/dist/blue/values.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -57,25 +58,25 @@ test("dictionary editing diffs writes and suppresses notifications without queue
     { name: "value", key: "value", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } }
   ] });
   const record = new Record();
-  CjsSchema.setValues(record, { value: 1 });
-  CjsSchema.setValues(record, { value: 1 });
+  ReadValues(record, { value: 1 });
+  ReadValues(record, { value: 1 });
   assert.deepEqual(record.calls, ["value"]);
-  CjsSchema.setValues(record, { value: 2 }, { notify: false });
-  CjsSchema.setValues(record, { value: 3 }, { markDirty: false });
+  ReadValues(record, { value: 2 }, { notify: false });
+  ReadValues(record, { value: 3 }, { markDirty: false });
   assert.equal(record.calls.length, 1);
-  CjsSchema.setValues(record, { value: 4 }, { skipUpdate: true });
+  ReadValues(record, { value: 4 }, { skipUpdate: true });
   assert.equal(record.calls.length, 1);
   assert.equal(record.__state.dirty, true);
-  CjsSchema.setValues(record, { value: 5 });
+  ReadValues(record, { value: 5 });
   assert.deepEqual(record.calls, ["value", "value"]);
   assert.equal(record.__state.dirty, false);
   // The unknown key is skipped with a warning; the known one still applies, and the read completes.
-  CjsSchema.setValues(record, { value: 6, unknown: 1 });
+  ReadValues(record, { value: 6, unknown: 1 });
   assert.equal(Object.hasOwn(record, "unknown"), false);
   assert.equal(record.value, 6);
   assert.equal(record.__state.dirty, false);
   // Strict, the unknown key fails the read after the known one applied, and the record stays dirty.
-  assert.throws(() => CjsSchema.setValues(record, { value: 7, unknown: 1 }, { strict: true }), /Invalid attribute/);
+  assert.throws(() => ReadValues(record, { value: 7, unknown: 1 }, { strict: true }), /Invalid attribute/);
   assert.equal(record.value, 7);
   assert.equal(record.__state.dirty, true);
 });
@@ -150,11 +151,12 @@ test("mapped initialization suppresses construction notifications while later ed
     { name: "second", key: "second", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } }
   ] });
   CjsSchema.be.interface(IInitialize)(Record);
+  CjsSchema.be.interface(INotify)(Record);
   const values = { first: 1, second: 2 };
   const built = CjsSchema.from("SharedLoaderConstructionRecord", values);
   assert.deepEqual(built.calls, [["initialize", 2]]);
   CjsSchema.setValues(built, { first: 3, second: 4 });
-  assert.deepEqual(built.calls, [["initialize", 2], [["first", "second"], 4]]);
+  assert.deepEqual(built.calls, [["initialize", 2], ["first", 4], ["second", 4]]);
   for (const options of [{ notify: false }, { markDirty: false }, { skipUpdate: true }])
   {
     const record = CjsSchema.from("SharedLoaderConstructionRecord", values, options);
@@ -238,12 +240,13 @@ test("indexed members sharing one key stay distinct in notifications", () =>
     { name: "first", key: "slots", index: 0, type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } },
     { name: "second", key: "slots", index: 1, type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } }
   ] });
+  CjsSchema.be.interface(INotify)(Record);
   const record = new Record();
   const changed = CjsSchema.setValues(record, { value: 2, first: 3, second: 4 });
   assert.equal(record.stored, 2);
   assert.deepEqual(record.slots, [3, 4]);
   assert.deepEqual([...changed], ["value", "first", "second"]);
-  assert.deepEqual(record.calls, [["value", "first", "second"]]);
+  assert.deepEqual(record.calls, ["value", "first", "second"]);
   CjsSchema.setValues(record, { value: 2, first: 3, second: 4 });
-  assert.equal(record.calls.length, 1);
+  assert.equal(record.calls.length, 3);
 });

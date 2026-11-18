@@ -882,7 +882,7 @@ export class CjsGraph
     const operation = this._beginSet(options, GraphOperation.SET);
     const changes = this.setObject(object, values, this._noTypes, operation);
     this._finish(operation);
-    return changes;
+    return operation.completions.get(object)?.changes ?? changes;
   }
 
   /**
@@ -1496,7 +1496,7 @@ export class CjsGraph
     const copying = options.operation === GraphOperation.COPY;
     const tracking = !options.creating || copying;
     let changes = false;
-    let nested = null;
+    let nested = null, deferredMembers = null, ownChanged = false;
 
     for (let i = 0; i < names.length; i++)
     {
@@ -1530,10 +1530,16 @@ export class CjsGraph
 
       if (options.deferred !== null)
       {
-        options.deferred.record = changes;
-        options.deferred.recordKey = name;
+        const deferred = options.deferred.group ?? options.deferred;
+        deferred.record = changes;
+        deferred.recordKey = name;
+        if (deferred.rows)
+        {
+          (deferredMembers ??= []).push(deferred);
+          changes[name] = deferred.value ?? result;
+        }
+        else changes[name] = null;
         options.deferred = null;
-        changes[name] = null;
       }
       else changes[name] = result === true ? this._getMember(object, member, options) : result;
 
@@ -1548,11 +1554,12 @@ export class CjsGraph
     if (info.declared.ownValues === true && !object.IsOwnValues(values))
     {
       object.SetOwnValues(values);
+      ownChanged = true;
       if (tracking && changes === false) changes = {}; // alloc: only once something changed.
     }
 
     if (changes !== false || options.creating || options.initialize)
-      this._addCompletion(object, info, changes, nested, options.creating && !copying ? values : null, options);
+      this._addCompletion(object, info, changes, nested, options.creating && !copying ? values : null, options, deferredMembers, ownChanged);
 
     return changes;
   }
@@ -1734,16 +1741,18 @@ export class CjsGraph
   }
 
   /** Records an object for completion, once, children before parents. @cjs */
-  static _addCompletion(object, info, changes, nested, values, options)
+  static _addCompletion(object, info, changes, nested, values, options, deferredMembers = null, ownChanged = false)
   {
     const entry = options.completions.get(object);
 
     if (!entry)
     {
-      options.completions.set(object, { object, info, changes, nested, values, initialize: options.initialize, declined: options.declined });
+      options.completions.set(object, { object, info, changes, nested, values, deferredMembers, ownChanged, initialize: options.initialize, declined: options.declined });
       return;
     }
 
+    if (deferredMembers !== null) entry.deferredMembers = entry.deferredMembers === null ? deferredMembers : entry.deferredMembers.concat(deferredMembers);
+    entry.ownChanged ||= ownChanged;
     if (changes !== false) entry.changes = entry.changes === false ? changes : Object.assign(entry.changes, changes);
     if (nested !== null) entry.nested = entry.nested === null ? nested : entry.nested.concat(nested);
     // A deferred embedded fill supplies the bag a newly created placeholder did not have yet.
@@ -1756,6 +1765,7 @@ export class CjsGraph
    */
   static _finish(options)
   {
+    const settle = options.operation === GraphOperation.SET && options.pending.some(entry => entry.fill !== null);
     for (const entry of options.pending)
     {
       const object = options.anchors.get(entry.id);
@@ -1778,14 +1788,47 @@ export class CjsGraph
 
     for (const edit of options.listEdits) this._replaceList(edit.owner, edit.list, edit.items, options);
 
+    if (settle) for (const entry of options.completions.values()) this._settleCompletion(entry, options);
+
     for (let i = 0; i < options.recorded.length; i += 2)
     {
-      this._recordReferences(options.recorded[i], options.recorded[i + 1], options);
+      if (Object.hasOwn(options.recorded[i], options.recorded[i + 1]))
+        this._recordReferences(options.recorded[i], options.recorded[i + 1], options);
     }
 
     if (options.skipEvents) return;
 
     for (const entry of options.completions.values()) this._complete(entry, options);
+  }
+
+  /**
+   * Settles deferred embedded writes before notifications and returned changes are published.
+   * @cjs Forward references cannot be compared until their source rows are completely populated.
+   */
+  static _settleCompletion(entry, options)
+  {
+    if (entry.settled) return entry.changes;
+    entry.settled = true;
+    for (const list of entry.deferredMembers ?? [])
+    {
+      let changed = list.definite;
+      for (const row of list.rows)
+      {
+        if (row.changes === false) continue;
+        const completion = options.completions.get(row.object);
+        if (!completion || this._settleCompletion(completion, options) !== false) changed = true;
+      }
+      if (!changed) delete list.record[list.recordKey];
+    }
+    for (const name of entry.nested ?? [])
+    {
+      const member = this._getMemberTable(entry.info, GraphOperation.SET, options).byName[name];
+      const object = member.index < 0 ? entry.object[member.key] : entry.object[member.key][member.index];
+      const child = options.completions.get(object);
+      if (child && this._settleCompletion(child, options) === false) delete entry.changes[name];
+    }
+    if (entry.changes !== false && !entry.ownChanged && Object.keys(entry.changes).length === 0) entry.changes = false;
+    return entry.changes;
   }
 
   /**
@@ -1888,7 +1931,7 @@ export class CjsGraph
     // A null embedded member or a new structure-list row was created from an empty bag,
     // even when its owner is live. Its fill completes that creation, including default-valued members.
     options.creating = entry.creating || (completion !== undefined && completion.values !== null);
-    this.setObject(target, this.getEmbeddedValues(source, options), entry.type, options);
+    entry.changes = this.setObject(target, this.getEmbeddedValues(source, options), entry.type, options);
     options.creating = creating;
     if (entry.record !== null) entry.record[entry.recordKey] = target;
   }

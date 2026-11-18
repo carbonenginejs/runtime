@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema } from "../../npm/dist/blue/schema/CjsSchema.js";
@@ -265,4 +266,33 @@ test("a load appends a structure list's rows after the constructor's, as Carbon'
     const live = new StructListPrefilled();
     CjsSchema.setValues(live, { records: [ { name: "x" } ] });
     assert.deepEqual(live.records.map(record => record.name), [ "x" ], "a set writes by position");
+});
+
+test("equal deferred rows settle through nested owners and an id map", () =>
+{
+    const source = {
+        first: { records: [{ _ref: "row" }, { _id: "row", name: "ready" }] }
+    };
+    const root = CjsSchema.from("StructReferenceRoot", source);
+    const held = root.first.records.slice();
+    assert.equal(CjsGraph.set(root, source, { idMap: new Map() }), false);
+    assert.deepEqual(root.first.records, held);
+    source.first.records[1].name = "changed";
+    assert.notEqual(CjsGraph.set(root, source), false);
+    assert.deepEqual(root.first.records.map(row => row.name), ["changed", "changed"]);
+    assert.equal(CjsGraph.set(root, source), false);
+});
+
+test("deferred rows compare after a later owner's source is written", () =>
+{
+    const source = {
+        first: { records: [{ _ref: "row" }] },
+        second: { records: [{ _id: "row", name: "old" }] }
+    };
+    const root = CjsSchema.from("StructReferenceRoot", source);
+    assert.equal(CjsGraph.set(root, source), false);
+    source.second.records[0].name = "new";
+    assert.notEqual(CjsGraph.set(root, source), false);
+    assert.equal(root.first.records[0].name, "new");
+    assert.equal(CjsGraph.set(root, source), false);
 });
