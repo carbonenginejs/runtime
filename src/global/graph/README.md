@@ -68,7 +68,9 @@ are compared by canonical row, not exposed name, so a filtered shadow cannot hid
 - **Set on a live object:** IsEqual, then commitValues(changedNames), children first and once
   references resolve. It never calls Initialize.
 - **from:** writes every value with no comparison and no change tracking, then Initialize once
-  if the class has it, otherwise OnModified per NOTIFY member. Never both.
+  if the class has it, otherwise OnModified per NOTIFY member. Never both. References resolve first;
+  dependencies complete before their users, including through borrowed objects. Only objects populated
+  by this creation complete; cycles complete once and unread properties are not invoked.
 - **copy:** Carbon's Copier. IsExactEqual skips what matches, a reference gets a new object, and a
   list is rebuilt. Initialize at the end if the target has it, even an existing one, with no
   OnModified; otherwise OnModified per changed member.

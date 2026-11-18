@@ -1,6 +1,6 @@
 import { BLUELISTEVENT, EDITFLAGS } from "../consts/blue.js";
 import { ClassInfo } from "../blueexposure/ClassInfo.js";
-import { getClassRegistration, getRegisteredConstructor } from "../blueexposure/registry.js";
+import { BeClasses, getClassRegistration, getRegisteredConstructor } from "../blueexposure/registry.js";
 import { VarEntry } from "../blueexposure/VarEntry.js";
 import { CjsGraphClassUIInfo } from "./CjsGraphClassUIInfo.js";
 import { CjsGraphState } from "./CjsGraphState.js";
@@ -977,7 +977,7 @@ export class CjsGraph
 
     const operation = this._beginSet(options, GraphOperation.CREATE);
     const object = this.createObject(values, type === null ? this._noTypes : [ type ], operation);
-    this._finish(operation);
+    this._finish(operation, object);
     return object;
   }
 
@@ -1768,7 +1768,7 @@ export class CjsGraph
    * Resolves forward references, then completes every changed or created object.
    * @cjs Nothing is told before references resolve, so a failure here notifies nothing.
    */
-  static _finish(options)
+  static _finish(options, root = null)
   {
     const settle = options.operation === GraphOperation.SET && options.pending.some(entry => entry.fill !== null);
     this._resolveReferences(options);
@@ -1785,7 +1785,86 @@ export class CjsGraph
 
     if (options.skipEvents) return;
 
+    if (options.operation === GraphOperation.CREATE)
+    {
+      this._completeCreated(options, root);
+      return;
+    }
     for (const entry of options.completions.values()) this._complete(entry, options);
+  }
+
+  /**
+   * Completes creation dependencies before their users, including through borrowed objects.
+   * @cjs Forward references extend Carbon's recursive reader completion; cycles complete once.
+   * Starts at the created root; list siblings retain their order. Only populated properties may run getters.
+   */
+  static _completeCreated(options, root)
+  {
+    const visited = new Set();
+    const IList = getClassRegistration("IList")?.type;
+    const visit = (object, type = this._noTypes) =>
+    {
+      if (object === null || typeof object !== "object" || ArrayBuffer.isView(object) || visited.has(object)) return;
+      visited.add(object);
+      const completion = options.completions.get(object);
+      const registered = completion?.info ?? this._classes.get(Object.getPrototypeOf(object)?.constructor);
+      const list = IList && BeClasses && registered?.interfaces.has("IList")
+        ? BeClasses.QueryThisInterface(object, IList, object.constructor, BeClasses.constructor.BLUEQIOPT.BEQI_SILENT) : null;
+
+      if (list)
+      {
+        for (let index = 0; index < list.GetSize(); index++) visit(list.GetAt(index), type);
+      }
+      else if (Array.isArray(object) || object instanceof Map || object instanceof Set)
+      {
+        for (const item of object.values()) visit(item, type);
+      }
+      else
+      {
+        const info = registered ?? (type.length ? this._getObjectInfo(object, type) : null);
+        if (info?.declared)
+        {
+          // Dependency discovery is a walk, so typed-only rows participate too.
+          const table = this._getMemberTable(info, GraphOperation.GET, {});
+          const values = completion?.values, names = values ? Object.keys(values) : [];
+          // Preserve population order for independent fields, then inspect untouched stored dependencies.
+          for (let index = 0; index < names.length + table.members.length; index++)
+          {
+            const member = index < names.length ? table.byName[names[index]] : table.members[index - names.length];
+            if (!member || (index >= names.length && values && Object.hasOwn(values, member.name))) continue;
+            const populated = values && Object.hasOwn(values, member.name)
+              && this._getMemberTable(info, GraphOperation.SET, options).byName[member.name] === member;
+            if (member.role === "property")
+            {
+              if (populated) visit(this._readMember(object, member), member.edgeType ?? this._noTypes);
+              continue;
+            }
+            // Stored fields do not authorize invoking unrelated accessors on borrowed objects.
+            for (let owner = object; owner !== null; owner = Object.getPrototypeOf(owner))
+            {
+              const descriptor = Object.getOwnPropertyDescriptor(owner, member.key);
+              if (!descriptor) continue;
+              if (Object.hasOwn(descriptor, "value"))
+              {
+                const value = member.index < 0 ? descriptor.value : descriptor.value?.[member.index];
+                visit(value, member.edgeType ?? this._noTypes);
+              }
+              else if (populated) visit(this._readMember(object, member), member.edgeType ?? this._noTypes);
+              break;
+            }
+          }
+        }
+        else
+        {
+          for (const descriptor of Object.values(Object.getOwnPropertyDescriptors(object)))
+            if (Object.hasOwn(descriptor, "value")) visit(descriptor.value);
+        }
+      }
+
+      if (completion) this._complete(completion, options);
+    };
+    visit(root);
+    for (const entry of options.completions.values()) visit(entry.object);
   }
 
   /**
