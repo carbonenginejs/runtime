@@ -973,6 +973,7 @@ export class CjsGraph
   {
     if (!this._isValues(values, "from")) values = {};
     if (options.valuesMode === true) return this._copyValues(values);
+    if (values._ref !== undefined) throw new TypeError("Graph from cannot construct a root from _ref.");
 
     const operation = this._beginSet(options, GraphOperation.CREATE);
     const object = this.createObject(values, type === null ? this._noTypes : [ type ], operation);
@@ -1159,7 +1160,8 @@ export class CjsGraph
   static isPlain(value)
   {
     const prototype = Object.getPrototypeOf(value);
-    return prototype === Object.prototype || prototype === null;
+    return prototype === Object.prototype || prototype === null
+      || (Object.getPrototypeOf(prototype) === null && Object.prototype.toString.call(value) === "[object Object]");
   }
 
   /**
@@ -1662,6 +1664,7 @@ export class CjsGraph
   /** Records an _id, keeping the reverse table current once it exists. @cjs */
   static _setAnchor(id, object, options)
   {
+    if (options.operation === GraphOperation.CREATE && options.anchors.has(id) && options.anchors.get(id) !== object) throw new TypeError(`Duplicate _id: ${id}`);
     options.anchors.set(id, object);
     if (options.ids !== null) options.ids.set(object, id);
   }

@@ -1,3 +1,4 @@
+import { runInNewContext } from "node:vm";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -1560,4 +1561,25 @@ test("writable references do not anchor inside a skipped read-only member", () =
   assert.equal(restored.first, null);
   assert.equal(restored.second.name, "shared");
   assert.equal(restored.third, restored.second);
+});
+
+test("values from another realm hydrate and edit without accepting foreign instances", () =>
+{
+  const options = { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true };
+  const foreign = runInNewContext('({ name: "foreign" })');
+  const object = CjsGraph.from(Leaf, foreign, options);
+  assert.equal(object.name, "foreign");
+  assert.deepEqual(CjsGraph.set(object, runInNewContext('({ name: "edited" })'), options), { name: "edited" });
+  assert.throws(() => CjsGraph.from(Leaf, runInNewContext('new (class Value { name = "instance" })()'), options), /requires plain values/);
+  assert.throws(() => CjsGraph.from(Leaf, { _ref: 1 }, options), /cannot construct a root from _ref/);
+});
+
+test("editing a list can replace a provisional identity from its equality probe", () =>
+{
+  const object = new Holder();
+  object.items = [leaf("old")];
+  const options = { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true };
+  CjsGraph.set(object, { items: [{ _id: 1, name: "changed" }] }, options);
+  assert.equal(object.items[0].name, "changed");
+  assert.throws(() => CjsGraph.from(Holder, { items: [{ _id: 1, name: "a" }, { _id: 1, name: "b" }] }, options), /Duplicate _id: 1/);
 });
