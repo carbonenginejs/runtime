@@ -37,6 +37,8 @@ test("a class's definition made when it was declared is the one a second define 
 
   for (const { name, type } of getClassRegistrations())
   {
+    // An alias registration names the same class; the class defines under its own name.
+    if (CjsGraph.getClassInfo(type).classId !== name) continue;
     const declared = describe(CjsGraph.getClassInfo(type));
     const again = describe(CjsBlueGraph.define(type, name));
     if (declared !== again) differences.push(`${name}: ${declared} / ${again}`);

@@ -36,6 +36,7 @@ class RecordingBuilder extends IBlueObjectBuilder
 
 class UnloadableThing
 {
+  static className = "ProxyUnloadableThing";
   unloads = 0;
   reloads = 0;
   UnloadWhenUnreferenced() { this.unloads++; }

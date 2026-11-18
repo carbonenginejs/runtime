@@ -1328,7 +1328,10 @@ export class CjsGraph
 
       if (!member)
       {
-        if (this._reserved.has(name) || this._FindEntry(info, name) || info.declared.ownValues === true) continue;
+        const entry = this._reserved.has(name) ? null : this._FindEntry(info, name);
+        // A values bag carries no binary block: Carbon's DictReader throws on one (DictReader.cpp:719-722).
+        if (entry && (entry.flags & GraphMemberFlags.BINARY) !== 0) throw new TypeError("DictReader does not support binary blocks");
+        if (this._reserved.has(name) || entry || info.declared.ownValues === true) continue;
         throw new TypeError(`Unknown graph member: ${info.declared.name}.${name}`);
       }
 
