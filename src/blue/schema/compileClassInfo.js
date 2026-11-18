@@ -611,8 +611,8 @@ function publishGraphDefinition(Constructor, name, schema, ci, rows)
     layout,
     ui: () => graphUI(Constructor),
     ownValues: Constructor.ownValues === true,
-    // Canonical IID names include implicit IRoot before its constructor registers.
-    interfaces: Array.from(ci.interfaces),
+    // The own table as registerGraphType published it; names resolve when the record compiles.
+    interfaces: ci._typeDeclaration?.interfaces?.slice() ?? [],
     bases: parent === Function.prototype ? baseList(Constructor).slice() : [ parent, ...baseList(Constructor) ],
     chainTo: chained === null ? null : Schema.getClassName(chained),
     members: ordered.map(field =>
