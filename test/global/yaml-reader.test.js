@@ -78,7 +78,7 @@ text: 00012
   assert.equal(result.text, "00012");
 });
 
-test("reads all metadata into the side table; values export uses DictWriter", () => {
+test("reads all metadata into the side table; values export preserves the metadata", () => {
   class Root { value = 0; }
   const name = register(Root, { value: "int32" });
   const object = read(`type: ${name}\n__bluemetadata__:\n  unknown: "keep this"\n  nodePosition: "1,2"\nvalue: 4\n`);

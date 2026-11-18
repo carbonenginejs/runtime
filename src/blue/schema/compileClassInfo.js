@@ -151,11 +151,13 @@ function plainItem(item)
  * The item type name of a list or array of plain values, or null for any other member.
  *
  * @param {object} type The declared type.
- * @returns {string|null} The type name.
+ * @returns {string|object|null} The item type, including a nested collection.
  */
 function valuesItem(type)
 {
   if (type.kind !== "list" && type.kind !== "array") return null;
+  const nested = plainItem(type.itemType);
+  if (nested !== undefined) return nested;
   const item = typeof type.itemType === "string" ? type.itemType : type.itemType?.kind;
   return Object.hasOwn(GRAPH_TYPES, item) && !KIND_EDGES[item] ? item : null;
 }

@@ -11,7 +11,7 @@ class RootTestObject extends IRoot
   value = 7;
 }
 CjsSchema.define(RootTestObject, {
-  name: "IRootTestObject", fields: { value: { type: "float" } }
+  name: "IRootTestObject", fields: [{ name: "value", type: { kind: "float32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 } }]
 });
 blue.interface()(RootTestObject);
 blue.chainTo(IRoot)(RootTestObject);

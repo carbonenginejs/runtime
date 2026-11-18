@@ -1,3 +1,5 @@
+import { CjsGraph } from "../../../src/global/graph/CjsGraph.js";
+import { DictWriter } from "../../../src/blue/formats/graph/DictWriter.js";
 import "../../../src/blue/values.js";
 import { Copier } from "../../../src/blue/exposure/Copier.js";
 import { blue } from "../../../src/blue/index.js";
@@ -38,7 +40,7 @@ const {
 } = coreTypes;
 
 
-test("objects nested in a raw struct's records keep their identity through a values round trip", () => {
+test("objects nested in declared records keep their identity through a values round trip", () => {
     // Tr2EffectPassParameters.stageInput: records holding the effect's texture
     // parameters. The writer anchors the first sight inside a record; the
     // reader must build and register it there, or later aliases dangle.
@@ -48,9 +50,19 @@ test("objects nested in a raw struct's records keep their identity through a val
     CjsSchema.defineField(NestedParam, "name", "edit", { read: true, write: true, persist: true });
     CjsSchema.define(NestedParam, { name: "NestedParam" });
 
+    class NestedTextureSlot { sourceValue = null; }
+    CjsSchema.define(NestedTextureSlot, { name: "NestedTextureSlot", fields: [
+        { name: "sourceValue", exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, type: { kind: "rootRef", className: "NestedParam" } }
+    ] });
+    class NestedRecord { textures = []; }
+    CjsSchema.define(NestedRecord, { name: "NestedRecord", fields: [
+        { name: "textures", exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, type: { kind: "list", itemType: "NestedTextureSlot" } }
+    ] });
     class NestedHolder {}
-    CjsSchema.defineField(NestedHolder, "records", "type", { kind: "rawStruct", className: "NestedRecord" });
+    CjsSchema.defineField(NestedHolder, "records", "type", { kind: "list", itemType: "NestedRecord" });
     CjsSchema.defineField(NestedHolder, "params", "type", { kind: "list", itemType: "NestedParam" });
+    CjsSchema.defineField(NestedHolder, "records", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
+    CjsSchema.defineField(NestedHolder, "params", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.define(NestedHolder, { name: "NestedHolder" });
 
     const holder = new NestedHolder();
@@ -307,6 +319,8 @@ test("schema.hideInherited removes inherited fields only from the schema surface
     assert.equal(child instanceof HideBase, true);
     assert.equal(Object.getPrototypeOf(HideChild.prototype), HideBase.prototype);
     const hiddenBefore = child.hidden;
+    assert.equal(CjsGraph.set(child, { hidden: "graph-skipped" }), false);
+    assert.equal(child.hidden, hiddenBefore);
     CjsSchema.setValues(child, { hidden: "still-skipped" });
     assert.equal(child.hidden, hiddenBefore, "a hidden key is skipped");
 
@@ -614,6 +628,7 @@ test("uses schema metadata as the default schema value shape", () => {
     }
 
     CjsSchema.defineField(SchemaChild, "label", "type", { kind: "string" });
+    CjsSchema.defineField(SchemaChild, "label", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.define(SchemaChild, { name: "SchemaChild" });
 
     CjsSchema.defineField(SchemaNode, "name", "type", { kind: "string" });
@@ -630,6 +645,10 @@ test("uses schema metadata as the default schema value shape", () => {
     CjsSchema.defineField(SchemaNode, "computed", "edit", { read: true });
     CjsSchema.defineField(SchemaNode, "uiLocked", "type", { kind: "string" });
     CjsSchema.defineField(SchemaNode, "uiLocked", "jessica", { readOnly: true });
+    CjsSchema.defineField(SchemaNode, "name", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
+    CjsSchema.defineField(SchemaNode, "child", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
+    CjsSchema.defineField(SchemaNode, "children", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
+    CjsSchema.defineField(SchemaNode, "uiLocked", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.define(SchemaNode, { name: "SchemaNode" });
 
     const node = new SchemaNode();
@@ -688,20 +707,29 @@ test("hydrates canonical model fields and lists without constructing raw objects
     }
 
     CjsSchema.defineField(CanonicalChild, "label", "type", { kind: "string" });
+    CjsSchema.defineField(CanonicalChild, "label", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.define(CanonicalChild, { name: "CanonicalChild" });
     CjsSchema.defineField(CanonicalParent, "child", "type", { kind: "rootRef", className: "CanonicalChild" });
     CjsSchema.defineField(CanonicalParent, "children", "type", {
         kind: "list",
         itemType: { kind: "rootRef", className: "CanonicalChild" }
     });
+    class NativePayload { native = 0; }
+    CjsSchema.define(NativePayload, { name: "NativePayload", fields: [
+        { name: "native", exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, type: { kind: "int32" } }
+    ] });
     CjsSchema.defineField(CanonicalParent, "payload", "type", {
         kind: "rawStruct",
-        className: "UnregisteredNativePayload"
+        className: "NativePayload"
     });
     CjsSchema.defineField(CanonicalParent, "reference", "type", {
         kind: "rootRef",
         className: "IRoot"
     });
+    CjsSchema.defineField(CanonicalParent, "child", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
+    CjsSchema.defineField(CanonicalParent, "children", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
+    CjsSchema.defineField(CanonicalParent, "payload", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
+    CjsSchema.defineField(CanonicalParent, "reference", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.define(CanonicalParent, { name: "CanonicalParent" });
 
     const parent = CjsSchema.from(CjsSchema.getClassName(CanonicalParent), {
@@ -749,8 +777,11 @@ test("registered struct fields copy values into their constructor-owned instance
 
     CjsSchema.defineField(ValueStruct, "position", "type", { kind: "vec3" });
     CjsSchema.defineField(ValueStruct, "radius", "type", { kind: "float32" });
+    CjsSchema.defineField(ValueStruct, "position", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
+    CjsSchema.defineField(ValueStruct, "radius", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.define(ValueStruct, { name: "ValueStruct" });
     CjsSchema.defineField(StructOwner, "data", "type", { kind: "root", className: "ValueStruct" });
+    CjsSchema.defineField(StructOwner, "data", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.define(StructOwner, { name: "StructOwner" });
 
     const owner = new StructOwner();
@@ -790,8 +821,10 @@ test("hydrates list schema items as registered model classes", () => {
     }
 
     CjsSchema.defineField(ListedChild, "label", "type", { kind: "string" });
+    CjsSchema.defineField(ListedChild, "label", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.define(ListedChild, { name: "ListedChild" });
     CjsSchema.defineField(ListedParent, "children", "type", { kind: "list", itemType: "ListedChild" });
+    CjsSchema.defineField(ListedParent, "children", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.define(ListedParent, { name: "ListedParent" });
 
     const parent = CjsSchema.from(CjsSchema.getClassName(ListedParent), { children: [{ label: "nested" }] });
@@ -907,8 +940,7 @@ test("GetValues export options control persistence, type tags and refs", () => {
     const cyclic = new ExportRoot();
     cyclic.name = "cycle";
     cyclic.child = cyclic;
-    const cycled = CjsSchema.getValues(cyclic, {}, { refs: true });
-    assert.deepEqual(cycled.child, { _ref: cycled._id });
+    assert.throws(() => CjsSchema.getValues(cyclic, {}, { refs: true }), /not assignable to ExportChild/, "a cycle cannot violate its declared child type");
 
 });
 
@@ -1259,7 +1291,7 @@ test("type.enum and type.hideInherited are the same decorators as their schema.*
     assert.equal(names.includes("dropped"), false, "type.hideInherited hid the inherited field");
 });
 
-test("an export estimated past sizeWarningBytes logs one warning naming its root class", async () => {
+test("the legacy dictionary writer retains its size warning until it is retired", async () => {
     const CcpLog = await import("../../../src/global/logging/ccpLog.js");
     class SizedNode
     {
@@ -1278,13 +1310,13 @@ test("an export estimated past sizeWarningBytes logs one warning naming its root
     CcpLog.RegisterLogEcho(sink);
     try
     {
-        CjsSchema.getValues(node, {}, { sizeWarningBytes: 100 });
+        new DictWriter().WriteObject(node, {}, { sizeWarningBytes: 100 });
         assert.equal(records.length, 1);
         assert.equal(records[0].type, CcpLog.LogType.LOGTYPE_WARN);
         assert.match(records[0].message, /GetValues of SizedNode wrote about 0 MB/);
 
-        CjsSchema.getValues(node, {}, { sizeWarningBytes: 0 });
-        CjsSchema.getValues(node);
+        new DictWriter().WriteObject(node, {}, { sizeWarningBytes: 0 });
+        new DictWriter().WriteObject(node, {});
         assert.equal(records.length, 1, "0 turns it off, and a small export stays under the default");
     }
     finally
@@ -1292,4 +1324,18 @@ test("an export estimated past sizeWarningBytes logs one warning naming its root
         CcpLog.UnregisterLogEcho(sink);
         CcpLog.RegisterLogEcho(CcpLog.LogToDebugger);
     }
+});
+
+test("nested numeric arrays retain their item type through graph values", () => {
+    class NestedIndices { indices = []; }
+    CjsSchema.define(NestedIndices, { name: "NestedIndices", fields: [
+        { name: "indices", exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { read: true, write: true, persist: true },
+            type: { kind: "array", itemType: { kind: "array", itemType: "uint32" } } }
+    ] });
+    const values = { indices: [[1, 2, 3], [], [4, 5, 6]] };
+    const object = CjsGraph.from(NestedIndices, values);
+    assert.deepEqual(CjsGraph.get(object), values);
+    assert.equal(CjsGraph.set(object, values), false);
+    assert.deepEqual(CjsGraph.set(object, { indices: [[7, 8, 9]] }), { indices: [[7, 8, 9]] });
+    assert.deepEqual(object.indices, [[7, 8, 9]]);
 });

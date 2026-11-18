@@ -313,7 +313,7 @@ export class Tr2GrannyAnimation extends IRoot
    * @cjs Also holds borrowed geometry (Carbon's m_geometryRes, see _sharedGeometry)
    *   and decoded data given directly, which has no lifetime and is never linked.
    */
-  @type.object.ref("TriGrannyRes")
+  @type.object.ref(["TriGrannyRes", "TriGeometryRes"])
   grannyRes = null;
 
   /** m_eventListener (IBlueEventListenerPtr) [READWRITE] */

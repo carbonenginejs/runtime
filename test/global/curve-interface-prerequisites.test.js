@@ -97,6 +97,7 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
   test(`${name} preserves required operations and the native Reset default when inherited or composed`, () =>
   {
     class Derived extends Contract {}
+    CjsSchema.define(Derived, { name: `TestCurvePrerequisiteDerived${name}` });
     class Composed {}
     legacyBlue.inherit(Contract)(Composed);
     CjsSchema.define(Composed, { name: `TestCurvePrerequisiteMissing${name}` });

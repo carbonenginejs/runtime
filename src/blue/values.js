@@ -1,5 +1,6 @@
 import { CjsSchema } from "./schema/CjsSchema.js";
-import { DictWriter } from "./formats/graph/DictWriter.js";
+import { BeObjectMetadata } from "./services/BlueObjectMetadata.js";
+import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { DictReader } from "./formats/graph/DictReader.js";
 import { applyValues } from "./compose/values.js";
 
@@ -7,12 +8,14 @@ import { applyValues } from "./compose/values.js";
 // this bridge; a class needs no model base or instance transport methods.
 // Existing format-specific factories and values methods keep their contracts.
 // Construction resolves references before the native mapped initialization phase.
+CjsGraph.setMetadataStore(BeObjectMetadata);
 CjsSchema.registerValuesService({
-    /** Exports fields through a custom format contract or the Blue dictionary writer. */
+    /** Exports fields through a custom format contract or the shared graph. */
     getValues(target, out, options = {})
     {
         if (target && typeof target.GetValues === "function") return target.GetValues(options);
-        return new DictWriter().WriteObject(target, out, options);
+        // The retiring schema API keeps its full exposed-field view and caller-owned output bag.
+        return Object.assign(out, CjsGraph.get(target, { full: true, persistOnly: false, ...options }));
     },
     /** Applies values through the existing custom or schema transport contract. */
     setValues(target, values = {}, options = {})

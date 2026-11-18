@@ -1040,7 +1040,7 @@ export class CjsGraph
 
     if (options.refs)
     {
-      const written = options.written.get(object);
+      const written = options.written.get(object) ?? (options.readOnly ? options.writtenReadOnly.get(object) : null);
       if (written)
       {
         written._id ??= options.anchor++;
@@ -1049,7 +1049,7 @@ export class CjsGraph
     }
 
     const bag = {};
-    if (options.refs) options.written.set(object, bag);
+    if (options.refs) (options.readOnly ? options.writtenReadOnly : options.written).set(object, bag);
     if (options.forceTypeTags || (options.typeTags && (type.length === 0 || this.getClassInfo(type[0]) !== info))) bag._type = info.declared.name;
 
     if (this._metadata !== null && options.metadata)
@@ -1420,6 +1420,8 @@ export class CjsGraph
       forceTypeTags: options.forceTypeTags === true,
       copyOverride: options.copyOverride ?? null,
       written: new Map(),
+      writtenReadOnly: new Map(),
+      readOnly: false,
       anchor: 1,
       heldDefault: null
     };
@@ -1437,7 +1439,17 @@ export class CjsGraph
 
     if (stored === null || member.direct) return stored;
 
-    return member.handler.Get(holder, key, member, options);
+    // A reader skips READ-only members: writable aliases must never depend on their anchors.
+    const readOnly = options.readOnly;
+    options.readOnly = readOnly || !this._isWritable(member.flags);
+    try
+    {
+      return member.handler.Get(holder, key, member, options);
+    }
+    finally
+    {
+      options.readOnly = readOnly;
+    }
   }
 
   /** The operation record for one set, from or copy. @cjs Nothing is allocated per member. */
@@ -1961,6 +1973,7 @@ export class CjsGraph
     {
       // A supplied raw row may still have no origin; treat it as an unexposed typed member.
       if (origins !== undefined && !origins.includes(member.origin === null ? ClassInfo.Origin.CJS : member.origin)) continue;
+      if (info.hiddenInherited.has(member.key) && !info.declared.members.includes(member)) continue;
       if (byName[member.name] || (member.flags & this._unread) !== 0) continue;
       if ((!reading || roundTrip) && !this._isWritable(member.flags)) continue;
       if (persistOnly && (member.flags & EDITFLAGS.PERSIST) === 0) continue;

@@ -14,6 +14,11 @@ test("CjsSchema.setValues and getValues are the model transport, called through 
 
   const values = CjsSchema.getValues(variable);
   assert.equal(values.name, "throttle");
+  const out = { kept: "caller" };
+  assert.equal(CjsSchema.getValues(variable, out, { typeTags: true }), out);
+  assert.equal(out.kept, "caller");
+  assert.equal(out.name, "throttle");
+  assert.equal(out._type, "Tr2ControllerFloatVariable");
 
   // Optional shared transport also works without instance shortcuts.
   const twin = new Tr2ControllerFloatVariable();
@@ -64,9 +69,8 @@ test("a plain decorated class without a setter goes through the state-free trans
   assert.equal(typeof plain.SetValues, "undefined", "the class carries neither method");
   assert.deepEqual([ ...CjsSchema.setValues(plain, { n: 7 }) ], [ "n" ]);
   assert.equal(plain.n, 7);
-  assert.deepEqual(CjsSchema.getValues(plain), { n: 7 });
+  assert.deepEqual(CjsSchema.getValues(plain), {}, "typed-only members belong to walks, not values");
 
-  // An undeclared object has no fields, so it exports empty and changes nothing
-  // rather than throwing - there is nothing to refuse.
-  assert.deepEqual(CjsSchema.getValues({}), {});
+  // A values export requires a declared class; plain input belongs to from/set.
+  assert.throws(() => CjsSchema.getValues({}), /no declared type|Unknown graph class/);
 });

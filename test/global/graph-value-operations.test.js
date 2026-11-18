@@ -1539,3 +1539,25 @@ test("a Map of typed values keeps each key's storage when it is written, in the 
   assert.deepEqual(Array.from(a), [ 9, 9, 9, 9 ]);
   assert.deepEqual([ ...colors.values.keys() ], [ "b", "a", "c" ]);
 });
+
+test("writable references do not anchor inside a skipped read-only member", () =>
+{
+  class ReadOnlyAnchor { first = null; second = null; third = null; }
+  CjsGraph.define(ReadOnlyAnchor, { name: "GraphReadOnlyAnchor", members: [
+    { name: "first", type: "rootRef", flags: EDITFLAGS.READ, edge: { kind: "ref", type: Leaf } },
+    { name: "second", type: "rootRef", edge: { kind: "ref", type: Leaf } },
+    { name: "third", type: "rootRef", edge: { kind: "ref", type: Leaf } }
+  ] });
+  const object = new ReadOnlyAnchor();
+  object.first = object.second = object.third = leaf("shared");
+  const options = { allowedOrigins: ClassInfo.typedOrigins, full: true, persistOnly: false };
+  const values = CjsGraph.get(object, options);
+  assert.equal(values.first.name, "shared");
+  assert.equal(values.first._id, undefined);
+  assert.equal(values.second.name, "shared");
+  assert.deepEqual(values.third, { _ref: values.second._id });
+  const restored = CjsGraph.from(ReadOnlyAnchor, values, { ...options, skipEvents: true });
+  assert.equal(restored.first, null);
+  assert.equal(restored.second.name, "shared");
+  assert.equal(restored.third, restored.second);
+});
