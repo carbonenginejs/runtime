@@ -409,10 +409,15 @@ test("instance-data construction packs rows without initialization or device pub
   const importContext = CreateAnchorTable(), allocated = [];
   const register = importContext.registerCreated;
   importContext.registerCreated = (object, complete) => { allocated.push(object); register(object, complete); };
-  const shared = Constructor.from(values, { importContext });
+  const particleSystem = create("Tr2ParticleSystem");
+  const shared = Constructor.from({ ...values, _id: "instance-data", particleSystem: { _ref: "particles" } }, { importContext });
+  assert.equal(importContext.byId.get("instance-data"), shared);
+  importContext.register("particles", particleSystem);
   assert.deepEqual(allocated, [shared]);
   importContext.finalize();
   importContext.initializeCreated();
+  assert.equal(shared.particleSystem, particleSystem);
+  assert.equal(shared.__state, undefined);
   for (const instance of [quiet, normal, nested, shared])
   {
     assert.deepEqual(instance.GetOwnValues(), source.GetOwnValues());

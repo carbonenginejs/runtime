@@ -8,7 +8,6 @@ import { Tr2EffectStateManager } from "../../shader/Tr2EffectStateManager.js";
 import { Tr2VertexDefinition } from "../vertex/Tr2VertexDefinition/Tr2VertexDefinition.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 import { SharedGeometryBuffer } from "./TriGeometryResAllocations.js";
-import { ReadValues } from "../../../blue/values.js";
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { vec3 } from "#math/vec3";
 import { meta, type } from "#schema";
@@ -64,17 +63,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    */
   static from(values = {}, options = {})
   {
-    if (!options.importContext)
-    {
-      return CjsGraph.from(Tr2RuntimeInstanceData, values, options);
-    }
-    const instance = new Tr2RuntimeInstanceData();
-    const { layout, rows, ...members } = values;
-    // Track the allocation for caller cleanup; packed rows require no initialization callback.
-    options.importContext.registerCreated(instance, () => {});
-    ReadValues(instance, members, { ...options, notify: false });
-    instance.SetOwnValues({ layout, rows });
-    return instance;
+    return CjsGraph.from(Tr2RuntimeInstanceData, values, options);
   }
 
   /**
