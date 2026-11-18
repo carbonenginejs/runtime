@@ -58,7 +58,7 @@ export function registerClass(registration)
 }
 
 /**
- * Removes exactly one registered name, without deleting aliases or metadata. The class's record
+ * Removes exactly one registered name, without deleting metadata. The class's record
  * then holds the factory and flags of its first registration still live, or none.
  * @param {string} name Explicit class name.
  * @returns {boolean} Whether an entry was removed.

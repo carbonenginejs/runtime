@@ -5,43 +5,47 @@ import { getClassRegistrations } from "../../blue/exposure/classes/registry.js";
 const PYTHON_OBJECT = "tag:yaml.org,2002:python/object:";
 
 /**
- * Binds one Python object handler to registered names through YAML's existing
- * exact-tag lookup. Call after the desired classes and aliases are registered.
+ * Binds one Python object handler to registered names, and to the caller's content-only tag names, through YAML's
+ * existing exact-tag lookup. Call after the desired classes are registered.
  * No Python code is evaluated and no character classes are imported here.
  *
  * @param {Object<string, Object<string, (string|string[]|object)>>} sourceLists The caller's list forms, by record class
  *   (`normalizeCharacterYamlValues`).
+ * @param {Object<string, string>} tagNames The registered name each content-only Python class tag reads as.
  * @returns {Map<string, Function>} Exact tags sharing the same handler.
  */
-export function createCharacterYamlTagHandlers(sourceLists)
+export function createCharacterYamlTagHandlers(sourceLists, tagNames)
 {
     const handlers = new Map();
-    const handler = (values, context) => readCharacterYamlObject(values, context, sourceLists);
+    const handler = (values, context) => readCharacterYamlObject(values, context, sourceLists, tagNames);
     for (const registration of getClassRegistrations())
     {
         handlers.set(PYTHON_OBJECT + registration.name, handler);
     }
+    for (const name of Object.keys(tagNames)) handlers.set(PYTHON_OBJECT + name, handler);
     return handlers;
 }
 
 /**
  * Constructs a registered YAML-tagged object through the existing values door.
- * The reader has already resolved child tags and aliases before this callback.
+ * The reader has already resolved child tags and YAML aliases before this callback.
  *
  * @param {object} values Authored mapping, with children already converted.
  * @param {{tag:string,sourceName:string|null}} context YAML tag and source.
  * @param {Object<string, Object<string, (string|string[]|object)>>} sourceLists The caller's list forms, by record class.
+ * @param {Object<string, string>} tagNames The registered name each content-only Python class tag reads as.
  * @returns {object} A newly populated registered instance.
  * @throws {TypeError} If the tag, class name or mapping is invalid.
  */
-export function readCharacterYamlObject(values, context, sourceLists)
+export function readCharacterYamlObject(values, context, sourceLists, tagNames)
 {
     const tag = context.tag;
     if (!tag.startsWith(PYTHON_OBJECT))
     {
         throw new TypeError(`Unsupported character object tag ${tag}.`);
     }
-    const name = tag.slice(PYTHON_OBJECT.length);
+    const tagged = tag.slice(PYTHON_OBJECT.length);
+    const name = Object.hasOwn(tagNames, tagged) ? tagNames[tagged] : tagged;
     const Constructor = CjsSchema.getConstructor(name);
     if (!Constructor)
     {

@@ -31,7 +31,7 @@ export class CjsCharacterLibrary
 
     /** Flat avatarPartMetaData holdings. */
     @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
-    @type.list("CjsAvatarPartMetaData")
+    @type.list("paperDoll.AvatarPartMetaData")
     avatarPartMetaData = [];
 
     /** Flat colorVariations holdings. */
@@ -51,7 +51,7 @@ export class CjsCharacterLibrary
 
     /** Flat projectedDecals holdings. */
     @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
-    @type.list("CjsProjectedDecal")
+    @type.list("paperDoll.ProjectedDecal")
     projectedDecals = [];
 
     /** Flat cameras holdings. */

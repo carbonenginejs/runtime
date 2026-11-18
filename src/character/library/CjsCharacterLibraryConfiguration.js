@@ -10,9 +10,9 @@ const PDP_TYPES = new Set(Object.values(CjsCharacterPdpType));
 /**
  * The character library's indexing configuration, read from a generic's source members (`CjsCharacterGeneric`
  * `sourceRoots`, `sourceExcludes`, `sourceTypes`, `sourceRows`, `sourceBlackPatterns`, `sourceStaticNames`,
- * `sourceListForms`) into the shapes the builder and the reader use: `roots`, `excludes`, `kinds` (each source type's
+ * `sourceListForms`, `sourceTagNames`) into the shapes the builder and the reader use: `roots`, `excludes`, `kinds` (each source type's
  * declaration by name), `rows` (`{ match, kind }`), `blackPatterns`, `staticNames` and `sourceLists` (each record
- * class's list forms by file key, as `normalizeCharacterYamlValues` reads them). The statics are the shipped generic's
+ * class's list forms by file key, as `normalizeCharacterYamlValues` reads them) and `tagNames`. The statics are the shipped generic's
  * (`factory/defaults/generic.js`); an installed library's generic does not change the indexing yet.
  *
  * Ours (no Carbon counterpart): the client's paper doll is Python.
@@ -42,6 +42,9 @@ export class CjsCharacterLibraryConfiguration
 
     /** @type {Object<string, Object<string, (string[]|object)>>} Each record class's list forms, by file key. */
     sourceLists = {};
+
+    /** @type {Object<string, string>} The registered name each content-only Python class tag reads as, by tag class. */
+    tagNames = {};
 
     /**
      * Reads a generic's source members, refusing what the library could not read with: a file shape that is no
@@ -76,6 +79,13 @@ export class CjsCharacterLibraryConfiguration
             if (!Object.hasOwn(this.kinds, row.sourceType)) throw new Error(`Character source row ${row.match} names an unknown source type ${row.sourceType}`);
             return { match: row.match, kind: row.sourceType };
         });
+
+        for (const { name, value } of generic.sourceTagNames)
+        {
+            if (!CjsSchema.getConstructor(value)) throw new Error(`Character tag ${name} names an unregistered class ${value}`);
+            if (Object.hasOwn(this.tagNames, name)) throw new Error("Repeated character tag " + name);
+            this.tagNames[name] = value;
+        }
 
         for (const form of generic.sourceListForms)
         {
@@ -183,6 +193,9 @@ export class CjsCharacterLibraryConfiguration
 
     /** The shipped `sourceLists`. @returns {Object<string, Object<string, (string[]|object)>>} */
     static get sourceLists() { return this.shipped().sourceLists; }
+
+    /** The shipped `tagNames`. @returns {Object<string, string>} */
+    static get tagNames() { return this.shipped().tagNames; }
 
     /**
      * The shipped configuration's rows (`getRows`).

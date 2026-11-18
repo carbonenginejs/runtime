@@ -38,7 +38,7 @@ export class Tr2TextureArray extends IRoot
     texture = null;
 
     /** m_dimensions (Tr2BitmapDimensions) */
-    @type.rawStruct("Tr2BitmapDimensions")
+    @type.rawStruct("BitmapDimensions")
     dimensions = null;
 
     /** m_onTextureChange (OnTextureChangeEvent, an alias of Tr2Event<>: ITr2TextureProvider.h:14) */

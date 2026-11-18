@@ -15,16 +15,17 @@ function Read(source)
         intAsBigInt: false,
         tagPolicy: "handle",
         sourceName: "res:/test/character.yaml",
-        tagHandlers: createCharacterYamlTagHandlers(CjsCharacterLibraryConfiguration.sourceLists)
+        tagHandlers: createCharacterYamlTagHandlers(CjsCharacterLibraryConfiguration.sourceLists, CjsCharacterLibraryConfiguration.tagNames)
     });
 }
 
-test("Python content aliases resolve to the existing constructor identities", () =>
+test("the Python class names are the registered names, and the older decal module path reads through the generic's tag names", () =>
 {
     assert.equal(CjsSchema.getConstructor("paperDoll.AvatarPartMetaData"), CjsAvatarPartMetaData);
+    assert.equal(CjsSchema.getConstructor("paperDoll.ProjectedDecal"), CjsProjectedDecal);
+    assert.equal(CjsSchema.getConstructor("eve.client.script.paperDoll.projectedDecals.ProjectedDecal"), null, "a content tag is not a class name");
     for (const name of [ "paperDoll.ProjectedDecal", "eve.client.script.paperDoll.projectedDecals.ProjectedDecal" ])
     {
-        assert.equal(CjsSchema.getConstructor(name), CjsProjectedDecal);
         const decal = Read(`!!python/object:${name}\nlabel: authored\nlayer: 3\ntexturePath: res:/Original/Decal.dds\n`);
         assert.equal(Object.getPrototypeOf(decal), CjsProjectedDecal.prototype);
         assert.equal(decal.label, "authored");
@@ -35,7 +36,7 @@ test("Python content aliases resolve to the existing constructor identities", ()
 
 test("one handler supports registry names and preserves YAML alias identity", () =>
 {
-    const handlers = createCharacterYamlTagHandlers(CjsCharacterLibraryConfiguration.sourceLists);
+    const handlers = createCharacterYamlTagHandlers(CjsCharacterLibraryConfiguration.sourceLists, CjsCharacterLibraryConfiguration.tagNames);
     assert.equal(handlers.get(prefix + "paperDoll.ProjectedDecal"), handlers.get(prefix + "paperDoll.AvatarPartMetaData"));
     const source = "first: &part !!python/object:paperDoll.AvatarPartMetaData\n  dependantModifiers: [hair/style###0.5]\n  numColorAreas: 2\nsecond: *part\n";
     const value = Read(source);
@@ -56,7 +57,7 @@ test("an unstated numColorAreas reads as -1, apart from an authored 0", () =>
 test("unknown object tags and non-mapping values are rejected without execution", () =>
 {
     assert.throws(() => Read("!!python/object:missing.Class {}"), /no explicit handler/);
-    assert.throws(() => readCharacterYamlObject({}, { tag: prefix + "missing.Class", sourceName: "sample" }, CjsCharacterLibraryConfiguration.sourceLists), /unregistered Python object/);
+    assert.throws(() => readCharacterYamlObject({}, { tag: prefix + "missing.Class", sourceName: "sample" }, CjsCharacterLibraryConfiguration.sourceLists, CjsCharacterLibraryConfiguration.tagNames), /unregistered Python object/);
     assert.throws(() => Read("!!python/object:paperDoll.ProjectedDecal [1, 2]"), /plain values object/);
     assert.throws(() => Read("!!python/object:paperDoll.ProjectedDecal null"), /plain values object/);
 });

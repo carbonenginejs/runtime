@@ -356,6 +356,11 @@ export class CjsCharacterGeneric
     @type.string.array()
     sourceBlackPatterns = [];
 
+    /** Python class tags the content writes for a class registered under another name: name the tag's, value the registered. */
+    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
+    @type.list("CjsCharacterDataNamedValue")
+    sourceTagNames = [];
+
     /** The `res:/staticdata/<name>.fsdbinary` files it indexes by path. */
     @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string.array()

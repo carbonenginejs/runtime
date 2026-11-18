@@ -444,9 +444,9 @@ export class CjsSchema
     /**
      * Registers a constructor under an explicit serialized class name.
      * Blue owns the complete registration. The first registration of each name
-     * wins; replace it by deleting that name before registering again. Aliases
-     * are independent names. Metadata may still be declared for a constructor
-     * whose name collided, but lookup continues to return the first entry.
+     * wins; replace it by deleting that name before registering again. A class
+     * has one name. Metadata may still be declared for a constructor whose name
+     * collided, but lookup continues to return the first entry.
      */
     static setConstructor(name, Constructor)
     {
@@ -454,7 +454,7 @@ export class CjsSchema
         return this;
     }
 
-    /** Removes one registered name without erasing aliases or sealed metadata. */
+    /** Removes one registered name without erasing sealed metadata. */
     static deleteConstructor(name)
     {
         return unregisterClass(name);
@@ -2599,7 +2599,6 @@ function defineClassMetadata(Constructor, definition)
     if (definition.carbon) schema.carbon = definition.carbon;
     if (definition.blue) schema.blue = true;
     if (definition.interface) schema.interface = true;
-    if (definition.aliases) schema.aliases = [...definition.aliases];
     if (Object.hasOwn(definition, "abstract")) schema.abstract = definition.abstract;
     // Ours, not Blue's: what instances can do (CjsGraph.Capability). compileClassInfo hands it to the graph, which checks it.
     if (definition.capabilities !== undefined) schema.capabilities = definition.capabilities;
@@ -3174,11 +3173,6 @@ function buildClassInfo(Constructor, namespaces, resolveEnums = true)
         result.blue = true;
     }
 
-    if (schema?.aliases?.length)
-    {
-        result.aliases = [ ...schema.aliases ];
-    }
-
     if (schema?.unused?.length)
     {
         result.unused = [ ...schema.unused ];
@@ -3294,7 +3288,6 @@ function getOrCreateClassSchema(Constructor)
         schema = {
             className: null,
             carbon: null,
-            aliases: null,
             unused: null,
             fields: [],
             fieldsByName: new Map(),
@@ -3481,18 +3474,13 @@ function normalizeClassDefinition(Constructor, definition)
         else result.carbon = exposureName(result.carbon);
     }
 
-    const aliases = [
-        ...(result.aliases === undefined ? [] : Array.isArray(result.aliases) ? result.aliases : [result.aliases]),
-        ...(result.alias === undefined ? [] : Array.isArray(result.alias) ? result.alias : [result.alias])
-    ].filter(alias => typeof alias === "string" && alias.trim()).map(alias => alias.trim())
-        .filter(alias => alias !== result.name);
-    result.aliases = aliases.length ? [...new Set(aliases)] : null;
+    // A class has one name, as a Blue class registers once (BlueClasses.cpp:266-280).
+    if (result.aliases !== undefined || result.alias !== undefined) throw new TypeError(`${result.name}: a class has one name; aliases are not a definition key.`);
     result.unused = normalizeUnused(result.unused);
     result.fields = normalizeManualMembers(result.fields, "fields");
     result.members = normalizeCanonicalDeclarations(result.members, "member");
     result.properties = normalizeCanonicalDeclarations(result.properties, "property");
     result.methods = normalizeManualMembers(result.methods, "methods");
-    delete result.alias;
     return result;
 }
 
@@ -3683,10 +3671,7 @@ function registerClassMetadata(Constructor, schema)
     const flags = refusesConstruction ? 1 : 0;
     // ClassRegistration::mType: the class's ClassInfo, filled once the schema is sealed (defineClassMetadata).
     const classInfo = classInfoOf(Constructor);
-    for (const name of [ schema.className, ...(schema.aliases || []) ])
-    {
-        registerClassInfo({ name, type: Constructor, createFn, flags, classInfo });
-    }
+    registerClassInfo({ name: schema.className, type: Constructor, createFn, flags, classInfo });
 }
 
 function defineEnumMetadata(values, schema)

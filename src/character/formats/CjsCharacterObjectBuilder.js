@@ -34,10 +34,10 @@ export class CjsCharacterObjectBuilder
      * @param {string|ArrayBuffer|ArrayBufferView} bytes Original YAML input.
      * @param {string} kind Configured source family.
      * @param {string} path Original logical source path.
-     * @param {{ kinds: Object<string, object>, sourceLists: Object<string, Object<string, (string|string[]|object)>> }} configuration
+     * @param {{ kinds: Object<string, object>, sourceLists: Object<string, Object<string, (string|string[]|object)>>, tagNames: Object<string, string> }} configuration
      *   The kinds the caller reads (`className`, `envelope`, `items`: the class of an envelope list's mapping
      *   entries; `slots`, `leading`, `list`: the fields an envelope list splits into, `ReadEnvelope`) and their list forms
-     *   (`normalizeCharacterYamlValues`).
+     *   (`normalizeCharacterYamlValues`), and the registered name of each content-only Python class tag.
      * @param {object} [options={}] YAML reader options, including an alias bound.
      */
     constructor(bytes, kind, path, configuration, options = {})
@@ -51,7 +51,7 @@ export class CjsCharacterObjectBuilder
             intAsBigInt: false,
             sourceName: path,
             tagPolicy: "handle",
-            tagHandlers: createCharacterYamlTagHandlers(configuration.sourceLists),
+            tagHandlers: createCharacterYamlTagHandlers(configuration.sourceLists, configuration.tagNames),
             maxAliasCount: options.maxAliasCount ?? 100000,
             // Two published sculpting-limit files repeat keys. Keep the full AST;
             // the existing YAML conversion uses the last value when explicitly allowed.

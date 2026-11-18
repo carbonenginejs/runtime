@@ -3,14 +3,15 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
 
 /**
  * Authored character projection profile with external texture references.
- * The name is observed as the YAML tag `paperDoll.ProjectedDecal` in .proj content.
+ * Registered under the client Python class the YAML tag `paperDoll.ProjectedDecal` names in .proj content. Older
+ * content names it by its former module path; the shipped generic's `sourceTagNames` maps that tag here.
  *
  * The collection is optional and may be empty even when the decoded source
  * values exist in `characterDefinitions`. The appearance resolver does not
  * read it; a consumer that needs a profile-to-part join must diagnose a
  * missing one rather than assume the catalog is populated.
  */
-@meta.define({ name: "CjsProjectedDecal", aliases: [ "paperDoll.ProjectedDecal", "eve.client.script.paperDoll.projectedDecals.ProjectedDecal" ] })
+@meta.define("paperDoll.ProjectedDecal")
 @meta.exposureChainTo(CjsCharacterRecord)
 export class CjsProjectedDecal extends CjsCharacterRecord
 {

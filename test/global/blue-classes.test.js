@@ -96,78 +96,7 @@ test("flag-only and nullish factory registrations preserve ordinary construction
   finally { blue.classes.UnregisterClasses(names.map(name => ({name}))); }
 });
 
-test("abstract definitions preserve distinct existing canonical and alias factories atomically", () =>
-{
-  class ExistingCanonical {}
-  class ExistingAlias {}
-  let abstractConstructions = 0;
-  class Abstract { constructor() { abstractConstructions++; } }
-  const canonicalResult = {canonical: true};
-  const aliasResult = {alias: true};
-  const canonical = {name: "AbstractOccupiedCanonical", type: ExistingCanonical, createFn: () => canonicalResult, flags: 8};
-  const alias = {name: "AbstractOccupiedAlias", type: ExistingAlias, createFn: () => aliasResult, flags: 16};
-  blue.classes.RegisterClasses([canonical, alias]);
-  const before = getClassRegistrationRevision();
-  CjsSchema.define(Abstract, {
-    name: canonical.name, abstract: true, aliases: [alias.name, "AbstractFreeAlias"],
-  });
-  try
-  {
-    assert.equal(getClassRegistrationRevision(), before + 1, "only the free alias changes revision");
-    // A registration carries its class's ClassInfo (Carbon's ClassRegistration::mType).
-    assert.deepEqual(blue.classes.GetClassRegistration(canonical.name), { ...canonical, classInfo: ClassInfo.exposeToBlue(ExistingCanonical) });
-    assert.deepEqual(blue.classes.GetClassRegistration(alias.name), { ...alias, classInfo: ClassInfo.exposeToBlue(ExistingAlias) });
-    assert.strictEqual(blue.classes.CreateInstance(canonical.name), canonicalResult);
-    assert.strictEqual(blue.classes.CreateInstance(alias.name), aliasResult);
-    assert.equal(blue.classes.CreateInstance("AbstractFreeAlias"), null);
-    assert.equal(abstractConstructions, 0);
-    assert.equal(CjsSchema.getSchema(Abstract).abstract, true, "own declaration does not overwrite a pre-existing name's policy");
-    assert.strictEqual(CjsSchema.getConstructor(canonical.name), ExistingCanonical);
-    assert.strictEqual(CjsSchema.getConstructor(alias.name), ExistingAlias);
-    assert.deepEqual(blue.classes.GetClassRegistration("AbstractFreeAlias"), {
-      name: "AbstractFreeAlias", type: Abstract, createFn: ClassRegistrarNullFactory, flags: 1, classInfo: ClassInfo.exposeToBlue(Abstract),
-    });
-    blue.classes.RegisterClasses([{name: "AbstractFreeAlias", type: ExistingAlias, createFn: alias.createFn, flags: 16}]);
-    assert.equal(getClassRegistrationRevision(), before + 1);
-    assert.equal(blue.classes.CreateInstance("AbstractFreeAlias"), null);
-    CjsSchema.deleteConstructor(canonical.name);
-    assert.strictEqual(CjsSchema.getConstructor(alias.name), ExistingAlias);
-    assert.equal(blue.classes.CreateInstance("AbstractFreeAlias"), null);
-  }
-  finally
-  {
-    blue.classes.UnregisterClasses([canonical, alias, {name: "AbstractFreeAlias"}]);
-  }
-});
 
-test("independent aliases of an abstract type keep their explicitly selected factories", () =>
-{
-  let constructions = 0;
-  class Abstract { constructor() { constructions++; } }
-  CjsSchema.define(Abstract, {name: "AbstractFactoryIdentity", aliases: ["AbstractDefinitionAlias"], abstract: true});
-  const made = {};
-  const factory = () => made;
-  blue.classes.RegisterClasses([{name: "AbstractCustomAlias", type: Abstract, createFn: factory, flags: 1}]);
-  CjsSchema.setConstructor("AbstractPlainAlias", Abstract);
-  try
-  {
-    assert.equal(blue.classes.CreateInstance("AbstractFactoryIdentity"), null);
-    assert.equal(blue.classes.CreateInstance("AbstractDefinitionAlias"), null);
-    assert.strictEqual(blue.classes.GetClassRegistration("AbstractCustomAlias").createFn, factory);
-    assert.strictEqual(blue.classes.CreateInstance("AbstractCustomAlias"), made);
-    assert.equal(constructions, 0);
-    assert.strictEqual(Object.getPrototypeOf(blue.classes.CreateInstance("AbstractPlainAlias")), Abstract.prototype);
-    assert.equal(constructions, 1);
-    assert.equal(CjsSchema.getSchema(Abstract).abstract, true);
-    CjsSchema.deleteConstructor("AbstractDefinitionAlias");
-    assert.equal(blue.classes.CreateInstance("AbstractFactoryIdentity"), null);
-    assert.strictEqual(blue.classes.CreateInstance("AbstractCustomAlias"), made);
-  }
-  finally
-  {
-    blue.classes.UnregisterClasses(["AbstractFactoryIdentity", "AbstractDefinitionAlias", "AbstractCustomAlias", "AbstractPlainAlias"].map(name => ({name})));
-  }
-});
 
 test("blue.classes is a BlueClasses registry", () =>
 {
@@ -373,38 +302,11 @@ test("registration revisions refresh schemas through both facades; defaults are 
   }
 });
 
-test("canonical and alias collisions resolve independently without erasing sealed metadata", () =>
+test("a class definition takes one name; naming aliases fails", () =>
 {
-  const registry = new BlueClasses();
-  class Original {}
-  class Other {}
-  class Later { declared = 4; }
-  CjsSchema.define(Original, { name: "CanonicalCollision", aliases: [ "OriginalAlias" ] });
-  registry.RegisterClasses([ { name: "OccupiedAlias", type: Other } ]);
-  CjsSchema.meta.define({
-    name: "CanonicalCollision", aliases: [ "OccupiedAlias", "AvailableAlias" ], fields: { declared: type.uint32 }
-  })(Later);
-  try
-  {
-    assert.equal(CjsSchema.getConstructor("CanonicalCollision"), Original);
-    assert.equal(CjsSchema.getConstructor("OriginalAlias"), Original);
-    assert.equal(CjsSchema.getConstructor("OccupiedAlias"), Other);
-    assert.equal(CjsSchema.getConstructor("AvailableAlias"), Later);
-    assert.equal(CjsSchema.getSchema(Later).members[0].name, "declared");
-    CjsSchema.deleteConstructor("AvailableAlias");
-    assert.equal(CjsSchema.getConstructor("CanonicalCollision"), Original);
-    assert.equal(CjsSchema.getConstructor("OccupiedAlias"), Other);
-    registry.UnregisterClasses([ { name: "CanonicalCollision" } ]);
-    assert.equal(CjsSchema.getConstructor("OriginalAlias"), Original);
-    assert.throws(() => CjsSchema.define(Later, { name: "AnotherName" }), /already registered/);
-    assert.equal(CjsSchema.getField(Later, "declared").type.kind, "uint32");
-    CjsSchema.setConstructor("CanonicalCollision", Later);
-    assert.equal(registry.GetClassRegistration("CanonicalCollision").type, Later);
-  }
-  finally
-  {
-    registry.UnregisterClasses([ { name: "CanonicalCollision" }, { name: "OriginalAlias" }, { name: "OccupiedAlias" }, { name: "AvailableAlias" } ]);
-  }
+  class Aliased {}
+  assert.throws(() => CjsSchema.define(Aliased, { name: "OneNameOnly", aliases: [ "SecondName" ] }), /one name/);
+  assert.equal(CjsSchema.getConstructor("SecondName"), null);
 });
 
 test("registration uses explicit names without inspecting Function.name and preserves validation", () =>

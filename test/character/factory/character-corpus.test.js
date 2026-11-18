@@ -156,17 +156,17 @@ test("the character readers and the factory keep every field of a real build", {
     const failures = [];
 
     // metadata.yaml: weighted occlusions (`#2.0`) included, every list entry as written.
-    const metadataEmpty = emptyOf("CjsAvatarPartMetaData");
+    const metadataEmpty = emptyOf("paperDoll.AvatarPartMetaData");
     for (const path of Sample(files("/metadata.yaml"), METADATA))
     {
         const raw = await Raw(path), values = CjsSchema.getValues(await library.FetchAvatarPartMetaData(path));
-        failures.push(...CompareModifiers(path, raw, values), ...Compare(path, "CjsAvatarPartMetaData", raw, values, metadataEmpty));
+        failures.push(...CompareModifiers(path, raw, values), ...Compare(path, "paperDoll.AvatarPartMetaData", raw, values, metadataEmpty));
     }
 
     // .proj
-    const decalEmpty = emptyOf("CjsProjectedDecal");
+    const decalEmpty = emptyOf("paperDoll.ProjectedDecal");
     for (const path of files(".proj"))
-        failures.push(...Compare(path, "CjsProjectedDecal", await Raw(path), CjsSchema.getValues(await library.FetchProjectedDecal(path)), decalEmpty));
+        failures.push(...Compare(path, "paperDoll.ProjectedDecal", await Raw(path), CjsSchema.getValues(await library.FetchProjectedDecal(path)), decalEmpty));
 
     // .type: a tuple, one item per slot.
     const slots = CjsCharacterLibraryConfiguration.kinds.types.slots;

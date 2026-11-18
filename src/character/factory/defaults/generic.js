@@ -807,11 +807,11 @@ export const genericDefaults = {
     sourceExcludes: [ "**/*.py", "**/*.pickle", "**/*.apb", "**/*.16", "**/*.64", "**/*.128", "**/*.256", "**/*.512", "**/*.1024" ],
     sourceTypes: [
         { name: "parts", className: "CjsCharacterPart", pdpType: CjsCharacterPdpType.PART, derived: true },
-        { name: "avatarPartMetaData", className: "CjsAvatarPartMetaData", pdpType: CjsCharacterPdpType.AVATAR_PART_META_DATA },
+        { name: "avatarPartMetaData", className: "paperDoll.AvatarPartMetaData", pdpType: CjsCharacterPdpType.AVATAR_PART_META_DATA },
         { name: "colorVariations", className: "CjsCharacterColorVariation", pdpType: CjsCharacterPdpType.COLOR_VARIATION },
         { name: "baseColors", className: "CjsCharacterBaseColor", pdpType: CjsCharacterPdpType.BASE_COLOR, envelope: true },
         { name: "types", className: "CjsCharacterType", pdpType: CjsCharacterPdpType.TYPE, envelope: true, slots: [ "partPath", "variation", "colorVariant", "bloodlineIDs" ] },
-        { name: "projectedDecals", className: "CjsProjectedDecal", pdpType: CjsCharacterPdpType.PROJECTED_DECAL },
+        { name: "projectedDecals", className: "paperDoll.ProjectedDecal", pdpType: CjsCharacterPdpType.PROJECTED_DECAL },
         { name: "cameras", className: "CjsCharacterCamera", pdpType: CjsCharacterPdpType.CAMERA },
         { name: "cameraSequences", className: "CjsCharacterCamera", pdpType: CjsCharacterPdpType.CAMERA_SEQUENCE },
         { name: "positions", className: "CjsCharacterPosition", pdpType: CjsCharacterPdpType.POSITION },
@@ -903,6 +903,9 @@ export const genericDefaults = {
         { match: "res:/dx9/scene/postprocess/ncc_normal.dds", sourceType: "textures" },
     ],
     sourceBlackPatterns: [ "res:/graphics/character/**/*", "res:/animation_gstate/scenes/**/curvesets/*", "res:/animation_gstate/scenes/**/lights_client", "res:/dx9/model/character/corpse/corpse_rotation", "res:/dx9/scene/postprocess/character_postprocess", "res:/dx9/scene/postprocess/portraitlut" ],
+    // sourceTagNames: a Python class tag the content writes for a class registered under another name (name, the
+    // tag's class; value, the registered name). Older .proj files name the decal class by its former module path.
+    sourceTagNames: [ { name: "eve.client.script.paperDoll.projectedDecals.ProjectedDecal", value: "paperDoll.ProjectedDecal" } ],
     sourceStaticNames: [ "ancestries", "archetypes", "bloodlines", "character_avatarbehaviors", "character_colorlocations", "character_colornames", "character_modifierlocations", "character_portraitresources", "character_resources", "character_sculptinglocations", "npccharacters", "paperdolls", "races" ],
     sourceListForms: [
         { _type: "CjsCharacterDataListFormPositional", className: "CjsCharacterColorVariation", key: "colors", fields: [ "color1", "color2", "color3" ] },

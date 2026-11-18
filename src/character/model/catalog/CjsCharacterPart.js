@@ -14,7 +14,7 @@ export class CjsCharacterPart extends CjsCharacterRecord
 
     /** Optional source metadata. */
     @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
-    @type.object.ref("CjsAvatarPartMetaData")
+    @type.object.ref("paperDoll.AvatarPartMetaData")
     metadata = null;
 
     /** The part's types, each identified by its library ID (`_pdpID`, its file). */
@@ -29,7 +29,7 @@ export class CjsCharacterPart extends CjsCharacterRecord
 
     /** The part's projections, each identified by its library ID (`_pdpID`, its file). */
     @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
-    @type.list("CjsProjectedDecal")
+    @type.list("paperDoll.ProjectedDecal")
     projectedDecals = [];
 
     /** Parsed dependencies beside the raw metadata strings. */

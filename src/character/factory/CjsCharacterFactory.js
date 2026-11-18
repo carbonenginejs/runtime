@@ -391,6 +391,7 @@ export class CjsCharacterFactory
                 colors: { list: "colors", pattern: [ "patternColor1", "patternColor2", "patternColor3", "patternAreaColor2", "patternAreaColor3", "patternTransform", "patternRotation" ] }
             }
         },
+        tagNames: {},
         match: "res:/graphics/character/**/*.prs"
     };
 

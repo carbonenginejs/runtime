@@ -111,7 +111,7 @@ export class CjsCharacterRecipeModifier
 
     /** A full inline projected decal (the file's `decaldata`), or null. */
     @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
-    @type.object.ref("CjsProjectedDecal")
+    @type.object.ref("paperDoll.ProjectedDecal")
     decalData = null;
 
     /** The decal's weight (the file's `decalweight`). */

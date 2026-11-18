@@ -3,13 +3,13 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
 
 /**
  * Authored metadata associated with one character part source.
- * The name is observed as the YAML tag
- * `!!python/object:paperDoll.AvatarPartMetaData` in metadata.yaml content.
+ * Registered under the client Python class the YAML tag
+ * `!!python/object:paperDoll.AvatarPartMetaData` names in metadata.yaml content.
  *
  * `dependantModifiers` and `occludesModifiers` hold each modifier as the character format reads it: its path and the
  * weight the file states (`CjsCharacterModifier`).
  */
-@meta.define({ name: "CjsAvatarPartMetaData", aliases: [ "paperDoll.AvatarPartMetaData" ] })
+@meta.define("paperDoll.AvatarPartMetaData")
 @meta.exposureChainTo(CjsCharacterRecord)
 export class CjsAvatarPartMetaData extends CjsCharacterRecord
 {

@@ -21,7 +21,7 @@ function remove(...names)
 
 for (const [route, define] of routes)
 {
-  test(`${route} definition registers abstract identity and aliases with a shared callable refusal`, () =>
+  test(`${route} definition registers abstract identity with a callable refusal`, () =>
   {
     let constructions = 0;
     class Abstract
@@ -30,19 +30,17 @@ for (const [route, define] of routes)
       constructor() { constructions++; }
     }
     const name = `AbstractDefinition_${route}`;
-    const alias = `${name}_alias`;
-    const secondAlias = `${name}_second`;
     const revision = getClassRegistrationRevision();
     const before = CjsSchema.getSchema(Abstract);
     assert.equal(Object.hasOwn(before, "abstract"), false);
     define(Abstract, {
-      name: name, aliases: [alias, alias], alias: secondAlias,
+      name: name,
       abstract: true, fields: {value: type.float32},
     });
     try
     {
-      assert.equal(getClassRegistrationRevision(), revision + 3, "one atomic registration per distinct name");
-      for (const registeredName of [name, alias, secondAlias])
+      assert.equal(getClassRegistrationRevision(), revision + 1, "one registration");
+      for (const registeredName of [name])
       {
         assert.deepEqual(registry.GetClassRegistration(registeredName), {
           name: registeredName, type: Abstract, createFn: ClassRegistrarNullFactory, flags: 1, classInfo: ClassInfo.exposeToBlue(Abstract),
@@ -63,7 +61,7 @@ for (const [route, define] of routes)
       assert.equal(new Abstract().value, 3, "direct construction remains usable");
       assert.equal(constructions, 1);
     }
-    finally { remove(name, alias, secondAlias); }
+    finally { remove(name); }
   });
 }
 
@@ -126,20 +124,18 @@ for (const [route, define] of routes)
     {
       class Invalid {}
       const name = `InvalidAbstract_${route}_${index}`;
-      const alias = `${name}_alias`;
       const revision = getClassRegistrationRevision();
-      assert.throws(() => define(Invalid, {name: name, aliases: [alias], abstract: value}), /abstract must be a boolean/);
+      assert.throws(() => define(Invalid, {name: name, abstract: value}), /abstract must be a boolean/);
       assert.equal(registry.GetClassRegistration(name), null);
-      assert.equal(registry.GetClassRegistration(alias), null);
       assert.equal(CjsSchema.getClassName(Invalid), null);
       assert.equal(getClassRegistrationRevision(), revision);
-      define(Invalid, {name: name, aliases: [alias], abstract: false});
+      define(Invalid, {name: name, abstract: false});
       try
       {
         assert.equal(CjsSchema.getSchema(Invalid).abstract, false);
-        assert.strictEqual(Object.getPrototypeOf(registry.CreateInstance(alias)), Invalid.prototype);
+        assert.strictEqual(Object.getPrototypeOf(registry.CreateInstance(name)), Invalid.prototype);
       }
-      finally { remove(name, alias); }
+      finally { remove(name); }
     }
   });
 }
