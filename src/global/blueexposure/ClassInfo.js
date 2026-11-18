@@ -2,7 +2,7 @@ import { EDITFLAGS } from "../consts/blue.js";
 // Source: blueexposure/include/BlueTypes.h:378-400 (Be::ClassInfo)
 // Source: blueexposure/include/BlueExposureMacrosPython.h:20-67 (ExposeToBlue, EXPOSURE_BEGIN_IMP, EXPOSURE_END_IMPL)
 //
-// One stored record per constructor, shared by declaration producers and Blue/Graph consumers.
+// One stored record per constructor, shared by declaration producers and consumers.
 
   /**
  * A class's Blue type information: Carbon's `Be::ClassInfo`, which a class's
@@ -128,7 +128,7 @@ export class ClassInfo
   exposed = false;
 
   /**
-   * Ours: the graph's own declaration of the class, or null. Replaced through `CjsGraph.define`, never in place.
+   * The class definition data, or null when only type identity or lifetime has been declared.
    *
    * @cjs
    * @type {object|null}
@@ -144,7 +144,7 @@ export class ClassInfo
 
   /**
    * Every native and declared base, transitively, as constructor identities. Rebuilt at definition.
-   * @cjs JavaScript has no multiple-inheritance RTTI; the graph compiles the declared ancestry once.
+   * @cjs JavaScript has no multiple-inheritance RTTI; ClassInfo compiles the declared ancestry once.
    * @type {Function[]}
    */
   bases = [];
@@ -156,13 +156,13 @@ export class ClassInfo
    */
   interfaces = new Set();
 
-  /** Whether the graph has built type closures, including a type-only record with no value definition. @cjs */
+  /** Whether type closures have been compiled, including a type-only record with no member definition. @cjs */
   _typeCompiled = false;
 
   /**
    * Own ancestry and exposure facts supplied separately from values or lifetime. Null lets those definitions supply them.
    * A null interfaces list means no own table: use the native parent's table. An empty list is an own, empty table.
-   * @cjs A schema can declare type identity before opting into graph values or lifecycle behavior.
+   * @cjs Type identity can be declared independently of member and lifetime definitions.
    * Interface constructor references retain dependencies before their own stable names register.
    * @type {{name: string|null, bases: Function[], interfaces: (string|Function)[]|null, chainTo: Function|string|null}|null}
    */
@@ -178,7 +178,7 @@ export class ClassInfo
   lifetime = null;
 
   /**
-   * Ours: true when a host supplies `lifetime` separately from the graph's definition.
+   * Whether lifetime data was supplied separately from the class definition.
    *
    * @cjs
    * @type {boolean}
@@ -257,9 +257,9 @@ export class ClassInfo
   }
 
   /**
-   * Ours: the one store, a record per class. The graph's class map and the registration hold the same objects.
+   * The one store, a record per constructor. Registrations and consumers reference these same objects.
    *
-   * @cjs A Map, because the graph walks every record when it compiles a selection. It holds every class it is asked
+   * @cjs A Map allows compilation to iterate every stored record. It holds every class it is asked
    *   about for the life of the process, so a class made at runtime is never collected; classes are module-level.
    * @type {Map<Function, ClassInfo>}
    */
@@ -305,7 +305,7 @@ export class ClassInfo
   }
 
   /**
-   * Compiles stored rows and type relationships without Graph, Schema or instance construction.
+   * Compiles stored rows and type relationships without constructing instances.
    * @cjs Carbon's static tables need no JavaScript traversal compilation.
    * @returns {void}
    */
@@ -360,7 +360,7 @@ export class ClassInfo
   static blueOrigins = [ ClassInfo.Origin.BLUE ];
 
   /**
-   * Ours: `allowedOrigins` that also take our exposed rows (BLUE_IMPOSTER), the rows a values graph carries. A
+   * `allowedOrigins` that include our exposed rows (BLUE_IMPOSTER) for value operations. A
    * reader or writer given them reads or writes a file our tools wrote. Shared and never written.
    *
    * @cjs Carbon has one origin.
