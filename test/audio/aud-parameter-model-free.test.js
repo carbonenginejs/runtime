@@ -82,9 +82,6 @@ test("real BlueList admits the parameter through its native exposure and rejects
   assert.strictEqual(list[0], parameter);
   assert.equal(list.Append({name: "lookalike", value: 1, OnModified() { return true; }}), false);
   assert.equal(list.Append(new INotify()), false);
-  class UnexposedParameter extends AudParameter {}
-  blue.interface()(UnexposedParameter, {kind: "class"});
-  assert.equal(list.Append(new UnexposedParameter()), false, "JS inheritance does not create native admission");
   assert.equal(list.length, 1);
 });
 

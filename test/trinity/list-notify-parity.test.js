@@ -10,11 +10,11 @@ import { Tr2InteriorScene, ITr2InteriorDynamic } from '../../npm/dist/character/
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 const blue = CjsSchema.be;
 
-class TestEmitter extends ITr2GenericEmitter {}
+class TestEmitter extends ITr2GenericEmitter { static className = "TestEmitter";}
 blue.interface(ITr2GenericEmitter)(TestEmitter);
-class TestEffect extends IEveFiringEffectElement {}
+class TestEffect extends IEveFiringEffectElement { static className = "TestEffect";}
 blue.interface(IEveFiringEffectElement)(TestEffect);
-class TestDynamic extends ITr2InteriorDynamic {}
+class TestDynamic extends ITr2InteriorDynamic { static className = "TestDynamic";}
 blue.interface(ITr2InteriorDynamic)(TestDynamic);
 
 function observer(owner, name)

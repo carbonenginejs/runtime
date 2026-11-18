@@ -65,7 +65,7 @@ export class IRootWriter extends IRoot
     {
       // Carbon creates comparison defaults by class ID without Initialize (IRootWriter.cpp:23-30).
       // An alias's factory cannot supply defaults for that ID, nor can a different constructor that inherited its name.
-      const className = ClassInfo.of(instance.constructor).classId;
+      const className = ClassInfo.getData(instance.constructor).classId;
       defaults = getRegisteredConstructor(className) === instance.constructor ? createInstance(className) : null;
     }
     for (const field of IRootReaderBase.getDictionaryDeclarations(instance.constructor).fields)

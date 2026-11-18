@@ -249,7 +249,7 @@ export class BlueClasses extends IBlueClasses
   {
     const iid = CjsSchema.getClassName(riid);
     if (typeof type === "function" && iid !== null && getClassRegistration(iid)?.type === riid
-      && CjsGraph._getTypeInfo(type).interfaces.has(iid)) return self;
+      && CjsGraph._findTypeInfo(type)?.interfaces.has(iid)) return self;
     if (type && (options & BlueClasses.BLUEQIOPT.BEQI_SILENT) === 0)
     {
       CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "Interface %s not found on class %s",

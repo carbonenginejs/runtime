@@ -97,6 +97,9 @@ const BR_DEFAULT = [ 1, 1 ];
  */
 export class Tr2Blitter
 {
+  /** Carbon's class name; never Function.name. */
+  static className = "Tr2Blitter";
+
   /** m_screenVertexDecl - interned once, and -1 until it is. */
   _screenVertexDecl = -1;
 

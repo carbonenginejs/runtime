@@ -56,7 +56,7 @@ function assertVector(actual, expected, epsilon = 1e-6)
 }
 test("TriVectorSequencer ports Carbon combination and derivative behavior", () =>
 {
-  class TestFunction extends ITriVectorFunction {}
+  class TestFunction extends ITriVectorFunction { static className = "TestFunction";}
   blue.interface(ITriVectorFunction)(TestFunction);
   const makeFunction = (value, dot, doubleDot) => Object.assign(new TestFunction(), {
       GetValueAt: (_time, out) => vec3.copy(out, value),
@@ -93,7 +93,7 @@ test("TriVectorSequencer ports Carbon combination and derivative behavior", () =
 });
 test("TriColorSequencer preserves Carbon's double-time additive quirk", () =>
 {
-  class TestFunction extends ITriColorFunction {}
+  class TestFunction extends ITriColorFunction { static className = "TestFunction";}
   blue.interface(ITriColorFunction, ITriCurveLength)(TestFunction);
   const makeFunction = (value, length) => Object.assign(new TestFunction(), {
       GetValueAt: (_time, out) => vec4.copy(out, value),
@@ -1418,7 +1418,7 @@ test("TriCurveSet plays, ranges, applies curves, and copies bindings", () =>
   curveSet.playOnLoad = false;
   curveSet.scale = 2;
   class TestCurve extends ITriFunction
-  {
+  { static className = "TestCurve";
     UpdateValue(time)
     {
       samples.push(time);
@@ -1437,7 +1437,7 @@ test("TriCurveSet plays, ranges, applies curves, and copies bindings", () =>
   const curve = new TestCurve();
   curveSet.AddCurve(curve);
   class TestBinding extends ITr2ValueBinding
-  {
+  { static className = "TestBinding";
     CopyValue()
     {
       bindingCopies++;

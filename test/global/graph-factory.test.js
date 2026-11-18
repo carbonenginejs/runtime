@@ -10,7 +10,7 @@ test("graph-only declarations retain their ordinary constructor when no factory 
 {
   class Record { value = 7; }
   CjsGraph.define(Record, { name: "FactoryGraphOnly" });
-  assert.equal(ClassInfo.of(Record).createFn, null);
+  assert.equal(ClassInfo.getData(Record).createFn, null);
   assert.equal(CjsGraph.from(Record, {}).value, 7);
   assert.equal(Object.getPrototypeOf(CjsGraph.from(null, { _type: "FactoryGraphOnly" })), Record.prototype);
 });
@@ -36,7 +36,7 @@ test("abstract and interface declaration factories refuse graph creation without
     const name = `FactoryRefused${flag}`;
     CjsSchema.define(Record, { name, [flag]: true });
     CjsGraph.define(Record, { name });
-    assert.equal(ClassInfo.of(Record).createFn(), null);
+    assert.equal(ClassInfo.getData(Record).createFn(), null);
     assert.equal(CjsGraph._create(name), null);
     assert.throws(() => CjsGraph.from(Record, {}), TypeError);
     assert.equal(constructed, 0);

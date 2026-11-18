@@ -283,7 +283,7 @@ export class DictReader extends IRootReaderBase
     if (typeof typeName === "string") instance = createInstance(typeName);
     else
     {
-      const { createFn } = ClassInfo.of(Constructor);
+      const { createFn } = ClassInfo.getData(Constructor);
       instance = createFn ? createFn() : null;
     }
     if (!instance) this._ThrowError(`Failed to create an instance of ${CjsSchema.getClassName(Constructor) || source._type || "an unregistered class"}`);

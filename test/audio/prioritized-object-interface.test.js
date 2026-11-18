@@ -31,6 +31,8 @@ test("IPrioritizedObject composes inheritance without fabricating a Blue exposur
 {
   class PrioritizedObject
   {
+    static className = "PrioritizedObject";
+
     GetID() { return 7; }
     GetPosition() { return new Float32Array([ 1, 2, 3 ]); }
     SetDistanceSqFromListener(distanceSq) { this.distanceSq = distanceSq; }

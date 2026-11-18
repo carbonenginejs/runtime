@@ -9,6 +9,10 @@ test("ClassInfo owns direct data assignment and compiles shared rows without con
 {
   class Parent { constructor() { throw new Error("must not instantiate"); } }
   class Child extends Parent {}
+  class IParent {}
+  class IChild {}
+  new ClassInfo(IParent, { classId: "IParent" });
+  new ClassInfo(IChild, { classId: "IChild" });
   const method = () => 42;
   assert.equal(ClassInfo.hasData(Parent), false);
   assert.equal(ClassInfo.getData(Parent), null);
@@ -18,10 +22,9 @@ test("ClassInfo owns direct data assignment and compiles shared rows without con
     name: "amount", key: "amount", origin: ClassInfo.Origin.BLUE,
     editFlags: EDITFLAGS.READWRITE | EDITFLAGS.PERSIST
   });
-  const parent = ClassInfo.create(Parent, { classId: "StandaloneParent", memberTable: [ row ], interfaceTable: [ "IParent" ], pyMethodTable: [ { name: "Read", method } ] });
-  const child = ClassInfo.create(Child, { classId: "StandaloneChild", parentClassInfo: parent });
-  assert.equal(parent, ClassInfo.of(Parent));
-  assert.equal(ClassInfo.create(Parent, { description: "Complete definition" }), parent);
+  const parent = new ClassInfo(Parent, { classId: "StandaloneParent", memberTable: [ row ], interfaceTable: [ "IParent" ], pyMethodTable: [ { name: "Read", method } ] });
+  const child = new ClassInfo(Child, { classId: "StandaloneChild", parentClassInfo: parent });
+  assert.equal(ClassInfo.setData(Parent, { description: "Complete definition" }), parent);
   assert.equal(parent.description, "Complete definition");
   assert.equal(ClassInfo.getData(Parent), parent);
   assert.equal(ClassInfo.hasData(Parent), true);
@@ -55,26 +58,62 @@ test("ClassInfo can populate and compile with imports of Schema and Graph forbid
   const source = `const { ClassInfo } = await import(${JSON.stringify(moduleURL)});
     class Example {}
     const method = () => 7;
-    const info = ClassInfo.create(Example, { classId: 'IndependentExample', memberTable: [{ name: 'value', key: 'value' }], pyMethodTable: [{ method }] });
+    const info = new ClassInfo(Example, { classId: 'IndependentExample', memberTable: [{ name: 'value', key: 'value' }], pyMethodTable: [{ method }] });
     ClassInfo.compile();
     if (ClassInfo.getData(Example) !== info || info.compiled.members[0].name !== 'value' || info.pyMethodTable[0].method !== method) throw new Error('record changed');`;
   const result = spawnSync(process.execPath, [ "--import", "data:text/javascript," + encodeURIComponent(bootstrap), "--input-type=module", "--eval", source ], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
 });
 
-test("direct class data shares identity without replacing a Graph name registration", async () =>
+test("class identity cannot be duplicated or updated after definition", async () =>
 {
   const { CjsGraph } = await import("../../src/global/graph/CjsGraph.js");
   class Registered {}
   class Direct {}
   CjsGraph.define(Registered, { name: "ClassInfoStoreRegistered" });
   const held = CjsGraph.getClassInfo(Registered);
-  ClassInfo.create(Direct, { classId: "ClassInfoStoreRegistered" });
+  assert.throws(() => new ClassInfo(Registered, { classId: "AnotherClassId" }), /constructor is already defined/);
+  assert.throws(() => new ClassInfo(Direct, { classId: "ClassInfoStoreRegistered" }), /Class ID already defined/);
+  assert.throws(() => new ClassInfo(Direct, {}), /definition with a classId/);
+  assert.equal(ClassInfo.getData(Direct), null);
+  for (const data of [ { classId: "AnotherClassId" }, { iid: "AnotherIID" }, { ctor: Direct } ])
+    assert.throws(() => ClassInfo.setData(Registered, data), /identity is established/);
   assert.equal(CjsGraph.getClassInfo("ClassInfoStoreRegistered"), held);
-  assert.throws(() => ClassInfo.setData(Direct, { declared: { name: "ClassInfoStoreRegistered" } }), /already registered/);
-  assert.equal(ClassInfo.getData(Direct).declared, null);
+  assert.equal(ClassInfo.getData("ClassInfoStoreRegistered"), held);
+  assert.equal(held.ctor, Registered);
+  assert.equal(held.classId, "ClassInfoStoreRegistered");
+  assert.equal(held.iid, "ClassInfoStoreRegistered");
   const revision = CjsGraph._revision;
   ClassInfo.compile();
   assert.ok(CjsGraph._revision > revision, "Graph selections see central compilation changes");
   assert.equal(ClassInfo.getData(Registered), held);
+});
+
+test("compilation requires definitions for references and accepts them after they are supplied", () =>
+{
+  class MissingBase {}
+  class MissingInterface {}
+  class MissingEdgeTarget {}
+  class Owner extends MissingBase {}
+  const info = new ClassInfo(Owner, { classId: "StrictReferenceOwner" });
+
+  assert.throws(() => ClassInfo.compile(), /Missing class definition for a base of StrictReferenceOwner/);
+  assert.equal(ClassInfo.getData(MissingBase), null);
+  new ClassInfo(MissingBase, { classId: "StrictReferenceBase" });
+
+  ClassInfo.setData(Owner, { interfaceTable: [ "StrictReferenceInterface" ] });
+  assert.throws(() => ClassInfo.compile(), /Missing class definition for interface: StrictReferenceInterface/);
+  assert.equal(ClassInfo.getData("StrictReferenceInterface"), null);
+  new ClassInfo(MissingInterface, { classId: "StrictReferenceInterface" });
+
+  const row = Object.assign(new VarEntry(), { name: "target", key: "target", edgeType: [ MissingEdgeTarget ] });
+  ClassInfo.setData(Owner, { memberTable: [ row ] });
+  assert.throws(() => ClassInfo.compile(), /Missing class definition for StrictReferenceOwner\.target/);
+  assert.equal(ClassInfo.getData(MissingEdgeTarget), null);
+  new ClassInfo(MissingEdgeTarget, { classId: "StrictReferenceEdgeTarget" });
+
+  ClassInfo.compile();
+  assert.deepEqual(info.bases, [ MissingBase ]);
+  assert.deepEqual([ ...info.interfaces ], [ "StrictReferenceInterface" ]);
+  assert.deepEqual(info.compiled.members, [ row ]);
 });

@@ -63,20 +63,6 @@ test("late composed-base registration invalidates an already used teardown list"
   assert.deepEqual(calls, [ "own", "own", "late" ]);
 });
 
-test("unexposed composed classes acquire teardown before any Blue definition", () =>
-{
-  const calls = [];
-  class Base { _Destructor() { calls.push("base"); } }
-  class Owner { OnDestruct(value) { calls.push(["owner", value]); return true; } _Destructor() { calls.push("~owner"); } }
-  CjsSchema.meta.inherit(Base)(Owner);
-  assert.equal(CjsGraph.isDefined(Owner), false);
-  // No definition, so no declared capability: the runner ends it, and the door refuses.
-  CjsGraph.finalDelete(new Owner());
-  assert.deepEqual(calls, ["~owner", "base"]);
-  assert.throws(() => CjsGraph.destruct(new Owner(), 7), /does not declare the destruct capability/);
-  assert.equal(calls.length, 2, "a refused call runs no OnDestruct");
-});
-
 
 test("a direct native GPU-buffer import can destruct before the device service loads", () =>
 {

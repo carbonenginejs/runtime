@@ -31,6 +31,9 @@ import { ICopierCustomAssignment } from "./ICopierCustomAssignment.js";
  */
 export class BlueList extends Array
 {
+  /** Carbon's template name; never Function.name. */
+  static className = "BlueList";
+
   /** Element-interface constructor items must expose. Set by the constructor. */
   _itemType = null;
 

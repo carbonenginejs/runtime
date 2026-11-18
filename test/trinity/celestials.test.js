@@ -230,7 +230,7 @@ test('lensflare controller initialization, insertion replay and destruction pres
 {
   const flare = new EveLensflare();
   const log = [];
-  class Controller extends ITr2Controller {
+  class Controller extends ITr2Controller { static className = "Controller";
     IsLinked() { return this.owner !== undefined; }
     Link(owner) { this.owner = owner; log.push('link'); }
     SetVariable(name,value) { log.push([name,value]); }

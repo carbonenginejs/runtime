@@ -227,7 +227,7 @@ test("an object builder is parsed once and builds a new object for every caller"
 // A reader builder (IRootReader, as Carbon's BlackReader is): LoadObject sets its initialization from the caller's
 // Be::LOADOBJECT_INIT_FLAG before each build (BlueResMan.cpp:776-780).
 class InitRecordingReader
-{
+{ static className = "InitRecordingReader";
   _doInitialize = true;
   SetDoInitialize(value) { this._doInitialize = value; }
   CreateObject() { return { initialized: this._doInitialize }; }

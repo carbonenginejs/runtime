@@ -452,8 +452,6 @@ export function compileClassInfo(Constructor)
   COMPILED.add(Constructor);
   const previousParent = ci.parentClassInfo?.ctor ?? null;
 
-  ci.classId = schema.className;
-  ci.iid = schema.className;
   ci.origin = schema.blue === true ? ClassInfo.Origin.BLUE : schema.carbon ? ClassInfo.Origin.CARBON : ClassInfo.Origin.BLUE_IMPOSTER;
   ci.interfaceTable = [];
   const previous = ci.memberTable;
@@ -471,7 +469,7 @@ export function compileClassInfo(Constructor)
   if (ci.interfaceTable.length && ci.interfaceTable[0] !== "IRoot") ci.interfaceTable.unshift("IRoot");
 
   const Chained = exposureChainTo(Constructor);
-  ci.parentClassInfo = Chained ? (ClassInfo.of(Chained).exposed ? ClassInfo.of(Chained) : compileClassInfo(Chained)) : null;
+  ci.parentClassInfo = Chained ? ClassInfo.getData(Chained) : null;
   if (previousParent && previousParent !== Chained) CHAINED_FROM.get(previousParent)?.delete(Constructor);
   if (Chained) (CHAINED_FROM.get(Chained) ?? CHAINED_FROM.set(Chained, new Set()).get(Chained)).add(Constructor);
   for (let parent = ci.parentClassInfo; parent; parent = parent.parentClassInfo)
@@ -551,7 +549,7 @@ export function compileClassInfo(Constructor)
 export function defineGraphClass(Constructor, name)
 {
   const schema = Schema.getDeclaredSchema(Constructor);
-  const ci = (ClassInfo.of(Constructor).exposed ? ClassInfo.of(Constructor) : compileClassInfo(Constructor)), rows = new Map();
+  const ci = ClassInfo.getData(Constructor), rows = new Map();
   for (const field of [ ...schema.members, ...schema.properties ])
   {
     const key = field.key ?? field.name, index = field.index ?? -1;
@@ -678,6 +676,8 @@ function registerGraphLifetime(Constructor, visited = new Set())
   const bases = parent === Function.prototype || parent === Object || parent === null
     ? baseList(Constructor) : [ parent, ...baseList(Constructor) ];
   for (const base of bases) registerGraphLifetime(base, visited);
+  // Only the class's own name: an inherited one names its parent. An unnamed class registers when it is defined.
+  if (!Object.hasOwn(Constructor, CJS_CLASS_NAME) && !Object.hasOwn(Constructor, "className")) return;
   const name = Schema.getClassName(Constructor);
   if (!Object.hasOwn(Constructor, CJS_CLASS_NAME) && !baseList(Constructor).length && CjsGraph.hasLifetime(Constructor)) return;
   const destructor = Object.getOwnPropertyDescriptor(Constructor.prototype, "_Destructor");
@@ -749,7 +749,7 @@ function blueEnumChooser(enumType, required)
  */
 export function classInfoOf(Constructor)
 {
-  const ci = ClassInfo.of(Constructor);
+  const ci = ClassInfo.getData(Constructor);
   ci.exposed = true;
   return ci;
 }
@@ -768,7 +768,10 @@ export function registerClassInfo(registration)
 {
   // registerClass rejects a non-constructor; compiling one first would fail on its missing prototype instead.
   const isConstructor = typeof registration.type === "function";
-  const classInfo = registration.classInfo ?? (isConstructor ? (ClassInfo.of(registration.type).exposed ? ClassInfo.of(registration.type) : compileClassInfo(registration.type)) : null);
+  let classInfo = registration.classInfo ?? (isConstructor ? ClassInfo.getData(registration.type) : null);
+  // A registration names its class: the first registration of a class with no record makes it under that name.
+  if (classInfo === null && isConstructor)
+    classInfo = new ClassInfo(registration.type, { classId: registration.name });
   // The registry's own default, made here so the record and the registration hold one function.
   const createFn = registration.createFn ?? (isConstructor ? () => new registration.type() : undefined);
   if (!registerClass({ ...registration, createFn, classInfo })) return false;

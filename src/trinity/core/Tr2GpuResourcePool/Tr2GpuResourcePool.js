@@ -45,6 +45,9 @@ export function fail(message)
  */
 export class Tr2GpuResourcePool
 {
+  /** Carbon's class name; never Function.name. */
+  static className = "Tr2GpuResourcePool";
+
   /** @cjs Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 

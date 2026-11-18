@@ -27,7 +27,7 @@ test("Tr2DeviceResource registers on construction and gates preparation on resou
     ReleaseResources() {}
   }
 
-  CjsGraph.defineLifetime(Resource, { bases: [ Tr2DeviceResource ] });
+  CjsGraph.defineLifetime(Resource, { name: "TestDeviceResource", bases: [ Tr2DeviceResource ] });
   const resource = new Resource();
   assert.ok(TriDevice.GetResourcesRegistered().includes(resource), "the constructor registers");
   assert.equal(resource.GetDescription(), "<Unknown>");

@@ -1,4 +1,3 @@
-import { CjsSchema } from "#schema/CjsSchema";
 
 // BC7 is defined as a little-endian 128-bit block format. The mode and
 // partition constants below are the fixed tables from the Khronos Data Format
@@ -326,6 +325,9 @@ function copyBlock(block, output, width, height, blockX, blockY)
  */
 class Bc7BitReader extends CjsBitReader
 {
+    /** Stable name independent of minification; never hydrated. */
+    static className = "Bc7BitReader";
+
     static ReadError = RangeError;
 
     static endOfDataMessage = "BC7 block bitstream exceeds 128 bits";
@@ -351,6 +353,3 @@ class Bc7BitReader extends CjsBitReader
         return this.ReadBits(bitCount);
     }
 }
-
-CjsSchema.meta.define("Bc7BitReader")(Bc7BitReader);
-CjsSchema.meta.exposureChainTo(CjsBitReader)(Bc7BitReader);

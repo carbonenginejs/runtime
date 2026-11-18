@@ -1,4 +1,4 @@
-import { CjsError } from "../../global/utils/errors/CjsError.js";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { CcpLogChannel_t } from "../../global/logging/CcpLogChannel_t.js";
 import {
     cloneCarbonValue,
@@ -2581,6 +2581,7 @@ function defineClassMetadata(Constructor, definition)
     // The decorators recorded this class's members, and those of any ancestor
     // that never registers itself, on the classes' decorator metadata.
     // Consumed here, so the table built below is complete.
+    if (!ClassInfo.hasData(Constructor)) new ClassInfo(Constructor, { classId: definition.name });
     const lineage = consumeLineageDecoratorMetadata(Constructor);
 
     const schema = getOrCreateClassSchema(Constructor);
@@ -4096,10 +4097,7 @@ CjsSchema.meta.carbon("CcpLogChannel_t")(CcpLogChannel_t);
 
 CjsSchema.meta.define("CjsSchema")(CjsSchema);
 
-CjsSchema.meta.define(CjsError, { name: "CjsError" });
 
-CjsSchema.meta.define(CjsUnusedMethodError, { name: "CjsUnusedMethodError" });
-CjsSchema.meta.exposureChainTo(CjsError)(CjsUnusedMethodError);
 
 /** Carbon's EDITFLAGS; masks are included for native table comparisons. */
 function exposureConstants()

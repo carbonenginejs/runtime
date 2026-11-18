@@ -70,7 +70,7 @@ test("QI discovers inherited tables without changing an active traversal and obs
   assert.equal(CjsGraph.traverse(new Root(), () => {
     assert.equal(classes.QueryThisInterface(value, First, Child, silent), value);
   }), 1);
-  const info = ClassInfo.of(Child), interfaces = info.interfaces;
+  const info = ClassInfo.getData(Child), interfaces = info.interfaces;
   assert.equal(CjsGraph._revision, revision);
   assert.equal(info.declared, null);
   assert.equal(info.lifetime, null);

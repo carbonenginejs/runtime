@@ -41,8 +41,11 @@ export function registerGraphType(Constructor)
 {
     const name = Object.hasOwn(Constructor, CJS_CLASS_NAME) ? Constructor[CJS_CLASS_NAME]
         : Object.hasOwn(Constructor, "className") && typeof Constructor.className === "string" ? Constructor.className : null;
+    // An unnamed class publishes when it is defined; nothing is recorded for it before then.
+    if (name === null) return null;
     const own = hasOwnInterfaceTable(Constructor);
     return CjsGraph._defineType(Constructor, {
+        classId: name,
         // A stable spelling alone is not an IID: an unregistered class can repeat another class's name.
         // Keep its constructor references so actual registration can supply the name later.
         name: name !== null && resolveInterfaceClass(name) === Constructor ? name : null,
@@ -55,15 +58,8 @@ export function registerGraphType(Constructor)
 /** Publish added direct bases before installing members; a rejected closure leaves the declaration intact. @cjs */
 function DeclareBases(Constructor, bases)
 {
-    const previous = Object.getOwnPropertyDescriptor(Constructor, BASES);
     Object.defineProperty(Constructor, BASES, { value: [ ...baseList(Constructor), ...bases ], configurable: true });
-    try { registerGraphType(Constructor); }
-    catch (error)
-    {
-        if (previous) Object.defineProperty(Constructor, BASES, previous);
-        else delete Constructor[BASES];
-        throw error;
-    }
+    registerGraphType(Constructor);
 }
 
 /**

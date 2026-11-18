@@ -271,7 +271,7 @@ test("compose publishes before the schema hook and late own names update mapped 
     registerGraphType(NamedBase);
     carbonInterfaceDecorator([Other])(Unnamed);
     carbonInterfaceDecorator([Unnamed])(Early);
-    const info = ClassInfo.of(Early);
+    const info = ClassInfo.getData(Early);
     assert.deepEqual([...info.interfaces], ["IRoot", "EarlyReceiver"]);
     assert.equal(info.declared, null);
     assert.equal(info.lifetime, null);
@@ -286,7 +286,7 @@ test("compose publishes before the schema hook and late own names update mapped 
     class Concrete {}
     installInterface(Middle, Leaf);
     installInterface(Concrete, Middle);
-    assert.ok(ClassInfo.of(Concrete).bases.includes(Leaf));
+    assert.ok(ClassInfo.getData(Concrete).bases.includes(Leaf));
   ` ], { stdio: "pipe" });
 });
 
@@ -304,10 +304,10 @@ test("flat interface membership inherits an absent own table but stops at an exp
   carbonInterfaceDecorator([ Contract ])(Parent);
   registerGraphType(Inherited);
   carbonInterfaceDecorator([])(Explicit);
-  assert.ok(ClassInfo.of(Inherited).interfaces.has("ClosureAbsentContract"));
-  assert.ok(ClassInfo.of(Inherited).interfaces.has("ClosureAbsentParent"));
-  assert.equal(ClassInfo.of(Inherited).interfaces.has("ClosureAbsentInherited"), false);
-  assert.deepEqual([ ...ClassInfo.of(Explicit).interfaces ], [ "IRoot", "ClosureAbsentExplicit" ]);
+  assert.ok(ClassInfo.getData(Inherited).interfaces.has("ClosureAbsentContract"));
+  assert.ok(ClassInfo.getData(Inherited).interfaces.has("ClosureAbsentParent"));
+  assert.equal(ClassInfo.getData(Inherited).interfaces.has("ClosureAbsentInherited"), false);
+  assert.deepEqual([ ...ClassInfo.getData(Explicit).interfaces ], [ "IRoot", "ClosureAbsentExplicit" ]);
 });
 
 test("schema compilation publishes names and closures before the values adapter loads", () =>
@@ -322,7 +322,7 @@ test("schema compilation publishes names and closures before the values adapter 
     class Early {}
     CjsSchema.exposure.define("CompileEarlyInterface")(Interface);
     CjsSchema.exposure.define({ name: "CompileEarlyReceiver", inherit: [Interface], interfaces: [Interface] })(Early);
-    const info = ClassInfo.of(Early);
+    const info = ClassInfo.getData(Early);
     assert.equal(info.declared.name, "CompileEarlyReceiver", "schema compilation publishes values without an adapter");
     assert.ok(info.bases.includes(Interface));
     assert.ok(info.interfaces.has("CompileEarlyReceiver"));
@@ -337,8 +337,8 @@ test("rejected exposure cycle preserves the own-table distinction and published 
   class Parent { static className = "ClosureCycleParent"; }
   class Child extends Parent {}
   registerGraphType(Parent);
-  const before = ClassInfo.of(Parent).interfaces;
+  const before = ClassInfo.getData(Parent).interfaces;
   assert.throws(() => carbonChainToDecorator(Child)(Parent), /cycle/i);
   assert.equal(hasOwnInterfaceTable(Parent), false);
-  assert.equal(ClassInfo.of(Parent).interfaces, before);
+  assert.equal(ClassInfo.getData(Parent).interfaces, before);
 });

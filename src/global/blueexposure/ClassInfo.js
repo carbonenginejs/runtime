@@ -18,6 +18,33 @@ import { EDITFLAGS } from "../consts/blue.js";
  */
 export class ClassInfo
 {
+  /**
+   * Defines and registers one class identity; the remaining declarations may be supplied before compilation.
+   * Carbon: ExposeToBlue (blueexposure/include/BlueExposureMacrosPython.h:20-67), EXPOSURE_BEGIN_IMP through
+   *   EXPOSURE_END_IMPL, which fill one static Be::ClassInfo per class.
+   * @adapted JavaScript stores the record that Carbon retains in each class's ExposeToBlue function. Names held
+   *   here (bases, exposure parent, interfaces, member types) resolve to classes when the record compiles.
+   * @param {Function} Constructor The class being described.
+   * @param {object} definition Definition data with an explicit classId.
+   */
+  constructor(Constructor, definition)
+  {
+    if (typeof Constructor !== "function") throw new TypeError("ClassInfo requires a constructor.");
+    if (!definition || typeof definition.classId !== "string" || !definition.classId)
+      throw new TypeError("ClassInfo requires a definition with a classId.");
+    const { classId, iid = classId, ...data } = definition;
+    if (ClassInfo._byType.has(Constructor)) throw new TypeError("Class constructor is already defined.");
+    if (Object.hasOwn(data, "ctor")) throw new TypeError("ClassInfo constructor identity is not definition data.");
+    Object.assign(this, data);
+    this.ctor = Constructor;
+    this.classId = classId;
+    this.iid = iid;
+    if ("interfaceTable" in data) this.exposed = true;
+    ClassInfo._byType.set(Constructor, this);
+    // Every class has its record; the name finds the first, as Carbon's registry keeps the first (BlueClasses.cpp:266-280).
+    if (!ClassInfo._byName.has(classId)) ClassInfo._byName.set(classId, this);
+  }
+
 
   /**
    * `mClassId`: the registered class name (a class id is its name, see BlueClasses).
@@ -159,6 +186,9 @@ export class ClassInfo
   /** Whether type closures have been compiled, including a type-only record with no member definition. @cjs */
   _typeCompiled = false;
 
+  /** The definition revision this record was last compiled at. @cjs */
+  _compiledAt = -1;
+
   /**
    * Own ancestry and exposure facts supplied separately from values or lifetime. Null lets those definitions supply them.
    * A null interfaces list means no own table: use the native parent's table. An empty list is an own, empty table.
@@ -274,41 +304,40 @@ export class ClassInfo
   /** Returns existing class data without creating a record. @cjs */
   static getData(Constructor)
   {
-    return this._byType.get(Constructor) ?? null;
+    return (typeof Constructor === "string" ? this._byName.get(Constructor) : this._byType.get(Constructor)) ?? null;
   }
 
   /** Whether the constructor has a class record. @cjs */
   static hasData(Constructor)
   {
-    return this._byType.has(Constructor);
+    return this.getData(Constructor) !== null;
   }
 
-  /** Creates or populates the constructor's one record from a complete definition bag. @cjs */
-  static create(Constructor, definition)
+  /** Assigns declarations to an existing record without changing its identity. @cjs */
+  static setData(type, data)
   {
-    this.of(Constructor);
-    return this.setData(Constructor, definition);
-  }
-
-  /** Assigns definition data and method references to an existing record; throws if none exists. @cjs */
-  static setData(Constructor, data)
-  {
-    const info = this.getData(Constructor);
+    const info = this.getData(type);
     if (info === null) throw new TypeError("ClassInfo.setData requires an existing class definition.");
-    const previousName = info.declared?.name;
-    const nextName = data.declared?.name;
-    const named = nextName ? this._byName.get(nextName) : null;
-    if (named && named !== info) throw new TypeError(`Class name already registered: ${nextName}`);
+    if (Object.hasOwn(data, "classId") || Object.hasOwn(data, "ctor") || Object.hasOwn(data, "iid"))
+      throw new TypeError("ClassInfo identity is established by its constructor.");
     Object.assign(info, data);
     if ("interfaceTable" in data) info.exposed = true;
-    if ("memberTable" in data || "parentClassInfo" in data || "hiddenInherited" in data)
-    {
-      info._entries = null;
-      info._entriesWithOurs = null;
-    }
-    const name = info.declared?.name;
-    if (previousName && previousName !== name) this._byName.delete(previousName);
-    if (name) this._byName.set(name, info);
+    info._typeCompiled = false;
+    info._entries = null;
+    info._entriesWithOurs = null;
+    this._revision++;
+    return info;
+  }
+
+  /**
+   * Returns the record compiled against the current definitions, compiling it if a definition changed since.
+   * @cjs Each record compiles from declarations alone, so one record is rebuilt without its neighbours.
+   * @param {ClassInfo} info The record.
+   * @returns {ClassInfo} The record.
+   */
+  static ready(info)
+  {
+    if (info._compiledAt !== this._revision) this._compileRecords([ info ]);
     return info;
   }
 
@@ -319,8 +348,8 @@ export class ClassInfo
    */
   static compile()
   {
-    this._compileRecords(this._byType.values());
     this._revision++;
+    this._compileRecords(this._byType.values());
     for (const info of this._byType.values())
     {
       info._entries = null;
@@ -334,15 +363,16 @@ export class ClassInfo
     const built = [];
     for (const info of records)
     {
-      built.push([ info, info.declared || info.exposed || info.parentClassInfo || info.memberTable.length ? this._compile(info) : null, this._compileBases(info), this._compileInterfaces(info) ]);
+      built.push([ info, info.declared || info.exposed || info.parentClassInfo || info.memberTable.length ? this._compile(info) : null, this._compileBases(info), this._compileInterfaces(info), info.lifetime ? this._compileTeardown(info) : null ]);
     }
-    for (const [ info, compiled, bases, interfaces ] of built)
+    for (const [ info, compiled, bases, interfaces, teardown ] of built)
     {
       info.compiled = compiled;
       info.bases = bases;
       info.interfaces = interfaces;
+      info.teardown = teardown;
       info._typeCompiled = true;
-
+      info._compiledAt = this._revision;
     }
   }
 
@@ -415,8 +445,8 @@ export class ClassInfo
 
 
   /**
-   * `ExposeToBlue()` (BlueExposureMacrosPython.h:20-67): the class's
-   * information. Definition producers populate the stored record directly.
+   * The class's information.
+   * Carbon: ExposeToBlue (blueexposure/include/BlueExposureMacrosPython.h:20-67)
    *
    * @adapted one static takes the class, where Carbon generates one `ExposeToBlue` per class from its macros.
    * @param {Function} Constructor A class.
@@ -424,26 +454,9 @@ export class ClassInfo
    */
   static exposeToBlue(Constructor)
   {
-    return ClassInfo.of(Constructor);
-  }
-
-  /**
-   * Ours: a class's record, made on the first ask.
-   *
-   * @cjs
-   * @param {Function} Constructor The class.
-   * @returns {ClassInfo} Its one record.
-   */
-  static of(Constructor)
-  {
-    let ci = ClassInfo._byType.get(Constructor);
-    if (ci === undefined)
-    {
-      ci = new ClassInfo();
-      ci.ctor = Constructor;
-      ClassInfo._byType.set(Constructor, ci);
-    }
-    return ci;
+    const info = ClassInfo.getData(Constructor);
+    if (info === null) throw new TypeError("Missing class definition.");
+    return info;
   }
 
 /**
@@ -460,14 +473,14 @@ export class ClassInfo
       if (visiting.has(ctor)) throw new TypeError("Graph base ancestry contains a cycle.");
       if (visited.has(ctor)) return;
       visiting.add(ctor);
-      const record = this._byType.get(ctor);
+      const record = this.getData(ctor);
       const own = record?._typeDeclaration?.bases ?? record?.declared?.bases ?? record?.lifetime?.bases ?? [];
       const native = Object.getPrototypeOf(ctor);
       const direct = typeof native === "function" && native !== Function.prototype ? [ native, ...own ] : own;
       for (const base of direct)
       {
         const parent = typeof base === "string" ? this._byName.get(base)?.ctor : base;
-        if (typeof parent !== "function") throw new TypeError(`Unknown graph base: ${String(base)}`);
+        if (typeof parent !== "function") throw new TypeError(`Missing class definition: ${String(base)}`);
         if (visiting.has(parent)) throw new TypeError("Graph base ancestry contains a cycle.");
         if (!visited.has(parent))
         {
@@ -497,7 +510,7 @@ export class ClassInfo
       if (typeof ctor !== "function" || ctor === Function.prototype) return;
       if (visiting.has(ctor)) throw new TypeError("Graph exposure chain contains a cycle.");
       visiting.add(ctor);
-      const record = this._byType.get(ctor);
+      const record = this.getData(ctor);
       const own = record?._typeDeclaration;
       const names = own ? own.interfaces : record?.declared ? [ record.declared.name, ...record.declared.interfaces ] : record?.exposed ? record.interfaceTable : null;
       if (names === null) visit(record?.parentClassInfo?.ctor ?? Object.getPrototypeOf(ctor));
@@ -505,17 +518,17 @@ export class ClassInfo
       {
         for (const item of names)
         {
-          const mapped = typeof item === "function" ? this._byType.get(item) : null;
-          const name = typeof item === "function"
-            ? mapped?._typeDeclaration ? mapped._typeDeclaration.name : mapped?.declared?.name
-            : item;
-          // The dependency on the constructor is already recorded. Its later registration supplies the IID.
-          if (typeof item === "function" && name == null) continue;
-          if (typeof name !== "string" || !name) throw new TypeError("Graph interfaces must be registered IID names.");
-          interfaces.add(name);
+          // A constructor not yet defined adds its IID when it is.
+          const name = typeof item === "string" ? item : this.getData(item)?.iid;
+          if (name) interfaces.add(name);
         }
         const parent = own ? own.chainTo : record.declared?.chainTo ?? record.parentClassInfo?.ctor;
-        if (parent) visit(typeof parent === "string" ? this._byName.get(parent)?.ctor : parent);
+        if (parent)
+        {
+          const target = this.getData(parent);
+          if (target === null) throw new TypeError(`Missing class definition for exposure parent: ${typeof parent === "string" ? parent : "a constructor"}`);
+          visit(target.ctor);
+        }
       }
       visiting.delete(ctor);
     };
@@ -523,19 +536,17 @@ export class ClassInfo
     return interfaces;
   }
 
-/**
-   * A class and the classes its exposure chains to, by their declared chainTo names, derived first.
-   * A chain naming a class with no definition ends there.
-   * @cjs Carbon's ClassInfo holds the parent pointer itself.
-   * @param {ClassInfo} info The class.
-   * @returns {ClassInfo[]} The chain, the class first.
-   */
+/** Returns the declared exposure chain, rejecting unresolved names and cycles. @cjs */
   static _GetExposureChain(info)
   {
     const chain = [];
-    for (let owner = info; owner && !chain.includes(owner); owner = owner.declared ? (owner.declared.chainTo ? this._byName.get(owner.declared.chainTo) : null) : owner.parentClassInfo)
+    for (let owner = info; owner;)
     {
+      if (chain.includes(owner)) throw new TypeError("Cyclic class exposure chain.");
       chain.push(owner);
+      const parent = owner.declared?.chainTo;
+      owner = parent ? this.getData(parent) : owner.parentClassInfo;
+      if (parent && owner === null) throw new TypeError(`Missing class definition for exposure parent: ${typeof parent === "string" ? parent : "a constructor"}`);
     }
     return chain;
   }
@@ -595,6 +606,31 @@ export class ClassInfo
     }
     ci._entries = entries;
     ci._entriesWithOurs = entriesWithOurs;
+  }
+
+  /** Compiles declared destructor order without constructing instances. @cjs */
+  static _compileTeardown(info)
+  {
+    const seen = new Set(), active = new Set(), destructors = [];
+    let destruct = false;
+    const visit = owner =>
+    {
+      if (active.has(owner)) throw new TypeError("Cyclic graph ancestry.");
+      if (seen.has(owner)) return;
+      active.add(owner);
+      for (const base of owner.lifetime.bases)
+      {
+        const parent = typeof base === "string" ? this._byName.get(base) : this._byType.get(base);
+        if (typeof base === "string" && !parent) throw new TypeError(`Unknown graph base: ${base}, a base of ${owner.lifetime.name}`);
+        if (parent?.lifetime) visit(parent);
+      }
+      active.delete(owner);
+      seen.add(owner);
+      if (owner.lifetime.capabilities.includes("destruct")) destruct = true;
+      if (owner.lifetime.destructor) destructors.push(owner.lifetime.destructor);
+    };
+    visit(info);
+    return { destruct, onDestruct: "OnDestruct" in info.ctor.prototype, destructors: destructors.reverse() };
   }
 
   /** Stable class identity. */

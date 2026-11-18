@@ -82,6 +82,9 @@ function BlueStdResultError(code, message)
  */
 export class Tr2LightProfileRes extends BlueAsyncRes
 {
+  /** Carbon's class name; never Function.name. */
+  static className = "Tr2LightProfileRes";
+
   // The light-profile array slice this resource occupies, or null before
   // registration. Carbon's DoPrepare acquires it (Tr2LightProfileRes.cpp:
   // 95-99: GetLightProfileArray().AddElement(m_bitmap)), but here the

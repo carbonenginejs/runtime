@@ -138,29 +138,23 @@ test("explicit standalone values survive schema refresh after the compatibility 
     assert.equal(info.declared.members[0], info.memberTable[0]);
 });
 
-test("early graph interface names remain identical after root registration and republication", () =>
+test("operational errors have no class records or Blue registrations", () =>
 {
     const schema = new URL("../../src/blue/schema/CjsSchema.js", import.meta.url).href;
     const records = new URL("../../src/global/blueexposure/ClassInfo.js", import.meta.url).href;
     const registry = new URL("../../src/global/blueexposure/registry.js", import.meta.url).href;
-    const error = new URL("../../src/global/utils/errors/CjsUnusedMethodError.js", import.meta.url).href;
-    const root = new URL("../../src/blue/exposure/IRoot.js", import.meta.url).href;
-    const bridge = new URL("../../src/blue/formats/graph/CjsBlueGraph.js", import.meta.url).href;
+    const errors = new URL("../../src/global/utils/errors/index.js", import.meta.url).href;
     execFileSync(process.execPath, [ "--input-type=module", "--eval", `
         import assert from "node:assert/strict";
-        import { CjsSchema } from ${JSON.stringify(schema)};
+        import ${JSON.stringify(schema)};
         import { ClassInfo } from ${JSON.stringify(records)};
         import { getRegisteredConstructor } from ${JSON.stringify(registry)};
-        import { CjsUnusedMethodError } from ${JSON.stringify(error)};
-        assert.equal(getRegisteredConstructor("IRoot"), null);
-        const info = ClassInfo.of(CjsUnusedMethodError);
-        const early = info.declared.interfaces.slice();
-        assert.deepEqual(early, [ "IRoot", "CjsUnusedMethodError" ]);
-        assert.deepEqual(early, [...info.interfaces]);
-        await import(${JSON.stringify(root)});
-        assert.deepEqual(info.declared.interfaces, early);
-        const { CjsBlueGraph } = await import(${JSON.stringify(bridge)});
-        assert.equal(CjsBlueGraph.define(CjsUnusedMethodError, "CjsUnusedMethodError"), info);
-        assert.deepEqual(info.declared.interfaces, early);
+        import { CjsError, CjsUnusedMethodError } from ${JSON.stringify(errors)};
+        assert.equal(ClassInfo.getData(CjsError), null);
+        assert.equal(ClassInfo.getData(CjsUnusedMethodError), null);
+        assert.equal(getRegisteredConstructor("CjsError"), null);
+        assert.equal(getRegisteredConstructor("CjsUnusedMethodError"), null);
+        ClassInfo.compile();
+        assert.equal(new CjsUnusedMethodError("Example", "Unused").className, "Example");
     ` ], { encoding: "utf8", timeout: 30000, windowsHide: true });
 });

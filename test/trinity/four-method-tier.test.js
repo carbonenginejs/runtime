@@ -222,7 +222,7 @@ test("FollowASpline registry: list events wire the callback; the registry flatte
   assert.deepEqual(spline.privateTunnels, tunnels);
 });
 
-class SequencerFunction extends ITriVectorFunction {}
+class SequencerFunction extends ITriVectorFunction { static className = "SequencerFunction";}
 blue.interface(ITriVectorFunction)(SequencerFunction);
 
 function constantCurve(x, y, z)

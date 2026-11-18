@@ -1,5 +1,4 @@
 import { parseDocument, isMap, isScalar } from "yaml";
-import { CjsSchema } from "#schema/CjsSchema";
 import { YamlReader } from "../yaml/YamlReader.js";
 import { CjsFormat } from "../../../resource/format/CjsFormat.js";
 
@@ -98,7 +97,3 @@ export class CjsRedFormat extends CjsFormat
         throw new TypeError("CjsRedFormat requires Red text or UTF-8 bytes.");
     }
 }
-
-CjsSchema.meta.define("CjsRedFormat")(CjsRedFormat);
-CjsSchema.meta.exposureChainTo(CjsFormat)(CjsRedFormat);
-

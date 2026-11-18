@@ -611,7 +611,7 @@ test("an absent graph declaration grants no reader capability from names or meth
         SetBuilder() {}
         AllocateReadBuffer() {}
     }
-    const info = ClassInfo.of(Undeclared);
+    const info = ClassInfo.getData(Undeclared);
     assert.equal(info._typeDeclaration, null);
     const object = new Undeclared();
     for (const Interface of [ IInitialize, INotify, IBlueObjectProxy, ICustomPersist ])
@@ -628,7 +628,7 @@ test("an undeclared subclass inherits a genuine exposed interface table without 
     be.define("BlackPortInheritedInitializeBase")(ExposedBase);
     blue.interface(IInitialize)(ExposedBase);
     class Inherited extends ExposedBase {}
-    const info = ClassInfo.of(Inherited);
+    const info = ClassInfo.getData(Inherited);
     assert.equal(info._typeDeclaration, null);
     const object = new Inherited();
     assert.equal(queryInterface(object, IInitialize), object);

@@ -41,6 +41,8 @@ test("the manager waits for explicit initialization before registering for ticks
 
 class HolderManager extends IBlueResMan
 {
+  static className = "HolderManager";
+
   OnTick() { throw new Error("installation must not tick"); }
   GetResource() { throw new Error("installation must not fetch"); }
   LoadObject() { throw new Error("installation must not load objects"); }

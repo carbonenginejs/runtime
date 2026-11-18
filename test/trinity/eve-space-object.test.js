@@ -41,7 +41,8 @@ import { vec4 } from "../../npm/dist/global/math/vec4.js";
 // intermediate class, so a subclass's own always win.
 function WithInterfaces(Base, ...Interfaces)
 {
-  const Composed = class extends Base {};
+  // Named for the record its declaration makes.
+  const Composed = class extends Base { static className = `With${Interfaces.map(Interface => Interface.className).join("")}`; };
   CjsSchema.be.inherit(...Interfaces)(Composed);
   return Composed;
 }

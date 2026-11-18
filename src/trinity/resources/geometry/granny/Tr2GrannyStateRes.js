@@ -32,6 +32,9 @@ import { assertResourcePayloadObject, resourceFormatRequiredError, resourcePaylo
  */
 export class Tr2GrannyStateRes extends BlueAsyncRes
 {
+  /** Carbon's class name; never Function.name. */
+  static className = "Tr2GrannyStateRes";
+
   /** Resolved animation path to its loaded resource, as Carbon's m_gStateAnimFiles. */
   _animations = new Map();
 

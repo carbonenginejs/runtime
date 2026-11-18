@@ -180,6 +180,9 @@ function FloatToHalf(value)
  */
 export class TriGrannyRes extends BlueAsyncRes
 {
+  /** Carbon's class name; never Function.name. */
+  static className = "TriGrannyRes";
+
   /**
    * m_memoryUsage: the sum of the file's expanded section sizes, set once the
    * Granny file is read (TriGrannyRes.cpp:253-258), so MotherLode can cache

@@ -35,7 +35,7 @@ test("first-use casting during a walk preserves its revision, but a real definit
   const child = new Child(), root = new Root(), revision = CjsGraph._revision;
   assert.equal(CjsGraph.traverse(root, () => { assert.equal(CjsGraph.cast(child, First), child); }), 1);
   assert.equal(CjsGraph._revision, revision);
-  const info = ClassInfo.of(Child);
+  const info = ClassInfo.getData(Child);
   assert.equal(info.declared, null);
   assert.equal(info.lifetime, null);
   assert.throws(() => CjsGraph.getClassInfo(Child), /Unknown graph class/);
@@ -402,7 +402,7 @@ test("direct composition publishes transitive bases without a values definition 
   class Concrete {}
   installInterface(Middle, Leaf);
   installInterface(Concrete, Middle);
-  const info = ClassInfo.of(Concrete);
+  const info = ClassInfo.getData(Concrete);
   assert.ok(info.bases.includes(Middle));
   assert.ok(info.bases.includes(Leaf));
   assert.equal(info.declared, null);
@@ -416,10 +416,10 @@ test("a rejected secondary-base cycle restores declarations and installs no memb
   class First { FirstOnly() {} }
   class Second { SecondOnly() {} }
   installInterface(First, Second);
-  const before = ClassInfo.of(Second).bases;
+  const before = ClassInfo.getData(Second).bases;
   assert.throws(() => installInterface(Second, First), /cycl/i);
   assert.deepEqual(baseList(Second), []);
-  assert.equal(ClassInfo.of(Second).bases, before);
+  assert.equal(ClassInfo.getData(Second).bases, before);
   assert.equal(Object.hasOwn(Second.prototype, "FirstOnly"), false);
 });
 
@@ -434,6 +434,6 @@ test("legacy and bag inheritance publish the same transitive base facts", async 
   CjsSchema.exposure.inherit(Middle)(Legacy);
   CjsSchema.exposure.define("ComposeClosureLegacy")(Legacy);
   CjsSchema.exposure.define({ name: "ComposeClosureBag", inherit: [ Middle ] })(Bag);
-  assert.deepEqual(ClassInfo.of(Legacy).bases, ClassInfo.of(Bag).bases);
-  assert.ok(ClassInfo.of(Bag).bases.includes(Leaf));
+  assert.deepEqual(ClassInfo.getData(Legacy).bases, ClassInfo.getData(Bag).bases);
+  assert.ok(ClassInfo.getData(Bag).bases.includes(Leaf));
 });

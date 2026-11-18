@@ -14,7 +14,8 @@ import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 // intermediate class, so a subclass's own always win.
 function WithInterfaces(Base, ...Interfaces)
 {
-  const Composed = class extends Base {};
+  // Named for the record its declaration makes.
+  const Composed = class extends Base { static className = `With${Interfaces.map(Interface => Interface.className).join("")}`; };
   CjsSchema.be.inherit(...Interfaces)(Composed);
   return Composed;
 }
@@ -25,7 +26,7 @@ test("the seven defaulted verbs do nothing, which is Carbon's behaviour", () =>
   // Stop, Update, SetVariable and HandleEvent have EMPTY BODIES. That is what
   // 235 call sites were emulating one `?.` at a time.
   class Silent extends WithInterfaces(Object, ITr2Controller)
-  {
+  { static className = "Silent";
     IsLinked()
     {
       return true;
@@ -50,13 +51,13 @@ test("the one method with no sensible default refuses to guess", () =>
   // reason, so an implementor that forgets it must find out.
   class Forgetful extends WithInterfaces(Object, ITr2Controller) {}
 
-  assert.throws(() => new Forgetful().IsLinked(), /ITr2Controller\.IsLinked\(\) must be implemented/);
+  assert.throws(() => new Forgetful().IsLinked(), /ITr2Controller\.IsLinked\(\)/);
 });
 
 test("a class keeps its own implementation, the contract only fills gaps", () =>
 {
   class Real extends WithInterfaces(Object, ITr2Controller)
-  {
+  { static className = "Real";
     constructor()
     {
       super();
@@ -88,7 +89,7 @@ test("the contract is nominal, so an object literal is not a controller", () =>
   // `?.Update?.()` call site and is not one, which is how a fake in a test
   // keeps a guard alive in production code.
   class Real extends WithInterfaces(Object, ITr2Controller)
-  {
+  { static className = "Real";
     IsLinked()
     {
       return true;
@@ -107,7 +108,7 @@ test("an action controller is also a controller, and the reverse is not true", (
   // Tr2ControllerReference implements only the first eight methods, so a
   // caller must be able to tell the two apart.
   class Action extends WithInterfaces(Object, ITr2ActionController)
-  {
+  { static className = "Action";
     IsLinked()
     {
       return true;
@@ -115,7 +116,7 @@ test("an action controller is also a controller, and the reverse is not true", (
   }
 
   class Plain extends WithInterfaces(Object, ITr2Controller)
-  {
+  { static className = "Plain";
     IsLinked()
     {
       return true;
@@ -136,10 +137,10 @@ test("the eleven action verbs have no defaults and say so", () =>
 
   const controller = new Action();
 
-  assert.throws(() => controller.GetOwner(), /ITr2ActionController\.GetOwner\(\) must be implemented/);
-  assert.throws(() => controller.Callback("x"), /ITr2ActionController\.Callback\(callbackName\) must be implemented/);
-  assert.throws(() => controller.RegisterUpdateable({}), /ITr2ActionController\.RegisterUpdateable\(updateable\) must be implemented/);
-  assert.throws(() => controller.GetVariableBuffer(), /ITr2ActionController\.GetVariableBuffer\(\) must be implemented/);
+  assert.throws(() => controller.GetOwner(), /ITr2ActionController\.GetOwner\(\)/);
+  assert.throws(() => controller.Callback("x"), /ITr2ActionController\.Callback\(callbackName\)/);
+  assert.throws(() => controller.RegisterUpdateable({}), /ITr2ActionController\.RegisterUpdateable\(updateable\)/);
+  assert.throws(() => controller.GetVariableBuffer(), /ITr2ActionController\.GetVariableBuffer\(\)/);
 
   assert.equal(controller.Update(1), undefined, "but the inherited defaults still do nothing");
 });

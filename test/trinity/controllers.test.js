@@ -1933,6 +1933,8 @@ function makeAction(name, events, expectedController)
 {
   return new (class extends ITr2ControllerAction
   {
+    static className = `TestAction${name}`;
+
     Link(controller)
     {
       assertEquals(controller, expectedController);

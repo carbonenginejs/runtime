@@ -148,7 +148,7 @@ export class CjsGraphFormat extends CjsFormat
      */
     static _mapped(instance, name)
     {
-                    return CjsGraph._getTypeInfo(instance.constructor).interfaces.has(name);
+                    return CjsGraph._findTypeInfo(instance.constructor)?.interfaces.has(name) === true;
     }
 
     /**
