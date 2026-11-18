@@ -72,7 +72,7 @@ export class CjsGraph
    * A member's type is a GRAPH_TYPES name; one with no type describes and walks, and refuses
    * every value operation. flags holds its Be::EDITFLAGS and GraphMemberFlags, READWRITE | PERSIST
    * by default. item names the type of a values list, length a length of its own, and options
-   * anything rare.
+   * anything rare. Rows created here are CJS; exposed declarations supply their canonical row.
    * edge is { kind, type?, collection?, map? }: type is a class, a name or a list of them, the
    * first being the declared one, and collection is true or "list", "array", "set" or "map".
    * interfaces names classes an instance also counts as without inheriting from them.
@@ -452,6 +452,7 @@ export class CjsGraph
     if (row === undefined)
     {
       row = new VarEntry();
+      row.origin = ClassInfo.Origin.CJS;
       row.name = member.name;
       row.key = member.key ?? member.name;
       row.index = member.index ?? -1;
@@ -848,7 +849,7 @@ export class CjsGraph
    * writes it at every reference and a cycle never ends; typeTags writes _type where the class
    * differs from the declared one; forceTypeTags writes it always; copyOverride(object) may
    * return an object to hold in place of writing a held one, which set then keeps as a reference.
-   * allowedOrigins restricts rows to the supplied ClassInfo origins. Omitted, it retains all typed members.
+   * allowedOrigins restricts rows to the supplied ClassInfo origins. Omitted, it selects Blue and meta exposure rows.
    * Modelled on: YamlWriter::WriteIRoot (blue/src/YamlWriter.cpp:322-376).
    * @cjs Plain values replace YAML events. A second sight anchors the first bag, as YamlWriter does.
    */
@@ -1410,7 +1411,7 @@ export class CjsGraph
   {
     return {
       persistOnly: options.persistOnly !== false,
-      allowedOrigins: options.allowedOrigins,
+      allowedOrigins: options.allowedOrigins === undefined ? ClassInfo.valuesOrigins : options.allowedOrigins,
       roundTrip: options.roundTrip === true,
       refs: options.refs !== false,
       full: options.full === true,
@@ -1444,7 +1445,7 @@ export class CjsGraph
   {
     return {
       operation,
-      allowedOrigins: options.allowedOrigins,
+      allowedOrigins: options.allowedOrigins === undefined ? ClassInfo.valuesOrigins : options.allowedOrigins,
       validate: options.validate !== false,
       skipEquality: options.skipEquality === true,
       skipEvents: options.skipEvents === true,
@@ -1958,7 +1959,7 @@ export class CjsGraph
     const members = [], byName = Object.create(null);
     for (const member of info.compiled.members)
     {
-      // Typed members without exposure still carry null until declaration publication assigns their CJS origin.
+      // A supplied raw row may still have no origin; treat it as an unexposed typed member.
       if (origins !== undefined && !origins.includes(member.origin === null ? ClassInfo.Origin.CJS : member.origin)) continue;
       if (byName[member.name] || (member.flags & this._unread) !== 0) continue;
       if ((!reading || roundTrip) && !this._isWritable(member.flags)) continue;

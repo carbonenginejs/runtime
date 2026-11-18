@@ -51,7 +51,7 @@ export class VarEntry
 
   /**
    * Whose row this is, a `ClassInfo.Origin` value: BLUE when Carbon's exposure macro wrote it,
-   * BLUE_IMPOSTER when ours (`meta.map*`) did. Null on a row no exposure wrote (a typed member the graph compiled), which nothing states yet.
+   * BLUE_IMPOSTER when ours (`meta.map*`) did. CJS on an unexposed typed member. Null until its declaration assigns an origin.
    *
    * @cjs Carbon's table holds only Carbon's rows.
    * @type {string|null}

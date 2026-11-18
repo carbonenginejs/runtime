@@ -31,13 +31,24 @@ test("value operations honor explicit row origins through nested objects and cac
   const blue = { allowedOrigins: ClassInfo.blueOrigins, full: true, skipEvents: true };
   const exposed = { allowedOrigins: ClassInfo.valuesOrigins, full: true, skipEvents: true };
 
-  // Warm the unrestricted cache first: a later filtered request must not reuse its rows.
-  assert.equal(CjsGraph.get(value, { full: true, persistOnly: false }).privateValue, 3);
+  // Warm the typed cache first: the default exposed view must not reuse its rows.
+  assert.equal(CjsGraph.get(value, { full: true, persistOnly: false, allowedOrigins: ClassInfo.typedOrigins }).privateValue, 3);
   assert.deepEqual(CjsGraph.get(value, blue), { native: 1, child: { native: 4, child: null } });
   assert.deepEqual(CjsGraph.get(value, exposed), { native: 1, extra: 2, child: { native: 4, extra: 5, child: null } });
   assert.deepEqual(CjsGraph.get(value, { full: true, allowedOrigins: [] }), {});
   assert.deepEqual(CjsGraph.get(value, { full: true, allowedOrigins: [ ClassInfo.Origin.BLUE_IMPOSTER ] }), { extra: 2 });
   assert.deepEqual(CjsGraph.get(value, { full: true, persistOnly: false, allowedOrigins: [ ClassInfo.Origin.CJS ] }), { privateValue: 3 });
+
+  assert.deepEqual(CjsGraph.get(value, { full: true, persistOnly: false }), CjsGraph.get(value, exposed));
+  assert.equal(CjsGraph.getClassInfo(OriginValue).compiled.members.find(row => row.name === "privateValue").origin, ClassInfo.Origin.CJS);
+  const defaultTarget = new OriginValue();
+  CjsGraph.set(defaultTarget, { native: 1, extra: 2, privateValue: 3, child: { native: 4, extra: 5, privateValue: 6 } });
+  assert.deepEqual([ defaultTarget.child.native, defaultTarget.child.extra, defaultTarget.child.privateValue ], [ 4, 5, 0 ]);
+  assert.deepEqual([ defaultTarget.native, defaultTarget.extra, defaultTarget.privateValue ], [ 1, 2, 0 ]);
+  assert.equal(CjsGraph.diff(defaultTarget, { privateValue: 3 }), false);
+  const defaultCreated = CjsGraph.from(OriginValue, { native: 1, extra: 2, privateValue: 3 });
+  assert.equal(defaultCreated.privateValue, 0);
+  assert.deepEqual(CjsGraph.get(defaultCreated), { native: 1, extra: 2 });
 
   const input = { native: 7, extra: 8, privateValue: 9, child: { native: 10, extra: 11, privateValue: 12 } };
   assert.deepEqual(CjsGraph.diff(value, input, blue), { native: 7, child: { native: 10 } });
@@ -103,11 +114,11 @@ test("nested captured defaults are discarded when their class publishes new memb
     { name: "reference", type: "rootRef", edge: { kind: "ref", type: DefaultChild } }
   ] });
   const parent = new DefaultParent();
-  CjsGraph.get(parent);
+  CjsGraph.get(parent, { allowedOrigins: ClassInfo.typedOrigins });
   CjsGraph.define(DefaultChild, childDefinition());
   parent.child.leaf.value = 2;
   parent.reference.leaf.value = 3;
-  assert.deepEqual(CjsGraph.get(parent), { child: { leaf: { value: 2 } }, reference: { leaf: { value: 3 } } });
+  assert.deepEqual(CjsGraph.get(parent, { allowedOrigins: ClassInfo.typedOrigins }), { child: { leaf: { value: 2 } }, reference: { leaf: { value: 3 } } });
 });
 
 
@@ -173,7 +184,7 @@ test("get writes declared members, independent arrays and null", () =>
   holder.child.position.set([ 1, 2, 3 ]);
   holder.rows.push(new Row());
 
-  const values = CjsGraph.get(holder, { full: true });
+  const values = CjsGraph.get(holder, { allowedOrigins: ClassInfo.typedOrigins, full: true });
   assert.deepEqual(values, {
     name: "h",
     child: { name: "a", weight: 2, position: [ 1, 2, 3 ] },
@@ -199,19 +210,19 @@ test("get writes a shared object once, anchors it on second sight and closes a c
   holder.child = shared;
   holder.items.push(shared, leaf("own"), null);
 
-  const values = CjsGraph.get(holder, { full: true });
+  const values = CjsGraph.get(holder, { allowedOrigins: ClassInfo.typedOrigins, full: true });
   assert.equal(values.child._id, 1);
   assert.deepEqual(values.items[0], { _ref: 1 });
   assert.equal(values.items[1].name, "own");
   assert.equal(values.items[2], null);
 
-  const flat = CjsGraph.get(holder, { full: true, refs: false });
+  const flat = CjsGraph.get(holder, { allowedOrigins: ClassInfo.typedOrigins, full: true, refs: false });
   assert.equal(flat.child._id, undefined);
   assert.equal(flat.items[0].name, "shared");
 
   const node = new Node();
   node.next = node;
-  assert.deepEqual(CjsGraph.get(node, { full: true }), { _id: 1, next: { _ref: 1 } });
+  assert.deepEqual(CjsGraph.get(node, { allowedOrigins: ClassInfo.typedOrigins, full: true }), { _id: 1, next: { _ref: 1 } });
 });
 
 test("get writes _type only where the class differs from the declared one, unless forced", () =>
@@ -221,15 +232,15 @@ test("get writes _type only where the class differs from the declared one, unles
   holder.items.push(new Special());
   holder.other = new Row();
 
-  const tagged = CjsGraph.get(holder, { full: true, typeTags: true });
+  const tagged = CjsGraph.get(holder, { allowedOrigins: ClassInfo.typedOrigins, full: true, typeTags: true });
   assert.equal(tagged._type, "GraphValueHolder");
   assert.equal(tagged.child._type, undefined);
   assert.equal(tagged.items[0]._type, "GraphValueSpecial");
   assert.equal(tagged.other._type, "GraphValueRow");
 
-  const forced = CjsGraph.get(holder, { full: true, forceTypeTags: true });
+  const forced = CjsGraph.get(holder, { allowedOrigins: ClassInfo.typedOrigins, full: true, forceTypeTags: true });
   assert.equal(forced.child._type, "GraphValueLeaf");
-  assert.equal(CjsGraph.get(holder, { full: true }).child._type, undefined);
+  assert.equal(CjsGraph.get(holder, { allowedOrigins: ClassInfo.typedOrigins, full: true }).child._type, undefined);
 });
 
 test("get omits an empty indexed slot and reads a filled one", () =>
@@ -237,7 +248,7 @@ test("get omits an empty indexed slot and reads a filled one", () =>
   const holder = new Holder();
   holder.slots[1] = leaf("slot");
 
-  const values = CjsGraph.get(holder, { full: true });
+  const values = CjsGraph.get(holder, { allowedOrigins: ClassInfo.typedOrigins, full: true });
   assert.equal(Object.hasOwn(values, "first"), false);
   assert.equal(values.second.name, "slot");
 });
@@ -247,7 +258,7 @@ test("get refuses an unregistered object rather than dropping it", () =>
   class Unknown {}
   const holder = new Holder();
   holder.other = new Unknown();
-  assert.throws(() => CjsGraph.get(holder, { full: true }), /Unknown graph class/);
+  assert.throws(() => CjsGraph.get(holder, { allowedOrigins: ClassInfo.typedOrigins, full: true }), /Unknown graph class/);
 });
 
 test("struct handler writes an embedded object", () =>
@@ -257,7 +268,7 @@ test("struct handler writes an embedded object", () =>
     row = new Row();
   }
   CjsGraph.define(Embed, { name: "GraphValueEmbed", members: [ { name: "row", type: "rawStruct", edge: { kind: "embed", type: Row } } ] });
-  assert.deepEqual(CjsGraph.get(new Embed(), { full: true }), { row: { value: 0 } });
+  assert.deepEqual(CjsGraph.get(new Embed(), { allowedOrigins: ClassInfo.typedOrigins, full: true }), { row: { value: 0 } });
 });
 
 test("set skips equal members, records changed ones and returns false when nothing changed", () =>
@@ -265,30 +276,30 @@ test("set skips equal members, records changed ones and returns false when nothi
   const object = leaf("a", 2);
   const position = object.position;
 
-  assert.equal(CjsGraph.set(object, { name: "a", weight: 2, position: [ 0, 0, 0 ] }), false);
-  assert.deepEqual(CjsGraph.set(object, { name: "b", position: [ 1, 2, 3 ] }), { name: "b", position: [ 1, 2, 3 ] });
+  assert.equal(CjsGraph.set(object, { name: "a", weight: 2, position: [ 0, 0, 0 ] }, { allowedOrigins: ClassInfo.typedOrigins }), false);
+  assert.deepEqual(CjsGraph.set(object, { name: "b", position: [ 1, 2, 3 ] }, { allowedOrigins: ClassInfo.typedOrigins }), { name: "b", position: [ 1, 2, 3 ] });
   assert.equal(object.position, position, "typed storage keeps its identity");
-  assert.equal(CjsGraph.set(object, { name: "b" }), false);
-  assert.equal(CjsGraph.set(object, null), false);
-  assert.equal(CjsGraph.set(object, {}), false);
+  assert.equal(CjsGraph.set(object, { name: "b" }, { allowedOrigins: ClassInfo.typedOrigins }), false);
+  assert.equal(CjsGraph.set(object, null, { allowedOrigins: ClassInfo.typedOrigins }), false);
+  assert.equal(CjsGraph.set(object, {}, { allowedOrigins: ClassInfo.typedOrigins }), false);
 });
 
 test("set refuses what is not valid input, leaving the handler unasked", () =>
 {
   const object = leaf("a");
 
-  assert.throws(() => CjsGraph.set(object, { weight: "heavy" }), /Invalid value for graph member: GraphValueLeaf.weight/);
-  assert.throws(() => CjsGraph.set(object, { position: [ 1, 2 ] }), /Invalid value/);
-  assert.throws(() => CjsGraph.set(object, { name: 12 }), /Invalid value/);
-  assert.throws(() => CjsGraph.set(new Holder(), { child: [] }), /Invalid value/);
-  assert.throws(() => CjsGraph.set(new Holder(), { items: {} }), /Invalid value/);
+  assert.throws(() => CjsGraph.set(object, { weight: "heavy" }, { allowedOrigins: ClassInfo.typedOrigins }), /Invalid value for graph member: GraphValueLeaf.weight/);
+  assert.throws(() => CjsGraph.set(object, { position: [ 1, 2 ] }, { allowedOrigins: ClassInfo.typedOrigins }), /Invalid value/);
+  assert.throws(() => CjsGraph.set(object, { name: 12 }, { allowedOrigins: ClassInfo.typedOrigins }), /Invalid value/);
+  assert.throws(() => CjsGraph.set(new Holder(), { child: [] }, { allowedOrigins: ClassInfo.typedOrigins }), /Invalid value/);
+  assert.throws(() => CjsGraph.set(new Holder(), { items: {} }, { allowedOrigins: ClassInfo.typedOrigins }), /Invalid value/);
   assert.equal(object.name, "a");
 
-  assert.throws(() => CjsGraph.set(object, leaf("live")), /requires plain values/);
-  assert.throws(() => CjsGraph.set(object, []), /requires plain values/);
-  assert.throws(() => CjsGraph.set(object, { nothing: 1 }), /Unknown graph member/);
+  assert.throws(() => CjsGraph.set(object, leaf("live"), { allowedOrigins: ClassInfo.typedOrigins }), /requires plain values/);
+  assert.throws(() => CjsGraph.set(object, [], { allowedOrigins: ClassInfo.typedOrigins }), /requires plain values/);
+  assert.throws(() => CjsGraph.set(object, { nothing: 1 }, { allowedOrigins: ClassInfo.typedOrigins }), /Unknown graph member/);
 
-  assert.deepEqual(CjsGraph.set(object, { name: 12 }, { validate: false }), { name: "12" });
+  assert.deepEqual(CjsGraph.set(object, { name: 12 }, { allowedOrigins: ClassInfo.typedOrigins, validate: false }), { name: "12" });
 });
 
 test("set reads a bag into the held object, recording a nested bag", () =>
@@ -296,10 +307,10 @@ test("set reads a bag into the held object, recording a nested bag", () =>
   const holder = new Holder();
   const child = holder.child = leaf("a");
 
-  assert.deepEqual(CjsGraph.set(holder, { child: { name: "b" } }), { child: { name: "b" } });
+  assert.deepEqual(CjsGraph.set(holder, { child: { name: "b" } }, { allowedOrigins: ClassInfo.typedOrigins }), { child: { name: "b" } });
   assert.equal(holder.child, child);
   assert.equal(child.name, "b");
-  assert.equal(CjsGraph.set(holder, { child: { name: "b" } }), false);
+  assert.equal(CjsGraph.set(holder, { child: { name: "b" } }, { allowedOrigins: ClassInfo.typedOrigins }), false);
 });
 
 test("set replaces a reference, recording the live object", () =>
@@ -307,17 +318,17 @@ test("set replaces a reference, recording the live object", () =>
   const holder = new Holder();
   const live = leaf("live");
 
-  assert.deepEqual(CjsGraph.set(holder, { child: live }), { child: live });
+  assert.deepEqual(CjsGraph.set(holder, { child: live }, { allowedOrigins: ClassInfo.typedOrigins }), { child: live });
   assert.equal(holder.child, live);
-  assert.equal(CjsGraph.set(holder, { child: live }), false);
+  assert.equal(CjsGraph.set(holder, { child: live }, { allowedOrigins: ClassInfo.typedOrigins }), false);
 
-  const changes = CjsGraph.set(holder, { child: { _type: "GraphValueSpecial", extra: 4 } });
+  const changes = CjsGraph.set(holder, { child: { _type: "GraphValueSpecial", extra: 4 } }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(holder.child.constructor, Special);
   assert.equal(changes.child, holder.child);
 
-  assert.deepEqual(CjsGraph.set(holder, { child: null }), { child: null });
+  assert.deepEqual(CjsGraph.set(holder, { child: null }, { allowedOrigins: ClassInfo.typedOrigins }), { child: null });
   assert.equal(holder.child, null);
-  assert.equal(CjsGraph.set(holder, { child: null }), false);
+  assert.equal(CjsGraph.set(holder, { child: null }, { allowedOrigins: ClassInfo.typedOrigins }), false);
 });
 
 test("set writes through an indexed slot", () =>
@@ -325,7 +336,7 @@ test("set writes through an indexed slot", () =>
   const holder = new Holder();
   const slots = holder.slots;
 
-  CjsGraph.set(holder, { second: { name: "slot" } });
+  CjsGraph.set(holder, { second: { name: "slot" } }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(holder.slots, slots);
   assert.equal(holder.slots[1].name, "slot");
   assert.equal(holder.slots[0], null);
@@ -338,7 +349,7 @@ test("a plain array replaces a list in place: objects stay, bags are new, the re
   const stays = leaf("stays"), removed = leaf("removed");
   items.push(stays, removed);
 
-  const changes = CjsGraph.set(holder, { items: [ { name: "new" }, stays ] });
+  const changes = CjsGraph.set(holder, { items: [ { name: "new" }, stays ] }, { allowedOrigins: ClassInfo.typedOrigins });
 
   assert.equal(holder.items, items, "list storage keeps its identity");
   assert.equal(items.length, 2);
@@ -355,9 +366,9 @@ test("order counts: the same objects in another order are a change, reordered in
   const a = leaf("a"), b = leaf("b"), c = leaf("c");
   items.push(a, b, c);
 
-  assert.equal(CjsGraph.set(holder, { items: [ a, b, c ] }), false);
+  assert.equal(CjsGraph.set(holder, { items: [ a, b, c ] }, { allowedOrigins: ClassInfo.typedOrigins }), false);
 
-  const changes = CjsGraph.set(holder, { items: [ b, c, a ] });
+  const changes = CjsGraph.set(holder, { items: [ b, c, a ] }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.notEqual(changes, false);
   assert.deepEqual(changes.items, [ b, c, a ]);
   assert.equal(holder.items, items);
@@ -372,12 +383,12 @@ test("a null empties a list in place, and a member holding no list stays that wa
   const items = holder.items;
   items.push(leaf("a"));
 
-  assert.deepEqual(CjsGraph.set(holder, { items: null }), { items: [] });
+  assert.deepEqual(CjsGraph.set(holder, { items: null }, { allowedOrigins: ClassInfo.typedOrigins }), { items: [] });
   assert.equal(holder.items, items);
   assert.equal(items.length, 0);
 
   holder.items = null;
-  assert.equal(CjsGraph.set(holder, { items: null }), false);
+  assert.equal(CjsGraph.set(holder, { items: null }, { allowedOrigins: ClassInfo.typedOrigins }), false);
   assert.equal(holder.items, null);
 });
 
@@ -387,19 +398,19 @@ test("a list that already matches is no change, including bags and live items", 
   const first = leaf("a", 2);
   holder.items.push(first);
 
-  assert.equal(CjsGraph.set(holder, { items: [ first ] }), false);
-  assert.equal(CjsGraph.set(holder, { items: CjsGraph.get(holder, { full: true }).items }), false);
-  assert.equal(CjsGraph.set(holder, { items: holder.items }), false);
+  assert.equal(CjsGraph.set(holder, { items: [ first ] }, { allowedOrigins: ClassInfo.typedOrigins }), false);
+  assert.equal(CjsGraph.set(holder, { items: CjsGraph.get(holder, { allowedOrigins: ClassInfo.typedOrigins, full: true }).items }, { allowedOrigins: ClassInfo.typedOrigins }), false);
+  assert.equal(CjsGraph.set(holder, { items: holder.items }, { allowedOrigins: ClassInfo.typedOrigins }), false);
   assert.equal(holder.items[0], first);
 
   // A bag has no identity, so a changed bag is a new object: never positional.
-  CjsGraph.set(holder, { items: [ { name: "b" } ] });
+  CjsGraph.set(holder, { items: [ { name: "b" } ] }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.notEqual(holder.items[0], first);
   assert.equal(holder.items[0].weight, 1);
 
-  CjsGraph.set(holder, { items: null });
+  CjsGraph.set(holder, { items: null }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.deepEqual(holder.items, []);
-  assert.equal(CjsGraph.set(holder, { items: null }), false);
+  assert.equal(CjsGraph.set(holder, { items: null }, { allowedOrigins: ClassInfo.typedOrigins }), false);
 });
 
 test("IsEqual decides what changed: a difference inside Carbon's tolerance is no change", () =>
@@ -411,10 +422,10 @@ test("IsEqual decides what changed: a difference inside Carbon's tolerance is no
   const nudged = 1 + 1e-7;
   assert.equal(float.IsEqual(1, nudged), true);
   assert.equal(float.IsExactEqual(1, nudged), false);
-  assert.equal(CjsGraph.set(first, { weight: nudged }), false);
-  assert.equal(CjsGraph.set(holder, { items: [ { weight: nudged } ] }), false);
+  assert.equal(CjsGraph.set(first, { weight: nudged }, { allowedOrigins: ClassInfo.typedOrigins }), false);
+  assert.equal(CjsGraph.set(holder, { items: [ { weight: nudged } ] }, { allowedOrigins: ClassInfo.typedOrigins }), false);
   assert.equal(holder.items[0], first);
-  assert.notEqual(CjsGraph.set(first, { weight: 1.5 }), false);
+  assert.notEqual(CjsGraph.set(first, { weight: 1.5 }, { allowedOrigins: ClassInfo.typedOrigins }), false);
 });
 
 test("a list comparison validates the values it reads", () =>
@@ -422,7 +433,7 @@ test("a list comparison validates the values it reads", () =>
   const holder = new Holder();
   holder.items.push(leaf("a"));
 
-  assert.throws(() => CjsGraph.set(holder, { items: [ { weight: "heavy" } ] }), /Invalid value for graph member: GraphValueLeaf.weight/);
+  assert.throws(() => CjsGraph.set(holder, { items: [ { weight: "heavy" } ] }, { allowedOrigins: ClassInfo.typedOrigins }), /Invalid value for graph member: GraphValueLeaf.weight/);
 });
 
 test("structure list rows reuse their position, and record what changed", () =>
@@ -431,15 +442,15 @@ test("structure list rows reuse their position, and record what changed", () =>
   const row = new Row();
   holder.rows.push(row);
 
-  assert.equal(CjsGraph.set(holder, { rows: [ { value: 0 } ] }), false);
+  assert.equal(CjsGraph.set(holder, { rows: [ { value: 0 } ] }, { allowedOrigins: ClassInfo.typedOrigins }), false);
 
-  const changes = CjsGraph.set(holder, { rows: [ { value: 5 }, { value: 6 } ] });
+  const changes = CjsGraph.set(holder, { rows: [ { value: 5 }, { value: 6 } ] }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(holder.rows[0], row);
   assert.equal(row.value, 5);
   assert.equal(holder.rows[1].constructor, Row);
   assert.deepEqual(changes, { rows: [ row, holder.rows[1] ] });
 
-  CjsGraph.set(holder, { rows: [ { value: 5 } ] });
+  CjsGraph.set(holder, { rows: [ { value: 5 } ] }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(holder.rows.length, 1);
 });
 
@@ -456,21 +467,21 @@ test("an embedded object keeps its identity, ignores null and copies a live obje
   ] });
 
   const embed = new Embed(), row = embed.row;
-  assert.deepEqual(CjsGraph.set(embed, { row: { value: 3 } }), { row: { value: 3 } });
+  assert.deepEqual(CjsGraph.set(embed, { row: { value: 3 } }, { allowedOrigins: ClassInfo.typedOrigins }), { row: { value: 3 } });
   assert.equal(embed.row, row);
-  assert.equal(CjsGraph.set(embed, { row: null }), false);
+  assert.equal(CjsGraph.set(embed, { row: null }, { allowedOrigins: ClassInfo.typedOrigins }), false);
   assert.equal(embed.row, row);
 
   const live = new Row();
   live.value = 8;
-  CjsGraph.set(embed, { row: live });
+  CjsGraph.set(embed, { row: live }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(embed.row, row);
   assert.equal(row.value, 8);
 
-  CjsGraph.set(embed, { empty: { value: 1 } });
+  CjsGraph.set(embed, { empty: { value: 1 } }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(embed.empty.constructor, Row);
 
-  assert.throws(() => CjsGraph.set(embed, { row: { _type: "GraphValueLeaf" } }), /Expected GraphValueRow/);
+  assert.throws(() => CjsGraph.set(embed, { row: { _type: "GraphValueLeaf" } }, { allowedOrigins: ClassInfo.typedOrigins }), /Expected GraphValueRow/);
 });
 
 test("forward _refs fill rows by value, chain through waiting rows, and record the rows", () =>
@@ -495,7 +506,7 @@ test("forward _refs fill rows by value, chain through waiting rows, and record t
     rows: [ { _ref: 4 } ],
     more: [ { _id: 9, value: 1 }, { _ref: 4 } ],
     source: { _id: 4, value: 7 }
-  });
+  }, { allowedOrigins: ClassInfo.typedOrigins });
 
   assert.equal(object.rows[0], held, "the held row is filled, not replaced");
   assert.equal(held.value, 7);
@@ -509,7 +520,7 @@ test("forward _refs fill rows by value, chain through waiting rows, and record t
     rows: [ { _ref: 1 } ],
     more: [ { _id: 1, _ref: 2 } ],
     source: { _id: 2, value: 3 }
-  });
+  }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(chained.more[0].value, 3);
   assert.equal(chained.rows[0].value, 3, "the waiter on a waiter sees the final value");
 
@@ -519,11 +530,11 @@ test("forward _refs fill rows by value, chain through waiting rows, and record t
     more: [ { _id: 1, _ref: 2 } ],
     rows: [ { _ref: 1 } ],
     source: { _id: 2, value: 3 }
-  });
+  }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(reversed.rows[0].value, 3);
 
-  assert.throws(() => CjsGraph.set(new Rows(), { rows: [ { _ref: 8 } ] }), /Unresolved _ref: 8/);
-  assert.throws(() => CjsGraph.from(Rows, { rows: [ { _ref: 8 } ], source: { _id: 8, _type: "GraphValueLeaf" } }), /not assignable/);
+  assert.throws(() => CjsGraph.set(new Rows(), { rows: [ { _ref: 8 } ] }, { allowedOrigins: ClassInfo.typedOrigins }), /Unresolved _ref: 8/);
+  assert.throws(() => CjsGraph.from(Rows, { rows: [ { _ref: 8 } ], source: { _id: 8, _type: "GraphValueLeaf" } }, { allowedOrigins: ClassInfo.typedOrigins }), /not assignable/);
 });
 
 test("a forward _ref on an embedded member fills it, keeping its identity", () =>
@@ -541,7 +552,7 @@ test("a forward _ref on an embedded member fills it, keeping its identity", () =
   ] });
 
   const embed = new Embed(), row = embed.row;
-  const changes = CjsGraph.set(embed, { row: { _ref: 6 }, empty: { _ref: 6 }, source: { _id: 6, value: 2 } });
+  const changes = CjsGraph.set(embed, { row: { _ref: 6 }, empty: { _ref: 6 }, source: { _id: 6, value: 2 } }, { allowedOrigins: ClassInfo.typedOrigins });
 
   assert.equal(embed.row, row);
   assert.equal(row.value, 2);
@@ -553,19 +564,19 @@ test("a forward _ref on an embedded member fills it, keeping its identity", () =
 
 test("from creates declared and tagged classes; an unknown class is an error", () =>
 {
-  const object = CjsGraph.from(Leaf, { name: "a", position: [ 1, 2, 3 ] });
+  const object = CjsGraph.from(Leaf, { name: "a", position: [ 1, 2, 3 ] }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(object.constructor, Leaf);
   assert.equal(object.position.constructor, Float32Array);
 
-  assert.equal(CjsGraph.from("GraphValueLeaf", {}).constructor, Leaf);
-  assert.equal(CjsGraph.from(null, { _type: "GraphValueSpecial" }).constructor, Special);
-  assert.equal(CjsGraph.from(Leaf, { _type: "GraphValueSpecial" }).constructor, Special);
-  assert.equal(CjsGraph.from(Leaf, null).constructor, Leaf);
+  assert.equal(CjsGraph.from("GraphValueLeaf", {}, { allowedOrigins: ClassInfo.typedOrigins }).constructor, Leaf);
+  assert.equal(CjsGraph.from(null, { _type: "GraphValueSpecial" }, { allowedOrigins: ClassInfo.typedOrigins }).constructor, Special);
+  assert.equal(CjsGraph.from(Leaf, { _type: "GraphValueSpecial" }, { allowedOrigins: ClassInfo.typedOrigins }).constructor, Special);
+  assert.equal(CjsGraph.from(Leaf, null, { allowedOrigins: ClassInfo.typedOrigins }).constructor, Leaf);
 
-  assert.throws(() => CjsGraph.from(null, {}), /names no class/);
-  assert.throws(() => CjsGraph.from(null, { _type: "GraphValueNothing" }), /Unknown graph class: GraphValueNothing/);
-  assert.throws(() => CjsGraph.from(Leaf, { _type: "GraphValueRow" }), /not assignable/);
-  assert.throws(() => CjsGraph.from(Holder, { items: [ { _type: "GraphValueNothing" } ] }), /Unknown graph class/);
+  assert.throws(() => CjsGraph.from(null, {}, { allowedOrigins: ClassInfo.typedOrigins }), /names no class/);
+  assert.throws(() => CjsGraph.from(null, { _type: "GraphValueNothing" }, { allowedOrigins: ClassInfo.typedOrigins }), /Unknown graph class: GraphValueNothing/);
+  assert.throws(() => CjsGraph.from(Leaf, { _type: "GraphValueRow" }, { allowedOrigins: ClassInfo.typedOrigins }), /not assignable/);
+  assert.throws(() => CjsGraph.from(Holder, { items: [ { _type: "GraphValueNothing" } ] }, { allowedOrigins: ClassInfo.typedOrigins }), /Unknown graph class/);
 });
 
 test("shared references, cycles and forward references rebuild the same topology", () =>
@@ -582,10 +593,10 @@ test("shared references, cycles and forward references rebuild the same topology
     { name: "friend", type: "rootRef", edge: { kind: "ref", type: Node } }
   ] });
 
-  const ring = CjsGraph.from(Node, { _id: 1, name: "a", next: { name: "b", next: { _ref: 1 } } });
+  const ring = CjsGraph.from(Node, { _id: 1, name: "a", next: { name: "b", next: { _ref: 1 } } }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(ring.next.next, ring);
 
-  const forward = CjsGraph.from(Node, { name: "a", next: { _ref: 2 }, friend: { _id: 2, name: "b" } });
+  const forward = CjsGraph.from(Node, { name: "a", next: { _ref: 2 }, friend: { _id: 2, name: "b" } }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(forward.next, forward.friend);
   assert.equal(forward.next.name, "b");
 
@@ -593,15 +604,15 @@ test("shared references, cycles and forward references rebuild the same topology
   const holder = new Holder();
   holder.child = shared;
   holder.items.push(shared, leaf("own"));
-  const built = CjsGraph.from(Holder, CjsGraph.get(holder, { full: true }));
+  const built = CjsGraph.from(Holder, CjsGraph.get(holder, { allowedOrigins: ClassInfo.typedOrigins, full: true }), { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(built.items[0], built.child);
   assert.notEqual(built.items[1], built.child);
 
-  const list = CjsGraph.from(Holder, { items: [ { _ref: 3 }, { name: "x" } ], child: { _id: 3, name: "later" } });
+  const list = CjsGraph.from(Holder, { items: [ { _ref: 3 }, { name: "x" } ], child: { _id: 3, name: "later" } }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(list.items[0], list.child);
 
-  assert.throws(() => CjsGraph.from(Node, { next: { _ref: 9 } }), /Unresolved _ref: 9/);
-  assert.throws(() => CjsGraph.from(Holder, { child: { _ref: 1 }, other: { _id: 1, _type: "GraphValueRow" } }), /not assignable/);
+  assert.throws(() => CjsGraph.from(Node, { next: { _ref: 9 } }, { allowedOrigins: ClassInfo.typedOrigins }), /Unresolved _ref: 9/);
+  assert.throws(() => CjsGraph.from(Holder, { child: { _ref: 1 }, other: { _id: 1, _type: "GraphValueRow" } }, { allowedOrigins: ClassInfo.typedOrigins }), /not assignable/);
 });
 
 test("a forward reference is in the change record, nested through its parents", () =>
@@ -613,7 +624,7 @@ test("a forward reference is in the change record, nested through its parents", 
     child: { _ref: 5 },
     items: [ { _ref: 5 } ],
     other: { _id: 5, _type: "GraphValueLeaf", name: "target" }
-  });
+  }, { allowedOrigins: ClassInfo.typedOrigins });
 
   assert.equal(holder.child, holder.other);
   assert.equal(holder.items[0], holder.other);
@@ -637,7 +648,7 @@ test("copyOverride shares what it returns, as Copier's m_override does, and the 
     if (object === shared) return object;
   };
 
-  const clone = CjsGraph.clone(holder, { copyOverride });
+  const clone = CjsGraph.clone(holder, { allowedOrigins: ClassInfo.typedOrigins, copyOverride });
   assert.equal(clone.child, shared, "held by reference, not copied");
   assert.equal(clone.items[0], shared);
   assert.notEqual(clone.items[1], copied);
@@ -645,14 +656,14 @@ test("copyOverride shares what it returns, as Copier's m_override does, and the 
   assert.deepEqual(asked, [ "shared", "shared", "copied" ], "asked at every sight, as CopyTo does");
 
   const target = new Holder();
-  assert.notEqual(CjsGraph.copy(holder, target, { copyOverride }), false);
+  assert.notEqual(CjsGraph.copy(holder, target, { allowedOrigins: ClassInfo.typedOrigins, copyOverride }), false);
   assert.equal(target.child, shared);
 
   const failing = () => { throw new Error("override failed"); };
-  assert.throws(() => CjsGraph.clone(holder, { copyOverride: failing }), /override failed/);
+  assert.throws(() => CjsGraph.clone(holder, { allowedOrigins: ClassInfo.typedOrigins, copyOverride: failing }), /override failed/);
 
   // Without the option nothing outside the source is shared.
-  assert.notEqual(CjsGraph.clone(holder).child, shared);
+  assert.notEqual(CjsGraph.clone(holder, { allowedOrigins: ClassInfo.typedOrigins }).child, shared);
 });
 
 test("an exact registration takes precedence over a standalone graph name until it is removed", () =>
@@ -708,9 +719,9 @@ test("clone rebuilds a separate graph, and copy writes into a target, keeping id
   holder.items.push(shared);
   holder.rows.push(new Row());
 
-  const clone = CjsGraph.clone(holder);
+  const clone = CjsGraph.clone(holder, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(clone.constructor, Holder);
-  assert.deepEqual(CjsGraph.get(clone, { full: true }), CjsGraph.get(holder, { full: true }));
+  assert.deepEqual(CjsGraph.get(clone, { allowedOrigins: ClassInfo.typedOrigins, full: true }), CjsGraph.get(holder, { allowedOrigins: ClassInfo.typedOrigins, full: true }));
   assert.notEqual(clone.child, shared);
   assert.equal(clone.items[0], clone.child, "sharing inside the graph is kept");
   assert.equal(clone.other.constructor, Special);
@@ -718,7 +729,7 @@ test("clone rebuilds a separate graph, and copy writes into a target, keeping id
 
   const target = new Holder();
   const items = target.items;
-  const changes = CjsGraph.copy(holder, target);
+  const changes = CjsGraph.copy(holder, target, { allowedOrigins: ClassInfo.typedOrigins });
   assert.notEqual(changes, false);
   assert.equal(target.items, items);
   assert.equal(target.name, "h");
@@ -742,21 +753,21 @@ test("clone replaces constructor structure-list rows like Copier, while from sti
     {
       const source = new Seeded();
       source.rows = values.map(value => Object.assign(new Row(), { value }));
-      const bag = CjsGraph.get(source, { full: true });
-      const loaded = CjsGraph.from(Seeded, bag);
+      const bag = CjsGraph.get(source, { allowedOrigins: ClassInfo.typedOrigins, full: true });
+      const loaded = CjsGraph.from(Seeded, bag, { allowedOrigins: ClassInfo.typedOrigins });
       assert.deepEqual(loaded.rows.map(row => row.value), [ 10, 20 ].concat(values), "CE-240: loads append");
 
       // Copier.cpp:37-40, 194-197 reaches BlueStructureList.h:185-195: vector assignment, not append.
       const copied = new Seeded();
-      CjsGraph.copy(source, copied);
+      CjsGraph.copy(source, copied, { allowedOrigins: ClassInfo.typedOrigins });
       assert.deepEqual(copied.rows.map(row => row.value), values);
 
-      const cloned = CjsGraph.clone(source);
+      const cloned = CjsGraph.clone(source, { allowedOrigins: ClassInfo.typedOrigins });
       assert.deepEqual(cloned.rows.map(row => row.value), values);
-      assert.deepEqual(CjsGraph.get(cloned, { full: true }), CjsGraph.get(copied, { full: true }));
+      assert.deepEqual(CjsGraph.get(cloned, { allowedOrigins: ClassInfo.typedOrigins, full: true }), CjsGraph.get(copied, { allowedOrigins: ClassInfo.typedOrigins, full: true }));
       assert.notEqual(cloned.rows, source.rows);
       for (let i = 0; i < source.rows.length; i++) assert.notEqual(cloned.rows[i], source.rows[i]);
-      assert.deepEqual(CjsGraph.clone(cloned).rows.map(row => row.value), values, "repeated cloning does not accumulate defaults");
+      assert.deepEqual(CjsGraph.clone(cloned, { allowedOrigins: ClassInfo.typedOrigins }).rows.map(row => row.value), values, "repeated cloning does not accumulate defaults");
       if (cloned.rows.length) cloned.rows[0].value = 99;
       assert.deepEqual(source.rows.map(row => row.value), values, "source rows remain independent");
     });
@@ -774,27 +785,27 @@ test("ICjsGraphRoot forwards every operation and holds per-object state", () =>
   CjsGraph.define(Rooted, { name: "GraphValueRooted", members: [ { name: "name", type: "string" }, { name: "weight", type: "float32" } ] });
   CjsGraph.define(Derived, { name: "GraphValueRootedDerived", chainTo: "GraphValueRooted" });
 
-  const object = Rooted.from({ name: "a" });
+  const object = Rooted.from({ name: "a" }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(object.constructor, Rooted);
   assert.equal(object.__cjs, null);
-  assert.deepEqual(object.GetValues({ full: true }), { name: "a", weight: 1 });
-  assert.deepEqual(object.SetValues({ weight: 2, name: "b" }), { weight: 2, name: "b" });
-  assert.equal(object.SetValues({ name: "b" }), false);
+  assert.deepEqual(object.GetValues({ allowedOrigins: ClassInfo.typedOrigins, full: true }), { name: "a", weight: 1 });
+  assert.deepEqual(object.SetValues({ weight: 2, name: "b" }, { allowedOrigins: ClassInfo.typedOrigins }), { weight: 2, name: "b" });
+  assert.equal(object.SetValues({ name: "b" }, { allowedOrigins: ClassInfo.typedOrigins }), false);
   assert.equal(object.CommitValues(), undefined);
   assert.equal(object.CommitValues("name"), undefined);
   for (const gone of [ "GetValue", "SetValue", "UpdateValues", "Copy", "Clone" ]) assert.equal(gone in object, false, `${gone} is gone`);
 
   // The state is no member: values leave it out, and a clone or a copy starts with none.
   const state = CjsGraph.getState(object);
-  assert.equal("__cjs" in object.GetValues({ full: true }), false);
+  assert.equal("__cjs" in object.GetValues({ allowedOrigins: ClassInfo.typedOrigins, full: true }), false);
 
-  const clone = object.CloneValues();
+  const clone = object.CloneValues({ allowedOrigins: ClassInfo.typedOrigins });
   assert.notEqual(clone, object);
   assert.equal(clone.__cjs, null);
-  assert.deepEqual(clone.GetValues({ full: true }), object.GetValues({ full: true }));
+  assert.deepEqual(clone.GetValues({ allowedOrigins: ClassInfo.typedOrigins, full: true }), object.GetValues({ allowedOrigins: ClassInfo.typedOrigins, full: true }));
 
   const target = new Rooted();
-  assert.deepEqual(target.CopyValues(object), { name: "b", weight: 2 });
+  assert.deepEqual(target.CopyValues(object, { allowedOrigins: ClassInfo.typedOrigins }), { name: "b", weight: 2 });
   assert.equal(target.__cjs, null);
   assert.equal(object.__cjs, state);
 
@@ -809,27 +820,27 @@ test("a class static is the graph's door with one check: exactly that class, and
   class Derived extends Base {}
   CjsGraph.define(Base, { name: "GraphDoorBase", members: [ { name: "name", type: "string" } ] });
   CjsGraph.define(Derived, { name: "GraphDoorDerived", chainTo: "GraphDoorBase" });
-  const base = Base.from({ name: "a" }), derived = Derived.from({ name: "d", _type: "GraphDoorDerived" });
+  const base = Base.from({ name: "a" }, { allowedOrigins: ClassInfo.typedOrigins }), derived = Derived.from({ name: "d", _type: "GraphDoorDerived" }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(derived.constructor, Derived);
 
-  assert.deepEqual(Base.get(base, { full: true }), CjsGraph.get(base, { full: true }));
-  assert.deepEqual(Base.set(base, { name: "b" }), { name: "b" });
-  assert.equal(Base.set(base, { name: "b", _type: "GraphDoorBase" }), false);
-  const clone = Base.clone(base);
+  assert.deepEqual(Base.get(base, { allowedOrigins: ClassInfo.typedOrigins, full: true }), CjsGraph.get(base, { allowedOrigins: ClassInfo.typedOrigins, full: true }));
+  assert.deepEqual(Base.set(base, { name: "b" }, { allowedOrigins: ClassInfo.typedOrigins }), { name: "b" });
+  assert.equal(Base.set(base, { name: "b", _type: "GraphDoorBase" }, { allowedOrigins: ClassInfo.typedOrigins }), false);
+  const clone = Base.clone(base, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(clone.constructor, Base);
   assert.equal(clone.name, "b");
-  assert.deepEqual(Base.copy(base, new Base()), { name: "b" });
+  assert.deepEqual(Base.copy(base, new Base(), { allowedOrigins: ClassInfo.typedOrigins }), { name: "b" });
 
   for (const refused of [
-    () => Base.get(derived), () => Base.set(derived, { name: "x" }), () => Base.clone(derived),
-    () => Base.copy(derived, new Base()), () => Base.copy(base, new Derived()), () => Base.get(null), () => Derived.get(base)
+    () => Base.get(derived, { allowedOrigins: ClassInfo.typedOrigins }), () => Base.set(derived, { name: "x" }, { allowedOrigins: ClassInfo.typedOrigins }), () => Base.clone(derived, { allowedOrigins: ClassInfo.typedOrigins }),
+    () => Base.copy(derived, new Base(), { allowedOrigins: ClassInfo.typedOrigins }), () => Base.copy(base, new Derived(), { allowedOrigins: ClassInfo.typedOrigins }), () => Base.get(null, { allowedOrigins: ClassInfo.typedOrigins }), () => Derived.get(base, { allowedOrigins: ClassInfo.typedOrigins })
   ]) assert.throws(refused, /takes exactly its own class/);
-  for (const refused of [ () => Base.from({ _type: "GraphDoorDerived" }), () => Base.set(base, { _type: "GraphDoorDerived" }) ])
+  for (const refused of [ () => Base.from({ _type: "GraphDoorDerived" }, { allowedOrigins: ClassInfo.typedOrigins }), () => Base.set(base, { _type: "GraphDoorDerived" }, { allowedOrigins: ClassInfo.typedOrigins }) ])
     assert.throws(refused, /takes values of its own class, not _type GraphDoorDerived/);
   assert.equal(derived.name, "d", "a refused write changes nothing");
 
   // The graph's own doors take any registered object.
-  assert.deepEqual(CjsGraph.get(derived, { full: true }), { name: "d" });
+  assert.deepEqual(CjsGraph.get(derived, { allowedOrigins: ClassInfo.typedOrigins, full: true }), { name: "d" });
 });
 
 test("an interface a definition names counts as assignable, without inheritance", () =>
@@ -848,10 +859,10 @@ test("an interface a definition names counts as assignable, without inheritance"
 
   const holds = new Holds();
   holds.held = new Mapped();
-  assert.deepEqual(CjsGraph.get(holds, { full: true, typeTags: true }).held, { _type: "GraphValueMapped" });
+  assert.deepEqual(CjsGraph.get(holds, { allowedOrigins: ClassInfo.typedOrigins, full: true, typeTags: true }).held, { _type: "GraphValueMapped" });
 
   holds.held = new Unmapped();
-  assert.throws(() => CjsGraph.get(holds, { full: true }), /not assignable/);
+  assert.throws(() => CjsGraph.get(holds, { allowedOrigins: ClassInfo.typedOrigins, full: true }), /not assignable/);
 });
 
 test("a list of values reads, writes and compares through its item handler", () =>
@@ -868,20 +879,20 @@ test("a list of values reads, writes and compares through its item handler", () 
 
   const object = new Transforms(), first = object.transforms[0];
 
-  assert.deepEqual(CjsGraph.get(object, { full: true }), { transforms: [ [ 0, 0, 0 ] ], names: [] });
-  assert.equal(CjsGraph.set(object, { transforms: [ [ 0, 0, 0 ] ], names: [] }), false);
+  assert.deepEqual(CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins, full: true }), { transforms: [ [ 0, 0, 0 ] ], names: [] });
+  assert.equal(CjsGraph.set(object, { transforms: [ [ 0, 0, 0 ] ], names: [] }, { allowedOrigins: ClassInfo.typedOrigins }), false);
 
-  const changes = CjsGraph.set(object, { transforms: [ [ 1, 2, 3 ], [ 4, 5, 6 ] ], names: [ "a" ] });
+  const changes = CjsGraph.set(object, { transforms: [ [ 1, 2, 3 ], [ 4, 5, 6 ] ], names: [ "a" ] }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.deepEqual(changes, { transforms: [ [ 1, 2, 3 ], [ 4, 5, 6 ] ], names: [ "a" ] });
   assert.equal(object.transforms[0], first, "element storage is kept");
   assert.equal(object.transforms[1].constructor, Float32Array);
 
-  CjsGraph.set(object, { transforms: [ [ 1, 2, 3 ] ], names: [ null ] });
+  CjsGraph.set(object, { transforms: [ [ 1, 2, 3 ] ], names: [ null ] }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(object.transforms.length, 1);
   assert.equal(object.names[0], null);
 
-  assert.throws(() => CjsGraph.set(object, { names: [ 1 ] }), /Invalid value/);
-  assert.throws(() => CjsGraph.set(object, { names: "a" }), /Invalid value/);
+  assert.throws(() => CjsGraph.set(object, { names: [ 1 ] }, { allowedOrigins: ClassInfo.typedOrigins }), /Invalid value/);
+  assert.throws(() => CjsGraph.set(object, { names: "a" }, { allowedOrigins: ClassInfo.typedOrigins }), /Invalid value/);
 });
 
 test("a Map of objects behaves as a list keyed by name", () =>
@@ -900,31 +911,31 @@ test("a Map of objects behaves as a list keyed by name", () =>
   entries.set("a", stays);
   entries.set("gone", leaf("gone"));
 
-  assert.deepEqual(CjsGraph.get(object, { full: true }).entries.a.name, "stays");
+  assert.deepEqual(CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins, full: true }).entries.a.name, "stays");
   assert.equal(CjsGraph.traverse(object, () => {}), 3);
 
-  const changes = CjsGraph.set(object, { entries: { a: stays, b: { name: "new" } } });
+  const changes = CjsGraph.set(object, { entries: { a: stays, b: { name: "new" } } }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(object.entries, entries, "the Map keeps its identity");
   assert.equal(entries.get("a"), stays);
   assert.equal(entries.get("b").name, "new");
   assert.equal(entries.has("gone"), false);
   assert.equal(changes.entries.b, entries.get("b"));
 
-  assert.equal(CjsGraph.set(object, { entries: { a: stays, b: entries.get("b") } }), false);
-  assert.equal(CjsGraph.set(object, { entries: CjsGraph.get(object, { full: true }).entries }), false);
+  assert.equal(CjsGraph.set(object, { entries: { a: stays, b: entries.get("b") } }, { allowedOrigins: ClassInfo.typedOrigins }), false);
+  assert.equal(CjsGraph.set(object, { entries: CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins, full: true }).entries }, { allowedOrigins: ClassInfo.typedOrigins }), false);
 
-  const forward = CjsGraph.set(object, { entries: { c: { _ref: 4 } }, other: { _id: 4, name: "later" } });
+  const forward = CjsGraph.set(object, { entries: { c: { _ref: 4 } }, other: { _id: 4, name: "later" } }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(entries.get("c"), object.other);
   assert.equal(forward.entries.c, object.other);
 
   const idMap = new Map();
-  const mapped = CjsGraph.set(object, { entries: { d: leaf("d") } }, { idMap });
+  const mapped = CjsGraph.set(object, { entries: { d: leaf("d") } }, { allowedOrigins: ClassInfo.typedOrigins, idMap });
   assert.equal(idMap.get(mapped.entries.d._ref), entries.get("d"));
 
-  assert.deepEqual(CjsGraph.set(object, { entries: null }), { entries: {} });
+  assert.deepEqual(CjsGraph.set(object, { entries: null }, { allowedOrigins: ClassInfo.typedOrigins }), { entries: {} });
   assert.equal(object.entries, entries);
   assert.equal(entries.size, 0);
-  assert.throws(() => CjsGraph.set(object, { entries: [] }), /Invalid value/);
+  assert.throws(() => CjsGraph.set(object, { entries: [] }, { allowedOrigins: ClassInfo.typedOrigins }), /Invalid value/);
 });
 
 test("a comparison reaching a Map inside a list reads the Map's own declared type", () =>
@@ -959,7 +970,7 @@ test("a list holding a stored NaN is not called equal", () =>
   first.position[0] = NaN;
   holder.items.push(first);
 
-  assert.notEqual(CjsGraph.set(holder, { items: [ { name: "a", position: [ 1, 2, 3 ] } ] }), false);
+  assert.notEqual(CjsGraph.set(holder, { items: [ { name: "a", position: [ 1, 2, 3 ] } ] }, { allowedOrigins: ClassInfo.typedOrigins }), false);
   assert.equal(holder.items[0].position[0], 1);
 });
 
@@ -969,7 +980,7 @@ test("with an idMap the record holds _ref, the map holds the objects, and the re
   const idMap = new Map();
   const holder = new Holder();
 
-  const changes = CjsGraph.set(holder, { child: live, items: [ live, { name: "made" }, null ], rows: [ { value: 1 } ] }, { idMap });
+  const changes = CjsGraph.set(holder, { child: live, items: [ live, { name: "made" }, null ], rows: [ { value: 1 } ] }, { allowedOrigins: ClassInfo.typedOrigins, idMap });
 
   const liveId = changes.child._ref;
   assert.deepEqual(Object.keys(changes.child), [ "_ref" ]);
@@ -982,7 +993,7 @@ test("with an idMap the record holds _ref, the map holds the objects, and the re
   assert.equal(JSON.stringify(changes).includes("position"), false, "the record is plain data");
 
   const replay = new Holder();
-  assert.notEqual(CjsGraph.set(replay, { child: changes.child, items: changes.items.slice(0, 2) }, { idMap }), false);
+  assert.notEqual(CjsGraph.set(replay, { child: changes.child, items: changes.items.slice(0, 2) }, { allowedOrigins: ClassInfo.typedOrigins, idMap }), false);
   assert.equal(replay.child, live);
   assert.equal(replay.items[1], holder.items[1]);
 });
@@ -994,14 +1005,14 @@ test("an idMap is the _id table: its entries resolve _ref, and new ids avoid eve
   const holder = new Holder();
 
   // _ref 1 resolves from the map; the record reuses its id rather than adding one.
-  assert.deepEqual(CjsGraph.set(holder, { child: { _ref: 1 } }, { idMap }), { child: { _ref: 1 } });
+  assert.deepEqual(CjsGraph.set(holder, { child: { _ref: 1 } }, { allowedOrigins: ClassInfo.typedOrigins, idMap }), { child: { _ref: 1 } });
   assert.equal(holder.child, known);
   assert.equal(idMap.size, 1);
 
   // A forward reference and a value's own _id: the new id is taken after both are read.
   const live = leaf("live");
   const other = new Holder();
-  const changes = CjsGraph.set(other, { child: live, other: { _ref: 2 }, first: { _id: 2, name: "named" } }, { idMap });
+  const changes = CjsGraph.set(other, { child: live, other: { _ref: 2 }, first: { _id: 2, name: "named" } }, { allowedOrigins: ClassInfo.typedOrigins, idMap });
   assert.equal(idMap.get(2), other.slots[0]);
   assert.deepEqual(changes.other, { _ref: 2 });
   assert.equal(idMap.get(changes.child._ref), live);
@@ -1072,36 +1083,36 @@ test("set fires OnModified per changed NOTIFY member, and an equal or quiet memb
 {
   const object = watched("a");
 
-  assert.deepEqual(told(() => CjsGraph.set(object, { weight: 2, quiet: 3 })), [ [ "OnModified", "a", "weight" ] ]);
-  assert.deepEqual(told(() => CjsGraph.set(object, { weight: 2, quiet: 3 })), []);
-  assert.deepEqual(told(() => CjsGraph.set(object, { name: "b", weight: 4 })), [ [ "OnModified", "b", "name" ], [ "OnModified", "b", "weight" ] ]);
+  assert.deepEqual(told(() => CjsGraph.set(object, { weight: 2, quiet: 3 }, { allowedOrigins: ClassInfo.typedOrigins })), [ [ "OnModified", "a", "weight" ] ]);
+  assert.deepEqual(told(() => CjsGraph.set(object, { weight: 2, quiet: 3 }, { allowedOrigins: ClassInfo.typedOrigins })), []);
+  assert.deepEqual(told(() => CjsGraph.set(object, { name: "b", weight: 4 }, { allowedOrigins: ClassInfo.typedOrigins })), [ [ "OnModified", "b", "name" ], [ "OnModified", "b", "weight" ] ]);
 });
 
 test("set never calls Initialize, even on a class that has one", () =>
 {
   const object = started("a");
 
-  assert.deepEqual(told(() => CjsGraph.set(object, { weight: 2 })), [ [ "OnModified", "a", "weight" ] ]);
+  assert.deepEqual(told(() => CjsGraph.set(object, { weight: 2 }, { allowedOrigins: ClassInfo.typedOrigins })), [ [ "OnModified", "a", "weight" ] ]);
 });
 
 test("IsEqual decides what changed on a live set: inside Carbon's tolerance is no change", () =>
 {
   const object = watched("a");
 
-  assert.equal(CjsGraph.set(object, { weight: 1 + 1e-7 }), false);
+  assert.equal(CjsGraph.set(object, { weight: 1 + 1e-7 }, { allowedOrigins: ClassInfo.typedOrigins }), false);
   assert.equal(object.weight, 1);
-  assert.notEqual(CjsGraph.set(object, { weight: 1.5 }), false);
+  assert.notEqual(CjsGraph.set(object, { weight: 1.5 }, { allowedOrigins: ClassInfo.typedOrigins }), false);
 });
 
 test("skipEquality writes and records every value, and skipEvents tells nothing", () =>
 {
   const object = watched("a");
 
-  assert.deepEqual(CjsGraph.set(object, { weight: 1 }, { skipEquality: true, skipEvents: true }), { weight: 1 });
-  assert.deepEqual(told(() => CjsGraph.set(object, { weight: 1 + 1e-7 }, { skipEquality: true })), [ [ "OnModified", "a", "weight" ] ]);
+  assert.deepEqual(CjsGraph.set(object, { weight: 1 }, { allowedOrigins: ClassInfo.typedOrigins, skipEquality: true, skipEvents: true }), { weight: 1 });
+  assert.deepEqual(told(() => CjsGraph.set(object, { weight: 1 + 1e-7 }, { allowedOrigins: ClassInfo.typedOrigins, skipEquality: true })), [ [ "OnModified", "a", "weight" ] ]);
   assert.equal(object.weight, Math.fround(1 + 1e-7));
 
-  assert.deepEqual(told(() => CjsGraph.set(object, { weight: 5 }, { skipEvents: true })), []);
+  assert.deepEqual(told(() => CjsGraph.set(object, { weight: 5 }, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true })), []);
   assert.equal(object.weight, 5);
 });
 
@@ -1109,21 +1120,21 @@ test("a nested set is the child's own: the owner hears only of its own members",
 {
   const owner = watched("owner"), child = owner.child = watched("child");
 
-  const changes = CjsGraph.set(owner, { name: "renamed", child: { weight: 5 } });
+  const changes = CjsGraph.set(owner, { name: "renamed", child: { weight: 5 } }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.deepEqual(changes, { name: "renamed", child: { weight: 5 } });
 
   owner.name = "owner";
   child.weight = 1;
-  assert.deepEqual(told(() => CjsGraph.set(owner, { child: { weight: 5 } })), [ [ "OnModified", "child", "weight" ] ]);
+  assert.deepEqual(told(() => CjsGraph.set(owner, { child: { weight: 5 } }, { allowedOrigins: ClassInfo.typedOrigins })), [ [ "OnModified", "child", "weight" ] ]);
 
   child.weight = 1;
-  assert.deepEqual(told(() => CjsGraph.set(owner, { name: "x", child: { weight: 5 } })), [
+  assert.deepEqual(told(() => CjsGraph.set(owner, { name: "x", child: { weight: 5 } }, { allowedOrigins: ClassInfo.typedOrigins })), [
     [ "OnModified", "child", "weight" ],
     [ "OnModified", "x", "name" ]
   ]);
 
   const live = watched("live");
-  assert.deepEqual(told(() => CjsGraph.set(owner, { child: live })), [ [ "OnModified", "x", "child" ] ]);
+  assert.deepEqual(told(() => CjsGraph.set(owner, { child: live }, { allowedOrigins: ClassInfo.typedOrigins })), [ [ "OnModified", "x", "child" ] ]);
 });
 
 test("nothing is told before references resolve, and a failure tells nothing", () =>
@@ -1132,41 +1143,41 @@ test("nothing is told before references resolve, and a failure tells nothing", (
 
   let seen = "unset";
   object.OnModified = () => { seen = object.child; };
-  CjsGraph.set(object, { child: { _ref: 3 }, items: [ { _id: 3, name: "later" } ] });
+  CjsGraph.set(object, { child: { _ref: 3 }, items: [ { _id: 3, name: "later" } ] }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(seen, object.items[0], "the forward reference is in place when it is told");
 
   assert.deepEqual(told(() =>
   {
-    assert.throws(() => CjsGraph.set(watched("b"), { weight: 2, child: { _ref: 9 } }), /Unresolved _ref: 9/);
+    assert.throws(() => CjsGraph.set(watched("b"), { weight: 2, child: { _ref: 9 } }, { allowedOrigins: ClassInfo.typedOrigins }), /Unresolved _ref: 9/);
   }), []);
 });
 
 test("from writes every value with no comparison, including a value inside tolerance", () =>
 {
-  const object = CjsGraph.from(Watched, { weight: 1 + 1e-7, quiet: 1e-7 }, { skipEvents: true });
+  const object = CjsGraph.from(Watched, { weight: 1 + 1e-7, quiet: 1e-7 }, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true });
 
   assert.equal(object.weight, Math.fround(1 + 1e-7));
   assert.equal(object.quiet, Math.fround(1e-7));
 
-  const zero = CjsGraph.from(Bare, { value: -0 }, { skipEvents: true });
+  const zero = CjsGraph.from(Bare, { value: -0 }, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true });
   assert.equal(Object.is(zero.value, -0), true, "the authored value is kept");
 });
 
 test("from gives Initialize once if the class has it, otherwise OnModified per NOTIFY member", () =>
 {
-  assert.deepEqual(told(() => CjsGraph.from(Started, { name: "a", weight: 2 })), [ [ "Initialize", "a" ] ]);
-  assert.deepEqual(told(() => CjsGraph.from(Watched, { name: "a", quiet: 2, weight: 2 })), [
+  assert.deepEqual(told(() => CjsGraph.from(Started, { name: "a", weight: 2 }, { allowedOrigins: ClassInfo.typedOrigins })), [ [ "Initialize", "a" ] ]);
+  assert.deepEqual(told(() => CjsGraph.from(Watched, { name: "a", quiet: 2, weight: 2 }, { allowedOrigins: ClassInfo.typedOrigins })), [
     [ "OnModified", "a", "name" ],
     [ "OnModified", "a", "weight" ]
   ]);
-  assert.deepEqual(told(() => CjsGraph.from(Started, { name: "a" }, { skipEvents: true })), []);
+  assert.deepEqual(told(() => CjsGraph.from(Started, { name: "a" }, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true })), []);
 });
 
 test("from completes children first, and a cycle completes each object once", () =>
 {
   const order = told(() => CjsGraph.from(Started, {
     _id: 1, name: "owner", child: { _type: "GraphStarted", name: "child", child: { _ref: 1 } }
-  }));
+  }, { allowedOrigins: ClassInfo.typedOrigins }));
 
   assert.deepEqual(order, [ [ "Initialize", "child" ], [ "Initialize", "owner" ] ]);
 });
@@ -1179,14 +1190,14 @@ test("a default child under a created owner gets Initialize, and initialize: fal
   }
   CjsGraph.define(Owner, { name: "GraphOwner", chainTo: "GraphStarted", initialize: true, notify: true, members: [] });
 
-  assert.deepEqual(told(() => CjsGraph.from(Owner, { name: "owner", child: { quiet: 1 } })), [
+  assert.deepEqual(told(() => CjsGraph.from(Owner, { name: "owner", child: { quiet: 1 } }, { allowedOrigins: ClassInfo.typedOrigins })), [
     [ "Initialize", "held" ],
     [ "Initialize", "owner" ]
   ]);
 
   // One flag for created and read-into objects, as Carbon's m_doInitialize (DictReader.cpp:83-92, 143-152); an
   // IInitialize class is told nothing per member (:163-169).
-  assert.deepEqual(told(() => CjsGraph.from(Owner, { name: "owner", child: { name: "held", weight: 3 } }, { initialize: false })), []);
+  assert.deepEqual(told(() => CjsGraph.from(Owner, { name: "owner", child: { name: "held", weight: 3 } }, { allowedOrigins: ClassInfo.typedOrigins, initialize: false })), []);
 });
 
 test("copy compares exactly, skips what matches and writes a difference inside tolerance", () =>
@@ -1194,17 +1205,17 @@ test("copy compares exactly, skips what matches and writes a difference inside t
   const source = watched("a"), target = watched("a");
 
   source.weight = 1 + 1e-7;
-  assert.deepEqual(told(() => CjsGraph.copy(source, target)), [ [ "OnModified", "a", "weight" ] ]);
+  assert.deepEqual(told(() => CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins })), [ [ "OnModified", "a", "weight" ] ]);
   assert.equal(target.weight, Math.fround(1 + 1e-7));
-  assert.deepEqual(told(() => CjsGraph.copy(source, target)), []);
+  assert.deepEqual(told(() => CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins })), []);
 });
 
 test("copy gives Initialize at the end on a target that has it, even an existing one, with no OnModified", () =>
 {
   const source = started("a"), target = started("b");
 
-  assert.deepEqual(told(() => CjsGraph.copy(source, target)), [ [ "Initialize", "a" ] ]);
-  assert.deepEqual(told(() => CjsGraph.copy(source, target)), [ [ "Initialize", "a" ] ], "Copier always initialises");
+  assert.deepEqual(told(() => CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins })), [ [ "Initialize", "a" ] ]);
+  assert.deepEqual(told(() => CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins })), [ [ "Initialize", "a" ] ], "Copier always initialises");
 });
 
 test("copy makes a new object for a reference and rebuilds a list, as Copier does", () =>
@@ -1216,7 +1227,7 @@ test("copy makes a new object for a reference and rebuilds a list, as Copier doe
   target.items.push(watched("item"));
 
   const inList = target.items[0];
-  CjsGraph.copy(source, target, { skipEvents: true });
+  CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true });
 
   assert.notEqual(target.child, held);
   assert.notEqual(target.child, source.child);
@@ -1241,9 +1252,9 @@ test("copy and clone write PERSIST members only, and clone creates", () =>
   source.kept = 5;
   source.runtime = 6;
 
-  assert.equal(CjsGraph.clone(source).runtime, 2);
+  assert.equal(CjsGraph.clone(source, { allowedOrigins: ClassInfo.typedOrigins }).runtime, 2);
   const target = new Persisted();
-  CjsGraph.copy(source, target);
+  CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(target.kept, 5);
   assert.equal(target.runtime, 2);
 });
@@ -1286,8 +1297,8 @@ test("the three routes agree for the object changed", () =>
 
   const expected = { told: [ [ "OnModified", "child", "weight" ] ], weight: 5 };
 
-  assert.deepEqual(run(owner => CjsGraph.set(owner, { child: { weight: 5 } })), expected);
-  assert.deepEqual(run(owner => CjsGraph.set(owner.child, { weight: 5 })), expected);
+  assert.deepEqual(run(owner => CjsGraph.set(owner, { child: { weight: 5 } }, { allowedOrigins: ClassInfo.typedOrigins })), expected);
+  assert.deepEqual(run(owner => CjsGraph.set(owner.child, { weight: 5 }, { allowedOrigins: ClassInfo.typedOrigins })), expected);
   assert.deepEqual(run(owner =>
   {
     owner.child.weight = 5;
@@ -1319,40 +1330,40 @@ test("get filters by flags, and a hidden derived declaration leaves the visible 
     { name: "secret", type: "float32", flags: GraphMemberFlags.RUNTIMEONLY }
   ] });
 
-  assert.deepEqual(CjsGraph.get(new Derived(), { full: true, persistOnly: false }), { value: 2 });
-  assert.deepEqual(CjsGraph.get(new Derived(), { full: true }), { value: 1 });
-  assert.deepEqual(CjsGraph.get(new Derived(), { full: true, persistOnly: true }), { value: 1 });
+  assert.deepEqual(CjsGraph.get(new Derived(), { allowedOrigins: ClassInfo.typedOrigins, full: true, persistOnly: false }), { value: 2 });
+  assert.deepEqual(CjsGraph.get(new Derived(), { allowedOrigins: ClassInfo.typedOrigins, full: true }), { value: 1 });
+  assert.deepEqual(CjsGraph.get(new Derived(), { allowedOrigins: ClassInfo.typedOrigins, full: true, persistOnly: true }), { value: 1 });
   // BlueMemberIterator::SkipEquals compares the same row in both objects (BlueMemberIterator.cpp:121-148).
-  assert.deepEqual(CjsGraph.get(new Derived(), { persistOnly: true }), {});
+  assert.deepEqual(CjsGraph.get(new Derived(), { allowedOrigins: ClassInfo.typedOrigins, persistOnly: true }), {});
   const changedBase = new Derived();
   changedBase.value = 2;
-  assert.deepEqual(CjsGraph.get(changedBase, { persistOnly: true }), { value: 2 });
+  assert.deepEqual(CjsGraph.get(changedBase, { allowedOrigins: ClassInfo.typedOrigins, persistOnly: true }), { value: 2 });
 
   const flags = new Flags();
   // IRootWriter skips constructor defaults; BlueMemberIterator independently selects PERSIST rows.
-  assert.deepEqual(CjsGraph.get(flags), {});
-  assert.deepEqual(CjsGraph.get(flags, { full: true }), { shown: 1 });
+  assert.deepEqual(CjsGraph.get(flags, { allowedOrigins: ClassInfo.typedOrigins }), {});
+  assert.deepEqual(CjsGraph.get(flags, { allowedOrigins: ClassInfo.typedOrigins, full: true }), { shown: 1 });
   flags.transient = 9;
-  assert.deepEqual(CjsGraph.get(flags), {});
-  assert.deepEqual(CjsGraph.get(flags, { persistOnly: false }), { transient: 9 });
+  assert.deepEqual(CjsGraph.get(flags, { allowedOrigins: ClassInfo.typedOrigins }), {});
+  assert.deepEqual(CjsGraph.get(flags, { allowedOrigins: ClassInfo.typedOrigins, persistOnly: false }), { transient: 9 });
   const target = new Flags();
-  CjsGraph.set(target, CjsGraph.getEmbeddedValues(flags, {}));
+  CjsGraph.set(target, CjsGraph.getEmbeddedValues(flags, { allowedOrigins: ClassInfo.typedOrigins }), { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(target.transient, 9, "live input keeps non-persisted writable fields, as a plain bag does");
   class Holder { child = new Flags(); }
   CjsGraph.define(Holder, { name: "GraphFlagHolder", members: [
     { name: "child", type: "root", edge: { kind: "embed", type: Flags } }
   ] });
   const holder = new Holder();
-  CjsGraph.set(holder, { child: flags });
+  CjsGraph.set(holder, { child: flags }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.equal(holder.child.transient, 9);
   flags.transient = 2;
-  assert.deepEqual(CjsGraph.get(flags, { full: true, persistOnly: false }), { shown: 1, transient: 2, readOnly: 3 });
-  assert.deepEqual(CjsGraph.get(flags, { full: true, persistOnly: true }), { shown: 1 });
-  assert.deepEqual(CjsGraph.get(flags, { full: true, persistOnly: false, roundTrip: true }), { shown: 1, transient: 2 });
+  assert.deepEqual(CjsGraph.get(flags, { allowedOrigins: ClassInfo.typedOrigins, full: true, persistOnly: false }), { shown: 1, transient: 2, readOnly: 3 });
+  assert.deepEqual(CjsGraph.get(flags, { allowedOrigins: ClassInfo.typedOrigins, full: true, persistOnly: true }), { shown: 1 });
+  assert.deepEqual(CjsGraph.get(flags, { allowedOrigins: ClassInfo.typedOrigins, full: true, persistOnly: false, roundTrip: true }), { shown: 1, transient: 2 });
 
-  assert.equal(CjsGraph.set(flags, { readOnly: 9, secret: 9 }), false, "skipped, as DictReader skips what it may not write");
+  assert.equal(CjsGraph.set(flags, { readOnly: 9, secret: 9 }, { allowedOrigins: ClassInfo.typedOrigins }), false, "skipped, as DictReader skips what it may not write");
   assert.equal(flags.readOnly, 3);
-  assert.throws(() => CjsGraph.set(flags, { nothing: 1 }), /Unknown graph member/);
+  assert.throws(() => CjsGraph.set(flags, { nothing: 1 }, { allowedOrigins: ClassInfo.typedOrigins }), /Unknown graph member/);
 });
 
 test("a registration change rebuilds the member tables", () =>
@@ -1363,10 +1374,10 @@ test("a registration change rebuilds the member tables", () =>
     b = 2;
   }
   CjsGraph.define(Late, { name: "GraphLate", members: [ { name: "a", type: "float32" } ] });
-  assert.deepEqual(CjsGraph.get(new Late(), { full: true }), { a: 1 });
+  assert.deepEqual(CjsGraph.get(new Late(), { allowedOrigins: ClassInfo.typedOrigins, full: true }), { a: 1 });
 
   CjsGraph.define(Late, { name: "GraphLate", members: [ { name: "b", type: "float32" } ] });
-  assert.deepEqual(CjsGraph.get(new Late(), { full: true }), { b: 2 });
+  assert.deepEqual(CjsGraph.get(new Late(), { allowedOrigins: ClassInfo.typedOrigins, full: true }), { b: 2 });
 });
 
 /** A list with its own operations, recording what is asked of it. */
@@ -1405,7 +1416,7 @@ test("a mapped list goes through its own ReplaceItems with the old items in plac
   const object = new Listed(), mapped = object.mapped, old = leaf("old");
   mapped.push(old);
 
-  CjsGraph.set(object, { mapped: [ { _ref: 3 } ], name: "x", plain: [ { _id: 3, name: "later" } ] });
+  CjsGraph.set(object, { mapped: [ { _ref: 3 } ], name: "x", plain: [ { _id: 3, name: "later" } ] }, { allowedOrigins: ClassInfo.typedOrigins });
 
   assert.deepEqual(mapped.calls, [ 1 ]);
   assert.equal(object.mapped, mapped);
@@ -1415,11 +1426,11 @@ test("a mapped list goes through its own ReplaceItems with the old items in plac
 
 test("a mapped list is replaced on a fresh load too, and skipEvents writes it raw", () =>
 {
-  const built = CjsGraph.from(Listed, { mapped: [ { name: "a" } ] });
+  const built = CjsGraph.from(Listed, { mapped: [ { name: "a" } ] }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.deepEqual(built.mapped.calls, [ 0 ], "ReadList sends LOADFINISHED on a fresh load");
   assert.equal(built.mapped[0].name, "a");
 
-  const raw = CjsGraph.from(Listed, { mapped: [ { name: "a" } ] }, { skipEvents: true });
+  const raw = CjsGraph.from(Listed, { mapped: [ { name: "a" } ] }, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true });
   assert.deepEqual(raw.mapped.calls, []);
   assert.equal(raw.mapped.length, 1);
 });
@@ -1429,14 +1440,14 @@ test("an ordinary array on a live list-notified owner sends the owner's events; 
   const object = new Listed();
   object.plain.push(leaf("old"));
 
-  CjsGraph.set(object, { plain: [ { name: "a" }, null, { name: "b" } ] });
+  CjsGraph.set(object, { plain: [ { name: "a" }, null, { name: "b" } ] }, { allowedOrigins: ClassInfo.typedOrigins });
 
   assert.equal(object.events.length, 3);
   assert.equal(object.events[0][3], 1, "UNLOADSTART sees the old items");
   assert.deepEqual(object.events.slice(1).map(([ , key, name ]) => [ key, name ]), [ [ 1, "a" ], [ 3, "b" ] ]);
   assert.equal(object.plain.length, 3);
 
-  const built = CjsGraph.from(Listed, { plain: [ { name: "a" } ] });
+  const built = CjsGraph.from(Listed, { plain: [ { name: "a" } ] }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.deepEqual(built.events, []);
   assert.equal(built.plain.length, 1);
   assert.equal(UNLOADSTART > INSERTED, true);
@@ -1447,11 +1458,11 @@ test("an unchanged list sends nothing, and an idMap record survives a staged lis
   const object = new Listed(), item = leaf("a");
   object.plain.push(item);
 
-  assert.equal(CjsGraph.set(object, { plain: [ item ] }), false);
+  assert.equal(CjsGraph.set(object, { plain: [ item ] }, { allowedOrigins: ClassInfo.typedOrigins }), false);
   assert.deepEqual(object.events, []);
 
   const idMap = new Map();
-  const changes = CjsGraph.set(object, { plain: [ leaf("b") ] }, { idMap });
+  const changes = CjsGraph.set(object, { plain: [ leaf("b") ] }, { allowedOrigins: ClassInfo.typedOrigins, idMap });
   assert.equal(object.plain[0].name, "b");
   assert.equal(idMap.get(changes.plain[0]._ref), object.plain[0]);
 });
@@ -1466,11 +1477,11 @@ test("-0 and 0 are the same value in both comparisons", () =>
 
 test("a fresh load of an empty mapped list still replaces it, because ReadList always sends LOADFINISHED", () =>
 {
-  const built = CjsGraph.from(Listed, { mapped: [] });
+  const built = CjsGraph.from(Listed, { mapped: [] }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.deepEqual(built.mapped.calls, [ 0 ]);
 
   const held = new Listed();
-  CjsGraph.set(held, { mapped: [] });
+  CjsGraph.set(held, { mapped: [] }, { allowedOrigins: ClassInfo.typedOrigins });
   assert.deepEqual(held.mapped.calls, [], "a live set of an equal list is no change");
 });
 
@@ -1479,7 +1490,7 @@ test("copy tells every changed PERSIST member, whether or not it is NOTIFY, as C
   const source = watched("a"), target = watched("a");
   source.quiet = 5;
 
-  assert.deepEqual(told(() => CjsGraph.copy(source, target)), [ [ "OnModified", "a", "quiet" ] ]);
+  assert.deepEqual(told(() => CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins })), [ [ "OnModified", "a", "quiet" ] ]);
 });
 
 test("copy tells a new child only what differs from its defaults", () =>
@@ -1487,7 +1498,7 @@ test("copy tells a new child only what differs from its defaults", () =>
   const source = watched("a"), target = watched("a");
   source.child = watched("kid");
 
-  assert.deepEqual(told(() => CjsGraph.copy(source, target)), [ [ "OnModified", "kid", "name" ], [ "OnModified", "a", "child" ] ]);
+  assert.deepEqual(told(() => CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins })), [ [ "OnModified", "kid", "name" ], [ "OnModified", "a", "child" ] ]);
 });
 
 test("copy sends what AssignTo does: LOADFINISHED for items on an ordinary list, and nothing for an empty one", () =>
@@ -1496,11 +1507,11 @@ test("copy sends what AssignTo does: LOADFINISHED for items on an ordinary list,
   const source = new Listed(), target = new Listed();
   source.plain.push(leaf("a"), leaf("b"));
 
-  CjsGraph.copy(source, target);
+  CjsGraph.copy(source, target, { allowedOrigins: ClassInfo.typedOrigins });
   assert.deepEqual(target.events, [ [ LOADFINISHED, 0, null, 2 ] ]);
 
   const emptied = new Listed();
-  CjsGraph.copy(new Listed(), emptied);
+  CjsGraph.copy(new Listed(), emptied, { allowedOrigins: ClassInfo.typedOrigins });
   assert.deepEqual(emptied.events, []);
 });
 
@@ -1509,10 +1520,10 @@ test("a load leaves a class's captured Map default empty", () =>
   class Weights { values = new Map(); }
   CjsGraph.define(Weights, { name: "GraphDefaultMap", members: [ { name: "values", type: "valuesMap", item: "float64" } ] });
 
-  const first = CjsGraph.from(null, { _type: "GraphDefaultMap", values: { a: 1 } });
+  const first = CjsGraph.from(null, { _type: "GraphDefaultMap", values: { a: 1 } }, { allowedOrigins: ClassInfo.typedOrigins });
 
-  assert.deepEqual(CjsGraph.get(first), { values: { a: 1 } });
-  assert.deepEqual(CjsGraph.get(new Weights()), {});
+  assert.deepEqual(CjsGraph.get(first, { allowedOrigins: ClassInfo.typedOrigins }), { values: { a: 1 } });
+  assert.deepEqual(CjsGraph.get(new Weights(), { allowedOrigins: ClassInfo.typedOrigins }), {});
 });
 
 test("a Map of typed values keeps each key's storage when it is written, in the value's key order", () =>
@@ -1520,9 +1531,9 @@ test("a Map of typed values keeps each key's storage when it is written, in the 
   class Colors { values = new Map(); }
   CjsGraph.define(Colors, { name: "GraphTypedValuesMap", members: [ { name: "values", type: "valuesMap", item: "vec4" } ] });
 
-  const colors = CjsGraph.from(null, { _type: "GraphTypedValuesMap", values: { a: [ 1, 2, 3, 4 ], b: [ 5, 6, 7, 8 ] } });
+  const colors = CjsGraph.from(null, { _type: "GraphTypedValuesMap", values: { a: [ 1, 2, 3, 4 ], b: [ 5, 6, 7, 8 ] } }, { allowedOrigins: ClassInfo.typedOrigins });
   const a = colors.values.get("a");
-  CjsGraph.set(colors, { values: { b: [ 0, 0, 0, 1 ], a: [ 9, 9, 9, 9 ], c: [ 1, 1, 1, 1 ] } });
+  CjsGraph.set(colors, { values: { b: [ 0, 0, 0, 1 ], a: [ 9, 9, 9, 9 ], c: [ 1, 1, 1, 1 ] } }, { allowedOrigins: ClassInfo.typedOrigins });
 
   assert.equal(colors.values.get("a"), a, "no new typed array for a key the Map holds");
   assert.deepEqual(Array.from(a), [ 9, 9, 9, 9 ]);

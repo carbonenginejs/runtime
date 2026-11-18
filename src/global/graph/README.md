@@ -61,8 +61,8 @@ are plain options (`persistOnly`, `roundTrip`, `skipEquality`, `skipEvents`, `va
 and `OnListModified` are methods on objects, and flags are data: a member carries `flags`, and a
 definition says `initialize`, `notify` and `listNotify`.
 Member tables are cached per class, flags and allowed row origins on the compiled record.
-Explicit `allowedOrigins` applies through nested get/set/from/diff/copy/clone operations; omitted, the current
-values API retains all typed members. Metadata and own-values hooks have their separate contracts. Defaults
+`allowedOrigins` applies through nested get/set/from/diff/copy/clone operations; omitted, it selects
+`ClassInfo.valuesOrigins` (Blue and meta exposure rows). Explicit `ClassInfo.typedOrigins` includes unexposed rows. Metadata and own-values hooks have their separate contracts. Defaults
 are compared by canonical row, not exposed name, so a filtered shadow cannot hide a changed base member.
 
 - **Set on a live object:** IsEqual, then commitValues(changedNames), children first and once

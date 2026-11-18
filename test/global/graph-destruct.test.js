@@ -1,3 +1,4 @@
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph, ICjsGraphRoot, CjsGraphState } from "../../src/global/graph/index.js";
@@ -334,7 +335,7 @@ test("lifetime-only records do not claim value definitions and retain identity w
   assert.equal(CjsGraph.isDefined(Owner), true);
   CjsGraph.finalDelete(object);
   object.value = 7;
-  assert.deepEqual(CjsGraph.get(object), { value: 7 });
+  assert.deepEqual(CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins }), { value: 7 });
   assert.deepEqual(calls, [ 3, 3 ]);
 });
 
@@ -350,5 +351,5 @@ test("late lifetime declarations keep full value definitions and update cached a
   assert.deepEqual(calls, [ "own", "base" ]);
   const object = new Owner();
   object.value = 7;
-  assert.deepEqual(CjsGraph.get(object), { value: 7 });
+  assert.deepEqual(CjsGraph.get(object, { allowedOrigins: ClassInfo.typedOrigins }), { value: 7 });
 });

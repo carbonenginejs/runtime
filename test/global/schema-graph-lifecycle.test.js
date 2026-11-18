@@ -1,3 +1,4 @@
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import "../../src/blue/values.js";
@@ -75,7 +76,7 @@ for (const initializable of [ true, false ])
                             const leaf = reference ? { _ref: 1 } : { value: 7, unchanged: 0 };
                             const target = shape === "rows" ? [ leaf ] : leaf;
                             const values = forward ? { target, source } : { source, target };
-                            const root = CjsGraph.from(Root, values, initialize ? {} : { initialize: false });
+                            const root = CjsGraph.from(Root, values, { allowedOrigins: ClassInfo.typedOrigins, initialize });
                             const child = shape === "rows" ? root.target[0] : root.target;
                             assert.equal(child.value, 7);
                             assert.equal(child.unchanged, 0);
@@ -102,14 +103,14 @@ test("a live embedded _ref set keeps held notifications distinct from newly crea
             const root = new Root();
             const held = root.target;
             const values = { source: { _id: 1, value: 7 }, target: shape === "rows" ? [ { _ref: 1 } ] : { _ref: 1 } };
-            CjsGraph.set(root, values);
+            CjsGraph.set(root, values, { allowedOrigins: ClassInfo.typedOrigins });
             const child = shape === "rows" ? root.target[0] : root.target;
             assert.equal(child.value, 7);
             if (shape === "held") assert.equal(child, held);
             const expected = shape === "held" ? [ "value" ] : initializable ? [ "Initialize" ] : [ "value", "unchanged" ];
             assert.deepEqual(calls.filter(call => call.object === child).map(call => call.method), expected);
             calls.length = 0;
-            CjsGraph.set(root, values);
+            CjsGraph.set(root, values, { allowedOrigins: ClassInfo.typedOrigins });
             assert.deepEqual(calls, [], "an unchanged live fill notifies nothing");
         }
     }
@@ -467,8 +468,8 @@ test("review: an aliased embedded target merges its bag and deferred fill once",
                 CjsGraph.define(Root, { name, members: ["source", "first", "target"].map(member =>
                     ({ name: member, type: "root", edge: { kind: "embed", type: Leaf } })) });
                 const values = { first: { value: 3 }, target: { _ref: 1 }, source: { _id: 1, value: 7 } };
-                const root = creating ? CjsGraph.from(Root, values, { initialize }) : new Root();
-                if (!creating) CjsGraph.set(root, values, { initialize });
+                const root = creating ? CjsGraph.from(Root, values, { allowedOrigins: ClassInfo.typedOrigins, initialize }) : new Root();
+                if (!creating) CjsGraph.set(root, values, { allowedOrigins: ClassInfo.typedOrigins, initialize });
                 assert.equal(root.target, original);
                 assert.equal(root.first, root.target);
                 assert.equal(root.target.value, 7, "deferred fill is the last actual write");

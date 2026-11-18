@@ -81,7 +81,7 @@ test("lifetime-only and standalone graph records retain their own publication pa
         { name: "value", type: "uint32" }
     ] });
     assert.equal(CjsGraph.getClassInfo(Standalone), standalone);
-    assert.equal(CjsGraph.from(Standalone, { value: 6 }).value, 6);
+    assert.equal(CjsGraph.from(Standalone, { value: 6 }, { allowedOrigins: ClassInfo.typedOrigins }).value, 6);
 });
 
 test("the compatibility graph publisher leaves the Blue exposure views in place", async () =>
@@ -125,9 +125,9 @@ test("explicit standalone values survive schema refresh after the compatibility 
     CjsSchema.be.interface(INotify)(Host);
     assert.equal(info.declared, explicit);
     const host = new Host();
-    CjsGraph.set(host, { value: 2 });
+    CjsGraph.set(host, { value: 2 }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.deepEqual(host.events, [ "value" ]);
-    assert.deepEqual(CjsGraph.get(host), { value: 2 });
+    assert.deepEqual(CjsGraph.get(host, { allowedOrigins: ClassInfo.typedOrigins }), { value: 2 });
 
     CjsBlueGraph.define(Host, name);
     assert.notEqual(info.declared, explicit, "the explicit compatibility call still force-publishes schema values");

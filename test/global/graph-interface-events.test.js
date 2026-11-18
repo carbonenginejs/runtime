@@ -1,3 +1,4 @@
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
@@ -30,7 +31,7 @@ test("a schema-mapped initializer runs through direct graph creation without dup
     CjsSchema.define(Started, { name: "GraphInterfaceStarted" });
     CjsGraph.define(Started, { name: "GraphInterfaceStarted", members: [ { name: "value", type: "float32" } ] });
 
-    const made = CjsGraph.from(Started, { value: 7 });
+    const made = CjsGraph.from(Started, { value: 7 }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.equal(made.value, 7);
     assert.deepEqual(made.events, [ [ "initialize", 7 ] ]);
 });
@@ -47,15 +48,15 @@ test("mapped notifications observe all written values and respect equal, quiet a
     defineEvents(Observed, "GraphInterfaceObserved", [ INotify ], {
         members: [ ...valueMembers, { name: "quiet", type: "float32" } ]
     });
-    const made = CjsGraph.from(Observed, { value: 2, quiet: 4 });
+    const made = CjsGraph.from(Observed, { value: 2, quiet: 4 }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.deepEqual(made.events, [ [ "value", 2, 4 ] ]);
     made.events.length = 0;
-    CjsGraph.set(made, { value: 7, quiet: 5 });
+    CjsGraph.set(made, { value: 7, quiet: 5 }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.deepEqual(made.events, [ [ "value", 7, 5 ] ]);
     made.events.length = 0;
-    assert.equal(CjsGraph.set(made, { value: 7 }), false);
-    CjsGraph.set(made, { quiet: 8 });
-    CjsGraph.set(made, { value: 9 }, { skipEvents: true });
+    assert.equal(CjsGraph.set(made, { value: 7 }, { allowedOrigins: ClassInfo.typedOrigins }), false);
+    CjsGraph.set(made, { quiet: 8 }, { allowedOrigins: ClassInfo.typedOrigins });
+    CjsGraph.set(made, { value: 9 }, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true });
     assert.equal(made.value, 9);
     assert.deepEqual(made.events, []);
 });
@@ -70,14 +71,14 @@ test("mapped initialization suppresses creation notifications, including when in
         OnModified(name) { this.events.push([ "notify", name, this.value ]); return true; }
     }
     defineEvents(Both, "GraphInterfaceBoth", [ IInitialize, INotify ]);
-    const made = CjsGraph.from(Both, { value: 3 });
+    const made = CjsGraph.from(Both, { value: 3 }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.deepEqual(made.events, [ [ "initialize", 3 ] ]);
-    const declined = CjsGraph.from(Both, { value: 4 }, { initialize: false });
+    const declined = CjsGraph.from(Both, { value: 4 }, { allowedOrigins: ClassInfo.typedOrigins, initialize: false });
     assert.equal(declined.value, 4);
     assert.deepEqual(declined.events, []);
-    assert.deepEqual(CjsGraph.from(Both, { value: 5 }, { skipEvents: true }).events, []);
+    assert.deepEqual(CjsGraph.from(Both, { value: 5 }, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true }).events, []);
     made.events.length = 0;
-    CjsGraph.set(made, { value: 6 });
+    CjsGraph.set(made, { value: 6 }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.deepEqual(made.events, [ [ "notify", "value", 6 ] ]);
 });
 
@@ -94,16 +95,16 @@ test("an explicit exposure chain supplies events while an own table suppresses i
     class Chained extends Parent {}
     CjsSchema.be.chainTo(Parent)(Chained);
     defineEvents(Chained, "GraphInterfaceEventChained", [], { chainTo: "GraphInterfaceEventParent", members: [] });
-    const chained = CjsGraph.from(Chained, { value: 2 });
+    const chained = CjsGraph.from(Chained, { value: 2 }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.deepEqual(chained.events, [ "initialize" ]);
     chained.events.length = 0;
-    CjsGraph.set(chained, { value: 3 });
+    CjsGraph.set(chained, { value: 3 }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.deepEqual(chained.events, [ "value" ]);
 
     class Suppressed extends Parent {}
     defineEvents(Suppressed, "GraphInterfaceEventSuppressed", [], { initialize: true, notify: true });
-    const suppressed = CjsGraph.from(Suppressed, { value: 2 });
-    CjsGraph.set(suppressed, { value: 3 });
+    const suppressed = CjsGraph.from(Suppressed, { value: 2 }, { allowedOrigins: ClassInfo.typedOrigins });
+    CjsGraph.set(suppressed, { value: 3 }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.deepEqual(suppressed.events, []);
 });
 
@@ -152,20 +153,20 @@ test("mapped list notifications preserve the array and event order on live edits
     defineEvents(Owner, "GraphInterfaceListOwner", [ IListNotify ], {
         members: [ { name: "items", type: "list", edge: { kind: "ref", collection: true, type: Item } } ]
     });
-    const made = CjsGraph.from(Owner, { items: [ { value: 1 } ] });
+    const made = CjsGraph.from(Owner, { items: [ { value: 1 } ] }, { allowedOrigins: ClassInfo.typedOrigins });
     const held = made.items;
     assert.deepEqual(made.events, [], "a newly created owner fills an ordinary array without events");
-    CjsGraph.set(made, { items: [ { value: 2 } ] });
+    CjsGraph.set(made, { items: [ { value: 2 } ] }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.equal(made.items, held);
     assert.deepEqual(made.events, [
         [ BLUELISTEVENT.BELIST_UNLOADSTART, 0, null, 1 ],
         [ BLUELISTEVENT.BELIST_INSERTED, 1, 2, 1 ]
     ]);
     made.events.length = 0;
-    CjsGraph.set(made, { items: [ { value: 3 } ] }, { skipEvents: true });
+    CjsGraph.set(made, { items: [ { value: 3 } ] }, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true });
     assert.deepEqual(made.events, []);
     const target = new Owner();
-    CjsGraph.copy(made, target);
+    CjsGraph.copy(made, target, { allowedOrigins: ClassInfo.typedOrigins });
     assert.deepEqual(target.events, [ [ BLUELISTEVENT.BELIST_LOADFINISHED, 0, null, 1 ] ]);
 
     class Omitted extends Owner {}
@@ -174,7 +175,7 @@ test("mapped list notifications preserve the array and event order on live edits
         members: [ { name: "items", type: "list", edge: { kind: "ref", collection: true, type: Item } } ]
     });
     const omitted = new Omitted();
-    CjsGraph.set(omitted, { items: [ { value: 4 } ] });
+    CjsGraph.set(omitted, { items: [ { value: 4 } ] }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.deepEqual(omitted.events, [], "an own table without IListNotify overrides a copied flag");
 });
 
@@ -188,13 +189,13 @@ test("public exposure edits change event eligibility on already defined graph va
         OnModified(name) { this.events.push(name); return true; }
     }
     defineEvents(Edited, "GraphInterfaceEdited", []);
-    const held = CjsGraph.from(Edited, { value: 1 });
+    const held = CjsGraph.from(Edited, { value: 1 }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.deepEqual(held.events, []);
     CjsSchema.be.interface(INotify)(Edited);
-    CjsGraph.set(held, { value: 2 });
+    CjsGraph.set(held, { value: 2 }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.deepEqual(held.events, [ "value" ]);
     CjsSchema.be.interface(IInitialize)(Edited);
-    assert.deepEqual(CjsGraph.from(Edited, { value: 3 }).events, [ "initialize" ]);
+    assert.deepEqual(CjsGraph.from(Edited, { value: 3 }, { allowedOrigins: ClassInfo.typedOrigins }).events, [ "initialize" ]);
 });
 
 test("Blue declarations supply events through the shared interface record", () =>

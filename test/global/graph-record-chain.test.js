@@ -1,3 +1,4 @@
+import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
@@ -25,7 +26,7 @@ for (const late of [ false, true ])
     {
       assert.equal(childInfo._typeDeclaration.chainTo, Base);
       assert.equal(childInfo.declared.chainTo, null);
-      assert.throws(() => CjsGraph.from(Root, { items: [ { _type: childName } ] }), /Unknown graph class/);
+      assert.throws(() => CjsGraph.from(Root, { items: [ { _type: childName } ] }, { allowedOrigins: ClassInfo.typedOrigins }), /Unknown graph class/);
       CjsSchema.meta.define(baseName)(Base);
     }
     const baseInfo = CjsGraph.getClassInfo(Base);
@@ -41,7 +42,7 @@ for (const late of [ false, true ])
     assert.equal(CjsGraph.traverse(root, () => {}), 2);
     assert.deepEqual(CjsGraph.select(root, selection, []), root.items);
     assert.deepEqual(CjsGraph.select(root, selection, [], { prune: false }), root.items);
-    const read = CjsGraph.from(Root, { items: [ { _type: childName } ] });
+    const read = CjsGraph.from(Root, { items: [ { _type: childName } ] }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.equal(Object.getPrototypeOf(read.items[0]), Child.prototype);
     assert.equal(new BlueClasses().QueryThisInterface(root.items[0], Base, Child, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
     assert.equal(childInfo.interfaces.has(baseName), false, "record admission does not publish a QI fact");
