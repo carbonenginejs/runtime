@@ -18,7 +18,7 @@ export class CjsGraphTypeArray extends CjsGraphTypeValues
    * Returns false, true for a changed vector of values, or a changed vector of objects' new contents.
    * @cjs A value that already matches a vector of references is no change, as a list's is. A load starts a vector
    *   of embedded objects from empty (ours: Carbon reads no std::vector), so a constructor's items do not show
-   *   through a bag that left a default out.
+   *   through a bag that left a default out. Deferred embedded edits settle after their sources are populated.
    */
   Set(target, key, value, member, options)
   {
@@ -38,19 +38,46 @@ export class CjsGraphTypeArray extends CjsGraphTypeValues
     // A changed vector of objects is recorded by its new contents, as a list's is: re-reading it would write bags.
     const item = member.item, record = new Array(source.length); // alloc: the change record.
     let changed = list.length !== source.length;
+    const tracking = member.edgeKind === "embed" && !CjsGraph.isWritingAll(options);
+    const resized = changed, pendingStart = options.pending.length;
+    let deferred = null;
 
     for (let i = 0; i < source.length; i++)
     {
       if (i >= list.length) list[i] = null;
+      const held = list[i];
 
       if (source[i] === null)
       {
-        if (list[i] !== null) changed = true;
+        if (list[i] !== null)
+        {
+          changed = true;
+          if (tracking)
+          {
+            deferred ??= { definite: resized, rows: [] };
+            deferred.definite = true;
+          }
+        }
         list[i] = record[i] = null;
         continue;
       }
 
-      if (item.handler.Set(list, i, source[i], item, options)) changed = true;
+      const changes = item.handler.Set(list, i, source[i], item, options);
+      if (changes !== false)
+      {
+        changed = true;
+        if (tracking)
+        {
+          deferred ??= { definite: resized, rows: [] };
+          deferred.definite ||= list[i] !== held;
+          if (options.deferred?.group)
+          {
+            deferred.definite ||= options.deferred.group.definite;
+            deferred.rows.push(...options.deferred.group.rows);
+          }
+          else deferred.rows.push({ object: list[i], changes });
+        }
+      }
 
       // An element waiting on a _ref fills its own slot of this record once references resolve, as a list's does;
       // left in options, it would stand for the whole member's value.
@@ -66,6 +93,7 @@ export class CjsGraphTypeArray extends CjsGraphTypeValues
     }
 
     list.length = source.length;
+    if (deferred && options.pending.length > pendingStart) options.deferred = deferred;
     return changed ? record : false;
   }
 

@@ -1608,26 +1608,47 @@ test("equal deferred values settle through nested structure lists and embedded m
   assert.equal(CjsGraph.set(object, values, options), false);
 });
 
-test("embedded vector references retain replayable change records", () =>
+for (const forward of [false, true]) test(`embedded vector ${forward ? "forward" : "backward"} references retain replayable changes and silent no-ops`, () =>
 {
-  class Vector { rows = []; }
-  CjsGraph.define(Vector, { name: "GraphDeferredVector", members: [
-    { name: "rows", type: "array", edge: { kind: "embed", collection: true, type: Row },
+  class Vector { rows = []; calls = []; OnModified(name) { this.calls.push(name); } }
+  CjsGraph.define(Vector, { name: "GraphDeferredVector" + forward, notify: true, members: [
+    { name: "rows", type: "array", flags: NOTIFIED, edge: { kind: "embed", collection: true, type: Row },
       item: { type: "rawStruct", edge: { kind: "embed", type: Row } } }
   ] });
   const options = { allowedOrigins: ClassInfo.typedOrigins };
-  const values = { rows: [{ _ref: "row" }, { _id: "row", value: 1 }] };
+  const anchor = { _id: "row", value: 1 };
+  const values = { rows: forward ? [{ _ref: "row" }, anchor] : [anchor, { _ref: "row" }] };
   const object = CjsGraph.from(Vector, values, options);
-  values.rows[1].value = 2;
+  object.calls.length = 0;
+  const slots = object.rows.slice();
+  assert.equal(CjsGraph.set(object, values, options), false);
+  assert.deepEqual(object.calls, []);
+  slots.forEach((slot, index) => assert.equal(object.rows[index], slot));
+  anchor.value = 2;
   const changes = CjsGraph.set(object, values, options);
   assert.equal(changes.rows[0], object.rows[0]);
   assert.equal(changes.rows[0].value, 2);
+  assert.deepEqual(object.calls, ["rows"]);
+  object.calls.length = 0;
+  assert.equal(CjsGraph.set(object, values, options), false);
+  assert.deepEqual(object.calls, []);
   const replay = new Vector();
   CjsGraph.set(replay, changes, options);
   assert.deepEqual(replay.rows.map(row => row.value), [2, 2]);
-  values.rows[1].value = 3;
+  anchor.value = 3;
   const idMap = new Map();
   const references = CjsGraph.set(object, values, { ...options, idMap });
   assert.equal(idMap.get(references.rows[0]._ref), object.rows[0]);
   assert.equal(object.rows[0].value, 3);
-});
+  object.calls.length = 0;
+  assert.equal(CjsGraph.set(object, values, { ...options, idMap: new Map() }), false);
+  assert.deepEqual(object.calls, []);
+  values.rows.push({ _ref: "row" });
+  assert.notEqual(CjsGraph.set(object, values, options), false, "a new slot is a real change");
+  assert.equal(CjsGraph.set(object, values, options), false);
+  values.rows[2] = null;
+  assert.notEqual(CjsGraph.set(object, values, options), false, "clearing a slot is a real change");
+  assert.equal(CjsGraph.set(object, values, options), false);
+  values.rows.pop();
+  assert.notEqual(CjsGraph.set(object, values, options), false, "shrinking stays a real change");
+  assert.equal(CjsGraph.set(object, values, options), false);});
