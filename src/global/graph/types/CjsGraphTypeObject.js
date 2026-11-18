@@ -20,9 +20,9 @@ export class CjsGraphTypeObject
   /**
    * Writes a null, an _id reference or a live object, or reads a bag into the held object.
    * A bag creates an object when nothing is held, when its _type is another class, or in a
-   * copy, as Copy<IROOTPTR> always does (BlueVariable.cpp:430).
+   * creation or copy (DictReader.cpp:395-426; BlueVariable.cpp:430).
    * Returns false, true for a null, the live object, or the nested change record.
-   * Modelled on: Blue::DictReader::ReadIRootPtr; a bag reads into the object held (door rule).
+   * Modelled on: Blue::DictReader::ReadIRootClass; only updates read into a held reference.
    * @cjs A non-plain value is a reference: the declared type decides, not the value.
    */
   Set(target, key, value, member, options)

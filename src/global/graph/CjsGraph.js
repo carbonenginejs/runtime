@@ -976,9 +976,28 @@ export class CjsGraph
     if (values._ref !== undefined) throw new TypeError("Graph from cannot construct a root from _ref.");
 
     const operation = this._beginSet(options, GraphOperation.CREATE);
-    const object = this.createObject(values, type === null ? this._noTypes : [ type ], operation);
-    this._finish(operation, object);
-    return object;
+    const context = options.importContext;
+    if (context)
+    {
+      // Calls retain their policies but share one set of anchors, pending writes and completions.
+      operation.importContext = context;
+      const shared = context._graphOperation ??= operation;
+      operation.anchors = shared.anchors = context.byId;
+      operation.pending = shared.pending;
+      operation.listEdits = shared.listEdits;
+      operation.completions = shared.completions;
+    }
+    try
+    {
+      const object = this.createObject(values, type === null ? this._noTypes : [ type ], operation);
+      if (!context) this._finish(operation, object);
+      return object;
+    }
+    catch (error)
+    {
+      if (context) context.cancelListEdits();
+      throw error;
+    }
   }
 
   /**
@@ -1117,6 +1136,15 @@ export class CjsGraph
     if (!typeName) throw new TypeError("Graph value names no class: it has no _type, and its member declares none.");
 
     const object = this._create(typeName);
+    if (options.importContext)
+    {
+      // Capture ownership before validation or population can fail.
+      options.importContext.registerCreated(object, () =>
+      {
+        const entry = options.completions.get(object);
+        if (entry && !options.skipEvents) this._complete(entry, options);
+      });
+    }
     const info = this._getObjectInfo(object, type);
     const creating = options.creating, initialize = options.initialize, declined = options.declined;
 
@@ -1187,6 +1215,7 @@ export class CjsGraph
     if (value._id !== undefined) this._setAnchor(value._id, fill, options);
 
     const entry = { holder: null, key: null, id: value._ref, type, record: null, recordKey: null, fill, creating: options.creating };
+    if (options.importContext) entry.readOptions = options;
     options.pending.push(entry);
     return entry;
   }
@@ -1207,10 +1236,10 @@ export class CjsGraph
     return options.creating && options.operation !== GraphOperation.COPY;
   }
 
-  /** Whether a bag on a held reference reads into that object; a copy makes a new one. @cjs */
+  /** Whether an update reads a bag into a held reference; construction and copy create one. @cjs */
   static isReadingInto(options)
   {
-    return options.operation !== GraphOperation.COPY;
+    return options.operation === GraphOperation.SET;
   }
 
   /** Whether a changed list waits for the end of the operation, for its events. @cjs */
@@ -1527,6 +1556,7 @@ export class CjsGraph
 
       options.owner = object;
       const result = this._setMember(holder, key, value, member, options);
+      if (options.importContext) options.importContext.recordRead(object, member);
 
       if (!tracking)
       {
@@ -1882,7 +1912,7 @@ export class CjsGraph
       const object = options.anchors.get(entry.id);
       if (object === undefined) throw new TypeError(`Unresolved _ref: ${entry.id}`);
 
-      this._getObjectInfo(object, entry.type);
+      if (!entry.assign) this._getObjectInfo(object, entry.type);
       if (entry.fill !== null) continue;
 
       if (entry.holder instanceof Map) entry.holder.set(entry.key, object);
@@ -2011,6 +2041,7 @@ export class CjsGraph
    */
   static _fill(entry, options)
   {
+    options = entry.readOptions ?? options;
     const target = entry.fill;
     if (target === null) return;
     entry.fill = null;
@@ -2021,6 +2052,11 @@ export class CjsGraph
       if (other.fill === source) this._fill(other, options);
     }
 
+    if (entry.assign)
+    {
+      entry.assign(source);
+      return;
+    }
     if (source === target) return;
 
     const completion = options.completions.get(target);

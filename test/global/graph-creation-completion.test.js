@@ -63,7 +63,7 @@ test("creation follows a borrowed canonical IList's private storage", async () =
   ] });
   CjsGraph.define(Root, { name: "CompletionListRoot", members: [
     { name: "user", type: "rootRef", edge: { kind: "ref", type: User } },
-    { name: "later", type: "rootRef", edge: { kind: "ref", type: Node } }
+    { name: "later", type: "root", edge: { kind: "embed", type: Node } }
   ] });
   events = [];
   CjsGraph.from(Root, { user: { link: borrowed }, later: { name: "later" } }, options);
@@ -103,7 +103,7 @@ test("creation crosses borrowed dependencies without initializing them or readin
   ] });
   CjsGraph.define(Root, { name: "CompletionRoot", members: [
     { name: "user", type: "rootRef", edge: { kind: "ref", type: User } },
-    { name: "later", type: "rootRef", edge: { kind: "ref", type: Node } }
+    { name: "later", type: "root", edge: { kind: "embed", type: Node } }
   ] });
   const borrowed = new Borrowed();
   // The borrowed dependency is populated by another member of the same creation.

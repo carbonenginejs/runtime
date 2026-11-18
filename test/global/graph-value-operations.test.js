@@ -1222,7 +1222,7 @@ test("from completes children first, and a cycle completes each object once", ()
   assert.deepEqual(order, [ [ "Initialize", "child" ], [ "Initialize", "owner" ] ]);
 });
 
-test("a default child under a created owner gets Initialize, and initialize: false withholds it from both", () =>
+test("a described reference under a created owner is initialized, and initialize: false withholds both", () =>
 {
   class Owner extends Started
   {
@@ -1230,14 +1230,14 @@ test("a default child under a created owner gets Initialize, and initialize: fal
   }
   CjsGraph.define(Owner, { name: "GraphOwner", chainTo: "GraphStarted", initialize: true, notify: true, members: [] });
 
-  assert.deepEqual(told(() => CjsGraph.from(Owner, { name: "owner", child: { quiet: 1 } }, { allowedOrigins: ClassInfo.typedOrigins })), [
-    [ "Initialize", "held" ],
+  assert.deepEqual(told(() => CjsGraph.from(Owner, { name: "owner", child: { _type: "GraphStarted", name: "new", quiet: 1 } }, { allowedOrigins: ClassInfo.typedOrigins })), [
+    [ "Initialize", "new" ],
     [ "Initialize", "owner" ]
   ]);
 
   // One flag for created and read-into objects, as Carbon's m_doInitialize (DictReader.cpp:83-92, 143-152); an
   // IInitialize class is told nothing per member (:163-169).
-  assert.deepEqual(told(() => CjsGraph.from(Owner, { name: "owner", child: { name: "held", weight: 3 } }, { allowedOrigins: ClassInfo.typedOrigins, initialize: false })), []);
+  assert.deepEqual(told(() => CjsGraph.from(Owner, { name: "owner", child: { _type: "GraphStarted", name: "held", weight: 3 } }, { allowedOrigins: ClassInfo.typedOrigins, initialize: false })), []);
 });
 
 test("copy compares exactly, skips what matches and writes a difference inside tolerance", () =>

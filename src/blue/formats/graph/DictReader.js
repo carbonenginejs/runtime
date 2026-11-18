@@ -57,6 +57,7 @@ import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.j
 import { createInstance, getClassRegistration, BeClasses } from "../../../global/blueexposure/registry.js";
 import { BlueClasses } from "../../exposure/BlueClasses.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { readerInterfaces } from "../../schema/hydration.js";
 import { IInitialize } from "../../exposure/IInitialize.js";
 import { INotify } from "../../exposure/INotify.js";
@@ -625,11 +626,13 @@ export class DictReader extends IRootReaderBase
           this._ThrowError(`Struct list ${field.name}: _ref ${JSON.stringify(id)} requires ${className}`);
         // Flat (refs: false): this export is read into the document being read,
         // whose anchor table its own _id/_ref numbering would collide with.
-        const values = CjsSchema.getValues(resolved, {}, { refs: false });
+        const values = anchors._graphOperation
+          ? CjsGraph.getEmbeddedValues(resolved, { ...anchors._graphOperation, allowedOrigins: this._options.allowedOrigins ?? ClassInfo.valuesOrigins })
+          : CjsSchema.getValues(resolved, {}, { refs: false });
         delete values._id;
         readRecord(item, values);
         if (--remaining === 0) complete();
-      });
+      }, item);
     }
     return changed;
   }
@@ -1793,7 +1796,7 @@ export function CreateAnchorTable()
     },
     hasListEdits()
     {
-      return listEdits.length !== 0;
+      return listEdits.length !== 0 || (this._graphOperation?.listEdits.length ?? 0) !== 0;
     },
     deferValuesCompletion(complete)
     {
@@ -1804,6 +1807,16 @@ export function CreateAnchorTable()
       for (const edit of listEdits) edit.cancel();
       listEdits.length = 0;
       valuesCompletions.length = 0;
+      pending.length = 0;
+      created.clear();
+      readProperties.clear();
+      if (this._graphOperation)
+      {
+        this._graphOperation.pending.length = 0;
+        this._graphOperation.listEdits.length = 0;
+        this._graphOperation.completions.clear();
+        this._graphOperation = null;
+      }
     },
     registerCreated(instance, complete)
     {
@@ -1823,24 +1836,41 @@ export function CreateAnchorTable()
       if (existing !== undefined) throw new IRootReaderException(`Duplicate _id ${JSON.stringify(id)} in imported values.`);
       byId.set(id, instance);
     },
-    defer(id, assign)
+    defer(id, assign, fill = null)
     {
-      pending.push({ id, assign });
+      pending.push({ id, assign, fill, type: [] });
     },
     finalize()
     {
-      const unresolved = new Set();
-      for (const entry of pending)
+      try
       {
-        const instance = byId.get(entry.id);
-        if (instance === undefined) unresolved.add(entry.id);
-        else entry.assign(instance);
+        const operation = this._graphOperation;
+        const unresolved = new Set();
+        for (const entry of pending)
+        {
+          const instance = byId.get(entry.id);
+          if (instance === undefined) unresolved.add(entry.id);
+          else if (operation && entry.fill !== null) operation.pending.push(entry);
+          else entry.assign(instance);
+        }
+        pending.length = 0;
+        if (unresolved.size)
+          throw new IRootReaderException(`Unresolved _ref ids: ${Array.from(unresolved, id => JSON.stringify(id)).join(", ")}. Every { _ref } must match a { _id } in the same import operation.`);
+
+        if (operation)
+        {
+          // Both readers' embedded copies use the same dependency ordering.
+          CjsGraph._resolveReferences(operation);
+          // Creation-list loads precede initialization; live edits wait for dependencies.
+          for (const edit of operation.listEdits) CjsGraph._replaceList(edit.owner, edit.list, edit.items, operation);
+          operation.pending.length = 0;
+          operation.listEdits.length = 0;
+        }
       }
-      pending.length = 0;
-      if (unresolved.size)
+      catch (error)
       {
         this.cancelListEdits();
-        throw new IRootReaderException(`Unresolved _ref ids: ${Array.from(unresolved, id => JSON.stringify(id)).join(", ")}. Every { _ref } must match a { _id } in the same import operation.`);
+        throw error;
       }
     },
     initializeCreated(options = {})
