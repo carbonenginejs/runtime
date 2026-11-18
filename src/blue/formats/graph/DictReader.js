@@ -544,8 +544,7 @@ export class DictReader extends IRootReaderBase
   {
     const source = this._currentSource;
     const current = IRootReaderBase.readDictionaryValue(instance, field);
-    const pending = current && PENDING_LIST_READS.get(current);
-    if (pending) pending.cancel();
+    if (current) this._anchors.cancelListRead(current);
     if (source === current)
     {
       if (notify && field.edit?.notify) notify.OnModified(field.name);
@@ -912,6 +911,7 @@ export class DictReader extends IRootReaderBase
     const source = this._currentSource;
     const current = IRootReaderBase.readDictionaryValue(instance, field);
 
+    if (current) this._anchors.cancelListRead(current);
     const patch = this._listPatches?.get(field.name);
     if (patch) return this._ReadListPatch(instance, field, current, patch);
     // Equality is a no-op check, not positional identity for changed items.
@@ -1159,8 +1159,7 @@ export class DictReader extends IRootReaderBase
    */
   _ReadLiveList(instance, field, list, source, itemClassName, replacement = list)
   {
-    const previous = PENDING_LIST_READS.get(list);
-    if (previous) previous.cancel();
+    this._anchors.cancelListRead(list);
     const staged = new Array(source.length);
     const parent = this._contextStack.pop() ?? field.name;
     try
@@ -1247,8 +1246,7 @@ export class DictReader extends IRootReaderBase
     // Native dictionary input is separate from list storage; preserve that
     // separation when the JS caller supplies this very list as its values.
     const input = source === list ? Array.from(source) : source;
-    const previous = PENDING_LIST_READS.get(list);
-    if (previous) previous.cancel();
+    this._anchors.cancelListRead(list);
     const before = [];
     for (let i = 0; i < list.GetSize(); i++) before.push(list.GetAt(i));
     list.Remove(-1);
@@ -1794,6 +1792,19 @@ export function CreateAnchorTable()
     {
       listEdits.push(edit);
     },
+    cancelListRead(list)
+    {
+      PENDING_LIST_READS.get(list)?.cancel();
+      const pending = this._graphOperation?.pending;
+      for (let index = (pending?.length ?? 0) - 1; index >= 0; index--)
+      {
+        if (pending[index].list !== list) continue;
+        pending[index].fill = null;
+        pending.splice(index, 1);
+      }
+      for (const edit of this._graphOperation?.listEdits ?? []) if (edit.list === list) edit.cancel?.();
+      for (const edit of listEdits) if (edit.list === list) edit.cancel?.();
+    },
     hasListEdits()
     {
       return listEdits.length !== 0 || (this._graphOperation?.listEdits.length ?? 0) !== 0;
@@ -1862,7 +1873,17 @@ export function CreateAnchorTable()
           // Both readers' embedded copies use the same dependency ordering.
           CjsGraph._resolveReferences(operation);
           // Creation-list loads precede initialization; live edits wait for dependencies.
-          for (const edit of operation.listEdits) CjsGraph._replaceList(edit.owner, edit.list, edit.items, operation);
+          for (const entry of operation.completions.values()) CjsGraph._settleCompletion(entry, operation);
+          for (const edit of operation.listEdits)
+          {
+            const read = edit.readOptions ?? operation;
+            edit.finish = () =>
+            {
+              if (!edit.cancelled) CjsGraph._replaceList(edit.owner, edit.list, edit.items, read);
+            };
+            if (edit.creating) edit.finish();
+            else this.deferListEdit(edit);
+          }
           operation.pending.length = 0;
           operation.listEdits.length = 0;
         }
@@ -1922,6 +1943,8 @@ export function CreateAnchorTable()
         const instances = Array.from(created.keys());
         for (let i = instances.length - 1; i >= 0; i--) visit(instances[i]);
         for (const edit of listEdits) edit.finish();
+        const operation = this._graphOperation;
+        if (operation) for (const entry of operation.completions.values()) CjsGraph._complete(entry, operation);
         for (const complete of valuesCompletions) complete();
       }
       finally

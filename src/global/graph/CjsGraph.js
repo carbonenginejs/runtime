@@ -880,9 +880,24 @@ export class CjsGraph
     if (!this._isValues(values, "set")) return false;
 
     const operation = this._beginSet(options, GraphOperation.SET);
-    const changes = this.setObject(object, values, this._noTypes, operation);
-    this._finish(operation);
-    return operation.completions.get(object)?.changes ?? changes;
+    this._shareContext(operation, options.importContext);
+    try
+    {
+      const changes = this.setObject(object, values, this._noTypes, operation);
+      if (!operation.importContext) this._finish(operation);
+      else operation.importContext.deferValuesCompletion(() =>
+      {
+        for (const entry of operation.completions.values()) this._settleCompletion(entry, operation);
+        this._recordChanges(operation);
+        for (const entry of operation.completions.values()) this._complete(entry, operation);
+      });
+      return operation.completions.get(object)?.changes ?? changes;
+    }
+    catch (error)
+    {
+      if (operation.importContext) operation.importContext.cancelListEdits();
+      throw error;
+    }
   }
 
   /**
@@ -977,16 +992,7 @@ export class CjsGraph
 
     const operation = this._beginSet(options, GraphOperation.CREATE);
     const context = options.importContext;
-    if (context)
-    {
-      // Calls retain their policies but share one set of anchors, pending writes and completions.
-      operation.importContext = context;
-      const shared = context._graphOperation ??= operation;
-      operation.anchors = shared.anchors = context.byId;
-      operation.pending = shared.pending;
-      operation.listEdits = shared.listEdits;
-      operation.completions = shared.completions;
-    }
+    this._shareContext(operation, context);
     try
     {
       const object = this.createObject(values, type === null ? this._noTypes : [ type ], operation);
@@ -1519,6 +1525,19 @@ export class CjsGraph
     };
   }
 
+  /** Shares a caller's existing reference and completion state across reads. @cjs */
+  static _shareContext(operation, context)
+  {
+    if (!context) return;
+    operation.importContext = context;
+    const shared = context._graphOperation ??= { ...operation, completions: new Map() };
+    operation.anchors = shared.anchors = context.byId;
+    operation.pending = shared.pending;
+    operation.listEdits = shared.listEdits;
+    // Creation completes once per allocation; live edits retain each call's changes and event policy.
+    if (operation.operation === GraphOperation.CREATE) operation.completions = shared.completions;
+  }
+
   /**
    * Writes each named member, recording what changed unless the object is being created.
    * @cjs A member the table leaves out is skipped, as DictReader skips a member it may not
@@ -1696,7 +1715,7 @@ export class CjsGraph
     if (nested === null || changes === false) return changes;
 
     const names = Object.keys(changes);
-    if (names.length === nested.length) return false;
+    if (names.every(name => nested.includes(name))) return false;
 
     const own = {}; // alloc: only when an object changed both itself and a child.
     for (const name of names)
@@ -1786,7 +1805,7 @@ export class CjsGraph
 
     if (!entry)
     {
-      options.completions.set(object, { object, info, changes, nested, values, deferredMembers, ownChanged, initialize: options.initialize, declined: options.declined });
+      options.completions.set(object, { object, info, changes, nested, values, deferredMembers, ownChanged, initialize: options.initialize, declined: options.declined, readOptions: options.importContext ? options : null });
       return;
     }
 
@@ -1811,11 +1830,7 @@ export class CjsGraph
 
     if (settle) for (const entry of options.completions.values()) this._settleCompletion(entry, options);
 
-    for (let i = 0; i < options.recorded.length; i += 2)
-    {
-      if (Object.hasOwn(options.recorded[i], options.recorded[i + 1]))
-        this._recordReferences(options.recorded[i], options.recorded[i + 1], options);
-    }
+    this._recordChanges(options);
 
     if (options.skipEvents) return;
 
@@ -1825,6 +1840,16 @@ export class CjsGraph
       return;
     }
     for (const entry of options.completions.values()) this._complete(entry, options);
+  }
+
+  /** Replaces live references in returned changes with caller-owned IDs. @cjs */
+  static _recordChanges(options)
+  {
+    for (let i = 0; i < options.recorded.length; i += 2)
+    {
+      if (Object.hasOwn(options.recorded[i], options.recorded[i + 1]))
+        this._recordReferences(options.recorded[i], options.recorded[i + 1], options);
+    }
   }
 
   /**
@@ -1934,6 +1959,7 @@ export class CjsGraph
    */
   static _settleCompletion(entry, options)
   {
+    options = entry.readOptions ?? options;
     if (entry.settled) return entry.changes;
     entry.settled = true;
     for (const list of entry.deferredMembers ?? [])
@@ -1966,6 +1992,12 @@ export class CjsGraph
    */
   static _complete(entry, options)
   {
+    options = entry.readOptions ?? options;
+    if (options.importContext)
+    {
+      if (entry.completed || options.skipEvents) return;
+      entry.completed = true;
+    }
     const { object, info } = entry;
 
     // Independently declared exposure owns event eligibility; graph-only definitions keep their explicit flags.

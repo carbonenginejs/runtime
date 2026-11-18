@@ -186,7 +186,7 @@ test("legacy structure rows copy Graph sources after forward references settle",
   const importContext = CreateAnchorTable();
   CjsGraph.from(Node, {}, { importContext, allowedOrigins: [] });
   const rows = new Rows();
-  ReadValues(rows, { rows: [{ _ref: "source" }] }, { importContext });
+  new DictReader({ importContext, liveLists: true }).ReadInto(rows, { rows: [{ _ref: "source" }] });
   CjsGraph.from(Node, { _id: "source", name: "source", peer: { _ref: "leaf" } }, { importContext });
   CjsGraph.from(Node, { _id: "leaf", name: "leaf" }, { importContext });
   importContext.finalize();
@@ -202,7 +202,7 @@ test("Graph embedded copies wait for legacy row copies in the same context", () 
   rows.rows.push(new Node());
   importContext.register("row", rows.rows[0]);
   const embedded = CjsGraph.from(Embedded, { child: { _ref: "row" } }, { importContext });
-  ReadValues(rows, { rows: [{ _ref: "source" }] }, { importContext });
+  new DictReader({ importContext, liveLists: true }).ReadInto(rows, { rows: [{ _ref: "source" }] });
   CjsGraph.from(Node, { _id: "source", name: "source", peer: { _ref: "leaf" } }, { importContext });
   CjsGraph.from(Node, { _id: "leaf", name: "leaf" }, { importContext });
   importContext.finalize();
@@ -219,7 +219,7 @@ test("a deferred legacy error cancels both readers' completion callbacks", () =>
   new DictReader({ importContext }).CreateObject({ name: "legacy" }, Node);
   CjsGraph.from(Node, { name: "graph" }, { importContext });
   importContext.register("invalid", {});
-  ReadValues(new Rows(), { rows: [{ _ref: "invalid" }] }, { importContext });
+  new DictReader({ importContext, liveLists: true }).ReadInto(new Rows(), { rows: [{ _ref: "invalid" }] });
   assert.throws(() => importContext.finalize(), /requires SharedGraphNode/);
   assert.equal(importContext._graphOperation, null);
   assert.equal(importContext.hasListEdits(), false);

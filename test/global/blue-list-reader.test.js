@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { CjsSchema } from "../../src/blue/schema/index.js";
 import { BlueList } from "../../src/blue/exposure/BlueList.js";
 import { IList } from "../../src/blue/exposure/IList.js";
+import { INotify } from "../../src/blue/exposure/INotify.js";
 import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
 import { DictReader, CreateAnchorTable } from "../../src/blue/formats/graph/DictReader.js";
 import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
@@ -174,7 +175,7 @@ test("shared-context values notifications observe completed live lists", () =>
   CjsSchema.define(NotifiedOwner, { name: "BlueListReaderNotifiedOwner", fields: {
     ordinary: { type: { kind: "list", itemType: itemName }, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } }
   } });
-  blue.interface(IListNotify)(NotifiedOwner); blue.chainTo(LiveOwner)(NotifiedOwner);
+  blue.interface(IListNotify)(NotifiedOwner); blue.interface(INotify)(NotifiedOwner); blue.chainTo(LiveOwner)(NotifiedOwner);
   const owner = new NotifiedOwner(), context = CreateAnchorTable(), seen = [];
   owner.ordinary.push(MakeItem(0));
   owner.OnModified = () => { seen.push(owner.ordinary.map(item => item.value)); return true; };

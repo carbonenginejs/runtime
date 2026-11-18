@@ -19,7 +19,7 @@ export class CjsGraphTypeList
     // Internal embedded reads share the write operation's staged list contents.
     for (let index = (options.listEdits?.length ?? 0) - 1; index >= 0; index--)
     {
-      if (options.listEdits[index].list !== list) continue;
+      if (options.listEdits[index].cancelled || options.listEdits[index].list !== list) continue;
       list = options.listEdits[index].items;
       break;
     }
@@ -53,6 +53,7 @@ export class CjsGraphTypeList
     const type = member.edgeType;
     const list = target[key] ??= []; // alloc: a member holding no list gets one.
 
+    if (options.importContext) options.importContext.cancelListRead(list);
     if (source === list) return false;
     if (member.edgeKind === "embed") return this._setRows(list, source, type, options);
     if (list.length === 0 && source.length === 0 && !CjsGraph.isLoadingList(options)) return false;
@@ -68,7 +69,19 @@ export class CjsGraphTypeList
 
     if (staged)
     {
-      options.listEdits.push({ owner, list, items });
+      const edit = { owner, list, items, readOptions: options.importContext ? options : null, creating: options.creating };
+      if (options.importContext) edit.cancel = () =>
+      {
+        edit.cancelled = true;
+        const changes = options.completions.get(owner)?.changes;
+        if (changes && changes[member.name] === items) delete changes[member.name];
+        for (let index = options.pending.length - 1; index >= 0; index--)
+        {
+          const entry = options.pending[index];
+          if (entry.holder === items || entry.record === items) options.pending.splice(index, 1);
+        }
+      };
+      options.listEdits.push(edit);
       return items;
     }
 
@@ -122,6 +135,7 @@ export class CjsGraphTypeList
       {
         if (!held) list[i] = CjsGraph.createObject({}, type, options);
         const fill = CjsGraph.deferValues(list[i], source[index], type, options);
+        if (options.importContext) fill.list = list;
         if (tracking)
         {
           deferred ??= { definite: resized, rows: [] };
