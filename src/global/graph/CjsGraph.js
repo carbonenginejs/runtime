@@ -176,7 +176,8 @@ export class CjsGraph
 
   /**
    * Returns a value when its native or declared base ancestry contains the contract.
-   * @cjs JavaScript lacks C++ multiple-inheritance casts. An undeclared subclass builds its type closures on first use.
+   * @cjs JavaScript lacks C++ multiple-inheritance casts. An undeclared subclass answers with its nearest declared
+   *   ancestor's bases.
    * @param {*} value The value to test.
    * @param {Function} Contract The base constructor.
    * @returns {*} The value on a match, otherwise null.

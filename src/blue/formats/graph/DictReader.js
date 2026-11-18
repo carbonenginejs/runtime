@@ -655,11 +655,11 @@ export class DictReader extends IRootReaderBase
     }
   }
 
-  /** Whether the current source is a live object of a registered class. */
+  /** Whether the current source is a live object of a registered class; a list, a BlueList included, reads as a list. */
   IsObjectSource()
   {
     const source = this._currentSource;
-    return source !== null && typeof source === "object" && !DictReader._IsPlainObject(source)
+    return source !== null && typeof source === "object" && !DictReader._IsPlainObject(source) && !Array.isArray(source)
       && CjsSchema.getClassName(source.constructor) !== null;
   }
 

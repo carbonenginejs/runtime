@@ -448,15 +448,20 @@ export class ClassInfo
    * The class's information.
    * Carbon: ExposeToBlue (blueexposure/include/BlueExposureMacrosPython.h:20-67)
    *
-   * @adapted one static takes the class, where Carbon generates one `ExposeToBlue` per class from its macros.
+   * @adapted one static takes the class, where Carbon generates one `ExposeToBlue` per class from its macros. A C++
+   *   subclass that declares no exposure inherits its parent's static, so a class with no record of its own answers
+   *   with its nearest ancestor's.
    * @param {Function} Constructor A class.
    * @returns {ClassInfo} Its class information.
    */
   static exposeToBlue(Constructor)
   {
-    const info = ClassInfo.getData(Constructor);
-    if (info === null) throw new TypeError("Missing class definition.");
-    return info;
+    for (let type = Constructor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
+    {
+      const info = ClassInfo.getData(type);
+      if (info !== null) return info;
+    }
+    throw new TypeError("Missing class definition.");
   }
 
 /**

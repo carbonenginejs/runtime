@@ -23,7 +23,7 @@ import { IRoot } from "../exposure/IRoot.js";
 import { omitRuntimeValues } from "../schema/CjsSchema.js";
 import { exportCarbonValue } from "../schema/types/index.js";
 import { ICustomPersist } from "../exposure/ICustomPersist.js";
-import { BeClasses, createInstance, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
+import { BeClasses, createInstance } from "../../global/blueexposure/registry.js";
 import { BlueClasses } from "../exposure/BlueClasses.js";
 import { isWritableField } from "../compose/fieldFlags.js";
 import { BeObjectMetadata } from "../services/BlueObjectMetadata.js";
@@ -54,7 +54,7 @@ export class IRootWriter extends IRoot
   /**
    * Writes each member of an object (`WriteMembers`, IRootWriter.cpp:9-157).
    *
-   * @adapted JavaScript fields replace native member storage; comparison defaults use the exact registered class factory.
+   * @adapted JavaScript fields replace native member storage.
    * @param {object} instance The object.
    * @param {object} options `persistOnly`, and what the writer reads.
    */
@@ -63,10 +63,9 @@ export class IRootWriter extends IRoot
     let defaults = options.skipDefaults ? options.defaultInstance ?? null : null;
     if (options.skipDefaults && defaults === null)
     {
-      // Carbon creates comparison defaults by class ID without Initialize (IRootWriter.cpp:23-30).
-      // An alias's factory cannot supply defaults for that ID, nor can a different constructor that inherited its name.
-      const className = ClassInfo.getData(instance.constructor).classId;
-      defaults = getRegisteredConstructor(className) === instance.constructor ? createInstance(className) : null;
+      // Carbon creates comparison defaults from instance.ClassType()'s class ID without Initialize
+      // (IRootWriter.cpp:23-30); an unexposed subclass's ClassType() is its nearest exposed ancestor's.
+      defaults = createInstance(ClassInfo.exposeToBlue(instance.constructor).classId);
     }
     for (const field of IRootReaderBase.getDictionaryDeclarations(instance.constructor).fields)
     {

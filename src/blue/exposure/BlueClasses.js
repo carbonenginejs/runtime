@@ -634,7 +634,9 @@ export class BlueClasses extends IBlueClasses
    */
   static _typeInfo(Constructor, flags)
   {
-    const ci = ClassInfo.exposeToBlue(Constructor);
+    // An object's ClassType() is virtual (BlueClasses_Blue.cpp:304): an unexposed subclass answers as its nearest
+    // exposed ancestor.
+    const ci = CjsGraph._getTypeInfo(Constructor);
     const classInfo = {
       module: "",
       classname: ci.classId,
@@ -646,7 +648,7 @@ export class BlueClasses extends IBlueClasses
 
     const interfaces = {};
     // Project the qualified IID names already compiled from the exposure tables and their chain.
-    for (const name of CjsGraph._getTypeInfo(Constructor).interfaces) interfaces[name] = 0;
+    for (const name of ci.interfaces) interfaces[name] = 0;
 
     // TypeInfo.cpp:118-148 walks mMemberTable up mParentClassInfo.
     const members = {};
