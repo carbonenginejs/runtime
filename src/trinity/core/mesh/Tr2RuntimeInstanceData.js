@@ -9,6 +9,7 @@ import { Tr2VertexDefinition } from "../vertex/Tr2VertexDefinition/Tr2VertexDefi
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 import { SharedGeometryBuffer } from "./TriGeometryResAllocations.js";
 import { ReadValues } from "../../../blue/values.js";
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { vec3 } from "#math/vec3";
 import { meta, type } from "#schema";
 import { Tr2ParticleElementDeclaration } from "../../particle/element/Tr2ParticleElementDeclaration.js";
@@ -64,6 +65,13 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    */
   static from(values = {}, options = {})
   {
+    if (!options.importContext)
+    {
+      const instance = CjsGraph.from(Tr2RuntimeInstanceData, values, options);
+      // This JS-only publication hook is not a mapped Carbon IInitialize.
+      if (options.initialize !== false) instance.Initialize();
+      return instance;
+    }
     const instance = new Tr2RuntimeInstanceData();
     const { layout, rows, ...members } = values;
     const complete = () =>
@@ -71,10 +79,9 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
       if (options.initialize !== false) instance.Initialize();
     };
     // A parent reader completes this custom format with the shared graph.
-    if (options.importContext) options.importContext.registerCreated(instance, complete);
+    options.importContext.registerCreated(instance, complete);
     ReadValues(instance, members, { ...options, notify: false });
     instance.SetOwnValues({ layout, rows });
-    if (!options.importContext) complete();
     return instance;
   }
 

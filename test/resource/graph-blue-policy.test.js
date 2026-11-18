@@ -385,3 +385,38 @@ test("Graph construction retains instance-data layout and rows", () =>
   copy.SetItemElement(0, 0, copy.GetItemElement(0, 0));
   assert.deepEqual(copy.GetOwnValues(), source.GetOwnValues());
 });
+
+test("instance-data factories publish once and retain caller-owned completion", async t =>
+{
+  const { CreateAnchorTable } = await import("../../npm/dist/blue/formats/graph/DictReader.js");
+  const Constructor = blue.classes.Get("Tr2RuntimeInstanceData");
+  const source = new Constructor();
+  source.SetTransformInstances([ [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2, 3, 4, 1 ] ]);
+  const values = CjsGraph.get(source, { typeTags: true });
+  const published = [];
+  const initialize = Constructor.prototype.Initialize;
+  t.mock.method(Constructor.prototype, "Initialize", function()
+  {
+    published.push(this.GetOwnValues());
+    return initialize.call(this);
+  });
+  const quiet = Constructor.from(values, { initialize: false });
+  assert.deepEqual(quiet.GetOwnValues(), source.GetOwnValues());
+  assert.equal(published.length, 0);
+  assert.equal(quiet.__state, undefined);
+  const normal = CjsSchema.from("Tr2RuntimeInstanceData", values);
+  assert.equal(published.length, 1);
+  assert.deepEqual(published[0], source.GetOwnValues());
+  assert.equal(normal.dataRevision, 1);
+  const importContext = CreateAnchorTable(), allocated = [];
+  const register = importContext.registerCreated;
+  importContext.registerCreated = (object, complete) => { allocated.push(object); register(object, complete); };
+  const shared = Constructor.from(values, { importContext });
+  assert.deepEqual(allocated, [shared]);
+  assert.equal(published.length, 1);
+  importContext.finalize();
+  importContext.initializeCreated();
+  assert.equal(published.length, 2);
+  assert.deepEqual(published[1], source.GetOwnValues());
+  assert.equal(shared.dataRevision, 1);
+});
