@@ -17,7 +17,6 @@ import { Tr2VertexUsageCode } from "../vertex/usageCode.js";
 import { ITr2InstanceDataInstanceData, ITr2InstanceData } from "./ITr2InstanceData/index.js";
 import { ITr2GpuBuffer } from "../ITr2GpuBuffer.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
-import { Tr2DeviceResourceState } from "../device/deviceResourceState.js";
 import { ITr2GenericEmitter } from "../../particle/ITr2GenericEmitter/ITr2GenericEmitter.js";
 
 
@@ -67,19 +66,12 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   {
     if (!options.importContext)
     {
-      const instance = CjsGraph.from(Tr2RuntimeInstanceData, values, options);
-      // This JS-only publication hook is not a mapped Carbon IInitialize.
-      if (options.initialize !== false) instance.Initialize();
-      return instance;
+      return CjsGraph.from(Tr2RuntimeInstanceData, values, options);
     }
     const instance = new Tr2RuntimeInstanceData();
     const { layout, rows, ...members } = values;
-    const complete = () =>
-    {
-      if (options.initialize !== false) instance.Initialize();
-    };
-    // A parent reader completes this custom format with the shared graph.
-    options.importContext.registerCreated(instance, complete);
+    // Track the allocation for caller cleanup; packed rows require no initialization callback.
+    options.importContext.registerCreated(instance, () => {});
     ReadValues(instance, members, { ...options, notify: false });
     instance.SetOwnValues({ layout, rows });
     return instance;
@@ -283,26 +275,6 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   get dataRevision()
   {
     return this._dataRevision;
-  }
-
-  /**
-   * Publishes rows set while building.
-   *
-   * @cjs Carbon has no Initialize. A prepared provider
-   *   publishes through UpdateData; one not yet prepared only marks the rows
-   *   published, because nothing prepares during a build and the first use
-   *   (IsGood) allocates the shared range from these same repacked bytes, so a
-   *   hydrated provider that is never drawn holds no device range (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
-   */
-  Initialize()
-  {
-    if (this._state === Tr2DeviceResourceState.PREPARED) this.UpdateData();
-    else if (this._dirty)
-    {
-      this._dirty = false;
-      this._dataRevision++;
-    }
-    return true;
   }
 
   /**

@@ -386,37 +386,40 @@ test("Graph construction retains instance-data layout and rows", () =>
   assert.deepEqual(copy.GetOwnValues(), source.GetOwnValues());
 });
 
-test("instance-data factories publish once and retain caller-owned completion", async t =>
+test("instance-data construction packs rows without initialization or device publication", async t =>
 {
   const { CreateAnchorTable } = await import("../../npm/dist/blue/formats/graph/DictReader.js");
   const Constructor = blue.classes.Get("Tr2RuntimeInstanceData");
   const source = new Constructor();
   source.SetTransformInstances([ [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2, 3, 4, 1 ] ]);
   const values = CjsGraph.get(source, { typeTags: true });
-  const published = [];
-  const initialize = Constructor.prototype.Initialize;
-  t.mock.method(Constructor.prototype, "Initialize", function()
-  {
-    published.push(this.GetOwnValues());
-    return initialize.call(this);
-  });
+  assert.equal(Constructor.prototype.Initialize, undefined);
+  assert.equal(CjsGraph.getClassInfo(Constructor).interfaces.has("IInitialize"), false);
+  t.mock.method(Constructor.prototype, "UpdateData", () => assert.fail("construction must not publish"));
+  t.mock.method(Constructor.prototype, "PrepareResources", () => assert.fail("construction must not prepare resources"));
   const quiet = Constructor.from(values, { initialize: false });
   assert.deepEqual(quiet.GetOwnValues(), source.GetOwnValues());
-  assert.equal(published.length, 0);
   assert.equal(quiet.__state, undefined);
   const normal = CjsSchema.from("Tr2RuntimeInstanceData", values);
-  assert.equal(published.length, 1);
-  assert.deepEqual(published[0], source.GetOwnValues());
-  assert.equal(normal.dataRevision, 1);
+  class Holder { data = null; }
+  CjsGraph.define(Holder, { name: "GraphInstanceDataHolder", members: [
+    { name: "data", type: "rootRef", edge: { kind: "ref", type: Constructor } }
+  ] });
+  const nested = CjsGraph.from(Holder, { data: values }, { allowedOrigins: ClassInfo.typedOrigins }).data;
   const importContext = CreateAnchorTable(), allocated = [];
   const register = importContext.registerCreated;
   importContext.registerCreated = (object, complete) => { allocated.push(object); register(object, complete); };
   const shared = Constructor.from(values, { importContext });
   assert.deepEqual(allocated, [shared]);
-  assert.equal(published.length, 1);
   importContext.finalize();
   importContext.initializeCreated();
-  assert.equal(published.length, 2);
-  assert.deepEqual(published[1], source.GetOwnValues());
-  assert.equal(shared.dataRevision, 1);
+  for (const instance of [quiet, normal, nested, shared])
+  {
+    assert.deepEqual(instance.GetOwnValues(), source.GetOwnValues());
+    assert.deepEqual(instance.GetData(), source.GetData());
+    assert.equal(instance.count, 1);
+    assert.equal(instance.dirty, true);
+    assert.equal(instance.dataRevision, 0);
+    assert.equal(instance._allocation, null);
+  }
 });
