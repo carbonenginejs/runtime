@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { CjsSchema } from "#schema";
 import { blue as blueService } from "../blue.js";
 
@@ -1335,7 +1336,7 @@ export class MotherLode
    */
   static _CastResource(resource)
   {
-    return CjsSchema.cast(resource, IBlueResource);
+    return CjsGraph.cast(resource, IBlueResource);
   }
 
   /**

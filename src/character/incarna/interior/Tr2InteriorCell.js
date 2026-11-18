@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Incarna: retired from Carbon. Donor: trinity 24d033fa~1, Interior/Tr2InteriorCell.h, .cpp and _Blue.cpp. See ../README.md.
 import { exposure as be } from "#be";
 import { blue, BlueList, IInitialize, IListNotify, INotify, IsMatch } from "#blue";
@@ -241,7 +242,7 @@ export class Tr2InteriorCell extends IRoot
     if (masked === BLUELISTEVENT.BELIST_INSERTED)
     {
       this._isDirty = true;
-      const object = CjsSchema.cast(value, Tr2InteriorStatic);
+      const object = CjsGraph.cast(value, Tr2InteriorStatic);
       if (object)
       {
         object.SetParentCell(this);
@@ -250,7 +251,7 @@ export class Tr2InteriorCell extends IRoot
     }
     else if (masked === BLUELISTEVENT.BELIST_REMOVED)
     {
-      const object = CjsSchema.cast(value, Tr2InteriorStatic);
+      const object = CjsGraph.cast(value, Tr2InteriorStatic);
       if (object) object.SetParentCell(null);
       this.RebuildBoundingBox();
       this._isDirty = true;
@@ -441,7 +442,7 @@ export class Tr2InteriorCell extends IRoot
       this._dynamics.push(dynamic);
       added = true;
     }
-    if (CjsSchema.cast(dynamic, Tr2IntSkinnedObject) && !this._skinnedObjects.includes(dynamic)) this._skinnedObjects.push(dynamic);
+    if (CjsGraph.cast(dynamic, Tr2IntSkinnedObject) && !this._skinnedObjects.includes(dynamic)) this._skinnedObjects.push(dynamic);
     this.MarkShadowsDirtyForDynamic(dynamic);
     return added;
   }

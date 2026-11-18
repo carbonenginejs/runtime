@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 // blue/blue is raw source (no decorators), so its own tests import src.
@@ -55,7 +56,7 @@ test("BlueObjectProxy is registered as Carbon's Blue class with its exposure", (
   assert.equal(blue.classes.FindClsid("BlueObjectProxy"), "BlueObjectProxy");
   const proxy = blue.classes.CreateInstance("BlueObjectProxy");
   assert.equal(CjsSchema.getClassName(proxy.constructor), "BlueObjectProxy");
-  assert.equal(CjsSchema.cast(proxy, IBlueObjectProxy), proxy);
+  assert.equal(CjsGraph.cast(proxy, IBlueObjectProxy), proxy);
   assert.equal(CjsSchema.getSchema(BlueObjectProxy).blue, true);
   // BlueObjectProxy_Blue.cpp:17-59: object/builder/objectMarker/temporary read-write, isResident read-only.
   const info = CjsSchema.getSchema(BlueObjectProxy);

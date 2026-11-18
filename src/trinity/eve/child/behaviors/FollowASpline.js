@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { BlueList, IListNotify } from "#blue";
 import { IRoot } from "../../../../blue/exposure/IRoot.js";
 import { exposure as be } from "#be";
@@ -6,7 +7,7 @@ import { INotify } from "../../../../blue/exposure/INotify.js";
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/FollowASpline.cpp
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { IBehavior } from "./IBehavior.js";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { Formation } from "./Formation.js";
 import { SplineTunnelGroup } from "./tunnels/SplineTunnelGroup.js";
 import { mat4 } from "#math/mat4";
@@ -169,7 +170,7 @@ export class FollowASpline extends IRoot
     if (kind !== BLUELISTEVENT.BELIST_INSERTED && kind !== BLUELISTEVENT.BELIST_REMOVED && kind !== BLUELISTEVENT.BELIST_LOADFINISHED) return;
 
     // Carbon BlueCastPtr<SplineTunnelGroup>( value ) (FollowASpline.cpp:44-58).
-    const handler = CjsSchema.cast(value, SplineTunnelGroup);
+    const handler = CjsGraph.cast(value, SplineTunnelGroup);
     if (handler)
     {
       handler.SetSystemTunnelFunctionReferenceAndColor(() => this.UpdateTunnelRegistry(), 0xFF5555AA);
@@ -573,7 +574,7 @@ export class FollowASpline extends IRoot
   _CheckForAndUpdateFormation(agents, group, scratchData, tunnel, tunnelPoint)
   {
     // Carbon dynamic_cast<Formation*>( group.GetBehaviorByName( "Formation" ) ) (FollowASpline.cpp:297-304).
-    const formation = CjsSchema.cast(group.GetBehaviorByName("Formation"), Formation);
+    const formation = CjsGraph.cast(group.GetBehaviorByName("Formation"), Formation);
 
     if (formation && formation.InFormation())
     {

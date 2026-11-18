@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { getRegisteredClassName } from "../../npm/dist/blue/compose/className.js";
 import test from "node:test";
 import { CjsPerObjectLayouts } from "../../src/trinity/core/rawData/CjsPerObjectLayouts.js";
@@ -35,7 +36,7 @@ test("missile, transform, and mobile classes are maintained Carbon graph owners"
   {
     assert.equal(CjsSchema.getConstructor(getRegisteredClassName(constructor)), constructor);
   }
-  assert.ok(CjsSchema.cast(new EveMissileWarhead(), EveTransform));
+  assert.ok(CjsGraph.cast(new EveMissileWarhead(), EveTransform));
   for (const name of ["EveTransform", "EveMissileWarhead", "EveMissile", "EveMobile"])
   {
     assert.equal(existsSync(new URL(`../../src/trinity/generated/eve/spaceObject/${name}.js`, import.meta.url)), false, name);

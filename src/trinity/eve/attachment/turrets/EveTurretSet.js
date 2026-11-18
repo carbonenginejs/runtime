@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 import { IShaderConfigurer } from "../../../shader/IShaderConfigurer.js";
@@ -871,7 +872,7 @@ export class EveTurretSet extends EveEntity
       // Carbon derives it from ITriEffectParameter and ITriReroutable
       // (Tr2Vector4Parameter.h:13-16); this class does the same, but the
       // interface that selects only the vec4 entries is not declared, so it asks the leaf class.
-      if (!CjsSchema.cast(parameter, Tr2Vector4Parameter))
+      if (!CjsGraph.cast(parameter, Tr2Vector4Parameter))
       {
         continue;
       }
@@ -1011,7 +1012,7 @@ export class EveTurretSet extends EveEntity
         {
           const observer = this.turretMovementObserver ? this.turretMovementObserver.GetObserver() : null;
           const contract = CjsSchema.getConstructor("ITr2AudEmitter");
-          const emitter = contract ? CjsSchema.cast(observer, contract) : null;
+          const emitter = contract ? CjsGraph.cast(observer, contract) : null;
           if (emitter) emitter.SendEvent(this.targetingToIdleMovementAudioEvent);
         }
         break;
@@ -1516,7 +1517,7 @@ export class EveTurretSet extends EveEntity
     const ambientEffect = this.GetAmbientEffectOrGeneratedEffect();
     if (ambientEffect)
     {
-      const debuggable = CjsSchema.cast(ambientEffect, ITr2DebugRenderable);
+      const debuggable = CjsGraph.cast(ambientEffect, ITr2DebugRenderable);
       if (debuggable)
       {
         debuggable.RenderDebugInfo(renderer);
@@ -1550,7 +1551,7 @@ export class EveTurretSet extends EveEntity
     const ambientEffect = this.GetAmbientEffectOrGeneratedEffect();
     if (ambientEffect)
     {
-      const debuggable = CjsSchema.cast(ambientEffect, ITr2DebugRenderable);
+      const debuggable = CjsGraph.cast(ambientEffect, ITr2DebugRenderable);
       if (debuggable)
       {
         debuggable.GetDebugOptions(options);
@@ -1948,7 +1949,7 @@ export class EveTurretSet extends EveEntity
     {
       const observer = this.turretMovementObserver ? this.turretMovementObserver.GetObserver() : null;
       const contract = CjsSchema.getConstructor("ITr2AudEmitter");
-      const emitter = contract ? CjsSchema.cast(observer, contract) : null;
+      const emitter = contract ? CjsGraph.cast(observer, contract) : null;
       if (emitter) emitter.SendEvent(this.idleToTargetingMovementAudioEvent);
     }
     this.SetTargetScale();

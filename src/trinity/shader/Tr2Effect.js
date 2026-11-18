@@ -92,7 +92,7 @@ const VECTOR4_PAD = vec4.create();
  */
 function getNamedValue(value)
 {
-  const parameter = CjsSchema.cast(value, ITriEffectParameter);
+  const parameter = CjsGraph.cast(value, ITriEffectParameter);
   if (parameter) return parameter.GetParameterName();
   return value?.name ?? "";
 }
@@ -748,7 +748,7 @@ export class Tr2Effect extends Tr2Material
 
       // Carbon casts the found value (Tr2Effect.cpp:1930-1936): a store
       // variable is not an ITriEffectParameter and is neither rebuilt nor asked.
-      const effectParameter = CjsSchema.cast(value, ITriEffectParameter);
+      const effectParameter = CjsGraph.cast(value, ITriEffectParameter);
       let supportsDirtyNotification = false;
 
       if (effectParameter !== null)
@@ -908,7 +908,7 @@ export class Tr2Effect extends Tr2Material
 
     // Carbon asks the manager for a Tr2EffectRes (BlueInterfaceIID<Tr2EffectRes>, cpp:397): anything else, or
     // nothing, leaves m_effectResource null.
-    this.effectResource = CjsSchema.cast(blue.resMan.GetResource(this.actualEffectFilePath), Tr2EffectRes);
+    this.effectResource = CjsGraph.cast(blue.resMan.GetResource(this.actualEffectFilePath), Tr2EffectRes);
     if (this.effectResource) blue.resMan.notify.Add(this, this.effectResource, this, "effectResource");
   }
 
@@ -935,10 +935,10 @@ export class Tr2Effect extends Tr2Material
     // Tr2Effect.cpp:905-928 asks the value what it is rather than what it
     // answers to: ITriReroutable for the destination clear, then
     // ITriEffectResourceParameter for the material hooks.
-    const resource = CjsSchema.cast(value, ITriEffectResourceParameter);
+    const resource = CjsGraph.cast(value, ITriEffectResourceParameter);
     if (kind === BLUELISTEVENT.BELIST_REMOVED)
     {
-      const reroutable = CjsSchema.cast(value, ITriReroutable);
+      const reroutable = CjsGraph.cast(value, ITriReroutable);
       if (reroutable) reroutable.SetDestination(null, 0);
       if (resource) resource.OnRemovedFromMaterial(this);
     }
@@ -1215,7 +1215,7 @@ export class Tr2Effect extends Tr2Material
     // reach the list at all. Refuse it at the door rather than pushing first
     // and attaching after: a failed attach used to leave the parameter in the
     // list permanently unhooked, which is a half-state, not a failure.
-    const resource = CjsSchema.cast(parameter, ITriEffectResourceParameter);
+    const resource = CjsGraph.cast(parameter, ITriEffectResourceParameter);
     if (!resource)
     {
       throw new TypeError("Tr2Effect.AddResource requires an ITriEffectResourceParameter.");
@@ -1492,7 +1492,7 @@ export class Tr2Effect extends Tr2Material
   SetParameter__GpuBuffer(name, buffer)
   {
     const parameterName = String(name ?? "");
-    const parameter = CjsSchema.cast(this.GetResourceByName(parameterName), Tr2GeometryBufferParameter);
+    const parameter = CjsGraph.cast(this.GetResourceByName(parameterName), Tr2GeometryBufferParameter);
     if (parameter)
     {
       parameter.SetGpuBuffer(buffer);
@@ -1585,8 +1585,8 @@ export class Tr2Effect extends Tr2Material
   _SetBufferParameter(parameterName, buffer)
   {
     // Carbon casts both (BlueCastPtr, cpp:2231, 2234).
-    const parameter = CjsSchema.cast(this.GetResourceByName(parameterName), Tr2GeometryBufferParameter);
-    const held = CjsSchema.cast(parameter?.GetGpuBuffer(), Tr2RuntimeGpuBuffer);
+    const parameter = CjsGraph.cast(this.GetResourceByName(parameterName), Tr2GeometryBufferParameter);
+    const held = CjsGraph.cast(parameter?.GetGpuBuffer(), Tr2RuntimeGpuBuffer);
 
     if (held)
     {
@@ -1617,13 +1617,13 @@ export class Tr2Effect extends Tr2Material
   /** Carbon's Tr2TextureAL overload (`Tr2Effect.cpp:2191-2226`). */
   _SetTextureALParameter(parameterName, texture, uavMipLevel)
   {
-    const parameter = CjsSchema.cast(this.GetResourceByName(parameterName), Tr2RuntimeTextureParameter);
+    const parameter = CjsGraph.cast(this.GetResourceByName(parameterName), Tr2RuntimeTextureParameter);
 
     if (parameter)
     {
       parameter.SetUavMipLevel(uavMipLevel);
 
-      const held = CjsSchema.cast(parameter.GetTextureProvider(), Tr2TextureReference);
+      const held = CjsGraph.cast(parameter.GetTextureProvider(), Tr2TextureReference);
 
       if (held)
       {
@@ -1962,7 +1962,7 @@ export class Tr2Effect extends Tr2Material
     {
       throw new TypeError(`Tr2Effect.SetParameters cannot infer a parameter type for "${name}".`);
     }
-    if (CjsSchema.cast(created, TriTextureParameter))
+    if (CjsGraph.cast(created, TriTextureParameter))
     {
       const existingResource = findByName(this.resources, name);
       if (existingResource)
@@ -2001,7 +2001,7 @@ export class Tr2Effect extends Tr2Material
     // Tr2Effect.cpp:2257-2268 casts, and a resource that is not a texture
     // parameter falls through to AddResourceTexture2D, which refuses a name
     // already taken - so a non-texture resource of that name is a no-op.
-    const texture = CjsSchema.cast(this.GetResourceByName(name), TriTextureParameter);
+    const texture = CjsGraph.cast(this.GetResourceByName(name), TriTextureParameter);
     if (texture)
     {
       if (texture.resourcePath === value)

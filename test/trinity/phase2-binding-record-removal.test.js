@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -17,7 +18,7 @@ test("binding records expose exact native nominal bases and query order", () =>
   assert.deepEqual([...mappedInterfaces(Tr2BindingVector3)], [ExposureRoot, Tr2BindingVector3]);
   assert.deepEqual([...mappedInterfaces(Tr2PyValueBinding)], [ExposureRoot, Tr2PyValueBinding, ITr2ValueBinding, INotify]);
   assert.deepEqual([...mappedInterfaces(Tr2ExternalParameter)], [ExposureRoot, Tr2ExternalParameter, IInitialize, INotify]);
-  assert.equal(CjsSchema.cast(new Tr2PyValueBinding(), IInitialize), null);
+  assert.equal(CjsGraph.cast(new Tr2PyValueBinding(), IInitialize), null);
   for (const Type of [Tr2BindingVector3, Tr2PyValueBinding, Tr2ExternalParameter])
     for (const method of ["SetValues", "UpdateValues", "OnEvent", "Traverse", "GetResources"])
       assert.equal(method in new Type(), false, Type.name + "." + method);

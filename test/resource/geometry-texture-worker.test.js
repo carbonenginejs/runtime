@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { configureResourceManager } from "../support/configuredResMan.js";
 import { createDdsBitmap } from "../../npm/dist/resource/formats/dds/ddsBitmap.js";
 import assert from "node:assert/strict";
@@ -14,7 +15,7 @@ import { TriGrannyRes } from "../../npm/dist/trinity/resources/geometry/granny/i
 import { RegisterTextureArray, TriTextureRes, Tr2ImageRes } from "../../npm/dist/trinity/resources/texture/index.js";
 import { HostBitmap } from "../../npm/dist/global/imageio/index.js";
 import { TextureType } from "../../npm/dist/global/consts/renderContext/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+
 import "../support/frameLoop.js";
 
 function workerLoader(t)
@@ -113,8 +114,8 @@ test("DDS worker preserves native BC cube and short-file output and resource bit
     image.bitmap = createDdsBitmap(packet);
     image.width = image.bitmap.GetWidth();
     image.height = image.bitmap.GetHeight();
-    assert.ok(CjsSchema.cast(texture.GetBitmap(),HostBitmap));
-    assert.ok(CjsSchema.cast(image.GetBitmap(),HostBitmap));
+    assert.ok(CjsGraph.cast(texture.GetBitmap(),HostBitmap));
+    assert.ok(CjsGraph.cast(image.GetBitmap(),HostBitmap));
     assert.equal(image.GetBitmap().GetArraySize(),options.cube ? 6 : 1);
     assert.deepEqual(image.GetBitmap().GetRawData(),packet.data);
     image.GetBitmap().GetRawData()[0] ^= 255;
@@ -129,8 +130,8 @@ test("DDS texture and image routes execute in the worker", async t =>
   await configureResourceManager(manager);
   const texture = await manager.FetchResource("res:/test.dds");
   const image = await manager.FetchResource("res:/test.dds", {ex:"raw"});
-  assert.ok(CjsSchema.cast(texture,TriTextureRes));
-  assert.ok(CjsSchema.cast(image,Tr2ImageRes));
+  assert.ok(CjsGraph.cast(texture,TriTextureRes));
+  assert.ok(CjsGraph.cast(image,Tr2ImageRes));
   assert.ok(messages.some(x=>x.operation === "format.read"));
 });
 

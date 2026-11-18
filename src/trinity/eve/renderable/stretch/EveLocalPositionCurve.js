@@ -1,9 +1,10 @@
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Eve/Renderable/Stretch/EveLocalPositionCurve.h
 // Source: trinity/trinity/Eve/Renderable/Stretch/EveLocalPositionCurve.cpp
 import { exposure as be } from "#be";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { mat4 } from "#math/mat4";
 import { ITriTargetable } from "../../../core/ITriTargetable.js";
 import { EveSpaceObject2 } from "../../spaceObject/EveSpaceObject2.js";
@@ -349,7 +350,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
   GetDamageLocator(time, out)
   {
     if (!(this.alignPositionCurve && this.parent)) return out;
-    const target = CjsSchema.cast(this.parent, ITriTargetable);
+    const target = CjsGraph.cast(this.parent, ITriTargetable);
     if (!target) return out;
     if (this.damageLocatorIndex === -1)
     {
@@ -369,7 +370,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
   GetDamageLocatorImpact(time, out)
   {
     if (!(this.alignPositionCurve && this.parent)) return out;
-    const target = CjsSchema.cast(this.parent, ITriTargetable);
+    const target = CjsGraph.cast(this.parent, ITriTargetable);
     if (!target) return out;
     this.alignPositionCurve.GetValueAt__Ticks(time, EveLocalPositionCurve._parentPosition);
     if (this.damageLocatorIndex === -1)
@@ -398,7 +399,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
   {
     if (this.parent && this.locatorIndex !== -1 && this.locatorSetName)
     {
-      const target = CjsSchema.cast(this.parent, EveSpaceObject2);
+      const target = CjsGraph.cast(this.parent, EveSpaceObject2);
       if (target)
       {
         target.GetLocatorPosition(out, this.locatorIndex, true, this.locatorSetName);

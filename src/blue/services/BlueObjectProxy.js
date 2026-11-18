@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 // Source: blue/src/BlueObjectProxy.h:11-50
 // Source: blue/src/BlueObjectProxy.cpp:9-165
 // Source: blue/src/BlueObjectProxy_Blue.cpp:8-74
@@ -152,7 +153,7 @@ export class BlueObjectProxy extends IBlueObjectProxy
     if (this._isUnloaded && this._object)
     {
       // m_isUnloaded only becomes true when the object supports IUnloadable.
-      CjsSchema.cast(this._object, IUnloadable).ReloadWhenReferenced();
+      CjsGraph.cast(this._object, IUnloadable).ReloadWhenReferenced();
       this._isUnloaded = false;
     }
 
@@ -202,7 +203,7 @@ export class BlueObjectProxy extends IBlueObjectProxy
       {
         this._OnObjectInvalidated();
 
-        const objectAsUnloadable = CjsSchema.cast(this._object, IUnloadable);
+        const objectAsUnloadable = CjsGraph.cast(this._object, IUnloadable);
         if (objectAsUnloadable)
         {
           objectAsUnloadable.UnloadWhenUnreferenced();

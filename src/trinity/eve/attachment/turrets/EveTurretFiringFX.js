@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { ITr2DebugRenderable } from "#interfaces";
 // Source: trinity/trinity/Eve/Turret/EveTurretFiringFX.h
@@ -1145,7 +1146,7 @@ export class EveTurretFiringFX extends EveEntity
   {
     for (const stretch of this.stretch)
     {
-      const debugRenderable = CjsSchema.cast(stretch, ITr2DebugRenderable);
+      const debugRenderable = CjsGraph.cast(stretch, ITr2DebugRenderable);
       if (debugRenderable)
       {
         debugRenderable.GetDebugOptions(options);
@@ -1176,7 +1177,7 @@ export class EveTurretFiringFX extends EveEntity
   {
     for (const stretch of this.stretch)
     {
-      const debugRenderable = CjsSchema.cast(stretch, ITr2DebugRenderable);
+      const debugRenderable = CjsGraph.cast(stretch, ITr2DebugRenderable);
       if (debugRenderable)
       {
         debugRenderable.RenderDebugInfo(renderer);
@@ -1247,7 +1248,7 @@ export class EveTurretFiringFX extends EveEntity
     {
       const observer = this.destinationObserver ? this.destinationObserver.GetObserver() : null;
       const contract = CjsSchema.getConstructor("ITr2AudEmitter");
-      const emitter = contract ? CjsSchema.cast(observer, contract) : null;
+      const emitter = contract ? CjsGraph.cast(observer, contract) : null;
       const value = configuration === EveTurretFiringFX.ImpactConfiguration.IMPACT_ARMOR
         ? "Armor"
         : configuration === EveTurretFiringFX.ImpactConfiguration.IMPACT_HULL ? "Hull" : "Shield";

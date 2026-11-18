@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -103,8 +104,8 @@ test("multi-placement composition preserves the caller's ordered records without
   assert.equal(received[0][1], second);
   assert.equal(first.pos_x, 12);
   assert.equal(second.pos_y, -5);
-  assert.equal(CjsSchema.cast(observer, IBlueMultiPlacementObserver), observer);
-  assert.equal(CjsSchema.cast({ UpdatePlacements() {} }, IBlueMultiPlacementObserver), null);
+  assert.equal(CjsGraph.cast(observer, IBlueMultiPlacementObserver), observer);
+  assert.equal(CjsGraph.cast({ UpdatePlacements() {} }, IBlueMultiPlacementObserver), null);
   assert.equal(mappedInterfaces(MultiObserver).has(IBlueMultiPlacementObserver), false);
   legacyBlue.interface(IBlueMultiPlacementObserver)(MultiObserver);
   assert.deepEqual(mappedInterfaces(MultiObserver), new Set([ExposureRoot, MultiObserver, IBlueMultiPlacementObserver]));
@@ -133,9 +134,9 @@ test("Blue observer composition retains concrete calls and requires explicit que
   const observer = new Observer();
   assert.equal(Observer.prototype.HandleEvent, handleEvent);
   assert.equal(Observer.prototype.UpdatePlacement, updatePlacement);
-  assert.equal(CjsSchema.cast(observer, IBlueEventListener), observer);
-  assert.equal(CjsSchema.cast(observer, IBluePlacementObserver), observer);
-  assert.equal(CjsSchema.cast({ HandleEvent() {} }, IBlueEventListener), null);
+  assert.equal(CjsGraph.cast(observer, IBlueEventListener), observer);
+  assert.equal(CjsGraph.cast(observer, IBluePlacementObserver), observer);
+  assert.equal(CjsGraph.cast({ HandleEvent() {} }, IBlueEventListener), null);
   assert.equal(mappedInterfaces(Observer).has(IBlueEventListener), false);
   assert.equal(mappedInterfaces(Observer).has(IBluePlacementObserver), false);
 

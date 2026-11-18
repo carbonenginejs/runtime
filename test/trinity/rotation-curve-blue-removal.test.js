@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -43,12 +44,12 @@ test("query tables follow native exposure, including RandomAxis's omitted IIniti
   {
     assert.deepEqual([...mappedInterfaces(Class)], table.length ? [ExposureRoot, ...table] : []);
     const curve = new Class();
-    for (const Interface of table) assert.equal(CjsSchema.cast(curve, Interface), curve);
-    assert.equal(CjsSchema.cast(curve, IInitialize), Class === Tr2CurveRandomAxisRotation ? curve : null,
+    for (const Interface of table) assert.equal(CjsGraph.cast(curve, Interface), curve);
+    assert.equal(CjsGraph.cast(curve, IInitialize), Class === Tr2CurveRandomAxisRotation ? curve : null,
       "nominal C++ base casts remain distinct from the Blue query table");
   }
   assert.equal(typeof new Tr2CurveRandomAxisRotation().Initialize, "function");
-  assert.equal(CjsSchema.cast(new Tr2CurveRandomAxisRotation(), ITriCurveLength), null);
+  assert.equal(CjsGraph.cast(new Tr2CurveRandomAxisRotation(), ITriCurveLength), null);
 });
 
 test("native declarations keep seed persistence separate from the live property", () =>

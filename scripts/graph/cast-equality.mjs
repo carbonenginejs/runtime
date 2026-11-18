@@ -185,7 +185,7 @@ for (const [ C, name ] of classes)
     // isInstanceOf and isType take a name: asked only where the contract is that name's registration.
     const own = kName !== null && getRegisteredConstructor(kName) === K;
 
-    const oldCast = CjsSchema.cast(probe, K) !== null;
+    const oldCast = CjsGraph.cast(probe, K) !== null;
     const castPath = newCast(probe, K);
     const oldQI = blue.classes.QueryThisInterface(probe, K, C, SILENT) !== null;
     const nextQI = newQI(C, K);

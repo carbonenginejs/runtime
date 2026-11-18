@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -78,8 +79,8 @@ test("Sync exposes exactly its concrete and finalizer query identities in native
 test("Sync is model-free with nominal finalizer composition, native empty defaults and its authored mask", () =>
 {
   const finalizer = new Type(), controller = new Tr2Controller();
-  assert.equal(CjsSchema.cast(finalizer, Type), finalizer);
-  assert.equal(CjsSchema.cast(finalizer, ITr2StateMachineStateFinalizer), finalizer);
+  assert.equal(CjsGraph.cast(finalizer, Type), finalizer);
+  assert.equal(CjsGraph.cast(finalizer, ITr2StateMachineStateFinalizer), finalizer);
   assert.equal("GetValues" in finalizer, false);
   assert.equal(Object.getPrototypeOf(Type.prototype), ExposureRoot.prototype);
   assert.equal(Type.from, undefined);
@@ -106,7 +107,7 @@ test("Sync retains exact exposure and composition in a fresh process", () =>
   execFileSync(process.execPath, [
     ...process.execArgv, "--input-type=module", "--eval", `
       import assert from "node:assert/strict";
-      import { meta, CjsSchema } from ${JSON.stringify(moduleURL("blue/schema/index.js"))};
+      import { CjsGraph } from ${JSON.stringify(moduleURL("global/graph/CjsGraph.js"))};
       import { mappedInterfaces } from ${JSON.stringify(moduleURL("blue/compose/interface.js"))};
       import { IRoot } from ${JSON.stringify(moduleURL("blue/exposure/IRoot.js"))};
       import { ITr2StateMachineStateFinalizer } from ${JSON.stringify(moduleURL("trinity/controllers/state/ITr2StateMachineStateFinalizer.js"))};
@@ -115,7 +116,7 @@ test("Sync retains exact exposure and composition in a fresh process", () =>
       const finalizer = new Tr2SyncToAnimation();
       assert.equal(Object.getPrototypeOf(Tr2SyncToAnimation.prototype), IRoot.prototype);
       assert.equal("GetValues" in finalizer, false);
-      assert.equal(CjsSchema.cast(finalizer, ITr2StateMachineStateFinalizer), finalizer);
+      assert.equal(CjsGraph.cast(finalizer, ITr2StateMachineStateFinalizer), finalizer);
     `
   ], { encoding: "utf8", timeout: 30000, windowsHide: true });
 });
@@ -241,7 +242,7 @@ test("DictReader creates a registered Sync finalizer without an inherited values
   assert.equal(named.constructor, Type);
   assert.notEqual(named, declared);
   assert.equal(named.mask, "named-mask");
-  assert.equal(CjsSchema.cast(named, ITr2StateMachineStateFinalizer), named);
+  assert.equal(CjsGraph.cast(named, ITr2StateMachineStateFinalizer), named);
 });
 
 test("DictReader writes a mask into an existing finalizer without replacing it", () =>

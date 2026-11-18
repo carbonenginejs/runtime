@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Tr2RenderContext.h (name/role)
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 import { exposure as be } from "#be";
@@ -1180,7 +1181,7 @@ export class Tr2RenderContext extends IRoot
         // Native instances need virtual dispatch: skinned area data writes a
         // partial palette and delegates the object's PS upload. The static
         // payload path remains for producers returning RawData or { vs, ps }.
-        const objectData = CjsSchema.cast(batch.objectData, Tr2PerObjectData);
+        const objectData = CjsGraph.cast(batch.objectData, Tr2PerObjectData);
         if (objectData) objectData.SetPerObjectDataToDevice(buffers, shaderMask, this);
         else Tr2PerObjectData.setPerObjectDataToDevice(batch.objectData, buffers, shaderMask, this);
         this._ApplyBoneBlock(batch.objectData);

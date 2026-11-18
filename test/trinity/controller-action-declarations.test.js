@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -128,10 +129,10 @@ for (const { name, Type, nominal, query, modelFree = false } of cases)
     const item = new Type();
     assert.deepEqual([...mappedInterfaces(Type)], query.length ? [ExposureRoot, ...query] : []);
     assert.equal(CjsSchema.getConstructor(name), Type);
-    assert.equal(CjsSchema.cast(item, Type), item);
+    assert.equal(CjsGraph.cast(item, Type), item);
     assert.equal("GetValues" in item, false);
     for (const Interface of [A, U, N, I, P])
-      assert.equal(CjsSchema.cast(item, Interface), nominal.includes(Interface) ? item : null, interfaceNames.get(Interface));
+      assert.equal(CjsGraph.cast(item, Interface), nominal.includes(Interface) ? item : null, interfaceNames.get(Interface));
   });
 
   // Keep admission reachable independently of the table equality assertion.
@@ -171,8 +172,8 @@ test("the action-interface list rejects nominal-only, duck, null and wrong-child
   CjsSchema.define(UnexposedControllerAction, { name: "ControllerActionDeclarationsUnexposed" });
   blue.interface()(UnexposedControllerAction);
   const nominalOnly = new UnexposedControllerAction();
-  assert.equal(CjsSchema.cast(nominalOnly, Tr2ActionCallback), nominalOnly);
-  assert.equal(CjsSchema.cast(nominalOnly, ITr2ControllerAction), nominalOnly);
+  assert.equal(CjsGraph.cast(nominalOnly, Tr2ActionCallback), nominalOnly);
+  assert.equal(CjsGraph.cast(nominalOnly, ITr2ControllerAction), nominalOnly);
   assert.deepEqual([...mappedInterfaces(UnexposedControllerAction)], [ExposureRoot, UnexposedControllerAction]);
 
   const list = new BlueList(ITr2ControllerAction, { className: null, listOps: 0 });
@@ -191,7 +192,7 @@ test("the action-interface list rejects nominal-only, duck, null and wrong-child
 test("PlayCurveSet is nominally updateable without exposing the updateable query identity", () =>
 {
   const item = new Tr2ActionPlayCurveSet();
-  assert.equal(CjsSchema.cast(item, ITr2Updateable), item);
+  assert.equal(CjsGraph.cast(item, ITr2Updateable), item);
   assert.equal(mappedInterfaces(Tr2ActionPlayCurveSet).has(ITr2Updateable), false);
   const updates = new BlueList(ITr2Updateable, { className: null, listOps: 0 });
   const exposed = new Tr2ActionAnimateCurveSet();

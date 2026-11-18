@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { CjsSchema } from "../../blue/schema/CjsSchema.js";
 import { DictReader } from "../../blue/formats/graph/DictReader.js";
 import { getResourceExtension, normalizeResourcePath } from "#utils/path";
@@ -92,7 +93,7 @@ export class CjsCharacterObjectBuilder
                 return item;
             });
         }
-        const existing = CjsSchema.cast(raw, Constructor);
+        const existing = CjsGraph.cast(raw, Constructor);
         const object = existing || new Constructor();
         if (!existing)
         {

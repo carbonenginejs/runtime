@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { IRoot } from "../../../../blue/exposure/IRoot.js";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Eve/EveMultiEffect.h
@@ -6,7 +7,7 @@ import { exposure as be } from "#be";
 import { IInitialize, IListNotify, BlueList } from "#blue";
 import { ITr2DynamicBindingOwner } from "../../ITr2DynamicBindingOwner.js";
 import { ITr2CurveSetOwner } from "../../../curves/ITr2CurveSetOwner.js";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { EveMultiEffectParameter } from "./EveMultiEffectParameter.js";
 import { Tr2DynamicBinding } from "../../../core/binding/Tr2DynamicBinding.js";
 import { ITr2Controller } from "../../../controllers/ITr2Controller/ITr2Controller.js";
@@ -175,19 +176,19 @@ export class EveMultiEffect extends IRoot
     const maskedEvent = event & BLUELISTEVENT.BELIST_EVENTMASK;
     if (list === this.parameters)
     {
-      const parameter = CjsSchema.cast(value, EveMultiEffectParameter);
+      const parameter = CjsGraph.cast(value, EveMultiEffectParameter);
       if (parameter && maskedEvent === BLUELISTEVENT.BELIST_INSERTED) parameter.SetOwner(this);
       else if (parameter && maskedEvent === BLUELISTEVENT.BELIST_REMOVED) parameter.SetOwner(null);
     }
     else if (list === this.bindings)
     {
-      const binding = CjsSchema.cast(value, Tr2DynamicBinding);
+      const binding = CjsGraph.cast(value, Tr2DynamicBinding);
       if (binding && maskedEvent === BLUELISTEVENT.BELIST_INSERTED) binding.SetOwner(this);
       else if (binding && maskedEvent === BLUELISTEVENT.BELIST_REMOVED) binding.SetOwner(null);
     }
     else if (list === this.controllers && (event & BLUELISTEVENT.BELIST_LOADING) === 0)
     {
-      const controller = CjsSchema.cast(value, ITr2Controller);
+      const controller = CjsGraph.cast(value, ITr2Controller);
       if (controller && maskedEvent === BLUELISTEVENT.BELIST_INSERTED) controller.Link(this);
       else if (controller && maskedEvent === BLUELISTEVENT.BELIST_REMOVED) controller.Unlink();
       else if (maskedEvent === BLUELISTEVENT.BELIST_UNLOADSTART)

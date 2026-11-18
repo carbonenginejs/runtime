@@ -1,8 +1,9 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/RenderJob/TriStepCopyRenderTarget.h
 // Source: trinity/trinity/RenderJob/TriStepCopyRenderTarget.cpp
 // Source: trinity/trinity/RenderJob/TriStepCopyRenderTarget_Blue.cpp
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { TriRenderJob } from "../TriRenderJob.js";
 import { TriRenderStep } from "./TriRenderStep.js";
 import { ALResult, Failed, Tr2TextureSubresource } from "#trinityal";
@@ -74,11 +75,11 @@ export class TriStepCopyRenderTarget extends TriRenderStep
   {
     if (destination)
     {
-      const renderTarget = CjsSchema.cast(destination, Tr2RenderTarget);
+      const renderTarget = CjsGraph.cast(destination, Tr2RenderTarget);
       if (renderTarget) this.Destination = renderTarget;
       else
       {
-        const texture = CjsSchema.cast(destination, TriTextureRes);
+        const texture = CjsGraph.cast(destination, TriTextureRes);
         if (texture) this.destinationTexture = texture;
       }
     }

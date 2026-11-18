@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildInstanceContainer.h
 import { exposure as be } from "#be";
 import { IListNotify } from "../../../blue/exposure/IListNotify.js";
@@ -7,7 +8,7 @@ import { ITr2CurveSetOwner } from "../../curves/ITr2CurveSetOwner.js";
 import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
 import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { quat } from "#math/quat";
 import { EveChildTransform } from "./EveChildTransform.js";
 import { Origin } from "../../generated/eve/child/enums.js";
@@ -320,12 +321,12 @@ export class EveChildInstanceContainer extends EveChildTransform
   SetSource(source)
   {
     const registry = this.GetComponentRegistry();
-    CjsSchema.cast(this._source, EveEntity)?.UnRegister(registry);
+    CjsGraph.cast(this._source, EveEntity)?.UnRegister(registry);
     this.UnregisterChild(this._source);
     this._source = source;
     this.RegisterChild(source);
     if (!this.instances.length && !this.disableEditMode)
-      CjsSchema.cast(source, EveEntity)?.Register(registry);
+      CjsGraph.cast(source, EveEntity)?.Register(registry);
   }
 
   /**
@@ -358,7 +359,7 @@ export class EveChildInstanceContainer extends EveChildTransform
     if (!this._source) return;
     if (this.locatorSet)
     {
-      const spaceObject = CjsSchema.cast(parent, EveSpaceObject2);
+      const spaceObject = CjsGraph.cast(parent, EveSpaceObject2);
       const locators = spaceObject?.GetLocatorsForSet(this.locatorSet);
       if (locators) for (const locator of locators)
         this.CreateInstance(EveChildInstanceContainer._unitScale, locator.direction, locator.position, locator.boneIndex);
@@ -470,7 +471,7 @@ export class EveChildInstanceContainer extends EveChildTransform
   {
     if (this.instances.length)
     {
-      const front = CjsSchema.cast(this.instances[0], EveEntity);
+      const front = CjsGraph.cast(this.instances[0], EveEntity);
       if (front && this.IsInRegistry())
       {
         front.UnRegister(this.GetComponentRegistry());
@@ -563,7 +564,7 @@ export class EveChildInstanceContainer extends EveChildTransform
   PlayCurveSet(name, rangeName = "")
   {
     this._RunOnInstances(instance => {
-      const owner = CjsSchema.cast(instance, ITr2CurveSetOwner);
+      const owner = CjsGraph.cast(instance, ITr2CurveSetOwner);
       if (owner) owner.PlayCurveSet(name, rangeName);
     });
   }
@@ -577,7 +578,7 @@ export class EveChildInstanceContainer extends EveChildTransform
   StopCurveSet(name)
   {
     this._RunOnInstances(instance => {
-      const owner = CjsSchema.cast(instance, ITr2CurveSetOwner);
+      const owner = CjsGraph.cast(instance, ITr2CurveSetOwner);
       if (owner) owner.StopCurveSet(name);
     });
   }
@@ -591,7 +592,7 @@ export class EveChildInstanceContainer extends EveChildTransform
   UpdateCurveSet(name, time)
   {
     this._RunOnInstances(instance => {
-      const owner = CjsSchema.cast(instance, ITr2CurveSetOwner);
+      const owner = CjsGraph.cast(instance, ITr2CurveSetOwner);
       if (owner) owner.UpdateCurveSet(name, time);
     });
   }
@@ -604,7 +605,7 @@ export class EveChildInstanceContainer extends EveChildTransform
 
   GetCurveSetDuration(name)
   {
-    const owner = CjsSchema.cast(this._source, ITr2CurveSetOwner);
+    const owner = CjsGraph.cast(this._source, ITr2CurveSetOwner);
     return owner ? owner.GetCurveSetDuration(name) : 0;
   }
 
@@ -616,7 +617,7 @@ export class EveChildInstanceContainer extends EveChildTransform
 
   GetRangeDuration(name, rangeName)
   {
-    const owner = CjsSchema.cast(this._source, ITr2CurveSetOwner);
+    const owner = CjsGraph.cast(this._source, ITr2CurveSetOwner);
     return owner ? owner.GetRangeDuration(name, rangeName) : 0;
   }
 
@@ -629,7 +630,7 @@ export class EveChildInstanceContainer extends EveChildTransform
   PlayAllCurveSets()
   {
     this._RunOnInstances(instance => {
-      const container = CjsSchema.cast(instance, EveChildContainer);
+      const container = CjsGraph.cast(instance, EveChildContainer);
       if (container) container.PlayAllCurveSets();
     });
   }
@@ -643,7 +644,7 @@ export class EveChildInstanceContainer extends EveChildTransform
   StopAllCurveSets()
   {
     this._RunOnInstances(instance => {
-      const container = CjsSchema.cast(instance, EveChildContainer);
+      const container = CjsGraph.cast(instance, EveChildContainer);
       if (container) container.StopAllCurveSets();
     });
   }

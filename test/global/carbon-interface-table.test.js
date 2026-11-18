@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -75,8 +76,8 @@ test("without its own table a class answers with its JS parent's; its own table 
   assert.equal(mappedInterfaces(Child).has(IInitialize), false, "a listed class is one IID, not an exposure parent");
   assert.equal(child.Initialize(), true, "ordinary method inheritance remains intact");
   assert.equal(child.Ping(), "composed");
-  assert.equal(CjsSchema.cast(child, Parent), child);
-  assert.equal(CjsSchema.cast(child, AdditionalBase), child);
+  assert.equal(CjsGraph.cast(child, Parent), child);
+  assert.equal(CjsGraph.cast(child, AdditionalBase), child);
   assert.deepEqual([...composedContracts(Child)], [AdditionalBase]);
   assert.deepEqual([...mappedInterfaces(Parent)], [ExposureRoot, Parent, IInitialize]);
 });

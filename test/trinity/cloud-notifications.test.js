@@ -1,8 +1,9 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { EveChildCloud2, Tr2Effect, EveComponentRegistry, Tr2TextureReference } from "../../npm/dist/trinity/index.js";
 import { EveComponentType } from "../../npm/dist/trinity/eve/EntityComponents.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+
 import { INotify, NotifyModified } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 
@@ -10,7 +11,7 @@ test("cloud effect notifications bind independent native lightmap providers and 
 {
   const cloud = new EveChildCloud2(), other = new EveChildCloud2();
   assert.ok(mappedInterfaces(EveChildCloud2).has(INotify));
-  assert.equal(CjsSchema.cast(cloud.lightmap, Tr2TextureReference), cloud.lightmap);
+  assert.equal(CjsGraph.cast(cloud.lightmap, Tr2TextureReference), cloud.lightmap);
   assert.notEqual(cloud.lightmap, other.lightmap);
   const effect = new Tr2Effect(), reflection = new Tr2Effect();
   const rebuild = t.mock.method(effect, "RebuildCachedData");

@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { requireRegisteredClassName } from "../compose/className.js";
 import { StreamType } from "#consts/media";
 // Source: blue/src/BlueResMan.h
@@ -2056,7 +2057,7 @@ export class BlueResMan
       return null;
     }
     const resource = constructor.GetResource(query);
-    if (!CjsSchema.cast(resource, IBlueResource)) return null;
+    if (!CjsGraph.cast(resource, IBlueResource)) return null;
     if (notifications) notifications.OnResourceCreated(resource);
     this._dynamicResources.add(resource);
 
@@ -2475,7 +2476,7 @@ export class BlueResMan
     {
       for (const [, resource] of lode.Entries())
       {
-        if (CjsSchema.cast(resource, IBlueResource)) resource.CancelPendingLoad();
+        if (CjsGraph.cast(resource, IBlueResource)) resource.CancelPendingLoad();
       }
       lode.Clear();
     }
@@ -2712,7 +2713,7 @@ export class BlueResMan
   CreateResource(Constructor, path, ext, options = {}, extensionRoute = null, notifications = null)
   {
     const resource = new Constructor();
-    if (!CjsSchema.cast(resource, IBlueResource)) throw new TypeError("Resource factory must implement IBlueResource.");
+    if (!CjsGraph.cast(resource, IBlueResource)) throw new TypeError("Resource factory must implement IBlueResource.");
     if (extensionRoute)
     {
       this._resourceExtensionRoutes.set(resource, extensionRoute);

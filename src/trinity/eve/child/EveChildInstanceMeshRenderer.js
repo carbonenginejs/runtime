@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildInstanceMeshRenderer.h
 import { exposure as be } from "#be";
 import { INotify } from "../../../blue/exposure/INotify.js";
@@ -14,7 +15,7 @@ import { quat } from "#math/quat";
 import { sph3 } from "#math/sph3";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { EveChildMesh } from "./EveChildMesh.js";
 import { EntityComponents } from "../EntityComponents.js";
 import { Tr2InstancedMesh } from "../../core/mesh/Tr2InstancedMesh.js";
@@ -222,7 +223,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
     if (shadowFrustum.IsVisible(cameraFrustum, WORLD_SPHERE))
     {
       let sphere = WORLD_SPHERE;
-      if (CjsSchema.cast(this.mesh, Tr2InstancedMesh))
+      if (CjsGraph.cast(this.mesh, Tr2InstancedMesh))
       {
         if (!mat4.invert(INVERSE_WORLD, this.worldTransform)) mat4.identity(INVERSE_WORLD);
         vec3.transformMat4(LOCAL_EYE, shadowFrustum.GetEyePos(), INVERSE_WORLD);
@@ -292,7 +293,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
     // Carbon caches the downcast - m_instancedMesh = BlueCastPtr(m_mesh),
     // EveChildMesh.cpp:203 - and skips when it is null. The skip is the donor
     // behaviour, not a hedge: a non-instanced mesh has no instances to place.
-    if (!CjsSchema.cast(this.mesh, Tr2InstancedMesh))
+    if (!CjsGraph.cast(this.mesh, Tr2InstancedMesh))
     {
       return;
     }
@@ -346,7 +347,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
 
   ConfigureInstanceData()
   {
-    if (!CjsSchema.cast(this.mesh, Tr2InstancedMesh))
+    if (!CjsGraph.cast(this.mesh, Tr2InstancedMesh))
     {
       return null;
     }
@@ -574,13 +575,13 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
 
   UpdateInstanceData(instances)
   {
-    if (!CjsSchema.cast(this.mesh, Tr2InstancedMesh))
+    if (!CjsGraph.cast(this.mesh, Tr2InstancedMesh))
     {
       return false;
     }
 
     let resource = this.mesh.GetInstanceGeometryResource();
-    if (!CjsSchema.cast(resource, Tr2RuntimeInstanceData))
+    if (!CjsGraph.cast(resource, Tr2RuntimeInstanceData))
     {
       resource = this.ConfigureInstanceData();
     }

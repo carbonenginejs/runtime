@@ -16,9 +16,9 @@ test("live cast follows secondary bases transitively while interface mappings st
   installInterface(Concrete, Middle);
   CjsSchema.be.interface(MappedOnly)(Concrete);
   const value = new Concrete();
-  assert.equal(CjsSchema.cast(value, Leaf), value);
+  assert.equal(CjsGraph.cast(value, Leaf), value);
   assert.equal(cast(value, Leaf), value);
-  assert.equal(CjsSchema.cast(value, MappedOnly), null);
+  assert.equal(CjsGraph.cast(value, MappedOnly), null);
   assert.equal(mappedInterfaces(Concrete).has(Leaf), false);
   assert.equal(mappedInterfaces(Concrete).has(MappedOnly), true);
 });
@@ -33,7 +33,7 @@ test("first-use casting during a walk preserves its revision, but a real definit
   CjsGraph.define(Root, { name: "LiveCastTraversalRoot" });
   CjsGraph._defineType(Parent, { bases: [ First ] });
   const child = new Child(), root = new Root(), revision = CjsGraph._revision;
-  assert.equal(CjsGraph.traverse(root, () => { assert.equal(CjsSchema.cast(child, First), child); }), 1);
+  assert.equal(CjsGraph.traverse(root, () => { assert.equal(CjsGraph.cast(child, First), child); }), 1);
   assert.equal(CjsGraph._revision, revision);
   const info = ClassInfo.of(Child);
   assert.equal(info.declared, null);
@@ -43,8 +43,8 @@ test("first-use casting during a walk preserves its revision, but a real definit
     CjsGraph._defineType(Parent, { bases: [ Second ] });
   }), /Graph declarations changed during traversal/);
   assert.ok(CjsGraph._revision > revision);
-  assert.equal(CjsSchema.cast(child, First), null);
-  assert.equal(CjsSchema.cast(child, Second), child);
+  assert.equal(CjsGraph.cast(child, First), null);
+  assert.equal(CjsGraph.cast(child, Second), child);
 });
 
 // Carbon declares additional bases with MAP_INTERFACE; JS has one `extends`
@@ -209,7 +209,7 @@ test("through the namespace, installed members carry impl.abstract", () =>
   assert.ok(schema, "the class has a schema record after decoration");
 });
 
-// --- the composed record and CjsSchema.cast ---------------------------------
+// --- the composed record and CjsGraph.cast ---------------------------------
 
 test("cast returns the value when the contract was composed", () =>
 {
@@ -217,7 +217,7 @@ test("cast returns the value when the contract was composed", () =>
   installInterface(Thing, Contract);
 
   const thing = new Thing();
-  assert.equal(CjsSchema.cast(thing, Contract), thing);
+  assert.equal(CjsGraph.cast(thing, Contract), thing);
 });
 
 test("cast returns null when the contract was not composed", () =>
@@ -226,7 +226,7 @@ test("cast returns null when the contract was not composed", () =>
   class Thing extends Base {}
   installInterface(Thing, Contract);
 
-  assert.equal(CjsSchema.cast(new Thing(), Other), null);
+  assert.equal(CjsGraph.cast(new Thing(), Other), null);
 });
 
 test("cast answers for a subclass that was never itself decorated", () =>
@@ -236,7 +236,7 @@ test("cast answers for a subclass that was never itself decorated", () =>
   class Sub extends Thing {}
 
   const sub = new Sub();
-  assert.equal(CjsSchema.cast(sub, Contract), sub, "statics inherit, so one lookup finds it");
+  assert.equal(CjsGraph.cast(sub, Contract), sub, "statics inherit, so one lookup finds it");
 });
 
 test("declaring a contract on a subclass does not reach back into the parent", () =>
@@ -249,9 +249,9 @@ test("declaring a contract on a subclass does not reach back into the parent", (
   class Child extends Parent {}
   installInterface(Child, Other);
 
-  assert.ok(CjsSchema.cast(new Child(), Other), "the child has both");
-  assert.ok(CjsSchema.cast(new Child(), Contract), "including the inherited one");
-  assert.equal(CjsSchema.cast(new Parent(), Other), null, "the parent is unchanged");
+  assert.ok(CjsGraph.cast(new Child(), Other), "the child has both");
+  assert.ok(CjsGraph.cast(new Child(), Contract), "including the inherited one");
+  assert.equal(CjsGraph.cast(new Parent(), Other), null, "the parent is unchanged");
 });
 
 test("cast falls back to instanceof, so brand contracts still answer", () =>
@@ -264,7 +264,7 @@ test("cast falls back to instanceof, so brand contracts still answer", () =>
   }
 
   const branded = { [BRAND]: true };
-  assert.equal(CjsSchema.cast(branded, Branded), branded);
+  assert.equal(CjsGraph.cast(branded, Branded), branded);
 });
 
 test("cast falls back to ordinary extends lineage", () =>
@@ -272,14 +272,14 @@ test("cast falls back to ordinary extends lineage", () =>
   class Thing extends Base {}
   const thing = new Thing();
 
-  assert.equal(CjsSchema.cast(thing, Base), thing);
+  assert.equal(CjsGraph.cast(thing, Base), thing);
 });
 
 test("cast is null-safe and refuses a non-contract", () =>
 {
-  assert.equal(CjsSchema.cast(null, Contract), null);
-  assert.equal(CjsSchema.cast(undefined, Contract), null);
-  assert.throws(() => CjsSchema.cast({}, null), TypeError);
+  assert.equal(CjsGraph.cast(null, Contract), null);
+  assert.equal(CjsGraph.cast(undefined, Contract), null);
+  assert.throws(() => CjsGraph.cast({}, null), TypeError);
 });
 
 test("composedContracts reports what was declared, inherited included", () =>
@@ -316,15 +316,15 @@ test("a declared base records its own bases, as dynamic_cast walks them", () =>
   assert.equal(typeof impl.Beta, "function");
   assert.equal(typeof impl.Gamma, "function");
 
-  assert.equal(CjsSchema.cast(impl, ILeaf), impl);
-  assert.equal(CjsSchema.cast(impl, IMid), impl, "the middle base answers");
-  assert.equal(CjsSchema.cast(impl, IBase), impl, "and so does the root");
+  assert.equal(CjsGraph.cast(impl, ILeaf), impl);
+  assert.equal(CjsGraph.cast(impl, IMid), impl, "the middle base answers");
+  assert.equal(CjsGraph.cast(impl, IBase), impl, "and so does the root");
 
   assert.deepEqual([ ...composedContracts(Impl) ], [ ILeaf, IMid, IBase ]);
 
   // The walk stops before Object, so an unrelated class is still refused.
   class Unrelated {}
-  assert.equal(CjsSchema.cast(impl, Unrelated), null);
+  assert.equal(CjsGraph.cast(impl, Unrelated), null);
 });
 
 test("a CONCRETE ancestor is recorded too, because Carbon really derives that way", () =>
@@ -348,8 +348,8 @@ test("a CONCRETE ancestor is recorded too, because Carbon really derives that wa
   assert.equal(typeof impl.Heavy, "function", "the concrete base's members arrive");
   assert.equal(typeof impl.Verb, "function");
 
-  assert.equal(CjsSchema.cast(impl, IFace), impl);
-  assert.equal(CjsSchema.cast(impl, ConcreteBase), impl, "and it is castable to the concrete base");
+  assert.equal(CjsGraph.cast(impl, IFace), impl);
+  assert.equal(CjsGraph.cast(impl, ConcreteBase), impl, "and it is castable to the concrete base");
 
   assert.deepEqual([ ...composedContracts(Impl) ], [ IFace, ConcreteBase ]);
 });

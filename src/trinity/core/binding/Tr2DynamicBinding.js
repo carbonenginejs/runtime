@@ -1,8 +1,9 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Tr2DynamicBinding.h
 // Source: trinity/trinity/Tr2DynamicBinding.cpp
 // Source: trinity/trinity/Tr2DynamicBinding_Blue.cpp
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { IList } from "#exposure/IList";
 import { INotify } from "#exposure/INotify";
 import { ISimTimeRebaseNotify } from "#blue/interfaces/ISimTimeRebaseNotify";
@@ -369,7 +370,7 @@ export class Tr2DynamicBinding extends INotify
    */
   static _getListElement(value, selector)
   {
-    const list = CjsSchema.cast(value, IList);
+    const list = CjsGraph.cast(value, IList);
     if (!list && !Array.isArray(value)) return null;
     const length = list ? list.GetSize() : value.length;
     const at = index => list ? list.GetAt(index) : value[index];

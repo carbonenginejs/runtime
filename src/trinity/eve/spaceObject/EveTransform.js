@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { ITr2Pickable } from "../../core/ITr2Pickable.js";
 import { ITr2DebugRenderable } from "../../../global/interfaces/ITr2DebugRenderable.js";
@@ -17,7 +18,7 @@ import { sph3 } from "#math/sph3";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { color } from "#math/color";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { TriBatchType } from "#consts/graphics";
 import { EveBasicPerObjectData } from "../../core/rawData/perObjectData/EveBasicPerObjectData.js";
 import { Tr2Transform } from "../../core/Tr2Transform.js";
@@ -734,7 +735,7 @@ export class EveTransform extends Tr2Transform
 
     for (const child of this.children)
     {
-      const renderable = CjsSchema.cast(child, ITr2DebugRenderable);
+      const renderable = CjsGraph.cast(child, ITr2DebugRenderable);
       if (renderable)
       {
         renderable.RenderDebugInfo(renderer);

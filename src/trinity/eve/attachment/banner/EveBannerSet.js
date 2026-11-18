@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { ITr2LightOwner } from "../../lights/ITr2LightOwner.js";
 import { Tr2DeviceResource } from "../../../core/device/Tr2DeviceResource.js";
@@ -10,7 +11,7 @@ import { mat4 } from "#math/mat4";
 import { sph3 } from "#math/sph3";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { BLUELISTEVENT } from "#consts/blue";
 import { TriTextureRes } from "#trinity/resources";
 import { IEveSpaceObjectAttachment } from "../IEveSpaceObjectAttachment.js";
@@ -995,7 +996,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
       out.fill(0);
       return out;
     }
-    const resource = CjsSchema.cast(parameter.GetResource(), TriTextureRes);
+    const resource = CjsGraph.cast(parameter.GetResource(), TriTextureRes);
     if (!resource)
     {
       out.fill(0);

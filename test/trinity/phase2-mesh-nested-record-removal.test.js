@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { getRegisteredClassName } from "../../npm/dist/blue/compose/className.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -15,7 +16,7 @@ test("nested mesh records retain flattened identities without inheriting their e
     assert.equal(Object.getPrototypeOf(Type.prototype), Object.prototype);
     assert.equal(CjsSchema.getConstructor(getRegisteredClassName(Type)), Type);
     assert.deepEqual([...mappedInterfaces(Type)], []);
-    assert.equal(CjsSchema.cast(new Type(), Owner), null);
+    assert.equal(CjsGraph.cast(new Type(), Owner), null);
     for (const method of ["SetValues", "UpdateValues", "OnEvent", "Initialize", "Traverse", "GetResources"])
       assert.equal(method in new Type(), false, getRegisteredClassName(Type) + "." + method);
   }

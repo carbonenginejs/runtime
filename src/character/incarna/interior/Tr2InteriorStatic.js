@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Incarna: retired from Carbon. Donor: trinity 24d033fa~1, Interior/Tr2InteriorStatic.h, .cpp and _Blue.cpp. See ../README.md.
 import { exposure as be } from "#be";
 import { blue, CcpTime, IInitialize, INotify, IsMatch, BlueList } from "#blue";
@@ -290,7 +291,7 @@ export class Tr2InteriorStatic extends IRoot
       {
         for (const area of mesh.GetAreas(areaType) ?? [])
         {
-          const material = CjsSchema.cast(area.effect, Tr2ShaderMaterial);
+          const material = CjsGraph.cast(area.effect, Tr2ShaderMaterial);
           if (material) area.SetMaterial(material.CreateEffect());
         }
       }
@@ -360,7 +361,7 @@ export class Tr2InteriorStatic extends IRoot
       {
         for (const area of mesh.GetAreas(areaType) ?? [])
         {
-          const effect = CjsSchema.cast(area.GetMaterialInterface(), Tr2Effect);
+          const effect = CjsGraph.cast(area.GetMaterialInterface(), Tr2Effect);
           if (!effect) continue;
           effect.SetVariableStore(variableStore);
           effect.RebuildCachedData();

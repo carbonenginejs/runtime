@@ -11,14 +11,14 @@
 //
 // WHAT THE RULE ACTUALLY SAYS, because the exception is narrow and real:
 // brands exist ONLY where Carbon itself casts - the `BlueCastPtr` ports - and
-// even there `CjsSchema.cast` is the one door, so how the question is answered
+// even there `CjsGraph.cast` is the one door, so how the question is answered
 // can change without touching a call site. `instanceof` against a PLATFORM type
 // is an ordinary fact and is not this rule.
 //
 // So this counts `instanceof X` where X is not a platform global, in the parsed
 // code: an `instanceof` written inside a string or a comment is not one. It cannot tell
 // a legitimate Carbon cast from capability discovery - that is a judgement about
-// the donor - but a legitimate cast should be spelled `CjsSchema.cast` anyway,
+// the donor - but a legitimate cast should be spelled `CjsGraph.cast` anyway,
 // so both answers lead to the same edit.
 //
 // HOW THE BASELINE WORKS. Same ratchet as lint-optional-calls: 210 sites across
@@ -200,7 +200,7 @@ async function main()
         {
             problems.push(
                 `${file}: ${found} instanceof against our own classes, baseline ${allowed}. `
-                + "We know what we passed. Where Carbon itself casts, use CjsSchema.cast."
+                + "We know what we passed. Where Carbon itself casts, use CjsGraph.cast."
             );
         }
     }

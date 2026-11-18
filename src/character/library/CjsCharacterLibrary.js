@@ -238,7 +238,7 @@ export class CjsCharacterLibrary
         const records = this.GetKind(kind);
         const declaration = CjsCharacterLibraryConfiguration.kinds[kind];
         const Constructor = CjsSchema.getConstructor(declaration.className);
-        if (!CjsSchema.cast(record, Constructor)) throw new TypeError(`Invalid record for ${kind}`);
+        if (!CjsGraph.cast(record, Constructor)) throw new TypeError(`Invalid record for ${kind}`);
         if (typeof name !== "string" || !name.trim()) throw new TypeError("Character source name must be nonempty.");
         if (this.GetKindRecord(kind, name)) throw new TypeError(`Duplicate ${kind} name ${name}`);
         if (record._pdpID !== "" && record._pdpID !== name) throw new TypeError(`A ${kind} record with library ID ${record._pdpID} cannot be stored as ${name}`);

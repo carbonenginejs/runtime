@@ -1,8 +1,9 @@
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { blue } from "../../../npm/dist/blue/index.js";
 import { PixelFormat } from "../../../npm/dist/global/consts/renderContext/index.js";
 import assert from "node:assert/strict";
 import { test, beforeEach, afterEach } from "node:test";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+
 import { normalizeResourcePath } from "#utils/path";
 import { num } from "../../../npm/dist/global/math/num.js";
 import {
@@ -67,7 +68,7 @@ test("dynamic:/color resolves through its constructor, shares by query, and neve
   RegisterSolidColorTexture(resMan);
 
   const red = resMan.GetResource("dynamic:/color/1,0,0,1");
-  assert.equal(CjsSchema.cast(red, TriTextureRes), red);
+  assert.equal(CjsGraph.cast(red, TriTextureRes), red);
   assert.equal(red.IsGood(), true);
   const raw = red.GetBitmap().GetRawData();
   assert.equal(new DataView(raw.buffer, raw.byteOffset, raw.byteLength).getUint16(0, true), num.toHalfFloat(1));

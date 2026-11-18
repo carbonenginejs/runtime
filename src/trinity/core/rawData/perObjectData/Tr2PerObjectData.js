@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 // Source: trinity/Tr2PerObjectData.h (Tr2PerObjectData base)
 //
 // Per-object render data. Carries Carbon's uint64_t m_pickingPointer
@@ -13,7 +14,7 @@
 
 import { exposure as be } from "#be";
 import { CjsConstantPayload } from "#interfaces";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import * as CcpLog from "../../../../global/logging/ccpLog.js";
 import { ShaderType } from "#consts/render-context";
 import { Tr2RenderUtils } from "../../Tr2RenderUtils.js";
@@ -383,7 +384,7 @@ export class Tr2PerObjectData
    * { vs, ps } pair.
    *
    * The pair form is what producers not yet moved onto a Carbon class return.
-   * `CjsSchema.cast` is the one sanctioned type test on a class we own and it
+   * `CjsGraph.cast` is the one sanctioned type test on a class we own and it
    * answers on `extends` lineage, so it separates the two without probing for
    * properties or methods.
    */
@@ -391,7 +392,7 @@ export class Tr2PerObjectData
   {
     if (objectData instanceof CjsConstantPayload) return [ objectData ];
 
-    const owned = CjsSchema.cast(objectData, Tr2PerObjectData);
+    const owned = CjsGraph.cast(objectData, Tr2PerObjectData);
 
     if (owned) return owned.GetPayloads();
 

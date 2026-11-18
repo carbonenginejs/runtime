@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Eve/SpaceObject/EveShip2.h
 // Source: trinity/trinity/Eve/SpaceObject/EveShip2.cpp
 import { exposure as be } from "#be";
@@ -8,7 +9,7 @@ import { IEveSpaceObject2 } from "../IEveSpaceObject2.js";
 // Hand-maintained after promotion from generated schema intake.
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { EveMobile } from "./EveMobile.js";
 import { EveEntity } from "../EveEntity.js";
 import { TriFloat } from "../../core/variable/TriFloat.js";
@@ -279,13 +280,13 @@ export class EveShip2 extends EveMobile
   SetBoosters(boosters)
   {
     const registry = this.GetComponentRegistry();
-    const previous = CjsSchema.cast(this._boosters, EveEntity);
+    const previous = CjsGraph.cast(this._boosters, EveEntity);
     if (previous)
     {
       previous.UnRegister(registry);
     }
     this._boosters = boosters ?? null;
-    const next = CjsSchema.cast(this._boosters, EveEntity);
+    const next = CjsGraph.cast(this._boosters, EveEntity);
     if (next)
     {
       next.Register(registry);

@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 // TEST HELPER, not a runtime API.
 //
 // The host's frame loop. Prepares run only in resMan's per-frame Update, as
@@ -8,14 +9,14 @@
 // Update itself, on its own clock, holds the loop for its duration.
 import { after } from "node:test";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+
 
 let held = 0;
 
 const frame = setInterval(() =>
 {
   // A test may install a stub manager; only a real one is ticked.
-  if (held === 0 && CjsSchema.cast(blue.resMan, BlueResMan)) blue.resMan.Update();
+  if (held === 0 && CjsGraph.cast(blue.resMan, BlueResMan)) blue.resMan.Update();
 }, 1);
 after(() => clearInterval(frame));
 

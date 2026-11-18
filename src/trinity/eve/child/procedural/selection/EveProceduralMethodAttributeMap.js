@@ -1,9 +1,10 @@
+import { CjsGraph } from "../../../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/SelectionMethods/EveProceduralMethodAttributeMap.h
 import { exposure as be } from "#be";
 import { IsMatch, BlueList } from "#blue";
 import { INotify } from "../../../../../blue/exposure/INotify.js";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { EveProceduralMethodAttributeMapParameter } from "./EveProceduralMethodAttributeMapParameter.js";
 import { IEveProceduralSelectionMethod } from "./IEveProceduralSelectionMethod.js";
 import { IEveVolume } from "../../../volume/IEveVolume.js";
@@ -126,7 +127,7 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
     }
 
     this._selectedChildModified = false;
-    const param = CjsSchema.cast(this.parameters[this.selectedChild], EveProceduralMethodAttributeMapParameter);
+    const param = CjsGraph.cast(this.parameters[this.selectedChild], EveProceduralMethodAttributeMapParameter);
 
     if (param)
     {

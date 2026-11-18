@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildSocket.h
@@ -13,7 +14,7 @@ import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
 import { IsMatch, blue, BlueList } from "#blue";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { EveChildPlug } from "./EveChildPlug.js";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { quat } from "#math/quat";
@@ -288,7 +289,7 @@ export class EveChildSocket extends EveChildTransform
       // Native typed loading also returns null on resource failure.
     }
     if (request !== this._loadRequest) return false;
-    const plug = CjsSchema.cast(object, EveChildPlug);
+    const plug = CjsGraph.cast(object, EveChildPlug);
     if (!plug)
     {
       this._pendingPlugCalls = null;
@@ -525,7 +526,7 @@ export class EveChildSocket extends EveChildTransform
     {
       return;
     }
-    const renderable = CjsSchema.cast(this.plug, ITr2DebugRenderable);
+    const renderable = CjsGraph.cast(this.plug, ITr2DebugRenderable);
     if (renderable)
     {
       renderable.GetDebugOptions(options);
@@ -545,7 +546,7 @@ export class EveChildSocket extends EveChildTransform
     {
       return;
     }
-    const renderable = CjsSchema.cast(this.plug, ITr2DebugRenderable);
+    const renderable = CjsGraph.cast(this.plug, ITr2DebugRenderable);
     if (renderable)
     {
       renderable.RenderDebugInfo(renderer);

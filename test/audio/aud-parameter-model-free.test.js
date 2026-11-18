@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -39,9 +40,9 @@ test("AudParameter has exactly its native INotify base and exposure without mode
   const parameter = new AudParameter();
   assert.strictEqual(Object.getPrototypeOf(AudParameter.prototype), INotify.prototype);
   assert.deepEqual([...mappedInterfaces(AudParameter)], [ExposureRoot, AudParameter, INotify]);
-  assert.strictEqual(CjsSchema.cast(parameter, INotify), parameter);
-  assert.strictEqual(CjsSchema.cast(parameter, AudParameter), parameter);
-  assert.equal(CjsSchema.cast(parameter, IInitialize), null);
+  assert.strictEqual(CjsGraph.cast(parameter, INotify), parameter);
+  assert.strictEqual(CjsGraph.cast(parameter, AudParameter), parameter);
+  assert.equal(CjsGraph.cast(parameter, IInitialize), null);
   assert.strictEqual(CjsSchema.getConstructor("AudParameter"), AudParameter);
   assert.equal(AudParameter.from, undefined);
   for (const name of ["__state", "SetValues", "GetValues", "UpdateValues", "Traverse", "Initialize", "Dispose"])

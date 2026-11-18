@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Tr2DebugRenderer.h
 // Source: trinity/trinity/Tr2DebugRenderer.cpp
 // Source: trinity/trinity/Tr2DebugRenderer_Blue.cpp
@@ -10,7 +11,7 @@ import { exposure as be } from "#be";
 // Carbon's overloads are one method each (skill rule 11); the variant names
 // match ITr2DebugRenderer2.
 import { ITr2DebugRenderer2, ITr2DebugRenderable, Tr2DebugColor } from "#interfaces";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { color as colorMath } from "#math/color";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
@@ -211,7 +212,7 @@ function PackVertices(geometry)
 export function GetDebugRenderOptions(object)
 {
   const result = [];
-  const renderable = CjsSchema.cast(object, ITr2DebugRenderable);
+  const renderable = CjsGraph.cast(object, ITr2DebugRenderable);
   if (renderable)
   {
     const options = new Set();

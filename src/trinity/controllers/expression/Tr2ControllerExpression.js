@@ -1,6 +1,7 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Controllers/Tr2ControllerExpression.h
 // Source: trinity/trinity/Controllers/Tr2ControllerExpression.cpp
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { Tr2StateMachine } from "../state/Tr2StateMachine.js";
 import { CjsControllerExpressionProgram } from "./CjsControllerExpressionProgram.js";
 
@@ -209,7 +210,7 @@ export class Tr2ControllerExpression
    */
   static _isStateMachine(value)
   {
-    return CjsSchema.cast(value, Tr2StateMachine) !== null;
+    return CjsGraph.cast(value, Tr2StateMachine) !== null;
   }
 
   /** Native parser buffer slot index. */

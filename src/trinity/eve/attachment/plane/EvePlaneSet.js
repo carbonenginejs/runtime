@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { ITr2LightOwner } from "../../lights/ITr2LightOwner.js";
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/EvePlaneSet.h
@@ -13,7 +14,7 @@ import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { TriTextureRes } from "#trinity/resources";
 import { IEveSpaceObjectAttachment } from "../IEveSpaceObjectAttachment.js";
 import { EvePlaneLight } from "./EvePlaneLight.js";
@@ -688,7 +689,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
   GetAverageColor__Map(map)
   {
     if (!map || !map.GetResource()) return WHITE;
-    const resource = CjsSchema.cast(map.GetResource(), TriTextureRes);
+    const resource = CjsGraph.cast(map.GetResource(), TriTextureRes);
     if (!resource) return WHITE;
     return resource.GetAverageColor();
   }

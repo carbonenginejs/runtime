@@ -7,7 +7,7 @@ import { ITr2GenericParticleConstraint } from "./constraint/ITr2GenericParticleC
 // Source: trinity/trinity/Particle/Tr2ParticleSystem.h
 import { IInitialize, INotify, IsMatch, ISimTimeRebaseNotify, CcpTime } from "#blue";
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
 import { Failed } from "../../trinityal/ALResult.js";
 import { Tr2BufferDescriptionAL } from "../../trinityal/Tr2BufferAL/Tr2BufferDescriptionAL.js";
@@ -51,7 +51,7 @@ export class Tr2ParticleSystem
   {
     if (list === this.constraints && (event & BLUELISTEVENT.BELIST_EVENTMASK) === BLUELISTEVENT.BELIST_INSERTED && value)
     {
-      const constraint = CjsSchema.cast(value, ITr2GenericParticleConstraint);
+      const constraint = CjsGraph.cast(value, ITr2GenericParticleConstraint);
       if (constraint) constraint.Bind(this);
     }
   }

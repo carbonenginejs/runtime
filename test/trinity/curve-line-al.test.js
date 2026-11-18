@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { random as carbonRandom } from "../../npm/dist/global/math/random.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import assert from 'node:assert/strict';
@@ -20,7 +21,7 @@ function setup(t) {
   const shader={GetTechniqueIndex:()=>0,GetPassCount:()=>1,GetShaderTypeMask:()=>3,ApplyAllStateForPass(){}};
   const effect={GetShaderStateInterface:()=>shader,IsGood:()=>true,CompatibleWithGdr:()=>false,ApplyMaterialDataForPass(){}};
   t.after(()=>{
-    for(const resource of TriDevice.GetResourcesRegistered())if(!registered.has(resource)&&CjsSchema.cast(resource,INotify))resource.Destruct();
+    for(const resource of TriDevice.GetResourcesRegistered())if(!registered.has(resource)&&CjsGraph.cast(resource,INotify))resource.Destruct();
     Tr2Renderer.PopProjection();Tr2Renderer.PopViewTransform();context.SetRenderContextAL(prior);
   });
   return {context,al,effect,draws};
@@ -48,7 +49,7 @@ test('line submission packs the native 80-byte stream, adjacency, stable IDs and
 
 test('width notification updates mapped bytes once and a suppressed callback leaves old width',t=>{
   setup(t);const lines=new EveCurveLineSet();straight(lines);lines.SubmitChanges();
-  assert.equal(CjsSchema.cast(lines,INotify),lines);
+  assert.equal(CjsGraph.cast(lines,INotify),lines);
   const original=bytes(lines),fill=t.mock.method(lines,'FillVertexBuffer');
   CjsSchema.setValues(lines,{lineWidthFactor:3,lineEffect:null});assert.equal(fill.mock.calls.length,1);
   assert.equal(floats(bytes(lines),24,1)[0],-6);assert.notDeepEqual(bytes(lines),original);

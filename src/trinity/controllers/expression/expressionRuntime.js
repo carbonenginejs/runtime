@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { random as carbonRandom } from "#math/random";
 // Source: parser/include/ccpparser.h (CcpParser::Parse, Program, Observer)
 //
@@ -8,7 +9,7 @@ import { random as carbonRandom } from "#math/random";
 // that file's head comment for the constraint that forces an AST walk.
 import { CjsControllerExpressionCompileError } from "./CjsControllerExpressionCompileError.js";
 import { CjsControllerExpressionEvaluateError } from "./CjsControllerExpressionEvaluateError.js";
-import { CjsSchema } from "#schema";
+
 import { blue, CcpTime } from "#blue";
 import { vec3 } from "#math/vec3";
 import { perlin1DCarbon } from "#math/noise";
@@ -27,7 +28,7 @@ function CastOwner(owner, className)
 {
   const registration = blue.classes.GetClassRegistration(className);
   if (!registration) throw new Error(`Controller expression: class ${className} is not registered with Blue`);
-  return CjsSchema.cast(owner, registration.type);
+  return CjsGraph.cast(owner, registration.type);
 }
 
 const SPEED_SCRATCH = vec3.create();
@@ -624,7 +625,7 @@ export function RoundInputIndex(index)
  */
 export function GetCurveSetTime(context, name)
 {
-  const owner = CjsSchema.cast(context.owner, ITr2CurveSetOwner);
+  const owner = CjsGraph.cast(context.owner, ITr2CurveSetOwner);
   if (owner)
   {
     if (typeof name === "string" && name.includes("/"))
@@ -648,7 +649,7 @@ export function GetExternalControllerVariable(context, name, fallback)
   {
     return ToNumber(context.externalControllerVariables[String(name)]);
   }
-  const owner = CjsSchema.cast(context.owner, ITr2ControllerOwner);
+  const owner = CjsGraph.cast(context.owner, ITr2ControllerOwner);
   if (owner)
   {
     const value = owner.GetControllerValueByName(name);

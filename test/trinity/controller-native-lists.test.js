@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
@@ -191,8 +192,8 @@ test("notification payloads require exact self exposure even for nominal subclas
   controller.Link({});
   controller.Start();
   t.after(() => controller.Unlink());
-  assert.equal(CjsSchema.cast(machine, Tr2StateMachine), machine);
-  assert.equal(CjsSchema.cast(handler, Tr2ControllerEventHandler), handler);
+  assert.equal(CjsGraph.cast(machine, Tr2StateMachine), machine);
+  assert.equal(CjsGraph.cast(handler, Tr2ControllerEventHandler), handler);
   Record(machine, ["Link", "Unlink", "Start", "Stop"], calls);
   Record(handler, ["Link", "Unlink"], calls);
   for (const [list, value] of [[controller.stateMachines, machine], [controller.eventHandlers, handler]])

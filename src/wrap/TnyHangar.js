@@ -1,5 +1,6 @@
+import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { parseEnumValues } from "#utils/text";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { vec3 } from "#math/vec3";
 import { quat } from "#math/quat";
 import { mat4 } from "#math/mat4";
@@ -150,7 +151,7 @@ export class TnyHangar extends TnyScene
         if (!ENTRIES.includes(entry)) throw new RangeError(`TnyHangar entry must be one of ${ENTRIES.join(", ")}.`);
         if (bay !== undefined && !this._bays[bay]) throw new RangeError(`TnyHangar has no bay ${bay}.`);
         const wrapper = typeof ship === "string" ? await this.Fetch({ dna: ship }) : ship;
-        if (!CjsSchema.cast(wrapper, TnyShip)) throw new TypeError("TnyHangar.SetShip requires a TnyShip or ship DNA.");
+        if (!CjsGraph.cast(wrapper, TnyShip)) throw new TypeError("TnyHangar.SetShip requires a TnyShip or ship DNA.");
         this.AddObject(wrapper);
 
         const current = this._bays.find(record => record.ship === wrapper);

@@ -1,8 +1,9 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetAttenuationScaling.h
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetAttenuationScaling.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetAttenuationScaling_Blue.cpp
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
 import { ITr2SoundEmitterOwner } from "../../eve/ITr2SoundEmitterOwner.js";
 
@@ -85,7 +86,7 @@ export class Tr2ActionSetAttenuationScaling extends ITr2ControllerAction
 
   Start(controller)
   {
-    const owner = CjsSchema.cast(controller.GetOwner(), ITr2SoundEmitterOwner);
+    const owner = CjsGraph.cast(controller.GetOwner(), ITr2SoundEmitterOwner);
     if (!owner) return;
     const emitter = owner.FindSoundEmitter(this.emitter);
     if (emitter) emitter.SetAttenuationScalingFactor(this.GetScalingFactor());

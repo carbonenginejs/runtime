@@ -65,7 +65,7 @@ blueEnums.Create("trinity.TriDeviceThrottlingReasonChooser", ThrottlingReason, {
 //
 // IBlueEvents and ISimTimeRebaseNotify are declared as additional bases below.
 // They provide the tick and sim-clock rebase contracts independently of the
-// JavaScript prototype parent. CjsSchema.cast recognizes these declarations.
+// JavaScript prototype parent. CjsGraph.cast recognizes these declarations.
 //
 // Native inheritance differs from Blue exposure: TriDevice_Blue.cpp maps only
 // ITriDevice. Its declaration remains quarantined in trinity/dropped; this
@@ -292,7 +292,7 @@ export class TriDevice extends IRoot
    * Carbon: TriDevice::SetMinimumModelLOD (trinity/trinity/TriDevice.cpp:1506-1528; TriDevice.h:290).
    *
    * @adapted Carbon walks the mutex-guarded static registry with a `dynamic_cast<TriGeometryRes*>`;
-   *   this walks `GetResourcesRegistered()`'s snapshot with `CjsSchema.cast`, and needs no lock in this
+   *   this walks `GetResourcesRegistered()`'s snapshot with `CjsGraph.cast`, and needs no lock in this
    *   JS realm. `TriGeometryRes` does not register itself with the device yet (it is not a
    *   `Tr2DeviceResource` here), so only geometry a host registers is reloaded, and nothing reads the
    *   value when LODs are created.
@@ -307,7 +307,7 @@ export class TriDevice extends IRoot
 
     for (const resource of TriDevice.GetResourcesRegistered())
     {
-      const geometry = CjsSchema.cast(resource, TriGeometryRes);
+      const geometry = CjsGraph.cast(resource, TriGeometryRes);
       if (!geometry) continue;
 
       geometry.Reload();

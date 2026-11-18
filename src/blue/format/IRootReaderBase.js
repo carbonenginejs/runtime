@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 // Source: blue/src/IRootReader.h
 // Source: blue/src/IRootReader.cpp
 //
@@ -91,7 +92,7 @@ export class IRootReaderBase
         // and one that does not map ICustomPersist is not given them.
         const persist = this._nativePersistence
           ? (mappedInterfaces(instance.constructor).has(ICustomPersist) ? instance : null)
-          : CjsSchema.cast(instance, ICustomPersist);
+          : CjsGraph.cast(instance, ICustomPersist);
         if (persist) this.ReadBinaryBlock(persist, attributeName);
         changed = persist !== null;
       }

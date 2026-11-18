@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { Tr2PerObjectDataStandard } from "../../core/rawData/perObjectData/Tr2PerObjectDataStandard.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildMesh.h
@@ -23,7 +24,7 @@ import { getBoneList } from "../../core/animation/Tr2GrannyAnimation.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../core/context/Tr2RenderContext.js";
 import { Tr2RingBuffer, Tr2RingBufferOffsets } from "../../core/device/Tr2RingBuffer/index.js";
 import { vec4 } from "#math/vec4";
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { Tr2InstancedMesh } from "../../core/mesh/Tr2InstancedMesh.js";
 import { BLUELISTEVENT } from "#consts/blue";
 import { BeObjectMetadata, IsMatch, IListNotify, BlueList } from "#blue";
@@ -430,7 +431,7 @@ export class EveChildMesh extends EveChildTransform
       const registry = this.GetComponentRegistry();
       if (kind === BLUELISTEVENT.BELIST_INSERTED || kind === BLUELISTEVENT.BELIST_REMOVED)
       {
-        const entity = CjsSchema.cast(value, EveEntity);
+        const entity = CjsGraph.cast(value, EveEntity);
         if (entity)
         {
           if (kind === BLUELISTEVENT.BELIST_INSERTED) entity.Register(registry);
@@ -441,7 +442,7 @@ export class EveChildMesh extends EveChildTransform
       {
         for (const attachment of this.attachments)
         {
-          const entity = CjsSchema.cast(attachment, EveEntity);
+          const entity = CjsGraph.cast(attachment, EveEntity);
           if (entity) entity.UnRegister(registry);
         }
       }
@@ -939,7 +940,7 @@ export class EveChildMesh extends EveChildTransform
 
     let locatorIndex = 0;
     // Carbon's cached Tr2InstancedMesh downcast (m_instancedMesh, cpp:206).
-    if (CjsSchema.cast(this.mesh, Tr2InstancedMesh))
+    if (CjsGraph.cast(this.mesh, Tr2InstancedMesh))
     {
       locatorIndex = areaId >>> 0;
     }
@@ -1260,7 +1261,7 @@ export class EveChildMesh extends EveChildTransform
       this.currentScreenSize = frustum.GetPixelSizeAccross(this._worldBoundingSphere);
 
       // Carbon's cached Tr2InstancedMesh downcast (m_instancedMesh, cpp:206).
-      const instanced = CjsSchema.cast(this.mesh, Tr2InstancedMesh) !== null;
+      const instanced = CjsGraph.cast(this.mesh, Tr2InstancedMesh) !== null;
       let instanceBounds = null;
 
       if (instanced)
@@ -1360,7 +1361,7 @@ export class EveChildMesh extends EveChildTransform
       return out;
     }
 
-    const instanced = CjsSchema.cast(this.mesh, Tr2InstancedMesh) !== null;
+    const instanced = CjsGraph.cast(this.mesh, Tr2InstancedMesh) !== null;
 
     if (instanced)
     {
@@ -1759,7 +1760,7 @@ export class EveChildMesh extends EveChildTransform
     if (shadowFrustum.IsVisible(cameraFrustum, this._worldBoundingSphere))
     {
       let sphere = this._worldBoundingSphere;
-      if (CjsSchema.cast(this.mesh, Tr2InstancedMesh) !== null)
+      if (CjsGraph.cast(this.mesh, Tr2InstancedMesh) !== null)
       {
         // Carbon: TransformCoord(shadowFrustum.GetEyePos(), Inverse(
         // m_worldTransform)) - single-matrix point transform (no composition).

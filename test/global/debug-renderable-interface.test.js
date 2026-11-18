@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -70,8 +71,8 @@ test("debug composition preserves caller-owned option accumulation and renderer 
   const renderable = new DebugRenderable();
   assert.equal(DebugRenderable.prototype.GetDebugOptions, getDebugOptions);
   assert.equal(DebugRenderable.prototype.RenderDebugInfo, renderDebugInfo);
-  assert.equal(CjsSchema.cast(renderable, ITr2DebugRenderable), renderable);
-  assert.equal(CjsSchema.cast({ GetDebugOptions() {}, RenderDebugInfo() {} }, ITr2DebugRenderable), null);
+  assert.equal(CjsGraph.cast(renderable, ITr2DebugRenderable), renderable);
+  assert.equal(CjsGraph.cast({ GetDebugOptions() {}, RenderDebugInfo() {} }, ITr2DebugRenderable), null);
   assert.equal(mappedInterfaces(DebugRenderable).has(ITr2DebugRenderable), false);
 
   const options = new Set(["Other provider"]);
@@ -210,7 +211,7 @@ test("renderer composition preserves query booleans and caller-owned color outpu
   ]);
   assert.equal(calls[0][1], owner);
   assert.equal(calls[4][2], color);
-  assert.equal(CjsSchema.cast(renderer, ITr2DebugRenderer2), renderer);
+  assert.equal(CjsGraph.cast(renderer, ITr2DebugRenderer2), renderer);
   assert.equal(mappedInterfaces(Renderer).has(ITr2DebugRenderer2), false);
   blue.interface(ITr2DebugRenderer2)(Renderer);
   assert.deepEqual(mappedInterfaces(Renderer), new Set([ExposureRoot, Renderer, ITr2DebugRenderer2]));

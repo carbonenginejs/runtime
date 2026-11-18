@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { IRoot } from "../../../../blue/exposure/IRoot.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
@@ -5,7 +6,7 @@ import { random as carbonRandom } from "#math/random";
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/SpawnDrones.cpp
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { IBehavior } from "./IBehavior.js";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { ProcessLifetime } from "./lifecycle/ProcessLifetime.js";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
@@ -205,7 +206,7 @@ export class SpawnDrones extends IRoot
 
     if (this.time > this.seconds && this.seconds >= 0)
     {
-      const behavior = CjsSchema.cast(group.GetBehaviorByName("ProcessLifetime"), ProcessLifetime);
+      const behavior = CjsGraph.cast(group.GetBehaviorByName("ProcessLifetime"), ProcessLifetime);
       if (behavior)
       {
         const spawnPoints = behavior.GetEntrancePoints();

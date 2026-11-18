@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import { getRegisteredClassName } from "../../../npm/dist/blue/compose/className.js";
 import assert from "node:assert/strict";
@@ -27,8 +28,8 @@ test("light attachments retain self-only queries without model or lifecycle beha
     const value = new Type();
     assert.equal(Object.getPrototypeOf(Type.prototype), ExposureRoot.prototype);
     assert.deepEqual([...mappedInterfaces(Type)], [ExposureRoot, Type]);
-    assert.equal(CjsSchema.cast(value, Type), value);
-    assert.equal(CjsSchema.cast(value, IInitialize), null);
+    assert.equal(CjsGraph.cast(value, Type), value);
+    assert.equal(CjsGraph.cast(value, IInitialize), null);
     assert.equal(CjsSchema.getConstructor(getRegisteredClassName(Type)), Type);
     for (const method of ["SetValues", "UpdateValues", "OnEvent", "Traverse", "GetResources", "Initialize", "OnModified", "Destroy"])
       assert.equal(method in value, false, getRegisteredClassName(Type) + "." + method);

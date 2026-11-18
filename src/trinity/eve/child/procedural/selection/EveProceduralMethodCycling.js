@@ -1,9 +1,10 @@
+import { CjsGraph } from "../../../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/SelectionMethods/EveProceduralMethodCycling.h
 import { INotify } from "../../../../../blue/exposure/INotify.js";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { EveProceduralMethodCyclingParameter } from "./EveProceduralMethodCyclingParameter.js";
 import { blue, BlueList, CcpTime, IListNotify } from "#blue";
 import { IEveProceduralSelectionMethod } from "./IEveProceduralSelectionMethod.js";
@@ -159,7 +160,7 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
     }
 
     this._selectedChildModified = false;
-    const param = CjsSchema.cast(this.parameters[this.selectedChild], EveProceduralMethodCyclingParameter);
+    const param = CjsGraph.cast(this.parameters[this.selectedChild], EveProceduralMethodCyclingParameter);
 
     if (param)
     {
@@ -190,7 +191,7 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
       return;
     }
 
-    const param = CjsSchema.cast(this.parameters[this.selectedChild], EveProceduralMethodCyclingParameter);
+    const param = CjsGraph.cast(this.parameters[this.selectedChild], EveProceduralMethodCyclingParameter);
     if (param)
     {
       const elapsedTime = CcpTime.timeAsFloat(blue.os.GetCurrentFrameTime() - this._startTime);

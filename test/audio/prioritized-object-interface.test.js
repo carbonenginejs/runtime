@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { IPrioritizedObject } from "../../npm/dist/audio/trinity/audio/IPrioritizedObject.js";
@@ -43,7 +44,7 @@ test("IPrioritizedObject composes inheritance without fabricating a Blue exposur
   blue.inherit(IPrioritizedObject)(PrioritizedObject, { kind: "class" });
   const object = new PrioritizedObject();
   assert.equal(PrioritizedObject.prototype.GetID, getID);
-  assert.equal(CjsSchema.cast(object, IPrioritizedObject), object);
+  assert.equal(CjsGraph.cast(object, IPrioritizedObject), object);
   assert.equal(mappedInterfaces(PrioritizedObject).has(IPrioritizedObject), false);
   assert.equal(object.GetID(), 7);
   object.SetDistanceSqFromListener(9);

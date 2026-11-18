@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { IRoot } from "../../../../blue/exposure/IRoot.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
@@ -6,7 +7,7 @@ import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#int
 // Source: trinity/trinity/Eve/Renderable/EveSceneStaticParticles.h
 import { IInitialize } from "../../../../blue/exposure/IInitialize.js";
 //   trinity/trinity/Eve/Renderable/EveSceneStaticParticles.cpp
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import * as CcpLog from "../../../../global/logging/ccpLog.js";
 import { Tr2RuntimeInstanceData } from "../../../core/mesh/Tr2RuntimeInstanceData.js";
 import { mat4 } from "#math/mat4";
@@ -463,7 +464,7 @@ export class EveSceneStaticParticles extends IRoot
    * Gets the mesh's concrete runtime instance data, or null on a failed cast.
    * Source: trinity/trinity/Eve/Renderable/EveSceneStaticParticles.cpp:200-218
    *
-   * @adapted CjsSchema.cast represents QueryInterface and the logging channel
+   * @adapted CjsGraph.cast represents QueryInterface and the logging channel
    *   is explicit because JavaScript modules have no native module-name linker symbol.
    * @private
    * @returns {Tr2RuntimeInstanceData|null} The accepted instance-data receiver.
@@ -473,7 +474,7 @@ export class EveSceneStaticParticles extends IRoot
   {
     if (!this.mesh) return null;
     const instanceData = this.mesh.GetInstanceGeometryResource();
-    const data = CjsSchema.cast(instanceData, Tr2RuntimeInstanceData);
+    const data = CjsGraph.cast(instanceData, Tr2RuntimeInstanceData);
     if (!data)
     {
       CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "EveSceneStaticParticles: instance data is not of correct type!");

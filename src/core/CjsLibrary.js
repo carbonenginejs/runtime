@@ -1,3 +1,4 @@
+import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { blue } from "../blue/index.js";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { ResourceHandlerMode } from "#consts/resourceHandlerMode";
@@ -794,8 +795,8 @@ function ValidateConfiguration(configuration)
         valid = typeof Handler === "function" && !!Handler.resourceHandlerMode;
       }
       else if (section === "imageHandlers") valid = typeof value === "function";
-      else if (section === "resourceConstructors") valid = typeof value === "function" || !!CjsSchema.cast(value, IBlueDynamicResourceConstructor);
-      else if (section === "paths") valid = !!CjsSchema.cast(value, IBlueResFileSystem);
+      else if (section === "resourceConstructors") valid = typeof value === "function" || !!CjsGraph.cast(value, IBlueDynamicResourceConstructor);
+      else if (section === "paths") valid = !!CjsGraph.cast(value, IBlueResFileSystem);
       else if (section === "settings") valid = ["string", "boolean", "number"].includes(typeof value)
         && (typeof value !== "number" || Number.isFinite(value));
       else if (section === "backends") valid = plain(value);

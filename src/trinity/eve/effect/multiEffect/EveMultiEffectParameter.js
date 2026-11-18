@@ -1,10 +1,11 @@
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { IRoot } from "../../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Eve/EveMultiEffectParameter.h
 // Source: trinity/trinity/Eve/EveMultiEffectParameter.cpp
 // Source: trinity/trinity/Eve/EveMultiEffectParameter_Blue.cpp
 import { INotify } from "../../../../blue/exposure/INotify.js";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { EveEffectRoot2 } from "../../spaceObject/EveEffectRoot2.js";
 import { EveSpaceObject2 } from "../../spaceObject/EveSpaceObject2.js";
 import { ParameterType } from "../../../generated/eve/enums.js";
@@ -79,9 +80,9 @@ export class EveMultiEffectParameter extends IRoot
     switch (this.type)
     {
       case EveMultiEffectParameter.ParameterType.TYPE_EVESPACEOBJECT:
-        return CjsSchema.cast(this.object, EveSpaceObject2) !== null;
+        return CjsGraph.cast(this.object, EveSpaceObject2) !== null;
       case EveMultiEffectParameter.ParameterType.TYPE_EVEEFFECTROOT:
-        return CjsSchema.cast(this.object, EveEffectRoot2) !== null;
+        return CjsGraph.cast(this.object, EveEffectRoot2) !== null;
       case EveMultiEffectParameter.ParameterType.TYPE_ANYTHING:
         return true;
       default:

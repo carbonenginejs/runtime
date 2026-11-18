@@ -1,3 +1,4 @@
+import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { CjsSchema, meta, type } from "#schema";
 import { ICjsGraphRoot } from "../global/graph/ICjsGraphRoot.js";
 import { INotify } from "../blue/exposure/INotify.js";
@@ -185,7 +186,7 @@ export class TnyScene extends ICjsGraphRoot
     async Fetch(options = {})
     {
         const object = await TnySpaceObject.acquire(options);
-        const Wrapper = TnyScene.wrappers.find(Candidate => CjsSchema.cast(object, Candidate.wrappedClass));
+        const Wrapper = TnyScene.wrappers.find(Candidate => CjsGraph.cast(object, Candidate.wrappedClass));
         if (!Wrapper) throw new TypeError("TnyScene.Fetch requires a live EveSpaceObject2.");
         const wrapper = Wrapper.fromWrapped(object, options);
         this.AddObject(wrapper);
@@ -256,7 +257,7 @@ export class TnyScene extends ICjsGraphRoot
         if (!library) throw new Error("TnyScene requires an initialized CjsLibrary.");
         const path = source.includes("/") ? source : `${TnyScene.postProcessTemplates}${source}.black`;
         const postProcess = await library.Fetch(path);
-        if (!CjsSchema.cast(postProcess, Tr2PostProcess2)) throw new TypeError(`${path} is not a Tr2PostProcess2.`);
+        if (!CjsGraph.cast(postProcess, Tr2PostProcess2)) throw new TypeError(`${path} is not a Tr2PostProcess2.`);
         this.wrapped.postprocess = postProcess;
         this.postProcessPath = path;
         this._PostChanged();
@@ -299,7 +300,7 @@ export class TnyScene extends ICjsGraphRoot
      */
     _ValidateObject(object)
     {
-        if (!CjsSchema.cast(object, TnySpaceObject))
+        if (!CjsGraph.cast(object, TnySpaceObject))
             throw new TypeError("TnyScene requires a TnySpaceObject.");
     }
 
@@ -326,7 +327,7 @@ export class TnyScene extends ICjsGraphRoot
      */
     static fromWrapped(scene)
     {
-        if (!CjsSchema.cast(scene, EveSpaceScene)) throw new TypeError("TnyScene requires a live EveSpaceScene.");
+        if (!CjsGraph.cast(scene, EveSpaceScene)) throw new TypeError("TnyScene requires a live EveSpaceScene.");
         const wrapper = new this();
         wrapper.wrapped = scene;
         wrapper.ballpark = scene.ballpark;

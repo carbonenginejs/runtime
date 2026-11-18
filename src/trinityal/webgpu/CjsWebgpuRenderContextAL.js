@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { Tr2BufferAL } from "../Tr2BufferAL/index.js";
 import { Tr2TextureAL } from "../Tr2TextureAL/index.js";
 import { Tr2ConstantBufferAL } from "../Tr2ConstantBufferAL/index.js";
@@ -1587,7 +1588,7 @@ export class CjsWebgpuRenderContextAL
    */
   ClearUav(resource, value, _clearWithFloat = false)
   {
-    if (!CjsSchema.cast(resource, Tr2BufferAL)) return ALResult.E_FAIL;
+    if (!CjsGraph.cast(resource, Tr2BufferAL)) return ALResult.E_FAIL;
     const buffer = DeviceBufferOf(resource);
 
     if (!buffer) return ALResult.E_FAIL;

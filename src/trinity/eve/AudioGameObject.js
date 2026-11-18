@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { IRoot } from "../../blue/exposure/IRoot.js";
 import { exposure as be } from "#be";
 import { INotify } from "../../blue/exposure/INotify.js";
@@ -327,7 +328,7 @@ export class AudioGameObject extends IRoot
   {
     options.add("Audio Speaker");
 
-    const tmp = CjsSchema.cast(this.audioEmitter, ITr2DebugRenderable);
+    const tmp = CjsGraph.cast(this.audioEmitter, ITr2DebugRenderable);
     if (tmp)
     {
       tmp.GetDebugOptions(options);
@@ -360,7 +361,7 @@ export class AudioGameObject extends IRoot
         Tr2DebugColor.create__Uint32(0xffff00ff));
     }
 
-    const tmp = CjsSchema.cast(this.audioEmitter, ITr2DebugRenderable);
+    const tmp = CjsGraph.cast(this.audioEmitter, ITr2DebugRenderable);
     if (tmp)
     {
       tmp.RenderDebugInfo(renderer);

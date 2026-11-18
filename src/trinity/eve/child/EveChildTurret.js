@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildTurret.h
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildTurret.cpp
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildTurret_Blue.cpp
@@ -5,7 +6,7 @@ import { exposure as be } from "#be";
 import { ITr2PoseModifier } from "../../core/animation/ITr2PoseModifier.js";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { IsMatch, blue } from "#blue";
 import { TriBatchType } from "#consts/graphics";
 import { EveChildMesh } from "./EveChildMesh.js";
@@ -394,7 +395,7 @@ export class EveChildTurret extends EveChildMesh
       // Carbon's typed resource load returns null on failure.
     }
     if (request !== this._firingEffectRequest) return;
-    this.SetFiringEffect(CjsSchema.cast(object, EveTurretFiringFX));
+    this.SetFiringEffect(CjsGraph.cast(object, EveTurretFiringFX));
   }
 
   /**
@@ -1269,9 +1270,9 @@ export class EveChildTurret extends EveChildMesh
     this._pendingFiringEffectCalls = null;
     const registry = this.GetComponentRegistry();
     // Carbon registers through BlueCastPtr<EveEntity> (cpp:825-833).
-    CjsSchema.cast(this._firingEffect, EveEntity)?.UnRegister(registry);
+    CjsGraph.cast(this._firingEffect, EveEntity)?.UnRegister(registry);
     this._firingEffect = firingEffect;
-    CjsSchema.cast(this._firingEffect, EveEntity)?.Register(registry);
+    CjsGraph.cast(this._firingEffect, EveEntity)?.Register(registry);
     this.InitializeFiringEffect();
     if (pending) for (const call of pending) call();
   }

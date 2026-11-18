@@ -1,8 +1,9 @@
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { prepareResourceFixture } from "../../support/resourceFixtures.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blue } from "../../../npm/dist/blue/index.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+
 import { blackBuilder, readBlack } from "../../support/blackReader.js";
 import { ITr2Interior, ITr2InteriorDynamic, Tr2HighLevelShader, Tr2InteriorCell, Tr2InteriorScene, Tr2InteriorStatic, Tr2ShaderFloat4Desc, Tr2ShaderManager, Tr2ShaderMaterial, Tr2ShaderPermuteTag, Tr2ShaderTexDesc } from "../../../npm/dist/character/index.js";
 import { Tr2Effect, Tr2FloatParameter, TriTextureParameter } from "../../../npm/dist/trinity/shader/index.js";
@@ -69,10 +70,10 @@ test("the static is Carbon's: an interior renderable that is picked, never a dyn
   renderSetup(t);
   const value = staticWith([ mesh(0) ]);
 
-  assert.equal(CjsSchema.cast(value, ITr2Interior), value);
-  assert.equal(CjsSchema.cast(value, ITr2Renderable), value);
-  assert.equal(CjsSchema.cast(value, ITr2Pickable), value);
-  assert.equal(CjsSchema.cast(value, ITr2InteriorDynamic), null, "it reaches the scene through a cell, not as a dynamic");
+  assert.equal(CjsGraph.cast(value, ITr2Interior), value);
+  assert.equal(CjsGraph.cast(value, ITr2Renderable), value);
+  assert.equal(CjsGraph.cast(value, ITr2Pickable), value);
+  assert.equal(CjsGraph.cast(value, ITr2InteriorDynamic), null, "it reaches the scene through a cell, not as a dynamic");
 
   // Carbon's defaults (Interior/Tr2InteriorStatic.cpp:19-44 at trinity 24d033fa~1).
   assert.deepEqual([ ...value.worldPosition ], [ 0, 0, 0 ]);

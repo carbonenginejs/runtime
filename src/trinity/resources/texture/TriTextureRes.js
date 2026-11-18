@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { GradientPrefix, RasterizeGradient } from "../procedural/gradientTexture.js";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 import { blue as blueService } from "#blue/blue";
@@ -120,7 +121,7 @@ export class TriTextureRes extends BlueAsyncRes
   static async readImageResource(bytes, context, compression = {})
   {
     // Snapshot before decoding: LOAD changes affect later loads, never this one.
-    const texture = CjsSchema.cast(context.resource, TriTextureRes);
+    const texture = CjsGraph.cast(context.resource, TriTextureRes);
     const request = texture ? { enabled: TriTextureRes.compressUncompressedTextures,
       backend: compression.backend, features: Array.from(compression.features ?? []),
       role: compression.resolveRole ? compression.resolveRole(context.path) : null } : null;
@@ -604,7 +605,7 @@ export class TriTextureRes extends BlueAsyncRes
   async _DoLoad()
   {
     const value = await blueService.resMan.ReadResourceObjectPayload(this, this._dataStream.data);
-    const bitmap = CjsSchema.cast(value, HostBitmap);
+    const bitmap = CjsGraph.cast(value, HostBitmap);
     if (!bitmap) throw resourcePayloadError("TriTextureRes", "Expected an ImageIO::HostBitmap.", "bitmap");
     this.loadedBitmap = bitmap;
     return BlueAsyncRes.LoadingResult.LR_SUCCESS;

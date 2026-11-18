@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -60,7 +61,7 @@ test("removed curves expose exact native interfaces and inherit the function res
     {
         assert.deepEqual([...mappedInterfaces(Class)],interfaces.length ? [ExposureRoot, ...interfaces] : []);
         const curve=new Class();
-        for(const Interface of interfaces) assert.equal(CjsSchema.cast(curve,Interface),curve);
+        for(const Interface of interfaces) assert.equal(CjsGraph.cast(curve,Interface),curve);
         assert.equal(curve.Reset,ITriFunction.prototype.Reset);
         assert.equal(curve.Reset(),undefined);
         const set=new TriCurveSet();

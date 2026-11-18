@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -12,7 +13,7 @@ test("the slots are filled before anything can read them", () =>
   // capture, which is what lets a consumer write blue.resMan.GetResource(...)
   // without a guard. The manager is real by default, as Carbon's is.
   assert.equal(blue.resMan instanceof BlueResMan, true);
-  assert.ok(CjsSchema.cast(blue.resMan, IBlueResMan), "it is Carbon's IBlueResMan");
+  assert.ok(CjsGraph.cast(blue.resMan, IBlueResMan), "it is Carbon's IBlueResMan");
   assert.equal(blue.paths instanceof BluePaths, true);
   assert.equal(blue.paths instanceof IBluePaths, true);
 });
@@ -34,7 +35,7 @@ test("GetResource and LoadObject count their calls in Carbon's resMan counters",
 
 test("the manager waits for explicit initialization before registering for ticks", () =>
 {
-  assert.ok(CjsSchema.cast(blue.resMan, IBlueEvents), "it is an IBlueEvents");
+  assert.ok(CjsGraph.cast(blue.resMan, IBlueEvents), "it is an IBlueEvents");
   assert.equal(blue.os.IsRegisteredForTicks(blue.resMan), false);
 });
 

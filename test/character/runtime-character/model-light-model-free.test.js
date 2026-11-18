@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -20,8 +21,8 @@ test("real Aura lights retain derived bounds and nominal interior contracts", ()
     const expectedMax = Array.from(light.position, v => Math.fround(v + light.radius));
     assert.deepEqual(Array.from(light._boundsMin), expectedMin);
     assert.deepEqual(Array.from(light._boundsMax), expectedMax);
-    assert.equal(CjsSchema.cast(light, ITr2InteriorLight), light);
-    assert.equal(CjsSchema.cast(light, ITr2InteriorCullable), light);
+    assert.equal(CjsGraph.cast(light, ITr2InteriorLight), light);
+    assert.equal(CjsGraph.cast(light, ITr2InteriorCullable), light);
     assert.equal("SetValues" in light, false);
     const control = CjsSchema.from(values._type, values, { initialize: false, notify: false });
     assert.notDeepEqual(Array.from(control._boundsMin), expectedMin,

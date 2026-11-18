@@ -1,3 +1,4 @@
+import { CjsGraph } from "../global/graph/CjsGraph.js";
 // Source: blue/include/IBlueResMan.h:135, blue/include/IBluePaths.h:49,
 //   blue/include/IBlueOS.h:226, blue/src/BlueResMan.cpp:99-124.
 // Shared definitions are available before application startup. Each enum
@@ -9,7 +10,7 @@ import "../global/consts/renderContext/window.js";
 import "../global/consts/renderContext/formats.js";
 import "../global/consts/renderContext/upscaling.js";
 import "../global/consts/renderContext/resources.js";
-import { CjsSchema } from "#schema";
+
 import { IBlueEvents } from "./interfaces/IBlueEvents.js";
 import { IBlueResMan } from "./interfaces/IBlueResMan.js";
 import { IBluePaths } from "./interfaces/IBluePaths.js";
@@ -60,8 +61,8 @@ export function installBlueServices(services = {}, running = true)
     {
       if (!Object.hasOwn(services, name)) continue;
       const value = services[name];
-      if (!CjsSchema.cast(value, Contract)
-        || (name === "resMan" && !CjsSchema.cast(value, IBlueEvents)))
+      if (!CjsGraph.cast(value, Contract)
+        || (name === "resMan" && !CjsGraph.cast(value, IBlueEvents)))
         throw new TypeError(`Blue service ${name} does not implement its required interfaces.`);
       next[name] = value;
     }

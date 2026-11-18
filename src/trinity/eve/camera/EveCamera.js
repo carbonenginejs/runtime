@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
@@ -6,7 +7,7 @@ import { IsMatch, CcpTime } from "#blue";
 import { INotify } from "../../../blue/exposure/INotify.js";
 //   trinity/trinity/Eve/EveCamera.cpp
 //   trinity/trinity/Eve/EveCamera_Blue.cpp
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { fromYawPitchRollCarbon, quat } from "#math/quat";
 import { mat4 } from "#math/mat4";
@@ -640,7 +641,7 @@ export class EveCamera extends IRoot
    */
   Zoom(key = -1)
   {
-    const curve = CjsSchema.cast(this.zoomCurve, Tr2CurveScalar);
+    const curve = CjsGraph.cast(this.zoomCurve, Tr2CurveScalar);
     const keys = curve ? curve.GetKeys() : null;
     if (!keys || keys.length < 1)
     {
@@ -723,7 +724,7 @@ export class EveCamera extends IRoot
     // Carbon cpp:275-287: the zoom curve as a Tr2CurveScalar. Carbon checks
     // only the upper bound before indexing; a negative zoom key (stored by
     // Zoom before it threw) reads keys[key + 1] unchecked, which throws here.
-    const zoomCurve = CjsSchema.cast(this.zoomCurve, Tr2CurveScalar);
+    const zoomCurve = CjsGraph.cast(this.zoomCurve, Tr2CurveScalar);
     if (zoomCurve && zoomCurve.Length() > 0)
     {
       const keys = zoomCurve.GetKeys();

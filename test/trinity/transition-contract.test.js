@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -70,7 +71,7 @@ test("model-free Transition retains its exact query contract and native stored-m
 {
   const transition = new Type(), schema = CjsSchema.getSchema(Type);
   assert.deepEqual([...mappedInterfaces(Type)], [ExposureRoot, Type, INotify]);
-  assert.equal(CjsSchema.cast(transition, INotify), transition);
+  assert.equal(CjsGraph.cast(transition, INotify), transition);
   assert.equal("GetValues" in transition, false);
   assert.equal(Object.getPrototypeOf(Type.prototype), ExposureRoot.prototype);
   for (const name of ["GetValues", "SetValues", "UpdateValues"]) assert.equal(transition[name], undefined);

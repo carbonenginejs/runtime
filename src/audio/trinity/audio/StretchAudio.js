@@ -1,10 +1,11 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
 // Source: audio/src/Components/StretchAudio.h + StretchAudio.cpp
 import { IInitialize } from "../../../blue/exposure/IInitialize.js";
 // Hand-owned since 2026-07-18 (behavior port); the generator skips this file.
 // Verify against audio/StretchAudio.json.
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { vec3 } from "#math/vec3";
 import { IStretchAudio } from "../trinityAudioApi/IStretchAudio.js";
 import { AudEmitter } from "./AudEmitter.js";
@@ -277,7 +278,7 @@ export class StretchAudio extends IStretchAudio
   {
     for (const emitter of [ this.sourceEmitter, this.destinationEmitter, this.stretchEmitter ])
     {
-      const renderable = CjsSchema.cast(emitter, ITr2DebugRenderable);
+      const renderable = CjsGraph.cast(emitter, ITr2DebugRenderable);
       if (renderable) renderable.GetDebugOptions(options);
     }
   }
@@ -294,7 +295,7 @@ export class StretchAudio extends IStretchAudio
   {
     for (const emitter of [ this.sourceEmitter, this.destinationEmitter, this.stretchEmitter ])
     {
-      const renderable = CjsSchema.cast(emitter, ITr2DebugRenderable);
+      const renderable = CjsGraph.cast(emitter, ITr2DebugRenderable);
       if (renderable) renderable.RenderDebugInfo(renderer);
     }
   }

@@ -1,8 +1,9 @@
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Eve/EveLensflare.h
 // Source: trinity/trinity/Eve/EveLensflare.cpp
 import { exposure as be } from "#be";
 // Hand-maintained after promotion from generated schema intake.
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { BlueList, IInitialize, IListNotify } from "#blue";
 import { BLUELISTEVENT } from "#consts/blue";
 import { ITr2Controller } from "../../../controllers/ITr2Controller/ITr2Controller.js";
@@ -97,7 +98,7 @@ export class EveLensflare
     {
       case BLUELISTEVENT.BELIST_INSERTED:
       {
-        const controller = CjsSchema.cast(value, ITr2Controller);
+        const controller = CjsGraph.cast(value, ITr2Controller);
         if (controller)
         {
           controller.Link(this);
@@ -107,7 +108,7 @@ export class EveLensflare
       }
       case BLUELISTEVENT.BELIST_REMOVED:
       {
-        const controller = CjsSchema.cast(value, ITr2Controller);
+        const controller = CjsGraph.cast(value, ITr2Controller);
         if (controller) controller.Unlink();
         break;
       }

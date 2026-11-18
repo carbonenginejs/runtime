@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 // Source: blueexposure/include/BlueScriptCallback.h
 //   blueexposure/BlueScriptCallback.cpp
 //
@@ -34,7 +35,7 @@ export class BlueScriptCallback
      */
     constructor(callback = null)
     {
-        const source = CjsSchema.cast(callback, BlueScriptCallback);
+        const source = CjsGraph.cast(callback, BlueScriptCallback);
         this._callback = source ? source._callback : callback ?? null;
     }
 
@@ -53,7 +54,7 @@ export class BlueScriptCallback
     static from(value)
     {
         if (value === null || value === undefined) return null;
-        const callback = CjsSchema.cast(value, BlueScriptCallback);
+        const callback = CjsGraph.cast(value, BlueScriptCallback);
         if (callback) return callback;
         if (typeof value === "function") return new BlueScriptCallback(value);
         throw new TypeError("A script callback must be a function or a BlueScriptCallback.");

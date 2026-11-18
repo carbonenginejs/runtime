@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveModularObjectModifier.h
@@ -7,7 +8,7 @@ import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { CjsSchema } from "#schema";
+
 import { EveChildPartData, EveChildPartDataPartData } from "./child/EveChildPartData/index.js";
 import { EveChildInstancedMeshes } from "./child/EveChildInstancedMeshes/index.js";
 import { EveStation2 } from "./spaceObject/EveStation2.js";
@@ -72,14 +73,14 @@ export class EveModularObjectModifier extends IRoot
     this._object = object;
     this._sof = sof;
     this._objectLoader = objectLoader;
-    this._data = object.effectChildren.find(child => CjsSchema.cast(child, EveChildPartData) !== null) ?? null;
+    this._data = object.effectChildren.find(child => CjsGraph.cast(child, EveChildPartData) !== null) ?? null;
     if (!this._data)
     {
       this._data = new EveChildPartData();
       object.AddToEffectChildrenList(this._data);
     }
     this._instancedMeshes = object.effectChildren.find(
-      child => CjsSchema.cast(child, EveChildInstancedMeshes) !== null) ?? null;
+      child => CjsGraph.cast(child, EveChildInstancedMeshes) !== null) ?? null;
     return this;
   }
 
@@ -124,9 +125,9 @@ export class EveModularObjectModifier extends IRoot
     // Runtime SOF composes through GetValues/SetValues and may replace the
     // whole child list. Reacquire graph-owned records before mutating them.
     this._data = this._object.effectChildren.find(
-      child => CjsSchema.cast(child, EveChildPartData) !== null) ?? null;
+      child => CjsGraph.cast(child, EveChildPartData) !== null) ?? null;
     this._instancedMeshes = this._object.effectChildren.find(
-      child => CjsSchema.cast(child, EveChildInstancedMeshes) !== null) ?? null;
+      child => CjsGraph.cast(child, EveChildInstancedMeshes) !== null) ?? null;
 
     const part = new EveChildPartDataPartData();
     part.partId = id;
@@ -281,7 +282,7 @@ export class EveModularObjectModifier extends IRoot
       // OUTSIDE the partTag gate (Carbon EveModularObjectModifier.cpp:200-203,
       // PLAT-11963): the shared instanced child carries many parts' instances
       // under its own aggregate tag; the per-part filter lives in the method.
-      if (CjsSchema.cast(child, EveChildInstancedMeshes))
+      if (CjsGraph.cast(child, EveChildInstancedMeshes))
       {
         child.SetInstanceTransformByPartTag(part.partId, position, rotation, scale);
       }
@@ -374,8 +375,8 @@ export class EveModularObjectModifier extends IRoot
     // Every read and mutation must use the owner's current graph.
     if (this._object)
     {
-      this._data = this._object.effectChildren.find(child => CjsSchema.cast(child, EveChildPartData)) ?? null;
-      this._instancedMeshes = this._object.effectChildren.find(child => CjsSchema.cast(child, EveChildInstancedMeshes)) ?? null;
+      this._data = this._object.effectChildren.find(child => CjsGraph.cast(child, EveChildPartData)) ?? null;
+      this._instancedMeshes = this._object.effectChildren.find(child => CjsGraph.cast(child, EveChildInstancedMeshes)) ?? null;
     }
     if (!this._object || !this._data || !this._sof)
     {

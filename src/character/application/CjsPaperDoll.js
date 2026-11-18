@@ -1,5 +1,5 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
 import { TriTextureRes } from "../../trinity/resources/texture/TriTextureRes.js";
 import { CjsPaperDollDefinition } from "./CjsPaperDollDefinition.js";
@@ -124,10 +124,10 @@ export class CjsPaperDoll
             {
                 for (const resourceParameter of effect.resources)
                 {
-                    const parameter = CjsSchema.cast(resourceParameter, TriTextureParameter);
+                    const parameter = CjsGraph.cast(resourceParameter, TriTextureParameter);
                     if (!parameter) continue;
                     const resource = parameter.GetResource();
-                    const texture = CjsSchema.cast(resource, TriTextureRes);
+                    const texture = CjsGraph.cast(resource, TriTextureRes);
                     if (texture && texture.wrappedRenderTarget) this._liveBindings.set(parameter, resource);
                     const live = resource === this._completedBindings.get(parameter) ? this._liveBindings.get(parameter) : null;
                     this._requestedBindings.set(parameter, live ?? resource);
@@ -194,7 +194,7 @@ export class CjsPaperDoll
     async RetireMaterials(effects)
     {
         const parameters = effects.flatMap(effect => Array.from(effect.resources))
-            .map(value => CjsSchema.cast(value, TriTextureParameter)).filter(Boolean);
+            .map(value => CjsGraph.cast(value, TriTextureParameter)).filter(Boolean);
         while (this.publication)
         {
             try { await this.publication; }

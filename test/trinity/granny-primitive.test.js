@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { prepareResourceFixture, purgeResourceFixture, failResourceFixture, pendingResourceFixture } from "../support/resourceFixtures.js";
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -44,7 +45,7 @@ function batches(p,type=OPAQUE,data=null){const out=[];p.GetBatches({Commit:b=>o
 
 test('nominal reader initialization acquires geometry after population and uploads native records',t=>{
  const r=geometry([mesh('picking',20),mesh('a'),mesh('b',10)]),{maps,indices,manager}=setup(t,()=>r),p=make();
- assert.equal(CjsSchema.cast(p,IInitialize),p);assert.equal(CjsSchema.cast(p,INotify),p);
+ assert.equal(CjsGraph.cast(p,IInitialize),p);assert.equal(CjsGraph.cast(p,INotify),p);
  assert.equal(manager.requests.length,1);assert.equal(manager.requests[0].path,'res:/primitive.gr2');assert.equal(manager.requests[0].options,undefined);
  assert.equal(p.grannyRes,r);assert.equal(p._primitiveCount,3);assert.equal(p._pickingPrimitiveCount,1);assert.equal(p._pickingIndexOffset,6);
  assert.deepEqual([...p._triangleIndices],[0,1,2,3,4,5,6,7,8]);

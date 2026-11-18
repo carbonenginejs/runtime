@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { Tr2DeviceResource } from "../../npm/dist/trinity/index.js";
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
@@ -33,7 +34,7 @@ function setup(t) {
   al.CreateDevice();al.BeginScene();context.SetRenderContextAL(al);Tr2Renderer.SetViewTransform(mat4.create());blue.resMan=new StubResMan();
   t.after(()=>{
     for(const resource of TriDevice.GetResourcesRegistered().filter(x=>!before.has(x))) {
-      if(CjsSchema.cast(resource,EveSpherePin))resource.Destruct();
+      if(CjsGraph.cast(resource,EveSpherePin))resource.Destruct();
       else {resource.ReleaseResources();Tr2DeviceResource.prototype.Destruct.call(resource);}
     }
     SharedGeometryBuffer(context).ReleaseResources();context.SetRenderContextAL(prior);blue.resMan=manager;al.Destroy();
@@ -98,7 +99,7 @@ test('index source uses LOD zero and truncates native output to uint16',()=>{
 test('pin hydration and coalesced notifications apply every changed native branch once',t=>{
   const {manager}=setup(t);const g=geometry();manager.resources.set('res:/sphere.gr2',g);
   const p=CjsSchema.from('EveSpherePin',{geometryResPath:'res:/sphere.gr2',pinEffectResPath:'res:/initial.fx',centerNormal:[1,0,0]});
-  assert.equal(CjsSchema.cast(p,IInitialize),p);assert.equal(CjsSchema.cast(p,INotify),p);assert.equal(p._geometryResource,g);
+  assert.equal(CjsGraph.cast(p,IInitialize),p);assert.equal(CjsGraph.cast(p,INotify),p);assert.equal(p._geometryResource,g);
   assert.equal(manager.requests.some(r=>r.path==='res:/initial.fx'),false,'native Initialize does not apply effect path');
   const notify=t.mock.method(p,'OnModified'),effect=t.mock.method(p.pinEffect,'SetEffectPathName');
   CjsSchema.setValues(p,{geometryResPath:'res:/other.gr2',pinEffectResPath:'res:/other.fx',centerNormal:[0,1,0],pinRadius:0.4,color:[0.2,0.3,0.4,0.5]});

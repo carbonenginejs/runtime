@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { blue } from "#blue";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 import { exposure as be } from "#be";
@@ -14,7 +15,7 @@ import { mat3 } from "#math/mat3";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { TriGeometryRes } from "../../resources/geometry/TriGeometryRes.js";
 import { TriGrannyRes } from "../../resources/geometry/granny/TriGrannyRes.js";
 import { CjsGrannyCurves } from "../../curves/track/CjsGrannyCurves.js";
@@ -55,7 +56,7 @@ const NO_BONES = Object.freeze({ bones: null, boneCount: 0 });
  */
 function RenewAnimationResource(resource, target)
 {
-  const owner = CjsSchema.cast(resource, TriGeometryRes) ?? CjsSchema.cast(resource, TriGrannyRes);
+  const owner = CjsGraph.cast(resource, TriGeometryRes) ?? CjsGraph.cast(resource, TriGrannyRes);
   if (owner) owner.IsGood(target);
 }
 
@@ -372,7 +373,7 @@ export class Tr2GrannyAnimation extends IRoot
     this._sharedGeometry = false;
     this._resolvedPath = "";
     this._ReplaceGrannyRes(resource ?? null);
-    const attached = CjsSchema.cast(resource, TriGeometryRes) ?? CjsSchema.cast(resource, TriGrannyRes);
+    const attached = CjsGraph.cast(resource, TriGeometryRes) ?? CjsGraph.cast(resource, TriGrannyRes);
     this._attachedPath = attached ? attached.GetPath() : "";
     this._attachedExt = attached ? attached.GetExt() : "";
     return this.RebuildCachedData();
@@ -485,7 +486,7 @@ export class Tr2GrannyAnimation extends IRoot
   _ReplaceGrannyRes(resource)
   {
     if (resource === this.grannyRes) return;
-    const previous = CjsSchema.cast(this.grannyRes, TriGeometryRes) ?? CjsSchema.cast(this.grannyRes, TriGrannyRes);
+    const previous = CjsGraph.cast(this.grannyRes, TriGeometryRes) ?? CjsGraph.cast(this.grannyRes, TriGrannyRes);
     if (previous) blue.resMan.notify.Remove(this, previous);
     this.Cleanup();
     this.grannyRes = resource;
@@ -494,7 +495,7 @@ export class Tr2GrannyAnimation extends IRoot
       for (const [ path, secondary ] of this._secondaryResources)
         if (secondary === previous) blue.resMan.notify.Add(this, previous, this._secondaryResources, path);
     }
-    const current = CjsSchema.cast(resource, TriGeometryRes) ?? CjsSchema.cast(resource, TriGrannyRes);
+    const current = CjsGraph.cast(resource, TriGeometryRes) ?? CjsGraph.cast(resource, TriGrannyRes);
     if (current) blue.resMan.notify.Add(this, current, this, "grannyRes");
   }
 
@@ -1365,7 +1366,7 @@ export class Tr2GrannyAnimation extends IRoot
       return false;
     }
     const previous = this._secondaryResources.get(path);
-    const oldResource = CjsSchema.cast(previous, TriGeometryRes) ?? CjsSchema.cast(previous, TriGrannyRes);
+    const oldResource = CjsGraph.cast(previous, TriGeometryRes) ?? CjsGraph.cast(previous, TriGrannyRes);
     if (oldResource)
     {
       blue.resMan.notify.Remove(this, oldResource);
@@ -1380,7 +1381,7 @@ export class Tr2GrannyAnimation extends IRoot
         if (other === oldResource && otherPath !== path)
           blue.resMan.notify.Add(this, oldResource, this._secondaryResources, otherPath);
     }
-    const current = CjsSchema.cast(resource, TriGeometryRes) ?? CjsSchema.cast(resource, TriGrannyRes);
+    const current = CjsGraph.cast(resource, TriGeometryRes) ?? CjsGraph.cast(resource, TriGrannyRes);
     if (current)
     {
       this._secondaryExts.set(path, current.GetExt());
@@ -2171,8 +2172,8 @@ export class Tr2GrannyAnimation extends IRoot
    */
   _getSource(resource)
   {
-    const geometry = CjsSchema.cast(resource, TriGeometryRes);
-    const granny = CjsSchema.cast(resource, TriGrannyRes);
+    const geometry = CjsGraph.cast(resource, TriGeometryRes);
+    const granny = CjsGraph.cast(resource, TriGrannyRes);
     // A geometry read as Granny keeps granny_file_info; the sampler reads its shared projection.
     let value = geometry ? (geometry.IsUsingCMF() ? geometry.GetGrannyInfo() : geometry.GetGrannySharedInfo()) : granny ? granny.GetGrannyFile() : resource;
     const seen = new Set();

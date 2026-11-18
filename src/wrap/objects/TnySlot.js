@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { CjsSchema, meta, type } from "#schema";
 import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 import { INotify } from "../../blue/exposure/INotify.js";
@@ -288,7 +289,7 @@ export class TnySlot extends ICjsGraphRoot
     async _Load(library, path, Type = null)
     {
         const loaded = await library.Fetch(path);
-        if (Type && !CjsSchema.cast(loaded, Type)) throw new TypeError(`${path} is not an ${CjsSchema.getClassName(Type)}.`);
+        if (Type && !CjsGraph.cast(loaded, Type)) throw new TypeError(`${path} is not an ${CjsSchema.getClassName(Type)}.`);
         return new Copier().CloneTo(loaded);
     }
 

@@ -1,5 +1,6 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { blue } from "#blue";
-import { CjsSchema } from "#schema";
+
 import { TriTextureParameter } from "../../../trinity/shader/parameter/TriTextureParameter.js";
 
 /**
@@ -228,7 +229,7 @@ export class CjsPaperDollHairSource
                 if (effect.effectResource) resources.add(effect.effectResource);
                 for (const parameter of effect.resources ?? [])
                 {
-                    const texture = CjsSchema.cast(parameter, TriTextureParameter);
+                    const texture = CjsGraph.cast(parameter, TriTextureParameter);
                     if (texture)
                     {
                         const resource = texture.GetResource();
@@ -407,7 +408,7 @@ export class CjsPaperDollHairSource
                 if (effect.effectResource) tracking.dependencies.add(effect.effectResource);
                 for (const parameter of effect.resources ?? [])
                 {
-                    const texture = CjsSchema.cast(parameter, TriTextureParameter);
+                    const texture = CjsGraph.cast(parameter, TriTextureParameter);
                     if (texture)
                     {
                         const resource = texture.GetResource();

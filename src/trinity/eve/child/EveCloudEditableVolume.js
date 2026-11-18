@@ -1,9 +1,10 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveCloudEditableVolume.h
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveCloudEditableVolume.cpp
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveCloudEditableVolume_Blue.cpp
 import { exposure as be } from "#be";
 // Hand-maintained after promotion from generated intake.
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { BlueList, BlueOS, IInitialize, INotify, IListNotify } from "#blue";
 import { BLUELISTEVENT } from "#consts/blue";
 import { PixelFormat } from "#consts/render-context";
@@ -196,7 +197,7 @@ export class EveCloudEditableVolume
       case BLUELISTEVENT.BELIST_INSERTED:
         if (event & BLUELISTEVENT.BELIST_LOADING) return;
         {
-          const ball = CjsSchema.cast(value, EveCloudVolumeBall);
+          const ball = CjsGraph.cast(value, EveCloudVolumeBall);
           if (ball) ball._owner = new WeakRef(this);
         }
         this.OnVolumeModified();
@@ -204,7 +205,7 @@ export class EveCloudEditableVolume
       case BLUELISTEVENT.BELIST_REMOVED:
         if (event & BLUELISTEVENT.BELIST_UNLOADING) return;
         {
-          const ball = CjsSchema.cast(value, EveCloudVolumeBall);
+          const ball = CjsGraph.cast(value, EveCloudVolumeBall);
           if (ball) ball._owner = null;
         }
         this.OnVolumeModified();

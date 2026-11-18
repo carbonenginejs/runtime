@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Tr2MeshBase.h
 // Source: trinity/trinity/Tr2MeshBase.cpp
 // Source: trinity/trinity/Tr2MeshBase_Blue.cpp
@@ -6,7 +7,7 @@ import { Tr2MeshArea } from "./Tr2MeshArea.js";
 import { BLUELISTEVENT } from "#consts/blue";
 import { BlueList, IListNotify } from "#blue";
 import { vec3 } from "#math/vec3";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { TriGeometryRes } from "#trinity/resources/geometry";
 import { TriBatchType } from "#consts/graphics";
 import { Tr2RenderBatch, TriRenderBatchAreaBlock, TriRenderBatchAreaBlocksWithSharedMaterial } from "../batch/TriRenderBatch/index.js";
@@ -473,16 +474,16 @@ export class Tr2MeshBase
     switch (event & BLUELISTEVENT.BELIST_EVENTMASK)
     {
       case BLUELISTEVENT.BELIST_INSERTED:
-        CjsSchema.cast(value, Tr2MeshArea)?.AddOwnerMesh(this);
+        CjsGraph.cast(value, Tr2MeshArea)?.AddOwnerMesh(this);
         break;
       case BLUELISTEVENT.BELIST_REMOVED:
-        CjsSchema.cast(value, Tr2MeshArea)?.RemoveOwnerMesh(this);
+        CjsGraph.cast(value, Tr2MeshArea)?.RemoveOwnerMesh(this);
         break;
       case BLUELISTEVENT.BELIST_LOADFINISHED:
-        for (const area of list) CjsSchema.cast(area, Tr2MeshArea)?.AddOwnerMesh(this);
+        for (const area of list) CjsGraph.cast(area, Tr2MeshArea)?.AddOwnerMesh(this);
         break;
       case BLUELISTEVENT.BELIST_UNLOADSTART:
-        for (const area of list) CjsSchema.cast(area, Tr2MeshArea)?.RemoveOwnerMesh(this);
+        for (const area of list) CjsGraph.cast(area, Tr2MeshArea)?.RemoveOwnerMesh(this);
         break;
       default:
         break;

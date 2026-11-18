@@ -1,4 +1,5 @@
-import { CjsSchema, meta, type } from "#schema";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { meta, type } from "#schema";
 import { vec3 } from "#math/vec3";
 import { Type } from "../../trinity/controllers/enums.js";
 import { Tr2ActionPlayMeshAnimation } from "../../trinity/controllers/action/Tr2ActionPlayMeshAnimation.js";
@@ -245,7 +246,7 @@ export class TnyShip extends TnyMobile
                 const test = new RegExp(`\\b${variable.name}\\b`);
                 const drives = controller.stateMachines.some(machine =>
                     machine.states.some(state => state.transitions.some(transition => test.test(transition.condition)))
-                    && machine.states.some(state => state.actions.some(action => CjsSchema.cast(action, Tr2ActionPlayMeshAnimation))));
+                    && machine.states.some(state => state.actions.some(action => CjsGraph.cast(action, Tr2ActionPlayMeshAnimation))));
                 if (drives) return { variable: variable.name, choices: this.controllers.GetControllers()
                     .flatMap(entry => entry.variables).find(entry => entry.name === variable.name).choices };
             }

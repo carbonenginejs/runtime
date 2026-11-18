@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -32,7 +33,7 @@ test("exact native query maps retain vector's color-first function branch", () =
   {
     assert.deepEqual([...mappedInterfaces(Class)], expected.length ? [ExposureRoot, ...expected] : []);
     const value = new Class();
-    for (const Interface of expected) assert.equal(CjsSchema.cast(value, Interface), value);
+    for (const Interface of expected) assert.equal(CjsGraph.cast(value, Interface), value);
   }
 });
 

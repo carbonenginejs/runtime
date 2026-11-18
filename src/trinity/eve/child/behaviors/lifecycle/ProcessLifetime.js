@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../../../global/graph/CjsGraph.js";
 import { BlueList, IListNotify } from "#blue";
 import { IRoot } from "../../../../../blue/exposure/IRoot.js";
 import { exposure as be } from "#be";
@@ -8,7 +9,7 @@ import { IInitialize } from "../../../../../blue/exposure/IInitialize.js";
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/ProcessLifetime.cpp
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { IBehavior } from "../IBehavior.js";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { SplineTunnelGroup } from "../tunnels/SplineTunnelGroup.js";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
@@ -157,7 +158,7 @@ export class ProcessLifetime extends IRoot
     const kind = event & BLUELISTEVENT.BELIST_EVENTMASK;
     if (kind === BLUELISTEVENT.BELIST_INSERTED || kind === BLUELISTEVENT.BELIST_REMOVED || kind === BLUELISTEVENT.BELIST_LOADFINISHED)
     {
-      const handler = CjsSchema.cast(value, SplineTunnelGroup);
+      const handler = CjsGraph.cast(value, SplineTunnelGroup);
       if (handler)
       {
         handler.SetSystemTunnelFunctionReferenceAndColor(() => this.UpdateTunnelRegistry(), 0xff5555aa);

@@ -1,8 +1,9 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 // EveChildPlug / EveChildSocket: Carbon's ITr2DebugRenderable, IShaderConfigurer
 // and ITr2SoundEmitterOwner bases (EveChildPlug.h:21-32, EveChildSocket.h:21-31).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+
 import { ITr2DebugRenderable } from "../../npm/dist/global/interfaces/index.js";
 import { EveChildPlug, EveChildSocket, EveChildRef, EveChildParticleSystem, ITr2SoundEmitterOwner } from "../../npm/dist/trinity/index.js";
 
@@ -11,8 +12,8 @@ test("plug and socket carry Carbon's three missing bases", () =>
   for (const Class of [ EveChildPlug, EveChildSocket ])
   {
     const object = new Class();
-    assert.ok(CjsSchema.cast(object, ITr2DebugRenderable), `${Class.name} is ITr2DebugRenderable`);
-    assert.ok(CjsSchema.cast(object, ITr2SoundEmitterOwner), `${Class.name} is ITr2SoundEmitterOwner`);
+    assert.ok(CjsGraph.cast(object, ITr2DebugRenderable), `${Class.name} is ITr2DebugRenderable`);
+    assert.ok(CjsGraph.cast(object, ITr2SoundEmitterOwner), `${Class.name} is ITr2SoundEmitterOwner`);
   }
 });
 

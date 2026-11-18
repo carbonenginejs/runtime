@@ -1,8 +1,9 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionPlayCurveSet.h
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionPlayCurveSet.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionPlayCurveSet_Blue.cpp
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { blue, CcpTime } from "#blue";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
 import { ITr2CurveSetOwner } from "../../curves/ITr2CurveSetOwner.js";
@@ -67,7 +68,7 @@ export class Tr2ActionPlayCurveSet extends ITr2ControllerAction
   Start(controller)
   {
     this._duration = 0;
-    const owner = CjsSchema.cast(controller.GetOwner(), ITr2CurveSetOwner);
+    const owner = CjsGraph.cast(controller.GetOwner(), ITr2CurveSetOwner);
     if (!owner)
     {
       return;
@@ -91,7 +92,7 @@ export class Tr2ActionPlayCurveSet extends ITr2ControllerAction
   Stop(controller)
   {
     controller.UnRegisterUpdateable(this);
-    const owner = CjsSchema.cast(controller.GetOwner(), ITr2CurveSetOwner);
+    const owner = CjsGraph.cast(controller.GetOwner(), ITr2CurveSetOwner);
     if (owner)
     {
       owner.StopCurveSet(this.curveSetName);

@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { blue } from "#blue";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 import { exposure as be } from "#be";
@@ -5,7 +6,7 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Curves/Tr2GrannyTrack.cpp
 import { IsMatch } from "#blue";
 import { IInitialize } from "../../../blue/exposure/IInitialize.js";
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { INotify, ITriFunction, ITriCurveLength } from "#blue";
 import { CjsGrannyCurves } from "./CjsGrannyCurves.js";
 import { TriGrannyRes } from "../../resources/geometry/granny/TriGrannyRes.js";
@@ -192,7 +193,7 @@ export class Tr2GrannyTrack extends IRoot
   UpdateValue(time)
   {
     if (!this.grannyRes && this.grannyResPath && !this._destroyed) this.SetGrannyResource();
-    const resource = CjsSchema.cast(this.grannyRes, TriGrannyRes);
+    const resource = CjsGraph.cast(this.grannyRes, TriGrannyRes);
     if (resource) resource.IsGood(this);
 
     if (!this.TracksReady())
@@ -232,7 +233,7 @@ export class Tr2GrannyTrack extends IRoot
       return;
     }
     // Carbon reads m_grannyRes->GetGrannyFile() (Tr2GrannyTrack.cpp:116).
-    const resource = CjsSchema.cast(this.grannyRes, TriGrannyRes);
+    const resource = CjsGraph.cast(this.grannyRes, TriGrannyRes);
     const source = CjsGrannyCurves.getTrackSource(resource ? resource.GetGrannyFile() : this.grannyRes);
     if (!source)
     {

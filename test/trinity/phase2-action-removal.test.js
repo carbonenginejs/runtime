@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -32,7 +33,7 @@ for (const [Type, values] of cases)
     const action = new DictReader().CreateObject({ _type: CjsSchema.getClassName(Type), ...values });
     assert.equal(Object.getPrototypeOf(Type.prototype), ITr2ControllerAction.prototype);
     assert.equal("GetValues" in action, false);
-    assert.equal(CjsSchema.cast(action, ITr2ControllerAction), action);
+    assert.equal(CjsGraph.cast(action, ITr2ControllerAction), action);
     assert.deepEqual([...mappedInterfaces(Type)], [ExposureRoot, Type, ITr2ControllerAction]);
     assert.equal(Type.from, undefined);
     for (const name of ["SetValues", "GetValues", "UpdateValues", "Initialize", "Dispose"])

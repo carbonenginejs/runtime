@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { PixelFormat } from "../../npm/dist/global/consts/renderContext/index.js";
 import assert from "node:assert/strict";
@@ -11,7 +12,7 @@ import {
   RasterizeGradient,
   RegisterGradientTexture
 } from "../../npm/dist/trinity/core/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+
 import { BlueResMan, TriTextureRes } from "../../npm/dist/resource/index.js";
 
 // Carbon's wire shape (GradientTexture.cpp:10-23, Tr2CurveScalar.h:54-70):
@@ -124,7 +125,7 @@ test("dynamic:/gradient_1d resolves through the resource manager without a sourc
 
   const path = gradientPath(2, [ rampChannel, emptyChannel, emptyChannel, emptyChannel ]);
   const texture = resMan.GetResource(path);
-  assert.equal(CjsSchema.cast(texture, TriTextureRes), texture);
+  assert.equal(CjsGraph.cast(texture, TriTextureRes), texture);
   assert.equal(texture.IsGood(), true);
   assert.equal(texture.GetBitmap().GetWidth(), 2);
   assert.equal(texture.width, 2);

@@ -1,9 +1,10 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/RenderJob/TriStepRenderTexture.h
 import { exposure as be } from "#be";
 import { Tr2RenderTarget } from "../../core/device/Tr2RenderTarget.js";
 import { Tr2DepthStencil } from "../../core/device/Tr2DepthStencil.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
 import { vec2 } from "#math/vec2";
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
@@ -61,8 +62,8 @@ export class TriStepRenderTexture extends TriRenderStep
     this.texture = null;
     this.renderTarget = null;
     this.depthStencil = null;
-    if (CjsSchema.cast(source, Tr2RenderTarget)) this.renderTarget = source;
-    else if (CjsSchema.cast(source, Tr2DepthStencil)) this.depthStencil = source;
+    if (CjsGraph.cast(source, Tr2RenderTarget)) this.renderTarget = source;
+    else if (CjsGraph.cast(source, Tr2DepthStencil)) this.depthStencil = source;
     else this.texture = source;
   }
 

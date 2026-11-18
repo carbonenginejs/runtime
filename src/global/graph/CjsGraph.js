@@ -365,7 +365,7 @@ export class CjsGraph
   {
     if (value === null || value === undefined) return null;
     if (typeof Contract !== "function" || !Contract.prototype)
-      throw new TypeError("CjsSchema.cast requires a contract class.");
+      throw new TypeError("CjsGraph.cast requires a contract class.");
     if (value instanceof Contract) return value;
     const Constructor = value.constructor;
     if (typeof Constructor !== "function") return null;

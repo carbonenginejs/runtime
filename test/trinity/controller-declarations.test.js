@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { execFileSync } from "node:child_process";
@@ -49,9 +50,9 @@ test("controller callbackCount remains computed, getter-only and numeric", () =>
 test("controller composes the native observer without replacing its own handler", () =>
 {
   const controller = new Tr2Controller();
-  assert.equal(CjsSchema.cast(controller, IListNotify), controller);
-  assert.equal(CjsSchema.cast(controller, ITr2ActionController), controller);
-  assert.equal(CjsSchema.cast(controller, EveThrottleable), controller);
+  assert.equal(CjsGraph.cast(controller, IListNotify), controller);
+  assert.equal(CjsGraph.cast(controller, ITr2ActionController), controller);
+  assert.equal(CjsGraph.cast(controller, EveThrottleable), controller);
   assert.equal(Object.hasOwn(Tr2Controller.prototype, "OnListModified"), true);
   assert.notEqual(controller.OnListModified, IListNotify.prototype.OnListModified);
 

@@ -1,6 +1,7 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+
 import { ITr2MultiPassScene, ITr2VisualizationModeRenderer } from "../../npm/dist/trinity/core/index.js";
 import { PassType, RenderPassResult } from "../../npm/dist/trinity/generated/include/enums.js";
 
@@ -14,7 +15,7 @@ test("multi-pass scene exposes the native enums and requires RenderPass", () =>
     RenderPass() { return RenderPassResult.PASS_RESULT_TERMINATE; }
   }
   const scene = new Scene();
-  assert.equal(CjsSchema.cast(scene, ITr2MultiPassScene), scene);
+  assert.equal(CjsGraph.cast(scene, ITr2MultiPassScene), scene);
   assert.equal(scene.RenderPass(), 1);
 });
 
@@ -26,7 +27,7 @@ test("visualization renderer requires its native mode setter", () =>
     SetVisualizationMode(mode) { this.mode = mode; }
   }
   const renderer = new Renderer();
-  assert.equal(CjsSchema.cast(renderer, ITr2VisualizationModeRenderer), renderer);
+  assert.equal(CjsGraph.cast(renderer, ITr2VisualizationModeRenderer), renderer);
   renderer.SetVisualizationMode(4);
   assert.equal(renderer.mode, 4);
 });

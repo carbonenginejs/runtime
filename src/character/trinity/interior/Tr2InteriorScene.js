@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
 import { ITr2VisualizationModeRenderer } from "../../../trinity/core/ITr2VisualizationModeRenderer.js";
@@ -12,7 +13,7 @@ import { VisualizeMethod, VisibilityQueryType, Tr2InteriorBatchGroup } from "../
 // Source: trinity/trinity/Interior/Tr2InteriorScene.h
 // Source: trinity/trinity/Interior/Tr2InteriorScene.cpp
 // Source: trinity/trinity/Interior/Tr2InteriorScene_Blue.cpp
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { blue, IInitialize, INotify, IsMatch } from "#blue";
 import { PixelFormat, DepthStencilFormat } from "#consts/render-context";
 import { Tr2RenderTarget } from "../../../trinity/core/device/Tr2RenderTarget.js";
@@ -153,7 +154,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
     else if (list === this.cells) return;
     else if (list === this.dynamics && !(event & BLUELISTEVENT.BELIST_LOADING) && value)
     {
-      const dynamic = CjsSchema.cast(value, ITr2InteriorDynamic);
+      const dynamic = CjsGraph.cast(value, ITr2InteriorDynamic);
       if (!dynamic) return;
       const masked = event & BLUELISTEVENT.BELIST_EVENTMASK;
       if (masked === BLUELISTEVENT.BELIST_REMOVED)
@@ -972,7 +973,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
       this.visibilityResults.AddVisibilityEvent(event);
     else if (this._visibilityQueryType === VisibilityQueryType.PICKING_QUERY)
     {
-      const renderable = CjsSchema.cast(cullable, ITr2Renderable);
+      const renderable = CjsGraph.cast(cullable, ITr2Renderable);
       if (renderable) this._visibleObjects.push(renderable);
     }
   }
@@ -997,8 +998,8 @@ export class Tr2InteriorScene extends ITr2PickableScene
    */
   _DoInstanceVisible(event)
   {
-    const interior = CjsSchema.cast(event.userData, ITr2Interior);
-    const renderable = CjsSchema.cast(event.userData, ITr2Renderable);
+    const interior = CjsGraph.cast(event.userData, ITr2Interior);
+    const renderable = CjsGraph.cast(event.userData, ITr2Renderable);
     if (!interior || !renderable) return;
     const batches = this._primaryRenderBatches;
     const data = interior.GetPerObjectDataWithPerInstanceLighting(batches, this._activeLightSet, event.objectToWorldMatrix);
@@ -1180,7 +1181,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
       {
         // The render target might not be created yet (cpp:731-735).
         if (i >= this.lightRenderTargets.length) return;
-        const light = CjsSchema.cast(this.lights[i], Tr2InteriorLightSource);
+        const light = CjsGraph.cast(this.lights[i], Tr2InteriorLightSource);
         if (!light || light.coneAlphaOuter >= 90) continue;
 
         const fov = light.coneAlphaOuter * Math.PI / 90;
@@ -1259,7 +1260,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
     let character = null;
     for (const dynamic of this.dynamics)
     {
-      const found = CjsSchema.cast(dynamic, Tr2SkinnedObject);
+      const found = CjsGraph.cast(dynamic, Tr2SkinnedObject);
       if (!found) continue;
       if (character) return;
       character = found;
@@ -1450,7 +1451,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
     {
       for (const light of this.lights)
       {
-        const renderable = CjsSchema.cast(light, ITr2DebugRenderable);
+        const renderable = CjsGraph.cast(light, ITr2DebugRenderable);
         if (renderable)
         {
           renderable.RenderDebugInfo(this.debugRenderer);
@@ -1458,7 +1459,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
       }
       for (const dynamic of this.dynamics)
       {
-        const renderable = CjsSchema.cast(dynamic, ITr2DebugRenderable);
+        const renderable = CjsGraph.cast(dynamic, ITr2DebugRenderable);
         if (renderable)
         {
           renderable.RenderDebugInfo(this.debugRenderer);
@@ -1488,11 +1489,11 @@ export class Tr2InteriorScene extends ITr2PickableScene
 
   RenderDebugInfo(contextOrRenderer)
   {
-    if (CjsSchema.cast(contextOrRenderer, Tr2RenderContext))
+    if (CjsGraph.cast(contextOrRenderer, Tr2RenderContext))
     {
       return this.RenderDebugInfo__RenderContext(contextOrRenderer);
     }
-    if (CjsSchema.cast(contextOrRenderer, ITr2DebugRenderer2))
+    if (CjsGraph.cast(contextOrRenderer, ITr2DebugRenderer2))
     {
       return this.RenderDebugInfo__Renderer(contextOrRenderer);
     }

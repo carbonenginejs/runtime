@@ -1,5 +1,5 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { CjsSchema } from "#schema";
+
 import { Tr2SkinnedModel } from "../trinity/trinityCore/Tr2SkinnedModel.js";
 import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
 import { Tr2Vector4Parameter } from "../../trinity/shader/parameter/Tr2Vector4Parameter.js";
@@ -27,7 +27,7 @@ export class CjsCharacterPartBuilder
         const result = structuredClone(input);
         if (input.model === null) return result;
         // Normal list completion preserves native area/mesh ownership even when initialization is declined.
-        const model = CjsSchema.cast(CjsGraph.from(null, input.model, { initialize: false }), Tr2SkinnedModel);
+        const model = CjsGraph.cast(CjsGraph.from(null, input.model, { initialize: false }), Tr2SkinnedModel);
         if (!model) throw new TypeError("A character part requires a Tr2SkinnedModel");
         model.geometryResPath = input.skeleton;
         for (let position = 0; position < input.meshes.length; position++)
@@ -72,7 +72,7 @@ export class CjsCharacterPartBuilder
         for (const [ name, path ] of Object.entries(setup.textures))
         {
             const existing = resources.find(parameter => parameter.name === name) ?? null;
-            let parameter = CjsSchema.cast(existing, TriTextureParameter);
+            let parameter = CjsGraph.cast(existing, TriTextureParameter);
             if (existing && !parameter) throw new TypeError("Character area texture is not a TriTextureParameter: " + name);
             if (!parameter)
             {
@@ -85,7 +85,7 @@ export class CjsCharacterPartBuilder
         for (const [ name, value ] of Object.entries(setup.parameters))
         {
             const existing = parameters.find(parameter => parameter.name === name) ?? null;
-            let parameter = CjsSchema.cast(existing, Tr2Vector4Parameter);
+            let parameter = CjsGraph.cast(existing, Tr2Vector4Parameter);
             if (existing && !parameter) throw new TypeError("Character area parameter is not a Tr2Vector4Parameter: " + name);
             if (!parameter)
             {

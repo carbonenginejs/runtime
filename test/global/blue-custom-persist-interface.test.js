@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -51,7 +52,7 @@ test("ICustomPersist composition installs missing obligations without inventing 
   legacyBlue.inherit(ICustomPersist)(MissingPersist);
   CjsSchema.define(MissingPersist, { name: "TestBlueCustomPersistMissing" });
   const instance = new MissingPersist();
-  assert.equal(CjsSchema.cast(instance, ICustomPersist), instance);
+  assert.equal(CjsGraph.cast(instance, ICustomPersist), instance);
   assert.equal(mappedInterfaces(MissingPersist).has(ICustomPersist), false);
   for (const method of methods)
   {
@@ -97,11 +98,11 @@ test("ICustomPersist preserves concrete methods and keeps nominal composition se
   CjsSchema.define(Persist, { name: "TestBlueCustomPersistProvider" });
   const instance = new Persist();
   assert.deepEqual(methods.map(method => Persist.prototype[method]), originals);
-  assert.equal(CjsSchema.cast(instance, ICustomPersist), instance);
+  assert.equal(CjsGraph.cast(instance, ICustomPersist), instance);
   assert.equal(mappedInterfaces(Persist).has(ICustomPersist), false);
   legacyBlue.interface(ICustomPersist)(Persist);
   assert.deepEqual(Array.from(mappedInterfaces(Persist)), [ExposureRoot, Persist, ICustomPersist]);
-  assert.equal(CjsSchema.cast(instance, ICustomPersist), instance);
+  assert.equal(CjsGraph.cast(instance, ICustomPersist), instance);
   assert.deepEqual(calls, [], "nominal/query declarations must not invoke persistence callbacks");
 
   // Opaque arguments exercise preservation, without defining a shared output adapter.
@@ -133,7 +134,7 @@ test("matching persistence method names alone grant neither nominal nor query id
   }
   CjsSchema.define(Decoy, { name: "TestBlueCustomPersistDecoy" });
   const instance = new Decoy();
-  assert.equal(CjsSchema.cast(instance, ICustomPersist), null);
+  assert.equal(CjsGraph.cast(instance, ICustomPersist), null);
   assert.equal(mappedInterfaces(Decoy).has(ICustomPersist), false);
   assert.equal(calls, 0);
 });

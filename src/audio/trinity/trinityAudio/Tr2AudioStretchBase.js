@@ -1,8 +1,9 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Audio/Tr2AudioStretchBase.h
 import { exposure as be } from "#be";
 // Promoted from generated output 2026-07-18; now hand-owned by the audio
 // layer. Verify against trinityAudio/Tr2AudioStretchBase.json.
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { IInitialize } from "#exposure/IInitialize";
 import { ITr2DebugRenderable } from "#interfaces/ITr2DebugRenderable";
 import { ITr2Audio } from "../trinityAudioApi/ITr2Audio.js";
@@ -129,7 +130,7 @@ export class Tr2AudioStretchBase
   {
     for (const emitter of [ this.sourceEmitter, this.destinationEmitter, this.stretchEmitter ])
     {
-      const debug = CjsSchema.cast(emitter, ITr2DebugRenderable);
+      const debug = CjsGraph.cast(emitter, ITr2DebugRenderable);
       if (debug) debug.GetDebugOptions(options);
     }
   }
@@ -144,7 +145,7 @@ export class Tr2AudioStretchBase
   {
     for (const emitter of [ this.sourceEmitter, this.destinationEmitter, this.stretchEmitter ])
     {
-      const debug = CjsSchema.cast(emitter, ITr2DebugRenderable);
+      const debug = CjsGraph.cast(emitter, ITr2DebugRenderable);
       if (debug) debug.RenderDebugInfo(renderer);
     }
   }

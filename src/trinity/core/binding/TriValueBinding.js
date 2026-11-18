@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/TriValueBinding.h
 // Source: trinity/trinity/TriValueBinding.cpp
 // Source: trinity/trinity/TriValueBinding_Blue.cpp
@@ -44,7 +45,7 @@ export class TriValueBinding extends INotify
    */
   _Destructor()
   {
-    const destination = CjsSchema.cast(this.GetCurrentDestinationObject(), ITriReroutable);
+    const destination = CjsGraph.cast(this.GetCurrentDestinationObject(), ITriReroutable);
     if (destination) destination.UnregisterBinding(this);
   }
 
@@ -265,7 +266,7 @@ export class TriValueBinding extends INotify
     this._notifyDestination = destinationField?.edit?.notify === true;
     this._isValid = true;
 
-    const reroutable = CjsSchema.cast(destinationObject, ITriReroutable);
+    const reroutable = CjsGraph.cast(destinationObject, ITriReroutable);
     if (reroutable)
     {
       reroutable.RegisterBinding(this);
@@ -977,7 +978,7 @@ export class TriValueBinding extends INotify
    */
   static _notify(object, name)
   {
-    const notify = CjsSchema.cast(object, INotify);
+    const notify = CjsGraph.cast(object, INotify);
     if (notify) notify.OnModified(name);
   }
 

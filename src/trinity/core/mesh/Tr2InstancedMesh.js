@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Tr2InstancedMesh.h
 // Source: trinity/trinity/Tr2InstancedMesh.cpp
 // Source: trinity/trinity/Tr2InstancedMesh_Blue.cpp
@@ -5,7 +6,7 @@ import { exposure as be } from "#be";
 import { vec3 } from "#math/vec3";
 import { mat4 } from "#math/mat4";
 import { box3 } from "#math/box3";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
 import { TriGeometryRes } from "#trinity/resources";
 import { Tr2Mesh } from "./Tr2Mesh.js";
@@ -288,9 +289,9 @@ export class Tr2InstancedMesh extends Tr2Mesh
     // its readiness: readiness is false until preparing has run, and stays a pure query, as Carbon's const
     // IsInstanceDataReady is. A provider that owns device objects is a Tr2DeviceResource (Tr2DirectInstanceData.h,
     // Tr2RuntimeInstanceData.h, Tr2ParticleSystem.h); a geometry resource is not and is skipped.
-    const deviceProvider = CjsSchema.cast(provider, Tr2DeviceResource);
+    const deviceProvider = CjsGraph.cast(provider, Tr2DeviceResource);
     if (deviceProvider) deviceProvider.IsGood();
-    const instanceGeometry = CjsSchema.cast(provider, TriGeometryRes);
+    const instanceGeometry = CjsGraph.cast(provider, TriGeometryRes);
     const providerGood = instanceGeometry ? instanceGeometry.IsGood() : true;
     if (!geometryGood || !providerGood || !provider.IsInstanceDataReady()) return false;
     if (instanceGeometry && !CreateLodAllocations(instanceGeometry, this.instanceMeshIndex,
@@ -349,7 +350,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
     if (!Tr2Renderer.IsResourceCreationAllowed()) return;
     const provider = this.GetInstanceGeometryResource();
     if (!provider || !provider.IsInstanceDataReady()) return;
-    const instanceGeometry = CjsSchema.cast(provider, TriGeometryRes);
+    const instanceGeometry = CjsGraph.cast(provider, TriGeometryRes);
     if (instanceGeometry && provider.GetInstanceBufferVertexDeclaration(this.instanceMeshIndex) === Tr2EffectStateManager.Unknown &&
       !CreateLodAllocations(instanceGeometry, this.instanceMeshIndex,
         instanceGeometry.GetMeshLod__ScreenSize(this.instanceMeshIndex, Infinity), Tr2RenderContext_GetMainThreadRenderContext())) return;

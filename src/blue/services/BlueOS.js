@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 // Source: blue/include/IBlueOS.h, blue/src/BlueOS.h and BlueOS.cpp.
 // Host-driven clock and tick pump; scheduler, IO and process services remain on the interface.
 import { exposure as be } from "#be";
@@ -263,7 +264,7 @@ export class BlueOS extends IBlueOS
   RegisterForTicks(cb, cookie = null)
   {
     // Enforce the declared IBlueEvents interface before registration.
-    if (!CjsSchema.cast(cb, IBlueEvents))
+    if (!CjsGraph.cast(cb, IBlueEvents))
     {
       throw new TypeError("BlueOS.RegisterForTicks expects an IBlueEvents.");
     }

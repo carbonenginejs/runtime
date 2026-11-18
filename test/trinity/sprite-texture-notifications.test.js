@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {existsSync,readFileSync} from 'node:fs';
@@ -7,7 +8,7 @@ import {Tr2Sprite2dTexture} from '../../npm/dist/trinity/index.js';
 
 test('sprite texture edits notify native targets once after coalesced changed values',()=>{
   const texture=new Tr2Sprite2dTexture(),seen=[];
-  assert.equal(CjsSchema.cast(texture,INotify),texture);
+  assert.equal(CjsGraph.cast(texture,INotify),texture);
   texture.RegisterForChangeNotification({Sprite2dTextureChanged(changed){
     seen.push({changed,rotation:changed.rotation,translation:Array.from(changed.translation),useTransform:changed.useTransform});
   }});

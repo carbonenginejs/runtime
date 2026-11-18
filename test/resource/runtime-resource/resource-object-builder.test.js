@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { blue, IRootReader } from "../../../npm/dist/blue/index.js";
 import assert from "node:assert/strict";
 import { test, beforeEach, afterEach } from "node:test";
@@ -65,7 +66,7 @@ test("each caller receives its own object built from one decode", async () =>
   const second = await resMan.Fetch(path);
   const third = await resMan.LoadObject(path);
 
-  assert.equal(CjsSchema.cast(first, TestGraph), first);
+  assert.equal(CjsGraph.cast(first, TestGraph), first);
   assert.notEqual(first, second);
   assert.notEqual(second, third);
   assert.deepEqual({ ...first }, { ...second });
@@ -119,12 +120,12 @@ test("the retained payload is the decoded values, and a released payload rebuild
   await resMan.Fetch(path);
   const handle = objectLoad(resMan, path);
   assert.equal(resMan.Lookup(path), null, "a resource lookup never finds a loading object");
-  assert.equal(CjsSchema.cast(resMan.GetResourcePayload(handle), TestGraph), null);
+  assert.equal(CjsGraph.cast(resMan.GetResourcePayload(handle), TestGraph), null);
   assert.deepEqual(resMan.GetResourcePayload(handle).list, [ 1, 2 ]);
 
   resMan.ReleaseResourcePayload(handle);
   const rebuilt = await resMan.Fetch(path);
-  assert.equal(CjsSchema.cast(rebuilt, TestGraph), rebuilt);
+  assert.equal(CjsGraph.cast(rebuilt, TestGraph), rebuilt);
   assert.equal(counter.reads, 2);
 });
 
@@ -144,7 +145,7 @@ test("RESOURCE-mode routes keep their shared outcome", async () =>
   resMan.RegisterExtension("graphsemantic", TestSemanticResource, { Format: TestGraphFormat });
 
   const semantic = await resMan.Fetch("res:/data/semantic.graph", { ex: "semantic" });
-  assert.equal(CjsSchema.cast(semantic, TestSemanticResource), semantic);
+  assert.equal(CjsGraph.cast(semantic, TestSemanticResource), semantic);
   assert.deepEqual(semantic.value.list, [1, 2]);
   assert.equal(resMan.GetResourcePayload(semantic), null);
   await assert.rejects(
@@ -333,7 +334,7 @@ test("LoadObject refuses a load that yields plain data, and names the plain read
 
   // Negative controls: a Target route and a RESOURCE-mode type are answered.
   const { resMan: routed } = graphManager();
-  assert.equal(CjsSchema.cast(await routed.LoadObject("res:/data/a.graph"), TestGraph) !== null, true);
+  assert.equal(CjsGraph.cast(await routed.LoadObject("res:/data/a.graph"), TestGraph) !== null, true);
   class TestSemanticResource extends BlueAsyncRes
   {
     value = null;
@@ -346,7 +347,7 @@ test("LoadObject refuses a load that yields plain data, and names the plain read
   }
   routed.RegisterExtension("graphsemantic", TestSemanticResource, { Format: TestGraphFormat });
   const semantic = await routed.FetchResource("res:/data/s.graph", { ex: "semantic" });
-  assert.equal(CjsSchema.cast(semantic, TestSemanticResource), semantic);
+  assert.equal(CjsGraph.cast(semantic, TestSemanticResource), semantic);
 });
 
 // Builds from a registered object builder are MAIN-queue tasks: FIFO, each

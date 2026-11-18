@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -102,8 +103,8 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
     legacyBlue.inherit(Contract)(Composed);
     CjsSchema.define(Composed, { name: `TestCurvePrerequisiteMissing${name}` });
     const composed = new Composed();
-    assert.equal(CjsSchema.cast(composed, Contract), composed);
-    if (base) assert.equal(CjsSchema.cast(composed, base), composed);
+    assert.equal(CjsGraph.cast(composed, Contract), composed);
+    if (base) assert.equal(CjsGraph.cast(composed, base), composed);
     assert.deepEqual(Array.from(mappedInterfaces(Composed)), []);
     for (const instance of [ new Contract(), new Derived(), composed ])
     {
@@ -173,13 +174,13 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
     CjsSchema.define(Consumer, { name: `TestCurvePrerequisiteConcrete${name}` });
     const instance = new Consumer();
     for (const method of methods) assert.equal(instance[method], Operations.prototype[method]);
-    assert.equal(CjsSchema.cast(instance, Contract), instance);
+    assert.equal(CjsGraph.cast(instance, Contract), instance);
     assert.deepEqual(Array.from(mappedInterfaces(Consumer)), []);
     legacyBlue.interface(Contract)(Consumer);
     assert.deepEqual(Array.from(mappedInterfaces(Consumer)), [ExposureRoot, Consumer, Contract]);
     if (base)
     {
-      assert.equal(CjsSchema.cast(instance, base), instance);
+      assert.equal(CjsGraph.cast(instance, base), instance);
       assert.equal(mappedInterfaces(Consumer).has(base), false);
     }
     assert.deepEqual(calls, []);
@@ -228,7 +229,7 @@ test("curve method names alone grant no nominal or query identities", () =>
   }
   CjsSchema.define(Decoy, { name: "TestCurvePrerequisiteDecoy" });
   const decoy = new Decoy();
-  for (const { Contract } of contracts) assert.equal(CjsSchema.cast(decoy, Contract), null);
+  for (const { Contract } of contracts) assert.equal(CjsGraph.cast(decoy, Contract), null);
   assert.deepEqual(Array.from(mappedInterfaces(Decoy)), []);
 });
 

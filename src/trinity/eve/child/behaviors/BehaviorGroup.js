@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/BehaviorGroup.h
@@ -8,7 +9,7 @@ import { INotify } from "../../../../blue/exposure/INotify.js";
 import { IInitialize } from "../../../../blue/exposure/IInitialize.js";
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/BehaviorGroup.cpp
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { ITr2LightOwner } from "../../lights/ITr2LightOwner.js";
 import { EveEntity } from "../../EveEntity.js";
 import { mat4 } from "#math/mat4";
@@ -1083,7 +1084,7 @@ export class BehaviorGroup extends EveEntity
   SetPlayFXBehavior()
   {
     // PlayFX is an EveEntity, so Carbon's BlueCastPtr to one (cpp:977, 982) only tests for null.
-    const behavior = CjsSchema.cast(this.GetBehaviorByName("PlayFX"), PlayFX);
+    const behavior = CjsGraph.cast(this.GetBehaviorByName("PlayFX"), PlayFX);
     if (behavior)
     {
       const registry = this.GetComponentRegistry();

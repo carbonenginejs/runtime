@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
@@ -17,12 +18,12 @@ test("variable records remove model behavior and retain exact native base/query 
   for (const Type of [Tr2ExpressionTermInfo, TriFloat, TriVariable])
   {
     assert.deepEqual([...mappedInterfaces(Type)], [IRoot, Type]);
-    assert.equal(CjsSchema.cast(new Type(), IInitialize), null);
+    assert.equal(CjsGraph.cast(new Type(), IInitialize), null);
     for (const method of ["SetValues", "UpdateValues", "OnEvent", "Traverse", "GetResources"])
       assert.equal(method in new Type(), false, Type.name + "." + method);
   }
   const variable = new TriVariable();
-  assert.equal(CjsSchema.cast(variable, ITr2EffectValue), variable);
+  assert.equal(CjsGraph.cast(variable, ITr2EffectValue), variable);
   assert.equal(mappedInterfaces(TriVariable).has(ITr2EffectValue), false);
 });
 
@@ -89,7 +90,7 @@ test("float reader and Copier keep scalar storage independent", () =>
 {
   const source = new DictReader({ declarations: true }).CreateObject({ _type: "TriFloat", value: 12 });
   const copy = new Copier().CopyTo(source);
-  assert.equal(CjsSchema.cast(copy, TriFloat), copy);
+  assert.equal(CjsGraph.cast(copy, TriFloat), copy);
   assert.equal(copy.value, 12);
   copy.value = 20;
   assert.equal(source.value, 12);
@@ -100,7 +101,7 @@ test("real variable store retains model-free local value behavior and native val
 {
   const store = new Tr2VariableStore();
   const variable = store.RegisterVariableInternal("phase2LocalFloat", TriVariableContentType.TRIVARIABLE_FLOAT, 2.5);
-  assert.equal(CjsSchema.cast(variable, TriVariable), variable);
+  assert.equal(CjsGraph.cast(variable, TriVariable), variable);
   assert.equal(variable.GetValue(), 2.5);
   assert.equal(variable.GetType(), TriVariable.ContentType.TRIVARIABLE_FLOAT);
   assert.equal(variable.GetValueSize(), 4);

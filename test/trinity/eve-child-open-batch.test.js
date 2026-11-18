@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 // Covers the open-batch ports: the Tr2DeviceResource base on the booster,
 // haze and turret sets; the ITr2VolumetricRenderable and ITr2PostProcessOwner
 // interfaces; the concrete UnRegisterComponents of the fog, lighting-override
@@ -61,7 +62,7 @@ function hashedEffect(key)
 test("EveBoosterSet2 is a Tr2DeviceResource that registers on use, frees its instance range and unregisters on Destruct", () =>
 {
   const set = new EveBoosterSet2();
-  assert.equal(CjsSchema.cast(set, Tr2DeviceResource), set, "EveBoosterSet2.h:177");
+  assert.equal(CjsGraph.cast(set, Tr2DeviceResource), set, "EveBoosterSet2.h:177");
   assert.equal(TriDevice.GetResourcesRegistered().includes(set), false, "built and never used: not registered");
   set.IsGood();
   assert.ok(TriDevice.GetResourcesRegistered().includes(set), "registered by its first use");
@@ -94,7 +95,7 @@ test("EveBoosterSet2.RebuildInstanceData frees the previous range before allocat
 test("EveHazeSet is a Tr2DeviceResource whose vertex range is an embedded allocation", () =>
 {
   const set = new EveHazeSet();
-  assert.equal(CjsSchema.cast(set, Tr2DeviceResource), set, "EveHazeSet.h:43");
+  assert.equal(CjsGraph.cast(set, Tr2DeviceResource), set, "EveHazeSet.h:43");
   assert.equal(TriDevice.GetResourcesRegistered().includes(set), false, "registration follows use");
   assert.equal(set._vertexBuffer.IsValid(), false, "h:110 by value: present and invalid until prepared");
   set.IsGood();
@@ -115,7 +116,7 @@ test("EveHazeSet is a Tr2DeviceResource whose vertex range is an embedded alloca
 test("EveTurretSet is a Tr2DeviceResource and Destruct follows Carbon's destructor order", t =>
 {
   const set = new EveTurretSet();
-  assert.equal(CjsSchema.cast(set, Tr2DeviceResource), set, "EveTurretSet.h:104");
+  assert.equal(CjsGraph.cast(set, Tr2DeviceResource), set, "EveTurretSet.h:104");
   assert.equal(TriDevice.GetResourcesRegistered().includes(set), false, "registration follows use");
   set.IsGood();
   assert.ok(TriDevice.GetResourcesRegistered().includes(set));
@@ -142,7 +143,7 @@ test("EveTurretSet.ReleaseResources frees the instance range", () =>
 test("EveChildCloud2 takes ITr2VolumetricRenderable as a base", () =>
 {
   const cloud = new EveChildCloud2();
-  assert.equal(CjsSchema.cast(cloud, ITr2VolumetricRenderable), cloud, "EveChildCloud2.h:31");
+  assert.equal(CjsGraph.cast(cloud, ITr2VolumetricRenderable), cloud, "EveChildCloud2.h:31");
   assert.equal(CjsSchema.getClassName(ITr2VolumetricRenderable), "ITr2VolumetricRenderable");
 
   // The interface's pure virtuals throw on the interface itself (ITr2VolumetricRenderable.h:45-52).
@@ -159,7 +160,7 @@ test("EveChildCloud2 takes ITr2VolumetricRenderable as a base", () =>
 test("EveChildPostProcessVolume takes ITr2PostProcessOwner and unregisters its component", () =>
 {
   const volume = new EveChildPostProcessVolume();
-  assert.equal(CjsSchema.cast(volume, ITr2PostProcessOwner), volume, "EveChildPostProcessVolume.h:24");
+  assert.equal(CjsGraph.cast(volume, ITr2PostProcessOwner), volume, "EveChildPostProcessVolume.h:24");
   assert.equal(CjsSchema.getClassName(ITr2PostProcessOwner), "ITr2PostProcessOwner");
   assert.throws(() => new ITr2PostProcessOwner().GetPostProcessAttributes());
 

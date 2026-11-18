@@ -1,10 +1,11 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildCloud2.h
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import "#consts/graphics/trinityEnums";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { BlueList, IListNotify, IInitialize, INotify, IsMatch } from "#blue";
 import { BLUELISTEVENT } from "#consts/blue";
 import { DepthStencilFormat, ExFlag, Tr2GpuUsage, Tr2CpuUsage, TextureType, PixelFormat, ShaderType } from "#consts/render-context";
@@ -666,8 +667,8 @@ export class EveChildCloud2 extends EveSpaceObjectChild
         if (shader.GetResource("LightMap"))
         {
           const param = this.effect.GetResourceByName("DensityMap");
-          const textureParam = CjsSchema.cast(param, TriTextureParameter);
-          const animationParam = CjsSchema.cast(param, Tr2TextureAnimationParameter);
+          const textureParam = CjsGraph.cast(param, TriTextureParameter);
+          const animationParam = CjsGraph.cast(param, Tr2TextureAnimationParameter);
           let texture = null;
           if (textureParam)
           {

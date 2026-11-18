@@ -18,7 +18,7 @@ test("EveComponentType carries the nine Carbon component-name strings verbatim",
   const NOMINAL = [ EveComponentType.ReflectionRenderable, EveComponentType.VolumetricRenderable, EveComponentType.PostProcessOwner ];
   for (const name of Object.values(EveComponentType))
   {
-    // These are checked nominally (CjsSchema.cast on their interface), not by a method list.
+    // These are checked nominally (CjsGraph.cast on their interface), not by a method list.
     if (NOMINAL.includes(name)) continue;
     assert.ok(
       Array.isArray(EveComponentRequiredMethods[name]) && EveComponentRequiredMethods[name].length > 0,

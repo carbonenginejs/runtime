@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -58,7 +59,7 @@ test("curve-set and range have native bases and exact exposure without model con
   assert.equal(Object.getPrototypeOf(Tr2CurveSetRange.prototype), ExposureRoot.prototype);
   assert.deepEqual([...mappedInterfaces(TriCurveSet)], [ExposureRoot, TriCurveSet, IInitialize, ITr2Updateable]);
   assert.deepEqual([...mappedInterfaces(Tr2CurveSetRange)], [ExposureRoot, Tr2CurveSetRange]);
-  assert.equal(CjsSchema.cast(set, ISimTimeRebaseNotify), set);
+  assert.equal(CjsGraph.cast(set, ISimTimeRebaseNotify), set);
   assert.equal(mappedInterfaces(TriCurveSet).has(ISimTimeRebaseNotify), false);
   for (const value of [set, range])
     for (const name of ["SetValues", "GetValues", "Traverse", "GetResources", "OnEvent"])

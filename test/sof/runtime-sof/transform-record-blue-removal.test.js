@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -62,8 +63,8 @@ test("SOF transform exposes its native self table while the packed instance rema
     assert.equal(record.constructor, Class);
     assert.equal(Object.getPrototypeOf(Class.prototype), Class === Transform ? ExposureRoot.prototype : Object.prototype);
     assert.deepEqual([...mappedInterfaces(Class)], Class === Transform ? [ExposureRoot, Transform] : []);
-    assert.equal(CjsSchema.cast(record, Class), record);
-    assert.equal(CjsSchema.cast(record, IInitialize), null); assert.equal(CjsSchema.cast(record, INotify), null);
+    assert.equal(CjsGraph.cast(record, Class), record);
+    assert.equal(CjsGraph.cast(record, IInitialize), null); assert.equal(CjsGraph.cast(record, INotify), null);
     for (const name of ["Copy", "GetValues", "SetValues", "Clone", "OnEvent", "__state", "Update", "Initialize", "OnModified"])
       assert.equal(name in record, false, name);
     assert.equal("from" in Class, false); assert.deepEqual(GetResources(record, []), []);

@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/EveChildProceduralContainer.h
 import { exposure as be } from "#be";
 import { INotify } from "../../../../blue/exposure/INotify.js";
@@ -11,7 +12,7 @@ import { ITr2CurveSetOwner } from "../../../curves/ITr2CurveSetOwner.js";
 import { IEveSpaceObjectChild } from "../IEveSpaceObjectChild.js";
 import { EveSpaceObjectChild } from "../EveSpaceObjectChild.js";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { IsMatch } from "#blue";
 import { quat } from "#math/quat";
 import { IEveInheritPropertiesOwner } from "../../IEveInheritPropertiesOwner.js";
@@ -199,7 +200,7 @@ export class EveChildProceduralContainer extends EveChildTransform
     }
 
     const registry = this.GetComponentRegistry();
-    const previous = CjsSchema.cast(this.selectedObject, EveEntity);
+    const previous = CjsGraph.cast(this.selectedObject, EveEntity);
     if (previous)
     {
       previous.UnRegister(registry);
@@ -209,7 +210,7 @@ export class EveChildProceduralContainer extends EveChildTransform
     this.selectedObject = child;
 
     this.RegisterChild(this.selectedObject);
-    const next = CjsSchema.cast(this.selectedObject, EveEntity);
+    const next = CjsGraph.cast(this.selectedObject, EveEntity);
     if (next)
     {
       next.Register(registry);
@@ -496,7 +497,7 @@ export class EveChildProceduralContainer extends EveChildTransform
 
   PlayCurveSet(name, rangeName = "")
   {
-    const owner = CjsSchema.cast(this.selectedObject, ITr2CurveSetOwner);
+    const owner = CjsGraph.cast(this.selectedObject, ITr2CurveSetOwner);
     if (owner) owner.PlayCurveSet(name, rangeName);
   }
 
@@ -508,7 +509,7 @@ export class EveChildProceduralContainer extends EveChildTransform
 
   StopCurveSet(name)
   {
-    const owner = CjsSchema.cast(this.selectedObject, ITr2CurveSetOwner);
+    const owner = CjsGraph.cast(this.selectedObject, ITr2CurveSetOwner);
     if (owner) owner.StopCurveSet(name);
   }
 
@@ -520,7 +521,7 @@ export class EveChildProceduralContainer extends EveChildTransform
 
   UpdateCurveSet(name, time)
   {
-    const owner = CjsSchema.cast(this.selectedObject, ITr2CurveSetOwner);
+    const owner = CjsGraph.cast(this.selectedObject, ITr2CurveSetOwner);
     if (owner) owner.UpdateCurveSet(name, time);
   }
 
@@ -532,7 +533,7 @@ export class EveChildProceduralContainer extends EveChildTransform
 
   GetCurveSetDuration(name)
   {
-    const owner = CjsSchema.cast(this.selectedObject, ITr2CurveSetOwner);
+    const owner = CjsGraph.cast(this.selectedObject, ITr2CurveSetOwner);
     return owner ? Math.max(0, owner.GetCurveSetDuration(name)) : 0;
   }
 
@@ -544,7 +545,7 @@ export class EveChildProceduralContainer extends EveChildTransform
 
   GetRangeDuration(name, rangeName)
   {
-    const owner = CjsSchema.cast(this.selectedObject, ITr2CurveSetOwner);
+    const owner = CjsGraph.cast(this.selectedObject, ITr2CurveSetOwner);
     return owner ? Math.max(0, owner.GetRangeDuration(name, rangeName)) : 0;
   }
 
@@ -556,7 +557,7 @@ export class EveChildProceduralContainer extends EveChildTransform
 
   PlayAllCurveSets()
   {
-    const owner = CjsSchema.cast(this.selectedObject, ITr2CurveSetOwner);
+    const owner = CjsGraph.cast(this.selectedObject, ITr2CurveSetOwner);
     if (owner) owner.PlayAllCurveSets();
   }
 
@@ -568,7 +569,7 @@ export class EveChildProceduralContainer extends EveChildTransform
 
   StopAllCurveSets()
   {
-    const owner = CjsSchema.cast(this.selectedObject, ITr2CurveSetOwner);
+    const owner = CjsGraph.cast(this.selectedObject, ITr2CurveSetOwner);
     if (owner) owner.StopAllCurveSets();
   }
 
@@ -592,7 +593,7 @@ export class EveChildProceduralContainer extends EveChildTransform
 
   FindSoundEmitter(name)
   {
-    const owner = CjsSchema.cast(this.selectedObject, ITr2SoundEmitterOwner);
+    const owner = CjsGraph.cast(this.selectedObject, ITr2SoundEmitterOwner);
     return owner ? owner.FindSoundEmitter(name) : null;
   }
 
@@ -628,7 +629,7 @@ export class EveChildProceduralContainer extends EveChildTransform
 
   SetInheritProperties(colorSet)
   {
-    if (CjsSchema.cast(this.selectedObject, IEveInheritPropertiesOwner)) this.selectedObject.SetInheritProperties(colorSet);
+    if (CjsGraph.cast(this.selectedObject, IEveInheritPropertiesOwner)) this.selectedObject.SetInheritProperties(colorSet);
   }
 
   /**

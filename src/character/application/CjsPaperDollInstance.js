@@ -1,6 +1,6 @@
 import { blue } from "#blue";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { CjsSchema } from "#schema";
+
 import { TriBatchType } from "#consts/graphics";
 import { CjsCharacterPartBuilder } from "../library/CjsCharacterPartBuilder.js";
 import { Tr2SkinnedModel } from "../trinity/trinityCore/Tr2SkinnedModel.js";
@@ -1287,7 +1287,7 @@ export class CjsPaperDollInstance
                             authoredUV: record.authoredUV, setup: record.setup });
                         for (const parameter of effect.resources)
                         {
-                            const texture = CjsSchema.cast(parameter, TriTextureParameter), resource = texture?.GetResource();
+                            const texture = CjsGraph.cast(parameter, TriTextureParameter), resource = texture?.GetResource();
                             if (resource && resource !== diffuse) await wait(resource);
                         }
                     }
@@ -1575,7 +1575,7 @@ export class CjsPaperDollInstance
                     const borrowed = new Set([ diffuse, ...Object.values(material) ]);
                     for (const parameter of effect.resources)
                     {
-                        const texture = CjsSchema.cast(parameter, TriTextureParameter), resource = texture?.GetResource();
+                        const texture = CjsGraph.cast(parameter, TriTextureParameter), resource = texture?.GetResource();
                         if (resource && !borrowed.has(resource)) await wait(resource);
                     }
                 }
@@ -1799,7 +1799,7 @@ export class CjsPaperDollInstance
                             if (effect.effectResource) maps.resources.add(effect.effectResource);
                             for (const value of effect.resources)
                             {
-                                const parameter = CjsSchema.cast(value, TriTextureParameter);
+                                const parameter = CjsGraph.cast(value, TriTextureParameter);
                                 const resource = parameter?.GetResource();
                                 if (resource) maps.resources.add(resource);
                             }
@@ -2107,7 +2107,7 @@ export class CjsPaperDollInstance
                     if (names.has(key) && supportBindings[key]) effect.SetResourceTexture2D(key, supportBindings[key]);
                 for (const parameter of effect.resources)
                 {
-                    const texture = CjsSchema.cast(parameter, TriTextureParameter);
+                    const texture = CjsGraph.cast(parameter, TriTextureParameter);
                     if (texture && texture.resourcePath) await waitResource(entry, texture.GetResource(), texture.resourcePath);
                 }
                 let bound = rules.region;
@@ -2218,7 +2218,7 @@ export class CjsPaperDollInstance
                     resources.add(effect.effectResource);
                     for (const parameter of effect.resources)
                     {
-                        const texture = CjsSchema.cast(parameter, TriTextureParameter);
+                        const texture = CjsGraph.cast(parameter, TriTextureParameter);
                         if (texture && texture.resourcePath) resources.add(texture.GetResource());
                     }
                 }

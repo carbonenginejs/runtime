@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildBehaviorSystem.h
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildBehaviorSystem.cpp
 import { exposure as be } from "#be";
@@ -8,7 +9,7 @@ import { EveEntity } from "../EveEntity.js";
 import { INotify } from "../../../blue/exposure/INotify.js";
 import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
 import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { BLUELISTEVENT } from "#consts/blue";
 import { BehaviorGroup } from "./behaviors/BehaviorGroup.js";
 import { SplineTunnelGroup } from "./behaviors/tunnels/SplineTunnelGroup.js";
@@ -207,7 +208,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
     const masked = event & BLUELISTEVENT.BELIST_EVENTMASK;
     if (list === this.behaviorGroups)
     {
-      const group = CjsSchema.cast(value, BehaviorGroup);
+      const group = CjsGraph.cast(value, BehaviorGroup);
       if (masked === BLUELISTEVENT.BELIST_INSERTED || masked === BLUELISTEVENT.BELIST_LOADFINISHED)
       {
         if (group)
@@ -221,7 +222,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
     }
     if (list === this.splineTunnels)
     {
-      const tunnel = CjsSchema.cast(value, SplineTunnelGroup);
+      const tunnel = CjsGraph.cast(value, SplineTunnelGroup);
       if ([BLUELISTEVENT.BELIST_INSERTED, BLUELISTEVENT.BELIST_REMOVED, BLUELISTEVENT.BELIST_LOADFINISHED].includes(masked))
       {
         if (tunnel) tunnel.SetSystemTunnelFunctionReferenceAndColor(() => this.UpdateTunnelRegistry(), 0xffffff00);
@@ -231,11 +232,11 @@ export class EveChildBehaviorSystem extends EveChildTransform
     if (list === this.behaviorGroups && !(event & BLUELISTEVENT.BELIST_LOADING) && this.IsInRegistry())
     {
       const registry = this.GetComponentRegistry();
-      if (masked === BLUELISTEVENT.BELIST_INSERTED) CjsSchema.cast(value, EveEntity)?.Register(registry);
-      else if (masked === BLUELISTEVENT.BELIST_REMOVED) CjsSchema.cast(value, EveEntity)?.UnRegister(registry);
+      if (masked === BLUELISTEVENT.BELIST_INSERTED) CjsGraph.cast(value, EveEntity)?.Register(registry);
+      else if (masked === BLUELISTEVENT.BELIST_REMOVED) CjsGraph.cast(value, EveEntity)?.UnRegister(registry);
       else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
       {
-        for (const item of list) CjsSchema.cast(item, EveEntity)?.UnRegister(registry);
+        for (const item of list) CjsGraph.cast(item, EveEntity)?.UnRegister(registry);
       }
     }
   }

@@ -1,9 +1,10 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Tr2VariableStore.h
 // Source: trinity/trinity/Tr2VariableStore.cpp
 // Source: trinity/trinity/Tr2VariableStore_Blue.cpp
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 import { Tr2TextureAL } from "../../../trinityal/Tr2TextureAL/Tr2TextureAL.js";
 import { Tr2TextureReference } from "../Tr2TextureReference.js";
 import { TriVariable } from "./TriVariable.js";
@@ -150,7 +151,7 @@ export class Tr2VariableStore
   {
     const variable = Tr2VariableStore.globalStore().GetVariable(name);
     const reference = variable.GetType() === TriVariableContentType.TRIVARIABLE_TEXTURE_RES
-      ? CjsSchema.cast(variable.GetValue(), Tr2TextureReference) : null;
+      ? CjsGraph.cast(variable.GetValue(), Tr2TextureReference) : null;
     const target = reference || new Tr2TextureReference();
     const copy = new Tr2TextureAL({ copy: texture });
     target.texture.Destroy();

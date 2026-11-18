@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionResetClipSphereCenter.h
@@ -55,7 +56,7 @@ export class Tr2ActionResetClipSphereCenter extends ITr2ControllerAction
 
   Start(controller)
   {
-    const owner = CjsSchema.cast(controller.GetOwner(), EveSpaceObject2);
+    const owner = CjsGraph.cast(controller.GetOwner(), EveSpaceObject2);
     if (!owner) return;
     switch (this.resetBehavior)
     {

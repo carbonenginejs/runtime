@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 import { CjsSchema } from "#schema/CjsSchema";
 import { DictReader } from "../../formats/graph/DictReader.js";
@@ -280,7 +281,7 @@ export class CjsBlueReader extends CjsReader
      */
     ReadBinaryBlock(instance, propertyName, bytes)
     {
-        const persist = CjsSchema.cast(instance, ICustomPersist);
+        const persist = CjsGraph.cast(instance, ICustomPersist);
         if (!persist) return false;
         const buffer = persist.AllocateReadBuffer(propertyName, bytes.byteLength);
         // memcpy: byte views over the two existing buffers, once per block read.

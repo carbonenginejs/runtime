@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
@@ -264,7 +265,7 @@ test("composition without an exact IList mapping retains the ordinary array path
   const list = new UnexposedList(Item, { className: itemName });
   list.SetNotify(observer);
   owner.items = list;
-  assert.equal(CjsSchema.cast(list, IList), list);
+  assert.equal(CjsGraph.cast(list, IList), list);
   new DictReader().ReadInto(owner, { items: [ null, { value: 2 } ] });
   assert.equal(owner.items, list);
   assert.equal(list[0], null);
@@ -285,7 +286,7 @@ test("native Append rejection skips wrong nominal exposure and continues to comp
 {
   const { owner, list, observer } = Setup();
   const wrong = new WrongItem();
-  assert.equal(CjsSchema.cast(wrong, Item), wrong, "ordinary inheritance is insufficient admission");
+  assert.equal(CjsGraph.cast(wrong, Item), wrong, "ordinary inheritance is insufficient admission");
   new DictReader().ReadInto(owner, { items: [ wrong, { value: 3 }, { _type: "BlueListReaderWrongItem", value: 4 } ] });
   assert.deepEqual(list.map(item => item.value), [ 3 ]);
   assert.deepEqual(Events(observer), [ BELIST_UNLOADSTART, BELIST_LOADFINISHED ]);

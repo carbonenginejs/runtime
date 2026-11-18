@@ -1,9 +1,10 @@
+import { CjsGraph } from "../../../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/SelectionMethods/EveProceduralMethodThresholds.h
 import { exposure as be } from "#be";
 import { BlueList, IsMatch, INotify, IListNotify } from "#blue";
 import { IInitialize } from "../../../../../blue/exposure/IInitialize.js";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { IEveProceduralSelectionMethod } from "./IEveProceduralSelectionMethod.js";
 import { EveProceduralMethodThresholdParameter } from "./EveProceduralMethodThresholdParameter.js";
 import { IEveVolume } from "../../../volume/IEveVolume.js";
@@ -192,7 +193,7 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
     }
 
     this._selectedChildModified = false;
-    const param = CjsSchema.cast(this.parameters[this.selectedChild], EveProceduralMethodThresholdParameter);
+    const param = CjsGraph.cast(this.parameters[this.selectedChild], EveProceduralMethodThresholdParameter);
 
     if (param)
     {

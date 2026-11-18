@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -24,10 +25,10 @@ test("SOF records construct without model APIs and expose only their native quer
     for(const name of ["GetValues","SetValues","Copy","Clone","OnEvent","__state"])assert.equal(name in record,false);
     assert.equal("from" in Class,false);
     assert.deepEqual([...mappedInterfaces(Class)],table.length ? [ExposureRoot, ...table] : []);
-    assert.equal(CjsSchema.cast(record,IInitialize),null);assert.equal(CjsSchema.cast(record,INotify),null);
+    assert.equal(CjsGraph.cast(record,IInitialize),null);assert.equal(CjsGraph.cast(record,INotify),null);
     assert.deepEqual(GetResources(record, []),[]);
   }
-  assert.equal(CjsSchema.cast(new Indices(),ICustomPersist).constructor,Indices);
+  assert.equal(CjsGraph.cast(new Indices(),ICustomPersist).constructor,Indices);
 });
 
 test("native stored member order and flags retain existing typed index transport", () =>

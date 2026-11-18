@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetAudioSwitch.h
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetAudioSwitch.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetAudioSwitch_Blue.cpp
@@ -49,7 +50,7 @@ export class Tr2ActionSetAudioSwitch extends ITr2ControllerAction
 
   Start(controller)
   {
-    const owner = CjsSchema.cast(controller.GetOwner(), ITr2SoundEmitterOwner);
+    const owner = CjsGraph.cast(controller.GetOwner(), ITr2SoundEmitterOwner);
     if (!owner) return;
     const emitter = owner.FindSoundEmitter(this.emitter);
     if (emitter) emitter.SetSwitch(this.switchGroup, this.switchState);

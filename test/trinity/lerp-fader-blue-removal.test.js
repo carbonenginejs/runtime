@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -34,13 +35,13 @@ for (const [name, Class, Base, table] of [
         {
             assert.equal("Reset" in instance, false);
             assert.equal("UpdateValue" in instance, false);
-            assert.equal(CjsSchema.cast(instance, ITriFunction), null);
+            assert.equal(CjsGraph.cast(instance, ITriFunction), null);
         }
         else
         {
             assert.equal(instance.Reset, ITriFunction.prototype.Reset);
             assert.equal(instance.Reset(), undefined);
-            assert.equal(CjsSchema.cast(instance, Base), instance);
+            assert.equal(CjsGraph.cast(instance, Base), instance);
         }
         assert.deepEqual(GetResources(instance, []), []);
     });
@@ -109,8 +110,8 @@ test("lerps join native curve-set playback and expose only the supported duratio
     set.AddCurve(vector);
     set.AddCurve(quaternion);
     assert.equal(set.GetCurvesCount(), 2);
-    assert.equal(CjsSchema.cast(vector, ITriCurveLength), null);
-    assert.equal(CjsSchema.cast(quaternion, ITriCurveLength), quaternion);
+    assert.equal(CjsGraph.cast(vector, ITriCurveLength), null);
+    assert.equal(CjsGraph.cast(quaternion, ITriCurveLength), quaternion);
     assert.equal(set.GetMaxCurveDuration(), 7);
     const vectorStorage = vector.currentValue;
     const quaternionStorage = quaternion.value;

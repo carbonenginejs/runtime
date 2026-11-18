@@ -29,7 +29,7 @@ test("QI requires the requested IID's own registration, including late mapped na
   assert.equal(classes.QueryThisInterface(value, Late, Holder, silent), null);
   CjsSchema.define(Late, { name: "QILateMappedContract" });
   assert.equal(classes.QueryThisInterface(value, Late, Holder, silent), value);
-  assert.equal(CjsSchema.cast(value, Contract), null, "mapping an IID does not add a native base");
+  assert.equal(CjsGraph.cast(value, Contract), null, "mapping an IID does not add a native base");
 
   class MappedSpoof { static className = "QIRegisteredContract"; }
   class SpoofHolder {}
@@ -78,7 +78,7 @@ test("QI discovers inherited tables without changing an active traversal and obs
   assert.equal(classes.QueryThisInterface(value, First, Child, silent), value);
   assert.equal(info.interfaces, interfaces, "a warm query reuses the published closure");
   assert.equal(classes.QueryThisInterface(explicit, First, Explicit, silent), null);
-  assert.equal(CjsSchema.cast(explicit, Parent), explicit);
+  assert.equal(CjsGraph.cast(explicit, Parent), explicit);
   assert.equal(classes.QueryThisInterface(explicit, Parent, Explicit, silent), null, "native bases do not bypass the own table");
   assert.equal(classes.QueryThisInterface(explicit, First, Parent, silent), explicit, "the supplied type controls the query");
   CjsSchema.be.interface(Later)(Parent);

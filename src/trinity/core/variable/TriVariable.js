@@ -1,8 +1,9 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/TriVariable.h
 // Source: trinity/trinity/TriVariable.cpp
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { IBlueResource } from "#blue";
 import { Tr2ColorSpace } from "#consts/render-context";
 import { ITr2EffectValue, ResourceFlags } from "../../shader/parameter/ITr2EffectValue.js";
@@ -254,7 +255,7 @@ export class TriVariable extends ITr2EffectValue
 
     const texture = provider.GetTexture();
 
-    if (texture || !renderContext || !CjsSchema.cast(provider, IBlueResource)) return texture;
+    if (texture || !renderContext || !CjsGraph.cast(provider, IBlueResource)) return texture;
 
     return RealizeTexture(provider, renderContext);
   }

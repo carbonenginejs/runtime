@@ -1,6 +1,6 @@
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { blue } from "#blue";
-import { CjsSchema } from "#schema";
+
 import { vec4 } from "#math/vec4";
 import { PixelFormat } from "#consts/render-context";
 import { RenderingMode } from "#consts/graphics";
@@ -400,7 +400,7 @@ export class CjsPaperDollCompositor
                     const name = names[j];
                     const parameter = effect.GetResourceByName(name);
                     const resource = parameter?.GetResource();
-                    const texture = CjsSchema.cast(resource, TriTextureRes);
+                    const texture = CjsGraph.cast(resource, TriTextureRes);
                     let target = texture ? texture.wrappedRenderTarget : null;
                     if (!target)
                     {

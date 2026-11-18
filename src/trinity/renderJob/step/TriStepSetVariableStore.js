@@ -1,7 +1,8 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/RenderJob/TriStepSetVariableStore.h
 import { exposure as be } from "#be";
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
 import { Tr2VariableStore } from "../../core/variable/Tr2VariableStore.js";
 import { TriVariable } from "../../core/variable/TriVariable.js";
@@ -106,11 +107,11 @@ export class TriStepSetVariableStore extends TriRenderStep
    */
   static _ExtractVariableType(value)
   {
-    if (CjsSchema.cast(value, ITr2TextureProvider) || CjsSchema.cast(value, TriTextureRes))
+    if (CjsGraph.cast(value, ITr2TextureProvider) || CjsGraph.cast(value, TriTextureRes))
     {
       return TriVariable.getVariableType__ITr2TextureProvider();
     }
-    if (CjsSchema.cast(value, ITr2GpuBuffer)) return TriVariable.getVariableType__ITr2GpuBuffer();
+    if (CjsGraph.cast(value, ITr2GpuBuffer)) return TriVariable.getVariableType__ITr2GpuBuffer();
     if (typeof value === "boolean") return TriVariable.getVariableType__int();
     if (typeof value === "number")
     {

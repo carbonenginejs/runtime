@@ -1,10 +1,11 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildEffectPropagator.h
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildEffectPropagator.cpp
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildEffectPropagator_Blue.cpp
 import { IInitialize } from "../../../blue/exposure/IInitialize.js";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { EveSpaceObject2 } from "../spaceObject/EveSpaceObject2.js";
 import { EveChildContainer } from "./EveChildContainer.js";
 import { EveEntity } from "../EveEntity.js";
@@ -805,7 +806,7 @@ export class EveChildEffectPropagator extends EveChildContainer
 
     let locators = null;
 
-    const spaceObject = CjsSchema.cast(parent, EveSpaceObject2);
+    const spaceObject = CjsGraph.cast(parent, EveSpaceObject2);
     if (spaceObject)
     {
       locators = spaceObject.GetLocatorsForSet(this.locatorSetName);

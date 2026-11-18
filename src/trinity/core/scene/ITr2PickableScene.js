@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/ITr2PickableScene.h
 // Source: trinity/trinity/ITr2PickableScene.cpp
 import { CjsSchema, meta } from "#schema";
@@ -43,7 +44,7 @@ export class ITr2PickableScene
     try
     {
       this.SetupTransformsForPicking(pixel.x, pixel.y, projection, view, viewport);
-      candidates = this.GetPickingObjectsToRender(direction, context).filter(object => CjsSchema.cast(object, ITr2Pickable));
+      candidates = this.GetPickingObjectsToRender(direction, context).filter(object => CjsGraph.cast(object, ITr2Pickable));
       const passes = this.GetRequiredPasses(requested);
       if (!candidates.length || !passes.length || !this.GetPickBuffer().PrepareResources(context)) return;
       const opaque = this.GetOpaquePickingBatchAccumulator();
@@ -108,7 +109,7 @@ export class ITr2PickableScene
       if (pending.pass & 1)
       {
         results.object = buffer.objectId < candidates.length
-          ? CjsSchema.cast(candidates[buffer.objectId], ITr2Pickable).GetID(buffer.areaId) : null;
+          ? CjsGraph.cast(candidates[buffer.objectId], ITr2Pickable).GetID(buffer.areaId) : null;
       }
       if (pending.pass & 2) results.area = buffer.areaId;
       if (pending.pass & 4) results.position = vec3.scaleAndAdd(vec3.create(), start, direction, buffer.depth - projection.zn); // alloc: position transferred into the caller-owned result.

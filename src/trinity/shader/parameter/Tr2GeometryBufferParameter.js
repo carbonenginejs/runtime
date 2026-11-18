@@ -1,9 +1,10 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Shader/Parameter/Tr2GeometryBufferParameter.h
 import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { IsMatch, INotify } from "#blue";
 import { IInitialize } from "#blue";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { blue } from "#blue";
 import { ITr2GpuBuffer } from "../../core/ITr2GpuBuffer.js";
 import { FNV1_INITIAL, hashFnv1String } from "#utils/hash";
@@ -100,7 +101,7 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
     if (this.resourcePath)
     {
       this.gpuBuffer = null;
-      this.gpuBuffer = CjsSchema.cast(blue.resMan.GetResource(this.resourcePath), ITr2GpuBuffer);
+      this.gpuBuffer = CjsGraph.cast(blue.resMan.GetResource(this.resourcePath), ITr2GpuBuffer);
     }
     return true;
   }

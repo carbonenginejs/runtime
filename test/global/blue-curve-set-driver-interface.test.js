@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
@@ -45,7 +46,7 @@ test("ICurveSetDriver composes without replacing the driver's numeric operation 
 
   const driver = new Driver();
   assert.equal(Driver.prototype.GetCurveSetTime, implementation);
-  assert.equal(CjsSchema.cast(driver, ICurveSetDriver), driver);
+  assert.equal(CjsGraph.cast(driver, ICurveSetDriver), driver);
   assert.equal(driver.GetCurveSetTime(2 ** 32 + 0.5), 2 ** 32 + 0.75);
   assert.equal(mappedInterfaces(Driver).has(ICurveSetDriver), false);
   assert.equal("Initialize" in driver, false);

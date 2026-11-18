@@ -1,8 +1,9 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { getRegisteredClassName } from "../../npm/dist/blue/compose/className.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { blue, ITriFunction, ITriVectorFunction, ITriColorFunction, ITriCurveLength } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -27,8 +28,8 @@ for(const [Class,components,Base,interfaces] of cases)
         const curve=blue.classes.CreateInstanceFromName(name);
         assert.equal(Object.getPrototypeOf(Class.prototype),Base.prototype);
         assert.deepEqual([...mappedInterfaces(Class)],[ExposureRoot, Class, ...interfaces]);
-        for(const Interface of interfaces) assert.equal(CjsSchema.cast(curve,Interface),curve);
-        if(Class===Tr2CurveVector2) assert.equal(CjsSchema.cast(curve,ITriVectorFunction),null);
+        for(const Interface of interfaces) assert.equal(CjsGraph.cast(curve,Interface),curve);
+        if(Class===Tr2CurveVector2) assert.equal(CjsGraph.cast(curve,ITriVectorFunction),null);
         assert.equal(curve.Reset,ITriFunction.prototype.Reset);
         assert.equal(curve.Reset(),undefined);
         for(const method of ["SetValues","GetValues","OnEvent","Clone"])

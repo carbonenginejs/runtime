@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/EveMissileWarhead.h
@@ -10,7 +11,7 @@ import { quat } from "#math/quat";
 import { sph3 } from "#math/sph3";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { ShaderType } from "#consts/render-context";
 import { EveTransform } from "./EveTransform.js";
 import { blue, BlueClasses } from "#blue";
@@ -393,12 +394,12 @@ export class EveMissileWarhead extends EveTransform
       if (blue.classes.QueryThisInterface(child, EveTransform, child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) === null) continue;
       for (const emitter of child.particleEmitters)
       {
-        if (CjsSchema.cast(emitter, Tr2GpuSharedEmitter)) emitter.Enable(enable);
+        if (CjsGraph.cast(emitter, Tr2GpuSharedEmitter)) emitter.Enable(enable);
       }
     }
     for (const emitter of this.particleEmitters)
     {
-      if (CjsSchema.cast(emitter, Tr2GpuSharedEmitter)) emitter.Enable(enable);
+      if (CjsGraph.cast(emitter, Tr2GpuSharedEmitter)) emitter.Enable(enable);
     }
   }
 

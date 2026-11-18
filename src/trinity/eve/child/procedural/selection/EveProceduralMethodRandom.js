@@ -1,10 +1,11 @@
+import { CjsGraph } from "../../../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/SelectionMethods/EveProceduralMethodRandom.h
 import { BlueList, IsMatch, INotify, IListNotify } from "#blue";
 import { IInitialize } from "../../../../../blue/exposure/IInitialize.js";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { EveProceduralMethodRandomParameter } from "./EveProceduralMethodRandomParameter.js";
 import { IEveProceduralSelectionMethod } from "./IEveProceduralSelectionMethod.js";
 import { IEveVolume } from "../../../volume/IEveVolume.js";
@@ -208,7 +209,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
     }
 
     this._selectedChildModified = false;
-    const param = CjsSchema.cast(this.parameters[this.selectedChild], EveProceduralMethodRandomParameter);
+    const param = CjsGraph.cast(this.parameters[this.selectedChild], EveProceduralMethodRandomParameter);
 
     if (param)
     {

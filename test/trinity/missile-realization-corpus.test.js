@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
 // Real captured light-missile graph, with explicitly labelled owner/placement
 // controls. CPU submission proves no GPU rendering or authored client recipe.
@@ -46,7 +47,7 @@ async function realMissile(t)
   assert.equal(warhead.children.length, 0);
   assert.equal(warhead.spriteSet.sprites.length, 2);
   assert.equal(warhead.particleEmitters.length, 2);
-  for (const emitter of warhead.particleEmitters) assert.ok(CjsSchema.cast(emitter, Tr2GpuSharedEmitter));
+  for (const emitter of warhead.particleEmitters) assert.ok(CjsGraph.cast(emitter, Tr2GpuSharedEmitter));
   for (const sprite of warhead.spriteSet.sprites)
   {
     assert.deepEqual(Array.from(sprite.position), [0, 0, -0.5584071278572083]);

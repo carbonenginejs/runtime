@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { ITr2CurveSetOwner } from "../../npm/dist/trinity/curves/ITr2CurveSetOwner.js";
 import assert from "node:assert/strict";
@@ -22,7 +23,7 @@ for (const [Type, values, interfaces] of [
     const instance = new Type();
     assert.equal(Object.getPrototypeOf(Type.prototype), ITr2ControllerAction.prototype);
     assert.equal("GetValues" in instance, false);
-    assert.equal(CjsSchema.cast(instance, ITr2ControllerAction), instance);
+    assert.equal(CjsGraph.cast(instance, ITr2ControllerAction), instance);
     assert.deepEqual([...mappedInterfaces(Type)], [ExposureRoot, Type, ITr2ControllerAction, ...interfaces]);
     assert.equal(Type.from, undefined);
     for (const method of ["Initialize", "SetValues", "GetValues", "UpdateValues", "Dispose"])
@@ -44,7 +45,7 @@ for (const [Type, values, interfaces] of [
 test("PlayCurveSet retains nominal updateability without adding a native query entry", () =>
 {
   const action = new Tr2ActionPlayCurveSet();
-  assert.equal(CjsSchema.cast(action, ITr2Updateable), action);
+  assert.equal(CjsGraph.cast(action, ITr2Updateable), action);
   assert.equal(mappedInterfaces(Tr2ActionPlayCurveSet).has(ITr2Updateable), false);
   assert.equal(new BlueList(ITr2Updateable, { className: null, listOps: 0 }).Append(action), false);
   assert.doesNotThrow(() => action.Link({}));
@@ -96,7 +97,7 @@ test("SetValue Blue member notifications recompile linked expressions and leave 
   const destination = new Tr2ControllerFloatVariable();
   const controller = new Tr2Controller();
   const action = new Tr2ActionSetValue();
-  assert.equal(CjsSchema.cast(action, INotify), action);
+  assert.equal(CjsGraph.cast(action, INotify), action);
   assert.equal(action.isExpressionValid, false);
   assert.equal(action.isBindingValid, false);
   action.destination = destination;

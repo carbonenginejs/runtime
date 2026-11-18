@@ -1,3 +1,4 @@
+import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { DictReader } from "../blue/formats/graph/DictReader.js";
 import { NotifyModified } from "../blue/compose/modified.js";
 import { CjsSchema, meta } from "#schema";
@@ -35,7 +36,7 @@ export class CjsSOFUpdater
    */
   constructor(sof)
   {
-    if (!CjsSchema.cast(sof, EveSOF)) throw new TypeError("CjsSOFUpdater requires an EveSOF factory.");
+    if (!CjsGraph.cast(sof, EveSOF)) throw new TypeError("CjsSOFUpdater requires an EveSOF factory.");
     this._sof = sof;
   }
 

@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { EveEntity } from "../../EveEntity.js";
 import { ITr2LightOwner } from "../../lights/ITr2LightOwner.js";
@@ -195,7 +196,7 @@ export class EveStretch extends IEveFiringEffectElement
     if (this.destObject && this._displayDestination) this.destObject.Update(context);
     // Carbon dynamic_cast<Tr2AudioStretchBase*>( m_audio ) (EveStretch.cpp:111-114); the audio layer registers the class.
     const audioBase = CjsSchema.getConstructor("Tr2AudioStretchBase");
-    const stretchAudioBase = audioBase ? CjsSchema.cast(this.audio, audioBase) : null;
+    const stretchAudioBase = audioBase ? CjsGraph.cast(this.audio, audioBase) : null;
     if (stretchAudioBase) stretchAudioBase.Update(this._sourcePosition, this._destinationPosition);
     if (this.stretchAudio)
     {
@@ -340,7 +341,7 @@ export class EveStretch extends IEveFiringEffectElement
       if (!this._negativeZ) vec3.negate(vec3_0, vec3_0);
       quat.arcFromForwardCarbon(quat_0, vec3_0);
       vec3.copy(vec3_1, this._sourcePosition);
-      const progressCurve = CjsSchema.cast(this.progressCurve, Tr2CurveScalar);
+      const progressCurve = CjsGraph.cast(this.progressCurve, Tr2CurveScalar);
       if (this.progressCurve)
       {
         const progress = progressCurve ? progressCurve.GetCurrentValue() : 0;
@@ -751,7 +752,7 @@ export class EveStretch extends IEveFiringEffectElement
   static _GetAutoAudio(audio)
   {
     const autoType = CjsSchema.getConstructor("Tr2AudioStretchAuto");
-    return autoType ? CjsSchema.cast(audio, autoType) : null;
+    return autoType ? CjsGraph.cast(audio, autoType) : null;
   }
 
   static _sphere = vec4.create();

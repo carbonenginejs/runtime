@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BLUELISTEVENT as E } from '../../npm/dist/global/consts/blue.js';
@@ -18,7 +19,7 @@ blue.interface(ITr2InteriorDynamic)(TestDynamic);
 
 function observer(owner, name)
 {
-  assert.ok(CjsSchema.cast(owner, IListNotify));
+  assert.ok(CjsGraph.cast(owner, IListNotify));
   const info = {};
   owner[name].GetInfo(info);
   assert.equal(info.notify, owner);

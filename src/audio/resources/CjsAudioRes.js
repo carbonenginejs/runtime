@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { CjsSchema } from "#schema/CjsSchema";
 
 import { coerceNonNegativeInteger } from "#utils/validation";
@@ -75,7 +76,7 @@ export class CjsAudioRes extends BlueAsyncRes
         byteLength = null,
     } = {})
     {
-        if (!(CjsSchema.cast(backing, CjsAudioBufferRes)))
+        if (!(CjsGraph.cast(backing, CjsAudioBufferRes)))
         {
             throw new TypeError(
                 "CjsAudioRes backing must be a CjsAudioBufferRes",

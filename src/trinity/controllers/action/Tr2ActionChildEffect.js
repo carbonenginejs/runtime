@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionChildEffect.h
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionChildEffect.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionChildEffect_Blue.cpp
@@ -306,8 +307,8 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
     for (const model of reachable)
     {
       if (!retained.has(model)
-        && ((particleType && CjsSchema.cast(model, particleType)) || (meshType && CjsSchema.cast(model, meshType))
-          || (behaviorType && CjsSchema.cast(model, behaviorType))))
+        && ((particleType && CjsGraph.cast(model, particleType)) || (meshType && CjsGraph.cast(model, meshType))
+          || (behaviorType && CjsGraph.cast(model, behaviorType))))
       {
         resources.push(model);
       }

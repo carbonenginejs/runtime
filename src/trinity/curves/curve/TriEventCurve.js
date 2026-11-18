@@ -1,8 +1,9 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Curves/TriEventCurve.h
 // Source: trinity/trinity/Curves/TriEventCurve.cpp
 import { exposure as be } from "#be";
 import { ITriFunction, IInitialize, ITriCurveLength, BlueList } from "#blue";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { TRIEXTRAPOLATION } from "#consts/graphics";
 import { TriEventKey } from "../key/TriEventKey.js";
 import "#consts/graphics/trinityEnums";
@@ -445,7 +446,7 @@ export class TriEventCurve extends ITriFunction
    */
   static _ensureEventKey(key)
   {
-    return CjsSchema.cast(key, TriEventKey) ? key : Object.assign(new TriEventKey(), key);
+    return CjsGraph.cast(key, TriEventKey) ? key : Object.assign(new TriEventKey(), key);
   }
 
   /**

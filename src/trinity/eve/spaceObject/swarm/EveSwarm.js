@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 import { IEveShadowCaster } from "../../IEveShadowCaster.js";
@@ -8,7 +9,7 @@ import { IEveSpaceObject2 } from "../../IEveSpaceObject2.js";
 // Source: trinity/trinity/Eve/SpaceObject/EveSwarm.h
 // Source: trinity/trinity/Eve/SpaceObject/EveSwarm.cpp
 // Source: trinity/trinity/Eve/SpaceObject/EveSwarm_Blue.cpp
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { IsMatch, CcpTime } from "#blue";
 import { EveShip2 } from "../EveShip2.js";
 import { EveSpaceObject2 } from "../EveSpaceObject2.js";
@@ -582,7 +583,7 @@ export class EveSwarm extends EveShip2
     this._timeSinceUpdate = 0;
 
     vec3.set(vec3_11, 0, 0, 0);
-    const refObject = CjsSchema.cast(this.translationCurve, IEveReferencePoint);
+    const refObject = CjsGraph.cast(this.translationCurve, IEveReferencePoint);
     if (refObject)
     {
       refObject.GetReferencePoint(t, vec3d_0);

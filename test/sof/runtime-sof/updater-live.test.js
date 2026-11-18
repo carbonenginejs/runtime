@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { performance } from "node:perf_hooks";
@@ -56,13 +57,13 @@ function ComparableValues(object)
   const Visit = (live, exported) =>
   {
     if (!exported || typeof exported !== "object" || !live) return;
-    if (CjsSchema.cast(live, AudEmitter))
+    if (CjsGraph.cast(live, AudEmitter))
     {
       assert.equal(exported.ID, live.ID);
       exported.ID = "runtime-audio-id";
     }
     for (const [key, value] of Object.entries(exported)) Visit(live[key], value);
-    if (CjsSchema.cast(live, Tr2Effect))
+    if (CjsGraph.cast(live, Tr2Effect))
     {
       for (const key of ["constParameters", "resources", "samplerOverrides", "lodTextureParameters"])
       {
@@ -170,7 +171,7 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
       {
         if (!value || typeof value !== "object" || seen.has(value)) return;
         seen.add(value);
-        if (CjsSchema.cast(value, TriTextureParameter)) oldPaths.set(value, value.resourcePath);
+        if (CjsGraph.cast(value, TriTextureParameter)) oldPaths.set(value, value.resourcePath);
         if (ArrayBuffer.isView(value)) return;
         for (const [key, child] of Object.entries(value)) if (!key.startsWith("_")) Gather(child, seen);
       };
@@ -213,7 +214,7 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
     const oldConstants = new Map();
     VisitAuthored(live, before, object =>
     {
-      if (CjsSchema.cast(object, Tr2Effect)) oldConstants.set(object, JSON.stringify(object.constParameters.map(value => Array.from(value.value))));
+      if (CjsGraph.cast(object, Tr2Effect)) oldConstants.set(object, JSON.stringify(object.constParameters.map(value => Array.from(value.value))));
     });
     const calls = [], rebuild = Tr2Effect.prototype.RebuildCachedDataInternal;
     const spy = context.mock.method(Tr2Effect.prototype, "RebuildCachedDataInternal", function(...args)
@@ -254,7 +255,7 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
     const oldPaths = new Map();
     VisitAuthored(live, before, object =>
     {
-      if (CjsSchema.cast(object, TriTextureParameter)) oldPaths.set(object, object.resourcePath);
+      if (CjsGraph.cast(object, TriTextureParameter)) oldPaths.set(object, object.resourcePath);
     });
     const calls = [], refreshes = [];
     const originalModified = TriTextureParameter.prototype.OnModified, rebuild = Tr2Effect.prototype.RebuildCachedDataInternal;
@@ -416,7 +417,7 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
     const assertIdentities = Snapshot(live, before), oldPaths = new Map();
     VisitAuthored(live, before, object =>
     {
-      if (CjsSchema.cast(object, TriTextureParameter)) oldPaths.set(object, object.resourcePath);
+      if (CjsGraph.cast(object, TriTextureParameter)) oldPaths.set(object, object.resourcePath);
     });
     const calls = [], originalModified = TriTextureParameter.prototype.OnModified;
     const spy = context.mock.method(TriTextureParameter.prototype, "OnModified", function(member)

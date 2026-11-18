@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { BlueList } from "#blue";
 // Source: trinity/trinity/Eve/SpaceObject/Children/SmartLightSets/EveSmartLightMesh.h
 import { exposure as be } from "#be";
@@ -12,7 +13,7 @@ import { color } from "#math/color";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { EveChildMesh } from "../child/EveChildMesh.js";
 import { EveChildInstanceMeshRenderer } from "../child/EveChildInstanceMeshRenderer.js";
 import { PlacementDataWithIdentifier } from "../PlacementDataWithIdentifier.js";
@@ -267,7 +268,7 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
 
     // Carbon caches the downcast (m_instancedMesh) and skips a non-instanced
     // mesh; the skip is the donor behaviour.
-    if (!CjsSchema.cast(this.mesh, Tr2InstancedMesh))
+    if (!CjsGraph.cast(this.mesh, Tr2InstancedMesh))
     {
       return;
     }

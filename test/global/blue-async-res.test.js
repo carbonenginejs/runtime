@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
@@ -87,7 +88,7 @@ function setup(t)
 test("BlueAsyncRes registers Carbon's exposure block", () =>
 {
   assert.equal(CjsSchema.getClassName(BlueAsyncRes), "BlueAsyncRes");
-  assert.equal(CjsSchema.cast(new TestRes(), IBlueResource) !== null, true);
+  assert.equal(CjsGraph.cast(new TestRes(), IBlueResource) !== null, true);
   const members = CjsSchema.getSchema(BlueAsyncRes).members;
   for (const [ key, name ] of [ [ "_path", "path" ], [ "_ext", "ext" ] ])
   {

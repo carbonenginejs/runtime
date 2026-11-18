@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -40,7 +41,7 @@ test("camera key maps itself first, then exactly the native interfaces, without 
 {
   assert.deepEqual([...mappedInterfaces(Tr2CameraFollowCurveKey)], [ExposureRoot, Tr2CameraFollowCurveKey, ITr2FollowCurveKey, INotify, IInitialize]);
   const key = new Tr2CameraFollowCurveKey();
-  for (const Interface of [ITr2FollowCurveKey, INotify, IInitialize]) assert.equal(CjsSchema.cast(key, Interface), key);
+  for (const Interface of [ITr2FollowCurveKey, INotify, IInitialize]) assert.equal(CjsGraph.cast(key, Interface), key);
 });
 
 test("camera declarations preserve native exposure order, flags, defaults and independent buffers", () =>

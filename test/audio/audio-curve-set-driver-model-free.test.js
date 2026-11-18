@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -27,8 +28,8 @@ test("native driver bases and mappings require no model or values instance machi
         const backend = AudGameObjResource.backend;
         const driver = new AudioCurveSetDriver();
         assert.equal(Object.getPrototypeOf(AudioCurveSetDriver.prototype), ICurveSetDriver.prototype);
-        assert.equal(CjsSchema.cast(driver, ICurveSetDriver), driver);
-        assert.equal(CjsSchema.cast(driver, IInitialize), driver);
+        assert.equal(CjsGraph.cast(driver, ICurveSetDriver), driver);
+        assert.equal(CjsGraph.cast(driver, IInitialize), driver);
         assert.deepEqual([...mappedInterfaces(AudioCurveSetDriver)], [ExposureRoot, AudioCurveSetDriver, ICurveSetDriver, IInitialize]);
         assert.equal(CjsSchema.getConstructor("AudioCurveSetDriver"), AudioCurveSetDriver);
         assert.equal(AudioCurveSetDriver.from, undefined);
@@ -252,7 +253,7 @@ test("native exposure ends at the driver instead of traversing the primary base 
         CjsSchema.be.interface(UnrelatedExposure)(ICurveSetDriver);
         assert.ok(mappedInterfaces(ICurveSetDriver).has(UnrelatedExposure));
         assert.deepEqual([...mappedInterfaces(AudioCurveSetDriver)], [ExposureRoot, AudioCurveSetDriver, ICurveSetDriver, IInitialize]);
-        assert.equal(CjsSchema.cast(new AudioCurveSetDriver(), ICurveSetDriver).constructor, AudioCurveSetDriver);
+        assert.equal(CjsGraph.cast(new AudioCurveSetDriver(), ICurveSetDriver).constructor, AudioCurveSetDriver);
     }
     finally
     {

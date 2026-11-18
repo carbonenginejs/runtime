@@ -1,7 +1,8 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Shader/Parameter/TriTextureParameter.h
 // Source: trinity/trinity/Shader/Parameter/TriTextureParameter.cpp
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { ICopierCustomAssignment } from "#blue";
 import { INotify } from "#blue";
 import { IInitialize } from "#blue";
@@ -151,7 +152,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   @be.mapMethodAndWrap()
   GetResourcePath()
   {
-    const resource = CjsSchema.cast(this.GetResource(), IBlueResource);
+    const resource = CjsGraph.cast(this.GetResource(), IBlueResource);
     return resource === null ? "" : resource.GetPath();
   }
 
@@ -407,7 +408,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
     let requestedLod = 0;
     // Carbon reads m_textureRes, its resource cast to TriTextureRes
     // (TriTextureParameter.cpp:237, 266); another provider has no LOD.
-    const textureRes = CjsSchema.cast(this.GetResource(), TriTextureRes);
+    const textureRes = CjsGraph.cast(this.GetResource(), TriTextureRes);
     const original = textureRes?.GetOriginalResolutionAsFloat() ?? 0;
     if (resolution > 0 && original > 0)
     {
@@ -585,18 +586,18 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    */
   KeepAlive()
   {
-    const resource = CjsSchema.cast(this.resource, IBlueResource);
+    const resource = CjsGraph.cast(this.resource, IBlueResource);
     if (resource)
     {
       resource.KeepAlive();
     }
     else
     {
-      const deviceResource = CjsSchema.cast(this.resource, Tr2DeviceResource);
+      const deviceResource = CjsGraph.cast(this.resource, Tr2DeviceResource);
       if (deviceResource) deviceResource.KeepAlive();
     }
 
-    const lowRes = CjsSchema.cast(this._lowResResource, IBlueResource);
+    const lowRes = CjsGraph.cast(this._lowResResource, IBlueResource);
     if (lowRes) lowRes.KeepAlive();
   }
 
@@ -622,7 +623,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    */
   _requestResourceResolution(lod)
   {
-    CjsSchema.cast(this.GetResource(), TriTextureRes)?.RequestResolution(lod);
+    CjsGraph.cast(this.GetResource(), TriTextureRes)?.RequestResolution(lod);
   }
 
   /** JS convenience: raw values this parameter class claims for map-form inference. */

@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -12,14 +13,14 @@ test("value and dynamic bindings retain exact native bases and query policies", 
   for (const Type of [TriValueBinding, Tr2DynamicBinding])
   {
     assert.equal(Object.getPrototypeOf(Type.prototype), INotify.prototype);
-    assert.equal(CjsSchema.cast(new Type(), IInitialize), null);
+    assert.equal(CjsGraph.cast(new Type(), IInitialize), null);
     for (const name of ["SetValues", "UpdateValues", "OnEvent", "Traverse", "GetResources"])
       assert.equal(name in new Type(), false, Type.name + "." + name);
   }
   assert.deepEqual([...mappedInterfaces(TriValueBinding)], [ExposureRoot, TriValueBinding, ITr2ValueBinding, INotify]);
   assert.deepEqual([...mappedInterfaces(Tr2DynamicBinding)], [ExposureRoot, Tr2DynamicBinding, INotify]);
   const dynamic = new Tr2DynamicBinding();
-  assert.equal(CjsSchema.cast(dynamic, ISimTimeRebaseNotify), dynamic);
+  assert.equal(CjsGraph.cast(dynamic, ISimTimeRebaseNotify), dynamic);
   assert.equal(mappedInterfaces(Tr2DynamicBinding).has(ISimTimeRebaseNotify), false);
 });
 

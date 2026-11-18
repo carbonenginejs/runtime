@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { CjsSchema, meta, type } from "#schema";
 import { vec4 } from "#math/vec4";
 import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
@@ -586,7 +587,7 @@ export class TnySpaceObject extends ICjsGraphRoot
     static fromWrapped(object, { name = null, dna = null } = {})
     {
         const className = CjsSchema.getClassName(this);
-        if (!CjsSchema.cast(object, this.wrappedClass))
+        if (!CjsGraph.cast(object, this.wrappedClass))
             throw new TypeError(`${className} requires a live ${CjsSchema.getClassName(this.wrappedClass)}.`);
         const wrapper = new this();
         wrapper.wrapped = object;

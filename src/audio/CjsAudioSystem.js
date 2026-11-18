@@ -1,3 +1,4 @@
+import { CjsGraph } from "../global/graph/CjsGraph.js";
 // CarbonEngineJS original (no Carbon counterpart). The audio system
 // composition root: owns the AudManager + AudStaticDataRepository + WebAudio
 // backend and wires them into the AudGameObjResource realization seams.
@@ -589,11 +590,11 @@ export class CjsAudioSystem
             if (seen.has(value)) continue;
             seen.add(value);
 
-            if (CjsSchema.cast(value, AudGameObjResource))
+            if (CjsGraph.cast(value, AudGameObjResource))
             {
                 adopted.push(this.AdoptEmitter(value));
             }
-            else if (CjsSchema.cast(value, AudioCurveSetDriver))
+            else if (CjsGraph.cast(value, AudioCurveSetDriver))
             {
                 adopted.push(this.AdoptCurveSetDriver(value));
             }
@@ -658,11 +659,11 @@ export class CjsAudioSystem
             if (seen.has(value)) continue;
             seen.add(value);
 
-            if (CjsSchema.cast(value, AudGameObjResource) && this.ReleaseEmitter(value))
+            if (CjsGraph.cast(value, AudGameObjResource) && this.ReleaseEmitter(value))
             {
                 released.push(value);
             }
-            else if (CjsSchema.cast(value, AudioCurveSetDriver) && this.ReleaseCurveSetDriver(value))
+            else if (CjsGraph.cast(value, AudioCurveSetDriver) && this.ReleaseCurveSetDriver(value))
             {
                 released.push(value);
             }

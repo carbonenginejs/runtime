@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -38,7 +39,7 @@ for (const { Type, mapped, nominal } of cases)
     const item = new Type();
     assert.deepEqual([...mappedInterfaces(Type)], mapped.length ? [ExposureRoot, ...mapped] : []);
     assert.equal("GetValues" in item, false);
-    for (const Interface of nominal) assert.equal(CjsSchema.cast(item, Interface), item);
+    for (const Interface of nominal) assert.equal(CjsGraph.cast(item, Interface), item);
     assert.equal(mappedInterfaces(Type).has(ISimTimeRebaseNotify), false);
     if (Type !== Tr2ControllerFloatVariable) assert.equal(mappedInterfaces(Type).has(IInitialize), false);
   });

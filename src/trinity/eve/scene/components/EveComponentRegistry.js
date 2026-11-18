@@ -1,9 +1,10 @@
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { IRoot } from "../../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Eve/EveComponentRegistry.h
 // Source: trinity/trinity/Eve/EveComponentRegistry.cpp
 // Hand-maintained after promotion from generated schema intake.
-import { CjsSchema } from "#schema";
+
 import { EveComponentCollection } from "./EveComponentCollection.js";
 import { EveComponentRequiredMethods, EveComponentType } from "../../EntityComponents.js";
 import { ITr2FroxelFogSettings } from "../../child/ITr2FroxelFogSettings.js";
@@ -175,7 +176,7 @@ export class EveComponentRegistry extends IRoot
    * on demand, and throws if the entity is not the component's interface - the
    * fail-closed stand-in for Carbon's compile-time RegisterComponent<T>
    * constraint. Components whose interface has a nominal root are checked with
-   * CjsSchema.cast against the interface their REGISTER_COMPONENT_TYPE row
+   * CjsGraph.cast against the interface their REGISTER_COMPONENT_TYPE row
    * binds: ReflectionRenderable (ITr2Renderable.h:58), VolumetricRenderable
    * (ITr2VolumetricRenderable.h:55), PostProcessOwner
    * (PostProcess/ITr2PostProcessOwner.h:15) and FroxelFogSettings
@@ -190,7 +191,7 @@ export class EveComponentRegistry extends IRoot
   {
     if (componentName === EveComponentType.ReflectionRenderable)
     {
-      if (!CjsSchema.cast(entity, ITr2Renderable))
+      if (!CjsGraph.cast(entity, ITr2Renderable))
       {
         throw new TypeError(
           `EveComponentRegistry.RegisterComponent("${componentName}") expects an ITr2Renderable.`);
@@ -198,7 +199,7 @@ export class EveComponentRegistry extends IRoot
     }
     else if (componentName === EveComponentType.VolumetricRenderable)
     {
-      if (!CjsSchema.cast(entity, ITr2VolumetricRenderable))
+      if (!CjsGraph.cast(entity, ITr2VolumetricRenderable))
       {
         throw new TypeError(
           `EveComponentRegistry.RegisterComponent("${componentName}") expects an ITr2VolumetricRenderable.`);
@@ -206,7 +207,7 @@ export class EveComponentRegistry extends IRoot
     }
     else if (componentName === EveComponentType.PostProcessOwner)
     {
-      if (!CjsSchema.cast(entity, ITr2PostProcessOwner))
+      if (!CjsGraph.cast(entity, ITr2PostProcessOwner))
       {
         throw new TypeError(
           `EveComponentRegistry.RegisterComponent("${componentName}") expects an ITr2PostProcessOwner.`);
@@ -214,7 +215,7 @@ export class EveComponentRegistry extends IRoot
     }
     else if (componentName === EveComponentType.FroxelFogSettings)
     {
-      if (!CjsSchema.cast(entity, ITr2FroxelFogSettings))
+      if (!CjsGraph.cast(entity, ITr2FroxelFogSettings))
       {
         throw new TypeError(
           `EveComponentRegistry.RegisterComponent("${componentName}") expects an ITr2FroxelFogSettings.`);

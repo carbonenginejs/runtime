@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -145,7 +146,7 @@ test("State owns independently subscribed native lists with READ/PERSIST declara
   assert.equal(Tr2StateMachineState.from, undefined);
   assert.deepEqual([...mappedInterfaces(Tr2StateMachineTransition)], [ExposureRoot, Tr2StateMachineTransition, INotify]);
   const action = new Tr2ActionCallback(), transition = new Tr2StateMachineTransition();
-  assert.equal(CjsSchema.cast(transition, INotify), transition);
+  assert.equal(CjsGraph.cast(transition, INotify), transition);
   assert.equal(state.actions.Append(action), true);
   assert.equal(state.transitions.Append(transition), true);
   assert.equal(state.actions.GetAt(0), action);
@@ -174,8 +175,8 @@ test("list admission and direct payload dispatch require exact query identities"
   const state = State();
   Linked(t, state);
   const action = new UnexposedAction(), transition = new UnexposedTransition();
-  assert.equal(CjsSchema.cast(action, ITr2ControllerAction), action);
-  assert.equal(CjsSchema.cast(transition, Tr2StateMachineTransition), transition);
+  assert.equal(CjsGraph.cast(action, ITr2ControllerAction), action);
+  assert.equal(CjsGraph.cast(transition, Tr2StateMachineTransition), transition);
   const duck = { Link() { assert.fail("duck Link"); }, Unlink() { assert.fail("duck Unlink"); } };
   for (const [list, values] of [[state.actions, [action, duck, null, new Tr2StateMachineTransition()]],
     [state.transitions, [transition, duck, null, new Tr2ActionCallback()]]])

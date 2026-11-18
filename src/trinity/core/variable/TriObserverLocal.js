@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/TriObserverLocal.h
 // Source: trinity/trinity/TriObserverLocal.cpp
 // Source: trinity/trinity/TriObserverLocal_Blue.cpp
@@ -141,7 +142,7 @@ export class TriObserverLocal extends ITriObserverLocal
 
   GetDebugOptions(options)
   {
-    const renderable = CjsSchema.cast(this.observer, ITr2DebugRenderable);
+    const renderable = CjsGraph.cast(this.observer, ITr2DebugRenderable);
     if (renderable)
     {
       renderable.GetDebugOptions(options);
@@ -158,7 +159,7 @@ export class TriObserverLocal extends ITriObserverLocal
 
   RenderDebugInfo(renderer)
   {
-    const renderable = CjsSchema.cast(this.observer, ITr2DebugRenderable);
+    const renderable = CjsGraph.cast(this.observer, ITr2DebugRenderable);
     if (renderable)
     {
       renderable.RenderDebugInfo(renderer);
@@ -250,7 +251,7 @@ export class TriObserverLocal extends ITriObserverLocal
 
     this._mute = next;
     const contract = CjsSchema.getConstructor("ITr2AudEmitter");
-    const emitter = contract ? CjsSchema.cast(this.observer, contract) : null;
+    const emitter = contract ? CjsGraph.cast(this.observer, contract) : null;
     if (emitter)
     {
       if (next) emitter.Mute();
@@ -308,7 +309,7 @@ export function SendEventToAudEmitter(observer, audioEvent)
 {
   if (!observer) return;
   const contract = CjsSchema.getConstructor("ITr2AudEmitter");
-  const emitter = contract ? CjsSchema.cast(observer.GetObserver(), contract) : null;
+  const emitter = contract ? CjsGraph.cast(observer.GetObserver(), contract) : null;
   if (emitter) emitter.SendEvent(audioEvent);
 }
 

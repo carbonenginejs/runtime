@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 // Source: blueexposure/include/BlueListUtil.h:172-347,459-476,506-781
 import { CjsSchema } from "#schema";
 import { BLUELISTEVENT } from "#consts/blue";
@@ -287,7 +288,7 @@ export class BlueList extends Array
    */
   SetNotify(notify)
   {
-    if (notify !== null && !CjsSchema.cast(notify, IListNotify))
+    if (notify !== null && !CjsGraph.cast(notify, IListNotify))
       throw new TypeError("BlueList.SetNotify requires IListNotify or null.");
     this._notify = notify;
   }

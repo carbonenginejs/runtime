@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -17,12 +18,12 @@ test("store classes retain exact native nominal and query contracts", () =>
 {
   const material = new Tr2MaterialParameterStore(), variable = new Tr2VariableStore();
   assert.equal(Object.getPrototypeOf(Tr2MaterialParameterStore.prototype), IInitialize.prototype);
-  assert.equal(CjsSchema.cast(material, INotify), material);
+  assert.equal(CjsGraph.cast(material, INotify), material);
   assert.deepEqual([...mappedInterfaces(Tr2MaterialParameterStore)], [ExposureRoot, Tr2MaterialParameterStore, INotify, IInitialize]);
   assert.equal(Object.getPrototypeOf(Tr2VariableStore.prototype), Object.prototype);
   assert.deepEqual([...mappedInterfaces(Tr2VariableStore)], [ExposureRoot, Tr2VariableStore]);
-  assert.equal(CjsSchema.cast(variable, IInitialize), null);
-  assert.equal(CjsSchema.cast(variable, INotify), null);
+  assert.equal(CjsGraph.cast(variable, IInitialize), null);
+  assert.equal(CjsGraph.cast(variable, INotify), null);
   for (const store of [material, variable])
     for (const name of ["SetValues", "UpdateValues", "GetResources", "Traverse", "OnEvent"])
       assert.equal(name in store, false, name);

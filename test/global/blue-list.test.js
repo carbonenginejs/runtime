@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -83,8 +84,8 @@ test("IList exposes abstract operations while BlueList keeps its generic templat
   }
   const list = MakeList();
   assert.equal(Array.isArray(list), true);
-  assert.equal(CjsSchema.cast(list, IList), list);
-  assert.equal(CjsSchema.cast(list, ICopierCustomAssignment), list);
+  assert.equal(CjsGraph.cast(list, IList), list);
+  assert.equal(CjsGraph.cast(list, ICopierCustomAssignment), list);
   assert.deepEqual(Array.from(mappedInterfaces(BlueList)), [ExposureRoot, BlueList, IList, ICopierCustomAssignment]);
   assert.equal("SetValues" in list, false);
   assert.equal("Initialize" in list, false);
@@ -133,7 +134,7 @@ test("admission uses native exposure rather than ordinary inheritance and reject
   const list = MakeList([ a ]);
   const observer = new Observer();
   list.SetNotify(observer);
-  assert.equal(CjsSchema.cast(wrong, Item), wrong);
+  assert.equal(CjsGraph.cast(wrong, Item), wrong);
   for (const value of [ wrong, null, undefined, {}, 1 ])
   {
     assert.equal(list.Insert(-1, value), false);

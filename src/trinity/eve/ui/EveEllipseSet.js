@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { BlueList } from "#blue";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
@@ -12,7 +13,7 @@ import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { sph3 } from "#math/sph3";
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { quat } from "#math/quat";
 import { BLUELISTEVENT } from "#consts/blue";
 import { TriBatchType, TriStorageFlags } from "#consts/graphics";
@@ -353,13 +354,13 @@ export class EveEllipseSet extends EveChildTransform
       {
         case BLUELISTEVENT.BELIST_INSERTED:
         {
-          const ellipse = CjsSchema.cast(value, EveEllipseDefinition);
+          const ellipse = CjsGraph.cast(value, EveEllipseDefinition);
           if (ellipse) this._BindEllipse(ellipse);
           break;
         }
         case BLUELISTEVENT.BELIST_REMOVED:
         {
-          const ellipse = CjsSchema.cast(value, EveEllipseDefinition);
+          const ellipse = CjsGraph.cast(value, EveEllipseDefinition);
           if (ellipse) ellipse.SetDirtyFlag(null);
           break;
         }

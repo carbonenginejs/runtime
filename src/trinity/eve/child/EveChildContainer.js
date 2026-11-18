@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { Tr2PerObjectDataStandard } from "../../core/rawData/perObjectData/Tr2PerObjectDataStandard.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildContainer.h
@@ -22,7 +23,7 @@ import { getBoneList } from "../../core/animation/Tr2GrannyAnimation.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../core/context/Tr2RenderContext.js";
 import { Tr2RingBuffer, Tr2RingBufferOffsets } from "../../core/device/Tr2RingBuffer/index.js";
 import { vec4 } from "#math/vec4";
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { EveChildTransform, applyTransformModifiers } from "./EveChildTransform.js";
 import { EveChildInheritProperties } from "./EveChildInheritProperties.js";
 import { EveChildUpdateParams } from "../EveChildUpdateParams.js";
@@ -638,12 +639,12 @@ export class EveChildContainer extends EveChildTransform
     }
 
     if (list === this.objects && masked === BLUELISTEVENT.BELIST_INSERTED && this.inheritProperties
-      && CjsSchema.cast(value, IEveInheritPropertiesOwner))
+      && CjsGraph.cast(value, IEveInheritPropertiesOwner))
     {
       value.SetInheritProperties(this.inheritProperties.GetProperties());
     }
     if (list === this.lights && masked === BLUELISTEVENT.BELIST_INSERTED && this.inheritProperties
-      && CjsSchema.cast(value, IEveInheritPropertiesOwner))
+      && CjsGraph.cast(value, IEveInheritPropertiesOwner))
     {
       value.SetInheritProperties(this.inheritProperties.GetProperties());
     }
@@ -677,19 +678,19 @@ export class EveChildContainer extends EveChildTransform
     // Carbon casts to EveEntityPtr before registering (cpp:152-176).
     if (masked === BLUELISTEVENT.BELIST_INSERTED)
     {
-      const entity = CjsSchema.cast(value, EveEntity);
+      const entity = CjsGraph.cast(value, EveEntity);
       if (entity) entity.Register(registry);
     }
     else if (masked === BLUELISTEVENT.BELIST_REMOVED)
     {
-      const entity = CjsSchema.cast(value, EveEntity);
+      const entity = CjsGraph.cast(value, EveEntity);
       if (entity) entity.UnRegister(registry);
     }
     else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
     {
       for (const member of members)
       {
-        const entity = CjsSchema.cast(member, EveEntity);
+        const entity = CjsGraph.cast(member, EveEntity);
         if (entity) entity.UnRegister(registry);
       }
     }
@@ -1359,13 +1360,13 @@ export class EveChildContainer extends EveChildTransform
 
       for (const object of this.objects)
       {
-        const entity = CjsSchema.cast(object, EveEntity);
+        const entity = CjsGraph.cast(object, EveEntity);
         if (entity) entity.Register(registry);
       }
 
       for (const attachment of this.attachments)
       {
-        const entity = CjsSchema.cast(attachment, EveEntity);
+        const entity = CjsGraph.cast(attachment, EveEntity);
         if (entity) entity.Register(registry);
       }
     }
@@ -1387,13 +1388,13 @@ export class EveChildContainer extends EveChildTransform
     {
       for (const object of this.objects)
       {
-        const entity = CjsSchema.cast(object, EveEntity);
+        const entity = CjsGraph.cast(object, EveEntity);
         if (entity) entity.UnRegister(registry);
       }
 
       for (const attachment of this.attachments)
       {
-        const entity = CjsSchema.cast(attachment, EveEntity);
+        const entity = CjsGraph.cast(attachment, EveEntity);
         if (entity) entity.UnRegister(registry);
       }
     }
@@ -1433,7 +1434,7 @@ export class EveChildContainer extends EveChildTransform
 
     for (const child of this.objects)
     {
-      const owner = CjsSchema.cast(child, ITr2CurveSetOwner);
+      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
       if (owner) owner.PlayCurveSet(target, rangeName);
     }
   }
@@ -1462,7 +1463,7 @@ export class EveChildContainer extends EveChildTransform
 
     for (const child of this.objects)
     {
-      const owner = CjsSchema.cast(child, ITr2CurveSetOwner);
+      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
       if (owner) owner.StopCurveSet(target);
     }
   }
@@ -1487,7 +1488,7 @@ export class EveChildContainer extends EveChildTransform
 
     for (const child of this.objects)
     {
-      const owner = CjsSchema.cast(child, ITr2CurveSetOwner);
+      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
       if (owner) owner.UpdateCurveSet(target, time);
     }
   }
@@ -1503,7 +1504,7 @@ export class EveChildContainer extends EveChildTransform
   {
     for (const child of this.objects)
     {
-      const owner = CjsSchema.cast(child, ITr2CurveSetOwner);
+      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
       if (owner) owner.PlayAllCurveSets();
     }
     for (const curveSet of this.curveSets)
@@ -1522,7 +1523,7 @@ export class EveChildContainer extends EveChildTransform
   {
     for (const child of this.objects)
     {
-      const owner = CjsSchema.cast(child, ITr2CurveSetOwner);
+      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
       if (owner) owner.StopAllCurveSets();
     }
     for (const curveSet of this.curveSets)
@@ -1557,7 +1558,7 @@ export class EveChildContainer extends EveChildTransform
 
     for (const child of this.objects)
     {
-      const owner = CjsSchema.cast(child, ITr2CurveSetOwner);
+      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
       if (owner) duration = Math.max(duration, owner.GetCurveSetDuration(target));
     }
     return duration;
@@ -1589,7 +1590,7 @@ export class EveChildContainer extends EveChildTransform
 
     for (const child of this.objects)
     {
-      const owner = CjsSchema.cast(child, ITr2CurveSetOwner);
+      const owner = CjsGraph.cast(child, ITr2CurveSetOwner);
       if (owner) duration = Math.max(duration, owner.GetRangeDuration(target, rangeName));
     }
     return duration;
@@ -1609,7 +1610,7 @@ export class EveChildContainer extends EveChildTransform
     const key = String(name ?? "");
     for (const candidate of this.controllers)
     {
-      const controller = CjsSchema.cast(candidate, ITr2ActionController);
+      const controller = CjsGraph.cast(candidate, ITr2ActionController);
       if (!controller) continue;
       const value = controller.GetFloatVariableByName(key);
       if (value !== undefined && value !== null)
@@ -1713,11 +1714,11 @@ export class EveChildContainer extends EveChildTransform
 
     for (const child of this.objects)
     {
-      if (CjsSchema.cast(child, IEveInheritPropertiesOwner)) child.SetInheritProperties(colorSet);
+      if (CjsGraph.cast(child, IEveInheritPropertiesOwner)) child.SetInheritProperties(colorSet);
     }
     for (const light of this.lights)
     {
-      if (CjsSchema.cast(light, IEveInheritPropertiesOwner)) light.SetInheritProperties(colorSet);
+      if (CjsGraph.cast(light, IEveInheritPropertiesOwner)) light.SetInheritProperties(colorSet);
     }
   }
 
@@ -1743,7 +1744,7 @@ export class EveChildContainer extends EveChildTransform
 
     for (const child of this.objects)
     {
-      const owner = CjsSchema.cast(child, ITr2SoundEmitterOwner);
+      const owner = CjsGraph.cast(child, ITr2SoundEmitterOwner);
       if (owner)
       {
         const emitter = owner.FindSoundEmitter(target);
