@@ -1,3 +1,4 @@
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -163,4 +164,25 @@ test("actual manager projects typed parameter vec4s and generic wreck material s
   const wreck = manager.GetGenericData().genericWreckMaterialData;
   assert.deepEqual([...wreck.materialNames], [["5:0", "steel"], ["5:1", "paint"], ["5:2", "glass"], ["5:3", "trim"]]);
   assert.equal(wreck.glowColor.get("5:GeneralGlowColor"), 0);
+});
+
+
+test("material graph values keep constructor defaults on the instance and omit them from sparse output", () =>
+{
+  const material = CjsGraph.from(EveSOFDataMaterial, { name: "name" });
+  assert.ok(material instanceof EveSOFDataMaterial);
+  assert.equal(material.parameters.length, 0);
+  assert.deepEqual(CjsGraph.get(material, { typeTags: true }), { _type: "EveSOFDataMaterial", name: "name" });
+  assert.deepEqual(CjsGraph.get(material, { typeTags: true, full: true }), {
+    _type: "EveSOFDataMaterial", name: "name", parameters: []
+  });
+  material.parameters.push(...parameters());
+  for (const tags of [ { typeTags: true }, { forceTypeTags: true } ])
+  {
+    assert.deepEqual(
+      CjsGraph.get(material, { full: true, persistOnly: false, refs: true, ...tags }),
+      new DictWriter().WriteObject(material, {}, { refs: true, ...tags }),
+      "hydrated parameter subclasses keep the same full values and type tags"
+    );
+  }
 });
