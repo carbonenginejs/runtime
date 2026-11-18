@@ -15,7 +15,14 @@ export class CjsGraphTypeList
    */
   Get(target, key, member, options)
   {
-    const list = target[key];
+    let list = target[key];
+    // Internal embedded reads share the write operation's staged list contents.
+    for (let index = (options.listEdits?.length ?? 0) - 1; index >= 0; index--)
+    {
+      if (options.listEdits[index].list !== list) continue;
+      list = options.listEdits[index].items;
+      break;
+    }
     const type = member.edgeType;
     const values = new Array(list.length); // alloc: the returned plain array.
 

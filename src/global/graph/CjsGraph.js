@@ -1290,7 +1290,11 @@ export class CjsGraph
    */
   static getEmbeddedValues(value, options)
   {
-    return this.isPlain(value) ? value : this.get(value, { refs: false, full: true, persistOnly: false, allowedOrigins: options.allowedOrigins });
+    if (this.isPlain(value)) return value;
+    const read = this._beginGet({ refs: false, full: true, persistOnly: false, allowedOrigins: options.allowedOrigins });
+    // Embedded copies see the pending contents without publishing list notifications early.
+    read.listEdits = options.listEdits;
+    return this._writeObject(value, this._noTypes, read);
   }
 
   /**
