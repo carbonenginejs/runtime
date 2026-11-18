@@ -1418,12 +1418,16 @@ export class CjsGraph
    * member when names is null), or for every named member when all is set; all with no names tells every
    * member, which nothing asks for. Names that are not members are skipped; commitValues validates them first.
    * One scan of the rows per row told: a class has few NOTIFY rows.
-   * @cjs Carbon's per-member INotify. Copier takes no NOTIFY flag (Copier.cpp:190), so a copy
-   * passes all.
+   * @cjs Carbon's per-member INotify, found as DictReader finds it: a cast to the INotify base (BlueCastPtr,
+   * DictReader.cpp:164). A class that maps INotify has that base too, as MAP_INTERFACE needs its offset. Copier takes
+   * no NOTIFY flag (Copier.cpp:190), so a copy passes all.
    */
   static _notify(object, info, names, all = false)
   {
-    const notify = info._typeDeclaration !== null ? info.interfaces.has("INotify") : info.declared.notify;
+    const INotify = this._names.get("INotify")?.ctor;
+    const notify = info._typeDeclaration !== null
+      ? info.interfaces.has("INotify") || (INotify !== undefined && (object instanceof INotify || info.bases.includes(INotify)))
+      : info.declared.notify;
     if (!notify) return;
 
     const { members } = info.compiled;

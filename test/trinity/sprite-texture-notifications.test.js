@@ -6,17 +6,18 @@ import {INotify,NotifyModified} from '../../npm/dist/blue/index.js';
 import {CjsSchema} from '../../npm/dist/blue/schema/index.js';
 import {Tr2Sprite2dTexture} from '../../npm/dist/trinity/index.js';
 
-test('sprite texture edits notify native targets once after coalesced changed values',()=>{
+test('sprite texture edits notify native targets once per changed member, after the writes',()=>{
   const texture=new Tr2Sprite2dTexture(),seen=[];
   assert.equal(CjsGraph.cast(texture,INotify),texture);
   texture.RegisterForChangeNotification({Sprite2dTextureChanged(changed){
     seen.push({changed,rotation:changed.rotation,translation:Array.from(changed.translation),useTransform:changed.useTransform});
   }});
   CjsSchema.setValues(texture,{rotation:0.75,translation:[2,3],useTransform:true});
-  assert.deepEqual(seen,[{changed:texture,rotation:0.75,translation:[2,3],useTransform:true}]);
+  const after={changed:texture,rotation:0.75,translation:[2,3],useTransform:true};
+  assert.deepEqual(seen,[after,after,after]);
   CjsSchema.setValues(texture,{rotation:0.75,translation:[2,3],useTransform:true});
-  assert.equal(seen.length,1,'equal values do not send a second notification');
-  CjsSchema.setValues(texture,{name:'renamed'});assert.equal(seen.length,1,'name is not native NOTIFY');
+  assert.equal(seen.length,3,'equal values do not send another notification');
+  CjsSchema.setValues(texture,{name:'renamed'});assert.equal(seen.length,3,'name is not native NOTIFY');
 });
 
 test('duplicate registration and unregister follow native identity-set semantics',()=>{
@@ -31,12 +32,12 @@ test('duplicate registration and unregister follow native identity-set semantics
   texture.UnregisterForChangeNotification(second);texture._SetDirty();assert.equal(seen.length,1);
 });
 
-test('atlas callbacks and explicit changed-name arrays use the same listener path',()=>{
+test('atlas callbacks and explicit changed names use the same listener path',()=>{
   const texture=new Tr2Sprite2dTexture(),seen=[];
   texture.RegisterForChangeNotification({Sprite2dTextureChanged:changed=>seen.push(changed)});
   texture.AtlasTextureChanged({});NotifyModified(texture,['rotation','scalingCenter']);
-  assert.deepEqual(seen,[texture,texture]);
-  texture.OnModified(null);assert.deepEqual(seen,[texture,texture,texture]);
+  assert.deepEqual(seen,[texture,texture,texture]);
+  texture.OnModified(null);assert.deepEqual(seen,[texture,texture,texture,texture]);
 });
 
 test('sprite texture notification requires the native callback contract',()=>{

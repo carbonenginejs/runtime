@@ -34,11 +34,13 @@ test('interior scene initialization acquires cubemap and native white shadows an
   CjsSchema.setValues(s,{backgroundCubemapPath:''});assert.equal(s.backgroundCubemapRes,null);assert.equal(manager.requests.length,3);
 });
 
-test('coalesced background, count and size edits acquire once and allocate final shadow dimensions once',t=>{
+test('background, count and size edits notify per member and allocate final shadow dimensions',t=>{
   const {scene,context,manager}=setup(t),s=scene();fillLights(s,3);
   const notify=t.mock.method(s,'OnModified'),setupMaps=t.mock.method(s,'SetupShadowMaps'),create=t.mock.method(context,'CreateTexture');
   CjsSchema.setValues(s,{backgroundCubemapPath:'res:/sky.dds',shadowCount:2,shadowSize:64});
-  assert.equal(notify.mock.callCount(),1);assert.equal(setupMaps.mock.callCount(),1);assert.equal(create.mock.callCount(),3);
+  assert.deepEqual(notify.mock.calls.map(call=>call.arguments[0]),['backgroundCubemapPath','shadowCount','shadowSize']);
+  // shadowCount and shadowSize each set up the maps (two targets and a depth surface each time).
+  assert.equal(setupMaps.mock.callCount(),2);assert.equal(create.mock.callCount(),6);
   assert.equal(s.backgroundCubemapRes,manager.resources.get('res:/sky.dds'));assert.equal(s.lightRenderTargets.length,2);
   for(const target of s.lightRenderTargets) {
     assert.equal(target.IsValid(),true);assert.equal(target.GetWidth(),64);assert.equal(target.GetHeight(),64);
@@ -49,7 +51,7 @@ test('coalesced background, count and size edits acquire once and allocate final
   assert.equal(s._lightDepthStencil.GetTexture().GetFormat(),PixelFormat.PIXEL_FORMAT_D32_FLOAT);
   const depthCall=create.mock.calls.at(-1).arguments;
   assert.equal(depthCall[1].msaa.samples,1,'shared MSAA description normalizes native zero to one sample');
-  CjsSchema.setValues(s,{shadowCount:2,shadowSize:64});assert.equal(setupMaps.mock.callCount(),1);
+  CjsSchema.setValues(s,{shadowCount:2,shadowSize:64});assert.equal(setupMaps.mock.callCount(),2);
 });
 
 test('shadow allocation follows list length and count even when shadow rendering is disabled',t=>{

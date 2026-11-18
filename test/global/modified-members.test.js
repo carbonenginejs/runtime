@@ -50,16 +50,16 @@ test("equal values neither notify nor allocate editing state", () =>
   assert.deepEqual(p.seen, ["b"]);
 });
 
-test("one notification receives all changed NOTIFY members after the writes", () =>
+test("each changed NOTIFY member is told once, after the writes", () =>
 {
   const p = fixture(false);
   p.action = () => assert.deepEqual([p.a, p.b, p.quiet], [1, 2, 3]);
   p.SetValues({ a: 1, b: 2, quiet: 3 });
-  assert.deepEqual(p.seen, [["a", "b"]]);
+  assert.deepEqual(p.seen, ["a", "b"]);
   assert.equal(p.IsDirty(), false);
   p.action = null;
   p.SetValues({ quiet: 4 });
-  assert.deepEqual(p.seen, [["a", "b"]]);
+  assert.deepEqual(p.seen, ["a", "b"]);
 });
 
 test("skipped updates keep dirty state but do not queue or replay names", () =>
@@ -150,7 +150,7 @@ test("notification and dirty suppression do not retain work for another call", (
   }
 });
 
-test("a refused or throwing batch stays dirty without automatic retries", () =>
+test("a refused or throwing notification stays dirty without automatic retries", () =>
 {
   for (const throws of [false, true])
   {
@@ -159,34 +159,31 @@ test("a refused or throwing batch stays dirty without automatic retries", () =>
     if (throws) assert.throws(() => p.SetValues({ a: 1, b: 1 }), /rejected/);
     else p.SetValues({ a: 1, b: 1 });
     assert.equal(p.IsDirty(), true);
-    assert.deepEqual(p.seen, [["a", "b"]]);
+    assert.deepEqual(p.seen, ["a"]);
     p.action = null;
     p.SetValues({ a: 2 });
-    assert.deepEqual(p.seen, [["a", "b"], "a"]);
+    assert.deepEqual(p.seen, ["a", "a"]);
   }
 });
 
 
-test("explicit notification deduplicates names and isolates hook mutations from the caller", () =>
+test("explicit notification tells each distinct name once", () =>
 {
   const p = fixture(false);
   const input = ["a", "a", "b"];
-  p.action = names => { assert.deepEqual(names, ["a", "b"]); names.push("quiet"); };
   assert.equal(NotifyModified(p, input), true);
   assert.deepEqual(input, ["a", "a", "b"]);
+  assert.deepEqual(p.seen, ["a", "b"]);
   assert.equal(NotifyModified(p, []), true);
-  assert.equal(p.seen.length, 1);
-  p.action = null;
+  assert.equal(p.seen.length, 2);
   NotifyModified(p, ["quiet", "quiet"]);
-  assert.equal(p.seen[1], "quiet", "manual notification bypasses the NOTIFY declaration gate");
+  assert.equal(p.seen[2], "quiet", "manual notification bypasses the NOTIFY declaration gate");
   assert.throws(() => NotifyModified(p, ["a", 1]), /names must be strings/);
 });
 
-test("IsMatch accepts single and multiple member names", () =>
+test("IsMatch compares the one modified member", () =>
 {
   assert.equal(IsMatch("a", "a"), true);
-  assert.equal(IsMatch(["a", "b"], "b"), true);
-  assert.equal(IsMatch(["a", "b"], "c"), false);
-  assert.equal(IsMatch([], "a"), false);
+  assert.equal(IsMatch("b", "a"), false);
   assert.equal(IsMatch(null, "a"), false);
 });

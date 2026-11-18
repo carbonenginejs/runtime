@@ -1,5 +1,5 @@
 import { meta, type } from "#schema";
-import { IsMatch } from "#exposure/INotify";
+import { INotify, IsMatch } from "#exposure/INotify";
 import { blue } from "#blue";
 
 /**
@@ -12,6 +12,7 @@ import { blue } from "#blue";
  * the host's to choose (the creator's per-bloodline limits, or free).
  */
 @meta.define("CjsPaperDollArchetype")
+@meta.inherit(INotify)
 export class CjsPaperDollArchetype
 {
 

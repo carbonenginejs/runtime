@@ -3,7 +3,7 @@ import test from "node:test";
 import { Tr2ParticleSystem } from "../../npm/dist/trinity/index.js";
 import { NotifyModified } from "../../npm/dist/blue/index.js";
 
-test("particle batch handles sorting, clock rebasing and both emitter notifications", () =>
+test("particle notifications handle sorting, clock rebasing and both emitters", () =>
 {
   const system = new Tr2ParticleSystem();
   try
@@ -27,7 +27,8 @@ test("particle batch handles sorting, clock rebasing and both emitter notificati
     assert.equal(system._lastUpdate, 110_000_000);
     system.requiresSorting = false;
     system.useSimTimeRebase = false;
-    system.OnModified(["requiresSorting", "useSimTimeRebase"]);
+    system.OnModified("requiresSorting");
+    system.OnModified("useSimTimeRebase");
     assert.equal(system._indexes.length, 0);
     system.useSimTimeRebase = true;
     system.OnModified("useSimTimeRebase");

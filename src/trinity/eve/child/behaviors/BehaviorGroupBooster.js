@@ -468,39 +468,40 @@ export class BehaviorGroupBooster extends IRoot
    * ambient flare effect is registered (InitializeHaloFlare /
    * InitializeAmbientFlare) and the templates rebuilt; a removed one clears its
    * flare list; any other member rebuilds the templates.
-   *
-   * @adapted JavaScript coalesces changed names into one call, so each name
-   *   takes Carbon's branch and the batch rebuilds once, before the clears.
+   * @implemented
+   * @param {string} value The modified member.
+   * @returns {boolean} True.
    */
-
   OnModified(value)
   {
-    let clearHalo = false, clearAmbient = false, setup = false;
-    for (const name of Array.isArray(value) ? value : [value])
+    if (IsMatch(value, "haloFlareEffect"))
     {
-      if (IsMatch(name, "haloFlareEffect"))
+      if (this.haloFlareEffect !== null)
       {
-        if (this.haloFlareEffect)
-        {
-          this._InitializeHaloFlare();
-          setup = true;
-        }
-        else clearHalo = true;
+        this._InitializeHaloFlare();
+        this.SetupQuads();
       }
-      else if (IsMatch(name, "ambientFlareEffect"))
+      else
       {
-        if (this.ambientFlareEffect)
-        {
-          this._InitializeAmbientFlare();
-          setup = true;
-        }
-        else clearAmbient = true;
+        this._haloFlares.length = 0;
       }
-      else setup = true;
     }
-    if (setup) this.SetupQuads();
-    if (clearHalo) this._haloFlares.length = 0;
-    if (clearAmbient) this._ambientFlares.length = 0;
+    else if (IsMatch(value, "ambientFlareEffect"))
+    {
+      if (this.ambientFlareEffect !== null)
+      {
+        this._InitializeAmbientFlare();
+        this.SetupQuads();
+      }
+      else
+      {
+        this._ambientFlares.length = 0;
+      }
+    }
+    else
+    {
+      this.SetupQuads();
+    }
     return true;
   }
 

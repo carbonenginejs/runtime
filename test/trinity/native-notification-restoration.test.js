@@ -20,7 +20,7 @@ test("primitive color notification updates real line endpoints; unrelated edits 
   assert.deepEqual([...lines.lines[0].color2], [0,0,1,1]);
 });
 
-test("bounding notifications rebuild geometry and forward batched color to the native base", t =>
+test("bounding notifications rebuild geometry and forward color to the native base", t =>
 {
   const context = Tr2RenderContext_GetMainThreadRenderContext(), previous = context.GetRenderContextAL();
   const al = new Tr2RenderContextALStub();
@@ -35,7 +35,8 @@ test("bounding notifications rebuild geometry and forward batched color to the n
   bounds.OnModified("name");
   assert.equal(bounds.lines[0], before);
   bounds.color.set([0.25,0.5,1,1]);
-  assert.equal(bounds.OnModified(["minBounds", "color"]), true);
+  assert.equal(bounds.OnModified("minBounds"), true);
+  assert.equal(bounds.OnModified("color"), true);
   assert.notEqual(bounds.lines[0], before);
   assert.equal(bounds.lines.length, 12);
   assert.equal(bounds.triangles.length, 12);
@@ -74,7 +75,7 @@ test("stretch display notification changes actual light-owner registration", () 
     stretch.display = false;
     stretch.OnModified("name");
     assert.ok(registry.GetComponents(EveComponentType.LightOwner).includes(stretch));
-    assert.equal(stretch.OnModified(["display", "name"]), true);
+    assert.equal(stretch.OnModified("display"), true);
     assert.equal(registry.GetComponents(EveComponentType.LightOwner).includes(stretch), false);
     stretch.display = true;
     NotifyModified(stretch, "display");
@@ -101,7 +102,7 @@ test(`${Type.name} initializes and recreates on notification with native refusal
     const first = owner.GetGpuBuffer().TrinityALImpl_GetObject();
     owner.count = 8;
     assert.equal(owner.GetCount(), 4, "raw assignment alone must not recreate");
-    assert.equal(owner.OnModified(["count", "creationFlags"]), true);
+    assert.equal(owner.OnModified("count"), true);
     assert.equal(owner.GetCount(), 8);
     assert.equal(first.IsRegistered(), false);
     const second = owner.GetGpuBuffer().TrinityALImpl_GetObject();

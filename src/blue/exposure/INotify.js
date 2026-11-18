@@ -53,11 +53,11 @@ CjsSchema.exposure.interface("INotify")(INotify);
  * That collapses all nine overloads into one comparison and removes the trap
  * the overloads exist to prevent, since a name has no wrapper to look past.
  *
- * @param {string|string[]|null} propertyName The argument `OnModified` received.
+ * @param {string|null} propertyName The argument `OnModified` received.
  * @param {string} name The member being tested for.
  * @returns {boolean} True when that member is the one that changed.
  */
 export function IsMatch(propertyName, name)
 {
-  return Array.isArray(propertyName) ? propertyName.includes(name) : propertyName === name;
+  return propertyName === name;
 }

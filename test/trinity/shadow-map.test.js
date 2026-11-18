@@ -93,7 +93,8 @@ test("setup, notification, and dynamic split transitions preserve Carbon behavio
   // Carbon OnModified matches the notified members (Tr2ShadowMap.cpp:66-93).
   shadowMap.debugColorSplit = true;
   shadowMap.shadowSplitMode = core.Tr2ShadowMap.ShadowSplitMode.DYNAMIC;
-  shadowMap.OnModified([ "debugColorSplit", "shadowSplitMode" ]);
+  shadowMap.OnModified("debugColorSplit");
+  shadowMap.OnModified("shadowSplitMode");
   assert.equal(shadowMap.cascadeEffect.GetOption("SHADOW_DEBUG_MODE"), "SDM_COLOR");
   shadowMap.UpdateSplitValues(25, 400);
   assertArrayNear(
@@ -110,7 +111,8 @@ test("setup, notification, and dynamic split transitions preserve Carbon behavio
 
   shadowMap.shadowSplitMode = core.Tr2ShadowMap.ShadowSplitMode.STATIC;
   shadowMap.debugColorSplit = false;
-  shadowMap.OnModified([ "shadowSplitMode", "debugColorSplit" ]);
+  shadowMap.OnModified("shadowSplitMode");
+  shadowMap.OnModified("debugColorSplit");
   assert.equal(shadowMap.SplitNr0, 25);
   assert.equal(shadowMap.cascadeEffect.GetOption("SHADOW_DEBUG_MODE"), "SDM_NONE");
   // Another member's notification only refreshes the split count, as Carbon's does.

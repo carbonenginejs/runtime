@@ -109,17 +109,18 @@ test("uniqueness clones current authored edits and graph topology, with a fresh 
   assert.equal(manager.requests.length, 1);
 });
 
-test("coalesced path and unique edits reload once; unrelated edits and equal writes do nothing", async t =>
+test("path and unique edits each take their branch; unrelated edits and equal writes do nothing", async t =>
 {
   const resource = new WodPlaceableRes(), { owner, manager } = setup(t, () => resource), value = owner();
   value.placeableRes = new WodPlaceableRes();
   const clone = t.mock.method(blue.classes, "CloneTo"), notify = t.mock.method(value, "OnModified");
   CjsSchema.setValues(value, { isUnique: true, placeableResPath: "res:/new.black" });
-  assert.equal(manager.requests.length, 1); assert.equal(clone.mock.callCount(), 0);
+  // placeableResPath loads; isUnique then finds no resource yet and loads again, superseding the first.
+  assert.equal(manager.requests.length, 2); assert.equal(clone.mock.callCount(), 0);
   await tick(); assert.equal(value.placeableRes, resource);
   CjsSchema.setValues(value, { isUnique: true, placeableResPath: "res:/new.black" });
   NotifyModified(value, ["transform", "name"]);
-  assert.equal(manager.requests.length, 1); assert.equal(notify.mock.callCount(), 2);
+  assert.equal(manager.requests.length, 2); assert.equal(notify.mock.callCount(), 4);
 });
 
 test("missing current resource takes the uniqueness reload branch", async t =>

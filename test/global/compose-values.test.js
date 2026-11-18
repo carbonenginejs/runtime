@@ -192,7 +192,7 @@ test("a write marks dirty and the settle clears it", () =>
   assert.equal(thing.IsDirty(), true, "skipUpdate leaves it dirty for a later settle");
 });
 
-test("OnModified receives the changed notified field names together", () =>
+test("OnModified receives each changed notified field name in turn", () =>
 {
   const seen = [];
   const Fixture = declare({
@@ -206,7 +206,7 @@ test("OnModified receives the changed notified field names together", () =>
   };
 
   new Fixture().SetValues({ n: 1, name: "x" });
-  assert.deepEqual(seen, [[ "n", "name" ]]);
+  assert.deepEqual(seen, [ "n", "name" ]);
 });
 
 test("a positional OnModified override receives member identity", () =>

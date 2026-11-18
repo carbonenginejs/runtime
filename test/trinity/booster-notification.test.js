@@ -85,7 +85,7 @@ test("booster flares reach only renderers their stored hash was registered with 
   assert.equal(draw(booster, a).length, 0);
 });
 
-test("booster coalesced removal clears both lists through one values notification", t =>
+test("booster removal clears each list through its own notification", t =>
 {
   const booster = new BehaviorGroupBooster();
   CjsSchema.setValues(booster, {haloFlareEffect: effect(201), ambientFlareEffect: effect(202)});
@@ -94,14 +94,13 @@ test("booster coalesced removal clears both lists through one values notificatio
   assert.equal(booster._ambientFlares.length, 2);
   const modified = t.mock.method(booster, "OnModified");
   CjsSchema.setValues(booster, {haloFlareEffect: null, ambientFlareEffect: null});
-  assert.equal(modified.mock.callCount(), 1);
-  assert.deepEqual(modified.mock.calls[0].arguments[0], ["haloFlareEffect", "ambientFlareEffect"]);
+  assert.deepEqual(modified.mock.calls.map(call => call.arguments[0]), ["haloFlareEffect", "ambientFlareEffect"]);
   assert.equal(booster._haloFlares.length, 0);
   assert.equal(booster._ambientFlares.length, 0);
   assert.equal(draw(booster, renderer(t)).length, 0);
 });
 
-test("booster mixed replacements and removals rebuild once and keep detached lists empty", t =>
+test("booster mixed replacements and removals rebuild per member and keep detached lists empty", t =>
 {
   for (const detached of ["halo", "ambient"])
   {
@@ -116,13 +115,15 @@ test("booster mixed replacements and removals rebuild once and keep detached lis
       [`${retained}FlareEffect`]: replacement,
       [`${retained}FlareBrightness`]: 3
     });
-    assert.equal(setup.mock.callCount(), 1);
-    assert.equal(booster[`_${detached}Flares`].length, 0);
+    // The replacement and the brightness each rebuild the templates; the removal clears only (cpp:143-174).
+    assert.equal(setup.mock.callCount(), 2);
+    // A removal clears its list, but a later rebuild in the same edit resizes both lists (AdjustFlareLists,
+    // cpp:198-215), so the detached list's length follows member order; the draw below shows only the replacement.
     assert.equal(booster[`_${retained}Flares`].length, 1);
     const scene = renderer(t);
     booster.RegisterWithQuadRenderer(scene);
     assert.equal(draw(booster, scene)[0].material, replacement);
-    // The public explicit-notification entry point supports the same batched removal.
+    // The public explicit-notification entry point tells each member in turn.
     booster[`${retained}FlareEffect`] = null;
     NotifyModified(booster, ["haloFlareEffect", "ambientFlareEffect"]);
     assert.equal(booster._haloFlares.length, 0);

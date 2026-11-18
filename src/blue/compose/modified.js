@@ -30,8 +30,8 @@ export function NotifyModified(target, names, options = {})
 }
 
 /**
- * Calls the owner's `OnModified` once (INotify) and clears the dirty flag
- * unless the hook refuses or throws.
+ * Calls the owner's `OnModified` once per modified member, as Carbon's INotify does, and clears the dirty
+ * flag unless a call refuses or throws.
  * @param {object} target The owner.
  * @param {string[]|null} names The modified members; null for "everything".
  * @returns {boolean} Whether the hook accepted the edit.
@@ -44,13 +44,15 @@ export function dispatchModified(target, names)
     const hook = target.OnModified;
     try
     {
-        if (typeof hook === "function" && (names === null || names.length))
+        if (typeof hook === "function")
         {
-            const argument = names === null ? null : names.length === 1 ? names[0] : names.slice();
-            if (hook.call(target, argument) === false)
+            for (const name of names === null ? [ null ] : names)
             {
-                state.dirty = true;
-                return false;
+                if (hook.call(target, name) === false)
+                {
+                    state.dirty = true;
+                    return false;
+                }
             }
         }
     }

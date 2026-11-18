@@ -111,7 +111,7 @@ export class TriVariableParameter extends ITriEffectParameter
     {
       this.RebuildEffectHandles(this.cachedEffect);
     }
-    if (Array.isArray(propertyName) ? propertyName.some(name => name !== "name") : propertyName !== "name")
+    if (propertyName !== "name")
     {
       this.Initialize();
     }

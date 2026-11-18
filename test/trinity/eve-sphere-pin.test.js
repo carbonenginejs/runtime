@@ -96,14 +96,14 @@ test('index source uses LOD zero and truncates native output to uint16',()=>{
   const out=indices(tree(g),[1,0,0],0.2);assert.equal(out.primitives,1);assert.deepEqual(out.indices.slice(0,3),[0,1,2]);
 });
 
-test('pin hydration and coalesced notifications apply every changed native branch once',t=>{
+test('pin hydration and per-member notifications apply every changed native branch once',t=>{
   const {manager}=setup(t);const g=geometry();manager.resources.set('res:/sphere.gr2',g);
   const p=CjsSchema.from('EveSpherePin',{geometryResPath:'res:/sphere.gr2',pinEffectResPath:'res:/initial.fx',centerNormal:[1,0,0]});
   assert.equal(CjsGraph.cast(p,IInitialize),p);assert.equal(CjsGraph.cast(p,INotify),p);assert.equal(p._geometryResource,g);
   assert.equal(manager.requests.some(r=>r.path==='res:/initial.fx'),false,'native Initialize does not apply effect path');
   const notify=t.mock.method(p,'OnModified'),effect=t.mock.method(p.pinEffect,'SetEffectPathName');
   CjsSchema.setValues(p,{geometryResPath:'res:/other.gr2',pinEffectResPath:'res:/other.fx',centerNormal:[0,1,0],pinRadius:0.4,color:[0.2,0.3,0.4,0.5]});
-  assert.equal(notify.mock.callCount(),1);assert.equal(effect.mock.callCount(),1);assert.equal(p._geometryResource,manager.resources.get('res:/other.gr2'));
+  assert.deepEqual(notify.mock.calls.map(call=>call.arguments[0]),['geometryResPath','pinEffectResPath','centerNormal','pinRadius','color']);assert.equal(effect.mock.callCount(),1);assert.equal(p._geometryResource,manager.resources.get('res:/other.gr2'));
   near(p.boundingSphere,[0,1,0,0.4]);assert.equal(p._rebuildIndices,1);near(p.pinColor,[0.2,0.3,0.4,0.5]);
   p._rebuildIndices=0;CjsSchema.setValues(p,{pinRadius:0.7});near(p.boundingSphere,[0,1,0,0.7]);assert.equal(p._rebuildIndices,0);
 });
