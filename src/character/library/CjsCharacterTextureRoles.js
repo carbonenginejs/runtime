@@ -55,6 +55,7 @@ const TEXTURE_TIERS = [ [ "4k", "_4k" ], [ "2k", "" ], [ "512", "_512" ], [ "256
  *
  * Ours (no Carbon counterpart): Carbon ships no paper doll; the client's is Python. The name is a working name.
  */
+@meta.define("CjsCharacterTextureRoles")
 export class CjsCharacterTextureRoles
 {
 
