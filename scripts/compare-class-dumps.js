@@ -88,6 +88,25 @@ const NORMALISATIONS = [
     }
   },
   {
+    name: "the type facts C7b writes on a row and its item row: iid Color, Rotation, Matrix (Carbon's) and Path (ours) read as null; VARTYPE RAWSTRUCT 107, VALUES 108 and VALUESMAP 109 (ours) read as INVALID",
+    clause: "graph-plan § 2.2, \"A type writes its row\": a VARTYPE (ours from 100), iid (Carbon's Color, Rotation, Matrix, the class; ours Path; or null) and length (C7b)",
+    apply(dump)
+    {
+      const iids = new Set([ "Color", "Rotation", "Matrix", "Path" ]), ours = new Set([ 107, 108, 109 ]);
+      const normalise = row =>
+      {
+        if (row === null || typeof row !== "object" || Array.isArray(row)) return;
+        if (iids.has(row.iid)) row.iid = null;
+        if (ours.has(row.type)) row.type = 0;
+        normalise(row.item);
+      };
+      for (const record of Object.values(dump.classes ?? {}))
+      {
+        if (record !== null && typeof record === "object" && Array.isArray(record.memberTable)) record.memberTable.forEach(normalise);
+      }
+    }
+  },
+  {
     name: "the count of dist modules imported",
     clause: "C4b: the old graph formats (CjsGraphFormat, graph/core, CjsBlueGraph, graphbinary) are deleted; they held no class records",
     apply(dump)

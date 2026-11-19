@@ -105,7 +105,8 @@ export const EDITFLAGS = Object.freeze({
  *
  * Carbon: Be::VARTYPE (blueexposure/include/BlueTypes.h:216-262)
  *
- * Ours from 100 (the typed integer arrays Carbon has none for); Carbon's own end at VARTYPE_MAX.
+ * Ours from 100 (the typed integer arrays, a ported std::vector, an opaque native struct and the containers of values
+ * Carbon has none for); Carbon's own end at VARTYPE_MAX.
  */
 export const VARTYPE = Object.freeze({
   INVALID: 0,
@@ -151,7 +152,14 @@ export const VARTYPE = Object.freeze({
   UINT32ARRAY: 105,
   // Ours: a ported std::vector, of values or objects alike; its item row says which. Carbon's VARTYPE has none
   // (BlueTypes.h:216-262), so only our rows hold it.
-  STD_VECTOR: 106
+  STD_VECTOR: 106,
+  // Ours: an opaque native struct (`type.rawStruct`). Carbon cannot expose one: VarTypeForVariable has no trait for
+  // it (BlueTypeTraits.h:216-223).
+  RAWSTRUCT: 107,
+  // Ours: a list, and a map, of plain values. Carbon exposes no container of values: its IList and IBlueDict hold
+  // objects (BlueTypeTraits.h:376-389).
+  VALUES: 108,
+  VALUESMAP: 109
 });
 
 // Source: blueexposure/include/BlueTypes.h:421-425 (Be::LOADOBJECT_INIT_FLAG)

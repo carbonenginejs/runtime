@@ -15,7 +15,7 @@ Member lookup walks `chainTo`, as Carbon's walks `mParentClassInfo`; the prototy
 mutable instance storage.
 
 A compiled member is a `VarEntry` row, listed in every table and never copied. The graph sets `name`,
-`key` (a field), `index` (-1 for none), `role`, `type` (the VARTYPE; the row has no type-name field),
+`key` (a field), `index` (-1 for none), `role`, `type` (the VARTYPE; the row has no type-name field), `iid`,
 `handler`, `direct`, `length`, `bits`, `signed`, `ctor`, `item`, `flags`, `options`,
 `edgeKind`, `edgeType`, `collection` and `owner`; the schema's compile writes `edgeType` and `collection` too. `flags` is one integer: Carbon's `EDITFLAGS` from
 `global/consts`, and above `EDMASK` our `GraphMemberFlags.BINARY` and `RUNTIMEONLY`, which no value
@@ -23,7 +23,7 @@ operation reads, and `NULLABLE`, a value member that may hold null. A member tak
 access flags; READ alone refuses one.
 `edgeType` is always a list, the declared class first; empty is dynamic. A definition's member may name
 `row`, a row the record already holds (Blue's own, from its member table): the graph fills its fields on
-that row and leaves `name`, `key`, `index`, `type`, `signed` and `owner` as its maker set them.
+that row and leaves `name`, `key`, `index`, `type`, `iid`, `signed` and `owner` as its maker set them.
 
 A class with `ownValues` holds values that are not members, through `GetOwnValues`, `SetOwnValues`
 and `IsOwnValues`: its bags carry those names beside its members.

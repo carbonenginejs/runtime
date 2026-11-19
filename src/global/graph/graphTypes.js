@@ -19,7 +19,7 @@ function isPathLike(value)
 
 const scalar = (storage, handler, fields) => ({ storage, handler, ...fields });
 const integer = (storage, bits, signed) => ({ storage, handler: "long", direct: true, bits, signed });
-const floats = length => ({ storage: VARTYPE.FLOATARRAY, handler: "floatArray", length });
+const floats = (length, iid) => ({ storage: VARTYPE.FLOATARRAY, handler: "floatArray", length, ...(iid === undefined ? {} : { iid }) });
 const doubles = length => ({ storage: VARTYPE.DOUBLEARRAY, handler: "doubleArray", length });
 const integers = (storage, ctor, bits, signed, length = 0) => ({ storage, handler: "intArray", length, ctor, bits, signed });
 
@@ -27,6 +27,12 @@ const integers = (storage, ctor, bits, signed, length = 0) => ({ storage, handle
  * Every type name, as data: its storage kind, its handler, and what differs from others of that
  * kind. These are the `@type.*` names. A new name exists only if it changes a default, a widget
  * or a meaning.
+ *
+ * `iid` is what a row of the type holds in `VarEntry.iid` (graph plan § 2.2, "A type writes its row"). Carbon's
+ * MAP_ATTRIBUTE writes `GetBlueIID` of the member type (BlueExposureMacros.h:153): `Rotation` for a Quaternion,
+ * `Color` for a Color and `Matrix` for a Matrix (BlueTypeTraits.h:432-457, BlueClasses.cpp:32-35), and none for a
+ * Vector4. `Path` is ours: Carbon's path is a plain std::string. A row's VARTYPE, iid, sign and count are what
+ * `VarEntry.typeNameOf` reads back to a name.
  *
  * Modelled on: BLUE_DEFINE_TYPE_TRAIT (blueexposure/include/BlueTypeTraits.h:64-74,432).
  */
@@ -45,8 +51,8 @@ export const GRAPH_TYPES = {
   uint64: { storage: VARTYPE.UINT64, handler: "int64", bits: 64, signed: false },
   string: scalar(VARTYPE.STDSTRING, "string", { direct: true }),
   wstring: scalar(VARTYPE.STDWSTRING, "string", { direct: true }),
-  path: scalar(VARTYPE.STDSTRING, "string", { direct: true, check: isPathLike }),
-  wpath: scalar(VARTYPE.STDWSTRING, "string", { direct: true, check: isPathLike }),
+  path: scalar(VARTYPE.STDSTRING, "string", { direct: true, check: isPathLike, iid: "Path" }),
+  wpath: scalar(VARTYPE.STDWSTRING, "string", { direct: true, check: isPathLike, iid: "Path" }),
   expression: scalar(VARTYPE.STDSTRING, "string", { direct: true }),
   cstring: scalar(VARTYPE.CSTRING, "cstring"),
   wcstring: scalar(VARTYPE.WCSTRING, "cstring"),
@@ -59,10 +65,10 @@ export const GRAPH_TYPES = {
   vec2: floats(2),
   vec3: floats(3),
   vec4: floats(4),
-  quat: floats(4),
-  color: floats(4),
+  quat: floats(4, "Rotation"),
+  color: floats(4, "Color"),
   mat3: floats(9),
-  mat4: floats(16),
+  mat4: floats(16, "Matrix"),
   float32Array: floats(0),
   vec2d: doubles(2),
   vec3d: doubles(3),
@@ -79,13 +85,13 @@ export const GRAPH_TYPES = {
   rootRef: scalar(VARTYPE.IROOTPTR, "object"),
   rootWeak: scalar(VARTYPE.IROOTWEAKREF, "object"),
   root: scalar(VARTYPE.IROOT, "iroot"),
-  rawStruct: scalar(VARTYPE.IROOT, "iroot"),
+  rawStruct: scalar(VARTYPE.RAWSTRUCT, "iroot"),
   list: scalar(VARTYPE.IROOT, "list"),
   structList: scalar(VARTYPE.IROOT, "list"),
   map: scalar(VARTYPE.IROOT, "map"),
-  values: scalar(VARTYPE.IROOT, "values"),
+  values: scalar(VARTYPE.VALUES, "values"),
   array: scalar(VARTYPE.STD_VECTOR, "array"),
-  valuesMap: scalar(VARTYPE.IROOT, "valuesMap")
+  valuesMap: scalar(VARTYPE.VALUESMAP, "valuesMap")
 };
 
 /** The bag key that holds an object's metadata, as Carbon's readers name it (DictReader.cpp:186). */

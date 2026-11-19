@@ -246,7 +246,7 @@ export class CjsGraph
   /**
    * Compiles one member definition to the row every walk reads. A definition that names a `row`
    * the record already holds has that row filled, not copied: its maker's name, key, index,
-   * VARTYPE and sign stay, and only the graph's own fields are written.
+   * VARTYPE, IID and sign stay, and only the graph's own fields are written.
    * Modelled on: Be::VarEntry (blueexposure/include/BlueTypes.h:326-376).
    *
    * One shape: the type's data copied flat, then name, flags and edge. JS keys replace offsets.
@@ -269,6 +269,8 @@ export class CjsGraph
       row.index = member.index ?? -1;
       row.type = (flags & GraphMemberFlags.BINARY) !== 0 ? VARTYPE.BINARYBLOCK : entry.storage;
       row.signed = entry.signed === true;
+      // The IID the definition gives (a container's interface, a reference's class), else the type's own.
+      row.iid = member.iid ?? entry.iid ?? null;
       row.enumType = member.enumType ?? null;
     }
     row.role = member.role ?? "attribute";

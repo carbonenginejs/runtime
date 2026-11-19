@@ -290,6 +290,8 @@ export function declaredMemberType(declared, key = undefined)
     result.type = trait.storage;
     result.signed = trait.signed === true;
     result.length = type.length ?? trait.length ?? 0;
+    // The IID Carbon's MAP_ATTRIBUTE writes for the member type, or ours (GRAPH_TYPES).
+    result.iid = trait.iid ?? null;
     return result;
   }
   if (kind === "rootRef") result.type = VARTYPE.IROOTPTR;
@@ -305,9 +307,11 @@ export function declaredMemberType(declared, key = undefined)
   {
     // A ported std::vector never reaches here: its trait (`array`, STD_VECTOR) answers above, whatever it holds.
     let itemType = kind === "map" ? type.valueType : type.itemType;
-    // A container of values (`type.vec4.list()`) has no VARTYPE: Carbon exposes no container of values.
+    // A container of values (`type.vec4.list()`) has a VARTYPE of ours, its graph type's: Carbon exposes no
+    // container of values. A set of values has none.
     if (isValueItem(itemType))
     {
+      if (graph.type === "values" || graph.type === "valuesMap") result.type = GRAPH_TYPES[graph.type].storage;
       result.length = type.length ?? 0;
       return result;
     }
@@ -383,6 +387,20 @@ function rowFor(previous, member)
 }
 
 /**
+ * A row's `mIID`: what `declaredMemberType` gives (a container's interface, a wrapper, the type's own IID), else the
+ * class a reference member holds, by registered name, else null. Both the schema's rows and the graph's take it.
+ *
+ * @param {object|string|Function|undefined} type The member's declared type.
+ * @param {{iid: (string|null)}} declared The member type `declaredMemberType` gave.
+ * @returns {string|null} The IID name.
+ */
+function rowIid(type, declared)
+{
+  const reference = type && (type.kind === "rootRef" || type.kind === "rootWeak") ? type.className : null;
+  return declared.iid ?? (typeof reference === "function" ? Schema.getClassName(reference) : reference || null);
+}
+
+/**
  * One exposed member or property row as a `VarEntry`, with the flags its exposure macro wrote.
  *
  * @param {Function} Constructor The class, for the property's accessors.
@@ -393,7 +411,6 @@ function rowFor(previous, member)
 function varEntryOf(Constructor, member, entry)
 {
   const type = member.type;
-  const reference = type && (type.kind === "rootRef" || type.kind === "rootWeak") ? type.className : null;
   entry.name = member.name;
   entry.key = member.key ?? member.name;
   const declared = declaredMemberType(type, member.key);
@@ -410,7 +427,7 @@ function varEntryOf(Constructor, member, entry)
   entry.edgeKind = declared.graph.edge !== null ? declared.graph.edge.kind : null;
   entry.edgeType = declared.edgeType;
   entry.structClass = declared.structClass;
-  entry.iid = declared.iid ?? (typeof reference === "function" ? Schema.getClassName(reference) : reference || null);
+  entry.iid = rowIid(type, declared);
   entry.description = member.jessica && member.jessica.description ? member.jessica.description : "";
   // Blue's stamp comes only from Carbon's exposure (`be`, which names its macro); ours (`meta.mapAttribute`, no macro) is
   // in the table but not Blue's.
@@ -629,15 +646,18 @@ function publishGraphDefinition(Constructor, name, schema, ci, rows)
  */
 function graphMember(field)
 {
+  const declared = declaredMemberType(field.type, field.key);
   return {
     name: field.name, key: field.key, index: field.index, role: field.role,
+    // The IID a row the graph makes holds; a row the compile made has it already.
+    iid: rowIid(field.type, declared),
     // The enum a row the graph makes keeps; a row the compile made has it already.
     enumType: field.enum?.enumType ?? null,
     flags: getDeclaredEditFlags(field)
       | (field.type?.binary === true ? GraphMemberFlags.BINARY : 0)
       | (field.type?.runtimeOnly === true ? GraphMemberFlags.RUNTIMEONLY : 0)
       | (field.type?.nullable === true ? GraphMemberFlags.NULLABLE : 0),
-    ...declaredMemberType(field.type, field.key).graph
+    ...declared.graph
   };
 }
 

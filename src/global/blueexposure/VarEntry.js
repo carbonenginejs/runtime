@@ -62,7 +62,8 @@ export class VarEntry
   /**
    * `mIID`: the interface or class a reference member holds, the interface a container member is (`IList`,
    * `IBlueDict`, `IBlueStructureList`), or the Blue math wrapper a wrapped member is persisted as, by registered
-   * name, or null.
+   * name; or the IID of a value member's type, Carbon's `Rotation`, `Color` and `Matrix` (BlueTypeTraits.h:432-457)
+   * and our `Path` (graph plan § 2.2); or null.
    *
    * @implemented
    */
@@ -415,22 +416,24 @@ export class VarEntry
   static chooserResolver = null;
 
   /**
-   * Ours: the type names a row's VARTYPE, iid and length are read back to: each name with its `storage` VARTYPE and
-   * fixed `length`, in the order the first of two names that agree is returned. The graph's type table, handed in
-   * when the schema loads, since this layer imports nothing of the graph. Null before.
+   * Ours: the type names a row's VARTYPE, iid, sign and length are read back to: each name with its `storage`
+   * VARTYPE, its `iid`, whether it is `signed` and its fixed `length`, in the order the first of two names that agree
+   * is returned. The graph's type table, handed in when the schema loads, since this layer imports nothing of the
+   * graph. Null before.
    *
-   * @type {Object<string, {storage: number, length?: number}>|null}
+   * @type {Object<string, {storage: number, iid?: string, signed?: boolean, length?: number}>|null}
    */
   static typeNames = null;
 
   /**
-   * Ours: the readable type name of a row, derived from its VARTYPE, iid and length. A row stores no type name
+   * Ours: the readable type name of a row, derived from its VARTYPE, iid, sign and length. A row stores no type name
    * (graph plan § 2.2): an object member is named by its VARTYPE, a container by the interface Carbon's member has
    * (`IList`, `IBlueDict`, `IBlueStructureList`), a member persisted through a Blue math wrapper (an IROOT with
    * any other iid and a count) by the float type of that count, and a value member by the first type name whose
-   * VARTYPE and count agree. Where two names agree on all three, the first is returned.
+   * VARTYPE, sign and count agree, the one whose iid is the row's first. A row whose iid no name holds (a
+   * reference's class) takes a name that holds none. Where two names agree on all four, the first is returned.
    *
-   * Carbon switches on mType and needs no name.
+   * Carbon switches on mType and needs no name. The sign is ours: Carbon reads it from the C++ member type.
    *
    * @param {VarEntry} row A compiled row.
    * @returns {string} The type name, or "invalid" when no name agrees.
@@ -439,13 +442,14 @@ export class VarEntry
   static typeNameOf(row)
   {
     if (VarEntry.typeNames === null) throw new TypeError("VarEntry.typeNameOf: the type names are not loaded.");
-    const { type, iid, length } = row;
+    const { type, iid, length, signed } = row;
     if (type === VARTYPE.IROOT && iid !== null)
     {
       if (Object.hasOwn(VarEntry._containerIids, iid)) return VarEntry._containerIids[iid];
-      if (length > 0) return VarEntry._firstTypeName(VARTYPE.FLOATARRAY, length);
+      // The wrapper's iid is not the value's: any float type of that count, the first if several.
+      if (length > 0) return VarEntry._firstTypeName(VARTYPE.FLOATARRAY, length, undefined, false);
     }
-    return VarEntry._firstTypeName(type, length);
+    return VarEntry._firstTypeName(type, length, iid, signed);
   }
 
   /**
@@ -457,23 +461,36 @@ export class VarEntry
   static _containerIids = { IList: "list", IBlueDict: "map", IBlueStructureList: "structList" };
 
   /**
-   * Ours: the first type name with this VARTYPE and count; a name with no fixed count takes any count.
+   * Ours: the first type name with this VARTYPE and sign whose iid and count agree. A name with the row's iid comes
+   * before one with none, and a name with the row's count before one with no fixed count, which takes any.
    *
    * @param {number} type A VARTYPE.
    * @param {number} length The row's count.
+   * @param {string|null|undefined} iid The row's iid; undefined takes a name with any iid.
+   * @param {boolean} signed The row's sign.
    * @returns {string} The name, or "invalid".
    */
-  static _firstTypeName(type, length)
+  static _firstTypeName(type, length, iid, signed)
   {
-    let any = null;
+    let found = "invalid", rank = 4;
     for (const name in VarEntry.typeNames)
     {
       const trait = VarEntry.typeNames[name];
-      if (trait.storage !== type) continue;
-      if ((trait.length ?? 0) === length) return name;
-      if (any === null && !trait.length) any = name;
+      if (trait.storage !== type || (trait.signed === true) !== signed) continue;
+
+      const traitIid = trait.iid ?? null, fixed = trait.length ?? 0;
+      const sameIid = iid === undefined || traitIid === iid;
+      if ((!sameIid && traitIid !== null) || (fixed !== 0 && fixed !== length)) continue;
+
+      // 0: iid and count agree; 1: iid agrees, any count; 2: the name has no iid; 3: no iid, any count.
+      const at = (sameIid ? 0 : 2) + (fixed === length ? 0 : 1);
+      if (at < rank)
+      {
+        found = name;
+        rank = at;
+      }
     }
-    return any ?? "invalid";
+    return found;
   }
 
   /**

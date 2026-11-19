@@ -34,12 +34,18 @@ test("declared types give Carbon's VARTYPE, a container's interface and its stor
   assert.deepEqual(facts({ kind: "set", itemType: { kind: "rootRef" } }), { type: VARTYPE.IROOT, collection: "set", iid: null });
   assert.deepEqual(facts({ kind: "array", itemType: "EveLocator" }), { type: VARTYPE.STD_VECTOR, collection: "array", iid: null });
   assert.deepEqual(facts({ kind: "structList", className: "EveLocator" }), { type: VARTYPE.IROOT, collection: "list", iid: "IBlueStructureList" });
-  // A std::vector of values is STD_VECTOR too; any other container of values has no VARTYPE, as Carbon has none.
+  // A std::vector of values is STD_VECTOR too; a list of values has our VALUES, as Carbon has none, which Blue's
+  // readers have no handler for.
   assert.deepEqual(facts({ kind: "array", itemType: "vec4" }), { type: VARTYPE.STD_VECTOR, collection: "array", iid: null });
   assert.equal(declaredMemberType({ kind: "array", itemType: "uint32", length: 4 }).length, 4);
-  assert.deepEqual(facts({ kind: "list", itemType: { kind: "float32" } }), { type: VARTYPE.INVALID, collection: "list", iid: null });
-  assert.equal(declaredMemberType({ kind: "path" }).type, VARTYPE.STDSTRING);
-  assert.equal(declaredMemberType({ kind: "wpath" }).type, VARTYPE.STDWSTRING);
+  assert.deepEqual(facts({ kind: "list", itemType: { kind: "float32" } }), { type: VARTYPE.VALUES, collection: "list", iid: null });
+  // A value type's IID: Carbon's for a Quaternion, Color and Matrix (BlueTypeTraits.h:432-457), ours for a path.
+  assert.deepEqual(facts({ kind: "color" }), { type: VARTYPE.FLOATARRAY, collection: null, iid: "Color" });
+  assert.equal(declaredMemberType({ kind: "quat" }).iid, "Rotation");
+  assert.equal(declaredMemberType({ kind: "mat4" }).iid, "Matrix");
+  assert.equal(declaredMemberType({ kind: "vec4" }).iid, null);
+  assert.deepEqual(facts({ kind: "path" }), { type: VARTYPE.STDSTRING, collection: null, iid: "Path" });
+  assert.deepEqual(facts({ kind: "wpath" }), { type: VARTYPE.STDWSTRING, collection: null, iid: "Path" });
   // MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK is the only binary block (BlueExposureMacros.h:157-161).
   assert.equal(declaredMemberType({ kind: "uint8", binary: true }).type, VARTYPE.BINARYBLOCK);
   assert.equal(declaredMemberType({ kind: "typedArray", arrayType: "Uint32Array" }).type, VARTYPE.UINT32ARRAY);
