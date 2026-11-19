@@ -50,7 +50,7 @@ test("the public decorator surface has one namespace per vocabulary and preserve
     for (const name of ["define", "hideInherited"])
         assert.equal(Object.hasOwn(type, name), false, "class declaration is flat: " + name);
     // The target class-origin vocabulary coexists with the legacy Blue stamps.
-    for (const name of ["carbon", "interface", "inherit", "notUsed"]) assert.equal(typeof meta[name], "function");
+    for (const name of ["interface", "inherit", "notUsed"]) assert.equal(typeof meta[name], "function");
     // Status-only markers are JSDoc tags (decorator-upgrade.md § 00, 2026-10-30).
     for (const name of ["implemented", "adapted", "notImplemented", "notSupported", "renamed", "cjs"]) assert.equal(Object.hasOwn(meta, name), false, "tag, not decorator: " + name);
     assert.equal(Object.hasOwn(meta, "ours"), false);

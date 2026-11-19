@@ -67,7 +67,24 @@ test("methods declared on a Carbon base resolve, and a nested class is found by 
         @target.define('Child') class Child { Shared(){} }`, "src/Child.js", facts)), []);
     assert.deepEqual(origin(inspect(`import {meta} from '#schema';
         /** Carbon: Outer::Inner (native/Outer.h:1) */ class Inner { Step(){} }
-        meta.carbon('Outer::Inner')(Inner);`, "src/Inner.js", facts)), []);
+        meta.define('Outer::Inner')(Inner);`, "src/Inner.js", facts)), []);
+});
+
+test("a class @carbon tag makes its define name the Carbon class; without it the class is ours", () =>
+{
+    assert.deepEqual(origin(inspect(`import {meta} from '#schema';
+        /** @carbon */ class Example { Call(){} Extra(){} }
+        meta.define('Native')(Example);`)), [ "Extra" ]);
+    assert.deepEqual(origin(inspect(`import {meta} from '#schema';
+        /**
+         * Unexposed.
+         *
+         * @carbon
+         */
+        @meta.define({ name: "Native" }) class Example { Call(){} Extra(){} }`)), [ "Extra" ]);
+    assert.deepEqual(origin(inspect(`import {meta} from '#schema';
+        class Example { Call(){} Extra(){} }
+        meta.define('Native')(Example);`)), []);
 });
 
 test("a be.define bag names the Carbon class", () =>
@@ -79,8 +96,8 @@ test("a be.define bag names the Carbon class", () =>
 test("direct static and prototype metadata retain factory rename arguments", () =>
 {
     const findings = inspect(`import {meta} from '#schema';
-        class Example { static Call() {} Call() {} static renamed() {} }
-        meta.carbon('Native')(Example);
+        /** @carbon */ class Example { static Call() {} Call() {} static renamed() {} }
+        meta.define('Native')(Example);
         meta.renamed('Call')(Example, 'renamed');`);
     assert.deepEqual(origin(findings), []);
 });

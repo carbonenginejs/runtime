@@ -99,14 +99,6 @@ export class ClassInfo
   rtti = null;
 
   /**
-   * Ours: whose class this is (see `ClassInfo.Origin`), from its define decorator and never from an author.
-   *
-   * @cjs Carbon's registry holds only its own exposed classes, so its record has no such field.
-   * @type {string}
-   */
-  origin = "CJS";
-
-  /**
    * `ClassRegistration::mCreateFn`: makes an instance, or answers null to refuse (ClassRegistrarNullFactory).
    * It is the factory of the class's first live registration, as the registry keeps the first of a name; null
    * while the class has none.
@@ -373,16 +365,14 @@ export class ClassInfo
   }
 
   /**
-   * Ours: whose a class, a member row or a method is. BLUE is Carbon's and exposed (`be.define`, a
-   * `be.map*` row). BLUE_IMPOSTER is ours, exposed as Blue is (`meta.define`, a `meta.map*` row): values
-   * carry it beside BLUE, Blue's files do not. CARBON is Carbon's and not exposed (`meta.carbon`). CJS is a
-   * typed member with no exposure, which only our own walks enter. For a row or a method it names whose exposure
-   * wrote it, so neither is ever CARBON: a `meta.map*` row on a `meta.carbon` class is BLUE_IMPOSTER.
+   * Ours: whose a member row or a method is. BLUE is Carbon's and exposed (a `be.*` row). BLUE_IMPOSTER is ours,
+   * exposed as Blue is (a `meta.*` row): values carry it beside BLUE, Blue's files do not. CJS is a typed member
+   * with no row, which only our own walks enter. A class has no origin of its own.
    *
    * @cjs Carbon has one origin, itself.
    * @enum {string}
    */
-  static Origin = Object.freeze({ BLUE: "BLUE", BLUE_IMPOSTER: "BLUE_IMPOSTER", CARBON: "CARBON", CJS: "CJS" });
+  static Origin = Object.freeze({ BLUE: "BLUE", BLUE_IMPOSTER: "BLUE_IMPOSTER", CJS: "CJS" });
 
   /**
    * Ours: the default `allowedOrigins` of Blue's readers, writers and walk, Carbon's rows only.

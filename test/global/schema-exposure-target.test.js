@@ -87,8 +87,7 @@ test("method macro variants preserve their alias; notUsed throws", () =>
         assert.deepEqual(Object.keys(new BlueClasses().GetTypeInfo(new Variant())[3]), ["alias"]);
     }
     CjsSchema.decorateMethod(Sample,"Skip",meta.notUsed);
-    meta.carbon(["NativeOne","NativeTwo"])(Sample);
-    assert.deepEqual(CjsSchema.getSchema(Sample).carbon,["NativeOne","NativeTwo"]);
+    meta.define("NativeOne")(Sample);
     assert.throws(() => new Sample().Skip(), /Skip/);
 });
 
@@ -119,13 +118,13 @@ test("both target inheritance namespaces retain composition and native method me
 {
     class Base { Call() { return 7; } }
     CjsSchema.decorateMethod(Base, "Call", meta.note("probe"));
-    meta.carbon("TargetNativeBase")(Base);
+    meta.define("TargetNativeBase")(Base);
     class Exposed {}
     class Native {}
     exposure.inherit(Base)(Exposed);
     meta.inherit(Base)(Native);
     exposure.define("TargetInheritedExposed")(Exposed);
-    meta.carbon("TargetInheritedNative")(Native);
+    meta.define("TargetInheritedNative")(Native);
     for (const Constructor of [Exposed, Native])
     {
         assert.equal(new Constructor().Call(), 7);
@@ -341,7 +340,7 @@ test("standalone Stage-3 native identity still registers before its module is co
 {
     const schemaUrl = new URL("../../src/blue/schema/index.js", import.meta.url).href;
     const source = `import { meta, type } from ${JSON.stringify(schemaUrl)};
-        @meta.carbon("StandaloneNativeDonor")
+        @meta.define("StandaloneNativeDonor")
         export class Sample { @type.float32 value = 4; }`;
     const code = transformSync(source, { configFile: false, babelrc: false,
         plugins: [[decoratorsPlugin, { version: "2023-11" }]] }).code;
@@ -349,7 +348,6 @@ test("standalone Stage-3 native identity still registers before its module is co
     const { Sample } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
     assert.equal(getClassRegistrationRevision(), revision + 1);
     assert.equal(CjsSchema.getConstructor("StandaloneNativeDonor"), Sample);
-    assert.equal(CjsSchema.getSchema(Sample).carbon, "StandaloneNativeDonor");
     assert.equal(CjsSchema.getSchema(Sample).fields[0].name, "value");
     assert.equal(hasOwnInterfaceTable(Sample), false);
 });

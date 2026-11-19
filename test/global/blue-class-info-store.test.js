@@ -183,5 +183,4 @@ test("our own map rows are in the store and left out of the Blue view", () =>
   assert.equal(value.type, BlueRttiValue.Type.var);
   assert.equal(value.var.editFlags, 0x013);
   assert.equal(value.var.origin, ClassInfo.Origin.BLUE_IMPOSTER);
-  assert.equal(ci.origin, ClassInfo.Origin.BLUE_IMPOSTER, "a meta.define class is an imposter");
 });

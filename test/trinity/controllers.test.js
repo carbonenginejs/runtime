@@ -124,7 +124,8 @@ function assertCarbonMethod(ctor, methodName, status)
 {
   const method = CjsSchema.getMethod(ctor, methodName);
   const schema = CjsSchema.getSchema(ctor);
-  assertEquals(Boolean(schema.blue || schema.carbon), true, `${ctor.name} must declare its Carbon origin`);
+  // An unexposed Carbon class declares its origin with the @carbon JSDoc tag, which the decorator-target lint checks.
+  assertEquals(Boolean(schema.blue || CjsSchema.getClassName(ctor)), true, `${ctor.name} must be registered`);
   assertEquals(method?.carbon?.cjs, undefined, `${ctor.name}.${methodName} must remain a native method`);
   assertEquals(MarkerTag(CjsSchema.getClassName(ctor), methodName), status, `${ctor.name}.${methodName} should be marked ${status}`);
 }

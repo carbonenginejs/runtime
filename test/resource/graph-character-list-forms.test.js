@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
-import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import "../../npm/dist/blue/formats/graph/CjsBlueGraph.js";
 import { CjsCharacterDataListForm } from "../../npm/dist/character/model/source/CjsCharacterDataListForm.js";
@@ -12,18 +11,15 @@ import { CjsCharacterObjectBuilder } from "../../npm/dist/character/formats/CjsC
 // The shipped configuration validates every character source class, as the public builder entry does.
 import "../../npm/dist/character/index.js";
 
-test("real character list forms retain origin and QI facts while their declared record chain admits both forms", () =>
+test("real character list forms retain QI facts while their declared record chain admits both forms", () =>
 {
   class Root { forms = []; }
   const base = CjsGraph.getClassInfo(CjsCharacterDataListForm);
-  assert.equal(base.origin, ClassInfo.Origin.BLUE_IMPOSTER);
   assert.deepEqual([...base.interfaces], []);
   const root = new Root();
   for (const Type of [ CjsCharacterDataListFormPositional, CjsCharacterDataListFormRecords ])
   {
     const info = CjsGraph.getClassInfo(Type), value = new Type();
-    assert.equal(info.origin, ClassInfo.Origin.BLUE_IMPOSTER);
-    assert.equal(ClassInfo.valuesOrigins.includes(info.origin), true);
     assert.equal(info.parentClassInfo, base);
     assert.equal(info._typeDeclaration.chainTo, CjsCharacterDataListForm);
     assert.equal(info.declared.chainTo, base.declared.name);

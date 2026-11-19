@@ -141,6 +141,17 @@ test("meta.define(bag) declares ours: the same rows without Carbon's stamp", asy
     assert.equal(member.carbon, undefined);
 });
 
+test("a bag with a Carbon row after one of our rows throws; Carbon's rows first do not", async () =>
+{
+    await assert.rejects(load(`
+      @meta.define({ name: "BagProbeRowOrderBad", members: [ [ meta.ATTR, "ours", meta.READWRITE ], [ be.ATTR, "carbon", be.READWRITE ] ] })
+      export class RowOrderBad { @type.int32 ours = 0; @type.int32 carbon = 0; }`), /follows our row/);
+    const { RowOrderGood } = await load(`
+      @meta.define({ name: "BagProbeRowOrderGood", members: [ [ be.ATTR, "carbon", be.READWRITE ], [ meta.ATTR, "ours", meta.READWRITE ] ] })
+      export class RowOrderGood { @type.int32 ours = 0; @type.int32 carbon = 0; }`);
+    assert.deepEqual(CjsSchema.getSchema(RowOrderGood).exposureRows.map(row => row.name), [ "carbon", "ours" ]);
+});
+
 test("a row naming a method the class lacks, or an unknown kind, fails at class definition", async () =>
 {
     await assert.rejects(load(`@be.define({ name: "BagProbeNoMethod", members: [ [ be.METHOD, "Missing", be.WRAP ] ] }) export class A {}`), /no method "Missing"/);

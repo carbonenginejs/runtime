@@ -452,7 +452,6 @@ export function compileClassInfo(Constructor)
   COMPILED.add(Constructor);
   const previousParent = ci.parentClassInfo?.ctor ?? null;
 
-  ci.origin = schema.blue === true ? ClassInfo.Origin.BLUE : schema.carbon ? ClassInfo.Origin.CARBON : ClassInfo.Origin.BLUE_IMPOSTER;
   ci.interfaceTable = [];
   const previous = ci.memberTable;
   ci.memberTable = [];

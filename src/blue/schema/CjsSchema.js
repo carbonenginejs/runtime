@@ -1147,10 +1147,6 @@ export class CjsSchema
         // Status `abstract` AND the generated throwing body (ruling 2026-10-17);
         // `#impl.abstract` stays the status alone, for `_inheritedImplDecorators`.
         abstract: abstractDecorator(abstractParts(false)),
-        // New origin facts coexist with the legacy stamps until the migration.
-        carbon: names => isExposureBag(names)
-            ? exposureBagDecorator({ ...names, carbon: exposureName(names.name) }, false)
-            : carbonClassDecorator(names),
         notUsed: unusedMethodDecorator(),
         interface: nameOrBag => isExposureBag(nameOrBag) ? exposureBagDecorator(nameOrBag, false, true) : exposureClassDecorator(nameOrBag, true, false),
         inherit: (...Bases) => this.be.inherit(...Bases),
@@ -4086,7 +4082,7 @@ CjsSchema.meta.define(CjsBlueEnumRegistry, {
     ].map(name => [name, [CjsSchema.meta.adapted]]))
 });
 
-CjsSchema.meta.carbon("CcpLogChannel_t")(CcpLogChannel_t);
+CjsSchema.meta.define("CcpLogChannel_t")(CcpLogChannel_t);
 
 CjsSchema.meta.define("CjsSchema")(CjsSchema);
 
@@ -4303,6 +4299,14 @@ function exposureBagDecorator(bag, blue, identityOnly = false)
     if (!Array.isArray(members)) throw new TypeError(`${className}: exposure members are an array of rows.`);
     for (const list of [ inherit, interfaces ])
         if (list !== undefined && !Array.isArray(list)) throw new TypeError(`${className}: inherit and interfaces are arrays of classes.`);
+    // Ours come after Carbon's (graph plan § 2.1): a Carbon row after one of ours would move Carbon's member table.
+    const firstOurs = members.findIndex(row => Array.isArray(row) && typeof row[0] === "string" && row[0].startsWith(oursRowPrefix()));
+    if (firstOurs !== -1)
+    {
+        const late = members.findIndex((row, index) => index > firstOurs && Array.isArray(row) && typeof row[0] === "string"
+            && !row[0].startsWith(oursRowPrefix()));
+        if (late !== -1) throw new TypeError(`${className}: Carbon's row "${members[late][1]}" follows our row "${members[firstOurs][1]}"; ours come after Carbon's.`);
+    }
     const define = classDefinitionDecorator({ name: className, ...(blue ? { blue: true } : {}), ...(identityOnly ? { interface: true } : {}), ...rest });
     return function exposureBagClassDecorator(Constructor, context)
     {
@@ -4486,14 +4490,6 @@ function exposureClassDecorator(name, identityOnly, blue)
         if (!identityOnly) carbonInterfaceDecorator([])(Constructor, context);
         define(Constructor, context);
     };
-}
-
-/** Registers an unexposed native class identity; extra donors belong in class JSDoc. */
-function carbonClassDecorator(names)
-{
-    const identities = (Array.isArray(names) ? names : [ names ]).map(exposureName);
-    if (!identities.length) throw new TypeError("meta.carbon requires at least one native name.");
-    return classDefinitionDecorator({ name: identities[0], carbon: Array.isArray(names) ? identities : identities[0] });
 }
 
 /** Converts explicit native bits to the legacy flags without inferring ENUM/FLAGS from a type. */

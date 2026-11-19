@@ -23,7 +23,7 @@ async function load(source)
 test("a method mapped above a subclass lands in the subclass's own table, not the base's", async () =>
 {
     const { Base, Sub, Other } = await load(`
-      @meta.carbon("InhBase")
+      @meta.define("InhBase")
       export class Base { @meta.note("probe") Rebuild() { return 1; } @meta.note("probe") Other() { return 2; } }
       @be.mapMethodAndWrap("Rebuild")
       @be.define("InhSub")
@@ -65,7 +65,7 @@ test("methods take an array of names, and every method macro kind records its ow
 test("an inherited property is mapped by the subclass with its own flags", async () =>
 {
     const { Base, Sub } = await load(`
-      @meta.carbon("InhPropBase")
+      @meta.define("InhPropBase")
       export class Base {
         get partTag() { return 3; }
         get both() { return 1; }
@@ -89,7 +89,7 @@ test("an inherited property is mapped by the subclass with its own flags", async
 test("an inherited field is mapped as an attribute, with a chooser, or as a field property", async () =>
 {
     const { Sub, Base } = await load(`
-      @meta.carbon("InhAttrBase")
+      @meta.define("InhAttrBase")
       export class Base { @type.int32 plain = 0; @type.int32 chosen = 0; @type.uint32 owner = 0; }
       @be.define("InhAttrSub")
       @be.mapPropertyReadOnly__Field("owner")
@@ -132,14 +132,14 @@ test("below a member the name stays the optional exposed name and an array is re
     assert.throws(() => be.mapMethodAndWrap([ "A" ])(Base.prototype, "Go"), /array of names only above a class/);
     class Own { Go() {} }
     be.mapMethodAndWrap("go")(Own.prototype, "Go");
-    meta.carbon("InhOwn")(Own);
+    meta.define("InhOwn")(Own);
     assert.equal(CjsSchema.getSchema(Own).methods.find(m => m.name === "Go").exposure.name, "go");
 });
 
 test("the subclass's row is Carbon's complete row: its flags replace the base's instead of overlaying them", async () =>
 {
     const { Base, Sub } = await load(`
-      @meta.carbon("InhFlagBase")
+      @meta.define("InhFlagBase")
       export class Base { @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY) @type.boolean display = true; }
       @be.define("InhFlagSub")
       @be.mapAttribute(be.READWRITE | be.PERSIST, "display")

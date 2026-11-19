@@ -98,20 +98,30 @@ test("source indexing reads class donor annotations without crediting unrelated 
     await mkdir(carbonRoot, { recursive: true });
     await writeFile(join(packageRoot, "src", "Ported.js"), `
         import { meta as provenance } from '#schema';
-        @provenance.carbon(['Qualified::Native', 'MergedNative']) class Ported {}
-        class Explicit {}
-        CjsSchema.meta.carbon('ExplicitNative')(Explicit);
-        // meta.carbon('CommentOnly')(Explicit);
-        const text = "meta.carbon('StringOnly')(Explicit)";
-        other.carbon('Unrelated')(Explicit);
-        meta.carbon('UnknownTarget')(Missing);
-        meta.carbon(computed)(Explicit);
+        /** @carbon */ @provenance.define('Qualified::Native') class Ported {}
+        /** @carbon */ class Explicit {}
+        provenance.define('ExplicitNative')(Explicit);
+        // provenance.define('CommentOnly')(Explicit);
+        const text = "provenance.define('StringOnly')(Explicit)";
+        other.define('Unrelated')(Explicit);
+        provenance.define('UnknownTarget')(Missing);
+        provenance.define(computed)(Explicit);
         /** Modelled on: ModelledOnly (donor/Owner.h:1) */ class Modelled {}
         meta.define('Modelled')(Modelled);
+        /** @carbon */ class Tagged {}
+        provenance.define('TaggedNative')(Tagged);
+        /**
+         * A tagged bag.
+         *
+         * @carbon
+         */
+        @provenance.define({ name: 'TaggedBag', members: [] }) class TaggedBag {}
+        class Untagged {}
+        provenance.define('UntaggedOurs')(Untagged);
     `);
     const { classes } = await sourceIndex(packageRoot, carbonRoot);
-    for (const donor of ['Qualified::Native', 'MergedNative', 'ExplicitNative'])
+    for (const donor of ['Qualified::Native', 'ExplicitNative', 'TaggedNative', 'TaggedBag'])
         assert.ok(classes.get(donor).some(entry => entry.declared), donor);
-    for (const donor of ['CommentOnly', 'StringOnly', 'Unrelated', 'UnknownTarget', 'ModelledOnly'])
+    for (const donor of ['CommentOnly', 'StringOnly', 'Unrelated', 'UnknownTarget', 'ModelledOnly', 'UntaggedOurs'])
         assert.equal(classes.has(donor), false, donor);
 });

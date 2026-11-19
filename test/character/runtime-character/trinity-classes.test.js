@@ -213,7 +213,7 @@ test("native skinned-object LOD helper selects whole models at exact thresholds"
   new Tr2SkinnedObjectLod();
   // Every class registers its name (class-ownership.md, Class-shape rules), native helpers included.
   assert.equal(CjsSchema.getConstructor("Tr2SkinnedObjectLod"), Tr2SkinnedObjectLod);
-  // Origin comes from the class (meta.carbon registers it); the method's own record carries its state.
+  // Origin comes from the class (its define registers it); the method's own record carries its state.
   assert.equal(CjsSchema.getClassName(Tr2SkinnedObjectLod), "Tr2SkinnedObjectLod");
   assert.equal(MarkerTag("Tr2SkinnedObjectLod", "SetLOD"), "implemented");
 

@@ -33,8 +33,6 @@ for (const late of [ false, true ])
     const selection = CjsGraph.compileSelection({ matchClass: info => info === childInfo });
     const baseInfo = CjsGraph.getClassInfo(Base);
     assert.equal(CjsGraph.getClassInfo(Child), childInfo);
-    assert.equal(baseInfo.origin, "BLUE_IMPOSTER");
-    assert.equal(childInfo.origin, "BLUE_IMPOSTER");
     assert.deepEqual([...baseInfo.interfaces], []);
     assert.equal(childInfo.interfaces.has(baseName), false);
     assert.equal(childInfo.declared.chainTo, baseName);
