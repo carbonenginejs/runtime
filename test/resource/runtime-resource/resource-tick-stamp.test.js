@@ -52,8 +52,6 @@ test("Update stamps the tick, and a plain KeepAlive avoids MotherLode lookup", a
   resource.IsGood();
   assert.equal(resource._lastUsedTime, 2000);
   assert.equal(renewals, 0);
-  resource.KeepAlive({ time: 2100 });
-  assert.equal(renewals, 1);
 });
 
 

@@ -676,11 +676,10 @@ export class BlueAsyncRes
    * Renew use; only a policy-purged resource revives, through its native Reload.
    *
    * @adapted
-   * @param {object} [options] Deterministic activity values for tools/tests.
    */
-  KeepAlive(options = undefined)
+  KeepAlive()
   {
-    blue.resMan._KeepResourceAlive(this, options);
+    blue.resMan._KeepResourceAlive(this);
   }
 }
 

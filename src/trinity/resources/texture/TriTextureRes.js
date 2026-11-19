@@ -360,11 +360,10 @@ export class TriTextureRes extends BlueAsyncRes
    *
    * @cjs
    * @adapted A wrapper in use keeps its target's device residency; Carbon holds the target by reference and never expires it.
-   * @param {object} [options] Deterministic activity values for tools/tests.
    */
-  KeepAlive(options = undefined)
+  KeepAlive()
   {
-    super.KeepAlive(options);
+    super.KeepAlive();
     if (this.wrappedRenderTarget) this.wrappedRenderTarget.KeepAlive();
   }
 

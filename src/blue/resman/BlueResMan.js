@@ -3264,15 +3264,14 @@ export class BlueResMan
    * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
-   * @param {object} [options] Existing MotherLode activity frame/time overrides.
    * @returns {void}
    */
-  _KeepResourceAlive(resource, options)
+  _KeepResourceAlive(resource)
   {
     // Render-target wrappers and directly built textures have no MotherLode identity.
     if (!resource.GetPath()) return;
-    if (options === undefined && this.activityTime > 0) resource._lastUsedTime = this.activityTime;
-    else this._LodeOf(resource).KeepAlive(getMotherLodeKey(resource.GetPath(), resource.GetExt()), options || {});
+    if (this.activityTime > 0) resource._lastUsedTime = this.activityTime;
+    else this._LodeOf(resource).KeepAlive(getMotherLodeKey(resource.GetPath(), resource.GetExt()), {});
     if (!resource._isPurged || resource._revivalAttempts >= this.maxReloadAttempts) return;
 
     const lode = this._LodeOf(resource);

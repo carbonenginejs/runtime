@@ -234,10 +234,10 @@ export class CjsAudioRes extends BlueAsyncRes
     }
 
     /** Renews both the child identity and its shared backing identity. */
-    KeepAlive(options = {})
+    KeepAlive()
     {
-        super.KeepAlive(options);
-        this._backing?.KeepAlive(options);
+        super.KeepAlive();
+        this._backing?.KeepAlive();
         return this;
     }
 
@@ -245,13 +245,12 @@ export class CjsAudioRes extends BlueAsyncRes
      * Renews the child identity and the shared backing payload lease.
      *
      * @implemented
-     * @param {object} [options={}] Existing activity frame/time overrides.
      * @returns {CjsAudioRes} This logical resource.
      */
-    KeepPayloadAlive(options = {})
+    KeepPayloadAlive()
     {
-        super.KeepAlive(options);
-        if (this._backing) this._backing.KeepAlive(options);
+        super.KeepAlive();
+        if (this._backing) this._backing.KeepAlive();
         return this;
     }
 
