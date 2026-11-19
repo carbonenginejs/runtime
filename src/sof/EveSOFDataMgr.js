@@ -7,7 +7,7 @@ import { ccpHashFnv1 } from "#utils";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.cpp
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr_Blue.cpp
 import { CjsGraph } from "../global/graph/CjsGraph.js";
-import { CjsSchema } from "#schema";
+import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
 import { BeObjectMetadata } from "#blue";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
@@ -735,7 +735,7 @@ function projectJsonValue(value, stack = new Set())
         return projected === OMIT_JSON_VALUE ? null : projected;
       });
     }
-    if (CjsSchema.getClassName(value.constructor))
+    if (ClassInfo.getData(value.constructor) !== null)
     {
       return projectJsonValue(
         CjsGraph.get(value, { full: true, persistOnly: false, refs: true, typeTags: true }),
@@ -1287,7 +1287,7 @@ function getHullLightType(value)
 
 function getStableClassName(value)
 {
-  return String(CjsSchema.getClassName(value?.constructor) ?? value?._sourceClassName ?? "");
+  return String(ClassInfo.getData(value?.constructor)?.classId ?? value?._sourceClassName ?? "");
 }
 
 function projectLocatorSet(value, target, state)

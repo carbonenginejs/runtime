@@ -8,8 +8,9 @@ import { GenerateBoosterLightPhase } from "#utils/boosterLightPhase";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOF.h
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOF_Blue.cpp
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { CjsGraph } from "../global/graph/CjsGraph.js";
+import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
@@ -1066,7 +1067,8 @@ export class EveSOF extends IRoot
 
   _BuildChild(owner, dnaString, partTag, transform, options, collectOnly = false)
   {
-    const isModel = owner != null && CjsSchema.getConstructor(CjsSchema.getClassName(owner.constructor)) === owner.constructor;
+    // A live object has its class's record; a values graph is a plain object, which has none.
+    const isModel = owner != null && ClassInfo.getData(owner.constructor) !== null;
     const source = isModel
       ? CjsGraph.get(owner, { full: true, persistOnly: false, refs: true, forceTypeTags: true })
       : owner;
@@ -4798,16 +4800,32 @@ function boosterLightPosition(transform, lightOffset)
  */
 function DeclaredPlacement(kind, fields, placement)
 {
-  const Constructor = CjsSchema.getConstructor(kind);
-  if (!Constructor) return placement;
+  const info = ClassInfo.getData(kind);
+  if (info === null) return placement;
   const usesSRT = fields?.useSRT !== false;
   const declared = {};
   for (const [ name, value ] of Object.entries(placement))
   {
     if (!usesSRT && SRT_MEMBERS.has(name)) continue;
-    if (CjsSchema.getField(Constructor, name)) declared[name] = value;
+    if (HasRowNamed(info, name)) declared[name] = value;
   }
   return declared;
+}
+
+/**
+ * Whether the class or one of its exposure parents has a row of this name, Carbon's or ours, exposed or not
+ * (`EveChildTransform.translation` is a member of ours with no exposure): the rows the values reader takes, walked
+ * as Carbon's FindEntry walks `mParentClassInfo` by name (IRootReader.cpp:304-318).
+ *
+ * @param {ClassInfo} info The class's record.
+ * @param {string} name The member's name.
+ * @returns {boolean} True when a row has the name.
+ */
+function HasRowNamed(info, name)
+{
+  // A record with no definition has compiled no rows.
+  for (const row of ClassInfo.ready(info).compiled?.members ?? []) if (row.name === name) return true;
+  return false;
 }
 
 /** The placement members `EveChildTransform::Setup` writes only under `m_useSRT`. */
