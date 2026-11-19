@@ -1,41 +1,38 @@
-import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
+import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { ResourceHandlerMode } from "../global/consts/resourceHandlerMode.js";
-import { BlueClasses } from "./exposure/BlueClasses.js";
+
+/**
+ * The one selection GetResources walks: classes whose instances are resources, entered through every typed member
+ * that keeps its target alive (graph plan § 2.5). That is embed, ref and refWeak: refWeak is Carbon's IROOTPTR, a
+ * strong reference that Destruct does not end, and it is how a texture parameter holds its texture. A weak member
+ * (Carbon's IROOTWEAKREF) is never followed, and a structure list is never entered: its items are records, not
+ * objects.
+ *
+ * @type {object}
+ */
+const resourceSelection = CjsGraph.compileSelection({
+  matchClass: info => info.ctor.resourceHandlerMode === ResourceHandlerMode.RESOURCE,
+  edges: [ "embed", "ref", "refWeak" ],
+  acceptMember: member => member.iid !== "IBlueStructureList"
+});
 
 /**
  * Collects the unique resources reachable from an object, including a
  * resource root, and follows resource dependencies, since resources are graph
  * edges like any other. Replaces the supplied array's contents and returns it.
  *
- * Ours: Carbon has no such collector. The walk is the shape of Carbon's Find
- * functions (`FindInterface`, Find.cpp:352-396): an explicit stack, each object
- * visited once, children from `BlueClasses.enumerateChildren__OnChild` (the static body
- * of `blue.EnumerateChildren`; importing the `blue` instance here would be an
- * import cycle, since the holder's resource manager imports this module). Resources are listed
- * in that visit order.
+ * Ours: Carbon has no such collector. It is a thin wrapper over the graph's
+ * compiled selection (`CjsGraph.select`), which visits each object once and
+ * prunes branches whose classes cannot reach a resource. Resources are listed in
+ * the selection's traversal order.
  *
  * @param {object|null} root Root whose declared graph is visited.
- * @param {Array<*>} out] Replaced output array.
+ * @param {Array<*>} out Replaced output array.
  * @returns {Array<*>} The supplied output array.
  */
 export function GetResources(root, out)
 {
   out.length = 0;
   if (!root) return out;
-
-  const stack = [ root ];
-  const seen = new Set();
-  while (stack.length)
-  {
-    const obj = stack.pop();
-    if (seen.has(obj)) continue;
-    seen.add(obj);
-
-    if (obj.constructor.resourceHandlerMode === ResourceHandlerMode.RESOURCE) out.push(obj);
-
-    // Ours, for the resource watch and keep-alive: every reachable resource, also those only our members hold
-    // (a light's profile, a mesh's low-resolution geometry), so it walks our rows as well as Carbon's.
-    BlueClasses.enumerateChildren__OnChild(obj, child => stack.push(child), ClassInfo.typedOrigins);
-  }
-  return out;
+  return CjsGraph.select(root, resourceSelection, out);
 }

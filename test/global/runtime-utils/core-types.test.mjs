@@ -164,7 +164,8 @@ test("traversal children skip collections of values but keep interface-typed lis
 test("EnumerateChildren walks are cycle-safe and GetResources visits every model", () => {
     class GraphResource { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; }
     CjsSchema.define(GraphResource, { name: "CoreTypesGraphResource" });
-    class GraphModel {}
+    // Every declared member has its default: the graph's walk reads each one.
+    class GraphModel { _geometryRes = null; _textureRes = null; _sharedRes = null; children = []; peer = null; }
     for (const field of ["_geometryRes", "_textureRes", "_sharedRes"])
     {
         CjsSchema.decorateField(GraphModel, field, schema.type.resource(GraphResource));
@@ -187,7 +188,7 @@ test("EnumerateChildren walks are cycle-safe and GetResources visits every model
     assert.deepEqual(preorder(root), [root, branch, leaf]);
 
     // Runtime resource declarations must not suppress descendants; shared
-    // dependencies are collected once, in Carbon's stack-walk order.
+    // dependencies are collected once.
     const resourceA = new GraphResource();
     const resourceB = new GraphResource();
     const resourceC = new GraphResource();

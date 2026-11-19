@@ -9,6 +9,18 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
 class Graph
 {
+    // Every declared member has its default: GetResources walks the declared graph and reads each one.
+    child = null;
+    list = null;
+    map = null;
+    set = null;
+    embedded = null;
+    weak = null;
+    raw = null;
+    unknown = null;
+    untyped = null;
+    numbers = null;
+
     constructor(name) { this.name = name; }
 }
 CjsSchema.define(Graph, {
@@ -194,11 +206,28 @@ test("Carbon's stack walk handles a deep graph without recursion", () =>
     assert.equal(blue.EnumerateChildren(null, () => assert.fail("null object")), undefined);
 });
 
-class Resource extends Graph
+// GetResources walks the declared graph: each edge admits its declared class, and a class's rows are its own and
+// its exposure chain's. So the resource fixture declares its own edges, to itself.
+class Resource
 {
     static resourceHandlerMode = ResourceHandlerMode.RESOURCE;
+    child = null;
+    list = [];
+    map = new Map();
+    // The graph stores a set member as an array.
+    set = [];
+
+    constructor(name) { this.name = name; }
 }
-CjsSchema.define(Resource, { name: "BlueTraversalResource" });
+CjsSchema.define(Resource, {
+    name: "BlueTraversalResource",
+    members: [
+        { name: "child", key: "child", type: { kind: "rootRef", className: Resource }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "list", key: "list", type: { kind: "list", itemType: "BlueTraversalResource" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "map", key: "map", type: { kind: "map", valueType: Resource }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
+        { name: "set", key: "set", type: { kind: "set", itemType: { kind: "rootRef", className: Resource } }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
+    ]
+});
 
 test("resource root and recursive resource dependencies are collected once", () =>
 {
@@ -207,7 +236,7 @@ test("resource root and recursive resource dependencies are collected once", () 
     root.child = child;
     child.child = root;
     root.map = new Map([["shared", child], ["third", new Resource("third")]]);
-    root.set = new Set([child]);
+    root.set = [child];
     const out = ["stale"];
     assert.equal(GetResources(root, out), out);
     assert.deepEqual(out.map(value => value.name), ["root", "child", "third"]);
@@ -216,7 +245,15 @@ test("resource root and recursive resource dependencies are collected once", () 
 
 test("runtime-only resource declarations are followed and collected once", () =>
 {
-    class Holder extends Graph {}
+    class Holder
+    {
+        child = null;
+        _geometryRes = null;
+        _sharedRes = null;
+
+        constructor(name) { this.name = name; }
+    }
+    CjsSchema.decorateField(Holder, "child", type.rootRef("BlueTraversalRuntimeResourceHolder"));
     CjsSchema.decorateField(Holder, "_geometryRes", type.resource(Resource));
     CjsSchema.decorateField(Holder, "_sharedRes", type.resource(Resource));
     CjsSchema.define(Holder, { name: "BlueTraversalRuntimeResourceHolder" });
@@ -232,8 +269,8 @@ test("runtime-only resource declarations are followed and collected once", () =>
     root.child.child = root;
     const out = ["stale"];
     assert.equal(GetResources(root, out), out);
-    // Carbon's stack walk visits the last-pushed child first (Find.cpp:352-396).
-    assert.deepEqual(out, [nested, shared, local]);
+    assert.equal(out.length, 3);
+    assert.deepEqual(new Set(out), new Set([nested, shared, local]));
 });
 
 test("resource references accept constructors and names without collecting impostors", () =>
@@ -247,16 +284,19 @@ test("resource references accept constructors and names without collecting impos
     const root = new Holder();
     root.ctor = new Resource("constructor");
     root.named = new Resource("name");
-    root.impostor = {};
+    root.impostor = null;
     assert.deepEqual(new Set(GetResources(root, [])), new Set([root.ctor, root.named]));
+    // An object of another class in the slot is refused (graph plan § 5 item 12).
+    root.impostor = new Graph("impostor");
+    assert.throws(() => GetResources(root, []), /not assignable/);
 });
 
 test("declared resource collections do not spread unbounded results into call arguments", () =>
 {
-    const root = new Graph("root");
+    const root = new Resource("root");
     const items = Array.from({ length: 150000 }, (_, index) => new Resource(String(index)));
     root.list = items;
     const result = GetResources(root, []);
-    assert.equal(result.length, items.length);
-    assert.equal(new Set(result).size, items.length);
+    assert.equal(result.length, items.length + 1);
+    assert.equal(new Set(result).size, items.length + 1);
 });

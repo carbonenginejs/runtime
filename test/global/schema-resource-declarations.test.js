@@ -98,10 +98,11 @@ test("defaults never snapshot mapped Stage-3 resource storage", () => {
 });
 
 test("derived ordinary type replaces resource marker while a row mapping the inherited member retains it", () => {
+  // The edges name a registered class: GetResources walks the declared graph and throws on an unknown one.
   class Base { cache = null; }
-  CjsSchema.define(Base, { name: name(), fields: { cache: type.resource("Resource") } });
+  CjsSchema.define(Base, { name: name(), fields: { cache: type.resource("BlueAsyncRes") } });
   class Ordinary extends Base {}
-  CjsSchema.define(Ordinary, { name: name(), fields: { cache: type.rootRef("Resource") } });
+  CjsSchema.define(Ordinary, { name: name(), fields: { cache: type.rootRef("BlueAsyncRes") } });
   assert.equal(CjsSchema.getSchema(Ordinary).fields.find(field => field.name === "cache").type.runtimeOnly, undefined);
   class StillResource extends Base {}
   meta.mapAttribute(meta.PERSIST, "cache")(StillResource, { kind: "class" });

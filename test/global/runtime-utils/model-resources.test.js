@@ -52,7 +52,8 @@ class TestRes
   }
 }
 
-CjsSchema.setConstructor("TestRes", TestRes);
+// A registered class: the walk resolves each edge's declared class, and throws on an unknown one.
+CjsSchema.define(TestRes, { name: "TestRes" });
 
 
 /** Holds resources the way real classes do: declared schema fields, no hook. */
@@ -105,14 +106,15 @@ test("declared fields are collected all the way down the graph", () =>
 });
 
 
-test("non-resource field values are ignored", () =>
+test("a value of another class in a declared resource slot is refused", () =>
 {
-  // The declaration says where to look; the value still has to be a resource.
+  // The declaration says where to look and what may be there; a walk meeting anything else throws (graph plan
+  // § 5 item 12), naming the class it expected.
   const model = new DeclaredHolder();
-  model.texture = { name: "impostor" };
+  model.texture = new LeafHolder();
   model.geometry = createResource("real");
 
-  assert.deepEqual(GetResources(model, []).map(r => r.name), [ "real" ]);
+  assert.throws(() => GetResources(model, []), /not assignable to TestRes/);
 });
 
 
@@ -162,13 +164,16 @@ test("runtime resource declarations collect a single reference without a callbac
 });
 
 
-test("runtime resource declarations ignore impostors and absent values", () =>
+test("runtime resource declarations skip an empty slot and refuse what is not an object of the class", () =>
 {
   const model = new LeafHolder();
-  for (const value of [undefined, null, "resource", { name: "impostor" }])
+  model.res = null;
+  assert.deepEqual(GetResources(model, []), []);
+  // A walk meeting something it cannot enter throws (graph plan § 5 item 12).
+  for (const value of [undefined, "resource", new BranchHolder()])
   {
     model.res = value;
-    assert.deepEqual(GetResources(model, []), []);
+    assert.throws(() => GetResources(model, []), TypeError);
   }
 });
 

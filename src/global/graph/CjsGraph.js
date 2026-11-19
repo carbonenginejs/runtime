@@ -2230,9 +2230,11 @@ export class CjsGraph
       // Exact records, plain structs and explicit member-chain parents without a self IID need no QI.
       // Interface targets use exactly the same flat interface closure as runtime admission.
       const admitted = new Set([ info ]);
+      // A chain parent with no graph definition (a Carbon exposure record only) is never an edge's declared type:
+      // getClassInfo resolves a type to its nearest defined record, as _getObjectInfo admits it.
       for (const parent of ClassInfo._GetExposureChain(info))
       {
-        if (!parent.interfaces.has(parent.declared.name)) admitted.add(parent);
+        if (parent.declared && !parent.interfaces.has(parent.declared.name)) admitted.add(parent);
       }
       for (const name of info.interfaces)
       {
