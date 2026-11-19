@@ -907,7 +907,9 @@ export class Tr2GrannyAnimation extends IRoot
    *   advance by the change in GetAnimationTime() since this controller last sampled, which samples them at the
    *   same absolute time. The change is taken across the device clock's hourly recentre, where Carbon rebases its
    *   players (TriDevice.cpp:823-826): see _AnimationTimeSince. Carbon passes
-   *   modelTransform only to UpdateDebugRenderer, which is not ported.
+   *   modelTransform only to UpdateDebugRenderer, which is not ported. Gr2 data also runs this CMF body, because
+   *   Carbon's Granny branch (cpp:1774-1824) is closed Granny SDK; so the pose modifier runs for gr2 data, which
+   *   Carbon's Granny branch never calls.
    * @param {number} _time Blue time in ticks; Carbon's body reads the animation clock instead.
    * @param {mat4} _modelTransform The owner's world transform.
    * @returns {void}
