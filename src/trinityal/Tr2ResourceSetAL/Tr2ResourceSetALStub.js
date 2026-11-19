@@ -90,7 +90,6 @@ export class Tr2ResourceSetALStub extends Tr2DeviceResourceAL
     return Tr2ALMemoryType.AL_MEMORY_MANAGED;
   }
 
-
   /**
    * Describes this resource for a device inventory.
    *
@@ -130,7 +129,6 @@ export class Tr2ResourceSetALStub extends Tr2DeviceResourceAL
 // the FILE name, because only one backend compiles at a time; we ship them
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
-CjsSchema.decorateMethod(Tr2ResourceSetALStub, "Create");
 // States: Tr2ResourceSetALStub.cpp:21-48. Destroy is adapted: Carbon only clears the valid flag, this also releases the description,
 // the program and the registered base resource, which a garbage-collected port has to drop explicitly.
 CjsSchema.meta.define("Tr2ResourceSetALStub")(Tr2ResourceSetALStub);

@@ -20,17 +20,12 @@ import { Tr2ALMemoryType } from "#consts/graphics";
 // stays registered; destroying and recreating the same object does not register
 // it again. Restoring the forwarding class does not change that lifetime policy.
 
-
-
 function fail(message)
 {
   const error = new Error(`Tr2DeviceResourceAL: ${message}`);
   error.code = "CJS_AL_RESOURCE_INVALID";
   throw error;
 }
-
-
-
 
 /** Every live resource. Strong by design - see the head comment. */
 const ALL_RESOURCES = new Set();
@@ -43,7 +38,6 @@ const ALL_RESOURCES = new Set();
  * than trusting the iterator, and so does this.
  */
 let resourcesMutated = false;
-
 
 /**
  * The base of every AL resource.
@@ -148,7 +142,6 @@ export class Tr2BaseDeviceResourceAL
   }
 }
 
-
 /**
  * Describes every VALID resource to the supplied operation.
  *
@@ -202,6 +195,4 @@ export function DestroyDeviceResources(memoryTypes)
   while (resourcesMutated);
 }
 
-CjsSchema.decorateMethod(Tr2BaseDeviceResourceAL, "Destroy");
-CjsSchema.decorateMethod(Tr2BaseDeviceResourceAL, "Describe");
 CjsSchema.meta.carbon("Tr2BaseDeviceResourceAL")(Tr2BaseDeviceResourceAL);

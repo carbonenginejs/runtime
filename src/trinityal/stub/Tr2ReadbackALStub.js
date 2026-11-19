@@ -83,11 +83,5 @@ export class Tr2ReadbackALStub extends Tr2DeviceResourceAL
   }
 }
 
-CjsSchema.decorateMethod(Tr2ReadbackALStub, "IsReady");
-CjsSchema.decorateMethod(Tr2ReadbackALStub, "Map");
-CjsSchema.decorateMethod(Tr2ReadbackALStub, "Destroy");
-CjsSchema.decorateMethod(Tr2ReadbackALStub, "Describe");
-CjsSchema.decorateMethod(Tr2ReadbackALStub, "GetMemoryClass");
-CjsSchema.decorateMethod(Tr2ReadbackALStub, "IsValid");
 CjsSchema.meta.define("Tr2ReadbackALStub")(Tr2ReadbackALStub);
 CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ReadbackALStub);

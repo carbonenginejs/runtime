@@ -175,7 +175,6 @@ function StencilOperationOf(gl, value)
  */
 let primaryRenderContext = null;
 
-
 /**
  * A packed ARGB clear colour as four floats, in dx11's order
  * (`Tr2RenderContextDx11.cpp:1285-1292`). A four-float colour is taken as
@@ -193,7 +192,6 @@ function ClearColor(value)
 
   return [ 0, 0, 0, 0 ];
 }
-
 
 /**
  * A render context on a WebGL2 device.
@@ -2907,21 +2905,4 @@ export class Tr2RenderContextALWebgl2
 }
 
 // States against dx11/Tr2RenderContextDx11.cpp and Tr2PrimaryRenderContextDx11.cpp (stub/Tr2RenderContextStub.cpp:325 for GetTotalVideoMemory, dx12/Tr2RenderContextDx12.h:159 for DestroyMainThreadRenderContext, metal/Tr2RenderContextMetal.h:230 for GetPresentParamaters, which only metal declares). Implemented: the dx11 checks, return codes and bookkeeping on the GL context. Adapted: IsValid (also fails on a lost GL context), BeginScene, GetBackBufferFormat (UNKNOWN before the back buffer exists), SetRenderTarget (slot first, as every AL port here), the out-parameter getters, and the calls whose binding the GL context defers to the draw (SetStreamSource, SetIndices__Stride, SetResourceSet), SetRenderStatesImpl (an array, not a pair pointer and count), the draw calls (no CCP_STATS counters), RenderPassHint and EndRenderPassHint (metal-only; GL has no render-pass object), EnableUpscaling (accepts any technique), ReleaseDeviceResources (dx11 does nothing) and Destroy. NotSupported: WebGL2 has no compute shaders or UAVs (ClearUav, RunComputeShader, RunComputeShaderIndirect) and no NVIDIA Aftermath (GetGpuStateMarker, GetGpuPageFaultResource, AddGpuMarker).
-CjsSchema.decorateMethod(Tr2RenderContextALWebgl2, "CreateDevice");
-CjsSchema.decorateMethod(Tr2RenderContextALWebgl2, "SetPresentParameters");
-CjsSchema.decorateMethod(Tr2RenderContextALWebgl2, "Present");
-CjsSchema.decorateMethod(Tr2RenderContextALWebgl2, "SetReadOnlyDepth");
-CjsSchema.decorateMethod(Tr2RenderContextALWebgl2, "_SetRtDsToDevice");
-CjsSchema.decorateMethod(Tr2RenderContextALWebgl2, "Clear");
-CjsSchema.decorateMethod(Tr2RenderContextALWebgl2, "SetVertexLayout");
-CjsSchema.decorateMethod(Tr2RenderContextALWebgl2, "SetShaderProgram");
-CjsSchema.decorateMethod(Tr2RenderContextALWebgl2, "SetConstants");
-CjsSchema.decorateMethod(Tr2RenderContextALWebgl2, "SetRenderStates");
-CjsSchema.decorateMethod(Tr2RenderContextALWebgl2, "ApplyBlendState");
-CjsSchema.decorateMethod(Tr2RenderContextALWebgl2, "ApplyDepthStencilState");
-CjsSchema.decorateMethod(Tr2RenderContextALWebgl2, "ApplyRasterizerState");
-CjsSchema.decorateMethod(Tr2RenderContextALWebgl2, "ApplyReadOnlyDepth");
-CjsSchema.decorateMethod(Tr2RenderContextALWebgl2, "ApplyShadowRenderStates");
-CjsSchema.decorateMethod(Tr2RenderContextALWebgl2, "DrawIndexedInstancedIndirect");
-CjsSchema.decorateMethod(Tr2RenderContextALWebgl2, "DrawInstancedIndirect");
 CjsSchema.meta.define("Tr2RenderContextALWebgl2")(Tr2RenderContextALWebgl2);

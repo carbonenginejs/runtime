@@ -75,7 +75,6 @@ import {
 } from "../../global/consts/renderContext/index.js";
 import { Tr2MemoryCounterAL } from "../Tr2MemoryCounterAL.js";
 
-
 /** Carbon's "no descriptor heap index". */
 const NO_HEAP_INDEX = 0xffffffff;
 
@@ -277,7 +276,6 @@ function PixelsFor(gl, type, bytes)
     default: return bytes;
   }
 }
-
 
 /**
  * A texture on a WebGL2 device.
@@ -1582,16 +1580,7 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
   }
 }
 
-CjsSchema.decorateMethod(Tr2TextureALWebgl2, "Create");
-CjsSchema.decorateMethod(Tr2TextureALWebgl2, "CreateViews");
 // States against dx11/Tr2TextureALDx11.cpp. OpenShared and GetSharedHandle are notSupported: WebGL has no cross-process shared resource handle (dx11 opens and queries an IDXGIResource), so OpenShared returns E_FAIL and GetSharedHandle returns 0, dx11's own failure answers. Destroy, IsValid, the accessors, UnmapForReading and GenerateMipMaps (the dx11 checks, then generateMipmap for GenerateMips) are dx11's on GL objects. SetName stores the name with no native debug label. Describe is adapted: it writes type, width, height, depth, mips, format and name where dx11 writes size, mipLevels, texType, array, cpuUsage, gpuUsage and msaa too.
-CjsSchema.decorateMethod(Tr2TextureALWebgl2, "CreateReadback");
-CjsSchema.decorateMethod(Tr2TextureALWebgl2, "MapForReading");
-CjsSchema.decorateMethod(Tr2TextureALWebgl2, "MapForWriting");
-CjsSchema.decorateMethod(Tr2TextureALWebgl2, "UnmapForWriting");
-CjsSchema.decorateMethod(Tr2TextureALWebgl2, "UpdateSubresource");
-CjsSchema.decorateMethod(Tr2TextureALWebgl2, "CopySubresourceRegion");
-CjsSchema.decorateMethod(Tr2TextureALWebgl2, "Resolve");
 CjsSchema.meta.define("Tr2TextureALWebgl2")(Tr2TextureALWebgl2);
 CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2TextureALWebgl2);
 

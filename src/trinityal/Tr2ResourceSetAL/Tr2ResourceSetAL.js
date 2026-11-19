@@ -113,7 +113,5 @@ export class Tr2ResourceSetAL
   }
 }
 
-CjsSchema.decorateMethod(Tr2ResourceSetAL, "Create__Program");
-CjsSchema.decorateMethod(Tr2ResourceSetAL, "Create__Pipeline");
 // States: the wrapper forwards to its implementation as Tr2ResourceSetAL.cpp:584-605 does (SetName refuses an invalid set and a null name).
 CjsSchema.meta.carbon("Tr2ResourceSetAL")(Tr2ResourceSetAL);

@@ -32,7 +32,6 @@ import { RenderContextALOf } from "../renderContextAL.js";
 import { ShaderType } from "#consts/render-context";
 import { readGlslBackendBlock } from "../../resource/formats/webgl/core/glslBackendBlock.js";
 
-
 /** The WebGL format's stage name for each Carbon shader type WebGL2 can run. */
 const GLSL_STAGE_NAME = Object.freeze({
   [ShaderType.VERTEX_SHADER]: "vertex",
@@ -53,7 +52,6 @@ function BytesFrom(bytecode)
   if (typeof bytecode === "string") return new TextEncoder().encode(bytecode);
   return new Uint8Array(bytecode.buffer, bytecode.byteOffset, bytecode.byteLength).slice();
 }
-
 
 /**
  * One compiled shader stage on a WebGL2 device.
@@ -307,7 +305,6 @@ export class Tr2ShaderALWebgl2 extends Tr2DeviceResourceAL
   }
 }
 
-CjsSchema.decorateMethod(Tr2ShaderALWebgl2, "Create");
 // States against dx11/Tr2ShaderALDx11.cpp. ReleaseShader/IsValid/GetType/GetSignature are dx11's with GL shader objects. Destroy is adapted: it also clears the bytecode, signature and stage block, which dx11 keeps. GetBytecode is adapted: the Tr2ShaderBytecodeAL& comes back with the result as { result, bytecode }. Describe is adapted: it writes type and name but not dx11's shader and size keys. SetName stores the name with no native debug label.
 CjsSchema.meta.define("Tr2ShaderALWebgl2")(Tr2ShaderALWebgl2);
 CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ShaderALWebgl2);

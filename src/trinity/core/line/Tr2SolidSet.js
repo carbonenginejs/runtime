@@ -2,7 +2,7 @@
 import { exposure as be } from "#be";
 import { IInitialize } from "../../../blue/exposure/IInitialize.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { Tr2PrimitiveSet } from "./Tr2PrimitiveSet.js";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
@@ -17,7 +17,6 @@ import { Tr2Renderer } from "../Tr2Renderer.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 import { Tr2RenderBatch } from "../batch/TriRenderBatch/index.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
-
 
 /** A set of coloured triangles with a running centre of mass, submitted as one buffer. */
 @be.define({
@@ -258,7 +257,6 @@ export class Tr2SolidSet extends Tr2PrimitiveSet
     this.ReleaseResources();
   }
 
-
   /**
    * The development description (Tr2SolidSet.h:49-52).
    *
@@ -271,5 +269,3 @@ export class Tr2SolidSet extends Tr2PrimitiveSet
   }
 }
 
-CjsSchema.decorateMethod(Tr2SolidSet, "SetCurrentColor");
-CjsSchema.decorateMethod(Tr2SolidSet, "GetCenterOfMass");

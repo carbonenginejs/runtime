@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Tr2KelvinColor.cpp
 // Source: trinity/trinity/Tr2KelvinColor_Blue.cpp
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { IInitialize } from "#exposure/IInitialize";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
@@ -212,9 +212,3 @@ export class Tr2KelvinColor extends IInitialize
 
 }
 
-
-
-CjsSchema.decorateMethod(Tr2KelvinColor, "GetTemperature");
-CjsSchema.decorateMethod(Tr2KelvinColor, "GetTint");
-CjsSchema.decorateMethod(Tr2KelvinColor, "GetWhiteBalance");
-CjsSchema.decorateMethod(Tr2KelvinColor, "AsRGB");

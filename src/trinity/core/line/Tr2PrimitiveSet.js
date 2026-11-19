@@ -4,7 +4,7 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Tr2PrimitiveSet.cpp
 // Source: trinity/trinity/Tr2PrimitiveSet_Blue.cpp
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { INotify, IsMatch } from "#blue";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
@@ -55,7 +55,6 @@ export class Tr2PrimitiveSet extends IRoot
     return true;
   }
 
-
   /** m_localTransform (Matrix) [READWRITE, PERSIST] */
 
   @type.mat4
@@ -81,7 +80,6 @@ export class Tr2PrimitiveSet extends IRoot
 
   /** m_color (Color) [READWRITE, NOTIFY, PERSIST] */
 
-
   @type.color
   color = vec4.fromValues(0.5, 0.5, 0.5, 1);
 
@@ -91,12 +89,10 @@ export class Tr2PrimitiveSet extends IRoot
 
   /** m_effect (Tr2EffectPtr) [READWRITE, NOTIFY, PERSIST] */
 
-
   @type.object.ref("Tr2Effect")
   effect = null;
 
   /** m_pickEffect (Tr2EffectPtr) [READWRITE, NOTIFY, PERSIST] */
-
 
   @type.object.ref("Tr2Effect")
   pickEffect = null;
@@ -289,5 +285,3 @@ export class Tr2PrimitiveSet extends IRoot
 
 }
 
-
-CjsSchema.decorateMethod(Tr2PrimitiveSet, "OnModified");

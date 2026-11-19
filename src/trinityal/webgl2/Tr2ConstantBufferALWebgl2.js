@@ -25,7 +25,6 @@ import { ALResult } from "../ALResult.js";
 import { RenderContextALOf } from "../renderContextAL.js";
 import { Tr2ConstantUsageAL } from "../Tr2ConstantBufferAL/Tr2ConstantBufferAL.js";
 
-
 /**
  * A constant buffer on a WebGL2 device.
  *
@@ -264,9 +263,6 @@ export class Tr2ConstantBufferALWebgl2 extends Tr2DeviceResourceAL
   }
 }
 
-CjsSchema.decorateMethod(Tr2ConstantBufferALWebgl2, "Create");
-CjsSchema.decorateMethod(Tr2ConstantBufferALWebgl2, "Lock");
-CjsSchema.decorateMethod(Tr2ConstantBufferALWebgl2, "Unlock");
 // States against dx11/Tr2ConstantBufferALDx11.cpp. Donor: the dx11 body of the same Carbon class. Destroy/IsValid/GetMemoryClass/Describe are the same contract on GL objects; SetName stores the name but sets no native debug label, which WebGL has no call for.
 CjsSchema.meta.define("Tr2ConstantBufferALWebgl2")(Tr2ConstantBufferALWebgl2);
 CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ConstantBufferALWebgl2);

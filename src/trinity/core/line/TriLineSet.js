@@ -4,7 +4,7 @@ import { IRenderCallback } from "../IRenderCallback.js";
 // Source: trinity/trinity/TriLineSet.h
 // Source: trinity/trinity/TriLineSet.cpp
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { Topology } from "#consts/render-context";
@@ -13,13 +13,11 @@ import { TriDebugResourceHelperVertexPosColor } from "../TriDebugResourceHelperV
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 import { Tr2Renderer } from "../Tr2Renderer.js";
 
-
 /** TriDebugResourceHelper::VertexPosColor: a float3 position and a packed colour, 16 bytes. */
 const VERTEX_POS_COLOR_SIZE = 16;
 
 /** Carbon's cap on a line set's vertices (cpp:32-36). */
 const MAX_VERTICES = 100000;
-
 
 /** A debug line set that builds boxes, spheres, cylinders and cones out of coloured line segments. */
 @be.define({
@@ -418,10 +416,3 @@ export class TriLineSet extends IRoot
   };
 }
 
-CjsSchema.decorateMethod(TriLineSet, "AddDefaultColor");
-CjsSchema.decorateMethod(TriLineSet, "AddTransformed");
-CjsSchema.decorateMethod(TriLineSet, "AddCylinder");
-CjsSchema.decorateMethod(TriLineSet, "AddCone");
-CjsSchema.decorateMethod(TriLineSet, "AddOrientedBox__MinMax");
-CjsSchema.decorateMethod(TriLineSet, "AddOrientedBox");
-CjsSchema.decorateMethod(TriLineSet, "SubmitGeometry");

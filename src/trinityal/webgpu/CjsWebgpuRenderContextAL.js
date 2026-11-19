@@ -140,7 +140,6 @@ function DeviceBufferOf(bound)
   return bound && bound.IsValid() ? bound.TrinityALImpl_GetObject().GetDeviceBuffer() : null;
 }
 
-
 /**
  * A clear colour as a `GPUColor`. `Tr2ColorAttachment.clearColor` is Carbon's
  * packed ARGB word (`Color_inline.h:15-22`); Trinity's clears also pass a
@@ -163,14 +162,12 @@ function gpuColor(value)
   return value ?? { r: 0, g: 0, b: 0, a: 0 };
 }
 
-
 function fail(message)
 {
   const error = new Error(`CjsWebgpuRenderContextAL: ${message}`);
   error.code = "CJS_WEBGPU_AL_INVALID";
   throw error;
 }
-
 
 /**
  * Whether two render-state override records (Tr2EffectStateManager's
@@ -182,7 +179,6 @@ function SameOverrides(a, b)
     && !!a?.invertedCullMode === !!b?.invertedCullMode
     && !!a?.wireframe === !!b?.wireframe;
 }
-
 
 /**
  * How many vertices a primitive count describes, per topology.
@@ -199,7 +195,6 @@ const VERTICES_PER_PRIMITIVE = Object.freeze({
   [Topology.TOP_LINE_STRIP]: count => count + 1,
   [Topology.TOP_POINTS]: count => count
 });
-
 
 /** Carbon's `MAX_RENDER_TARGET`; the bound-target array is fixed width. */
 const MAX_RENDER_TARGET = 8;
@@ -219,7 +214,6 @@ const DUMMY_VERTEX_FORMAT = Object.freeze({
   UINT: "uint8x4"
 });
 
-
 /**
  * The Carbon pixel format behind each format a canvas can be configured with.
  *
@@ -234,7 +228,6 @@ const CANVAS_PIXEL_FORMAT = Object.freeze({
   "rgba8unorm-srgb": PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM_SRGB
 });
 
-
 /**
  * The primary render context, Carbon's process-wide one.
  *
@@ -244,10 +237,8 @@ const CANVAS_PIXEL_FORMAT = Object.freeze({
  */
 let primaryRenderContext = null;
 
-
 // CONSTANT_BUFFER_REGISTERS (Metal's `METAL_CONST_BUFFER_COUNT`) is declared beside
 // the constant buffer, whose `SetConstants` keys the bound table with it too.
-
 
 /** WebGPU behind the abstraction layer, holding a work queue as Metal does.
  *
@@ -1132,7 +1123,6 @@ export class CjsWebgpuRenderContextAL
 
     return ALResult.S_OK;
   }
-
 
   /**
    * Declares what the next render pass does with its attachments.
@@ -3838,12 +3828,4 @@ export class CjsWebgpuRenderContextAL
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
 // Donor: metal/Tr2RenderContextMetal.mm and Tr2PrimaryRenderContextMetal.mm, with stub/Tr2RenderContextStub.cpp where Metal does platform work WebGPU has no counterpart for (bindless resources, acceleration structures, upscaling, GPU state markers: the stub answers are the ones used). Implemented: Metal's (or the stub's) bodies, including the render-target and depth-stencil stacks and the frame numbers. NotSupported: DispatchRays (WebGPU has no ray tracing). Adapted: everything that drives the WebGPU command encoder or the raster pipeline state, which the trinity-abstraction-layer decision records as the one sanctioned gap (SetRenderStates, SetRenderState, SetTopology, SetStreamSource, SetIndices__Stride, the draws, which also record no CCP_STATS counters), device loss and recreation (CreateDevice, IsValid), the canvas back buffer (SetPresentParameters, GetDefaultBackBuffer, GetBackBufferFormat, Present), BeginScene/EndScene (command encoder creation and submit, the bind-group sweep), the out-parameter getters, and the markers (WebGPU has debug markers where Metal's AddGpuMarker is empty).
-CjsSchema.decorateMethod(CjsWebgpuRenderContextAL, "ReleaseLater");
-CjsSchema.decorateMethod(CjsWebgpuRenderContextAL, "Clear");
-CjsSchema.decorateMethod(CjsWebgpuRenderContextAL, "SetVertexLayout");
-CjsSchema.decorateMethod(CjsWebgpuRenderContextAL, "SetShaderProgram");
-CjsSchema.decorateMethod(CjsWebgpuRenderContextAL, "UploadConstants__DataSize");
-CjsSchema.decorateMethod(CjsWebgpuRenderContextAL, "UploadConstants__Buffer");
-CjsSchema.decorateMethod(CjsWebgpuRenderContextAL, "SetResourceSet");
-CjsSchema.decorateMethod(CjsWebgpuRenderContextAL, "SetConstants");
 CjsSchema.meta.define("CjsWebgpuRenderContextAL")(CjsWebgpuRenderContextAL);

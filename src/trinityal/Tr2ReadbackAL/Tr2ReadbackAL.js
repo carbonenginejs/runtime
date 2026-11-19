@@ -76,9 +76,4 @@ export class Tr2ReadbackAL
   }
 }
 
-
-
-CjsSchema.decorateMethod(Tr2ReadbackAL, "IsReady");
-CjsSchema.decorateMethod(Tr2ReadbackAL, "IsValid");
-CjsSchema.decorateMethod(Tr2ReadbackAL, "Map");
 CjsSchema.meta.define({ name: "Tr2ReadbackAL", carbon: "Tr2ReadbackAL", capabilities: [ "destruct" ] })(Tr2ReadbackAL);

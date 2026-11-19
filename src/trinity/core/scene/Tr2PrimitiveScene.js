@@ -383,21 +383,3 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
   }
 }
 
-CjsSchema.decorateMethod(Tr2PrimitiveScene, "Render");
-CjsSchema.decorateMethod(Tr2PrimitiveScene, "Update");
-CjsSchema.decorateMethod(Tr2PrimitiveScene, "RenderDebugInfo");
-CjsSchema.decorateMethod(Tr2PrimitiveScene, "_OnPrepareResources");
-CjsSchema.decorateMethod(Tr2PrimitiveScene, "PrepareResources");
-CjsSchema.decorateMethod(Tr2PrimitiveScene, "GetDescription");
-CjsSchema.decorateMethod(Tr2PrimitiveScene, "ReleaseResources");
-CjsSchema.decorateMethod(Tr2PrimitiveScene, "SetupTransformsForPicking");
-CjsSchema.decorateMethod(Tr2PrimitiveScene, "SetupPerFrameData");
-CjsSchema.decorateMethod(Tr2PrimitiveScene, "SetPerFrameDataForPicking");
-CjsSchema.decorateMethod(Tr2PrimitiveScene, "GetPickingObjectsToRender");
-CjsSchema.decorateMethod(Tr2PrimitiveScene, "GetOpaquePickingBatchAccumulator");
-CjsSchema.decorateMethod(Tr2PrimitiveScene, "GetPickingBatchAccumulator");
-CjsSchema.decorateMethod(Tr2PrimitiveScene, "RenderPickingAreasForComponents");
-CjsSchema.decorateMethod(Tr2PrimitiveScene, "GetPickBuffer");
-CjsSchema.decorateMethod(Tr2PrimitiveScene, "GetRequiredPasses");
-CjsSchema.decorateMethod(Tr2PrimitiveScene, "DecodeBufferPixel");
-CjsSchema.decorateMethod(Tr2PrimitiveScene, "RenderPicking");

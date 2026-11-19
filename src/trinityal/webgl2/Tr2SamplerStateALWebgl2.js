@@ -31,13 +31,11 @@ import { RenderContextALOf } from "../renderContextAL.js";
 import { NormalizeSamplerDescription } from "../Tr2HalHelperStructures/Tr2SamplerDescription.js";
 import { TextureAddressMode, TextureFilter } from "../../global/consts/renderContext/index.js";
 
-
 /** Carbon's "no descriptor heap index". */
 const NO_HEAP_INDEX = 0xffffffff;
 
 /** GL's `NEVER`; Carbon's `CompareFunc` runs in the same order from 1. */
 const GL_NEVER = 0x0200;
-
 
 /**
  * The GL wrap mode for a Carbon address mode. See the head comment for the
@@ -71,7 +69,6 @@ function MinFilter(gl, minLinear, mipLinear)
   if (minLinear) return mipLinear ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR_MIPMAP_NEAREST;
   return mipLinear ? gl.NEAREST_MIPMAP_LINEAR : gl.NEAREST_MIPMAP_NEAREST;
 }
-
 
 /**
  * A sampler state on a WebGL2 device.
@@ -317,7 +314,6 @@ export class Tr2SamplerStateALWebgl2 extends Tr2DeviceResourceAL
   }
 }
 
-CjsSchema.decorateMethod(Tr2SamplerStateALWebgl2, "Create");
 // States against dx11/Tr2SamplerStateALDx11.cpp. GetIndexInHeap is 0xffffffff, as dx11. Donor: the dx11 body of the same Carbon class. Destroy/IsValid/GetMemoryClass/Describe are the same contract on GL objects; SetName stores the name but sets no native debug label, which WebGL has no call for.
 CjsSchema.meta.define("Tr2SamplerStateALWebgl2")(Tr2SamplerStateALWebgl2);
 CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2SamplerStateALWebgl2);

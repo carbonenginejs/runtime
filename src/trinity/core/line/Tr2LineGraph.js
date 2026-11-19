@@ -2,7 +2,7 @@ import { IRoot } from "../../../blue/exposure/IRoot.js";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Tr2LineGraph.h
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { vec4 } from "#math/vec4";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
 
@@ -215,6 +215,3 @@ export class Tr2LineGraph extends IRoot
 
 }
 
-CjsSchema.decorateMethod(Tr2LineGraph, "Add");
-CjsSchema.decorateMethod(Tr2LineGraph, "GetSize");
-CjsSchema.decorateMethod(Tr2LineGraph, "GetMaxValue");

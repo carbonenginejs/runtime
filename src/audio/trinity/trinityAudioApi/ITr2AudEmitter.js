@@ -22,13 +22,11 @@ import { IRoot } from "#exposure/IRoot";
 
 import { CjsSchema, meta } from "#schema";
 
-
 const EMITTER_METHODS = [
   "Initialize__WithParameters", "SetPosition", "SetName", "SetPrefix", "SendEvent", "SetSwitch",
   "SetRTPC", "SetAttenuationScalingFactor", "GetName", "SetVisibility", "Mute",
   "Unmute", "ForceCullingStateChange", "ReleaseForcedCullingState"
 ];
-
 
 /** Contract for an audio emitter the runtime can position, name and drive. */
 export class ITr2AudEmitter extends IRoot
@@ -156,8 +154,6 @@ export class ITr2AudEmitter extends IRoot
   ReleaseForcedCullingState() {}
 }
 
-
 for (const name of EMITTER_METHODS) CjsSchema.decorateMethod(ITr2AudEmitter, name, meta.abstract);
-CjsSchema.decorateMethod(ITr2AudEmitter, "Initialize__WithParameters");
 be.inherit(IRoot)(ITr2AudEmitter);
 CjsSchema.exposure.interface("ITr2AudEmitter")(ITr2AudEmitter);

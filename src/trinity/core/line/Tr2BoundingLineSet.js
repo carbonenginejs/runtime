@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Tr2BoundingLineSet.h
 import { exposure as be } from "#be";
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { IsMatch } from "#blue";
 import { Tr2LineSet } from "./Tr2LineSet.js";
 import { vec3 } from "#math/vec3";
@@ -32,15 +32,12 @@ export class Tr2BoundingLineSet extends Tr2LineSet
     return super.OnModified(names);
   }
 
-
   /** m_maxBounds (Vector3) [READWRITE, NOTIFY, PERSIST] */
-
 
   @type.vec3
   maxBounds = vec3.create();
 
   /** m_minBounds (Vector3) [READWRITE, NOTIFY, PERSIST] */
-
 
   @type.vec3
   minBounds = vec3.create();
@@ -103,4 +100,3 @@ export class Tr2BoundingLineSet extends Tr2LineSet
 
 }
 
-CjsSchema.decorateMethod(Tr2BoundingLineSet, "OnModified");

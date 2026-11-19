@@ -217,17 +217,5 @@ CjsSchema.decorateField(Tr2PickBuffer, "_format", type.uint32);
 CjsSchema.decorateField(Tr2PickBuffer, "_clearColor", type.uint32);
 CjsSchema.meta.define({ name: "Tr2PickBuffer", carbon: "Tr2PickBuffer", capabilities: [ "destruct" ] })(Tr2PickBuffer);
 
-CjsSchema.decorateMethod(Tr2PickBuffer, "SetSize");
-CjsSchema.decorateMethod(Tr2PickBuffer, "GetSize");
-CjsSchema.decorateMethod(Tr2PickBuffer, "GetDescription");
-CjsSchema.decorateMethod(Tr2PickBuffer, "SetClearColor");
-CjsSchema.decorateMethod(Tr2PickBuffer, "ReleaseResources");
-CjsSchema.decorateMethod(Tr2PickBuffer, "PrepareResources");
-CjsSchema.decorateMethod(Tr2PickBuffer, "_OnPrepareResources");
-CjsSchema.decorateMethod(Tr2PickBuffer, "BeginRendering");
-CjsSchema.decorateMethod(Tr2PickBuffer, "EndRendering");
-CjsSchema.decorateMethod(Tr2PickBuffer, "MapForReading");
-CjsSchema.decorateMethod(Tr2PickBuffer, "UnmapForReading");
-
 // Carbon's Tr2DeviceResource base (Tr2PickBuffer.h); JS has one base class, so it is installed.
 be.inherit(Tr2DeviceResource)(Tr2PickBuffer, { kind: "class" });

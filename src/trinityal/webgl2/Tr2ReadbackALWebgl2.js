@@ -12,7 +12,6 @@ import { ALResult } from "../ALResult.js";
 import { RenderContextALOf } from "../renderContextAL.js";
 import { SwapRedBlue } from "./Tr2TextureALWebgl2.js";
 
-
 /**
  * A snapshot of one texture subresource, read back without stalling the frame
  * that made it (`Tr2TextureALDx11.h:26-52`, `Tr2TextureALDx11.cpp:332-397`).
@@ -156,7 +155,5 @@ export class Tr2ReadbackALWebgl2 extends Tr2DeviceResourceAL
 }
 
 // States against dx11/Tr2TextureALDx11.cpp:343-396 (Tr2ReadbackAL): IsReady compares the rendered frame number with the recorded one, Describe is empty, the memory class is AL_MEMORY_MANAGED, and validity is the staging resource's existence.
-CjsSchema.decorateMethod(Tr2ReadbackALWebgl2, "Map");
-CjsSchema.decorateMethod(Tr2ReadbackALWebgl2, "Destroy");
 CjsSchema.meta.define("Tr2ReadbackALWebgl2")(Tr2ReadbackALWebgl2);
 CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ReadbackALWebgl2);

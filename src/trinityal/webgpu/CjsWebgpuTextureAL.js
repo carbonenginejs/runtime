@@ -106,7 +106,6 @@ function StorageFormatFor(format)
   return "rgba16float";
 }
 
-
 /**
  * A `Tr2TextureAL` backed by a WebGPU `GPUTexture`, created with all of its data.
  *
@@ -1144,11 +1143,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
 // the FILE name, because only one backend compiles at a time; we ship them
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
-CjsSchema.decorateMethod(CjsWebgpuTextureAL, "Create");
 // Donor: metal/Tr2TextureALMetal.mm. OpenShared is E_FAIL as in Metal. CopySubresourceRegion and GenerateMipMaps keep Metal's checks and loops over the work queue. IsValid is adapted (also tracks the video generation). UnmapForReading, MapForWriting (out shape, a single staging array) and UnmapForWriting (uploads through UpdateSubresource) are adapted. SetName stores the name and sets the GPUTexture label.
-CjsSchema.decorateMethod(CjsWebgpuTextureAL, "CreateReadback");
-CjsSchema.decorateMethod(CjsWebgpuTextureAL, "MapForReading");
-CjsSchema.decorateMethod(CjsWebgpuTextureAL, "UpdateSubresource");
 // Donor: metal/Tr2TextureALMetal.mm (Resolve 1100-1140, GetSharedHandle, heap indices, Describe, memory class). Resolve copies the single-sample case as Metal does and returns E_FAIL for MSAA, which WebGPU resolves through a render-pass resolve target (adapted). GetSharedHandle is notSupported: WebGPU has no shared handle. The heap-index getters return 0xffffffff (WebGPU has no heap). GetMemoryClass is AL_MEMORY_VIDEO where Metal says MANAGED. Describe writes memoryClass only.
 
 CjsSchema.meta.define("CjsWebgpuTextureAL")(CjsWebgpuTextureAL);

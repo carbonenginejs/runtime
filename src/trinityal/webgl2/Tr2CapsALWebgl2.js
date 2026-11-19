@@ -48,7 +48,6 @@ export const Tr2Webgl2PlatformCaps = Object.freeze({
   BONE_BLOCK_CAPACITY: 69
 });
 
-
 /**
  * The capabilities the WebGL2 backend reports.
  *
@@ -160,7 +159,5 @@ export class Tr2CapsALWebgl2
   }
 }
 
-CjsSchema.decorateMethod(Tr2CapsALWebgl2, "SupportsFloat16");
 // States against dx11/Tr2CapsALDx11.cpp: true, true, false, false, statement for statement.
-CjsSchema.decorateMethod(Tr2CapsALWebgl2, "SupportsStandaloneSwapChain");
 CjsSchema.meta.define("Tr2CapsALWebgl2")(Tr2CapsALWebgl2);

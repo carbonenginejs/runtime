@@ -61,7 +61,6 @@ function StageInput()
   };
 }
 
-
 /**
  * A resource set on a WebGL2 device.
  *
@@ -461,7 +460,6 @@ export class Tr2ResourceSetALWebgl2 extends Tr2DeviceResourceAL
   }
 }
 
-CjsSchema.decorateMethod(Tr2ResourceSetALWebgl2, "Create");
 // States against dx11/Tr2ResourceSetALDx11.cpp (Destroy clears the stages, UAVs and flags; SetName stores the name, with no native object to label).
 CjsSchema.meta.define("Tr2ResourceSetALWebgl2")(Tr2ResourceSetALWebgl2);
 CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ResourceSetALWebgl2);

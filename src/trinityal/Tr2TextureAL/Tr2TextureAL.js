@@ -500,7 +500,4 @@ export class Tr2TextureAL
   }
 }
 
-
-
-CjsSchema.decorateMethod(Tr2TextureAL, "CreateReadback");
 CjsSchema.meta.carbon("Tr2TextureAL")(Tr2TextureAL);

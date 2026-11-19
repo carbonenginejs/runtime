@@ -34,7 +34,6 @@ import { RenderContextALOf } from "../renderContextAL.js";
 import { resolveBindingPlan } from "../vertexLayoutMatch.js";
 import { IsVertexElementType, VertexElementType } from "#trinityal/vertexElementType";
 
-
 /**
  * The WebGL2 attribute format of a vertex element: dx11's `GetDxgiDataType`
  * table (`Tr2VertexLayoutALDx11.cpp:25-76`) in GL's terms.
@@ -73,7 +72,6 @@ export function AttributeFormat(gl, element)
 
   return { size: count, type: TYPES[`${base}:${bits}`], normalized, integer: base !== "float" && !normalized, bytes };
 }
-
 
 /**
  * A vertex layout on a WebGL2 device.
@@ -262,8 +260,6 @@ export class Tr2VertexLayoutALWebgl2 extends Tr2DeviceResourceAL
   }
 }
 
-CjsSchema.decorateMethod(Tr2VertexLayoutALWebgl2, "Create");
-CjsSchema.decorateMethod(Tr2VertexLayoutALWebgl2, "SetLayout");
 // States against dx11/Tr2VertexLayoutALDx11.cpp and .h:22-26. Donor: the dx11 body of the same Carbon class. Destroy/IsValid/GetMemoryClass/Describe are the same contract on GL objects; SetName stores the name but sets no native debug label, which WebGL has no call for.
 CjsSchema.meta.define("Tr2VertexLayoutALWebgl2")(Tr2VertexLayoutALWebgl2);
 CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2VertexLayoutALWebgl2);

@@ -147,7 +147,6 @@ export class Tr2LightManager
   /** @cjs Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 
-
   // Carbon m_lightData after the TLS flatten: the frame's accepted records,
   // plain-object copies (every producer reuses a static scratch record, so
   // AddLight copies by value exactly as std::vector::push_back does).
@@ -1668,10 +1667,6 @@ export class Tr2LightManager
 // States: _InsertAtlasNode is Tr2LightManager.cpp:719-788 branch for branch and getLightProfileArray is cpp:682-686. _CreateShadowMapAtlas (cpp:442-504) and
 // _GetShadowMapAtlasEntry (cpp:790-808) are adapted: the position comes back through an out object, the records are the flat _records, and the
 // "everything fit" assert is dropped.
-CjsSchema.decorateMethod(Tr2LightManager, "areLightFlagsValid");
-CjsSchema.decorateMethod(Tr2LightManager, "getOrCreateInstance");
-CjsSchema.decorateMethod(Tr2LightManager, "getInstance");
-CjsSchema.decorateMethod(Tr2LightManager, "deleteInstance");
 
 // Carbon's Tr2DeviceResource base (Tr2LightManager.h); JS has one base class, so it is installed.
 be.inherit(Tr2DeviceResource)(Tr2LightManager, { kind: "class" });

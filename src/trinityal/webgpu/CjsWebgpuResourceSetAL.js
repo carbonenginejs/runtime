@@ -37,7 +37,6 @@ const STAGE_OF_VISIBILITY = Object.freeze([
 
 let nextResourceSetId = 1;
 
-
 /**
  * The description slot a binding reads, trying each stage it is visible to.
  *
@@ -59,7 +58,6 @@ function SlotFor(description, kind, binding)
 
   return null;
 }
-
 
 /**
  * A `Tr2ResourceSetAL` holding the resolved bindings a draw's bind groups are
@@ -319,6 +317,5 @@ export class CjsWebgpuResourceSetAL
 // the FILE name, because only one backend compiles at a time; we ship them
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
-CjsSchema.decorateMethod(CjsWebgpuResourceSetAL, "Create");
 // Donor: metal/Tr2ResourceSetALMetal.mm (IsValid, Destroy clears the bound resources and validity, memory class AL_MEMORY_MANAGED). Describe writes memoryClass only and SetName does not store the name.
 CjsSchema.meta.define("CjsWebgpuResourceSetAL")(CjsWebgpuResourceSetAL);

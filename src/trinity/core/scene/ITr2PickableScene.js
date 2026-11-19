@@ -258,7 +258,3 @@ export class ITr2PickableScene
 
 CjsSchema.meta.carbon("ITr2PickableScene")(ITr2PickableScene);
 
-CjsSchema.decorateMethod(ITr2PickableScene, "PickObject");
-CjsSchema.decorateMethod(ITr2PickableScene, "SetupTransformsForPicking");
-CjsSchema.decorateMethod(ITr2PickableScene, "GetBatches");
-CjsSchema.decorateMethod(ITr2PickableScene, "RenderPicking");

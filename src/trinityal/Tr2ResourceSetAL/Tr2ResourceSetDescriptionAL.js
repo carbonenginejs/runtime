@@ -403,14 +403,4 @@ function sameValue(left, right)
   return (left ? left.TrinityALImpl_GetObject() : null) === (right ? right.TrinityALImpl_GetObject() : null);
 }
 
-CjsSchema.decorateMethod(Tr2ResourceSetDescriptionAL, "SetSrv__BufferAL");
-CjsSchema.decorateMethod(Tr2ResourceSetDescriptionAL, "SetSrv__TextureAL");
-CjsSchema.decorateMethod(Tr2ResourceSetDescriptionAL, "SetUav__BufferAL");
-CjsSchema.decorateMethod(Tr2ResourceSetDescriptionAL, "SetUav__TextureAL");
-CjsSchema.decorateMethod(Tr2ResourceSetDescriptionAL, "SetSrvHeapView");
-CjsSchema.decorateMethod(Tr2ResourceSetDescriptionAL, "SetUavHeapView");
-CjsSchema.decorateMethod(Tr2ResourceSetDescriptionAL, "SetSamplerHeapView");
-CjsSchema.decorateMethod(Tr2ResourceSetDescriptionAL, "SetSampler");
-CjsSchema.decorateMethod(Tr2ResourceSetDescriptionAL, "ClearResources");
-CjsSchema.decorateMethod(Tr2ResourceSetDescriptionAL, "ComputeHash");
 CjsSchema.meta.carbon("Tr2ResourceSetDescriptionAL")(Tr2ResourceSetDescriptionAL);

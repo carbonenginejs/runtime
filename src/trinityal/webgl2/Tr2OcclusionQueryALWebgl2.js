@@ -25,7 +25,6 @@ import { ALResult } from "../ALResult.js";
 import { RenderContextALOf } from "../renderContextAL.js";
 import { Tr2OcclusionQueryAL } from "../Tr2OcclusionQueryAL/Tr2OcclusionQueryAL.js";
 
-
 /**
  * An occlusion query on a WebGL2 device.
  *
@@ -202,8 +201,5 @@ export class Tr2OcclusionQueryALWebgl2 extends Tr2DeviceResourceAL
 }
 
 // States against dx11/Tr2OcclusionQueryALDx11.cpp (Create, Destroy, IsValid, Describe, SetName) and .h (GetMemoryClass). Create makes a GL query where dx11 makes a D3D11_QUERY_OCCLUSION. Donor: the dx11 body of the same Carbon class. Destroy/IsValid/GetMemoryClass/Describe are the same contract on GL objects; SetName stores the name but sets no native debug label, which WebGL has no call for.
-CjsSchema.decorateMethod(Tr2OcclusionQueryALWebgl2, "Begin");
-CjsSchema.decorateMethod(Tr2OcclusionQueryALWebgl2, "End");
-CjsSchema.decorateMethod(Tr2OcclusionQueryALWebgl2, "GetPixelCount");
 CjsSchema.meta.define("Tr2OcclusionQueryALWebgl2")(Tr2OcclusionQueryALWebgl2);
 CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2OcclusionQueryALWebgl2);

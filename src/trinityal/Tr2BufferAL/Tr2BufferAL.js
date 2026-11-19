@@ -213,7 +213,4 @@ export class Tr2BufferAL
   }
 }
 
-
-
-CjsSchema.decorateMethod(Tr2BufferAL, "MapForReading__OffsetSize");
 CjsSchema.meta.carbon("Tr2BufferAL")(Tr2BufferAL);
