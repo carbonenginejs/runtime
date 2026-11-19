@@ -1,5 +1,10 @@
 import { meta, type } from "#schema";
+import { vec2 } from "#math/vec2";
 import "../../model/source/CjsCharacterDataSex.js";
+import "../../model/source/CjsCharacterDataShader.js";
+import "../../model/source/CjsCharacterDataMorphCorrection.js";
+import "./CjsAvatarDataBuildStep.js";
+import "./CjsAvatarDataOutput.js";
 import "../../model/source/CjsCharacterDataPartGroup.js";
 import "../../model/source/CjsCharacterDataMeshDependant.js";
 import "../../model/source/CjsCharacterDataBodyCarrier.js";
@@ -14,6 +19,10 @@ import "./CjsAvatarDataOperation.js";
  * @typedef {import("../../model/source/CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
  * @typedef {import("./CjsAvatarDataTarget.js").CjsAvatarDataTarget} CjsAvatarDataTarget
  * @typedef {import("./CjsAvatarDataOperation.js").CjsAvatarDataOperation} CjsAvatarDataOperation
+ * @typedef {import("./CjsAvatarDataBuildStep.js").CjsAvatarDataBuildStep} CjsAvatarDataBuildStep
+ * @typedef {import("./CjsAvatarDataOutput.js").CjsAvatarDataOutput} CjsAvatarDataOutput
+ * @typedef {import("../../model/source/CjsCharacterDataShader.js").CjsCharacterDataShader} CjsCharacterDataShader
+ * @typedef {import("../../model/source/CjsCharacterDataMorphCorrection.js").CjsCharacterDataMorphCorrection} CjsCharacterDataMorphCorrection
  * @typedef {import("../../model/source/CjsCharacterDataPartGroup.js").CjsCharacterDataPartGroup} CjsCharacterDataPartGroup
  * @typedef {import("../../model/source/CjsCharacterDataMeshDependant.js").CjsCharacterDataMeshDependant} CjsCharacterDataMeshDependant
  * @typedef {import("../../model/source/CjsCharacterDataBodyCarrier.js").CjsCharacterDataBodyCarrier} CjsCharacterDataBodyCarrier
@@ -63,14 +72,63 @@ import "./CjsAvatarDataOperation.js";
         [ meta.ATTR, "textureEncodings", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "medianAlphaStride", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "patternFolder", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "patternSuffix", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "patternSuffix", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "areaShaders", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "textureAtlasParameter", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "foundationMaps", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "foundationRequiredMaps", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "foundationHeadModel", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "foundationBindings", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "foundationSupportMaps", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "browSupportPrefix", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "bloodlineHeadFolder", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "bloodlinePattern", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "morphTargetPattern", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "morphTargetUpperCase", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "morphTargetSuffix", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "archetypeMorphPattern", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "morphNameSuffix", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "morphCorrections", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "meshDependantVersionPattern", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "headSupportMaps", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "bodyMaps", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "eyeMaps", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "eyeWetBatch", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "eyelashMaps", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "beardEffectFile", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "beardEffectPattern", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "beardEffectBatch", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "beardLengthParameter", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "beardLengthTargetSize", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "hairTargetSize", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "hairScalpTargetSize", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "hairBindingRegions", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "hairPrimaryArea", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "accessoryOutputs", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "garmentRegion", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "garmentDiffuseMap", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "garmentSurfaceMaps", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "garmentSupportMaps", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "cutMaskClipResource", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "cutMaskClipInfluence", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "cutMaskClipAbove", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "cutMaskClipParameter", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "meshCopyShare", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "meshCopyPositionScale", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "shellsDraw", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backingCutoutParameter", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backingCutoutAlpha", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataGeneric
 {
 
-    /** Part type names in the order the avatar factory runs their build classes. */
-    @type.string.array()
+    /**
+     * The build steps in the order the avatar factory runs them: each its build class, the part types it builds and the
+     * generic members it reads besides them.
+     * @type {CjsAvatarDataBuildStep[]}
+     */
+    @type.list("CjsAvatarDataBuildStep")
     buildOrder = [];
 
     /** Part type names in the order their layers bake, first drawn first. */
@@ -239,5 +297,229 @@ export class CjsAvatarDataGeneric
     /** What follows a pattern's name, lower-cased, in its texture's file name. */
     @type.string
     patternSuffix = "";
+
+    /**
+     * Each character area shader's generic data, keyed by `shader` (its file name, lowercase): its default textures and
+     * parameters and the rules that set more on some of its areas (`CjsAvatarDataMgr.GetEffectSetup`). Today's
+     * generic's (`CjsCharacterGeneric.areaShaders`), read in place.
+     * @type {CjsCharacterDataShader[]}
+     */
+    @type.list("CjsCharacterDataShader")
+    areaShaders = [];
+
+    /** The parameter whose rect places an area in the character atlas (`textureAtlas`), which area setup rewrites. */
+    @type.string
+    textureAtlasParameter = "";
+
+    /**
+     * The foundation's maps: each role (`region.Channel`, `name`) and the file name ending that holds it (`value`).
+     * Today's generic's (`CjsCharacterGeneric.foundationMaps`), read in place.
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    foundationMaps = [];
+
+    /**
+     * The foundation roles an archetype must ship one map of at the character texture quality to be offered. Today's
+     * generic's, read in place.
+     * @type {CjsCharacterDataString[]}
+     */
+    @type.list("CjsCharacterDataString")
+    foundationRequiredMaps = [];
+
+    /** The model file name in the sex's generic head folder. Today's generic's, read in place. */
+    @type.string
+    foundationHeadModel = "";
+
+    /**
+     * The foundation maps a character binds, each a region (`name`) and channel (`value`), its role `region.Channel`:
+     * the archetype's own, else its sex's fallback part's (`CjsCharacterDataSex.bodyFallbacks`).
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    foundationBindings = [];
+
+    /**
+     * The generic head's maps the foundation hands on as support maps, each a channel (`name`) and the generic head's
+     * foundation role that holds it (`value`).
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    foundationSupportMaps = [];
+
+    /** The folder prefix, below the sex's root, of the foundation's one brow carrier. Today's generic's, read in place. */
+    @type.string
+    browSupportPrefix = "";
+
+    /** The folder, below the sex's root, whose part folders are the heads an archetype's bloodline is found among. */
+    @type.string
+    bloodlineHeadFolder = "";
+
+    /** The pattern whose match in a head folder's name is its bloodline (`caldari_deteis` is `deteis`). */
+    @type.string
+    bloodlinePattern = "";
+
+    /** The pattern whose first group in an archetype folder's name is its code (`cdshape` is `cd`). */
+    @type.string
+    morphTargetPattern = "";
+
+    /** Whether an archetype's code is written in capitals in its morph target's name. */
+    @type.boolean
+    morphTargetUpperCase = false;
+
+    /** What follows an archetype's code in its morph target's name (`CDShape`). */
+    @type.string
+    morphTargetSuffix = "";
+
+    /**
+     * The pattern, case-insensitive, a geometry's morph target name matches to be an archetype's target, `{name}` standing
+     * for the archetype's morph target (`CDShape`, `CDShape1`).
+     */
+    @type.string
+    archetypeMorphPattern = "";
+
+    /** The pattern a morph target's name loses to give the name it is weighted by (`fatShape2` is `fatShape`). */
+    @type.string
+    morphNameSuffix = "";
+
+    /**
+     * The morph corrections, keyed by `name`: the model and morph each corrects and how. Today's generic's
+     * (`CjsCharacterGeneric.morphCorrections`), read in place.
+     * @type {CjsCharacterDataMorphCorrection[]}
+     */
+    @type.list("CjsCharacterDataMorphCorrection")
+    morphCorrections = [];
+
+    /**
+     * The pattern whose first group in a dependant model's path, below its folder, is its version (`v1/tuck.black` is 1);
+     * a model that does not match is version 0.
+     */
+    @type.string
+    meshDependantVersionPattern = "";
+
+    /** The generic head's support maps a head mesh other than its skin takes (`foundationSupportMaps` channels). */
+    @type.string.array()
+    headSupportMaps = [];
+
+    /**
+     * Textures the body's areas take by parameter name, over the foundation's body maps.
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    bodyMaps = [];
+
+    /**
+     * Textures the head's eye meshes take by parameter name, in place of the support maps other head meshes take.
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    eyeMaps = [];
+
+    /** The batch type (a `TriBatchType` name) of the eye-wet area the generic head borrows. */
+    @type.string
+    eyeWetBatch = "";
+
+    /**
+     * The eyelash option's maps by use (`detail`, `zones`, `specular`, the `name`): each the composed map whose family,
+     * region and suffix, joined by `_`, are the `value`.
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    eyelashMaps = [];
+
+    /** The file name of a beard style's fur effect in its folders. */
+    @type.string
+    beardEffectFile = "";
+
+    /** The pattern, case-insensitive, a beard fur effect's shader path matches. */
+    @type.string
+    beardEffectPattern = "";
+
+    /** The batch type (a `TriBatchType` name) a beard fur effect is set up as. */
+    @type.string
+    beardEffectBatch = "";
+
+    /** The beard fur effect's texture parameter that takes the composed length target. */
+    @type.string
+    beardLengthParameter = "";
+
+    /** The beard length target's width and height. Today's generic's, read in place. */
+    @type.vec2
+    beardLengthTargetSize = vec2.create();
+
+    /** The hair material targets' width and height. Today's generic's, read in place. */
+    @type.vec2
+    hairTargetSize = vec2.create();
+
+    /** The scalp-only diffuse target's width and height. Today's generic's, read in place. */
+    @type.vec2
+    hairScalpTargetSize = vec2.create();
+
+    /** The atlas regions a hair area binds in (an area placed in another region is hidden). */
+    @type.string.array()
+    hairBindingRegions = [];
+
+    /** The colour area a hair palette sets to be offered as a primary palette (the others are secondary). */
+    @type.uint32
+    hairPrimaryArea = 0;
+
+    /**
+     * The regional outputs an accessory item composes for itself: each region and channel, its size and its base.
+     * @type {CjsAvatarDataOutput[]}
+     */
+    @type.list("CjsAvatarDataOutput")
+    accessoryOutputs = [];
+
+    /** The composed target region ordinary garment areas bind. Today's generic's, read in place. */
+    @type.string
+    garmentRegion = "";
+
+    /** The ordinary garment's composed diffuse parameter. Today's generic's, read in place. */
+    @type.string
+    garmentDiffuseMap = "";
+
+    /** The parameters an ordinary garment's surface binds together. Today's generic's, read in place. */
+    @type.string.array()
+    garmentSurfaceMaps = [];
+
+    /** The support maps a part fitted to the head takes from the foundation. Today's generic's, read in place. */
+    @type.string.array()
+    garmentSupportMaps = [];
+
+    /** The resource a nude carrier area the composed cut mask clips holds. Today's generic's, read in place. */
+    @type.string
+    cutMaskClipResource = "";
+
+    /** The parameter whose value says how much the cut mask owns an area's alpha. Today's generic's. */
+    @type.string
+    cutMaskClipInfluence = "";
+
+    /** The influence above which an area is clipped. Today's generic's. */
+    @type.float32
+    cutMaskClipAbove = 0;
+
+    /** The parameter a clipped area has set to 1. Today's generic's. */
+    @type.string
+    cutMaskClipParameter = "";
+
+    /** The share of a garment mesh's bind-pose vertices on a carrier mesh at which it is the carrier's copy. */
+    @type.float64
+    meshCopyShare = 0;
+
+    /** The scale bind-pose positions are compared at. Today's generic's. */
+    @type.float32
+    meshCopyPositionScale = 0;
+
+    /** Whether a nude carrier's cut-mask shells draw. Today's generic's. */
+    @type.boolean
+    shellsDraw = false;
+
+    /** The cutout colour parameter of a carrier's opaque and decal areas. Today's generic's. */
+    @type.string
+    backingCutoutParameter = "";
+
+    /** The cutout weight those areas are set to, when theirs is above it. Today's generic's. */
+    @type.float32
+    backingCutoutAlpha = 0;
 
 }

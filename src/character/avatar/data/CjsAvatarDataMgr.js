@@ -1,7 +1,15 @@
 import { meta } from "#schema";
 import { blue } from "#blue";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
+import { TriBatchType } from "#consts/graphics";
+import { normalizeResourcePath } from "#utils/path";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
+import { Tr2Effect } from "../../../trinity/shader/Tr2Effect.js";
+import { TriTextureParameter } from "../../../trinity/shader/parameter/TriTextureParameter.js";
+import { Tr2Vector4Parameter } from "../../../trinity/shader/parameter/Tr2Vector4Parameter.js";
+import { Tr2FloatParameter } from "../../../trinity/shader/parameter/Tr2FloatParameter.js";
+import { Tr2SkinnedModel } from "../../trinity/trinityCore/Tr2SkinnedModel.js";
+import { Tr2IntSkinnedObject } from "../../trinity/interior/Tr2IntSkinnedObject.js";
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import "../../model/index.js";
 import { CjsCharacterPart } from "../../model/catalog/CjsCharacterPart.js";
@@ -23,6 +31,7 @@ import { CjsAvatarRules } from "../CjsAvatarRules.js";
  * @typedef {import("../../model/catalog/CjsProjectedDecal.js").CjsProjectedDecal} CjsProjectedDecal
  * @typedef {import("../../model/source/CjsCharacterColorVariation.js").CjsCharacterColorVariation} CjsCharacterColorVariation
  * @typedef {import("../../library/CjsCharacterTextureRoles.js").CjsCharacterTextureRoleSet} CjsCharacterTextureRoleSet
+ * @typedef {import("../../model/source/CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
  */
 
 /**
@@ -62,6 +71,72 @@ import { CjsAvatarRules } from "../CjsAvatarRules.js";
 
 
 /**
+ * An area's shader values by name: textures as `res:` paths, parameters as four floats (a float parameter reads x).
+ * @typedef {{ textures: Object<string, string>, parameters: Object<string, number[]> }} CjsAvatarAreaValues
+ */
+
+/**
+ * One area of a model (`GetModelAreaData`): its batch type, name, index and count, its shader file (lowercase) and
+ * effect name, the atlas region its `TransformUV0` places it in (null for none) and the setup it takes.
+ * @typedef {{ batchType: number, name: string, index: number, count: number, shader: string, effect: string,
+ *   region: ?string, setup: CjsAvatarAreaValues }} CjsAvatarModelArea
+ */
+
+/**
+ * One mesh of a model (`GetModelAreaData`): its name, the geometry mesh it draws and the geometry, and its areas.
+ * @typedef {{ name: string, meshIndex: number, geometry: string, areas: CjsAvatarModelArea[] }} CjsAvatarModelMesh
+ */
+
+/**
+ * One area shader's generic data, compiled once in `SetData`: its default textures and parameters, and its rules, each
+ * picking areas by part category, batch type name and atlas region (an empty list picks any).
+ * @typedef {{ defaultTextures: Object<string, string>, defaultParameters: Object<string, number[]>,
+ *   rules: Array<{ categories: string[], batches: string[], regions: string[], parameters: Object<string, number[]> }> }}
+ *   CjsAvatarAreaShaderData
+ */
+
+/**
+ * A part folder's metadata, decoded (`decodeMetadata`): the file, the parts it occludes and depends on, its utility
+ * shapes, its dependants with their weights, and the two scalar fields as the file states them.
+ * @typedef {{ metadataPath: string, occludes: string[], dependants: string[], shapes: { requests: object[],
+ *   occlusions: object[] }, dependantParts: Array<{ path: string, weight: number }>, numColorAreas: number,
+ *   alternativeTextureSourcePath: string }} CjsAvatarMetadata
+ */
+
+/**
+ * One part of a foundation (`GetFoundationData`): its folder below the root, its metadata, the parts it depends on,
+ * its foundation maps by role, its model (null for none) and the files directly in its folder.
+ * @typedef {{ id: string, metadataPath: ?string, metadata: ?CjsAvatarMetadata,
+ *   dependencies: Array<{ part: string, weight: number, source: string }>, textures: Object<string, string>,
+ *   model: ?string, inventory: string[] }} CjsAvatarFoundationPart
+ */
+
+/**
+ * A character's foundation (`GetFoundationData`): the archetype (below the root), its `.type` (or null), its head,
+ * the generic head, the body, the skeleton, every part it reads and the body fallbacks; and resolved: its maps by region
+ * and channel with where each came from, the generic head's support maps, the parts with a model, and the dependency
+ * edges walked from the archetype, the head, the generic head and the body.
+ * @typedef {{ id: string, definition: ?string, head: string, genericHead: string, body: string, skeleton: string,
+ *   parts: CjsAvatarFoundationPart[], fallbacks: Object<string, string>,
+ *   bindings: Object<string, Object<string, string>>,
+ *   origins: Object<string, Object<string, { part: string, fallback: boolean }>>,
+ *   supportBindings: Object<string, string>, models: Array<{ part: string, path: string }>,
+ *   dependencies: Array<{ from: string, to: string, weight: number, source: string }> }} CjsAvatarFoundation
+ */
+
+/**
+ * A mesh dependant (`GetMeshDependantData`): its entry in the generic, its category and its versions, each a model
+ * its folder holds (its own as version 0, each `vN/` folder's as version N).
+ * @typedef {{ path: string, owner: string, diffuseOwner: string, state: string, diffuseSize: number[],
+ *   category: string, versions: Array<{ index: number, name: string, model: string }> }} CjsAvatarMeshDependant
+ */
+
+/**
+ * One area of the eye-wet borrow (`GetEyeWetData`): a model, a mesh by name, and an area by batch type and position.
+ * @typedef {{ model: string, mesh: string, batchType: number, area: number }} CjsAvatarEyeWetArea
+ */
+
+/**
  * The character catalogue: holds the data and its lookups. Only the avatar factory reads from it. It lists files
  * internally through `blue.paths` and loads only through resMan.
  *
@@ -70,7 +145,10 @@ import { CjsAvatarRules } from "../CjsAvatarRules.js";
  * the named parts' records through resMan into the part map, after which their lookups are synchronous.
  *
  * Doors are added in the layer whose consumer needs them: `LoadData`/`SetData`, `LoadPartData` and the lookups the
- * factory uses in layer 1; `Update<Type>Data`, `Has<Type>Data` and `List<Type>Names` with editing in layer 10.
+ * factory uses in layer 1; the build's in layer 8 (the foundation and bloodline with `LoadFoundationData`, the area
+ * shader setup and model areas, mesh dependants, brow carrier, eye-wet borrow, eyelashes, beard effect and morph
+ * corrections); `Update<Type>Data`, `Has<Type>Data` and `List<Type>Names` with editing in layer 10. A door that reads a
+ * model takes it as the caller read it through resMan.
  *
  * Modelled on: `EveSOFDataMgr` (`EveSOFDataMgr.h:839-871`; `EveSOFDataMgr.cpp:191-660`). Ours (extensions register).
  */
@@ -100,6 +178,13 @@ export class CjsAvatarDataMgr
      * @type {CjsCharacterTextureRoleSet|null}
      */
     _textureRoles = null;
+
+    /**
+     * Each area shader's generic data by its file name, compiled from the generic in `SetData`, as
+     * `EveSOFDataMgr::GenerateGenericData` builds `areaShaderData` once (`EveSOFDataMgr.cpp:1892-2103`, :2030).
+     * @type {Map<string, CjsAvatarAreaShaderData>|null}
+     */
+    _areaShaderData = null;
 
     /**
      * Loads the whole catalogue from one file through resMan, then `SetData`, as `EveSOFDataMgr::LoadData` does
@@ -144,6 +229,7 @@ export class CjsAvatarDataMgr
         this._partTypeData.clear();
         this._genericData = null;
         this._textureRoles = null;
+        this._areaShaderData = null;
 
         if (!CjsAvatarDataMgr.indexByName(data.partType, this._partTypeData, "part type"))
         {
@@ -166,6 +252,7 @@ export class CjsAvatarDataMgr
         }
         this._genericData = data.generic;
         this._textureRoles = CjsAvatarDataMgr.textureRoleSet(data.generic);
+        this._areaShaderData = CjsAvatarDataMgr.areaShaderData(data.generic, this._textureRoles);
         CcpLog.CCP_LOGNOTICE("Avatar catalogue: loaded generics");
         return true;
     }
@@ -516,6 +603,611 @@ export class CjsAvatarDataMgr
     }
 
     /**
+     * The setup an effect needs for its part category and batch type: the values its area shader's generic data
+     * resolves (`_ResolveAreaValues`) that the effect does not already hold, compared at float precision. Reads the
+     * effect's authored fields only; loads nothing. Model areas and a bare effect a part attaches (a beard's fur) both
+     * take it.
+     *
+     * Ours: today's `CjsCharacterLibraryManager.GetEffectSetup` (`CjsCharacterLibraryManager.js:1330-1358`), moved here
+     * over the catalogue's area shader data.
+     * @param {Tr2Effect} effect The effect, built without initializing.
+     * @param {string} category The category path of the part it belongs to (`hair`, `dependants/drape`).
+     * @param {number} batchType Its `TriBatchType`.
+     * @param {string} [description] The area or effect a parameter-type error names.
+     * @returns {{ region: ?string, setup: CjsAvatarAreaValues }} The atlas region it is placed in and its setup.
+     * @throws {Error} For a shader with no generic data, or a changed parameter it authors as other than a Vector4.
+     */
+    GetEffectSetup(effect, category, batchType, description = "Effect " + effect.name + " (" + effect.effectFilePath + ")")
+    {
+        // A float parameter reads as Carbon's repeated-component Vector4 (AddParameterFloat).
+        const authored = { textures: {}, parameters: {} }, floats = new Set(), others = new Set();
+        for (const resource of effect.resources)
+        {
+            const texture = CjsGraph.cast(resource, TriTextureParameter);
+            if (texture !== null) authored.textures[texture.name] = texture.resourcePath;
+        }
+        for (const parameter of effect.parameters)
+        {
+            const vector = CjsGraph.cast(parameter, Tr2Vector4Parameter), scalar = CjsGraph.cast(parameter, Tr2FloatParameter);
+            if (vector !== null) authored.parameters[parameter.name] = Array.from(vector.value);
+            else if (scalar !== null)
+            {
+                const x = scalar.GetValue();
+                authored.parameters[parameter.name] = [ x, x, x, x ];
+                floats.add(parameter.name);
+            }
+            else others.add(parameter.name);
+        }
+
+        const resolved = this._ResolveAreaValues(CjsAvatarDataMgr.shaderName(effect.effectFilePath), category, batchType, authored);
+        const holds = (name, value) => floats.has(name) ? authored.parameters[name][0] === Math.fround(value[0])
+            : authored.parameters[name] !== undefined && authored.parameters[name].every((component, index) => component === Math.fround(value[index]));
+        const setup = {
+            textures: Object.fromEntries(Object.entries(resolved.textures).filter(([ name, value ]) => authored.textures[name] !== value)),
+            parameters: Object.fromEntries(Object.entries(resolved.parameters).filter(([ name, value ]) => !holds(name, value)))
+        };
+
+        for (const name of Object.keys(setup.parameters))
+        {
+            if (floats.has(name) || others.has(name)) throw new Error(description + " authors " + name + " as other than a Vector4");
+        }
+        return { region: resolved.region, setup };
+    }
+
+    /**
+     * One area's values, in the order Carbon resolves a generic shader for an area (`EveSOFDNA::GetGenericAreaShaderData`,
+     * `EveSOFDNA.cpp:613-621`, applied at `EveSOF.cpp:816-883`): the shader's default textures and parameters, the
+     * values provided for the area over them, the generic's `textureAtlasParameter` as the provided rect's placement in
+     * its atlas region (`CjsCharacterTextureRoles.placeInRegion`; ours), then each rule whose lists all hold the area's
+     * part category, batch and region (ours). A parameter nobody gives keeps the compiled shader's own default.
+     *
+     * Ours: today's `CjsCharacterLibraryManager._ResolveAreaValues` (`CjsCharacterLibraryManager.js:1882-1900`), moved.
+     * @adapted an empty provided texture path is not provided, so the default fills it, where Carbon's
+     *   `AddResourceTexture2D` keeps an empty one (Tr2Effect.cpp:424-439); provided parameters are not filtered by the
+     *   shader's `parameters` (EveSOF.cpp:818-826), which the paper doll leaves empty; a shader without generic data
+     *   throws, where Carbon logs it and stops building that batch type's areas (EveSOF.cpp:785-790).
+     * @param {string} shader The area's shader file name, lowercase.
+     * @param {string} category The category path of the part the area belongs to.
+     * @param {number} batchType The area's `TriBatchType`.
+     * @param {CjsAvatarAreaValues} provided The values given for the area.
+     * @returns {CjsAvatarAreaValues & { region: ?string }} The area's region (null outside every one) and its values.
+     * @throws {Error} For a shader without generic data.
+     */
+    _ResolveAreaValues(shader, category, batchType, provided)
+    {
+        const data = this._areaShaderData.get(shader);
+        if (data === undefined) throw new Error("No generic area shader data for " + shader);
+
+        const textures = { ...data.defaultTextures };
+        for (const [ name, path ] of Object.entries(provided.textures)) if (path) textures[name] = path;
+        const parameters = {};
+        for (const [ name, value ] of Object.entries({ ...data.defaultParameters, ...provided.parameters })) parameters[name] = Array.from(value);
+
+        const placementName = this._genericData.textureAtlasParameter, rect = provided.parameters[placementName];
+        const placement = rect === undefined ? null : CjsCharacterTextureRoles.placeInRegion(this._textureRoles, rect);
+        if (placement !== null) parameters[placementName] = placement.transform;
+
+        const batch = CjsAvatarDataMgr.batchNames[batchType], region = placement === null ? null : placement.region;
+        const holds = (list, value) => list.length === 0 || list.includes(value);
+        for (const rule of data.rules)
+        {
+            if (!holds(rule.categories, category) || !holds(rule.batches, batch) || !holds(rule.regions, region)) continue;
+            for (const [ name, value ] of Object.entries(rule.parameters)) parameters[name] = Array.from(value);
+        }
+        return { region, textures, parameters };
+    }
+
+    /**
+     * A model's meshes and their areas, each area set up for a part of the given category: per mesh its name, geometry
+     * mesh index and geometry; per area, in the order `Tr2MeshBase.GetAreas` lists them by batch type, its batch type,
+     * name, index, count, shader file, effect name, atlas region and setup (`GetEffectSetup`). An area without an effect
+     * answers an empty shader, effect and setup. A bare effect (a beard's fur model) answers no mesh. The model is the
+     * caller's, read through resMan without initializing; it is read, never changed.
+     *
+     * Ours: today's `CjsCharacterLibraryManager.FetchModelAreas` (`CjsCharacterLibraryManager.js:1284-1316`), moved here;
+     * its model read through resMan stays with the caller, so only resMan loads.
+     * @param {string} path The model's `res:` path, which the answer and its errors name.
+     * @param {Tr2SkinnedModel|Tr2Effect} model The model, built without initializing.
+     * @param {string} category The category path of the part the model belongs to (`topinner`, `hair`).
+     * @returns {{ model: string, meshes: CjsAvatarModelMesh[] }}
+     * @throws {Error} For a model that is neither a `Tr2SkinnedModel` nor a `Tr2Effect`, and as `GetEffectSetup` does.
+     */
+    GetModelAreaData(path, model, category)
+    {
+        if (CjsGraph.cast(model, Tr2Effect) !== null) return { model: path, meshes: [] };
+        const skinned = CjsGraph.cast(model, Tr2SkinnedModel);
+        if (skinned === null) throw new Error("Unsupported character model " + path);
+
+        const meshes = [];
+        for (const mesh of skinned.meshes)
+        {
+            const areas = [];
+            for (let batchType = 0; batchType < TriBatchType.TRIBATCHTYPE_COUNT_OF_BATCH_TYPES; batchType++)
+            {
+                for (const area of mesh.GetAreas(batchType))
+                {
+                    const record = { batchType, name: area.name, index: area.index, count: area.count, shader: "", effect: "", region: null, setup: { textures: {}, parameters: {} } };
+                    const effect = area.effect;
+                    if (effect !== null)
+                    {
+                        record.shader = CjsAvatarDataMgr.shaderName(effect.effectFilePath);
+                        record.effect = effect.name;
+                        Object.assign(record, this.GetEffectSetup(effect, category, batchType, "Area " + area.name + " of " + path));
+                    }
+                    areas.push(record);
+                }
+            }
+            meshes.push({ name: mesh.name, meshIndex: mesh.meshIndex, geometry: mesh.geometryResPath, areas });
+        }
+        return { model: path, meshes };
+    }
+
+    /**
+     * One sex's mesh dependants: each of the generic's `meshDependants` with its category and its versions, each model
+     * its folder holds, its version the first group of the generic's `meshDependantVersionPattern` in its path below the
+     * folder (none is 0), in version order (the drape's `standard`, then `v1/tuck`, `v2/bunchedup`, ...).
+     *
+     * Ours: today's `CjsCharacterLibraryManager.FetchMeshDependants` (`CjsCharacterLibraryManager.js:453-468`), moved
+     * here over the catalogue's own listing.
+     * @param {string} sex The sex's name.
+     * @returns {CjsAvatarMeshDependant[]}
+     * @throws {Error} For a dependant whose versions are not 0 to N.
+     */
+    GetMeshDependantData(sex)
+    {
+        this._IndexSources();
+        const root = this._GetSex(sex).root, pattern = new RegExp(this._genericData.meshDependantVersionPattern, "u");
+        return this._genericData.meshDependants.map(entry =>
+        {
+            const folder = root + entry.path + "/";
+            const versions = this._ListModels(folder).map(model =>
+            {
+                const relative = model.slice(folder.length), version = pattern.exec(relative);
+                return { index: version === null ? 0 : Number(version[1]), name: relative.slice(relative.lastIndexOf("/") + 1, -CjsAvatarDataMgr.modelExtension.length), model };
+            }).sort((a, b) => a.index - b.index);
+
+            if (versions.length === 0 || versions.some((version, index) => version.index !== index))
+            {
+                throw new Error("Mesh dependant versions are not the folder and v1..vN: " + folder + " " + versions.map(version => version.model).join(", "));
+            }
+            return {
+                path: entry.path, owner: entry.owner, diffuseOwner: entry.diffuseOwner, state: entry.state, diffuseSize: Array.from(entry.diffuseSize),
+                category: CjsAvatarDataMgr.partPathCategory(entry.path), versions
+            };
+        });
+    }
+
+    /**
+     * An archetype's bloodline: the head whose metadata depends on the archetype, among the part folders of the generic's
+     * `bloodlineHeadFolder` (`head`, `head/caldari_deteis`); the bloodline, the match of the generic's `bloodlinePattern`
+     * in that head folder's name (`deteis`); and the morph target the archetype drives, the first group of the generic's
+     * `morphTargetPattern` in the archetype folder's name, in capitals where `morphTargetUpperCase` says, then
+     * `morphTargetSuffix` (`archetypes/cdshape` is `CDShape`). The head folders' records must be loaded
+     * (`LoadFoundationData`).
+     *
+     * Ours: today's `CjsCharacterLibraryManager.FetchBloodline` (`CjsCharacterLibraryManager.js:1692-1713`), its two name
+     * rules now generic data.
+     * @param {string} sex The sex's name.
+     * @param {string} archetype The archetype's part folder `res:` path.
+     * @returns {?{ bloodline: string, head: string, morphTarget: string }} The bloodline (its head below the root), or
+     *   null for an archetype no head depends on.
+     * @throws {Error} For an archetype more than one head depends on, or whose name the morph target pattern misses.
+     */
+    GetBloodlineData(sex, archetype)
+    {
+        this._IndexSources();
+        const generic = this._genericData, root = this._GetSex(sex).root, own = archetype.slice(root.length);
+        const heads = root + generic.bloodlineHeadFolder + "/";
+
+        const found = [];
+        for (const head of this.ListFolderNames(heads.slice(0, -1)))
+        {
+            const metadata = this._GetLoadedPart(head).metadata;
+            if (metadata !== null && metadata.dependantModifiers.some(value => value.path === own)) found.push(head.slice(heads.length));
+        }
+        if (found.length > 1) throw new Error("Archetype " + own + " has more than one head: " + found.join(", "));
+        if (found.length === 0) return null;
+
+        const code = new RegExp(generic.morphTargetPattern, "u").exec(archetype.slice(archetype.lastIndexOf("/") + 1));
+        if (code === null) throw new Error("Archetype " + own + " names no morph target");
+        return {
+            bloodline: new RegExp(generic.bloodlinePattern, "u").exec(found[0])[0],
+            head: generic.bloodlineHeadFolder + "/" + found[0],
+            morphTarget: (generic.morphTargetUpperCase ? code[1].toUpperCase() : code[1]) + generic.morphTargetSuffix
+        };
+    }
+
+    /**
+     * Loads the records a foundation reads, so `GetBloodlineData`, `GetFoundationData` and the doors over it are
+     * synchronous: the heads a bloodline is found among and the archetype, then the archetype's head, the sex's generic
+     * head, body and body fallbacks, then every part their metadata depends on, until none is new.
+     *
+     * Ours: the reads today's `CjsCharacterLibraryManager.FetchFoundation` makes as it walks
+     * (`CjsCharacterLibraryManager.js:1601-1626`), moved ahead of the synchronous door as `LoadPartData` moves them.
+     * @adapted the catalogue loads through resMan, which answers a promise in the browser.
+     * @param {string} sex The sex's name.
+     * @param {string} archetype The archetype's part folder `res:` path.
+     * @returns {Promise<boolean>} Whether every record loaded; one that did not is logged by `LoadPartData`.
+     */
+    async LoadFoundationData(sex, archetype)
+    {
+        this._IndexSources();
+        const facts = this._GetSex(sex), root = facts.root;
+        let loaded = await this.LoadPartData([ ...this.ListFolderNames(root + this._genericData.bloodlineHeadFolder), archetype ]);
+
+        const bloodline = this.GetBloodlineData(sex, archetype);
+        let names = [ archetype, root + facts.genericHead, root + facts.body, ...facts.bodyFallbacks.map(entry => root + entry.value) ];
+        if (bloodline !== null) names.push(root + bloodline.head);
+
+        const seen = new Set();
+        while (names.length > 0)
+        {
+            if (!await this.LoadPartData(names)) loaded = false;
+            for (const name of names) seen.add(name);
+
+            const next = new Set();
+            for (const name of names)
+            {
+                const record = this._partData.get(name);
+                if (record === undefined || record.metadata === null) continue;
+                for (const part of CjsAvatarDataMgr.decodeMetadata(record.metadata).dependantParts)
+                {
+                    if (!seen.has(root + part.path)) next.add(root + part.path);
+                }
+            }
+            names = Array.from(next);
+        }
+        return loaded;
+    }
+
+    /**
+     * A character's foundation: its archetype, which must be offered (a head depends on it, `GetBloodlineData`, and it
+     * ships one map of each of the generic's `foundationRequiredMaps` at the character texture quality); the parts it
+     * reads (the archetype, its head, the sex's generic head, body and body fallbacks, and every part their metadata
+     * depends on), each with its metadata, its foundation maps by role (`foundationMaps`), its model (the generic head's
+     * is the generic's `foundationHeadModel`) and its files; and resolved over them (`_ResolveFoundation`). Its records
+     * must be loaded (`LoadFoundationData`).
+     *
+     * Ours: today's `CjsCharacterLibraryManager.FetchFoundation` and the offer test of `FetchFoundationOptions`
+     * (`CjsCharacterLibraryManager.js:1546-1630`), at the character texture quality as the catalogue's other doors are,
+     * with `CjsPaperDollArchetype.resolve` (`CjsPaperDollArchetype.js:256-310`) laid over it.
+     * @param {string} sex The sex's name.
+     * @param {string} archetype The archetype's part folder `res:` path.
+     * @returns {CjsAvatarFoundation}
+     * @throws {Error} For an archetype not offered, and for missing, ambiguous, unsupported or cyclic foundation content.
+     */
+    GetFoundationData(sex, archetype)
+    {
+        this._IndexSources();
+        const generic = this._genericData, facts = this._GetSex(sex), root = facts.root, id = archetype.slice(root.length);
+        const roles = generic.foundationMaps.map(entry => [ entry.name, entry.value ]);
+
+        // Offered: a head depends on it, and it ships one map of each required role.
+        const bloodline = this.GetBloodlineData(sex, archetype), own = this._ListDirect(archetype + "/");
+        const required = generic.foundationRequiredMaps.map(entry => roles.find(([ name ]) => name === entry.str)[1]);
+        if (bloodline === null || required.some(ending => CjsCharacterTextureRoles.tierCandidates(own, ending).length !== 1)) throw new Error("Unknown foundation " + id);
+
+        // Its own `.type`, where it ships one, names it alone.
+        const typePath = this._ListFiles(archetype).filter(path => path.startsWith(archetype + "/types/") && this._sourceKinds.get(path) === CjsAvatarDataMgr.typeKind).sort()[0] ?? null;
+        if (typePath !== null)
+        {
+            const type = this._GetLoadedPart(archetype).types.find(value => value._pdpID === typePath);
+            if (type.variation !== "" || type.colorVariant !== "" || type.bloodlineIDs.length !== 0) throw new Error("Unsupported foundation definition");
+            if (type.partPath !== id) throw new Error("Foundation type " + typePath + " names " + type.partPath + ", not " + id);
+        }
+
+        const parts = new Map(), visiting = new Set();
+        const collect = part =>
+        {
+            if (visiting.has(part)) throw new Error("Cyclic authored foundation dependency " + part);
+            if (parts.has(part)) return;
+            visiting.add(part);
+
+            const folder = root + part + "/", files = this._ListDirect(folder);
+            if (files.length === 0) throw new Error("Missing foundation part " + part);
+            const record = this._GetLoadedPart(root + part);
+            const metadata = record.metadata === null ? null : CjsAvatarDataMgr.decodeMetadata(record.metadata);
+            const dependencies = metadata === null ? [] : metadata.dependantParts.map(value => ({ part: value.path, weight: value.weight, source: metadata.metadataPath }));
+
+            const textures = {};
+            for (const [ role, ending ] of roles)
+            {
+                const candidates = CjsCharacterTextureRoles.tierCandidates(files, ending);
+                if (candidates.length > 1) throw new Error("Ambiguous foundation channel " + part + " " + role);
+                if (candidates.length === 1) textures[role] = candidates[0];
+            }
+            const models = files.filter(path => path.endsWith(CjsAvatarDataMgr.modelExtension));
+            const model = part === facts.genericHead ? folder + generic.foundationHeadModel : models.length === 1 ? models[0] : null;
+            if (models.length > 0 && (model === null || !models.includes(model))) throw new Error("Ambiguous foundation model " + part);
+
+            parts.set(part, { id: part, metadataPath: metadata === null ? null : metadata.metadataPath, metadata, dependencies, textures, model, inventory: files });
+            for (const edge of dependencies) collect(edge.part);
+            visiting.delete(part);
+        };
+        for (const part of [ id, bloodline.head, facts.genericHead, facts.body, ...facts.bodyFallbacks.map(entry => entry.value) ]) collect(part);
+
+        const foundation = {
+            id, definition: typePath, head: bloodline.head, genericHead: facts.genericHead, body: facts.body, skeleton: facts.skeleton,
+            parts: Array.from(parts.values()), fallbacks: Object.fromEntries(facts.bodyFallbacks.map(entry => [ entry.name, entry.value ]))
+        };
+        return Object.assign(foundation, this._ResolveFoundation(foundation));
+    }
+
+    /**
+     * A foundation's maps, support maps, models and dependency edges: the edges walked depth first from the archetype,
+     * the head, the generic head and the body (the head must name the archetype); each of the generic's
+     * `foundationBindings` (a region and channel) the archetype's own map of that role, else its fallback part's; each
+     * of the generic's `foundationSupportMaps` the generic head's map of its role; and the walked parts with a model (the
+     * generic head and the body must have one).
+     *
+     * Ours: today's `CjsPaperDollArchetype.resolve` (`CjsPaperDollArchetype.js:256-310`), its region, channel and support
+     * lists now generic data.
+     * @param {{ id: string, head: string, genericHead: string, body: string, parts: CjsAvatarFoundationPart[],
+     *   fallbacks: Object<string, string> }} foundation The foundation's parts.
+     * @returns {{ bindings: Object<string, Object<string, string>>,
+     *   origins: Object<string, Object<string, { part: string, fallback: boolean }>>, supportBindings: Object<string, string>,
+     *   models: Array<{ part: string, path: string }>, dependencies: Array<{ from: string, to: string, weight: number, source: string }> }}
+     * @throws {Error} For a cyclic or missing dependency, a head that does not name the archetype, or a map, support map
+     *   or model the foundation does not have.
+     */
+    _ResolveFoundation(foundation)
+    {
+        const { id, head, genericHead, body, fallbacks } = foundation, generic = this._genericData;
+        const records = new Map(foundation.parts.map(part => [ part.id, part ]));
+
+        const visited = new Set(), active = new Set(), dependencies = [];
+        const visit = key =>
+        {
+            if (active.has(key)) throw new Error("Cyclic foundation dependency: " + key);
+            if (visited.has(key)) return;
+            const part = records.get(key);
+            if (part === undefined) throw new Error("Missing foundation dependency: " + key);
+            active.add(key);
+            for (const edge of part.dependencies)
+            {
+                if (!Number.isFinite(edge.weight) || edge.weight < 0) throw new TypeError("Invalid dependency weight");
+                dependencies.push({ from: key, to: edge.part, weight: edge.weight, source: edge.source });
+                visit(edge.part);
+            }
+            active.delete(key);
+            visited.add(key);
+        };
+        for (const key of [ id, head, genericHead, body ]) visit(key);
+        if (!dependencies.some(edge => edge.from === head && edge.to === id)) throw new Error("Head does not declare the selected archetype");
+
+        const bindings = {}, origins = {};
+        for (const { name: region, value: channel } of generic.foundationBindings)
+        {
+            const role = region + "." + channel;
+            let owner = id, path = records.get(id).textures[role];
+            if (path === undefined)
+            {
+                owner = fallbacks[role];
+                path = owner === undefined || !records.has(owner) ? undefined : records.get(owner).textures[role];
+            }
+            if (owner === undefined || !visited.has(owner) || path === undefined) throw new Error("Unresolved foundation channel: " + role);
+            bindings[region] ??= {};
+            origins[region] ??= {};
+            bindings[region][channel] = path;
+            origins[region][channel] = { part: owner, fallback: owner !== id };
+        }
+
+        const support = records.get(genericHead).textures, supportBindings = {};
+        for (const { name: channel, value: role } of generic.foundationSupportMaps)
+        {
+            if (support[role] === undefined) throw new Error("Missing generic support channel: " + channel);
+            supportBindings[channel] = support[role];
+        }
+
+        const models = Array.from(visited).filter(key => records.get(key).model !== null).map(key => ({ part: key, path: records.get(key).model }));
+        for (const key of [ genericHead, body ]) if (records.get(key).model === null) throw new Error("Missing foundation model: " + key);
+        return { bindings, origins, supportBindings, models, dependencies };
+    }
+
+    /**
+     * A foundation's brow carrier: its one model part below the generic's `browSupportPrefix`, that part's category (its
+     * parent folder), its model, the foundation's skeleton, the dependency edges to it, and the foundation's support
+     * maps a part fitted to the head takes (the generic's `garmentSupportMaps`).
+     *
+     * Ours: today's `CjsCharacterLibraryManager.FetchBrowCarrierInput` (`CjsCharacterLibraryManager.js:1509-1536`) less
+     * its model read and areas, which are the build's (`GetModelAreaData` over the model resMan reads).
+     * @param {CjsAvatarFoundation} foundation The foundation (`GetFoundationData`).
+     * @returns {{ part: string, category: string, modelPath: string, skeleton: string,
+     *   dependencies: Array<{ from: string, to: string, weight: number, source: string }>, supportBindings: Object<string, string> }}
+     * @throws {Error} For a foundation without exactly one brow carrier.
+     */
+    GetBrowCarrierData(foundation)
+    {
+        const generic = this._genericData;
+        const supports = foundation.models.filter(value => value.part.startsWith(generic.browSupportPrefix));
+        if (supports.length !== 1) throw new Error("Foundation requires one qualified brow support");
+
+        const { part, path } = supports[0];
+        return {
+            part, category: CjsAvatarDataMgr.partPathCategory(part), modelPath: path, skeleton: foundation.skeleton,
+            dependencies: foundation.dependencies.filter(value => value.to === part).map(value => ({ ...value })),
+            supportBindings: Object.fromEntries(generic.garmentSupportMaps.map(name => [ name, foundation.supportBindings[name] ]))
+        };
+    }
+
+    /**
+     * Where a sex's generic head takes its eye-wet effect from: the generic head's one mesh named as the sex's
+     * `eyeWetMesh`, with an area of the generic's `eyeWetBatch`, and the area of the sex's `eyeWetReference` whose effect
+     * it takes: the reference's one mesh of the same geometry mesh index on the same geometry, its first area of that
+     * batch. Both models are the caller's, read through resMan without initializing: the generic head (the generic's
+     * `foundationHeadModel` in the generic head's folder) and the reference.
+     *
+     * Ours: today's `CjsCharacterLibraryManager.FetchEyeWet` (`CjsCharacterLibraryManager.js:1380-1409`), a workaround
+     * (the generic head authors its eye-wet area with `SkinnedAvatarBRDF.fx`; a baked character-select model's effect for
+     * the same area is borrowed), its model reads left to the caller and its batch type now data.
+     * @param {string} sex The sex's name.
+     * @param {Tr2SkinnedModel} head The generic head's model.
+     * @param {Tr2IntSkinnedObject} reference The reference's object.
+     * @returns {{ head: CjsAvatarEyeWetArea, reference: CjsAvatarEyeWetArea }}
+     * @throws {Error} For a reference that is not a `Tr2IntSkinnedObject`, a model without exactly one area the borrow
+     *   names, or a reference mesh whose name is not unique.
+     */
+    GetEyeWetData(sex, head, reference)
+    {
+        const generic = this._genericData, facts = this._GetSex(sex), batchType = TriBatchType[generic.eyeWetBatch];
+        const headPath = facts.root + facts.genericHead + "/" + generic.foundationHeadModel;
+
+        const named = head.meshes.filter(mesh => mesh.name === facts.eyeWetMesh);
+        if (named.length !== 1 || named[0].GetAreas(batchType).length === 0) throw new Error("No one eye-wet area " + facts.eyeWetMesh + " in " + headPath);
+        const wet = named[0];
+
+        const object = CjsGraph.cast(reference, Tr2IntSkinnedObject);
+        if (object === null) throw new Error("The eye-wet reference " + facts.eyeWetReference + " is not a Tr2IntSkinnedObject");
+        const geometry = normalizeResourcePath(wet.geometryResPath);
+        const matching = object.visualModel.meshes.filter(mesh => mesh.meshIndex === wet.meshIndex && normalizeResourcePath(mesh.geometryResPath) === geometry);
+        const area = matching.length === 1 ? matching[0].GetAreas(batchType)[0] : undefined;
+        if (area === undefined || area.effect === null) throw new Error("No one eye-wet area of meshIndex " + wet.meshIndex + " in " + facts.eyeWetReference);
+        if (object.visualModel.meshes.filter(mesh => mesh.name === matching[0].name).length !== 1) throw new Error("The eye-wet mesh name " + matching[0].name + " is not unique in " + facts.eyeWetReference);
+
+        return {
+            head: { model: headPath, mesh: wet.name, batchType, area: 0 },
+            reference: { model: facts.eyeWetReference, mesh: matching[0].name, batchType, area: 0 }
+        };
+    }
+
+    /**
+     * A sex's eyelash inputs: the sex's `eyelashOption` `.type` in its `eyelashCategory` (the first by path), its item
+     * folder, that folder's composed maps by use (each of the generic's `eyelashMaps`: the map whose family, region and
+     * suffix join to the entry's value), and the sex's eyelash target size.
+     *
+     * Ours: today's `CjsCharacterLibraryManager.FetchEyelashes` (`CjsCharacterLibraryManager.js:1645-1672`) less its
+     * colours, which come from the zone map's texels (the compositor's, layer 7 decision 8), its map picks now data.
+     * @param {string} sex The sex's name.
+     * @returns {{ option: string, folder: string, maps: Object<string, string>, width: number, height: number }} The
+     *   `.type`'s path, the item folder's `res:` path (ending in "/"), and the map paths by use.
+     * @throws {Error} For a sex whose eyelash option or maps are not in the catalogue.
+     */
+    GetEyelashData(sex)
+    {
+        this._IndexSources();
+        const facts = this._GetSex(sex), category = facts.root + facts.eyelashCategory;
+        const option = this._ListFiles(category).filter(path => this._sourceKinds.get(path) === CjsAvatarDataMgr.typeKind && CjsAvatarDataMgr.optionName(path) === facts.eyelashOption).sort()[0];
+        if (option === undefined) throw new Error("No eyelash option " + facts.eyelashOption + " for " + sex);
+
+        const folder = option.slice(0, option.lastIndexOf("/types/") + 1);
+        const roles = CjsCharacterTextureRoles.readFolder(this._textureRoles, folder, this._ListFiles(folder.slice(0, -1))).roles;
+        const maps = {};
+        for (const entry of this._genericData.eyelashMaps)
+        {
+            const found = roles.find(role => role.family + "_" + role.region + "_" + role.suffix === entry.value);
+            if (found === undefined) throw new Error("Incomplete eyelash maps for " + option);
+            maps[entry.name] = found.path;
+        }
+        return { option, folder, maps, width: facts.eyelashWidth, height: facts.eyelashHeight };
+    }
+
+    /**
+     * A beard style's fur effect: the generic's `beardEffectFile` in the first of its folders that holds it (its
+     * variation's, then its part's), or "" for a baked-only style.
+     *
+     * Ours: today's `CjsCharacterLibraryManager.FetchBeardEffectPath` (`CjsCharacterLibraryManager.js:1019-1028`), its
+     * file name now data.
+     * @param {string} partName The part folder's `res:` path, without a trailing slash.
+     * @param {string} variation The variation its `.type` names, or "".
+     * @returns {string} The effect's `res:` path, or "".
+     */
+    GetBeardEffectData(partName, variation)
+    {
+        this._IndexSources();
+        for (const folder of this._PartFolders(partName, variation))
+        {
+            const path = folder + this._genericData.beardEffectFile;
+            if (this._ListModels(folder).includes(path)) return path;
+        }
+        return "";
+    }
+
+    /**
+     * The morph corrections, by name, as `CjsCharacterMorphCorrections` reads them: each correction's model and morph,
+     * its meshes by name (a carry, or its mirrored regions, a right-half region's `inner` and `outer` under `right`) and
+     * its tuning under `parameters`. A new object per call.
+     *
+     * Ours: today's `CjsCharacterLibraryManager._MorphCorrections` (`CjsCharacterLibraryManager.js:238-266`) over the
+     * catalogue's generic.
+     * @returns {Object<string, { model: string, morph: string, meshes: Object<string, object>,
+     *   parameters: { mirrorTolerance: number, seamPrecision: number, cell: number, carrySmoothing: number } }>}
+     * @throws {Error} For a correction with a tuning number not above 0, or a mesh with neither a carry nor a region.
+     */
+    GetMorphCorrectionData()
+    {
+        const region = entry => entry.right
+            ? { name: entry.name, right: { inner: entry.inner, outer: entry.outer } }
+            : { name: entry.name, center: Array.from(entry.center), inner: entry.inner, outer: entry.outer };
+
+        const corrections = {};
+        for (const correction of this._genericData.morphCorrections)
+        {
+            const { mirrorTolerance, seamPrecision, cell, carrySmoothing } = correction;
+            if (!(mirrorTolerance > 0 && seamPrecision > 0 && cell > 0 && carrySmoothing > 0)) throw new Error("Morph correction " + correction.name + " needs every tuning number above 0");
+
+            const meshes = {};
+            for (const mesh of correction.meshes)
+            {
+                if (mesh.carry === "" && mesh.mirror.length === 0) throw new Error("Morph correction " + correction.name + " gives mesh " + mesh.name + " neither a carry nor a region");
+                meshes[mesh.name] = mesh.carry !== "" ? { carry: mesh.carry } : { mirror: mesh.mirror.map(region) };
+            }
+            corrections[correction.name] = { model: correction.model, morph: correction.morph, meshes, parameters: { mirrorTolerance, seamPrecision, cell, carrySmoothing } };
+        }
+        return corrections;
+    }
+
+    /**
+     * A sex's record in the generic.
+     * @param {string} sex The sex's name.
+     * @returns {CjsCharacterDataSex} The catalogue's own record; not handed out.
+     */
+    _GetSex(sex)
+    {
+        return this._genericData.sexes.find(value => value.name === sex);
+    }
+
+    /**
+     * A loaded part's record.
+     * @param {string} name The part folder's `res:` path.
+     * @returns {CjsCharacterPart} The catalogue's own record; not handed out.
+     * @throws {Error} For a part `LoadPartData` has not loaded.
+     */
+    _GetLoadedPart(name)
+    {
+        const record = this._partData.get(name);
+        if (record === undefined) throw new Error("Avatar catalogue: the part " + name + " is not loaded");
+        return record;
+    }
+
+    /**
+     * The indexed models below a folder, each named by its stored `.black` (a remote listing names it `.red`,
+     * `BlueResFileSystemRemote.cpp:23-36`), sorted.
+     * @param {string} folder The folder's `res:` path, ending in "/".
+     * @returns {string[]}
+     */
+    _ListModels(folder)
+    {
+        const models = new Set();
+        for (const path of blue.paths.Filter(folder, path => this._sourceKinds.get(path) === CjsAvatarDataMgr.modelKind)) models.add(CjsAvatarDataMgr.modelPath(path));
+        return Array.from(models).sort();
+    }
+
+    /**
+     * The indexed character sources directly in a folder, a model named by its stored `.black` (`_ListModels`), sorted.
+     * @param {string} folder The folder's `res:` path, ending in "/".
+     * @returns {string[]}
+     */
+    _ListDirect(folder)
+    {
+        const files = new Set();
+        for (const path of blue.paths.Filter(folder, path => this._sourceKinds.has(path)))
+        {
+            if (path.lastIndexOf("/") === folder.length - 1) files.add(CjsAvatarDataMgr.modelPath(path));
+        }
+        return Array.from(files).sort();
+    }
+
+    /**
      * The palette an item takes (`GetPartPaletteData`), or null.
      * @param {CjsAvatarPalette[]} palettes Its palettes.
      * @param {CjsAvatarDataPartType} partType Its part type's rules.
@@ -813,6 +1505,109 @@ export class CjsAvatarDataMgr
     /** The extension of a composed map, as `CjsCharacterTextureRoles.splitTier` reads it. */
     static mapExtension = ".png";
 
+    /** The extension of a stored model. */
+    static modelExtension = ".black";
+
+    /** The extension a remote listing names a stored model by (`BlueResFileSystemRemote.cpp:23-36`). */
+    static listedModelExtension = ".red";
+
+    /** The region `CjsCharacterTextureRoles.placeInRegion` names an area covering the whole image by. */
+    static identityRegion = "identity";
+
+    /** Each `TriBatchType` value's name, by which area shader rules name batches. */
+    static batchNames = Object.fromEntries(Object.entries(TriBatchType).map(([ name, value ]) => [ value, name ]));
+
+    /**
+     * A listed model's path by its stored `.black`.
+     * @param {string} path A listed `res:` path.
+     * @returns {string}
+     */
+    static modelPath(path)
+    {
+        return path.endsWith(CjsAvatarDataMgr.listedModelExtension) ? path.slice(0, -CjsAvatarDataMgr.listedModelExtension.length) + CjsAvatarDataMgr.modelExtension : path;
+    }
+
+    /**
+     * An effect's shader file name, lowercase, by which its area shader data is found.
+     * @param {string} effectFilePath The effect's shader path.
+     * @returns {string}
+     */
+    static shaderName(effectFilePath)
+    {
+        return effectFilePath.slice(effectFilePath.lastIndexOf("/") + 1).toLowerCase();
+    }
+
+    /**
+     * The category a part folder sits in, the area shader rules picking by it: the folder its own folder sits in
+     * (`dependants/drape` for `dependants/drape/standard`, `accessories/browbase` for a brow carrier). Today's
+     * `CjsCharacterLibraryManager.partPathCategory` (`CjsCharacterLibraryManager.js:616-621`), moved.
+     * @param {string} partPath The part's folder below the sex's root.
+     * @returns {string}
+     * @throws {Error} For a part path with no folder above its own.
+     */
+    static partPathCategory(partPath)
+    {
+        const parent = partPath.lastIndexOf("/");
+        if (parent <= 0) throw new Error("A part's path names no category: " + partPath);
+        return partPath.slice(0, parent);
+    }
+
+    /**
+     * The area shaders' generic data compiled for lookup, by shader file name, as today's library compiles it
+     * (`CjsCharacterLibraryManager._AreaShaders`, `CjsCharacterLibraryManager.js:1829-1858`). A rule's batch and region
+     * names must be ones areas carry (a `TriBatchType` name; an atlas region or `identityRegion`), or it would pick nothing
+     * without saying so.
+     * @param {CjsAvatarDataGeneric} generic The generic.
+     * @param {CjsCharacterTextureRoleSet} roles The texture tables built from it.
+     * @returns {Map<string, CjsAvatarAreaShaderData>}
+     * @throws {Error} For a rule naming a batch or region areas do not carry.
+     */
+    static areaShaderData(generic, roles)
+    {
+        const parameters = list => Object.fromEntries(list.map(parameter => [ parameter.name, Array.from(parameter.value) ]));
+        const regions = [ CjsAvatarDataMgr.identityRegion, ...Object.keys(roles.atlas) ], batches = Object.keys(TriBatchType);
+        const known = (shader, kind, names, valid) =>
+        {
+            for (const name of names) if (!valid.includes(name)) throw new Error("Area shader " + shader + " has a rule with an unknown " + kind + " " + name);
+            return names;
+        };
+
+        const data = new Map();
+        for (const shader of generic.areaShaders)
+        {
+            data.set(shader.shader, {
+                defaultTextures: Object.fromEntries(shader.defaultTextures.map(texture => [ texture.name, texture.resFilePath ])),
+                defaultParameters: parameters(shader.defaultParameters),
+                rules: shader.rules.map(rule => ({
+                    categories: rule.categories.map(entry => entry.str),
+                    batches: known(shader.shader, "batch", rule.batches.map(entry => entry.str), batches),
+                    regions: known(shader.shader, "region", rule.regions.map(entry => entry.str), regions),
+                    parameters: parameters(rule.parameters)
+                }))
+            });
+        }
+        return data;
+    }
+
+    /**
+     * A part folder's metadata record decoded, as today's library hands it (`CjsCharacterLibraryManager.FetchPartMetadata`,
+     * `CjsCharacterLibraryManager.js:910-924`): its occludes, dependants and utility shapes (`CjsAvatarRules.decodeModifiers`),
+     * its dependants outside the utility shapes with their weights (`CjsAvatarRules.dependantWeight`), and its two scalar
+     * fields. A new object.
+     * @param {object} metadata The metadata record, identified by its path (`_pdpID`).
+     * @returns {CjsAvatarMetadata}
+     * @throws {Error} For an entry no rule reads (`decodeModifiers`).
+     */
+    static decodeMetadata(metadata)
+    {
+        const metadataPath = metadata._pdpID, decoded = CjsAvatarRules.decodeModifiers(metadata, metadataPath), named = new Set(decoded.dependants);
+        return {
+            metadataPath, ...decoded,
+            dependantParts: metadata.dependantModifiers.filter(entry => named.has(entry.path)).map(entry => ({ path: entry.path, weight: CjsAvatarRules.dependantWeight(entry) })),
+            numColorAreas: metadata.numColorAreas, alternativeTextureSourcePath: metadata.alternativeTextureSourcePath
+        };
+    }
+
     /**
      * The texture tables `CjsCharacterTextureRoles` reads, from a generic's texture members, as today's library builds
      * them (`CjsCharacterLibraryManager._TextureRoles`, `CjsCharacterLibraryManager.js:2038-2056`).
@@ -948,7 +1743,19 @@ export class CjsAvatarDataMgr
                 bodyCarriers: genericDefaults.bodyCarriers, bodyCarrierGarmentDependants: genericDefaults.bodyCarrierGarmentDependants,
                 textureRoles: genericDefaults.textureRoles, textureRegions: genericDefaults.textureRegions,
                 textureAtlas: genericDefaults.textureAtlas, textureAtlasTolerance: genericDefaults.textureAtlasTolerance,
-                textureGarmentMaps: genericDefaults.textureGarmentMaps
+                textureGarmentMaps: genericDefaults.textureGarmentMaps,
+                areaShaders: genericDefaults.areaShaders, morphCorrections: genericDefaults.morphCorrections,
+                foundationMaps: genericDefaults.foundationMaps, foundationRequiredMaps: genericDefaults.foundationRequiredMaps,
+                foundationHeadModel: genericDefaults.foundationHeadModel, browSupportPrefix: genericDefaults.browSupportPrefix,
+                beardLengthTargetSize: genericDefaults.beardLengthTargetSize, hairTargetSize: genericDefaults.hairTargetSize,
+                hairScalpTargetSize: genericDefaults.hairScalpTargetSize,
+                garmentRegion: genericDefaults.garmentRegion, garmentDiffuseMap: genericDefaults.garmentDiffuseMap,
+                garmentSurfaceMaps: genericDefaults.garmentSurfaceMaps, garmentSupportMaps: genericDefaults.garmentSupportMaps,
+                cutMaskClipResource: genericDefaults.cutMaskClipResource, cutMaskClipInfluence: genericDefaults.cutMaskClipInfluence,
+                cutMaskClipAbove: genericDefaults.cutMaskClipAbove, cutMaskClipParameter: genericDefaults.cutMaskClipParameter,
+                meshCopyShare: genericDefaults.meshCopyShare, meshCopyPositionScale: genericDefaults.meshCopyPositionScale,
+                shellsDraw: genericDefaults.shellsDraw,
+                backingCutoutParameter: genericDefaults.backingCutoutParameter, backingCutoutAlpha: genericDefaults.backingCutoutAlpha
             },
             partType,
             part: []
