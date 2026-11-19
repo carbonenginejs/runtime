@@ -121,8 +121,10 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   }
 
   /** @cjs This class holds values that are not members (GetOwnValues). */
-  static get ownValues() { return true; }
-
+  static get ownValues()
+  {
+    return true;
+  }
 
   @type.string
   name = "";

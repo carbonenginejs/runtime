@@ -1433,7 +1433,7 @@ export class CjsGraph
   {
     const INotify = this._names.get("INotify")?.ctor;
     const notify = info._typeDeclaration !== null
-      ? info.interfaces.has("INotify") || (INotify !== undefined && (object instanceof INotify || info.bases.includes(INotify)))
+      ? info.interfaces.has("INotify") || (INotify !== undefined && info.bases.includes(INotify))
       : info.declared.notify;
     if (!notify) return;
 

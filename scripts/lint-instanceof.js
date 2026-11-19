@@ -114,6 +114,11 @@ export function findOwnedInstanceof(source, filename = "input.js")
                 && method.parentPath.parentPath.node.id?.name === "CjsGraph"
                 && p.node.left.type === "Identifier" && p.node.left.name === "value"
                 && p.node.right.type === "Identifier" && p.node.right.name === "Contract") return;
+            // A caught error tested against an exception class is C++'s catch-by-type
+            // (`catch (IRootReaderException&)`); JavaScript has no typed catch, so this is its only form.
+            const handler = p.findParent(parent => parent.isCatchClause());
+            if (handler && p.node.left.type === "Identifier" && handler.node.param?.type === "Identifier"
+                && handler.node.param.name === p.node.left.name) return;
             let right = p.node.right;
             while (right.type === "MemberExpression") right = right.object;
             if (right.type === "Identifier" && !PLATFORM.has(right.name)) owned.push(right.name);

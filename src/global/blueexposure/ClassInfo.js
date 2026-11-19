@@ -25,21 +25,17 @@ export class ClassInfo
    * @adapted JavaScript stores the record that Carbon retains in each class's ExposeToBlue function. Names held
    *   here (bases, exposure parent, interfaces, member types) resolve to classes when the record compiles.
    * @param {Function} Constructor The class being described.
-   * @param {object} definition Definition data with an explicit classId.
+   * @param {{classId: string, iid?: string}} identity The class's name, and its IID when that differs. Definitions
+   *   arrive afterwards through setData.
    */
-  constructor(Constructor, definition)
+  constructor(Constructor, { classId, iid = classId })
   {
     if (typeof Constructor !== "function") throw new TypeError("ClassInfo requires a constructor.");
-    if (!definition || typeof definition.classId !== "string" || !definition.classId)
-      throw new TypeError("ClassInfo requires a definition with a classId.");
-    const { classId, iid = classId, ...data } = definition;
+    if (typeof classId !== "string" || !classId) throw new TypeError("ClassInfo requires a definition with a classId.");
     if (ClassInfo._byType.has(Constructor)) throw new TypeError("Class constructor is already defined.");
-    if (Object.hasOwn(data, "ctor")) throw new TypeError("ClassInfo constructor identity is not definition data.");
-    Object.assign(this, data);
     this.ctor = Constructor;
     this.classId = classId;
     this.iid = iid;
-    if ("interfaceTable" in data) this.exposed = true;
     ClassInfo._byType.set(Constructor, this);
     // Every class has its record; the name finds the first, as Carbon's registry keeps the first (BlueClasses.cpp:266-280).
     if (!ClassInfo._byName.has(classId)) ClassInfo._byName.set(classId, this);

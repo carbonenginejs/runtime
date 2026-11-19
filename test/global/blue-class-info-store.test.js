@@ -37,7 +37,8 @@ test("the record's factory follows the class's first live registration as names 
 {
   class FactoryProbe {}
   const refuse = () => null, make = () => new FactoryProbe();
-  const ci = new ClassInfo(FactoryProbe, { classId: "FactoryProbeFirst", exposed: true });
+  const ci = new ClassInfo(FactoryProbe, { classId: "FactoryProbeFirst" });
+  ClassInfo.setData(FactoryProbe, { exposed: true });
   assert.equal(ci.createFn, null);
 
   assert.equal(registerClassInfo({ name: "FactoryProbeFirst", type: FactoryProbe, createFn: refuse, flags: 1, classInfo: ci }), true);

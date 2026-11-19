@@ -22,8 +22,10 @@ test("ClassInfo owns direct data assignment and compiles shared rows without con
     name: "amount", key: "amount", origin: ClassInfo.Origin.BLUE,
     editFlags: EDITFLAGS.READWRITE | EDITFLAGS.PERSIST
   });
-  const parent = new ClassInfo(Parent, { classId: "StandaloneParent", memberTable: [ row ], interfaceTable: [ "IParent" ], pyMethodTable: [ { name: "Read", method } ] });
-  const child = new ClassInfo(Child, { classId: "StandaloneChild", parentClassInfo: parent });
+  const parent = new ClassInfo(Parent, { classId: "StandaloneParent" });
+  ClassInfo.setData(Parent, { memberTable: [ row ], interfaceTable: [ "IParent" ], pyMethodTable: [ { name: "Read", method } ] });
+  const child = new ClassInfo(Child, { classId: "StandaloneChild" });
+  ClassInfo.setData(Child, { parentClassInfo: parent });
   assert.equal(ClassInfo.setData(Parent, { description: "Complete definition" }), parent);
   assert.equal(parent.description, "Complete definition");
   assert.equal(ClassInfo.getData(Parent), parent);
@@ -58,7 +60,8 @@ test("ClassInfo can populate and compile with imports of Schema and Graph forbid
   const source = `const { ClassInfo } = await import(${JSON.stringify(moduleURL)});
     class Example {}
     const method = () => 7;
-    const info = new ClassInfo(Example, { classId: 'IndependentExample', memberTable: [{ name: 'value', key: 'value' }], pyMethodTable: [{ method }] });
+    const info = new ClassInfo(Example, { classId: 'IndependentExample' });
+    ClassInfo.setData(Example, { memberTable: [{ name: 'value', key: 'value' }], pyMethodTable: [{ method }] });
     ClassInfo.compile();
     if (ClassInfo.getData(Example) !== info || info.compiled.members[0].name !== 'value' || info.pyMethodTable[0].method !== method) throw new Error('record changed');`;
   const result = spawnSync(process.execPath, [ "--import", "data:text/javascript," + encodeURIComponent(bootstrap), "--input-type=module", "--eval", source ], { encoding: "utf8" });
