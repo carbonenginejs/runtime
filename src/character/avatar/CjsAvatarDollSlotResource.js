@@ -20,6 +20,14 @@ export class CjsAvatarDollSlotResource
     @type.path
     path = "";
 
+    /**
+     * The route variant the resource is requested on: Carbon's `ex` argument to `BeResMan->GetResource`
+     * (`IBlueResMan.h:50`), "" for the extension's own route. A morph source is requested raw, as Carbon requests the
+     * Granny file it samples or bakes from (`Tr2GrannyAnimation.cpp:333`).
+     */
+    @type.string
+    ex = "";
+
     /** @type {BlueAsyncRes|null} The resource requested from `path`, or null until requested and after expiry. */
     @type.resource("BlueAsyncRes")
     resource = null;

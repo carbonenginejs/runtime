@@ -204,10 +204,10 @@ test("each sex's default character builds into one model whose meshes all reach 
         const counts = CheckBuilt(doll, avatar, generic);
         const ticks = await UntilGood(device, doll);
 
-        // Every mesh's geometry is good and on the model's skeleton; the morph bake is 8c's.
+        // Every mesh's geometry is good and on the model's skeleton; the morph bake (8c, morph.test.js) is set.
         for (const mesh of doll.model.GetMeshes()) assert.equal(mesh.GetGeometryResource().IsGood(), true, mesh.name);
         assert.ok(doll.model.GetSkeleton() !== null, "the model found its skeleton");
-        assert.equal(doll.morphBake, null);
+        assert.equal(typeof doll.morphBake, "function");
 
         // The body's slot holds the head, the carriers and the brow carrier; each worn layer part has its slot.
         const sexFacts = generic.sexes.find(value => value.name === sex);

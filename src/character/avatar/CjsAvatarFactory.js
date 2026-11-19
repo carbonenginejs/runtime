@@ -96,6 +96,8 @@ import { CjsAvatarBuildLayer } from "./build/CjsAvatarBuildLayer.js";
  * @property {CjsAvatarBuildFailure[]} failures The failed parts.
  * @property {CjsAvatarBuildBodyData} body The body.
  * @property {CjsAvatarBuildDependant[]} dependants The mesh dependants, in the generic's order.
+ * @property {string} morphTarget The morph target the archetype drives (`GetBloodlineData`).
+ * @property {Object<string, object>} morphCorrections The morph corrections, by name (`GetMorphCorrectionData`).
  */
 
 
@@ -607,7 +609,8 @@ export class CjsAvatarFactory
         const generic = this._dataMgr.GetGenericData();
         const sex = generic.sexes.find(value => value.name === definition.sex), root = sex.root;
         const archetype = this._GetArchetypeName();
-        const foundation = this._dataMgr.GetFoundationData(sex.name, this._GetArchetypePath(definition, root));
+        const archetypePath = this._GetArchetypePath(definition, root);
+        const foundation = this._dataMgr.GetFoundationData(sex.name, archetypePath);
         const supportMaps = Object.fromEntries(generic.garmentSupportMaps.map(name => [ name, foundation.supportBindings[name] ]));
 
         const types = this._GetOptionTypes(definition), parts = new Map();
@@ -623,7 +626,9 @@ export class CjsAvatarFactory
         return {
             generic, sex, rules, archetype, foundation, supportMaps, parts, failures,
             body: this._ReadBody(sex, generic, foundation, rules),
-            dependants: this._ReadDependants(sex, foundation, rules)
+            dependants: this._ReadDependants(sex, foundation, rules),
+            morphTarget: this._dataMgr.GetBloodlineData(sex.name, archetypePath).morphTarget,
+            morphCorrections: this._dataMgr.GetMorphCorrectionData()
         };
     }
 

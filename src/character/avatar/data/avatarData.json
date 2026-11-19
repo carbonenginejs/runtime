@@ -55,7 +55,7 @@
       { "buildClass": "CjsAvatarBuildGarment", "partTypes": ["bottomOuter", "feet", "topOuter", "outer", "glasses", "earsLow", "earsHigh", "ears", "nose", "lips", "chin", "brow", "mask"], "partModels": true, "partModelRequired": true, "sources": ["areaShaders", "garmentRegion", "garmentDiffuseMap", "garmentSurfaceMaps", "garmentSupportMaps", "accessoryOutputs"] },
       { "buildClass": "CjsAvatarBuildHair", "partTypes": ["hair"], "partModels": true, "sources": ["areaShaders", "hairTargetSize", "hairScalpTargetSize", "hairBindingRegions", "hairPrimaryArea"] },
       { "buildClass": "CjsAvatarBuildBeard", "partTypes": ["beard"], "partEffects": true, "sources": ["areaShaders", "beardEffectFile", "beardEffectPattern", "beardEffectBatch", "beardLengthParameter", "beardLengthTargetSize", "beardSourceBatches", "beardAreaName"] },
-      { "buildClass": "CjsAvatarBuildMorph", "partTypes": [], "sources": ["morphTargetPattern", "archetypeMorphPattern", "morphNameSuffix", "morphCorrections"] }
+      { "buildClass": "CjsAvatarBuildMorph", "partTypes": [], "sources": ["sexes", "morphTargetPattern", "archetypeMorphPattern", "morphNameSuffix", "morphCorrections"] }
     ],
     "accessoryOutputs": [
       { "name": "accessoryBodyDiffuse", "region": "body", "channel": "DiffuseMap", "size": [512, 1024], "mips": true, "clearColor": [0, 0, 0, 0], "base": "dynamic:/color/0,0,0,0", "baseOperation": "Simple" },

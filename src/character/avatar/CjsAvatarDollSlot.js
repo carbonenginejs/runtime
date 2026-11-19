@@ -26,7 +26,10 @@ export class CjsAvatarDollSlot
     @type.map("CjsAvatarDollSlotResource")
     geometry = new Map();
 
-    /** @type {Array<*>} What the build class made from this slot's resources: meshes and effects. */
+    /**
+     * @type {Array<*>} What the build class made from this slot's resources: meshes and effects; for a morph source's
+     *   slot, the geometry the doll's bake made from it, which the doll alone holds.
+     */
     @type.list("IRoot")
     built = [];
 
@@ -80,15 +83,17 @@ export class CjsAvatarDollSlot
     }
 
     /**
-     * Names a geometry by its res path; the doll requests it when the slot is set.
+     * Names a geometry by its res path; the doll requests it on the route variant given when the slot is set.
      * @param {string} name The geometry's name.
      * @param {string} path Its res path.
+     * @param {string} [ex=""] The route variant (`CjsAvatarDollSlotResource.ex`): "raw" for a morph source.
      * @returns {void}
      */
-    SetGeometry(name, path)
+    SetGeometry(name, path, ex = "")
     {
         const entry = new CjsAvatarDollSlotResource();
         entry.path = path;
+        entry.ex = ex;
         this.geometry.set(name, entry);
     }
 

@@ -18,12 +18,12 @@ import { CjsAvatarCompositor } from "./compose/CjsAvatarCompositor.js";
  */
 
 /**
- * The morph step the avatar factory hands a doll: bakes one geometry's morphs into it, from what the factory set for
- * its source path.
+ * The morph step the avatar factory hands a doll: bakes one source's morphs into geometry this doll owns, from what
+ * the factory set for the source's path.
  * @callback CjsAvatarDollMorphBake
  * @param {CjsAvatarDoll} doll The doll.
- * @param {BlueAsyncRes} geometry The good geometry.
- * @param {*} morphs What the factory set for the geometry's source path: which targets, which weights.
+ * @param {BlueAsyncRes} source The good source, requested on the route variant its key names.
+ * @param {*} morphs What the factory set for the source's path: which meshes, which weights.
  * @returns {void}
  */
 
@@ -37,8 +37,9 @@ import { CjsAvatarCompositor } from "./compose/CjsAvatarCompositor.js";
  *
  * Each slot keeps the res path of every texture and geometry it holds, so a slot emptied by `RemoveCachedData` is
  * requested again at use. The doll is the notify target for what it owns itself: the inputs it composes from and the
- * geometry it bakes morphs into. A morph-baked geometry is keyed by its source path, so a reload brings back the
- * unmorphed file and `RebuildCachedData` bakes the morphs again.
+ * sources it bakes morphs from. A morph bake is keyed by its source's path: the source is requested raw, the baked
+ * geometry is the doll's own (pathless, in the source slot's `built`), so one character's bake never deforms another's,
+ * and `RebuildCachedData` bakes again each time the source is good again.
  *
  * Every member that holds a resource is typed, so `GetResources(doll)` reaches each resource it holds, its model's
  * included.
@@ -99,8 +100,17 @@ export class CjsAvatarDoll
     /** @type {CjsAvatarDollMorphBake|null} The morph step, set by the avatar factory. */
     morphBake = null;
 
-    /** @type {Map<string, *>} What the morph step bakes into each geometry, keyed by the geometry's source path. */
+    /**
+     * @type {Map<string, { ex: string, morphs: * }>} What the morph step bakes from each source, keyed by the source's
+     *   path, with the route variant the source is requested on.
+     */
     _morphBakes = new Map();
+
+    /**
+     * Whether this doll's morph bake applies the catalogue's morph corrections. Per doll, so one character's switch never
+     * reaches another's bake or the shared source. On by default, as today's `CjsPaperDollMorphController._corrected`.
+     */
+    morphCorrection = true;
 
     /** Reused by `KeepAlive`, which runs each frame on a held doll. */
     static scratch = { resources: [], owned: new Set() };
@@ -186,16 +196,35 @@ export class CjsAvatarDoll
     }
 
     /**
-     * Sets what the morph step bakes into a geometry, keyed by its source path. `RebuildCachedData` bakes it each
-     * time that geometry is good again.
-     * @param {string} path The geometry's source res path, as its slot keeps it.
+     * Sets what the morph step bakes from a source, keyed by its path and the route variant a slot requests it on.
+     * `RebuildCachedData` bakes it each time that source is good again. Another slot's entry for the same path on
+     * another route (a mesh's own geometry) is not the source.
+     * @param {string} path The source's res path, as its slot keeps it.
      * @param {*} morphs What the morph step bakes; null removes the key.
+     * @param {string} [ex=""] The route variant the source's slot entry is requested on (`CjsAvatarDollSlotResource.ex`).
      * @returns {void}
      */
-    SetMorphBake(path, morphs)
+    SetMorphBake(path, morphs, ex = "")
     {
         if (morphs === null) this._morphBakes.delete(path);
-        else this._morphBakes.set(path, morphs);
+        else this._morphBakes.set(path, { ex, morphs });
+    }
+
+    /**
+     * Switches this doll's morph corrections (`morphCorrection`) and bakes every good source again with the switch.
+     * @param {boolean} on Whether the corrections apply.
+     * @returns {void}
+     */
+    SetMorphCorrection(on)
+    {
+        this.morphCorrection = on;
+        for (const slot of this._slots.values())
+        {
+            for (const entry of slot.geometry.values())
+            {
+                if (entry.resource !== null && entry.resource.IsGood() && this._IsMorphSource(entry)) this.morphBake(this, entry.resource, this._morphBakes.get(entry.path).morphs);
+            }
+        }
     }
 
     /**
@@ -355,8 +384,8 @@ export class CjsAvatarDoll
     }
 
     /**
-     * Bakes a geometry's morphs again, when a slot holds it with a morph bake keyed by its source path.
-     * @param {BlueAsyncRes} resource The good geometry.
+     * Bakes a source's morphs again, when a slot holds it as a morph source (`_IsMorphSource`).
+     * @param {BlueAsyncRes} resource The good resource.
      * @returns {void}
      */
     _MorphBake(resource)
@@ -365,11 +394,22 @@ export class CjsAvatarDoll
         {
             for (const entry of slot.geometry.values())
             {
-                if (entry.resource !== resource || !this._morphBakes.has(entry.path)) continue;
-                this.morphBake(this, resource, this._morphBakes.get(entry.path));
+                if (entry.resource !== resource || !this._IsMorphSource(entry)) continue;
+                this.morphBake(this, resource, this._morphBakes.get(entry.path).morphs);
                 return;
             }
         }
+    }
+
+    /**
+     * Whether a slot's geometry entry is a morph source: a morph bake is keyed by its path, on its route variant.
+     * @param {CjsAvatarDollSlotResource} entry The entry.
+     * @returns {boolean}
+     */
+    _IsMorphSource(entry)
+    {
+        const bake = this._morphBakes.get(entry.path);
+        return bake !== undefined && bake.ex === entry.ex;
     }
 
     /**
@@ -415,7 +455,13 @@ export class CjsAvatarDoll
         for (const slot of this._slots.values())
         {
             for (const entry of slot.textures.values()) if (entry.resource) blue.resMan.notify.Remove(this, entry.resource);
-            for (const entry of slot.geometry.values()) if (entry.resource) blue.resMan.notify.Remove(this, entry.resource);
+            for (const entry of slot.geometry.values())
+            {
+                if (entry.resource) blue.resMan.notify.Remove(this, entry.resource);
+                // A morph source's slot built only the geometry this doll's bake made; nothing else holds it, so it ends
+                // here, as Carbon's last reference to it dropping would (`RootRefLock::FinalDelete`).
+                if (this._IsMorphSource(entry)) for (const geometry of slot.built) CjsGraph.finalDelete(geometry);
+            }
         }
         this._slots.clear();
         this._morphBakes.clear();
@@ -442,13 +488,14 @@ export class CjsAvatarDoll
     }
 
     /**
-     * Requests a slot entry's resource from its path, where it holds none, and links it to this doll.
+     * Requests a slot entry's resource from its path on its route variant, where it holds none, and links it to this
+     * doll.
      * @param {CjsAvatarDollSlotResource} entry The entry.
      * @returns {void}
      */
     _RequestResource(entry)
     {
-        if (entry.resource === null) entry.resource = blue.resMan.GetResource(entry.path);
+        if (entry.resource === null) entry.resource = blue.resMan.GetResource(entry.path, { ex: entry.ex });
         // Rebuilds at once when the resource is already prepared.
         if (entry.resource !== null) blue.resMan.notify.Add(this, entry.resource);
     }

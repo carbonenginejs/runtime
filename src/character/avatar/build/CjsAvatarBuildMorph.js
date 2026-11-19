@@ -1,28 +1,70 @@
 import { meta } from "#schema";
+import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
+import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../trinity/core/context/Tr2RenderContext.js";
+import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResAllocations.js";
 
 /**
  * @typedef {import("../CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
  * @typedef {import("../CjsAvatarFactory.js").CjsAvatarBuildData} CjsAvatarBuildData
  * @typedef {import("../data/CjsAvatarDataBuildStep.js").CjsAvatarDataBuildStep} CjsAvatarDataBuildStep
+ * @typedef {import("../../../trinity/core/mesh/Tr2Mesh.js").Tr2Mesh} Tr2Mesh
+ * @typedef {import("../../../trinity/resources/geometry/TriGeometryRes.js").TriGeometryRes} TriGeometryRes
+ * @typedef {import("../../../trinity/resources/geometry/granny/TriGrannyRes.js").TriGrannyRes} TriGrannyRes
+ */
+
+/**
+ * The weights a doll's morphs bake with, shared by all its sources: the morph target the archetype drives and its
+ * strength; every other target's weight by its lower-case name without the generic's `morphNameSuffix` (the sex's
+ * default morphs, the fitting over them); the generic's `archetypeMorphPattern` and `morphNameSuffix`; and the morph
+ * corrections, by name.
+ * @typedef {{ archetype: string, strength: number, named: Map<string, number>, archetypePattern: string,
+ *   nameSuffix: string, corrections: Object<string, object> }} CjsAvatarMorphWeights
+ */
+
+/**
+ * One correction a mesh's bake applies (`CjsAvatarBuildMorph.correctionFor`): the morph target it corrects and that
+ * target's corrected offsets.
+ * @typedef {{ index: number, position: Float32Array, normal: ?Float32Array }} CjsAvatarMorphCorrection
+ */
+
+/**
+ * What a doll bakes from one source (`CjsAvatarDoll.SetMorphBake`): the source's slot, whose `built` holds the geometry
+ * baked for this doll; the doll's meshes that draw the source; the doll's weights; and each mesh's correction by mesh
+ * index, found at its first bake with corrections on (null for none).
+ * @typedef {{ slot: CjsAvatarDollSlot, meshes: Tr2Mesh[], weights: CjsAvatarMorphWeights,
+ *   corrections: Map<number, ?CjsAvatarMorphCorrection> }} CjsAvatarMorphBake
  */
 
 
 /**
- * Build code for morphs: the morph targets the doll bakes into its model's geometry once that geometry is good. It
- * builds its own kind only, writing into the handed doll, with resources held by path. No part type uses it: its build
- * order step names the morph data.
+ * Build code for morphs: the doll's morph step. Each Granny file the doll's meshes draw is a morph source, requested
+ * raw through resMan as Carbon loads a file "when final geometry is constructed from blendshapes" (`TriGrannyRes.h:57-59`,
+ * `BeResMan->GetResource(path, "raw", ...)` at `Tr2GrannyAnimation.cpp:333`). Once a source is good the doll bakes it
+ * (`bake`) into geometry of its own, `CreateGeometryRes` then `BakeBlendshape` as Carbon exposes them for that use
+ * (`TriGrannyRes_Blue.cpp:36-48`), so one character's bake never deforms another's through the shared path. It builds
+ * its own kind only, writing into the handed doll; no part type uses it: its build order step has none.
+ *
+ * Moved from today's `CjsPaperDollMorphController` (its own loader is not carried) and the morph corrections of
+ * `CjsCharacterMorphCorrections`, which are this class's helper statics.
  *
  * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
- * One `Setup*` section, split into its own class (extensions register).
+ * One `Setup*` section, split into its own class (extensions register). No Carbon class selects paper doll morph
+ * weights; the client's is Python.
  */
 @meta.define("CjsAvatarBuildMorph")
 export class CjsAvatarBuildMorph
 {
 
+    /** The route variant a morph source is requested on: Carbon's raw Granny route (`Tr2GrannyAnimation.cpp:333`). */
+    static sourceEx = "raw";
+
     /**
-     * Sets the doll's morph step and what it bakes into each geometry. Layer 8c: until then the doll's `morphBake` stays
-     * unset and the model draws unmorphed.
-     * @notImplemented layer 8c ports the morph bake
+     * Sets the doll's morph step: every Granny file its model's meshes draw becomes a source slot, named by its path,
+     * requested raw, with what the doll bakes from it (`CjsAvatarMorphBake`) keyed by that path; and the doll's
+     * `morphBake` is `bake`, which runs once each source is good and each time it is good again. The weights are the
+     * archetype's strength on its morph target, and the sex's default morphs with the rules' fitting over them, as
+     * today's bake orders them (`CjsPaperDollMorphController.js:159-165`; the sculpt is layer 10's). A doll with no
+     * model (its body failed) has nothing to bake.
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @param {CjsAvatarDataBuildStep} step The morph step.
      * @param {CjsAvatarDoll} doll The doll to write into.
@@ -30,6 +72,370 @@ export class CjsAvatarBuildMorph
      */
     static setup(data, step, doll)
     {
+        if (doll.model === null) return;
+        const { generic } = data;
+        const weights = {
+            archetype: data.morphTarget,
+            strength: data.parts.get(data.archetype).part.strength,
+            named: CjsAvatarBuildMorph.namedWeights(data.sex.defaultMorphs, data.rules.fitting.weights),
+            archetypePattern: generic.archetypeMorphPattern,
+            nameSuffix: generic.morphNameSuffix,
+            corrections: data.morphCorrections
+        };
+
+        const sources = new Map();
+        for (const mesh of doll.model.GetMeshes())
+        {
+            if (!sources.has(mesh.geometryResPath)) sources.set(mesh.geometryResPath, []);
+            sources.get(mesh.geometryResPath).push(mesh);
+        }
+
+        // The hook and the keys first: a source already good bakes as soon as its slot is set.
+        doll.morphBake = CjsAvatarBuildMorph.bake;
+        for (const [ path, meshes ] of sources)
+        {
+            const slot = new CjsAvatarDollSlot();
+            slot.SetGeometry(path, path, CjsAvatarBuildMorph.sourceEx);
+            doll.SetMorphBake(path, { slot, meshes, weights, corrections: new Map() }, CjsAvatarBuildMorph.sourceEx);
+            doll.SetSlot(path, slot);
+        }
+    }
+
+    /**
+     * The doll's morph step (`CjsAvatarDoll.morphBake`): bakes a good source into the doll's geometry for it, made on
+     * first use (`TriGrannyRes::CreateGeometryRes`, `TriGrannyRes.cpp:1737-1752`) and kept in the source slot's `built`,
+     * then bakes each mesh that draws the source (`bakeMesh`).
+     *
+     * Moved from `CjsPaperDollMorphController._PrepareModel` and `_Bake` (`CjsPaperDollMorphController.js:70-206`).
+     * @param {CjsAvatarDoll} doll The doll.
+     * @param {TriGrannyRes} source The good source.
+     * @param {CjsAvatarMorphBake} morphs What the doll bakes from it.
+     * @returns {void}
+     */
+    static bake(doll, source, morphs)
+    {
+        const { slot } = morphs;
+        if (slot.built.length === 0) slot.built.push(source.CreateGeometryRes());
+        const geometry = slot.built[0], context = Tr2RenderContext_GetMainThreadRenderContext();
+        for (const mesh of morphs.meshes) CjsAvatarBuildMorph.bakeMesh(doll, source, geometry, mesh, morphs, context);
+    }
+
+    /**
+     * Bakes one mesh: a mesh whose geometry carries no morph targets keeps its own. Otherwise its LOD 0 is allocated in
+     * the doll's geometry and the mesh draws it (`Tr2Mesh::SetGeometryRes`, `Tr2Mesh.cpp:60-74`, which rebuilds its
+     * morph targets); every target's weight is zeroed, then the archetype's target takes the strength and each named
+     * target its weight; the source bakes those weights into the doll's geometry (`TriGrannyRes::BakeBlendshape`,
+     * `TriGrannyRes.cpp:1754-1798`); and each weighted target is set on the mesh and marked baked
+     * (`Tr2Mesh::SetMorphTargetWeight`, `SetBakedMorphTarget`, `Tr2Mesh.cpp:261-312`).
+     *
+     * Moved from `CjsPaperDollMorphController.js:83-115, 168-200`.
+     * @adapted the doll's correction, where its switch is on, is set on the shared source for this bake only and cleared
+     *   after it: the source's offset overrides are the bake's only input for them (`TriGrannyRes.SetMorphTargetOffsets`).
+     * @param {CjsAvatarDoll} doll The doll.
+     * @param {TriGrannyRes} source The good source.
+     * @param {TriGeometryRes} geometry The doll's geometry for the source.
+     * @param {Tr2Mesh} mesh The mesh.
+     * @param {CjsAvatarMorphBake} morphs What the doll bakes from the source.
+     * @param {object} context The main-thread render context the geometry is allocated through.
+     * @returns {void}
+     * @throws {Error} For a mesh with more than one target of the archetype, or whose geometry cannot be allocated.
+     */
+    static bakeMesh(doll, source, geometry, mesh, morphs, context)
+    {
+        const meshIndex = mesh.meshIndex, weights = morphs.weights;
+        // A mesh index the file does not hold has no morphs (today's `CjsPaperDollMorphController.js:84`).
+        if (geometry.GetMeshData(meshIndex) === null) return;
+        const targets = geometry.GetCMFData().meshes[meshIndex].morphTargets.targets;
+        if (targets.length === 0) return;
+
+        const archetype = CjsAvatarBuildMorph.archetypeIndex(targets, weights, mesh);
+        const lod = geometry.GetMeshLod__LodIndex(meshIndex, 0);
+        if (!CreateLodAllocations(geometry, meshIndex, lod, context)) throw new Error("Cannot allocate the morph geometry of " + mesh.geometryResPath + " mesh " + meshIndex);
+        if (mesh.geometry !== geometry) mesh.SetGeometryRes(geometry);
+
+        const named = CjsAvatarBuildMorph.namedIndices(targets, weights);
+        const names = mesh.GetMorphTargetNames(), values = new Float32Array(targets.length), baked = []; // alloc: once per bake, which reads and packs the whole mesh
+        for (const name of names) mesh.SetMorphTargetWeight(name, 0);
+        if (archetype !== -1)
+        {
+            values[archetype] = weights.strength;
+            baked.push(archetype);
+        }
+        for (const [ name, weight ] of weights.named)
+        {
+            const index = named.get(name);
+            if (index === undefined) continue;
+            values[index] = weight;
+            baked.push(index);
+        }
+
+        if (doll.morphCorrection && !morphs.corrections.has(meshIndex))
+        {
+            morphs.corrections.set(meshIndex, CjsAvatarBuildMorph.correctionFor(source, mesh, targets.length, weights.corrections));
+        }
+        const correction = doll.morphCorrection ? morphs.corrections.get(meshIndex) : null;
+        if (correction !== null) source.SetMorphTargetOffsets(meshIndex, correction.index, correction.position, correction.normal);
+        try
+        {
+            source.BakeBlendshapeFromScript(meshIndex, values, geometry);
+        }
+        finally
+        {
+            if (correction !== null) source.ClearMorphTargetOffsets(meshIndex, correction.index);
+        }
+
+        for (const index of baked)
+        {
+            mesh.SetMorphTargetWeight(names[index], values[index]);
+            mesh.SetBakedMorphTarget(names[index], true);
+        }
+    }
+
+    /**
+     * Each target's weight by lower-case name: the sex's default morphs, then the rules' fitting over them
+     * (`CjsPaperDollMorphController.js:163-164`).
+     * @param {Array<{ name: string, value: number }>} defaultMorphs The sex's default morphs.
+     * @param {Object<string, number>} fitting The fitting weights, by lower-case name.
+     * @returns {Map<string, number>}
+     */
+    static namedWeights(defaultMorphs, fitting)
+    {
+        const named = new Map();
+        for (const entry of defaultMorphs) named.set(entry.name.toLowerCase(), entry.value);
+        for (const name in fitting) named.set(name, fitting[name]);
+        return named;
+    }
+
+    /**
+     * The archetype's target among a mesh's: the one whose name the generic's `archetypeMorphPattern`, its `{name}` the
+     * archetype's morph target, matches without case; -1 for none (`CjsPaperDollMorphController.js:90-96`).
+     * @param {Array<{ name: string }>} targets The mesh's targets, in source order.
+     * @param {CjsAvatarMorphWeights} weights The doll's weights.
+     * @param {Tr2Mesh} mesh The mesh, named when the archetype is ambiguous.
+     * @returns {number}
+     * @throws {Error} For a mesh with more than one target the pattern matches.
+     */
+    static archetypeIndex(targets, weights, mesh)
+    {
+        const pattern = new RegExp(weights.archetypePattern.replace("{name}", weights.archetype), "iu");
+        let found = -1;
+        for (let i = 0; i < targets.length; i++)
+        {
+            if (!pattern.test(targets[i].name)) continue;
+            if (found !== -1) throw new Error("Ambiguous archetype morph " + weights.archetype + " in " + mesh.geometryResPath + " mesh " + mesh.name);
+            found = i;
+        }
+        return found;
+    }
+
+    /**
+     * Each target a name weights, by its lower-case name without the generic's `morphNameSuffix` (`fatShape2` is
+     * `fatshape`; a later target of the same name wins); the archetype's targets are not named
+     * (`CjsPaperDollMorphController.js:101-109`).
+     * @param {Array<{ name: string }>} targets The mesh's targets, in source order.
+     * @param {CjsAvatarMorphWeights} weights The doll's weights.
+     * @returns {Map<string, number>} Target index by name.
+     */
+    static namedIndices(targets, weights)
+    {
+        const suffix = new RegExp(weights.nameSuffix, "u"), archetype = weights.archetype.toLowerCase(), named = new Map();
+        for (let i = 0; i < targets.length; i++)
+        {
+            const key = targets[i].name.replace(suffix, "").toLowerCase();
+            if (key !== archetype) named.set(key, i);
+        }
+        return named;
+    }
+
+    /**
+     * A mesh's correction: the first of its targets a correction covers, with that target's corrected offsets
+     * (`offsetsFor`), or null when none does (`CjsPaperDollMorphController._CreateCorrection`, `:129-137`).
+     * @param {TriGrannyRes} source The source.
+     * @param {Tr2Mesh} mesh The mesh.
+     * @param {number} count Its target count.
+     * @param {Object<string, object>} corrections The morph corrections, by name.
+     * @returns {?CjsAvatarMorphCorrection}
+     */
+    static correctionFor(source, mesh, count, corrections)
+    {
+        for (let index = 0; index < count; index++)
+        {
+            const offsets = CjsAvatarBuildMorph.offsetsFor(source, mesh.geometryResPath, mesh.meshIndex, index, corrections);
+            if (offsets !== null) return { index, position: offsets.position, normal: offsets.normal };
+        }
+        return null;
+    }
+
+    /**
+     * One mesh's corrected morph offsets, when a correction covers it. A correction names a model (resource path,
+     * compared without case), a morph target (a name pattern), and per mesh either `mirror` (regions in which a
+     * vertex's offset blends towards its mirror partner's, mirrored across x; a region is a sphere
+     * `center`/`inner`/`outer`, or `right`: `inner`/`outer` from the midline, the character's right being -x) or `carry`
+     * (the mirrored mesh whose smoothed change a riding mesh takes). The shipped data is never changed.
+     *
+     * Moved from `CjsCharacterMorphCorrections.offsetsFor`. Ours: Carbon bakes shipped morph data as it is.
+     * @param {TriGrannyRes} source The source (mesh and morph names, `GetMorphTargetOffsets`).
+     * @param {string} path The model's resource path.
+     * @param {number} meshIndex The mesh.
+     * @param {number} morphIndex The morph target.
+     * @param {Object<string, object>} corrections The morph corrections, by name (`CjsAvatarDataMgr.GetMorphCorrectionData`).
+     * @returns {?{ position: Float32Array, normal: ?Float32Array, changed: number }} New offsets, or null when none applies.
+     * @throws {Error} For a carry from a mesh or morph the source does not hold.
+     */
+    static offsetsFor(source, path, meshIndex, morphIndex, corrections)
+    {
+        const name = source.GetMeshName(meshIndex), morphName = source.GetMeshMorphName(meshIndex, morphIndex);
+        for (const correction of Object.values(corrections))
+        {
+            if (String(path).toLowerCase() !== correction.model.toLowerCase()) continue;
+            const rule = correction.meshes[name];
+            if (!rule || !new RegExp(correction.morph, "iu").test(morphName)) continue;
+            const own = source.GetMorphTargetOffsets(meshIndex, morphIndex);
+            const { parameters } = correction;
+            if (rule.mirror) return CjsAvatarBuildMorph.correctOffsets(own, rule.mirror, parameters);
+            const skinIndex = Array.from({ length: source.GetMeshCount() }, (_, mesh) => source.GetMeshName(mesh)).indexOf(rule.carry);
+            const skinMorph = Array.from({ length: source.GetMeshMorphCount(skinIndex) }, (_, morph) => source.GetMeshMorphName(skinIndex, morph))
+                .findIndex(morph => new RegExp(correction.morph, "iu").test(morph));
+            if (skinIndex === -1 || skinMorph === -1) throw new Error("Morph correction carries from a missing mesh or morph: " + rule.carry);
+            const skin = source.GetMorphTargetOffsets(skinIndex, skinMorph);
+            const repaired = CjsAvatarBuildMorph.correctOffsets(skin, correction.meshes[rule.carry].mirror, parameters);
+            return CjsAvatarBuildMorph.carryOffsets(skin, repaired.position, own, parameters);
+        }
+        return null;
+    }
+
+    /**
+     * 1 inside `inner`, 0 beyond `outer`, a smooth step between: distances from `center`, or, for a `right` region, how
+     * far a vertex lies on the character's right of the midline (-x). Moved from `CjsCharacterMorphCorrections`.
+     * @param {object} region The region.
+     * @param {number} x Position.
+     * @param {number} y Position.
+     * @param {number} z Position.
+     * @returns {number} The weight.
+     */
+    static regionWeight(region, x, y, z)
+    {
+        const bounds = region.right ?? region;
+        const distance = region.right ? -x : Math.hypot(x - region.center[0], y - region.center[1], z - region.center[2]);
+        const t = region.right
+            ? Math.min(1, Math.max(0, (distance - bounds.outer) / (bounds.inner - bounds.outer)))
+            : Math.min(1, Math.max(0, (bounds.outer - distance) / (bounds.outer - bounds.inner)));
+        return t * t * (3 - 2 * t);
+    }
+
+    /**
+     * Finds each vertex's mirror partner. Moved from `CjsCharacterMorphCorrections`.
+     * @param {Float32Array} base Base positions.
+     * @param {{ mirrorTolerance: number, cell: number }} parameters The correction's parameters.
+     * @returns {Int32Array} The partner of each vertex, or -1 when none is within tolerance.
+     */
+    static findMirrorPartners(base, { mirrorTolerance, cell: size })
+    {
+        const count = base.length / 3, grid = new Map(), partners = new Int32Array(count).fill(-1); // alloc: the result, once per mesh correction
+        const cell = value => Math.round(value / size);
+        for (let i = 0; i < count; i++)
+        {
+            const key = `${cell(base[i * 3])},${cell(base[i * 3 + 1])},${cell(base[i * 3 + 2])}`;
+            if (!grid.has(key)) grid.set(key, []);
+            grid.get(key).push(i);
+        }
+        for (let i = 0; i < count; i++)
+        {
+            const x = -base[i * 3], y = base[i * 3 + 1], z = base[i * 3 + 2];
+            let best = mirrorTolerance;
+            for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++)
+            {
+                for (const other of grid.get(`${cell(x) + a},${cell(y) + b},${cell(z) + c}`) ?? [])
+                {
+                    const distance = Math.hypot(base[other * 3] - x, base[other * 3 + 1] - y, base[other * 3 + 2] - z);
+                    if (distance < best) { best = distance; partners[i] = other; }
+                }
+            }
+        }
+        return partners;
+    }
+
+    /**
+     * A mesh's corrected offsets: inside its regions each vertex takes its mirror partner's offset, mirrored. Moved from
+     * `CjsCharacterMorphCorrections`.
+     * @param {{base: Float32Array, position: Float32Array, normal: ?Float32Array}} offsets The shipped data.
+     * @param {object[]} regions The mesh's regions.
+     * @param {{ mirrorTolerance: number, seamPrecision: number, cell: number }} parameters The correction's parameters.
+     * @returns {{position: Float32Array, normal: ?Float32Array, changed: number}} New arrays; the input is not written.
+     */
+    static correctOffsets({ base, position, normal }, regions, parameters)
+    {
+        const partners = CjsAvatarBuildMorph.findMirrorPartners(base, parameters), count = base.length / 3;
+        const precision = parameters.seamPrecision;
+        const correctedPosition = position.slice(), correctedNormal = normal ? normal.slice() : null;
+        const seams = new Map();
+        for (let i = 0; i < count; i++)
+        {
+            const key = `${Math.round(base[i * 3] * precision)},${Math.round(base[i * 3 + 1] * precision)},${Math.round(base[i * 3 + 2] * precision)}`;
+            if (!seams.has(key)) seams.set(key, []);
+            seams.get(key).push(i);
+        }
+        let changed = 0;
+        for (const copies of seams.values())
+        {
+            const first = copies[0];
+            const weight = Math.max(...regions.map(region => CjsAvatarBuildMorph.regionWeight(region, base[first * 3], base[first * 3 + 1], base[first * 3 + 2])));
+            // Every copy of a split vertex takes the same offset, so the seam cannot open.
+            const source = copies.find(copy => partners[copy] !== -1);
+            if (weight === 0 || source === undefined) continue;
+            const partner = partners[source];
+            for (const copy of copies)
+            {
+                for (let axis = 0; axis < 3; axis++)
+                {
+                    const sign = axis === 0 ? -1 : 1;
+                    correctedPosition[copy * 3 + axis] = position[source * 3 + axis] * (1 - weight) + sign * position[partner * 3 + axis] * weight;
+                    if (normal) correctedNormal[copy * 3 + axis] = normal[source * 3 + axis] * (1 - weight) + sign * normal[partner * 3 + axis] * weight;
+                }
+                changed++;
+            }
+        }
+        return { position: correctedPosition, normal: correctedNormal, changed };
+    }
+
+    /**
+     * Carries a skin's correction onto a mesh that rides it: each vertex takes a distance-weighted average of the skin's
+     * change, so neighbouring lash points move together and the mesh keeps its shape. Moved from
+     * `CjsCharacterMorphCorrections`.
+     * @param {{base: Float32Array, position: Float32Array}} skin The skin's shipped data.
+     * @param {Float32Array} corrected The skin's corrected position offsets.
+     * @param {{base: Float32Array, position: Float32Array}} attached The mesh's shipped data.
+     * @param {{ carrySmoothing: number }} parameters The correction's parameters.
+     * @returns {{position: Float32Array, normal: null, changed: number}} New offsets; the shipped normals stay.
+     */
+    static carryOffsets(skin, corrected, attached, parameters)
+    {
+        const position = attached.position.slice();
+        const skinCount = skin.base.length / 3, smoothing = parameters.carrySmoothing;
+        const falloff = 2 * smoothing * smoothing;
+        let changed = 0;
+        for (let i = 0; i < position.length / 3; i++)
+        {
+            const x = attached.base[i * 3], y = attached.base[i * 3 + 1], z = attached.base[i * 3 + 2];
+            let total = 0, dx = 0, dy = 0, dz = 0;
+            for (let j = 0; j < skinCount; j++)
+            {
+                const ax = skin.base[j * 3] - x, ay = skin.base[j * 3 + 1] - y, az = skin.base[j * 3 + 2] - z;
+                const squared = ax * ax + ay * ay + az * az;
+                if (squared > falloff * 4) continue;
+                const weight = Math.exp(-squared / falloff);
+                total += weight;
+                dx += weight * (corrected[j * 3] - skin.position[j * 3]);
+                dy += weight * (corrected[j * 3 + 1] - skin.position[j * 3 + 1]);
+                dz += weight * (corrected[j * 3 + 2] - skin.position[j * 3 + 2]);
+            }
+            if (total === 0 || (dx === 0 && dy === 0 && dz === 0)) continue;
+            position[i * 3] += dx / total;
+            position[i * 3 + 1] += dy / total;
+            position[i * 3 + 2] += dz / total;
+            changed++;
+        }
+        return { position, normal: null, changed };
     }
 
 }
