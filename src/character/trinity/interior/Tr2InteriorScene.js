@@ -842,11 +842,8 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * normalized), sun diffuse and specular colours, ambient colour and the camera position into the shared variables
    * its shaders read (Sun.DirWorld, Sun.WodDiffuseColor, Sun.SpecularColor, Scene.AmbientColor, Camera.eyePosWorld),
    * so each scene renders with its own values; then updates its curve sets, retries dynamics still waiting to join
-   * the scene, and updates its lights.
+   * the scene, runs every dynamic's PrePhysicsUpdate and then PostPhysicsUpdate (cpp:452-472), and updates its lights.
    *
-   * @adapted The dynamics' PrePhysicsUpdate and PostPhysicsUpdate (cpp:455-475) are not called: our
-   *   Tr2IntSkinnedObject cannot run them yet (they need the unported Tr2SkinnedObject base and throw), and the
-   *   host drives the skinned objects' animation and bones itself.
    * @param {number} realTime Real time in Blue ticks.
    * @param {number} simTime Simulation time in Blue ticks.
    * @returns {void}
@@ -883,6 +880,11 @@ export class Tr2InteriorScene extends ITr2PickableScene
       const index = this._dynamicsPendingLoad.indexOf(added[i]);
       if (index !== -1) this._dynamicsPendingLoad.splice(index, 1);
     }
+
+    // Carbon (cpp:452-472): every dynamic's pre-physics update, then every post-physics update, once per scene update;
+    // Carbon moved them here from the cells so a skinned object crossing a portal ticks once.
+    for (let i = 0; i < this.dynamics.length; i++) this.dynamics[i].PrePhysicsUpdate(simTime);
+    for (let i = 0; i < this.dynamics.length; i++) this.dynamics[i].PostPhysicsUpdate(simTime, this._apexScene);
 
     // Incarna's cells then updated their statics and republished their maps (cpp:393-400 at trinity 24d033fa~1).
     // Its UpdateLights, UpdateDynamics and UpdateCells, which tested lights and dynamics against cells, are not ported.
