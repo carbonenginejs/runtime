@@ -7,12 +7,13 @@ import { ITriFunction } from "../../blue/interfaces/ITriFunction.js";
 // Promoted to hand-maintained source 2026-08-22; projection is portable CPU work.
 import { mat4 } from "#math/mat4";
 import { ITr2BoundingBox } from "#interfaces";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { Tr2Renderer } from "../core/Tr2Renderer.js";
 
 
 const CLIP_EPSILON = 1e-5;
-const BOUNDING_BOX_TYPE = CjsSchema.getClassName(ITr2BoundingBox);
+const BOUNDING_BOX_TYPE = ClassInfo.exposeToBlue(ITr2BoundingBox).classId;
 const CLIP_LEFT = 1 << 0;
 const CLIP_RIGHT = 1 << 1;
 const CLIP_BOTTOM = 1 << 2;

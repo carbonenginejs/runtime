@@ -5,7 +5,8 @@ import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { vec3 } from "#math/vec3";
 import { ITriObserverLocal } from "../../../blue/interfaces/ITriObserverLocal.js";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
+import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { ITr2DebugRenderable } from "#interfaces";
 
 
@@ -260,7 +261,7 @@ export class TriObserverLocal extends ITriObserverLocal
     }
 
     this._mute = next;
-    const contract = CjsSchema.getConstructor("ITr2AudEmitter");
+    const contract = getRegisteredConstructor("ITr2AudEmitter");
     const emitter = contract ? CjsGraph.cast(this.observer, contract) : null;
     if (emitter)
     {
@@ -318,7 +319,7 @@ export class TriObserverLocal extends ITriObserverLocal
 export function SendEventToAudEmitter(observer, audioEvent)
 {
   if (!observer) return;
-  const contract = CjsSchema.getConstructor("ITr2AudEmitter");
+  const contract = getRegisteredConstructor("ITr2AudEmitter");
   const emitter = contract ? CjsGraph.cast(observer.GetObserver(), contract) : null;
   if (emitter) emitter.SendEvent(audioEvent);
 }

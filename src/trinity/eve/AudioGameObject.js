@@ -13,7 +13,8 @@ import { IEveSpaceObject2 } from "./IEveSpaceObject2.js";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
+import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
 import { Tr2ExternalParameter } from "../core/binding/Tr2ExternalParameter.js";
 
@@ -94,7 +95,7 @@ export class AudioGameObject extends IRoot
   Initialize()
   {
     if (this.audioEmitter) return true;
-    const Emitter = CjsSchema.getConstructor("AudEmitter");
+    const Emitter = getRegisteredConstructor("AudEmitter");
     if (!Emitter) return false;
     this.audioEmitter = new Emitter();
     this.UpdateWorldTransform(0);

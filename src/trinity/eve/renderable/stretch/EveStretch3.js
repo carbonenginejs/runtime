@@ -13,7 +13,8 @@ import { vec4 } from "#math/vec4";
 import { sph3 } from "#math/sph3";
 import { quat } from "#math/quat";
 import { Tr2Lod } from "../../EveLODHelper.js";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
+import { getRegisteredConstructor } from "../../../../global/blueexposure/registry.js";
 import { BLUELISTEVENT } from "#consts/blue";
 import { IEveFiringEffectElement } from "../../IEveFiringEffectElement.js";
 import { TriFloat } from "../../../core/variable/TriFloat.js";
@@ -773,7 +774,7 @@ export class EveStretch3 extends IEveFiringEffectElement
       mat4.scale(params.localToWorldTransform, params.localToWorldTransform, EveStretch3._destinationScale);
       this.destObject.UpdateAsyncronous(context, params);
     }
-    const audioType = CjsSchema.getConstructor("Tr2AudioStretchBase");
+    const audioType = getRegisteredConstructor("Tr2AudioStretchBase");
     const audio = audioType ? CjsGraph.cast(this.audio, audioType) : null;
     if (audio) audio.Update(this.sourcePosition, this.destinationPosition);
     if (this.stretchAudio)
@@ -1273,7 +1274,7 @@ export class EveStretch3 extends IEveFiringEffectElement
 
   FindSoundEmitter(name)
   {
-    const audioType = CjsSchema.getConstructor("Tr2AudioStretchBase");
+    const audioType = getRegisteredConstructor("Tr2AudioStretchBase");
     const audio = audioType ? CjsGraph.cast(this.audio, audioType) : null;
     if (audio) return audio.FindEmitterByName(name);
     if (this.stretchAudio)

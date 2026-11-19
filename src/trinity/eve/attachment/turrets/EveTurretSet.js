@@ -8,7 +8,8 @@ import { ITr2DebugRenderable, ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectR
 
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { IEveShadowCaster } from "../../IEveShadowCaster.js";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
+import { getRegisteredConstructor } from "../../../../global/blueexposure/registry.js";
 import { IInitialize } from "#exposure/IInitialize";
 import { INotify } from "#exposure/INotify";
 import { ITr2ControllerOwner } from "../../../controllers/ITr2ControllerOwner.js";
@@ -1059,7 +1060,7 @@ export class EveTurretSet extends EveEntity
         if (this.playMovementSound && this.targetingToIdleMovementAudioEvent !== "")
         {
           const observer = this.turretMovementObserver ? this.turretMovementObserver.GetObserver() : null;
-          const contract = CjsSchema.getConstructor("ITr2AudEmitter");
+          const contract = getRegisteredConstructor("ITr2AudEmitter");
           const emitter = contract ? CjsGraph.cast(observer, contract) : null;
           if (emitter) emitter.SendEvent(this.targetingToIdleMovementAudioEvent);
         }
@@ -2022,7 +2023,7 @@ export class EveTurretSet extends EveEntity
       (this.state === EveTurretSet.State.STATE_IDLE || previous !== this.target.GetTargetable()))
     {
       const observer = this.turretMovementObserver ? this.turretMovementObserver.GetObserver() : null;
-      const contract = CjsSchema.getConstructor("ITr2AudEmitter");
+      const contract = getRegisteredConstructor("ITr2AudEmitter");
       const emitter = contract ? CjsGraph.cast(observer, contract) : null;
       if (emitter) emitter.SendEvent(this.idleToTargetingMovementAudioEvent);
     }

@@ -553,7 +553,7 @@ export class BlueList extends Array
     if (BlueList._AcceptsItem(list, value)) return true;
 
     CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "BlueList of %s refused %s",
-      CjsSchema.getClassName(list._itemType) ?? list._itemType.name, CjsSchema.getClassName(value?.constructor) ?? String(value));
+      CjsGraph._findTypeInfo(list._itemType)?.classId ?? list._itemType.name, CjsGraph._findTypeInfo(value?.constructor)?.classId ?? String(value));
     return false;
   }
 

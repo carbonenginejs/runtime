@@ -250,13 +250,13 @@ export class BlueClasses extends IBlueClasses
    */
   QueryThisInterface(self, riid, type, options = BlueClasses.BLUEQIOPT.BEQI_NONE)
   {
-    const iid = CjsSchema.getClassName(riid);
+    const iid = ClassInfo.getData(riid)?.classId ?? null;
     if (typeof type === "function" && iid !== null && getClassRegistration(iid)?.type === riid
       && CjsGraph._findTypeInfo(type)?.interfaces.has(iid)) return self;
     if (type && (options & BlueClasses.BLUEQIOPT.BEQI_SILENT) === 0)
     {
       CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "Interface %s not found on class %s",
-        CjsSchema.getClassName(riid), CjsSchema.getClassName(type));
+        iid, CjsGraph._findTypeInfo(type)?.classId ?? null);
     }
     return null;
   }
@@ -619,7 +619,7 @@ export class BlueClasses extends IBlueClasses
   {
     for (let type = obj.constructor; type; type = exposureChainTo(type))
     {
-      if (names.includes(CjsSchema.getClassName(type))) return true;
+      if (names.includes(ClassInfo.exposeToBlue(type).classId)) return true;
     }
     return false;
   }
@@ -1115,7 +1115,7 @@ export class BlueClasses extends IBlueClasses
     if (typeof type === "function") return { kind: "rootRef", className: type };
     if (typeof type !== "string") return type;
     if (type === "rootWeak") return { kind: "rootWeak" };
-    if (CjsSchema.getConstructor(type)) return { kind: "rootRef", className: type };
+    if (getRegisteredConstructor(type)) return { kind: "rootRef", className: type };
     const declared = getCarbonTypeDefinition(type);
     if (declared.kind !== "unknown" || type === "unknown") return declared;
     const native = inferCarbonTypeFromCpp(type);

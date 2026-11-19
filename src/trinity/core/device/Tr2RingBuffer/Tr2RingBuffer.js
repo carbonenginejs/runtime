@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { getRegisteredConstructor } from "../../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Tr2RingBuffer.h
 // Source: trinity/trinity/Tr2RingBuffer.cpp
 import { exposure as be } from "#be";
@@ -173,7 +173,7 @@ export class Tr2RingBuffer
   /** Registers the arena as Carbon's Tr2DeviceResource constructor does. */
   constructor()
   {
-    CjsSchema.getConstructor("TriDevice").RegisterResource(this);
+    getRegisteredConstructor("TriDevice").RegisterResource(this);
   }
 
   /**

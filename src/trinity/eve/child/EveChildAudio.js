@@ -10,7 +10,8 @@ import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
+import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { EveChildTransform } from "./EveChildTransform.js";
 import { ITr2DebugRenderable } from "#interfaces";
 
@@ -60,7 +61,7 @@ export class EveChildAudio extends EveChildTransform
   Initialize()
   {
     if (this.audioEmitter) return true;
-    const Emitter = CjsSchema.getConstructor("AudEmitter");
+    const Emitter = getRegisteredConstructor("AudEmitter");
     if (!Emitter) return false;
     this.audioEmitter = new Emitter();
     const position = mat4.getTranslation(vec3.create(), this.worldTransform);

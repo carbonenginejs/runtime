@@ -38,8 +38,8 @@
 // match only when both are empty - two distinct containers' bytes match in
 // Carbon only then.
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { CjsSchema } from "#schema";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { getRegisteredClassName } from "../compose/className.js";
 import { createInstance, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { cloneCarbonValue, coerceCarbonMathInto, coerceCarbonTypedArrayInto, coerceCarbonValuesInto } from "../schema/types/index.js";
@@ -165,7 +165,7 @@ export class Copier extends ICopier
     const sourceIsList = Copier._isList(source);
     if ((sourceIsList || Copier._isList(dest)) && !Copier._sameListType(source, dest)) return null;
 
-    const className = CjsSchema.getClassName(source.constructor);
+    const className = ClassInfo.exposeToBlue(source.constructor).classId;
     let target = dest;
 
     if (!target)
@@ -181,9 +181,9 @@ export class Copier extends ICopier
       // Recorded before recursing, so shared children and cycles resolve here.
       (this._pointers ??= new Map()).set(source, target);
     }
-    else if (!sourceIsList && CjsSchema.getClassName(target.constructor) !== className)
+    else if (!sourceIsList && ClassInfo.exposeToBlue(target.constructor).classId !== className)
     {
-      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "%s", `In CopyTo, 'source' and 'dest' must be of same type. Source is ${className}, dest is ${CjsSchema.getClassName(target.constructor)}`);
+      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "%s", `In CopyTo, 'source' and 'dest' must be of same type. Source is ${className}, dest is ${ClassInfo.exposeToBlue(target.constructor).classId}`);
       return null;
     }
 
@@ -391,7 +391,7 @@ export class Copier extends ICopier
     const records = [];
     for (let i = 0; i < (from?.length ?? 0); i++)
     {
-      const existing = CjsSchema.isInstanceOf(className, current[i]) ? current[i] : null;
+      const existing = CjsGraph.isType(current[i], className) ? current[i] : null;
       const copy = this.CopyTo(from[i], existing);
       if (!copy) return false;
       records.push(copy);
@@ -426,7 +426,9 @@ export class Copier extends ICopier
   {
     for (const Interface of mappedInterfaces(Constructor))
     {
-      const identity = CjsSchema.getClassName(Interface);
+      // Read from the name stamp, not the record: a contract that carries a name but has no record matches nothing,
+      // where a record lookup would find no identity and throw below.
+      const identity = getRegisteredClassName(Interface);
       // A table always holds its own class (EXPOSURE_BEGIN), and a chain holds the
       // classes it chains to. Those carry their own tables and may be unregistered
       // templates such as BlueList; they cannot match an interface name, so only an
@@ -550,11 +552,11 @@ export class Copier extends ICopier
   static _HoldsObjects(type, items)
   {
     const item = type?.valueType ?? type?.itemType;
-    if (typeof item === "string" && CjsSchema.getConstructor(item) !== null) return true;
+    if (typeof item === "string" && getRegisteredConstructor(item) !== null) return true;
     if (OBJECT_KINDS.has(item?.kind) || item?.kind === "root") return true;
     for (const value of (items instanceof Map ? items.values() : items) ?? [])
     {
-      if (value && typeof value === "object" && CjsSchema.getClassName(value.constructor) !== null) return true;
+      if (value && typeof value === "object" && CjsGraph._findTypeInfo(value.constructor) !== null) return true;
     }
     return false;
   }

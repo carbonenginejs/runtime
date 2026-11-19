@@ -13,7 +13,8 @@ import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
+import { getRegisteredConstructor } from "../../../../global/blueexposure/registry.js";
 import { INotify, IsMatch, CcpTime, BlueList } from "#blue";
 import { IEveFiringEffectElement } from "../../IEveFiringEffectElement.js";
 import { EveComponentType } from "../../EntityComponents.js";
@@ -204,7 +205,7 @@ export class EveStretch extends IEveFiringEffectElement
     if (this.moveObject) this.moveObject.Update(context);
     if (this.destObject && this._displayDestination) this.destObject.Update(context);
     // Carbon dynamic_cast<Tr2AudioStretchBase*>( m_audio ) (EveStretch.cpp:111-114); the audio layer registers the class.
-    const audioBase = CjsSchema.getConstructor("Tr2AudioStretchBase");
+    const audioBase = getRegisteredConstructor("Tr2AudioStretchBase");
     const stretchAudioBase = audioBase ? CjsGraph.cast(this.audio, audioBase) : null;
     if (stretchAudioBase) stretchAudioBase.Update(this._sourcePosition, this._destinationPosition);
     if (this.stretchAudio)
@@ -794,7 +795,7 @@ export class EveStretch extends IEveFiringEffectElement
   /** The audio as Carbon's Tr2AudioStretchAuto, or null; the audio layer registers the class. */
   static _GetAutoAudio(audio)
   {
-    const autoType = CjsSchema.getConstructor("Tr2AudioStretchAuto");
+    const autoType = getRegisteredConstructor("Tr2AudioStretchAuto");
     return autoType ? CjsGraph.cast(audio, autoType) : null;
   }
 

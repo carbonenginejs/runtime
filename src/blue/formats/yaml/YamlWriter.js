@@ -1,6 +1,8 @@
 // Source: blue/src/YamlWriter.h
 // Source: blue/src/YamlWriter.cpp
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { Alias, Document, Pair, Scalar, YAMLMap, YAMLSeq, isSeq } from "yaml";
 import { CjsSchema } from "#schema";
@@ -205,7 +207,7 @@ export class YamlWriter extends IRootWriter
       this.WriteList(Array.from(value), null, type?.itemType);
       return;
     }
-    if (CjsSchema.getClassName(value.constructor)) return this._WriteIRoot__Pointer(value);
+    if (CjsGraph._findTypeInfo(value.constructor) !== null) return this._WriteIRoot__Pointer(value);
     if (value instanceof Map)
     {
       // IRootWriter.cpp:185-199 writes IBlueDict as alternating keys/values.
@@ -509,7 +511,7 @@ export class YamlWriter extends IRootWriter
   {
     const itemType = type.itemType;
     const name = type.className ?? (typeof itemType === "string" ? itemType : itemType?.className);
-    const Constructor = typeof name === "function" ? name : CjsSchema.getConstructor(name);
+    const Constructor = typeof name === "function" ? name : getRegisteredConstructor(name);
     const definition = CjsSchema.getSchema(Constructor).structureDefinition;
     if (!definition) throw new Error("YamlWriter: struct list has no declared BlueStructureDefinition.");
     this._AddMappingStartEvent();

@@ -1,5 +1,6 @@
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
+import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Tr2GpuResourcePool.h
 // Source: trinity/trinity/Tr2GpuResourcePool.cpp
 //
@@ -100,7 +101,7 @@ export class Tr2GpuResourcePool
   {
     this._outer = outer;
     allPools.add(this);
-    CjsSchema.getConstructor("TriDevice").RegisterResource(this);
+    getRegisteredConstructor("TriDevice").RegisterResource(this);
   }
 
   /**

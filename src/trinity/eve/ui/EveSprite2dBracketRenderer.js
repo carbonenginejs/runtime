@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 import { vec4 } from "#math/vec4";
@@ -47,7 +47,7 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
   constructor()
   {
     super();
-    CjsSchema.getConstructor("TriDevice").RegisterResource(this);
+    getRegisteredConstructor("TriDevice").RegisterResource(this);
   }
 
   /**

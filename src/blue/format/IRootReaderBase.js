@@ -1,4 +1,6 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 // Source: blue/src/IRootReader.h
 // Source: blue/src/IRootReader.cpp
 //
@@ -77,7 +79,7 @@ export class IRootReaderBase
     const field = this.FindEntry(attributeName, instance.constructor);
     if (!field)
     {
-      throw new InvalidAttributeException(`Invalid attribute: ${attributeName} on ${CjsSchema.getClassName(instance.constructor)}`);
+      throw new InvalidAttributeException(`Invalid attribute: ${attributeName} on ${ClassInfo.exposeToBlue(instance.constructor).classId}`);
     }
     // Native persistence writes PERSIST storage independently of script WRITE flags.
     if (!this._nativePersistence && !CjsSchema.isFieldWritable(field)) return false;
@@ -240,7 +242,7 @@ export class IRootReaderBase
     const current = IRootReaderBase.readDictionaryValue(instance, field);
     if (source === current) return false;
     const className = field.type.className;
-    const Item = CjsSchema.getConstructor(className);
+    const Item = getRegisteredConstructor(className);
     if (!Item) throw new TypeError(`Struct list ${field.name}: class ${className} is not registered`);
     const records = source ?? [];
     if (!Array.isArray(records)) throw new TypeError(`Struct list ${field.name} requires an array`);
@@ -252,12 +254,12 @@ export class IRootReaderBase
     {
       const record = records[i];
       if (record === null || typeof record !== "object") throw new TypeError(`Struct list ${field.name}[${i}] requires a record`);
-      const reuse = CjsSchema.isInstanceOf(className, list[i]);
+      const reuse = CjsGraph.isType(list[i], className);
       const item = reuse ? list[i] : new Item();
       if (!reuse) changed = true;
       // Flat (refs: false): this export is read into the document being read,
       // whose anchor table its own _id/_ref numbering would collide with.
-      const values = CjsSchema.getClassName(record.constructor) ? CjsGraph.get(record, { full: true, persistOnly: false, refs: false }) : record;
+      const values = CjsGraph._findTypeInfo(record.constructor) !== null ? CjsGraph.get(record, { full: true, persistOnly: false, refs: false }) : record;
       if (CjsGraph.set(item, values) !== false) changed = true;
       next[i] = item;
     }

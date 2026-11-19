@@ -2,7 +2,8 @@
 // Source: trinity/trinity/Controllers/Tr2BindingPoint.cpp
 import { IRootReaderBase } from "../../../blue/format/IRootReaderBase.js";
 import { blue, BlueClasses, IList, INotify } from "#blue";
-import { meta, CjsSchema, CARBON_TYPE, getCarbonTypeDefinition, normalizeCarbonTypeDescriptor, type } from "#schema";
+import { meta, CARBON_TYPE, getCarbonTypeDefinition, normalizeCarbonTypeDescriptor, type } from "#schema";
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 
 
 
@@ -334,7 +335,7 @@ export class Tr2BindingPoint
    */
   static _FindEntry(object, name)
   {
-    if (!object || typeof object !== "object" || !CjsSchema.getClassName(object.constructor)) return null;
+    if (!object || typeof object !== "object" || CjsGraph._findTypeInfo(object.constructor) === null) return null;
     const entry = IRootReaderBase.getDictionaryDeclarations(object.constructor).byName.get(name);
     return entry && entry.role === "member" ? entry : null;
   }

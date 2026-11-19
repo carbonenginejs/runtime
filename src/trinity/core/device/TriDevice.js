@@ -7,7 +7,8 @@ import { DestroyGlobalGpuResourcePool, Tr2GpuResourcePool } from "../Tr2GpuResou
 // unported Carbon behaviour, not a boundary: Carbon holds its handles on this
 // class and calls the AL from it.
 import * as CcpLog from "../../../global/logging/ccpLog.js";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
+import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { PresentInterval, SwapEffect, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
 import {
   convertProjectionCoordToWorldPickRay,
@@ -583,7 +584,7 @@ export class TriDevice extends IRoot
     // Carbon unregisters the device's tick here (TriDevice.cpp:688); Trinity owns the tick.
     for (const name of [ "EveSpaceScene", "Tr2OcclusionBuffer" ])
     {
-      const Constructor = CjsSchema.getConstructor(name);
+      const Constructor = getRegisteredConstructor(name);
       if (Constructor) Constructor.ReleaseStaticResources();
     }
     DestroyGlobalGpuResourcePool();

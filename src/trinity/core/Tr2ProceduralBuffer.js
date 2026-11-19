@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Tr2ProceduralResources.h
 // Source: trinity/trinity/Tr2ProceduralResources.cpp
 import { meta } from "#schema";
@@ -27,7 +27,7 @@ const s_buffers = {
   {
     if (!this.registered)
     {
-      CjsSchema.getConstructor("TriDevice").RegisterResource(this);
+      getRegisteredConstructor("TriDevice").RegisterResource(this);
       this.registered = true;
     }
 

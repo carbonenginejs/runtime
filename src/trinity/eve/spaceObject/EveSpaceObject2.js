@@ -18,7 +18,8 @@ import { ITr2CurveSetOwner } from "../../curves/ITr2CurveSetOwner.js";
 import { ITr2ImpostorSource } from "../../core/mesh/ITr2ImpostorSource/ITr2ImpostorSource.js";
 import "#consts/graphics/trinityEnums";
 import "#consts/trinity";
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
+import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { blue } from "#blue";
 import { IInitialize } from "#exposure/IInitialize";
 import { INotify } from "#exposure/INotify";
@@ -2115,7 +2116,7 @@ export class EveSpaceObject2 extends EveEntity
       }
     }
 
-    const emitterType = CjsSchema.getConstructor("ITr2AudEmitter");
+    const emitterType = getRegisteredConstructor("ITr2AudEmitter");
     for (const observer of this.observers)
     {
       // Carbon dynamic_cast<ITr2AudEmitter*>( observer->GetObserver() ) (cpp UpdateVisibility); the

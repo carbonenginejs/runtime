@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Particle/Tr2GpuParticleSystem.h
@@ -411,7 +411,7 @@ export class Tr2GpuParticleSystem
    */
   constructor()
   {
-    CjsSchema.getConstructor("TriDevice").RegisterResource(this);
+    getRegisteredConstructor("TriDevice").RegisterResource(this);
     this.InitializeBuffers();
     this.RegisterVariables();
     this.SetMaxParticles(this.maxParticles);

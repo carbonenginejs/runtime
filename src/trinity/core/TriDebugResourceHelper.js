@@ -1,5 +1,5 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { CjsSchema } from "#schema";
+import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 // Source: trinity/trinity/TriDebugResourceHelper.h
 // Source: trinity/trinity/TriDebugResourceHelper.cpp
 import { meta } from "#schema";
@@ -46,7 +46,7 @@ export class TriDebugResourceHelper
   /** Registers the device-resource lifetime, as Carbon's Tr2DeviceResource base does. */
   constructor()
   {
-    CjsSchema.getConstructor("TriDevice").RegisterResource(this);
+    getRegisteredConstructor("TriDevice").RegisterResource(this);
   }
 
   /**

@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { IInitialize } from "../../blue/exposure/IInitialize.js";
 // Source: trinity/trinity/Shader/Utils/Tr2DataTextureManager.h
@@ -112,7 +112,7 @@ export class Tr2DataTextureManager
    */
   constructor()
   {
-    CjsSchema.getConstructor("TriDevice").RegisterResource(this);
+    getRegisteredConstructor("TriDevice").RegisterResource(this);
     Tr2VariableStore.globalStore().RegisterVariableInternal(IMPACT_SHIELD_DATA_MAP, TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this._dataTexture);
     this.PrepareResources();
   }

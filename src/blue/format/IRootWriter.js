@@ -15,6 +15,7 @@
 // the full shape: graph values keep our rows. YamlWriter opts into Carbon's
 // persisted-only traversal, its own rows only, and default comparison.
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { IRootReaderBase } from "./IRootReaderBase.js";
 import { EDITFLAGS } from "../../global/consts/blue.js";
 import { exposure as be } from "#be";
@@ -179,7 +180,7 @@ export class IRootWriter extends IRoot
   _ObjectHeader(instance, declaredClassName, options, typeKey)
   {
     const header = {};
-    const className = CjsSchema.getClassName(instance.constructor);
+    const className = CjsGraph._findTypeInfo(instance.constructor)?.classId ?? null;
     if (options.forceTypeTags || (options.typeTags && className && className !== declaredClassName))
     {
       header[typeKey] = className;
@@ -377,7 +378,7 @@ export class IRootWriter extends IRoot
   static _IsObject(value)
   {
     return value !== null && typeof value === "object" && !Array.isArray(value) && !ArrayBuffer.isView(value)
-      && CjsSchema.getClassName(value.constructor) !== null;
+      && CjsGraph._findTypeInfo(value.constructor) !== null;
   }
 
   /** Compares scalar/storage defaults without following object pointers or cycles. */

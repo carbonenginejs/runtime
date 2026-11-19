@@ -4393,7 +4393,7 @@ export class BlueResMan
   {
     if (typeof Target !== "function"
       || (typeof Target.from !== "function" && typeof Target.fromYAML !== "function"
-        && !CjsSchema.getClassName(Target)))
+        && CjsGraph._findTypeInfo(Target) === null))
     {
       throw new TypeError(
         `BlueResMan extension ${label} must provide static from(values) or fromYAML(values, context), or be a registered schema class.`

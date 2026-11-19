@@ -26,7 +26,8 @@
 // premultiply and fade band.
 
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
+import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { num } from "#math/num";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
@@ -869,7 +870,7 @@ export class Tr2LightManager
     const store = Tr2VariableStore.globalStore();
     this._lightBufferVariable = store.RegisterVariableInternal(Tr2LightManager.LIGHT_BUFFER_NAME, TriVariableContentType.TRIVARIABLE_GPUBUFFER, this._lightBuffer);
     this._indexBufferVariable = store.RegisterVariableInternal(Tr2LightManager.LIGHT_INDEX_BUFFER_NAME, TriVariableContentType.TRIVARIABLE_GPUBUFFER, this._indexBuffer);
-    CjsSchema.getConstructor("TriDevice").RegisterResource(this);
+    getRegisteredConstructor("TriDevice").RegisterResource(this);
     this.PrepareResources();
     return this;
   }

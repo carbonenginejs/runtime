@@ -16,7 +16,8 @@ import { exposure as be } from "#be";
 //    (2026-09-06) and the RenderBatches family is next; GetBackBuffer is not.
 //    Fork/Join parallel encoding is deliberately omitted - it exists to spread
 //    batch encoding across threads, and there is one.
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
+import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { ALResult, Failed } from "../../../trinityal/ALResult.js";
 import { Tr2ConstantBufferAL } from "../../../trinityal/Tr2ConstantBufferAL/index.js";
 import { ConstantBufferSlot, TextureAddressMode, TextureFilter, Topology } from "#consts/render-context";
@@ -954,7 +955,7 @@ export class Tr2RenderContext extends IRoot
   {
     if (typeof this._al[verb] !== "function")
     {
-      throw new Error(`${CjsSchema.getClassName(this._al.constructor)} does not implement ${verb}.`);
+      throw new Error(`${ClassInfo.exposeToBlue(this._al.constructor).classId} does not implement ${verb}.`);
     }
 
     return this._al;

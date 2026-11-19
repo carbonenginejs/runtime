@@ -8,6 +8,7 @@
 // which installs methods without running this constructor or copying fields.
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { CjsSchema, meta } from "#schema";
+import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { Tr2DeviceResourceState } from "./deviceResourceState.js";
 
 
@@ -31,7 +32,7 @@ export class Tr2DeviceResource
    */
   constructor()
   {
-    CjsSchema.getConstructor("TriDevice").RegisterResource(this);
+    getRegisteredConstructor("TriDevice").RegisterResource(this);
   }
 
   /**
@@ -57,7 +58,7 @@ export class Tr2DeviceResource
     this._state = Tr2DeviceResourceState.NONE;
     // CPU-only deep imports can be destroyed before a device class is loaded.
     if (this._registeredGeneration === undefined || this._registeredGeneration < 0) return;
-    CjsSchema.getConstructor("TriDevice").UnregisterResource(this);
+    getRegisteredConstructor("TriDevice").UnregisterResource(this);
   }
 
   /**
@@ -99,7 +100,7 @@ export class Tr2DeviceResource
 
   PrepareResources()
   {
-    if (CjsSchema.getConstructor("Tr2Renderer").IsResourceCreationAllowed())
+    if (getRegisteredConstructor("Tr2Renderer").IsResourceCreationAllowed())
     {
       const prepared = this._OnPrepareResources() === true;
       // Ours: the state IsGood answers from (Revised lifecycle § 3). A destructed
@@ -136,7 +137,7 @@ export class Tr2DeviceResource
   KeepAlive()
   {
     if (CjsGraph.isDestructed(this)) return;
-    const deviceClass = CjsSchema.getConstructor("TriDevice");
+    const deviceClass = getRegisteredConstructor("TriDevice");
     if (deviceClass === null) return;
     const now = deviceClass.activeTime;
     if (!(this._stamp >= now)) this._stamp = now;

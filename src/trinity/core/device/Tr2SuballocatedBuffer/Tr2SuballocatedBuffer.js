@@ -12,7 +12,8 @@ import { Tr2VirtualAllocator } from "../Tr2VirtualAllocator.js";
 import { Tr2BufferDescriptionAL } from "../../../../trinityal/stub/Tr2BufferALStub.js";
 import { Tr2CpuUsage } from "#consts/render-context";
 import { TriStorageFlags } from "#consts/graphics";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
+import { getRegisteredConstructor } from "../../../../global/blueexposure/registry.js";
 import * as CcpLog from "../../../../global/logging/ccpLog.js";
 import { Failed } from "../../../../trinityal/ALResult.js";
 import { Tr2DeviceResource } from "../Tr2DeviceResource.js";
@@ -68,7 +69,7 @@ export class Tr2SuballocatedBuffer
     this._blockSize = blockSize;
     this._maxSize = maxSize;
     // Carbon's Tr2DeviceResource base constructor registers every resource.
-    CjsSchema.getConstructor("TriDevice").RegisterResource(this);
+    getRegisteredConstructor("TriDevice").RegisterResource(this);
   }
 
   /**

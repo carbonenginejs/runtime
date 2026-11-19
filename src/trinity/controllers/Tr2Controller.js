@@ -8,7 +8,8 @@ import { Tr2ControllerReference } from "./Tr2ControllerReference.js";
 import { Tr2ActionSetValue } from "./action/Tr2ActionSetValue.js";
 import { exposure as be } from "#be";
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { UnlinkReason } from "./enums.js";
 import { blue, BlueList, IListNotify, BlueClasses } from "#blue";
 import { BLUELISTEVENT } from "#consts/blue";
@@ -801,7 +802,7 @@ export class Tr2Controller extends EveThrottleable
    */
   static getEntries(object, effects = [])
   {
-    const root = object.name || CjsSchema.getClassName(object.constructor);
+    const root = object.name || ClassInfo.exposeToBlue(object.constructor).classId;
     const lists = [ [ root, object.controllers ] ];
     for (const overlay of object.overlayEffects) lists.push([ `${root} / ${overlay.name || "overlay"}`, overlay.controllers ]);
     for (const child of object.effectChildren)

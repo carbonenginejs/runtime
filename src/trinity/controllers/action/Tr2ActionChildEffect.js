@@ -6,7 +6,8 @@ import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { exposure as be } from "#be";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { blue, BlueClasses } from "#blue";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
+import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
 
 
@@ -293,9 +294,9 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
   {
     // Resolve nominal types at use time, as _loadChild does: importing the
     // renderer-backed classes here closes the controller/device module cycle.
-    const particleType = CjsSchema.getConstructor("Tr2ParticleSystem");
-    const meshType = CjsSchema.getConstructor("Tr2InstancedMesh");
-    const behaviorType = CjsSchema.getConstructor("EveChildBehaviorSystem");
+    const particleType = getRegisteredConstructor("Tr2ParticleSystem");
+    const meshType = getRegisteredConstructor("Tr2InstancedMesh");
+    const behaviorType = getRegisteredConstructor("EveChildBehaviorSystem");
     const reach = (root, seen) =>
     {
       if (!root) return;

@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Tr2TextureAtlas.h
 // Source: trinity/trinity/Tr2TextureAtlas.cpp
 // Source: trinity/trinity/Tr2TextureAtlas_Blue.cpp
@@ -453,7 +453,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
   constructor()
   {
     super();
-    CjsSchema.getConstructor("TriDevice").RegisterResource(this);
+    getRegisteredConstructor("TriDevice").RegisterResource(this);
   }
 
   /** How many textures are in the atlas texture? Counts live textures only. */

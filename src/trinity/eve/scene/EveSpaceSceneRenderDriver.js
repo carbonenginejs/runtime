@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 // Source: trinity/trinity/Eve/EveSpaceSceneRenderDriver.{h,cpp}
 import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
@@ -128,7 +128,7 @@ export class EveSpaceSceneRenderDriver
    */
   constructor()
   {
-    CjsSchema.getConstructor("TriDevice").RegisterResource(this);
+    getRegisteredConstructor("TriDevice").RegisterResource(this);
   }
 
   /**

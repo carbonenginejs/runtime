@@ -2,7 +2,8 @@ import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Shader/Tr2Effect.h
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { CjsSchema, normalizeCarbonValue, type } from "#schema";
+import { normalizeCarbonValue, type } from "#schema";
+import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { Tr2RegisterMapAL, Tr2ResourceSetDescriptionAL } from "#trinityal";
 import { Tr2Material } from "./Tr2Material.js";
 import { vec4 } from "#math/vec4";
@@ -2077,7 +2078,7 @@ export class Tr2Effect extends Tr2Material
     {
       return explicit;
     }
-    const Registered = CjsSchema.getConstructor(String(explicit));
+    const Registered = getRegisteredConstructor(String(explicit));
     if (!Registered)
     {
       throw new TypeError(`Unknown effect parameter type "${explicit}".`);

@@ -6,7 +6,8 @@ import { ITr2DebugRenderable } from "#interfaces";
 // Source: trinity/trinity/Eve/Turret/EveTurretFiringFX_Blue.cpp
 import { IsMatch, BlueClasses, BlueList } from "#blue";
 
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
+import { getRegisteredConstructor } from "../../../../global/blueexposure/registry.js";
 import { EveEntity } from "../../EveEntity.js";
 import { EveTurretFiringFXPerMuzzleData } from "./EveTurretFiringFXPerMuzzleData.js";
 import { mat4 } from "#math/mat4";
@@ -648,7 +649,7 @@ export class EveTurretFiringFX extends EveEntity
     if (this.destinationObserver)
     {
       const emitter = this.destinationObserver.GetObserver();
-      const contract = CjsSchema.getConstructor("ITr2AudEmitter");
+      const contract = getRegisteredConstructor("ITr2AudEmitter");
       if (emitter && contract && blue.classes.QueryThisInterface(emitter, contract, emitter.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null)
       {
         emitter.SetAttenuationScalingFactor(radius);
@@ -1289,7 +1290,7 @@ export class EveTurretFiringFX extends EveEntity
     if (configuration !== this._impactConfiguration)
     {
       const observer = this.destinationObserver ? this.destinationObserver.GetObserver() : null;
-      const contract = CjsSchema.getConstructor("ITr2AudEmitter");
+      const contract = getRegisteredConstructor("ITr2AudEmitter");
       const emitter = contract ? CjsGraph.cast(observer, contract) : null;
       const value = configuration === EveTurretFiringFX.ImpactConfiguration.IMPACT_ARMOR
         ? "Armor"
