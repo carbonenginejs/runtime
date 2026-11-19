@@ -19,7 +19,7 @@ test("generated definition registers without domain classes: " + module.file, ()
   const result = spawnSync(process.execPath, [
     "--experimental-loader", "data:text/javascript," + encodeURIComponent(guard), "--input-type=module", "--eval",
     `import assert from "node:assert/strict";
-      import {blueEnums} from "./npm/dist/blue/enums/CjsBlueEnumRegistry.js";
+      import {blueEnums} from "./npm/dist/global/enums/CjsBlueEnumRegistry.js";
       for (const name of ["fetch", "setTimeout", "setInterval", "requestAnimationFrame"])
         globalThis[name] = () => { throw new Error("Enum import activated " + name); };
       const module = ${JSON.stringify(module)};

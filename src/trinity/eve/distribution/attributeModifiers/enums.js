@@ -1,5 +1,5 @@
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { blueEnums, EnumRegistrationType } from "#blue/enums/CjsBlueEnumRegistry";
+import { blueEnums, EnumRegistrationType } from "#enums/CjsBlueEnumRegistry";
 
 export const DistributionEntityLifeTimeEvent = Object.freeze({
   DO_NOTHING: 0,

@@ -6,7 +6,7 @@ import { exposure as be } from "#be";
 import { CjsSchema } from "../../src/blue/schema/index.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { mappedInterfaces } from "../../src/blue/compose/interface.js";
-import { blueEnums } from "../../src/blue/enums/CjsBlueEnumRegistry.js";
+import { blueEnums } from "../../src/global/enums/CjsBlueEnumRegistry.js";
 
 blueEnums.RegisterEnum("test.BagProbeEnum", { NONE: 0, ONE: 1 }, { chooser: [ { name: "NONE", value: 0 }, { name: "ONE", value: 1 } ] });
 

@@ -133,7 +133,7 @@
     },
     "global/consts": {
       "mayImport": [
-        "blue/enums"
+        "global/enums"
       ]
     },
     "global/imageio": {
@@ -162,7 +162,7 @@
       "mayImport": [
         "global/graph",
         "global/blueexposure",
-        "blue/enums",
+        "global/enums",
         "blue/exposure/classes",
         "blue/compose",
         "global/utils",
@@ -221,17 +221,9 @@
         "global/logging"
       ],
       "why": [
-        "Carbon's blueexposure layer (decorator-upgrade.md § 000): IRoot, BlueClasses, the exposure decorators (be),",
+        "Carbon's blueexposure layer (decorator-upgrade.md Â§ 000): IRoot, BlueClasses, the exposure decorators (be),",
         "Copier, BlueList, BlueScriptCallback and the interfaces Carbon declares there. Carbon's blueexposure links",
         "only CcpCore and Python and blue links it, never the reverse, so this imports nothing from blue."
-      ]
-    },
-    "blue/enums": {
-      "mayImport": [
-        "global/enums"
-      ],
-      "why": [
-        "Compatibility re-export of the shared enum registry in global/enums. Constants may not import the Blue holder or services."
       ]
     },
     "global/enums": {
@@ -246,7 +238,7 @@
         "global/consts",
         "global/graph",
         "global/blueexposure",
-        "blue/enums",
+        "global/enums",
         "blue/exposure/classes",
         "blue/compose",
         "blue/schema",

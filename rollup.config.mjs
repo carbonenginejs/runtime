@@ -17,10 +17,9 @@ const unpublishedInputs = new Set([
 // Internal direct-import entries retain their exports when a public barrel
 // omits them or their imports alias stays external. CjsBlackRecordReader, the
 // payload-shaped Black record reader beside the live readers, has no public entry.
-// blue/enums/CjsBlueEnumRegistry.js only re-exports global/enums, so it would be elided without an entry.
 const privateInputs = [ "src/trinityal/webgpu/internal.js", "src/blue/blue.js", "src/blue/exposure/be.js",
     "src/blue/formats/black/BlackReader.js", "src/blue/formats/black/CjsBlackRecordReader.js",
-    "src/blue/enums/CjsBlueEnumRegistry.js" ];
+    "src/global/enums/CjsBlueEnumRegistry.js" ];
 
 function collectTargets(value, out = [])
 {

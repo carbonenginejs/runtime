@@ -3,7 +3,7 @@
 import { exposure as be } from "#be";
 import { meta, type } from "#schema";
 import { Tr2PPEffect } from "./Tr2PPEffect.js";
-import { blueEnums } from "#blue/enums/CjsBlueEnumRegistry";
+import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 
 /** The anonymous enum behind m_method (Tr2PPTonemappingEffect.h:39-43). */
 const TonemappingEffectMethod = Object.freeze({ Uncharted2: 0, Aces: 1, AgX: 2 });

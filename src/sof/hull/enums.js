@@ -1,6 +1,6 @@
 // Maintained CarbonEngineJS implementation.
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp
-import { blueEnums, EnumRegistrationType } from "#blue/enums/CjsBlueEnumRegistry";
+import { blueEnums, EnumRegistrationType } from "#enums/CjsBlueEnumRegistry";
 
 /** The build-filter bits of m_buildFilter (uint32_t); DEFAULT_FILTER is the all-bits default every owner starts with. */
 export const EveSOFDataHullBuildFilter = Object.freeze({

@@ -3,7 +3,7 @@ import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepPack.h
 // Schema: format-carbon resources/Tr2TexturePackChannel.json; maintained by the runtime resource layer.
 import { CjsSchema, type } from "#schema";
-import { blueEnums } from "#blue/enums/CjsBlueEnumRegistry";
+import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 
 /** Output-channel indices of the pack step (Tr2TexturePipelineStepPack_Blue.cpp:9). */
 const ChannelChooser = Object.freeze({

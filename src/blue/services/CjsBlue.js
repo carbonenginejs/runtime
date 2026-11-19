@@ -16,7 +16,7 @@ import { BluePaths } from "./BluePaths.js";
 import { BlueOS } from "./BlueOS.js";
 import { BlueClasses } from "../exposure/BlueClasses.js";
 import { BeClasses } from "../exposure/classes/registry.js";
-import { blueEnums } from "../enums/CjsBlueEnumRegistry.js";
+import { blueEnums } from "../../global/enums/CjsBlueEnumRegistry.js";
 import { CjsWwiseSoundEngineStub } from "../../global/audio/CjsWwiseSoundEngineStub.js";
 
 /**

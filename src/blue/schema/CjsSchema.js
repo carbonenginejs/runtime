@@ -9,7 +9,7 @@ import { claimAbstractMethods, decorateAbstractMethod, installAbstractMethod, is
 import { CJS_CLASS_NAME, getRegisteredClassName, requireRegisteredClassName } from "../compose/className.js";
 import { carbonInheritDecorator, carbonInterfaceDecorator, carbonChainToDecorator, cast, exposureChainTo, mappedInterfaces, setInterfaceClassResolver } from "../compose/interface.js";
 import { isExportableField, isTransportedDeclaration, isWritableField } from "../compose/fieldFlags.js";
-import { blueEnums, CjsBlueEnumRegistry } from "../enums/CjsBlueEnumRegistry.js";
+import { blueEnums, CjsBlueEnumRegistry } from "../../global/enums/CjsBlueEnumRegistry.js";
 import { EDITFLAGS } from "../../global/consts/blue.js";
 import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { requireWrapperHolds } from "../../global/blueexposure/blueMathWrappers.js";

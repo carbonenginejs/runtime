@@ -29,7 +29,7 @@ import { trinity } from "../../CjsTrinity.js";
 import { Tr2DeviceResourceState, TICKS_PER_SECOND, PREPARE_RETRY_SECONDS } from "./deviceResourceState.js";
 import "#consts/renderContext/presentation";
 import "#consts/renderContext/upscaling";
-import { blueEnums } from "#blue/enums/CjsBlueEnumRegistry";
+import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { TriCurveSet } from "../../curves/TriCurveSet.js";
 
 /** TriDevice reasons for throttling; Carbon's chooser lists the first two and does not register the enum. */

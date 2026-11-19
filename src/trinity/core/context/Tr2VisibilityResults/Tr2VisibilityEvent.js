@@ -4,7 +4,7 @@
 
 import { mat4 } from "#math/mat4";
 import { vec4 } from "#math/vec4";
-import { blueEnums, EnumRegistrationType } from "#blue/enums/CjsBlueEnumRegistry";
+import { blueEnums, EnumRegistrationType } from "#enums/CjsBlueEnumRegistry";
 
 /** Tr2VisibilityEvent::EventType bits. */
 const EventType = Object.freeze({

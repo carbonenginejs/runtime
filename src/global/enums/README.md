@@ -2,7 +2,7 @@
 
 The dependency-free enum registry is shared by Blue, schema and the `type`
 vocabulary (global/blueexposure/type.js), so it sits below all three.
-`blue/enums/CjsBlueEnumRegistry.js` re-exports it for existing importers. A
+Importers reach it through the `#enums/*` alias. A
 constant definition calls `blueEnums.Create` at its definition site; higher
 layers reach the same registry through `blue.enums`. Constant modules import
 this leaf directly because importing the Blue holder would cycle through schema

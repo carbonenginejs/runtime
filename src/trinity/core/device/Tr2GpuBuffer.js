@@ -12,7 +12,7 @@ import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
 import { ALResult, Succeeded, Tr2BufferDescriptionAL } from "#trinityal";
 import "#consts/renderContext/formats";
 import { ITr2GpuBuffer } from "../ITr2GpuBuffer.js";
-import { blueEnums, EnumRegistrationType } from "#blue/enums/CjsBlueEnumRegistry";
+import { blueEnums, EnumRegistrationType } from "#enums/CjsBlueEnumRegistry";
 
 /** Tr2GpuBuffer::CreationFlag bits of m_creationFlags. */
 const CreationFlags = Object.freeze({ CPU_WRITABLE: 1, GPU_WRITABLE: 2, DRAW_INDIRECT: 4 });

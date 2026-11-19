@@ -9,7 +9,7 @@
 // Source: blue/include/ITr2DebugRenderer2.h:19 (TriDebugFont)
 // Source: blue/include/ITr2DebugRenderer2.h:26 (TriDebugFontStyle)
 
-import { blueEnums, EnumRegistrationType } from "#blue/enums/CjsBlueEnumRegistry";
+import { blueEnums, EnumRegistrationType } from "#enums/CjsBlueEnumRegistry";
 
 export const CullResult = Object.freeze({
   CULLRES_OK: 1,

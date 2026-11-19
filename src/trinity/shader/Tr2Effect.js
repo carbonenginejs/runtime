@@ -41,7 +41,7 @@ import { CjsTextureArrayBridge } from "./parameter/CjsTextureArrayBridge.js";
 import { ResourceFlags } from "./parameter/ITr2EffectValue.js";
 import { Tr2VariableStore } from "../core/variable/Tr2VariableStore.js";
 import { float32FromBits } from "#utils/bytes";
-import { blueEnums } from "#blue/enums/CjsBlueEnumRegistry";
+import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 import { TriStorageFlags } from "#consts/graphics";
 import { Tr2DeviceResource } from "../core/device/Tr2DeviceResource.js";
 

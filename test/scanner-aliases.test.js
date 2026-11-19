@@ -352,7 +352,7 @@ function enumFixture(registration, { members = "Ready: 0", extra = "", donor = "
   return {
     "src/trinity/ScannerProbe.js": "// Source: native/Probe.h\nexport class ScannerProbe {}",
     "src/trinity/generated/enums.js": `
-import { blueEnums } from "#blue/enums/CjsBlueEnumRegistry";
+import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 export const Status = { ${members} };
 ${extra}
 ${registration}
@@ -364,11 +364,11 @@ ${registration}
 
 test("enum parity CLI credits exact definition-site registration without a module citation", () =>
 {
-  for (const importSource of ["#blue/enums/CjsBlueEnumRegistry", "../../blue/enums/CjsBlueEnumRegistry.js"])
+  for (const importSource of ["#enums/CjsBlueEnumRegistry", "../../global/enums/CjsBlueEnumRegistry.js"])
   {
     const files = enumFixture('// Source: native/Probe.h\nblueEnums.Create("trinity.Status", Status);');
     files["src/trinity/generated/enums.js"] = files["src/trinity/generated/enums.js"]
-      .replace('from "#blue/enums/CjsBlueEnumRegistry"', `from "${importSource}"`)
+      .replace('from "#enums/CjsBlueEnumRegistry"', `from "${importSource}"`)
       .replace("{ blueEnums }", "{ blueEnums as registry }").replace("blueEnums.Create", "registry.Create");
     const probe = runScanner("scripts/lint-enum-parity.js", files);
     expectStatus(probe, 0);
@@ -423,7 +423,7 @@ test("enum parity CLI rejects wrong donors, unrelated calls and unprovable metad
   }
   const files = enumFixture('// Source: native/Probe.h\nblueEnums.Create("trinity.Status", Status);');
   files["src/trinity/generated/enums.js"] = files["src/trinity/generated/enums.js"].replace(
-    'from "#blue/enums/CjsBlueEnumRegistry"', 'from "./unrelated.js"');
+    'from "#enums/CjsBlueEnumRegistry"', 'from "./unrelated.js"');
   const probe = runScanner("scripts/lint-enum-parity.js", files);
   expectStatus(probe, 1);
   assert.match(probe.stderr, /no attributable vocabulary/);

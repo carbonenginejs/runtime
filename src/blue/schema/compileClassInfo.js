@@ -19,7 +19,7 @@ import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../global/blueexposure/VarEntry.js";
 import { isTransportedDeclaration } from "../compose/fieldFlags.js";
 import { GRAPH_TYPES, GraphMemberFlags } from "../../global/graph/graphTypes.js";
-import { blueEnums } from "../enums/CjsBlueEnumRegistry.js";
+import { blueEnums } from "../../global/enums/CjsBlueEnumRegistry.js";
 
 /** The schema, from `installClassInfoCompile`. @type {typeof import("./CjsSchema.js").CjsSchema} */
 let Schema = null;

@@ -76,7 +76,7 @@ function jsVocabularies(source)
 function registeredSources(source, file)
 {
     const ast = parse(source, { sourceType: "module", plugins: [ [ "decorators", { version: "2023-11" } ] ] });
-    const registry = path.join(root, "src/blue/enums/CjsBlueEnumRegistry.js");
+    const registry = path.join(root, "src/global/enums/CjsBlueEnumRegistry.js");
     const imports = new Set();
     const declarations = new Set();
     const found = new Map();
@@ -85,7 +85,7 @@ function registeredSources(source, file)
         if (node.type === "ImportDeclaration")
         {
             const target = node.source.value;
-            if (target !== "#blue/enums/CjsBlueEnumRegistry" && target !== "#blue/enums/CjsBlueEnumRegistry.js"
+            if (target !== "#enums/CjsBlueEnumRegistry" && target !== "#enums/CjsBlueEnumRegistry.js"
                 && !(target.startsWith(".") && path.resolve(path.dirname(file), target) === registry)) continue;
             for (const specifier of node.specifiers)
             {

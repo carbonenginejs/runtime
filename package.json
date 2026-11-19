@@ -206,6 +206,7 @@
     "#consts/shader": "./src/global/consts/shader/index.js",
     "#consts/d3d": "./src/global/consts/d3d/index.js",
     "#consts/*": "./src/global/consts/*.js",
+    "#enums/*": "./src/global/enums/*.js",
     "#interfaces": "./src/global/interfaces/index.js",
     "#blue/formats/red": "./src/blue/formats/red/index.js",
     "#blue": "./src/blue/index.js",
