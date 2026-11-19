@@ -41,8 +41,11 @@ are prepared but not good; `IsGood()` and `KeepAlive()` do not retry them. Only 
 explicit reload retries failure. A policy purge can revive on use within the
 manager's retry cap. `GetResourceStatus` inspects flags without renewing use.
 
-`IsGood(owner)` renews use (`KeepAlive()`), renews that owner's registered links,
-then returns the native good flag. Omit the owner to renew only the resource.
+`KeepAlive()` takes no argument: something needs this resource, nothing more.
+`IsGood(owner)` renews use (`KeepAlive()`) and that owner's link, then returns the
+native good flag. It throws when the owner has no link: the owner never registered,
+or kept the resource after `RemoveCachedData`. Omit the owner to renew only the
+resource.
 Check every dependency independently so a bad first dependency does not prevent
 later dependencies from renewing. This timestamp renewal stands in for Carbon's
 reference lifetime; it does not imply success. The former `EnsureGood()` alias
