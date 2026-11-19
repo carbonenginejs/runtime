@@ -1,4 +1,4 @@
-import { meta } from "#schema";
+import { meta, type } from "#schema";
 
 
 /**
@@ -7,17 +7,22 @@ import { meta } from "#schema";
  *
  * Modelled on: `EveSOFDataGeneric` (`EveSOFData.h:2392`).
  */
-@meta.define("CjsAvatarDataGeneric")
+@meta.define({
+    name: "CjsAvatarDataGeneric",
+    members: [
+        [ meta.ATTR, "buildOrder", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "bakeOrder", meta.READWRITE | meta.PERSIST ]
+    ]
+})
 export class CjsAvatarDataGeneric
 {
 
-    /** @type {string[]} Part type names in the order the avatar factory runs their build classes. */
+    /** Part type names in the order the avatar factory runs their build classes. */
+    @type.string.array()
     buildOrder = [];
 
-    /** @type {string[]} Part type names in the order their layers bake, first drawn first. */
+    /** Part type names in the order their layers bake, first drawn first. */
+    @type.string.array()
     bakeOrder = [];
-
-    /** @type {Map<string, string>} Each sex's default recipe path, filling what a recipe leaves out. */
-    defaults = new Map();
 
 }

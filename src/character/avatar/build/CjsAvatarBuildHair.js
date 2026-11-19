@@ -1,7 +1,7 @@
 import { meta } from "#schema";
 
 /**
- * @typedef {import("../data/CjsAvatarDataPart.js").CjsAvatarDataPart} CjsAvatarDataPart
+ * @typedef {import("../../model/catalog/CjsCharacterPart.js").CjsCharacterPart} CjsCharacterPart
  * @typedef {import("../CjsAvatarPart.js").CjsAvatarPart} CjsAvatarPart
  * @typedef {import("../CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
  */
@@ -21,7 +21,7 @@ export class CjsAvatarBuildHair
     /**
      * Builds one part into the doll's slot for its part type, or updates that slot in place.
      * Layer 8.
-     * @param {CjsAvatarDataPart} partData The part's record.
+     * @param {CjsCharacterPart} partData The part's record.
      * @param {CjsAvatarPart} part The part's settings.
      * @param {CjsAvatarDoll} doll The doll to write into.
      * @returns {void}

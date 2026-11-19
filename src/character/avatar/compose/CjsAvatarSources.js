@@ -1,7 +1,7 @@
 import { meta } from "#schema";
 
 /**
- * @typedef {import("../data/CjsAvatarDataPart.js").CjsAvatarDataPart} CjsAvatarDataPart
+ * @typedef {import("../../model/catalog/CjsCharacterPart.js").CjsCharacterPart} CjsCharacterPart
  * @typedef {import("../CjsAvatarPart.js").CjsAvatarPart} CjsAvatarPart
  */
 
@@ -19,7 +19,7 @@ export class CjsAvatarSources
     /**
      * The bake layers one part produces.
      * Layer 6.
-     * @param {CjsAvatarDataPart} partData The part's record.
+     * @param {CjsCharacterPart} partData The part's record.
      * @param {CjsAvatarPart} part The part's settings.
      * @returns {Array<*>}
      */

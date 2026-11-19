@@ -1,7 +1,7 @@
 import { meta } from "#schema";
 
 /**
- * @typedef {import("./CjsAvatarDataPart.js").CjsAvatarDataPart} CjsAvatarDataPart
+ * @typedef {import("../../model/catalog/CjsCharacterPart.js").CjsCharacterPart} CjsCharacterPart
  * @typedef {import("./CjsAvatarDataPartType.js").CjsAvatarDataPartType} CjsAvatarDataPartType
  * @typedef {import("./CjsAvatarDataGeneric.js").CjsAvatarDataGeneric} CjsAvatarDataGeneric
  */
@@ -24,7 +24,7 @@ export class CjsAvatarData
     /** @type {CjsAvatarDataPartType[]} Every part type's rules. */
     partType = [];
 
-    /** @type {CjsAvatarDataPart[]} Every item of every part type. */
+    /** @type {CjsCharacterPart[]} Every item of every part type. */
     part = [];
 
 }

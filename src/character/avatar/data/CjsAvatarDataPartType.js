@@ -1,4 +1,4 @@
-import { meta } from "#schema";
+import { meta, type } from "#schema";
 
 
 /**
@@ -8,20 +8,32 @@ import { meta } from "#schema";
  *
  * Modelled on: `EveSOFDataGenericHullCategory` (category rules held as data in the generic).
  */
-@meta.define("CjsAvatarDataPartType")
+@meta.define({
+    name: "CjsAvatarDataPartType",
+    members: [
+        [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "buildClass", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "targets", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "suppresses", meta.READWRITE | meta.PERSIST ]
+    ]
+})
 export class CjsAvatarDataPartType
 {
 
-    /** @type {string} The part type's name, as part records name it. */
+    /** The part type's name, as part records name it. */
+    @type.string
     name = "";
 
-    /** @type {string} The registered name of the build class that makes this part type. */
+    /** The registered name of the build class that makes this part type. */
+    @type.string
     buildClass = "";
 
-    /** @type {string[]} The composed targets this part type's layers bake into. */
+    /** The composed targets this part type's layers bake into. */
+    @type.string.array()
     targets = [];
 
-    /** @type {string[]} Part types this one leaves out of the build when present. */
+    /** Part types this one leaves out of the build when present. */
+    @type.string.array()
     suppresses = [];
 
 }
