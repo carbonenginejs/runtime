@@ -10,7 +10,11 @@ import { exposure as be } from "#be";
 /** `ICopier` - copies a Blue object through its persisted members, per blueexposure/include/ICopier.h. */
 export class ICopier extends IRoot
 {
-  /** Carbon's `ICopier::OverrideResult`: what a copy-override callback decided. */
+  /**
+   * Carbon's `ICopier::OverrideResult`: what a copy-override callback decided.
+   *
+   * @carbon
+   */
   static OverrideResult = Object.freeze({
     SUCCESS: 0,
     FAILURE: 1,
@@ -24,6 +28,7 @@ export class ICopier extends IRoot
    * @abstract
    * @param {Function|null} _copyOverride The callback.
    * @param {*} _context Passed to the callback as its last argument.
+   * @carbon
    */
   SetCopyOverrideCallback(_copyOverride, _context) {}
 
@@ -34,6 +39,7 @@ export class ICopier extends IRoot
    * @abstract
    * @param {Function|null} _postCopy The callback.
    * @param {*} _context Passed to the callback as its last argument.
+   * @carbon
    */
   SetPostCopyCallback(_postCopy, _context) {}
 
@@ -41,6 +47,7 @@ export class ICopier extends IRoot
    * `CopyTo` - copy `source` into `dest`, creating `dest` when it is null.
    *
    * @abstract
+   * @carbon
    */
   CopyTo(_source, _dest) {}
 }

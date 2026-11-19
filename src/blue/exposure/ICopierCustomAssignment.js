@@ -19,6 +19,7 @@ export class ICopierCustomAssignment extends IRoot
    * @param {object} _other The destination, already member-copied.
    * @param {ICopier} _copier The copier running this copy, for nested objects.
    * @returns {boolean} False to fail the copy.
+   * @carbon
    */
   AssignTo(_other, _copier) {}
 }

@@ -10,6 +10,7 @@ export class IList extends IRoot
   /**
    * @abstract
    * @returns {number} The number of items.
+   * @carbon
    */
   GetSize() {}
 
@@ -19,6 +20,7 @@ export class IList extends IRoot
    * @abstract
    * @param {object} _info Caller-owned output record.
    * @returns {void}
+   * @carbon
    */
   GetInfo(_info) {}
 
@@ -29,6 +31,7 @@ export class IList extends IRoot
    * @param {number} _key Insertion index or -1.
    * @param {object} _value Non-null item exposing the declared element interface.
    * @returns {boolean} Whether the insertion succeeded.
+   * @carbon
    */
   Insert(_key, _value) {}
 
@@ -38,6 +41,7 @@ export class IList extends IRoot
    * @abstract
    * @param {number} _key Item index or -1.
    * @returns {boolean} Whether removal succeeded.
+   * @carbon
    */
   Remove(_key) {}
 
@@ -47,6 +51,7 @@ export class IList extends IRoot
    * @abstract
    * @param {object} _value Non-null item exposing the declared element interface.
    * @returns {boolean} Whether insertion succeeded.
+   * @carbon
    */
   Append(_value) {}
 
@@ -56,6 +61,7 @@ export class IList extends IRoot
    * @abstract
    * @param {number} _key Item index.
    * @returns {object|null} The item.
+   * @carbon
    */
   GetAt(_key) {}
 
@@ -66,6 +72,7 @@ export class IList extends IRoot
    * @param {object} _value Item to find.
    * @param {number} [_keyFrom=0] First index to examine.
    * @returns {number} Its index or -1.
+   * @carbon
    */
   FindKey(_value, _keyFrom = 0) {}
 
@@ -76,6 +83,7 @@ export class IList extends IRoot
    * @param {number} _key1 First index.
    * @param {number} _key2 Second index.
    * @returns {boolean} Whether the swap succeeded.
+   * @carbon
    */
   Swap(_key1, _key2) {}
 
@@ -86,6 +94,7 @@ export class IList extends IRoot
    * @param {Function} _compare Called as (context, a, b).
    * @param {*} _context Opaque comparison context.
    * @returns {void}
+   * @carbon
    */
   Sort(_compare, _context) {}
 
@@ -95,6 +104,7 @@ export class IList extends IRoot
    * @abstract
    * @param {IListNotify|null} _notify Observer.
    * @returns {void}
+   * @carbon
    */
   SetNotify(_notify) {}
 
@@ -105,12 +115,14 @@ export class IList extends IRoot
    * @param {number} _from Original index.
    * @param {number} _to Destination index.
    * @returns {boolean} Whether the move succeeded.
+   * @carbon
    */
   Move(_from, _to) {}
 
   /**
    * @abstract
    * @returns {{items: object[]|null, size: number}} Borrowed item storage and its current size.
+   * @carbon
    */
   GetAllItems() {}
 

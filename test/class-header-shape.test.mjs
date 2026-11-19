@@ -28,6 +28,20 @@ class Implementation {};
     assert.deepEqual(headerTypes(source).map(type => type.qualifiedName), [ "First", "Generic", "IContract", "Last", "Backend::Implementation" ]);
 });
 
+test("header coverage reads the Blue import and export macros", () =>
+{
+    const source = `BLUE_CLASS_IMPL( Declared );
+BLUE_INTERFACE_EXPORT( IExported ) : public IRoot
+{
+};
+BLUE_BLUEIMPORT_CLASS( Imported ) :
+    public IRoot
+{
+};
+`;
+    assert.deepEqual(headerTypes(source).map(type => [ type.name, type.kind ]), [ [ "IExported", "interface" ], [ "Imported", "class" ] ]);
+});
+
 test("JS class promises cannot be satisfied by comments, strings, or nested classes", () =>
 {
     const source = `// class Promised {}

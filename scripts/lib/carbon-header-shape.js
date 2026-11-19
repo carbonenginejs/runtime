@@ -34,7 +34,10 @@ export function headerTypes(source)
     // class called BLUEIMPORT. It is optional and the name group is greedy, so
     // an all-caps CLASS name like `class PDB` still resolves: there is no second
     // word for the name group to take, and the macro group backtracks away.
-    const pattern = /^(?:(class|struct)\s+(?:[A-Z][A-Z0-9_]{2,}\s+)?(\w+)|BLUE_(CLASS|INTERFACE)\s*\(\s*(\w+)\s*\))/gm;
+    // The Blue macros are the four that open a type (BlueExposureMacros.h:34-36,
+    // BlueTypes.h:563-570): BLUE_CLASS and BLUE_BLUEIMPORT_CLASS end in `class U`,
+    // BLUE_INTERFACE and BLUE_INTERFACE_EXPORT in `struct BLUE_NOVTABLE U`.
+    const pattern = /^(?:(class|struct)\s+(?:[A-Z][A-Z0-9_]{2,}\s+)?(\w+)|BLUE_(CLASS|BLUEIMPORT_CLASS|INTERFACE|INTERFACE_EXPORT)\s*\(\s*(\w+)\s*\))/gm;
     const scopes = [];
     const braces = masked.matchAll(/\bnamespace(?:\s+\w+(?:::\w+)*)?\s*\{|[{}]/g);
     let token = braces.next();
@@ -56,7 +59,7 @@ export function headerTypes(source)
         if (brace === -1 || (semi !== -1 && semi < brace)) continue;
         const end = closing(masked, brace);
         const name = match[2] ?? match[4];
-        result.push({ name, qualifiedName: [ ...scopes.filter(Boolean), name ].join("::"), kind: match[1] ?? match[3].toLowerCase(),
+        result.push({ name, qualifiedName: [ ...scopes.filter(Boolean), name ].join("::"), kind: match[1] ?? (match[3].includes("INTERFACE") ? "interface" : "class"),
             line: source.slice(0, match.index).split("\n").length,
             body: source.slice(brace + 1, end), start: brace + 1, end });
     }
@@ -247,7 +250,7 @@ function enclosingType(masked, index)
         // it. An optional ALL-CAPS export macro may sit between the two.
         const between = masked.slice(last, token.index);
         const declared = between.match(/\b(?:class|struct)\s+(?:[A-Z][A-Z0-9_]{2,}\s+)?(\w+)[^;{]*$/)
-            ?? between.match(/\bBLUE_(?:CLASS|INTERFACE)\s*\(\s*(\w+)\s*\)[^;{]*$/);
+            ?? between.match(/\bBLUE_(?:CLASS|BLUEIMPORT_CLASS|INTERFACE|INTERFACE_EXPORT)\s*\(\s*(\w+)\s*\)[^;{]*$/);
         stack.push(declared ? declared[1] : null);
         last = token.index + 1;
     }

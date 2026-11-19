@@ -22,6 +22,7 @@ export class IBlueClasses extends IRoot
    *
    * @abstract
    * @param {Array<object>} _table Registrations.
+   * @carbon
    */
   RegisterClasses(_table) {}
 
@@ -31,6 +32,7 @@ export class IBlueClasses extends IRoot
    *
    * @abstract
    * @param {Array<object>} _table Registrations.
+   * @carbon
    */
   RegisterClasses__Vector(_table) {}
 
@@ -40,6 +42,7 @@ export class IBlueClasses extends IRoot
    *
    * @abstract
    * @param {Array<object>} _table Registrations to remove.
+   * @carbon
    */
   UnregisterClasses(_table) {}
 
@@ -49,6 +52,7 @@ export class IBlueClasses extends IRoot
    *
    * @abstract
    * @param {Array<object>} _table Registrations to remove.
+   * @carbon
    */
   UnregisterClasses__Vector(_table) {}
 
@@ -56,6 +60,7 @@ export class IBlueClasses extends IRoot
    * `GetClassRegistration` - the registration for a class id, or null.
    *
    * @abstract
+   * @carbon
    */
   GetClassRegistration(_clsid) {}
 
@@ -66,6 +71,7 @@ export class IBlueClasses extends IRoot
    * @abstract
    * @param {string} _name Class name.
    * @returns {*} Class id, or null.
+   * @carbon
    */
   FindClsid(_name) {}
 
@@ -79,6 +85,7 @@ export class IBlueClasses extends IRoot
    * @param {string} _module Module name.
    * @param {string} _name Class name.
    * @returns {*} Class id, or null.
+   * @carbon
    */
   FindClsid__Module(_module, _name) {}
 
@@ -86,6 +93,7 @@ export class IBlueClasses extends IRoot
    * `CreateInstance` - a new instance of the class with this id, or null.
    *
    * @abstract
+   * @carbon
    */
   CreateInstance(_clsid) {}
 
@@ -93,6 +101,7 @@ export class IBlueClasses extends IRoot
    * `CreateInstanceFromName` - a new instance of the class registered under this name, or null.
    *
    * @abstract
+   * @carbon
    */
   CreateInstanceFromName(_className) {}
 
@@ -108,6 +117,7 @@ export class IBlueClasses extends IRoot
    * @param {Function|null} _type The class whose exposure table is walked.
    * @param {number} [_options] `BLUEQIOPT` flags; Carbon's default is `BEQI_NONE`.
    * @returns {object|null} The object, or null.
+   * @carbon
    */
   QueryThisInterface(_self, _riid, _type, _options) {}
 
@@ -115,6 +125,7 @@ export class IBlueClasses extends IRoot
    * `FindVariable` - the exposed member entry for a name on a class type.
    *
    * @abstract
+   * @carbon
    */
   FindVariable(_name, _type) {}
 
@@ -122,6 +133,7 @@ export class IBlueClasses extends IRoot
    * `UpdateObjectCount` - adjust the live and lock counts of an object's class.
    *
    * @abstract
+   * @carbon
    */
   UpdateObjectCount(_obj, _inst, _lock) {}
 
@@ -133,6 +145,7 @@ export class IBlueClasses extends IRoot
    * @param {object} _source The object to copy.
    * @param {object|null} _dest An existing object, or null.
    * @returns {object|null} The destination, or null.
+   * @carbon
    */
   CopyTo(_source, _dest) {}
 
@@ -151,6 +164,7 @@ export class IBlueClasses extends IRoot
    * @param {Function|null} [_postCopy] Post-copy callback.
    * @param {*} [_postCopyContext] Its context.
    * @returns {object|null} The destination, or null.
+   * @carbon
    */
   CopyTo__Callbacks(_source, _dest, _copyOverride, _overrideContext, _postCopy, _postCopyContext) {}
 
@@ -161,6 +175,7 @@ export class IBlueClasses extends IRoot
    * @param {object} _source The object to copy.
    * @param {object|null} _dest An existing object, or null.
    * @returns {object|null} The destination, or null.
+   * @carbon
    */
   CloneTo(_source, _dest) {}
 
@@ -168,6 +183,7 @@ export class IBlueClasses extends IRoot
    * `ProcessPendingDeletes` - release objects whose deletion was deferred.
    *
    * @abstract
+   * @carbon
    */
   ProcessPendingDeletes() {}
 
@@ -175,6 +191,7 @@ export class IBlueClasses extends IRoot
    * `ProcessAllPendingDeletes` - release every deferred deletion.
    *
    * @abstract
+   * @carbon
    */
   ProcessAllPendingDeletes() {}
 
@@ -182,6 +199,7 @@ export class IBlueClasses extends IRoot
    * `SetPendingDeletesEnabled` - turn deferred deletion on or off.
    *
    * @abstract
+   * @carbon
    */
   SetPendingDeletesEnabled(_enabled) {}
 
@@ -189,6 +207,7 @@ export class IBlueClasses extends IRoot
    * `IsPendingDeletesEnabled` - whether deletion is deferred.
    *
    * @abstract
+   * @carbon
    */
   IsPendingDeletesEnabled() {}
 
@@ -196,6 +215,7 @@ export class IBlueClasses extends IRoot
    * `RegisterThunker` - register a script method-thunk table for an interface.
    *
    * @abstract
+   * @carbon
    */
   RegisterThunker(_defs, _riid) {}
 
@@ -203,6 +223,7 @@ export class IBlueClasses extends IRoot
    * `GetRtti` - the runtime type information for a class type.
    *
    * @abstract
+   * @carbon
    */
   GetRtti(_type) {}
 }

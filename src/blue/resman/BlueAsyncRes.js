@@ -25,7 +25,11 @@ import { IBlueResource } from "../interfaces/IBlueResource.js";
  */
 export class BlueAsyncRes
 {
-  /** `LoadingResult` - what `_DoLoad` reports (BlueAsyncRes.h:106-109). */
+  /**
+   * `LoadingResult` - what `_DoLoad` reports (BlueAsyncRes.h:106-109).
+   *
+   * @carbon
+   */
   static LoadingResult = Object.freeze({
     LR_FAILED: 0,
     LR_SUCCESS: 1,
@@ -38,40 +42,88 @@ export class BlueAsyncRes
   /** `m_ext` - the requested extension. */
   _ext = "";
 
-  /** `m_queryArguments` - the parsed `?name=value&...` pairs, as `[name, value]`. */
+  /**
+   * `m_queryArguments` - the parsed `?name=value&...` pairs, as `[name, value]`.
+   *
+   * @carbon
+   */
   _queryArguments = [];
 
-  /** `m_dataStream` - the open file during `_LoadAsync`: `{ form, data }` from the paths service. */
+  /**
+   * `m_dataStream` - the open file during `_LoadAsync`: `{ form, data }` from the paths service.
+   *
+   * @carbon
+   */
   _dataStream = null;
 
-  /** `m_reservedMemory` - background-load memory reserved for the open stream. */
+  /**
+   * `m_reservedMemory` - background-load memory reserved for the open stream.
+   *
+   * @carbon
+   */
   _reservedMemory = 0;
 
-  /** `m_isLoading` - the resource is being loaded or prepared. */
+  /**
+   * `m_isLoading` - the resource is being loaded or prepared.
+   *
+   * @carbon
+   */
   _isLoading = false;
 
-  /** `m_isPrepared` - loading and preparing finished, successfully or not. */
+  /**
+   * `m_isPrepared` - loading and preparing finished, successfully or not.
+   *
+   * @carbon
+   */
   _isPrepared = false;
 
-  /** `m_loadSucceeded` - the load phase succeeded. */
+  /**
+   * `m_loadSucceeded` - the load phase succeeded.
+   *
+   * @carbon
+   */
   _loadSucceeded = false;
 
-  /** `m_notify` - notify targets when prepare finishes. */
+  /**
+   * `m_notify` - notify targets when prepare finishes.
+   *
+   * @carbon
+   */
   _notify = true;
 
-  /** `m_isGood` - load and prepare both succeeded. */
+  /**
+   * `m_isGood` - load and prepare both succeeded.
+   *
+   * @carbon
+   */
   _isGood = false;
 
-  /** `m_loadCbId` - the background-queue request, while load is scheduled. */
+  /**
+   * `m_loadCbId` - the background-queue request, while load is scheduled.
+   *
+   * @carbon
+   */
   _loadCbId = 0;
 
-  /** `m_prepareCbId` - the main-queue request, while prepare is scheduled. */
+  /**
+   * `m_prepareCbId` - the main-queue request, while prepare is scheduled.
+   *
+   * @carbon
+   */
   _prepareCbId = 0;
 
-  /** `m_isUrgent` - urgent loads were on when this resource was queued. */
+  /**
+   * `m_isUrgent` - urgent loads were on when this resource was queued.
+   *
+   * @carbon
+   */
   _isUrgent = false;
 
-  /** `m_isForcedSynchronous` - load starts at `Initialize` instead of on the queue. */
+  /**
+   * `m_isForcedSynchronous` - load starts at `Initialize` instead of on the queue.
+   *
+   * @carbon
+   */
   _isForcedSynchronous = false;
 
   /**
@@ -159,6 +211,7 @@ export class BlueAsyncRes
    * Cancels a pending load, then gives the subclass its `_OnShutdown`.
    *
    * @implemented
+   * @carbon
    */
   Shutdown()
   {
@@ -174,6 +227,7 @@ export class BlueAsyncRes
    * Carbon: BlueAsyncRes::ForceSynchronousLoad (blue/src/BlueAsyncRes.cpp:349-352)
    *
    * @implemented
+   * @carbon
    */
   ForceSynchronousLoad()
   {
@@ -184,6 +238,7 @@ export class BlueAsyncRes
    * Cancel this attempt; late asynchronous results cannot mutate the next one.
    *
    * @implemented
+   * @carbon
    */
   CancelPendingLoad()
   {
@@ -225,6 +280,7 @@ export class BlueAsyncRes
    * @implemented
    * @param {string} name Resource path, optionally with a `?query`.
    * @param {string} ext Requested extension.
+   * @carbon
    */
   Initialize(name, ext)
   {
@@ -236,6 +292,7 @@ export class BlueAsyncRes
    *
    * @implemented
    * @returns {string}
+   * @carbon
    */
   GetPath()
   {
@@ -247,6 +304,7 @@ export class BlueAsyncRes
    *
    * @implemented
    * @returns {string}
+   * @carbon
    */
   GetExt()
   {
@@ -304,6 +362,7 @@ export class BlueAsyncRes
    *
    * @implemented
    * @returns {string} The path without its query.
+   * @carbon
    */
   GetFilePath()
   {
@@ -316,6 +375,7 @@ export class BlueAsyncRes
    *
    * @implemented
    * @returns {string} The query after `?`, or an empty string.
+   * @carbon
    */
   GetQuery()
   {
@@ -329,6 +389,7 @@ export class BlueAsyncRes
    * @adapted resMan retains the promise and cancellation token for asynchronous I/O.
    * @param {string} name
    * @param {string} ext
+   * @carbon
    */
   _InitializeImpl(name, ext)
   {
@@ -363,6 +424,7 @@ export class BlueAsyncRes
    *
    * @implemented
    * @returns {number|Promise<number>} A `BlueAsyncRes.LoadingResult`.
+   * @carbon
    */
   _DoLoad()
   {
@@ -374,6 +436,7 @@ export class BlueAsyncRes
    *
    * @implemented
    * @returns {boolean} Whether preparation succeeded.
+   * @carbon
    */
   _DoPrepare()
   {
@@ -386,6 +449,7 @@ export class BlueAsyncRes
    * @adapted the existing manager read cache preserves worker/source execution;
    *   this already-queued callback must not enqueue a second background read.
    * @returns {Promise<boolean>}
+   * @carbon
    */
   async _DoOpenStream()
   {
@@ -405,6 +469,7 @@ export class BlueAsyncRes
    * Carbon: BlueAsyncRes::OnShutdown (blue/include/BlueAsyncRes.h:123)
    *
    * @implemented
+   * @carbon
    */
   _OnShutdown() {}
 
@@ -425,6 +490,7 @@ export class BlueAsyncRes
    * Carbon: BlueAsyncRes::CleanupLoadData (blue/include/BlueAsyncRes.h:127)
    *
    * @implemented
+   * @carbon
    */
   _CleanupLoadData() {}
 
@@ -437,6 +503,7 @@ export class BlueAsyncRes
    * @implemented
    * @param {BlueAsyncRes} context The resource, the queue entry's context.
    * @returns {Promise<void>}
+   * @carbon
    */
   static _staticLoadAsync(context)
   {
@@ -449,6 +516,7 @@ export class BlueAsyncRes
    * @adapted logical background work queues prepare on MAIN even on the same
    *   JavaScript thread, so the existing main-thread time slice remains effective.
    * @returns {Promise<void>}
+   * @carbon
    */
   async _LoadAsync()
   {
@@ -490,6 +558,7 @@ export class BlueAsyncRes
    *
    * @implemented
    * @param {BlueAsyncRes} context The resource, the queue entry's context.
+   * @carbon
    */
   static _staticPrepareAsync(context)
   {
@@ -500,6 +569,7 @@ export class BlueAsyncRes
    * Complete the native prepare phase and settle the manager operation before notifying owners.
    *
    * @implemented
+   * @carbon
    */
   _PrepareAsync()
   {
@@ -537,6 +607,7 @@ export class BlueAsyncRes
    *   resource.
    * @param {BlueAsyncRes} context The resource, the queue entry's context.
    * @returns {void}
+     * @carbon
    */
   static _staticFailedLoadNotify(context)
   {
@@ -557,6 +628,7 @@ export class BlueAsyncRes
    * Releases the reserved background-load memory and drops the stream.
    *
    * @implemented
+   * @carbon
    */
   _CloseStream()
   {
@@ -576,6 +648,7 @@ export class BlueAsyncRes
    * Carbon: BlueAsyncRes::NotifyRebuildCachedData (blue/src/BlueAsyncRes.cpp:354-360)
    *
    * @adapted resMan owns expiring links instead of a per-resource target list.
+   * @carbon
    */
   _NotifyRebuildCachedData()
   {
@@ -587,6 +660,7 @@ export class BlueAsyncRes
    *
    * @adapted resMan owns expiring links because JavaScript cannot guarantee
    *   destructor unregistration. The resource retains no target list.
+   * @carbon
    */
   _NotifyReleaseCachedData()
   {
@@ -598,6 +672,7 @@ export class BlueAsyncRes
    *
    * @implemented
    * @param {boolean} prepared
+   * @carbon
    */
   _SetPrepared(prepared)
   {
@@ -609,6 +684,7 @@ export class BlueAsyncRes
    *
    * @implemented
    * @param {boolean} good
+   * @carbon
    */
   _SetGood(good)
   {
@@ -623,6 +699,7 @@ export class BlueAsyncRes
    *
    * @implemented
    * @param {string} query The text after `?`.
+   * @carbon
    */
   _ParseQuery(query)
   {
@@ -650,6 +727,7 @@ export class BlueAsyncRes
    * @implemented
    * @param {string} name Argument name.
    * @returns {Array<string>|null} The first `[name, value]` pair with that name.
+   * @carbon
    */
   _FindFirstQueryArgumentByName(name)
   {
