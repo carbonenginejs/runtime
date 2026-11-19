@@ -1,4 +1,15 @@
 import { meta, type } from "#schema";
+import { vec2 } from "#math/vec2";
+import { vec4 } from "#math/vec4";
+import "../../model/source/CjsCharacterDataNamedValue.js";
+import "../../model/source/CjsCharacterDataParameter.js";
+import "../../model/source/CjsCharacterDataParameterFloat.js";
+
+/**
+ * @typedef {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue} CjsCharacterDataNamedValue
+ * @typedef {import("../../model/source/CjsCharacterDataParameter.js").CjsCharacterDataParameter} CjsCharacterDataParameter
+ * @typedef {import("../../model/source/CjsCharacterDataParameterFloat.js").CjsCharacterDataParameterFloat} CjsCharacterDataParameterFloat
+ */
 
 
 /**
@@ -45,7 +56,18 @@ import { meta, type } from "#schema";
         [ meta.ATTR, "overridable", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "archetype", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "recipeOption", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "nudeSuffix", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "nudeSuffix", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "regions", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "channelOperations", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "coverageClear", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "paletteFallback", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "projectionMode", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "bakeEffect", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "bakeSize", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "bakeClearColor", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "bakeVectors", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "bakeFloats", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "bakeTextures", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataPartType
@@ -194,5 +216,72 @@ export class CjsAvatarDataPartType
      */
     @type.string
     nudeSuffix = "";
+
+    /**
+     * The regions its layers draw into, each the output region (`name`) and the region of the maps drawn there
+     * (`value`): the eyes draw their `head` maps into `eyes`. Empty: each map draws into its own region (the decals).
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    regions = [];
+
+    /**
+     * The operations its maps of a channel draw with, in place of their texture role's own: one layer per entry of the
+     * channel (`name`), in order, each drawn with the operation (`value`). Empty: each map's role's operation.
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    channelOperations = [];
+
+    /**
+     * Whether its layers first clear each channel the generic's `coverageClears` names under its diffuse coverage (the
+     * garments).
+     */
+    @type.boolean
+    coverageClear = false;
+
+    /**
+     * The palette an item takes when none is chosen and none of the generic's `defaultPalettes` is among its own:
+     * `first`, its first palette; `firstArea1`, its first palette that sets area 1 alone; empty for none.
+     */
+    @type.string
+    paletteFallback = "";
+
+    /** The projection mode a projected part's projection must have to draw (head tattoos); 0 when it projects none. */
+    @type.int32
+    projectionMode = 0;
+
+    /** The effect a projected part's projection is baked with (`res:` path); empty when it projects none. */
+    @type.path
+    bakeEffect = "";
+
+    /** The size, in pixels, of the target a projected part's projection is baked into. */
+    @type.vec2
+    bakeSize = vec2.create();
+
+    /** The colour the bake target is cleared to before a bake. */
+    @type.color
+    bakeClearColor = vec4.create();
+
+    /**
+     * The bake effect's vector parameters that are not the projection's own, by name.
+     * @type {CjsCharacterDataParameter[]}
+     */
+    @type.list("CjsCharacterDataParameter")
+    bakeVectors = [];
+
+    /**
+     * The bake effect's float parameters that are not the projection's own, by name.
+     * @type {CjsCharacterDataParameterFloat[]}
+     */
+    @type.list("CjsCharacterDataParameterFloat")
+    bakeFloats = [];
+
+    /**
+     * The bake effect's textures that are not the projection's own: the texture path (`value`) by parameter (`name`).
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    bakeTextures = [];
 
 }

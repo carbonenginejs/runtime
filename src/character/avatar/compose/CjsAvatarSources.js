@@ -1,31 +1,332 @@
 import { meta } from "#schema";
+import * as CcpLog from "../../../global/logging/ccpLog.js";
 
 /**
- * @typedef {import("../../model/catalog/CjsCharacterPart.js").CjsCharacterPart} CjsCharacterPart
  * @typedef {import("../CjsAvatarPart.js").CjsAvatarPart} CjsAvatarPart
+ * @typedef {import("../data/CjsAvatarDataPartType.js").CjsAvatarDataPartType} CjsAvatarDataPartType
+ * @typedef {import("../data/CjsAvatarDataTarget.js").CjsAvatarDataTarget} CjsAvatarDataTarget
+ * @typedef {import("../data/CjsAvatarDataMgr.js").CjsAvatarMapData} CjsAvatarMapData
+ * @typedef {import("../data/CjsAvatarDataMgr.js").CjsAvatarMapRole} CjsAvatarMapRole
+ * @typedef {import("../data/CjsAvatarDataMgr.js").CjsAvatarPaletteData} CjsAvatarPaletteData
+ * @typedef {import("../../model/catalog/CjsProjectedDecal.js").CjsProjectedDecal} CjsProjectedDecal
+ */
+
+/**
+ * What the avatar factory hands the sources for one part: the catalogue's answers for its item (`maps`,
+ * `CjsAvatarDataMgr.GetPartMapData`; `palettes`, `GetPartPaletteData`), the composed targets in binding order (the
+ * generic's `targetOrder`), and the textures a coverage clear draws (the generic's `coverageClears`).
+ * @typedef {{ maps: CjsAvatarMapData, palettes: CjsAvatarPaletteData, targets: CjsAvatarDataTarget[],
+ *   coverageClears: Array<{ name: string, value: string }> }} CjsAvatarSourceData
+ */
+
+/**
+ * What the tattoo bake draws for a projected layer: the bake effect's path, the bake target's size and clear colour,
+ * and the effect's textures and parameters by name (a vector as four numbers, a float as a number).
+ * @typedef {{ effect: string, size: number[], clearColor: number[], textures: Object<string, string>,
+ *   parameters: Object<string, number|number[]> }} CjsAvatarBake
+ */
+
+/**
+ * One bake layer, as data: the target it draws into, the region and channel of that target's output, the compositing
+ * operation (a compositor operation name: `Simple`, `Colorized`, `Twist`, `MaskedNormal`, `Copy`, `ColorizedMasked`,
+ * `BlitIntoAlphaWithZones`), the textures it reads by role (`texture`, the map drawn; `zone`, the zone map it is
+ * colourised through; `coverage`, the diffuse whose alpha it draws through; `mask`, the detail a masked operation reads),
+ * its colours for areas 1 to 3 (null for an area it does not set; none for a layer that takes no colours), and its
+ * weight. A projected layer also carries its `bake`: its `texture` is the bake's output, which the compositor binds.
+ * The cutout of each texture is read from the loaded texture, by the compositor (layer 7).
+ * @typedef {{ target: string, region: string, channel: string, operation: string, textures: Object<string, string>,
+ *   colours: Array<?Float32Array>|null, weight: number, bake: ?CjsAvatarBake }} CjsAvatarLayer
  */
 
 
 /**
- * Turns one part's records and settings into bake layers for the compositor, each with its resources held by path.
- * Called by the baked-layer build class. Holds no rule: target, order and blend come from the part-type rules.
+ * Turns one part's settings and its item's catalogue answers into bake layers for the compositor, each holding its
+ * resources by path. Holds no rule: the regions, the operations a channel takes, the clears, the targets, the colours
+ * and the bake's values come from the part-type rules, the generic and the texture roles, all as data. It never calls
+ * the catalogue and never resolves a path: the avatar factory hands it what the catalogue answered. Called by the
+ * baked-layer build class (layer 8), which writes the layers' paths into the doll's slots.
  *
- * No Carbon class; ours (extensions register).
+ * Ours (extensions register): Carbon ships no paper doll; the client's is Python. Today's layer sources moved here as
+ * data in, data out: `CjsPaperDollMapDecalSource` (decals), `CjsPaperDollColorizedSource` and the skin and eyes
+ * composers (colourised parts), `CjsPaperDollMaterialSource` (garments), the head halves of `CjsPaperDollHairSource`
+ * and `CjsPaperDollBeardSource`, and `CjsPaperDollProjectionSource` with Graphene's `tattoos.js` parameter packing
+ * (projected parts). Today's sources build effects; here the compositor builds them from the layers (layer 7).
  */
 @meta.define("CjsAvatarSources")
 export class CjsAvatarSources
 {
 
     /**
-     * The bake layers one part produces.
+     * The bake layers one part produces, in drawing order: for a projected part (`blend` `PROJECTION`), its projection's
+     * layer (`getProjectedLayers`); for a part type that composes nothing (`MESH`, or no blend), none; otherwise the
+     * layers of its maps (`getMapLayers`).
      * Layer 6.
-     * @param {CjsCharacterPart} partData The part's record.
-     * @param {CjsAvatarPart} part The part's settings.
-     * @returns {Array<*>}
+     * @param {CjsAvatarPart} partData The part's settings: its colours, palette choice and weight.
+     * @param {CjsAvatarDataPartType} partType The part type's rules.
+     * @param {CjsAvatarSourceData} mapData What the catalogue answered for the part's item, and the generic's targets.
+     * @returns {CjsAvatarLayer[]}
      */
-    static getLayers(partData, part)
+    static getLayers(partData, partType, mapData)
     {
-        return [];
+        switch (partType.blend)
+        {
+            case "PROJECTION":
+                return CjsAvatarSources.getProjectedLayers(partData, partType, mapData);
+
+            case "DECAL":
+            case "COLORIZE":
+            case "MATERIAL":
+                return CjsAvatarSources.getMapLayers(partData, partType, mapData);
+
+            default:
+                return [];
+        }
+    }
+
+    /**
+     * The layers of a part's maps. For each of the part type's regions (or, with none, each region its maps carry), the
+     * maps of that region are drawn in their role's order: those that replace, then those that add. Each map with an
+     * operation is one layer per operation its channel takes (the part type's `channelOperations`, else its role's own)
+     * into the part type's target with an output for the region and channel; a map with no such target is not drawn here
+     * (an eyebrow's normal and specular dress its carrier mesh: the build class's). A colourised map (`Colorized`) is
+     * colourised through its region's zone map (the map whose role is its input) when it has one and the part has
+     * colours, else drawn as it is (`Simple`), as the role table says. A covered map drawn with its role's operation, and
+     * a coverage clear, draw through the region's diffuse. A part type whose palettes carry specular colours
+     * (`paletteSpecular`) draws its listed operations through the zone map inside the diffuse's alpha, in those colours.
+     * A part type that clears under its coverage (`coverageClear`) first draws each of the generic's clears into its
+     * channel.
+     *
+     * Ours: today's `CjsPaperDollMapDecalSource.Prepare` (`:116-144`), `CjsPaperDollColorizedSource._Resolve` and
+     * `GetLayers` (`:171-200, 281-304`), `CjsPaperDollMaterialSource.GetLayers` and `_LoadMaps` (`:325-382`), the eyes
+     * composer (`:168-198`), the skin composer (`:84-121`) and the hair source's `_PrepareRegion` (`:380-404`), read as data.
+     * @param {CjsAvatarPart} partData The part's settings.
+     * @param {CjsAvatarDataPartType} partType The part type's rules.
+     * @param {CjsAvatarSourceData} mapData The catalogue's answers and the generic's targets.
+     * @returns {CjsAvatarLayer[]}
+     */
+    static getMapLayers(partData, partType, mapData)
+    {
+        const roles = mapData.maps.roles, colours = CjsAvatarSources.getColours(partData, partType, mapData.palettes);
+        const regions = partType.regions.length > 0
+            ? partType.regions.map(entry => ({ output: entry.name, maps: entry.value }))
+            : Array.from(new Set(roles.map(role => role.region)), region => ({ output: region, maps: region }));
+
+        const layers = [];
+        for (const { output, maps } of regions)
+        {
+            const inRegion = roles.filter(role => role.region === maps);
+            const zone = CjsAvatarSources.one(inRegion, role => role.inputOf !== "");
+            // The diffuse: the colourised detail, else the diffuse drawn as it is (the hair source's `detail ?? baked`,
+            // `CjsPaperDollHairSource.js:396`).
+            const diffuse = CjsAvatarSources.one(inRegion, role => role.property === "DiffuseMap" && role.operation === "Colorized")
+                ?? CjsAvatarSources.one(inRegion, role => role.property === "DiffuseMap" && role.operation !== "");
+            const coverage = diffuse === null ? "" : diffuse.path;
+
+            if (partType.coverageClear && diffuse !== null)
+            {
+                for (const clear of mapData.coverageClears)
+                {
+                    const target = CjsAvatarSources.getTarget(partType, mapData.targets, output, clear.name);
+                    if (target !== "") layers.push(CjsAvatarSources.layer(target, output, clear.name, "Simple", { texture: clear.value, coverage }, null, 1));
+                }
+            }
+
+            // Replacements before additions (`CjsPaperDollMapDecalSource.js:127`); a stable sort keeps the roles' order.
+            const ordered = inRegion.filter(role => role.operation !== "").sort((a, b) => (a.plan === "add") - (b.plan === "add"));
+            for (const role of ordered)
+            {
+                const target = CjsAvatarSources.getTarget(partType, mapData.targets, output, role.property);
+                if (target === "") continue;
+
+                const listed = partType.channelOperations.filter(entry => entry.name === role.property);
+                const operations = listed.length > 0 ? listed.map(entry => entry.value) : [ role.operation ];
+                for (const operation of operations)
+                {
+                    const textures = { texture: role.path };
+                    let drawn = operation, layerColours = null;
+                    if (operation === role.operation && role.operation === "Colorized")
+                    {
+                        if (zone !== null && colours !== null)
+                        {
+                            textures.zone = zone.path;
+                            layerColours = colours.colors;
+                        }
+                        else drawn = "Simple";
+                    }
+                    else if (listed.length > 0 && partType.paletteSpecular && zone !== null && diffuse !== null)
+                    {
+                        // A palette's specular, the one channel such a part type lists (`CjsPaperDollColorizedSource.js:
+                        // 189-196`): the map through the zone map, inside the detail's alpha, in the specular colours.
+                        textures.zone = zone.path;
+                        textures.mask = diffuse.path;
+                        layerColours = colours === null ? null : colours.specularColors;
+                    }
+                    // A covered map draws through the diffuse when it draws with its own role's operation.
+                    if (operation === role.operation && role.covered && coverage !== "") textures.coverage = coverage;
+                    layers.push(CjsAvatarSources.layer(target, output, role.property, drawn, textures, layerColours, CjsAvatarSources.getWeight(partData, partType)));
+                }
+            }
+        }
+        return layers;
+    }
+
+    /**
+     * The layer of a projected part: its zone map (the item's map whose role draws into a channel without an operation of
+     * its own) colourised over the bake of its projection, drawn with the operation its channel takes (the part type's
+     * `channelOperations`) into the part type's target for its region. None, logged, for an item with no projection, no
+     * zone map, or a projection that is not of the part type's `projectionMode` or not enabled for the head. The bake
+     * carries the bake effect, the target's size and clear colour from the part type, the projection's textures and the
+     * part type's own (`bakeTextures`), and its parameters: the part type's `bakeVectors` and `bakeFloats`, then the
+     * projection's values packed as the shipped bake effect reads them.
+     *
+     * Ours: today's `CjsPaperDollProjectionSource` (`:110-145, 187-194`) and Graphene's `tattoos.js` (`:46-76`), whose
+     * packing is derived from the shipped shader's DXBC (`character-graphene-demo.md:2830-2832`).
+     * @param {CjsAvatarPart} partData The part's settings.
+     * @param {CjsAvatarDataPartType} partType The part type's rules.
+     * @param {CjsAvatarSourceData} mapData The catalogue's answers and the generic's targets.
+     * @returns {CjsAvatarLayer[]}
+     */
+    static getProjectedLayers(partData, partType, mapData)
+    {
+        const decal = mapData.maps.projectedDecal, region = partType.regions[0];
+        const zone = CjsAvatarSources.one(mapData.maps.roles, role => role.region === region.value && role.operation === "" && role.inputOf === "");
+        if (decal === null || zone === null)
+        {
+            CcpLog.CCP_LOGERR("Avatar sources: the %s item has no projection or no zone map", partType.name);
+            return [];
+        }
+        if (decal.mode !== partType.projectionMode || !decal.headEnabled)
+        {
+            CcpLog.CCP_LOGERR("Avatar sources: the projection %s is not one the %s part type draws", decal._pdpID, partType.name);
+            return [];
+        }
+
+        const target = CjsAvatarSources.getTarget(partType, mapData.targets, region.name, zone.property);
+        if (target === "") return [];
+        const colours = CjsAvatarSources.getColours(partData, partType, mapData.palettes);
+        const operation = partType.channelOperations.find(entry => entry.name === zone.property).value;
+        const layer = CjsAvatarSources.layer(target, region.name, zone.property, operation, { zone: zone.path }, colours === null ? null : colours.colors, 1);
+        layer.bake = CjsAvatarSources.getBake(partType, decal);
+        return [ layer ];
+    }
+
+    /**
+     * What the tattoo bake draws for a projection (`getProjectedLayers`).
+     * @param {CjsAvatarDataPartType} partType The part type's rules.
+     * @param {CjsProjectedDecal} decal The projection.
+     * @returns {CjsAvatarBake}
+     */
+    static getBake(partType, decal)
+    {
+        const textures = { TattooTextureMap: decal.texturePath, TattooTextureMask: decal.maskPath };
+        for (const entry of partType.bakeTextures) textures[entry.name] = entry.value;
+
+        const parameters = {};
+        for (const entry of partType.bakeVectors) parameters[entry.name] = Array.from(entry.value);
+        for (const entry of partType.bakeFloats) parameters[entry.name] = entry.value;
+        // The projection's values, as the shipped bake effect reads them (Graphene `tattoos.js:62-68`).
+        parameters.TattooPosition = [ decal.posx, decal.posy, decal.posz, decal.scale ];
+        parameters.TattooOptions = [ decal.angleRotation, (decal.flipx ? 1 : 0) + (decal.flipy ? 10 : 0), decal.offsety, decal.offsetx ];
+        parameters.TattooDimensions = [ decal.radius, decal.height, decal.maskPathEnabled ? 1 : 0, 0 ];
+        parameters.TattooYawPitchRoll = [ decal.yaw, decal.pitch, decal.roll, decal.mode ];
+        parameters.TattooAspectRatio = decal.aspectRatio;
+
+        return { effect: partType.bakeEffect, size: Array.from(partType.bakeSize), clearColor: Array.from(partType.bakeClearColor), textures, parameters };
+    }
+
+    /**
+     * A part's colours: its own, when it gives them (`customColors`); else its palette's, for the areas the palette
+     * sets, the part type's default colours standing for the rest; else its part type's default colours; else none.
+     * Specular colours follow the same order.
+     *
+     * Ours: today's `CjsCharacterLibraryManager.ResolveColors` (`CjsCharacterLibraryManager.js:552-579`), with the
+     * neutral grey the colourised sources start from (`CjsPaperDollColorizedSource.js:65-68`,
+     * `CjsPaperDollEyesComposer.js:12`) now the part type's default colours.
+     * @param {CjsAvatarPart} partData The part's settings.
+     * @param {CjsAvatarDataPartType} partType The part type's rules.
+     * @param {CjsAvatarPaletteData} palettes The catalogue's palette answer for the part's item.
+     * @returns {{ colors: Array<?Float32Array>, specularColors: Array<?Float32Array> }|null}
+     */
+    static getColours(partData, partType, palettes)
+    {
+        if (partData.customColors)
+        {
+            return {
+                colors: [ partData.color1, partData.color2, partData.color3 ].map(color => Float32Array.from(color)),
+                specularColors: [ partData.specularColor1, partData.specularColor2, partData.specularColor3 ].map(color => Float32Array.from(color))
+            };
+        }
+
+        const defaults = partType.defaultColors.map(color => Float32Array.from(color));
+        if (palettes.palette === "" && defaults.length === 0) return null;
+
+        const colors = [ null, null, null ], specularColors = [ null, null, null ];
+        for (let i = 0; i < 3; i++)
+        {
+            colors[i] = palettes.colors[i] ?? defaults[i] ?? null;
+            specularColors[i] = palettes.specularColors[i] ?? defaults[i] ?? null;
+        }
+        return { colors, specularColors };
+    }
+
+    /**
+     * The weight a part's layers draw at: its own for a weighted part type, else full.
+     * @param {CjsAvatarPart} partData The part's settings.
+     * @param {CjsAvatarDataPartType} partType The part type's rules.
+     * @returns {number}
+     */
+    static getWeight(partData, partType)
+    {
+        return partType.weighted ? partData.weight : 1;
+    }
+
+    /**
+     * The first of a part type's targets, in the generic's binding order, with an output for a region and channel; ""
+     * for none.
+     * @param {CjsAvatarDataPartType} partType The part type's rules.
+     * @param {CjsAvatarDataTarget[]} targets The composed targets, in binding order.
+     * @param {string} region The output's region.
+     * @param {string} channel The output's channel.
+     * @returns {string}
+     */
+    static getTarget(partType, targets, region, channel)
+    {
+        for (const target of targets)
+        {
+            if (!partType.targets.includes(target.target)) continue;
+            if (target.outputs.some(output => output.name === region && output.value === channel)) return target.target;
+        }
+        return "";
+    }
+
+    /**
+     * The one role among roles that matches, or null.
+     * @param {CjsAvatarMapRole[]} roles The roles.
+     * @param {function(CjsAvatarMapRole): boolean} match The test.
+     * @returns {CjsAvatarMapRole|null}
+     * @throws {Error} For more than one match (`CjsCharacterTextureRoles.one`).
+     */
+    static one(roles, match)
+    {
+        const found = roles.filter(match);
+        if (found.length > 1) throw new Error("Ambiguous paper doll maps " + found.map(role => role.path).join(", "));
+        return found.length === 0 ? null : found[0];
+    }
+
+    /**
+     * A layer record.
+     * @param {string} target The target.
+     * @param {string} region The region.
+     * @param {string} channel The channel.
+     * @param {string} operation The operation.
+     * @param {Object<string, string>} textures The textures by role.
+     * @param {Array<?Float32Array>|null} colours The colours.
+     * @param {number} weight The weight.
+     * @returns {CjsAvatarLayer}
+     */
+    static layer(target, region, channel, operation, textures, colours, weight)
+    {
+        return { target, region, channel, operation, textures, colours, weight, bake: null };
     }
 
 }

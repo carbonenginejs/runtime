@@ -1,4 +1,9 @@
 import { meta, type } from "#schema";
+import "../../model/source/CjsCharacterDataNamedValue.js";
+
+/**
+ * @typedef {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue} CjsCharacterDataNamedValue
+ */
 
 
 /**
@@ -17,7 +22,8 @@ import { meta, type } from "#schema";
         [ meta.ATTR, "binding", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "whenSelected", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "reads", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "channels", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "channels", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "outputs", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataTarget
@@ -42,5 +48,13 @@ export class CjsAvatarDataTarget
     /** The effect properties this target's outputs feed (`NormalMap`, `SpecularMap`); empty for none named. */
     @type.string.array()
     channels = [];
+
+    /**
+     * The target's outputs: each the region (`name`) and the channel (`value`) one of its composed maps holds. A layer
+     * of one of its part types draws into the target that has an output for its region and channel.
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    outputs = [];
 
 }

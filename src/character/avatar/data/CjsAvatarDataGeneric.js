@@ -4,6 +4,9 @@ import "../../model/source/CjsCharacterDataPartGroup.js";
 import "../../model/source/CjsCharacterDataMeshDependant.js";
 import "../../model/source/CjsCharacterDataBodyCarrier.js";
 import "../../model/source/CjsCharacterDataString.js";
+import "../../model/source/CjsCharacterDataTextureRole.js";
+import "../../model/source/CjsCharacterDataNamedValue.js";
+import "../../model/source/CjsCharacterDataParameter.js";
 import "./CjsAvatarDataTarget.js";
 
 /**
@@ -13,6 +16,9 @@ import "./CjsAvatarDataTarget.js";
  * @typedef {import("../../model/source/CjsCharacterDataMeshDependant.js").CjsCharacterDataMeshDependant} CjsCharacterDataMeshDependant
  * @typedef {import("../../model/source/CjsCharacterDataBodyCarrier.js").CjsCharacterDataBodyCarrier} CjsCharacterDataBodyCarrier
  * @typedef {import("../../model/source/CjsCharacterDataString.js").CjsCharacterDataString} CjsCharacterDataString
+ * @typedef {import("../../model/source/CjsCharacterDataTextureRole.js").CjsCharacterDataTextureRole} CjsCharacterDataTextureRole
+ * @typedef {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue} CjsCharacterDataNamedValue
+ * @typedef {import("../../model/source/CjsCharacterDataParameter.js").CjsCharacterDataParameter} CjsCharacterDataParameter
  */
 
 /**
@@ -40,7 +46,17 @@ import "./CjsAvatarDataTarget.js";
         [ meta.ATTR, "exclusiveParts", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "meshDependants", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "bodyCarriers", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "bodyCarrierGarmentDependants", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "bodyCarrierGarmentDependants", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "textureRoles", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "textureRegions", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "textureAtlas", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "textureAtlasTolerance", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "textureGarmentMaps", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "textureGarmentRoles", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "paletteAreas", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "defaultPalettes", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sharedPaletteFolder", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "coverageClears", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataGeneric
@@ -116,5 +132,76 @@ export class CjsAvatarDataGeneric
      */
     @type.list("CjsCharacterDataString")
     bodyCarrierGarmentDependants = [];
+
+    /**
+     * The paper doll texture roles: what a map whose name ends in a suffix is (its property, operation, the role it is
+     * an input of, replace or add, whether it draws through its option's diffuse coverage). Today's generic's
+     * (`CjsCharacterGeneric.textureRoles`), read in place from the shipped generic; with the four members below it is
+     * the set the catalogue reads every map name by (`CjsAvatarDataMgr.GetTextureRoleSet`).
+     * @type {CjsCharacterDataTextureRole[]}
+     */
+    @type.list("CjsCharacterDataTextureRole")
+    textureRoles = [];
+
+    /**
+     * The regions a texture file name can carry (`head`, `body`, `hair`, `acc`). Today's generic's.
+     * @type {CjsCharacterDataString[]}
+     */
+    @type.list("CjsCharacterDataString")
+    textureRegions = [];
+
+    /**
+     * Where each region sits in the character atlas, as an area's `TransformUV0` places it: [u0, v0, u1, v1] by region.
+     * Today's generic's.
+     * @type {CjsCharacterDataParameter[]}
+     */
+    @type.list("CjsCharacterDataParameter")
+    textureAtlas = [];
+
+    /** How far an authored rect may lie outside an atlas region and still be placed in it. Today's generic's. */
+    @type.float64
+    textureAtlasTolerance = 0;
+
+    /**
+     * The garment map names, by the map they give (`detail`, `zone`, `normal`, `twist`, `specular`, `cutMask`), one name
+     * per entry, searched in order. Today's generic's.
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    textureGarmentMaps = [];
+
+    /**
+     * The texture role each garment map draws as, by the map it gives (`name`): a role's suffix (`value`). A map draws
+     * as the entry for its map whose suffix ends its name (`comp_body_mn`, a masked normal), else as that map's first
+     * (`detail` is `l`, colourised through `zone`, `z`; `normal`, `specular` and `cutMask` are `n`, `s` and `m`;
+     * `twist` is `tn`).
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    textureGarmentRoles = [];
+
+    /**
+     * The colour areas a palette file sets, by the ending of its name: the first entry whose `name` ends the file's
+     * name, its `value` a mask of areas 1 to 3 in x, y and z. An entry named "" is the rest.
+     * @type {CjsCharacterDataParameter[]}
+     */
+    @type.list("CjsCharacterDataParameter")
+    paletteAreas = [];
+
+    /** The palette names an option takes, in order, when none is chosen and its colour variants name none. */
+    @type.string.array()
+    defaultPalettes = [];
+
+    /** The folder of a part type's category that holds its shared palettes (the `shared` and `variant` rules). */
+    @type.string
+    sharedPaletteFolder = "";
+
+    /**
+     * What a part type that clears under its coverage (`CjsAvatarDataPartType.coverageClear`) draws first into each
+     * channel: the texture by channel name.
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    coverageClears = [];
 
 }
