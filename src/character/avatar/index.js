@@ -24,6 +24,7 @@ export { CjsAvatarBuildGarment } from "./build/CjsAvatarBuildGarment.js";
 export { CjsAvatarBuildHair } from "./build/CjsAvatarBuildHair.js";
 export { CjsAvatarBuildLayer } from "./build/CjsAvatarBuildLayer.js";
 export { CjsAvatarBuildMorph } from "./build/CjsAvatarBuildMorph.js";
+export { CjsAvatarPoseModifier } from "./animation/CjsAvatarPoseModifier.js";
 export { CjsAvatarCompositor } from "./compose/CjsAvatarCompositor.js";
 export { CjsAvatarSources } from "./compose/CjsAvatarSources.js";
 export { CjsAvatarStepComposeInputs } from "./compose/CjsAvatarStepComposeInputs.js";
