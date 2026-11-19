@@ -269,6 +269,7 @@ export class CjsGraph
       row.index = member.index ?? -1;
       row.type = (flags & GraphMemberFlags.BINARY) !== 0 ? VARTYPE.BINARYBLOCK : entry.storage;
       row.signed = entry.signed === true;
+      row.enumType = member.enumType ?? null;
     }
     row.role = member.role ?? "attribute";
     row.handler = getGraphHandler(entry.handler);

@@ -58,6 +58,36 @@ const NORMALISATIONS = [
     }
   },
   {
+    name: "the facts C7 adds to ClassInfo: settings, ui, interface and unused on the record; enumType on every row and item row; macro and numOptional on pyMethodTable entries; type, signed and length on declared.layout fields",
+    clause: "5d row (C7, bridge B1): ClassInfo holds every fact the schema record held",
+    apply(dump)
+    {
+      const withoutEnumType = row =>
+      {
+        if (row === null || typeof row !== "object" || Array.isArray(row)) return;
+        delete row.enumType;
+        withoutEnumType(row.item);
+      };
+      for (const record of Object.values(dump.classes ?? {}))
+      {
+        if (record === null || typeof record !== "object" || !Array.isArray(record.memberTable)) continue;
+        for (const key of [ "settings", "ui", "interface", "unused" ]) delete record[key];
+        for (const row of record.memberTable) withoutEnumType(row);
+        for (const method of record.pyMethodTable ?? [])
+        {
+          delete method.macro;
+          delete method.numOptional;
+        }
+        for (const field of record.layout?.fields ?? [])
+        {
+          delete field.type;
+          delete field.signed;
+          delete field.length;
+        }
+      }
+    }
+  },
+  {
     name: "the count of dist modules imported",
     clause: "C4b: the old graph formats (CjsGraphFormat, graph/core, CjsBlueGraph, graphbinary) are deleted; they held no class records",
     apply(dump)

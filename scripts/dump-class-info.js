@@ -68,6 +68,10 @@ for (const info of records)
       lifetime: info.lifetime,
       teardown: info.teardown,
       layout: info.declared?.layout ?? null,
+      settings: info.settings,
+      ui: info.ui,
+      interface: info.interface,
+      unused: info.unused,
       entries: [ ...info.entries.keys() ],
       entriesWithOurs: [ ...info.entriesWithOurs.keys() ],
       compiled: info.compiled?.members.map(row => [ row.owner?.classId ?? null, row.name, row.origin ]) ?? null

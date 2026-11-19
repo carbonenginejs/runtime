@@ -1579,6 +1579,9 @@ function settingDecorator(name, { applies = SETTING_APPLIES.ALWAYS, enum: enumTy
             if (index >= 0) SETTINGS[index] = entry;
             else SETTINGS.push(entry);
             getOrCreateClassSchema(this).settings.push(entry);
+            // A record compiled before its statics initialised (a decorated define) takes the setting now; a later
+            // compile reads the list again.
+            ClassInfo.getData(this)?.settings.push(entry);
             return initialValue;
         };
     }, "setting", value);

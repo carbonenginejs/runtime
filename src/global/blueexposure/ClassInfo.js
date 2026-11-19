@@ -119,6 +119,41 @@ export class ClassInfo
   flags = 0;
 
   /**
+   * Ours: the class's statics described by `meta.setting`, as `{ name, owner, key, applies, enum, values, carbon,
+   * category }`, in the order they registered. Carbon registers each with `TRI_REGISTER_SETTING` at file scope
+   * (TriSettingsRegistrar.h:13-24) and keeps no list on the class.
+   *
+   * @type {object[]}
+   */
+  settings = [];
+
+  /**
+   * Ours: the editor's facts per member (`meta.ui`), `{ members: { [name]: object } }`, by exposed name along the
+   * exposure chain, the derived class's first; null before the class compiles. Carbon keeps them as `:jessica-*:`
+   * lines in each row's description (EveEffectRoot2_Blue.cpp:134-141).
+   *
+   * @type {{members: Object<string, object>}|null}
+   */
+  ui = null;
+
+  /**
+   * Ours: whether the class is an interface (`be.interface`), which has no instances of its own. Carbon's interface is
+   * a C++ abstract struct with a `ClassInfo` and no factory.
+   *
+   * @type {boolean}
+   */
+  interface = false;
+
+  /**
+   * Ours: the Carbon methods the class declares it does not use (`define({ unused })`), which throw when called.
+   *
+   * Carbon has every method it declares.
+   *
+   * @type {string[]}
+   */
+  unused = [];
+
+  /**
    * Ours: the keys of parent rows this class hides (`hideInherited`), which its RTTI leaves out. Carbon has no way to
    * hide an inherited member; our classes declare it where a subclass drops a base's member.
    * @implemented

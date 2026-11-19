@@ -397,11 +397,84 @@ export class VarEntry
   }
 
   /**
+   * Ours: the enum a `type.enum` member names, as declared: a registered enum's qualified name, or the name of a
+   * static of the declaring class. Null for a member with no enum. It leaves `chooserTable` alone, which only a
+   * chooser declaration fills, as only `MAP_ATTRIBUTE_WITH_CHOOSER` fills `mChooserTable` (BlueExposureMacros.h:163-167).
+   *
+   * Carbon's row has the ENUM edit flag and its chooser table, and no enum name.
+   *
+   * @type {string|null}
+   */
+  enumType = null;
+
+  /**
    * Ours: the schema's lookup of an enum's chooser entries by name. Null until the schema loads.
    *
    * @type {((enumType: string, required: boolean) => (object[]|null))|null}
    */
   static chooserResolver = null;
+
+  /**
+   * Ours: the type names a row's VARTYPE, iid and length are read back to: each name with its `storage` VARTYPE and
+   * fixed `length`, in the order the first of two names that agree is returned. The graph's type table, handed in
+   * when the schema loads, since this layer imports nothing of the graph. Null before.
+   *
+   * @type {Object<string, {storage: number, length?: number}>|null}
+   */
+  static typeNames = null;
+
+  /**
+   * Ours: the readable type name of a row, derived from its VARTYPE, iid and length. A row stores no type name
+   * (graph plan § 2.2): an object member is named by its VARTYPE, a container by the interface Carbon's member has
+   * (`IList`, `IBlueDict`, `IBlueStructureList`), a member persisted through a Blue math wrapper (an IROOT with
+   * any other iid and a count) by the float type of that count, and a value member by the first type name whose
+   * VARTYPE and count agree. Where two names agree on all three, the first is returned.
+   *
+   * Carbon switches on mType and needs no name.
+   *
+   * @param {VarEntry} row A compiled row.
+   * @returns {string} The type name, or "invalid" when no name agrees.
+   * @throws {TypeError} Before the type names are handed in.
+   */
+  static typeNameOf(row)
+  {
+    if (VarEntry.typeNames === null) throw new TypeError("VarEntry.typeNameOf: the type names are not loaded.");
+    const { type, iid, length } = row;
+    if (type === VARTYPE.IROOT && iid !== null)
+    {
+      if (Object.hasOwn(VarEntry._containerIids, iid)) return VarEntry._containerIids[iid];
+      if (length > 0) return VarEntry._firstTypeName(VARTYPE.FLOATARRAY, length);
+    }
+    return VarEntry._firstTypeName(type, length);
+  }
+
+  /**
+   * Ours: the type name a container's interface gives its row; the interfaces compileClassInfo gives a container
+   * member (BlueTypeTraits.h:376-389) and a structure list.
+   *
+   * @type {Object<string, string>}
+   */
+  static _containerIids = { IList: "list", IBlueDict: "map", IBlueStructureList: "structList" };
+
+  /**
+   * Ours: the first type name with this VARTYPE and count; a name with no fixed count takes any count.
+   *
+   * @param {number} type A VARTYPE.
+   * @param {number} length The row's count.
+   * @returns {string} The name, or "invalid".
+   */
+  static _firstTypeName(type, length)
+  {
+    let any = null;
+    for (const name in VarEntry.typeNames)
+    {
+      const trait = VarEntry.typeNames[name];
+      if (trait.storage !== type) continue;
+      if ((trait.length ?? 0) === length) return name;
+      if (any === null && !trait.length) any = name;
+    }
+    return any ?? "invalid";
+  }
 
   /**
    * `mGetProperty`: the property's getter, or null for an attribute.

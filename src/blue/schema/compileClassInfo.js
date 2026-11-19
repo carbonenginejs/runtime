@@ -420,6 +420,8 @@ function varEntryOf(Constructor, member, entry)
   const chooser = member.exposure ? (member.exposure.chooser ? member.chooser : null) : member.chooser ?? null;
   if (chooser) entry.setChooserSource(chooser.entries ?? null, chooser.enumType ?? null, true);
   else if (!member.exposure && member.enum?.enumType?.includes(".")) entry.setChooserSource(null, member.enum.enumType, false);
+  // Every type.enum member keeps the enum it names; the chooser table stays the chooser declaration's.
+  entry.enumType = member.enum?.enumType ?? null;
   if (member.role === "property" || member.property)
   {
     const descriptor = findDescriptor(Constructor.prototype, entry.key);
@@ -457,6 +459,12 @@ export function compileClassInfo(Constructor)
   ci.memberTable = [];
   ci.pyMethodTable = [];
   ci.hiddenInherited = new Set();
+  // The class's own facts beside its rows (bridge B1: what the schema record held, until the compile moves into ClassInfo).
+  ci.interface = schema.interface === true;
+  ci.unused = schema.unused ? [ ...schema.unused ] : [];
+  // A setting registers when its static initialises, which may follow the define; CjsSchema's setting adds a later one.
+  ci.settings = Schema.getSettings().filter(entry => entry.owner === Constructor);
+  ci.ui = declaredUI(Constructor);
   ci._declarations = new Map();
   ci._entries = null;
   ci._entriesWithOurs = null;
@@ -517,11 +525,14 @@ export function compileClassInfo(Constructor)
     {
       if (!method.exposure) continue;
       const origin = typeof method.exposure.macro === "string" ? ClassInfo.Origin.BLUE : ClassInfo.Origin.BLUE_IMPOSTER;
-      for (const name of [ method.exposure.name ?? method.name, ...(method.exposure.aliases ?? []).map(alias => alias.name ?? method.name) ])
+      // Each name with the macro that mapped it, and MAP_METHOD_AND_WRAP_OPTIONAL_ARGS's count, which Carbon puts in the
+      // method's signature (BlueExposureMacrosPython.h:140-145); 0 for the other macros.
+      for (const exposure of [ method.exposure, ...(method.exposure.aliases ?? []) ])
       {
+        const name = exposure.name ?? method.name;
         if (methodNames.has(name)) continue;
         methodNames.add(name);
-        ci.pyMethodTable.push({ name, key: method.name, origin });
+        ci.pyMethodTable.push({ name, key: method.name, origin, macro: exposure.macro ?? null, numOptional: exposure.numOptional ?? 0 });
       }
     }
   }
@@ -578,7 +589,12 @@ function publishGraphDefinition(Constructor, name, schema, ci, rows)
     const keys = new Map(schema.members.map(member => [ member.name, member.key ]));
     layout = {
       size: definition.size, boundaries: definition.boundaries ?? [],
-      fields: definition.members.map(({ name: field, offset, type }) => ({ name: field, key: keys.get(field), offset, dataType: type }))
+      // Each field's type as a row holds it, as structureLayout reads it.
+      fields: definition.members.map(({ name: field, offset, type }) =>
+      {
+        const declared = declaredMemberType({ kind: type });
+        return { name: field, key: keys.get(field), offset, dataType: type, type: declared.type, signed: declared.signed, length: declared.length };
+      })
     };
   }
   return CjsGraph.define(Constructor, {
@@ -588,7 +604,7 @@ function publishGraphDefinition(Constructor, name, schema, ci, rows)
     list: mapped.has(getRegisteredConstructor("IList")),
     proxy: mapped.has(getRegisteredConstructor("IBlueObjectProxy")),
     layout,
-    ui: () => graphUI(Constructor),
+    ui: () => ci.ui,
     ownValues: Constructor.ownValues === true,
     // The own table as registerGraphType published it; names resolve when the record compiles.
     interfaces: ci._typeDeclaration?.interfaces?.slice() ?? [],
@@ -615,6 +631,8 @@ function graphMember(field)
 {
   return {
     name: field.name, key: field.key, index: field.index, role: field.role,
+    // The enum a row the graph makes keeps; a row the compile made has it already.
+    enumType: field.enum?.enumType ?? null,
     flags: getDeclaredEditFlags(field)
       | (field.type?.binary === true ? GraphMemberFlags.BINARY : 0)
       | (field.type?.runtimeOnly === true ? GraphMemberFlags.RUNTIMEONLY : 0)
@@ -624,18 +642,39 @@ function graphMember(field)
 }
 
 /**
- * Resolves presentation only when an editor asks, without retaining a second declaration snapshot.
- *
- * Uses the same dictionary selection as existing reader and writer presentation.
+ * A class's editor facts by member name: the `meta.ui` of each declaration the values view selects
+ * (`CjsSchema.getDictionaryDeclarations`), read at compile from the declarations with their enums left unresolved,
+ * since a class's own enum may register after its define. Each level of the exposure chain holds what its class and
+ * its unregistered helper ancestors declare, the derived level first; a name is claimed once, members before
+ * properties within a level, and only a transported declaration takes part. A parent's member the class hides is
+ * left out.
  *
  * @param {Function} Constructor The class.
- * @returns {{members: object}} Presentation by member name.
+ * @returns {{members: Object<string, object>}} The facts by exposed name, in the values view's order.
  */
-function graphUI(Constructor)
+function declaredUI(Constructor)
 {
+  const chain = [];
+  for (let type = Constructor; typeof type === "function" && !chain.includes(type); type = exposureChainTo(type)) chain.push(type);
+  const fields = [], names = new Set();
+  for (const type of chain)
+  {
+    const own = new Set([ type ]);
+    for (let helper = Object.getPrototypeOf(type); typeof helper === "function" && helper !== Function.prototype && !Schema.getClassName(helper); helper = Object.getPrototypeOf(helper)) own.add(helper);
+    const schema = Schema.getDeclaredSchema(type);
+    for (const declarations of [ schema.members, schema.properties ])
+    {
+      for (const field of declarations)
+      {
+        if (!own.has(field.declaringClass) || (type !== Constructor && Schema.isFieldHidden(Constructor, field.key ?? field.name))) continue;
+        if (names.has(field.name) || !isTransportedDeclaration(field)) continue;
+        names.add(field.name);
+        fields.push(field);
+      }
+    }
+  }
   const members = {};
-  for (const field of Schema.getDictionaryDeclarations(Constructor).fields)
-    if (field.jessica) members[field.name] = field.jessica;
+  for (const field of Schema.orderByExposureRows(Constructor, fields)) if (field.jessica) members[field.name] = field.jessica;
   return { members };
 }
 
@@ -814,4 +853,5 @@ export function installClassInfoCompile(schema)
   VarEntry.chooserResolver = blueEnumChooser;
   VarEntry.classResolver = name => Schema.getConstructor(name);
   VarEntry.structureResolver = structureLayout;
+  VarEntry.typeNames = GRAPH_TYPES;
 }
