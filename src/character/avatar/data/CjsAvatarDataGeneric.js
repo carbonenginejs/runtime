@@ -71,6 +71,11 @@ import "./CjsAvatarDataBinding.js";
         [ meta.ATTR, "defaultPalettes", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sharedPaletteFolder", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "coverageClears", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "coverageClearOperation", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "coverageChannel", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "colorizedOperation", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "colorizedPlainOperation", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "patternOperation", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "operations", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "textureEncodings", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "medianAlphaStride", meta.READWRITE | meta.PERSIST ],
@@ -283,6 +288,33 @@ export class CjsAvatarDataGeneric
      */
     @type.list("CjsCharacterDataNamedValue")
     coverageClears = [];
+
+    /** The operation a coverage clear (`coverageClears`) draws with. */
+    @type.string
+    coverageClearOperation = "";
+
+    /**
+     * The channel (a map role's property) whose map, in each region of an item, is its coverage: the map whose alpha a
+     * covered map, a coverage clear and a palette's specular draw through (`CjsAvatarSources.getMapLayers`). Of the
+     * region's maps in it, the one drawn with `colorizedOperation` is taken first, else the one drawn with any.
+     */
+    @type.string
+    coverageChannel = "";
+
+    /**
+     * The map role operation that colourises: a map drawn with it is colourised through its region's zone map in the
+     * part's colours (`CjsAvatarSources.getMapLayers`).
+     */
+    @type.string
+    colorizedOperation = "";
+
+    /** The operation a `colorizedOperation` map draws with when its region has no zone map or its part no colours. */
+    @type.string
+    colorizedPlainOperation = "";
+
+    /** The operation a `colorizedOperation` map draws with when its part's palette is patterned. */
+    @type.string
+    patternOperation = "";
 
     /**
      * The compositing operations a layer names, each its effect and how a layer binds to it, keyed by `name`

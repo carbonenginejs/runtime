@@ -1,10 +1,12 @@
 import { meta, type } from "#schema";
 import "../../model/source/CjsCharacterDataNamedValue.js";
 import "../../model/source/CjsCharacterDataParameterFloat.js";
+import "./CjsAvatarDataOperationTexture.js";
 
 /**
  * @typedef {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue} CjsCharacterDataNamedValue
  * @typedef {import("../../model/source/CjsCharacterDataParameterFloat.js").CjsCharacterDataParameterFloat} CjsCharacterDataParameterFloat
+ * @typedef {import("./CjsAvatarDataOperationTexture.js").CjsAvatarDataOperationTexture} CjsAvatarDataOperationTexture
  */
 
 
@@ -63,11 +65,11 @@ export class CjsAvatarDataOperation
 
     /**
      * The effect's texture parameters (`name`) and what each binds (`value`): a layer texture role (`texture`, `zone`,
-     * `coverage`, `mask`, `pattern`) or a texture path. A parameter may be listed more than once: the first entry whose
-     * role the layer has binds it.
-     * @type {CjsCharacterDataNamedValue[]}
+     * `coverage`, `mask`, `pattern`) or a texture path, as its `valueType` says. A parameter may be listed more than
+     * once: the first entry whose role the layer has binds it.
+     * @type {CjsAvatarDataOperationTexture[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsAvatarDataOperationTexture")
     textures = [];
 
     /**

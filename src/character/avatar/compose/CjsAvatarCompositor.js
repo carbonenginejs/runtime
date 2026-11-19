@@ -96,7 +96,7 @@ export class CjsAvatarCompositor
 
         for (const { output, layers: composed, bakes } of outputs)
         {
-            const waits = output.base !== "" && doll.jobs.has(output.base) ? [ doll.jobs.get(output.base) ] : [];
+            const waits = output.baseType === "output" && doll.jobs.has(output.base) ? [ doll.jobs.get(output.base) ] : [];
             doll.jobs.set(output.name, CjsAvatarCompositor.getJob(doll, generic, output, composed, bakes, waits));
             if (waits.length > 0) doll.readers.push({ name: output.name, reads: output.base });
         }
@@ -123,6 +123,7 @@ export class CjsAvatarCompositor
         output.size[0] = texture.width;
         output.size[1] = texture.height;
         output.base = path;
+        output.baseType = "path";
         output.baseOperation = generic.materialOperation;
         if (!doll.targets.has(path)) doll.SetTarget(path, CjsAvatarCompositor.createTarget(texture.width, texture.height, false));
 
@@ -173,7 +174,8 @@ export class CjsAvatarCompositor
 
     /**
      * A layer's effect, built from its operation row and held by the doll, with its fixed values set: its textures by
-     * path (a composed texture, an output's or a bake's, is handed in once known), its floats, colours, weight, gloss
+     * path, each texture row binding the path it names (`valueType` `path`) or the layer's texture for the role it names
+     * (a composed texture, an output's or a bake's, is handed in once known), its floats, colours, weight, gloss
      * and pattern. What its loaded textures decide is set before it draws (`CjsAvatarStepComposeInputs`).
      * @param {CjsAvatarDoll} doll The doll.
      * @param {CjsAvatarLayer} layer The layer.
@@ -190,7 +192,7 @@ export class CjsAvatarCompositor
         for (const entry of operation.textures)
         {
             if (inputs.some(input => input.parameter === entry.name)) continue;
-            if (entry.value.includes(":/"))
+            if (entry.valueType === "path")
             {
                 effect.SetResourceTexture2D(entry.name, entry.value);
                 inputs.push({ parameter: entry.name, role: entry.value, provider: null });

@@ -131,6 +131,12 @@ import { CjsAvatarRules } from "../CjsAvatarRules.js";
  */
 
 /**
+ * One option of a part type (`GetOptionData`): its name (`optionName`), the part folder it names below the sex's root
+ * (lower-case), its variation ("" for none) and its `.type`'s colour variant ("" for none).
+ * @typedef {{ name: string, part: string, variation: string, colorVariant: string }} CjsAvatarOption
+ */
+
+/**
  * One body carrier (`GetBodyCarrierData`): its folder below the sex's root (`part` and `path`), its category, whether it
  * is a garment's own body piece, what its metadata occludes and its utility shapes.
  * @typedef {{ part: string, category: string, path: string, garment: boolean, occludes: string[], utility: { requests:
@@ -424,6 +430,34 @@ export class CjsAvatarDataMgr
 
         const path = partType.options === "self" ? partType.category : partType.category + "/" + option;
         return { path, part: path, base: root + path, variation: "", colorVariant: "" };
+    }
+
+    /**
+     * One part type's options for a sex, in the order a recipe entry is matched against them: for a part type whose
+     * options are `.type`s, every `.type` its loaded items hold, each once, by path (`_ListOptionTypes`), with the part
+     * folder and variation it names and its colour variant; otherwise each item (`ListPartNames`), its folder the part,
+     * with no variation or colour variant. Each is named as the default DNA names options (`optionName`). A `.type`
+     * part type's items must be loaded (`LoadPartData`).
+     *
+     * Ours: moved from the factory's recipe reading (`_GetTypes`, `_CollectTypes`), which listed the `.type`s itself
+     * and named each from its path; today's `CjsCharacterLibraryManager.ResolveRecipeEntry` and `FetchRecipeOption`
+     * (`CjsCharacterLibraryManager.js:1734-1777`).
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @returns {CjsAvatarOption[]} New objects.
+     */
+    GetOptionData(sex, partTypeName)
+    {
+        if (this._partTypeData.get(partTypeName).options === "type")
+        {
+            // Res paths are case-insensitive and indexed lowercase; some types name their part in mixed case.
+            return this._ListOptionTypes(sex, partTypeName).map(type => ({
+                name: CjsAvatarDataMgr.optionName(type._pdpID), part: type.partPath.toLowerCase(), variation: type.variation, colorVariant: type.colorVariant
+            }));
+        }
+
+        const root = this._GetSex(sex).root;
+        return this.ListPartNames(sex, partTypeName).map(name => ({ name: CjsAvatarDataMgr.optionName(name), part: name.slice(root.length), variation: "", colorVariant: "" }));
     }
 
     /**
@@ -1530,6 +1564,18 @@ export class CjsAvatarDataMgr
      */
     _GetOptionType(sex, partTypeName, option)
     {
+        const found = this._ListOptionTypes(sex, partTypeName).find(type => CjsAvatarDataMgr.optionName(type._pdpID) === option);
+        return found === undefined ? null : found;
+    }
+
+    /**
+     * Every `.type` the loaded items of a part type hold for a sex, each once, sorted by path.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @returns {CjsCharacterType[]} The catalogue's own records; not handed out.
+     */
+    _ListOptionTypes(sex, partTypeName)
+    {
         // An item's records hold every type below its folder, so a nested item's appear twice.
         const byPath = new Map();
         for (const name of this.ListPartNames(sex, partTypeName))
@@ -1537,8 +1583,7 @@ export class CjsAvatarDataMgr
             const record = this._partData.get(name);
             if (record !== undefined) for (const type of record.types) byPath.set(type._pdpID, type);
         }
-        const found = Array.from(byPath.keys()).sort().find(path => CjsAvatarDataMgr.optionName(path) === option);
-        return found === undefined ? null : byPath.get(found);
+        return Array.from(byPath.keys()).sort().map(path => byPath.get(path));
     }
 
     /**

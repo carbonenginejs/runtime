@@ -113,7 +113,12 @@ function SourceData(mgr, generic, option, palette = "", colorVariation = "")
         maps: mgr.GetPartMapData(option.partName, option.item, option.variation),
         palettes: mgr.GetPartPaletteData(option.partName, option.item, option.variation, palette, colorVariation, option.colorVariant),
         targets: generic.targetOrder,
-        coverageClears: generic.coverageClears
+        coverageClears: generic.coverageClears,
+        coverageClearOperation: generic.coverageClearOperation,
+        coverageChannel: generic.coverageChannel,
+        colorizedOperation: generic.colorizedOperation,
+        colorizedPlainOperation: generic.colorizedPlainOperation,
+        patternOperation: generic.patternOperation
     };
 }
 

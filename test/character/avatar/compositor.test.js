@@ -180,6 +180,11 @@ function SourceData(mgr, generic, option)
         palettes: mgr.GetPartPaletteData(option.partName, option.item, option.variation, "", "", option.colorVariant),
         targets: generic.targetOrder,
         coverageClears: generic.coverageClears,
+        coverageClearOperation: generic.coverageClearOperation,
+        coverageChannel: generic.coverageChannel,
+        colorizedOperation: generic.colorizedOperation,
+        colorizedPlainOperation: generic.colorizedPlainOperation,
+        patternOperation: generic.patternOperation,
         foundation: null
     };
 }
@@ -253,14 +258,26 @@ test("the output rows and the operation table are data the catalogue copies out"
     const outputs = Outputs(generic);
     assert.equal(outputs.size, 14);
     const partTypes = mgr.ListPartTypeNames();
-    for (const output of outputs.values())
+    for (const output of [ ...outputs.values(), ...generic.accessoryOutputs ])
     {
         assert.ok(output.size[0] > 0 && output.size[1] > 0, output.name + " has a size");
-        assert.ok(output.base === "" || output.base === "foundation" || output.base.includes(":/") || outputs.has(output.base) || partTypes.includes(output.base),
-            output.name + " has a base");
+        // The base is what its type says: the foundation and none name nothing, a path a texture, an output or a part
+        // type one the catalogue has.
+        const based = {
+            foundation: output.base === "",
+            path: output.base.includes(":/"),
+            output: outputs.has(output.base),
+            partType: partTypes.includes(output.base),
+            none: output.base === ""
+        }[output.baseType];
+        assert.equal(based, true, output.name + " has a " + output.baseType + " base");
         assert.ok(generic.operations.some(row => row.name === output.baseOperation), output.name + " draws its base with a known operation");
     }
     const names = generic.operations.map(row => row.name);
+    for (const name of [ generic.coverageClearOperation, generic.colorizedOperation, generic.colorizedPlainOperation, generic.patternOperation ])
+    {
+        assert.ok(names.includes(name), "the generic names the operation " + name);
+    }
     for (const partType of mgr.ListPartTypeNames().map(name => mgr.GetPartTypeData(name)))
     {
         for (const entry of partType.channelOperations) assert.ok(names.includes(entry.value), partType.name + " names the operation " + entry.value);
@@ -270,6 +287,11 @@ test("the output rows and the operation table are data the catalogue copies out"
         assert.match(row.effect, /^res:\/graphics\/effect\/utility\/compositing\/[a-z]+\.fx$/u);
         assert.ok(RenderingMode[row.renderingMode] !== undefined, row.name + " draws under a known rendering mode");
         const bound = new Set(row.textures.map(entry => entry.name));
+        for (const entry of row.textures)
+        {
+            assert.ok(entry.valueType === "role" || entry.valueType === "path", row.name + " " + entry.name + " binds a known type");
+            assert.equal(entry.valueType === "path", entry.value.includes(":/"), row.name + " " + entry.name + " binds a " + entry.valueType);
+        }
         for (const entry of [ ...row.cutouts, ...row.bounds, ...row.encodings ]) assert.ok(bound.has(entry.value), row.name + " reads its bound " + entry.value);
     }
     for (const entry of generic.textureEncodings) assert.ok(PixelFormat[entry.value] !== undefined, entry.value);
@@ -344,7 +366,7 @@ test("each sex's character composes: one draw per layer, one clear per output, e
             const job = doll.jobs.get(name), prepared = Prepared(doll, name);
             // An output with no base of its own (the lashes) or a part type's base (the brow) takes its layers from the
             // build (build.test.js, bindings.test.js); this doll is handed none for it.
-            if (prepared.layers.length === 0 && (output.base === "" || !(output.base === "foundation" || output.base.includes(":/") || outputs.has(output.base)))) continue;
+            if (prepared.layers.length === 0 && (output.baseType === "none" || output.baseType === "partType")) continue;
             assert.equal(prepared.layers[0].layer.operation, output.baseOperation, name + " starts with its base");
             for (const entry of prepared.layers)
             {

@@ -675,8 +675,8 @@ export class CjsAvatarRules
      */
     static dependantWeight(modifier, relationWeight = null)
     {
-        if (relationWeight !== null && relationWeight !== undefined) return relationWeight;
-        return modifier.weight === null || modifier.weight === undefined ? 1 : modifier.weight;
+        if (relationWeight !== null) return relationWeight;
+        return modifier.weight === null ? 1 : modifier.weight;
     }
 
     /**
@@ -700,7 +700,7 @@ export class CjsAvatarRules
             modifierPath,
             targetName: modifier.targetName,
             weight,
-            explicitWeight: modifier.weight !== null && modifier.weight !== undefined
+            explicitWeight: modifier.weight !== null
         };
     }
 
@@ -716,9 +716,8 @@ export class CjsAvatarRules
      */
     static decodeUtilityOcclusion(modifier)
     {
-        const weight = modifier.weight === undefined ? null : modifier.weight;
         const modifierPath = modifier.modifierPath;
-        return modifierPath ? { modifierPath, targetName: modifier.targetName, weight } : null;
+        return modifierPath ? { modifierPath, targetName: modifier.targetName, weight: modifier.weight } : null;
     }
 
     /**

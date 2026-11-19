@@ -17,13 +17,13 @@ import { CjsAvatarBuildLayer } from "./build/CjsAvatarBuildLayer.js";
  * @typedef {import("./data/CjsAvatarDataPartType.js").CjsAvatarDataPartType} CjsAvatarDataPartType
  * @typedef {import("./data/CjsAvatarDataGeneric.js").CjsAvatarDataGeneric} CjsAvatarDataGeneric
  * @typedef {import("../model/source/CjsCharacterRecipeModifier.js").CjsCharacterRecipeModifier} CjsCharacterRecipeModifier
- * @typedef {import("../model/source/CjsCharacterType.js").CjsCharacterType} CjsCharacterType
  * @typedef {import("./CjsAvatarRules.js").CjsAvatarRulesData} CjsAvatarRulesData
  * @typedef {import("./CjsAvatarRules.js").CjsAvatarRulesResult} CjsAvatarRulesResult
  * @typedef {import("./CjsAvatarPart.js").CjsAvatarPart} CjsAvatarPartSettings
  * @typedef {import("./data/CjsAvatarDataBuildStep.js").CjsAvatarDataBuildStep} CjsAvatarDataBuildStep
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarFoundation} CjsAvatarFoundation
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarOptionFolder} CjsAvatarOptionFolder
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarOption} CjsAvatarOption
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarMeshDependant} CjsAvatarMeshDependant
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarModelArea} CjsAvatarModelArea
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarModelMesh} CjsAvatarModelMesh
@@ -165,10 +165,10 @@ export class CjsAvatarFactory
         const root = generic.sexes.find(value => value.name === recipeSex).root;
 
         // Each entry over its part type; the last for a part type applies, and an earlier one is kept.
-        const edits = new Map(), types = new Map();
+        const edits = new Map(), options = new Map();
         for (const entry of recipe.modifiers)
         {
-            const edit = await this._ReadRecipeEntry(path, root, recipeSex, entry, generic.defaultVariation, types);
+            const edit = await this._ReadRecipeEntry(path, root, recipeSex, entry, generic.defaultVariation, options);
             if (edit === null)
             {
                 definition.modifiers.push(entry);
@@ -206,9 +206,10 @@ export class CjsAvatarFactory
      * Resolves one recipe entry through the catalogue, as today's reader does (`CjsCharacterFactory.readRecipe`,
      * `CjsCharacterFactory.js:291-347`, with `CjsCharacterLibraryManager.ResolveRecipeEntry` and `FetchRecipeOption`,
      * `CjsCharacterLibraryManager.js:1734-1777`). Its part type is the one whose category holds its folder. Its option:
-     * for the archetype, its folder below the root, when that is an item; for a part type whose options are `.type`s,
-     * the first of all its items' types (by path) that names the entry's folder and variation and, where the type names
-     * a colour variant, the entry's colour variation; otherwise the item that is its folder. With no option: an entry
+     * among the part type's options (`CjsAvatarDataMgr.GetOptionData`), for the archetype, its folder below the root,
+     * when that is an item; for a part type whose options are `.type`s, the first (by path) that names the entry's
+     * folder and variation and, where it names a colour variant, the entry's colour variation; otherwise the item that
+     * is its folder. With no option: an entry
      * naming its part type's bare state turns the part off, and an entry of a part type that takes a recipe option
      * names its folder and variation when the catalogue has that folder. Names compare without case, as res paths do.
      * The entry's weight, when above zero, its own three colours and their specular colours, or else its colour
@@ -219,10 +220,10 @@ export class CjsAvatarFactory
      * @param {string} sex The sex's name.
      * @param {CjsCharacterRecipeModifier} entry The entry.
      * @param {string} defaultVariation The variation an empty one stands for.
-     * @param {Map<string, CjsCharacterType[]>} types Each part type's types read so far by this recipe.
+     * @param {Map<string, CjsAvatarOption[]>} options Each part type's options read so far by this recipe.
      * @returns {Promise<CjsAvatarRecipeEdit|null>}
      */
-    async _ReadRecipeEntry(path, root, sex, entry, defaultVariation, types)
+    async _ReadRecipeEntry(path, root, sex, entry, defaultVariation, options)
     {
         const lower = entry.path.toLowerCase(), name = root + lower;
         const partTypeName = this._dataMgr.GetPartTypeName(name);
@@ -234,15 +235,20 @@ export class CjsAvatarFactory
         const partType = this._dataMgr.GetPartTypeData(partTypeName);
 
         let option = null;
+        const listed = await this._GetOptions(sex, partTypeName, partType, options);
         if (partType.options === "type")
         {
             const same = (a, b) => (a || defaultVariation).toLowerCase() === (b || defaultVariation).toLowerCase();
             const wanted = entry.colorVariation.toLowerCase();
-            const found = (await this._GetTypes(sex, partTypeName, types)).find(type => type.partPath.toLowerCase() === lower
-                && same(type.variation, entry.variation) && (!type.colorVariant || type.colorVariant.toLowerCase() === wanted));
-            if (found !== undefined) option = CjsAvatarDataMgr.optionName(found._pdpID);
+            const found = listed.find(value => value.part === lower && same(value.variation, entry.variation)
+                && (!value.colorVariant || value.colorVariant.toLowerCase() === wanted));
+            if (found !== undefined) option = found.name;
         }
-        else if (this._dataMgr.ListPartNames(sex, partTypeName).includes(name)) option = partType.archetype ? lower : CjsAvatarDataMgr.optionName(name);
+        else
+        {
+            const found = listed.find(value => value.part === lower);
+            if (found !== undefined) option = partType.archetype ? found.part : found.name;
+        }
 
         if (partType.archetype && option !== null) return { partType: partTypeName, values: CjsAvatarFactory._EntryValues(entry, { option }) };
 
@@ -293,41 +299,23 @@ export class CjsAvatarFactory
     }
 
     /**
-     * Every `.type` of one part type's items for a sex, sorted by path, each once: the items are loaded through the
-     * catalogue first. Read once per recipe.
+     * One part type's options for a sex (`CjsAvatarDataMgr.GetOptionData`); a part type whose options are `.type`s has
+     * its items loaded through the catalogue first. Read once per recipe.
      * @adapted the catalogue's records load through resMan, which answers a promise in the browser.
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
-     * @param {Map<string, CjsCharacterType[]>} types The types read so far, by part type.
-     * @returns {Promise<CjsCharacterType[]>}
+     * @param {CjsAvatarDataPartType} partType The part type's rules.
+     * @param {Map<string, CjsAvatarOption[]>} options The options read so far, by part type.
+     * @returns {Promise<CjsAvatarOption[]>}
      */
-    async _GetTypes(sex, partTypeName, types)
+    async _GetOptions(sex, partTypeName, partType, options)
     {
-        if (!types.has(partTypeName))
+        if (!options.has(partTypeName))
         {
-            const names = this._dataMgr.ListPartNames(sex, partTypeName);
-            await this._dataMgr.LoadPartData(names);
-            types.set(partTypeName, this._CollectTypes(names));
+            if (partType.options === "type") await this._dataMgr.LoadPartData(this._dataMgr.ListPartNames(sex, partTypeName));
+            options.set(partTypeName, this._dataMgr.GetOptionData(sex, partTypeName));
         }
-        return types.get(partTypeName);
-    }
-
-    /**
-     * Every `.type` of the named items the catalogue holds, sorted by path, each once.
-     * @param {string[]} names The items' names.
-     * @returns {CjsCharacterType[]}
-     */
-    _CollectTypes(names)
-    {
-        // An item's records hold every type below its folder, so a nested item's appear twice.
-        const byPath = new Map();
-        for (const name of names)
-        {
-            const part = this._dataMgr.GetPartData(name);
-            if (part === null) continue;
-            for (const type of part.types) byPath.set(type._pdpID, type);
-        }
-        return Array.from(byPath.values()).sort((a, b) => a._pdpID < b._pdpID ? -1 : a._pdpID > b._pdpID ? 1 : 0);
+        return options.get(partTypeName);
     }
 
     /**
@@ -710,7 +698,12 @@ export class CjsAvatarFactory
         const partType = this._dataMgr.GetPartTypeData(name), part = definition.GetPart(name);
         const read = {
             name, partType, part, partName: "", option: "", variation: "", model: null, effect: null,
-            source: { maps: null, palettes: null, targets: generic.targetOrder, coverageClears: generic.coverageClears, foundation: null },
+            source: {
+                maps: null, palettes: null, targets: generic.targetOrder, coverageClears: generic.coverageClears,
+                coverageClearOperation: generic.coverageClearOperation, coverageChannel: generic.coverageChannel,
+                colorizedOperation: generic.colorizedOperation, colorizedPlainOperation: generic.colorizedPlainOperation,
+                patternOperation: generic.patternOperation, foundation: null
+            },
             failure: failure === undefined ? null : failure
         };
         if (partType.archetype) return read;

@@ -5,13 +5,16 @@ import { vec4 } from "#math/vec4";
 /**
  * One composed map of a target, as data: its name (the doll keys its composed texture by it), the region and channel
  * a layer draws into it by, its size, whether it has a full mip chain, the colour it is cleared to, what its base
- * copies, the operation the base draws with, and the layer texture role whose median alpha its base takes.
+ * copies and which of five that is, the operation the base draws with, and the layer texture role whose median alpha
+ * its base takes.
  *
- * The base is one of five: `foundation`, the foundation's map of the output's region and channel
- * (`CjsAvatarSources.getBaseLayers`); a texture path; the name of another output this one draws over, which a
- * rebuild of that output rebuilds too; a part type's name, whose layer for the output's region and channel is drawn
- * with the base operation, the later part types' layers in bake order over it (`CjsAvatarSources.getPartBaseLayers`,
- * the brow); or "", none, the first layer handed to it being drawn first (the lashes).
+ * The base is one of five, as its `baseType` says, and code switches on the type, never on the `base` value:
+ * `foundation`, the foundation's map of the output's region and channel (`CjsAvatarSources.getBaseLayers`; `base` is
+ * ""); `path`, the texture path `base` names; `output`, the other output `base` names, which this one draws over and
+ * which a rebuild of rebuilds this one too; `partType`, the part type `base` names, whose layer for the output's region
+ * and channel is drawn with the base operation, the later part types' layers in bake order over it
+ * (`CjsAvatarSources.getPartBaseLayers`, the brow); or `none` (`base` ""), the first layer handed to it being drawn
+ * first (the lashes).
  *
  * Ours (extensions register): today's composers' `AddOutput` rows (skin, surface, eyes, head and body) and
  * `CjsPaperDollComposition.sizeOf`, moved from code into data. Carbon ships no paper doll; the client's is Python.
@@ -26,6 +29,7 @@ import { vec4 } from "#math/vec4";
         [ meta.ATTR, "mips", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "clearColor", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "base", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "baseType", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "baseOperation", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "alphaFrom", meta.READWRITE | meta.PERSIST ]
     ]
@@ -57,9 +61,13 @@ export class CjsAvatarDataOutput
     @type.color
     clearColor = vec4.create();
 
-    /** What its base copies: `foundation`, a texture path, another output's name, a part type's name, or "" for none. */
+    /** What its base copies, as `baseType` says: a texture path, another output's name, a part type's name, or "". */
     @type.string
     base = "";
+
+    /** What its base is: `foundation`, `path`, `output`, `partType` or `none`. */
+    @type.string
+    baseType = "none";
 
     /** The operation its base draws with. */
     @type.string

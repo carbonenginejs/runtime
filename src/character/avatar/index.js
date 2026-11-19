@@ -14,6 +14,7 @@ export { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
 export { CjsAvatarDataTarget } from "./data/CjsAvatarDataTarget.js";
 export { CjsAvatarDataOutput } from "./data/CjsAvatarDataOutput.js";
 export { CjsAvatarDataOperation } from "./data/CjsAvatarDataOperation.js";
+export { CjsAvatarDataOperationTexture } from "./data/CjsAvatarDataOperationTexture.js";
 export { CjsAvatarDataBuildStep } from "./data/CjsAvatarDataBuildStep.js";
 export { CjsAvatarDataBinding } from "./data/CjsAvatarDataBinding.js";
 export { CjsAvatarBuildBeard } from "./build/CjsAvatarBuildBeard.js";

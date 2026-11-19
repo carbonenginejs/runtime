@@ -15,11 +15,13 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
 /**
  * What the avatar factory hands the sources for one part: the catalogue's answers for its item (`maps`,
  * `CjsAvatarDataMgr.GetPartMapData`; `palettes`, `GetPartPaletteData`), the composed targets in binding order (the
- * generic's `targetOrder`), and the textures a coverage clear draws (the generic's `coverageClears`). For the
- * foundation (the archetype part type), `foundation` holds its maps by region, then channel; it is null for any other
- * part.
+ * generic's `targetOrder`), the textures a coverage clear draws (the generic's `coverageClears`), and the generic's
+ * coverage and colourising rules (`coverageClearOperation`, `coverageChannel`, `colorizedOperation`,
+ * `colorizedPlainOperation`, `patternOperation`). For the foundation (the archetype part type), `foundation` holds its
+ * maps by region, then channel; it is null for any other part.
  * @typedef {{ maps: CjsAvatarMapData, palettes: CjsAvatarPaletteData, targets: CjsAvatarDataTarget[],
- *   coverageClears: Array<{ name: string, value: string }>,
+ *   coverageClears: Array<{ name: string, value: string }>, coverageClearOperation: string, coverageChannel: string,
+ *   colorizedOperation: string, colorizedPlainOperation: string, patternOperation: string,
  *   foundation?: ?Object<string, Object<string, string>> }} CjsAvatarSourceData
  */
 
@@ -98,14 +100,15 @@ export class CjsAvatarSources
      * maps of that region are drawn in their role's order: those that replace, then those that add. Each map with an
      * operation is one layer per operation its channel takes (the part type's `channelOperations`, else its role's own)
      * into the part type's target with an output for the region and channel; a map with no such target is not drawn here
-     * (an eyebrow's normal and specular dress its carrier mesh: the build class's). A colourised map (`Colorized`) is
-     * colourised through its region's zone map (the map whose role is its input) when it has one and the part has
-     * colours, else drawn as it is (`Simple`), as the role table says; with a patterned palette it draws through the
-     * pattern instead (`Patterned`). A covered map drawn with its role's operation, and a coverage clear, draw through
-     * the region's diffuse. A part type whose palettes carry specular colours
-     * (`paletteSpecular`) draws its listed operations through the zone map inside the diffuse's alpha, in those colours.
-     * A part type that clears under its coverage (`coverageClear`) first draws each of the generic's clears into its
-     * channel (`CoverageClear`, whose region is the coverage's).
+     * (an eyebrow's normal and specular dress its carrier mesh: the build class's). A colourised map (the generic's
+     * `colorizedOperation`) is colourised through its region's zone map (the map whose role is its input) when it has
+     * one and the part has colours, else drawn as it is (`colorizedPlainOperation`), as the role table says; with a
+     * patterned palette it draws through the pattern instead (`patternOperation`). The region's coverage is its map in
+     * the generic's `coverageChannel`, the colourised one first. A covered map drawn with its role's operation, and a
+     * coverage clear, draw through the coverage. A part type whose palettes carry specular colours
+     * (`paletteSpecular`) draws its listed operations through the zone map inside the coverage's alpha, in those
+     * colours. A part type that clears under its coverage (`coverageClear`) first draws each of the generic's clears
+     * into its channel (`coverageClearOperation`, whose region is the coverage's).
      *
      * Ours: today's `CjsPaperDollMapDecalSource.Prepare` (`:116-144`), `CjsPaperDollColorizedSource._Resolve` and
      * `GetLayers` (`:171-200, 281-304`), `CjsPaperDollMaterialSource.GetLayers` and `_LoadMaps` (`:325-382`), the eyes
@@ -127,10 +130,10 @@ export class CjsAvatarSources
         {
             const inRegion = roles.filter(role => role.region === maps);
             const zone = CjsAvatarSources.one(inRegion, role => role.inputOf !== "");
-            // The diffuse: the colourised detail, else the diffuse drawn as it is (the hair source's `detail ?? baked`,
-            // `CjsPaperDollHairSource.js:396`).
-            const diffuse = CjsAvatarSources.one(inRegion, role => role.property === "DiffuseMap" && role.operation === "Colorized")
-                ?? CjsAvatarSources.one(inRegion, role => role.property === "DiffuseMap" && role.operation !== "");
+            // The coverage: the colourised detail, else the coverage channel's map drawn as it is (the hair source's
+            // `detail ?? baked`, `CjsPaperDollHairSource.js:396`).
+            const diffuse = CjsAvatarSources.one(inRegion, role => role.property === mapData.coverageChannel && role.operation === mapData.colorizedOperation)
+                ?? CjsAvatarSources.one(inRegion, role => role.property === mapData.coverageChannel && role.operation !== "");
             const coverage = diffuse === null ? "" : diffuse.path;
 
             if (partType.coverageClear && diffuse !== null)
@@ -138,7 +141,7 @@ export class CjsAvatarSources
                 for (const clear of mapData.coverageClears)
                 {
                     const target = CjsAvatarSources.getTarget(partType, mapData.targets, output, clear.name);
-                    if (target !== "") layers.push(CjsAvatarSources.layer(target, output, clear.name, "CoverageClear", { texture: clear.value, coverage }, null, 1));
+                    if (target !== "") layers.push(CjsAvatarSources.layer(target, output, clear.name, mapData.coverageClearOperation, { texture: clear.value, coverage }, null, 1));
                 }
             }
 
@@ -155,7 +158,7 @@ export class CjsAvatarSources
                 {
                     const textures = { texture: role.path };
                     let drawn = operation, layerColours = null, pattern = null;
-                    if (operation === role.operation && role.operation === "Colorized")
+                    if (operation === role.operation && role.operation === mapData.colorizedOperation)
                     {
                         if (zone !== null && colours !== null)
                         {
@@ -165,11 +168,11 @@ export class CjsAvatarSources
                             pattern = mapData.palettes.pattern;
                             if (pattern !== null)
                             {
-                                drawn = "Patterned";
+                                drawn = mapData.patternOperation;
                                 textures.pattern = pattern.map;
                             }
                         }
-                        else drawn = "Simple";
+                        else drawn = mapData.colorizedPlainOperation;
                     }
                     else if (listed.length > 0 && partType.paletteSpecular && zone !== null && diffuse !== null)
                     {
@@ -192,10 +195,11 @@ export class CjsAvatarSources
 
     /**
      * The base layer of every output of the targets, each drawn first into its output with the output's
-     * `baseOperation`: a copy of the foundation's map of the output's region and channel (`base` `foundation`), of
-     * another output (`base` naming it: the layer `reads` it), or of a texture path. A foundation base the foundation
-     * has no map for is logged and left out. An output with no base (`base` "") or whose base is a part type has none
-     * here: its first layer is drawn first (`getOutputLayer`, `getPartBaseLayers`).
+     * `baseOperation`, as its `baseType` says: a copy of the foundation's map of the output's region and channel
+     * (`foundation`), of the other output its `base` names (`output`: the layer `reads` it), or of the texture path its
+     * `base` names (`path`). A foundation base the foundation has no map for is logged and left out. An output with no
+     * base (`none`) or whose base is a part type (`partType`) has none here: its first layer is drawn first
+     * (`getOutputLayer`, `getPartBaseLayers`).
      *
      * Ours: today's composers' bases, read as data: the skin's copy of the foundation diffuse
      * (`CjsPaperDollSkinComposer.js:110`), the surface's of its normal and specular (`CjsPaperDollSurfaceComposer.js:
@@ -207,15 +211,14 @@ export class CjsAvatarSources
      */
     static getBaseLayers(mapData)
     {
-        const names = new Set(mapData.targets.flatMap(target => target.outputs.map(output => output.name)));
         const layers = [];
         for (const target of mapData.targets)
         {
             for (const output of target.outputs)
             {
-                if (!CjsAvatarSources.hasBaseLayer(output, names)) continue;
+                if (!CjsAvatarSources.hasBaseLayer(output)) continue;
                 const layer = CjsAvatarSources.layer(target.target, output.region, output.channel, output.baseOperation, {}, null, 1);
-                if (output.base === "foundation")
+                if (output.baseType === "foundation")
                 {
                     const maps = mapData.foundation[output.region];
                     const path = maps === undefined ? undefined : maps[output.channel];
@@ -226,7 +229,7 @@ export class CjsAvatarSources
                     }
                     layer.textures.texture = path;
                 }
-                else if (names.has(output.base)) layer.reads = output.base;
+                else if (output.baseType === "output") layer.reads = output.base;
                 else layer.textures.texture = output.base;
                 layers.push(layer);
             }
@@ -235,19 +238,19 @@ export class CjsAvatarSources
     }
 
     /**
-     * Whether an output's base is drawn by `getBaseLayers`: its base is the foundation, another output or a texture
-     * path. "" is none, and any other name is a part type (`getPartBaseLayers`).
+     * Whether an output's base is drawn by `getBaseLayers`: its `baseType` is `foundation`, `output` or `path`. A
+     * `partType` base is drawn by `getPartBaseLayers`, and `none` is none.
      * @param {import("../data/CjsAvatarDataOutput.js").CjsAvatarDataOutput} output The output's row.
-     * @param {Set<string>} names Every output's name.
      * @returns {boolean}
      */
-    static hasBaseLayer(output, names)
+    static hasBaseLayer(output)
     {
-        return output.base === "foundation" || names.has(output.base) || output.base.includes(":/");
+        return output.baseType === "foundation" || output.baseType === "output" || output.baseType === "path";
     }
 
     /**
-     * The layers of each output whose base is a part type, from the parts' own layers in bake order: that part's first
+     * The layers of each output whose base is a part type (`baseType` `partType`), from the parts' own layers in bake
+     * order: that part's first
      * layer for the output's target, region and channel, drawn with the output's `baseOperation`, then every later
      * part's layers for the same target, region and channel. Each is a copy of the part's layer naming the output. An
      * output whose part is not worn has only the later parts' layers.
@@ -261,13 +264,12 @@ export class CjsAvatarSources
      */
     static getPartBaseLayers(targets, parts)
     {
-        const names = new Set(targets.flatMap(target => target.outputs.map(output => output.name)));
         const layers = [];
         for (const target of targets)
         {
             for (const output of target.outputs)
             {
-                if (output.base === "" || CjsAvatarSources.hasBaseLayer(output, names)) continue;
+                if (output.baseType !== "partType") continue;
                 const drawn = layer => layer.target === target.target && layer.region === output.region && layer.channel === output.channel;
 
                 let after = parts.findIndex(part => part.name === output.base);
@@ -284,7 +286,7 @@ export class CjsAvatarSources
     }
 
     /**
-     * The first layer of an output with no base (`base` ""), drawn with its `baseOperation` from the textures and
+     * The first layer of an output with no base (`baseType` `none`), drawn with its `baseOperation` from the textures and
      * colours given: the eyelashes' composed map.
      *
      * Ours: today's `CjsPaperDollHeadComposer.composeLashes` (`:126-140`), its target an output row.
