@@ -381,62 +381,6 @@ export class CjsSchema
     }
 
     /**
-     * Every declared class name on a constructor's chain, nearest first.
-     *
-     * Read per level from local metadata where this copy has it and from the
-     * cross-copy stamp where it does not, so the ancestry of a class registered
-     * by a sibling package is still readable. Unnamed levels are skipped rather
-     * than ending the walk: an intermediate class with no schema declaration is
-     * ordinary, and its named ancestors still apply.
-     *
-     * @param {Function} Constructor Class to inspect.
-     * @returns {string[]} Declared names from the class up to its root.
-     */
-    static getClassNames(Constructor)
-    {
-        const names = [];
-        let current = Constructor;
-        while (typeof current === "function")
-        {
-            const local = CLASS_SCHEMA.get(current);
-            const className = local
-                ? (local.className || null)
-                : (Object.hasOwn(current, CJS_CLASS_NAME) ? current[CJS_CLASS_NAME] : null);
-            if (className && !names.includes(className)) names.push(className);
-            current = Object.getPrototypeOf(current);
-        }
-        return names;
-    }
-
-    /**
-     * Reports whether a value is an instance of the class declared as `name`,
-     * or of any class descending from it — across package copies.
-     *
-     * This is the cross-copy replacement for `value instanceof SomeClass`, and
-     * the reason it is worth having is that the obvious implementation is wrong.
-     * Resolving the name through getConstructor and testing `instanceof` against
-     * the result reintroduces the identity comparison this exists to avoid: the
-     * registry may hold a sibling's constructor, and then a perfectly good local
-     * instance fails. So the check never compares constructor identity at all.
-     * It reads the declared names up the value's own prototype chain, which are
-     * stamped rather than derived and therefore survive the copy boundary.
-     *
-     * A consequence worth relying on: this does not consult the constructor
-     * registry, so it is unaffected by the flat-map collision where two families
-     * register the same class name and the later one wins.
-     *
-     * @param {string} name Declared class name to test against.
-     * @param {*} value Candidate value.
-     * @returns {boolean} True when the value descends from that declared class.
-     */
-    static isInstanceOf(name, value)
-    {
-        if (typeof name !== "string" || !name.trim()) return false;
-        if (!value || typeof value !== "object") return false;
-        return this.getClassNames(value.constructor).includes(name.trim());
-    }
-
-    /**
      * Registers a constructor under an explicit serialized class name.
      * Blue owns the complete registration. The first registration of each name
      * wins; replace it by deleting that name before registering again. A class

@@ -4,8 +4,8 @@
 //      declared base lists (BASES / baseList) walked transitively;
 //   B. today's QueryThisInterface (mappedInterfaces) with the design's: ClassInfo.interfaceTable names
 //      walked up parentClassInfo, an unregistered riid missing;
-//   C. the answers in use against each other: cast, QueryThisInterface, CjsSchema.isInstanceOf,
-//      and CjsGraph.isType. Readers use QueryThisInterface directly.
+//   C. the answers in use against each other: cast, QueryThisInterface and CjsGraph.isType.
+//      Readers use QueryThisInterface directly.
 // Each class is probed with Object.create(C.prototype), so no constructor runs and nothing is changed.
 //   node scripts/graph/cast-equality.mjs
 // Reads the shared dist (CJS_GRAPH_DIST as in graph-corpus-proof.mjs), so hold BUILD.lock around a run.
@@ -182,14 +182,13 @@ for (const [ C, name ] of classes)
   {
     pairs++;
     const kName = CjsSchema.getClassName(K);
-    // isInstanceOf and isType take a name: asked only where the contract is that name's registration.
+    // isType takes a name: asked only where the contract is that name's registration.
     const own = kName !== null && getRegisteredConstructor(kName) === K;
 
     const oldCast = CjsGraph.cast(probe, K) !== null;
     const castPath = newCast(probe, K);
     const oldQI = blue.classes.QueryThisInterface(probe, K, C, SILENT) !== null;
     const nextQI = newQI(C, K);
-    const instanceOf = own ? CjsSchema.isInstanceOf(kName, probe) : null;
     const isType = own ? CjsGraph.isType(probe, kName) : null;
 
     if (oldCast !== (castPath !== null))
@@ -208,7 +207,7 @@ for (const [ C, name ] of classes)
       add(groupsB, `old ${yn(oldQI)}, new ${yn(nextQI)}: ${why}`, K, name);
     }
 
-    const inUse = { cast: oldCast, QI: oldQI, isInstanceOf: instanceOf, isType };
+    const inUse = { cast: oldCast, QI: oldQI, isType };
     const answered = Object.values(inUse).filter(value => value !== null);
     if (answered.some(value => value !== answered[0]))
     {
@@ -236,7 +235,7 @@ function print(title, groups)
 
 log(`classes ${classes.size}, contracts ${contracts.size}, pairs ${pairs}, ${((Date.now() - started) / 1000).toFixed(1)} s`);
 const unregistered = [ ...contracts ].filter(K => getRegisteredConstructor(CjsSchema.getClassName(K)) !== K);
-log(`contracts not registered under their own name (isInstanceOf, isType not asked): ${unregistered.length}: ${unregistered.map(label).sort().join("; ")}`);
+log(`contracts not registered under their own name (isType not asked): ${unregistered.length}: ${unregistered.map(label).sort().join("; ")}`);
 log(`A old cast vs new cast: ${countA}`);
 log(`B old QueryThisInterface vs new: ${countB}`);
 log(`C answers in use disagreeing: ${countC}`);
@@ -250,4 +249,4 @@ if (checkClosures)
 }
 print("A. cast: old vs new", groupsA);
 print("B. QueryThisInterface: old vs new", groupsB);
-print("C. answers in use: cast, QI, isInstanceOf, isType (- = not asked)", groupsC);
+print("C. answers in use: cast, QI, isType (- = not asked)", groupsC);

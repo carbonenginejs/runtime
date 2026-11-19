@@ -81,44 +81,17 @@ test("a model from another copy of this package is still recognised as a model",
 });
 
 
-test("isInstanceOf answers by declared name rather than by constructor identity", () =>
+test("isType answers for a named class and its bases, and refuses an unknown name", () =>
 {
     class Derived extends Observed {}
     CjsSchema.define(Derived, { name: "ObjectRefTestDerived" });
     const derived = new Derived();
 
-    assert.deepEqual(
-        CjsSchema.getClassNames(Derived).slice(0, 2),
-        [ "ObjectRefTestDerived", "ObjectRefTestObserved" ]
-    );
-    assert.equal(CjsSchema.isInstanceOf("ObjectRefTestDerived", derived), true);
-    assert.equal(CjsSchema.isInstanceOf("ObjectRefTestObserved", derived), true, "a base class must match too");
-    assert.equal(CjsSchema.isInstanceOf("ObjectRefTestObserver", derived), false);
-    assert.equal(CjsSchema.isInstanceOf("", derived), false);
-    assert.equal(CjsSchema.isInstanceOf("ObjectRefTestDerived", { name: "bag" }), false);
-});
-
-test("isInstanceOf reads a class this copy has never seen", () =>
-{
-    // What a sibling package's CLASS registration looks like from here: the
-    // WeakMap holding schema metadata is private to whichever copy created it,
-    // so this copy has none. Only the stamp crosses, and the stamp is enough.
-    //
-    // This is the case that makes the check worth having. Resolving the name
-    // through getConstructor and testing `instanceof` would compare identity
-    // again and fail exactly here.
-    const stamp = Symbol.for("carbonenginejs.className");
-    class ForeignBase {}
-    Object.defineProperty(ForeignBase, stamp, { value: "ForeignTr2Mesh" });
-    class ForeignShip extends ForeignBase {}
-    Object.defineProperty(ForeignShip, stamp, { value: "ForeignEveShip2" });
-
-    const foreign = new ForeignShip();
-
-    assert.equal(CjsSchema.getConstructor("ForeignEveShip2"), null, "this copy has no registration for it");
-    assert.equal(CjsSchema.isInstanceOf("ForeignEveShip2", foreign), true);
-    assert.equal(CjsSchema.isInstanceOf("ForeignTr2Mesh", foreign), true);
-    assert.equal(CjsSchema.isInstanceOf("ForeignTr2Effect", foreign), false);
+    assert.equal(CjsGraph.isType(derived, "ObjectRefTestDerived"), true);
+    assert.equal(CjsGraph.isType(derived, "ObjectRefTestObserved"), true, "a base class must match too");
+    assert.equal(CjsGraph.isType(derived, "ObjectRefTestObserver"), false);
+    assert.equal(CjsGraph.isType({ name: "bag" }, "ObjectRefTestDerived"), false);
+    assert.throws(() => CjsGraph.isType(derived, ""), /Unknown graph class/u);
 });
 
 test("a rootRef to an interface throws on a plain bag with no class", () =>

@@ -199,7 +199,7 @@ export class CjsSOFUpdater
   {
     const after = update.dna;
     if (update.hull || update.race || !before.UsingSof6() || !after.UsingSof6()
-      || !CjsSchema.isInstanceOf("EveSpaceObject2", object)
+      || !CjsGraph.isType(object, "EveSpaceObject2")
       || before.GetLayoutCount() || after.GetLayoutCount()
       || before.GetHullInstancedMeshes().length || after.GetHullInstancedMeshes().length
       || after.GetBuildClass() === EveSOFDataHull.BuildClass.BUILDCLASS_EXTENSION) return false;
@@ -284,7 +284,7 @@ export class CjsSOFUpdater
       })]);
     const matches = (live, value) =>
     {
-      if (!value || !CjsSchema.isInstanceOf(value._type, live)) return false;
+      if (!value || !CjsGraph.isType(live, value._type)) return false;
       for (const key of placementKeys)
       {
         if (!Object.hasOwn(value, key)) continue;
@@ -299,7 +299,7 @@ export class CjsSOFUpdater
     for (let index = 0; index < desired.attachments.length; index++)
     {
       const live = object.attachments[index], value = resolve(desired.attachments[index]);
-      if (!value || !CjsSchema.isInstanceOf(value._type, live)) return false;
+      if (!value || !CjsGraph.isType(live, value._type)) return false;
       // Banners derive their images and light colours from external content.
       if (value._type === "EveBannerSet")
       {
@@ -352,7 +352,7 @@ export class CjsSOFUpdater
       plan.changes.push({ object: target, type: getRegisteredClassName(target.constructor), values });
       if (owners.has(target)) plan.rebuild.add(owners.get(target));
     }
-    if (!CjsSchema.isInstanceOf("EveChildInheritProperties", object.inheritProperties)) return false;
+    if (!CjsGraph.isType(object.inheritProperties, "EveChildInheritProperties")) return false;
     const current = object.inheritProperties.GetProperties();
     const colors = current.map((value, index) => Float32Array.from(update.dna.GetColorSet()[index] ?? [0, 0, 0, 0]));
     if (!IRootReaderBase.areEquivalent(current, colors))
@@ -393,7 +393,7 @@ export class CjsSOFUpdater
           const sourceId = BeObjectMetadata.Get(item, "sof_source_id");
           if (sourceId === null || BeObjectMetadata.Get(decal, "sof_source_id") !== sourceId
             || BeObjectMetadata.Get(decal, "SofParentHullName") !== dna.GetHullNames()[hull]) return false;
-          if (!CjsSchema.isInstanceOf("Tr2Effect", effect) || effects.has(effect)) return false;
+          if (!CjsGraph.isType(effect, "Tr2Effect") || effects.has(effect)) return false;
           effects.add(effect);
           if (kind !== usage.USAGE_STANDARD && kind !== usage.USAGE_LOGO)
           {
@@ -419,7 +419,7 @@ export class CjsSOFUpdater
           if (effect.resources.length !== wanted.size || new Set(effect.resources.map(value => value.name)).size !== wanted.size) return false;
           for (const texture of effect.resources)
           {
-            if (!CjsSchema.isInstanceOf("TriTextureParameter", texture) || !wanted.has(texture.name)) return false;
+            if (!CjsGraph.isType(texture, "TriTextureParameter") || !wanted.has(texture.name)) return false;
             const path = logoNames.has(texture.name) ? wanted.get(texture.name)
               : plan.resolvedTextures?.get(texture) ?? texture.resourcePath;
             if (requests.has(texture) && requests.get(texture) !== path) return false;
@@ -448,7 +448,7 @@ export class CjsSOFUpdater
   _PlanRace(object, before, update)
   {
     const after = update.dna;
-    if (!CjsSchema.isInstanceOf("EveShip2", object) || !this._CanUpdateMesh(before, after)
+    if (!CjsGraph.isType(object, "EveShip2") || !this._CanUpdateMesh(before, after)
       || before.GetDnaString().split(":").slice(3).join(":") !== after.GetDnaString().split(":").slice(3).join(":")) return null;
     const plan = this._PlanMesh(object, update,
       { materials: true, textures: false, depthMaterials: true, raceOnly: true });
@@ -469,7 +469,7 @@ export class CjsSOFUpdater
     const collect = (live, value) =>
     {
       if (value?._ref !== undefined) value = anchors.get(value._ref);
-      if (value && (!CjsSchema.isInstanceOf("Tr2Effect", live) || live.effectFilePath !== value.effectFilePath)) return false;
+      if (value && (!CjsGraph.isType(live, "Tr2Effect") || live.effectFilePath !== value.effectFilePath)) return false;
       return this._CollectChanges(live, value ?? null, anchors, visited, owners, plan.changes);
     };
     const boosters = desired.boosters;
@@ -477,7 +477,7 @@ export class CjsSOFUpdater
     if (boosters)
     {
       const live = object.boosters;
-      if (!CjsSchema.isInstanceOf("EveBoosterSet2", live)) return null;
+      if (!CjsGraph.isType(live, "EveBoosterSet2")) return null;
       // This is a race light offset, not a hull booster/locator position.
       // It is cached by initialization; until it has a non-destructive refresh,
       // a different value requires fallback. Never rebuild hull placements here.
@@ -500,7 +500,7 @@ export class CjsSOFUpdater
     if (Boolean(impact) !== Boolean(liveImpact)) return null;
     if (impact)
     {
-      if (!CjsSchema.isInstanceOf("EveImpactOverlay", liveImpact)
+      if (!CjsGraph.isType(liveImpact, "EveImpactOverlay")
         || !collect(liveImpact.armorDamageShader, impact.armorDamageShader)) return null;
       if (Boolean(liveImpact.mesh) !== Boolean(impact.mesh)) return null;
       if (impact.mesh)
@@ -695,14 +695,14 @@ export class CjsSOFUpdater
   {
     const dna = update.dna, { materials, textures, depthMaterials, raceOnly } = stages;
     const mesh = object.mesh;
-    if (!CjsSchema.isInstanceOf("Tr2Mesh", mesh) || mesh.geometryResPath !== dna.GetHullGeometryResPath()) return null;
+    if (!CjsGraph.isType(mesh, "Tr2Mesh") || mesh.geometryResPath !== dna.GetHullGeometryResPath()) return null;
     const plan = { changes: [], textures: [] }, effects = new Map(), targets = new Map();
     const patterns = patternTargets && { ...patternTargets, resolvedTextures, processed: new Map(), records: new Map(),
       visited: new WeakMap(), owners: new WeakMap(), anchors: new Map(),
       external: new Set((object.externalParameters ?? []).filter(value => value.destinationAttribute === "resourcePath").map(value => value.destinationObject)) };
     const addTexture = (texture, path) =>
     {
-      if (!CjsSchema.isInstanceOf("TriTextureParameter", texture) || typeof path !== "string") return false;
+      if (!CjsGraph.isType(texture, "TriTextureParameter") || typeof path !== "string") return false;
       if (targets.has(texture)) return targets.get(texture) === path;
       targets.set(texture, path); plan.textures.push({ object: texture, path }); return true;
     };
@@ -720,9 +720,9 @@ export class CjsSOFUpdater
     const match = (live, area, shader, indexOffset, depth = false) =>
     {
       const effect = live?.effect;
-      if (!CjsSchema.isInstanceOf("Tr2MeshArea", live) || live.name !== area.name
+      if (!CjsGraph.isType(live, "Tr2MeshArea") || live.name !== area.name
         || live.index !== area.index + indexOffset || live.count !== area.count
-        || !CjsSchema.isInstanceOf("Tr2Effect", effect)
+        || !CjsGraph.isType(effect, "Tr2Effect")
         || effect.effectFilePath !== dna.GetCompleteShaderPath(depth && depthShader ? "depthonlyv5.fx" : area.shader)) return false;
       if (materials && (!depth || depthMaterials))
       {
@@ -858,7 +858,7 @@ export class CjsSOFUpdater
       addressU: layer.projectionAddressModeU, addressV: layer.projectionAddressModeV, addressW: 1,
       filter: 3, mipFilter: 2, lodBias: 0, maxMipLevel: 0, maxAnisotropy: 4 });
     const option = effect.options.filter(value => value.name === "SPACE_OBJECT_PPT_ENABLED");
-    if (option.length !== 1 || !CjsSchema.isInstanceOf("Tr2ShaderOption", option[0])) return false;
+    if (option.length !== 1 || !CjsGraph.isType(option[0], "Tr2ShaderOption")) return false;
     const ppt = layerCount > 0 ? "SOPPT_ENABLED" : "SOPPT_DISABLED";
     const signature = JSON.stringify({ paths: [...paths], samplers, ppt });
     if (context.processed.has(effect)) return context.processed.get(effect) === signature;
@@ -910,7 +910,7 @@ export class CjsSOFUpdater
           const name = shaders[Number(item.usage)];
           if (!name || (Number(item.usage) === EveSOFDataHullDecalSetItem.Usage.USAGE_LOGO && !dna.HasLogoSet(item.logoType))) continue;
           const decal = object.decals?.[index++], effect = decal?.decalEffect;
-          if (!CjsSchema.isInstanceOf("EveSpaceObjectDecal", decal) || !CjsSchema.isInstanceOf("Tr2Effect", effect)
+          if (!CjsGraph.isType(decal, "EveSpaceObjectDecal") || !CjsGraph.isType(effect, "Tr2Effect")
             || effect.effectFilePath !== `${dna.GetDecalShaderLocationResPath()}/${dna.GetShaderPrefix(false)}${name}`) return false;
           const sourceId = BeObjectMetadata.Get(item, "sof_source_id");
           const decalSourceId = BeObjectMetadata.Get(decal, "sof_source_id");
@@ -1110,7 +1110,7 @@ export class CjsSOFUpdater
     const live = root.customMasks, Mask = CjsSchema.getConstructor("EveCustomMask");
     if (!Array.isArray(live) || !Array.isArray(desired)
       || live.length > Mask.CUSTOM_MASK_COUNT || desired.length > Mask.CUSTOM_MASK_COUNT
-      || new Set(live).size !== live.length || live.some(mask => !CjsSchema.isInstanceOf("EveCustomMask", mask))) return false;
+      || new Set(live).size !== live.length || live.some(mask => !CjsGraph.isType(mask, "EveCustomMask"))) return false;
     const added = [];
     for (let index = 0; index < desired.length; index++)
     {
@@ -1165,7 +1165,7 @@ export class CjsSOFUpdater
     if (!Array.isArray(effect[key]) || !Array.isArray(desired)) return false;
     for (const record of effect[key])
     {
-      if (!CjsSchema.isInstanceOf(className, record) || typeof record.name !== "string" || current.has(record.name)) return false;
+      if (!CjsGraph.isType(record, className) || typeof record.name !== "string" || current.has(record.name)) return false;
       current.set(record.name, record);
     }
     for (let value of desired)
@@ -1239,7 +1239,7 @@ export class CjsSOFUpdater
     const slots = new Set();
     for (let index = 0; index < desired.length; index++)
     {
-      if (!CjsSchema.isInstanceOf(className, live[index]) || slots.has(live[index])) return false;
+      if (!CjsGraph.isType(live[index], className) || slots.has(live[index])) return false;
       slots.add(live[index]);
       if (!this._CollectChanges(live[index], desired[index], anchors, new WeakMap(), new WeakMap(), changes)) return false;
     }
@@ -1263,7 +1263,7 @@ export class CjsSOFUpdater
     const names = new Set(), constants = Object.create(null), currentByName = new Map();
     for (const current of live)
     {
-      if (!CjsSchema.isInstanceOf("Tr2ConstantEffectParameter", current)
+      if (!CjsGraph.isType(current, "Tr2ConstantEffectParameter")
         || typeof current.name !== "string" || currentByName.has(current.name)) return false;
       currentByName.set(current.name, current);
     }
@@ -1304,7 +1304,7 @@ export class CjsSOFUpdater
       let value = desired[index];
       if (value && Object.hasOwn(value, "_ref")) value = anchors.get(value._ref);
       const current = live[index];
-      if (!value || !CjsSchema.isInstanceOf(className, current)
+      if (!value || !CjsGraph.isType(current, className)
         || (value._type && value._type !== className) || typeof value.name !== "string"
         || value.name !== current.name) return null;
       const fields = {};

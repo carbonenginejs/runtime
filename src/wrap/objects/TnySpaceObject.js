@@ -1,4 +1,5 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { CjsSchema, meta, type } from "#schema";
 import { vec4 } from "#math/vec4";
 import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
@@ -449,12 +450,19 @@ export class TnySpaceObject extends ICjsGraphRoot
     }
 
     /**
-     * The Tny layers and capabilities this instance has.
+     * The Tny layers and capabilities this instance has: the class id of every
+     * class on its prototype chain that has its own record, root first.
      * @returns {string[]}
      */
     _Interfaces()
     {
-        return CjsSchema.getClassNames(this.constructor).filter(name => name.startsWith("Tny")).reverse();
+        const names = [];
+        for (let type = this.constructor; typeof type === "function"; type = Object.getPrototypeOf(type))
+        {
+            const name = ClassInfo.getData(type)?.classId;
+            if (name !== undefined && name.startsWith("Tny") && !names.includes(name)) names.unshift(name);
+        }
+        return names;
     }
 
     /**

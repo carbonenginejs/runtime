@@ -235,7 +235,7 @@ test("faction edits preserve externally supplied banner images and content-deriv
     }] }];
     options.data.generic.bannerShader = { shader: "res:/banner.fx", defaultParameters: [], defaultTextures: [] };
   });
-  const banner = ship.attachments.find(value => CjsSchema.isInstanceOf("EveBannerSet", value));
+  const banner = ship.attachments.find(value => CjsGraph.isType(value, "EveBannerSet"));
   const texture = ship.externalParameters[0].destinationObject;
   texture.resourcePath = "res:/user-banner.dds";
   banner.lights[0].lightData.color.set([0.5, 0.25, 0.75, 1]);

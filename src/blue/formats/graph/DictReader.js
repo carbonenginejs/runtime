@@ -52,7 +52,7 @@ import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
-import { createInstance, getClassRegistration, BeClasses } from "../../../global/blueexposure/registry.js";
+import { createInstance, getClassRegistration, getRegisteredConstructor, BeClasses } from "../../../global/blueexposure/registry.js";
 import { BlueClasses } from "../../exposure/BlueClasses.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
@@ -208,7 +208,7 @@ export class DictReader extends IRootReaderBase
       if (this._options.lists === "patch") this._currentSource = source = this._PrepareListPatches(instance, source);
       if (this._options.declarations === true && !DictReader._IsPlainObject(source)) this._ThrowError("Expected a dictionary");
       if (this._options.declarations === true && DictReader._IsReference(source)) this._ThrowError("ReadInto requires member values, not a root _ref");
-      if (typeof source._type === "string" && !CjsSchema.isInstanceOf(source._type, instance))
+      if (typeof source._type === "string" && !CjsGraph.isType(instance, source._type))
       {
         this._ThrowError(`Values with _type "${source._type}" cannot apply to a ${CjsSchema.getClassName(instance.constructor) ?? "value"}`);
       }
@@ -523,7 +523,7 @@ export class DictReader extends IRootReaderBase
     const next = created ? list.slice() : [], aliases = []; // alloc: the rows, rebuilt in place below.
     const readRecord = (item, values) =>
     {
-      if (values._type !== undefined && !CjsSchema.isInstanceOf(values._type, item))
+      if (values._type !== undefined && !CjsGraph.isType(item, values._type))
         this._ThrowError(`Struct list ${field.name} requires ${className}, not ${String(values._type)}`);
       const previous = this._currentSource;
       this._currentSource = values;
@@ -535,7 +535,7 @@ export class DictReader extends IRootReaderBase
       const record = records[index];
       if (!record || typeof record !== "object" || Array.isArray(record) || ArrayBuffer.isView(record))
         this._ThrowError(`Struct list ${field.name}[${index}] requires a record`);
-      const reuse = !created && CjsSchema.isInstanceOf(className, list[start + index]);
+      const reuse = !created && CjsGraph.isType(list[start + index], className);
       const item = reuse ? list[start + index] : new Item();
       if (!reuse) changed = true;
       next.push(item);
@@ -543,7 +543,7 @@ export class DictReader extends IRootReaderBase
       else
       {
         const liveType = CjsSchema.getClassName(record.constructor);
-        if (liveType && !CjsSchema.isInstanceOf(className, record))
+        if (liveType && !CjsGraph.isType(record, className))
           this._ThrowError(`Struct list ${field.name} requires ${className}, not ${liveType}`);
         // Flat (refs: false): this export is read into the document being read,
         // whose anchor table its own _id/_ref numbering would collide with.
@@ -578,7 +578,7 @@ export class DictReader extends IRootReaderBase
       for (const { id, item } of aliases) anchors.defer(id, resolved =>
       {
         if (!active) return;
-        if (!CjsSchema.isInstanceOf(className, resolved))
+        if (!CjsGraph.isType(resolved, className))
           this._ThrowError(`Struct list ${field.name}: _ref ${JSON.stringify(id)} requires ${className}`);
         // Flat (refs: false): this export is read into the document being read,
         // whose anchor table its own _id/_ref numbering would collide with.
@@ -760,7 +760,7 @@ export class DictReader extends IRootReaderBase
     // Editor values patch: the enclosing matched object owns this single slot.
     // Its declared object can receive values without a second provenance ID.
     if (this._options.reuseObjects === true && current
-      && (source._type === undefined || CjsSchema.isInstanceOf(source._type, current)))
+      && (source._type === undefined || CjsGraph.isType(current, source._type)))
     {
       return CjsGraph.set(current, source, { ...this._options, importContext: this._anchors }) !== false;
     }
@@ -811,7 +811,7 @@ export class DictReader extends IRootReaderBase
       // whose anchor table its own _id/_ref numbering would collide with.
       else source = CjsGraph.get(source, { full: true, persistOnly: false, refs: false });
     }
-    if (typeof source._type === "string" && !CjsSchema.isInstanceOf(source._type, current))
+    if (typeof source._type === "string" && !CjsGraph.isType(current, source._type))
     {
       this._ThrowError(`Expected type '${CjsSchema.getClassName(current.constructor)}' but got object of type '${source._type}'`);
     }
@@ -1051,7 +1051,7 @@ export class DictReader extends IRootReaderBase
       {
         const id = BeObjectMetadata.Get(item, key);
         if (typeof id !== "string" || !id.length || existing.has(id)) throw new TypeError(`Patch '${name}' has a missing or ambiguous existing ${key}.`);
-        if (!CjsSchema.isInstanceOf(itemClass, item)) throw new TypeError(`Patch '${name}' has an incompatible existing item.`);
+        if (!CjsGraph.isType(item, itemClass)) throw new TypeError(`Patch '${name}' has an incompatible existing item.`);
         existing.set(id, item);
       }
       for (const item of desired)
@@ -1060,8 +1060,8 @@ export class DictReader extends IRootReaderBase
         const id = DictReader._GetValuesMetadata(item, key);
         if (typeof id !== "string" || !id.length || incoming.has(id)) throw new TypeError(`Patch '${name}' has a missing or duplicated incoming ${key}.`);
         incoming.add(id);
-        if (item._type !== undefined && (!CjsSchema.getClassNames(CjsSchema.getConstructor(item._type)).includes(itemClass)
-          || (existing.has(id) && !CjsSchema.isInstanceOf(item._type, existing.get(id)))))
+        if (item._type !== undefined && ((item._type !== itemClass && !CjsGraph.isType(getRegisteredConstructor(item._type)?.prototype, itemClass))
+          || (existing.has(id) && !CjsGraph.isType(existing.get(id), item._type))))
         {
           throw new TypeError(`Patch '${name}' has an incompatible item type.`);
         }
@@ -1655,7 +1655,7 @@ export class DictReader extends IRootReaderBase
     if (Object.hasOwn(source, "_id") || Object.hasOwn(source, "_ref")) return false;
     if (CjsSchema.getClassName(current.constructor))
     {
-      if (source._type !== undefined && !CjsSchema.isInstanceOf(source._type, current)) return false;
+      if (source._type !== undefined && !CjsGraph.isType(current, source._type)) return false;
       const declarations = IRootReaderBase.getDictionaryDeclarations(current.constructor);
       for (const name of Object.keys(source))
       {

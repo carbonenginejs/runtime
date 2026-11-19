@@ -1,4 +1,5 @@
 import { CjsGraph } from "../global/graph/CjsGraph.js";
+import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
 import { CjsSchema, meta, type } from "#schema";
 import { ICjsGraphRoot } from "../global/graph/ICjsGraphRoot.js";
 import { INotify } from "../blue/exposure/INotify.js";
@@ -119,7 +120,15 @@ export class TnyScene extends ICjsGraphRoot
     {
         const className = CjsSchema.getClassName(this.constructor);
         const classInfo = { module: "tny", classname: className, description: "", autovar: 0, signatures: {} };
-        const interfaces = Object.fromEntries(CjsSchema.getClassNames(this.constructor).filter(name => name.startsWith("Tny")).reverse().map(name => [ name, 0 ]));
+        // The class id of every class on the prototype chain with its own record, root first.
+        const interfaces = {};
+        const names = [];
+        for (let type = this.constructor; typeof type === "function"; type = Object.getPrototypeOf(type))
+        {
+            const name = ClassInfo.getData(type)?.classId;
+            if (name !== undefined && name.startsWith("Tny") && !names.includes(name)) names.unshift(name);
+        }
+        for (const name of names) interfaces[name] = 0;
         const members = {};
         for (const member of CjsSchema.getSchema(this.constructor).members)
         {
