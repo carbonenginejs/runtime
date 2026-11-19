@@ -1,14 +1,15 @@
 import { meta, type } from "#schema";
-import "../../model/source/CjsCharacterDataNamedValue.js";
+import "./CjsAvatarDataOutput.js";
 
 /**
- * @typedef {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue} CjsCharacterDataNamedValue
+ * @typedef {import("./CjsAvatarDataOutput.js").CjsAvatarDataOutput} CjsAvatarDataOutput
  */
 
 
 /**
  * One composed target's rules, as data: the binding that builds it, whether it builds only while one of its part
- * types has a selection, which targets' rebuilt output it draws over, and the effect channels its outputs feed. The
+ * types has a selection, which targets' rebuilt output it draws over, the effect channels its outputs feed, and its
+ * outputs (`CjsAvatarDataOutput`). The
  * generic holds them in binding order (`CjsAvatarDataGeneric.targetOrder`). The foundation is not a target: the
  * archetype part type resolves it.
  *
@@ -50,11 +51,11 @@ export class CjsAvatarDataTarget
     channels = [];
 
     /**
-     * The target's outputs: each the region (`name`) and the channel (`value`) one of its composed maps holds. A layer
-     * of one of its part types draws into the target that has an output for its region and channel.
-     * @type {CjsCharacterDataNamedValue[]}
+     * The target's outputs, each one composed map: its name, region and channel, size, mips, clear and base. A layer of
+     * one of its part types draws into the target that has an output for its region and channel.
+     * @type {CjsAvatarDataOutput[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsAvatarDataOutput")
     outputs = [];
 
 }

@@ -47,9 +47,17 @@ import { CjsAvatarRules } from "../CjsAvatarRules.js";
 /**
  * An item's palettes and the one it takes (`GetPartPaletteData`): every palette offered; the chosen one's path ("" for
  * none); its colours and specular colours for the areas it sets (null for the others, and all null with no palette or
- * an unloaded one); and its pattern's name ("" for none).
+ * an unloaded one); and its pattern, or null for none.
  * @typedef {{ palettes: CjsAvatarPalette[], palette: string, colors: Array<?Float32Array>,
- *   specularColors: Array<?Float32Array>, pattern: string }} CjsAvatarPaletteData
+ *   specularColors: Array<?Float32Array>, pattern: ?CjsAvatarPattern }} CjsAvatarPaletteData
+ */
+
+/**
+ * A patterned palette's pattern, as a compositing layer draws it: the pattern texture's path, its three colours (the
+ * texture's R, G and B select them), the colours of areas 2 and 3 under it, its placement (offset x, y; repeat x, y)
+ * and its rotation in degrees.
+ * @typedef {{ map: string, colours: Float32Array[], areas: Float32Array[], transform: Float32Array,
+ *   rotation: number }} CjsAvatarPattern
  */
 
 
@@ -414,7 +422,8 @@ export class CjsAvatarDataMgr
      * Each palette sets the colour areas the generic's `paletteAreas` give its name. The one taken: the palette chosen by
      * path; else the one named as the recipe's colour variation, then as the `.type`'s colour variant, then each of the
      * generic's `defaultPalettes`; else the part type's `paletteFallback`; else none. Its colours are read from its record,
-     * which must be loaded (`LoadPartData` of a folder holding it); an unloaded one is logged and gives none.
+     * which must be loaded (`LoadPartData` of a folder holding it); an unloaded one is logged and gives none. A patterned
+     * one also gives its pattern (`_GetPattern`).
      *
      * Ours: today's `CjsCharacterLibraryManager.FetchPalettes`, `ResolveColors` and `_FallbackPalette`
      * (`CjsCharacterLibraryManager.js:1074-1129, 1193-1247, 1797-1802`) and `paletteRecord` (:671-676), moved here. The
@@ -466,7 +475,7 @@ export class CjsAvatarDataMgr
 
         const palettes = paths.map(path => ({ path, name: CjsAvatarDataMgr.paletteName(path), areas: this._PaletteAreas(path) }));
         const chosen = this._ChoosePalette(palettes, partType, palette, colorVariation, colorVariant);
-        const result = { palettes, palette: chosen === null ? "" : chosen.path, colors: [ null, null, null ], specularColors: [ null, null, null ], pattern: "" };
+        const result = { palettes, palette: chosen === null ? "" : chosen.path, colors: [ null, null, null ], specularColors: [ null, null, null ], pattern: null };
         if (chosen === null) return result;
 
         const record = this._GetColorVariation(chosen.path);
@@ -481,8 +490,29 @@ export class CjsAvatarDataMgr
             result.colors[area - 1] = Float32Array.from(colors[area - 1]);
             result.specularColors[area - 1] = Float32Array.from(specular[area - 1]);
         }
-        result.pattern = record.pattern;
+        if (record.pattern !== "") result.pattern = this._GetPattern(record);
         return result;
+    }
+
+    /**
+     * A patterned palette record's pattern: its texture, named by the record's `pattern` lower-cased between the
+     * generic's `patternFolder` and `patternSuffix`, and its pattern colours, area colours, placement and rotation.
+     *
+     * Ours: today's `CjsCharacterColorVariation.patternOf` (`CjsCharacterColorVariation.js:118-127`), its
+     * `patternRoot` and `_z.dds` ending now generic data.
+     * @param {CjsCharacterColorVariation} record The palette record.
+     * @returns {CjsAvatarPattern}
+     */
+    _GetPattern(record)
+    {
+        const generic = this._genericData;
+        return {
+            map: generic.patternFolder + record.pattern.toLowerCase() + generic.patternSuffix,
+            colours: [ record.patternColor1, record.patternColor2, record.patternColor3 ].map(color => Float32Array.from(color)),
+            areas: [ record.patternAreaColor2, record.patternAreaColor3 ].map(color => Float32Array.from(color)),
+            transform: Float32Array.from(record.patternTransform),
+            rotation: record.patternRotation
+        };
     }
 
     /**

@@ -8,10 +8,12 @@ import "../../model/source/CjsCharacterDataTextureRole.js";
 import "../../model/source/CjsCharacterDataNamedValue.js";
 import "../../model/source/CjsCharacterDataParameter.js";
 import "./CjsAvatarDataTarget.js";
+import "./CjsAvatarDataOperation.js";
 
 /**
  * @typedef {import("../../model/source/CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
  * @typedef {import("./CjsAvatarDataTarget.js").CjsAvatarDataTarget} CjsAvatarDataTarget
+ * @typedef {import("./CjsAvatarDataOperation.js").CjsAvatarDataOperation} CjsAvatarDataOperation
  * @typedef {import("../../model/source/CjsCharacterDataPartGroup.js").CjsCharacterDataPartGroup} CjsCharacterDataPartGroup
  * @typedef {import("../../model/source/CjsCharacterDataMeshDependant.js").CjsCharacterDataMeshDependant} CjsCharacterDataMeshDependant
  * @typedef {import("../../model/source/CjsCharacterDataBodyCarrier.js").CjsCharacterDataBodyCarrier} CjsCharacterDataBodyCarrier
@@ -56,7 +58,12 @@ import "./CjsAvatarDataTarget.js";
         [ meta.ATTR, "paletteAreas", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "defaultPalettes", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sharedPaletteFolder", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "coverageClears", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "coverageClears", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "operations", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "textureEncodings", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "medianAlphaStride", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "patternFolder", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "patternSuffix", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataGeneric
@@ -203,5 +210,34 @@ export class CjsAvatarDataGeneric
      */
     @type.list("CjsCharacterDataNamedValue")
     coverageClears = [];
+
+    /**
+     * The compositing operations a layer names, each its effect and how a layer binds to it, keyed by `name`
+     * (`CjsAvatarCompositor`).
+     * @type {CjsAvatarDataOperation[]}
+     */
+    @type.list("CjsAvatarDataOperation")
+    operations = [];
+
+    /**
+     * The encoding flag suffixes a compositing effect reads (`name`, as `_L8`) and the pixel formats, by
+     * `PixelFormat` name (`value`), that set each: a flag is 1 for a texture of a listed format, else 0. A suffix
+     * repeats for each of its formats.
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    textureEncodings = [];
+
+    /** The grid step, in texels, over which an output's base takes the median alpha of a layer's texture. */
+    @type.uint32
+    medianAlphaStride = 0;
+
+    /** The folder a palette's named pattern texture lies in. */
+    @type.string
+    patternFolder = "";
+
+    /** What follows a pattern's name, lower-cased, in its texture's file name. */
+    @type.string
+    patternSuffix = "";
 
 }

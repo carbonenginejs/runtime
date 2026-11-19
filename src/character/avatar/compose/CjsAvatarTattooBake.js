@@ -36,8 +36,9 @@ const UNBOUND_JOINT = 0xffffffff;
 
 /**
  * The tattoo bake: draws a doll's head meshes into the current render target through the projected layer's bake
- * effect, which writes the projection into head UV space. The caller (the compositor, layer 7) sets the bake target,
- * its viewport and its clear, as a render job's steps do for `TriStepRenderObject`, and draws the layer over the result.
+ * effect, which writes the projection into head UV space. It is a step of the compositor's render job, whose steps set
+ * the bake target, its viewport and its clear before it, as a render job's steps do for `TriStepRenderObject`; the
+ * job then draws the layer over the result (`CjsAvatarCompositor`).
  *
  * Modelled on: `TriStepRenderObject` (`TriStepRenderObject.h:16-39`, `.cpp:43-72`), which renders one renderable's
  * batches of each type under its standard states through an override effect. Two things it lacks are ours (extensions
@@ -47,6 +48,7 @@ const UNBOUND_JOINT = 0xffffffff;
  */
 @meta.define({
     name: "CjsAvatarTattooBake",
+    chainTo: TriRenderStep,
     members: [
         [ meta.ATTR, "renderable", meta.READWRITE ],
         [ meta.ATTR, "effectOverride", meta.READWRITE ],
@@ -57,7 +59,7 @@ const UNBOUND_JOINT = 0xffffffff;
         [ meta.ATTR, "meshNames", meta.READWRITE ]
     ]
 })
-export class CjsAvatarTattooBake
+export class CjsAvatarTattooBake extends TriRenderStep
 {
 
     /** The model drawn: the doll's (Carbon's `m_renderable`). */

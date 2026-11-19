@@ -2,10 +2,15 @@ import { meta, type } from "#schema";
 import { blue, GetResources } from "#blue";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import "./CjsAvatarDollSlot.js";
+import { CjsAvatarCompositor } from "./compose/CjsAvatarCompositor.js";
 
 /**
  * @typedef {import("../trinity/trinityCore/Tr2SkinnedModel.js").Tr2SkinnedModel} Tr2SkinnedModel
- * @typedef {import("../../trinity/core/device/Tr2RenderTarget.js").Tr2RenderTarget} Tr2RenderTarget
+ * @typedef {import("../../trinity/resources/texture/TriTextureRes.js").TriTextureRes} TriTextureRes
+ * @typedef {import("../../trinity/shader/Tr2Effect.js").Tr2Effect} Tr2Effect
+ * @typedef {import("../../trinity/renderJob/TriRenderJob.js").TriRenderJob} TriRenderJob
+ * @typedef {import("./compose/CjsAvatarTattooBake.js").CjsAvatarTattooBake} CjsAvatarTattooBake
+ * @typedef {import("./compose/CjsAvatarSources.js").CjsAvatarLayer} CjsAvatarLayer
  * @typedef {import("../../blue/resman/BlueAsyncRes.js").BlueAsyncRes} BlueAsyncRes
  * @typedef {import("./CjsAvatarDollSlot.js").CjsAvatarDollSlot} CjsAvatarDollSlot
  * @typedef {import("./CjsAvatarDollSlotResource.js").CjsAvatarDollSlotResource} CjsAvatarDollSlotResource
@@ -51,9 +56,40 @@ export class CjsAvatarDoll
     @type.object.ref("Tr2SkinnedModel")
     model = null;
 
-    /** @type {Map<string, Tr2RenderTarget>} The composed targets, by target name from the part-type rules. */
-    @type.map("Tr2RenderTarget")
-    _targets = new Map();
+    /**
+     * @type {Map<string, TriTextureRes>} The composed outputs, by output name from the generic's output rows: each a
+     *   pathless texture over its render target, whose `KeepAlive` renews the target. Kept across compositions.
+     */
+    @type.map("TriTextureRes")
+    targets = new Map();
+
+    /** @type {Tr2Effect[]} The compositing effects of the composition, one per layer (`CjsAvatarCompositor`). */
+    @type.list("Tr2Effect")
+    effects = [];
+
+    /** @type {CjsAvatarTattooBake[]} The composition's tattoo bakes, one per projected layer, in layer order. */
+    @type.list("CjsAvatarTattooBake")
+    bakes = [];
+
+    /** @type {TriTextureRes[]} The composition's bake targets, one per bake. */
+    @type.list("TriTextureRes")
+    bakeTargets = [];
+
+    /** @type {Map<string, TriRenderJob>} The composition's render job of each output, by output name. */
+    @type.map("TriRenderJob")
+    jobs = new Map();
+
+    /** @type {Array<{ output: string, layer: CjsAvatarLayer }>} The composition's layers and the output each draws into. */
+    layers = [];
+
+    /** @type {Array<{ name: string, reads: string }>} The outputs whose base is another output, and that output. */
+    readers = [];
+
+    /** @type {Set<string>} The outputs to compose: their jobs are handed to the render jobs on the next update. */
+    marked = new Set();
+
+    /** @type {Map<string, { doll: CjsAvatarDoll, name: string, Changed: function(): void }>} Each output target's change listener, kept here because the event holds its listeners weakly. */
+    _listeners = new Map();
 
     /** @type {Map<string, CjsAvatarDollSlot>} Each part type's slot, by part type name. */
     @type.map("CjsAvatarDollSlot")
@@ -138,13 +174,69 @@ export class CjsAvatarDoll
     }
 
     /**
-     * Runs the work whose inputs are ready: compose passes and the morph bake. Called from the avatar's update.
-     * Layers 7 and 8.
+     * Hands the render jobs of the outputs marked to compose to the device's one-off render jobs, which compose them in
+     * the render phase once their inputs are good (`CjsAvatarCompositor.schedule`). Called from the avatar's update.
      * @param {number} time Scene time.
      * @returns {void}
      */
     Update(time)
     {
+        CjsAvatarCompositor.schedule(this);
+    }
+
+    /**
+     * Puts in a composed output, and listens to its render target: a target the idle sweep released, or the device
+     * recreated blank, marks the output to compose again (Carbon's `OnTextureChange`, `Tr2RenderTarget.cpp:488-508`).
+     * @param {string} name The output's name.
+     * @param {TriTextureRes} texture A pathless texture over its render target.
+     * @returns {void}
+     */
+    SetTarget(name, texture)
+    {
+        const listener = { doll: this, name, Changed() { this.doll.MarkOutput(this.name); } };
+        texture.wrappedRenderTarget.OnTextureChange().RegisterListener(listener, listener.Changed);
+        this._listeners.set(name, listener);
+        this.targets.set(name, texture);
+    }
+
+    /**
+     * A composed output, by name.
+     * @param {string} name The output's name.
+     * @returns {TriTextureRes|null} Its texture, or null when the doll has none.
+     */
+    GetTarget(name)
+    {
+        return this.targets.get(name) ?? null;
+    }
+
+    /**
+     * Marks an output to compose, and every output whose base reads it.
+     * @param {string} name The output's name.
+     * @returns {void}
+     */
+    MarkOutput(name)
+    {
+        this.marked.add(name);
+        for (const reader of this.readers) if (reader.reads === name) this.MarkOutput(reader.name);
+    }
+
+    /**
+     * Drops what a composition built: its jobs (a job still queued is disabled, so it runs no step), its effects, its
+     * bakes and their targets, and its layers. The composed outputs and their targets stay.
+     * @returns {void}
+     */
+    ReleaseComposition()
+    {
+        for (const job of this.jobs.values()) job.enabled = false;
+        for (const effect of this.effects) effect.Destruct();
+        for (const texture of this.bakeTargets) CjsAvatarDoll.releaseTarget(texture);
+        this.jobs.clear();
+        this.effects.length = 0;
+        this.bakes.length = 0;
+        this.bakeTargets.length = 0;
+        this.layers.length = 0;
+        this.readers.length = 0;
+        this.marked.clear();
     }
 
     /**
@@ -165,7 +257,7 @@ export class CjsAvatarDoll
             for (const entry of slot.geometry.values()) if (!this._IsEntryGood(entry)) good = false;
         }
 
-        for (const target of this._targets.values()) if (!target.IsValid()) good = false;
+        for (const texture of this.targets.values()) if (!texture.wrappedRenderTarget.IsValid()) good = false;
 
         const model = this.model;
         if (model !== null)
@@ -215,14 +307,35 @@ export class CjsAvatarDoll
 
     /**
      * Carbon's IBlueAsyncResNotifyTarget (`BlueAsyncRes.h:24-28`): a resource this doll owns is good again. A geometry
-     * with a morph bake keyed by its source path is baked again. Marking the passes that compose from a texture comes
-     * with the compositor (layer 7).
+     * with a morph bake keyed by its source path is baked again. Then the composition's layers are scanned: each output
+     * a layer of which reads the resource's path is marked to compose, and so is the output of each tattoo bake that
+     * draws a mesh of this geometry.
      * @param {BlueAsyncRes} resource The resource.
      * @returns {void}
      */
     RebuildCachedData(resource)
     {
         if (!resource.IsGood()) return;
+        this._MorphBake(resource);
+
+        const path = resource.GetPath();
+        let bake = 0;
+        for (const { output, layer } of this.layers)
+        {
+            if (CjsAvatarDoll.readsPath(layer, path)) this.MarkOutput(output);
+            if (layer.bake === null) continue;
+            if (CjsAvatarDoll.drawsGeometry(this.bakes[bake], resource)) this.MarkOutput(output);
+            bake++;
+        }
+    }
+
+    /**
+     * Bakes a geometry's morphs again, when a slot holds it with a morph bake keyed by its source path.
+     * @param {BlueAsyncRes} resource The good geometry.
+     * @returns {void}
+     */
+    _MorphBake(resource)
+    {
         for (const slot of this._slots.values())
         {
             for (const entry of slot.geometry.values())
@@ -236,7 +349,7 @@ export class CjsAvatarDoll
 
     /**
      * Carbon's IBlueAsyncResNotifyTarget (`BlueAsyncRes.h:24-28`): a resource this doll owns is about to reload or has
-     * failed. The doll derives nothing from its resources yet: the compositor's passes (layer 7) are what this drops.
+     * failed. The composed outputs keep what they hold until it is good again: `RebuildCachedData` then composes them.
      * @param {BlueAsyncRes} resource The resource.
      * @returns {void}
      */
@@ -256,14 +369,24 @@ export class CjsAvatarDoll
     }
 
     /**
-     * What graph `Destruct` does for the doll: drops its notify link to every resource its slots hold, then empties
-     * the slots, as a Carbon owner removes itself as a notify target when it ends. The doll is ours, so its teardown
+     * What graph `Destruct` does for the doll: drops its composition and its composed outputs' targets, drops its notify
+     * link to every resource its slots hold, then empties the slots, as a Carbon owner removes itself as a notify target when it ends. The doll is ours, so its teardown
      * is `OnDestruct`, not a ported `_Destructor` (source-style.md § Teardown hooks).
      * @param {object} [options] The graph's destruct options; unused.
      * @returns {boolean} True: nothing here refuses.
      */
     OnDestruct(options)
     {
+        this.ReleaseComposition();
+        for (const [ name, texture ] of this.targets)
+        {
+            const listener = this._listeners.get(name);
+            texture.wrappedRenderTarget.OnTextureChange().UnregisterListener(listener, listener.Changed);
+            CjsAvatarDoll.releaseTarget(texture);
+        }
+        this.targets.clear();
+        this._listeners.clear();
+
         for (const slot of this._slots.values())
         {
             for (const entry of slot.textures.values()) if (entry.resource) blue.resMan.notify.Remove(this, entry.resource);
@@ -356,6 +479,44 @@ export class CjsAvatarDoll
             for (const entry of slot.geometry.values()) if (entry.resource === resource) return true;
         }
         return false;
+    }
+
+    /**
+     * Whether a layer reads a texture path: one of its textures, or one its bake reads.
+     * @param {CjsAvatarLayer} layer The layer.
+     * @param {string} path The texture's res path.
+     * @returns {boolean}
+     */
+    static readsPath(layer, path)
+    {
+        for (const role in layer.textures) if (layer.textures[role] === path) return true;
+        if (layer.bake !== null) for (const name in layer.bake.textures) if (layer.bake.textures[name] === path) return true;
+        return false;
+    }
+
+    /**
+     * Whether a tattoo bake draws a mesh of a geometry: one of its named meshes of its model.
+     * @param {CjsAvatarTattooBake} bake The bake.
+     * @param {BlueAsyncRes} geometry The geometry.
+     * @returns {boolean}
+     */
+    static drawsGeometry(bake, geometry)
+    {
+        if (bake.renderable === null) return false;
+        for (const mesh of bake.renderable.GetMeshes()) if (bake.meshNames.includes(mesh.name) && mesh.GetGeometryResource() === geometry) return true;
+        return false;
+    }
+
+    /**
+     * Releases a composed texture and its render target.
+     * @param {TriTextureRes} texture The texture.
+     * @returns {void}
+     */
+    static releaseTarget(texture)
+    {
+        const target = texture.wrappedRenderTarget;
+        texture.SetTextureFromRT(null);
+        target.Dispose();
     }
 
 }
