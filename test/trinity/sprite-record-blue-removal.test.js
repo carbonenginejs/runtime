@@ -17,8 +17,9 @@ for(const [Class,fields,types,table]of [
  [Tr2Sprite2dLineTraceVertex,["name","position","color"],["string","vec2","color"],[Tr2Sprite2dLineTraceVertex]]
 ])test(getRegisteredClassName(Class)+" native declaration and exposure shape",()=>{
  const value=blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));assert.equal(value.constructor,Class);assert.equal(Object.getPrototypeOf(Class.prototype),Class === Tr2Sprite2dLineTraceVertex ? ExposureRoot.prototype : Object.prototype);
- // Its declared fields are what its values hold; own keys also hold the graph's state field on an IRoot.
- assert.deepEqual(Object.keys(CjsSchema.getValues(value)),fields);
+ // Values hold exposed rows only. Carbon exposes no clip-rect field (ITr2Sprite2dRenderer.h:62-76, no
+ // exposure or structure definition), so its values are empty; own keys also hold the graph's state field on an IRoot.
+ assert.deepEqual(Object.keys(CjsSchema.getValues(value)),Class === Tr2Sprite2dClipRect ? [] : fields);
  // And no stray own field: apart from the graph's, the object holds its declared fields and nothing else.
  assert.deepEqual(Object.keys(value).filter(key=>key!=="__cjs"),fields);
  assert.deepEqual(fields.map(key=>CjsSchema.getField(Class,key).type.kind),types);assert.deepEqual([...mappedInterfaces(Class)],table.length ? [ExposureRoot, ...table] : []);

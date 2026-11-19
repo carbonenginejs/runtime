@@ -50,8 +50,6 @@ import { CARBON_TYPE, coerceCarbonValuesInto, normalizeCarbonTypeDescriptor, nor
 import { IRoot } from "../../exposure/IRoot.js";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
-import * as CcpLog from "../../../global/logging/ccpLog.js";
-import { LogType } from "../../../global/consts/ccpLog.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
 import { createInstance, getClassRegistration, BeClasses } from "../../../global/blueexposure/registry.js";
@@ -119,17 +117,12 @@ export class DictReader extends IRootReaderBase
   /** Per-call metadata-key matching plans; never retained on the edited graph. */
   _listPatches = null;
 
-  /** @cjs The class and attribute names this reader has already warned it skipped. */
-  _skipped = new Set();
-
   /**
    * @param {object} [options] `importContext` to share an anchor table across
    *   legacy reads; anything else is passed to a class's own `from`.
    * @param {boolean} [options.declarations=false] Use isolated declaration-driven construction.
    * @param {boolean} [options.liveLists=false] A Values edit: see _ReadLiveList.
    * @param {boolean} [options.initialize=true] Initialize owned declared objects after references resolve.
-   * @param {boolean} [options.strict=false] YamlReader's strict mode (YamlReader.cpp:383-394): an attribute the
-   *   class does not expose throws InvalidAttributeException instead of being skipped with a warning.
    * @param {Function|null} [populate=null] Optional values-service population policy.
    */
   constructor(options = {}, populate = null)
@@ -342,70 +335,23 @@ export class DictReader extends IRootReaderBase
   }
 
   /**
-   * Leaves out an attribute the class does not expose, and warns once per class and name.
-   * Modelled on: YamlReader::ReadMembers (blue/src/YamlReader.cpp:1368-1377).
-   *
-   * @adapted Carbon's DictReader lets the InvalidAttributeException fail the read; values
-   *   bags follow YamlReader, so a bag written by an older runtime still loads. The warning
-   *   goes to the blue module channel with the values reader as its subtitle.
-   * @param {string} name The attribute.
-   * @param {object} instance The object being read into.
-   * @returns {void}
-   */
-  _SkipAttribute(name, instance)
-  {
-    const className = CjsSchema.getClassName(instance.constructor);
-    const key = `${className}.${name}`;
-    if (this._skipped.has(key)) return;
-    this._skipped.add(key);
-    CcpLog.LogFuncChannel(CcpLog.GetModuleChannel("blue"), LogType.LOGTYPE_WARN, { subtitle: "values" },
-      "Error handling attribute '%s' on %s - skipping it", name, className);
-  }
-
-  /**
    * Reads one member, first checking a plain value against the member's declared type, as
-   * Carbon's DictReader::ReadValue overloads do (blue/src/DictReader.cpp:228-390).
-   *
-   * @adapted Carbon's DictReader throws on a value that does not convert; values bags warn and
-   *   skip the member, which keeps its value, as `_SkipAttribute` does for an unexposed one.
-   *   Strict, the read fails with Carbon's message.
+   * Carbon's DictReader::ReadValue overloads do (blue/src/DictReader.cpp:228-390): a value that does not convert
+   * fails the read with Carbon's message.
+   * @implemented
    * @param {object} instance Destination object.
    * @param {object} field Selected declaration.
    * @param {object|null} [notification=null] Declared-read notification retained with a deferred assignment.
-   * @returns {boolean} Whether the member changed; false for a skipped one.
+   * @returns {boolean} Whether the member changed.
    */
   _ReadMember(instance, field, notification = null)
   {
     if (!this.IsReferenceSource() && !this.IsTypedSource() && !this.IsObjectSource())
     {
       const mismatch = DictReader._TypeMismatch(this._currentSource, field.type);
-      if (mismatch !== null)
-      {
-        if (this._options.strict === true) this._ThrowError(mismatch);
-        this._SkipMismatchedAttribute(field.name, instance, mismatch);
-        return false;
-      }
+      if (mismatch !== null) this._ThrowError(mismatch);
     }
     return super._ReadMember(instance, field, notification);
-  }
-
-  /**
-   * Leaves out a member whose value has the wrong type, and warns once per class and name.
-   *
-   * @cjs The values reader's counterpart of `_SkipAttribute`, on the same channel.
-   * @param {string} name The member.
-   * @param {object} instance The object being read into.
-   * @param {string} mismatch Carbon's message for the value, from `_TypeMismatch`.
-   * @returns {void}
-   */
-  _SkipMismatchedAttribute(name, instance, mismatch)
-  {
-    const className = CjsSchema.getClassName(instance.constructor);
-    const key = `type ${className}.${name}`;
-    if (this._skipped.has(key)) return;
-    this._skipped.add(key);
-    CcpLog.LogFuncChannel(CcpLog.GetModuleChannel("blue"), LogType.LOGTYPE_WARN, { subtitle: "values" },
-      "%s for attribute '%s' on %s - skipping it", mismatch, name, className);
   }
 
   /**
@@ -493,13 +439,9 @@ export class DictReader extends IRootReaderBase
       // Runtime-only declarations still claim their exposed names/aliases,
       // but even reading an incoming getter would transport resource state.
       const field = this.FindEntry(name, instance.constructor);
-      if (!field)
-      {
-        // Strict, HandleAttribute throws Carbon's InvalidAttributeException for the missing entry.
-        if (this._options.strict === true) this.HandleAttribute(name, instance, notify);
-        this._SkipAttribute(name, instance);
-        continue;
-      }
+      // An attribute the class does not expose fails the read: HandleAttribute throws Carbon's
+      // InvalidAttributeException for the missing entry (IRootReader.cpp:57-69).
+      if (!field) this.HandleAttribute(name, instance, notify);
       if (field.type?.runtimeOnly === true) continue;
 
       this._currentSource = source[name];

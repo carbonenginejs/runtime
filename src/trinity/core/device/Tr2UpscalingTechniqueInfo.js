@@ -11,8 +11,15 @@ import "#consts/renderContext/upscaling";
  * generation support available for it. Carbon declares this as a structure-list
  * value, not an IRoot class; registration supplies its record schema without
  * inventing a native query interface. Defaults match the device fallback record.
+ * Native 64-bit size 12; field names, offsets and storage types:
+ * Tr2UpscalingTechniqueInfoDefinition (trinity/trinity/TriDevice.cpp:98-103),
+ * installed on TriDevice::m_supportedUpscalingTechniques (TriDevice.cpp:179).
+ * Each definition field is a meta.mapAttribute row: Carbon's definition carries
+ * no edit flags, and its readers and writers take every field
+ * (blue/src/DictReader.cpp:586-587, YamlWriter::WriteStructureList).
  */
 @meta.carbon("Tr2UpscalingTechniqueInfo")
+@meta.struct.define({ size: 12 })
 export class Tr2UpscalingTechniqueInfo
 {
   /**
@@ -33,7 +40,8 @@ export class Tr2UpscalingTechniqueInfo
    * Upscaling technique identified by this capability record.
    * @type {number}
    */
-  @type.uint32
+  @meta.mapAttribute(meta.READWRITE)
+  @meta.struct.UINT32_1(0)
   @type.enum("trinity.Tr2UpscalingAL.Technique")
   technique = 0;
 
@@ -43,7 +51,8 @@ export class Tr2UpscalingTechniqueInfo
    * Bitmask of quality settings supported by this technique.
    * @type {number}
    */
-  @type.uint32
+  @meta.mapAttribute(meta.READWRITE)
+  @meta.struct.UINT32_1(4)
   @type.enum("trinity.Tr2UpscalingAL.Setting")
   supportedSettings = 0;
 
@@ -53,6 +62,7 @@ export class Tr2UpscalingTechniqueInfo
    * Whether this technique supports frame generation.
    * @type {boolean}
    */
-  @type.boolean
+  @meta.mapAttribute(meta.READWRITE)
+  @meta.struct.BOOL8_1(8)
   framegeneration = false;
 }
