@@ -298,7 +298,8 @@ export class Tr2MeshBase
    *   Bone transforms are mat4s whose memory matches Carbon's row-vector Matrix, so rows 0-2 are elements 0-2, 4-6
    *   and 8-10 and the translation is 12-14. The mesh record's jointBindings carry the joint OBB
    *   (TriJointBinding m_obbMin/m_obbMax). Morph growth reads the LOD's morphTargetDeformationAmounts, which Carbon fills at load
-   *   (TriGeometryRes.cpp:2134, 2293) and our decoders do not yet produce.
+   *   (TriGeometryRes.cpp:2134, 2293) and our decoders do not yet produce. A joint BindToRig left unbound adds nothing
+   *   to the box, where Carbon reads boneTransforms[-1] (Carbon bug, see _GetSkinnedBounds).
    * @param {mat4[]|null} [boneTransforms]
    * @param {ArrayLike<number>|null} [meshBindingIndices] - each binding's index into boneTransforms
    * @param {number} [boneCount]
@@ -347,7 +348,14 @@ export class Tr2MeshBase
 
   /**
    * The bone branch of Carbon's GetBounds (Tr2MeshBase.cpp:220-276), written into min and max.
-   * @returns {boolean} false when the mesh has no binding data or no bones, so the caller falls back to the box
+   *
+   * @adapted Carbon bug (cpp:231,240): an unbound joint reads boneTransforms[-1], undefined behaviour JS cannot copy.
+   *   BindToRig leaves 0xffffffff for a joint whose render-rig chain never reaches the animation rig
+   *   (Tr2MeshBase.cpp:172-195); Carbon casts the mapping to int32_t, so that binding reads boneTransforms[-1].
+   *   Here that binding contributes nothing to the box; when no binding contributes, the caller falls back to the
+   *   geometry's box, since Carbon has no defined result to copy.
+   * @returns {boolean} false when the mesh has no binding data, no bones or no bound joint, so the caller falls back
+   *   to the box
    */
   _GetSkinnedBounds(geometry, boneTransforms, meshBindingIndices, boneCount, morphTargets, morphTargetsCount, min, max)
   {
@@ -367,10 +375,18 @@ export class Tr2MeshBase
 
     vec3.set(min, Infinity, Infinity, Infinity);
     vec3.set(max, -Infinity, -Infinity, -Infinity);
+    let bound = false;
     for (let i = 0; i < boneCount; ++i)
     {
+      // Carbon bug: an unbound joint (0xffffffff) reads boneTransforms[-1] (cpp:240); it adds nothing here.
+      if (meshBindingIndices[i] === 0xffffffff)
+      {
+        continue;
+      }
+      bound = true;
       const joint = meshData.jointBindings[i];
       const m = boneTransforms[meshBindingIndices[i]];
+
       for (let axis = 0; axis < 3; ++axis)
       {
         // Row r of Carbon's Matrix is elements 4r..4r+2; the translation is 12..14.
@@ -386,6 +402,11 @@ export class Tr2MeshBase
         min[axis] = Math.min(min[axis], low);
         max[axis] = Math.max(max[axis], high);
       }
+    }
+
+    if (!bound)
+    {
+      return false;
     }
 
     let morphDeformation = 0;
