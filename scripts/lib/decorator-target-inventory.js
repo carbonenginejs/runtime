@@ -22,11 +22,14 @@ function files(dir, extensions, excluded = new Set([".git", "node_modules", "npm
  * the same name so every rule sees one vocabulary. `@abstract` is JSDoc's own; the tag and the executable
  * `meta.abstract` both say abstract, as `@notUsed` and `meta.notUsed` both say not used.
  */
-export const MARKER_TAGS = ["implemented","adapted","noop","notSupported","renamed","cjs","abstract","notImplemented","notUsed"];
+// `@carbon` marks a Carbon class, member or method that Blue does not expose (graph plan § 2.1); on a class it stands
+// for the retired `meta.carbon`, with the define's name as the Carbon name.
+export const MARKER_TAGS = ["implemented","adapted","noop","notSupported","renamed","cjs","carbon","abstract","notImplemented","notUsed"];
 const MARKER_TAG = new RegExp("^[ \\t]*\\*?[ \\t]*@(" + MARKER_TAGS.join("|") + ")\\b[ \\t]*(.*)$", "gm");
 /** The marker decorators the tags replace, by the inventory's normalized names. */
-// meta.noop is not converted (its tag is parked), so it stays a decorator in every mode.
-const MARKER_DECORATORS = new Set([ ...MARKER_TAGS.filter(tag => tag !== "noop").map(tag => "meta." + tag), "exposure.abstract", "blue.abstract" ]);
+// meta.noop is not converted (its tag is parked), so it stays a decorator in every mode; meta.carbon is a class identity,
+// not a marker decorator.
+const MARKER_DECORATORS = new Set([ ...MARKER_TAGS.filter(tag => tag !== "noop" && tag !== "carbon").map(tag => "meta." + tag), "exposure.abstract", "blue.abstract" ]);
 /** The marker tags in one JSDoc comment's text, as `{ name: "meta.<tag>", args, line offset }`. */
 export function markerTags(commentValue) {
     const tags = [];
@@ -225,7 +228,7 @@ for (const file of files(path.join(root,"src"), [".js"])) {
             }
             if(n.callee.type==="CallExpression" && n.arguments.length===1) {
                 const dn=normalize(dotted(n.callee.callee));
-                if(["blue.interface","blue.inherit","blue.chainTo","exposure.mapInterface","exposure.mapICacheableMethods","exposure.exposureChainTo","exposure.inherit","exposure.define","exposure.interface","meta.define","meta.carbon","meta.interface"].includes(dn)) {
+                if(["blue.interface","blue.inherit","blue.chainTo","exposure.mapInterface","exposure.mapICacheableMethods","exposure.exposureChainTo","exposure.inherit","exposure.define","exposure.interface","meta.define","meta.interface"].includes(dn)) {
                     const c=target(src(n.arguments[0])); if(c)c.decorators.push(deco(n.callee,env));
                 }
             }
@@ -234,7 +237,7 @@ for (const file of files(path.join(root,"src"), [".js"])) {
     }
     visits(ast.program);
     for(const c of local.values()) for(const d of c.decorators) if(["blue.define","meta.define","meta.carbon","meta.interface","exposure.define","exposure.interface"].includes(d.name))
-        c.definitions.push({namespace:d.name.split(".")[0],kind:d.name,value:d.args[0],line:d.line,form:"decorator"});
+        c.definitions.push({namespace:d.name.split(".")[0],kind:d.name,value:d.args[0],line:d.line,form:d.form ?? "decorator"});
     const counts={};
     for(const d of decorators.filter(d=>d.source===source)) counts[d.name]=(counts[d.name]??0)+1;
     filePlans.push({source,dropped,sha256:hash(raw),imports,counts,classes:[...local.keys()]});
@@ -257,6 +260,13 @@ for(const e of externals) {
             else old.decorators.push(...m.decorators.map(x=>({...x,source:e.source})));
         }
     } else diagnostics.push({source:e.source,class:e.name,kind:"external-registration",candidates:candidates.map(c=>c.source)});
+}
+// A class `@carbon` tag names no class: its Carbon name is the one its define registers, which may be applied from another
+// module, so this runs after the imperative registrations attach.
+for(const c of classes) for(const d of c.definitions) if(d.kind==="meta.carbon" && d.value===undefined) {
+    const define=c.definitions.find(x=>x.kind==="meta.define" || x.kind==="meta.interface")?.value
+        ?? c.decorators.find(x=>x.name==="meta.define" || x.name==="meta.interface")?.args?.[0];
+    d.value=typeof define==="string" ? define : typeof define?.name==="string" ? define.name : undefined;
 }
 if (markers === "tags") {
     const isMarkerDecorator = d => !d.form && MARKER_DECORATORS.has(d.name);

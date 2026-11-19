@@ -2,7 +2,7 @@
 // Implementation markers are JSDoc tags (decorator-upgrade.md § 00). This lint knows the complete
 // set, so a misspelt marker fails instead of passing as an unknown tag that every reader ignores:
 //
-//   @implemented, @adapted, @noop, @notSupported, @renamed, @cjs, @abstract, @notImplemented, @notUsed
+//   @implemented, @adapted, @noop, @notSupported, @renamed, @cjs, @carbon, @abstract, @notImplemented, @notUsed
 //
 // It fails on a tag that is not in the set but is within two edits of one, or equal to one ignoring case
 // (`@implmented`, `@Adapted`, `@not_supported`), and on `@renamed` without the Carbon name it stands for.

@@ -32,13 +32,12 @@ function declaredDonors(source)
     } catch { /* The existing syntax reader below also handles parse failures. */ }
     // Read annotations as syntax, so comments, strings and unrelated calls cannot
     // claim a port. Only class decorators and top-level applications to a class
-    // declared in this module are declarations.
+    // declared in this module, tagged @carbon, are declarations.
     let ast;
     try { ast = parse(source, { sourceType: "module", plugins: ["decorators"] }); }
     catch { return donors; }
     const classes = ast.program.body.map(node => node.declaration ?? node)
         .filter(node => node.type === "ClassDeclaration" && node.id);
-    const classNames = new Set(classes.map(node => node.id.name));
     const namespaces = new Set(["meta"]);
     for (const node of ast.program.body)
     {
@@ -48,30 +47,40 @@ function declaredDonors(source)
             if (specifier.type === "ImportSpecifier" && specifier.imported.name === "meta")
                 namespaces.add(specifier.local.name);
     }
-    const expressions = [];
+    // A class whose JSDoc carries `@carbon` is an unexposed Carbon class (graph plan § 2.1): its define names it.
+    const tagged = new Set();
+    const blocks = (ast.comments ?? []).filter(x => x.type === "CommentBlock" && x.value.startsWith("*"));
+    for (const statement of ast.program.body)
+    {
+        const node = statement.declaration ?? statement;
+        if (node.type !== "ClassDeclaration" || !node.id) continue;
+        const start = Math.min(statement.start, node.start, ...(node.decorators ?? []).map(d => d.start));
+        let jsDoc = null;
+        for (const x of blocks) if (x.end <= start && (!jsDoc || x.end > jsDoc.end)) jsDoc = x;
+        if (jsDoc && !source.slice(jsDoc.end, start).trim() && /^[ \t]*\*?[ \t]*@carbon\b/m.test(jsDoc.value)) tagged.add(node.id.name);
+    }
+    const defines = [];
     for (const node of classes)
-        for (const decorator of node.decorators ?? []) expressions.push(decorator.expression);
+        for (const decorator of node.decorators ?? []) if (tagged.has(node.id.name)) defines.push(decorator.expression);
     for (const node of ast.program.body)
     {
         const call = node.type === "ExpressionStatement" ? node.expression : null;
         if (call?.type === "CallExpression" && call.arguments.length === 1
-            && call.arguments[0].type === "Identifier" && classNames.has(call.arguments[0].name))
-            expressions.push(call.callee);
+            && call.arguments[0].type === "Identifier" && tagged.has(call.arguments[0].name))
+            defines.push(call.callee);
     }
-    for (const expression of expressions)
+    for (const expression of defines)
     {
         if (expression?.type !== "CallExpression" || expression.arguments.length !== 1) continue;
         const callee = expression.callee, owner = callee.object;
-        if (callee.type !== "MemberExpression" || callee.computed || callee.property.name !== "carbon") continue;
-        const direct = owner.type === "Identifier" && namespaces.has(owner.name);
-        const facade = owner.type === "MemberExpression" && !owner.computed
-            && owner.object.type === "Identifier" && owner.object.name === "CjsSchema"
-            && owner.property.name === "meta";
-        if (!direct && !facade) continue;
+        if (callee.type !== "MemberExpression" || callee.computed || callee.property.name !== "define"
+            || owner.type !== "Identifier" || !namespaces.has(owner.name)) continue;
         const argument = expression.arguments[0];
-        const names = argument.type === "ArrayExpression" ? argument.elements : [argument];
-        if (names.every(node => node?.type === "StringLiteral" && node.value.trim()))
-            for (const node of names) donors.push(node.value.trim());
+        const name = argument.type === "StringLiteral" ? argument
+            : argument.type === "ObjectExpression"
+                ? argument.properties.find(p => p.type === "ObjectProperty" && (p.key.name ?? p.key.value) === "name")?.value
+                : null;
+        if (name?.type === "StringLiteral" && name.value.trim()) donors.push(name.value.trim());
     }
     return donors;
 }

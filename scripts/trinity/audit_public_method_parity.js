@@ -517,7 +517,7 @@ function ReadInheritedBases(declaration, imports)
     // The define bag's `inherit` (decorator-upgrade.md § 000a): Carbon's base list.
     const callee = call.callee;
     const bag = call.arguments[0];
-    if (callee?.type === "MemberExpression" && !callee.computed && [ "define", "interface", "carbon" ].includes(callee.property?.name)
+    if (callee?.type === "MemberExpression" && !callee.computed && [ "define", "interface" ].includes(callee.property?.name)
       && bag?.type === "ObjectExpression")
     {
       const inherit = bag.properties.find(property => property.key?.name === "inherit")?.value;

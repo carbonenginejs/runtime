@@ -127,8 +127,8 @@ function IsDefinitionBag(decorator)
     if (expression?.type !== "CallExpression" || expression.arguments.length !== 1) return false;
     if (expression.arguments[0].type !== "ObjectExpression") return false;
     const callee = expression.callee;
-    // A define bag, or the same bag on an interface (`be.interface({ ... })`) or an unexposed Carbon class (`meta.carbon({ ... })`).
-    return callee?.type === "MemberExpression" && !callee.computed && [ "define", "interface", "carbon" ].includes(callee.property?.name);
+    // A define bag, or the same bag on an interface (`be.interface({ ... })`).
+    return callee?.type === "MemberExpression" && !callee.computed && [ "define", "interface" ].includes(callee.property?.name);
 }
 
 /**

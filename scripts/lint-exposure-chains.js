@@ -12,7 +12,7 @@
 // WHAT FAILS, per registered class with a registered JS ancestor:
 // - ours (meta.define): no chain of its own, or a chain to anything but the
 //   registered class it extends;
-// - an unexposed Carbon class (meta.carbon) the same way: Carbon gives it no
+// - an unexposed Carbon class (meta.define with a @carbon tag) the same way: Carbon gives it no
 //   ClassInfo, so there is no Carbon chain to follow;
 // - Carbon's (be.define): a chain that differs from the EXPOSURE_CHAINTO, or
 //   EXPOSURE_END(), that closes its EXPOSURE_BEGIN in Carbon's sources, or no
@@ -164,9 +164,8 @@ async function check(carbon)
             continue;
         }
         const parentName = CjsSchema.getClassName(parent);
-        const kind = schema.carbon ? " (unexposed Carbon class)" : "";
-        if (!own) findings.push(`${name}${kind}: extends ${parentName} and declares no exposure chain.`);
-        else if (own !== parent) findings.push(`${name}${kind}: extends ${parentName} but chains to ${ownName}.`);
+        if (!own) findings.push(`${name}: extends ${parentName} and declares no exposure chain.`);
+        else if (own !== parent) findings.push(`${name}: extends ${parentName} but chains to ${ownName}.`);
     }
     return findings.sort();
 }
