@@ -45,7 +45,7 @@ The provider retains creation, readonly, ownership, bounds and stale-selection
 checks. A collection may allow insert/delete while its field is readonly as a
 whole; the manager does not invent a replacement-write permission for it.
 Arrays, sets and maps snapshot direct membership and order without cloning the
-objects inside them. Indexed schema fields are supported.
+objects inside them. Indexed members (`ATTR_INDEX` rows) are supported.
 
 Each receipt is {target, context, operation, changes}; each change is
 {name, kind, before, after}. Context is caller-owned and passed untouched.
@@ -62,7 +62,7 @@ objects to owning drafts. Admission and structural edits refresh that index;
 parameter edits mark only known owners dirty without walking every draft.
 Shared children can belong to several drafts. SofDraftTree supplies a single
 adapter per target per store to all parameter views and injects the same commit
-function into Struct/StructList actions. Native schema notifications still run.
+function into Struct/StructList actions. `OnModified` still runs.
 
 Closing an editor tab retains its draft. Actual root deletion is not implemented;
 when introduced it must remove ownership and pending dirty state in the store.

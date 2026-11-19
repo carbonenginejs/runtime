@@ -642,7 +642,7 @@ export class CjsGraph
    * A nested object is the child's own set, so its owner is told only of its own members.
    * A failure rolls nothing back and tells nothing.
    * Modelled on: Blue::DictReader::ReadMembers, without its notification during the walk.
-   * @cjs The door's rules (specifications/model-values-interchange.md), not Carbon's reader.
+   * @cjs The door's rules (the graph README), not Carbon's reader.
    */
   static set(object, values, options = {})
   {

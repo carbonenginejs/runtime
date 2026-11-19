@@ -22,7 +22,7 @@ subpaths outside the aggregate root; the demo suite is `@carbonenginejs/demos`.
 ## Dependency direction
 
 ```text
-global  (utils, math, consts, imageio, compose, schema, model, interfaces, blue)
+global  (utils, math, consts, imageio, logging, interfaces, audio, blueexposure, graph), and blue
    |
    +-- resource
    |      |
@@ -50,8 +50,8 @@ headless on the stub until a backend such as `trinityal/webgpu` is installed.
 ## Contracts and engines
 
 `global/interfaces` owns dependency-floor base classes for organization-owned
-execution interfaces. It imports only schema metadata so a required root method
-can carry abstract implementation metadata and throw until a subclass overrides
+execution interfaces. It imports only the declaration namespaces (`meta`) so a required root
+method can carry `meta.abstract` and throw until a subclass overrides
 it. Owned consumers call required methods directly; optional chaining and
 structural method probes are not substitutes for a required organization-owned
 method.
@@ -94,21 +94,18 @@ installation transaction and its failure behavior.
 
 ## Native interface exposure
 
-Native base composition and Blue interface exposure are separate declarations.
-`blue.inherit` supplies the base relationships used by dynamic casts.
-Two decorators describe a class's interface table, following Carbon's exposure
-macros:
+A class's exposure is one bag: `be.define({ name, inherit, interfaces, members, chainTo })`
+for Carbon's classes, `meta.define` with the same shape for ours.
 
-- `blue.interface(A, B)` is `MAP_INTERFACE`. The class itself is always the
-  first entry, as `EXPOSURE_BEGIN` adds it, so it is never listed.
-- `blue.chainTo(Parent)` is `EXPOSURE_CHAINTO`: after the class's own
-  entries, the table continues into `Parent`'s table. Without it, the table
-  ends, as `EXPOSURE_END` does.
+- `inherit` lists Carbon's C++ bases in order (`extends` is the first); casts read it.
+- `interfaces` is `MAP_INTERFACE`. The class itself is always the first entry, as
+  `EXPOSURE_BEGIN` adds it, so it is never listed.
+- `chainTo` is `EXPOSURE_CHAINTO`: after the class's own entries, the table continues
+  into that class's table. Without it, the table ends, as `EXPOSURE_END` does.
 
 Listing a concrete class as an interface adds its identity; it does not
 traverse that class's table. A class with no table of its own answers with its
-nearest JavaScript ancestor's. Either decorator can be applied to the
-constructor after its definition instead.
+nearest JavaScript ancestor's.
 
 `blue.classes.QueryThisInterface(object, X, options)` answers the exposure
 question: the object when its table maps `X`, otherwise null. A miss is logged
@@ -119,13 +116,9 @@ inheritance, or change stored-member and property inheritance.
 
 ## Values editing notifications
 
-SetValues compares writes, deduplicates canonical changed member names and calls
-OnModified once for the changed NOTIFY members: a string for one, an array for
-several. Equal values do not notify. IsMatch accepts either argument shape.
-Explicit edits can call NotifyModified(target, names, options) from the Blue
-export. There is no pending-name queue, settle loop or reentrancy guard; nested
-calls run immediately. skipUpdate leaves dirty state without retaining names.
-Reader initialization and declaration-based notification selection are unchanged.
+How the values doors compare, write and notify is in the graph README
+(`src/global/graph/README.md`): `OnModified` once per changed NOTIFY member, or
+`Initialize` for a class with it, as Carbon's readers do.
 
 ## Trinity to WebGPU draw path
 
@@ -243,16 +236,8 @@ register with `TriDevice`. Device
 `Destruct` to release CPU storage or mesh subscriptions and unregister. Mesh
 destruction detaches its provider without destroying that shared object.
 
-The runtime provides no generic graph-destruction policy; a host that replaces
-ships owns one. The WebGPU demo, which now lives in Graphene rather than in this
-package, is one such host. It snapshots device identities only around synchronous ship
-hydration. A failed hydration destroys newly registered particle systems,
-instanced meshes, instance providers, child/curve-line sets and behavior systems. Successful replacement, cancellation and disposal retire those
-same named resources through model traversal, preserving objects reachable from
-other live or pending ships. Transition overlays are detached before this walk
-because their bindings reference both ships. This policy belongs to the demo. Child-line destruction
-accepts the line sets managed by that walk so shared defaults survive and each
-curve set is destroyed once.
+A host ends what it owns with `Destruct()`; references are released, never ended,
+and resources are freed by disuse (graph README).
 
 The optional `ELECTRICITY_CORPUS_DIR` regression in
 `test/trinity/instanced-particle-mesh.test.js` separates warp, kill-counter and
@@ -347,40 +332,40 @@ member's declaration alone decides which table its index reads, so a
 
 ## Declared types and Black binary blocks
 
-Decorator namespaces follow ownership: blue is Carbon exposure (the generic
-flags and declarations stamped as Carbon's), type is shared type declarations,
-meta.ui is presentation, meta.struct is binary struct layout, and the flat meta
-namespace contains the generic flags, our registration, implementation status
-and installers. A member or method without the blue stamp is ours.
+`be` is Carbon's exposure and `meta` ours; `type` is storage, `meta.ui` presentation
+and `meta.struct` binary layout. Exposure is rows in the define bag's `members`,
+Carbon's first, in Carbon's order, then ours: `[ be.ATTR, name, flags, key? ]`
+(`MAP_ATTRIBUTE`; `key` is the JS member when it differs), `[ be.ATTR_CHOOSER, name,
+flags, chooser, key? ]`, `[ be.ATTR_INDEX, name, flags, index, key ]`, `[ be.PROP |
+be.PROP_RO | be.PROP_PERSISTED, name, key? ]` and `[ be.METHOD, name, mode? ]`; ours
+use the same constants under `meta`. A typed member with no row is ours, and values
+never carry it.
 Meaning types resolve to ordinary storage: rgb and translation use vector3;
 rgba, linear and mixed use vector4; rotation uses quaternion; local and world
 use matrix4. Scale uses vector3 with a unit default. Components supplies labels
 for packed channels. Formats dispatch the resolved data type, not these meanings.
-Flags stores uint32 and carries enum/FLAGS metadata. A stored member's exposed
-name is `meta.mapAttribute(name, { index })`, or `blue.attribute` for Carbon's
-`MAP_ATTRIBUTE`; it is omitted when it only repeats the JS key without an index.
+Flags stores uint32 and carries enum/FLAGS metadata.
 `type.enum` sets the ENUM bit and reports its registered enum's chooser.
-`blue.chooser(name)` (`meta.chooser` for ours) is Carbon's
-`MAP_ATTRIBUTE_WITH_CHOOSER` chooser table without that bit: the member reports
+An `ATTR_CHOOSER` row is Carbon's `MAP_ATTRIBUTE_WITH_CHOOSER` chooser table
+without that bit: the member reports
 the registered enum's chooser and its flags stay as declared, as on the lights'
 `flags`.
-`be.mapProperty(name?)`, `be.mapPropertyReadOnly` and `be.mapPropertyPersisted`
-(`meta.mapProperty*` for ours) are Carbon's `MAP_PROPERTY`, `MAP_PROPERTY_READONLY`
-and `MAP_PROPERTY_PERSISTED` rows: each goes on a getter, with its setter, whose
+A `PROP`, `PROP_RO` or `PROP_PERSISTED` row is Carbon's `MAP_PROPERTY`,
+`MAP_PROPERTY_READONLY` or `MAP_PROPERTY_PERSISTED`: its key names a getter, with its setter, whose
 bodies call the class's Get/Set methods, and the type is declared with `type.*`.
 The macro fixes the flags: READWRITE, READ, and READWRITE with PERSIST. Readers, writers
 and the values interface reach a property through its accessors, and only a
-persisted property is read or written. An accessor with a `be.mapAttribute` row
-and no property row is instead a `MAP_ATTRIBUTE` whose storage is the
+persisted property is read or written. An `ATTR` row whose key is an accessor,
+with no property row, is instead a `MAP_ATTRIBUTE` whose storage is the
 accessor's path (`Tr2SkinnedObject`'s `m_lod` members): it keeps its flags,
 NOTIFY included, and is read, written and copied like a stored member.
-`meta.abstract` (ours) and `blue.abstract` (a Carbon pure virtual) record status
+`meta.abstract` (ours) and `be.abstract` (a Carbon pure virtual) record status
 abstract and install a generated throwing body that names the receiver, the
 declaring class and the declared parameters.
 
 type.binary is Carbon's BINARYBLOCK, a custom binary block: how a member is
 stored, beside the type of the value it holds (`@type.binary` with
-`@type.uint32Array`). It requires `be.mapAttribute(be.PERSISTONLY)`, and a class that
+`@type.uint32Array`). It requires a row with `be.PERSISTONLY`, and a class that
 maps ICustomPersist; define refuses it otherwise. Readers only move the bytes:
 Black reads a signed byte length and the raw bytes, Red a base64 `!!binary`
 scalar, and both hand them to the instance's AllocateReadBuffer and

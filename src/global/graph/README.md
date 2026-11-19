@@ -31,11 +31,10 @@ and `IsOwnValues`: its bags carry those names beside its members.
 A member with no type uses CjsGraphTypeInvalid. Registration and traversal can describe it;
 any value operation throws. Give it a type by replacing the definition through CjsGraph.define.
 
-`define` builds the whole record: `compiled` and the class's teardown exist when it returns, and
-CjsGraph.getClassInfo(ConstructorOrName) only looks the record up. Defining a class again builds it again, and
-every class whose exposure chains to it or that lists it as a base, so a retained `compiled` can be out of
-date; a new class changes no other class's record. A base given by a name must be defined first. Neither
-snapshot may be mutated (immutability.md: nothing but enums is frozen). Replacing a definition retains class-info identity.
+A class's record is compiled on first use (`ClassInfo.ready`). A define bumps a global revision; a record compiled
+at an older revision recompiles when next asked, so a retained `compiled` can be out of date, and a later class
+changes no other record. A base given by a name must be defined first. Neither
+snapshot may be mutated; nothing but enums is frozen. Replacing a definition retains class-info identity.
 
 Compiled members preserve derived-first order, including same-name alternatives.
 Filtering by flags must precede choosing one: Carbon's HIDDEN derived member can leave a base member visible.
@@ -45,7 +44,7 @@ Registration snapshots member containers and validates names before
 publication. Nested metadata/default values
 are borrowed declaration data and must not be mutated behind registration; replace
 the definition to change them. Compilation never constructs instances or reads their
-properties. Generic decorators are still pending.
+properties.
 
 `CjsGraph.get`, `set` and `from` are one engine, options last. `copy` and `clone`
 use Copier rules; clone creates its target. Set returns a values bag of what
@@ -62,7 +61,9 @@ and `OnListModified` are methods on objects, and flags are data: a member carrie
 definition says `initialize`, `notify` and `listNotify`.
 Member tables are cached per class, flags and allowed row origins on the compiled record.
 `allowedOrigins` applies through nested get/set/from/diff/copy/clone operations; omitted, it selects
-`ClassInfo.valuesOrigins` (Blue and meta exposure rows). Explicit `ClassInfo.typedOrigins` includes unexposed rows. Metadata and own-values hooks have their separate contracts. Defaults
+`ClassInfo.valuesOrigins`: Carbon's rows (BLUE) and our exposed rows (BLUE_IMPOSTER). Values never read or set a
+typed member with no row (CJS); `ClassInfo.typedOrigins` is for walks only (Destruct, `GetResources`). Blue's
+readers and writers allow BLUE only. Metadata and own-values hooks have their separate contracts. Defaults
 are compared by canonical row, not exposed name, so a filtered shadow cannot hide a changed base member.
 
 - **Set on a live object:** IsEqual, then commitValues(changedNames), children first and once
@@ -87,7 +88,8 @@ nothing; a list is one whole value. Object metadata travels as `__bluemetadata__
 given to `setMetadataStore`, and `copy` leaves it. `getClassUIInfo` builds a class's presentation on
 first ask, and `defineUI` layers a host's over it. No value operation reads either.
 
-`_type` names resolve through the shared named class registry. Each name or alias selects its own
+`_id` marks an object's first occurrence and `{ _ref }` a later one; with `_type` these are the only reserved
+keys. `_type` names resolve through the shared named class registry. Each name or alias selects its own
 registered factory; refusal and factory errors do not fall back to construction. A standalone graph
 definition without a named registration uses its record factory or ordinary constructor. A failed
 operation completes nothing and rolls nothing back.
@@ -117,10 +119,9 @@ level's. It reads and sets no state, checks no capability and enters no member; 
 whose class has no lifetime record has nothing to run.
 
 A class declares what its instances can do in its definition: `capabilities`, a list of
-`CjsGraph.Capability` names (`values`, `destruct`, `events`). `CjsGraph.destruct` throws, naming
+`CjsGraph.Capability` names; the one name is `destruct`. `CjsGraph.destruct` throws, naming
 the class, unless the class or one in its base list declares `destruct`; the exposure chain
-passes none. The root declares `values` and `destruct` once. Nothing reads `values` or
-`events` yet.
+passes none. The root declares `destruct`.
 
 `defineLifetime(ctor, { name, bases, destructor, capabilities })` registers constructor-based ancestry
 on the same class record without claiming a value definition. `isDefined` remains
@@ -149,7 +150,7 @@ classes fail; explicit null object edges are absent. Plain structs use their dec
 type; class instances resolve their actual registered type from the prototype.
 
 The default follows embed and ref, the edges an object holds strongly: it owns what it embeds,
-and shares what it references, which Destruct releases and never ends (graph plan § 2.5).
+and shares what it references, which Destruct releases and never ends.
 `options.edges` may also include weak and refWeak. A `refWeak` edge keeps its target alive without owning it
 (`@type.object.ref.weak`), so a walk over everything reachable names it, and an ownership
 walk does not.
