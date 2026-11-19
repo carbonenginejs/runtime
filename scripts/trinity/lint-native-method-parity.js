@@ -469,6 +469,16 @@ function InheritedBases(declaration, carbonImports)
     const call = decorator.expression;
     if (call?.type !== "CallExpression") continue;
     const callee = call.callee;
+    // The define bag's `inherit` (decorator-upgrade.md § 000a): Carbon's base list.
+    const bag = call.arguments[0];
+    if (callee?.type === "MemberExpression" && !callee.computed && [ "define", "interface", "carbon" ].includes(callee.property?.name)
+      && bag?.type === "ObjectExpression")
+    {
+      const inherit = bag.properties.find(property => property.key?.name === "inherit")?.value;
+      for (const element of inherit?.type === "ArrayExpression" ? inherit.elements : [])
+        if (element?.type === "Identifier") names.push(element.name);
+      continue;
+    }
     const imported = callee?.type === "MemberExpression" && !callee.computed
       && callee.property?.name === "inherit" && callee.object?.type === "Identifier"
       && carbonImports.has(callee.object.name);

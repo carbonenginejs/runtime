@@ -309,6 +309,9 @@ async function ReadJavaScriptClasses(directory, includeDropped = false)
       if (declaration?.type !== "ClassDeclaration" || !declaration.id?.name) continue;
       const className = declaration.id.name;
       const methods = new Map();
+      // Carbon's method rows in the class's define bag (decorator-upgrade.md § 000a): the JS keys they land on.
+      const bagMethodRows = ReadBagMethodRows(declaration, ast);
+      const bagMethodKeys = new Set(bagMethodRows.map(row => row.key));
       // `static Entry = Tr2Sprite2dDisplayListEntry`: the nested-type rule's
       // alias from Carbon's nested name to our class.
       const nested = new Map();
@@ -324,7 +327,7 @@ async function ReadJavaScriptClasses(directory, includeDropped = false)
         const name = GetMemberName(member);
         if (!name) continue;
         // `blue.abstract` stamps a Carbon pure virtual as Carbon's, as `blue.method` does.
-        const metadata = { hasCarbon: HasCarbonDecorator(member, "method") || HasCarbonDecorator(member, "abstract") || HasMethodMacro(member), isStatic: member.static === true };
+        const metadata = { hasCarbon: HasCarbonDecorator(member, "method") || HasCarbonDecorator(member, "abstract") || HasMethodMacro(member) || (!member.static && bagMethodKeys.has(name)), isStatic: member.static === true };
         methods.set(name, metadata);
         // An overload variant `Name__Variant` credits Carbon's `Name`: C++
         // reserves `__`, so everything before it is the donor's name. Like a
@@ -367,7 +370,8 @@ async function ReadJavaScriptClasses(directory, includeDropped = false)
           methods.set(original.value, existing ? { ...existing, hasCarbon: true } : { hasCarbon: true, isStatic: member.static === true });
         }
       // A `be.mapMethod*("Name")` above the class maps a method the class inherits (decorator-upgrade.md § 00); that is its exposure of the method.
-      for (const inheritedName of ReadClassLevelMethodRows(declaration))
+      // A bag's method row exposes Carbon's name, on its own method or one it inherits.
+      for (const inheritedName of [ ...ReadClassLevelMethodRows(declaration), ...bagMethodRows.map(row => row.name) ])
       {
         const existing = methods.get(inheritedName);
         methods.set(inheritedName, existing ? { ...existing, hasCarbon: true } : { hasCarbon: true, isStatic: false });
@@ -510,6 +514,17 @@ function ReadInheritedBases(declaration, imports)
   {
     const call = decorator.expression;
     if (call?.type !== "CallExpression") continue;
+    // The define bag's `inherit` (decorator-upgrade.md § 000a): Carbon's base list.
+    const callee = call.callee;
+    const bag = call.arguments[0];
+    if (callee?.type === "MemberExpression" && !callee.computed && [ "define", "interface", "carbon" ].includes(callee.property?.name)
+      && bag?.type === "ObjectExpression")
+    {
+      const inherit = bag.properties.find(property => property.key?.name === "inherit")?.value;
+      for (const element of inherit?.type === "ArrayExpression" ? inherit.elements : [])
+        if (element?.type === "Identifier") names.push(imports.get(element.name) ?? element.name);
+      continue;
+    }
     if (!isCarbonDecorator(call, "inherit")) continue;
     for (const argument of call.arguments)
     {
@@ -701,6 +716,51 @@ function ReadClassLevelMethodRows(declaration)
       if (element?.type === "StringLiteral") names.push(element.value);
   }
   return names;
+}
+
+/**
+ * Carbon's method rows in a class's define bag (`be.define({ members: [ [ be.METHOD, name, mode?, ...] ] })`), on the class
+ * decorator or in a `be.define({ ... })(Class)` statement: each row's exposed name and the JS method it lands on.
+ * `ICACHEABLE_METHODS` stands for its two rows. Our rows (`meta.METHOD`) are not Carbon's exposure.
+ *
+ * @param {object} declaration The class declaration.
+ * @param {object} ast The module, for a define written after the class.
+ * @returns {{name: string, key: string}[]} The rows.
+ */
+function ReadBagMethodRows(declaration, ast)
+{
+  const className = declaration.id?.name;
+  const calls = (declaration.decorators ?? []).map(decorator => decorator.expression);
+  for (const statement of ast.program.body)
+  {
+    const call = statement.type === "ExpressionStatement" ? statement.expression : null;
+    if (call?.type === "CallExpression" && call.callee?.type === "CallExpression" && call.arguments[0]?.name === className) calls.push(call.callee);
+  }
+  const rows = [];
+  for (const call of calls)
+  {
+    if (call?.type !== "CallExpression" || call.callee?.type !== "MemberExpression" || call.callee.computed) continue;
+    if (![ "be", "exposure" ].includes(call.callee.object?.name) || ![ "define", "interface" ].includes(call.callee.property?.name)) continue;
+    const bag = call.arguments[0];
+    const members = bag?.type === "ObjectExpression" ? bag.properties.find(property => property.key?.name === "members")?.value : null;
+    for (const row of members?.type === "ArrayExpression" ? members.elements : [])
+    {
+      if (row?.type !== "ArrayExpression") continue;
+      const [ kind, name, mode ] = row.elements;
+      const kindName = kind?.type === "MemberExpression" && [ "be", "exposure" ].includes(kind.object?.name) ? kind.property?.name : null;
+      if (kindName === "ICACHEABLE_METHODS")
+      {
+        rows.push({ name: "IsMemoryUsageKnown", key: "IsMemoryUsageKnown" }, { name: "GetMemoryUsage", key: "GetMemoryUsage" });
+        continue;
+      }
+      if (kindName !== "METHOD" || name?.type !== "StringLiteral") continue;
+      // [METHOD, name, WRAP_OPTIONAL_ARGS, count, key?] carries its count before the key; the others [METHOD, name, mode?, key?].
+      const optional = mode?.type === "MemberExpression" && mode.property?.name === "WRAP_OPTIONAL_ARGS";
+      const keyNode = row.elements[optional ? 4 : 3];
+      rows.push({ name: name.value, key: keyNode?.type === "StringLiteral" ? keyNode.value : name.value });
+    }
+  }
+  return rows;
 }
 
 /** @param {object} member @param {string} name */

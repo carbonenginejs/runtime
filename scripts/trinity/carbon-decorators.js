@@ -23,8 +23,9 @@ export function isCarbonDecorator(expression, name)
       && owner.property?.type === "Identifier"
       && owner.property.name === "meta";
   }
-  // `blue.method` (ruling 2026-10-15), `CjsSchema.be.method`, and the transitional `meta.blue.method`.
-  if (owner?.type === "Identifier") return [ "blue", "carbon" ].includes(owner.name);
+  // `be.method` and `be.abstract` (the `#be` import), `blue.method` (ruling 2026-10-15), `CjsSchema.be.method`, and the
+  // transitional `meta.blue.method`.
+  if (owner?.type === "Identifier") return [ "be", "blue", "carbon" ].includes(owner.name);
   return owner?.type === "MemberExpression"
     && owner.computed === false
     && owner.object?.type === "Identifier"

@@ -46,33 +46,22 @@
   ],
   "EveChildContainer": [
     "DoUpdateAsyncronous",
-    "GetDebugOptions",
     "GetPerObjectDataSize",
-    "RenderDebugInfo",
     "UpdatePerObjectBuffer"
-  ],
-  "EveChildEffectPropagator": [
-    "GetDebugOptions",
-    "RenderDebugInfo"
   ],
   "EveChildInstanceContainer": [
     "DistributeAcrossLocatorset",
-    "GetDebugOptions",
     "GetWorldVelocity",
     "OnStructureListModified",
-    "RenderDebugInfo",
     "SetInheritProperties"
   ],
   "EveChildInstancedMeshes": [
-    "GetDebugOptions",
-    "ReleaseCachedData",
-    "RenderDebugInfo"
+    "ReleaseCachedData"
   ],
   "EveChildMesh": [
     "DisplayDecals",
     "GetAllBakedMorphTargetStates",
     "GetBakedMorphTarget",
-    "GetDebugOptions",
     "GetMeshBindingIndices",
     "GetOverlayEffects",
     "GetPerObjectDataSize",
@@ -80,7 +69,6 @@
     "PrepareMorphBuffers",
     "RegisterAudioGeometry",
     "ReleaseBvhVisualization",
-    "RenderDebugInfo",
     "SetAnimationController",
     "SetBakedMorphTarget",
     "ShouldReflect",
@@ -100,21 +88,9 @@
     "GetExternalParameters",
     "SetInheritProperties"
   ],
-  "EveChildProceduralContainer": [
-    "GetDebugOptions",
-    "RenderDebugInfo"
-  ],
-  "EveChildRef": [
-    "GetDebugOptions",
-    "RenderDebugInfo"
-  ],
   "EveChildSocket": [
     "AddParameterForExternal",
     "SetInheritProperties"
-  ],
-  "EveChildTurret": [
-    "GetDebugOptions",
-    "RenderDebugInfo"
   ],
   "EveDistanceField": [
     "SetMaxDistance"
@@ -905,8 +881,7 @@
     "DrawPlane",
     "DrawPointCloud",
     "Printf",
-    "PyDrawLine",
-    "SubmitGeometry"
+    "PyDrawLine"
   ],
   "TriStepRenderEffect": [
     "py__init__"
@@ -965,14 +940,12 @@
     "DoExecuteAsyncSave",
     "DoPrepareAsyncSave",
     "GetDescription",
-    "GetName",
     "GetOriginalResolution",
     "GetType",
     "OnPrepareResources",
     "OpenShared",
     "ProcessLodRequest",
     "ResourcePrepFinished",
-    "SetName",
     "TrimLods",
     "UpdateLodRequest"
   ],

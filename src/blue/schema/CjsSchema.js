@@ -1136,7 +1136,7 @@ export class CjsSchema
      */
     static meta = {
         ...exposureConstants(),
-        ...exposureRowConstants(),
+        ...exposureRowConstants(oursRowPrefix()),
         ui: { ...this.#jessica, components: createComponentsNamespace() },
         // No `ours`: a member or method without the blue stamp is ours (ruling 2026-10-15).
         // The status-only markers (implemented, adapted, notImplemented, notSupported, renamed, cjs) are JSDoc tags
@@ -1148,9 +1148,11 @@ export class CjsSchema
         // `#impl.abstract` stays the status alone, for `_inheritedImplDecorators`.
         abstract: abstractDecorator(abstractParts(false)),
         // New origin facts coexist with the legacy stamps until the migration.
-        carbon: names => carbonClassDecorator(names),
+        carbon: names => isExposureBag(names)
+            ? exposureBagDecorator({ ...names, carbon: exposureName(names.name) }, false)
+            : carbonClassDecorator(names),
         notUsed: unusedMethodDecorator(),
-        interface: name => exposureClassDecorator(name, true, false),
+        interface: nameOrBag => isExposureBag(nameOrBag) ? exposureBagDecorator(nameOrBag, false, true) : exposureClassDecorator(nameOrBag, true, false),
         inherit: (...Bases) => this.be.inherit(...Bases),
         keyIndex: index => {
             if (!Number.isSafeInteger(index) || index < 0) throw new TypeError("meta.keyIndex requires a nonnegative safe integer.");
@@ -1932,6 +1934,12 @@ function defineEntry(definitionOrConstructor, definition, carbon)
     if (typeof definitionOrConstructor === "function")
     {
         const Constructor = definitionOrConstructor;
+        // The class first, for a class written without decorator syntax: its bag applies as the decorator would.
+        if (isExposureBag(definition) && (definition.members?.length || definition.interfaces || definition.inherit || definition.chainTo))
+        {
+            exposureBagDecorator(definition, carbon)(Constructor);
+            return CjsSchema;
+        }
         defineClassMetadata(Constructor, normalizeClassDefinition(Constructor, withCarbonStamp(definition, carbon)));
         return CjsSchema;
     }
@@ -4118,16 +4126,30 @@ function abstractParts(blue)
  *   optional-argument count, which is compulsory.
  * - `[ICACHEABLE_METHODS]` - `MAP_ICACHEABLE_METHODS()`.
  *
+ * A row's kind says whose it is: `be.ATTR` and the other `be` kinds are Carbon's rows, `meta.ATTR` and the other `meta` kinds
+ * ours, in either bag (decorator-upgrade.md § 000a: our rows follow Carbon's in the same bag). The method modes are shared.
+ *
+ * @param {string} [prefix=""] The kind prefix: empty for Carbon's rows, `oursRowPrefix()` for ours.
  * @returns {object} The constants.
  */
-function exposureRowConstants()
+function exposureRowConstants(prefix = "")
 {
     return {
-        ATTR: "attribute", ATTR_CHOOSER: "attributeWithChooser", ATTR_INDEX: "attributeIndex",
-        PROP: "property", PROP_RO: "propertyReadOnly", PROP_PERSISTED: "propertyPersisted",
-        METHOD: "method", WRAP: "wrap", WRAP_OPTIONAL_ARGS: "wrapOptionalArgs", AS_METHOD: "asMethod",
-        ICACHEABLE_METHODS: "icacheableMethods"
+        ATTR: prefix + "attribute", ATTR_CHOOSER: prefix + "attributeWithChooser", ATTR_INDEX: prefix + "attributeIndex",
+        PROP: prefix + "property", PROP_RO: prefix + "propertyReadOnly", PROP_PERSISTED: prefix + "propertyPersisted",
+        METHOD: prefix + "method", WRAP: "wrap", WRAP_OPTIONAL_ARGS: "wrapOptionalArgs", AS_METHOD: "asMethod",
+        ICACHEABLE_METHODS: prefix + "icacheableMethods"
     };
+}
+
+/**
+ * The kind prefix of our rows (`meta.ATTR` and so on). A function, so `CjsSchema.meta`'s static initializer can reach it.
+ *
+ * @returns {string} The prefix.
+ */
+function oursRowPrefix()
+{
+    return "ours.";
 }
 
 const ROW = exposureRowConstants();
@@ -4160,10 +4182,14 @@ function isExposureBag(definition)
  *   The row as the class records it (`exposureRows` on the class info): its kind, JS key, exposed name, Carbon macro, and the
  *   flags, chooser or index it was written with; for `ICACHEABLE_METHODS`, its two method rows.
  */
-function applyExposureRow(Constructor, row, blue, context)
+function applyExposureRow(Constructor, row, context)
 {
     if (!Array.isArray(row) || typeof row[0] !== "string") throw new TypeError("An exposure row is [ kind, name, ... ].");
-    const [ kind, rawName ] = row;
+    // The row's own kind says whose it is (exposureRowConstants), whichever bag holds it.
+    const prefix = oursRowPrefix();
+    const blue = !row[0].startsWith(prefix);
+    const kind = blue ? row[0] : row[0].slice(prefix.length);
+    const rawName = row[1];
     if (kind === ROW.ICACHEABLE_METHODS)
     {
         icacheableMethodsDecorator(blue)(Constructor);
@@ -4266,16 +4292,18 @@ function applyExposureRow(Constructor, row, blue, context)
  *
  * @param {{name: string, inherit?: Function[], interfaces?: Function[], members?: Array[], chainTo?: Function}} bag The bag.
  * @param {boolean} blue Whether the class is Carbon's exposure.
+ * @param {boolean} [identityOnly=false] Whether this is an interface identity (`be.interface`, `meta.interface`), which has no
+ *   interface table of its own.
  * @returns {Function} The class decorator.
  */
-function exposureBagDecorator(bag, blue)
+function exposureBagDecorator(bag, blue, identityOnly = false)
 {
     const { name, inherit, interfaces, members = [], chainTo, ...rest } = bag;
     const className = exposureName(name);
     if (!Array.isArray(members)) throw new TypeError(`${className}: exposure members are an array of rows.`);
     for (const list of [ inherit, interfaces ])
         if (list !== undefined && !Array.isArray(list)) throw new TypeError(`${className}: inherit and interfaces are arrays of classes.`);
-    const define = classDefinitionDecorator({ name: className, ...(blue ? { blue: true } : {}), ...rest });
+    const define = classDefinitionDecorator({ name: className, ...(blue ? { blue: true } : {}), ...(identityOnly ? { interface: true } : {}), ...rest });
     return function exposureBagClassDecorator(Constructor, context)
     {
         if (context && context.kind !== "class") throw new TypeError("An exposure bag decorates a class.");
@@ -4290,7 +4318,7 @@ function exposureBagDecorator(bag, blue)
         {
             for (const row of members)
             {
-                const recorded = applyExposureRow(Constructor, row, blue, context);
+                const recorded = applyExposureRow(Constructor, row, context);
                 if (Array.isArray(recorded)) rows.push(recorded[0], recorded[1]);
                 else rows.push(recorded);
             }
@@ -4299,7 +4327,7 @@ function exposureBagDecorator(bag, blue)
         RejectAfterRegistration(Constructor, "exposure rows");
         // A bag with no rows records none, so it compiles as the same class declared without a bag would.
         if (rows.length) getOrCreateClassSchema(Constructor).exposureRows = rows;
-        if (blue) carbonInterfaceDecorator([])(Constructor, context);
+        if (blue && !identityOnly) carbonInterfaceDecorator([])(Constructor, context);
         define(Constructor, context);
     };
 }
@@ -4311,7 +4339,7 @@ function createExposureNamespace(legacy)
         ...exposureConstants(),
         ...exposureRowConstants(),
         define: nameOrBag => isExposureBag(nameOrBag) ? exposureBagDecorator(nameOrBag, true) : exposureClassDecorator(nameOrBag, false, true),
-        interface: name => exposureClassDecorator(name, true, true),
+        interface: nameOrBag => isExposureBag(nameOrBag) ? exposureBagDecorator(nameOrBag, true, true) : exposureClassDecorator(nameOrBag, true, true),
         inherit: (...Bases) => CjsSchema.be.inherit(...Bases),
         abstract: legacy.abstract,
         // A Carbon method that takes its context tier first (CjsSchema.carbon.contextual).
