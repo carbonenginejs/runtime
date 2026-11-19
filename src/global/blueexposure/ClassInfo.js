@@ -120,8 +120,9 @@ export class ClassInfo
 
   /**
    * Ours: the class's statics described by `meta.setting`, as `{ name, owner, key, applies, enum, values, carbon,
-   * category }`, in the order they registered. Carbon registers each with `TRI_REGISTER_SETTING` at file scope
-   * (TriSettingsRegistrar.h:13-24) and keeps no list on the class.
+   * category, sequence }`, in the order they registered. `sequence` is the setting's place in the registration order
+   * across every class, which the records' own order does not give. Carbon registers each with
+   * `TRI_REGISTER_SETTING` at file scope (TriSettingsRegistrar.h:13-24) and keeps no list on the class.
    *
    * @type {object[]}
    */

@@ -1,6 +1,6 @@
 // Source: trinity/trinity/TriSettingsRegistrar.h
 //   trinity/trinity/Tr2Renderer.cpp:1387-1391 (GetSettings)
-import { CjsSchema } from "#schema";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { TriSettings } from "./TriSettings.js";
 
 /**
@@ -42,7 +42,12 @@ export class TriSettingsRegistrar
   static getSettings()
   {
     const settings = TriSettingsRegistrar._settings ??= new TriSettings();
-    for (const { name, owner, key, applies, enum: enumType, values, carbon, category } of CjsSchema.getSettings())
+    // Carbon's registrars run in static-initialisation order (TriSettingsRegistrar.h:13-14): each record's settings,
+    // put back into the order they registered in across classes.
+    const registered = [];
+    for (const info of ClassInfo._byType.values()) for (const entry of info.settings) registered.push(entry);
+    registered.sort((a, b) => a.sequence - b.sequence);
+    for (const { name, owner, key, applies, enum: enumType, values, carbon, category } of registered)
     {
       const registered = settings.FindSetting(name);
       if (registered?.owner === owner && registered.key === key) continue;

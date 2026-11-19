@@ -44,6 +44,8 @@ let SCHEMA_GENERATION = 0;
 // Statics described by meta.setting, in definition order (see getSettings).
 // Declared before the class body, which reads SETTING_DECORATOR.
 const SETTINGS = [];
+// The next setting's place in the global registration order, written on its entry (`sequence`).
+let SETTING_SEQUENCE = 0;
 const CARBON_SETTING_NAMES = new Set(TriSettingNames);
 const SETTING_APPLIES = Object.freeze({ ALWAYS: "always", CREATE: "create", LOAD: "load" });
 const SETTING_DECORATOR = Object.assign(
@@ -1570,14 +1572,26 @@ function settingDecorator(name, { applies = SETTING_APPLIES.ALWAYS, enum: enumTy
         {
             // The same class loaded twice (two bundles) describes it again;
             // the later copy is the one in use. A second field is a mistake.
-            const entry = { name, owner: this, key: context.name, applies, enum: enumType, values, carbon, category };
+            const entry = { name, owner: this, key: context.name, applies, enum: enumType, values, carbon, category, sequence: 0 };
             const index = SETTINGS.findIndex(existing => existing.name === name);
             if (index >= 0 && SETTINGS[index].key !== entry.key)
             {
                 throw new TypeError(`meta.setting "${name}" is described on two fields.`);
             }
-            if (index >= 0) SETTINGS[index] = entry;
-            else SETTINGS.push(entry);
+            if (index >= 0)
+            {
+                // The later copy takes the earlier one's place in the order, and the earlier copy's record drops it.
+                const earlier = SETTINGS[index];
+                entry.sequence = earlier.sequence;
+                const stale = ClassInfo.getData(earlier.owner)?.settings;
+                if (stale && stale.includes(earlier)) stale.splice(stale.indexOf(earlier), 1);
+                SETTINGS[index] = entry;
+            }
+            else
+            {
+                entry.sequence = SETTING_SEQUENCE++;
+                SETTINGS.push(entry);
+            }
             getOrCreateClassSchema(this).settings.push(entry);
             // A record compiled before its statics initialised (a decorated define) takes the setting now; a later
             // compile reads the list again.
