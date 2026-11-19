@@ -7,6 +7,8 @@ import { Tr2BaseDeviceResourceAL } from "./Tr2BaseDeviceResourceAL.js";
  *
  * Carbon's CRTP cast selects the derived resource; JavaScript dispatches the
  * same IsValid and GetMemoryClass calls through this without a template.
+ *
+ * @carbon
  */
 export class Tr2DeviceResourceAL extends Tr2BaseDeviceResourceAL
 {
@@ -33,7 +35,7 @@ export class Tr2DeviceResourceAL extends Tr2BaseDeviceResourceAL
 }
 
 // States: Tr2DeviceResourceAL.h:40-48, which forward to the concrete class's IsValid and GetMemoryClass.
-meta.carbon({
+meta.define({
   name: "Tr2DeviceResourceAL",
   inherit: [ Tr2BaseDeviceResourceAL ],
   chainTo: Tr2BaseDeviceResourceAL

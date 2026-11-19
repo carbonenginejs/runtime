@@ -3,7 +3,11 @@
 import { S_VALID_DOCUMENT_VERSIONS } from "./enums.js";
 import { CjsSchema, type, meta } from "#schema";
 
-/** Carbon resource-document version; this is not a game build number. */
+/**
+ * Carbon resource-document version; this is not a game build number.
+ *
+ * @carbon
+ */
 export class VersionInternal
 {
     _major = undefined;
@@ -188,4 +192,4 @@ export class VersionInternal
 CjsSchema.decorateField(VersionInternal, "_major", type.uint32);
 CjsSchema.decorateField(VersionInternal, "_minor", type.uint32);
 CjsSchema.decorateField(VersionInternal, "_patch", type.uint32);
-meta.carbon("VersionInternal")(VersionInternal);
+meta.define("VersionInternal")(VersionInternal);

@@ -5,8 +5,10 @@ import { meta } from "#schema";
 /**
  * Carbon IEveShadowFrustum (IEveShadowCaster.h:15-26): the cull view of one
  * shadow pass, implemented by TriShadowOrthoFrustum and TriShadowFrustum.
+ *
+ * @carbon
  */
-@meta.carbon("IEveShadowFrustum")
+@meta.define("IEveShadowFrustum")
 export class IEveShadowFrustum
 {
 

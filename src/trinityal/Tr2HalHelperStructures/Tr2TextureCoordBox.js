@@ -16,6 +16,8 @@ import { meta } from "#schema";
  * Its "not set" sentinel `0xffffffff` belongs to the owner: Tr2TextureSubresource's
  * constructors fill its box with it (Tr2HalHelperStructures.cpp:24,33,47) and
  * `HasBox` tests for it (cpp:159-161).
+ *
+ * @carbon
  */
 export class Tr2TextureCoordBox
 {
@@ -108,4 +110,4 @@ export class Tr2TextureCoordBox
 }
 
 // States: Tr2HalHelperStructures.h:58-74. Carbon subtracts unsigned words, so an inverted box wraps; the JavaScript difference goes negative.
-meta.carbon("Tr2TextureCoordBox")(Tr2TextureCoordBox);
+meta.define("Tr2TextureCoordBox")(Tr2TextureCoordBox);

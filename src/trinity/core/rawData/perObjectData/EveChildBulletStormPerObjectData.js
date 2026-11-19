@@ -18,8 +18,10 @@ import { meta } from "#schema";
 
 /**
  * A bullet storm's transform, effect info and up to ten world-space target positions.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "EveChildBulletStormPerObjectData",
   chainTo: Tr2PerObjectData
 })

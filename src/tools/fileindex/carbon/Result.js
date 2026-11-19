@@ -2,7 +2,11 @@
 import { ResultType } from "./enums.js";
 import { CjsSchema, type, meta } from "#schema";
 
-/** CarbonResources::Result: the native status code and optional diagnostic. */
+/**
+ * CarbonResources::Result: the native status code and optional diagnostic.
+ *
+ * @carbon
+ */
 export class Result
 {
     type = ResultType.SUCCESS;
@@ -23,4 +27,4 @@ export class Result
 
 CjsSchema.decorateField(Result, "type", type.int32, type.enum(ResultType));
 CjsSchema.decorateField(Result, "info", type.string);
-meta.carbon("Result")(Result);
+meta.define("Result")(Result);

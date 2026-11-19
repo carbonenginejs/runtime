@@ -5,7 +5,11 @@ import { meta } from "#schema";
 
 import { AudActionRecord } from "./AudActionRecord.js";
 
-/** Records one stop or break action applied to a playing identity. */
+/**
+ * Records one stop or break action applied to a playing identity.
+ *
+ * @carbon
+ */
 export class AudActionRecordExecuteActionOnPlayingID extends AudActionRecord
 {
 
@@ -43,7 +47,7 @@ export class AudActionRecordExecuteActionOnPlayingID extends AudActionRecord
 
 }
 
-meta.carbon({
+meta.define({
   name: "AudActionRecordExecuteActionOnPlayingID",
   chainTo: AudActionRecord
 })(AudActionRecordExecuteActionOnPlayingID);

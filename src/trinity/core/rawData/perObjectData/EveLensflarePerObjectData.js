@@ -20,8 +20,10 @@ import { meta } from "#schema";
 
 /**
  * A lensflare's block, bound to both per-object registers.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "EveLensflarePerObjectData",
   chainTo: Tr2PerObjectData
 })

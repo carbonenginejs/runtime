@@ -11,7 +11,11 @@ import { meta } from "#schema";
 // bytes are what `VideoPlayer::Update` hands to `UpdateSubresource` as a
 // four-byte-per-pixel BGRA image (VideoPlayer.cpp:178).
 
-/** `VideoFrame` - a decoded frame, its timestamp, and its average colour. */
+/**
+ * `VideoFrame` - a decoded frame, its timestamp, and its average colour.
+ *
+ * @carbon
+ */
 export class VideoFrame
 {
   width = 0;
@@ -42,4 +46,4 @@ export class VideoFrame
   }
 }
 
-meta.carbon("VideoFrame")(VideoFrame);
+meta.define("VideoFrame")(VideoFrame);

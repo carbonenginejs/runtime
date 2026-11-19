@@ -87,6 +87,8 @@ for (const [ browserCode, virtualKey, name, description ] of [
 
 /**
  * Carbon-compatible keyboard scancode record with browser code mapping.
+ *
+ * @carbon
  */
 export class UIScancode
 {
@@ -178,4 +180,4 @@ export function GetUIScancode(value)
 CjsSchema.decorateField(UIScancode, "mDIK", type.uint8);
 CjsSchema.decorateField(UIScancode, "mName", type.string);
 CjsSchema.decorateField(UIScancode, "mDescription", type.string);
-meta.carbon("UIScancode")(UIScancode);
+meta.define("UIScancode")(UIScancode);

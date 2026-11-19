@@ -9,7 +9,11 @@ import { meta } from "#schema";
 
 import { Tr2LoadAction, Tr2StoreAction } from "../../global/consts/renderContext/index.js";
 
-/** How a pass treats its depth attachment. */
+/**
+ * How a pass treats its depth attachment.
+ *
+ * @carbon
+ */
 export class Tr2DepthAttachment
 {
   /** What the pass does with the existing depth. */
@@ -34,4 +38,4 @@ export class Tr2DepthAttachment
   }
 }
 
-meta.carbon("Tr2DepthAttachment")(Tr2DepthAttachment);
+meta.define("Tr2DepthAttachment")(Tr2DepthAttachment);

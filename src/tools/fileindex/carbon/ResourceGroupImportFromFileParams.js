@@ -2,7 +2,11 @@
 import { CallbackSettings } from "./CallbackSettings.js";
 import { CjsSchema, type, meta } from "#schema";
 
-/** Native import parameters plus the host-owned reader adaptation. */
+/**
+ * Native import parameters plus the host-owned reader adaptation.
+ *
+ * @carbon
+ */
 export class ResourceGroupImportFromFileParams
 {
     filename = "";
@@ -15,4 +19,4 @@ export class ResourceGroupImportFromFileParams
 }
 
 CjsSchema.decorateField(ResourceGroupImportFromFileParams, "filename", type.string);
-meta.carbon("ResourceGroupImportFromFileParams")(ResourceGroupImportFromFileParams);
+meta.define("ResourceGroupImportFromFileParams")(ResourceGroupImportFromFileParams);

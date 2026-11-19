@@ -5,7 +5,11 @@
 import { CjsSchema, type, meta } from "#schema";
 import { ParameterInfo, Parameter } from "./ParameterInfo.js";
 
-/** `VersionedParameter` - a field's tag and construct, and whether a document version carries it. */
+/**
+ * `VersionedParameter` - a field's tag and construct, and whether a document version carries it.
+ *
+ * @carbon
+ */
 export class VersionedParameter
 {
     _tag = "";
@@ -49,5 +53,5 @@ export class VersionedParameter
 CjsSchema.decorateField(VersionedParameter, "_tag", type.string);
 CjsSchema.decorateField(VersionedParameter, "_context", type.string);
 CjsSchema.decorateField(VersionedParameter, "_parameter", type.int32, type.enum(Parameter));
-meta.carbon("VersionedParameter")(VersionedParameter);
+meta.define("VersionedParameter")(VersionedParameter);
 

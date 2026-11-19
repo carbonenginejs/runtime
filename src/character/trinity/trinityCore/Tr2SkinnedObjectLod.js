@@ -29,8 +29,10 @@ const AVATAR_RESOURCE_UNLOADING_TIME_THRESHOLD = 10.0;
  * owner exposes its three proxy values and delegates selection to this helper.
  * Each proxy is a `BlueObjectProxy` (Tr2SkinnedObjectLOD.h:75-77,
  * `IBlueObjectProxyPtr`), or null.
+ *
+ * @carbon
  */
-@meta.carbon("Tr2SkinnedObjectLod")
+@meta.define("Tr2SkinnedObjectLod")
 export class Tr2SkinnedObjectLod
 {
   /** `m_highDetailProxy` (IBlueObjectProxyPtr). @type {import("#blue").IBlueObjectProxy|null} */

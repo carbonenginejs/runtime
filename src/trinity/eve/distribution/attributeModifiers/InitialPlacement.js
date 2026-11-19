@@ -4,8 +4,12 @@ import { meta } from "#schema";
 import { type } from "#schema";
 import { PlacementDataWithIdentifier } from "../../PlacementDataWithIdentifier.js";
 
-/** Pairs one pooled distribution placement with the timeout that controls when its location may be triggered again. */
-@meta.carbon("InitialPlacement")
+/**
+ * Pairs one pooled distribution placement with the timeout that controls when its location may be triggered again.
+ *
+ * @carbon
+ */
+@meta.define("InitialPlacement")
 export class InitialPlacement
 {
 

@@ -2,7 +2,11 @@
 import { CallbackSettings } from "./CallbackSettings.js";
 import { meta } from "#schema";
 
-/** CarbonResources::ResourceGroupDiffAgainstGroupParams native parameter aggregate. */
+/**
+ * CarbonResources::ResourceGroupDiffAgainstGroupParams native parameter aggregate.
+ *
+ * @carbon
+ */
 export class ResourceGroupDiffAgainstGroupParams
 {
     resourceGroupToDiffAgainst = null;
@@ -11,4 +15,4 @@ export class ResourceGroupDiffAgainstGroupParams
     callbackSettings = new CallbackSettings();
 }
 
-meta.carbon("ResourceGroupDiffAgainstGroupParams")(ResourceGroupDiffAgainstGroupParams);
+meta.define("ResourceGroupDiffAgainstGroupParams")(ResourceGroupDiffAgainstGroupParams);

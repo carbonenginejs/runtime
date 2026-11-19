@@ -41,7 +41,11 @@ const nullProgram = {
 };
 
 
-/** A shader program value sharing one backend implementation. */
+/**
+ * A shader program value sharing one backend implementation.
+ *
+ * @carbon
+ */
 export class Tr2ShaderProgramAL
 {
   /** m_program: the shared implementation record; `nullProgram` until created. */
@@ -209,4 +213,4 @@ export class Tr2ShaderProgramAL
   }
 }
 
-meta.carbon("Tr2ShaderProgramAL")(Tr2ShaderProgramAL);
+meta.define("Tr2ShaderProgramAL")(Tr2ShaderProgramAL);

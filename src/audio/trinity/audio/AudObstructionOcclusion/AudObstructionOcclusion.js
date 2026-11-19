@@ -23,8 +23,10 @@ function NowSeconds()
  * This collaborator is intentionally not exported from the package. Hosts use
  * the Carbon-facing AudManager methods; the installed ICjsWwiseSoundEngine
  * backend realizes the values through SetObjectObstructionAndOcclusion.
+ *
+ * @carbon
  */
-@meta.carbon("AudObstructionOcclusion")
+@meta.define("AudObstructionOcclusion")
 export class AudObstructionOcclusion
 {
   _audioManager = null;

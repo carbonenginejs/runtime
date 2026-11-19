@@ -6,7 +6,11 @@
 // a fixed-rate one is told what time it is.
 import { CjsSchema, meta } from "#schema";
 
-/** `IVariableTicker` - the variable-rate tick callback, per blue/include/IBlueOS.h:246. */
+/**
+ * `IVariableTicker` - the variable-rate tick callback, per blue/include/IBlueOS.h:246.
+ *
+ * @carbon
+ */
 export class IVariableTicker
 {
   /**
@@ -22,4 +26,4 @@ export class IVariableTicker
 
 CjsSchema.decorateMethod(IVariableTicker, "OnTick", meta.abstract);
 
-meta.carbon("IVariableTicker")(IVariableTicker);
+meta.define("IVariableTicker")(IVariableTicker);

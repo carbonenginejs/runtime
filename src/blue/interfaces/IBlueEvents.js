@@ -16,7 +16,11 @@
 // difference is about four centuries.
 import { CjsSchema, meta } from "#schema";
 
-/** `IBlueEvents` - the fixed-rate tick callback, per blue/include/IBlueOS.h:229. */
+/**
+ * `IBlueEvents` - the fixed-rate tick callback, per blue/include/IBlueOS.h:229.
+ *
+ * @carbon
+ */
 export class IBlueEvents
 {
   /**
@@ -35,4 +39,4 @@ export class IBlueEvents
 
 CjsSchema.decorateMethod(IBlueEvents, "OnTick", meta.abstract);
 
-meta.carbon("IBlueEvents")(IBlueEvents);
+meta.define("IBlueEvents")(IBlueEvents);

@@ -11,7 +11,11 @@ import { meta } from "#schema";
 // one is a Windows API, the other the Wwise SDK - and a browser sink is the
 // audio runtime's business, not this module's.
 
-/** `IAudioSink` - consumes decoded PCM frames and reports playback time. */
+/**
+ * `IAudioSink` - consumes decoded PCM frames and reports playback time.
+ *
+ * @carbon
+ */
 export class IAudioSink
 {
   /**
@@ -57,4 +61,4 @@ export class IAudioSink
   }
 }
 
-meta.carbon("IAudioSink")(IAudioSink);
+meta.define("IAudioSink")(IAudioSink);

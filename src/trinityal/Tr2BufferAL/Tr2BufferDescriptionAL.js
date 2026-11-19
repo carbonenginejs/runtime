@@ -10,6 +10,8 @@ import { GetBytesPerPixel, PixelFormat, Tr2CpuUsage, Tr2GpuUsage } from "../../g
  * Carbon's two other constructors differ only in where the stride comes from:
  * `create__Format` derives it from the pixel format, `create__Stride` is given
  * it outright for a structured buffer.
+ *
+ * @carbon
  */
 export class Tr2BufferDescriptionAL
 {
@@ -87,4 +89,4 @@ export class Tr2BufferDescriptionAL
   }
 }
 
-meta.carbon("Tr2BufferDescriptionAL")(Tr2BufferDescriptionAL);
+meta.define("Tr2BufferDescriptionAL")(Tr2BufferDescriptionAL);

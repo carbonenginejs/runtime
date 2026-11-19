@@ -1,8 +1,12 @@
 import { meta } from "#schema";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFUtils.h
 
-/** Parses and remaps Carbon SOF material parameter prefixes. */
-@meta.carbon("EveSOFUtilsParameterName")
+/**
+ * Parses and remaps Carbon SOF material parameter prefixes.
+ *
+ * @carbon
+ */
+@meta.define("EveSOFUtilsParameterName")
 export class EveSOFUtilsParameterName
 {
 

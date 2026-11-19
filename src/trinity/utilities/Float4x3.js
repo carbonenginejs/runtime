@@ -11,8 +11,10 @@ import { mat4 } from "#math/mat4";
  * query interfaces. Zero-filled default storage adapts native uninitialized
  * aggregate storage. The typed-array initializer fixes the runtime width at 12.
  * The conversions are mat4.getAffineCarbon / mat4.fromAffineCarbon.
+ *
+ * @carbon
  */
-@meta.carbon("Float4x3")
+@meta.define("Float4x3")
 export class Float4x3
 {
 

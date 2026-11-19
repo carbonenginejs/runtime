@@ -5,7 +5,11 @@ import { meta } from "#schema";
 
 
 
-/** Provides the base value contract for one queued Carbon audio action. */
+/**
+ * Provides the base value contract for one queued Carbon audio action.
+ *
+ * @carbon
+ */
 export class AudActionRecord
 {
 
@@ -21,4 +25,4 @@ export class AudActionRecord
 
 }
 
-meta.carbon("AudActionRecord")(AudActionRecord);
+meta.define("AudActionRecord")(AudActionRecord);

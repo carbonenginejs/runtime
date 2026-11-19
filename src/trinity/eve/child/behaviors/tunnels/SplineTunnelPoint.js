@@ -3,8 +3,12 @@
 import { type, meta } from "#schema";
 import { vec3 } from "#math/vec3";
 
-/** SplineTunnelPoint (eve/child/behaviors) - generated from schema shapeHash da3b5246.... */
-@meta.carbon("SplineTunnelPoint")
+/**
+ * SplineTunnelPoint (eve/child/behaviors) - generated from schema shapeHash da3b5246....
+ *
+ * @carbon
+ */
+@meta.define("SplineTunnelPoint")
 export class SplineTunnelPoint
 {
 

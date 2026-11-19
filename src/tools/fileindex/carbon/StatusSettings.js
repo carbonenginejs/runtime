@@ -12,7 +12,11 @@ import { StatusProgressType } from "./enums.js";
 import { StatusReturn } from "./StatusReturn.js";
 import { StatusUpdate } from "./StatusUpdate.js";
 
-/** `CarbonResources::StatusSettings` - one progress-reporting scope. */
+/**
+ * `CarbonResources::StatusSettings` - one progress-reporting scope.
+ *
+ * @carbon
+ */
 export class StatusSettings
 {
     /** @type {StatusSettings|null} */
@@ -115,4 +119,4 @@ export class StatusSettings
     }
 }
 
-meta.carbon("StatusSettings")(StatusSettings);
+meta.define("StatusSettings")(StatusSettings);

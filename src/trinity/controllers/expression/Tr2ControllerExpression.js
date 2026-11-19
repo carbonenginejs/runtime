@@ -12,8 +12,10 @@ import { CjsControllerExpressionProgram } from "./CjsControllerExpressionProgram
  * Native is a plain helper: registration and runtime member descriptions serve
  * existing JavaScript bindings, without a native Blue query table. The AST
  * evaluator adapter and its recorded parser gaps remain unchanged.
+ *
+ * @carbon
  */
-@meta.carbon("Tr2ControllerExpression")
+@meta.define("Tr2ControllerExpression")
 export class Tr2ControllerExpression
 {
   /**

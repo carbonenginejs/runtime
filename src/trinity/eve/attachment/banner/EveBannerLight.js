@@ -9,8 +9,10 @@ import { LightData } from "../../lights/LightData.js";
 /**
  * The light one banner contributes, carrying its saturation, light profile and
  * the bone matrix resolved for it each frame.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "EveBannerLight",
   members: [
     [ meta.ATTR, "lightData", meta.PERSISTONLY ],

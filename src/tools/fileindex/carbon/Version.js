@@ -5,6 +5,8 @@ import { CjsSchema, type, meta } from "#schema";
  * `CarbonResources::Version` - a plain major.minor.patch triple, the public
  * form of a document version. VersionInternal is constructed from one, as
  * Carbon converts implicitly.
+ *
+ * @carbon
  */
 export class Version
 {
@@ -33,4 +35,4 @@ export class Version
 CjsSchema.decorateField(Version, "major", type.uint32);
 CjsSchema.decorateField(Version, "minor", type.uint32);
 CjsSchema.decorateField(Version, "patch", type.uint32);
-meta.carbon("Version")(Version);
+meta.define("Version")(Version);

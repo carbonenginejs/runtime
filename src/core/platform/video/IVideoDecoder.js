@@ -12,7 +12,11 @@ import { meta } from "#schema";
 // of Carbon's to port. The browser decoder that stands in its place declares
 // what it replaces at its own site.
 
-/** `IVideoDecoder` - decodes encoded video frames into VideoFrames. */
+/**
+ * `IVideoDecoder` - decodes encoded video frames into VideoFrames.
+ *
+ * @carbon
+ */
 export class IVideoDecoder
 {
   /** `GetDecodedQueue` - the queue decoded frames are published to. */
@@ -39,4 +43,4 @@ export class IVideoDecoder
   }
 }
 
-meta.carbon("IVideoDecoder")(IVideoDecoder);
+meta.define("IVideoDecoder")(IVideoDecoder);

@@ -9,8 +9,10 @@ import { Tr2PerObjectData } from "./Tr2PerObjectData.js";
 /** Cloud2's shared constant block, bound at the native vertex and pixel registers.
  *
  * Carbon: EveChildCloudPerObjectData (trinity/trinity/Eve/SpaceObject/Children/EveChildCloud2.cpp:26)
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "EveChildCloud2PerObjectData",
   chainTo: Tr2PerObjectData
 })

@@ -11,7 +11,11 @@ import { meta } from "#schema";
 // Carbon's to port. In a browser the container is parsed by whatever decodes
 // it, and the class standing in for both declares that at its own site.
 
-/** `IVideoContainerParser` - reads a container and feeds the encoded queues. */
+/**
+ * `IVideoContainerParser` - reads a container and feeds the encoded queues.
+ *
+ * @carbon
+ */
 export class IVideoContainerParser
 {
   /** `IsMetadataAvailable` - whether the track metadata has been read yet. */
@@ -80,4 +84,4 @@ export class IVideoContainerParser
   }
 }
 
-meta.carbon("IVideoContainerParser")(IVideoContainerParser);
+meta.define("IVideoContainerParser")(IVideoContainerParser);

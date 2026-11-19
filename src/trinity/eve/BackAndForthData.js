@@ -9,8 +9,10 @@ import { type } from "#schema";
  * is travelling to, the direction it approaches from, and how far through the
  * trip it is. The behaviour allocates one record per agent and rewrites it on
  * every behaviour update.
+ *
+ * @carbon
  */
-@meta.carbon("BackAndForthData")
+@meta.define("BackAndForthData")
 export class BackAndForthData
 {
   @type.vec3

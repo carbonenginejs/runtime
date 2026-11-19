@@ -16,6 +16,8 @@ import { CjsSchema, type, meta } from "#schema";
 /**
  * A contiguous (startIndex, count) run of mesh groups, as consumed by the shadow
  * and overlay area-block paths.
+ *
+ * @carbon
  */
 export class TriRenderBatchAreaBlock
 {
@@ -79,4 +81,4 @@ export class TriRenderBatchAreaBlock
 CjsSchema.decorateField(TriRenderBatchAreaBlock, "startIndex", type.uint32);
 CjsSchema.decorateField(TriRenderBatchAreaBlock, "count", type.uint32);
 // State: Optimize is TriRenderBatch.cpp:18-60 (merge into sorted unique runs), adapted only in that it also returns the vector.
-meta.carbon("TriRenderBatchAreaBlock")(TriRenderBatchAreaBlock);
+meta.define("TriRenderBatchAreaBlock")(TriRenderBatchAreaBlock);

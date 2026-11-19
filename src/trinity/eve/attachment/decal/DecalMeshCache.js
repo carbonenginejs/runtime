@@ -4,8 +4,12 @@ import { meta } from "#schema";
 import { type } from "#schema";
 import { DecalMeshCacheMeshBuffers } from "./DecalMeshCacheMeshBuffers.js";
 
-/** Stores the per-LOD clipped vertex and index buffers generated for one projected decal. */
-@meta.carbon("DecalMeshCache")
+/**
+ * Stores the per-LOD clipped vertex and index buffers generated for one projected decal.
+ *
+ * @carbon
+ */
+@meta.define("DecalMeshCache")
 export class DecalMeshCache
 {
 

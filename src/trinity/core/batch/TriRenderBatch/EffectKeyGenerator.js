@@ -3,8 +3,12 @@ import { RenderBatchSortType } from "../../../generated/trinityCore/enums.js";
 import { OrderOf } from "./Tr2RenderBatch.js";
 import { meta } from "#schema";
 
-/** Carbon's EffectKeyGenerator batch sorting policy. */
-@meta.carbon("EffectKeyGenerator")
+/**
+ * Carbon's EffectKeyGenerator batch sorting policy.
+ *
+ * @carbon
+ */
+@meta.define("EffectKeyGenerator")
 export class EffectKeyGenerator
 {
   /**

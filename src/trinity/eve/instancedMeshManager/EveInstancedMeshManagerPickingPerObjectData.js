@@ -15,8 +15,10 @@ import { Tr2PerObjectData } from "../../core/rawData/perObjectData/Tr2PerObjectD
  * file-local and our class namespace is flat.
  *
  * Carbon: PickingPerObjectData (trinity/trinity/Eve/EveInstancedMeshManager.cpp:23)
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "EveInstancedMeshManagerPickingPerObjectData",
   chainTo: Tr2PerObjectData
 })

@@ -11,8 +11,10 @@ import { FadeType } from "../EveSpaceObjectAttachmentUtils.js";
  * The light one plane contributes, carrying its saturation, blink rate and
  * phase, fade type, light profile and the bone matrix resolved for it each
  * frame.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "EvePlaneLight",
   members: [
     [ meta.ATTR, "lightData", meta.PERSISTONLY ],

@@ -11,8 +11,10 @@ import { Tr2CurveInterpolation, Tr2CurveTangentType } from "../enums.js";
  * next key, and the tangent-type rule that maintains the tangents.
  * Native 64-bit size 20; offsets and storage types: trinity/trinity/
  * Curves/Tr2CurveScalar.h:54-70; Curves/Tr2CurveScalar.cpp:12-21.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "Tr2CurveScalarKey",
   members: [
     [ meta.ATTR, "time", meta.PERSIST ],

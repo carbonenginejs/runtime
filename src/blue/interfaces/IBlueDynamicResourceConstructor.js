@@ -11,7 +11,11 @@
 // file, because a class is found by its own name.
 import { CjsSchema, meta } from "#schema";
 
-/** `IBlueDynamicResourceConstructor` - builds a resource for a `dynamic:/<name>` path. */
+/**
+ * `IBlueDynamicResourceConstructor` - builds a resource for a `dynamic:/<name>` path.
+ *
+ * @carbon
+ */
 export class IBlueDynamicResourceConstructor
 {
   /**
@@ -38,4 +42,4 @@ export class IBlueDynamicResourceConstructor
 }
 
 CjsSchema.decorateMethod(IBlueDynamicResourceConstructor, "GetResource", meta.abstract);
-meta.carbon("IBlueDynamicResourceConstructor")(IBlueDynamicResourceConstructor);
+meta.define("IBlueDynamicResourceConstructor")(IBlueDynamicResourceConstructor);

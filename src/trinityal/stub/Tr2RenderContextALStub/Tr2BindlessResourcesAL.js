@@ -13,6 +13,8 @@ import { meta } from "#schema";
  * Carbon overloads `Add` for a texture, a buffer and another resource list
  * (h:35-43). JavaScript cannot see which, so each overload is its own method:
  * `Add__TextureAL`, `Add__BufferAL` and `Add__BindlessResourcesAL`.
+ *
+ * @carbon
  */
 export class Tr2BindlessResourcesAL
 {
@@ -76,4 +78,4 @@ export class Tr2BindlessResourcesAL
 }
 
 // State: Clear is Tr2RenderContextStub.h:44-45, empty.
-meta.carbon("Tr2BindlessResourcesAL")(Tr2BindlessResourcesAL);
+meta.define("Tr2BindlessResourcesAL")(Tr2BindlessResourcesAL);

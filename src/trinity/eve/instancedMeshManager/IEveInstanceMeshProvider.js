@@ -7,8 +7,10 @@ import { meta } from "#schema";
  * component interface registered as "InstancedMeshProvider" (h:302). Every
  * frame EveInstancedMeshManager.CollectMeshes asks each registered provider
  * to register what it has not yet registered.
+ *
+ * @carbon
  */
-@meta.carbon("IEveInstanceMeshProvider")
+@meta.define("IEveInstanceMeshProvider")
 export class IEveInstanceMeshProvider
 {
 

@@ -6,7 +6,11 @@ import { meta } from "#schema";
 // One decoded audio frame. As with VideoFrame, Carbon allocates the samples
 // immediately after the struct; a typed array is that allocation here.
 
-/** `PcmFrame` - decoded interleaved PCM an audio sink consumes. */
+/**
+ * `PcmFrame` - decoded interleaved PCM an audio sink consumes.
+ *
+ * @carbon
+ */
 export class PcmFrame
 {
   /** Presentation time, in the media clock's units. */
@@ -35,4 +39,4 @@ export class PcmFrame
   }
 }
 
-meta.carbon("PcmFrame")(PcmFrame);
+meta.define("PcmFrame")(PcmFrame);

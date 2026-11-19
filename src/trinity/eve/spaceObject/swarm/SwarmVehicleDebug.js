@@ -4,8 +4,12 @@ import { meta } from "#schema";
 import { type } from "#schema";
 import { vec3 } from "#math/vec3";
 
-/** SwarmVehicleDebug (eve/spaceObject/swarm) - generated from schema shapeHash f53e5a64.... */
-@meta.carbon("SwarmVehicleDebug")
+/**
+ * SwarmVehicleDebug (eve/spaceObject/swarm) - generated from schema shapeHash f53e5a64....
+ *
+ * @carbon
+ */
+@meta.define("SwarmVehicleDebug")
 export class SwarmVehicleDebug
 {
 

@@ -438,8 +438,10 @@ export class Tr2VariableStore
  * Tr2VariableStore.js is loaded first.
  *
  * Carbon: Tr2GlobalVariableStore (trinity/trinity/Tr2VariableStore.cpp:450)
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "Tr2GlobalVariableStore",
   chainTo: Tr2VariableStore
 })

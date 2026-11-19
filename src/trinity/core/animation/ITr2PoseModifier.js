@@ -8,8 +8,10 @@ import { meta } from "#schema";
  * freshly sampled pose. First implementor upstream is EveChildTurret;
  * character look-at/IK fixups implement THIS rather than inventing a
  * parallel hook.
+ *
+ * @carbon
  */
-@meta.carbon("ITr2PoseModifier")
+@meta.define("ITr2PoseModifier")
 export class ITr2PoseModifier
 {
 

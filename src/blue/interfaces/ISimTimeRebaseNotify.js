@@ -11,7 +11,11 @@
 // `RegisterForSimTimeRebase`, which has seven call sites in Carbon.
 import { CjsSchema, meta } from "#schema";
 
-/** `ISimTimeRebaseNotify` - told when the simulation clock is moved, per blue/include/IBlueOS.h:267. */
+/**
+ * `ISimTimeRebaseNotify` - told when the simulation clock is moved, per blue/include/IBlueOS.h:267.
+ *
+ * @carbon
+ */
 export class ISimTimeRebaseNotify
 {
   /**
@@ -26,4 +30,4 @@ export class ISimTimeRebaseNotify
 
 CjsSchema.decorateMethod(ISimTimeRebaseNotify, "OnSimClockRebase", meta.abstract);
 
-meta.carbon("ISimTimeRebaseNotify")(ISimTimeRebaseNotify);
+meta.define("ISimTimeRebaseNotify")(ISimTimeRebaseNotify);

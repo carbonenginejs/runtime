@@ -58,7 +58,11 @@ function comparePaths(left, right)
     return a.length - b.length;
 }
 
-/** `CarbonResources::ResourceInfo` - one resource record in a group. */
+/**
+ * `CarbonResources::ResourceInfo` - one resource record in a group.
+ *
+ * @carbon
+ */
 export class ResourceInfo
 {
     _relativePath = new DocumentParameter(Parameter.RELATIVE_PATH, ResourceInfo.typeId());
@@ -684,4 +688,4 @@ export class ResourceInfo
     }
 }
 
-meta.carbon("ResourceInfo")(ResourceInfo);
+meta.define("ResourceInfo")(ResourceInfo);

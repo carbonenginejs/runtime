@@ -17,6 +17,8 @@ const CENTER_SCRATCH = vec3.create();
 /**
  * Carbon TriFrustumOrtho (TriFrustumOrtho.h:9-27): orthographic shadow frustum
  * as view matrix + view-space bounds.
+ *
+ * @carbon
  */
 export class TriFrustumOrtho
 {
@@ -232,4 +234,4 @@ CjsSchema.decorateField(TriFrustumOrtho, "boundsMin", type.vec3);
 CjsSchema.decorateField(TriFrustumOrtho, "boundsMax", type.vec3);
 // States: TriFrustumOrtho.cpp:7-130. IsSphereVisibleIgnoreFarPlane and SphereTestIgnoreFarPlane are adapted: Carbon takes (center, radius) and a
 // CcpMath::Sphere; these also accept a packed vec4.
-meta.carbon("TriFrustumOrtho")(TriFrustumOrtho);
+meta.define("TriFrustumOrtho")(TriFrustumOrtho);

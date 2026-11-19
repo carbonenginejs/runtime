@@ -4,7 +4,11 @@ import { S_DOCUMENT_VERSION } from "./enums.js";
 import { VersionInternal } from "./VersionInternal.js";
 import { CjsSchema, type, meta } from "#schema";
 
-/** Native export parameters plus the host-owned writer adaptation. */
+/**
+ * Native export parameters plus the host-owned writer adaptation.
+ *
+ * @carbon
+ */
 export class ResourceGroupExportToFileParams
 {
     filename = "ResourceGroup.yaml";
@@ -18,4 +22,4 @@ export class ResourceGroupExportToFileParams
 }
 
 CjsSchema.decorateField(ResourceGroupExportToFileParams, "filename", type.string);
-meta.carbon("ResourceGroupExportToFileParams")(ResourceGroupExportToFileParams);
+meta.define("ResourceGroupExportToFileParams")(ResourceGroupExportToFileParams);

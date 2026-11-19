@@ -5,8 +5,12 @@ import { type } from "#schema";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 
-/** Packed per-object interior light record for shader-facing data. */
-@meta.carbon("Tr2InteriorPerObjectLightData")
+/**
+ * Packed per-object interior light record for shader-facing data.
+ *
+ * @carbon
+ */
+@meta.define("Tr2InteriorPerObjectLightData")
 export class Tr2InteriorPerObjectLightData
 {
 

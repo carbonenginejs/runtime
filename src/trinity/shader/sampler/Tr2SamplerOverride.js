@@ -10,8 +10,10 @@ import { TextureAddressMode, TextureFilter } from "#consts/render-context";
  * The owner retains its separate legacy signed scalar-input coercion.
  * Native 64-bit size 56; offsets and storage types: trinity/trinity/
  * Shader/Tr2Effect.h:23-37; Shader/Tr2Effect.cpp:84-95 (including sampler storage at 40..55).
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "Tr2SamplerOverride",
   members: [
     [ meta.ATTR, "name", meta.PERSIST ],

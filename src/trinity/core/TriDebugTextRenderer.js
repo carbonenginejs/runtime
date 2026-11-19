@@ -57,8 +57,10 @@ function FormatTruncated(msg, args)
  * No own teardown hook: Carbon's destructor (TriDebugTextRenderer.cpp:49-62) deletes Win32 GDI objects and
  * decrements a stats counter; this port is the non-Win32 baked-bitmap path and keeps no counter. The
  * Tr2DeviceResource hook still unregisters it.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "TriDebugTextRenderer",
   inherit: [ Tr2DeviceResource ]
 })

@@ -9,7 +9,11 @@ import { meta } from "#schema";
 
 import { Tr2LoadAction, Tr2StoreAction } from "../../global/consts/renderContext/index.js";
 
-/** How a pass treats one colour attachment. */
+/**
+ * How a pass treats one colour attachment.
+ *
+ * @carbon
+ */
 export class Tr2ColorAttachment
 {
   /** What the pass does with the existing colour. */
@@ -34,4 +38,4 @@ export class Tr2ColorAttachment
   }
 }
 
-meta.carbon("Tr2ColorAttachment")(Tr2ColorAttachment);
+meta.define("Tr2ColorAttachment")(Tr2ColorAttachment);

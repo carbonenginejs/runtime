@@ -9,8 +9,10 @@ import { LightData } from "../../lights/LightData.js";
 /**
  * The light one haze item contributes, carrying its booster-gain influence flag,
  * light profile and the bone matrix resolved for it each frame.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "EveHazeSetLight",
   members: [
     [ meta.ATTR, "lightData", meta.PERSISTONLY ],

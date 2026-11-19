@@ -6,8 +6,10 @@ import { vec3 } from "#math/vec3";
 
 /** EveChildInstanceTransform (eve/child) - generated from schema shapeHash 9e0ec0c7.... * Native 64-bit size 44; offsets and storage types: trinity/trinity/
  * Eve/SpaceObject/Children/EveChildInstanceContainer.h; Eve/SpaceObject/Children/EveChildInstanceContainer.cpp:13-19.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "EveChildInstanceTransform",
   members: [
     [ meta.ATTR, "scale", meta.PERSIST ],

@@ -3,7 +3,11 @@
 import { CjsSchema, type, meta } from "#schema";
 import { vec3 } from "#math/vec3";
 
-/** Data record mirroring Carbon's geometry area block: a named draw range with bounds, joint bindings, skinning/morph flags, and ray-tracing structure references. */
+/**
+ * Data record mirroring Carbon's geometry area block: a named draw range with bounds, joint bindings, skinning/morph flags, and ray-tracing structure references.
+ *
+ * @carbon
+ */
 export class TriGeometryResAreaData
 {
 
@@ -59,4 +63,4 @@ CjsSchema.decorateField(TriGeometryResAreaData, "jointBindings", type.int32.arra
 CjsSchema.decorateField(TriGeometryResAreaData, "staticBlas", type.rawStruct("Tr2RtBottomLevelAccelerationStructureAL"));
 CjsSchema.decorateField(TriGeometryResAreaData, "isSkinned", type.boolean);
 CjsSchema.decorateField(TriGeometryResAreaData, "isMorphed", type.boolean);
-meta.carbon("TriGeometryResAreaData")(TriGeometryResAreaData);
+meta.define("TriGeometryResAreaData")(TriGeometryResAreaData);

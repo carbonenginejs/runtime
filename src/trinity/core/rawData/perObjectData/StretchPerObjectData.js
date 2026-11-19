@@ -23,8 +23,10 @@ import { meta } from "#schema";
 
 /**
  * A stretch's endpoint and effect block, bound to both registers.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "StretchPerObjectData",
   chainTo: Tr2PerObjectData
 })

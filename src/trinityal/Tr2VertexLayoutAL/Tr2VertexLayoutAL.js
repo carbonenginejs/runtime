@@ -41,7 +41,11 @@ const nullLayout = {
 };
 
 
-/** A vertex layout value sharing one backend implementation. */
+/**
+ * A vertex layout value sharing one backend implementation.
+ *
+ * @carbon
+ */
 export class Tr2VertexLayoutAL
 {
   /** m_layout: the shared implementation record; `nullLayout` until created. */
@@ -156,4 +160,4 @@ export class Tr2VertexLayoutAL
   }
 }
 
-meta.carbon("Tr2VertexLayoutAL")(Tr2VertexLayoutAL);
+meta.define("Tr2VertexLayoutAL")(Tr2VertexLayoutAL);

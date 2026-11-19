@@ -9,8 +9,10 @@ import { type } from "#schema";
  * sought, the position and direction of the approach, and whether the agent has
  * spawned and arrived. The behaviour allocates one record per agent and rewrites
  * it on every behaviour update.
+ *
+ * @carbon
  */
-@meta.carbon("SeekTargetData")
+@meta.define("SeekTargetData")
 export class SeekTargetData
 {
   @type.int32

@@ -8,7 +8,11 @@
 import { CjsSchema, type, meta } from "#schema";
 import { mat4 } from "#math";
 
-/** Data record mirroring Carbon's per-mesh decal block: an index-buffer allocation reference, a LOD mask, and the per-LOD decal ranges. */
+/**
+ * Data record mirroring Carbon's per-mesh decal block: an index-buffer allocation reference, a LOD mask, and the per-LOD decal ranges.
+ *
+ * @carbon
+ */
 export class MeshDecalData
 {
 
@@ -37,4 +41,4 @@ CjsSchema.decorateField(MeshDecalData, "inverseDecalMatrix", type.mat4);
 CjsSchema.decorateField(MeshDecalData, "indexBuffer", type.object.embed("Tr2SuballocatedBufferAllocation"));
 CjsSchema.decorateField(MeshDecalData, "lodMask", type.uint32);
 CjsSchema.decorateField(MeshDecalData, "lods", type.object.embed.array("MeshDecalLodData"));
-meta.carbon("MeshDecalData")(MeshDecalData);
+meta.define("MeshDecalData")(MeshDecalData);

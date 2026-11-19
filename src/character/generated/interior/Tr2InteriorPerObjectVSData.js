@@ -6,8 +6,12 @@ import { mat4 } from "#math/mat4";
 import { vec2 } from "#math/vec2";
 import { vec4 } from "#math/vec4";
 
-/** Per-object interior vertex-stage data containing world and UV transforms. */
-@meta.carbon("Tr2InteriorPerObjectVSData")
+/**
+ * Per-object interior vertex-stage data containing world and UV transforms.
+ *
+ * @carbon
+ */
+@meta.define("Tr2InteriorPerObjectVSData")
 export class Tr2InteriorPerObjectVSData
 {
 

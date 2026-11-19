@@ -5,7 +5,11 @@ import { meta } from "#schema";
 
 import { AudActionRecord } from "./AudActionRecord.js";
 
-/** Records one event post with time, emitter, playing, event, and name identities. */
+/**
+ * Records one event post with time, emitter, playing, event, and name identities.
+ *
+ * @carbon
+ */
 export class AudActionRecordPostEvent extends AudActionRecord
 {
 
@@ -47,7 +51,7 @@ export class AudActionRecordPostEvent extends AudActionRecord
 
 }
 
-meta.carbon({
+meta.define({
   name: "AudActionRecordPostEvent",
   chainTo: AudActionRecord
 })(AudActionRecordPostEvent);

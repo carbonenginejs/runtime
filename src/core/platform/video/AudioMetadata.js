@@ -9,7 +9,11 @@ import { meta } from "#schema";
 // to one field here and the copying is the caller's business - the same
 // flattening `MetalRenderPassHint` records in the abstraction layer.
 
-/** `AudioMetadata` - what a container parser reports about the audio track. */
+/**
+ * `AudioMetadata` - what a container parser reports about the audio track.
+ *
+ * @carbon
+ */
 export class AudioMetadata
 {
   /** `AudioMetadata::Codec` (Metadata.h:33-37). */
@@ -46,4 +50,4 @@ export class AudioMetadata
   }
 }
 
-meta.carbon("AudioMetadata")(AudioMetadata);
+meta.define("AudioMetadata")(AudioMetadata);

@@ -15,8 +15,9 @@ import { CjsSchema, meta } from "#schema";
  * contract concrete accumulators implement.
  *
  * @abstract
+ * @carbon
  */
-@meta.carbon("ITriRenderBatchAccumulator")
+@meta.define("ITriRenderBatchAccumulator")
 @be.abstract
 export class ITriRenderBatchAccumulator
 {

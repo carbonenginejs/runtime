@@ -19,8 +19,10 @@ import { meta, type } from "#schema";
  * default constructor.
  *
  * Carbon: EllipseVertex (trinity/trinity/Eve/UI/EveEllipseSet.cpp:18)
+ *
+ * @carbon
  */
-@meta.carbon("EveEllipseSetEllipseVertex")
+@meta.define("EveEllipseSetEllipseVertex")
 export class EveEllipseSetEllipseVertex
 {
 

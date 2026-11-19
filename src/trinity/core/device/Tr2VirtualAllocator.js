@@ -5,6 +5,7 @@ import { CjsSchema, type, meta } from "#schema";
 /**
  * Allocates aligned virtual byte ranges, reclaiming frees and expanding by reserved blocks.
  * @adapted No own teardown hook: native Tr2VirtualAllocator.cpp:59-63 clears/destroys a VMA virtual block; this port acquires no VMA handle and stores only GC-owned span/reservation records (header:41-49).
+ * @carbon
  */
 export class Tr2VirtualAllocator
 {
@@ -183,4 +184,4 @@ CjsSchema.decorateField(Tr2VirtualAllocator, "_blockSize", type.uint64);
 CjsSchema.decorateField(Tr2VirtualAllocator, "_maxSize", type.uint64);
 CjsSchema.decorateField(Tr2VirtualAllocator, "_currentSize", type.uint64);
 CjsSchema.decorateField(Tr2VirtualAllocator, "_allocatedMemory", type.uint64);
-meta.carbon("Tr2VirtualAllocator")(Tr2VirtualAllocator);
+meta.define("Tr2VirtualAllocator")(Tr2VirtualAllocator);

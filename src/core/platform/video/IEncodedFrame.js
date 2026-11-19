@@ -8,7 +8,11 @@ import { meta } from "#schema";
 // through out-parameters and report success; out-parameters become the return
 // value here, and "no frame" is null.
 
-/** `IEncodedFrame` - one encoded frame from a container parser. */
+/**
+ * `IEncodedFrame` - one encoded frame from a container parser.
+ *
+ * @carbon
+ */
 export class IEncodedFrame
 {
   /** `GetFrameCount` - how many sub-frames this packet holds. */
@@ -58,4 +62,4 @@ export class IEncodedFrame
   }
 }
 
-meta.carbon("IEncodedFrame")(IEncodedFrame);
+meta.define("IEncodedFrame")(IEncodedFrame);

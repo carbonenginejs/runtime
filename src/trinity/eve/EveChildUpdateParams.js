@@ -10,8 +10,10 @@ import { type } from "#schema";
  * the parent references, the parent's bone array, the child's world placement,
  * and the owner's motion and activation state. Rebuilt by the parent for each
  * child update, so nothing in it survives the call.
+ *
+ * @carbon
  */
-@meta.carbon("EveChildUpdateParams")
+@meta.define("EveChildUpdateParams")
 export class EveChildUpdateParams
 {
   @type.object.weak("IEveSpaceObject2")

@@ -4,8 +4,12 @@ import { meta } from "#schema";
 import { type } from "#schema";
 import { Tr2ConstantBufferAL } from "../../../trinityal/Tr2ConstantBufferAL/index.js";
 
-/** Organizes one shader stage's constants, parameters, textures, UAVs, and CPU-side constant mirror. */
-@meta.carbon("Tr2MaterialStageInput")
+/**
+ * Organizes one shader stage's constants, parameters, textures, UAVs, and CPU-side constant mirror.
+ *
+ * @carbon
+ */
+@meta.define("Tr2MaterialStageInput")
 export class Tr2MaterialStageInput
 {
 

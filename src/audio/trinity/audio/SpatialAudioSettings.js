@@ -5,8 +5,10 @@ import { meta } from "#schema";
 /**
  * Retains Carbon spatial-audio initialization defaults and getter/setter
  * semantics for manager and injected-backend use.
+ *
+ * @carbon
  */
-@meta.carbon("SpatialAudioSettings")
+@meta.define("SpatialAudioSettings")
 export class SpatialAudioSettings
 {
 

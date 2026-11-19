@@ -19,8 +19,10 @@ import { meta } from "#schema";
 
 /**
  * A decal's vertex and pixel blocks.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "EveDecalPerObjectData",
   chainTo: Tr2PerObjectData
 })

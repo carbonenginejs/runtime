@@ -35,7 +35,11 @@ export const Parameter = Object.freeze({
     REMOVED_RESOURCE_RELATIVE_PATHS: 19
 });
 
-/** `ParameterInfo` - a parameter's wire tag, the constructs it appears in, and whether it is optional. */
+/**
+ * `ParameterInfo` - a parameter's wire tag, the constructs it appears in, and whether it is optional.
+ *
+ * @carbon
+ */
 export class ParameterInfo
 {
     id = 0;
@@ -181,4 +185,4 @@ const PARAMETERS = new Map([
 CjsSchema.decorateField(ParameterInfo, "id", type.int32, type.enum(Parameter));
 CjsSchema.decorateField(ParameterInfo, "tag", type.string);
 CjsSchema.decorateField(ParameterInfo, "isOptional", type.boolean);
-meta.carbon("ParameterInfo")(ParameterInfo);
+meta.define("ParameterInfo")(ParameterInfo);

@@ -5,7 +5,11 @@ import { meta } from "#schema";
 
 import { AudActionRecord } from "./AudActionRecord.js";
 
-/** Records one global audio state-group change. */
+/**
+ * Records one global audio state-group change.
+ *
+ * @carbon
+ */
 export class AudActionRecordSetState extends AudActionRecord
 {
 
@@ -39,7 +43,7 @@ export class AudActionRecordSetState extends AudActionRecord
 
 }
 
-meta.carbon({
+meta.define({
   name: "AudActionRecordSetState",
   chainTo: AudActionRecord
 })(AudActionRecordSetState);

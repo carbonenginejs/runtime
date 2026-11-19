@@ -9,8 +9,10 @@ import { LightData } from "../../lights/LightData.js";
 /**
  * The spot light one spotlight item contributes, carrying its booster-gain
  * influence flag, light profile and the bone matrix resolved for it each frame.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "EveSpotlightLight",
   members: [
     [ meta.ATTR, "lightData", meta.PERSISTONLY ],

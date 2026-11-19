@@ -85,8 +85,10 @@ function AddFaceToTree(node, face, spherical)
  *
  * No own teardown hook: Carbon's destructor (Eve/UI/EveSpherePinIndexTree.cpp:423-436) only frees the tree
  * nodes and face array, which are GC-owned objects here.
+ *
+ * @carbon
  */
-@meta.carbon("EveSpherePinIndexTree")
+@meta.define("EveSpherePinIndexTree")
 export class EveSpherePinIndexTree
 {
   granny = null;

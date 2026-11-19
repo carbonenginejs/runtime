@@ -39,7 +39,11 @@ const nullSampler = {
 };
 
 
-/** A sampler state value sharing one factory-owned backend implementation. */
+/**
+ * A sampler state value sharing one factory-owned backend implementation.
+ *
+ * @carbon
+ */
 export class Tr2SamplerStateAL
 {
   /** m_sampler: the shared implementation; `nullSampler` until created. */
@@ -167,4 +171,4 @@ export class Tr2SamplerStateAL
   }
 }
 
-meta.carbon("Tr2SamplerStateAL")(Tr2SamplerStateAL);
+meta.define("Tr2SamplerStateAL")(Tr2SamplerStateAL);

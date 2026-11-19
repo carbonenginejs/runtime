@@ -41,7 +41,11 @@ const nullFence = {
 };
 
 
-/** A fence value sharing one backend implementation. */
+/**
+ * A fence value sharing one backend implementation.
+ *
+ * @carbon
+ */
 export class Tr2FenceAL
 {
   /** m_fence: the shared implementation record; `nullFence` until created. */
@@ -189,4 +193,4 @@ export class Tr2FenceAL
   }
 }
 
-meta.carbon("Tr2FenceAL")(Tr2FenceAL);
+meta.define("Tr2FenceAL")(Tr2FenceAL);

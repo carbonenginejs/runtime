@@ -4,8 +4,12 @@ import { meta } from "#schema";
 import { type } from "#schema";
 import { vec3 } from "#math/vec3";
 
-/** Stores vertices, indices, and bounds for Carbon audio geometry data. */
-@meta.carbon("Tr2AudGeometryData")
+/**
+ * Stores vertices, indices, and bounds for Carbon audio geometry data.
+ *
+ * @carbon
+ */
+@meta.define("Tr2AudGeometryData")
 export class Tr2AudGeometryData
 {
 

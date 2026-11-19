@@ -8,8 +8,12 @@ import { Tr2RenderUtils } from "../../../trinity/core/Tr2RenderUtils.js";
 import { PER_OBJECT_VS } from "../../../trinity/core/Tr2Renderer.js";
 import { Tr2PerObjectDataSkinned, TR2_MAX_BONES_PER_MESHAREA } from "./Tr2PerObjectDataSkinned.js";
 
-/** A mesh area's copied joint palette and reference to its object's shared data. */
-@meta.carbon({
+/**
+ * A mesh area's copied joint palette and reference to its object's shared data.
+ *
+ * @carbon
+ */
+@meta.define({
   name: "Tr2PerAreaDataSkinned",
   chainTo: Tr2PerObjectData
 })

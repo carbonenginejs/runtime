@@ -5,7 +5,11 @@ import { ShaderType } from "#consts/render-context";
 
 export const MAX_RESOURCES_IN_STAGE = 32;
 
-/** Stage/register to dense resource index, with counts spanning all stages. */
+/**
+ * Stage/register to dense resource index, with counts spanning all stages.
+ *
+ * @carbon
+ */
 export class Tr2RegisterMapAL
 {
   static MAX_RESOURCES_IN_STAGE = MAX_RESOURCES_IN_STAGE;
@@ -80,4 +84,4 @@ export class Tr2RegisterMapAL
   }
 }
 
-meta.carbon("Tr2RegisterMapAL")(Tr2RegisterMapAL);
+meta.define("Tr2RegisterMapAL")(Tr2RegisterMapAL);

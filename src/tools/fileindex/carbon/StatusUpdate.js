@@ -2,7 +2,11 @@
 import { CjsSchema, type, meta } from "#schema";
 import { StatusProgressType } from "./enums.js";
 
-/** `CarbonResources::StatusUpdate` - the last update a status scope reported. */
+/**
+ * `CarbonResources::StatusUpdate` - the last update a status scope reported.
+ *
+ * @carbon
+ */
 export class StatusUpdate
 {
     statusProgressType = StatusProgressType.UNBOUNDED;
@@ -18,4 +22,4 @@ CjsSchema.decorateField(StatusUpdate, "statusProgressType", type.int32, type.enu
 CjsSchema.decorateField(StatusUpdate, "progress", type.float32);
 CjsSchema.decorateField(StatusUpdate, "percentageSizeOfJob", type.float32);
 CjsSchema.decorateField(StatusUpdate, "info", type.string);
-meta.carbon("StatusUpdate")(StatusUpdate);
+meta.define("StatusUpdate")(StatusUpdate);

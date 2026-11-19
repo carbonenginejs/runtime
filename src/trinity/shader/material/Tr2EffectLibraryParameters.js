@@ -6,8 +6,12 @@ import { type } from "#schema";
 import { Tr2ResourceSetAL, Tr2ResourceSetDescriptionAL } from "../../../trinityal/Tr2ResourceSetAL/index.js";
 import { Tr2MaterialStageInput } from "./Tr2MaterialStageInput.js";
 
-/** Collects one effect library's local and global stage inputs, rerouted parameters, and resource-set state. */
-@meta.carbon("Tr2EffectLibraryParameters")
+/**
+ * Collects one effect library's local and global stage inputs, rerouted parameters, and resource-set state.
+ *
+ * @carbon
+ */
+@meta.define("Tr2EffectLibraryParameters")
 export class Tr2EffectLibraryParameters
 {
 

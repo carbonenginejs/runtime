@@ -9,7 +9,11 @@
 import { meta } from "#schema";
 import { VersionedParameter } from "./VersionedParameter.js";
 
-/** `DocumentParameter<T>` - a versioned field holding an optional value. */
+/**
+ * `DocumentParameter<T>` - a versioned field holding an optional value.
+ *
+ * @carbon
+ */
 export class DocumentParameter extends VersionedParameter
 {
     _value = undefined;
@@ -47,7 +51,7 @@ export class DocumentParameter extends VersionedParameter
     }
 }
 
-meta.carbon({
+meta.define({
     name: "DocumentParameter",
     chainTo: VersionedParameter
 })(DocumentParameter);

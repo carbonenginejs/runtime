@@ -20,8 +20,10 @@ import { meta } from "#schema";
 
 /**
  * A sphere pin's transform, position, rotation and colour, bound to both registers.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "EveSpherePinPerObjectData",
   chainTo: Tr2PerObjectData
 })

@@ -9,8 +9,10 @@ import { meta, type } from "#schema";
  * index, as stored inside a locator set.
  * Native 64-bit size 48; offsets and storage types: trinity/trinity/
  * Eve/SpaceObject/Utils/EveLocatorSets.h:10-17; Eve/SpaceObject/Utils/EveLocatorSets.cpp:32-39.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "Locator",
   members: [
     [ meta.ATTR, "position", meta.PERSIST ],

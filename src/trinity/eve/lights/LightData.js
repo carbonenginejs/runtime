@@ -32,8 +32,10 @@ const TRI_2PI = Math.fround(6.283185307);
  * m_lightGroupData, EveSmartLightPointLight.h:41; the attachment sets' light
  * structs, e.g. EveBannerSet.h:34) and map their Blue attributes into its
  * members.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "LightData",
   members: [
     [ meta.ATTR, "position", meta.PERSISTONLY ],

@@ -1,7 +1,11 @@
 // Source: resources/src/StatusSettings.h:17-21
 import { CjsSchema, type, meta } from "#schema";
 
-/** `CarbonResources::StatusReturn` - overall progress and the scale a nested scope contributes. */
+/**
+ * `CarbonResources::StatusReturn` - overall progress and the scale a nested scope contributes.
+ *
+ * @carbon
+ */
 export class StatusReturn
 {
     progress = 0;
@@ -21,4 +25,4 @@ export class StatusReturn
 
 CjsSchema.decorateField(StatusReturn, "progress", type.float32);
 CjsSchema.decorateField(StatusReturn, "scale", type.float32);
-meta.carbon("StatusReturn")(StatusReturn);
+meta.define("StatusReturn")(StatusReturn);

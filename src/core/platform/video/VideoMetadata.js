@@ -6,7 +6,11 @@ import { meta } from "#schema";
 // Video stream metadata. Carbon's constructor defaults every field, so a
 // default instance is `OTHER, 0, 0, false`.
 
-/** `VideoMetadata` - what a container parser reports about the video track. */
+/**
+ * `VideoMetadata` - what a container parser reports about the video track.
+ *
+ * @carbon
+ */
 export class VideoMetadata
 {
   /** `VideoMetadata::Codec` (Metadata.h:13-18). */
@@ -39,4 +43,4 @@ export class VideoMetadata
   }
 }
 
-meta.carbon("VideoMetadata")(VideoMetadata);
+meta.define("VideoMetadata")(VideoMetadata);

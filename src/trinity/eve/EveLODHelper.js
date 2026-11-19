@@ -6,8 +6,12 @@ import { Tr2Lod } from "#consts/trinity";
 
 export { Tr2Lod };
 
-/** Carbon's stateless LOD decision helper. */
-@meta.carbon("EveLODHelper")
+/**
+ * Carbon's stateless LOD decision helper.
+ *
+ * @carbon
+ */
+@meta.define("EveLODHelper")
 export class EveLODHelper
 {
   static lowUpdateRate = 1;

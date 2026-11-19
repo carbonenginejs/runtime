@@ -28,8 +28,9 @@ function Align(offset, alignment)
  * Carbon's out-parameter.
  *
  * @abstract
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "Tr2DynamicRingBuffer",
   inherit: [ Tr2DeviceResource ]
 })

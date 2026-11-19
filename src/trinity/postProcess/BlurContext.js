@@ -5,8 +5,12 @@ import { type } from "#schema";
 import { BlurChannel, BlurFinalize, BlurProcess, BlurType } from "../generated/postProcess/enums.js";
 
 
-/** Describes one post-process blur variant and produces its stable cache key from type, channel, processing, and finalization modes. */
-@meta.carbon("BlurContext")
+/**
+ * Describes one post-process blur variant and produces its stable cache key from type, channel, processing, and finalization modes.
+ *
+ * @carbon
+ */
+@meta.define("BlurContext")
 export class BlurContext
 {
 

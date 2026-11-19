@@ -54,7 +54,11 @@ const nullCB = {
 };
 
 
-/** A constant buffer value sharing one backend implementation. */
+/**
+ * A constant buffer value sharing one backend implementation.
+ *
+ * @carbon
+ */
 export class Tr2ConstantBufferAL
 {
   /** m_buffer: the shared implementation record; `nullCB` until created. */
@@ -238,4 +242,4 @@ export class Tr2ConstantBufferAL
   }
 }
 
-meta.carbon("Tr2ConstantBufferAL")(Tr2ConstantBufferAL);
+meta.define("Tr2ConstantBufferAL")(Tr2ConstantBufferAL);

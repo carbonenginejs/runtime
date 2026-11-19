@@ -2,7 +2,11 @@
 import { CallbackSettings } from "./CallbackSettings.js";
 import { meta } from "#schema";
 
-/** CarbonResources::ResourceGroupMergeParams native parameter aggregate. */
+/**
+ * CarbonResources::ResourceGroupMergeParams native parameter aggregate.
+ *
+ * @carbon
+ */
 export class ResourceGroupMergeParams
 {
     resourceGroupToMerge = null;
@@ -10,4 +14,4 @@ export class ResourceGroupMergeParams
     callbackSettings = new CallbackSettings();
 }
 
-meta.carbon("ResourceGroupMergeParams")(ResourceGroupMergeParams);
+meta.define("ResourceGroupMergeParams")(ResourceGroupMergeParams);

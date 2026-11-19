@@ -47,7 +47,11 @@ const nullShader = {
 };
 
 
-/** A shader value sharing one backend implementation. */
+/**
+ * A shader value sharing one backend implementation.
+ *
+ * @carbon
+ */
 export class Tr2ShaderAL
 {
   /** m_shader: the shared implementation record; `nullShader` until created. */
@@ -227,4 +231,4 @@ export class Tr2ShaderAL
   }
 }
 
-meta.carbon("Tr2ShaderAL")(Tr2ShaderAL);
+meta.define("Tr2ShaderAL")(Tr2ShaderAL);

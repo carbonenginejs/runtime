@@ -5,8 +5,12 @@ import { vec4 } from "#math/vec4";
 import { type } from "#schema";
 
 
-/** One line in an EveLineSet: two endpoints, each with its own colour. */
-@meta.carbon("EveLineData")
+/**
+ * One line in an EveLineSet: two endpoints, each with its own colour.
+ *
+ * @carbon
+ */
+@meta.define("EveLineData")
 export class EveLineData
 {
   @type.vec3

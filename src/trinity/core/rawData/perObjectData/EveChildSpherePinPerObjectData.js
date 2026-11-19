@@ -20,8 +20,10 @@ import { meta } from "#schema";
 
 /**
  * The child sphere pin's block, bound to both registers.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "EveChildSpherePinPerObjectData",
   chainTo: Tr2PerObjectData
 })

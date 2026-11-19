@@ -16,6 +16,8 @@ import { TriRenderBatchAreaBlock } from "./TriRenderBatchAreaBlock.js";
 /**
  * Groups the area blocks that draw with one shared shader material on the shadow
  * and overlay path.
+ *
+ * @carbon
  */
 export class TriRenderBatchAreaBlocksWithSharedMaterial extends TriRenderBatchAreaBlock
 {
@@ -55,7 +57,7 @@ export class TriRenderBatchAreaBlocksWithSharedMaterial extends TriRenderBatchAr
 CjsSchema.decorateField(TriRenderBatchAreaBlocksWithSharedMaterial, "shaderMaterial", type.object.ref("Tr2Effect"));
 CjsSchema.decorateField(TriRenderBatchAreaBlocksWithSharedMaterial, "areaBlockVector", type.object.embed.array(TriRenderBatchAreaBlock));
 // States: TriRenderBatch.cpp:61-73, statement for statement.
-meta.carbon({
+meta.define({
   name: "TriRenderBatchAreaBlocksWithSharedMaterial",
   chainTo: TriRenderBatchAreaBlock
 })(TriRenderBatchAreaBlocksWithSharedMaterial);

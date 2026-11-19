@@ -5,7 +5,11 @@ import { StatusSettings } from "./StatusSettings.js";
 import { StatusProgressType } from "./enums.js";
 import { meta } from "#schema";
 
-/** Carbon resource-group facade, preserving its separately owned nested implementation. */
+/**
+ * Carbon resource-group facade, preserving its separately owned nested implementation.
+ *
+ * @carbon
+ */
 export class ResourceGroup
 {
     static ResourceGroupImpl = ResourceGroupImpl;
@@ -160,4 +164,4 @@ export class ResourceGroup
 }
 
 
-meta.carbon("ResourceGroup")(ResourceGroup);
+meta.define("ResourceGroup")(ResourceGroup);

@@ -16,6 +16,8 @@ import { meta } from "#schema";
  * Carbon's `SolidColorTextureConstructor`: builds the texture a
  * `dynamic:/color/<query>` path names. TriTextureRes.Initialize recognises the
  * prefix and rasterizes the colour itself.
+ *
+ * @carbon
  */
 export class SolidColorTextureConstructor extends IBlueDynamicResourceConstructor
 {
@@ -56,7 +58,7 @@ export function RegisterSolidColorTexture(resourceManager)
   return resourceManager;
 }
 
-meta.carbon({
+meta.define({
   name: "SolidColorTextureConstructor",
   chainTo: IBlueDynamicResourceConstructor
 })(SolidColorTextureConstructor);

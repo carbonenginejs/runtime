@@ -8,8 +8,12 @@ import { Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
 import { Tr2DynamicRingBuffer } from "./Tr2DynamicRingBuffer.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 
-/** Carbon `Tr2RingVertexBuffer`: the ring as a vertex buffer. */
-@meta.carbon({
+/**
+ * Carbon `Tr2RingVertexBuffer`: the ring as a vertex buffer.
+ *
+ * @carbon
+ */
+@meta.define({
   name: "Tr2RingVertexBuffer",
   chainTo: Tr2DynamicRingBuffer
 })

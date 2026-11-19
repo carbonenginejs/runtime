@@ -44,8 +44,10 @@ const SYSTEM_BONE_SKELETON_NAMES = Object.freeze([
  * "apply this quat after the original one" `rotation * delta` maps to
  * gl-matrix `quat.multiply(out, delta, rotation)` - the aiming delta goes in
  * the FIRST operand. The matrix operand-swap rule does NOT apply here.
+ *
+ * @carbon
  */
-@meta.carbon("EveTurretAiming")
+@meta.define("EveTurretAiming")
 export class EveTurretAiming
 {
 

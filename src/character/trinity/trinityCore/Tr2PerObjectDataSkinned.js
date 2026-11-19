@@ -13,8 +13,12 @@ import { PER_OBJECT_VS } from "../../../trinity/core/Tr2Renderer.js";
 /** Carbon's per-area joint limit (Tr2PerObjectData.h:98). */
 export const TR2_MAX_BONES_PER_MESHAREA = 69;
 
-/** Shared world/mirror and pixel data; the area supplies the remapped palette. */
-@meta.carbon({
+/**
+ * Shared world/mirror and pixel data; the area supplies the remapped palette.
+ *
+ * @carbon
+ */
+@meta.define({
   name: "Tr2PerObjectDataSkinned",
   chainTo: Tr2PerObjectDataPSBuffer
 })

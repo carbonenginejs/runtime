@@ -210,8 +210,10 @@ function GetLodSlotDraw(geometry, meshIndex, areaIndex, areaCount, areaReversed,
  * the return value) and the provider stores it. Removal is swap-with-back
  * in every container, so the handle of the element moved into the freed slot
  * is patched, and so is every mesh group that referenced the moved slot.
+ *
+ * @carbon
  */
-@meta.carbon("EveInstancedMeshManager")
+@meta.define("EveInstancedMeshManager")
 export class EveInstancedMeshManager
 {
 

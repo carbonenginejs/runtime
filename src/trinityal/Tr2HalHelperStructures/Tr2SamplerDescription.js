@@ -59,6 +59,8 @@ export const SAMPLER_LOD_UNBOUNDED = 3.4028234663852886e38;
  * The field initialisers are Carbon's default constructor
  * (Tr2HalHelperStructures.h:139-157); Carbon's two other constructors are the
  * `create__` factories below.
+ *
+ * @carbon
  */
 export class Tr2SamplerDescription
 {
@@ -239,4 +241,4 @@ export function SamplerDescriptionKey(description)
   return normalized ? JSON.stringify(normalized) : null;
 }
 
-meta.carbon("Tr2SamplerDescription")(Tr2SamplerDescription);
+meta.define("Tr2SamplerDescription")(Tr2SamplerDescription);

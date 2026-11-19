@@ -19,8 +19,10 @@ const NEVER = Infinity;
  * chained requests. Each request is `{ name, animation, loopCount, elapsed,
  * speed, clearWhenDone, held, stopAt? }`, `elapsed` counting unscaled layer
  * seconds since its start (negative while delayed).
+ *
+ * @carbon
  */
-@meta.carbon("Tr2GrannyAnimationLayer")
+@meta.define("Tr2GrannyAnimationLayer")
 export class Tr2GrannyAnimationLayer
 {
 

@@ -5,8 +5,12 @@ import { vec3 } from "#math/vec3";
 import { type } from "#schema";
 
 
-/** Position and orientation pair handed to seek-target child behaviours. */
-@meta.carbon("LocatorData")
+/**
+ * Position and orientation pair handed to seek-target child behaviours.
+ *
+ * @carbon
+ */
+@meta.define("LocatorData")
 export class LocatorData
 {
   @type.vec3

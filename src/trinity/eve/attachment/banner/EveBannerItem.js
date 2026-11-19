@@ -17,8 +17,10 @@ import { meta, type } from "#schema";
  * shown.
  * Native 64-bit size 56; offsets and storage types: trinity/trinity/
  * Eve/SpaceObject/Attachments/Sets/EveBannerSet.h:16-28; Eve/SpaceObject/Attachments/Sets/EveBannerSet.cpp:22-30 (reference storage is not exposed).
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "EveBannerItem",
   members: [
     [ meta.ATTR, "bone", meta.PERSIST ],

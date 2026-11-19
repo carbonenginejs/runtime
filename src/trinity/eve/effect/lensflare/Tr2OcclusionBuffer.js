@@ -35,8 +35,10 @@ const bitsAsFloat = value => new Float32Array(new Uint32Array([ value >>> 0 ]).b
 /**
  * Allocates GPU slots for lens-flare occlusion and runs their per-frame compute.
  * Carbon: Tr2OcclusionBuffer (trinity/trinity/Eve/EveOccluder.h:20-49)
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "Tr2OcclusionBuffer",
   inherit: [ Tr2DeviceResource ]
 })

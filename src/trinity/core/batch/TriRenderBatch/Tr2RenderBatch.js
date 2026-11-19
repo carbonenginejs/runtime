@@ -68,6 +68,8 @@ function AllocationStride(allocation)
 /**
  * One draw's worth of CPU descriptor state - material and shader key, geometry
  * binding, draw arguments and sort keys - holding no device resources.
+ *
+ * @carbon
  */
 export class Tr2RenderBatch
 {
@@ -604,4 +606,4 @@ CjsSchema.decorateField(Tr2RenderBatch, "topology", type.int32);
 CjsSchema.decorateField(Tr2RenderBatch, "material", type.object.weak("Tr2Material"));
 // States: each setter is TriRenderBatch.cpp:75-170, IsValid is cpp:172-175. SetMaterial is adapted: a null material clears the shader where Carbon
 // dereferences it. SetStreamSource and SetIndices are adapted: only the buffer-and-stride overload is ported, not the suballocation one.
-meta.carbon("Tr2RenderBatch")(Tr2RenderBatch);
+meta.define("Tr2RenderBatch")(Tr2RenderBatch);

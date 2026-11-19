@@ -19,8 +19,9 @@ import { meta } from "#schema";
  * Receives change notifications from a font measurer it registered with.
  *
  * @abstract
+ * @carbon
  */
-@meta.carbon("ITr2FontMeasurerNotifyTarget")
+@meta.define("ITr2FontMeasurerNotifyTarget")
 @be.abstract
 export class ITr2FontMeasurerNotifyTarget
 {

@@ -32,8 +32,10 @@ import { meta } from "#schema";
 
 /**
  * Per-object data with both a vertex and a pixel payload.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "Tr2PerObjectDataStandard",
   chainTo: Tr2PerObjectDataPSBuffer
 })

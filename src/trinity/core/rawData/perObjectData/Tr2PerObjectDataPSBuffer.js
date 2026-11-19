@@ -70,6 +70,8 @@ export function AssertFitsPerObjectBudget(payload, floatCapacity, struct, half)
  * Per-object data carrying a pixel-shader payload.
  *
  * Storage only: it declares no upload, because Carbon's does not.
+ *
+ * @carbon
  */
 export class Tr2PerObjectDataPSBuffer extends Tr2PerObjectData
 {
@@ -120,7 +122,7 @@ export class Tr2PerObjectDataPSBuffer extends Tr2PerObjectData
   }
 }
 
-meta.carbon({
+meta.define({
   name: "Tr2PerObjectDataPSBuffer",
   chainTo: Tr2PerObjectData
 })(Tr2PerObjectDataPSBuffer);

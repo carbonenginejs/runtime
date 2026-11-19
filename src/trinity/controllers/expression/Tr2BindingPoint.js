@@ -24,8 +24,10 @@ const STRING_KINDS = new Set([ CARBON_TYPE.STRING, CARBON_TYPE.PATH, CARBON_TYPE
  * one float, double, bool or float-array member, optionally one component of
  * it, and writes or reads it. A plain native helper embedded in the value
  * actions; it has no Blue exposure of its own.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "Tr2BindingPoint",
   members: [
     [ meta.ATTR, "path", meta.READWRITE | meta.PERSIST ],

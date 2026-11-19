@@ -3,7 +3,11 @@
 import { CjsSchema, type, meta } from "#schema";
 import { vec3 } from "#math/vec3";
 
-/** Data record mirroring Carbon's joint binding: a joint name with its oriented-bounding-box minimum and maximum. */
+/**
+ * Data record mirroring Carbon's joint binding: a joint name with its oriented-bounding-box minimum and maximum.
+ *
+ * @carbon
+ */
 export class TriJointBinding
 {
 
@@ -21,4 +25,4 @@ export class TriJointBinding
 CjsSchema.decorateField(TriJointBinding, "name", type.string);
 CjsSchema.decorateField(TriJointBinding, "obbMin", type.vec3);
 CjsSchema.decorateField(TriJointBinding, "obbMax", type.vec3);
-meta.carbon("TriJointBinding")(TriJointBinding);
+meta.define("TriJointBinding")(TriJointBinding);

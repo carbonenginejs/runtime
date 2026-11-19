@@ -11,6 +11,8 @@ import { CjsSchema, meta } from "#schema";
  * (or at once, for a target added to a prepared resource) and
  * `ReleaseCachedData` before a reload. Ours adds `RemoveCachedData`, for a
  * holder letting go of a resource for good.
+ *
+ * @carbon
  */
 export class IBlueAsyncResNotifyTarget
 {
@@ -48,4 +50,4 @@ export class IBlueAsyncResNotifyTarget
 CjsSchema.decorateMethod(IBlueAsyncResNotifyTarget, "ReleaseCachedData", meta.abstract);
 CjsSchema.decorateMethod(IBlueAsyncResNotifyTarget, "RebuildCachedData", meta.abstract);
 CjsSchema.decorateMethod(IBlueAsyncResNotifyTarget, "RemoveCachedData", meta.abstract);
-meta.carbon("IBlueAsyncResNotifyTarget")(IBlueAsyncResNotifyTarget);
+meta.define("IBlueAsyncResNotifyTarget")(IBlueAsyncResNotifyTarget);

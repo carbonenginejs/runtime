@@ -48,6 +48,8 @@ const INVALID_OFFSET = 0xffffffff;
  * Where one consumer's rows landed, this frame and last.
  *
  * Held by value in Carbon, so each consumer owns one rather than sharing.
+ *
+ * @carbon
  */
 export class Tr2RingBufferOffsets
 {
@@ -123,4 +125,4 @@ export class Tr2RingBufferOffsets
 }
 
 // States: Tr2RingBuffer.h:84-99 and Tr2RingBuffer.cpp:156-184 statement for statement; UploadTransforms is the template instantiated for a typed array.
-meta.carbon("Tr2RingBufferOffsets")(Tr2RingBufferOffsets);
+meta.define("Tr2RingBufferOffsets")(Tr2RingBufferOffsets);

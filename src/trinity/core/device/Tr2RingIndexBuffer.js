@@ -8,8 +8,12 @@ import { Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
 import { Tr2DynamicRingBuffer } from "./Tr2DynamicRingBuffer.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 
-/** Carbon `Tr2RingIndexBuffer`: the ring as an index buffer. */
-@meta.carbon({
+/**
+ * Carbon `Tr2RingIndexBuffer`: the ring as an index buffer.
+ *
+ * @carbon
+ */
+@meta.define({
   name: "Tr2RingIndexBuffer",
   chainTo: Tr2DynamicRingBuffer
 })

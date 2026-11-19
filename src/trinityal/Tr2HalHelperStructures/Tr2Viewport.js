@@ -17,6 +17,8 @@ import { meta } from "#schema";
 
 /**
  * The viewport a render context draws through.
+ *
+ * @carbon
  */
 export class Tr2Viewport
 {
@@ -61,4 +63,4 @@ export class Tr2Viewport
   }
 }
 
-meta.carbon("Tr2Viewport")(Tr2Viewport);
+meta.define("Tr2Viewport")(Tr2Viewport);

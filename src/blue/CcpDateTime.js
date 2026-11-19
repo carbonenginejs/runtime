@@ -22,6 +22,8 @@ import { meta } from "#schema";
  *
  * `dayOfWeek` is OUTPUT ONLY. `TimeFromDateTime` never reads it - `timegm`
  * derives the weekday from the date - so setting it has no effect.
+ *
+ * @carbon
  */
 export class CcpDateTime
 {
@@ -53,4 +55,4 @@ export class CcpDateTime
   milliseconds = 0;
 }
 
-meta.carbon("CcpDateTime")(CcpDateTime);
+meta.define("CcpDateTime")(CcpDateTime);

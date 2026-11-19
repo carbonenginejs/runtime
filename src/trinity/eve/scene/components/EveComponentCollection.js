@@ -3,8 +3,12 @@
 import { meta, type } from "#schema";
 import { IEveComponentCollection } from "./IEveComponentCollection.js";
 
-/** Stores entities belonging to one Eve component type. */
-@meta.carbon({
+/**
+ * Stores entities belonging to one Eve component type.
+ *
+ * @carbon
+ */
+@meta.define({
   name: "EveComponentCollection",
   inherit: [ IEveComponentCollection ]
 })

@@ -73,6 +73,8 @@ function bytesOf(data)
  * Emulates the user-pointer draws with scratch buffers.
  *
  * A backend owns one of these and forwards its `Draw*PrimitiveUP` to it.
+ *
+ * @carbon
  */
 export class Tr2DrawUPHelper
 {
@@ -360,4 +362,4 @@ export class Tr2DrawUPHelper
 // States, all adapted against Tr2DrawUPHelper.cpp:28-150 (the file header says why): the device parameter is gone, the two indexed
 // overloads are one that reads the index width, Destroy destroys the ring buffers Carbon releases by assignment, and the fill helpers
 // recreate a buffer through the context.
-meta.carbon("Tr2DrawUPHelper")(Tr2DrawUPHelper);
+meta.define("Tr2DrawUPHelper")(Tr2DrawUPHelper);

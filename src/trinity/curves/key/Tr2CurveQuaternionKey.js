@@ -11,8 +11,10 @@ import { Tr2CurveInterpolation } from "../enums.js";
  * that time, and the interpolation used to reach the next key.
  * Native 64-bit size 24; offsets and storage types: trinity/trinity/
  * Curves/Tr2CurveQuaternion.h:9-19; Curves/Tr2CurveQuaternion.cpp:11-17.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "Tr2CurveQuaternionKey",
   members: [
     [ meta.ATTR, "time", meta.PERSIST ],

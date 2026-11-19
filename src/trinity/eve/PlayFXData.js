@@ -9,8 +9,10 @@ import { type } from "#schema";
  * is currently running and the target position it was last aimed at. The
  * behaviour allocates one record per agent and rewrites it on every behaviour
  * update.
+ *
+ * @carbon
  */
-@meta.carbon("PlayFXData")
+@meta.define("PlayFXData")
 export class PlayFXData
 {
   @type.boolean

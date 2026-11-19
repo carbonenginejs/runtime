@@ -8,7 +8,11 @@ import { Tr2BufferDescriptionAL } from "./Tr2BufferDescriptionAL.js";
 
 const emptyDescription = new Tr2BufferDescriptionAL();
 
-/** An explicitly owned buffer value sharing one backend implementation. */
+/**
+ * An explicitly owned buffer value sharing one backend implementation.
+ *
+ * @carbon
+ */
 export class Tr2BufferAL
 {
   /** Native shared_ptr control block; null represents the uncreated value. */
@@ -213,4 +217,4 @@ export class Tr2BufferAL
   }
 }
 
-meta.carbon("Tr2BufferAL")(Tr2BufferAL);
+meta.define("Tr2BufferAL")(Tr2BufferAL);

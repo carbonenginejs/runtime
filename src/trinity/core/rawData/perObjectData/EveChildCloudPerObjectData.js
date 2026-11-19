@@ -2,8 +2,12 @@
 import { meta } from "#schema";
 import { Tr2PerObjectData } from "./Tr2PerObjectData.js";
 
-/** Legacy cloud constants, uploaded to the non-pixel shader stages. */
-@meta.carbon({
+/**
+ * Legacy cloud constants, uploaded to the non-pixel shader stages.
+ *
+ * @carbon
+ */
+@meta.define({
   name: "EveChildCloudPerObjectData",
   chainTo: Tr2PerObjectData
 })

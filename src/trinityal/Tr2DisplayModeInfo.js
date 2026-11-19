@@ -5,6 +5,8 @@ import { meta } from "#schema";
  * Native display-mode value shape. Carbon declares no initializers
  * (`Tr2AdapterStructures.h:17-26`), so every field takes its type's neutral value.
  * This is a plain AL record with storage metadata and no Blue query interfaces.
+ *
+ * @carbon
  */
 export class Tr2DisplayModeInfo
 {
@@ -45,4 +47,4 @@ export class Tr2DisplayModeInfo
   scaling = 0;
 }
 
-meta.carbon("Tr2DisplayModeInfo")(Tr2DisplayModeInfo);
+meta.define("Tr2DisplayModeInfo")(Tr2DisplayModeInfo);

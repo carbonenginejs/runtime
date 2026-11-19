@@ -18,6 +18,8 @@ import { CanBeBinned, OrderOf, Tr2GdprBatchFullPartition } from "./Tr2RenderBatc
  * Concrete GPU-free batch accumulator: collects committed batches into a
  * GDPR-eligible and a plain vector, then sorts and group-counts them on
  * Finalize.
+ *
+ * @carbon
  */
 export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
 {
@@ -199,7 +201,7 @@ CjsSchema.decorateField(TriRenderBatchAccumulator, "batches", type.array("Tr2Ren
 CjsSchema.decorateField(TriRenderBatchAccumulator, "gdprBatches", type.array("Tr2RenderBatch"));
 // States: TriRenderBatch.h:319-410. Commit is adapted: it stores the batch itself rather than a copy and returns whether it was accepted. Finalize is
 // adapted: one partition routine serves both sort types and Array.sort is always stable, where Carbon picks sort or stable_sort.
-meta.carbon({
+meta.define({
   name: "TriRenderBatchAccumulator",
   chainTo: ITriRenderBatchAccumulator
 })(TriRenderBatchAccumulator);

@@ -50,7 +50,11 @@ const nullGpuTimer = {
 };
 
 
-/** A GPU timer value sharing one backend implementation. */
+/**
+ * A GPU timer value sharing one backend implementation.
+ *
+ * @carbon
+ */
 export class Tr2GpuTimerAL
 {
   /** m_gpu_timer: the shared implementation record; `nullGpuTimer` until created. */
@@ -199,4 +203,4 @@ export class Tr2GpuTimerAL
   }
 }
 
-meta.carbon("Tr2GpuTimerAL")(Tr2GpuTimerAL);
+meta.define("Tr2GpuTimerAL")(Tr2GpuTimerAL);

@@ -2,7 +2,11 @@
 // Schema: format-carbon resources/GStateBindingCallbackData.json; maintained by the runtime resource layer.
 import { CjsSchema, type, meta } from "#schema";
 
-/** Data record mirroring Carbon's GState binding callback payload, holding the `gsf_path` string that identifies the Granny state file to bind. */
+/**
+ * Data record mirroring Carbon's GState binding callback payload, holding the `gsf_path` string that identifies the Granny state file to bind.
+ *
+ * @carbon
+ */
 export class GStateBindingCallbackData
 {
 
@@ -12,4 +16,4 @@ export class GStateBindingCallbackData
 }
 
 CjsSchema.decorateField(GStateBindingCallbackData, "gsf_path", type.string);
-meta.carbon("GStateBindingCallbackData")(GStateBindingCallbackData);
+meta.define("GStateBindingCallbackData")(GStateBindingCallbackData);

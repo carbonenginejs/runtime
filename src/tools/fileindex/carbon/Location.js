@@ -4,7 +4,11 @@ import { fnv164 } from "#utils/hash";
 import { Result } from "./Result.js";
 import { CjsSchema, type, meta } from "#schema";
 
-/** CarbonResources::Location, the stored name computed from path and data hashes. */
+/**
+ * CarbonResources::Location, the stored name computed from path and data hashes.
+ *
+ * @carbon
+ */
 export class Location
 {
     location = "";
@@ -70,4 +74,4 @@ export class Location
 
 
 CjsSchema.decorateField(Location, "location", type.string);
-meta.carbon("Location")(Location);
+meta.define("Location")(Location);

@@ -13,7 +13,11 @@
 
 import { meta } from "#schema";
 
-/** `ImageIO::LoadParameters` - the parameters of one image read. */
+/**
+ * `ImageIO::LoadParameters` - the parameters of one image read.
+ *
+ * @carbon
+ */
 export class LoadParameters
 {
 
@@ -89,4 +93,4 @@ export class LoadParameters
 
 
 // A call, not a decorator: see BitmapDimensions.js.
-meta.carbon("LoadParameters")(LoadParameters);
+meta.define("LoadParameters")(LoadParameters);

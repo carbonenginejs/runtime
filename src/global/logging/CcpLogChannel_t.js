@@ -6,6 +6,8 @@
  * This is a plain record, not a persisted Blue model. CcpLog passes the same
  * record to each echo, allowing a host to assign channel/source identifiers.
  * Like Carbon's dispatcher, CcpLog does not interpret oktocall as a filter.
+ *
+ * @carbon
  */
 export class CcpLogChannel_t
 {

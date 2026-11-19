@@ -5,8 +5,10 @@ import { meta } from "#schema";
 /**
  * Carbon IEveComponentCollection (EveComponentRegistry.h:37-47): the
  * registry's type-erased view of one component type's entity collection.
+ *
+ * @carbon
  */
-@meta.carbon("IEveComponentCollection")
+@meta.define("IEveComponentCollection")
 export class IEveComponentCollection
 {
 

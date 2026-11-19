@@ -2,7 +2,11 @@
 
 import { meta } from "#schema";
 
-/** `ImageIO::Cutout` - the normalized sub-rectangle a PNG can declare. */
+/**
+ * `ImageIO::Cutout` - the normalized sub-rectangle a PNG can declare.
+ *
+ * @carbon
+ */
 export class Cutout
 {
   /** x - left edge, 0..1. */
@@ -20,4 +24,4 @@ export class Cutout
 
 
 // A call, not a decorator: see BitmapDimensions.js.
-meta.carbon("Cutout")(Cutout);
+meta.define("Cutout")(Cutout);

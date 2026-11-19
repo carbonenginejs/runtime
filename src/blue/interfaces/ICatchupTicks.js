@@ -8,7 +8,11 @@
 import { CjsSchema, meta } from "#schema";
 import { IVariableTicker } from "./IVariableTicker.js";
 
-/** `ICatchupTicks` - a variable-rate ticker told when the frame ends, per blue/include/IBlueOS.h:256. */
+/**
+ * `ICatchupTicks` - a variable-rate ticker told when the frame ends, per blue/include/IBlueOS.h:256.
+ *
+ * @carbon
+ */
 export class ICatchupTicks extends IVariableTicker
 {
   /**
@@ -23,7 +27,7 @@ export class ICatchupTicks extends IVariableTicker
 
 CjsSchema.decorateMethod(ICatchupTicks, "OnPostFrameTick", meta.abstract);
 
-meta.carbon({
+meta.define({
   name: "ICatchupTicks",
   chainTo: IVariableTicker
 })(ICatchupTicks);

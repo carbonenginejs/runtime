@@ -3,8 +3,12 @@ import { meta } from "#schema";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { type } from "#schema";
 
-/** Maps a named effect value onto a contiguous shader-register span. */
-@meta.carbon("Tr2EffectParam")
+/**
+ * Maps a named effect value onto a contiguous shader-register span.
+ *
+ * @carbon
+ */
+@meta.define("Tr2EffectParam")
 export class Tr2EffectParam
 {
 

@@ -7,8 +7,10 @@ import { mat4 } from "#math/mat4";
 /**
  * Per-object particle vertex-stage data containing world and inverse-view
  * matrices.
+ *
+ * @carbon
  */
-@meta.carbon("Tr2PerObjectParticleVSData")
+@meta.define("Tr2PerObjectParticleVSData")
 export class Tr2PerObjectParticleVSData
 {
 

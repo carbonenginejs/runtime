@@ -11,6 +11,8 @@ import { meta } from "#schema";
 
 /**
  * A multisample description.
+ *
+ * @carbon
  */
 export class Tr2MsaaDesc
 {
@@ -48,4 +50,4 @@ export class Tr2MsaaDesc
 }
 
 // State: Equals is Tr2HalHelperStructures.h:289-292 (samples clamp to one, quality compares exactly).
-meta.carbon("Tr2MsaaDesc")(Tr2MsaaDesc);
+meta.define("Tr2MsaaDesc")(Tr2MsaaDesc);

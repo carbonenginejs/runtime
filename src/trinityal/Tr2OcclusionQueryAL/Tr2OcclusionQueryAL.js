@@ -43,7 +43,11 @@ const nullQuery = {
 };
 
 
-/** An occlusion query value sharing one backend implementation. */
+/**
+ * An occlusion query value sharing one backend implementation.
+ *
+ * @carbon
+ */
 export class Tr2OcclusionQueryAL
 {
   /** `Tr2OcclusionQueryAL::WaitMode` (`Tr2OcclusionQueryAL.h:20-24`). */
@@ -202,4 +206,4 @@ export class Tr2OcclusionQueryAL
   }
 }
 
-meta.carbon("Tr2OcclusionQueryAL")(Tr2OcclusionQueryAL);
+meta.define("Tr2OcclusionQueryAL")(Tr2OcclusionQueryAL);

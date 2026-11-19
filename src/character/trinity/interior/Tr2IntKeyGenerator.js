@@ -1,8 +1,12 @@
 // Source: trinity/trinity/Interior/Tr2InteriorRenderBatch.h
 import { meta } from "#schema";
 
-/** Stable-sort policy for interior render batches. */
-@meta.carbon("Tr2IntKeyGenerator")
+/**
+ * Stable-sort policy for interior render batches.
+ *
+ * @carbon
+ */
+@meta.define("Tr2IntKeyGenerator")
 export class Tr2IntKeyGenerator
 {
 

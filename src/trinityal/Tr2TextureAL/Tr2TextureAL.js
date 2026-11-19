@@ -12,7 +12,11 @@ import { Tr2ReadbackAL } from "../Tr2ReadbackAL/Tr2ReadbackAL.js";
 const emptyDescription = new BitmapDimensions();
 const emptyMsaa = new Tr2MsaaDesc();
 
-/** An explicitly owned texture value sharing one backend implementation. */
+/**
+ * An explicitly owned texture value sharing one backend implementation.
+ *
+ * @carbon
+ */
 export class Tr2TextureAL
 {
   /** Native shared_ptr control block; null represents the uncreated value. */
@@ -500,4 +504,4 @@ export class Tr2TextureAL
   }
 }
 
-meta.carbon("Tr2TextureAL")(Tr2TextureAL);
+meta.define("Tr2TextureAL")(Tr2TextureAL);

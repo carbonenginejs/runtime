@@ -6,8 +6,12 @@ import { type } from "#schema";
 import { Tr2Sprite2dVertexBase } from "./Tr2Sprite2dVertexBase.js";
 import { vec4 } from "#math/vec4";
 
-/** Extends a Sprite2D vertex with the clip, glow, transform, blend, tiling, and outline data consumed by the renderer. */
-@meta.carbon({
+/**
+ * Extends a Sprite2D vertex with the clip, glow, transform, blend, tiling, and outline data consumed by the renderer.
+ *
+ * @carbon
+ */
+@meta.define({
   name: "Tr2Sprite2dD3DVertex",
   chainTo: Tr2Sprite2dVertexBase
 })

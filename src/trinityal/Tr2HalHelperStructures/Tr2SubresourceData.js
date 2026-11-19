@@ -14,6 +14,8 @@ import { meta } from "#schema";
 
 /**
  * One mip of one layer: where its pixels are, and how they are laid out.
+ *
+ * @carbon
  */
 export class Tr2SubresourceData
 {
@@ -50,4 +52,4 @@ export class Tr2SubresourceData
   }
 }
 
-meta.carbon("Tr2SubresourceData")(Tr2SubresourceData);
+meta.define("Tr2SubresourceData")(Tr2SubresourceData);

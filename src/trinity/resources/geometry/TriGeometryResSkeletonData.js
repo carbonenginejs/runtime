@@ -2,7 +2,11 @@
 // Schema: format-carbon resources/TriGeometryResSkeletonData.json; maintained by the runtime resource layer.
 import { CjsSchema, type, meta } from "#schema";
 
-/** Data record mirroring Carbon's geometry skeleton block, pairing a skeleton name with its joint list. */
+/**
+ * Data record mirroring Carbon's geometry skeleton block, pairing a skeleton name with its joint list.
+ *
+ * @carbon
+ */
 export class TriGeometryResSkeletonData
 {
 
@@ -33,4 +37,4 @@ export class TriGeometryResSkeletonData
 
 CjsSchema.decorateField(TriGeometryResSkeletonData, "name", type.string);
 CjsSchema.decorateField(TriGeometryResSkeletonData, "joints", type.object.embed.array("TriGeometryResJointData"));
-meta.carbon("TriGeometryResSkeletonData")(TriGeometryResSkeletonData);
+meta.define("TriGeometryResSkeletonData")(TriGeometryResSkeletonData);

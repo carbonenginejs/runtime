@@ -5,7 +5,11 @@ import { meta } from "#schema";
 
 import { AudActionRecord } from "./AudActionRecord.js";
 
-/** Records one emitter-local switch group and state change. */
+/**
+ * Records one emitter-local switch group and state change.
+ *
+ * @carbon
+ */
 export class AudActionRecordSetSwitch extends AudActionRecord
 {
 
@@ -43,7 +47,7 @@ export class AudActionRecordSetSwitch extends AudActionRecord
 
 }
 
-meta.carbon({
+meta.define({
   name: "AudActionRecordSetSwitch",
   chainTo: AudActionRecord
 })(AudActionRecordSetSwitch);

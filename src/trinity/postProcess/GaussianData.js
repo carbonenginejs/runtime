@@ -23,8 +23,10 @@ const TRI_PI = Math.PI;
  * exposure. Registered typed fields are JavaScript dictionary/inspection only,
  * without persistence flags or query interfaces. Zero-filled storage is a JS
  * construction adapter; native fills the aggregate in its calculator function.
+ *
+ * @carbon
  */
-@meta.carbon("GaussianData")
+@meta.define("GaussianData")
 export class GaussianData
 {
 

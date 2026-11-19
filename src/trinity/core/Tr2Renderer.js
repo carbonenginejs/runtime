@@ -96,8 +96,10 @@ const PLANE_SCRATCH = new Float32Array(4);
  * Composed by the library without authored fields or serialized instance state.
  * Class and method decorators expose identity and native contracts to tooling
  * independently of graph hydration.
+ *
+ * @carbon
  */
-@meta.carbon("Tr2Renderer")
+@meta.define("Tr2Renderer")
 export class Tr2Renderer
 {
   // Carbon's header calls these the defaults "for the currently set shader

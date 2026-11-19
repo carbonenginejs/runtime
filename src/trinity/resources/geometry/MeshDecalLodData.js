@@ -2,7 +2,11 @@
 // Schema: format-carbon resources/MeshDecalLodData.json; maintained by the runtime resource layer.
 import { CjsSchema, type, meta } from "#schema";
 
-/** Data record mirroring Carbon's per-LOD decal range, holding the start index and primitive count for one decal LOD. */
+/**
+ * Data record mirroring Carbon's per-LOD decal range, holding the start index and primitive count for one decal LOD.
+ *
+ * @carbon
+ */
 export class MeshDecalLodData
 {
 
@@ -16,4 +20,4 @@ export class MeshDecalLodData
 
 CjsSchema.decorateField(MeshDecalLodData, "startIndex", type.uint32);
 CjsSchema.decorateField(MeshDecalLodData, "primitiveCount", type.uint32);
-meta.carbon("MeshDecalLodData")(MeshDecalLodData);
+meta.define("MeshDecalLodData")(MeshDecalLodData);

@@ -18,8 +18,10 @@ import { meta } from "#schema";
 
 /**
  * The world, previous-world and inverse-world matrices every plain transform uploads.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "EveBasicPerObjectData",
   chainTo: Tr2PerObjectData
 })

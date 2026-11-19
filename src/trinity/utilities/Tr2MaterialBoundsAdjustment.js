@@ -8,8 +8,10 @@ import { box3 } from "#math/box3";
  * covers it. Native is a plain struct with Python tuple adapters, not a Blue
  * class. The registered typed fields retain JavaScript inspection/dictionary
  * transport only: no native query, read or persistence flags are invented.
+ *
+ * @carbon
  */
-@meta.carbon("Tr2MaterialBoundsAdjustment")
+@meta.define("Tr2MaterialBoundsAdjustment")
 export class Tr2MaterialBoundsAdjustment
 {
 

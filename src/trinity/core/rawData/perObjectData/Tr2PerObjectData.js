@@ -25,8 +25,9 @@ import { PER_OBJECT_PS, PER_OBJECT_VS } from "../../Tr2Renderer.js";
  * and the upload of its constant payloads through the abstraction layer.
  *
  * @abstract
+ * @carbon
  */
-@meta.carbon("Tr2PerObjectData")
+@meta.define("Tr2PerObjectData")
 @be.abstract
 export class Tr2PerObjectData
 {

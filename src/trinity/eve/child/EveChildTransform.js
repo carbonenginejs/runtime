@@ -32,8 +32,10 @@ import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
  * Shared base for space-object children: holds the SRT values, local and world
  * transforms, and the rules by which a child's world transform is derived from
  * its parent's each frame.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "EveChildTransform",
   members: [
     [ meta.ATTR, "worldTransform", meta.READ ],

@@ -3,8 +3,12 @@
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { meta, type } from "#schema";
 
-/** Tracks one ray-tracing mesh's geometry, transforms, skinning and morph offsets, screen size, and selected LOD. */
-@meta.carbon("Tr2RaytracingMesh")
+/**
+ * Tracks one ray-tracing mesh's geometry, transforms, skinning and morph offsets, screen size, and selected LOD.
+ *
+ * @carbon
+ */
+@meta.define("Tr2RaytracingMesh")
 export class Tr2RaytracingMesh
 {
 

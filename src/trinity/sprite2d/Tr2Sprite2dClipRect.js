@@ -8,8 +8,10 @@ import { type } from "#schema";
  * No native query interface or persistence flags are declared. Carbon's
  * no-argument constructor (ITr2Sprite2dRenderer.h:64-66) has an empty body, so
  * all four bounds start at their neutral value.
+ *
+ * @carbon
  */
-@meta.carbon("Tr2Sprite2dClipRect")
+@meta.define("Tr2Sprite2dClipRect")
 export class Tr2Sprite2dClipRect
 {
 

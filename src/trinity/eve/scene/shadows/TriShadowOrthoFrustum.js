@@ -12,8 +12,12 @@ import { PlaneDotCoord, PlaneDotNormal } from "../../../core/view/TriFrustum.js"
 import { TriFrustumTestResult } from "../../../generated/trinityCore/enums.js";
 import { IEveShadowFrustum } from "./IEveShadowFrustum.js";
 
-/** Carbon's native orthographic-shadow frustum adapter. */
-@meta.carbon({
+/**
+ * Carbon's native orthographic-shadow frustum adapter.
+ *
+ * @carbon
+ */
+@meta.define({
   name: "TriShadowOrthoFrustum",
   inherit: [ IEveShadowFrustum ]
 })

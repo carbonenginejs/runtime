@@ -6,8 +6,12 @@ import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 
-/** DroneAgent (eve/child/behaviors) - generated from schema shapeHash c50899e8.... */
-@meta.carbon("DroneAgent")
+/**
+ * DroneAgent (eve/child/behaviors) - generated from schema shapeHash c50899e8....
+ *
+ * @carbon
+ */
+@meta.define("DroneAgent")
 export class DroneAgent
 {
 

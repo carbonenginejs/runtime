@@ -18,8 +18,10 @@ import { meta } from "#schema";
 
 /**
  * A warhead's transform block.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "EveMissileWarheadPerObjectData",
   chainTo: Tr2PerObjectData
 })

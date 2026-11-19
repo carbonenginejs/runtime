@@ -16,7 +16,11 @@ const nullTexture = {};
 const identities = new WeakMap();
 let nextIdentity = 1;
 
-/** A program's mapped resources. Constant buffers travel SetConstants. */
+/**
+ * A program's mapped resources. Constant buffers travel SetConstants.
+ *
+ * @carbon
+ */
 export class Tr2ResourceSetDescriptionAL
 {
   static MAX_RESOURCES_IN_STAGE = MAX_RESOURCES_IN_STAGE;
@@ -403,4 +407,4 @@ function sameValue(left, right)
   return (left ? left.TrinityALImpl_GetObject() : null) === (right ? right.TrinityALImpl_GetObject() : null);
 }
 
-meta.carbon("Tr2ResourceSetDescriptionAL")(Tr2ResourceSetDescriptionAL);
+meta.define("Tr2ResourceSetDescriptionAL")(Tr2ResourceSetDescriptionAL);

@@ -11,8 +11,10 @@ import { meta } from "#schema";
  * the native effect owns persistence through its options structure list.
  * Native 64-bit size 16; offsets and storage types: trinity/trinity/
  * Shader/Tr2EffectDescription.h:272-276; Shader/Tr2Effect.cpp:110-114.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "Tr2ShaderOption",
   members: [
     [ meta.ATTR, "name", meta.PERSIST ],

@@ -5,7 +5,11 @@ import { meta } from "#schema";
 
 import { AudActionRecord } from "./AudActionRecord.js";
 
-/** Records one global or emitter-local real-time parameter change. */
+/**
+ * Records one global or emitter-local real-time parameter change.
+ *
+ * @carbon
+ */
 export class AudActionRecordSetRTPC extends AudActionRecord
 {
 
@@ -47,7 +51,7 @@ export class AudActionRecordSetRTPC extends AudActionRecord
 
 }
 
-meta.carbon({
+meta.define({
   name: "AudActionRecordSetRTPC",
   chainTo: AudActionRecord
 })(AudActionRecordSetRTPC);

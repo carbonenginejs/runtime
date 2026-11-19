@@ -5,8 +5,10 @@ import { meta } from "#schema";
 /**
  * Carbon IRenderCallback (IRenderCallback.h:9-13): a geometry source that
  * Tr2Effect.Render asks to submit its draw once per pass.
+ *
+ * @carbon
  */
-@meta.carbon("IRenderCallback")
+@meta.define("IRenderCallback")
 export class IRenderCallback
 {
 

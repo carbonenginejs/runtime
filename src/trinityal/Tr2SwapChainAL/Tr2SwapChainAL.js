@@ -43,7 +43,11 @@ const nullSwapChain = {
 };
 
 
-/** A swap chain value sharing one backend implementation. */
+/**
+ * A swap chain value sharing one backend implementation.
+ *
+ * @carbon
+ */
 export class Tr2SwapChainAL
 {
   /** m_swapChain: the shared implementation record; `nullSwapChain` until created. */
@@ -201,4 +205,4 @@ export class Tr2SwapChainAL
   }
 }
 
-meta.carbon("Tr2SwapChainAL")(Tr2SwapChainAL);
+meta.define("Tr2SwapChainAL")(Tr2SwapChainAL);

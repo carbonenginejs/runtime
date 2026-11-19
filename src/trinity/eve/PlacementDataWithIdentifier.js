@@ -10,8 +10,10 @@ import { type } from "#schema";
  * produced, the extra translation, rotation and scale the attribute modifiers
  * have accumulated, and the identity and lifetime that let those modifiers
  * recognise the same placement between frames.
+ *
+ * @carbon
  */
-@meta.carbon("PlacementDataWithIdentifier")
+@meta.define("PlacementDataWithIdentifier")
 export class PlacementDataWithIdentifier
 {
   @type.vec3

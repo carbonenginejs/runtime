@@ -8,8 +8,10 @@ import { Tr2InteriorPerObjectLightData } from "../../generated/interior/Tr2Inter
 /**
  * Per-light interior pixel-stage data holding light, mirror, shadow, bounds,
  * and auxiliary parameters.
+ *
+ * @carbon
  */
-@meta.carbon("Tr2InteriorPerLightPSData")
+@meta.define("Tr2InteriorPerLightPSData")
 export class Tr2InteriorPerLightPSData
 {
 

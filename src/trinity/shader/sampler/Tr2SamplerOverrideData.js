@@ -8,8 +8,10 @@ import { Tr2SamplerStateAL } from "../../../trinityal/Tr2SamplerStateAL/index.js
  * Plain native record associating a sampler register with an AL sampler state.
  * It has no Blue query table or lifecycle. The current native material-stage
  * owner vector is commented out; this remains a portable record definition.
+ *
+ * @carbon
  */
-@meta.carbon("Tr2SamplerOverrideData")
+@meta.define("Tr2SamplerOverrideData")
 export class Tr2SamplerOverrideData
 {
 

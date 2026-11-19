@@ -4,7 +4,11 @@ import { CjsSchema, type, meta } from "#schema";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 
-/** Data record mirroring Carbon's per-mesh geometry block: name, vertex layout facts, bounds, joint bindings, audio geometry, decals, and the LOD list. */
+/**
+ * Data record mirroring Carbon's per-mesh geometry block: name, vertex layout facts, bounds, joint bindings, audio geometry, decals, and the LOD list.
+ *
+ * @carbon
+ */
 export class TriGeometryResMeshData
 {
 
@@ -54,4 +58,4 @@ CjsSchema.decorateField(TriGeometryResMeshData, "audioGeometry", type.object.emb
 CjsSchema.decorateField(TriGeometryResMeshData, "decals", type.array("MeshDecalData"));
 CjsSchema.decorateField(TriGeometryResMeshData, "lodMask", type.uint32);
 CjsSchema.decorateField(TriGeometryResMeshData, "lods", type.array("TriGeometryResLodData"));
-meta.carbon("TriGeometryResMeshData")(TriGeometryResMeshData);
+meta.define("TriGeometryResMeshData")(TriGeometryResMeshData);

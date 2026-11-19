@@ -50,6 +50,8 @@ const LIST_KINDS = new Set([ "list", "array" ]);
  * `IRootReaderBase` - reads one member of an instance by the member's type.
  * Subclasses provide the value source (`ReadValue`, `ReadList`, `ReadIRoot`,
  * `ReadIRootClass`).
+ *
+ * @carbon
  */
 export class IRootReaderBase
 {
@@ -475,7 +477,7 @@ export class IRootReaderBase
   }
 }
 
-meta.carbon("IRootReaderBase")(IRootReaderBase);
+meta.define("IRootReaderBase")(IRootReaderBase);
 CjsSchema.decorateMethod(IRootReaderBase, "ReadValue", meta.abstract);
 CjsSchema.decorateMethod(IRootReaderBase, "ReadIRoot", meta.abstract);
 CjsSchema.decorateMethod(IRootReaderBase, "ReadIRootClass", meta.abstract);

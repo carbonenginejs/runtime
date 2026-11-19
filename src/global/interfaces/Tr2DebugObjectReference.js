@@ -13,6 +13,8 @@ import { meta } from "#schema";
  * factory. The templated constructors forward `object->GetRawRoot()`, which
  * in JavaScript is the object itself, so each pair collapses into one
  * factory.
+ *
+ * @carbon
  */
 export class Tr2DebugObjectReference
 {
@@ -92,4 +94,4 @@ export class Tr2DebugObjectReference
 
 // Declared as a call, not a decorator: global/interfaces is imported straight
 // from source by tests, and raw Node cannot parse decorator syntax.
-meta.carbon("Tr2DebugObjectReference")(Tr2DebugObjectReference);
+meta.define("Tr2DebugObjectReference")(Tr2DebugObjectReference);

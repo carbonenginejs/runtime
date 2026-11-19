@@ -3,8 +3,12 @@ import { meta } from "#schema";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { type } from "#schema";
 
-/** Tracks shared constant-buffer contents by size and hash together with its backing buffer and reference count. */
-@meta.carbon("Tr2SharedConstantBuffers")
+/**
+ * Tracks shared constant-buffer contents by size and hash together with its backing buffer and reference count.
+ *
+ * @carbon
+ */
+@meta.define("Tr2SharedConstantBuffers")
 export class Tr2SharedConstantBuffers
 {
 

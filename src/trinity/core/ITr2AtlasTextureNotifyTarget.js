@@ -18,8 +18,9 @@ import { meta } from "#schema";
  * Receives change notifications from an atlas texture it registered with.
  *
  * @abstract
+ * @carbon
  */
-@meta.carbon("ITr2AtlasTextureNotifyTarget")
+@meta.define("ITr2AtlasTextureNotifyTarget")
 @be.abstract
 export class ITr2AtlasTextureNotifyTarget
 {

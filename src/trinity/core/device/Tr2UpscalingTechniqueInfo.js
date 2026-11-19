@@ -17,8 +17,10 @@ import "#consts/renderContext/upscaling";
  * Each definition field is a meta.mapAttribute row: Carbon's definition carries
  * no edit flags, and its readers and writers take every field
  * (blue/src/DictReader.cpp:586-587, YamlWriter::WriteStructureList).
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "Tr2UpscalingTechniqueInfo",
   members: [
     [ meta.ATTR, "technique", meta.READWRITE ],

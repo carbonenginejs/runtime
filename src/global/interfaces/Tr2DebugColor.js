@@ -17,6 +17,8 @@ const SELECTED_BOOST = Math.fround(0.7);
  * becomes a `create__` factory, and the JavaScript constructor leaves all four
  * words at zero. Carbon's call sites convert a `Color` or a `uint32_t`
  * implicitly; JavaScript callers name the factory.
+ *
+ * @carbon
  */
 export class Tr2DebugColor
 {
@@ -122,4 +124,4 @@ export class Tr2DebugColor
 
 // Declared as a call, not a decorator: global/interfaces is imported straight
 // from source by tests, and raw Node cannot parse decorator syntax.
-meta.carbon("Tr2DebugColor")(Tr2DebugColor);
+meta.define("Tr2DebugColor")(Tr2DebugColor);

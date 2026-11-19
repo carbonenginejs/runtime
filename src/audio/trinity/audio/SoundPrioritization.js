@@ -30,8 +30,12 @@ function DefaultSettings()
   };
 }
 
-/** Ranks audio game objects by weight and keeps the configured highest-priority set awake. */
-@meta.carbon("SoundPrioritization")
+/**
+ * Ranks audio game objects by weight and keeps the configured highest-priority set awake.
+ *
+ * @carbon
+ */
+@meta.define("SoundPrioritization")
 export class SoundPrioritization
 {
 

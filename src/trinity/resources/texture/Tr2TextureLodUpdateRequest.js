@@ -2,7 +2,11 @@
 // Schema: format-carbon resources/Tr2TextureLodUpdateRequest.json; maintained by the runtime resource layer.
 import { CjsSchema, type, meta } from "#schema";
 
-/** Data record mirroring Carbon's texture-LOD update request: the frame number, requested mip change, and RAM-cache flag. */
+/**
+ * Data record mirroring Carbon's texture-LOD update request: the frame number, requested mip change, and RAM-cache flag.
+ *
+ * @carbon
+ */
 export class Tr2TextureLodUpdateRequest
 {
 
@@ -20,4 +24,4 @@ export class Tr2TextureLodUpdateRequest
 CjsSchema.decorateField(Tr2TextureLodUpdateRequest, "frameNumber", type.uint64);
 CjsSchema.decorateField(Tr2TextureLodUpdateRequest, "mipChange", type.int32);
 CjsSchema.decorateField(Tr2TextureLodUpdateRequest, "cachedInRam", type.boolean);
-meta.carbon("Tr2TextureLodUpdateRequest")(Tr2TextureLodUpdateRequest);
+meta.define("Tr2TextureLodUpdateRequest")(Tr2TextureLodUpdateRequest);

@@ -5,8 +5,10 @@ import { meta, type } from "#schema";
  * ITr2InstanceData::InstanceData, a plain nested record returned by a provider.
  * The flattened JavaScript constructor name is retained for existing consumers.
  * Its enclosing interface is not a base and supplies no record lifecycle.
+ *
+ * @carbon
  */
-@meta.carbon("ITr2InstanceDataInstanceData")
+@meta.define("ITr2InstanceDataInstanceData")
 export class ITr2InstanceDataInstanceData
 {
   /**

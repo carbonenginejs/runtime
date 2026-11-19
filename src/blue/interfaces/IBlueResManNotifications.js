@@ -13,7 +13,11 @@
 // doing nothing IS the declared default.
 import { meta } from "#schema";
 
-/** `IBlueResManNotifications` - optional per-call notice of how GetResource answered. */
+/**
+ * `IBlueResManNotifications` - optional per-call notice of how GetResource answered.
+ *
+ * @carbon
+ */
 export class IBlueResManNotifications
 {
   /**
@@ -38,7 +42,7 @@ export class IBlueResManNotifications
   OnResourceFromCache(_resource) {}
 }
 
-meta.carbon("IBlueResManNotifications")(IBlueResManNotifications);
+meta.define("IBlueResManNotifications")(IBlueResManNotifications);
 
 // BOTH CALLBACKS ARE EMPTY IN THE DONOR, NOT PURE VIRTUAL:
 //

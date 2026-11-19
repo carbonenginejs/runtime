@@ -10,8 +10,10 @@ import { meta } from "#schema";
  * leaves each field unset and fills it when adding an action.
  * Native 64-bit size 12; offsets and storage types: trinity/trinity/
  * Controllers/Tr2TimelineController.h:17-22; Controllers/Tr2TimelineController.cpp:24-28.
+ *
+ * @carbon
  */
-@meta.carbon("Tr2TimelineEntry")
+@meta.define("Tr2TimelineEntry")
 @meta.struct.define({ size: 12 })
 export class Tr2TimelineEntry
 {

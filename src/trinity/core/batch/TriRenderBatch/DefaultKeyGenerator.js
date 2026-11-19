@@ -2,8 +2,12 @@
 import { RenderBatchSortType } from "../../../generated/trinityCore/enums.js";
 import { meta } from "#schema";
 
-/** Carbon's DefaultKeyGenerator batch sorting policy. */
-@meta.carbon("DefaultKeyGenerator")
+/**
+ * Carbon's DefaultKeyGenerator batch sorting policy.
+ *
+ * @carbon
+ */
+@meta.define("DefaultKeyGenerator")
 export class DefaultKeyGenerator
 {
   /**

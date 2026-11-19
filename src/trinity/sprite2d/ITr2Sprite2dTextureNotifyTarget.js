@@ -17,8 +17,9 @@ import { meta } from "#schema";
  * Receives change notifications from a Sprite2D texture it registered with.
  *
  * @abstract
+ * @carbon
  */
-@meta.carbon("ITr2Sprite2dTextureNotifyTarget")
+@meta.define("ITr2Sprite2dTextureNotifyTarget")
 @be.abstract
 export class ITr2Sprite2dTextureNotifyTarget
 {

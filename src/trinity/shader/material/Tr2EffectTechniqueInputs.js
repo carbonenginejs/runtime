@@ -4,8 +4,12 @@ import { meta } from "#schema";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
 import { type } from "#schema";
 
-/** Groups the pass and library parameter records prepared for one effect technique. */
-@meta.carbon("Tr2EffectTechniqueInputs")
+/**
+ * Groups the pass and library parameter records prepared for one effect technique.
+ *
+ * @carbon
+ */
+@meta.define("Tr2EffectTechniqueInputs")
 export class Tr2EffectTechniqueInputs
 {
 

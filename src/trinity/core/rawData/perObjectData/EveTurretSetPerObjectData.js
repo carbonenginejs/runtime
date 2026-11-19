@@ -19,8 +19,10 @@ import { meta } from "#schema";
 
 /**
  * A turret set's vertex and pixel blocks.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "EveTurretSetPerObjectData",
   chainTo: Tr2PerObjectData
 })

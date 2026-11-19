@@ -10,8 +10,10 @@ import { LightData } from "../../lights/LightData.js";
  * The light one sprite contributes, carrying the blink rate, phase and scale
  * range that modulate its radius, plus its light profile and the bone matrix
  * resolved for it each frame.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "EveSpriteLight",
   members: [
     [ meta.ATTR, "lightData", meta.PERSISTONLY ],

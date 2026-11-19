@@ -3,8 +3,12 @@
 import { type, meta } from "#schema";
 import { blue, EnumRegistrationType } from "#blue";
 
-/** Tr2ParticleElementDeclarationName (particle) - generated from schema shapeHash 115c80e5.... */
-@meta.carbon("Tr2ParticleElementDeclarationName")
+/**
+ * Tr2ParticleElementDeclarationName (particle) - generated from schema shapeHash 115c80e5....
+ *
+ * @carbon
+ */
+@meta.define("Tr2ParticleElementDeclarationName")
 export class Tr2ParticleElementDeclarationName
 {
 

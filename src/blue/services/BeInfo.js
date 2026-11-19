@@ -17,7 +17,11 @@
 // `undefined`.
 import { meta } from "#schema";
 
-/** `BeInfo` - Blue's clocks, framerate state and pump counters, per blue/include/IBlueOS.h:55. */
+/**
+ * `BeInfo` - Blue's clocks, framerate state and pump counters, per blue/include/IBlueOS.h:55.
+ *
+ * @carbon
+ */
 export class BeInfo
 {
   /** `mStructSize` - size of the record; meaningless without C++ layout, kept for shape. */
@@ -86,4 +90,4 @@ export class BeInfo
   buildno = 0;
 }
 
-meta.carbon("BeInfo")(BeInfo);
+meta.define("BeInfo")(BeInfo);

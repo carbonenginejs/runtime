@@ -7,8 +7,10 @@ import { meta, type } from "#schema";
  * the light profile's index, and the parent's scale and brightness.
  *
  * Carbon: LightFeatures (trinity/trinity/Lights/Tr2Light.h:11)
+ *
+ * @carbon
  */
-@meta.carbon("LightFeatures")
+@meta.define("LightFeatures")
 export class LightFeatures
 {
 

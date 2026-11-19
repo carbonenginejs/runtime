@@ -50,7 +50,11 @@ const nullQuery = {
 const recordSource = new WeakMap();
 
 
-/** A pipeline statistics query value sharing one backend implementation. */
+/**
+ * A pipeline statistics query value sharing one backend implementation.
+ *
+ * @carbon
+ */
 export class Tr2PipelineStatsQueryAL
 {
   /** m_query: the shared implementation record; `nullQuery` until created. */
@@ -260,4 +264,4 @@ export class Tr2PipelineStatsQueryAL
   }
 }
 
-meta.carbon("Tr2PipelineStatsQueryAL")(Tr2PipelineStatsQueryAL);
+meta.define("Tr2PipelineStatsQueryAL")(Tr2PipelineStatsQueryAL);

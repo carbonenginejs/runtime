@@ -3,7 +3,11 @@
 import { CjsSchema, type, meta } from "#schema";
 import { mat4 } from "#math/mat4";
 
-/** Data record mirroring Carbon's geometry joint entry: a joint name, parent-joint index, and inverse world transform. */
+/**
+ * Data record mirroring Carbon's geometry joint entry: a joint name, parent-joint index, and inverse world transform.
+ *
+ * @carbon
+ */
 export class TriGeometryResJointData
 {
 
@@ -21,4 +25,4 @@ export class TriGeometryResJointData
 CjsSchema.decorateField(TriGeometryResJointData, "name", type.string);
 CjsSchema.decorateField(TriGeometryResJointData, "parentJoint", type.uint32);
 CjsSchema.decorateField(TriGeometryResJointData, "inverseWorldTransform", type.mat4);
-meta.carbon("TriGeometryResJointData")(TriGeometryResJointData);
+meta.define("TriGeometryResJointData")(TriGeometryResJointData);

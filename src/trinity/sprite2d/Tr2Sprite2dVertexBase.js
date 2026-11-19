@@ -12,8 +12,10 @@ import { vec4 } from "#math/vec4";
  * deterministic values for D3D vertices. Position RW/PERSIST metadata is the
  * existing authored-vertex adapter, inherited by the concrete polygon class;
  * the native plain base itself has no Blue exposure or persistence flags.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "Tr2Sprite2dVertexBase",
   members: [
     [ meta.ATTR, "position", meta.READWRITE | meta.PERSIST ]

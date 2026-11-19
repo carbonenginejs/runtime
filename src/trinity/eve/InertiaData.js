@@ -9,8 +9,10 @@ import { type } from "#schema";
  * over from the previous update and the weight it is blended in with. The
  * behaviour allocates one record per agent and rewrites it on every behaviour
  * update.
+ *
+ * @carbon
  */
-@meta.carbon("InertiaData")
+@meta.define("InertiaData")
 export class InertiaData
 {
   @type.vec3

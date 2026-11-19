@@ -13,7 +13,11 @@ import { Tr2Renderer } from "../Tr2Renderer.js";
 import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
 import { mat4 } from "#math/mat4";
 
-/** Native picking algorithm with nested result records and virtual scene hooks. */
+/**
+ * Native picking algorithm with nested result records and virtual scene hooks.
+ *
+ * @carbon
+ */
 export class ITr2PickableScene
 {
   static PickComponent = Object.freeze({ PICK_OBJECT: 1, PICK_AREA: 2, PICK_POSITION: 4, PICK_UV: 8 });
@@ -256,5 +260,5 @@ export class ITr2PickableScene
   }
 }
 
-meta.carbon("ITr2PickableScene")(ITr2PickableScene);
+meta.define("ITr2PickableScene")(ITr2PickableScene);
 

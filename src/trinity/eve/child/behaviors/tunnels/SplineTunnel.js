@@ -3,8 +3,12 @@ import { meta } from "#schema";
 // Promoted to hand-maintained source 2026-07-23 (Carbon-verified property shell; schema eve/child/behaviors/SplineTunnel.json.).
 import { type } from "#schema";
 
-/** SplineTunnel (eve/child/behaviors) - generated from schema shapeHash d53f1701.... */
-@meta.carbon("SplineTunnel")
+/**
+ * SplineTunnel (eve/child/behaviors) - generated from schema shapeHash d53f1701....
+ *
+ * @carbon
+ */
+@meta.define("SplineTunnel")
 export class SplineTunnel
 {
 

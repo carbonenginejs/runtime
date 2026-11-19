@@ -44,6 +44,8 @@ let resourcesMutated = false;
  *
  * The abstract registry interface is implemented by Tr2DeviceResourceAL's
  * forwarding methods and the concrete backend's Destroy and Describe methods.
+ *
+ * @carbon
  */
 export class Tr2BaseDeviceResourceAL
 {
@@ -195,4 +197,4 @@ export function DestroyDeviceResources(memoryTypes)
   while (resourcesMutated);
 }
 
-meta.carbon("Tr2BaseDeviceResourceAL")(Tr2BaseDeviceResourceAL);
+meta.define("Tr2BaseDeviceResourceAL")(Tr2BaseDeviceResourceAL);

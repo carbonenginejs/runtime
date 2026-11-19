@@ -22,6 +22,8 @@ const UNSET = 0xffffffff;
  * The default is the whole resource (Carbon's default constructor,
  * Tr2HalHelperStructures.cpp:19-26). `create__MipLevel` and
  * `create__FaceMipLevel` are Carbon's other two constructors.
+ *
+ * @carbon
  */
 export class Tr2TextureSubresource
 {
@@ -406,4 +408,4 @@ export function Crop(sourceSR, sourceBD, destSR, destBD)
 
 // States: each method is Tr2HalHelperStructures.h:58-69, 96-123 and Tr2HalHelperStructures.cpp:57-216 statement for statement.
 // Unsigned wraparound on degenerate input (a mip width of zero, an inverted box) is not reproduced. SetRect is the four-argument overload.
-meta.carbon("Tr2TextureSubresource")(Tr2TextureSubresource);
+meta.define("Tr2TextureSubresource")(Tr2TextureSubresource);

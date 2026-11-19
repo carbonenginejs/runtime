@@ -7,8 +7,10 @@ import { meta, type } from "#schema";
  * The flattened JavaScript constructor name and independent zero-vector
  * defaults are retained; native code fills the vectors before using the hash.
  * The record neither inherits its enclosing interface nor owns capture work.
+ *
+ * @carbon
  */
-@meta.carbon("ITr2ImpostorSourceImpostorHash")
+@meta.define("ITr2ImpostorSourceImpostorHash")
 export class ITr2ImpostorSourceImpostorHash
 {
   /**

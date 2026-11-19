@@ -34,8 +34,10 @@ const POINT_SIGNS = [
  * Typed fields are the existing JavaScript dictionary/inspection surface only.
  * Zero-filled vectors adapt native uninitialized storage. Number arithmetic and
  * Float32Array intermediates retain the existing JS precision behavior.
+ *
+ * @carbon
  */
-@meta.carbon("Obb")
+@meta.define("Obb")
 export class Obb
 {
 

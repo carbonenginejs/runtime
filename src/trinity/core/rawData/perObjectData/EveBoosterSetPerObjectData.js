@@ -19,8 +19,10 @@ import { meta } from "#schema";
 
 /**
  * A booster set's vertex and pixel blocks.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "EveBoosterSetPerObjectData",
   chainTo: Tr2PerObjectData
 })

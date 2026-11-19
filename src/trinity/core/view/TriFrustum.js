@@ -48,8 +48,10 @@ export function PlaneDotNormal(plane, v)
  * Carbon TriFrustum (TriFrustum.h:16-77): world-space frustum planes extracted
  * from a composed view*projection matrix, plus the cached projection data used
  * for on-screen pixel-coverage estimates.
+ *
+ * @carbon
  */
-@meta.carbon("TriFrustum")
+@meta.define("TriFrustum")
 export class TriFrustum
 {
   /** m_planes[PLANE_COUNT] - normalized world-space planes (a, b, c, d). */

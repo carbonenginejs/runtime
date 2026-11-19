@@ -13,8 +13,10 @@ import { vec4 } from "#math/vec4";
  *
  * Native 64-bit size 24; offsets and storage types: trinity/trinity/
  * Shader/Tr2Effect.h:41-45; Shader/Tr2Effect.cpp:33-37.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "Tr2ConstantEffectParameter",
   members: [
     [ meta.ATTR, "name", meta.PERSIST ],

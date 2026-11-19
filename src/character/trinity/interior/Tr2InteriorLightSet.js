@@ -4,8 +4,12 @@ import { meta } from "#schema";
 import { Tr2InteriorPerObjectLightData } from "../../generated/interior/Tr2InteriorPerObjectLightData.js";
 import { Tr2InteriorLightSource } from "./Tr2InteriorLightSource.js";
 
-/** Transient collection of active interior light sources and packed records. */
-@meta.carbon("Tr2InteriorLightSet")
+/**
+ * Transient collection of active interior light sources and packed records.
+ *
+ * @carbon
+ */
+@meta.define("Tr2InteriorLightSet")
 export class Tr2InteriorLightSet
 {
 

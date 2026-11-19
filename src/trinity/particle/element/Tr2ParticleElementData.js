@@ -3,8 +3,12 @@
 import { meta, type } from "#schema";
 import { blue } from "#blue";
 
-/** Tr2ParticleElementData (particle) - generated from schema shapeHash ca640653.... */
-@meta.carbon("Tr2ParticleElementData")
+/**
+ * Tr2ParticleElementData (particle) - generated from schema shapeHash ca640653....
+ *
+ * @carbon
+ */
+@meta.define("Tr2ParticleElementData")
 export class Tr2ParticleElementData
 {
 

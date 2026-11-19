@@ -13,7 +13,11 @@ const nullRS = {
   }
 };
 
-/** Public handle; implementation selection belongs to the creating context. */
+/**
+ * Public handle; implementation selection belongs to the creating context.
+ *
+ * @carbon
+ */
 export class Tr2ResourceSetAL
 {
   _resourceSet = nullRS;
@@ -114,4 +118,4 @@ export class Tr2ResourceSetAL
 }
 
 // States: the wrapper forwards to its implementation as Tr2ResourceSetAL.cpp:584-605 does (SetName refuses an invalid set and a null name).
-meta.carbon("Tr2ResourceSetAL")(Tr2ResourceSetAL);
+meta.define("Tr2ResourceSetAL")(Tr2ResourceSetAL);

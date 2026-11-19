@@ -26,6 +26,8 @@ export const SHARED_BUFFER_MAX_SIZE = 2048 * 1024 * 1024;
 /**
  * Carbon's `Tr2SuballocatedBuffer`: one growable pool of device buffer blocks
  * that hands out `Tr2SuballocatedBufferAllocation` slices.
+ *
+ * @carbon
  */
 export class Tr2SuballocatedBuffer
 {
@@ -228,7 +230,7 @@ function Lcm(a, b)
   return (a * b) / Gcd(a, b);
 }
 
-meta.carbon({
+meta.define({
   name: "Tr2SuballocatedBuffer",
   inherit: [ Tr2DeviceResource ]
 })(Tr2SuballocatedBuffer);

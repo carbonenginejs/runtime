@@ -18,8 +18,10 @@ import { meta } from "#schema";
 
 /**
  * The static-particle field's per-draw block.
+ *
+ * @carbon
  */
-@meta.carbon({
+@meta.define({
   name: "EveSceneStaticParticlesPerObjectData",
   chainTo: Tr2PerObjectData
 })

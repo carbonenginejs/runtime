@@ -7,6 +7,8 @@ import { Tr2DisplayModeInfo } from "./Tr2DisplayModeInfo.js";
  * (`Tr2AdapterStructures.h:52-64`), so every scalar field takes its type's
  * neutral value; concrete owners apply their own defaults.
  * The mode is owned per instance. No backend or window is created here.
+ *
+ * @carbon
  */
 export class Tr2PresentParametersAL
 {
@@ -63,4 +65,4 @@ export class Tr2PresentParametersAL
   variableRefreshRateSupported = false;
 }
 
-meta.carbon("Tr2PresentParametersAL")(Tr2PresentParametersAL);
+meta.define("Tr2PresentParametersAL")(Tr2PresentParametersAL);
