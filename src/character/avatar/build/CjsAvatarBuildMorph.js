@@ -287,7 +287,7 @@ export class CjsAvatarBuildMorph
         const name = source.GetMeshName(meshIndex), morphName = source.GetMeshMorphName(meshIndex, morphIndex);
         for (const correction of Object.values(corrections))
         {
-            if (String(path).toLowerCase() !== correction.model.toLowerCase()) continue;
+            if (path.toLowerCase() !== correction.model.toLowerCase()) continue;
             const rule = correction.meshes[name];
             if (!rule || !new RegExp(correction.morph, "iu").test(morphName)) continue;
             const own = source.GetMorphTargetOffsets(meshIndex, morphIndex);

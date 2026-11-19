@@ -35,6 +35,7 @@ import { CjsAvatarRules } from "../CjsAvatarRules.js";
  * @typedef {import("../../model/source/CjsCharacterColorVariation.js").CjsCharacterColorVariation} CjsCharacterColorVariation
  * @typedef {import("../../library/CjsCharacterTextureRoles.js").CjsCharacterTextureRoleSet} CjsCharacterTextureRoleSet
  * @typedef {import("../../model/source/CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
+ * @typedef {import("../../model/source/CjsCharacterType.js").CjsCharacterType} CjsCharacterType
  */
 
 /**
@@ -104,6 +105,36 @@ import { CjsAvatarRules } from "../CjsAvatarRules.js";
  * @typedef {{ metadataPath: string, occludes: string[], dependants: string[], shapes: { requests: object[],
  *   occlusions: object[] }, dependantParts: Array<{ path: string, weight: number }>, numColorAreas: number,
  *   alternativeTextureSourcePath: string }} CjsAvatarMetadata
+ */
+
+/**
+ * One modifier entry of a part's metadata, decoded once (`decodeModifier`): its path and weight as authored; whether it
+ * names a utility shape (it lies below the generic's `utilityShapeFolder`); and, for a utility shape that normalizes,
+ * its morph's path (lower-case, normalized) and its morph target's name (the path's last segment, as authored). A path
+ * that is not a utility shape's, or names an empty, `.` or `..` segment, has a null `modifierPath` and an empty
+ * `targetName`.
+ * @typedef {{ path: string, weight: ?number, utility: boolean, modifierPath: ?string, targetName: string }}
+ *   CjsAvatarModifier
+ */
+
+/**
+ * A part folder's metadata with each modifier entry decoded (`GetPartMetadataData`): the file and its two lists.
+ * @typedef {{ metadataPath: string, dependantModifiers: CjsAvatarModifier[], occludesModifiers: CjsAvatarModifier[] }}
+ *   CjsAvatarPartMetadata
+ */
+
+/**
+ * Where one option is (`GetOptionFolderData`): its item folder below the sex's root, the part folder its `.type` names
+ * below the root (or the item folder), that part folder's `res:` path, its variation ("" for none), and its `.type`'s
+ * colour variant ("" for none).
+ * @typedef {{ path: string, part: string, base: string, variation: string, colorVariant: string }} CjsAvatarOptionFolder
+ */
+
+/**
+ * One body carrier (`GetBodyCarrierData`): its folder below the sex's root (`part` and `path`), its category, whether it
+ * is a garment's own body piece, what its metadata occludes and its utility shapes.
+ * @typedef {{ part: string, category: string, path: string, garment: boolean, occludes: string[], utility: { requests:
+ *   object[], occlusions: object[] } }} CjsAvatarBodyCarrier
  */
 
 /**
@@ -331,6 +362,132 @@ export class CjsAvatarDataMgr
     }
 
     /**
+     * Whether the catalogue holds a part record (`LoadPartData` loaded it).
+     *
+     * Modelled on: `EveSOFDataMgr::HasHullData` (`EveSOFDataMgr.h:854`).
+     * @param {string} name The part's name.
+     * @returns {boolean}
+     */
+    HasPartData(name)
+    {
+        return this._partData.has(name);
+    }
+
+    /**
+     * One loaded part folder's metadata for the paper doll rules, each modifier entry decoded once (`decodeModifier`),
+     * or null when the folder holds no `metadata.yaml`.
+     *
+     * Ours: today's library decoded the entries where it read them (`CjsCharacterLibraryManager.decodeModifiers`,
+     * `CjsCharacterLibraryManager.js:846-867`); the catalogue hands them out decoded, so the rules parse no path.
+     * @param {string} name The part folder's `res:` path.
+     * @returns {CjsAvatarPartMetadata|null} A new object.
+     * @throws {Error} For a part `LoadPartData` has not loaded.
+     */
+    GetPartMetadataData(name)
+    {
+        const metadata = this._GetLoadedPart(name).metadata;
+        return metadata === null ? null : CjsAvatarDataMgr.decodePartMetadata(metadata, this._genericData.utilityShapeFolder);
+    }
+
+    /**
+     * Where one option of a part type is for a sex: for an option a recipe names by folder (no `option`), that folder
+     * and variation (`FetchRecipeOption`, `CjsCharacterLibraryManager.js:1768-1774`); for a part type whose options are
+     * `.type`s, the item that offers the option's `.type` (the folder its `types/` folder sits in) and the part folder
+     * and variation the `.type` names (`FetchOptionPart`, :799-814), the `.type` being the first by path, among the part
+     * type's items' types, whose name is the option; otherwise the item folder its options rule names (`self`: the
+     * category; else the category's folder named by the option; `FetchOptions`, :730-753). The items must be loaded
+     * (`LoadPartData`).
+     *
+     * Ours: moved from the rules' `optionFolder` and the factory's `_GetOptionTypes`, which read the `.type`'s path.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @param {string} option The option's name, or "" for a recipe's folder.
+     * @param {string} recipePath The folder a recipe names below the root, when `option` is "".
+     * @param {string} recipeVariation The variation a recipe names, when `option` is "".
+     * @returns {CjsAvatarOptionFolder|null} Null for a `.type` option the catalogue holds no `.type` for.
+     */
+    GetOptionFolderData(sex, partTypeName, option, recipePath, recipeVariation)
+    {
+        const root = this._GetSex(sex).root, partType = this._partTypeData.get(partTypeName);
+        if (option === "") return { path: recipePath, part: recipePath, base: root + recipePath, variation: recipeVariation, colorVariant: "" };
+
+        if (partType.options === "type")
+        {
+            const type = this._GetOptionType(sex, partTypeName, option);
+            if (type === null) return null;
+
+            // Res paths are case-insensitive and indexed lowercase; some types name their part in mixed case.
+            const part = type.partPath.toLowerCase();
+            const path = type._pdpID.slice(root.length, type._pdpID.lastIndexOf("/types/"));
+            return { path, part, base: root + part, variation: type.variation, colorVariant: type.colorVariant };
+        }
+
+        const path = partType.options === "self" ? partType.category : partType.category + "/" + option;
+        return { path, part: path, base: root + path, variation: "", colorVariant: "" };
+    }
+
+    /**
+     * One sex's body carriers, for the paper doll rules: the nude parts (the generic's `bodyCarriers`); the dependants
+     * each names in its own carrier categories (the torso's sleeves, from its metadata); then every model folder in the
+     * garments' dependant categories (`bodyCarrierGarmentDependants`, `ListModelFolderNames`), a garment's own body
+     * piece (`garment` true). Each with its category (the dependant category the data names that holds it, else its
+     * first folder) and its metadata's occludes and utility shapes (`CjsAvatarRules.decodeModifiers`). The carriers'
+     * folders and the dependants they name must be loaded (`LoadPartData`); one that is not reads as having no metadata.
+     *
+     * Ours: today's `CjsCharacterLibraryManager.FetchBodyCarriers` (`CjsCharacterLibraryManager.js:393-440`) and the
+     * carrier record `CjsPaperDollInstance.PrepareBodyCarrierAssembly` makes of it (`CjsPaperDollInstance.js:488-492`),
+     * moved here from the rules' `bodyCarriers`.
+     * @adapted no model: a carrier's model, its meshes and what replaces them are the body build's (layer 8).
+     * @param {string} sex The sex's name.
+     * @returns {CjsAvatarBodyCarrier[]} New objects, in order: the nude parts, their dependants, the body pieces.
+     * @throws {Error} For a metadata entry no rule reads (`CjsAvatarRules.decodeModifiers`).
+     */
+    GetBodyCarrierData(sex)
+    {
+        const root = this._GetSex(sex).root, parts = this._genericData.bodyCarriers;
+        const garmentDependants = this._genericData.bodyCarrierGarmentDependants.map(value => value.str);
+        // The dependant categories the data names; any other carrier's category is its first folder.
+        const categories = [ ...parts.flatMap(part => part.dependants.map(value => value.str)), ...garmentDependants ];
+
+        // The nude parts, then the dependants each names in its own carrier categories.
+        const own = parts.map(part => part.path);
+        for (const part of parts.filter(value => value.dependants.length))
+        {
+            const decoded = this._DecodeCarrierMetadata(root + part.path);
+            for (const dependant of decoded ? decoded.dependants.map(value => value.toLowerCase()) : [])
+                if (part.dependants.some(category => dependant.startsWith(category.str + "/"))) own.push(dependant);
+        }
+
+        // The garments' own body pieces.
+        const paths = new Set(own);
+        for (const category of garmentDependants) for (const name of this.ListModelFolderNames(root + category)) paths.add(name.slice(root.length));
+
+        const carriers = [];
+        for (const path of paths)
+        {
+            const decoded = this._DecodeCarrierMetadata(root + path);
+            carriers.push({
+                part: path, category: categories.find(category => path.startsWith(category + "/")) ?? path.slice(0, path.indexOf("/")), path,
+                garment: !own.includes(path), occludes: decoded ? decoded.occludes : [], utility: decoded ? decoded.shapes : { requests: [], occlusions: [] }
+            });
+        }
+        return carriers;
+    }
+
+    /**
+     * A carrier folder's metadata as a worn part's (`CjsAvatarRules.decodeModifiers`), or null when the folder is not
+     * loaded or holds none.
+     * @param {string} name The folder's `res:` path.
+     * @returns {?{ occludes: string[], dependants: string[], shapes: { requests: object[], occlusions: object[] } }}
+     * @throws {Error} For a metadata entry no rule reads.
+     */
+    _DecodeCarrierMetadata(name)
+    {
+        const metadata = this._FirstMetadata([ name + "/" ]);
+        return metadata === null ? null : CjsAvatarRules.decodeModifiers(CjsAvatarDataMgr.decodePartMetadata(metadata, this._genericData.utilityShapeFolder));
+    }
+
+    /**
      * The facts that span part types: the caller's copy, or null before data is set.
      * @adapted As `GetPartData`: a copy for Carbon's const pointer (`EveSOFDataMgr.cpp:356-359`).
      * @returns {CjsAvatarDataGeneric|null}
@@ -395,6 +552,19 @@ export class CjsAvatarDataMgr
             if (end > 0) names.add(path.slice(0, end));
         }
         return Array.from(names).sort();
+    }
+
+    /**
+     * Whether the catalogue lists a folder: `ListFolderNames` lists it among its parent folder's, so an indexed character
+     * source lies below it. The name compares with its case, as the listing's names are lower-case.
+     *
+     * Ours: the factory's folder test (`_IsFolder`), moved here so the factory cuts no path.
+     * @param {string} name A folder's `res:` path, without a trailing slash.
+     * @returns {boolean}
+     */
+    HasFolderData(name)
+    {
+        return this.ListFolderNames(name.slice(0, name.lastIndexOf("/"))).includes(name);
     }
 
     /**
@@ -870,7 +1040,7 @@ export class CjsAvatarDataMgr
             {
                 const record = this._partData.get(name);
                 if (record === undefined || record.metadata === null) continue;
-                for (const part of CjsAvatarDataMgr.decodeMetadata(record.metadata).dependantParts)
+                for (const part of CjsAvatarDataMgr.decodeMetadata(record.metadata, this._genericData.utilityShapeFolder).dependantParts)
                 {
                     if (!seen.has(root + part.path)) next.add(root + part.path);
                 }
@@ -926,7 +1096,7 @@ export class CjsAvatarDataMgr
             const folder = root + part + "/", files = this._ListDirect(folder);
             if (files.length === 0) throw new Error("Missing foundation part " + part);
             const record = this._GetLoadedPart(root + part);
-            const metadata = record.metadata === null ? null : CjsAvatarDataMgr.decodeMetadata(record.metadata);
+            const metadata = record.metadata === null ? null : CjsAvatarDataMgr.decodeMetadata(record.metadata, this._genericData.utilityShapeFolder);
             const dependencies = metadata === null ? [] : metadata.dependantParts.map(value => ({ part: value.path, weight: value.weight, source: metadata.metadataPath }));
 
             const textures = {};
@@ -1098,8 +1268,9 @@ export class CjsAvatarDataMgr
      * Ours: today's `CjsCharacterLibraryManager.FetchEyelashes` (`CjsCharacterLibraryManager.js:1645-1672`) less its
      * colours, which come from the zone map's texels (the compositor's, layer 7 decision 8), its map picks now data.
      * @param {string} sex The sex's name.
-     * @returns {{ option: string, folder: string, maps: Object<string, string>, width: number, height: number }} The
-     *   `.type`'s path, the item folder's `res:` path (ending in "/"), and the map paths by use.
+     * @returns {{ option: string, folder: string, partName: string, maps: Object<string, string>, width: number,
+     *   height: number }} The `.type`'s path, the item folder's `res:` path (ending in "/") and its part name (the same
+     *   path without the slash, as `LoadPartData` takes it), and the map paths by use.
      * @throws {Error} For a sex whose eyelash option or maps are not in the catalogue.
      */
     GetEyelashData(sex)
@@ -1118,7 +1289,7 @@ export class CjsAvatarDataMgr
             if (found === undefined) throw new Error("Incomplete eyelash maps for " + option);
             maps[entry.name] = found.path;
         }
-        return { option, folder, maps, width: facts.eyelashWidth, height: facts.eyelashHeight };
+        return { option, folder, partName: folder.slice(0, -1), maps, width: facts.eyelashWidth, height: facts.eyelashHeight };
     }
 
     /**
@@ -1350,6 +1521,27 @@ export class CjsAvatarDataMgr
     }
 
     /**
+     * The `.type` an option of a part type names for a sex: the first by path, among every `.type` the loaded items of
+     * the part type hold (each once), whose name is the option (`optionName`).
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @param {string} option The option's name.
+     * @returns {CjsCharacterType|null} The catalogue's own record; not handed out.
+     */
+    _GetOptionType(sex, partTypeName, option)
+    {
+        // An item's records hold every type below its folder, so a nested item's appear twice.
+        const byPath = new Map();
+        for (const name of this.ListPartNames(sex, partTypeName))
+        {
+            const record = this._partData.get(name);
+            if (record !== undefined) for (const type of record.types) byPath.set(type._pdpID, type);
+        }
+        const found = Array.from(byPath.keys()).sort().find(path => CjsAvatarDataMgr.optionName(path) === option);
+        return found === undefined ? null : byPath.get(found);
+    }
+
+    /**
      * The indexed models below a folder, each named by its stored `.black` (a remote listing names it `.red`,
      * `BlueResFileSystemRemote.cpp:23-36`), sorted.
      * @param {string} folder The folder's `res:` path, ending in "/".
@@ -1417,7 +1609,7 @@ export class CjsAvatarDataMgr
         const metadata = this._FirstMetadata(folders);
         if (metadata !== null)
         {
-            for (const path of CjsAvatarRules.decodeModifiers(metadata, metadata._pdpID).dependants)
+            for (const path of CjsAvatarRules.decodeModifiers(CjsAvatarDataMgr.decodePartMetadata(metadata, this._genericData.utilityShapeFolder)).dependants)
             {
                 const folder = root + path.toLowerCase() + "/";
                 masks.push(CjsCharacterTextureRoles.pickGarmentMaps(roles, [ folder ], this._ListFiles(folder.slice(0, -1))).cutMask);
@@ -1804,17 +1996,69 @@ export class CjsAvatarDataMgr
      * its dependants outside the utility shapes with their weights (`CjsAvatarRules.dependantWeight`), and its two scalar
      * fields. A new object.
      * @param {object} metadata The metadata record, identified by its path (`_pdpID`).
+     * @param {string} utilityShapeFolder The generic's `utilityShapeFolder`.
      * @returns {CjsAvatarMetadata}
      * @throws {Error} For an entry no rule reads (`decodeModifiers`).
      */
-    static decodeMetadata(metadata)
+    static decodeMetadata(metadata, utilityShapeFolder)
     {
-        const metadataPath = metadata._pdpID, decoded = CjsAvatarRules.decodeModifiers(metadata, metadataPath), named = new Set(decoded.dependants);
+        const metadataPath = metadata._pdpID, decoded = CjsAvatarRules.decodeModifiers(CjsAvatarDataMgr.decodePartMetadata(metadata, utilityShapeFolder));
+        const named = new Set(decoded.dependants);
         return {
             metadataPath, ...decoded,
             dependantParts: metadata.dependantModifiers.filter(entry => named.has(entry.path)).map(entry => ({ path: entry.path, weight: CjsAvatarRules.dependantWeight(entry) })),
             numColorAreas: metadata.numColorAreas, alternativeTextureSourcePath: metadata.alternativeTextureSourcePath
         };
+    }
+
+    /**
+     * A part folder's metadata record with each modifier entry decoded (`decodeModifier`). A new object.
+     * @param {object} metadata The metadata record, identified by its path (`_pdpID`).
+     * @param {string} utilityShapeFolder The generic's `utilityShapeFolder`.
+     * @returns {CjsAvatarPartMetadata}
+     */
+    static decodePartMetadata(metadata, utilityShapeFolder)
+    {
+        return {
+            metadataPath: metadata._pdpID,
+            dependantModifiers: metadata.dependantModifiers.map(modifier => CjsAvatarDataMgr.decodeModifier(modifier, utilityShapeFolder)),
+            occludesModifiers: metadata.occludesModifiers.map(modifier => CjsAvatarDataMgr.decodeModifier(modifier, utilityShapeFolder))
+        };
+    }
+
+    /**
+     * One metadata modifier entry, decoded once: whether its path lies below the utility-shape folder (without case), and
+     * for a utility shape its morph's path (`normalizeUtilityPath`) and its morph target's name, the path's last segment
+     * as authored. Moved from `CjsAvatarRules.decodeModifiers`, `decodeUtilityShape` and `decodeUtilityOcclusion`
+     * (`CjsCharacterAppearanceResolver.js:80-113`), which read the path where they used it.
+     * @param {{ path: string, weight: ?number }} modifier The entry, as the character format reads it.
+     * @param {string} utilityShapeFolder The generic's `utilityShapeFolder`.
+     * @returns {CjsAvatarModifier} A new object.
+     */
+    static decodeModifier(modifier, utilityShapeFolder)
+    {
+        const path = modifier.path, folder = utilityShapeFolder + "/";
+        const modifierPath = CjsAvatarDataMgr.normalizeUtilityPath(path, folder);
+        return {
+            path, weight: modifier.weight,
+            utility: path.toLowerCase().startsWith(folder),
+            modifierPath,
+            targetName: modifierPath === null ? "" : path.slice(path.lastIndexOf("/") + 1)
+        };
+    }
+
+    /**
+     * A utility shape's path, lower-case and normalized; null when it is not below the utility-shape folder or names an
+     * empty, `.` or `..` segment. Moved from the rules' `NormalizeUtilityPath` (`CjsCharacterAppearanceResolver.js:216-228`).
+     * @param {string} path The entry's path.
+     * @param {string} folder The utility-shape folder, ending in "/".
+     * @returns {string|null}
+     */
+    static normalizeUtilityPath(path, folder)
+    {
+        const result = path.replaceAll("\\", "/").replace(/^\/+|\/+$/gu, "").toLowerCase();
+        if (!result.startsWith(folder) || result.split("/").some(segment => !segment || segment === "." || segment === "..")) return null;
+        return result;
     }
 
     /**

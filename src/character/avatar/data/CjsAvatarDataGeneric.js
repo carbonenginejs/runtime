@@ -131,7 +131,8 @@ import "./CjsAvatarDataBinding.js";
         [ meta.ATTR, "eyelashColors", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "browMaps", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "materialMaps", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "materialOperation", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "materialOperation", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "utilityShapeFolder", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataGeneric
@@ -198,7 +199,7 @@ export class CjsAvatarDataGeneric
 
     /**
      * The nude body carriers, each its folder below the sex's root and the dependant categories its metadata names as
-     * its own carriers (`CjsAvatarRules.bodyCarriers`). Today's generic's (`CjsCharacterGeneric.bodyCarriers`).
+     * its own carriers (`CjsAvatarDataMgr.GetBodyCarrierData`). Today's generic's (`CjsCharacterGeneric.bodyCarriers`).
      * @type {CjsCharacterDataBodyCarrier[]}
      */
     @type.list("CjsCharacterDataBodyCarrier")
@@ -589,5 +590,12 @@ export class CjsAvatarDataGeneric
     /** The operation a `materialMaps` texture's full-colour copy is drawn with. */
     @type.string
     materialOperation = "";
+
+    /**
+     * The folder, below the sex's root, a metadata modifier entry names to be a utility shape (a fitting morph) rather
+     * than a part (`utilityshapes/tucktopshape`). The catalogue decodes each entry by it (`CjsAvatarDataMgr.decodeModifier`).
+     */
+    @type.string
+    utilityShapeFolder = "";
 
 }

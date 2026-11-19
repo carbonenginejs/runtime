@@ -79,16 +79,20 @@ test("the rules compute the effective outfit and never change the definition", (
     const generic = mgr.GetGenericData(), root = generic.sexes.find(sex => sex.name === "female").root;
     const partTypes = new Map(mgr.ListPartTypeNames().map(name => [ name, mgr.GetPartTypeData(name) ]));
 
-    // Catalogue copies made by hand: each worn part's `.type` names a part folder whose metadata occludes the paths given.
+    // Catalogue copies made by hand: each worn part's `.type` names its item folder (or its options rule does), whose
+    // metadata occludes the paths given.
     const Data = worn =>
     {
-        const types = new Map(), parts = new Map();
+        const options = new Map(), metadata = new Map();
         for (const [ name, { item, occludes = [] } ] of Object.entries(worn))
         {
-            types.set(name, { _pdpID: root + item + "/types/" + item.slice(item.lastIndexOf("/") + 1) + ".type", partPath: item, variation: "" });
-            parts.set(root + item, { metadata: { _pdpID: root + item + "/metadata.yaml", occludesModifiers: occludes.map(path => ({ path, weight: null })), dependantModifiers: [] } });
+            options.set(name, partTypes.get(name).options === "type"
+                ? { path: item, part: item, base: root + item, variation: "", colorVariant: "" }
+                : mgr.GetOptionFolderData("female", name, option(item), "", ""));
+            metadata.set(root + item, CjsAvatarDataMgr.decodePartMetadata({ _pdpID: root + item + "/metadata.yaml",
+                occludesModifiers: occludes.map(path => ({ path, weight: null })), dependantModifiers: [] }, generic.utilityShapeFolder));
         }
-        return { generic, partTypes, types, parts, bodyPieces: [] };
+        return { generic, partTypes, options, metadata, carriers: [] };
     };
     const option = item => item.slice(item.lastIndexOf("/") + 1);
 

@@ -6,8 +6,10 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  * @typedef {import("./CjsAvatarPart.js").CjsAvatarPart} CjsAvatarPart
  * @typedef {import("./data/CjsAvatarDataGeneric.js").CjsAvatarDataGeneric} CjsAvatarDataGeneric
  * @typedef {import("./data/CjsAvatarDataPartType.js").CjsAvatarDataPartType} CjsAvatarDataPartType
- * @typedef {import("../model/catalog/CjsCharacterPart.js").CjsCharacterPart} CjsCharacterPart
- * @typedef {import("../model/source/CjsCharacterType.js").CjsCharacterType} CjsCharacterType
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarPartMetadata} CjsAvatarPartMetadata
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarModifier} CjsAvatarModifier
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarOptionFolder} CjsAvatarOptionFolder
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarBodyCarrier} CjsAvatarBodyCarrier
  */
 
 /**
@@ -17,13 +19,14 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  * @property {CjsAvatarDataGeneric} generic The facts that span part types: the sexes, bake order, exclusive groups,
  *   mesh dependants and body carriers.
  * @property {Map<string, CjsAvatarDataPartType>} partTypes Every part type's rules, by name, in the catalogue's order.
- * @property {Map<string, CjsCharacterType>} types The chosen `.type` of each part whose part type lists its options as
- *   `.type`s, by part type name; a part whose option no `.type` names has none.
- * @property {Map<string, CjsCharacterPart>} parts Every part record the rules read, by name (its folder's `res:` path):
+ * @property {Map<string, ?CjsAvatarOptionFolder>} options Where each part's option is, by part type name, for every
+ *   part that names one except the archetype (`CjsAvatarDataMgr.GetOptionFolderData`); null for a `.type` option the
+ *   catalogue holds no `.type` for.
+ * @property {Map<string, ?CjsAvatarPartMetadata>} metadata Every folder the rules read that the catalogue holds, by its
+ *   `res:` path, with its metadata decoded (`CjsAvatarDataMgr.GetPartMetadataData`), or null for a folder without one:
  *   each option's part folder and variation folder, each dependant's folder and variation folder, and each body
  *   carrier's folder.
- * @property {string[]} bodyPieces The folders of the generic's garment dependant categories that hold a model, in
- *   category order: the body pieces a garment can ask for.
+ * @property {CjsAvatarBodyCarrier[]} carriers The sex's body carriers (`CjsAvatarDataMgr.GetBodyCarrierData`).
  */
 
 /**
@@ -41,8 +44,8 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  */
 
 /**
- * One body carrier, as the rules read it: its folder below the root, its category, whether it is a garment's own body
- * piece, what it occludes, its utility shapes, and whether it is shown.
+ * One body carrier, as the rules show it: the catalogue's carrier (`CjsAvatarBodyCarrier`: its folder below the root,
+ * its category, whether it is a garment's own body piece, what it occludes, its utility shapes), and whether it is shown.
  * @typedef {{ part: string, category: string, path: string, garment: boolean, occludes: string[], utility: { requests:
  *   object[], occlusions: object[] }, shown: boolean }} CjsAvatarCarrier
  */
@@ -77,7 +80,9 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  *
  * Moved from `CjsPaperDollInstance`'s statics and `CjsCharacterAppearanceResolver`, bodies unchanged except where a
  * tag says; the library's lookups they were fed by (`FetchOptionPart`, `FetchDependantPart`, `FetchPartMetadata`,
- * `FetchBodyCarriers`, `decodeModifiers`) read the catalogue copies handed in instead.
+ * `decodeModifiers`) read the catalogue copies handed in instead. Where an option is and the body carriers come from the
+ * catalogue's doors (`GetOptionFolderData`, `GetBodyCarrierData`), and the catalogue decodes every metadata entry
+ * (`decodeModifier`): the rules parse no content path.
  *
  * No Carbon class: the client's paper doll is Python. Ours (extensions register).
  */
@@ -118,11 +123,12 @@ export class CjsAvatarRules
 
         // Only the parts still drawn hide body carriers; each shown carrier is a fitting item too.
         const drawn = items.filter(item => !suppressed.includes(item.owner));
-        const carriers = CjsAvatarRules.bodyCarriers(root, generic, data);
-        for (const carrier of carriers)
+        const carriers = [];
+        for (const carrier of data.carriers)
         {
-            carrier.shown = CjsAvatarRules.carrierShown(carrier, drawn);
-            if (carrier.shown) items.push(CjsAvatarRules.createFittingItem(carrier.part, carrier.category, carrier));
+            const shown = CjsAvatarRules.carrierShown(carrier, drawn);
+            carriers.push({ ...carrier, shown });
+            if (shown) items.push(CjsAvatarRules.createFittingItem(carrier.part, carrier.category, carrier));
         }
 
         const fitting = CjsAvatarRules.fitting(generic.bakeOrder, items, { suppressed, cyclic });
@@ -210,37 +216,12 @@ export class CjsAvatarRules
     }
 
     /**
-     * Where one option's facts are read: its item folder below the root (`FetchOptions`,
-     * `CjsCharacterLibraryManager.js:730-753`; a recipe's folder, `FetchRecipeOption`, :1768-1774), and the part
-     * folder and variation its `.type` names (`FetchOptionPart`, :799-814), or the item folder. The avatar factory
-     * asks it which records to load. Null for a `.type` option the catalogue holds no `.type` for.
-     * @param {string} root The sex's paper doll root.
-     * @param {CjsAvatarDataPartType} partType The part type's rules.
-     * @param {CjsAvatarPart} part The part, with an option (`hasOption`).
-     * @param {CjsCharacterType|undefined} type The `.type` its option names, for a part type whose options are `.type`s.
-     * @returns {{ path: string, base: string, variation: string }|null} The item folder below the root, the part
-     *   folder's `res:` path and the variation, or "".
-     */
-    static optionFolder(root, partType, part, type)
-    {
-        if (part.option === "") return { path: part.recipePath, base: root + part.recipePath, variation: part.recipeVariation };
-        if (partType.options === "type")
-        {
-            if (type === undefined) return null;
-            // Res paths are case-insensitive and indexed lowercase; some types name their part in mixed case.
-            return { path: type._pdpID.slice(root.length, type._pdpID.lastIndexOf("/types/")), base: root + type.partPath.toLowerCase(), variation: type.variation };
-        }
-        const path = partType.options === "self" ? partType.category : partType.category + "/" + part.option;
-        return { path, base: root + path, variation: "" };
-    }
-
-    /**
      * One option's facts from the catalogue copies, as today's library and garment source read them: where it is
-     * (`optionFolder`); the folders its metadata is read from, the variation's own first where it has one
-     * (`FetchOptionPart`, `CjsCharacterLibraryManager.js:806-818`); that metadata decoded (`decodeModifiers`); and its
-     * dependants' metadata (`dependantPart`), which adds what they occlude and the shapes they bring
-     * (`CjsPaperDollMaterialSource._Resolve`, `CjsPaperDollMaterialSource.js:237-252`). Null when the catalogue holds
-     * no `.type` for it.
+     * (`CjsAvatarDataMgr.GetOptionFolderData`, handed in); the folders its metadata is read from, the variation's own
+     * first where it has one (`FetchOptionPart`, `CjsCharacterLibraryManager.js:806-818`); that metadata decoded
+     * (`decodeModifiers`); and its dependants' metadata (`dependantPart`), which adds what they occlude and the shapes
+     * they bring (`CjsPaperDollMaterialSource._Resolve`, `CjsPaperDollMaterialSource.js:237-252`). Null when the
+     * catalogue holds no `.type` for it.
      * @param {string} root The sex's paper doll root.
      * @param {CjsAvatarDataPartType} partType The part type's rules.
      * @param {CjsAvatarPart} part The part, with an option (`hasOption`).
@@ -250,32 +231,32 @@ export class CjsAvatarRules
      */
     static optionPart(root, partType, part, data)
     {
-        const where = CjsAvatarRules.optionFolder(root, partType, part, data.types.get(partType.name));
+        const where = data.options.get(partType.name);
         if (where === null) return null;
         const { path, base, variation } = where;
 
         // A variation without its own folder (v0) is the part's folder itself.
         const own = base + "/" + variation;
-        const folders = variation !== "" && data.parts.has(own) ? [ own, base ] : [ base ];
+        const folders = variation !== "" && data.metadata.has(own) ? [ own, base ] : [ base ];
         const metadata = CjsAvatarRules._FirstMetadata(data, folders);
         const decoded = metadata
-            ? CjsAvatarRules.decodeModifiers(metadata, metadata._pdpID)
+            ? CjsAvatarRules.decodeModifiers(metadata)
             : { occludes: [], dependants: [], shapes: { requests: [], occlusions: [] } };
 
-        // The option occludes what its dependants' metadata occludes as well (dependantOccludes).
+        // The option occludes what its dependants' metadata occludes as well (dependantOccludes). Its dependants are the
+        // entries that are not utility shapes (`decodeModifiers`).
         const dependantParts = decoded.dependants.map(dependant => CjsAvatarRules.dependantPart(root, dependant, variation, data));
         const occludes = [ ...new Set([ ...decoded.occludes, ...CjsAvatarRules.dependantOccludes(dependantParts.filter(Boolean)) ]) ];
         const promoted = { dependants: [], withoutMetadata: [] };
         decoded.dependants.forEach((dependant, index) =>
         {
-            if (/^utilityshapes\//iu.test(dependant)) return;
             const record = dependantParts[index];
             if (record) promoted.dependants.push({ path: record.path, ...CjsAvatarRules.dependantShapes([ record ]) });
             else promoted.withoutMetadata.push(root + dependant.toLowerCase() + "/");
         });
 
         return {
-            path, part: base.slice(root.length), variation, folders, occludes, ownOccludes: decoded.occludes,
+            path, part: where.part, variation, folders, occludes, ownOccludes: decoded.occludes,
             dependants: decoded.dependants, fitting: { utility: decoded.shapes, promoted }
         };
     }
@@ -296,71 +277,23 @@ export class CjsAvatarRules
         const lower = path.toLowerCase(), folder = root + lower;
         const metadata = CjsAvatarRules._FirstMetadata(data, variation ? [ folder + "/" + variation, folder ] : [ folder ]);
         if (metadata === null) return null;
-        return { path: lower, metadataPath: metadata._pdpID, ...CjsAvatarRules.decodeModifiers(metadata, metadata._pdpID, lower) };
+        return { path: lower, metadataPath: metadata.metadataPath, ...CjsAvatarRules.decodeModifiers(metadata, lower) };
     }
 
     /**
      * The metadata of the first folder that holds one, among the catalogue copies; null when none does.
      * @param {CjsAvatarRulesData} data The catalogue copies.
      * @param {string[]} folders The folders' `res:` paths, most specific first.
-     * @returns {object|null} The `metadata.yaml` record, its `_pdpID` its path.
+     * @returns {CjsAvatarPartMetadata|null} The decoded `metadata.yaml`.
      */
     static _FirstMetadata(data, folders)
     {
         for (const folder of folders)
         {
-            const record = data.parts.get(folder);
-            if (record !== undefined && record.metadata !== null) return record.metadata;
+            const metadata = data.metadata.get(folder);
+            if (metadata !== undefined && metadata !== null) return metadata;
         }
         return null;
-    }
-
-    /**
-     * One sex's body carriers, as the rules read them: the nude parts; the dependants each names in its own carrier
-     * categories (the torso's sleeves, from its metadata); then every model folder in the garments' dependant categories
-     * (`bodyPieces`), a garment's own body piece (`garment` true). Each with its category (the dependant category the
-     * data names that holds it, else its first folder) and its metadata's occludes and utility shapes. Ported from
-     * `CjsCharacterLibraryManager.FetchBodyCarriers` (`CjsCharacterLibraryManager.js:393-440`) and the carrier record
-     * `CjsPaperDollInstance.PrepareBodyCarrierAssembly` makes of it (`CjsPaperDollInstance.js:488-492`).
-     * @adapted no model: a carrier's model, its meshes and what replaces them are the body build's (layer 8).
-     * @param {string} root The sex's paper doll root.
-     * @param {CjsAvatarDataGeneric} generic The generic's carriers and garment dependant categories.
-     * @param {CjsAvatarRulesData} data The catalogue copies, with the body pieces listed.
-     * @returns {CjsAvatarCarrier[]} The carriers, each not shown until `apply` decides.
-     * @throws {Error} For a metadata entry no rule reads (`decodeModifiers`).
-     */
-    static bodyCarriers(root, generic, data)
-    {
-        const parts = generic.bodyCarriers, garmentDependants = generic.bodyCarrierGarmentDependants.map(value => value.str);
-        // The dependant categories the data names; any other carrier's category is its first folder.
-        const categories = [ ...parts.flatMap(part => part.dependants.map(value => value.str)), ...garmentDependants ];
-
-        // The nude parts, then the dependants each names in its own carrier categories.
-        const own = parts.map(part => part.path);
-        for (const part of parts.filter(value => value.dependants.length))
-        {
-            const metadata = CjsAvatarRules._FirstMetadata(data, [ root + part.path ]);
-            const decoded = metadata ? CjsAvatarRules.decodeModifiers(metadata, metadata._pdpID) : null;
-            for (const dependant of decoded ? decoded.dependants.map(value => value.toLowerCase()) : [])
-                if (part.dependants.some(category => dependant.startsWith(category.str + "/"))) own.push(dependant);
-        }
-
-        // The garments' own body pieces.
-        const paths = new Set(own);
-        for (const name of data.bodyPieces) paths.add(name.slice(root.length));
-
-        const carriers = [];
-        for (const path of paths)
-        {
-            const metadata = CjsAvatarRules._FirstMetadata(data, [ root + path ]);
-            const decoded = metadata ? CjsAvatarRules.decodeModifiers(metadata, metadata._pdpID) : null;
-            carriers.push({
-                part: path, category: categories.find(category => path.startsWith(category + "/")) ?? path.slice(0, path.indexOf("/")), path,
-                garment: !own.includes(path), occludes: decoded ? decoded.occludes : [], utility: decoded ? decoded.shapes : { requests: [], occlusions: [] },
-                shown: false
-            });
-        }
-        return carriers;
     }
 
     /**
@@ -699,32 +632,31 @@ export class CjsAvatarRules
     }
 
     /**
-     * A part's or dependant's `metadata.yaml` lists, resolved: `occludes` and `dependants` are the entries outside
-     * `utilityshapes/`, cut to their paths; `shapes` the utility requests (`decodeUtilityShape`) and occlusions
+     * A part's or dependant's `metadata.yaml` lists, resolved: `occludes` and `dependants` are the entries that are not
+     * utility shapes, cut to their paths; `shapes` the utility requests (`decodeUtilityShape`) and occlusions
      * (`decodeUtilityOcclusion`). A dependant's every `dependantModifiers` entry is a utility request (the tuck rule),
      * and its occlusions protect no owner. Every entry decodes or throws. Moved from
      * `CjsCharacterLibraryManager.decodeModifiers` (`CjsCharacterLibraryManager.js:846-867`).
-     * @param {{ dependantModifiers: Array<{ path: string, weight: ?number }>, occludesModifiers: Array<{ path: string, weight: ?number }> }} metadata
-     *   The two lists, as the character format reads them.
-     * @param {string} metadataPath The file they were read from, for errors.
+     * @adapted the catalogue decodes each entry once (`CjsAvatarDataMgr.decodeModifier`), so no path is read here; an
+     *   error names the dependant by its whole path, not its first two folders.
+     * @param {CjsAvatarPartMetadata} metadata The two lists, decoded, and the file they were read from, for errors.
      * @param {string} [dependant=""] The dependant's modifier path, or "" for a worn part.
      * @returns {{ occludes: string[], dependants: string[], shapes: { requests: object[], occlusions: object[] } }}
-     * @throws {Error} For an entry no rule reads, naming the dependant kind, the entry and the file.
+     * @throws {Error} For an entry no rule reads, naming the dependant, the entry and the file.
      */
-    static decodeModifiers(metadata, metadataPath, dependant = "")
+    static decodeModifiers(metadata, dependant = "")
     {
-        const isUtility = entry => /^utilityshapes\//iu.test(entry.path);
-        const cut = entries => [ ...new Set(entries.filter(entry => !isUtility(entry)).map(entry => entry.path)) ];
-        const missing = (list, entry) => new Error("No paper doll rule for the " + (dependant ? dependant.split("/").slice(0, 2).join("/") + " " : "")
-            + list + " entry " + entry.path + (entry.weight === null ? "" : " (weight " + entry.weight + ")") + " in " + metadataPath);
+        const cut = entries => [ ...new Set(entries.filter(entry => !entry.utility).map(entry => entry.path)) ];
+        const missing = (list, entry) => new Error("No paper doll rule for the " + (dependant ? dependant + " " : "")
+            + list + " entry " + entry.path + (entry.weight === null ? "" : " (weight " + entry.weight + ")") + " in " + metadata.metadataPath);
         const requests = [], occlusions = [];
-        for (const entry of dependant ? metadata.dependantModifiers : metadata.dependantModifiers.filter(isUtility))
+        for (const entry of dependant ? metadata.dependantModifiers : metadata.dependantModifiers.filter(entry => entry.utility))
         {
             const request = CjsAvatarRules.decodeUtilityShape(entry);
             if (request === null) throw missing("dependantModifiers", entry);
             requests.push(request);
         }
-        for (const entry of metadata.occludesModifiers.filter(isUtility))
+        for (const entry of metadata.occludesModifiers.filter(entry => entry.utility))
         {
             const occlusion = CjsAvatarRules.decodeUtilityOcclusion(entry);
             if (occlusion === null) throw missing("occludesModifiers", entry);
@@ -749,24 +681,24 @@ export class CjsAvatarRules
 
     /**
      * One `dependantModifiers` entry as a utility-shape request: its weight (`dependantWeight`: zero and >1 allowed,
-     * never clamped). A path outside `utilityshapes/` is unresolved. Moved from
+     * never clamped). An entry with no utility-shape path (`modifierPath`) is unresolved. Moved from
      * `CjsCharacterAppearanceResolver.decodeUtilityShape` (`CjsCharacterAppearanceResolver.js:80-94`).
-     * @param {{ path: string, weight: ?number }} modifier The entry, as the character format reads it.
+     * @adapted the entry comes decoded (`CjsAvatarDataMgr.decodeModifier`); a typed relation's path is not taken: no
+     *   avatar caller has one, and it would need decoding here.
+     * @param {CjsAvatarModifier} modifier The entry, decoded.
      * @param {number|null} [relationWeight=null] A typed relation's weight; it wins over the stated one.
-     * @param {string} [relationPath=""] A typed relation's modifier path; when not empty it wins over the entry's path.
      * @returns {{modifierPath: string, targetName: string, weight: number, explicitWeight: boolean}|null}
      *   The lower-case normalized path, the morph target (the path's last segment, as authored), and its weight; null when unresolved.
      */
-    static decodeUtilityShape(modifier, relationWeight = null, relationPath = "")
+    static decodeUtilityShape(modifier, relationWeight = null)
     {
-        const base = modifier.path;
-        const modifierPath = NormalizeUtilityPath(relationPath || base);
+        const modifierPath = modifier.modifierPath;
         if (!modifierPath) return null;
         const weight = CjsAvatarRules.dependantWeight(modifier, relationWeight);
         if (!Number.isFinite(weight)) return null;
         return {
             modifierPath,
-            targetName: base.slice(base.lastIndexOf("/") + 1),
+            targetName: modifier.targetName,
             weight,
             explicitWeight: modifier.weight !== null && modifier.weight !== undefined
         };
@@ -776,17 +708,17 @@ export class CjsAvatarRules
      * One `occludesModifiers` entry as a utility-shape occlusion. A weighted entry sets the named morph to that weight
      * while its item is worn; one that states no weight suppresses it (weight null). Moved from
      * `CjsCharacterAppearanceResolver.decodeUtilityOcclusion` (`CjsCharacterAppearanceResolver.js:107-113`).
-     * @param {{ path: string, weight: ?number }} modifier The entry, as the character format reads it.
-     * @param {string} [relationPath=""] A typed relation's modifier path; when not empty it wins over the entry's path.
+     * @adapted the entry comes decoded (`CjsAvatarDataMgr.decodeModifier`); a typed relation's path is not taken: no
+     *   avatar caller has one, and it would need decoding here.
+     * @param {CjsAvatarModifier} modifier The entry, decoded.
      * @returns {{modifierPath: string, targetName: string, weight: ?number}|null} The lower-case normalized path, the
      *   morph's name as authored and the weight it sets (null for none); null when not a utility shape.
      */
-    static decodeUtilityOcclusion(modifier, relationPath = "")
+    static decodeUtilityOcclusion(modifier)
     {
-        const base = modifier.path;
         const weight = modifier.weight === undefined ? null : modifier.weight;
-        const modifierPath = NormalizeUtilityPath(relationPath || base);
-        return modifierPath ? { modifierPath, targetName: base.slice(base.lastIndexOf("/") + 1), weight } : null;
+        const modifierPath = modifier.modifierPath;
+        return modifierPath ? { modifierPath, targetName: modifier.targetName, weight } : null;
     }
 
     /**
@@ -895,26 +827,4 @@ function ShareSuppressionCycle(suppressions, left, right)
 {
     return HasSuppressionPath(suppressions, left, right)
         && HasSuppressionPath(suppressions, right, left);
-}
-
-/**
- * A utility shape's path, lower-case and normalized; null when it is not below `utilityshapes/` or names an empty, `.`
- * or `..` segment. Moved from `CjsCharacterAppearanceResolver.js:216-228`.
- * @param {string} value The path.
- * @returns {string|null}
- */
-function NormalizeUtilityPath(value)
-{
-    const result = String(value ?? "")
-        .replaceAll("\\", "/")
-        .replace(/^\/+|\/+$/gu, "")
-        .toLowerCase();
-
-    if (!result.startsWith("utilityshapes/")
-        || result.split("/").some(segment => !segment || segment === "." || segment === ".."))
-    {
-        return null;
-    }
-
-    return result;
 }
