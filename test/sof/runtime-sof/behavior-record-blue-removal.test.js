@@ -40,9 +40,9 @@ const damageValues = {
 function records()
 {
   const swarm = new Swarm(), variant = new Variant(), damage = new Damage();
-  CjsSchema.setValues(swarm, swarmValues);
-  CjsSchema.setValues(variant, {name: "damaged", isTransparent: true, hullArea: {_type: "EveSOFDataHullArea", name: "overlay", shader: "overlay.fx", index: 7, count: 2}});
-  CjsSchema.setValues(damage, damageValues);
+  CjsGraph.set(swarm, swarmValues);
+  CjsGraph.set(variant, {name: "damaged", isTransparent: true, hullArea: {_type: "EveSOFDataHullArea", name: "overlay", shader: "overlay.fx", index: 7, count: 2}});
+  CjsGraph.set(damage, damageValues);
   return {swarm, variant, damage};
 }
 
@@ -141,12 +141,12 @@ test("existing Generic schema copy and export preserve nested model-free swarm, 
 {
   const {swarm, variant, damage} = records(), owner = new EveSOFDataGeneric();
   owner.swarm = swarm; owner.variants.push(variant); owner.damage = damage;
-  const copy = new EveSOFDataGeneric(); CjsSchema.copy(copy, owner);
+  const copy = new EveSOFDataGeneric(); CjsGraph.set(copy, CjsGraph.get(owner, { full: true, persistOnly: false }));
   assert.equal(copy.swarm.constructor, Swarm); assert.notEqual(copy.swarm, swarm);
   assert.equal(copy.variants[0].constructor, Variant); assert.notEqual(copy.variants[0], variant);
   assert.notEqual(copy.variants[0].hullArea, variant.hullArea);
   assert.equal(copy.damage.constructor, Damage); assert.notEqual(copy.damage.armorParticleColor0, damage.armorParticleColor0);
-  const values = CjsSchema.getValues(copy, {}, {refs: true, forceTypeTags: true});
+  const values = CjsGraph.get(copy, { full: true, persistOnly: false, refs: true, forceTypeTags: true });
   for (const [name, value] of Object.entries(swarmValues)) assert.equal(values.swarm[name], value);
   for (const [name, value] of Object.entries(damageValues)) assert.deepEqual(values.damage[name], value);
   assert.equal(values.variants[0].name, "damaged"); assert.equal(values.variants[0].isTransparent, true);

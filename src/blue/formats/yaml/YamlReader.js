@@ -30,7 +30,7 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
  * Carbon's class-driven Red reader. Adapted: the yaml package supplies nodes,
  * flattened into the same event ordering libyaml supplies, without toJS or
  * alias expansion. Scalar text is converted by the declared member type.
- * Object values are exported separately by the Blue values service.
+ * Object values are exported separately by CjsGraph.get.
  */
 
 export class YamlReader extends IRootReaderBase

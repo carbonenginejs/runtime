@@ -19,6 +19,7 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { DictWriter } from "../../npm/dist/blue/index.js";
@@ -556,7 +557,7 @@ test("runtime instance data builds the standard transform stream", () =>
   assert.equal(data.dirty, false);
   assert.equal(Object.hasOwn(data, "gpuBuffer"), false);
 
-  const restored = Tr2RuntimeInstanceData.from({ ...CjsSchema.getValues(data, {}, { persistOnly: true }), ...data.GetOwnValues() });
+  const restored = Tr2RuntimeInstanceData.from({ ...CjsGraph.get(data, { full: true, persistOnly: true }), ...data.GetOwnValues() });
   assert.deepEqual(restored.GetItem(0), data.GetItem(0));
   assert.deepEqual(Array.from(restored.aabbMin), [5, 6, 7]);
   assert.deepEqual(Array.from(restored.aabbMax), [5, 6, 7]);

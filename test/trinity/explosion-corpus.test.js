@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
@@ -33,7 +34,7 @@ async function realExplosion(t)
   const previous = blue.resMan;
   blue.resMan = new StubResMan();
   t.after(() => { blue.resMan = previous; });
-  const root = CjsSchema.from("EveEffectRoot2", CjsBlackFormat.readPayload(bytes).object);
+  const root = CjsGraph.from("EveEffectRoot2", CjsBlackFormat.readPayload(bytes).object);
   assert.equal(root.effectChildren.length, 1);
   const explosion = root.effectChildren[0];
   assert.equal(CjsSchema.getClassName(explosion.constructor), "EveChildExplosion");

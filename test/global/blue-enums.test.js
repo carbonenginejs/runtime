@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { blue, CjsBlueEnumRegistry, EnumRegistrationType } from "#blue";
 import { CjsSchema, type } from "#schema";
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { MarkerTag } from "../support/markerTags.js";
 const be = CjsSchema.exposure;
 
@@ -111,7 +112,7 @@ test("Blue and schema share registration and resolve qualified fields after regi
     // Enum members read and write as integers, as Carbon's readers read them
     // (DictReader.cpp ReadValue); member-name import and enumFormat export are
     // dropped.
-    CjsSchema.setValues(host, { mode: 2 });
+    CjsGraph.set(host, { mode: 2 });
     assert.equal(host.mode, 2);
     class Derived extends Host {}
     assert.equal(CjsSchema.getSchema(Derived).fields[0].enum.members, values);
@@ -145,6 +146,7 @@ test("the SOF blink enum uses one native-owned object through Blue and its stati
 test("SOF-owned enum fields resolve native choosers without merging independent types", async () =>
 {
     const { CjsSchema: schema } = await import("../../npm/dist/blue/schema/index.js");
+    const { CjsGraph: graph } = await import("../../npm/dist/global/graph/CjsGraph.js");
     const { blue: services } = await import("../../npm/dist/blue/index.js");
     const cases = [
         ["hull", "EveSOFDataHull", "BuildClass", "buildClass", 5],
@@ -175,7 +177,7 @@ test("SOF-owned enum fields resolve native choosers without merging independent 
         assert.equal(info.chooser.length, count);
         // Named values transport remains based on native identifiers, not UI labels.
         const key = Object.keys(Constructor[enumName])[0];
-        schema.setValues(instance, { [member]: Constructor[enumName][key] });
+        graph.set(instance, { [member]: Constructor[enumName][key] });
         assert.equal(instance[member], Constructor[enumName][key]);
     }
     for (const [first, second] of [
@@ -201,6 +203,7 @@ test("SOF-owned enum fields resolve native choosers without merging independent 
 test("shared SOF enum fields resolve through Blue with native reflection labels and signed LOD values", async () =>
 {
     const { CjsSchema: schema } = await import("../../npm/dist/blue/schema/index.js");
+    const { CjsGraph: graph } = await import("../../npm/dist/global/graph/CjsGraph.js");
     const { blue: services, DictReader } = await import("../../npm/dist/blue/index.js");
     const cases = [
         ["generic", "EveSOFDataGenericHullCategory", "reflectionMode", "ReflectionMode", "trinity.EntityComponents.ReflectionMode"],
@@ -223,7 +226,7 @@ test("shared SOF enum fields resolve through Blue with native reflection labels 
         }
         else
         {
-            schema.setValues(instance, { [member]: services.enums.GetEnum(identity)[key] });
+            graph.set(instance, { [member]: services.enums.GetEnum(identity)[key] });
         }
         assert.equal(instance[member], staticName === "Tr2Lod" ? -1 : 0);
     }

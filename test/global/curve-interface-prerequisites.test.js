@@ -118,7 +118,7 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
       if (hasReset)
       {
         // The interface declares no member, so nothing is written for it, and Reset adds no state.
-        assert.deepEqual(Object.keys(CjsSchema.getValues(instance)), []);
+        assert.deepEqual(Object.keys(CjsGraph.get(instance, { full: true, persistOnly: false })), []);
         const own = Object.keys(instance);
         // And no stray own field: apart from the graph's, an interface instance holds nothing.
         assert.deepEqual(own.filter(key => key !== "__cjs"), []);

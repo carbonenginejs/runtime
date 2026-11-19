@@ -27,9 +27,9 @@ const damageValues = {
 function records()
 {
   const visibility = new Visibility(), category = new Category(), damage = new Damage();
-  CjsSchema.setValues(visibility, {name: "engine", description: "Engine geometry"});
-  CjsSchema.setValues(category, {name: "frigate", reflectionMode: ReflectionMode.REFLECT_HIGH});
-  CjsSchema.setValues(damage, damageValues);
+  CjsGraph.set(visibility, {name: "engine", description: "Engine geometry"});
+  CjsGraph.set(category, {name: "frigate", reflectionMode: ReflectionMode.REFLECT_HIGH});
+  CjsGraph.set(damage, damageValues);
   return {visibility, category, damage};
 }
 
@@ -125,14 +125,14 @@ test("existing Generic owner schema copy and export handle nested model-free rec
   const {visibility, category, damage} = records();
   const owner = new EveSOFDataGeneric();
   owner.visibilityGroups.push(visibility); owner.hullCategoriesData.push(category); owner.hullDamage = damage;
-  const copy = new EveSOFDataGeneric(); CjsSchema.copy(copy, owner);
+  const copy = new EveSOFDataGeneric(); CjsGraph.set(copy, CjsGraph.get(owner, { full: true, persistOnly: false }));
   assert.equal(copy.visibilityGroups[0].constructor, Visibility);
   assert.equal(copy.hullCategoriesData[0].constructor, Category);
   assert.equal(copy.hullDamage.constructor, Damage);
   assert.notEqual(copy.visibilityGroups[0], visibility);
   assert.notEqual(copy.hullCategoriesData[0], category);
   assert.notEqual(copy.hullDamage.hullParticleColor0, damage.hullParticleColor0);
-  const values = CjsSchema.getValues(copy, {}, {refs: true, forceTypeTags: true});
+  const values = CjsGraph.get(copy, { full: true, persistOnly: false, refs: true, forceTypeTags: true });
   assert.equal(values.visibilityGroups[0].name, "engine");
   assert.equal(values.visibilityGroups[0].description, "Engine geometry");
   assert.equal(values.hullCategoriesData[0].name, "frigate");

@@ -1,4 +1,4 @@
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsCharacterLibraryManager, CjsPaperDoll, CjsPaperDollDefinition, CjsPaperDollInstance, CjsPaperDollManager } from "../../../npm/dist/character/index.js";
@@ -66,7 +66,7 @@ test("two dolls build from their own definitions: an edit to one never reaches t
     manager.Update(library.GetExclusiveParts());
     first.bindings.heads.length = second.bindings.heads.length = 0;
 
-    CjsSchema.setValues(first.doll.definition.lipstick, { option: "lipstick_01" });
+    CjsGraph.set(first.doll.definition.lipstick, { option: "lipstick_01" });
     assert.equal(manager.Update(library.GetExclusiveParts()), true);
     assert.deepEqual(first.bindings.heads, [ "lipstick_01" ]);
     assert.deepEqual(second.bindings.heads, [], "the other doll's head pass did not run");

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsSchema, type } from "#schema";
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 const be = CjsSchema.exposure;
 
 
@@ -41,41 +42,37 @@ test("enum chooser metadata exposes the Blue ENUM flag through inheritance", () 
   assert.ok(CjsSchema.getField(Derived, "choice").enum);
 });
 
-for (const route of ["composition", "schema"])
+test("access and persistence flags retain independent meanings", () =>
 {
-  test(`${route}: access and persistence flags retain independent meanings`, () =>
+  const Base = class {};
+  class Record extends Base
   {
-    const Base = class {};
-    class Record extends Base
-    {
-      stored = 0;
-      legacy = 0;
-      combined = 0;
-      hidden = 0;
-      computed = 7;
-      writable = 0;
-    }
-    CjsSchema.define(Record, { name: `EditPersistenceProbe${serial++}`, fields: {
-      stored: [type.int32, be.mapAttribute(be.PERSIST)],
-      legacy: [type.int32, be.mapAttribute(be.READ | be.RPERSIST)],
-      combined: [type.int32, be.mapAttribute(be.PERSIST | be.RPERSIST)],
-      hidden: [type.int32, be.mapAttribute(be.PERSISTONLY)],
-      computed: [type.int32, be.mapAttribute(be.READ)],
-      writable: [type.int32, be.mapAttribute(be.WRITE)]
-    } });
-    if (route === "composition") CjsSchema.meta.values(Record, { kind: "class" });
-    const object = new Record();
-    CjsSchema.setValues(object, { stored: 1, legacy: 2, combined: 3, hidden: 4, computed: 99, writable: 5 });
-    assert.equal(object.legacy, 2);
-    assert.equal(object.computed, 7);
-    assert.equal(object.writable, 5);
-    const saved = CjsSchema.getValues(object, {}, { persistOnly: true });
-    assert.deepEqual(saved, { stored: 1, combined: 3, hidden: 4 });
-    // The existing unfiltered values view is not BluePyWrap property access.
-    assert.equal(CjsSchema.getValues(object).legacy, 2);
-    const copy = new Record();
-    CjsSchema.setValues(copy, saved);
-    assert.equal(copy.legacy, 0);
-    assert.equal(copy.stored, 1);
-  });
-}
+    stored = 0;
+    legacy = 0;
+    combined = 0;
+    hidden = 0;
+    computed = 7;
+    writable = 0;
+  }
+  CjsSchema.define(Record, { name: `EditPersistenceProbe${serial++}`, fields: {
+    stored: [type.int32, be.mapAttribute(be.PERSIST)],
+    legacy: [type.int32, be.mapAttribute(be.READ | be.RPERSIST)],
+    combined: [type.int32, be.mapAttribute(be.PERSIST | be.RPERSIST)],
+    hidden: [type.int32, be.mapAttribute(be.PERSISTONLY)],
+    computed: [type.int32, be.mapAttribute(be.READ)],
+    writable: [type.int32, be.mapAttribute(be.WRITE)]
+  } });
+  const object = new Record();
+  CjsGraph.set(object, { stored: 1, legacy: 2, combined: 3, hidden: 4, computed: 99, writable: 5 });
+  assert.equal(object.legacy, 2);
+  assert.equal(object.computed, 7);
+  assert.equal(object.writable, 5);
+  const saved = CjsGraph.get(object, { full: true, persistOnly: true });
+  assert.deepEqual(saved, { stored: 1, combined: 3, hidden: 4 });
+  // The existing unfiltered values view is not BluePyWrap property access.
+  assert.equal(CjsGraph.get(object, { full: true, persistOnly: false }).legacy, 2);
+  const copy = new Record();
+  CjsGraph.set(copy, saved);
+  assert.equal(copy.legacy, 0);
+  assert.equal(copy.stored, 1);
+});

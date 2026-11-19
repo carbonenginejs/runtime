@@ -1,4 +1,4 @@
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsCharacterLibraryManager, CjsPaperDollDefinition, CjsPaperDollInstance } from "../../../npm/dist/character/index.js";
@@ -37,11 +37,11 @@ test("the head capture says whether a worn item occludes the generic head, and a
     assert.deepEqual(heads, [ false ]);
 
     // The robe is not a head part: selecting it must still re-capture the head, whose occlusion it changes.
-    CjsSchema.setValues(doll.outer, { option: "robe" });
+    CjsGraph.set(doll.outer, { option: "robe" });
     instance.Update(doll, library.GetExclusiveParts());
     assert.deepEqual(heads, [ false, true ]);
 
-    CjsSchema.setValues(doll.outer, { enabled: false });
+    CjsGraph.set(doll.outer, { enabled: false });
     instance.Update(doll, library.GetExclusiveParts());
     assert.deepEqual(heads, [ false, true, false ]);
 });

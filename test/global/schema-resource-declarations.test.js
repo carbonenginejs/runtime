@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { DictWriter } from "../../src/blue/formats/graph/DictWriter.js";
 import { BlueAsyncRes } from "../../src/blue/resman/BlueAsyncRes.js";
 import { exportCarbonValue } from "../../src/blue/schema/types/carbonTypes.js";
@@ -35,10 +36,10 @@ for (const persisted of [false, true]) {
     const target = new Owner();
     for (const options of [{}, { persistOnly: true }, { roundTrip: true }, { defaults: true }]) {
       assert.equal(Object.hasOwn(write(target, options), "cache"), false);
-      assert.equal(Object.hasOwn(CjsSchema.getValuesFromSchema(target, {}, options), "cache"), false);
+      assert.equal(Object.hasOwn(CjsGraph.get(target, { full: true, persistOnly: false, ...options }), "cache"), false);
     }
     assert.equal(new DictReader().ReadInto(target, incoming("cache")).size, 0);
-    assert.equal(CjsSchema.setValuesFromSchema(target, incoming("cache")).size, 0);
+    assert.equal(CjsGraph.set(target, incoming("cache")), false);
     assert.equal(Object.hasOwn(CjsSchema.getDefaults(Owner), "cache"), false);
     assert.deepEqual(CjsSchema.applyDefaults({ _type: CjsSchema.getClassName(Owner), ...incomingSafe() }),
       { _type: CjsSchema.getClassName(Owner), path: "path" });
@@ -66,53 +67,6 @@ test("selected resource claims its exposed name before reading input", () => {
   assert.deepEqual(write(target), { real: 3 });
   values._type = CjsSchema.getClassName(Owner);
   assert.equal(Object.hasOwn(CjsSchema.applyDefaults(values), "cache"), false);
-});
-
-test("stateless recursive output excludes child resources in objects and collections", () => {
-  class Child { label = "child"; get cache() { return poison(); } }
-  CjsSchema.define(Child, { name: name(), fields: { label: type.string, cache: [meta.mapPropertyReadOnly(), type.resource("Resource")] } });
-  const child = new Child();
-  Object.defineProperty(child, "cache", { enumerable: true, get: poison });
-  class Parent { child = child; array = [child]; map = new Map([["child", child]]); set = new Set([child]); }
-  CjsSchema.define(Parent, { name: name(), fields: {
-    child: type.rootRef(Child), array: type.array({ kind: "rootRef", className: Child }),
-    map: { type: { kind: "map", valueType: { kind: "rootRef", className: Child } } },
-    set: { type: { kind: "set", itemType: { kind: "rootRef", className: Child } } }
-  } });
-  assert.deepEqual(CjsSchema.getValuesFromSchema(new Parent()), {
-    child: { label: "child" }, array: [{ label: "child" }], map: { child: { label: "child" } }, set: [{ label: "child" }]
-  });
-  const values = incoming("cache");
-  values.label = "new";
-  const parent = new Parent();
-  CjsSchema.setValuesFromSchema(parent, { child: values, array: [values], map: new Map([["child", values]]), set: new Set([values]) });
-  assert.equal(Object.hasOwn(parent.child, "cache"), false);
-  assert.equal(Object.hasOwn(parent.array[0], "cache"), false);
-  assert.equal(Object.hasOwn(parent.map.get("child"), "cache"), false);
-  assert.equal(Object.hasOwn([...parent.set][0], "cache"), false);
-  parent.child = values;
-  parent.array = [values];
-  assert.equal(Object.hasOwn(CjsSchema.getValuesFromSchema(parent).child, "cache"), false);
-  assert.equal(Object.hasOwn(CjsSchema.getValuesFromSchema(parent).array[0], "cache"), false);
-  CjsSchema.setValuesFromSchema(parent, { child });
-  assert.equal(parent.child, child, "ordinary live reference identity remains intact");
-  CjsSchema.setValuesFromSchema(parent, { map: { child: values } });
-  assert.equal(Object.hasOwn(parent.map.get("child"), "cache"), false);
-  parent.map = { child: values };
-  assert.equal(Object.hasOwn(CjsSchema.getValuesFromSchema(parent).map.child, "cache"), false);
-});
-
-test("model, composed and resource-owned values routes omit caches", () => {
-  for (const Base of [class {}, BlueAsyncRes]) {
-    class Owner extends Base { cache = { loaded: true }; authored = 1; }
-    CjsSchema.define(Owner, { name: name(), fields: { cache: [type.resource("Resource"), be.mapAttribute(be.PERSIST)], authored: type.int32 } });
-    CjsSchema.meta.values(Owner, { kind: "class" });
-    const target = new Owner();
-    const cache = target.cache;
-    target.SetValues(incoming("cache"));
-    assert.equal(target.cache, cache);
-    assert.equal(Object.hasOwn(target.GetValues(), "cache"), false);
-  }
 });
 
 test("defaults never snapshot a Stage-3 resource field's payload", () => {
@@ -149,11 +103,9 @@ test("derived ordinary type replaces resource marker while a row mapping the inh
   class Ordinary extends Base {}
   CjsSchema.define(Ordinary, { name: name(), fields: { cache: type.rootRef("Resource") } });
   assert.equal(CjsSchema.getSchema(Ordinary).fields.find(field => field.name === "cache").type.runtimeOnly, undefined);
-  assert.ok(Object.hasOwn(CjsSchema.getValuesFromSchema(new Ordinary()), "cache"));
   class StillResource extends Base {}
   meta.mapAttribute(meta.PERSIST, "cache")(StillResource, { kind: "class" });
   CjsSchema.define(StillResource, { name: name() });
-  assert.equal(Object.hasOwn(CjsSchema.getValuesFromSchema(new StillResource()), "cache"), false);
   assert.equal(CjsSchema.getSchema(StillResource).members[0].type.runtimeOnly, true);
   assert.equal(new DictReader().ReadInto(new StillResource(), incoming("cache")).size, 0);
   const resource = new StillResource();
@@ -184,20 +136,6 @@ test("metadata-only type inheritance never crosses roles, slots or explicit decl
   assert.equal(CjsSchema.getSchema(Base).members[0].type.runtimeOnly, true);
 });
 
-test("ordinary raw getter and opaque source carrier semantics remain unchanged", () => {
-  class Owner { payload = null; }
-  CjsSchema.define(Owner, { name: name(), fields: { payload: type.rawStruct("Payload") } });
-  let calls = 0;
-  const value = Object.defineProperty({}, "count", { enumerable: true, get() { return ++calls; } });
-  const target = new Owner();
-  CjsSchema.setValuesFromSchema(target, { payload: value });
-  assert.equal(calls, 1);
-  assert.equal(target.payload.count, 1);
-  const carrier = Object.assign(incoming("loaded"), { _sourceClassName: "Opaque" });
-  CjsSchema.setValuesFromSchema(target, { payload: carrier });
-  assert.equal(target.payload, carrier);
-});
-
 test("dictionary collection routes filter nested resource state", () => {
   class Child { authored = 1; get cache() { return poison(); } }
   CjsSchema.define(Child, { name: name(), fields: { authored: type.int32, cache: [meta.mapPropertyReadOnly(), type.resource("Resource")] } });
@@ -222,24 +160,7 @@ test("dictionary collection routes filter nested resource state", () => {
   assert.equal(Object.hasOwn([...target.set][0], "cache"), false);
 });
 
-test("resource filtering preserves ordinary coercion, collection identity and unary export callbacks", () => {
-  class Owner { set = null; pointer = null; scalar = 0; }
-  CjsSchema.define(Owner, { name: name(), fields: {
-    set: { type: { kind: "set", itemType: "unknown" } }, pointer: type.rootRef(), scalar: type.int32
-  } });
-  const target = new Owner();
-  const item = { values: [1] };
-  CjsSchema.setValuesFromSchema(target, { set: new Set([item]) });
-  assert.equal([...target.set][0], item);
-  const cyclic = new Set(); cyclic.add(cyclic);
-  CjsSchema.setValuesFromSchema(target, { set: cyclic });
-  assert.ok(target.set.has(cyclic));
-  const map = new Map([["x", 1]]);
-  CjsSchema.setValuesFromSchema(target, { pointer: map });
-  assert.equal(target.pointer, map);
-  const scalar = incoming("unrelated"); scalar.valueOf = () => 7;
-  CjsSchema.setValuesFromSchema(target, { scalar });
-  assert.equal(target.scalar, 7);
+test("unary export callbacks keep ordinary values", () => {
   assert.deepEqual([{ x: 1 }, { x: 2 }].map(exportCarbonValue), [{ x: 1 }, { x: 2 }]);
 });
 

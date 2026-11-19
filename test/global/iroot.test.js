@@ -71,7 +71,7 @@ test("IRoot's reference-counting half is present and refused, and adds no serial
   // Carbon's IRoot declares Lock, Unlock, GetFlags, GetRefCount and FinalDelete (BlueTypes.h:483-510); garbage
   // collection replaces the count, so each is not supported and throws rather than pretending (decorator-upgrade § 000).
   const value = new RootTestObject();
-  const before = CjsSchema.getValues(value);
+  const before = CjsGraph.get(value, { full: true, persistOnly: false });
   for (const name of ["Lock", "Unlock", "GetRefCount", "GetFlags", "_FinalDelete"])
   {
     assert.equal(typeof value[name], "function", name);
@@ -79,11 +79,11 @@ test("IRoot's reference-counting half is present and refused, and adds no serial
   }
   // Serialized state is what the writer writes, not the object's own keys: an IRoot also holds the graph's
   // runtime state field, which is no member and is never written.
-  assert.deepEqual(Object.keys(CjsSchema.getValues(value)), ["value"]);
+  assert.deepEqual(Object.keys(CjsGraph.get(value, { full: true, persistOnly: false })), ["value"]);
   // And no stray own field: apart from the graph's, the object holds its member and nothing else.
   assert.deepEqual(Object.keys(value).filter(key => key !== "__cjs"), ["value"]);
-  assert.deepEqual(CjsSchema.getValues(value), before);
-  CjsSchema.setValues(value, { value: 12 });
+  assert.deepEqual(CjsGraph.get(value, { full: true, persistOnly: false }), before);
+  CjsGraph.set(value, { value: 12 });
   assert.equal(value.value, 12);
   assert.equal(CjsSchema.getField(RootTestObject, "value").name, "value");
 });

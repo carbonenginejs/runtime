@@ -51,9 +51,9 @@ test('width notification updates mapped bytes once and a suppressed callback lea
   setup(t);const lines=new EveCurveLineSet();straight(lines);lines.SubmitChanges();
   assert.equal(CjsGraph.cast(lines,INotify),lines);
   const original=bytes(lines),fill=t.mock.method(lines,'FillVertexBuffer');
-  CjsSchema.setValues(lines,{lineWidthFactor:3,lineEffect:null});assert.equal(fill.mock.calls.length,1);
+  CjsGraph.set(lines, {lineWidthFactor:3,lineEffect:null});assert.equal(fill.mock.calls.length,1);
   assert.equal(floats(bytes(lines),24,1)[0],-6);assert.notDeepEqual(bytes(lines),original);
-  const inert=t.mock.method(lines,'OnModified',()=>true);CjsSchema.setValues(lines,{lineWidthFactor:5});
+  const inert=t.mock.method(lines,'OnModified',()=>true);CjsGraph.set(lines, {lineWidthFactor:5});
   assert.equal(floats(bytes(lines),24,1)[0],-6,'negative control must preserve stale bytes');
   inert.mock.restore();NotifyModified(lines,['lineWidthFactor']);assert.equal(floats(bytes(lines),24,1)[0],-10);
   const calls=fill.mock.calls.length;NotifyModified(lines,['pickEffect']);assert.equal(fill.mock.calls.length,calls);

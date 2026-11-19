@@ -60,7 +60,7 @@ test('nominal reader initialization acquires geometry after population and uploa
 test('coalesced path/color changes acquire once and retain old storage while replacement is pending',t=>{
  const a=geometry(),b=geometry([mesh('new',50)],false);const {manager,effect}=setup(t,path=>path.endsWith('a.gr2')?a:b),p=make('res:/a.gr2');
  const old=p._points;p.effect=effect;
- CjsSchema.setValues(p,{grannyResPath:'res:/b.gr2',color:[1,0,0,1]});
+ CjsGraph.set(p, {grannyResPath:'res:/b.gr2',color:[1,0,0,1]});
  assert.equal(manager.requests.length,2);assert.equal(p._points,old);near(p._points.slice(6,10),[1,0,0,1]);
  a._NotifyRebuildCachedData();purgeResourceFixture(a);assert.equal(p._points,old,'stale handle must not clear or rebuild');
  // Manager completion rebuilds without a draw-time revision poll.
@@ -69,19 +69,19 @@ test('coalesced path/color changes acquire once and retain old storage while rep
  const bound=p.boundingSphere.slice();purgeResourceFixture(b);assert.equal(batches(p).length,0);
  assert.equal(p._points.length,0);assert.equal(p._vertexBuffer.IsValid(),false);near(p.boundingSphere,bound);
  prepareResourceFixture(b);batches(p);assert.equal(p._points[0],50,'the owner rebuilt from the reload at its next draw');
- CjsSchema.setValues(p,{grannyResPath:''});assert.equal(p.grannyRes,null);assert.equal(p._points.length,0);
+ CjsGraph.set(p, {grannyResPath:''});assert.equal(p.grannyRes,null);assert.equal(p._points.length,0);
  purgeResourceFixture(b);prepareResourceFixture(b);assert.equal(p._points.length,0,'a detached owner hears nothing');
 });
 
 test('failed replacement releases cached geometry; completion after destroy cannot resurrect it',t=>{
  const a=geometry(),b=geometry([mesh('new',50)],false);setup(t,path=>path.endsWith('a.gr2')?a:b);const p=make('res:/a.gr2'),old=p._points;
- CjsSchema.setValues(p,{grannyResPath:'res:/bad.gr2'});assert.equal(p._points,old);failResourceFixture(b, new Error('fixture failure'));assert.equal(p._points.length,0);
+ CjsGraph.set(p, {grannyResPath:'res:/bad.gr2'});assert.equal(p._points,old);failResourceFixture(b, new Error('fixture failure'));assert.equal(p._points.length,0);
  p.Destruct();prepareResourceFixture(b);assert.equal(p._points.length,0);assert.equal(p._vertexBuffer.IsValid(),false);assert.equal(TriDevice.GetResourcesRegistered().includes(p),false);
 });
 
 test('direct color edits upload cached vertices without changing the authored field',t=>{
  setup(t,()=>geometry());const p=make();p.SetCurrentColor([0,.25,1,.5]);near(p.color,[.5,.5,.5,1]);near(p._points.slice(6,10),[0,.25,1,.5]);
- CjsSchema.setValues(p,{color:[.2,.3,.4,1]});near(p._points.slice(6,10),[.2,.3,.4,1]);
+ CjsGraph.set(p, {color:[.2,.3,.4,1]});near(p._points.slice(6,10),[.2,.3,.4,1]);
 });
 
 test('CMF uses full binary indices, explicit LOD zero and four-wide positions',t=>{

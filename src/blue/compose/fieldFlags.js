@@ -25,7 +25,7 @@ export function isWritableField(field)
 
 
 /**
- * Whether a declaration takes part in persistence and the values transport.
+ * Whether a declaration takes part in persistence and Blue's dictionary reader.
  *
  * A stored member always does. A property (Carbon's `MAP_PROPERTY*` row) does
  * only when it is PERSIST: `DictReader::FindEntry` matches a property only on

@@ -257,8 +257,8 @@ export class IRootReaderBase
       if (!reuse) changed = true;
       // Flat (refs: false): this export is read into the document being read,
       // whose anchor table its own _id/_ref numbering would collide with.
-      const values = CjsSchema.getClassName(record.constructor) ? CjsSchema.getValues(record, {}, { refs: false }) : record;
-      if (CjsSchema.setValues(item, values, { returnBoolean: true })) changed = true;
+      const values = CjsSchema.getClassName(record.constructor) ? CjsGraph.get(record, { full: true, persistOnly: false, refs: false }) : record;
+      if (CjsGraph.set(item, values) !== false) changed = true;
       next[i] = item;
     }
     if (list === current)

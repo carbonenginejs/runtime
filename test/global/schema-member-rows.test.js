@@ -149,3 +149,13 @@ test("an indexed row needs its flags, a name and an index, and a repeated name t
         slots = [ [ 1, 1, 1, 1 ], [ 0, 0, 0, 1 ] ];
       }`), /named "Same"/);
 });
+
+test("isWritableField matches the model path's rule exactly", () =>
+{
+  assert.equal(isWritableField({ }), true, "no edit metadata is writable");
+  assert.equal(isWritableField({ exposure: { macro: "MAP_ATTRIBUTE", flags: 2 }, edit: { write: true } }), true);
+  assert.equal(isWritableField({ exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }), true);
+  assert.equal(isWritableField({ exposure: { macro: "MAP_ATTRIBUTE", flags: 24 }, edit: { persistOnly: true } }), true);
+  assert.equal(isWritableField({ exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, edit: { read: true } }), false);
+  assert.equal(isWritableField({ exposure: { macro: "MAP_ATTRIBUTE", flags: 3 }, edit: { read: true, write: true } }), true);
+});

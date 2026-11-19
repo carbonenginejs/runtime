@@ -1,9 +1,9 @@
-import { ReadValues } from "../../npm/dist/blue/values.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BlueResMan } from "../../npm/dist/blue/resman/BlueResMan.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
@@ -30,7 +30,7 @@ function WithStubResMan(t)
 test("shared schema loader resolves the real Crisis particle graph before initialization", (t) =>
 {
   WithStubResMan(t);
-  const built = CjsSchema.from(host._type, structuredClone(host));
+  const built = CjsGraph.from(host._type, structuredClone(host));
   const emitter = built.particleEmitters[0];
   assert.equal(emitter.particleSystem, built.particleSystems[0]);
   assert.equal(emitter.particleSystem.isValid, true);
@@ -44,36 +44,6 @@ test("shared schema loader resolves the real Crisis particle graph before initia
   early.particleSystem.Initialize();
   early.Initialize();
   assert.equal(early.isValid, true, "dependency-first initialization restores binding");
-});
-
-test("dictionary editing diffs writes and suppresses notifications without queued replay", () =>
-{
-  class Record
-  {
-    value = 0;
-    calls = [];
-    OnModified(member) { this.calls.push(member); return true; }
-  }
-  CjsSchema.define(Record, { name: "SharedLoaderEditRecord", fields: [
-    { name: "value", key: "value", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } }
-  ] });
-  const record = new Record();
-  ReadValues(record, { value: 1 });
-  ReadValues(record, { value: 1 });
-  assert.deepEqual(record.calls, ["value"]);
-  ReadValues(record, { value: 2 }, { notify: false });
-  ReadValues(record, { value: 3 }, { markDirty: false });
-  assert.equal(record.calls.length, 1);
-  ReadValues(record, { value: 4 }, { skipUpdate: true });
-  assert.equal(record.calls.length, 1);
-  assert.equal(record.__state.dirty, true);
-  ReadValues(record, { value: 5 });
-  assert.deepEqual(record.calls, ["value", "value"]);
-  assert.equal(record.__state.dirty, false);
-  // An unknown key fails the read after the known one applied, and the record stays dirty.
-  assert.throws(() => ReadValues(record, { value: 7, unknown: 1 }), /Invalid attribute/);
-  assert.equal(record.value, 7);
-  assert.equal(record.__state.dirty, true);
 });
 
 test("a failed dictionary operation cannot leak anchors or completion into reader reuse", () =>
@@ -99,7 +69,7 @@ test("real SOF generic and decal data retain concrete nested records through the
 {
   const bytes = await sofData.Read("res:/dx9/model/spaceobjectfactory/data.black");
   const raw = CjsBlackFormat.readPayload(bytes).object;
-  const catalog = CjsSchema.from("EveSOFData", { generic: raw.generic });
+  const catalog = CjsGraph.from("EveSOFData", { generic: raw.generic });
   assert.equal(catalog.constructor, EveSOFData);
   assert.equal(catalog.generic.constructor, EveSOFDataGeneric);
   assert.ok(catalog.generic.areaShaders.length > 0);
@@ -113,14 +83,10 @@ test("real SOF generic and decal data retain concrete nested records through the
       // The payload is the read objects' values, which leave out a binary block (DictReader.cpp:718-721 refuses one).
       assert.ok(payload.indexBuffers.every(buffer => !Object.hasOwn(buffer, "indexBuffer")));
       const values = payload;
-      const decal = CjsSchema.from("EveSOFDataHullDecalSetItem", values);
+      const decal = CjsGraph.from("EveSOFDataHullDecalSetItem", values);
       assert.equal(decal.constructor, EveSOFDataHullDecalSetItem);
       assert.equal(CjsSchema.getClassName(decal.indexBuffers[0].constructor), "EveSOFDataDecalIndexBuffer");
       assert.notEqual(decal.indexBuffers[0], values.indexBuffers[0]);
-      const control = new EveSOFDataHullDecalSetItem();
-      CjsSchema.setValuesFromSchema(control, values);
-      assert.notEqual(control.indexBuffers[0].constructor, decal.indexBuffers[0].constructor,
-        "Negative control: the scalar transport loses concrete typed children");
       count++;
       if (count >= 3) break hulls;
     }
@@ -148,13 +114,13 @@ test("mapped initialization suppresses construction notifications while later ed
   CjsSchema.be.interface(IInitialize)(Record);
   CjsSchema.be.interface(INotify)(Record);
   const values = { first: 1, second: 2 };
-  const built = CjsSchema.from("SharedLoaderConstructionRecord", values);
+  const built = CjsGraph.from("SharedLoaderConstructionRecord", values);
   assert.deepEqual(built.calls, [["initialize", 2]]);
-  CjsSchema.setValues(built, { first: 3, second: 4 });
+  CjsGraph.set(built, { first: 3, second: 4 });
   assert.deepEqual(built.calls, [["initialize", 2], ["first", 4], ["second", 4]]);
   for (const options of [{ notify: false }, { markDirty: false }, { skipUpdate: true }])
   {
-    const record = CjsSchema.from("SharedLoaderConstructionRecord", values, options);
+    const record = CjsGraph.from("SharedLoaderConstructionRecord", values, options);
     assert.deepEqual(record.calls, [["initialize", 2]]);
     assert.equal(record.__state, undefined, "construction creates no legacy dirty state");
   }
@@ -169,11 +135,11 @@ test("dynamic emitters and throttle owners expose only their native lifecycle id
   for (const Type of [Tr2Controller, Tr2TimelineController])
   {
     assert.equal(mappedInterfaces(Type).has(IInitialize), false);
-    const value = CjsSchema.from(CjsSchema.getClassName(Type), {});
+    const value = CjsGraph.from(CjsSchema.getClassName(Type), {});
     assert.equal("SetValues" in value, false);
   }
   const values = structuredClone(host);
-  const emitter = CjsSchema.from(values._type, values).particleEmitters[0];
+  const emitter = CjsGraph.from(values._type, values).particleEmitters[0];
   assert.equal("SetValues" in emitter, false);
   assert.equal(emitter.isValid, true);
 });
@@ -206,17 +172,17 @@ test("the real Crisis effect custom setter initializes once after population, an
     observations.push({ instance: this, options: this.options.length, path: this.effectFilePath });
     return Reflect.apply(initialize, this, args);
   });
-  const effect = CjsSchema.from("Tr2Effect", values);
+  const effect = CjsGraph.from("Tr2Effect", values);
   assert.equal(observations.length, 1);
   assert.equal(observations[0].instance, effect);
   assert.equal(observations[0].options, values.options.length);
   assert.equal(observations[0].path, values.effectFilePath);
-  const disabled = CjsSchema.from("Tr2Effect", structuredClone(values), { initialize: false });
+  const disabled = CjsGraph.from("Tr2Effect", structuredClone(values), { initialize: false });
   assert.equal(disabled.effectFilePath, values.effectFilePath);
   assert.equal(observations.length, 1, "disabled initialization must not escape through OnModified");
   // Negative control: ordinary editor notifications reinitialize immediately.
   const control = new Tr2Effect();
-  CjsSchema.setValues(control, structuredClone(values));
+  CjsGraph.set(control, structuredClone(values));
   assert.ok(observations.length > 1, "an unsuppressed setter reproduces early initialization");
 });
 
@@ -237,11 +203,11 @@ test("indexed members sharing one key stay distinct in notifications", () =>
   ] });
   CjsSchema.be.interface(INotify)(Record);
   const record = new Record();
-  const changed = CjsSchema.setValues(record, { value: 2, first: 3, second: 4 });
+  const changed = CjsGraph.set(record, { value: 2, first: 3, second: 4 });
   assert.equal(record.stored, 2);
   assert.deepEqual(record.slots, [3, 4]);
-  assert.deepEqual([...changed], ["value", "first", "second"]);
+  assert.deepEqual(Object.keys(changed), ["value", "first", "second"]);
   assert.deepEqual(record.calls, ["value", "first", "second"]);
-  CjsSchema.setValues(record, { value: 2, first: 3, second: 4 });
+  CjsGraph.set(record, { value: 2, first: 3, second: 4 });
   assert.equal(record.calls.length, 3);
 });

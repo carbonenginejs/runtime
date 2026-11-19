@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { EveSOF, EveSOFDNA, CjsSOFUpdater } from "../../../npm/dist/sof/index.js";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { BeObjectMetadata } from "../../../npm/dist/blue/services/BlueObjectMetadata.js";
 import { EveShip2, TriTextureParameter } from "../../../npm/dist/trinity/index.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
@@ -50,7 +51,7 @@ test("SOF6 faction appearance matches a full build without rebuilding the ship",
 {
   const { sof, ship, updater } = await FactionFixture();
   const dna = "hull:other:race";
-  const values = await sof.BuildValuesFromDNA(dna), expected = CjsSchema.from(values._type, values);
+  const values = await sof.BuildValuesFromDNA(dna), expected = CjsGraph.from(values._type, values);
   const mesh = ship.mesh, attachments = ship.attachments, set = attachments[0], item = set.sprites[0];
   const light = set.lights[0], lightData = light.lightData, color = item.color, mask = ship.customMasks[0];
   t.mock.method(sof, "BuildValuesFromDNA", () => assert.fail("must not build a complete desired ship"));
@@ -60,7 +61,7 @@ test("SOF6 faction appearance matches a full build without rebuilding the ship",
   assert.equal(set.sprites[0], item); assert.equal(item.color, color);
   assert.equal(set.lights[0], light); assert.equal(light.lightData, lightData);
   assert.equal(ship.customMasks[0], mask); assert.equal(rebuild.mock.callCount(), 1);
-  assert.deepEqual(CjsSchema.getValues(ship), CjsSchema.getValues(expected));
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), CjsGraph.get(expected, { full: true, persistOnly: false }));
 });
 
 test("faction edits respect explicit material, insert and pattern overrides", async t =>
@@ -68,20 +69,20 @@ test("faction edits respect explicit material, insert and pattern overrides", as
   const suffix = ":material?red;none:respathinsert?none:pattern?one";
   const { sof, ship, updater } = await FactionFixture(null, suffix);
   const dna = "hull:other:race" + suffix, effect = ship.mesh.opaqueAreas[0].effect;
-  const values = await sof.BuildValuesFromDNA(dna), expected = CjsSchema.from(values._type, values);
+  const values = await sof.BuildValuesFromDNA(dna), expected = CjsGraph.from(values._type, values);
   const diffuse = effect.resources.find(value => value.name === "DiffuseMap");
   const pattern = effect.resources.find(value => value.name === "PatternMask");
   t.mock.method(sof, "BuildValuesFromDNA", () => assert.fail("full build"));
   assert.ok(await updater.UpdateFromDNA(ship, dna));
   assert.equal(diffuse.resourcePath, "res:/ship_d.dds"); assert.equal(pattern.resourcePath, "res:/one.dds");
-  assert.deepEqual(CjsSchema.getValues(ship), CjsSchema.getValues(expected));
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), CjsGraph.get(expected, { full: true, persistOnly: false }));
 });
 
 test("faction palette updates preserve runtime transform, damage and attachment state", async () =>
 {
   const { ship, updater } = await FactionFixture();
   ship.worldTransform[12] = 9;
-  ship.impactOverlay = CjsSchema.from("EveImpactOverlay", {});
+  ship.impactOverlay = CjsGraph.from("EveImpactOverlay", {});
   ship.impactOverlay.hullDamageFactor = 0.37;
   const damage = ship.impactOverlay, set = ship.attachments[0], item = set.sprites[0];
   item.blinkPhase = 0.75;
@@ -100,18 +101,18 @@ test("same-sized visibility swaps request fallback before changing anything", as
     data.hull[0].spriteSets.push({ ...structuredClone(data.hull[0].spriteSets[0]), visibilityGroup: "other" });
     data.faction[1].visibilityGroupSet.visibilityGroups[0].str = "other";
   });
-  const before = CjsSchema.getValues(ship);
+  const before = CjsGraph.get(ship, { full: true, persistOnly: false });
   assert.equal(await updater.UpdateFromDNA(ship, "hull:other:race"), null);
-  assert.deepEqual(CjsSchema.getValues(ship), before);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
 });
 
 test("edited attachment placement requests fallback with no partial material writes", async () =>
 {
   const { ship, updater } = await FactionFixture();
   ship.attachments[0].sprites[0].position[0] = 99;
-  const before = CjsSchema.getValues(ship);
+  const before = CjsGraph.get(ship, { full: true, persistOnly: false });
   assert.equal(await updater.UpdateFromDNA(ship, "hull:other:race"), null);
-  assert.deepEqual(CjsSchema.getValues(ship), before);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
 });
 
 for (const rounded of [false, true])
@@ -126,9 +127,9 @@ test(`co-located ambiguous attachment sets fall back, including rounded placemen
     if (rounded) sets[1].items[0].position[0] += 1e-9;
   });
   ship.attachments.reverse();
-  const before = CjsSchema.getValues(ship);
+  const before = CjsGraph.get(ship, { full: true, persistOnly: false });
   assert.equal(await updater.UpdateFromDNA(ship, "hull:other:race"), null);
-  assert.deepEqual(CjsSchema.getValues(ship), before);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
 });
 
 /** Adds glow and logo decals without changing the source topology. */
@@ -155,11 +156,11 @@ test("faction glow and logo edits match fresh output while retaining decal ident
   const { ship, sof, updater } = await FactionFixture(FactionDecals);
   const decals = ship.decals.slice(), effects = decals.map(value => value.decalEffect);
   const desired = await sof.BuildValuesFromDNA("hull:other:race");
-  const expected = CjsSchema.from(desired._type, desired);
+  const expected = CjsGraph.from(desired._type, desired);
   t.mock.method(sof, "BuildValuesFromDNA", () => assert.fail("full build"));
   assert.ok(await updater.UpdateFromDNA(ship, "hull:other:race"));
   decals.forEach((decal, index) => { assert.equal(ship.decals[index], decal); assert.equal(decal.decalEffect, effects[index]); });
-  assert.deepEqual(CjsSchema.getValues(ship), CjsSchema.getValues(expected));
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), CjsGraph.get(expected, { full: true, persistOnly: false }));
 });
 
 test("a logo cannot overwrite an unchanged shared pattern texture", async () =>
@@ -169,9 +170,9 @@ test("a logo cannot overwrite an unchanged shared pattern texture", async () =>
   const pattern = effect.resources.find(value => value.name === "PatternMask");
   const logo = ship.decals[1].decalEffect;
   logo.resources[logo.resources.findIndex(value => value.name === "PatternMask")] = pattern;
-  const before = CjsSchema.getValues(ship);
+  const before = CjsGraph.get(ship, { full: true, persistOnly: false });
   assert.equal(await updater.UpdateFromDNA(ship, "hull:other:race:pattern?one"), null);
-  assert.deepEqual(CjsSchema.getValues(ship), before);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
 });
 
 test("shared decal effects require fallback before conflicting faction glow changes", async () =>
@@ -183,9 +184,9 @@ test("shared decal effects require fallback before conflicting faction glow chan
     items[1] = { ...structuredClone(items[0]), glowColorType: 1, position: [2, 0, 0] };
   });
   ship.decals[1].decalEffect = ship.decals[0].decalEffect;
-  const before = CjsSchema.getValues(ship);
+  const before = CjsGraph.get(ship, { full: true, persistOnly: false });
   assert.equal(await updater.UpdateFromDNA(ship, "hull:other:race"), null);
-  assert.deepEqual(CjsSchema.getValues(ship), before);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
 });
 
 test("unchanged faction colours do not rebuild attachment buffers", async t =>
@@ -217,11 +218,11 @@ test("all SOF6 attachment and hull light families match fresh faction colours", 
       type, lightColor: 0, position: [type, 1, 2], radius: 3, brightness: 2, texturePath: "res:/light.dds"
     })) }];
   });
-  const values = await sof.BuildValuesFromDNA("hull:other:race"), expected = CjsSchema.from(values._type, values);
+  const values = await sof.BuildValuesFromDNA("hull:other:race"), expected = CjsGraph.from(values._type, values);
   assert.equal(ship.attachments.length, 5);
   assert.equal(ship.lights.length, 3);
   assert.ok(await updater.UpdateFromDNA(ship, "hull:other:race"));
-  assert.deepEqual(CjsSchema.getValues(ship), CjsSchema.getValues(expected));
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), CjsGraph.get(expected, { full: true, persistOnly: false }));
 });
 
 test("faction edits preserve externally supplied banner images and content-derived light colours", async () =>
@@ -256,9 +257,9 @@ test("faction edits revalidate attachments after asynchronous path acquisition",
     ship.attachments[0].sprites[0].position[0] = 99;
     return paths;
   });
-  const mesh = CjsSchema.getValues(ship.mesh), dna = ship.dna;
+  const mesh = CjsGraph.get(ship.mesh, { full: true, persistOnly: false }), dna = ship.dna;
   assert.equal(await updater.UpdateFromDNA(ship, "hull:other:race"), null);
-  assert.equal(ship.dna, dna); assert.deepEqual(CjsSchema.getValues(ship.mesh), mesh);
+  assert.equal(ship.dna, dna); assert.deepEqual(CjsGraph.get(ship.mesh, { full: true, persistOnly: false }), mesh);
 });
 
 test("update requests retain complete DNA while distinguishing insert states from change flags", async () =>
@@ -317,9 +318,9 @@ test("hull and faction request flags are independent and always retain target ra
     assert.equal(request.race, false); assert.equal(request.dna.GetRaceName(), "race");
     assert.equal(request.dna.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_RESPATHINSERT), null);
     // Request representation does not enable unsafe partial hull/faction updates.
-    const snapshot = CjsSchema.getValues(ship);
+    const snapshot = CjsGraph.get(ship, { full: true, persistOnly: false });
     assert.equal(await updater.UpdateFromDNA(ship, dna), null);
-    assert.deepEqual(CjsSchema.getValues(ship), snapshot);
+    assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), snapshot);
   }
 });
 
@@ -327,7 +328,7 @@ test("material stage keeps unchanged target insert and race context without quer
 {
   const { sof, updater, ship } = await MaterialFixture();
   const next = ship.dna.replace("material?red;none", "material?blue;none");
-  const expected = CjsSchema.getValues(CjsSchema.from("EveShip2", await sof.BuildValuesFromDNA(next)));
+  const expected = CjsGraph.get(CjsGraph.from("EveShip2", await sof.BuildValuesFromDNA(next)), { full: true, persistOnly: false });
   const requests = t.mock.method(updater, "CreateUpdateRequest");
   const applies = t.mock.method(updater, "_ApplyPlan");
   t.mock.method(sof, "ModifyTextureResPaths", () => assert.fail("material edit queried inserts"));
@@ -338,7 +339,7 @@ test("material stage keeps unchanged target insert and race context without quer
   assert.equal(request.materials, true); assert.equal(request.respathinsert, false);
   assert.deepEqual(request.dna.GetDnaCommandArgs(EveSOFDNA.DnaCommand.CMD_RESPATHINSERT), ["none"]);
   assert.equal(request.dna.GetRaceName(), "race");
-  assert.deepEqual(CjsSchema.getValues(ship), expected);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), expected);
 });
 
 test("mesh and race planners leave live objects unchanged until the common apply stage", async t =>
@@ -350,15 +351,15 @@ test("mesh and race planners leave live objects unchanged until the common apply
       : ship.dna.replace("material?red;none", "material?blue;none");
     const before = await sof.CreateDna(ship.dna), after = await sof.CreateDna(next);
     const request = updater.CreateUpdateRequest(before, after);
-    const snapshot = CjsSchema.getValues(ship), resourcesBefore = resources.requests.length;
+    const snapshot = CjsGraph.get(ship, { full: true, persistOnly: false }), resourcesBefore = resources.requests.length;
     t.mock.method(updater, "_ApplyChange", () => assert.fail("planner applied a live mutation"));
     const plan = request.race ? updater._PlanRace(ship, before, request)
       : updater._PlanPreparedMesh(ship, request, await updater._PrepareMeshUpdate(ship, before, request, {}, () => true));
     assert.ok(plan); assert.ok(plan.changes.length);
-    assert.deepEqual(CjsSchema.getValues(ship), snapshot);
+    assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), snapshot);
     assert.equal(resources.requests.length, resourcesBefore);
     assert.equal(updater._ApplyPlan(ship, before, request, plan, () => false), false);
-    assert.deepEqual(CjsSchema.getValues(ship), snapshot);
+    assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), snapshot);
   }
 });
 
@@ -367,9 +368,9 @@ for (const insert of [false, true]) test(`final planning catches target replacem
   const { sof, updater, ship } = await MaterialFixture();
   const next = insert ? ship.dna.replace("respathinsert?none", "respathinsert?insert")
     : ship.dna.replace("material?red;none", "material?blue;none");
-  const expected = CjsSchema.getValues(CjsSchema.from("EveShip2", await sof.BuildValuesFromDNA(next)));
-  const detached = ship.mesh.opaqueAreas[0].effect, detachedValues = CjsSchema.getValues(detached);
-  const replacement = CjsSchema.from("EveShip2", await sof.BuildValuesFromDNA(ship.dna)).mesh.opaqueAreas[0].effect;
+  const expected = CjsGraph.get(CjsGraph.from("EveShip2", await sof.BuildValuesFromDNA(next)), { full: true, persistOnly: false });
+  const detached = ship.mesh.opaqueAreas[0].effect, detachedValues = CjsGraph.get(detached, { full: true, persistOnly: false });
+  const replacement = CjsGraph.from("EveShip2", await sof.BuildValuesFromDNA(ship.dna)).mesh.opaqueAreas[0].effect;
   const prepare = updater._PrepareMeshUpdate.bind(updater);
   t.mock.method(updater, "_PrepareMeshUpdate", async (...args) =>
   {
@@ -378,17 +379,17 @@ for (const insert of [false, true]) test(`final planning catches target replacem
     return prepared;
   });
   const result = await updater.UpdateFromDNA(ship, next);
-  assert.deepEqual(CjsSchema.getValues(detached), detachedValues, "detached targets must never receive changes");
+  assert.deepEqual(CjsGraph.get(detached, { full: true, persistOnly: false }), detachedValues, "detached targets must never receive changes");
   if (insert)
   {
     assert.equal(result, null, "acquired texture results no longer belong to the current targets");
     assert.equal(ship.dna, originalDna + ":material?red;none");
-    assert.deepEqual(CjsSchema.getValues(replacement), detachedValues);
+    assert.deepEqual(CjsGraph.get(replacement, { full: true, persistOnly: false }), detachedValues);
   }
   else
   {
     assert.ok(result, "material-only work is planned against the current mesh");
-    assert.deepEqual(CjsSchema.getValues(ship), expected);
+    assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), expected);
   }
 });
 
@@ -427,7 +428,7 @@ test("race edits match fresh visuals while retaining mesh, boosters, trails and 
   t.mock.method(carbonRandom, "triFloatRandom01", () => 0.25);
   const { ship, sof, updater } = await RaceFixture();
   const next = originalDna.replace(":race:", ":other:");
-  const desired = CjsSchema.from("EveShip2", await sof.BuildValuesFromDNA(next));
+  const desired = CjsGraph.from("EveShip2", await sof.BuildValuesFromDNA(next));
   const mesh = ship.mesh, boosters = ship.boosters, trails = boosters.trails, singleBoosters = boosters._singleBoosters;
   const impact = ship.impactOverlay, emitter = impact.armorImpactEmitter, locators = ship.locators;
   impact.armorRepairing = true; impact.hullDamageFactor = 0.37;
@@ -444,10 +445,10 @@ test("race edits match fresh visuals while retaining mesh, boosters, trails and 
   assert.equal(ship.impactOverlay, impact); assert.equal(impact.armorImpactEmitter, emitter);
   assert.equal(ship.locators, locators); assert.equal(impact.armorRepairing, true);
   assert.equal(impact.hullDamageFactor, damageFactor);
-  assert.deepEqual(CjsSchema.getValues(mesh), CjsSchema.getValues(desired.mesh));
-  assert.deepEqual(CjsSchema.getValues(boosters), CjsSchema.getValues(desired.boosters));
-  assert.deepEqual(CjsSchema.getValues(impact.armorDamageShader), CjsSchema.getValues(desired.impactOverlay.armorDamageShader));
-  assert.deepEqual(CjsSchema.getValues(impact.mesh), CjsSchema.getValues(desired.impactOverlay.mesh));
+  assert.deepEqual(CjsGraph.get(mesh, { full: true, persistOnly: false }), CjsGraph.get(desired.mesh, { full: true, persistOnly: false }));
+  assert.deepEqual(CjsGraph.get(boosters, { full: true, persistOnly: false }), CjsGraph.get(desired.boosters, { full: true, persistOnly: false }));
+  assert.deepEqual(CjsGraph.get(impact.armorDamageShader, { full: true, persistOnly: false }), CjsGraph.get(desired.impactOverlay.armorDamageShader, { full: true, persistOnly: false }));
+  assert.deepEqual(CjsGraph.get(impact.mesh, { full: true, persistOnly: false }), CjsGraph.get(desired.impactOverlay.mesh, { full: true, persistOnly: false }));
   assert.equal(ship.dna, next);
 });
 
@@ -461,13 +462,13 @@ test("race edits preserve unrelated live mesh constants and hull placements", as
   constant.value.set([7, 8, 9, 10]);
   ship.boosters._singleBoosters[0].transform[12] = 42;
   ship.locators[0].transform[12] = 42;
-  const placement = CjsSchema.getValues(ship.boosters._singleBoosters[0]);
-  const locator = CjsSchema.getValues(ship.locators[0]);
+  const placement = CjsGraph.get(ship.boosters._singleBoosters[0], { full: true, persistOnly: false });
+  const locator = CjsGraph.get(ship.locators[0], { full: true, persistOnly: false });
   t.mock.method(sof, "SetupBoosters", () => assert.fail("race edit regenerated hull placements"));
   assert.ok(await updater.UpdateFromDNA(ship, originalDna.replace(":race:", ":other:")));
   assert.deepEqual(Array.from(constant.value), [7, 8, 9, 10]);
-  assert.deepEqual(CjsSchema.getValues(ship.boosters._singleBoosters[0]), placement);
-  assert.deepEqual(CjsSchema.getValues(ship.locators[0]), locator);
+  assert.deepEqual(CjsGraph.get(ship.boosters._singleBoosters[0], { full: true, persistOnly: false }), placement);
+  assert.deepEqual(CjsGraph.get(ship.locators[0], { full: true, persistOnly: false }), locator);
 });
 
 for (const unsupported of ["offset", "damage-bindings", "combined"])
@@ -479,11 +480,11 @@ for (const unsupported of ["offset", "damage-bindings", "combined"])
       if (unsupported === "offset") options.data.race[1].booster.lightOffset = 2;
       if (unsupported === "damage-bindings") options.data.race[1].damage.shieldImpactTextures.push({ name: "Extra", resFilePath: "res:/extra.dds" });
     });
-    const before = CjsSchema.getValues(ship), requests = resources.requests.length;
+    const before = CjsGraph.get(ship, { full: true, persistOnly: false }), requests = resources.requests.length;
     let next = originalDna.replace(":race:", ":other:");
     if (unsupported === "combined") next = next.replace("respathinsert?none", "respathinsert?insert");
     assert.equal(await updater.UpdateFromDNA(ship, next), null);
-    assert.deepEqual(CjsSchema.getValues(ship), before);
+    assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
     assert.equal(resources.requests.length, requests);
   });
 }
@@ -491,10 +492,10 @@ for (const unsupported of ["offset", "damage-bindings", "combined"])
 test("race changes honor selection cancellation before writes", async () =>
 {
   const { ship, updater } = await RaceFixture();
-  const before = CjsSchema.getValues(ship);
+  const before = CjsGraph.get(ship, { full: true, persistOnly: false });
   let checks = 0;
   assert.equal(await updater.UpdateFromDNA(ship, originalDna.replace(":race:", ":other:"), {}, () => ++checks < 3), false);
-  assert.deepEqual(CjsSchema.getValues(ship), before);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
 });
 
 test("material constants match by unique name without reordering live records", async t =>
@@ -541,7 +542,7 @@ for (const depthShader of [false, true])
     });
     const nextDna = ship.dna.replace("material?red;none", "material?blue;none");
     const desired = await sof.BuildValuesFromDNA(nextDna);
-    const expected = CjsSchema.getValues(CjsSchema.from(desired._type, desired));
+    const expected = CjsGraph.get(CjsGraph.from(desired._type, desired), { full: true, persistOnly: false });
     t.mock.method(sof, "BuildValuesFromDNA", () => assert.fail("targeted material edit built a whole graph"));
     t.mock.method(sof, "CreateMesh", () => assert.fail("targeted material edit built a mesh"));
     t.mock.method(sof, "ModifyTextureResPaths", () => assert.fail("material edit queried texture existence"));
@@ -550,7 +551,7 @@ for (const depthShader of [false, true])
     assert.ok(await updater.UpdateFromDNA(ship, nextDna));
     assert.equal(ship.mesh, mesh); assert.equal(ship.customMasks, maskList);
     assert.equal(calls.mock.callCount(), 0);
-    assert.deepEqual(CjsSchema.getValues(ship), expected);
+    assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), expected);
   });
 }
 
@@ -558,12 +559,12 @@ test("targeted pattern materials avoid full builds and projection/texture querie
 {
   const { ship, updater, sof } = await PatternFixture();
   const nextDna = ship.dna.replace("pattern?one;red;blue", "pattern?one;blue;red");
-  const expected = CjsSchema.getValues(CjsSchema.from("EveShip2", await sof.BuildValuesFromDNA(nextDna)));
+  const expected = CjsGraph.get(CjsGraph.from("EveShip2", await sof.BuildValuesFromDNA(nextDna)), { full: true, persistOnly: false });
   t.mock.method(sof, "BuildValuesFromDNA", () => assert.fail("full build"));
   t.mock.method(sof, "ModifyTextureResPaths", () => assert.fail("texture query"));
   t.mock.method(EveSOFDNA.prototype, "GetPatternProjectionData", () => assert.fail("projection calculation"));
   assert.ok(await updater.UpdateFromDNA(ship, nextDna));
-  assert.deepEqual(CjsSchema.getValues(ship), expected);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), expected);
 });
 
 test("targeted respaths query only existence, using current authored paths", async t =>
@@ -595,9 +596,9 @@ test("targeted preflight rejects a late area mismatch before changing earlier co
     areas.push({ ...structuredClone(areas[0]), name: "second", index: 1 });
   });
   ship.mesh.opaqueAreas[1].count = 999;
-  const before = CjsSchema.getValues(ship);
+  const before = CjsGraph.get(ship, { full: true, persistOnly: false });
   assert.equal(await updater.UpdateFromDNA(ship, ship.dna.replace("material?red;none", "material?blue;none")), null);
-  assert.deepEqual(CjsSchema.getValues(ship), before);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
 });
 
 test("targeted respath revalidates targets after asynchronous existence checks", async t =>
@@ -611,10 +612,10 @@ test("targeted respath revalidates targets after asynchronous existence checks",
   const pending = updater.UpdateFromDNA(ship, insertedDna);
   await started;
   ship.mesh.opaqueAreas[0].name = "user edit";
-  const before = CjsSchema.getValues(ship);
+  const before = CjsGraph.get(ship, { full: true, persistOnly: false });
   release();
   assert.equal(await pending, null);
-  assert.deepEqual(CjsSchema.getValues(ship), before);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
 });
 
 test("material updates retain externally supplied banner textures without reloads", async t =>
@@ -644,7 +645,7 @@ for (const reason of ["selection", "abort", "disposed", "removed"])
   test(`editor ${reason} while material data loads prevents all live writes`, async t =>
   {
     const { ship, updater, sof } = await MaterialFixture();
-    const dna = ship.dna, snapshot = CjsSchema.getValues(ship);
+    const dna = ship.dna, snapshot = CjsGraph.get(ship, { full: true, persistOnly: false });
     const scene = { objects: [ship] }, controller = new AbortController();
     let release, started, current = true, disposed = false;
     const waiting = new Promise(resolve => { release = resolve; });
@@ -668,7 +669,7 @@ for (const reason of ["selection", "abort", "disposed", "removed"])
     if (reason === "abort") await assert.rejects(pending, /aborted/);
     else assert.equal(await pending, false);
     assert.equal(ship.dna, dna);
-    assert.deepEqual(CjsSchema.getValues(ship), snapshot);
+    assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), snapshot);
   });
 }
 
@@ -734,7 +735,7 @@ async function Fixture(configure = null, dna = originalDna)
   const sof = await EveSOF.Create(options);
   await sof.Register({ editorMode: options.editorMode === true });
   const before = await sof.BuildValuesFromDNA(dna);
-  const ship = CjsSchema.from(before._type, before);
+  const ship = CjsGraph.from(before._type, before);
   const updater = new CjsSOFUpdater(sof);
   return { sof, ship, updater };
 }
@@ -762,8 +763,8 @@ test("insert changes match a fresh build, preserve identities and notify only th
   assert.deepEqual(calls, [[textures.find(texture => texture.name === "DiffuseMap"), "resourcePath"]]);
   assert.equal(ship.dna, insertedDna);
   const desired = await sof.BuildValuesFromDNA(insertedDna);
-  const rebuilt = CjsSchema.from(desired._type, desired);
-  assert.deepEqual(CjsSchema.getValues(ship), CjsSchema.getValues(rebuilt));
+  const rebuilt = CjsGraph.from(desired._type, desired);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), CjsGraph.get(rebuilt, { full: true, persistOnly: false }));
   const requestCount = resources.requests.length;
   assert.equal(await updater.UpdateFromDNA(ship, insertedDna), false);
   assert.equal(resources.requests.length, requestCount);
@@ -798,7 +799,7 @@ test("generated booster glows survive an insert edit without relaxing ordinary s
   assert.equal(ship.boosters.glows, glows);
   sprites.forEach((sprite, index) => assert.equal(glows.sprites[index], sprite));
   const desired = await sof.BuildValuesFromDNA(insertedDna);
-  assert.deepEqual(CjsSchema.getValues(ship), CjsSchema.getValues(CjsSchema.from(desired._type, desired)));
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), CjsGraph.get(CjsGraph.from(desired._type, desired), { full: true, persistOnly: false }));
   assert.equal(updater._CollectChanges(glows, { _type: "EveSpriteSet", sprites: [] },
     new Map(), new WeakMap(), new WeakMap(), []), false);
 });
@@ -873,10 +874,10 @@ test("reordered duplicate commands cannot disguise a non-insert change", async (
 test("a rejected texture query makes no partial changes", async t =>
 {
   const { ship, updater, sof } = await Fixture();
-  const before = CjsSchema.getValues(ship);
+  const before = CjsGraph.get(ship, { full: true, persistOnly: false });
   t.mock.method(sof, "ModifyTextureResPaths", async () => { throw new Error("failed resource acquisition"); });
   await assert.rejects(updater.UpdateFromDNA(ship, insertedDna), /failed resource acquisition/);
-  assert.deepEqual(CjsSchema.getValues(ship), before);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
 });
 
 test("shared values references notify the existing texture only once", async t =>
@@ -903,9 +904,9 @@ test("unresolved values references fall back before writes", async t =>
   desired.mesh.opaqueAreas[0].effect.resources[1] = { _ref: "missing" };
   t.mock.method(updater, "_CanUpdateMesh", () => false); // Exercise the full-graph fallback comparator.
   t.mock.method(sof, "BuildValuesFromDNA", async () => desired);
-  const before = CjsSchema.getValues(ship);
+  const before = CjsGraph.get(ship, { full: true, persistOnly: false });
   assert.equal(await updater.UpdateFromDNA(ship, insertedDna), null);
-  assert.deepEqual(CjsSchema.getValues(ship), before);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
 });
 
 for (const forward of [false, true]) test(`shader option ${forward ? "forward" : "backward"} references match distinct packed slots`, async t =>
@@ -915,7 +916,7 @@ for (const forward of [false, true]) test(`shader option ${forward ? "forward" :
   const anchor = { _type: "Tr2ShaderOption", _id: "option", name: "SPACE_OBJECT_TRANSPARENCY", value: "OPAQUE" };
   const options = forward ? [{ _ref: "option" }, anchor] : [anchor, { _ref: "option" }];
   const effect = ship.mesh.opaqueAreas[0].effect;
-  CjsSchema.setValues(effect, { options });
+  CjsGraph.set(effect, { options });
   const slots = effect.options.slice(), list = effect.options;
   assert.notEqual(slots[0], slots[1]);
   desired.mesh.opaqueAreas[0].effect.options = options;
@@ -938,13 +939,13 @@ test("ordinary object references still require shared identity", async t =>
   incoming[0]._id = "shared-map";
   incoming[1] = { _ref: "shared-map" };
   const live = ship.mesh.opaqueAreas[0].effect.resources;
-  live[1] = CjsSchema.from("TriTextureParameter", CjsSchema.getValues(live[0]));
+  live[1] = CjsGraph.from("TriTextureParameter", CjsGraph.get(live[0], { full: true, persistOnly: false }));
   assert.notEqual(live[0], live[1]);
   t.mock.method(updater, "_CanUpdateMesh", () => false); // Exercise the full-graph fallback comparator.
   t.mock.method(sof, "BuildValuesFromDNA", async () => desired);
-  const before = CjsSchema.getValues(ship);
+  const before = CjsGraph.get(ship, { full: true, persistOnly: false });
   assert.equal(await updater.UpdateFromDNA(ship, insertedDna), null);
-  assert.deepEqual(CjsSchema.getValues(ship), before);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
 });
 
 test("decal parent textures and editor DNA provenance update without replacing the decal", async t =>
@@ -975,7 +976,7 @@ test("decal parent textures and editor DNA provenance update without replacing t
   assert.equal(BeObjectMetadata.Get(decal, "sof_source_id"), sourceId);
   assert.equal(BeObjectMetadata.Get(decal, "SofDna"), insertedDna);
   const desired = await sof.BuildValuesFromDNA(insertedDna);
-  assert.deepEqual(CjsSchema.getValues(ship), CjsSchema.getValues(CjsSchema.from(desired._type, desired)));
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), CjsGraph.get(CjsGraph.from(desired._type, desired), { full: true, persistOnly: false }));
 });
 
 test("targeted inserts reject reordered stamped decals before writing any textures", async () =>
@@ -999,9 +1000,9 @@ test("targeted inserts reject reordered stamped decals before writing any textur
   assert.equal(ship.decals.length, 2);
   assert.notEqual(BeObjectMetadata.Get(ship.decals[0], "sof_source_id"), BeObjectMetadata.Get(ship.decals[1], "sof_source_id"));
   ship.decals.reverse();
-  const before = CjsSchema.getValues(ship);
+  const before = CjsGraph.get(ship, { full: true, persistOnly: false });
   assert.equal(await updater.UpdateFromDNA(ship, insertedDna), null);
-  assert.deepEqual(CjsSchema.getValues(ship), before);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
 });
 
 for (const mode of ["ordinary", "instanced", "shared"])
@@ -1025,22 +1026,22 @@ for (const mode of ["ordinary", "instanced", "shared"])
     assert.ok(await updater.UpdateFromDNA(ship, targetDna));
     children.forEach((child, index) => assert.equal(ship.effectChildren[index], child));
     const desired = await sof.BuildValuesFromDNA(targetDna);
-    assert.deepEqual(CjsSchema.getValues(ship), CjsSchema.getValues(CjsSchema.from(desired._type, desired)));
+    assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), CjsGraph.get(CjsGraph.from(desired._type, desired), { full: true, persistOnly: false }));
   });
 }
 
 for (const command of ["material", "mesh"]) test(`${command} edits refresh only their effect and preserve packed constants`, async t =>
 {
   const { ship, updater, sof } = await MaterialFixture();
-  const second = CjsSchema.from("EveShip2", await sof.BuildValuesFromDNA(ship.dna));
-  const secondBefore = CjsSchema.getValues(second);
+  const second = CjsGraph.from("EveShip2", await sof.BuildValuesFromDNA(ship.dna));
+  const secondBefore = CjsGraph.get(second, { full: true, persistOnly: false });
   const effect = ship.mesh.opaqueAreas[0].effect, list = effect.constParameters;
   const records = list.slice(), vectors = list.map(record => record.value);
   const rebuild = t.mock.method(effect, "RebuildCachedDataInternal");
   const requestCount = resources.requests.length;
   const nextDna = originalDna + `:${command}?blue;none`;
   const desired = await sof.BuildValuesFromDNA(nextDna);
-  const rebuilt = CjsSchema.from(desired._type, desired);
+  const rebuilt = CjsGraph.from(desired._type, desired);
   assert.ok(await updater.UpdateFromDNA(ship, nextDna));
   assert.equal(rebuild.mock.callCount(), 1);
   assert.equal(effect.constParameters, list);
@@ -1049,8 +1050,8 @@ for (const command of ["material", "mesh"]) test(`${command} edits refresh only 
     assert.equal(list[index], record);
     assert.equal(list[index].value, vectors[index]);
   });
-  assert.deepEqual(CjsSchema.getValues(ship), CjsSchema.getValues(rebuilt));
-  assert.deepEqual(CjsSchema.getValues(second), secondBefore);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), CjsGraph.get(rebuilt, { full: true, persistOnly: false }));
+  assert.deepEqual(CjsGraph.get(second, { full: true, persistOnly: false }), secondBefore);
   // Fresh comparison construction acquires its own resources; replay must not.
   const requests = resources.requests.length;
   assert.equal(await updater.UpdateFromDNA(ship, nextDna), false);
@@ -1075,11 +1076,11 @@ test("material DNA edits use current catalog values and preflight late topology 
   desired.mesh.opaqueAreas[0].effect.constParameters[1].name = "unexpected";
   t.mock.method(updater, "_CanUpdateMesh", () => false); // Exercise the full-graph fallback comparator.
   t.mock.method(sof, "BuildValuesFromDNA", async () => desired);
-  const before = CjsSchema.getValues(ship), effect = ship.mesh.opaqueAreas[0].effect;
+  const before = CjsGraph.get(ship, { full: true, persistOnly: false }), effect = ship.mesh.opaqueAreas[0].effect;
   const rebuild = t.mock.method(effect, "RebuildCachedDataInternal");
   assert.equal(await updater.UpdateFromDNA(ship, originalDna + ":material?red;none"), null);
   assert.equal(rebuild.mock.callCount(), 0);
-  assert.deepEqual(CjsSchema.getValues(ship), before);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
 });
 
 test("a changed faction default cannot disguise a requested insert as a no-op", async () =>
@@ -1101,7 +1102,7 @@ test("pattern swaps update textures, wraps, masks and materials without replacin
   const samplers = effect.samplerOverrides, sampler = samplers[0], constants = effect.constParameters;
   const textures = effect.resources, patternTexture = textures.find(value => value.name === "PatternMask");
   const nextDna = originalDna + ":material?red;none:pattern?two;blue;red";
-  const desired = await sof.BuildValuesFromDNA(nextDna), rebuilt = CjsSchema.from(desired._type, desired);
+  const desired = await sof.BuildValuesFromDNA(nextDna), rebuilt = CjsGraph.from(desired._type, desired);
   t.mock.method(sof, "BuildValuesFromDNA", () => assert.fail("pattern edit must not build a complete graph"));
   t.mock.method(sof, "CreateMesh", () => assert.fail("pattern edit must not construct a mesh"));
   t.mock.method(sof, "SetupAttachments", () => assert.fail("pattern edit must not visit attachments"));
@@ -1126,7 +1127,7 @@ test("pattern swaps update textures, wraps, masks and materials without replacin
   assert.equal(effect.resources, textures);
   assert.equal(textures.find(value => value.name === "PatternMask"), patternTexture);
   assert.equal(ship.worldTransform[12], 101);
-  const actual = CjsSchema.getValues(ship), expected = CjsSchema.getValues(rebuilt);
+  const actual = CjsGraph.get(ship, { full: true, persistOnly: false }), expected = CjsGraph.get(rebuilt, { full: true, persistOnly: false });
   expected.worldTransform[12] = 101;
   assert.deepEqual(actual, expected, "authored values match while the user's live transform stays intact");
   const requests = resources.requests.length;
@@ -1140,7 +1141,7 @@ test("pattern material-only edits do not reload textures or rewrite projection v
 {
   const { ship, updater } = await PatternFixture();
   const effect = ship.mesh.opaqueAreas[0].effect, mask = ship.customMasks[0];
-  const position = mask.position, beforeMask = CjsSchema.getValues(mask);
+  const position = mask.position, beforeMask = CjsGraph.get(mask, { full: true, persistOnly: false });
   const notify = t.mock.method(effect.resources.find(value => value.name === "PatternMask"), "OnModified");
   const refresh = t.mock.method(effect, "RebuildCachedDataInternal");
   const requests = resources.requests.length;
@@ -1149,7 +1150,7 @@ test("pattern material-only edits do not reload textures or rewrite projection v
   assert.equal(notify.mock.callCount(), 0);
   assert.equal(resources.requests.length, requests);
   assert.equal(mask.position, position);
-  assert.deepEqual(CjsSchema.getValues(mask), beforeMask);
+  assert.deepEqual(CjsGraph.get(mask, { full: true, persistOnly: false }), beforeMask);
 });
 
 test("changed shader options use their owner and retain a caller's open batch", async t =>
@@ -1179,7 +1180,7 @@ test("pattern layer removal retains hull storage and detaches only the removed b
   const removed = textures.find(value => value.name === "PatternMask");
   const detach = t.mock.method(removed, "OnRemovedFromMaterial");
   const nextDna = originalDna + ":material?blue;none:pattern?empty;blue;red";
-  const expected = CjsSchema.from("EveShip2", await sof.BuildValuesFromDNA(nextDna));
+  const expected = CjsGraph.from("EveShip2", await sof.BuildValuesFromDNA(nextDna));
   assert.ok(await updater.UpdateFromDNA(ship, nextDna));
   assert.equal(ship.mesh, mesh);
   assert.equal(ship.customMasks, masks);
@@ -1188,7 +1189,7 @@ test("pattern layer removal retains hull storage and detaches only the removed b
   assert.equal(masks.length, 0);
   assert.equal(detach.mock.callCount(), 1);
   assert.equal(detach.mock.calls[0].arguments[0], effect);
-  assert.deepEqual(CjsSchema.getValues(ship), CjsSchema.getValues(expected));
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), CjsGraph.get(expected, { full: true, persistOnly: false }));
   assert.equal(await updater.UpdateFromDNA(ship, nextDna), false);
 });
 
@@ -1217,7 +1218,7 @@ test("patterns grow and shrink compacted mask slots without replacing retained s
   for (const [name, count] of [["empty", 0], ["one", 1], ["double", 2], ["second", 1], ["empty", 0]])
   {
     const nextDna = originalDna + `:material?red;none:pattern?${name};red;blue`;
-    const expected = CjsSchema.from("EveShip2", await sof.BuildValuesFromDNA(nextDna));
+    const expected = CjsGraph.from("EveShip2", await sof.BuildValuesFromDNA(nextDna));
     const retained = list.slice(0, count), vectors = retained.map(mask => mask.position);
     const stableTextures = new Map(effect.resources.filter(value => expected.mesh.opaqueAreas[0].effect.resources.some(next => next.name === value.name)).map(value => [value.name, value]));
     refreshes.length = 0;
@@ -1242,7 +1243,7 @@ test("patterns grow and shrink compacted mask slots without replacing retained s
 function ComparablePatternValues(object)
 {
   // A flat copy: the comparison sorts list entries by name, which a { _ref } lacks.
-  const values = CjsSchema.getValues(object, {}, { refs: false });
+  const values = CjsGraph.get(object, { full: true, persistOnly: false, refs: false });
   const visit = value =>
   {
     if (!value || typeof value !== "object") return;
@@ -1268,12 +1269,12 @@ test(`removing a pattern restores the ${source} texture and removes its sampler`
   });
   const effect = ship.mesh.opaqueAreas[0].effect, texture = effect.resources.find(value => value.name === "PatternMask");
   const nextDna = originalDna + ":material?red;none:pattern?empty;red;blue";
-  const expected = CjsSchema.from("EveShip2", await sof.BuildValuesFromDNA(nextDna));
+  const expected = CjsGraph.from("EveShip2", await sof.BuildValuesFromDNA(nextDna));
   assert.ok(await updater.UpdateFromDNA(ship, nextDna));
   assert.equal(effect.resources.find(value => value.name === "PatternMask"), texture);
   assert.equal(texture.resourcePath, `res:/${source}.dds`);
   assert.equal(effect.samplerOverrides.length, 0);
-  assert.deepEqual(CjsSchema.getValues(ship), CjsSchema.getValues(expected));
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), CjsGraph.get(expected, { full: true, persistOnly: false }));
 });
 
 test("late unsupported topology cancels pending mask and pattern binding changes", async t =>
@@ -1282,10 +1283,10 @@ test("late unsupported topology cancels pending mask and pattern binding changes
   const nextDna = originalDna + ":material?blue;none:pattern?empty;blue;red";
   ship.mesh.opaqueAreas[0].effect.resources[0].name = "UnrelatedReplacement";
   t.mock.method(sof, "BuildValuesFromDNA", () => assert.fail("pattern edit must not build a complete graph"));
-  const before = CjsSchema.getValues(ship), requests = resources.requests.length;
+  const before = CjsGraph.get(ship, { full: true, persistOnly: false }), requests = resources.requests.length;
   const mask = ship.customMasks[0], texture = ship.mesh.opaqueAreas[0].effect.resources[0];
   assert.equal(await updater.UpdateFromDNA(ship, nextDna), null);
-  assert.deepEqual(CjsSchema.getValues(ship), before);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
   assert.equal(ship.customMasks[0], mask);
   assert.equal(ship.mesh.opaqueAreas[0].effect.resources[0], texture);
   assert.equal(resources.requests.length, requests);
@@ -1311,12 +1312,12 @@ test("PPT follows authored layers even when no projection emits a mask", async t
   const { ship, updater, sof } = await PatternFixture();
   sof.dataMgr.GetPatternData("two").oldApplicationData.get("hull").layerAndProjection[0].projection.enabled = false;
   const next = originalDna + ":material?red;none:pattern?two;red;blue";
-  const expected = CjsSchema.from("EveShip2", await sof.BuildValuesFromDNA(next));
+  const expected = CjsGraph.from("EveShip2", await sof.BuildValuesFromDNA(next));
   t.mock.method(sof, "BuildValuesFromDNA", () => assert.fail("full build"));
   assert.ok(await updater.UpdateFromDNA(ship, next));
   assert.equal(ship.customMasks.length, 0);
   assert.equal(ship.mesh.opaqueAreas[0].effect.options.find(value => value.name === "SPACE_OBJECT_PPT_ENABLED").value, "SOPPT_ENABLED");
-  assert.deepEqual(CjsSchema.getValues(ship), CjsSchema.getValues(expected));
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), CjsGraph.get(expected, { full: true, persistOnly: false }));
 });
 
 test("targeted pattern preflight rejects conflicting shared effects before any writes", async () =>
@@ -1331,9 +1332,9 @@ test("targeted pattern preflight rejects conflicting shared effects before any w
   });
   ship.mesh.opaqueAreas[1].effect = ship.mesh.opaqueAreas[0].effect;
   // The shared effect satisfies both areas' names but their requested bindings conflict.
-  const before = CjsSchema.getValues(ship);
+  const before = CjsGraph.get(ship, { full: true, persistOnly: false });
   assert.equal(await updater.UpdateFromDNA(ship, originalDna + ":material?red;none:pattern?two;red;blue"), null);
-  assert.deepEqual(CjsSchema.getValues(ship), before);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
 });
 
 for (const conflict of [false, true])
@@ -1350,13 +1351,13 @@ for (const conflict of [false, true])
     const [first, second] = ship.mesh.opaqueAreas.map(area => area.effect);
     const texture = first.resources.find(value => value.name === "PatternMask");
     second.SetTextures({ PatternMask: null }); second.AddResource(texture);
-    const before = CjsSchema.getValues(ship), notify = t.mock.method(texture, "OnModified");
+    const before = CjsGraph.get(ship, { full: true, persistOnly: false }), notify = t.mock.method(texture, "OnModified");
     const next = originalDna + ":material?red;none:pattern?two;red;blue";
     const result = await updater.UpdateFromDNA(ship, next);
     if (conflict)
     {
       assert.equal(result, null);
-      assert.deepEqual(CjsSchema.getValues(ship), before);
+      assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
       assert.equal(notify.mock.callCount(), 0);
     }
     else
@@ -1373,9 +1374,9 @@ test("invalid late mask topology leaves planned effects unchanged", async () =>
 {
   const { ship, updater } = await PatternFixture();
   ship.customMasks.push(ship.customMasks[0]);
-  const before = CjsSchema.getValues(ship), requests = resources.requests.length;
+  const before = CjsGraph.get(ship, { full: true, persistOnly: false }), requests = resources.requests.length;
   assert.equal(await updater.UpdateFromDNA(ship, originalDna + ":material?blue;none:pattern?two;blue;red"), null);
-  assert.deepEqual(CjsSchema.getValues(ship), before);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
   assert.equal(resources.requests.length, requests);
 });
 
@@ -1383,7 +1384,7 @@ test("combined insert and pattern changes avoid full builds and notify each text
 {
   const { ship, updater, sof } = await PatternFixture();
   const next = insertedDna + ":material?blue;none:pattern?two;blue;red";
-  const expected = CjsSchema.from("EveShip2", await sof.BuildValuesFromDNA(next));
+  const expected = CjsGraph.from("EveShip2", await sof.BuildValuesFromDNA(next));
   t.mock.method(sof, "BuildValuesFromDNA", () => assert.fail("combined edit built a complete graph"));
   const effect = ship.mesh.opaqueAreas[0].effect, textures = effect.resources.slice();
   const expectedPaths = new Map(expected.mesh.opaqueAreas[0].effect.resources.map(texture => [texture.name, texture.resourcePath]));
@@ -1396,7 +1397,7 @@ test("combined insert and pattern changes avoid full builds and notify each text
     assert.ok(effect.resources.includes(texture));
     assert.equal(notifications[index].mock.callCount(), changed[index] ? 1 : 0, texture.name);
   });
-  assert.deepEqual(CjsSchema.getValues(ship), CjsSchema.getValues(expected));
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), CjsGraph.get(expected, { full: true, persistOnly: false }));
 });
 
 test("combined edits use resolved hull texture precedence in pattern slots", async t =>
@@ -1407,14 +1408,14 @@ test("combined edits use resolved hull texture precedence in pattern slots", asy
     options.resFileIndex.push("res:/insert/mask_insert_d.dds");
   });
   const next = insertedDna + ":material?blue;none:pattern?two;blue;red";
-  const expected = CjsSchema.from("EveShip2", await sof.BuildValuesFromDNA(next));
+  const expected = CjsGraph.from("EveShip2", await sof.BuildValuesFromDNA(next));
   t.mock.method(sof, "BuildValuesFromDNA", () => assert.fail("full build"));
   const texture = ship.mesh.opaqueAreas[0].effect.resources.find(value => value.name === "PatternMask");
   const notify = t.mock.method(texture, "OnModified");
   assert.ok(await updater.UpdateFromDNA(ship, next));
   assert.equal(texture.resourcePath, "res:/insert/mask_insert_d.dds");
   assert.equal(notify.mock.callCount(), 1);
-  assert.deepEqual(CjsSchema.getValues(ship), CjsSchema.getValues(expected));
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), CjsGraph.get(expected, { full: true, persistOnly: false }));
 });
 
 test("combined edits reject conflicting shared hull and pattern paths before writes", async t =>
@@ -1430,11 +1431,11 @@ test("combined edits reject conflicting shared hull and pattern paths before wri
   const [first, second] = ship.mesh.opaqueAreas.map(area => area.effect);
   const texture = first.resources.find(value => value.name === "PatternMask");
   second.SetTextures({ PatternMask: null }); second.AddResource(texture);
-  const before = CjsSchema.getValues(ship), notify = t.mock.method(texture, "OnModified");
+  const before = CjsGraph.get(ship, { full: true, persistOnly: false }), notify = t.mock.method(texture, "OnModified");
   t.mock.method(sof, "BuildValuesFromDNA", () => assert.fail("full build"));
   assert.equal(await updater.UpdateFromDNA(ship, insertedDna + ":pattern?two;blue;red"), null);
   assert.equal(notify.mock.callCount(), 0);
-  assert.deepEqual(CjsSchema.getValues(ship), before);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
 });
 
 test("combined edits revalidate masks after texture acquisition without partial writes", async t =>
@@ -1446,12 +1447,12 @@ test("combined edits revalidate masks after texture acquisition without partial 
   {
     const result = await query(...args);
     ship.customMasks.push(ship.customMasks[0]);
-    before = CjsSchema.getValues(ship);
+    before = CjsGraph.get(ship, { full: true, persistOnly: false });
     return result;
   });
   t.mock.method(sof, "BuildValuesFromDNA", () => assert.fail("full build"));
   assert.equal(await updater.UpdateFromDNA(ship, insertedDna + ":pattern?two;blue;red"), null);
-  assert.deepEqual(CjsSchema.getValues(ship), before);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
 });
 
 for (const agree of [false, true])
@@ -1480,7 +1481,7 @@ for (const agree of [false, true])
     const texture = ship.mesh.opaqueAreas[0].effect.resources.find(value => value.name === "PatternMask");
     const decalEffect = ship.decals[0].decalEffect;
     decalEffect.SetTextures({ PatternMask: null }); decalEffect.AddResource(texture);
-    const before = CjsSchema.getValues(ship), notify = t.mock.method(texture, "OnModified");
+    const before = CjsGraph.get(ship, { full: true, persistOnly: false }), notify = t.mock.method(texture, "OnModified");
     t.mock.method(sof, "BuildValuesFromDNA", () => assert.fail("full build"));
     const result = await updater.UpdateFromDNA(ship, insertedDna + ":material?blue;none:pattern?two;blue;red");
     if (agree)
@@ -1494,7 +1495,7 @@ for (const agree of [false, true])
     {
       assert.equal(result, null);
       assert.equal(notify.mock.callCount(), 0);
-      assert.deepEqual(CjsSchema.getValues(ship), before);
+      assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
     }
   });
 }
@@ -1503,11 +1504,11 @@ test("combined edits still plan patterns when a hull has no authored texture pat
 {
   const { ship, updater, sof } = await PatternFixture(options => { options.data.hull[0].opaqueAreas[0].textures = []; });
   const next = insertedDna + ":material?blue;none:pattern?two;blue;red";
-  const expected = CjsSchema.from("EveShip2", await sof.BuildValuesFromDNA(next));
+  const expected = CjsGraph.from("EveShip2", await sof.BuildValuesFromDNA(next));
   t.mock.method(sof, "BuildValuesFromDNA", () => assert.fail("full build"));
   t.mock.method(sof, "ModifyTextureResPaths", () => assert.fail("empty texture query"));
   assert.ok(await updater.UpdateFromDNA(ship, next));
-  assert.deepEqual(CjsSchema.getValues(ship), CjsSchema.getValues(expected));
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), CjsGraph.get(expected, { full: true, persistOnly: false }));
 });
 
 test("pattern topology edits preserve an already-open effect batch", async () =>
@@ -1537,16 +1538,16 @@ test("new shared pattern textures decline before writes rather than split shared
   pattern._id = "new-pattern-resource";
   duplicate.effect.resources[duplicate.effect.resources.findIndex(texture => texture.name === "PatternMask")] = { _ref: "new-pattern-resource" };
   // A second effect stands in for an owner such as a generated depth effect.
-  ship.mesh.depthAreas.push(CjsSchema.from("Tr2MeshArea", { ...duplicate,
+  ship.mesh.depthAreas.push(CjsGraph.from("Tr2MeshArea", { ...duplicate,
     effect: { ...duplicate.effect, resources: duplicate.effect.resources.filter(value => !Object.hasOwn(value, "_ref")) } }));
   desired.mesh.depthAreas = [duplicate];
   t.mock.method(sof, "BuildValuesFromDNA", async () => desired);
   // Exercise the full-values fallback's shared-anchor guard independently of
   // targeted eligibility; depth areas no longer force pattern edits onto it.
   t.mock.method(updater, "_CanUpdatePatterns", () => false);
-  const before = CjsSchema.getValues(ship), requests = resources.requests.length;
+  const before = CjsGraph.get(ship, { full: true, persistOnly: false }), requests = resources.requests.length;
   assert.equal(await updater.UpdateFromDNA(ship, nextDna), null);
-  assert.deepEqual(CjsSchema.getValues(ship), before);
+  assert.deepEqual(CjsGraph.get(ship, { full: true, persistOnly: false }), before);
   assert.equal(resources.requests.length, requests);
 });
 
@@ -1560,7 +1561,7 @@ test("pattern edits on transparent meshes retain depth areas without reading or 
     options.data.generic.areaShaders.push({ shader: "depthonlyv5.fx", parameters: [],
       defaultParameters: [], defaultTextures: [], transparencyTextureName: "DiffuseMap" });
   });
-  const depth = ship.mesh.depthAreas, beforeDepth = CjsSchema.getValues(depth[0]);
+  const depth = ship.mesh.depthAreas, beforeDepth = CjsGraph.get(depth[0], { full: true, persistOnly: false });
   const visible = ship.mesh.transparentAreas[0].effect;
   const build = sof.BuildValuesFromDNA.bind(sof);
   t.mock.method(sof, "BuildValuesFromDNA", () => assert.fail("pattern edit built a complete graph"));
@@ -1571,11 +1572,11 @@ test("pattern edits on transparent meshes retain depth areas without reading or 
   for (const pattern of ["two;blue;red", "two;red;blue", "empty;none;none", "one;red;blue"])
   {
     const next = originalDna + ":material?red;none:pattern?" + pattern;
-    const expected = CjsSchema.from("EveShip2", await build(next));
+    const expected = CjsGraph.from("EveShip2", await build(next));
     assert.ok(await updater.UpdateFromDNA(ship, next));
     assert.equal(ship.mesh.transparentAreas[0].effect, visible);
-    assert.deepEqual(CjsSchema.getValues(ship.mesh.transparentAreas[0]), CjsSchema.getValues(expected.mesh.transparentAreas[0]));
-    assert.deepEqual(CjsSchema.getValues(depth[0]), beforeDepth);
+    assert.deepEqual(CjsGraph.get(ship.mesh.transparentAreas[0], { full: true, persistOnly: false }), CjsGraph.get(expected.mesh.transparentAreas[0], { full: true, persistOnly: false }));
+    assert.deepEqual(CjsGraph.get(depth[0], { full: true, persistOnly: false }), beforeDepth);
   }
 });
 
@@ -1590,14 +1591,14 @@ test("combined pattern and insert edits only change inherited depth texture path
       defaultParameters: [], defaultTextures: [], transparencyTextureName: "DiffuseMap" });
   });
   const depth = ship.mesh.depthAreas, effect = depth[0].effect;
-  const options = CjsSchema.getValues(effect).options;
-  const samplers = CjsSchema.getValues(effect).samplerOverrides;
+  const options = CjsGraph.get(effect, { full: true, persistOnly: false }).options;
+  const samplers = CjsGraph.get(effect, { full: true, persistOnly: false }).samplerOverrides;
   const texture = effect.resources[0], notify = t.mock.method(texture, "OnModified");
   t.mock.method(sof, "BuildValuesFromDNA", () => assert.fail("full build"));
   assert.ok(await updater.UpdateFromDNA(ship, insertedDna + ":material?red;none:pattern?empty;none;none"));
   assert.equal(ship.mesh.depthAreas, depth); assert.equal(depth[0].effect, effect);
   assert.equal(texture.resourcePath, "res:/insert/ship_insert_d.dds");
   assert.equal(notify.mock.callCount(), 1);
-  assert.deepEqual(CjsSchema.getValues(effect).options, options);
-  assert.deepEqual(CjsSchema.getValues(effect).samplerOverrides, samplers);
+  assert.deepEqual(CjsGraph.get(effect, { full: true, persistOnly: false }).options, options);
+  assert.deepEqual(CjsGraph.get(effect, { full: true, persistOnly: false }).samplerOverrides, samplers);
 });

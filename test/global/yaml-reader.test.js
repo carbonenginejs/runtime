@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { YamlWriter } from "../../npm/dist/blue/formats/yaml/YamlWriter.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
@@ -13,7 +14,9 @@ import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { BeObjectMetadata } from "../../npm/dist/blue/services/BlueObjectMetadata.js";
-import "../../npm/dist/blue/values.js";
+
+// Importing Blue (blue/index.js) installs Blue's metadata store on the graph; this test loads Blue's modules one by one.
+CjsGraph.setMetadataStore(BeObjectMetadata);
 
 let serial = 0;
 function register(Constructor, fields, extra = {})
@@ -84,7 +87,7 @@ test("reads all metadata into the side table; values export preserves the metada
   const object = read(`type: ${name}\n__bluemetadata__:\n  unknown: "keep this"\n  nodePosition: "1,2"\nvalue: 4\n`);
   assert.equal(BeObjectMetadata.Get(object, "unknown"), "keep this");
   assert.equal(Object.hasOwn(object, "__bluemetadata__"), false);
-  const values = CjsSchema.getValues(object, {}, { typeTags: true });
+  const values = CjsGraph.get(object, { full: true, persistOnly: false, typeTags: true });
   assert.equal(values.value, 4);
   assert.equal(values.__bluemetadata__.unknown, "keep this");
   const text = new YamlWriter().WriteObjectToString(object);

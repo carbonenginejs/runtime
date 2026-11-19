@@ -17,46 +17,8 @@ const distBundle = path.join(distScratch, "dist-bundle.mjs");
 function entryText(kind) {
   const base = kind === "source" ? "../../src/character/index.js" : "../../dist/character/index.js";
   return `
-import { CjsSchema, meta } from "#schema";
+import { CjsSchema } from "#schema";
 import * as character from "${base}";
-
-// The composition half of the proof (the @meta.values installer): pins that
-// Babel's 2023-11 class-decorator output applies prototype mutations to the
-// SAME prototype object in both pipelines - which schema metadata cannot see.
-export function captureComposition() {
-  @meta.values
-  class ValuesProbe {}
-  const proto = ValuesProbe.prototype;
-  const result = {
-    ownNames: Object.getOwnPropertyNames(proto).sort(),
-    // No extends: nothing re-inherited the surface.
-    baseIsObject: Object.getPrototypeOf(proto) === Object.prototype,
-    methods: {}
-  };
-  for (const name of ["GetValues", "SetValues", "UpdateValues", "OnModified", "IsDirty", "MarkDirty"]) {
-    const fn = proto[name];
-    // fn.length catches default-parameter arity drift under transform.
-    result.methods[name] = { type: typeof fn, length: fn?.length ?? -1, name: fn?.name ?? null };
-  }
-
-  // Behavioural round-trip through the installed dirty flag.
-  const instance = new ValuesProbe();
-  result.dirtyBefore = instance.IsDirty();
-  instance.MarkDirty();
-  result.dirtyAfter = instance.IsDirty();
-
-  // Install-if-absent: a class declaring its own OnModified keeps it. The
-  // functional form also verifies direct installation independently of the
-  // decorated local probe transformed in both source and dist pipelines.
-  class OwnOnModifiedProbe {
-    OnModified() { return "own"; }
-  }
-  meta.values(OwnOnModifiedProbe);
-  result.ownMethodSurvives = new OwnOnModifiedProbe().OnModified() === "own";
-  result.probeGainsRest = typeof OwnOnModifiedProbe.prototype.SetValues === "function";
-
-  return structuredClone(result);
-}
 
 export function capture() {
   const entries = [];
@@ -141,7 +103,4 @@ await buildBundle("dist");
 const source = await import(pathToFileURL(sourceBundle));
 const dist = await import(pathToFileURL(distBundle));
 assert.deepEqual(structuredClone(source.capture()), structuredClone(dist.capture()));
-assert.deepEqual(source.captureComposition(), dist.captureComposition());
-assert.equal(dist.captureComposition().baseIsObject, true, "the extends is gone in dist");
-assert.equal(dist.captureComposition().dirtyAfter, true, "composed values surface works in dist");
-console.log("decorator transform proof passed for all decorated character classes, including the installed values surface");
+console.log("decorator transform proof passed for all decorated character classes");

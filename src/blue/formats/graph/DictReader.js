@@ -547,7 +547,7 @@ export class DictReader extends IRootReaderBase
           this._ThrowError(`Struct list ${field.name} requires ${className}, not ${liveType}`);
         // Flat (refs: false): this export is read into the document being read,
         // whose anchor table its own _id/_ref numbering would collide with.
-        const values = liveType ? CjsSchema.getValues(record, {}, { refs: false }) : record;
+        const values = liveType ? CjsGraph.get(record, { full: true, persistOnly: false, refs: false }) : record;
         if (values._id !== undefined && values._id !== null) anchors.register(values._id, item);
         readRecord(item, values);
       }
@@ -584,7 +584,7 @@ export class DictReader extends IRootReaderBase
         // whose anchor table its own _id/_ref numbering would collide with.
         const values = anchors._graphOperation
           ? CjsGraph.getEmbeddedValues(resolved, { ...anchors._graphOperation, allowedOrigins: this._options.allowedOrigins ?? ClassInfo.valuesOrigins })
-          : CjsSchema.getValues(resolved, {}, { refs: false });
+          : CjsGraph.get(resolved, { full: true, persistOnly: false, refs: false });
         delete values._id;
         readRecord(item, values);
         if (--remaining === 0) complete();
@@ -762,9 +762,7 @@ export class DictReader extends IRootReaderBase
     if (this._options.reuseObjects === true && current
       && (source._type === undefined || CjsSchema.isInstanceOf(source._type, current)))
     {
-      return CjsSchema.setValues(current, source, {
-        ...this._options, useClassSetter: true, returnBoolean: true, importContext: this._anchors
-      });
+      return CjsGraph.set(current, source, { ...this._options, importContext: this._anchors }) !== false;
     }
 
     const created = this.ReadIRootClass(field);
@@ -811,7 +809,7 @@ export class DictReader extends IRootReaderBase
       }
       // Flat (refs: false): this export is read into the document being read,
       // whose anchor table its own _id/_ref numbering would collide with.
-      else source = CjsSchema.getValues(source, {}, { refs: false });
+      else source = CjsGraph.get(source, { full: true, persistOnly: false, refs: false });
     }
     if (typeof source._type === "string" && !CjsSchema.isInstanceOf(source._type, current))
     {
@@ -1075,7 +1073,7 @@ export class DictReader extends IRootReaderBase
   }
 
   /**
-   * Updates matches through the values service and appends additions through
+   * Updates matches through the graph's set and appends additions through
    * the live list reader. Existing order and unmatched items stay intact;
    * a partial list never grants deletion or subtree replacement authority.
    * @param {object} instance List owner.
@@ -1092,10 +1090,9 @@ export class DictReader extends IRootReaderBase
     {
       const target = patch.existing.get(DictReader._GetValuesMetadata(values, patch.key));
       if (!target) { additions.push(values); continue; }
-      if (CjsSchema.setValues(target, values, {
-        ...this._options, lists: "replace", listPatchKeys: undefined,
-        reuseObjects: true, useClassSetter: true, returnBoolean: true, importContext: this._anchors
-      })) changed = true;
+      if (CjsGraph.set(target, values, {
+        ...this._options, lists: "replace", listPatchKeys: undefined, reuseObjects: true, importContext: this._anchors
+      }) !== false) changed = true;
     }
     if (additions.length)
     {

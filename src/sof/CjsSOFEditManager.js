@@ -1,4 +1,5 @@
 import { CjsSchema, meta } from "#schema";
+import { CjsGraph } from "../global/graph/CjsGraph.js";
 
 /**
  * One synchronous receipt point for authored SOF edits, independent of UI and storage.
@@ -23,12 +24,12 @@ export class CjsSOFEditManager
   }
 
   /**
-   * Writes live authoring properties through their setters and stored fields through the values service.
+   * Writes live authoring properties through their setters and stored fields through the graph's set.
    * The caller targets the actual edited object, not a nested graph patch.
    * @param {object} target Authored object.
    * @param {object} values Declared field names and replacement values.
    * @param {*} context Caller-owned record context, returned untouched.
-   * @returns {*} The values service's result for stored-only edits; changed names for property or mixed edits.
+   * @returns {*} The graph set's record, or false, for stored-only edits; changed names for property or mixed edits.
    */
   SetValues(target, values, context = null)
   {
@@ -45,7 +46,7 @@ export class CjsSOFEditManager
         throw new TypeError(`Use a structural edit for SOF field: ${name}`);
     }
     if (!fields.some(field => field.property))
-      return this.Apply(target, names, () => this._schema.setValues(target, values), context, "set");
+      return this.Apply(target, names, () => CjsGraph.set(target, values), context, "set");
     return this.Apply(target, names, () =>
     {
       const changed = new Set();
@@ -58,7 +59,7 @@ export class CjsSOFEditManager
           if (field.index === undefined) target[key] = value;
           else target[key][field.index] = value;
         }
-        else this._schema.setValues(target, { [field.name]: value });
+        else CjsGraph.set(target, { [field.name]: value });
         if (!this._Equal(before, this._Read(target, field))) changed.add(field.name);
       }
       return changed;

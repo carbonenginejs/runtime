@@ -4,12 +4,15 @@ import { CjsRedFormat } from "../../../../../npm/dist/blue/formats/red/index.js"
 import * as entry from "../../../../../npm/dist/blue/formats/red/index.js";
 import { CjsFormat } from "../../../../../npm/dist/resource/format/CjsFormat.js";
 import { CjsSchema } from "../../../../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../../../../npm/dist/global/graph/CjsGraph.js";
 import { YamlReader } from "../../../../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { IInitialize } from "../../../../../npm/dist/blue/exposure/IInitialize.js";
 import { BeObjectMetadata } from "../../../../../npm/dist/blue/services/BlueObjectMetadata.js";
-import "../../../../../npm/dist/blue/values.js";
 // YamlReader asks Blue's class registry (BeClasses) for each class, as Carbon's does.
 import "../../../../../npm/dist/blue/exposure/BlueClasses.js";
+
+// Importing Blue (blue/index.js) installs Blue's metadata store on the graph; this test loads Blue's modules one by one.
+CjsGraph.setMetadataStore(BeObjectMetadata);
 
 class RedContractLeaf
 {
@@ -99,13 +102,13 @@ test("values export belongs to DictWriter and retains Blue metadata and referenc
     const root = CjsRedFormat.read(source);
     assert.equal(BeObjectMetadata.Get(root, "arbitrary"), "retained");
     assert.equal(Object.hasOwn(root, "__bluemetadata__"), false);
-    const values = CjsSchema.getValues(root, {}, { typeTags: true });
+    const values = CjsGraph.get(root, { full: true, persistOnly: false, typeTags: true });
     assert.equal(values._type, "RedContractRoot");
     assert.equal(values.__bluemetadata__.arbitrary, "retained");
     assert.equal(values.left._id, values.right._ref);
     assert.equal(values.items[0]._ref, values.left._id);
     assert.equal(values.left.value, Math.fround(0.123456789));
-    const restored = CjsSchema.from(values._type, values);
+    const restored = CjsGraph.from(values._type, values);
     assert.equal(restored.left, restored.right);
     assert.equal(restored.items[0], restored.left);
 });

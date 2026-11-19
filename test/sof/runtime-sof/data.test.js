@@ -2,6 +2,7 @@ import { getRegisteredClassName } from "../../../npm/dist/blue/compose/className
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import {
   EveSOFDataParameter,
   EveSOFDataTexture,
@@ -1076,14 +1077,14 @@ test("SOF extension bucket exposes only Carbon's Blue-mapped fields", () => {
   // GetValues carries only the Blue-mapped surface.
   bucket.name = "bucket";
   bucket.locatorSetName = "plain-js-value";
-  assert.deepEqual(Object.keys(CjsSchema.getValues(bucket)).sort(), ["depletionCounters", "name", "placements"]);
+  assert.deepEqual(Object.keys(CjsGraph.get(bucket, { full: true, persistOnly: false })).sort(), ["depletionCounters", "name", "placements"]);
 
   // A hidden field is not a member the values reader knows, so naming one fails, as Carbon's
   // DictReader throws on an unknown attribute (IRootReader.cpp:57-69); direct JavaScript access
   // to the inherited properties keeps working.
-  assert.throws(() => CjsSchema.setValues(bucket, { locatorSetName: "skipped" }), /Unknown graph member/);
-  assert.throws(() => CjsSchema.setValues(bucket, { enabled: false }), /Unknown graph member/);
-  CjsSchema.setValues(bucket, { name: "updated" });
+  assert.throws(() => CjsGraph.set(bucket, { locatorSetName: "skipped" }), /Unknown graph member/);
+  assert.throws(() => CjsGraph.set(bucket, { enabled: false }), /Unknown graph member/);
+  CjsGraph.set(bucket, { name: "updated" });
   assert.equal(bucket.name, "updated");
   assert.equal(bucket.locatorSetName, "plain-js-value");
   assert.equal(bucket.enabled, true);
@@ -1112,7 +1113,7 @@ test("SOF light-set records carry Carbon nominal identity with per-type Blue sur
   assert.equal(CjsSchema.getField(EveSOFDataHullLightSetTexturedPointLight, "lightColor"), null);
   assert.ok(CjsSchema.getField(EveSOFDataHullLightSetTexturedPointLight, "texturePath"));
   assert.ok(CjsSchema.getField(EveSOFDataHullLightSetTexturedPointLight, "brightness"));
-  assert.equal("lightColor" in CjsSchema.getValues(textured), false);
+  assert.equal("lightColor" in CjsGraph.get(textured, { full: true, persistOnly: false }), false);
   textured.lightColor = 3;
   assert.equal(textured.lightColor, 3);
 

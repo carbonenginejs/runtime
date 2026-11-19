@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { performance } from "node:perf_hooks";
 import { EveSOF, CjsSOFUpdater } from "../../../npm/dist/sof/index.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
 import { TriTextureParameter, Tr2Effect } from "../../../npm/dist/trinity/index.js";
 import { AudEmitter } from "../../../npm/dist/audio/trinity/index.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
@@ -53,7 +52,7 @@ function Snapshot(live, values)
 function ComparableValues(object)
 {
   // A flat copy: effect lists are compared by name, which a { _ref } lacks.
-  const values = CjsSchema.getValues(object, {}, { refs: false });
+  const values = CjsGraph.get(object, { full: true, persistOnly: false, refs: false });
   const Visit = (live, exported) =>
   {
     if (!exported || typeof exported !== "object" || !live) return;
@@ -125,7 +124,7 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
   {
     const initial = "af1_t1:amarrbase:amarr";
     const initialValues = await sof.BuildValuesFromDNA(initial);
-    const live = CjsSchema.from(initialValues._type, initialValues), updater = new CjsSOFUpdater(sof);
+    const live = CjsGraph.from(initialValues._type, initialValues), updater = new CjsSOFUpdater(sof);
     const assertIdentities = Snapshot(live, initialValues);
     const mesh = live.mesh, attachments = live.attachments, children = live.effectChildren;
     const Build = sof.BuildValuesFromDNA.bind(sof);
@@ -133,7 +132,7 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
     for (const faction of ["amarrnavy", "khanid", "carthum", "viziam", "amarrbase"])
     {
       const dna = `af1_t1:${faction}:amarr`;
-      const values = await Build(dna), expected = CjsSchema.from(values._type, values);
+      const values = await Build(dna), expected = CjsGraph.from(values._type, values);
       const start = performance.now();
       assert.ok(Array.isArray(await updater.UpdateFromDNA(live, dna)), faction);
       const updateMs = performance.now() - start;
@@ -156,7 +155,7 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
       const nextDna = originalDna.replace(":respathinsert?none", ":respathinsert?bloodraider");
       const options = { seedOverwrite: 658 };
       const before = await sof.BuildValuesFromDNA(originalDna, options);
-      const live = CjsSchema.from(before._type, before);
+      const live = CjsGraph.from(before._type, before);
       const assertIdentities = Snapshot(live, before);
       const updater = new CjsSOFUpdater(sof);
       const calls = [], changedPaths = new Map();
@@ -194,7 +193,7 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
 
       const fullStart = performance.now();
       const after = await sof.BuildValuesFromDNA(nextDna, options);
-      const rebuilt = CjsSchema.from(after._type, after);
+      const rebuilt = CjsGraph.from(after._type, after);
       const rebuildMs = performance.now() - fullStart;
       assert.deepEqual(ComparableValues(live), ComparableValues(rebuilt));
       if (name.startsWith("Avatar")) assert.ok(live.decals.length >= 10, "decal-heavy real fixture");
@@ -207,10 +206,10 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
   {
     const { dna } = await Read("/dna/resolve?name=Magnate");
     const before = await sof.BuildValuesFromDNA(dna);
-    const live = CjsSchema.from(before._type, before), assertIdentities = Snapshot(live, before);
+    const live = CjsGraph.from(before._type, before), assertIdentities = Snapshot(live, before);
     const nextDna = dna + ":material?aqua_blue_colorshift_polished;none;none;none";
     const desired = await sof.BuildValuesFromDNA(nextDna);
-    const rebuilt = CjsSchema.from(desired._type, desired);
+    const rebuilt = CjsGraph.from(desired._type, desired);
     const oldConstants = new Map();
     VisitAuthored(live, before, object =>
     {
@@ -249,9 +248,9 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
     const originalDna = dna + ":pattern?glacialdrift_amarr;aqua_blue_colorshift_polished;aqua_electric_enamel";
     const nextDna = dna + ":pattern?igc_amarr;aqua_electric_enamel;aqua_blue_colorshift_polished";
     const before = await sof.BuildValuesFromDNA(originalDna);
-    const live = CjsSchema.from(before._type, before), assertIdentities = Snapshot(live, before);
+    const live = CjsGraph.from(before._type, before), assertIdentities = Snapshot(live, before);
     const desired = await sof.BuildValuesFromDNA(nextDna);
-    const rebuilt = CjsSchema.from(desired._type, desired);
+    const rebuilt = CjsGraph.from(desired._type, desired);
     const oldPaths = new Map();
     VisitAuthored(live, before, object =>
     {
@@ -303,9 +302,9 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
         const nextDna = base + ";aqua_blue_colorshift_polished;aqua_electric_enamel";
         const before = await sof.BuildValuesFromDNA(originalDna);
         const desired = await sof.BuildValuesFromDNA(nextDna);
-        const live = CjsSchema.from(before._type, before);
-        const rebuilt = CjsSchema.from(desired._type, desired);
-        const original = CjsSchema.from(before._type, before);
+        const live = CjsGraph.from(before._type, before);
+        const rebuilt = CjsGraph.from(desired._type, desired);
+        const original = CjsGraph.from(before._type, before);
         const assertIdentities = Snapshot(live, before), updater = new CjsSOFUpdater(sof);
         const requests = resources.requests.length;
         const spy = sample.mock.method(sof, "BuildValuesFromDNA", () => assert.fail("pattern materials must not build a graph"));
@@ -326,7 +325,7 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
   {
     const base = "af1_t1:amarrbase:amarr", empty = base + ":pattern?;none;none";
     const before = await sof.BuildValuesFromDNA(empty);
-    const live = CjsSchema.from(before._type, before), updater = new CjsSOFUpdater(sof);
+    const live = CjsGraph.from(before._type, before), updater = new CjsSOFUpdater(sof);
     const assertIdentities = Snapshot(live, before), masks = live.customMasks;
     assert.equal(masks.length, 0);
     const patterns = await Read("/sof/hulls/af1_t1/patterns");
@@ -340,7 +339,7 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
         for (const dna of [base + `:pattern?${pattern};aqua_blue_colorshift_polished;aqua_electric_enamel`, empty])
         {
           const buildStart = performance.now();
-          const desired = await build(dna), rebuilt = CjsSchema.from(desired._type, desired);
+          const desired = await build(dna), rebuilt = CjsGraph.from(desired._type, desired);
           const buildMs = performance.now() - buildStart, updateStart = performance.now();
           assert.ok(Array.isArray(await updater.UpdateFromDNA(live, dna)), dna);
           timings.push({ pattern, add: dna !== empty, updateMs: performance.now() - updateStart, buildMs });
@@ -363,7 +362,7 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
   {
     const base = "af1_t1:amarrbase:amarr", empty = base + ":respathinsert?none:pattern?;none;none";
     const before = await sof.BuildValuesFromDNA(empty);
-    const live = CjsSchema.from(before._type, before), updater = new CjsSOFUpdater(sof);
+    const live = CjsGraph.from(before._type, before), updater = new CjsSOFUpdater(sof);
     const assertIdentities = Snapshot(live, before);
     const patterns = await Read("/sof/hulls/af1_t1/patterns");
     const inserts = await Read("/sof/hulls/af1_t1/respathinserts");
@@ -373,7 +372,7 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
     for (const pattern of patterns)
       for (const dna of [base + `:respathinsert?${inserts[0]}:pattern?${pattern};aqua_blue_colorshift_polished;aqua_electric_enamel`, empty])
       {
-        const values = await build(dna), expected = CjsSchema.from(values._type, values);
+        const values = await build(dna), expected = CjsGraph.from(values._type, values);
         assert.ok(Array.isArray(await updater.UpdateFromDNA(live, dna)), dna);
         assertIdentities();
         assert.deepEqual(ComparableValues(live), ComparableValues(expected));
@@ -386,7 +385,7 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
   {
     const initial = "af1_t1:amarrbase:amarr:respathinsert?none";
     const before = await sof.BuildValuesFromDNA(initial);
-    const live = CjsSchema.from(before._type, before), updater = new CjsSOFUpdater(sof);
+    const live = CjsGraph.from(before._type, before), updater = new CjsSOFUpdater(sof);
     const mesh = live.mesh, boosters = live.boosters, locators = live.locators, impact = live.impactOverlay;
     const trails = boosters?.trails, singleBoosters = boosters?._singleBoosters;
     const build = sof.BuildValuesFromDNA.bind(sof);
@@ -394,7 +393,7 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
     for (const race of ["caldari", "gallente", "minmatar", "amarr"])
     {
       const dna = `af1_t1:amarrbase:${race}:respathinsert?none`;
-      const values = await build(dna), expected = CjsSchema.from(values._type, values);
+      const values = await build(dna), expected = CjsGraph.from(values._type, values);
       assert.ok(Array.isArray(await updater.UpdateFromDNA(live, dna)), race);
       assert.equal(live.mesh, mesh); assert.equal(live.boosters, boosters);
       assert.equal(live.locators, locators); assert.equal(live.impactOverlay, impact);
@@ -413,7 +412,7 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
     const nextDna = originalDna.replace("respathinsert?none", `respathinsert?${inserts[0]}`);
     const options = { seedOverwrite: 658 };
     const before = await sof.BuildValuesFromDNA(originalDna, options);
-    const live = CjsSchema.from(before._type, before);
+    const live = CjsGraph.from(before._type, before);
     const assertIdentities = Snapshot(live, before), oldPaths = new Map();
     VisitAuthored(live, before, object =>
     {

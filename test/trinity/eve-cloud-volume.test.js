@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CjsSchema } from '../../npm/dist/blue/schema/index.js';
+import { CjsGraph } from '../../npm/dist/global/graph/CjsGraph.js';
 import { NotifyModified, BlueList } from '../../npm/dist/blue/index.js';
 import { BLUELISTEVENT as Event } from '../../npm/dist/global/consts/blue.js';
 import { PixelFormat } from '../../npm/dist/global/consts/renderContext/index.js';
@@ -43,14 +43,14 @@ test('cloud raster publication produces native BGRA voxels and adopts the bitmap
 
 test('mapped cloud and ball notifications preserve pending snapshot then dirty successor', t => {
   const cloud = volume(t), sphere = ball(); cloud.balls.Append(sphere);
-  CjsSchema.setValues(sphere, { opacity: 0, selfIllumination: [0, 0, 0, 0] });
+  CjsGraph.set(sphere, { opacity: 0, selfIllumination: [0, 0, 0, 0] });
   assert.deepEqual(pixel(cloud.Rasterize()), [0, 0, 255, 255], 'native join publishes the already-running snapshot');
   assert.deepEqual(pixel(cloud.Rasterize()), [0, 0, 0, 0], 'next join publishes the requested successor');
   // Finish the extra snapshot requested by the second Rasterize, then drain its publication.
   while (!cloud._thread.next().done) {}
   cloud.Update(0);
   const control = t.mock.method(sphere, 'OnModified', () => true);
-  CjsSchema.setValues(sphere, { opacity: 1 });
+  CjsGraph.set(sphere, { opacity: 1 });
   cloud.Update(1); assert.deepEqual(pixel(cloud.bitmap), [0, 0, 0, 0]);
   assert.equal(cloud._thread, null, 'negative control: discarded notification schedules no work');
   control.mock.restore(); NotifyModified(sphere, ['opacity']);
@@ -79,7 +79,7 @@ test('animated cloud samples four curve times into native channels and restores 
   const times = [], update = curves.Update.bind(curves);
   t.mock.method(curves, 'Update', (...args) => {
     times.push(args); update(...args);
-    CjsSchema.setValues(sphere, { opacity: curves.GetScaledTime() });
+    CjsGraph.set(sphere, { opacity: curves.GetScaledTime() });
   });
   cloud.OnVolumeModified();
   assert.equal(cloud._volumeDirty, false, 'sampling notifications are suppressed only during native snapshot assembly');
@@ -89,7 +89,7 @@ test('animated cloud samples four curve times into native channels and restores 
 });
 
 test('cloud loading initializes real list identities and asynchronous work publishes only on Update', async t => {
-  const cloud = CjsSchema.from('EveCloudEditableVolume', {width:2,height:2,depth:2,
+  const cloud = CjsGraph.from('EveCloudEditableVolume', {width:2,height:2,depth:2,
     balls:[{_type:'EveCloudVolumeBall',radius:.25,opacity:1,selfIllumination:[1,0,0,1]}]});
   t.after(() => cloud.Destruct());
   assert.equal(cloud.balls.constructor, BlueList); assert.equal(cloud.balls[0]._owner.deref(), cloud);
@@ -98,7 +98,7 @@ test('cloud loading initializes real list identities and asynchronous work publi
   while (cloud._timer !== null && Date.now()<deadline) await new Promise(resolve => setTimeout(resolve, 5));
   assert.equal(cloud._timer, null); assert.equal(cloud.bitmap.IsValid(), false, 'job completion does not publish');
   cloud.Update(0); assert.deepEqual(pixel(cloud.bitmap), [0,0,255,255]);
-  CjsSchema.setValues(cloud, {width:4,height:3}); assert.ok(cloud._thread);
+  CjsGraph.set(cloud, {width:4,height:3}); assert.ok(cloud._thread);
   cloud.Destruct(); assert.equal(cloud._timer, null); assert.equal(cloud._thread, null);
 });
 

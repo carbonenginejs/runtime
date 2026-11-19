@@ -3,7 +3,7 @@
 //
 // Writes Blue objects as values bags: YamlWriter's rules, emitting a plain
 // object where YamlWriter emits YAML events. With `DictReader` it is the
-// values engine; CjsSchema.getValues delegates here.
+// values engine.
 //
 // Carbon has no dictionary writer - DictReader reads the dictionaries Python
 // builds - so this is modelled on YamlWriter rather than a port of one class:

@@ -126,7 +126,7 @@ export class CjsSOFUpdater
     // Masks have no resource lifecycle. Hydrate only new slots, after the entire
     // graph passes preflight and before mutating any existing object.
     for (const change of changes)
-      if (change.masks) change.masks.added = change.masks.added.map(value => CjsSchema.from("EveCustomMask", value));
+      if (change.masks) change.masks.added = change.masks.added.map(value => CjsGraph.from("EveCustomMask", value));
 
     // Children are visited before their owner; publish the root DNA last.
     for (const change of changes) this._ApplyChange(change);
@@ -661,7 +661,7 @@ export class CjsSOFUpdater
   {
     if (!isCurrent()) return false;
     for (const change of plan.changes)
-      if (change.masks) change.masks.added = change.masks.added.map(value => CjsSchema.from("EveCustomMask", value));
+      if (change.masks) change.masks.added = change.masks.added.map(value => CjsGraph.from("EveCustomMask", value));
     const dna = update.dna.GetDnaString();
     for (const decal of object.decals ?? [])
     {

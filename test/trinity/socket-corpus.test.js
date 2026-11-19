@@ -10,6 +10,7 @@ import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { EveChildSocket, EveChildContainer } from "../../npm/dist/trinity/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { StubResMan } from "../support/stubResMan.js";
 
@@ -79,7 +80,7 @@ test("real Aurora requests its absent authored plug and preserves its owner on f
   const echo = (channel,type,data,message) => messages.push(message);
   CcpLog.RegisterLogEcho(echo);
   t.after(() => CcpLog.UnregisterLogEcho(echo));
-  const root = CjsSchema.from("EveChildContainer", CjsBlackFormat.readPayload(bytes).object);
+  const root = CjsGraph.from("EveChildContainer", CjsBlackFormat.readPayload(bytes).object);
   const aurora = root.objects.find(child=>child.name==="Aurora");
   assert.ok(aurora);
   const authored = "res:/dx9/model/Shared/fx/Skin/PLUG_Aurora01.red";

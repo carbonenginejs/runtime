@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema, type } from "../../src/blue/schema/index.js";
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { registerClassInfo } from "../../src/blue/schema/compileClassInfo.js";
-import "../../src/blue/values.js";
 
 const be = CjsSchema.exposure;
 
@@ -35,7 +35,7 @@ test("default DictReader honors an explicit type's exact registered factory", ()
         // Carbon resolves the dictionary's type and creates by that registration (DictReader.cpp:50-81).
         assert.equal(read(alias, 7), aliased);
         assert.equal(aliased.value, 7);
-        assert.equal(CjsSchema.from(name, { _type: alias, value: 8 }), aliased);
+        assert.equal(CjsGraph.from(name, { _type: alias, value: 8 }), aliased);
         assert.equal(aliased.value, 8);
 
         aliasFactory = () => null;

@@ -1,6 +1,6 @@
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
 import { addChild } from "../../npm/dist/blue/children.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFile} from "node:fs/promises";
@@ -123,9 +123,9 @@ test("real green Crisis smoke on two hulls reaches a nonzero instanced stub draw
     const values=CjsBlackFormat.readPayload(bytes).object;
     let child;
     if(file.startsWith("angbc")){
-      child=CjsSchema.from("EveChildParticleSystem", values.objects[2].objects[0]);child.particleEmitters[0].UpdateSimulation(4);
+      child=CjsGraph.from("EveChildParticleSystem", values.objects[2].objects[0]);child.particleEmitters[0].UpdateSimulation(4);
     }else{
-      const root=CjsSchema.from("EveChildContainer", values),ship=new EveShip2();addChild(ship, "effectChildren", root, { listNotify: ship });
+      const root=CjsGraph.from("EveChildContainer", values),ship=new EveShip2();addChild(ship, "effectChildren", root, { listNotify: ship });
       child=root.objects[1].objects[0];ship.lodLevel=3;ship.isVisible=true;ship.StartControllers();
       const update=new EveUpdateContext();
       const zapMax=root.objects[4].objects.map(()=>0);
@@ -178,7 +178,7 @@ test("every CPU particle declaration in the copied Crisis and VDS graphs fits it
   setup(t);
   for (const file of ["angbc1_t1_crisis_fx.black","angde1_t1_crisis_fx.black","vds_trail_fire_01a.black"]) {
     const values=CjsBlackFormat.readPayload(await readFile(join(corpus,file))).object;
-    const root=CjsSchema.from("EveChildContainer", values),systems=new Set(),seen=new Set();
+    const root=CjsGraph.from("EveChildContainer", values),systems=new Set(),seen=new Set();
     function visit(child) {
       if(!child||seen.has(child))return;seen.add(child);
       for(const p of child.particleSystems??[])systems.add(p);
@@ -273,7 +273,7 @@ test("real Mabebu traffic geometry hydrates and submits nonzero instances from w
     provider.ReadGrannyFile(await readFile(join(mabebuCorpus,"gfr1_mabebu_traffic.gr2")));
     if(warm){prepareResourceFixture(base);prepareResourceFixture(provider);}
     blue.resMan=new StubResMan(path=>path.endsWith("gfr1_mabebu_traffic.gr2")?provider:base);
-    const root=CjsSchema.from("EveChildContainer", values),child=root.objects[0],mesh=child.mesh;
+    const root=CjsGraph.from("EveChildContainer", values),child=root.objects[0],mesh=child.mesh;
     assert.equal(child.name,"traffic");assert.equal(mesh.GetInstanceGeometryResource(),provider);
     assert.deepEqual(provider.GetMeshVertexElements(0).map(element=>element.elementCount),[4,4],"authored Position4 and TexCoord4 survive projection");
     if(!warm){prepareResourceFixture(base);prepareResourceFixture(provider);}
@@ -308,7 +308,7 @@ test("real angde1 and angbc2 warp electricity draws repeatedly while kill lightn
       ticks=100*1e7;let seed=123456789;
       Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
       const registered=new Set(TriDevice.GetResourcesRegistered());
-      const root=CjsSchema.from("EveChildContainer", CjsBlackFormat.readPayload(bytes).object),ship=new EveShip2();
+      const root=CjsGraph.from("EveChildContainer", CjsBlackFormat.readPayload(bytes).object),ship=new EveShip2();
       addChild(ship, "effectChildren", root, { listNotify: ship });
       const electric=root.objects.find(child=>child.name==="Electric"),owners=[];
       electric.Traverse(child=>{if(child.particleEmitters?.length)owners.push(child);});

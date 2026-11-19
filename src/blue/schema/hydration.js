@@ -8,6 +8,7 @@
  */
 
 import { CjsSchema } from "./CjsSchema.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { hasOwnInterfaceTable, mappedInterfaces } from "../compose/interface.js";
 import { normalizeCarbonTypeDescriptor, typedArrayConstructor } from "./types/carbonTypes.js";
 
@@ -43,7 +44,7 @@ export function resolveHydrationAdapter(options = {})
             }
             if (ctx?.declared === true)
             {
-                CjsSchema.setValues(instance, values, ctx.options);
+                CjsGraph.set(instance, values, ctx.options);
                 return instance;
             }
             return Object.assign(instance, values);

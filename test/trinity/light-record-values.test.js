@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { EveSOF } from "../../npm/dist/sof/index.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { LightData, EveBannerLight, EveHazeSetLight, EvePlaneLight, EveSpotlightLight, EveSpriteLight } from "../../npm/dist/trinity/index.js";
@@ -64,10 +63,6 @@ test("real gc3_t1 SOF attachment lights retain authored values through their fac
       assert.equal(light.lightData.radius, value.lightData.radius ?? 1);
       assert.deepEqual(Array.from(light.lightData.position), Array.from(new Float32Array(value.lightData.position ?? [0, 0, 0])));
       assert.equal(light.lightProfilePath, value.lightProfilePath ?? value.lightData.texturePath ?? "");
-      const broken = new Type();
-      CjsSchema.setValuesFromSchema(broken, value);
-      assert.notEqual(broken.lightData.constructor, LightData,
-        "Negative control: stateless struct assignment loses the constructor-owned light record.");
       counts.set(value._type, (counts.get(value._type) ?? 0) + 1);
     }
     for (const child of Object.values(value)) visit(child);

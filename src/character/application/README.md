@@ -20,7 +20,7 @@ flag and colour buffers directly. There are no item-wrapper classes.
 `GetColorAreas()` reads the selected option's areas; `GetControls()` filters
 the component's own declarations to those areas.
 
-Use `CjsSchema.setValues(component, values)` for notified edits. `OnModified`
+Use `CjsGraph.set(component, values)` for notified edits. `OnModified`
 only marks pending work. Assigning fields directly, or mutating a colour buffer,
 requires an explicit `Rebuild()` when the instance must reconsider the inputs.
 An equal schema write does not dirty a component. Components do not validate

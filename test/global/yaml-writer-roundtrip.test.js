@@ -4,6 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { YamlWriter, BeObjectMetadata, blue } from "../../npm/dist/blue/index.js";
 import { IRootReaderBase } from "../../npm/dist/blue/format/IRootReaderBase.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
@@ -97,7 +98,7 @@ test("real ship and effect Black objects survive Red emission with measured prec
     const response = await fetch(new URL(`eve/${build}/resources/${path}`, service));
     assert.ok(response.ok, "resource fetch");
     const payload = CjsBlackFormat.readPayload(new Uint8Array(await response.arrayBuffer())).object;
-    const original = CjsSchema.from(payload._type, payload);
+    const original = CjsGraph.from(payload._type, payload);
     // Exercise the writer allow-list independently of the reader metadata side table.
     BeObjectMetadata.Set(original, "typeID", "42");
     BeObjectMetadata.Set(original, "privatePath", "private-authoring-location");

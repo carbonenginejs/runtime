@@ -4,8 +4,6 @@ import { CjsSchema } from "../../src/blue/schema/index.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { CreateAnchorTable, DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
-import "../../src/blue/values.js";
-import { ReadValues } from "../../src/blue/values.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
 
 let events = [];
@@ -23,7 +21,7 @@ CjsSchema.be.interface(IInitialize)(Node);
 
 for (const schema of [false, true])
 {
-  const from = (values, options) => schema ? CjsSchema.from("SharedGraphNode", values, options) : CjsGraph.from(Node, values, options);
+  const from = (values, options) => schema ? CjsGraph.from("SharedGraphNode", values, options) : CjsGraph.from(Node, values, options);
   test(`${schema ? "schema" : "graph"} shared construction defers references and initialization across calls`, () =>
   {
     events = [];
@@ -118,7 +116,7 @@ test("cross-call embedded chains read staged source lists and retain fill-call i
   assert.equal(importContext._graphOperation, null);
 });
 
-test("legacy values notifications wait for pending Graph lists and created dependencies", () =>
+test("values notifications wait for pending Graph lists and created dependencies", () =>
 {
   class List extends Array
   {
@@ -136,7 +134,7 @@ test("legacy values notifications wait for pending Graph lists and created depen
   const importContext = CreateAnchorTable();
   events = [];
   CjsGraph.from(Bag, { items: [{ name: "child" }] }, { importContext });
-  ReadValues(new Live(), { value: "changed" }, { importContext });
+  CjsGraph.set(new Live(), { value: "changed" }, { importContext });
   assert.deepEqual(events, []);
   importContext.finalize();
   assert.deepEqual(events, ["list"]);

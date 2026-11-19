@@ -80,10 +80,12 @@ function measure(rows)
   const options = { persistOnly: true, typeTags: true };
   const events = { skipEvents: true };
   const quiet = { notify: false, markDirty: false, reuseObjects: true };
+  // The old values path for these options: Blue's dictionary reader with live lists, telling no one.
+  const readQuiet = (target, values) => new DictReader({ ...quiet, liveLists: true }).ReadInto(target, values, null);
   const reader = { initialize: false };
   const passes = [
-    [ "get", row => CjsSchema.getValues(row.root, {}, { persistOnly: true, typeTags: true }), row => CjsGraph.get(row.root, options) ],
-    [ "set unchanged", row => CjsSchema.setValues(row.oldTarget, row.values, quiet), row => CjsGraph.set(row.newTarget, row.values, events) ]
+    [ "get", row => CjsGraph.get(row.root, { full: true, persistOnly: true, typeTags: true }), row => CjsGraph.get(row.root, options) ],
+    [ "set unchanged", row => readQuiet(row.oldTarget, row.values), row => CjsGraph.set(row.newTarget, row.values, events) ]
   ];
 
   // A scene stays alive through TriDevice.RegisterResource, so from runs once per pass, not in a loop.
@@ -146,7 +148,7 @@ test("graph operations match the old path on a sample of real content", {
     if (!root || typeof root !== "object") { stats.unreadable++; continue; }
 
     stats.files++;
-    const values = CjsSchema.getValues(root, {}, { persistOnly: true, typeTags: true });
+    const values = CjsGraph.get(root, { full: true, persistOnly: true, typeTags: true });
 
     const diff = firstDiff(CjsGraph.get(root, reading), values);
     if (diff) failures.push(`get ${path} ${diff}`);

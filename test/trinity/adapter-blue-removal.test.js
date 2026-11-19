@@ -88,7 +88,7 @@ test("declared and values-door hydration use live adapter pointers while Copier 
     {
         const adapter=new Class();
         const value=Array(size).fill(0.5);
-        CjsSchema.setValues(adapter,{curve:child,value});
+        CjsGraph.set(adapter, {curve:child,value});
         assert.equal(adapter.curve,child);
         assert.deepEqual([...adapter.value],value);
         const children=[];blue.EnumerateChildren(adapter,item=>children.push(item));
@@ -158,7 +158,7 @@ test("modifier fields use native order and remain transient through shared copy 
     assert.deepEqual(CjsSchema.getSchema(Tr2VectorFunctionModifier).members.map(f=>f.name),names);
     const child=new Tr2TranslationAdapter();
     const source=new Tr2VectorFunctionModifier();
-    CjsSchema.setValues(source,{clientBall:child,offsetPosition:[1,2,3],scaleModifier:4,useViewSpace:true,useSystemCoordinates:true});
+    CjsGraph.set(source, {clientBall:child,offsetPosition:[1,2,3],scaleModifier:4,useViewSpace:true,useSystemCoordinates:true});
     assert.equal(source.clientBall,child);assert.deepEqual([...source.offsetPosition],[1,2,3]);assert.equal(source.scaleModifier,4);
     assert.equal(source.useViewSpace,true);assert.equal(source.useSystemCoordinates,true);
     const destination=new Tr2VectorFunctionModifier();

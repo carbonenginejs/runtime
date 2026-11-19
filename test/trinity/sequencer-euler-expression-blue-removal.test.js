@@ -3,6 +3,7 @@ import { getRegisteredClassName } from "../../npm/dist/blue/compose/className.js
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blue, BlueList, ITriFunction, ITriVectorFunction, ITriColorFunction, ITriQuaternionFunction, ITriScalarFunction, ITriCurveLength, IInitialize } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -92,7 +93,7 @@ test("Euler stored hydration bypasses live setter then factory Initialize compil
 });
 
 test("Euler SOF lazy compilation and typed scalar input times remain available",()=>{
- const curve=new Tr2CurveEulerRotationExpression();CjsSchema.setValues(curve,{expressionYaw:"time"});assert.equal(curve._programs[0],null);
+ const curve=new Tr2CurveEulerRotationExpression();CjsGraph.set(curve, {expressionYaw:"time"});assert.equal(curve._programs[0],null);
  curve.timeScale=2;const out=quat.create();curve.GetValueAt(2,out);assert.ok(curve._programs[0]);assert.deepEqual([...out],[...fromYawPitchRollCarbon(quat.create(),1,0,0)]);
  class Scalar extends ITriScalarFunction{ static className = "Scalar";GetValueAt(time){return time+3;}}legacyBlue.interface(ITriScalarFunction)(Scalar);
  const input=new Scalar();curve.inputs.Append(input);assert.equal(curve.GetInputValue(0),4);assert.equal(curve.GetInputValue__Time(0,5),8);assert.equal(curve.GetInputValue(8),0);
@@ -106,8 +107,8 @@ test("Euler curve set dispatch samples the retained expression program",()=>{
 
 test("Euler real SOF warm hydration replaces only successful nonempty programs",()=>{
  const curve=new Tr2CurveEulerRotationExpression(),out=quat.create();curve.expressionYaw="0.25";
- const initial=curve._programs[0];CjsSchema.setValues(curve,{expressionYaw:"0.75"}); assert.equal(curve._programs[0],initial);curve.GetValueAt(2,out);assert.notEqual(curve._programs[0],initial);assert.equal(curve._sources[0],"0.75");assert.deepEqual([...out],[...fromYawPitchRollCarbon(quat.create(),0.75,0,0)]);
- const retained=curve._programs[0];CjsSchema.setValues(curve,{expressionYaw:"("});curve.GetValueAt(2,out);assert.equal(curve.expressionYaw,"(");assert.equal(curve._programs[0],retained);assert.equal(curve._sources[0],"0.75");assert.deepEqual([...out],[...fromYawPitchRollCarbon(quat.create(),0.75,0,0)]);
- CjsSchema.setValues(curve,{expressionYaw:""});curve.GetValueAt(2,out);assert.equal(curve._programs[0],retained);assert.equal(curve.expressionYaw,"");assert.deepEqual([...out],[...fromYawPitchRollCarbon(quat.create(),0.75,0,0)]);
+ const initial=curve._programs[0];CjsGraph.set(curve, {expressionYaw:"0.75"}); assert.equal(curve._programs[0],initial);curve.GetValueAt(2,out);assert.notEqual(curve._programs[0],initial);assert.equal(curve._sources[0],"0.75");assert.deepEqual([...out],[...fromYawPitchRollCarbon(quat.create(),0.75,0,0)]);
+ const retained=curve._programs[0];CjsGraph.set(curve, {expressionYaw:"("});curve.GetValueAt(2,out);assert.equal(curve.expressionYaw,"(");assert.equal(curve._programs[0],retained);assert.equal(curve._sources[0],"0.75");assert.deepEqual([...out],[...fromYawPitchRollCarbon(quat.create(),0.75,0,0)]);
+ CjsGraph.set(curve, {expressionYaw:""});curve.GetValueAt(2,out);assert.equal(curve._programs[0],retained);assert.equal(curve.expressionYaw,"");assert.deepEqual([...out],[...fromYawPitchRollCarbon(quat.create(),0.75,0,0)]);
  curve.SetExpressionYaw("(");assert.equal(curve.expressionYaw,"");assert.equal(curve._programs[0],retained);
 });

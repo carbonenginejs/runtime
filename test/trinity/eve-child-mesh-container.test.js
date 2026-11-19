@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import {
   EveEntity,
   EveChildContainer,
@@ -270,7 +271,7 @@ test("EveSpaceObjectChild owns Carbon's child identity and hierarchy state", () 
   assert.equal(CjsSchema.getField(EveSpaceObjectChild, "partTag")?.type?.kind, "uint32");
   assert.equal(CjsSchema.getField(EveSpaceObjectChild, "partTag")?.edit?.read, true);
   assert.equal(CjsSchema.getField(Locator, "partTag")?.type?.kind, "uint32");
-  assert.equal(CjsSchema.from("Locator", { partTag: 29 }).partTag, 29);
+  assert.equal(CjsGraph.from("Locator", { partTag: 29 }).partTag, 29);
 
   child.SetPartTag(17);
   parent.SetOwner(owner);
@@ -324,7 +325,7 @@ test("EveChildPartData owns persistent modular part state", () =>
     { kind: "root", className: "EveChildPartData::PartData" }
   );
   assert.equal(data.GetUnusedPartID(), 10);
-  assert.deepEqual(CjsSchema.getValues(data, {}, { persistOnly: true }), {
+  assert.deepEqual(CjsGraph.get(data, { full: true, persistOnly: true }), {
     name: "",
     faction: "amarr",
     race: "hull",
@@ -419,13 +420,13 @@ test("EveChildInstancedMeshes owns shared SOF mesh records without backend state
   assert.throws(() => child.GetMeshInfo(1), RangeError);
   assert.throws(() => child.GetAreaInfo(0, 1), RangeError);
 
-  const values = CjsSchema.getValues(child, {}, { persistOnly: true });
+  const values = CjsGraph.get(child, { full: true, persistOnly: true });
   assert.equal(values.meshes[0].geometryPath, "res:/extension.gr2");
   assert.equal(values.meshes[0].areas[0].areaIndex, 4);
   assert.deepEqual(values.meshes[0].instances[0].transform.slice(12, 15), [1, 2, 3]);
   assert.deepEqual(values.meshes[0].partTags, [17, 17]);
 
-  const restored = CjsSchema.from("EveChildInstancedMeshes", values);
+  const restored = CjsGraph.from("EveChildInstancedMeshes", values);
   assert.ok(restored.meshes[0] instanceof EveChildInstancedMesh);
   assert.ok(restored.meshes[0].areas[0] instanceof EveChildInstancedMeshArea);
   assert.ok(restored.meshes[0].instances[0] instanceof EveChildInstancedMeshInstance);
@@ -541,7 +542,7 @@ test("EveChildMesh acts on what changed, the way Carbon's three tests do", () =>
   child.OnModified();
   assert.deepEqual(calls, []);
   assert.deepEqual(owner.reasons, []);
-  CjsSchema.setValues(child, { translation: [1, 2, 3] });
+  CjsGraph.set(child, { translation: [1, 2, 3] });
   assert.deepEqual(owner.reasons, ["partMoved"]);
 });
 

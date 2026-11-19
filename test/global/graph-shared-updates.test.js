@@ -5,7 +5,6 @@ import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { CreateAnchorTable } from "../../src/blue/formats/graph/DictReader.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
-import { ReadValues } from "../../src/blue/values.js";
 
 let events = [];
 class Child
@@ -41,32 +40,27 @@ CjsSchema.define(Owner, { name: "SharedEditOwner", fields: {
 } });
 CjsSchema.be.interface(INotify)(Owner);
 
-for (const entry of ["graph", "schema", "read"])
+test("shared edits publish live lists after initialization and before notifications", () =>
 {
-  test(`${entry} shared edits publish live lists after initialization and before notifications`, () =>
-  {
-    events = [];
-    const importContext = CreateAnchorTable(), owner = new Owner();
-    const old = new Child(); old.name = "old"; old.ready = true; owner.items.push(old);
-    const values = { name: "edited", peer: { _ref: "child" }, items: [{ _ref: "child" }] };
-    const options = { importContext };
-    if (entry === "graph") CjsGraph.set(owner, values, options);
-    else if (entry === "schema") CjsSchema.setValues(owner, values, options);
-    else ReadValues(owner, values, options);
-    const child = CjsGraph.from(Child, { _id: "child", name: "new" }, options);
-    assert.deepEqual(events, []);
-    importContext.finalize();
-    assert.equal(owner.peer, child);
-    assert.equal(owner.items[0], old);
-    assert.deepEqual(events, []);
-    importContext.initializeCreated();
-    assert.deepEqual(events, ["initialize:new", "replace:old", "modified:name", "modified:peer", "modified:items"]);
-    assert.equal(owner.items[0], child);
-    assert.equal(owner.__state, undefined);
-    importContext.initializeCreated();
-    assert.equal(events.length, 5);
-  });
-}
+  events = [];
+  const importContext = CreateAnchorTable(), owner = new Owner();
+  const old = new Child(); old.name = "old"; old.ready = true; owner.items.push(old);
+  const values = { name: "edited", peer: { _ref: "child" }, items: [{ _ref: "child" }] };
+  const options = { importContext };
+  CjsGraph.set(owner, values, options);
+  const child = CjsGraph.from(Child, { _id: "child", name: "new" }, options);
+  assert.deepEqual(events, []);
+  importContext.finalize();
+  assert.equal(owner.peer, child);
+  assert.equal(owner.items[0], old);
+  assert.deepEqual(events, []);
+  importContext.initializeCreated();
+  assert.deepEqual(events, ["initialize:new", "replace:old", "modified:name", "modified:peer", "modified:items"]);
+  assert.equal(owner.items[0], child);
+  assert.equal(owner.__state, undefined);
+  importContext.initializeCreated();
+  assert.equal(events.length, 5);
+});
 
 test("shared edits keep per-call notification options and use supplied references", () =>
 {
@@ -184,8 +178,8 @@ test("later shared structure-list values replace pending copies", () =>
   } });
   const importContext = CreateAnchorTable(), owner = new Rows(), source = new Child();
   source.name = "stale";
-  CjsSchema.setValues(owner, { rows: [{ _ref: "later" }] }, { importContext });
-  CjsSchema.setValues(owner, { rows: [{ name: "new" }] }, { importContext });
+  CjsGraph.set(owner, { rows: [{ _ref: "later" }] }, { importContext });
+  CjsGraph.set(owner, { rows: [{ name: "new" }] }, { importContext });
   importContext.register("later", source);
   importContext.finalize();
   importContext.initializeCreated();

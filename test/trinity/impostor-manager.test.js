@@ -37,12 +37,12 @@ test('impostor constructor registers distinct effects, native globals and interf
 test('each size edit resets and allocates native surfaces; update budget alone has no notification',t=>{
   const {manager,context}=setup(t),m=manager();m.Create(64,32,16,8);m.BeginUpdate();assert.equal(m.Add(object(),hash()),true);
   const init=t.mock.method(m,'Initialize'),create=t.mock.method(context,'CreateTexture');
-  CjsSchema.setValues(m,{width:128,height:64,itemWidth:32,itemHeight:16});
+  CjsGraph.set(m, {width:128,height:64,itemWidth:32,itemHeight:16});
   // Each of the four size members reinitializes (three surfaces each), as Carbon notifies per member.
   assert.equal(init.mock.callCount(),4);assert.equal(create.mock.callCount(),12);assert.equal(m.count,0);
   assert.equal(m.atlas.GetWidth(),128);assert.equal(m.atlas.GetHeight(),64);assert.equal(m.atlas.format,PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM);
   assert.equal(m._itemRt.GetWidth(),512);assert.equal(m._ds.GetWidth(),512);assert.equal(m._ds.GetHeight(),16);
-  CjsSchema.setValues(m,{maxUpdates:3});assert.equal(init.mock.callCount(),4);assert.equal(m._itemRt.GetWidth(),512);
+  CjsGraph.set(m, {maxUpdates:3});assert.equal(init.mock.callCount(),4);assert.equal(m._itemRt.GetWidth(),512);
   m.SetItemSize(32,16);assert.equal(init.mock.callCount(),4);m.SetItemSize(16,16);assert.equal(init.mock.callCount(),5);assert.equal(m._itemRt.GetWidth(),48);
   Tr2Renderer.SetShaderModel(TR2SHADERMODEL.TR2SM_3_0_LO);m.PrepareResources();assert.equal(m._ds.GetTexture().GetFormat(),PixelFormat.PIXEL_FORMAT_D24_UNORM_S8_UINT);
   Tr2Renderer.SetShaderModel(TR2SHADERMODEL.TR2SM_3_0_DEPTH);m.PrepareResources();assert.equal(m._ds.GetTexture().GetFormat(),PixelFormat.PIXEL_FORMAT_D24_UNORM_S8_UINT);

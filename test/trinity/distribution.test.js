@@ -10,7 +10,7 @@ function stubRandom(value)
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { EveBoxVolume } from "../../npm/dist/trinity/eve/volume/EveBoxVolume.js";
 import { EveEllipsoidVolume } from "../../npm/dist/trinity/eve/volume/EveEllipsoidVolume.js";
@@ -354,7 +354,7 @@ test("parent locator generators resolve and rebuild the Carbon locator-set contr
     [1, 2, 3]
   );
 
-  CjsSchema.setValues(generator, { locatorSetName: "weapon" });
+  CjsGraph.set(generator, { locatorSetName: "weapon" });
   distribution.UpdateSyncronous(context, params);
   assert.equal(distribution.GetFreePlacementCount(), 1);
   assert.deepEqual(
@@ -409,11 +409,11 @@ test("volume generators consume Carbon volume points and change callbacks", () =
     assert.ok(vec3.distance(direction, vec3.fromValues(0, 0, -1)) < 1e-6);
     assert.equal(generator.IsRequestingRegeneration(), false);
 
-    CjsSchema.setValues(sphere, { radius: 4 });
+    CjsGraph.set(sphere, { radius: 4 });
     assert.equal(generator.IsRequestingRegeneration(), true);
     generator.GetInitialPlacements([], { value: 0 });
     assert.equal(generator.IsRequestingRegeneration(), false);
-    CjsSchema.setValues(generator, { falloffFactor: 2 });
+    CjsGraph.set(generator, { falloffFactor: 2 });
     assert.equal(generator.IsRequestingRegeneration(), true);
   }
   finally

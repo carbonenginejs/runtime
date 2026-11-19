@@ -9,6 +9,7 @@ import {
     UIScancode
 } from "../../../npm/dist/input/index.js";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { blue } from "../../../npm/dist/blue/index.js";
 
 class FakeTarget
@@ -233,7 +234,7 @@ test("Tr2MainWindow emits only changed state intent from the input layer", () =>
         window: windowTarget,
         document: documentTarget,
         target,
-        state: CjsSchema.from("Tr2MainWindowState", { width: 1280, height: 720 }),
+        state: CjsGraph.from("Tr2MainWindowState", { width: 1280, height: 720 }),
         onWindowStateChange: state => changes.push(state)
     });
 

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { CjsSchema } from "#schema";
 
 let serial = 0;
-function fixture(model, liveB = false)
+function fixture()
 {
   const Base = class {};
   class Probe extends Base
@@ -15,161 +15,20 @@ function fixture(model, liveB = false)
     seen = [];
     OnModified(name) { this.seen.push(name); return this.action?.(name) ?? true; }
   }
-  if (liveB)
-  {
-    // This fixture exercises live setter failure, not stored-member access:
-    // b is a persisted property, whose flags are derived and never NOTIFY.
-    Object.defineProperty(Probe.prototype, "b", { configurable: true, get() { return 0; }, set(_) {} });
-  }
   for (const name of ["a", "b", "quiet"])
   {
     CjsSchema.defineField(Probe, name, "type", { kind: "int32" });
-    if (name === "b" && liveB) CjsSchema.defineField(Probe, name, "property", { persisted: true });
-    else
-    {
-      CjsSchema.defineField(Probe, name, "exposure", { macro: "MAP_ATTRIBUTE", flags: name === "quiet" ? 16 : 20 });
-      CjsSchema.defineField(Probe, name, "edit", { persist: true, notify: name !== "quiet" });
-    }
+    CjsSchema.defineField(Probe, name, "exposure", { macro: "MAP_ATTRIBUTE", flags: name === "quiet" ? 16 : 20 });
+    CjsSchema.defineField(Probe, name, "edit", { persist: true, notify: name !== "quiet" });
   }
   CjsSchema.define(Probe, { name: `MemberNotificationProbe${serial++}` });
-  if (!model)
-  {
-    CjsSchema.meta.values(Probe, { kind: "class" });
-  }
   return new Probe();
 }
 
 
-test("equal values neither notify nor allocate editing state", () =>
-{
-  const p = fixture(false);
-  assert.equal(p.SetValues({ a: 0, quiet: 0 }, { returnBoolean: true }), false);
-  assert.deepEqual(p.seen, []);
-  assert.equal(Object.hasOwn(p, "__state"), false);
-  assert.deepEqual([...p.SetValues({ a: 0, b: 1 })], ["b"]);
-  assert.deepEqual(p.seen, ["b"]);
-});
-
-test("each changed NOTIFY member is told once, after the writes", () =>
-{
-  const p = fixture(false);
-  p.action = () => assert.deepEqual([p.a, p.b, p.quiet], [1, 2, 3]);
-  p.SetValues({ a: 1, b: 2, quiet: 3 });
-  assert.deepEqual(p.seen, ["a", "b"]);
-  assert.equal(p.IsDirty(), false);
-  p.action = null;
-  p.SetValues({ quiet: 4 });
-  assert.deepEqual(p.seen, ["a", "b"]);
-});
-
-test("skipped updates keep dirty state but do not queue or replay names", () =>
-{
-  const p = fixture(false);
-  p.SetValues({ a: 1 }, { skipUpdate: true });
-  assert.equal(p.IsDirty(), true);
-  p.SetValues({ b: 2 });
-  assert.deepEqual(p.seen, ["b"]);
-  assert.equal(Object.hasOwn(p.__state, "pendingModified"), false);
-  assert.equal(Object.hasOwn(p.__state, "updating"), false);
-});
-
-test("a nested edit calls back immediately, with no reentrancy guard", () =>
-{
-  const p = fixture(false);
-  let depth = 0, maximum = 0;
-  p.action = name =>
-  {
-    maximum = Math.max(maximum, ++depth);
-    if (name === "a") p.SetValues({ b: 2 });
-    depth--;
-  };
-  p.SetValues({ a: 1 });
-  assert.deepEqual(p.seen, ["a", "b"]);
-  assert.equal(maximum, 2);
-  assert.equal(p.IsDirty(), false);
-});
-
-test("a nested skipped write remains dirty without a later settle pass", () =>
-{
-  const p = fixture(false);
-  p.action = () => p.SetValues({ b: 2 }, { skipUpdate: true });
-  p.SetValues({ a: 1 });
-  assert.deepEqual(p.seen, ["a"]);
-  assert.equal(p.IsDirty(), true);
-});
-
-test("MarkDirty during a hook does not request another callback", () =>
-{
-  const p = fixture(false);
-  p.action = () => p.MarkDirty();
-  p.SetValues({ a: 1 });
-  assert.deepEqual(p.seen, ["a"]);
-  assert.equal(p.IsDirty(), true);
-});
-
-test("writes before a later setter failure survive without replaying names", () =>
-{
-  const p = fixture(false, true);
-  let reject = true, b = 0;
-  Object.defineProperty(p, "b", {
-    configurable: true, get: () => b,
-    set: value => { if (reject) throw new Error("setter failed"); b = value; }
-  });
-  assert.throws(() => p.SetValues({ a: 1, b: 2 }), /setter failed/);
-  assert.equal(p.a, 1);
-  assert.equal(p.IsDirty(), true);
-  assert.deepEqual(p.seen, []);
-  reject = false;
-  p.SetValues({ a: 1, b: 2 });
-  assert.equal(b, 2);
-  // a is not replayed, and b - a property - is never NOTIFY.
-  assert.deepEqual(p.seen, []);
-  assert.equal(p.IsDirty(), false);
-});
-
-test("a nested edit settles inside the outer hook with its own changed names", () =>
-{
-  const p = fixture(false);
-  p.action = name => { if (name === "a") p.SetValues({ b: 2 }); };
-  p.SetValues({ a: 1 });
-  assert.deepEqual(p.seen, ["a", "b"]);
-  p.action = null;
-  p.SetValues({ a: 3 });
-  assert.deepEqual(p.seen, ["a", "b", "a"]);
-});
-
-test("notification and dirty suppression do not retain work for another call", () =>
-{
-  for (const options of [{notify: false}, {markDirty: false}, {skipUpdate: true}])
-  {
-    const p = fixture(false);
-    p.SetValues({ a: 1 }, options);
-    assert.deepEqual(p.seen, []);
-    p.SetValues({ b: 2 });
-    assert.deepEqual(p.seen, ["b"]);
-  }
-});
-
-test("a refused or throwing notification stays dirty without automatic retries", () =>
-{
-  for (const throws of [false, true])
-  {
-    const p = fixture(false);
-    p.action = () => { if (throws) throw new Error("rejected"); return false; };
-    if (throws) assert.throws(() => p.SetValues({ a: 1, b: 1 }), /rejected/);
-    else p.SetValues({ a: 1, b: 1 });
-    assert.equal(p.IsDirty(), true);
-    assert.deepEqual(p.seen, ["a"]);
-    p.action = null;
-    p.SetValues({ a: 2 });
-    assert.deepEqual(p.seen, ["a", "a"]);
-  }
-});
-
-
 test("explicit notification tells each distinct name once", () =>
 {
-  const p = fixture(false);
+  const p = fixture();
   const input = ["a", "a", "b"];
   assert.equal(NotifyModified(p, input), true);
   assert.deepEqual(input, ["a", "a", "b"]);

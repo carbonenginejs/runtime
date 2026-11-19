@@ -239,7 +239,7 @@ test("DictReader reads existing child identities into subscribed lists without c
 
 test("schema construction and editing populate configured lists and initialize authored variables", t =>
 {
-  const controller = CjsSchema.from("Tr2Controller", {
+  const controller = CjsGraph.from("Tr2Controller", {
     variables: [{ _type: "Tr2ControllerFloatVariable", _id: "shared", name: "x", defaultValue: 4 }, { _ref: "shared" }],
     stateMachines: [{ _type: "Tr2StateMachine", name: "machine" }],
     eventHandlers: [{ _type: "Tr2ControllerEventHandler", name: "event" }]
@@ -249,7 +249,7 @@ test("schema construction and editing populate configured lists and initialize a
   assert.equal(list[0].GetValue(), 4);
   for (const [field] of fields) assert.equal(Info(controller[field]).notify, controller);
   const events = Observe(controller);
-  CjsSchema.setValues(controller, { variables: [{ _type: "Tr2ControllerFloatVariable", name: "replacement", defaultValue: 8 }] });
+  CjsGraph.set(controller, { variables: [{ _type: "Tr2ControllerFloatVariable", name: "replacement", defaultValue: 8 }] });
   assert.equal(controller.variables, list);
   assert.equal(Info(list).notify, controller);
   assert.deepEqual(events.map(entry => entry.event), [BELIST_UNLOADSTART, BELIST_INSERTED]);

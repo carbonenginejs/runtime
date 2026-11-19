@@ -41,7 +41,7 @@ async function realMissile(t)
     blue.resMan = managers.get(t);
     t.after(() => { blue.resMan = previous; managers.delete(t); });
   }
-  const missile = CjsSchema.from("EveMissile", CjsBlackFormat.readPayload(bytes).object);
+  const missile = CjsGraph.from("EveMissile", CjsBlackFormat.readPayload(bytes).object);
   assert.equal(missile.warheads.length, 1, "one authored warhead, not an authored MIRV recipe");
   const warhead = missile.warheads[0];
   assert.equal(warhead.children.length, 0);
@@ -486,7 +486,7 @@ async function realSvipulTarget(t)
     lazyData: { source: async path => { assert.ok(files.has(path), path); return files.get(path); } },
     resources: { exists: async path => files.has(path) }
   });
-  const ship = CjsSchema.from("EveShip2", await sof.BuildValuesFromDNAAsync("mde3_t3:minmatarbase:minmatar"));
+  const ship = CjsGraph.from("EveShip2", await sof.BuildValuesFromDNAAsync("mde3_t3:minmatarbase:minmatar"));
   ship.mesh.SetGeometryRes(geometry);
   ship.Initialize();
   t.after(() => ship.UnRegister(ship.GetComponentRegistry()));
@@ -774,7 +774,7 @@ async function templateMissile(name)
   const bytes = await readFile(join(templateDir, name));
   assert.equal(bytes.length, size, name);
   assert.equal(createHash("sha256").update(bytes).digest("hex"), hash, name);
-  const missile = CjsSchema.from("EveMissile", CjsBlackFormat.readPayload(bytes).object);
+  const missile = CjsGraph.from("EveMissile", CjsBlackFormat.readPayload(bytes).object);
   assert.equal(missile.warheads.length, 1, `${name}: every client template authors one warhead`);
   return missile;
 }
@@ -914,7 +914,7 @@ test("real Svipul impact overlay exposes its armour/hull names as live propertie
   assert.equal(CjsSchema.getClassName(overlay.hullDamageFlickerCurve.constructor), "TriPerlinCurve");
   assert.ok(overlay.armorDamageShader === damage.GetArmorDamageShaderEffect(), "hydration wrote through to the damage overlay");
   assert.ok(overlay.hullDamageFlickerCurve === damage.GetHullDamageFlickerCurve(), "hydration wrote through to the damage overlay");
-  const persisted = CjsSchema.getValues(overlay, {}, { persistOnly: true });
+  const persisted = CjsGraph.get(overlay, { full: true, persistOnly: true });
   assert.equal(persisted.armorDamageShader?.effectFilePath, overlay.armorDamageShader.effectFilePath, "MAP_PROPERTY_PERSISTED is exported");
   assert.ok(persisted.hullDamageFlickerCurve, "MAP_PROPERTY_PERSISTED is exported");
   for (const name of ["seed", "configuration", "impactDataNextIdx", "hullDamageFactor", "armorRepairing"])

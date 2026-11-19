@@ -98,7 +98,10 @@ export class CjsCharacterObjectBuilder
         if (!existing)
         {
             const values = identified.envelope ? ReadEnvelope(raw, this._path, identified) : raw;
-            CjsSchema.assertValues(values, identified.className);
+            if (values !== null && (typeof values !== "object" || !CjsGraph.isPlain(values)))
+            {
+                throw new TypeError(`${identified.className} requires a plain values object.`);
+            }
             new DictReader({ liveLists: true }).ReadInto(object, normalizeCharacterYamlValues(Constructor, values, sourceLists), null);
         }
         // The file shape it was read from travels with the record (CjsCharacterRecord._pdpType).

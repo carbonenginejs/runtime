@@ -2,6 +2,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -43,7 +44,7 @@ test("shader option is a registered plain struct without model or query interfac
 });
 
 test("authored shader option persistence and SOF hydration remain available",()=>{
- const option=new Tr2ShaderOption();CjsSchema.setValues(option,{name:"QUALITY",value:"高"});
+ const option=new Tr2ShaderOption();CjsGraph.set(option, {name:"QUALITY",value:"高"});
  const serialized=new DictWriter().WriteObject(option,{}, {persistOnly:true});assert.deepEqual(serialized,{name:"QUALITY",value:"高"});
  const copy=new Tr2ShaderOption();blue.classes.CopyTo(option,copy);assert.deepEqual([copy.name,copy.value],["QUALITY","高"]);
  const hydrated=new DictReader({declarations:true}).CreateObject({_type:"Tr2ShaderOption",...serialized});assert.equal(hydrated.constructor,Tr2ShaderOption);assert.equal(hydrated.value,"高");

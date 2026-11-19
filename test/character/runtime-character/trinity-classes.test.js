@@ -12,6 +12,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { vec3 } from "../../../npm/dist/global/math/vec3.js";
 import {
   ITr2SkinnedObject,
@@ -642,7 +643,7 @@ test("real character model subtree survives plain skinned owner hydration and LO
   blue.resMan = new StubResMan();
   t.after(() => { blue.resMan = manager; });
   const modelValues = JSON.parse(readFileSync(new URL("../../support/skinnedModelAsset.json", import.meta.url), "utf8")).object;
-  const owner = CjsSchema.from("Tr2IntSkinnedObject", { visualModel: modelValues });
+  const owner = CjsGraph.from("Tr2IntSkinnedObject", { visualModel: modelValues });
   assert.ok(owner.visualModel instanceof Tr2SkinnedModel);
   assert.equal(owner.visualModel.meshes.length, 14);
   assert.equal(owner.visualModel.skeletonName, "Root");

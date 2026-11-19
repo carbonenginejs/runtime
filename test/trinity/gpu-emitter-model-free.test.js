@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { Tr2GpuSharedEmitter, Tr2GpuUniqueEmitter, ITr2GenericEmitter } from "../../npm/dist/trinity/index.js";
@@ -10,11 +11,11 @@ import { Tr2GpuSharedEmitter, Tr2GpuUniqueEmitter, ITr2GenericEmitter } from "..
 test("real pillar GPU emitter initializes and Setup hashes copied structs exactly once on CPU", () =>
 {
   const values = JSON.parse(readFileSync(new URL("../support/gpuEmitterAsset.json", import.meta.url), "utf8")).object;
-  const emitter = CjsSchema.from(values._type, values);
+  const emitter = CjsGraph.from(values._type, values);
   assert.ok(emitter instanceof Tr2GpuUniqueEmitter);
   assert.equal(emitter.attractorStrength, -100);
   assert.notEqual(emitter._paramsHash, 0, "Initialize hashed the parameters");
-  const control = CjsSchema.from(values._type, values, { initialize: false, notify: false });
+  const control = CjsGraph.from(values._type, values, { initialize: false, notify: false });
   assert.equal(control._paramsHash, 0, "negative control: suppressed lifecycle leaves the parameters unhashed");
   const calls = [];
   const updateHash = emitter.UpdateHash;

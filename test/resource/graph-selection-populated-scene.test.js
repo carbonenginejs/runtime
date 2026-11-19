@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { CjsGraph } from "../../src/global/graph/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/CjsSchema.js";
+import { CjsGraph as DistGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { blue } from "../../npm/dist/blue/blue.js";
 import "../../npm/dist/trinity/index.js";
@@ -179,7 +180,7 @@ function hydrate(name, assets)
     if (name.endsWith(".json"))
     {
         const values = JSON.parse(bytes);
-        return CjsSchema.from(values._type, values, { initialize: false, notify: false });
+        return DistGraph.from(values._type, values, { initialize: false, notify: false });
     }
     const reader = blackBuilder(bytes, { initialize: false });
     const root = reader.CreateObject();

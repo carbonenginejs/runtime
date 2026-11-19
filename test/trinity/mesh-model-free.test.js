@@ -3,7 +3,6 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { blue, BlueList, IListNotify, IInitialize, INotify } from "../../npm/dist/blue/index.js";
 import { StubResMan } from "../support/stubResMan.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
@@ -17,7 +16,7 @@ test("real Crisis mesh retains native area ownership and shared particle initial
   blue.resMan = new StubResMan();
   t.after(() => { blue.resMan = manager; });
   const values = JSON.parse(readFileSync(new URL("../support/crisisParticleHost.json", import.meta.url), "utf8"));
-  const host = CjsSchema.from(values._type, values);
+  const host = CjsGraph.from(values._type, values);
   const mesh = host.mesh;
   const list = mesh.transparentAreas;
   const area = list[0];
@@ -31,7 +30,7 @@ test("real Crisis mesh retains native area ownership and shared particle initial
   assert.deepEqual(area.GetOwnerMeshes(), []);
   assert.equal(mesh.AddArea(TriBatchType.TRIBATCHTYPE_TRANSPARENT, area), true);
   assert.deepEqual(area.GetOwnerMeshes(), [mesh]);
-  CjsSchema.setValues(mesh, { transparentAreas: [{ _type: "Tr2MeshArea", name: "replacement" }] });
+  CjsGraph.set(mesh, { transparentAreas: [{ _type: "Tr2MeshArea", name: "replacement" }] });
   assert.equal(mesh.transparentAreas, list);
   assert.deepEqual(area.GetOwnerMeshes(), []);
   assert.deepEqual(list[0].GetOwnerMeshes(), [mesh]);

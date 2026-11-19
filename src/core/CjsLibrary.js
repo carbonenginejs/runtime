@@ -5,7 +5,7 @@ import { ResourceHandlerMode } from "#consts/resourceHandlerMode";
 import { installBlueServices } from "../blue/blue.js";
 import { BeCallbackMan } from "../blue/services/BlueCallbackMan.js";
 import { BlueCallbackManTicker } from "../blue/services/BlueCallbackManTicker.js";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { CjsOverlay2D } from "./overlay/CjsOverlay2D.js";
 
 import { IBlueResFileSystem } from "../blue/interfaces/IBlueResFileSystem.js";
@@ -671,7 +671,7 @@ export class CjsLibrary
    * Application routing belongs to the composition root; Blue only holds the services.
    *
    * @adapted TEMPORARY: SOF emits values. Hydrate them here until the new type
-   *   handlers replace CjsSchema.from, then direct SOF construction replaces the
+   *   handlers replace CjsGraph.from, then direct SOF construction replaces the
    *   intermediate graph. Keep this bridge in one place; service values builds stay unchanged.
    * @param {string} value DNA or resource path.
    * @param {object} [options] Options forwarded to the selected service, except `awaitResources`.
@@ -697,7 +697,7 @@ export class CjsLibrary
       // classes register on import, and hydration resolves them by name.
       await (sofAudioClasses ??= import("../audio/trinity/index.js"));
       const values = await blue.sof.BuildFromDNA(value, options);
-      return values === null ? null : CjsSchema.from(values._type, values);
+      return values === null ? null : CjsGraph.from(null, values);
     }
 
     return blue.resMan.Fetch(value, options);

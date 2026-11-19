@@ -12,12 +12,12 @@ test('sprite texture edits notify native targets once per changed member, after 
   texture.RegisterForChangeNotification({Sprite2dTextureChanged(changed){
     seen.push({changed,rotation:changed.rotation,translation:Array.from(changed.translation),useTransform:changed.useTransform});
   }});
-  CjsSchema.setValues(texture,{rotation:0.75,translation:[2,3],useTransform:true});
+  CjsGraph.set(texture, {rotation:0.75,translation:[2,3],useTransform:true});
   const after={changed:texture,rotation:0.75,translation:[2,3],useTransform:true};
   assert.deepEqual(seen,[after,after,after]);
-  CjsSchema.setValues(texture,{rotation:0.75,translation:[2,3],useTransform:true});
+  CjsGraph.set(texture, {rotation:0.75,translation:[2,3],useTransform:true});
   assert.equal(seen.length,3,'equal values do not send another notification');
-  CjsSchema.setValues(texture,{name:'renamed'});assert.equal(seen.length,3,'name is not native NOTIFY');
+  CjsGraph.set(texture, {name:'renamed'});assert.equal(seen.length,3,'name is not native NOTIFY');
 });
 
 test('duplicate registration and unregister follow native identity-set semantics',()=>{

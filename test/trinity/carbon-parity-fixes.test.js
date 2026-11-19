@@ -41,6 +41,7 @@ import {
 } from "../../npm/dist/trinity/index.js";
 
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
@@ -226,7 +227,7 @@ test("Tr2RenderContext registers the objectId variable lazily", () =>
 
 test("Tr2Effect.GetHashValue reacts to authored content", () =>
 {
-  const effect = CjsSchema.from("Tr2Effect", { effectFilePath: "res:/graphics/effect/a.fx" });
+  const effect = CjsGraph.from("Tr2Effect", { effectFilePath: "res:/graphics/effect/a.fx" });
   const baseline = effect.GetHashValue();
   assert.equal(effect.GetHashValue(), baseline, "stable for unchanged content");
 

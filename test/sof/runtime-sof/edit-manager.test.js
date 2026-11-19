@@ -1,8 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSOFEditManager } from "../../../npm/dist/sof/CjsSOFEditManager.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
-import "../../../npm/dist/blue/values.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { EveSOFDataGenericString } from "../../../npm/dist/sof/generic/EveSOFDataGenericString.js";
 import { EveSOFDataHullBanner } from "../../../npm/dist/sof/hull/EveSOFDataHullBanner.js";
 import { EveSOFDataParameterColor } from "../../../npm/dist/sof/shared/EveSOFDataParameterColor.js";
@@ -113,7 +112,7 @@ test("banner authoring uses live properties while dictionary writes retain persi
   assert.deepEqual(receipts[1].changes.map(change => change.name), ["name", "angleY"]);
 
   const calls = setAngleX.mock.callCount(), scaleBeforeLoad = [...target.scaling];
-  CjsSchema.setValues(target, { angleX: 20 });
+  CjsGraph.set(target, { angleX: 20 });
   assert.equal(target.angleX, 20);
   assert.equal(setAngleX.mock.callCount(), calls, "dictionary loading writes the persisted backing row");
   assert.deepEqual([...target.scaling], scaleBeforeLoad);

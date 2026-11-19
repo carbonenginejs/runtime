@@ -20,6 +20,7 @@ import { vec2 } from "../../npm/dist/global/math/vec2.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import * as ResourceShader from "../../npm/dist/resource/shader/index.js";
 import { Tr2ConstantBufferAL, Tr2RegisterMapAL, Tr2RenderContextALStub, Tr2ResourceSetALStub, Tr2ResourceSetDescriptionAL, Tr2SamplerStateAL, Tr2SamplerStateALStub } from "../../npm/dist/trinityal/index.js";
 import { ResourceFlags } from "../../npm/dist/trinity/shader/index.js";
@@ -320,8 +321,8 @@ test("SetEffectPathName always initializes; equal values-door writes do not", ()
   effect.SetEffectPathName("res:/effect/test.sm_hi");
   assertEquals(initializeCount, 2);
   // The values door skips an equal write.
-  CjsSchema.setValues(effect, { effectFilePath: "res:/effect/other.sm_hi" });
-  CjsSchema.setValues(effect, { effectFilePath: "res:/effect/other.sm_hi" });
+  CjsGraph.set(effect, { effectFilePath: "res:/effect/other.sm_hi" });
+  CjsGraph.set(effect, { effectFilePath: "res:/effect/other.sm_hi" });
   assertEquals(initializeCount, 3);
   assertEquals(CjsSchema.getField(Tr2Effect, "effectFilePath")?.edit?.notify, true);
   effect.effectFilePath = "res:\\effect\\Ship\\main.sm_hi";
@@ -959,7 +960,7 @@ test("effect named-map setters accept unique-name maps with class-claimed infere
 
   // canonical array input flows through the values service
   const kept = effect.parameters.slice();
-  CjsSchema.setValues(effect, { parameters: kept });
+  CjsGraph.set(effect, { parameters: kept });
   assertEquals(effect.parameters.length, kept.length);
   assert(effect.parameters[0] === kept[0]);
 });

@@ -51,7 +51,10 @@ export function readCharacterYamlObject(values, context, sourceLists, tagNames)
     {
         throw new TypeError(`${context.sourceName || "YAML input"}: unregistered Python object ${name}.`);
     }
-    CjsSchema.assertValues(values, `Python object ${name}`);
+    if (values !== null && (typeof values !== "object" || !CjsGraph.isPlain(values)))
+    {
+        throw new TypeError(`Python object ${name} requires a plain values object.`);
+    }
     if (values === null)
     {
         throw new TypeError(`Python object ${name} requires a mapping.`);

@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { blue, IInitialize, INotify, NotifyModified } from "../../../npm/dist/blue/index.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
 import { finalizeReaderObject } from "../../../npm/dist/blue/schema/hydration.js";
 import { Tr2InteriorPlaceable, Tr2Model, WodPlaceableRes } from "../../../npm/dist/character/index.js";
 import { Tr2Mesh, Tr2MeshArea, Tr2RenderContext_GetMainThreadRenderContext } from "../../../npm/dist/trinity/index.js";
@@ -81,9 +80,9 @@ test("path edit clears the old resource immediately and rejects late older publi
   const first = deferred(), second = deferred(), a = new WodPlaceableRes(), b = new WodPlaceableRes();
   const { owner } = setup(t, path => path.endsWith("a.black") ? first.promise : second.promise), value = owner();
   value.placeableRes = new WodPlaceableRes();
-  CjsSchema.setValues(value, { placeableResPath: "res:/a.black" });
+  CjsGraph.set(value, { placeableResPath: "res:/a.black" });
   assert.equal(value.placeableRes, null);
-  CjsSchema.setValues(value, { placeableResPath: "res:/b.black" });
+  CjsGraph.set(value, { placeableResPath: "res:/b.black" });
   second.resolve(b); await tick(); assert.equal(value.placeableRes, b);
   first.resolve(a); await tick(); assert.equal(value.placeableRes, b);
 });
@@ -96,7 +95,7 @@ test("uniqueness clones current authored edits and graph topology, with a fresh 
   source.visualModel = model; model.meshes.push(sharedMesh, sharedMesh); source.nearFadeDistance = 123;
   assert.equal(source.IsReady(), true);
   value.placeableResPath = "res:/placeable.black"; value.placeableRes = source;
-  CjsSchema.setValues(value, { isUnique: true });
+  CjsGraph.set(value, { isUnique: true });
   const copy = value.placeableRes;
   assert.notEqual(copy, source); assert.equal(copy.nearFadeDistance, 123);
   assert.notEqual(copy.visualModel, model);
@@ -104,7 +103,7 @@ test("uniqueness clones current authored edits and graph topology, with a fresh 
   assert.notEqual(copy.visualModel.meshes[0], sharedMesh);
   assert.equal(copy._isReady, false); assert.equal(source._isReady, true);
   assert.equal(manager.requests.length, 0);
-  CjsSchema.setValues(value, { isUnique: false });
+  CjsGraph.set(value, { isUnique: false });
   assert.equal(value.placeableRes, null); await tick(); assert.equal(value.placeableRes, replacement);
   assert.equal(manager.requests.length, 1);
 });
@@ -114,11 +113,11 @@ test("path and unique edits each take their branch; unrelated edits and equal wr
   const resource = new WodPlaceableRes(), { owner, manager } = setup(t, () => resource), value = owner();
   value.placeableRes = new WodPlaceableRes();
   const clone = t.mock.method(blue.classes, "CloneTo"), notify = t.mock.method(value, "OnModified");
-  CjsSchema.setValues(value, { isUnique: true, placeableResPath: "res:/new.black" });
+  CjsGraph.set(value, { isUnique: true, placeableResPath: "res:/new.black" });
   // placeableResPath loads; isUnique then finds no resource yet and loads again, superseding the first.
   assert.equal(manager.requests.length, 2); assert.equal(clone.mock.callCount(), 0);
   await tick(); assert.equal(value.placeableRes, resource);
-  CjsSchema.setValues(value, { isUnique: true, placeableResPath: "res:/new.black" });
+  CjsGraph.set(value, { isUnique: true, placeableResPath: "res:/new.black" });
   NotifyModified(value, ["transform", "name"]);
   assert.equal(manager.requests.length, 2); assert.equal(notify.mock.callCount(), 4);
 });
@@ -127,7 +126,7 @@ test("missing current resource takes the uniqueness reload branch", async t =>
 {
   const resource = new WodPlaceableRes(), { owner, manager } = setup(t, () => resource), value = owner();
   value.placeableResPath = "res:/new.black";
-  CjsSchema.setValues(value, { isUnique: true }); await tick();
+  CjsGraph.set(value, { isUnique: true }); await tick();
   assert.equal(value.placeableRes, resource); assert.equal(manager.requests.length, 1);
 });
 
@@ -139,7 +138,7 @@ test("empty paths, destruction, and direct path mutation reject pending results"
     const value = owner(); value.placeableResPath = "res:/a.black";
     const request = value.LoadPlaceableRes();
     if (mode === "destroy") value.Destruct();
-    else if (mode === "empty") CjsSchema.setValues(value, { placeableResPath: "" });
+    else if (mode === "empty") CjsGraph.set(value, { placeableResPath: "" });
     else value.placeableResPath = "res:/b.black";
     pending.at(-1).resolve(new WodPlaceableRes());
     assert.equal(await request, null); assert.equal(value.placeableRes, null);

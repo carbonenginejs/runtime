@@ -9,7 +9,6 @@ import { INotify } from "../../src/blue/exposure/INotify.js";
 import { IListNotify } from "../../src/blue/exposure/IListNotify.js";
 import { DictReader, CreateAnchorTable } from "../../src/blue/formats/graph/DictReader.js";
 import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
-import { ReadValues } from "../../src/blue/values.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 const blue = CjsSchema.be;
@@ -180,7 +179,7 @@ test("shared-context values notifications observe completed live lists", () =>
   const owner = new NotifiedOwner(), context = CreateAnchorTable(), seen = [];
   owner.ordinary.push(MakeItem(0));
   owner.OnModified = () => { seen.push(owner.ordinary.map(item => item.value)); return true; };
-  assert.equal(ReadValues(owner, { ordinary: [ { value: 2 } ] }, { importContext: context, returnBoolean: true }), true);
+  assert.notEqual(CjsGraph.set(owner, { ordinary: [ { value: 2 } ] }, { importContext: context }), false);
   assert.deepEqual(seen, []);
   context.finalize();
   context.initializeCreated();

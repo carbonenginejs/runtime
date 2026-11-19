@@ -1,4 +1,4 @@
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { DictReader } from "../../../npm/dist/blue/formats/graph/DictReader.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -118,7 +118,7 @@ test("AudParameter binds to its owning object and backend RTPC/switch state rema
 test("pre-attachment emitters and plain descriptors can be adopted after enable", () =>
 {
   const orphan = new AudEmitter();
-  CjsSchema.setValues(orphan, { name: "orphan" });
+  CjsGraph.set(orphan, { name: "orphan" });
   orphan.SetPosition([ 0, 0, 1 ], [ 0, 1, 0 ], [ 2, 3, 4 ]);
   const system = new CjsAudioSystem({
     createContext: FakeContext,

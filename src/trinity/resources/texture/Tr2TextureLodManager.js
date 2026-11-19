@@ -1,7 +1,6 @@
 import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
 import { IBlueEvents } from "#blue/interfaces/IBlueEvents";
-import "#blue/values";
 // Source: trinity/trinity/Resources/Tr2TextureLodManager.h
 // Source: trinity/trinity/Resources/Tr2TextureLodManager.cpp
 // Source: trinity/trinity/Resources/Tr2TextureLodManager_Blue.cpp

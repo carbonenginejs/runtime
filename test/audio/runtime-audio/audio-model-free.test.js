@@ -2,7 +2,7 @@ import { IRoot as ExposureRoot } from "../../../npm/dist/blue/exposure/IRoot.js"
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { mappedInterfaces } from "../../../npm/dist/blue/compose/interface.js";
 import { BlueList, IInitialize, INotify, IListNotify, ITriFunction, ITriCurveLength } from "../../../npm/dist/blue/index.js";
 import { ITr2DebugRenderable } from "../../../npm/dist/global/interfaces/index.js";
@@ -14,20 +14,20 @@ const fixture = name => JSON.parse(readFileSync(new URL("../../support/" + name 
 test("real pillar audio curve initializes after its typed observer and emitter", () =>
 {
   const values = fixture("audioCurveAsset");
-  const curve = CjsSchema.from(values._type, values);
+  const curve = CjsGraph.from(values._type, values);
   assert.ok(curve instanceof AudEventCurve);
   assert.ok(curve.audioEmitter instanceof AudEmitter);
   assert.equal(curve.audioEmitter, curve.sourceTriObserver.observer);
   assert.equal(curve.Length(), 1);
   assert.equal(curve.GetKeyValue(0), "worldobject_pillars_active_play");
   assert.equal("SetValues" in curve, false);
-  const control = CjsSchema.from(values._type, values, { initialize: false });
+  const control = CjsGraph.from(values._type, values, { initialize: false });
   assert.equal(control.Length(), 0, "negative control: uninitialized authored keys have no cached duration");
   assert.equal(control.audioEmitter, null);
   const emitter = curve.audioEmitter;
   const list = emitter.parameters;
   assert.ok(list instanceof BlueList);
-  CjsSchema.setValues(emitter, { parameters: [] });
+  CjsGraph.set(emitter, { parameters: [] });
   assert.equal(emitter.parameters, list);
   const parameter = new AudParameter();
   list.Insert(-1, parameter);
@@ -40,7 +40,7 @@ test("real pillar audio curve initializes after its typed observer and emitter",
 test("real chain stretch retains authored emitter routing and native initialization exposure", () =>
 {
   const values = fixture("audioStretchAsset");
-  const stretch = CjsSchema.from(values._type, values);
+  const stretch = CjsGraph.from(values._type, values);
   const calls = [];
   for (const field of ["sourceEmitter", "destinationEmitter", "stretchEmitter"])
   {

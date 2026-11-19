@@ -16,7 +16,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { EveChildParticleSystem, Tr2DynamicEmitter, Tr2ParticleSystem } from "../../npm/dist/trinity/index.js";
 
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { StubResMan } from "../support/stubResMan.js";
 
@@ -33,7 +33,7 @@ function WithStubResMan(t)
 test("a referenced particle system is initialized before the emitter referencing it", (t) =>
 {
   WithStubResMan(t);
-  const built = CjsSchema.from("EveChildParticleSystem", structuredClone(host));
+  const built = CjsGraph.from("EveChildParticleSystem", structuredClone(host));
   const [ emitter ] = built.particleEmitters;
 
   assert.ok(emitter.particleSystem, "the reference resolved");
@@ -64,7 +64,7 @@ test("a reference cycle initializes each model once and terminates", (t) =>
   const system = values.mesh.instanceGeometryResource;
   system.emitParticleOnDeathEmitter = { _ref: values.particleEmitters[0]._id };
 
-  const built = CjsSchema.from("EveChildParticleSystem", values);
+  const built = CjsGraph.from("EveChildParticleSystem", values);
   const emitter = built.particleEmitters[0];
 
   assert.equal(emitter.particleSystem.emitParticleOnDeathEmitter, emitter, "the cycle is intact");

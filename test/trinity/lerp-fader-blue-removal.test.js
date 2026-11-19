@@ -73,7 +73,7 @@ test("SOF hydration and shared graph operations retain live lerp child reference
     ])
     {
         const curve = new Class();
-        CjsSchema.setValues(curve, values);
+        CjsGraph.set(curve, values);
         for (const key of keys) assert.equal(curve[key], child);
         for (const [key,value] of Object.entries(values)) if (!keys.includes(key)) assert.equal(curve[key], value);
         const children = [];

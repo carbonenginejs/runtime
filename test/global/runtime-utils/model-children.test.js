@@ -4,6 +4,7 @@ import * as children from "../../../src/blue/children.js";
 import { getRuntimeState } from "../../../src/blue/compose/runtimeState.js";
 import { NotifyModified } from "../../../src/blue/compose/modified.js";
 import { CjsSchema } from "../../../src/blue/schema/index.js";
+import { CjsGraph } from "../../../src/global/graph/CjsGraph.js";
 
 const BELIST_UNLOADSTART = 0x07;
 const BELIST_INSERTED = 0x08;
@@ -144,7 +145,7 @@ test("a child field does not implicitly delete its owner relationship", () => {
     const child = new ChildModel();
     parent.AddChild(child);
 
-    CjsSchema.setValues(child, { deleteRequested: true });
+    CjsGraph.set(child, { deleteRequested: true });
 
     assert.deepEqual(parent.children, [ child ]);
 

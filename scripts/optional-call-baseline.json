@@ -5,7 +5,6 @@
     "src/blue/resman/BlueResMan.js": 2,
     "src/blue/formats/graph/DictReader.js": 2,
     "src/blue/formats/graph/DictWriter.js": 1,
-    "src/blue/values.js": 2,
     "src/blue/worker/CjsResManMainThreadLoader.js": 2,
     "src/blue/worker/CjsResManWorker.js": 2,
     "src/blue/worker/CjsResManWorkerLoader.js": 1,
@@ -27,7 +26,6 @@
     "src/trinityal/renderContextAL.js": 1
   },
   "held": {
-    "src/blue/values.js": "Values-engine class SetValues/GetValues/Initialize hook: held for the values-on-IRoot pass (R5 follow-up), not swept per site.",
     "src/blue/formats/graph/DictReader.js": "Values-engine class SetValues/GetValues/Initialize hook: held for the values-on-IRoot pass (R5 follow-up), not swept per site.",
     "src/blue/formats/graph/DictWriter.js": "Values-engine class SetValues/GetValues/Initialize hook: held for the values-on-IRoot pass (R5 follow-up), not swept per site.",
     "src/blue/schema/hydration.js": "Values-engine class SetValues/GetValues/Initialize hook: held for the values-on-IRoot pass (R5 follow-up), not swept per site.",

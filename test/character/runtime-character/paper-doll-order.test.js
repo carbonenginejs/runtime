@@ -1,4 +1,4 @@
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsCharacterLibraryManager, CjsPaperDollDefinition, CjsPaperDollInstance, PaperDollLayer, PaperDollTarget } from "../../../npm/dist/character/index.js";
@@ -104,9 +104,9 @@ test("the captured occlusion targets name geometry the doll does not collect", (
     assert.ok(CjsPaperDollDefinition.occludes(doll.GetOccluded(), "accessories/browbase/browbase_01"));
     assert.ok(!CjsPaperDollDefinition.occludes(doll.GetOccluded(), "accessories/browbaseextra"));
 
-    CjsSchema.setValues(doll.augmentations, { option: "plain" });
+    CjsGraph.set(doll.augmentations, { option: "plain" });
     assert.deepEqual(doll.GetOccluded(), []);
-    CjsSchema.setValues(doll.augmentations, { option: "paint" });
-    CjsSchema.setValues(doll.augmentations, { enabled: false });
+    CjsGraph.set(doll.augmentations, { option: "paint" });
+    CjsGraph.set(doll.augmentations, { enabled: false });
     assert.deepEqual(doll.GetOccluded(), []);
 });

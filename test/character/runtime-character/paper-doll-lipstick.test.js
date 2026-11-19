@@ -1,4 +1,4 @@
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsCharacterLibraryManager, CjsPaperDollDefinition, CjsPaperDollInstance } from "../../../npm/dist/character/index.js";
@@ -42,7 +42,7 @@ function Doll()
     doll.archetype.Configure([ Foundation() ], { option: "archetype", strength: 1 });
     doll.lipstick.Configure([ { id: "lipstick_01", colorAreas: [ 1 ], defaultPalette: "red_glossy",
         palettes: [ { path: "red_glossy", label: "Red glossy" }, { path: "pink_matte", label: "Pink matte" } ] } ], { option: "" });
-    CjsSchema.setValues(doll.lipstick, { palette: "red_glossy", color1: red[0], color2: red[1], color3: red[2] });
+    CjsGraph.set(doll.lipstick, { palette: "red_glossy", color1: red[0], color2: red[1], color3: red[2] });
     return doll;
 }
 
@@ -60,7 +60,7 @@ test("a lipstick style reaches the head (diffuse) and surface (specular and glos
     Update(doll, bindings);
     bindings.heads.length = bindings.surfaces.length = 0;
 
-    CjsSchema.setValues(doll.lipstick, { option: "lipstick_01" });
+    CjsGraph.set(doll.lipstick, { option: "lipstick_01" });
     Update(doll, bindings);
     assert.equal(bindings.heads.at(-1).lipstick.option, "lipstick_01");
     assert.equal(bindings.surfaces.at(-1).lipstick.option, "lipstick_01");
@@ -72,16 +72,16 @@ test("with custom colours on, a palette change still changes the specular", () =
 {
     const doll = Doll();
     const bindings = Bindings();
-    CjsSchema.setValues(doll.lipstick, { option: "lipstick_01" });
+    CjsGraph.set(doll.lipstick, { option: "lipstick_01" });
     Update(doll, bindings);
-    CjsSchema.setValues(doll.lipstick, { customColors: true });
-    CjsSchema.setValues(doll.lipstick, { color1: Float32Array.of(.2, .1, .6, 1) });
+    CjsGraph.set(doll.lipstick, { customColors: true });
+    CjsGraph.set(doll.lipstick, { color1: Float32Array.of(.2, .1, .6, 1) });
     Update(doll, bindings);
     bindings.heads.length = bindings.surfaces.length = 0;
 
     // Palette and custom-colour inputs are independent; only specular changes here.
-    CjsSchema.setValues(doll.lipstick, { palette: "pink_matte" });
-    CjsSchema.setValues(doll.lipstick, { customColors: true });
+    CjsGraph.set(doll.lipstick, { palette: "pink_matte" });
+    CjsGraph.set(doll.lipstick, { customColors: true });
     Update(doll, bindings);
     assert.equal(bindings.surfaces.at(-1).lipstick.palette, "pink_matte", "the surface pass sees the new palette");
     assert.equal(bindings.heads.length, 0, "the custom diffuse colour is unchanged, so the head is not recomposed");

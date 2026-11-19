@@ -1,4 +1,4 @@
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsCharacterLibraryManager, CjsPaperDollDefinition, CjsPaperDollInstance } from "../../../npm/dist/character/index.js";
@@ -49,12 +49,12 @@ test("a top's tuck state is captured into the body pass and rebuilds it when cha
     instance.Update(doll, library.GetExclusiveParts());
     assert.deepEqual(calls.body, [ 0 ]);
 
-    CjsSchema.setValues(doll.topMiddle, { tuck: 3 });
+    CjsGraph.set(doll.topMiddle, { tuck: 3 });
     assert.equal(instance.Update(doll, library.GetExclusiveParts()), true);
     assert.deepEqual(calls.body, [ 0, 3 ]);
 
     // Unchanged: nothing rebuilds.
-    CjsSchema.setValues(doll.topMiddle, { tuck: 3 });
+    CjsGraph.set(doll.topMiddle, { tuck: 3 });
     assert.equal(instance.Update(doll, library.GetExclusiveParts()), false);
 
     doll.topMiddle.Reset();
@@ -70,7 +70,7 @@ test("tucking is an unvalidated input and captures 0 while no top is selected", 
     assert.equal(doll.topMiddle.tuck, -1);
     doll.topMiddle.tuck = 1.5;
     assert.equal(doll.topMiddle.tuck, 1.5);
-    CjsSchema.setValues(doll.topMiddle, { tuck: 2 });
-    CjsSchema.setValues(doll.topMiddle, { enabled: false });
+    CjsGraph.set(doll.topMiddle, { tuck: 2 });
+    CjsGraph.set(doll.topMiddle, { enabled: false });
     assert.equal(doll.topMiddle.Capture().tuck, 0);
 });

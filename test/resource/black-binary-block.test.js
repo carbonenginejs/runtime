@@ -5,10 +5,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { Copier, ICustomPersist } from "../../npm/dist/blue/index.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
-import "../../npm/dist/blue/values.js";
 import { EveSOFDataDecalIndexBuffer } from "../../npm/dist/sof/index.js";
 import { clientResources } from "../support/clientResources.js";
 
@@ -54,7 +54,7 @@ test("a decal index buffer reads through its ICustomPersist from Red's !!binary 
   const runtime = new YamlReader().CreateObjectFromString(RED);
   assert.equal(runtime.constructor, EveSOFDataDecalIndexBuffer);
   assert.deepEqual([ ...runtime.indexBuffer ], INDICES);
-  const values = CjsSchema.getValues(runtime);
+  const values = CjsGraph.get(runtime, { full: true, persistOnly: false });
   assert.equal(Object.hasOwn(values, "indexBuffer"), false, "DictWriter omits persist-only binary blocks");
 });
 
@@ -79,11 +79,11 @@ test("the reader hands the bytes to AllocateReadBuffer and SetBufferAndSize with
 
 test("DictReader refuses a binary block; the values bag and the Copier carry none", () =>
 {
-  assert.throws(() => CjsSchema.from("EveSOFDataDecalIndexBuffer", { indexBuffer: [ 1, 2 ] }), /DictReader does not support binary blocks/);
+  assert.throws(() => CjsGraph.from("EveSOFDataDecalIndexBuffer", { indexBuffer: [ 1, 2 ] }), /DictReader does not support binary blocks/);
 
   const source = new EveSOFDataDecalIndexBuffer();
   source.AddIndex(7);
-  assert.equal(Object.hasOwn(CjsSchema.getValues(source), "indexBuffer"), false);
+  assert.equal(Object.hasOwn(CjsGraph.get(source, { full: true, persistOnly: false }), "indexBuffer"), false);
   const copy = new Copier().CopyTo(source, null);
   assert.equal(copy.constructor, EveSOFDataDecalIndexBuffer);
   assert.deepEqual([ ...copy.indexBuffer ], [], "Carbon's Copier never copies a BINARYBLOCK");

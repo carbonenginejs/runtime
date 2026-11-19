@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { NotifyModified } from "../../npm/dist/blue/index.js";
 import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import {
@@ -44,7 +44,7 @@ test("booster flares reach only renderers their stored hash was registered with 
 {
   const booster = new BehaviorGroupBooster();
   const first = effect(101), replacement = effect(102);
-  CjsSchema.setValues(booster, {ambientFlareEffect: first});
+  CjsGraph.set(booster, {ambientFlareEffect: first});
   booster.RebuildFlareBuffer(2);
   const a = renderer(t), b = renderer(t);
 
@@ -64,7 +64,7 @@ test("booster flares reach only renderers their stored hash was registered with 
 
   // OnModified registers the replacement with the global renderer only (cpp:157-163, 137-141), so
   // renderers registered earlier drop its quads: Carbon's multi-view limitation, kept.
-  CjsSchema.setValues(booster, {ambientFlareEffect: replacement});
+  CjsGraph.set(booster, {ambientFlareEffect: replacement});
   assert.equal(Tr2QuadRenderer.Instance().GetEffectRecords().get(102).effect, replacement);
   for (const scene of [a, b])
   {
@@ -88,12 +88,12 @@ test("booster flares reach only renderers their stored hash was registered with 
 test("booster removal clears each list through its own notification", t =>
 {
   const booster = new BehaviorGroupBooster();
-  CjsSchema.setValues(booster, {haloFlareEffect: effect(201), ambientFlareEffect: effect(202)});
+  CjsGraph.set(booster, {haloFlareEffect: effect(201), ambientFlareEffect: effect(202)});
   booster.RebuildFlareBuffer(2);
   assert.equal(booster._haloFlares.length, 2);
   assert.equal(booster._ambientFlares.length, 2);
   const modified = t.mock.method(booster, "OnModified");
-  CjsSchema.setValues(booster, {haloFlareEffect: null, ambientFlareEffect: null});
+  CjsGraph.set(booster, {haloFlareEffect: null, ambientFlareEffect: null});
   assert.deepEqual(modified.mock.calls.map(call => call.arguments[0]), ["haloFlareEffect", "ambientFlareEffect"]);
   assert.equal(booster._haloFlares.length, 0);
   assert.equal(booster._ambientFlares.length, 0);
@@ -106,11 +106,11 @@ test("booster mixed replacements and removals rebuild per member and keep detach
   {
     const retained = detached === "halo" ? "ambient" : "halo";
     const booster = new BehaviorGroupBooster();
-    CjsSchema.setValues(booster, {haloFlareEffect: effect(301), ambientFlareEffect: effect(302)});
+    CjsGraph.set(booster, {haloFlareEffect: effect(301), ambientFlareEffect: effect(302)});
     booster.RebuildFlareBuffer(1);
     const setup = t.mock.method(booster, "SetupQuads");
     const replacement = effect(303);
-    CjsSchema.setValues(booster, {
+    CjsGraph.set(booster, {
       [`${detached}FlareEffect`]: null,
       [`${retained}FlareEffect`]: replacement,
       [`${retained}FlareBrightness`]: 3

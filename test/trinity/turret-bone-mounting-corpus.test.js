@@ -1,7 +1,7 @@
 import { Tr2DeviceResource } from "../../npm/dist/trinity/index.js";
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
 import { removeChild, addChild } from "../../npm/dist/blue/children.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { clientResources } from "../support/clientResources.js";
@@ -67,12 +67,12 @@ async function assets(t, slots = [1, 2, 8])
     lazyData: { source: async path => { assert.ok(files.has(path), path); return files.get(path); } },
     resources: { exists: async path => files.has(path) }
   }));
-  const ship = CjsSchema.from("EveShip2", await sof.BuildValuesFromDNAAsync("mde3_t3:minmatarbase:minmatar"));
+  const ship = CjsGraph.from("EveShip2", await sof.BuildValuesFromDNAAsync("mde3_t3:minmatarbase:minmatar"));
   ship.mesh.SetGeometryRes(hullGeometry);
   ship.PrepareForAnimation();
   const sets = slots.map(slot =>
   {
-    const set = CjsSchema.from("EveTurretSet", CjsBlackFormat.readPayload(data.turretBytes).object);
+    const set = CjsGraph.from("EveTurretSet", CjsBlackFormat.readPayload(data.turretBytes).object);
     set.geometryResPath = turretGeometryPath;
     set.slotNumber = slot;
     set.lodLevel = EveTurretSet.LOD.LOD_HIGHEST;

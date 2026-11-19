@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { mat4, quat, vec3 } from "../../npm/dist/global/math/index.js";
 import { RenderingMode, TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
 import {
@@ -69,7 +70,7 @@ function near(actual, expected)
 test("native staggered grid retains alternating winding and LODs above sixteen", t =>
 {
   const { uploads } = setup(t);
-  const cloud = CjsSchema.from("EveChildCloud", { preTesselationLevel: 64 });
+  const cloud = CjsGraph.from("EveChildCloud", { preTesselationLevel: 64 });
   // In use, as a drawn ship's is: nothing prepares during a build.
   cloud.IsGood();cloud.PrepareResources();
   const vertices = uploads.filter(item => item.description.stride === 8).at(-1).data;
@@ -90,14 +91,14 @@ test("native staggered grid retains alternating winding and LODs above sixteen",
 test("notified tessellation edits and device release rebuild owned storage", t =>
 {
   setup(t);
-  const cloud = CjsSchema.from("EveChildCloud", { preTesselationLevel: 64 });
+  const cloud = CjsGraph.from("EveChildCloud", { preTesselationLevel: 64 });
   // In use, as a drawn ship's is: nothing prepares during a build.
   cloud.IsGood();cloud.PrepareResources();
   const vertex = cloud._vertexBuffer, oldIndex = cloud._indexBuffers[0];
-  CjsSchema.setValues(cloud, { preTesselationLevel: 16 });
+  CjsGraph.set(cloud, { preTesselationLevel: 16 });
   assert.equal(oldIndex.IsValid(), false);
   assert.equal(cloud._indexBuffers.length, 0, "native dim > 16 gate");
-  CjsSchema.setValues(cloud, { preTesselationLevel: 32 });
+  CjsGraph.set(cloud, { preTesselationLevel: 32 });
   assert.equal(cloud._indexBuffers.length, 1);
   cloud.ReleaseResources();
   assert.equal(vertex.IsValid(), false, "idle release frees the owned vertex storage");
@@ -245,7 +246,7 @@ test("nearPlaneLocal pulls the view plane through rotated nonuniform world and v
 test("LOD preserves Carbon's width-for-both-axes quirk and near-plane clipping", t =>
 {
   const { accumulator } = setup(t);
-  const cloud = CjsSchema.from("EveChildCloud", { preTesselationLevel: 128, cellScreenSize: 1 });
+  const cloud = CjsGraph.from("EveChildCloud", { preTesselationLevel: 128, cellScreenSize: 1 });
   // In use, as a drawn ship's is: nothing prepares during a build.
   cloud.IsGood();cloud.PrepareResources();
   mat4.fromScaling(cloud.worldTransform, [1, 4, 1]); cloud.worldTransform[14] = -100;

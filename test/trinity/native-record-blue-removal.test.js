@@ -3,6 +3,7 @@ import { getRegisteredClassName } from "../../npm/dist/blue/compose/className.js
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { blue, BlueList } from "../../npm/dist/blue/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -17,7 +18,7 @@ for(const [Class,fields,types,defaults]of [
 ])test(getRegisteredClassName(Class)+" factory exposes its record fields without model conveniences",()=>{
  const value=blue.classes.CreateInstanceFromName(getRegisteredClassName(Class));assert.equal(value.constructor,Class);assert.equal(Object.getPrototypeOf(Class.prototype),Class === Tr2Sprite2dTriangle ? ExposureRoot.prototype : Object.prototype);
  // Its record fields are what its values hold; own keys also hold the graph's state field on an IRoot.
- assert.deepEqual(Object.keys(CjsSchema.getValues(value)),fields);assert.deepEqual(fields.map(field=>value[field]),defaults);
+ assert.deepEqual(Object.keys(CjsGraph.get(value, { full: true, persistOnly: false })),fields);assert.deepEqual(fields.map(field=>value[field]),defaults);
  // And no stray own field: apart from the graph's, the object holds its record fields and nothing else.
  assert.deepEqual(Object.keys(value).filter(key=>key!=="__cjs"),fields);
  assert.deepEqual(fields.map(field=>CjsSchema.getField(Class,field).type.kind),types);

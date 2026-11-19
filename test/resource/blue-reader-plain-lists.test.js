@@ -6,10 +6,10 @@ import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
-import "../../npm/dist/blue/values.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 const blue = CjsSchema.be;
@@ -138,7 +138,7 @@ test("YamlReader preserves declared list ownership and initializes children befo
   assert.equal(owner.initializeCount, 1);
   assert.equal(owner.items[0].initializeCount, 1);
   assert.deepEqual(owner.childInitializeCounts, [1, 1]);
-  const values = CjsSchema.getValues(owner, {}, { typeTags: true });
+  const values = CjsGraph.get(owner, { full: true, persistOnly: false, typeTags: true });
   assert.equal(values.items[0].value, 12);
   assert.equal(values.items[1]._ref, values.items[0]._id, "DictWriter encodes shared object identity");
 });

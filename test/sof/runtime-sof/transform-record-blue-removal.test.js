@@ -26,15 +26,15 @@ function near(actual, expected)
 function records()
 {
   const transform = new Transform(), instance = new Instance();
-  CjsSchema.setValues(transform, {position, rotation, scaling, boneIndex: -1});
-  CjsSchema.setValues(instance, {translation: position, rotation, scaling, boneIndex: 6});
+  CjsGraph.set(transform, {position, rotation, scaling, boneIndex: -1});
+  CjsGraph.set(instance, {translation: position, rotation, scaling, boneIndex: 6});
   return {transform, instance};
 }
 
 function catalog()
 {
   const data = new EveSOFData();
-  CjsSchema.setValues(data, {
+  CjsGraph.set(data, {
     hull: [{
       _type: "EveSOFDataHull", name: "fixtureHull",
       locatorSets: [{_type: "EveSOFDataHullLocatorSet", name: "hardpoints", locators: [
@@ -137,14 +137,14 @@ test("Blue copy and persisted dictionary roundtrip detach every transform and st
 
 test("actual catalog schema copy and export retain concrete locator and instance records", () =>
 {
-  const data = catalog(), copy = new EveSOFData(); CjsSchema.copy(copy, data, {typeTags: true});
+  const data = catalog(), copy = new EveSOFData(); CjsGraph.set(copy, CjsGraph.get(data, { full: true, persistOnly: false, typeTags: true }));
   const source = children(data), copied = children(copy);
   for (const name of ["transform", "instance"])
   {
     assert.equal(copied[name].constructor, source[name].constructor); assert.notEqual(copied[name], source[name]);
     assert.notEqual(copied[name].rotation, source[name].rotation); near(copied[name].rotation, rotation);
   }
-  const values = CjsSchema.getValues(copy, {}, {refs: true, forceTypeTags: true});
+  const values = CjsGraph.get(copy, { full: true, persistOnly: false, refs: true, forceTypeTags: true });
   assert.deepEqual(values.hull[0].locatorSets[0].locators[0].position, position);
   assert.deepEqual(values.hull[0].instancedMeshes[0].instances[0].translation, position);
   assert.equal(values.hull[0].locatorSets[0].locators[0].boneIndex, -1);

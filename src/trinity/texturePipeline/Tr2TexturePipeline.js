@@ -1,7 +1,6 @@
 import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
 import { blue as blueService } from "#blue";
-import "#blue/values";
 // Source: trinity/trinity/Resources/TexturePipeline/Tr2TexturePipeline.h
 // Source: trinity/trinity/Resources/TexturePipeline/Tr2TexturePipeline.cpp
 // Source: trinity/trinity/Resources/TexturePipeline/ITr2TexturePipelineStep.h

@@ -5,7 +5,7 @@
 //
 // With --candidate '<json>', each file is also built a second time with those
 // options merged into the builder's, and the two roots are compared through
-// CjsSchema.getValues: the parity and timing proof for replacing the runtime
+// CjsGraph.get: the parity and timing proof for replacing the runtime
 // read path (the BlackReader port). Values that differ between two builds on
 // the SAME path (instance counters such as an observer's ID) are measured per
 // file and left out of the comparison. The class-shaped read is the only
@@ -22,6 +22,7 @@ import { clientResources } from "../../test/support/clientResources.js";
 import { composeStubResMan } from "../../test/support/stubResMan.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import "../../npm/dist/trinity/index.js";
 import "../../npm/dist/sof/index.js";
 import "../../npm/dist/audio/index.js";
@@ -151,9 +152,9 @@ for (const [ number, path ] of paths.entries())
     {
       entry.candidate = Time(bytes, options.candidate, options.runs);
       report.totalMs.candidate += entry.candidate;
-      const first = Normalize(CjsSchema.getValues(Build(bytes, {})));
-      const noise = new Set(Differences(first, Normalize(CjsSchema.getValues(Build(bytes, {})))).map(item => item.path));
-      const differences = Differences(first, Normalize(CjsSchema.getValues(Build(bytes, options.candidate)))).filter(item => !noise.has(item.path));
+      const first = Normalize(CjsGraph.get(Build(bytes, {}), { full: true, persistOnly: false }));
+      const noise = new Set(Differences(first, Normalize(CjsGraph.get(Build(bytes, {}), { full: true, persistOnly: false }))).map(item => item.path));
+      const differences = Differences(first, Normalize(CjsGraph.get(Build(bytes, options.candidate), { full: true, persistOnly: false }))).filter(item => !noise.has(item.path));
       if (differences.length) report.mismatches.push({ path, count: differences.length, first: differences.slice(0, 5), ignoredNoise: noise.size });
     }
     catch (error)

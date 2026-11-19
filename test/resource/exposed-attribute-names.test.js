@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
-import "../../npm/dist/blue/values.js";
 import { CjsGraphFormat } from "../../npm/dist/blue/formats/graph/CjsGraphFormat.js";
 import { EveVirtualCameraBehaviourVector3Damping } from "../../npm/dist/trinity/index.js";
 import { TriStepToggleCubemap } from "../../npm/dist/trinity/renderJob/index.js";
@@ -46,7 +46,7 @@ test("Black reads m_dampingRatio into dampingRatio and keeps the exposed name in
     assert.equal(Object.hasOwn(instance, "m_dampingRatio"), false);
     const payload = CjsBlackFormat.readPayload(bytes).object;
     assert.equal(payload.m_dampingRatio, 0.25);
-    assert.deepEqual(payload, CjsSchema.getValues(instance, {}, { refs: true, forceTypeTags: true, persistOnly: true }), "payload preserves the existing full-data contract");
+    assert.deepEqual(payload, CjsGraph.get(instance, { full: true, refs: true, forceTypeTags: true, persistOnly: true }), "payload preserves the existing full-data contract");
     const defaults = new BlackFixture();
     const empty = defaults.Finish(defaults.Object(1, DAMPING, []));
     const defaultPayload = CjsBlackFormat.readPayload(empty).object;
@@ -68,7 +68,7 @@ test("YamlReader reads the exposed name and the values service exports it", () =
     assert.ok(instance instanceof EveVirtualCameraBehaviourVector3Damping);
     assert.equal(instance.dampingRatio, 0.25);
     assert.equal(Object.hasOwn(instance, "m_dampingRatio"), false);
-    const payload = CjsSchema.getValues(instance, {}, { typeTags: true });
+    const payload = CjsGraph.get(instance, { full: true, persistOnly: false, typeTags: true });
     assert.equal(payload.m_dampingRatio, 0.25);
     assert.equal(Object.hasOwn(payload, "dampingRatio"), false);
 

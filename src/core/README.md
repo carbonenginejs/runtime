@@ -18,7 +18,7 @@ The default SOF is configured to acquire its catalog lazily through the installe
 resource manager and paths. Supplying a preconfigured SOF preserves its setup;
 `sof: null` disables DNA builds. Initialization itself does not fetch the catalog.
 `Fetch` routes DNA to SOF and paths to resMan. For now, one temporary
-`CjsSchema.from` call in that DNA route constructs the emitted type and initializes
+`CjsGraph.from` call in that DNA route constructs the emitted type and initializes
 it; this bridge will move to the new type handlers. The SOF values-building
 methods remain unchanged for service consumers. No extra object copy or second
 initialization is performed, and the null build result remains null. A host must

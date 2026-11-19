@@ -8,7 +8,6 @@ import { CjsGraph } from "../global/graph/CjsGraph.js";
 // pass one (or a factory) only when sound should actually be realized. Without
 // it, the graph runs in Carbon's null-manager/headless mode untouched.
 import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
-import { CjsSchema } from "../blue/schema/CjsSchema.js";
 import { blue } from "../blue/blue.js";
 import { AudGameObjResource } from "./trinity/audio/AudGameObjResource.js";
 import { AudEmitter } from "./trinity/audio/AudEmitter.js";
@@ -509,7 +508,7 @@ export class CjsAudioSystem
         }
         delete values.prefix;
         delete values.attenuationScalingFactor;
-        const emitter = CjsSchema.from("AudEmitter", values);
+        const emitter = CjsGraph.from("AudEmitter", values);
         if (position !== undefined) emitter.SetPosition([ 0, 0, 1 ], [ 0, 1, 0 ], position);
         return this.AdoptEmitter(emitter);
     }

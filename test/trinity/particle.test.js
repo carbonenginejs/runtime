@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import {
   ITr2AttributeGenerator,
   ITr2GenericParticleConstraint,
@@ -183,13 +184,13 @@ test("GPU emitter Setup projects CPU descriptors onto its authored model fields"
   assertVector(emitter.sizes, [2, 3, 4]);
   assertVector(emitter.color2, [0, 0, 1, 1]);
 
-  const exported = CjsSchema.getValues(emitter);
+  const exported = CjsGraph.get(emitter, { full: true, persistOnly: false });
   exported.sizes[0] = 50;
   exported.color2[2] = 50;
   assertVector(emitter.sizes, [2, 3, 4]);
   assertVector(emitter.color2, [0, 0, 1, 1]);
 
-  CjsSchema.setValues(emitter, {
+  CjsGraph.set(emitter, {
     minSpeed: 13,
     sizes: [6, 7, 8],
     color2: [0.25, 0.5, 0.75, 1],

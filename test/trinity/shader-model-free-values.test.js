@@ -32,7 +32,7 @@ test("real Crisis shader records hydrate and retain detached storage without the
   assert.equal(records.length, 4);
   for (const values of records)
   {
-    const parameter = CjsSchema.from(values._type, structuredClone(values));
+    const parameter = CjsGraph.from(values._type, structuredClone(values));
     assert.equal(CjsSchema.getClassName(parameter.constructor), values._type);
     assert.equal(parameter.GetParameterName(), values.name);
     assert.equal("SetValues" in parameter, false);
@@ -71,7 +71,7 @@ test("real authored texture assignment only forwards providers for dynamic resou
 test("real Crisis material hydration retains subscribed lists and native resource notifications", () =>
 {
   assert.equal(effects.length, 1);
-  const effect = CjsSchema.from("Tr2Effect", structuredClone(effects[0]));
+  const effect = CjsGraph.from("Tr2Effect", structuredClone(effects[0]));
   assert.equal(effect.parameters.length, 1);
   assert.equal(effect.resources.length, 3);
   assert.equal("GetValues" in effect, false);
@@ -96,7 +96,7 @@ test("real Crisis material hydration retains subscribed lists and native resourc
   Array.prototype.push.call(resources, resource);
   assert.deepEqual(calls, ["added", "removed"], "Negative control: raw array mutation emits no native list event");
   resources.pop();
-  CjsSchema.setValues(effect, { parameters: effects[0].parameters, resources: effects[0].resources });
+  CjsGraph.set(effect, { parameters: effects[0].parameters, resources: effects[0].resources });
   assert.equal(effect.parameters, parameters);
   assert.equal(effect.resources, resources);
   effect.ClearAllParameters();

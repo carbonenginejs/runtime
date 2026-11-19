@@ -22,12 +22,12 @@ const areaIndices = {Primary: 0, Glass: 1, Sails: 2, Reactor: 3, Darkhull: 4, Ro
 function records()
 {
   const material = new Material(), area = new Area();
-  CjsSchema.setValues(material, {name: "testMaterial", parameters: [
+  CjsGraph.set(material, {name: "testMaterial", parameters: [
     {_type: "EveSOFDataParameter", name: "Paint", value: [1, 2, 3, 4]},
     {_type: "EveSOFDataParameterFloat", name: "Roughness", value: 0.5},
     {_type: "EveSOFDataParameterVector2", name: "Scale", value: [2, 3]}
   ]});
-  CjsSchema.setValues(area, {Primary: {material1: "testMaterial", material2: "paint", colorType: 0}, Turret: {material4: "trim", colorType: 12}});
+  CjsGraph.set(area, {Primary: {material1: "testMaterial", material2: "paint", colorType: 0}, Turret: {material4: "trim", colorType: 12}});
   return {material, area};
 }
 
@@ -137,12 +137,12 @@ test("actual catalog schema copy and export preserve model-free containers and t
 {
   const {data, material, area} = catalog(), copy = new EveSOFData();
   // Existing type-tags option is required for polymorphic base-declared lists.
-  CjsSchema.copy(copy, data, {typeTags: true});
+  CjsGraph.set(copy, CjsGraph.get(data, { full: true, persistOnly: false, typeTags: true }));
   assert.equal(copy.material[0].constructor, Material); assert.notEqual(copy.material[0], material);
   assert.equal(copy.material[0].parameters[2].constructor, Vector2); assert.notEqual(copy.material[0].parameters[2].value, material.parameters[2].value);
   assert.equal(copy.faction[0].areaTypes.constructor, Area); assert.notEqual(copy.faction[0].areaTypes, area);
   assert.equal(copy.faction[0].areaTypes.materials[0].constructor, AreaMaterial); assert.notEqual(copy.faction[0].areaTypes.materials[0], area.materials[0]);
-  const values = CjsSchema.getValues(copy, {}, {refs: true, forceTypeTags: true});
+  const values = CjsGraph.get(copy, { full: true, persistOnly: false, refs: true, forceTypeTags: true });
   assert.deepEqual(values.material[0].parameters[2].value, [2, 3]); assert.equal(values.material[0].parameters[1].value, 0.5);
   assert.equal(values.faction[0].areaTypes.Primary.material1, "testMaterial"); assert.equal(values.faction[0].areaTypes.Primary.colorType, 0);
   assert.deepEqual(Object.keys(values.faction[0].areaTypes).filter(key => !key.startsWith("_")), ["Primary", "Turret"]);

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { DictReader, DictWriter, YamlWriter } from "../../npm/dist/blue/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import "../../npm/dist/trinity/index.js";
@@ -10,8 +11,8 @@ import { Tr2FloatParameter } from "../../npm/dist/trinity/shader/parameter/Tr2Fl
 
 test("a persisted value reaches the typed storage and GetDestination hands out that storage", () =>
 {
-  // A black payload reaches CjsSchema.from as plain values, as CjsBlackFormat.readPayload returns them.
-  const parameter = CjsSchema.from("Tr2FloatParameter", { _type: "Tr2FloatParameter", name: "Glow", value: 2.5 });
+  // A black payload reaches CjsGraph.from as plain values, as CjsBlackFormat.readPayload returns them.
+  const parameter = CjsGraph.from("Tr2FloatParameter", { _type: "Tr2FloatParameter", name: "Glow", value: 2.5 });
   assert.equal(parameter.constructor, Tr2FloatParameter);
   assert.equal(parameter.GetValue(), 2.5);
   const { dest, size } = parameter.GetDestination();

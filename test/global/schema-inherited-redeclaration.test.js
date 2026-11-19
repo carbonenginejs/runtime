@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
-import "../../src/blue/values.js";
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 const be = CjsSchema.exposure;
 
 
@@ -22,7 +22,7 @@ test("a redeclared inherited member keeps every namespace it does not restate", 
     assert.deepEqual(member.jessica, { group: "Lighting", description: "Glow strength" });
     assert.equal(member.name, "glow");
     assert.equal(member.key, "glow");
-    assert.deepEqual(CjsSchema.getValues(new Child(), {}, { persistOnly: true }), { glow: 1 }, "the persist flag survives");
+    assert.deepEqual(CjsGraph.get(new Child(), { full: true, persistOnly: true }), { glow: 1 }, "the persist flag survives");
 });
 
 test("a restated key overrides only that key, and merging reaches through several generations", () =>

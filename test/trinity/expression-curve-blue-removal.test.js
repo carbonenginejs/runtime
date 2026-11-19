@@ -186,7 +186,7 @@ test("warm SOF scalar hydration recompiles changed nonempty source without initi
   const initialProgram = curve._program;
   let initialized = 0;
   t.mock.method(curve,"Initialize",()=>{initialized++;return true;});
-  CjsSchema.setValues(curve,{expression:"time + 5"});
+  CjsGraph.set(curve, {expression:"time + 5"});
     assert.equal(initialized,0);
   assert.equal(curve.GetExpression(),"time + 5");
   assert.equal(new DictWriter().WriteObject(curve,{}, {persistOnly:true}).expression,"time + 5");
@@ -194,15 +194,15 @@ test("warm SOF scalar hydration recompiles changed nonempty source without initi
   assert.equal(curve.GetValue(2),7);
   assert.notEqual(curve._program,initialProgram);
   const warmProgram=curve._program;
-  CjsSchema.setValues(curve,{expression:"("});
+  CjsGraph.set(curve, {expression:"("});
   assert.equal(curve.GetValue(2),7,"invalid warm source preserves the last valid program");
   assert.equal(curve._program,warmProgram);
   assert.equal(curve.GetExpression(),"(","failed lazy compilation does not rewrite persisted source");
   assert.equal(curve._compiledSource,"time + 5");
-  CjsSchema.setValues(curve,{expression:""});
+  CjsGraph.set(curve, {expression:""});
   assert.equal(curve.GetValue(2),0);
   assert.equal(curve._program,warmProgram);
-  CjsSchema.setValues(curve,{expression:"time + 9"});
+  CjsGraph.set(curve, {expression:"time + 9"});
   assert.equal(curve.GetValue(2),11);
   assert.equal(initialized,0);
 });
@@ -214,7 +214,7 @@ test("warm SOF vector hydration tracks each successful source while empty and in
   const oldPrograms=curve._programs.slice();
   let initialized=0;
   t.mock.method(curve,"Initialize",()=>{initialized++;return true;});
-  CjsSchema.setValues(curve,{expressionX:"time + 5",expressionY:"",expressionZ:"("});
+  CjsGraph.set(curve, {expressionX:"time + 5",expressionY:"",expressionZ:"("});
     assert.equal(initialized,0);
   assert.deepEqual(curve._programs,oldPrograms,"stored hydration bypasses live setters");
   const written=new DictWriter().WriteObject(curve,{}, {persistOnly:true});
@@ -223,7 +223,7 @@ test("warm SOF vector hydration tracks each successful source while empty and in
   assert.notEqual(curve._programs[0],oldPrograms[0]);
   assert.equal(curve._programs[1],oldPrograms[1]);assert.equal(curve._programs[2],oldPrograms[2]);
   assert.deepEqual(curve._compiledSources,["time + 5","2","3"]);
-  CjsSchema.setValues(curve,{expressionX:"",expressionY:"time + 8",expressionZ:"4"});
+  CjsGraph.set(curve, {expressionX:"",expressionY:"time + 8",expressionZ:"4"});
   assert.deepEqual(Array.from(curve.Update(2,new Float32Array(4))),[7,10,4,0]);
   assert.equal(initialized,0);
 });

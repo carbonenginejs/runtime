@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { EveSOF, CjsSofLibraryBuilder } from "../../../npm/dist/sof/index.js";
 import { BeObjectMetadata } from "../../../npm/dist/blue/services/BlueObjectMetadata.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { EveSpaceObjectDecal } from "../../../npm/dist/trinity/index.js";
 
 const dna = "hull:faction:race";
@@ -126,7 +126,7 @@ test("decal origin metadata hydrates without a member and stamp-only edits retur
   sof.dataMgr.SetData(data);
   const values = await sof.BuildValuesFromDNA(dna);
   const decal = new EveSpaceObjectDecal();
-  assert.equal(CjsSchema.setValues(decal, { __bluemetadata__: values.decals[0].__bluemetadata__ }, { returnBoolean: true }), false);
+  assert.equal((CjsGraph.set(decal, { __bluemetadata__: values.decals[0].__bluemetadata__ }) !== false), false);
   assert.equal(BeObjectMetadata.Get(decal, "sof_source_id"), values.decals[0].__bluemetadata__.sof_source_id);
   assert.equal(Object.hasOwn(decal, "__bluemetadata__"), false, "metadata lives in the table, not on the object");
   assert.equal(Object.hasOwn(decal, "sof_source_id"), false);

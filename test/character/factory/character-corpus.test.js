@@ -16,6 +16,7 @@ import { CjsCharacterFactory, CjsCharacterLibraryConfiguration, CjsCharacterLibr
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { CjsCharacterYamlFormat } from "../../../npm/dist/resource/formats/character/index.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
@@ -152,27 +153,27 @@ test("the character readers and the factory keep every field of a real build", {
     library.Initialize({ resMan });
     CjsCharacterFactory.registerObjectBuilders(resMan);
     const files = suffix => index.map(line => line.slice(0, line.indexOf(","))).filter(path => path.endsWith(suffix)).sort();
-    const emptyOf = name => CjsSchema.getValues(new (CjsSchema.getConstructor(name))());
+    const emptyOf = name => CjsGraph.get(new (CjsSchema.getConstructor(name))(), { full: true, persistOnly: false });
     const failures = [];
 
     // metadata.yaml: weighted occlusions (`#2.0`) included, every list entry as written.
     const metadataEmpty = emptyOf("paperDoll.AvatarPartMetaData");
     for (const path of Sample(files("/metadata.yaml"), METADATA))
     {
-        const raw = await Raw(path), values = CjsSchema.getValues(await library.FetchAvatarPartMetaData(path));
+        const raw = await Raw(path), values = CjsGraph.get(await library.FetchAvatarPartMetaData(path), { full: true, persistOnly: false });
         failures.push(...CompareModifiers(path, raw, values), ...Compare(path, "paperDoll.AvatarPartMetaData", raw, values, metadataEmpty));
     }
 
     // .proj
     const decalEmpty = emptyOf("paperDoll.ProjectedDecal");
     for (const path of files(".proj"))
-        failures.push(...Compare(path, "paperDoll.ProjectedDecal", await Raw(path), CjsSchema.getValues(await library.FetchProjectedDecal(path)), decalEmpty));
+        failures.push(...Compare(path, "paperDoll.ProjectedDecal", await Raw(path), CjsGraph.get(await library.FetchProjectedDecal(path), { full: true, persistOnly: false }), decalEmpty));
 
     // .type: a tuple, one item per slot.
     const slots = CjsCharacterLibraryConfiguration.kinds.types.slots;
     for (const path of Sample(files(".type"), TYPES))
     {
-        const raw = await Raw(path), values = CjsSchema.getValues(await library.FetchType(path));
+        const raw = await Raw(path), values = CjsGraph.get(await library.FetchType(path), { full: true, persistOnly: false });
         if (!Array.isArray(raw) || raw.length > slots.length) { failures.push(path + ": " + JSON.stringify(raw) + " has items no slot reads"); continue; }
         raw.forEach((value, i) =>
         {
@@ -200,9 +201,9 @@ test("the character readers and the factory keep every field of a real build", {
         raw.forEach((entry, i) =>
         {
             const label = path + " [" + i + "] " + entry.path;
-            failures.push(...Compare(label, "CjsCharacterRecipeModifier", entry, CjsSchema.getValues(recipe.modifiers[i]), modifierEmpty, lists));
+            failures.push(...Compare(label, "CjsCharacterRecipeModifier", entry, CjsGraph.get(recipe.modifiers[i], { full: true, persistOnly: false }), modifierEmpty, lists));
             const kept = { ...modifierEmpty, ...dna.modifiers[i] };
-            for (const [ field, value ] of Object.entries(CjsSchema.getValues(recipe.modifiers[i])))
+            for (const [ field, value ] of Object.entries(CjsGraph.get(recipe.modifiers[i], { full: true, persistOnly: false })))
                 if (JSON.stringify(kept[field]) !== JSON.stringify(value)) failures.push(label + ": the DNA does not keep " + field);
         });
     }

@@ -2,7 +2,6 @@
 // json outputs are the read objects' values, and inspect reports the header and string tables.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import "../../../../../npm/dist/blue/values.js";
 import "../../../../../npm/dist/blue/exposure/BlueClasses.js";
 import { CjsSchema } from "../../../../../npm/dist/blue/schema/CjsSchema.js";
 import { CjsBlackFormat } from "../../../../../npm/dist/blue/formats/black/index.js";

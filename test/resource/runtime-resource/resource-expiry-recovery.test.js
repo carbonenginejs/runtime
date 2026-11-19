@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { blue, BlueResMan, MotherLode } from "../../../npm/dist/blue/index.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { TriGeometryRes, TriGrannyRes } from "../../../npm/dist/resource/index.js";
 import { Tr2SkinnedModel } from "../../../npm/dist/character/trinity/trinityCore/Tr2SkinnedModel.js";
 import { Tr2GrannyAnimation } from "../../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
@@ -87,7 +87,7 @@ function harness(t, make = () => new TriGeometryRes())
 /** Schema values with the live resource slot taken out: the slot is what expires. */
 function values(owner, slot)
 {
-  const out = CjsSchema.getValues(owner, {}, { persistOnly: true });
+  const out = CjsGraph.get(owner, { full: true, persistOnly: true });
   delete out[slot];
   return JSON.parse(JSON.stringify(out));
 }

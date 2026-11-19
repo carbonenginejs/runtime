@@ -317,7 +317,7 @@ function checkEvents(root, values, path)
   else events.from.same++;
 
   // set, unchanged: neither side should tell anyone anything.
-  const quietOld = traced(() => CjsSchema.setValues(oldBuilt, values, { reuseObjects: true }));
+  const quietOld = traced(() => CjsGraph.set(oldBuilt, values, { reuseObjects: true }));
   const quietNew = traced(() => CjsGraph.set(newBuilt, values));
   const quietDiff = mismatches(quietOld, quietNew);
   if (quietDiff.length) { events.setSame.differ++; for (const key of quietDiff) note(events.setSame, key, path); }
@@ -327,7 +327,7 @@ function checkEvents(root, values, path)
   try
   {
     const moved = bump(values);
-    const changedOld = traced(() => CjsSchema.setValues(oldBuilt, moved, { reuseObjects: true }));
+    const changedOld = traced(() => CjsGraph.set(oldBuilt, moved, { reuseObjects: true }));
     const changedNew = traced(() => CjsGraph.set(newBuilt, moved));
     const changedDiff = mismatches(changedOld, changedNew);
     if (changedDiff.length) { events.setChanged.differ++; for (const key of changedDiff) note(events.setChanged, key, path); }
@@ -376,7 +376,7 @@ for (let index = shard; index < wanted.length; index += shards)
 
   stats.files++;
   let values;
-  try { values = CjsSchema.getValues(root, {}, reading); }
+  try { values = CjsGraph.get(root, { full: true, persistOnly: false, ...reading }); }
   catch (error) { note(stats.get, `oldGetThrew ${String(error.message).slice(0, 80)}`, path); continue; }
 
   currentPath = path;

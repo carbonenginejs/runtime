@@ -65,6 +65,8 @@ const files = wanted.filter((path, index) => index % every === 0);
 const reading = { persistOnly: true, typeTags: true, full: true };
 const events = { skipEvents: true };
 const quiet = { notify: false, markDirty: false, reuseObjects: true };
+// The old values path for these options: Blue's dictionary reader with live lists, telling no one.
+const readQuiet = (target, values) => new DictReader({ ...quiet, liveLists: true }).ReadInto(target, values, null);
 const rows = [];
 
 for (const path of files)
@@ -76,7 +78,7 @@ for (const path of files)
     const bytes = new Uint8Array(await response.arrayBuffer());
     const root = readBlack(bytes);
     if (!root || typeof root !== "object") continue;
-    const values = CjsSchema.getValues(root, {}, reading);
+    const values = CjsGraph.get(root, { full: true, persistOnly: false, ...reading });
     rows.push({
       root, values,
       newTarget: CjsGraph.from(null, values, events),
@@ -88,8 +90,8 @@ for (const path of files)
 }
 
 const passes = {
-  get: [ row => CjsSchema.getValues(row.root, {}, reading), row => CjsGraph.get(row.root, process.env.BENCH_SKIP ? { persistOnly: true, typeTags: true } : reading) ],
-  set: [ row => CjsSchema.setValues(row.oldTarget, row.values, quiet), row => CjsGraph.set(row.newTarget, row.values, events) ],
+  get: [ row => CjsGraph.get(row.root, { full: true, persistOnly: false, ...reading }), row => CjsGraph.get(row.root, process.env.BENCH_SKIP ? { persistOnly: true, typeTags: true } : reading) ],
+  set: [ row => readQuiet(row.oldTarget, row.values), row => CjsGraph.set(row.newTarget, row.values, events) ],
   from: [ row => new DictReader({ initialize: false }).CreateObject(row.values, row.root.constructor), row => CjsGraph.from(null, row.values, events) ],
   copy: [ row => new Copier().CopyTo(row.root, row.copyOld), row => CjsGraph.copy(row.root, row.copyNew) ]
 };

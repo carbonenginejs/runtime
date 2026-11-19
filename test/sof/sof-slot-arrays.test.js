@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { DictReader, DictWriter } from "../../npm/dist/blue/index.js";
 import { CjsGraphFormat } from "../../npm/dist/blue/formats/graph/index.js";
 import { EveSOFDataArea } from "../../npm/dist/sof/shared/EveSOFDataArea.js";
@@ -51,7 +52,7 @@ const memberKeys = record => Object.keys(record).filter(key => !key.startsWith("
 
 /** The three exports: values, persisted Blue dictionary and graph wire. */
 const exports = instance => ({
-  values: CjsSchema.getValues(instance),
+  values: CjsGraph.get(instance, { full: true, persistOnly: false }),
   dict: new DictWriter().WriteObject(instance, {}, { persistOnly: true }),
   graph: JSON.parse(new TextDecoder().decode(CjsGraphFormat.write(instance))).root
 });
@@ -96,7 +97,7 @@ test(`${CjsSchema.getClassName(Class)} reads each slot name back to its index`, 
   {
     const viaReader = new DictReader({ declarations: true }).CreateObject({ _type: className, [name]: bag() });
     const viaValues = new Class();
-    CjsSchema.setValues(viaValues, { [name]: bag() });
+    CjsGraph.set(viaValues, { [name]: bag() });
     for (const instance of [ viaReader, viaValues ])
     {
       assert.notEqual(instance[key][index], null, name);

@@ -8,6 +8,7 @@ import * as trinity from "../../npm/dist/trinity/index.js";
 import { Fixture, u32 } from "../support/blackFixture.js";
 import { readBlack } from "../support/blackReader.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import {
@@ -275,7 +276,7 @@ test("spline tunnel debug output preserves Carbon transform order and option gat
 
 test("BehaviorGroup hydrates notified behavior lists and regenerates authored agents", () =>
 {
-  const group = CjsSchema.from("BehaviorGroup", {
+  const group = CjsGraph.from("BehaviorGroup", {
     count: 3, behaviors: [{ _type: "ProcessLifetime" }]
   });
   group.behaviors = new BlueList(ProcessLifetime);

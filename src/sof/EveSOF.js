@@ -9,6 +9,7 @@ import { GenerateBoosterLightPhase } from "#utils/boosterLightPhase";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOF_Blue.cpp
 import { CjsSchema, meta, type } from "#schema";
+import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
@@ -1039,7 +1040,7 @@ export class EveSOF extends IRoot
    * @param {string} dnaString Modular hull DNA.
    * @param {number} partTag Value coerced and validated as a uint32 part tag.
    * @param {ArrayLike<number>} [transform] Placement matrix; defaults to identity.
-   * @param {object} [options={}] Layout/projection options; hydration and registry options are forwarded to SetValues.
+   * @param {object} [options={}] Layout/projection options; hydration and registry options are forwarded to the graph's set.
    * @returns {Promise<boolean>} Whether the composed values were applied.
    * @throws {TypeError|RangeError} If the owner, part tag or transform is invalid; downstream build and hydration errors also propagate.
    * @carbon
@@ -1067,7 +1068,7 @@ export class EveSOF extends IRoot
   {
     const isModel = owner != null && CjsSchema.getConstructor(CjsSchema.getClassName(owner.constructor)) === owner.constructor;
     const source = isModel
-      ? CjsSchema.getValues(owner, {}, { refs: true, forceTypeTags: true })
+      ? CjsGraph.get(owner, { full: true, persistOnly: false, refs: true, forceTypeTags: true })
       : owner;
     const values = this._BuildChildValues(source, dnaString, partTag, transform, options);
     if (!values) return false;
@@ -1076,7 +1077,7 @@ export class EveSOF extends IRoot
     if (isModel)
     {
       const hydrationOptions = options?.hydration ?? {};
-      CjsSchema.setValues(owner, values, Object.hasOwn(options ?? {}, "registry")
+      CjsGraph.set(owner, values, Object.hasOwn(options ?? {}, "registry")
         ? { ...hydrationOptions, registry: options.registry }
         : hydrationOptions);
     }
@@ -1166,8 +1167,7 @@ export class EveSOF extends IRoot
    * The factory never fetches, never parses index or file formats, and never
    * touches the network.
    *
-   * (`Create`, not `from` - CjsSchema.from is the schema hydration contract
-   * and keeps its signature.)
+   * (`Create`, not `from` - CjsGraph.from is the graph's construction door.)
    */
   static async Create({ data, resFileIndex } = {})
   {

@@ -2017,7 +2017,7 @@ export class BlueResMan
       const hydrated = typeof Target.fromYAML === "function"
         ? Target.fromYAML(copy, context)
         : typeof Target.from === "function" ? Target.from(copy)
-        : CjsSchema.from(CjsSchema.getClassName(Target), copy);
+        : CjsGraph.from(Target, copy);
       if (hydrated && typeof hydrated.then === "function")
       {
         throw new TypeError("Extension target hydration must be synchronous.");

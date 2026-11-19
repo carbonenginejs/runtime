@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { CjsPaperDollDefinition, PaperDollTarget } from "../../../npm/dist/character/index.js";
 
 test("component fields are independent engine inputs and schema notification only dirties", () =>
@@ -15,13 +15,13 @@ test("component fields are independent engine inputs and schema notification onl
 
     component.customColors = true;
     const color = component.color1;
-    CjsSchema.setValues(component, { palette: "authored" });
+    CjsGraph.set(component, { palette: "authored" });
     assert.equal(component.IsDirty(), true);
     assert.equal(component.customColors, true, "notification applies no palette convenience");
     assert.strictEqual(component.color1, color);
     assert.equal(component.color1[0], .5);
     component.ClearDirty();
-    CjsSchema.setValues(component, { palette: "authored" });
+    CjsGraph.set(component, { palette: "authored" });
     assert.equal(component.IsDirty(), false, "an equal schema write does not rebuild");
 });
 
@@ -65,11 +65,11 @@ test("archetype notifications distinguish foundation and shape inputs", () =>
 {
     const component = new CjsPaperDollDefinition().archetype;
     component.ClearDirty();
-    CjsSchema.setValues(component, { strength: .5 });
+    CjsGraph.set(component, { strength: .5 });
     assert.equal(component.IsDirty(), true);
     assert.equal(component.IsFoundationDirty(), false);
     component.ClearDirty();
-    CjsSchema.setValues(component, { option: "foundation-input" });
+    CjsGraph.set(component, { option: "foundation-input" });
     assert.equal(component.IsDirty(), true);
     assert.equal(component.IsFoundationDirty(), true);
 });

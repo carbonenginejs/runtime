@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {CjsSchema} from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import {BehaviorGroup,EveChildBehaviorSystem,EveUpdateContext,TriDevice, trinity} from "../../npm/dist/trinity/index.js";
 import {CjsBlackFormat} from "../../npm/dist/blue/formats/black/index.js";
 
@@ -32,7 +32,7 @@ for(const [key,label,authoredScale,authoredCounts] of [["CJS_MATIGU_BOIDS","exte
     t.mock.method(Math,"random",()=>0.41);
     for(const values of groups){
       // Geometry loading is independent of the authored behavior graph.
-      const group=CjsSchema.from(values._type,{...values,mesh:null}),system=new EveChildBehaviorSystem();
+      const group=CjsGraph.from(values._type, {...values,mesh:null}),system=new EveChildBehaviorSystem();
       system.behaviorGroups=[group];const context=new EveUpdateContext();context.SetTime(10000000);
       for(let frame=1;frame<=120;frame++){
         const positions=group.GetAgents().map(agent=>[...agent.position]);

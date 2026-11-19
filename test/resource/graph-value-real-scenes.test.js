@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import * as graph from "../../src/global/graph/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/CjsSchema.js";
+import { CjsGraph as DistGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 // Scene construction registers device resources; no device or GPU is created by this import.
@@ -31,6 +32,8 @@ const fixtures = [
 const family = [ EveSpaceScene, Tr2Effect, Tr2ConstantEffectParameter, TriTextureParameter ];
 const persistOnly = { persistOnly: true };
 const quiet = { notify: false, markDirty: false, reuseObjects: true, persistOnly: true };
+// The old values path for these options: Blue's dictionary reader with live lists, telling no one.
+const readQuiet = (target, values) => new DictReader({ ...quiet, liveLists: true }).ReadInto(target, values, null);
 
 /** Actual persistent declaration rows, kept outside the independent graph package. */
 function persisted(ctor)
@@ -165,10 +168,10 @@ test("graph operations match DictWriter and DictReader on the exact-build scenes
     const compiled = performance.now();
 
     for (const tags of [ {}, { typeTags: true }, { forceTypeTags: true } ])
-      assert.deepEqual(CjsGraph.get(scene, { allowedOrigins: ClassInfo.typedOrigins, ...tags }), CjsSchema.getValues(scene, {}, { ...persistOnly, ...tags }));
+      assert.deepEqual(CjsGraph.get(scene, { allowedOrigins: ClassInfo.typedOrigins, ...tags }), DistGraph.get(scene, { full: true, persistOnly: false, ...persistOnly, ...tags }));
 
     // from: the same graph as the Black reader's, and as DictReader's from the same values.
-    const tagged = CjsSchema.getValues(scene, {}, { ...persistOnly, typeTags: true });
+    const tagged = DistGraph.get(scene, { full: true, persistOnly: false, ...persistOnly, typeTags: true });
     assert.deepEqual(CjsGraph.get(scene, { allowedOrigins: ClassInfo.typedOrigins, typeTags: true }), tagged);
     const built = CjsGraph.from(null, tagged, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true });
     const old = new DictReader({ initialize: false }).CreateObject(tagged, EveSpaceScene);
@@ -184,7 +187,7 @@ test("graph operations match DictWriter and DictReader on the exact-build scenes
 
     // An unchanged set changes nothing, and reports it, as the old path does.
     assert.equal(CjsGraph.set(built, tagged, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true }), false);
-    assert.equal(CjsSchema.setValues(old, tagged, quiet).size, 0);
+    assert.equal(readQuiet(old, tagged).size, 0);
     assertSameGraph(built, scene);
 
     // A changed set records the same members the old path names, nested and listed.
@@ -204,7 +207,7 @@ test("graph operations match DictWriter and DictReader on the exact-build scenes
     assert.equal(effect.resources.length, 2);
     assert.equal(CjsGraph.set(built, { backgroundEffect: { effectFilePath: "res:/changed.fx" } }, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true }), false);
 
-    const oldChanged = CjsSchema.setValues(old, { fogStart: old.fogStart + 1, ambientColor: [ 0.25, 0.5, 0.75, 1 ] }, quiet);
+    const oldChanged = readQuiet(old, { fogStart: old.fogStart + 1, ambientColor: [ 0.25, 0.5, 0.75, 1 ] });
     assert.deepEqual([ ...oldChanged ].sort(), [ "ambientColor", "fogStart" ]);
 
     // Presets.
@@ -223,7 +226,7 @@ test("graph operations match DictWriter and DictReader on the exact-build scenes
   for (const [ name, hash ] of fixtures)
   {
     const scene = read(name, hash);
-    const values = CjsSchema.getValues(scene, {}, { ...persistOnly, typeTags: true });
+    const values = DistGraph.get(scene, { full: true, persistOnly: false, ...persistOnly, typeTags: true });
     const options = { typeTags: true };
     const quietReader = { initialize: false };
     const newTarget = CjsGraph.from(null, values, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true }), oldTarget = new DictReader(quietReader).CreateObject(values, EveSpaceScene);
@@ -231,12 +234,12 @@ test("graph operations match DictWriter and DictReader on the exact-build scenes
     const change = {};
 
     const rows = measure([
-      [ "get", () => CjsSchema.getValues(scene, {}, { ...persistOnly, typeTags: true }), () => CjsGraph.get(scene, { allowedOrigins: ClassInfo.typedOrigins, ...options }) ],
+      [ "get", () => DistGraph.get(scene, { full: true, persistOnly: false, ...persistOnly, typeTags: true }), () => CjsGraph.get(scene, { allowedOrigins: ClassInfo.typedOrigins, ...options }) ],
       // The effect subtree, 10 of the 11 objects: each EveSpaceScene stays alive through TriDevice.RegisterResource.
       [ "from", () => new DictReader(quietReader).CreateObject(values.backgroundEffect, Tr2Effect), () => CjsGraph.from(Tr2Effect, values.backgroundEffect, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true }) ],
-      [ "set unchanged", () => CjsSchema.setValues(oldTarget, values, quiet), () => CjsGraph.set(newTarget, values, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true }) ],
+      [ "set unchanged", () => readQuiet(oldTarget, values), () => CjsGraph.set(newTarget, values, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true }) ],
       [ "set one changed member",
-        () => { change.fogStart = (flip = !flip) ? 1 : 2; return CjsSchema.setValues(oldTarget, change, quiet); },
+        () => { change.fogStart = (flip = !flip) ? 1 : 2; return readQuiet(oldTarget, change); },
         () => { change.fogStart = (flip = !flip) ? 1 : 2; return CjsGraph.set(newTarget, change, { allowedOrigins: ClassInfo.typedOrigins, skipEvents: true }); } ]
     ]);
     context.diagnostic(JSON.stringify({ scene: name, node: process.version, iterations: 200, batches: 30, objects: 11, rows }));

@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { CjsSchema, type } from "#schema";
+import { CjsSchema } from "#schema";
 import { resolveHydrationAdapter } from "#schema/hydration";
 import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
 // The reader asks Blue's class registry (BeClasses) for each class, as Carbon's does; importing
 // BlueClasses runs BlueClasses.initialize(), which installs it.
 import "../../src/blue/exposure/BlueClasses.js";
 
-// Declared classes without their own SetValues populate through the schema.
+// Declared classes without their own SetValues populate through the graph's set.
 // The reader supplies ctx.declared from class registration; undeclared caller
 // classes retain raw assignment.
 
@@ -37,21 +37,6 @@ function declareBaseless(persist = false)
   return Fixture;
 }
 
-function declareParent(Child)
-{
-  const Parent = class
-  {
-    child = null;
-    children = [];
-    byName = new Map();
-  };
-  CjsSchema.decorateField(Parent, "child", type.rootRef(Child.name));
-  CjsSchema.decorateField(Parent, "children", type.list({ kind: "rootRef", className: Child.name }));
-  CjsSchema.decorateField(Parent, "byName", type.map(Child.name));
-  CjsSchema.define(Parent, { name: `HydrationParent${next++}` });
-  return Parent;
-}
-
 // What a raw Object.assign would have left behind instead.
 function assertPopulatedThroughSchema(thing)
 {
@@ -60,17 +45,18 @@ function assertPopulatedThroughSchema(thing)
   assert.deepEqual(Array.from(thing.position), [ 1, 2, 3 ]);
 }
 
-test("a declared class with no SetValues populates through the schema", () =>
+test("a declared class with no SetValues populates through the graph", () =>
 {
-  const Fixture = declareBaseless();
+  const Fixture = declareBaseless(true);
   const thing = new Fixture();
   const before = thing.position;
 
   assert.equal(typeof thing.SetValues, "undefined");
-  resolveHydrationAdapter().applyValues(thing, { position: [ 1, 2, 3 ], derived: "nope", stray: 1 }, { declared: true });
+  resolveHydrationAdapter().applyValues(thing, { position: [ 1, 2, 3 ], derived: "nope" }, { declared: true });
 
   assertPopulatedThroughSchema(thing);
   assert.equal(thing.position, before, "coerced in place, keeping the buffer");
+  assert.throws(() => resolveHydrationAdapter().applyValues(thing, { stray: 1 }, { declared: true }), /Unknown graph member/);
   assert.equal(Object.hasOwn(thing, "stray"), false, "undeclared keys are not assigned");
 });
 
@@ -102,46 +88,4 @@ test("YamlReader uses persisted declarations without the hydration adapter", () 
 test("YamlReader requires a registered class instead of falling back to raw assignment", () =>
 {
   assert.throws(() => new YamlReader().CreateObjectFromString("type: UnregisteredHydrationCaller\nlabel: kept\n"));
-});
-
-test("a declared reference field assigns a non-plain object as the reference", () =>
-{
-  const Child = declareBaseless();
-  const Parent = declareParent(Child);
-  const shared = new Child();
-  const parent = new Parent();
-
-  CjsSchema.setValues(parent, { child: shared, children: [ shared ], byName: new Map([ [ "a", shared ] ]) });
-
-  assert.equal(parent.child, shared, "singular: the same instance, not a copy");
-  assert.equal(parent.children[0], shared, "list items stay references");
-  assert.equal(parent.byName.get("a"), shared, "Map values stay references, not flattened");
-});
-
-test("a plain bag in a reference field is imported by value, never aliased", () =>
-{
-  const Child = declareBaseless();
-  const Parent = declareParent(Child);
-  const bag = { note: "plain" };
-  const parent = new Parent();
-
-  CjsSchema.setValues(parent, { child: bag, children: [ bag ] });
-
-  assert.notEqual(parent.child, bag, "a plain bag is data, so it is copied");
-  assert.deepEqual(parent.child, bag);
-  assert.notEqual(parent.children[0], bag);
-});
-
-test("a field that does not hold references copies a non-plain value", () =>
-{
-  const Child = declareBaseless();
-  const Holder = class { payload = null; };
-  CjsSchema.decorateField(Holder, "payload", type.unknown);
-  CjsSchema.define(Holder, { name: `HydrationHolder${next++}` });
-
-  const live = new Child();
-  const holder = new Holder();
-  CjsSchema.setValues(holder, { payload: live });
-
-  assert.notEqual(holder.payload, live, "the declared type is not a reference, so nothing is aliased");
 });

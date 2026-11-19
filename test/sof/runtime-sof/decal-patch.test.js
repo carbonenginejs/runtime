@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { DictReader } from "../../../npm/dist/blue/formats/graph/DictReader.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { BeObjectMetadata } from "../../../npm/dist/blue/services/BlueObjectMetadata.js";
 import { EveShip2, EveChildContainer } from "../../../npm/dist/trinity/index.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
 
 const manager = composeStubResMan();
-// EveShip2 carries no values methods of ours: the editor
-// patch goes through the values service, with the decal scope supplied here.
+// EveShip2 carries no values methods of ours. The editor patch is the old reader's lists: "patch" mode,
+// which the graph does not have yet (graph plan row 9); default values go through the graph's set.
 const patch = { lists: "patch", listPatchKeys: { decals: "sof_source_id" } };
-const SetShipValues = (ship, values, options = {}) => CjsSchema.setValues(ship, values, { ...options, returnBoolean: true });
+const SetShipValues = (ship, values, options = {}) => options.lists === "patch"
+  ? new DictReader({ ...options, liveLists: true }).ReadInto(ship, values, null).size > 0
+  : CjsGraph.set(ship, values) !== false;
 
 async function Fixture()
 {
@@ -34,7 +37,7 @@ async function Fixture()
     decal.decalEffect.parameters = [{ _type: "Tr2FloatParameter", name: "Amount", value: 0.1 }];
     decal.decalEffect.resources = [{ _type: "TriTextureParameter", name: "Map", resourcePath: "res:/texture.dds" }];
   }
-  const ship = CjsSchema.from("EveShip2", { decals: values.decals });
+  const ship = CjsGraph.from("EveShip2", { decals: values.decals });
   const vfx = new EveChildContainer(), child = new EveChildContainer();
   vfx.SetOwner(ship);
   vfx.objects.push(child);

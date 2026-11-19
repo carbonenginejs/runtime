@@ -1941,7 +1941,7 @@ export class Tr2Effect extends Tr2Material
       }
       const { type, Type, _type, ...fields } = value;
       const parameter = new ExplicitClass();
-      CjsSchema.setValues(parameter, fields);
+      CjsGraph.set(parameter, fields);
       if (name && !getNamedValue(parameter))
       {
         parameter.name = String(name);

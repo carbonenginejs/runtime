@@ -11,6 +11,7 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { UpdateContext, FixedFrustum } from "../support/eveUpdateContext.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { Tr2GrannyAnimation } from "../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
 import {
@@ -566,7 +567,7 @@ test("EveSpaceObject2 owns the Carbon controller graph and mesh alias", () =>
   assert.equal(meshLod.key, "mesh");
   assert.equal(meshLod.edit.persist, true);
   assert.equal(CjsSchema.getDefaults(EveSpaceObject2).mesh, null);
-  CjsSchema.setValues(object, { meshLod: null });
+  CjsGraph.set(object, { meshLod: null });
   assert.equal(object.mesh, null);
 
   assert.deepEqual(object.GetControllerVariables(), {

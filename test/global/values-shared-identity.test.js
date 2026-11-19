@@ -4,6 +4,7 @@ import test from "node:test";
 import { blue } from "../../npm/dist/blue/index.js";
 import { DictWriter } from "../../npm/dist/blue/formats/graph/DictWriter.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import "../../npm/dist/trinity/index.js";
 import "../../npm/dist/audio/index.js";
 import { composeStubResMan } from "../support/stubResMan.js";
@@ -29,24 +30,24 @@ function census(root)
 
 test("a binding's source and destination survive a round trip as the graph's own objects", { skip: distSkip }, () =>
 {
-  const curve = CjsSchema.from("Tr2CurveScalar", { name: "source" });
-  const target = CjsSchema.from("Tr2CurveScalar", { name: "target" });
-  const binding = CjsSchema.from("TriValueBinding", { name: "binding" });
+  const curve = CjsGraph.from("Tr2CurveScalar", { name: "source" });
+  const target = CjsGraph.from("Tr2CurveScalar", { name: "target" });
+  const binding = CjsGraph.from("TriValueBinding", { name: "binding" });
   binding.sourceObject = curve;
   binding.destinationObject = target;
-  const set = CjsSchema.from("TriCurveSet", { name: "set" });
+  const set = CjsGraph.from("TriCurveSet", { name: "set" });
   set.curves.Append(curve);
   set.curves.Append(target);
   set.bindings.Append(binding);
 
-  const values = CjsSchema.getValues(set, {}, { typeTags: true });
-  const back = CjsSchema.from("TriCurveSet", values);
+  const values = CjsGraph.get(set, { full: true, persistOnly: false, typeTags: true });
+  const back = CjsGraph.from("TriCurveSet", values);
   const [ source, destination ] = back.curves;
   assert.equal(back.bindings[0].sourceObject, source, "the binding reads the curve in the set, not a copy");
   assert.equal(back.bindings[0].destinationObject, destination);
 
   // The flat copy splits them: that is what refs: false asks for.
-  const flat = CjsSchema.from("TriCurveSet", CjsSchema.getValues(set, {}, { typeTags: true, refs: false }));
+  const flat = CjsGraph.from("TriCurveSet", CjsGraph.get(set, { full: true, persistOnly: false, typeTags: true, refs: false }));
   assert.notEqual(flat.bindings[0].sourceObject, flat.curves[0]);
 });
 
@@ -67,18 +68,18 @@ test("the mdeha01 hangar exports each object once and reloads with its sharing i
   const stub = composeStubResMan();
   try
   {
-    const root = CjsSchema.from(values._type, values);
+    const root = CjsGraph.from(values._type, values);
     const before = census(root);
 
     // (a) Measured 2026-10-11, build 3599281: 36,842 objects, 7,949 shared,
     // 13.95 MB exported. The flat copy of the same graph computes to 26.8 MB
     // with bare resources, and passed 12 GB with real ones.
-    const out = CjsSchema.getValues(root, {}, { typeTags: true });
+    const out = CjsGraph.get(root, { full: true, persistOnly: false, typeTags: true });
     const bytes = JSON.stringify(out).length;
     assert.ok(bytes < 4 * JSON.stringify(values).length, `export is ${bytes} bytes`);
 
     // (b) The reload has the same objects and the same sharing.
-    const back = CjsSchema.from(CjsSchema.getClassName(root.constructor), out);
+    const back = CjsGraph.from(CjsSchema.getClassName(root.constructor), out);
     const after = census(back);
     assert.equal(after.distinct, before.distinct, "no object was split into copies");
     assert.equal(after.shared, before.shared, "every shared object is still shared");

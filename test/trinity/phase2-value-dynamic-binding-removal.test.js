@@ -60,7 +60,7 @@ test("dynamic declarations keep weak members and live validity properties in nat
   assert.equal(binding.isSourceValid, false, "property recomputes lifetime instead of exposing stale cached validity");
   assert.throws(() => { binding.isSourceValid = true; }, TypeError);
   // Exporting a binding reads its stored members; the endpoints were instance accessors and made it throw.
-  assert.doesNotThrow(() => CjsSchema.getValues(new Tr2DynamicBinding()));
+  assert.doesNotThrow(() => CjsGraph.get(new Tr2DynamicBinding(), { full: true, persistOnly: false }));
 });
 
 test("declared value-binding graph copies shared endpoint identity and rebuilds its plan", () =>

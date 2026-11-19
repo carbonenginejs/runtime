@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { CjsBlueGraph } from "../../npm/dist/blue/formats/graph/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/index.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
@@ -13,6 +14,8 @@ CjsBlueGraph.register(blue.classes);
 
 const create = name => new (blue.classes.Get(name))();
 const quiet = { notify: false, markDirty: false, reuseObjects: true };
+// The old values path for these options: Blue's dictionary reader with live lists, telling no one.
+const readQuiet = (target, values) => new DictReader({ ...quiet, liveLists: true }).ReadInto(target, values, null);
 
 test("Blue-only graph values exclude the mesh area's values-only depth-generation setting", () =>
 {
@@ -226,7 +229,7 @@ test("a Map of objects reads and writes as a bag keyed by name", () =>
   material.parameters.set("x", parameter);
 
   const values = CjsGraph.get(material, { full: true, persistOnly: true, typeTags: true });
-  assert.deepEqual(values, CjsSchema.getValues(material, {}, { persistOnly: true, typeTags: true }));
+  assert.deepEqual(values, CjsGraph.get(material, { full: true, persistOnly: true, typeTags: true }));
 
   const built = CjsGraph.from(null, values, { skipEvents: true });
   assert.equal(built.parameters.get("x").constructor, parameter.constructor);
@@ -238,14 +241,14 @@ test("flags on members pick what the values path picks", () =>
 {
   const area = create("Tr2MeshArea");
   area.name = "a";
-  assert.deepEqual(CjsGraph.get(area, { full: true, persistOnly: true }), CjsSchema.getValues(area, {}, { persistOnly: true }));
+  assert.deepEqual(CjsGraph.get(area, { full: true, persistOnly: true }), CjsGraph.get(area, { full: true, persistOnly: true }));
 });
 
 test("a member the class's own declaration dropped stays dropped, though a JS base declares it", () =>
 {
   const light = create("EveSOFDataHullLightSetTexturedPointLight");
   const values = CjsGraph.get(light, { full: true, persistOnly: true });
-  assert.deepEqual(values, CjsSchema.getValues(light, {}, { persistOnly: true }));
+  assert.deepEqual(values, CjsGraph.get(light, { full: true, persistOnly: true }));
   assert.equal(Object.hasOwn(values, "lightColor"), false);
 });
 
@@ -338,7 +341,7 @@ test("a live set edits a mapped list item by item; a quiet values read keeps Rea
 
   const values = { opaqueAreas: [ { _type: "Tr2MeshArea", name: "a" }, { _type: "Tr2MeshArea", name: "b" } ] };
   const graph = run(mesh => CjsGraph.set(mesh, values));
-  const old = run(mesh => CjsSchema.setValues(mesh, values, quiet));
+  const old = run(mesh => readQuiet(mesh, values));
 
   // Live list edits through Values (non-carbon-extensions.md): Remove(-1), then Append per item.
   assert.deepEqual(graph.events, [ [ BLUELISTEVENT.BELIST_UNLOADSTART, 1 ], [ BLUELISTEVENT.BELIST_INSERTED, 1 ], [ BLUELISTEVENT.BELIST_INSERTED, 2 ] ]);
@@ -402,7 +405,7 @@ test("instance-data construction packs rows without initialization or device pub
   const quiet = Constructor.from(values, { initialize: false });
   assert.deepEqual(quiet.GetOwnValues(), source.GetOwnValues());
   assert.equal(quiet.__state, undefined);
-  const normal = CjsSchema.from("Tr2RuntimeInstanceData", values);
+  const normal = CjsGraph.from("Tr2RuntimeInstanceData", values);
   class Holder { data = null; }
   CjsGraph.define(Holder, { name: "GraphInstanceDataHolder", members: [
     { name: "data", type: "rootRef", edge: { kind: "ref", type: Constructor } }

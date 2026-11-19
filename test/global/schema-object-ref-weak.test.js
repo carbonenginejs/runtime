@@ -84,8 +84,8 @@ test("values, reading and YAML writing match ref", () =>
 
   assert.deepEqual(unnamed(new DictWriter().WriteObject(unowned, {}, {})), unnamed(new DictWriter().WriteObject(owned, {}, {})));
   assert.deepEqual(
-    unnamed(CjsSchema.getValuesFromSchema(unowned, {}, {})),
-    unnamed(CjsSchema.getValuesFromSchema(owned, {}, {}))
+    unnamed(CjsGraph.get(unowned, { full: true, persistOnly: false })),
+    unnamed(CjsGraph.get(owned, { full: true, persistOnly: false }))
   );
   assert.equal(
     new YamlWriter().WriteObjectToString(unowned).replace("RefWeakUnownedHolder", "holder"),

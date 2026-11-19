@@ -32,7 +32,7 @@ const cases = [
 function parameters()
 {
   return cases.map(([Class, , value], index) => {
-    const record = new Class(); CjsSchema.setValues(record, {name: "P" + index, value});
+    const record = new Class(); CjsGraph.set(record, {name: "P" + index, value});
     return record;
   });
 }
@@ -40,7 +40,7 @@ function parameters()
 function areaMaterial()
 {
   const record = new AreaMaterial();
-  CjsSchema.setValues(record, {material1: "steel", material2: "paint", material3: "glass", material4: "trim", colorType: 0});
+  CjsGraph.set(record, {material1: "steel", material2: "paint", material3: "glass", material4: "trim", colorType: 0});
   return record;
 }
 

@@ -1,7 +1,6 @@
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import "../../src/blue/values.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
 import { type } from "../../src/blue/schema/index.js";
@@ -181,7 +180,7 @@ function publicNames(root)
 test("public traversal crosses plain/resource/collection edges while construction initializes only newly created objects", () =>
 {
     const { Root, calls } = fixture();
-    const root = CjsSchema.from(CjsSchema.getClassName(Root), {});
+    const root = CjsGraph.from(CjsSchema.getClassName(Root), {});
     assert.deepEqual(calls, ["root"], "constructor-owned defaults are borrowed; only the reader-created root initializes");
     assert.deepEqual(publicNames(root), ["root", "owned", "plain", "behindPlain", "resource", "listA", "listB", "map", "set", "borrowed"]);
     assert.equal(root.plain.__state, undefined);
@@ -220,7 +219,7 @@ test("public inherited traversal order is independent of reader ownership", () =
     ] });
     // Carbon walks the parent's rows only through EXPOSURE_CHAINTO (Find.h:72-94).
     CjsSchema.meta.exposureChainTo(Base)(Derived);
-    const root = CjsSchema.from(CjsSchema.getClassName(Derived), {});
+    const root = CjsGraph.from(CjsSchema.getClassName(Derived), {});
     assert.deepEqual(calls, ["root"]);
     assert.deepEqual(publicNames(root), ["root", "derived", "base"]);
 });
@@ -233,7 +232,7 @@ test("values initialization is independent of public Traverse overrides", () =>
         Traverse() { assert.fail("values initialization called public Traverse"); }
     }
     CjsSchema.define(Overridden, { name: `${prefix}Overridden` });
-    const root = CjsSchema.from(CjsSchema.getClassName(Overridden), {});
+    const root = CjsGraph.from(CjsSchema.getClassName(Overridden), {});
     assert.deepEqual(calls, ["root"]);
 });
 
@@ -269,15 +268,15 @@ test("native initialization ignores a false return but propagates a thrown failu
         CjsSchema.define(Type, { name: "ReaderCompletion" + Type.name });
         CjsSchema.be.interface(IInitialize)(Type);
     }
-    assert.ok(CjsSchema.from("ReaderCompletionReturnsFalse", {}) instanceof ReturnsFalse);
-    assert.throws(() => CjsSchema.from("ReaderCompletionThrows", {}), /fixture initialization error/);
+    assert.ok(CjsGraph.from("ReaderCompletionReturnsFalse", {}) instanceof ReturnsFalse);
+    assert.throws(() => CjsGraph.from("ReaderCompletionThrows", {}), /fixture initialization error/);
 });
 
 test("method presence alone never opts a plain class into reader initialization", () =>
 {
     class Unmapped { Initialize() { assert.fail("unmapped hook called"); } }
     CjsSchema.define(Unmapped, { name: "ReaderUnmappedInitializer" });
-    assert.ok(CjsSchema.from("ReaderUnmappedInitializer", {}) instanceof Unmapped);
+    assert.ok(CjsGraph.from("ReaderUnmappedInitializer", {}) instanceof Unmapped);
 });
 
 test("class registration hands the graph a class's own _Destructor; OnDestruct is found by dispatch", () =>

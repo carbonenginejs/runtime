@@ -1,7 +1,7 @@
-import "../../../src/blue/values.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../../src/blue/schema/index.js";
+import { CjsGraph } from "../../../src/global/graph/CjsGraph.js";
 
 /*
  * An `rootRef` field holds a REFERENCE. Assigning one must alias the value,
@@ -49,7 +49,7 @@ test("SetValues aliases a live model in a rootRef field rather than copying it",
     observed.name = "engine";
 
     const observer = new Observer();
-    CjsSchema.setValues(observer, { name: "placement", observer: observed });
+    CjsGraph.set(observer, { name: "placement", observer: observed });
 
     assert.equal(
         observer.observer,
@@ -72,7 +72,7 @@ test("a model from another copy of this package is still recognised as a model",
 
 
     const observer = new Observer();
-    CjsSchema.setValues(observer, { observer: foreign });
+    CjsGraph.set(observer, { observer: foreign });
     assert.equal(
         observer.observer,
         foreign,
@@ -127,7 +127,7 @@ test("a rootRef to an interface throws on a plain bag with no class", () =>
     // interface nothing registers has no class to build from it, and a typed
     // member does not keep a plain object.
     const observer = new Observer();
-    assert.throws(() => CjsSchema.setValues(observer, { observer: { name: "from-values" } }), /Unknown graph class: IObjectRefTestInterface/u);
+    assert.throws(() => CjsGraph.set(observer, { observer: { name: "from-values" } }), /Unknown graph class: IObjectRefTestInterface/u);
     assert.equal(observer.observer, null);
 });
 
@@ -152,7 +152,7 @@ test("the model brand is not exported as a field value", () =>
     const observed = new Observed();
     observed.name = "engine";
 
-    const values = CjsSchema.getValues(observed, {});
+    const values = CjsGraph.get(observed, { full: true, persistOnly: false });
     assert.deepEqual(Object.keys(values), [ "name" ]);
     assert.equal(Object.getOwnPropertySymbols(values).length, 0);
 });
@@ -192,7 +192,7 @@ test("a live registered instance preserves identity when assigned to an object r
     const other = new RegisteredResource();
     const holder = new ResourceHolder();
 
-    CjsSchema.setValues(holder, { resource, resources: [ other ] });
+    CjsGraph.set(holder, { resource, resources: [ other ] });
 
     assert.equal(holder.resource, resource);
     assert.equal(holder.resources[0], other);

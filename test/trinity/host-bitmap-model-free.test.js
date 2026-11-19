@@ -1,8 +1,7 @@
-import "../../npm/dist/blue/values.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { HostBitmap } from "../../npm/dist/global/imageio/index.js";
 import { CjsPngFormat } from "../../npm/dist/resource/formats/png/index.js";
 import { Tr2HostBitmap } from "../../npm/dist/trinity/core/Tr2HostBitmap.js";
@@ -43,11 +42,11 @@ test("maintained Trinity host bitmap shares native storage with a decoded PNG", 
   bitmap.Swap(decoded);
   assert.ok(bitmap instanceof HostBitmap);
   assert.deepEqual([bitmap.width, bitmap.height, bitmap.GetRawDataSize()], expected);
-  const values = CjsSchema.getValues(bitmap);
+  const values = CjsGraph.get(bitmap, { full: true, persistOnly: false });
   assert.equal(values.width, bitmap.GetWidth());
   assert.equal(values.height, bitmap.GetHeight());
   assert.equal(values.format, bitmap.GetFormat());
-  CjsSchema.setValues(bitmap, { name: "decoded-png" });
+  CjsGraph.set(bitmap, { name: "decoded-png" });
   assert.equal(bitmap._name, "decoded-png");
   assert.equal(bitmap.name, "decoded-png");
   assert.equal("SetValues" in bitmap, false);

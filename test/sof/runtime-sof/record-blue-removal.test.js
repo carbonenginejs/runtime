@@ -47,10 +47,10 @@ test("native stored member order and flags retain existing typed index transport
 test("the values door reads all three model-free record declarations", () =>
 {
   const string=new StringRecord(),texture=new Texture(),indices=new Indices();
-  CjsSchema.setValues(string,{str:"Material1"});
-  CjsSchema.setValues(texture,{name:"AlbedoMap",resFilePath:"res:/hull.dds"});
+  CjsGraph.set(string, {str:"Material1"});
+  CjsGraph.set(texture, {name:"AlbedoMap",resFilePath:"res:/hull.dds"});
   // indexBuffer is a binary block: DictReader refuses one (DictReader.cpp:718-721).
-  assert.throws(()=>CjsSchema.setValues(indices,{indexBuffer:[0,1,70000,4294967295]}),/DictReader does not support binary blocks/);
+  assert.throws(()=>CjsGraph.set(indices, {indexBuffer:[0,1,70000,4294967295]}),/DictReader does not support binary blocks/);
   for(const index of [0,1,70000,4294967295])indices.AddIndex(index);
   assert.equal(string.str,"Material1");assert.deepEqual(texture.Assign(),{AlbedoMap:"res:/hull.dds"});
   assert.ok(indices.indexBuffer instanceof Uint32Array);assert.deepEqual(indices.GetIndices(),[0,1,70000,4294967295]);
@@ -90,11 +90,11 @@ test("existing decal owner schema copy and export keep model-free index records,
 {
   const buffer=new Indices();buffer.AddIndex(70000);buffer.AddIndex(1);
   const owner=new EveSOFDataHullDecalSetItem();owner.indexBuffers.push(buffer);
-  const copy=new EveSOFDataHullDecalSetItem();CjsSchema.copy(copy, owner);
+  const copy=new EveSOFDataHullDecalSetItem();CjsGraph.set(copy, CjsGraph.get(owner, { full: true, persistOnly: false }));
   assert.equal(copy.indexBuffers[0].constructor,Indices);
   assert.notEqual(copy.indexBuffers[0],buffer);
   assert.deepEqual(copy.indexBuffers[0].GetIndices(),[],"the Copier never copies a binary block");
-  const values=CjsSchema.getValues(owner, {}, {refs:true,forceTypeTags:true});
+  const values=CjsGraph.get(owner, { full: true, persistOnly: false, refs:true, forceTypeTags:true });
   assert.equal(values.indexBuffers[0]._type,"EveSOFDataDecalIndexBuffer");
   assert.equal(Object.hasOwn(values.indexBuffers[0],"indexBuffer"),false);
 });

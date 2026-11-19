@@ -1,4 +1,5 @@
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -2395,7 +2396,7 @@ test("pre-attachment authored eventName is recovered exactly once", async () =>
       WemFileIDs: {},
     },
   });
-  const emitter = CjsSchema.from("AudEmitter", { eventName: "engine_loop" });
+  const emitter = CjsGraph.from("AudEmitter", { eventName: "engine_loop" });
   // Placement is SetPosition's job; position is READ in Carbon.
   emitter.SetPosition([ 0, 0, 1 ], [ 0, 1, 0 ], [ 10, 0, 0 ]);
 

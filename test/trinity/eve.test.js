@@ -12,6 +12,7 @@ import { quat } from "../../npm/dist/global/math/quat.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 
@@ -458,7 +459,7 @@ test("EveBannerSet preserves the authored physical attachment graph", () =>
   source.position[0] = 99;
   assertVec3(banner.position, [1, 2, 3]);
   assertEquals(set.GetReference(0), 42);
-  const restoredBanner = CjsSchema.from("EveBannerItem", CjsSchema.getValues(banner, {}, { persistOnly: true }));
+  const restoredBanner = CjsGraph.from("EveBannerItem", CjsGraph.get(banner, { full: true, persistOnly: true }));
   assertEquals(restoredBanner.reference, 42);
 
   const options = [];
@@ -493,7 +494,7 @@ test("EvePlaneSet preserves authored quad and SOF-light intent without GPU state
   assertEquals(CjsSchema.getField(EvePlaneSetItem, "blinkData")?.type.kind, "vec4");
   assertEquals(CjsSchema.getField(EvePlaneSetItem, "blinkData")?.edit?.persist, true);
   item.blinkData.set([0.25, 0.5, 0.75, 1]);
-  const restoredItem = CjsSchema.from("EvePlaneSetItem", CjsSchema.getValues(item, {}, { persistOnly: true }));
+  const restoredItem = CjsGraph.from("EvePlaneSetItem", CjsGraph.get(item, { full: true, persistOnly: true }));
   assertVec4(restoredItem.blinkData, [0.25, 0.5, 0.75, 1]);
   assertEquals(CjsSchema.getField(EvePlaneSet, "planes")?.type.kind, "list");
 
@@ -731,7 +732,7 @@ test("Tr2Light subclasses preserve Carbon graph defaults without resource realiz
   assertVec4(point.color, [0.1, 0.2, 0.3, 0.4]);
   assertVec4(point.GetLightData().color, [0.1, 0.2, 0.3, 0.4]);
 
-  const hydrated = CjsSchema.from("Tr2PointLight", { position: [4, 5, 6], brightness: 3 });
+  const hydrated = CjsGraph.from("Tr2PointLight", { position: [4, 5, 6], brightness: 3 });
   assertVec3(hydrated.position, [4, 5, 6]);
   assertVec3(hydrated.GetLightData().position, [4, 5, 6]);
   assertEquals(hydrated.brightness, 3);
@@ -739,10 +740,10 @@ test("Tr2Light subclasses preserve Carbon graph defaults without resource realiz
   // lightData is not a member, so a values read naming it fails, as Carbon's reader throws on an
   // unknown attribute (IRootReader.cpp:57-69).
   let nestedError = null;
-  try { CjsSchema.from("Tr2PointLight", { lightData: { position: [7, 8, 9], radius: 5 } }); }
+  try { CjsGraph.from("Tr2PointLight", { lightData: { position: [7, 8, 9], radius: 5 } }); }
   catch (error) { nestedError = error; }
   assert(/Unknown graph member: Tr2PointLight.lightData/.test(nestedError?.message ?? ""), "nested lightData is not a member");
-  const values = CjsSchema.getValues(hydrated);
+  const values = CjsGraph.get(hydrated, { full: true, persistOnly: false });
   assertEquals(Object.hasOwn(values, "lightData"), false, "the Blue rows serialize by name, not as a nested record");
   assertVec3(values.position, [4, 5, 6]);
 });
@@ -1550,11 +1551,11 @@ test("EveSphereVolume follows Carbon intensity, bounds, and change constraints",
 
   let changes = 0;
   const id = volume.RegisterForChanges(() => changes++);
-  CjsSchema.setValues(volume, { innerRadius: 5 });
+  CjsGraph.set(volume, { innerRadius: 5 });
   assertEquals(volume.radius, 5);
   assertEquals(changes, 1);
   volume.UnregisterForChanges(id);
-  CjsSchema.setValues(volume, { radius: -2 });
+  CjsGraph.set(volume, { radius: -2 });
   assertEquals(volume.radius, 0);
   assertEquals(volume.innerRadius, 0);
   assertEquals(changes, 1);
@@ -1714,7 +1715,7 @@ test("EveDistanceField follows Carbon static and dynamic CPU coverage", () =>
   assertEquals(dynamic.distance, 10);
   dynamic.Update(DistanceContext(3e7, 2e7, [1, 0, 0]));
   assertVec3(dynamic.midpoint, [1, 0, 0]);
-  CjsSchema.setValues(dynamic, { minDistance: 7, maxDistance: 80 });
+  CjsGraph.set(dynamic, { minDistance: 7, maxDistance: 80 });
   dynamic.Update(DistanceContext(3e7, 3e7));
   const dynamicKeys = dynamic.curveSet.curves[0].GetKeys();
   assertEquals(dynamicKeys[0].time, 7);

@@ -17,13 +17,13 @@ import { EveSOFDataMgr } from "../../../npm/dist/sof/EveSOFDataMgr.js";
 function records()
 {
   const shader = new Shader(), decal = new Decal();
-  CjsSchema.setValues(shader, {
+  CjsGraph.set(shader, {
     shader: "area.fx", transparencyTextureName: "AlphaMap", doGenerateDepthArea: false,
     parameters: [{str: "Paint"}, {str: "Fallback"}],
     defaultParameters: [{name: "Default", value: [1, 2, 3, 4]}],
     defaultTextures: [{name: "PatternMask1Map", resFilePath: "res:/mask.dds"}, {name: "AlbedoMap", resFilePath: "res:/albedo.dds"}]
   });
-  CjsSchema.setValues(decal, {
+  CjsGraph.set(decal, {
     shader: "decal.fx", additive: true, parameters: [{str: "DecalPaint"}, {str: "Fallback"}],
     defaultTextures: [{name: "AlbedoMap", resFilePath: "res:/decal.dds"}],
     parentTextures: [{str: "NormalMap"}, {str: "MissingMap"}]
@@ -117,14 +117,14 @@ test("actual Generic schema copy and export preserve banner struct and shader li
   const {shader, decal} = records(), owner = new EveSOFDataGeneric();
   owner.areaShaders.push(shader); owner.decalShaders.push(decal);
   new Copier().CopyTo(shader, owner.bannerShader);
-  const copy = new EveSOFDataGeneric(), banner = copy.bannerShader; CjsSchema.copy(copy, owner);
+  const copy = new EveSOFDataGeneric(), banner = copy.bannerShader; CjsGraph.set(copy, CjsGraph.get(owner, { full: true, persistOnly: false }));
   assert.equal(copy.bannerShader, banner); assert.equal(copy.bannerShader.constructor, Shader);
   assert.notEqual(copy.bannerShader, owner.bannerShader);
   assert.equal(copy.areaShaders[0].constructor, Shader); assert.notEqual(copy.areaShaders[0], shader);
   assert.equal(copy.decalShaders[0].constructor, Decal); assert.notEqual(copy.decalShaders[0], decal);
   assert.notEqual(copy.areaShaders[0].defaultParameters[0].value, shader.defaultParameters[0].value);
   assert.notEqual(copy.decalShaders[0].parentTextures[0], decal.parentTextures[0]);
-  const values = CjsSchema.getValues(copy, {}, {refs: true, forceTypeTags: true});
+  const values = CjsGraph.get(copy, { full: true, persistOnly: false, refs: true, forceTypeTags: true });
   assert.equal(values.bannerShader.shader, "area.fx"); assert.equal(values.bannerShader.doGenerateDepthArea, false);
   assert.deepEqual(values.areaShaders[0].defaultParameters[0].value, [1, 2, 3, 4]);
   assert.equal(values.areaShaders[0].defaultTextures[0].resFilePath, "res:/mask.dds");

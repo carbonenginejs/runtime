@@ -252,7 +252,7 @@ test("BehaviorGroupBooster.OnModified registers a newly set flare effect (cpp:14
 {
   const booster = new BehaviorGroupBooster();
   const halo = hashedEffect(910011);
-  CjsSchema.setValues(booster, { haloFlareEffect: halo });
+  CjsGraph.set(booster, { haloFlareEffect: halo });
   assert.equal(booster._haloFlareHash, 910011);
   assert.equal(Tr2QuadRenderer.Instance().GetEffectRecords().get(910011).effect, halo);
 });

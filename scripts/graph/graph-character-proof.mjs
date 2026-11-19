@@ -127,7 +127,7 @@ for (const entry of all)
   try
   {
     const className = CjsSchema.getClassName(original.constructor);
-    const values = CjsSchema.getValues(original, {}, reading);
+    const values = CjsGraph.get(original, { full: true, persistOnly: false, ...reading });
 
     const built = CjsGraph.from(null, { _type: className, ...values }, { skipEvents: true });
     const bag = CjsGraph.get(built, reading);
@@ -198,7 +198,7 @@ for (const path of all.filter(entry => entry.includes("/spaceobjectfactory/hulls
     metadata.items += items.length;
 
     const bag = CjsGraph.get(hull, reading);
-    const values = CjsSchema.getValues(hull, {}, { ...reading, metadata: true });
+    const values = CjsGraph.get(hull, { full: true, persistOnly: false, ...reading, metadata: true });
     metadata.get += countMetadata(bag);
     if (valueDiff(bag, values, "", Number.MIN_VALUE)) (stats.examples.metadata ??= `${path} ${valueDiff(bag, values, "", Number.MIN_VALUE)}`);
 

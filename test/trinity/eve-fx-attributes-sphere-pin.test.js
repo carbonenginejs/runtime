@@ -2,6 +2,7 @@ import { composeStubResMan } from "../support/stubResMan.js";
 ﻿import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
@@ -196,9 +197,9 @@ test("EveSpaceObjectFxAttributes preserves one-shot, stale-value, and scaled-rot
   assert.equal(attributes.activeTurretCount, 4);
   assert.equal(attributes.killCount, 9);
 
-  const snapshot = CjsSchema.getValues(attributes);
+  const snapshot = CjsGraph.get(attributes, { full: true, persistOnly: false });
   attributes.UpdateAsyncronous(null, {});
-  assert.deepEqual(CjsSchema.getValues(attributes), snapshot);
+  assert.deepEqual(CjsGraph.get(attributes, { full: true, persistOnly: false }), snapshot);
 });
 
 
@@ -253,12 +254,12 @@ test("EveChildSpherePin aliases its Blue colors and fills the Carbon per-object 
   const pin = new EveChildSpherePin();
   assert.equal(pin.GetID(17), pin);
   // "color" is m_pinColor's second Blue name, reached through the schema.
-  CjsSchema.setValues(pin, { color: [0.1, 0.2, 0.3, 0.4] });
+  CjsGraph.set(pin, { color: [0.1, 0.2, 0.3, 0.4] });
   closeArray(pin.pinColor, [0.1, 0.2, 0.3, 0.4]);
-  CjsSchema.setValues(pin, { pinColor: [0.5, 0.6, 0.7, 0.8] });
-  closeArray(CjsSchema.getValues(pin, {}).color, [0.5, 0.6, 0.7, 0.8]);
-  CjsSchema.setValues(pin, { color: [0.1, 0.2, 0.3, 0.4] });
-  const values = CjsSchema.getValues(pin, {});
+  CjsGraph.set(pin, { pinColor: [0.5, 0.6, 0.7, 0.8] });
+  closeArray(CjsGraph.get(pin, { full: true, persistOnly: false }).color, [0.5, 0.6, 0.7, 0.8]);
+  CjsGraph.set(pin, { color: [0.1, 0.2, 0.3, 0.4] });
+  const values = CjsGraph.get(pin, { full: true, persistOnly: false });
   assert.deepEqual(values.color, values.pinColor);
   assert.equal(CjsSchema.getSchema(EveChildSpherePin).members.find(member => member.name === "color").key, "pinColor");
   assert.equal(CjsSchema.getField(EveChildSpherePin, "pinColor")?.type?.kind, "color");

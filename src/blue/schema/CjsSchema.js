@@ -1,19 +1,13 @@
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { CcpLogChannel_t } from "../../global/logging/CcpLogChannel_t.js";
 import {
-    cloneCarbonValue,
-    coerceCarbonMathInto,
-    coerceCarbonTypedArrayInto,
     defaultValueForCarbonField,
-    exportCarbonValue,
     getCarbonTypeDefinition,
-    inferCarbonTypeFromCpp,
-    normalizeCarbonValue
+    inferCarbonTypeFromCpp
 } from "./types/carbonTypes.js";
 import { claimAbstractMethods, decorateAbstractMethod, installAbstractMethod, isAbstractMethod } from "../compose/abstract.js";
 import { CJS_CLASS_NAME, getRegisteredClassName, requireRegisteredClassName } from "../compose/className.js";
 import { carbonInheritDecorator, carbonInterfaceDecorator, carbonChainToDecorator, cast, exposureChainTo, mappedInterfaces, setInterfaceClassResolver } from "../compose/interface.js";
-import { composeValuesDecorator, createValuesTransport } from "../compose/values.js";
 import { isExportableField, isTransportedDeclaration, isWritableField } from "../compose/fieldFlags.js";
 import { blueEnums, CjsBlueEnumRegistry } from "../enums/CjsBlueEnumRegistry.js";
 import { EDITFLAGS } from "../../global/consts/blue.js";
@@ -252,8 +246,8 @@ export class CjsSchema
      * @returns {ReadonlyArray<object>} The described settings.
      */
     /**
-     * Whether values may write a field: a writer's edit-flag rule, which the
-     * values transport and Blue's reader share.
+     * Whether values may write a field: a writer's edit-flag rule, which
+     * Blue's reader uses.
      *
      * @param {object} field A field record.
      * @returns {boolean} True when writable.
@@ -302,7 +296,7 @@ export class CjsSchema
      * inherited keys with that name. The resolved keys stay omitted in descendants;
      * there is no unhide. Both canonical roles and the legacy fields view agree.
      * Unknown-input handling belongs to the consumer: the current DictReader
-     * rejects omitted keys, while the optional values transport skips them.
+     * rejects omitted keys.
      */
     static hideInherited(fieldNames)
     {
@@ -465,200 +459,6 @@ export class CjsSchema
     static getConstructor(name)
     {
         return getRegisteredConstructor(name);
-    }
-
-    /**
-     * The installed values-transport implementation.
-     *
-     * The transport API lives HERE - everything is called through the schema
-     * - while the implementation currently
-     * still lives in the model layer, which registers itself at load. Layering
-     * forbids the reverse import (schema never imports model), so this is a
-     * composition seam: the physical relocation of the transport bodies is the
-     * facade migration's work, and changes nothing for callers of these
-     * statics.
-     */
-    static _valuesService = null;
-
-    /**
-     * Installs the values-transport implementation.
-     *
-     * Called once by the model layer at module load. A second registration
-     * replaces the first, which only module duplication could cause.
-     *
-     * @param {{getValues: Function, setValues: Function, From: Function}} service
-     * @returns {typeof CjsSchema}
-     */
-    static registerValuesService(service)
-    {
-        if (!service || typeof service.getValues !== "function" || typeof service.setValues !== "function" || typeof service.from !== "function")
-        {
-            throw new TypeError("CjsSchema.registerValuesService requires getValues, setValues and from functions.");
-        }
-        CjsSchema._valuesService = service;
-        return this;
-    }
-
-    /**
-     * The registered values service, or a thrown explanation of what to import.
-     *
-     * @param {string} method The calling method's name, for the message.
-     * @returns {object} The values service.
-     */
-    static _requireValuesService(method)
-    {
-        if (!CjsSchema._valuesService)
-        {
-            throw new Error(`CjsSchema.${method} requires the values service; import the Blue values service before calling it.`);
-        }
-        return CjsSchema._valuesService;
-    }
-
-    /**
-     * Exports a target's schema fields to a plain object.
-     *
-     * @param {object} target A schema-backed instance.
-     * @param {object} [out={}] Caller-owned output object.
-     * @param {object} [options={}] Export options (refs, typeTags, ...).
-     * @returns {object} The exported values.
-     */
-    static getValues(target, out = {}, options = {})
-    {
-        // Without the model layer the state-free transport still answers for a
-        // decorated class, which is what lets a reader work with only the
-        // schema layer loaded - hydration.js states that as its whole reason
-        // for calling SetValues directly rather than through here.
-        const service = CjsSchema._valuesService;
-        return service
-            ? service.getValues(target, out, options)
-            : CjsSchema.getValuesFromSchema(target, out, options);
-    }
-
-    /**
-     * The top-level values rule for from/set: a plain object, or null for "no
-     * values".
-     *
-     * SetValues and from exist for hydration and dehydration, so what arrives
-     * at the top is data. A live object there is refused rather than read as
-     * a bag: measured before this rule, `X.constructor.from(X)` built a new
-     * object that aliased X's children and flattened its Map-held models.
-     * Child fields are different - a non-plain value there is a reference, and
-     * the field's declared type decides that. The one rule lives here so every
-     * entry point asks the same question in the same place.
-     *
-     * @param {*} values Incoming top-level values.
-     * @param {string} label Entry point named in the error.
-     * @returns {boolean} False for null (nothing to apply), true for a plain bag.
-     * @throws {TypeError} For anything that is not a plain object or null.
-     */
-    static assertValues(values, label)
-    {
-        if (values === null) return false;
-        if (!isPlainObject(values))
-        {
-            throw new TypeError(`${label} requires a plain values object; received ${describeValuesInput(values)}.`);
-        }
-        return true;
-    }
-
-    /**
-     * Copies a source's values into a target - the explicit copy helper.
-     *
-     * The top-level from/set rule refuses a live object as values, so copying
-     * one says so here instead: a plain source already IS values, anything
-     * else is exported first. Both then go through the target's validated
-     * setter, so the target keeps its own identity and in-place buffers. This
-     * is a value copy, not Carbon's Copier: no topology is preserved and
-     * reference fields carry the source's references across as references.
-     *
-     * @param {object} target The object receiving the values.
-     * @param {object} source A live object or a plain values object.
-     * @param {object} [options={}] Population options.
-     * @returns {Set<string>|boolean} Changed fields, or a boolean result.
-     */
-    static copy(target, source, options = {})
-    {
-        const values = isPlainObject(source) ? source : CjsSchema.getValues(source, {}, options);
-        return CjsSchema.setValues(target, values, options);
-    }
-
-    /**
-     * Applies a plain value bag to a target through its validated setter.
-     *
-     * @param {object} target A schema-backed instance.
-     * @param {object} [values={}] Incoming values.
-     * @param {object} [options={}] Population options.
-     * @returns {Set<string>|boolean} Changed fields, or a boolean result.
-     */
-    static setValues(target, values = {}, options = {})
-    {
-        if (!CjsSchema.assertValues(values, "CjsSchema.setValues")) return false;
-        const service = CjsSchema._valuesService;
-        return service
-            ? service.setValues(target, values, options)
-            : CjsSchema.setValuesFromSchema(target, values, options);
-    }
-
-    /**
-     * The state-free transport, for a decorated class carrying no SetValues.
-     *
-     * Coercion, the writability gate and a changed set - the reader's half.
-     * The dirty flag, the settle loop, the modified event and child mutation
-     * are the EDITING contract and stay with the model path.
-     *
-     * Registered as the values service's third arm, which threw by name until
-     * this existed. Also what `@compose.values` installs.
-     */
-    static _statelessTransport = createValuesTransport({
-        GetFields: Constructor => {
-            const info = CjsSchema.getSchema(Constructor);
-            return CjsSchema.orderByExposureRows(Constructor, [ ...info.members, ...info.properties ]).filter(field =>
-                field === findValuesDeclaration(Constructor, field.name) && field.type?.runtimeOnly !== true);
-        },
-        Export: (value, field) => exportCarbonValue(value, getRuntimeValueField, field.type),
-        Import: (value, field) => importDeclaredValue(value, field),
-        CoerceInto: (current, incoming, field) =>
-            coerceCarbonMathInto(current, incoming, field.type)
-            ?? coerceCarbonTypedArrayInto(current, incoming, field.type),
-        IsEquivalent: (a, b) => a === b
-    });
-
-    /** Reads declared fields off any decorated class, without a model base. */
-    static getValuesFromSchema(target, out = {}, options = {})
-    {
-        return CjsSchema._statelessTransport.getValues(target, out, options);
-    }
-
-    /** Writes declared fields onto any decorated class, without a model base. */
-    static setValuesFromSchema(target, values = {}, options = {})
-    {
-        // Keyed by incoming value names, so a null-prototype dictionary.
-        const canonical = Object.create(null);
-        for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(values)))
-        {
-            const field = findValuesDeclaration(target.constructor, name);
-            const externalName = field ? field.name : name;
-            if (name !== externalName && Object.hasOwn(values, externalName)) continue;
-            Object.defineProperty(canonical, externalName, { ...descriptor, configurable: true });
-        }
-        return CjsSchema._statelessTransport.setValues(target, canonical, options);
-    }
-
-    /**
-     * Constructs a registered class from a plain values bag.
-     *
-     * The deserializer: resolves the class by name, builds it, applies the
-     * values, and calls the class-owned Initialize when one exists.
-     *
-     * @param {string} className The registered class name.
-     * @param {object} [values={}] Values to apply.
-     * @param {object} [options={}] Population options.
-     * @returns {object} The constructed instance.
-     */
-    static from(className, values = {}, options = {})
-    {
-        if (!CjsSchema.assertValues(values, "CjsSchema.from")) values = {};
-        return CjsSchema._requireValuesService("from").from(className, values, options);
     }
 
     /** Returns the stable registered name for an enum object. */
@@ -962,14 +762,6 @@ export class CjsSchema
         hideInherited: fieldNames => hiddenInheritedFieldsDecorator(normalizeHiddenInheritedFields(fieldNames))
     };
 
-    // Composition decorators: type/edit/carbon/impl/jessica DESCRIBE, compose
-    // INSTALLS (design record, direction item 11). The abstract installer is
-    // not here: `meta.abstract` and `blue.abstract` both describe and install
-    // (`abstractDecorator`, ruling 2026-10-17).
-    static #compose = {
-        values: composeValuesDecorator(CjsSchema._statelessTransport)
-    };
-
     /**
      * Editor-facing presentation hints: `group(name)`, `description(text)`,
      * `hidden`, `widget(name)` and the rest of Carbon's `:jessica-*:` keys, with `label`, `step` and
@@ -1155,7 +947,6 @@ export class CjsSchema
             if (!Number.isSafeInteger(index) || index < 0) throw new TypeError("meta.keyIndex requires a nonnegative safe integer.");
             return fieldDecorator("keyIndex", index);
         },
-        values: this.#compose.values,
         /**
          * Marks a static field as the value behind a named engine setting,
          * Carbon's `TRI_REGISTER_SETTING` or one of ours. It only describes:
@@ -2844,41 +2635,7 @@ function defineHiddenInheritedFields(Constructor, fieldNames)
     for (const key of resolvedKeys) schema.hiddenInherited.add(key);
 }
 
-// The state-free transport's import. A declared REFERENCE field - a
-// rootRef, or a list or Map of them - treats a non-plain object as the
-// reference itself and assigns it, Carbon's IRoot* member.
-// The DECLARED TYPE decides that the field holds references; the
-// value's class is never inspected. Plain bags, and every other field kind,
-// import by value exactly as before.
-function importDeclaredValue(value, field)
-{
-    const type = field.type;
-    value = omitRuntimeValues(value, type);
-    switch (type?.kind)
-    {
-        case "rootRef":
-            if (isObjectReference(value)) return value;
-            break;
-        case "list":
-        case "array":
-            if (Array.isArray(value) && isReferenceType(type.itemType))
-            {
-                return value.map(item => isObjectReference(item) ? item : cloneCarbonValue(item));
-            }
-            break;
-        case "map":
-            if (value instanceof Map && isReferenceType(type.valueType))
-            {
-                return new Map(Array.from(value, ([ key, item ]) =>
-                    [ key, isObjectReference(item) ? item : cloneCarbonValue(item) ]));
-            }
-            break;
-    }
-    return normalizeCarbonValue(value, type);
-}
-
 // Values select a declaration before applying its runtime-only exclusion.
-// Keep this schema-local: schema transports cannot depend on Blue readers.
 // A property is selected only when persisted, as IRootReaderBase.getDictionaryDeclarations does.
 function findValuesDeclaration(Constructor, name, storage = false)
 {
@@ -2991,23 +2748,6 @@ function hasRuntimeValuesType(type, seen = new Set())
     const info = CjsSchema.getSchema(Constructor);
     return [...info.members, ...info.properties].some(field =>
         findValuesDeclaration(Constructor, field.name) === field && hasRuntimeValuesType(field.type, seen));
-}
-
-// A declared item type that holds references: a rootRef
-// descriptor, or a bare name registered as a class. "string" and "unknown"
-// are not registered, so they stay values.
-function isReferenceType(type)
-{
-    if (typeof type === "string") return CjsSchema.getConstructor(type) !== null;
-    return type?.kind === "rootRef";
-}
-
-// Not a values bag: an object that is neither plain, an array nor a typed
-// array. Asks only what the value is made of, never which class built it.
-function isObjectReference(value)
-{
-    return value !== null && typeof value === "object" && !isPlainObject(value)
-        && !Array.isArray(value) && !ArrayBuffer.isView(value);
 }
 
 /**
@@ -4054,18 +3794,6 @@ function isPlainObject(value)
     return prototype !== null
         && Object.getPrototypeOf(prototype) === null
         && Object.prototype.toString.call(value) === "[object Object]";
-}
-
-// Names what arrived where a values bag was required, for assertValues' error.
-function describeValuesInput(value)
-{
-    if (value === undefined) return "undefined";
-    if (Array.isArray(value)) return "an array";
-    if (typeof value !== "object") return `a ${typeof value}`;
-    // Invalid arbitrary input is already rejected by assertValues. Describe an
-    // undeclared class generically; never infer its identity from Function.name.
-    const name = value.constructor ? getRegisteredClassName(value.constructor) : null;
-    return name ? `an instance of ${name}` : "an object without Object.prototype";
 }
 
 // The ClassInfo compile reads the schema; it must have it before the first define below.

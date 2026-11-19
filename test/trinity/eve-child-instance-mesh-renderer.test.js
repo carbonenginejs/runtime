@@ -6,6 +6,7 @@ import { quat } from "../../npm/dist/global/math/quat.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../npm/dist/global/math/vec4.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
 import {
   EveBaseDistributionMethod,
@@ -244,12 +245,12 @@ test("instance-mesh and smart-light promotions expose maintained exact schemas",
 
   // Neither table chains, so the Values are each class's own Carbon rows
   // (EveChildInstanceMeshRenderer_Blue.cpp, EveSmartLightMesh_Blue.cpp:12-45): nothing of EveChildMesh's.
-  assert.deepEqual(Object.keys(CjsSchema.getValues(new EveChildInstanceMeshRenderer(), {})).sort(), [
+  assert.deepEqual(Object.keys(CjsGraph.get(new EveChildInstanceMeshRenderer(), { full: true, persistOnly: false })).sort(), [
     "name", "partTag", "display", "mesh", "minScreenSize",
     "rotationConstraint", "staticOffsetRotation", "staticOffsetTranslation",
     "distribution", "staticOffsetScale"
   ].sort());
-  assert.deepEqual(Object.keys(CjsSchema.getValues(new EveSmartLightMesh(), {})).sort(), [
+  assert.deepEqual(Object.keys(CjsGraph.get(new EveSmartLightMesh(), { full: true, persistOnly: false })).sort(), [
     "name", "display", "mesh", "minScreenSize", "currentScreenSize",
     "rotationConstraint", "staticOffsetRotation", "staticOffsetTranslation",
     "staticOffsetScale", "shaderParamColorName", "factionColor",

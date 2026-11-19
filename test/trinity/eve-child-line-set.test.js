@@ -77,7 +77,7 @@ function mesh(c,material,index=0) {
 
 test('child line hydration initializes nested paths and dispatches deferred notified edits',t=>{
   setup(t);
-  const c=CjsSchema.from('EveChildLineSet',{brightness:2,baseColor:[0.2,0.4,0.6,0.8],additiveBatches:true,
+  const c=CjsGraph.from('EveChildLineSet', {brightness:2,baseColor:[0.2,0.4,0.6,0.8],additiveBatches:true,
     lines:[{_type:'EveCircle',numSegments:4,circleRadius:2}]});
   assert.equal(CjsGraph.cast(c,IInitialize),c);assert.equal(CjsGraph.cast(c,INotify),c);
   assert.equal(c.lines[0].GetPointCount(),4);assert.equal(c.lineSet.lines.length,4);
@@ -85,7 +85,7 @@ test('child line hydration initializes nested paths and dispatches deferred noti
   assert.equal(c.lineSet.additive,false,'native Initialize does not copy the loaded additive flag');
   update(c);c.GetRenderables([]);
   const generate=t.mock.method(c,'GenerateManagedPoints');
-  CjsSchema.setValues(c,{brightness:3,baseColor:[0.1,0.2,0.3,0.4]});
+  CjsGraph.set(c, {brightness:3,baseColor:[0.1,0.2,0.3,0.4]});
   assert.equal(generate.mock.callCount(),0,'edit only invalidates');
   c.GetRenderables([]);c.GetRenderables([]);assert.equal(generate.mock.callCount(),1);
   near(c.lineSet.lines[0].color1,[0.3,0.6,0.9,1.2]);
@@ -249,7 +249,7 @@ test('real deathless layout child line sets hydrate and produce nonzero instance
   assert.equal(found.length,20,'captured production layout contains twenty native line owners');
   let points=0;
   for(const value of found) {
-    const c=CjsSchema.from('EveChildLineSet',value);assert.ok(c.lines.length>0);assert.ok(c.lineSet);
+    const c=CjsGraph.from('EveChildLineSet', value);assert.ok(c.lines.length>0);assert.ok(c.lineSet);
     const originalMode=c.renderType;c.renderType=BOTH;
     // Asset-authored paths/transforms/colors are real. The tiny geometry and
     // material isolate owner instancing from external shader/geometry loading.

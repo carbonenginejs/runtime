@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsPaperDollDefinition } from "../../../npm/dist/character/index.js";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 
 test("the recipe option is a choice only while a recipe names the part's folder", async () =>
 {
@@ -26,6 +27,6 @@ test("no editor sees the recipe folder and variation; the factory still sets the
         const edit = CjsSchema.getField(outer.constructor, key).edit;
         assert.deepEqual([ key, Boolean(edit.read), Boolean(edit.write), Boolean(edit.persist) ], [ key, false, false, true ]);
     }
-    CjsSchema.setValues(outer, { recipePath: "outer/coat01", recipeVariation: "v9" });
+    CjsGraph.set(outer, { recipePath: "outer/coat01", recipeVariation: "v9" });
     assert.deepEqual([ outer.recipePath, outer.recipeVariation ], [ "outer/coat01", "v9" ]);
 });
