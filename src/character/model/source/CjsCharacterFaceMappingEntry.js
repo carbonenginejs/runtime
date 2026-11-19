@@ -1,6 +1,6 @@
 import { meta, type } from "#schema";
 
-// Discovery: src/character/discovery/face.yaml
+// Discovery: organization docs, research/character-data-map/discovery/face.yaml
 // Resource pattern: res:/graphics/character/global/facesetup/*.face
 
 /**

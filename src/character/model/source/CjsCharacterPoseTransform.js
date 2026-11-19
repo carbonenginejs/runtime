@@ -1,6 +1,6 @@
 import { meta, type } from "#schema";
 
-// Discovery: src/character/discovery/pose.yaml
+// Discovery: organization docs, research/character-data-map/discovery/pose.yaml
 // Additional discovery: basefemalebindpose.yaml, basemalebindpose.yaml
 // Resource pattern: res:/graphics/character/*
 

@@ -2,7 +2,7 @@ import { meta, type } from "#schema";
 import "./CjsCharacterAnimationOffset.js";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
 
-// Discovery: src/character/discovery/animationoffsets.yaml
+// Discovery: organization docs, research/character-data-map/discovery/animationoffsets.yaml
 // Resource pattern: res:/graphics/character/unique/characterselect/*
 
 /**

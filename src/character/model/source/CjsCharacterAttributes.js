@@ -1,7 +1,7 @@
 import { meta, type } from "#schema";
 import { vec4 } from "#math/vec4";
 
-// Discovery: src/character/discovery/info.yaml
+// Discovery: organization docs, research/character-data-map/discovery/info.yaml
 // Resource pattern: res:/graphics/character/*
 
 /**

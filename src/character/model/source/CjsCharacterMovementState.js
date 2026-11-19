@@ -1,6 +1,6 @@
 import { meta, type } from "#schema";
 
-// Discovery: src/character/discovery/animation_movementstates.yaml
+// Discovery: organization docs, research/character-data-map/discovery/animation_movementstates.yaml
 // Resource pattern: res:/animation/*
 
 /**

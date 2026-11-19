@@ -1,7 +1,7 @@
 import { meta, type } from "#schema";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
 
-// Discovery: src/character/discovery/backgrounds.yaml
+// Discovery: organization docs, research/character-data-map/discovery/backgrounds.yaml
 // Additional discovery: scenes_background.yaml
 // Resource pattern: res:/graphics/character/global/paperdolllibrary/backgrounds/*
 

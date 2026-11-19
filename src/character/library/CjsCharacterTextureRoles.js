@@ -38,7 +38,7 @@ const TEXTURE_TIERS = [ [ "4k", "_4k" ], [ "2k", "" ], [ "512", "_512" ], [ "256
  * A name outside the table throws; nothing is guessed.
  *
  * Sources, cited per entry:
- * - Property names: the character effects' texture parameters, `src/character/discovery/shaders.yaml` (DiffuseMap,
+ * - Property names: the character effects' texture parameters, `research/character-data-map/discovery/shaders.yaml` (DiffuseMap,
  *   NormalMap, SpecularMap and CutMaskMap are the same names in every character effect that samples them; the fur
  *   shells bind `colorize_head_l` directly as `LengthTexture`, :1024, which is mesh binding, not composition).
  * - Channels and blends: the shipped compositing effects under `res:/graphics/effect/utility/compositing/` (their

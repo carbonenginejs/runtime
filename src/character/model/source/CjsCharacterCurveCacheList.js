@@ -1,7 +1,7 @@
 import { meta, type } from "#schema";
 import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
 
-// Discovery: src/character/discovery/scenes_curve_cache_list.yaml
+// Discovery: organization docs, research/character-data-map/discovery/scenes_curve_cache_list.yaml
 // Resource pattern: res:/animation_gstate/scenes/*
 
 /**

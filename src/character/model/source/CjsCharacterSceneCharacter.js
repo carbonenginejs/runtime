@@ -1,6 +1,6 @@
 import { meta, type } from "#schema";
 
-// Discovery: src/character/discovery/scenes_scene.yaml
+// Discovery: organization docs, research/character-data-map/discovery/scenes_scene.yaml
 // Resource pattern: res:/animation_gstate/scenes/*
 
 /**

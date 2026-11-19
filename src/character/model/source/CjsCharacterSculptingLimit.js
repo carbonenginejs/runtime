@@ -1,6 +1,6 @@
 import { meta, type } from "#schema";
 
-// Discovery: src/character/discovery/scultpinglimits.yaml
+// Discovery: organization docs, research/character-data-map/discovery/scultpinglimits.yaml
 // Resource pattern: res:/graphics/character/global/facesetup/scultpinglimits/*.yaml
 
 /**
