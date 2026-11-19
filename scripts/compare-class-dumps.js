@@ -16,8 +16,48 @@ import { readFileSync } from "node:fs";
  * @property {(dump: object) => void} apply Rewrites one dump in place.
  */
 
+/**
+ * Removes one member from a class's record or answers: its row, its name in name lists, its [owner, name, origin]
+ * entry, and the edit and exposure facts its row gives it in `fields`.
+ *
+ * @param {object} record One class in a dump.
+ * @param {string} name The member.
+ * @returns {object} The record without the member.
+ */
+function withoutMember(record, name)
+{
+  if (Array.isArray(record))
+  {
+    return record
+      .filter(item => item !== name && !(item && item.name === name && !Array.isArray(item)) && !(Array.isArray(item) && item[1] === name))
+      .map(item => withoutMember(item, name));
+  }
+  if (record === null || typeof record !== "object") return record;
+
+  const result = {};
+  for (const key of Object.keys(record)) result[key] = withoutMember(record[key], name);
+  if (result.fields && result.fields[name])
+  {
+    delete result.fields[name].edit;
+    delete result.fields[name].exposure;
+  }
+  return result;
+}
+
 /** @type {Normalisation[]} */
-const NORMALISATIONS = [];
+const NORMALISATIONS = [
+  {
+    name: "boneMatrix rows on EveBannerLight, EveHazeSetLight, EvePlaneLight and EveSpriteLight",
+    clause: "R7 (C2): members the SOF light FromSOF sets get a meta row before the caller moves to the graph",
+    apply(dump)
+    {
+      for (const className of [ "EveBannerLight", "EveHazeSetLight", "EvePlaneLight", "EveSpriteLight" ])
+      {
+        if (dump.classes[className]) dump.classes[className] = withoutMember(dump.classes[className], "boneMatrix");
+      }
+    }
+  }
+];
 
 const [ beforePath, afterPath ] = process.argv.slice(2).filter(arg => !arg.startsWith("--"));
 const maxIndex = process.argv.indexOf("--max");

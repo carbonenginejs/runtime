@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/EvePlaneSet.h
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/EvePlaneSet.cpp
-import { DictReader } from "#blue/formats/graph/DictReader";
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { mat4 } from "#math/mat4";
 import { meta, type } from "#schema";
 import { LightData } from "../../lights/LightData.js";
@@ -23,6 +23,7 @@ import { FadeType } from "../EveSpaceObjectAttachmentUtils.js";
     [ meta.ATTR, "blinkPhase", meta.PERSISTONLY ],
     [ meta.ATTR, "blinkRate", meta.PERSISTONLY ],
     [ meta.ATTR, "index", meta.PERSISTONLY ],
+    [ meta.ATTR, "boneMatrix", meta.PERSISTONLY ],
     [ meta.ATTR, "lightProfilePath", meta.PERSISTONLY ]
   ]
 })
@@ -76,15 +77,17 @@ export class EvePlaneLight
    * Builds a plane light from a SOF-authored description, taking the light
    * profile path from the description or, failing that, from the light data's
    * texture path.
+   *
+   * @adapted Carbon's field constructor (EvePlaneSet.cpp:29-37); ours takes the SOF bag and writes it through the graph.
    */
   static FromSOF(value)
   {
     const values = value ?? {};
     const light = new EvePlaneLight();
-    new DictReader({ declarations: true, initialize: false }).ReadInto(light, {
+    CjsGraph.set(light, {
       ...values,
       lightProfilePath: String(values.lightProfilePath ?? values.lightData?.texturePath ?? "")
-    }, null);
+    });
     return light;
   }
 }

@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveBannerSet.h
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/EveBannerSet.cpp
-import { DictReader } from "#blue/formats/graph/DictReader";
+import { CjsGraph } from "../../../../global/graph/CjsGraph.js";
 import { mat4 } from "#math/mat4";
 import { meta, type } from "#schema";
 import { LightData } from "../../lights/LightData.js";
@@ -18,6 +18,7 @@ import { LightData } from "../../lights/LightData.js";
     [ meta.ATTR, "lightData", meta.PERSISTONLY ],
     [ meta.ATTR, "saturation", meta.PERSISTONLY ],
     [ meta.ATTR, "index", meta.PERSISTONLY ],
+    [ meta.ATTR, "boneMatrix", meta.PERSISTONLY ],
     [ meta.ATTR, "lightProfilePath", meta.PERSISTONLY ]
   ]
 })
@@ -50,15 +51,17 @@ export class EveBannerLight
    * Builds a banner light from a SOF-authored description, taking the light
    * profile path from the description or, failing that, from the light data's
    * texture path.
+   *
+   * @adapted Carbon's field constructor (EveBannerSet.cpp:55-61); ours takes the SOF bag and writes it through the graph.
    */
   static FromSOF(value)
   {
     const values = value ?? {};
     const light = new EveBannerLight();
-    new DictReader({ declarations: true, initialize: false }).ReadInto(light, {
+    CjsGraph.set(light, {
       ...values,
       lightProfilePath: String(values.lightProfilePath ?? values.lightData?.texturePath ?? "")
-    }, null);
+    });
     return light;
   }
 }
