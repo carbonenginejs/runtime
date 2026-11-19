@@ -54,6 +54,8 @@ const Sample = (paths, count) => paths.length <= count ? paths : Array.from({ le
 function FirstDifference(a, b, path = "")
 {
   if (a === b || (a !== a && b !== b)) return null;
+  // A float member stores float32 (CjsGraphTypeFloat), so a JS default and its stored value agree at that precision.
+  if (typeof a === "number" && typeof b === "number" && Math.fround(a) === Math.fround(b)) return null;
   if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return `${path}: ${JSON.stringify(a)} against ${JSON.stringify(b)}`;
   if (ArrayBuffer.isView(a) || ArrayBuffer.isView(b)) return JSON.stringify(Array.from(a)) === JSON.stringify(Array.from(b)) ? null : `${path}: typed values differ`;
   if (Array.isArray(a) !== Array.isArray(b)) return `${path}: one is a list`;
