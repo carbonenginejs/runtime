@@ -1,0 +1,33 @@
+import { meta } from "#schema";
+
+/**
+ * @typedef {import("../data/CjsAvatarDataPart.js").CjsAvatarDataPart} CjsAvatarDataPart
+ * @typedef {import("../CjsAvatarPart.js").CjsAvatarPart} CjsAvatarPart
+ * @typedef {import("../CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
+ */
+
+
+/**
+ * Build code for hair: its own meshes, and any skin bake it puts on the head. It builds its own kind only, writing into the part type's slot in the
+ * handed doll, with resources held by path. Which part types use it is data: the part type's rules name it.
+ *
+ * Modelled on: one `EveSOF::Setup*` section (`EveSOF.cpp:524-4326`), split into its own class (extensions
+ * register).
+ */
+@meta.define("CjsAvatarBuildHair")
+export class CjsAvatarBuildHair
+{
+
+    /**
+     * Builds one part into the doll's slot for its part type, or updates that slot in place.
+     * Layer 8.
+     * @param {CjsAvatarDataPart} partData The part's record.
+     * @param {CjsAvatarPart} part The part's settings.
+     * @param {CjsAvatarDoll} doll The doll to write into.
+     * @returns {void}
+     */
+    static setup(partData, part, doll)
+    {
+    }
+
+}
