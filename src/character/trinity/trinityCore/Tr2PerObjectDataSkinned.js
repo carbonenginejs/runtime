@@ -86,13 +86,20 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
   }
 
   /**
-   * @adapted a typed view replaces the pointer into twelve packed floats (cpp:142).
+   * @adapted a typed view replaces the pointer into twelve packed floats (cpp:142); an unbound joint (Carbon bug) answers the identity.
+   *   Tr2MeshBase::BindToRig leaves 0xffffffff for a joint the animation rig lacks (Tr2MeshBase.cpp:172-195), and
+   *   Carbon's `&m_data[ix * 3 * 4]` then points outside the palette (undefined behaviour). JavaScript cannot read
+   *   there, so the joint's vertices stay at their bind pose.
    * @carbon
    */
   GetSkinningMatrix(ix)
   {
+    if (ix === 0xffffffff) return Tr2PerObjectDataSkinned.unboundJoint;
     return this._data.subarray(ix * 12, (ix + 1) * 12);
   }
+
+  /** The packed 3x4 identity an unbound joint answers (see GetSkinningMatrix); never written. */
+  static unboundJoint = new Float32Array([ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 ]);
 
   /**
    * Copies the world matrix without changing its byte orientation (h:124).
