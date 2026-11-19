@@ -74,9 +74,10 @@ are compared by canonical row, not exposed name, so a filtered shadow cannot hid
 - **copy:** Carbon's Copier. IsExactEqual skips what matches, a reference gets a new object, and a
   list is rebuilt. Initialize at the end if the target has it, even an existing one, with no
   OnModified; otherwise OnModified per changed member.
-- **Lists:** a mapped list goes through its ReplaceItems, even on a fresh load, because ReadList
-  sends LOADFINISHED (`DictReader.cpp:473-476`). An ordinary array on a live list-notified owner
-  gets UNLOADSTART and INSERTED from the owner, with the old items still in place. Structure lists
+- **Lists:** a mapped list goes through its ReplaceItems on a fresh load, because ReadList
+  sends LOADFINISHED (`DictReader.cpp:473-476`). A set on a live object edits it with Remove(-1)
+  and Append, so it sends UNLOADSTART and INSERTED per item; an ordinary array on a live
+  list-notified owner gets the same from the owner, with the old items still in place. Structure lists
   are silent. `skipEvents` writes everything raw.
 `get` writes PERSIST members by default; `persistOnly: false` includes other readable members.
 It leaves out what a new instance holds, by Carbon's `AreEqual` tolerance; `full: true` includes defaults among

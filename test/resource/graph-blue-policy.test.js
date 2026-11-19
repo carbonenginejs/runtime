@@ -314,7 +314,7 @@ test("skipEvents tells nothing and still writes lists", () =>
   assert.equal(list.length, 1);
 });
 
-test("a mapped list sends the same events as DictReader, with the old items present at UNLOADSTART", () =>
+test("a live set edits a mapped list item by item; a quiet values read keeps ReadList's events", () =>
 {
   const run = write =>
   {
@@ -340,8 +340,10 @@ test("a mapped list sends the same events as DictReader, with the old items pres
   const graph = run(mesh => CjsGraph.set(mesh, values));
   const old = run(mesh => CjsSchema.setValues(mesh, values, quiet));
 
-  assert.deepEqual(graph, old);
-  assert.deepEqual(graph.events, [ [ BLUELISTEVENT.BELIST_UNLOADSTART, 1 ], [ BLUELISTEVENT.BELIST_LOADFINISHED, 2 ] ]);
+  // Live list edits through Values (non-carbon-extensions.md): Remove(-1), then Append per item.
+  assert.deepEqual(graph.events, [ [ BLUELISTEVENT.BELIST_UNLOADSTART, 1 ], [ BLUELISTEVENT.BELIST_INSERTED, 1 ], [ BLUELISTEVENT.BELIST_INSERTED, 2 ] ]);
+  assert.deepEqual(old.events, [ [ BLUELISTEVENT.BELIST_UNLOADSTART, 1 ], [ BLUELISTEVENT.BELIST_LOADFINISHED, 2 ] ]);
+  assert.deepEqual(old.names, graph.names);
   assert.equal(graph.identity, true);
   assert.deepEqual(graph.names, [ "a", "b" ]);
 });

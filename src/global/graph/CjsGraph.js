@@ -1602,7 +1602,8 @@ export class CjsGraph
     const settle = options.operation === GraphOperation.SET && options.pending.some(entry => entry.fill !== null);
     this._resolveReferences(options);
 
-    for (const edit of options.listEdits) this._replaceList(edit.owner, edit.list, edit.items, options);
+    for (const edit of options.listEdits)
+      this._replaceList(edit.owner, edit.list, edit.items, options, options.operation === GraphOperation.SET && !edit.creating);
 
     if (settle) for (const entry of options.completions.values()) this._settleCompletion(entry, options);
 
@@ -1809,18 +1810,26 @@ export class CjsGraph
   /**
    * Writes a list that waited: a mapped list through its own ReplaceItems, and an ordinary array on
    * a list-notified owner with the owner's events. A copy sends what AssignTo does: the removal,
-   * then LOADFINISHED only for items.
+   * then LOADFINISHED only for items. A live set edits a mapped list item by item.
    * Modelled on: DictReader::ReadList (blue/src/DictReader.cpp:428-477).
    * Modelled on: BlueList_Impl::AssignTo (blueexposure/include/BlueListUtil.h:506-545).
    * @cjs UNLOADSTART runs with the old items still in the list.
+   * @param {boolean} [live=false] A set on an existing object: Remove(-1), then Append per item
+   *   (BlueListUtil.h:621-660, :594-618). ReadList's LOADFINISHED links no child and set never calls
+   *   Initialize; registered in non-carbon-extensions.md, "Live list edits through Values".
    */
-  static _replaceList(owner, list, items, options)
+  static _replaceList(owner, list, items, options, live = false)
   {
     const copying = options.operation === GraphOperation.COPY;
 
     if (Object.getPrototypeOf(list) !== Array.prototype)
     {
       if (copying && items.length === 0) list.Remove(-1);
+      else if (live)
+      {
+        list.Remove(-1);
+        for (let i = 0; i < items.length; i++) if (items[i] !== null) list.Append(items[i]);
+      }
       else list.ReplaceItems(items);
       return;
     }

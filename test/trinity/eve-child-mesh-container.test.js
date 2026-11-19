@@ -25,6 +25,7 @@ import {
   EveChildTransform,
   EveSpaceObjectChild,
   EveUpdateContext,
+  Tr2Effect,
   IEveSpaceObjectChild,
   Locator
 } from "../../npm/dist/trinity/index.js";
@@ -349,7 +350,8 @@ test("EveChildPartData owns persistent modular part state", () =>
 test("EveChildInstancedMeshes owns shared SOF mesh records without backend state", () =>
 {
   const calls = [];
-  const effect = {
+  // A real Tr2Effect: the area's effect is a Tr2EffectPtr (EveChildInstancedMeshes.h:76).
+  const effect = Object.assign(new Tr2Effect(), {
     hash: 7,
     SetOption(name, value)
     {
@@ -360,7 +362,7 @@ test("EveChildInstancedMeshes owns shared SOF mesh records without backend state
     {
       return this.hash;
     }
-  };
+  });
   const first = mat4.fromTranslation(mat4.create(), [1, 2, 3]);
   const second = mat4.fromScaling(mat4.create(), [2, 3, 4]);
   const child = new EveChildInstancedMeshes();
