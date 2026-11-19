@@ -31,7 +31,7 @@ const integers = (storage, ctor, bits, signed, length = 0) => ({ storage, handle
  * `iid` is what a row of the type holds in `VarEntry.iid` (graph plan § 2.2, "A type writes its row"). Carbon's
  * MAP_ATTRIBUTE writes `GetBlueIID` of the member type (BlueExposureMacros.h:153): `Rotation` for a Quaternion,
  * `Color` for a Color and `Matrix` for a Matrix (BlueTypeTraits.h:432-457, BlueClasses.cpp:32-35), and none for a
- * Vector4. `Path` is ours: Carbon's path is a plain std::string. A row's VARTYPE, iid, sign and count are what
+ * Vector4. `Path` and `Expression` are ours: Carbon's path and expression are plain std::string members. A row's VARTYPE, iid, sign and count are what
  * `VarEntry.typeNameOf` reads back to a name.
  *
  * Modelled on: BLUE_DEFINE_TYPE_TRAIT (blueexposure/include/BlueTypeTraits.h:64-74,432).
@@ -53,7 +53,7 @@ export const GRAPH_TYPES = {
   wstring: scalar(VARTYPE.STDWSTRING, "string", { direct: true }),
   path: scalar(VARTYPE.STDSTRING, "string", { direct: true, check: isPathLike, iid: "Path" }),
   wpath: scalar(VARTYPE.STDWSTRING, "string", { direct: true, check: isPathLike, iid: "Path" }),
-  expression: scalar(VARTYPE.STDSTRING, "string", { direct: true }),
+  expression: scalar(VARTYPE.STDSTRING, "string", { direct: true, iid: "Expression" }),
   cstring: scalar(VARTYPE.CSTRING, "cstring"),
   wcstring: scalar(VARTYPE.WCSTRING, "cstring"),
   reference: scalar(VARTYPE.REFERENCE, "cstring"),

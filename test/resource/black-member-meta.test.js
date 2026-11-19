@@ -46,6 +46,8 @@ test("declared types give Carbon's VARTYPE, a container's interface and its stor
   assert.equal(declaredMemberType({ kind: "vec4" }).iid, null);
   assert.deepEqual(facts({ kind: "path" }), { type: VARTYPE.STDSTRING, collection: null, iid: "Path" });
   assert.deepEqual(facts({ kind: "wpath" }), { type: VARTYPE.STDWSTRING, collection: null, iid: "Path" });
+  assert.deepEqual(facts({ kind: "expression" }), { type: VARTYPE.STDSTRING, collection: null, iid: "Expression" });
+  assert.deepEqual(facts({ kind: "string" }), { type: VARTYPE.STDSTRING, collection: null, iid: null });
   // MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK is the only binary block (BlueExposureMacros.h:157-161).
   assert.equal(declaredMemberType({ kind: "uint8", binary: true }).type, VARTYPE.BINARYBLOCK);
   assert.equal(declaredMemberType({ kind: "typedArray", arrayType: "Uint32Array" }).type, VARTYPE.UINT32ARRAY);

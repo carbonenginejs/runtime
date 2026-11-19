@@ -88,11 +88,11 @@ const NORMALISATIONS = [
     }
   },
   {
-    name: "the type facts C7b writes on a row and its item row: iid Color, Rotation, Matrix (Carbon's) and Path (ours) read as null; VARTYPE RAWSTRUCT 107, VALUES 108 and VALUESMAP 109 (ours) read as INVALID",
-    clause: "graph-plan § 2.2, \"A type writes its row\": a VARTYPE (ours from 100), iid (Carbon's Color, Rotation, Matrix, the class; ours Path; or null) and length (C7b)",
+    name: "the type facts C7b writes on a row and its item row: iid Color, Rotation, Matrix (Carbon's) and Path and Expression (ours; the lead's ruling for Expression) read as null; VARTYPE RAWSTRUCT 107, VALUES 108 and VALUESMAP 109 (ours) read as INVALID",
+    clause: "graph-plan § 2.2, \"A type writes its row\": a VARTYPE (ours from 100), iid (Carbon's Color, Rotation, Matrix, the class; ours Path and Expression, the lead's ruling for Expression; or null) and length (C7b)",
     apply(dump)
     {
-      const iids = new Set([ "Color", "Rotation", "Matrix", "Path" ]), ours = new Set([ 107, 108, 109 ]);
+      const iids = new Set([ "Color", "Rotation", "Matrix", "Path", "Expression" ]), ours = new Set([ 107, 108, 109 ]);
       const normalise = row =>
       {
         if (row === null || typeof row !== "object" || Array.isArray(row)) return;

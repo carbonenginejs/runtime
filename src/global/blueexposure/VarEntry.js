@@ -63,7 +63,7 @@ export class VarEntry
    * `mIID`: the interface or class a reference member holds, the interface a container member is (`IList`,
    * `IBlueDict`, `IBlueStructureList`), or the Blue math wrapper a wrapped member is persisted as, by registered
    * name; or the IID of a value member's type, Carbon's `Rotation`, `Color` and `Matrix` (BlueTypeTraits.h:432-457)
-   * and our `Path` (graph plan § 2.2); or null.
+   * and our `Path` and `Expression` (graph plan § 2.2); or null.
    *
    * @implemented
    */
