@@ -3268,7 +3268,7 @@ export class BlueResMan
    */
   _KeepResourceAlive(resource)
   {
-    // Render-target wrappers and directly built textures have no MotherLode identity.
+    // Not in resMan's cache, so nothing here to renew; a wrapper renews what it wraps in its own KeepAlive.
     if (!resource.GetPath()) return;
     if (this.activityTime > 0) resource._lastUsedTime = this.activityTime;
     else this._LodeOf(resource).KeepAlive(getMotherLodeKey(resource.GetPath(), resource.GetExt()), {});
