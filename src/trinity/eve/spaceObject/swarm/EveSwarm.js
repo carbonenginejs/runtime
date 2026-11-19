@@ -445,8 +445,7 @@ export class EveSwarm extends EveShip2
    * Carbon UpdateOrientation (EveSwarm.cpp:408-424): faces the vehicle along its velocity, rolled into its sideways
    * acceleration, turning at agility per second.
    *
-   * @adapted gl-matrix's slerp switches to linear interpolation below 1 - dot = 1e-6 where Carbon's Slerp
-   *   (Quaternion_inline.h:244-266) switches at 0.001; the two agree to float precision in that band.
+   * @implemented
    * @param {SwarmVehicle} vehicle
    * @param {number} timeDiff - seconds
    * @carbon
@@ -469,7 +468,7 @@ export class EveSwarm extends EveShip2
       roll = 0.8 * vec3.dot(vehicle.acceleration, vec3_22) * Math.PI / speed;
     }
     quat.fromYawPitchRollCarbon(quat_0, yaw, pitch, roll);
-    quat.slerp(vehicle.rotation, vehicle.rotation, quat_0, timeDiff * this.agility);
+    quat.slerpCarbon(vehicle.rotation, vehicle.rotation, quat_0, timeDiff * this.agility);
   }
 
   /**

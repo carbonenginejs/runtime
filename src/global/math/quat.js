@@ -240,6 +240,48 @@ function rotationArcImpl(out, from, to)
     return quat.normalize(out, out);
 };
 
+/**
+ * Carbon: Slerp (math/include/Quaternion_inline.h:244-266)
+ *
+ * Shortest arc; within 0.001 of parallel a plain lerp, where gl-matrix's slerp
+ * switches only within 1e-6. Not renormalized, as Carbon's is not. `out` may be
+ * either input.
+ *
+ * @param {quat} out
+ * @param {quat} q1
+ * @param {quat} q2
+ * @param {number} t
+ * @returns {quat}
+ */
+quat.slerpCarbon = function(out, q1, q2, t)
+{
+    let epsilon = 1;
+    let temp = 1 - t;
+    let u = t;
+    let dot = q1[0] * q2[0] + q1[1] * q2[1] + q1[2] * q2[2] + q1[3] * q2[3];
+    if (dot < 0)
+    {
+        epsilon = -1;
+        dot = -dot;
+    }
+    if (1 - dot > 0.001)
+    {
+        const theta = Math.acos(dot);
+        temp = Math.sin(theta * temp) / Math.sin(theta);
+        u = Math.sin(theta * u) / Math.sin(theta);
+    }
+
+    const x = temp * q1[0] + epsilon * u * q2[0];
+    const y = temp * q1[1] + epsilon * u * q2[1];
+    const z = temp * q1[2] + epsilon * u * q2[2];
+    const w = temp * q1[3] + epsilon * u * q2[3];
+    out[0] = x;
+    out[1] = y;
+    out[2] = z;
+    out[3] = w;
+    return out;
+};
+
 export const {
     add,
     calculateW,
@@ -285,5 +327,6 @@ export const {
     alloc,
     unalloc,
     fromUnitVectors,
-    fromYawPitchRollCarbon
+    fromYawPitchRollCarbon,
+    slerpCarbon
 } = quat;

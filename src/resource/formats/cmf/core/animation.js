@@ -1,13 +1,19 @@
-// CMF animation curve evaluation.
+// CMF animation curve evaluation and pose blending.
 //
 // Source: mesh/src/cmf/animation.cpp (FindKnotInterval :30-58, SampleCurve
-// :140-158, SampleQuaternionCurve :203-226) and math/include/Quaternion_inline.h
-// (Slerp :244-266).
+// :140-158, SampleQuaternionCurve :203-226, RestPose :451-456, BlendPoses
+// :486-494, BlendAdditivePose :511-525), mesh/include/cmf/transforms.h (Lerp,
+// Inverse, Multiply) and math/include/Quaternion_inline.h (Slerp :244-266, as
+// quat.slerpCarbon).
 //
 // Carbon reads knots and values through typed element streams on every sample
 // (GetKnotStream/GetValueStream, :120-137). Here a curve is decoded once to
 // Float32 arrays, since the payload holds them as tagged byte arrays and a
 // per-frame decode would dominate the cost; sampling then reads plain arrays.
+import { mat3 } from "#math/mat3";
+import { mat4 } from "#math/mat4";
+import { quat } from "#math/quat";
+import { vec3 } from "#math/vec3";
 import { decodeElementArray } from "./utils/vertex.js";
 
 /**
@@ -114,23 +120,206 @@ export function sampleQuaternionCurve(out, curve, time)
     const interval = findKnotInterval(curve.knots, time);
     const a = interval.knotIndex0 * 4;
     const b = interval.knotIndex1 * 4;
-    const t = interval.time;
+    quat.set(knotQuat0, values[a], values[a + 1], values[a + 2], values[a + 3]);
+    quat.set(knotQuat1, values[b], values[b + 1], values[b + 2], values[b + 3]);
+    return quat.slerpCarbon(out, knotQuat0, knotQuat1, interval.time);
+}
 
-    let epsilon = 1;
-    let temp = 1 - t;
-    let u = t;
-    let dot = values[a] * values[b] + values[a + 1] * values[b + 1] + values[a + 2] * values[b + 2] + values[a + 3] * values[b + 3];
-    if (dot < 0)
-    {
-        epsilon = -1;
-        dot = -dot;
-    }
-    if (1 - dot > 0.001)
-    {
-        const theta = Math.acos(dot);
-        temp = Math.sin(theta * temp) / Math.sin(theta);
-        u = Math.sin(theta * u) / Math.sin(theta);
-    }
-    for (let i = 0; i < 4; i++) out[i] = temp * values[a + i] + epsilon * u * values[b + i];
+// Scratch for sampleQuaternionCurve's two knots.
+const knotQuat0 = quat.create();
+const knotQuat1 = quat.create();
+
+
+/*
+ * Poses. A pose is an array of bone records `{ position: vec3, orientation: quat, scaleShear: mat3 }`, one per
+ * skeleton bone (Tr2GrannyAnimation's runtime bones are one, so its live pose is its bones). A cmf::Transform holds
+ * a scale vector where a Granny bone holds a 3x3 scale/shear, so the transform functions read the scale/shear
+ * diagonal as the scale and write it back with no shear, as the gr2-to-CMF converter does (gr2Anim.js rejects
+ * shear). A skeleton is an array of bones carrying restPosition, restOrientation and restScaleShear.
+ */
+
+/** A cmf::Transform (mesh/include/cmf/v1.h:285-289): position, rotation and scale, identity by default. */
+function createTransform()
+{
+    return { position: vec3.create(), rotation: quat.create(), scale: vec3.fromValues(1, 1, 1) }; // alloc: module scratch, made once at load.
+}
+
+/** `Lerp( {}, ... )`'s identity transform (animation.cpp:522). */
+const IDENTITY_TRANSFORM = createTransform();
+
+// Scratch for blendAdditivePose: one bone at a time, never retained.
+const poseTransform = createTransform();
+const baseTransform = createTransform();
+const additiveTransform = createTransform();
+const inverseBase = createTransform();
+const multiplied = createTransform();
+const blended = createTransform();
+const result = createTransform();
+const matrixA = mat4.create();
+const matrixB = mat4.create();
+const rotated = vec3.create();
+
+/** Reads a bone record into a cmf::Transform, the scale/shear diagonal as the scale. */
+function readTransform(out, record)
+{
+    vec3.copy(out.position, record.position);
+    quat.copy(out.rotation, record.orientation);
+    out.scale[0] = record.scaleShear[0];
+    out.scale[1] = record.scaleShear[4];
+    out.scale[2] = record.scaleShear[8];
+}
+
+/** Writes a cmf::Transform into a bone record; the scale becomes the diagonal, with no shear. */
+function writeTransform(record, transform)
+{
+    vec3.copy(record.position, transform.position);
+    quat.copy(record.orientation, transform.rotation);
+    mat3.set(record.scaleShear, transform.scale[0], 0, 0, 0, transform.scale[1], 0, 0, 0, transform.scale[2]);
+}
+
+/**
+ * Carbon: cmf::Lerp (mesh/include/cmf/transforms.h:16-23)
+ *
+ * Position and scale linearly, rotation by Carbon's Slerp.
+ */
+function lerp(out, a, b, alpha)
+{
+    vec3.lerp(out.position, a.position, b.position, alpha);
+    quat.slerpCarbon(out.rotation, a.rotation, b.rotation, alpha);
+    vec3.lerp(out.scale, a.scale, b.scale, alpha);
     return out;
+}
+
+/**
+ * Carbon: cmf::Inverse (mesh/include/cmf/transforms.h:31-40)
+ *
+ * The conjugate rotation, the reciprocal scale, and the negated position rotated by the conjugate, then scaled.
+ * `XMVector3Rotate( v, q )` is `vec3.transformQuat( out, v, q )`: both rotate v by q.
+ */
+function inverse(out, transform)
+{
+    quat.conjugate(out.rotation, transform.rotation);
+    vec3.set(out.scale, 1 / transform.scale[0], 1 / transform.scale[1], 1 / transform.scale[2]);
+    vec3.negate(rotated, transform.position);
+    vec3.transformQuat(rotated, rotated, out.rotation);
+    vec3.multiply(out.position, rotated, out.scale);
+    return out;
+}
+
+/**
+ * Carbon: cmf::Multiply (mesh/include/cmf/transforms.h:58-74)
+ *
+ * `a` (child, applied first) then `b` (parent). With both scales exactly (1, 1, 1) the quaternion path:
+ * `XMQuaternionMultiply( a.rotation, b.rotation )` is a then b, so gl-matrix swaps it to
+ * `quat.multiply( out, b.rotation, a.rotation )`. Otherwise Carbon's `ToMatrix( a ) * ToMatrix( b )` (row-vector,
+ * a first) is `mat4.multiply( out, B, A )`, decomposed with Carbon's Decompose.
+ */
+function multiply(out, a, b)
+{
+    if (a.scale[0] === 1 && a.scale[1] === 1 && a.scale[2] === 1 && b.scale[0] === 1 && b.scale[1] === 1 && b.scale[2] === 1)
+    {
+        vec3.transformQuat(rotated, a.position, b.rotation);
+        vec3.add(out.position, rotated, b.position);
+        quat.multiply(out.rotation, b.rotation, a.rotation);
+        vec3.set(out.scale, 1, 1, 1);
+        return out;
+    }
+
+    // ToMatrix is TransformationMatrix( scale, rotation, position ): gl-matrix takes (rotation, translation, scale).
+    mat4.fromRotationTranslationScale(matrixA, a.rotation, a.position, a.scale);
+    mat4.fromRotationTranslationScale(matrixB, b.rotation, b.position, b.scale);
+    mat4.multiply(matrixA, matrixB, matrixA);
+    mat4.decomposeCarbon(matrixA, out.rotation, out.position, out.scale);
+    return out;
+}
+
+/**
+ * Carbon RestPose (animation.cpp:451-456): sizes the pose to the skeleton and copies every bone's rest transform
+ * into it.
+ *
+ * @param {Array<{position: vec3, orientation: quat, scaleShear: mat3}>} outPose The pose to rest.
+ * @param {Array<object>} skeleton Bones carrying restPosition, restOrientation and restScaleShear.
+ * @returns {Array<object>} outPose.
+ */
+export function restPose(outPose, skeleton)
+{
+    while (outPose.length < skeleton.length)
+    {
+        outPose.push({ position: vec3.create(), orientation: quat.create(), scaleShear: mat3.create() }); // alloc: once per rig.
+    }
+    outPose.length = skeleton.length;
+
+    for (let index = 0; index < skeleton.length; index++)
+    {
+        vec3.copy(outPose[index].position, skeleton[index].restPosition);
+        quat.copy(outPose[index].orientation, skeleton[index].restOrientation);
+        mat3.copy(outPose[index].scaleShear, skeleton[index].restScaleShear);
+    }
+    return outPose;
+}
+
+/**
+ * Carbon BlendPoses, the bone-weights overload (animation.cpp:486-494): EVERY bone moves from poseA toward poseB by
+ * its bone weight times alpha (cmf::Lerp), whether or not anything sampled it this frame. The scale/shear lerps all
+ * nine elements, which is cmf::Lerp's scale lerp on the diagonal. outPose is not resized: every caller passes
+ * poseA, sized when the rig was built.
+ *
+ * @param {Array<object>} outPose Receives the blend; may be poseA.
+ * @param {Array<object>} poseA The pose blended from.
+ * @param {Array<object>} poseB The pose blended toward.
+ * @param {ArrayLike<number>} boneWeights One weight per bone (cmf::BoneWeights).
+ * @param {number} alpha The layer weight.
+ * @returns {Array<object>} outPose.
+ */
+export function blendPoses(outPose, poseA, poseB, boneWeights, alpha)
+{
+    for (let index = 0; index < poseA.length; index++)
+    {
+        const weight = boneWeights[index] * alpha;
+        const a = poseA[index];
+        const b = poseB[index];
+        const out = outPose[index];
+
+        vec3.lerp(out.position, a.position, b.position, weight);
+        quat.slerpCarbon(out.orientation, a.orientation, b.orientation, weight);
+        for (let element = 0; element < 9; element++)
+        {
+            out.scaleShear[element] = a.scaleShear[element] + (b.scaleShear[element] - a.scaleShear[element]) * weight;
+        }
+    }
+    return outPose;
+}
+
+/**
+ * Carbon BlendAdditivePose, the bone-weights overload (animation.cpp:511-525). For every bone:
+ * `poseA * Lerp( identity, Inverse( base ) * additive, boneWeight * alpha )`, each `*` being cmf::Multiply (left
+ * applied first). The delta from the base to the additive pose is taken in the base's frame and applied on top of
+ * poseA's bone, so it rotates poseA's position as well as adding its own translation. outPose is not resized, as
+ * every caller passes poseA; a written bone carries no shear.
+ *
+ * @param {Array<object>} outPose Receives the result; may be poseA.
+ * @param {Array<object>} poseA The pose the delta is applied to.
+ * @param {Array<object>} basePose The additive clip's base pose.
+ * @param {Array<object>} additivePose The additive clip's sampled pose.
+ * @param {ArrayLike<number>} boneWeights One weight per bone (cmf::BoneWeights).
+ * @param {number} alpha The layer weight.
+ * @returns {Array<object>} outPose.
+ */
+export function blendAdditivePose(outPose, poseA, basePose, additivePose, boneWeights, alpha)
+{
+    for (let index = 0; index < poseA.length; index++)
+    {
+        readTransform(additiveTransform, additivePose[index]);
+        readTransform(baseTransform, basePose[index]);
+        inverse(inverseBase, baseTransform);
+        multiply(multiplied, inverseBase, additiveTransform);
+
+        const weight = boneWeights[index] * alpha;
+        lerp(blended, IDENTITY_TRANSFORM, multiplied, weight);
+
+        readTransform(poseTransform, poseA[index]);
+        multiply(result, poseTransform, blended);
+        writeTransform(outPose[index], result);
+    }
+    return outPose;
 }

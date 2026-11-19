@@ -23,6 +23,7 @@ import { CjsCmfFormat } from "#resource/formats/cmf";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { GrannyBoneOffset } from "./GrannyBoneOffset.js";
 import { Tr2GrannyAnimationLayer } from "./Tr2GrannyAnimationLayer.js";
+import { restPose } from "../../../resource/formats/cmf/core/animation.js";
 import { Tr2Renderer } from "../Tr2Renderer.js";
 
 
@@ -203,6 +204,12 @@ export class Tr2GrannyAnimation extends IRoot
 
   _layers = new Map();
 
+  /**
+   * The named layers in name order, as Carbon's std::map m_animationLayers iterates them (Tr2GrannyAnimation.h:206).
+   * Rebuilt by _sortLayers when a layer is added or the layers are cleared, so sampling allocates nothing.
+   */
+  _orderedLayers = [];
+
   _meshBoneIndices = [];
 
   /**
@@ -288,6 +295,15 @@ export class Tr2GrannyAnimation extends IRoot
    * @carbon
    */
   _sampledPose = null;
+
+  /**
+   * Carbon m_tmpPose (Tr2GrannyAnimation.h:201): the one composite pose every named layer samples into (see
+   * Tr2GrannyAnimationLayer.SampleAnimation__CompositePose). Rest-posed when the rig is built with layers, or when
+   * the first layer is added to a built rig; emptied by Cleanup.
+   *
+   * @carbon
+   */
+  _tmpPose = [];
 
   _runtimeModel = null;
 
@@ -571,6 +587,8 @@ export class Tr2GrannyAnimation extends IRoot
     this._meshBonePalette = null;
     this._boneBounds.length = 0;
     this._sampledPose = null;
+    // cpp:1899-1900.
+    this._tmpPose.length = 0;
     this._poseModifierView = null;
     this._curveCache = new WeakMap();
     this._morphCurveCache = new WeakMap();
@@ -739,9 +757,10 @@ export class Tr2GrannyAnimation extends IRoot
     this._InitializeAnimationLayers();
     this._rebuildRestTransforms();
     this._rebuildMeshBoneIndices();
-    // Carbon cmf::RestPose(m_pose, skeleton) at setup (Tr2GrannyAnimation.cpp:624):
+    // Carbon cmf::RestPose(m_pose, skeleton) at setup (Tr2GrannyAnimation.cpp:631):
     // the ONLY unconditional rest pose; Update never resets it again.
     this._resetPose();
+    this._restTmpPose();
     this._initialized = true;
     this.Update(0);
     return true;
@@ -818,6 +837,7 @@ export class Tr2GrannyAnimation extends IRoot
     this._InitializeAnimationLayers();
 
     this._resetPose();
+    this._restTmpPose();
     this._initialized = true;
     // cpp:668-672: pump once so there is a valid pose before the next update.
     this.Update(0);
@@ -947,7 +967,7 @@ export class Tr2GrannyAnimation extends IRoot
   }
 
   /**
-   * Carbon PrePhysicsAnimation (ITr2AnimationUpdater.h, Tr2GrannyAnimation.cpp:1693-1760): samples every layer at
+   * Carbon PrePhysicsAnimation (ITr2AnimationUpdater.h, Tr2GrannyAnimation.cpp:1702-1826): samples every layer at
    * the animation time (GetAnimationTime: the renderer's animation clock less the time spent paused), then the
    * aiming bone, the pose modifier, the bone offsets and the world transforms.
    *
@@ -1027,8 +1047,11 @@ export class Tr2GrannyAnimation extends IRoot
   }
 
   /**
-   * The body of Carbon's CMF PrePhysicsAnimation (Tr2GrannyAnimation.cpp:1693-1760), advancing the layers by
-   * deltaTime first. The pose is PERSISTENT, as in Carbon: it is rest-posed once at setup (cpp:624) and sampling
+   * The body of Carbon's CMF PrePhysicsAnimation (Tr2GrannyAnimation.cpp:1702-1773), advancing the layers by
+   * deltaTime first. The base layer samples into the pose, then each named layer in name order samples into the
+   * shared m_tmpPose and blends into the pose (Tr2GrannyAnimationLayer.SampleAnimation__CompositePose).
+   *
+   * The pose is PERSISTENT, as in Carbon: it is rest-posed once at setup (cpp:631) and sampling
    * writes only bones of active animations (cmf AnimationSequencer::Sample, mesh/src/cmf/animation.cpp:810-819), so
    * a bone nothing animates keeps its last value - an aimed bone keeps its aim after DisableAimBone.
    *
@@ -1045,7 +1068,7 @@ export class Tr2GrannyAnimation extends IRoot
       return false;
     }
     this._advanceLayer(this._baseLayer, deltaTime);
-    for (const layer of this._getOrderedLayers())
+    for (const layer of this._orderedLayers)
     {
       this._advanceLayer(layer, deltaTime);
     }
@@ -1057,10 +1080,12 @@ export class Tr2GrannyAnimation extends IRoot
     {
       this._restorePose(this._sampledPose);
     }
-    this._sampleLayer(this._baseLayer, false);
-    for (const layer of this._getOrderedLayers())
+    // Carbon cpp:1723-1727.
+    const pose = this._runtimeModel.bones;
+    this._baseLayer.SampleAnimation(this, pose);
+    for (const layer of this._orderedLayers)
     {
-      this._sampleLayer(layer, this._additiveMode);
+      layer.SampleAnimation__CompositePose(this, this._tmpPose, pose, this._additiveMode);
     }
     this._UpdateAimingBone(this._GetPoseModifierView().skeleton);
     if (this._poseModifier)
@@ -1270,8 +1295,25 @@ export class Tr2GrannyAnimation extends IRoot
     if (!name || this._layers.has(name)) return;
     const layer = createLayer(name, Number(layerWeight) || 0, 0);
     this._layers.set(name, layer);
+    this._sortLayers();
     if (!this.IsInitialized()) return;
+    // cpp:2083-2091: the composite pose is rest-posed with the first layer.
+    if (this._tmpPose.length === 0) restPose(this._tmpPose, this._runtimeModel.bones);
     layer.InitializeAnimationLayer(this);
+  }
+
+  /**
+   * Carbon's setup of m_tmpPose (Tr2GrannyAnimation.cpp:632-635): rest-posed when the rig is built with layers
+   * and the pose has no skeleton yet.
+   *
+   * @adapted Carbon tests `!m_tmpPose.skeleton`, so a pose made for an earlier skeleton is kept as it is; this
+   *   port also rest-poses one sized for a different bone count, which a JS index past its end could not survive.
+   * @returns {void}
+   */
+  _restTmpPose()
+  {
+    const bones = this._runtimeModel.bones;
+    if (this._layers.size > 0 && this._tmpPose.length !== bones.length) restPose(this._tmpPose, bones);
   }
 
   /**
@@ -1315,7 +1357,8 @@ export class Tr2GrannyAnimation extends IRoot
    * call it for their `mask` before playing on the layer
    * (Tr2ActionPlayMeshAnimation.cpp:56-59).
    *
-   * @adapted Carbon's composite-pose allocation has no counterpart.
+   * @adapted Carbon's Granny-branch composite-pose allocation (m_compositePose) has no counterpart: gr2 clips
+   *   take the CMF body and its m_tmpPose.
    * @param {string} layerName Layer name.
    * @param {string} trackMask Bone mask name.
    * @returns {void}
@@ -1334,7 +1377,10 @@ export class Tr2GrannyAnimation extends IRoot
     const layer = createLayer(name, 1, 0);
     layer.ExtractTrackMask(this, trackMask);
     this._layers.set(name, layer);
+    this._sortLayers();
     if (!this.IsInitialized()) return;
+    // cpp:2226-2234.
+    if (this._tmpPose.length === 0) restPose(this._tmpPose, this._runtimeModel.bones);
     layer.InitializeAnimationLayer(this);
   }
 
@@ -1584,6 +1630,7 @@ export class Tr2GrannyAnimation extends IRoot
   ClearAnimationLayers()
   {
     this._layers.clear();
+    this._sortLayers();
   }
 
   /**
@@ -2225,12 +2272,12 @@ export class Tr2GrannyAnimation extends IRoot
     return name ? this._layers.get(name) ?? null : this._baseLayer;
   }
 
-  /** Returns named animation layers in deterministic name order. */
-  _getOrderedLayers()
+  /** Rebuilds _orderedLayers: the named layers by name, as std::map orders its string keys. */
+  _sortLayers()
   {
-    return [ ...this._layers.entries() ]
-      .sort(([ left ], [ right ]) => left < right ? -1 : left > right ? 1 : 0)
-      .map(([, layer ]) => layer);
+    const names = Array.from(this._layers.keys()).sort(); // alloc: only when a layer is added or the layers are cleared.
+    this._orderedLayers.length = 0;
+    for (const name of names) this._orderedLayers.push(this._layers.get(name));
   }
 
   /**
@@ -2469,118 +2516,79 @@ export class Tr2GrannyAnimation extends IRoot
     this._morphAnimations.set(name, additive && previous !== undefined ? previous + value : value);
   }
 
-  /** Samples the active request for one animation layer. */
-  _sampleLayer(layer, additive)
+  /**
+   * Carbon: cmf::AnimationPlayer::SampleAtLocalTime (mesh/src/cmf/animation.cpp:750-767)
+   *
+   * Writes the clip's position, rotation and scale curves at a local time into the pose, by bone index. Only the
+   * curves the clip has are written; every other bone and channel keeps the pose's value.
+   *
+   * @adapted our layers' requests stand in for cmf::AnimationPlayer and hold no decoded curves, so the owner
+   *   samples for them: CMF channels through the cmf curve sampler, a CMF scale onto the scale/shear diagonal;
+   *   gr2 tracks of the model's track group (else every group) through the Granny curve sampler. A gr2 orientation
+   *   is renormalized because Granny's spline curves sample off unit length (measured on build 3720952: up to
+   *   2.0e-2 on the T3 destroyer clips, 4.8e-3 on airh1, 1.6e-5 on character clips), and the CMF a gr2 converts to
+   *   carries unit keys.
+   * @param {Array<object>} pose The pose written into.
+   * @param {object} animation A decoded CMF or gr2 animation.
+   * @param {number} localTime Seconds into the clip.
+   * @returns {void}
+   */
+  _sampleAtLocalTime(pose, animation, localTime)
   {
-    // Carbon's control-param paths rest-pose the RESULT pose before sampling,
-    // players or not (Tr2GrannyAnimationLayer.cpp:671 base, :725 layered).
-    // Quirk (cpp:725): on a non-additive named layer that is the shared pose,
-    // so it wipes what the base layer sampled this frame.
-    if (layer.controlParamEnabled && !additive)
-    {
-      this._resetPose();
-    }
-    const request = layer.queue[0];
-    const animation = request?.animation;
-    if (!animation || request.elapsed < 0)
-    {
-      return;
-    }
-    // Carbon cmf::AnimationPlayer::Sample returns false past the pinned stop
-    // time (animation.cpp:734-743), leaving the bone at its last pose.
-    if (request.stopAt !== undefined && request.elapsed >= request.stopAt)
-    {
-      return;
-    }
-    const duration = this._getAnimationDuration(animation);
-    let time = layer.controlParamEnabled ? layer.controlParam * duration : request.elapsed * request.speed;
-    if (duration > 0)
-    {
-      const totalDuration = request.loopCount > 0 ? duration * request.loopCount : Infinity;
-      if (time >= totalDuration)
-      {
-        time = duration;
-      }
-      else
-      {
-        time %= duration;
-      }
-    }
     if (this._runtimeModel.cmf)
     {
-      this._sampleCmfAnimation(animation, time, layer, additive);
+      const channels = this._getCmfChannels(animation);
+      for (let index = 0; index < channels.length; index++)
+      {
+        const curves = channels[index];
+        const bone = pose[curves.boneIndex];
+        if (curves.position) sampleCmfChannel(bone.position, curves, "position", localTime);
+        if (curves.orientation) sampleCmfChannel(bone.orientation, curves, "orientation", localTime);
+        if (curves.scaleShear) sampleCmfChannel(bone.scaleShear, curves, "scaleShear", localTime);
+      }
       return;
     }
-    this._sampleMorphs(animation, time, duration, layer.weight, additive);
+
+    const duration = this._getAnimationDuration(animation);
     const trackGroups = CjsGrannyCurves.getTrackGroups(animation);
     const modelName = getName(this._runtimeModel.model);
-    const matchingGroups = trackGroups.filter(group => getName(group) === modelName);
-    for (const group of matchingGroups.length ? matchingGroups : trackGroups)
+    let matching = false;
+    for (let index = 0; index < trackGroups.length && !matching; index++)
     {
-      const tracks = this._getArray(group, "transformTracks", "TransformTracks");
-      for (const track of tracks)
+      matching = getName(trackGroups[index]) === modelName;
+    }
+
+    for (const group of trackGroups)
+    {
+      if (matching && getName(group) !== modelName) continue;
+      for (const track of this._getArray(group, "transformTracks", "TransformTracks"))
       {
         const boneIndex = this._runtimeModel.boneByName.get(getName(track));
-        const bone = this._runtimeModel.bones[boneIndex];
-        const mask = bone ? this._GetLayerBoneWeight(layer, boneIndex) : 0;
-        if (mask === 0)
+        if (boneIndex === undefined) continue;
+
+        const bone = pose[boneIndex];
+        const curves = this._decodeTrack(track);
+        if (curves.position) CjsGrannyCurves.sampleGrannyCurve(bone.position, curves.position, localTime, false, duration);
+        if (curves.orientation)
         {
-          continue;
+          CjsGrannyCurves.sampleGrannyCurve(bone.orientation, curves.orientation, localTime, false, duration);
+          quat.normalize(bone.orientation, bone.orientation);
         }
-        this._sampleTrack(bone, track, time, duration, layer.weight * mask, additive);
+        if (curves.scaleShear) CjsGrannyCurves.sampleGrannyCurve(bone.scaleShear, curves.scaleShear, localTime, false, duration);
       }
     }
   }
 
   /**
-   * Samples a CMF animation's bone channels into the pose.
-   *
-   * Carbon cmf AnimationPlayer (mesh/src/cmf/animation.cpp:551-590, 750-767):
-   * each BonePosition/BoneRotation/BoneScale channel resolves its bone by name,
-   * and only the curves an animation has are written. Blending by layer weight
-   * is the gr2 branch's, shared through _blendSampledBone. Morph channels are
-   * not sampled on this branch.
+   * Decodes and caches a CMF animation's bone curves: one record per animated bone,
+   * `{ boneIndex, position?, orientation?, scaleShear? }`, in first-channel order.
    */
-  _sampleCmfAnimation(animation, time, layer, additive)
-  {
-    for (const [ boneIndex, curves ] of this._getCmfChannels(animation))
-    {
-      const bone = this._runtimeModel.bones[boneIndex];
-      const mask = this._GetLayerBoneWeight(layer, boneIndex);
-      if (mask === 0)
-      {
-        continue;
-      }
-      // cmf::BlendPoses: each bone by its mask weight times the layer weight (animation.cpp:485-492).
-      this._blendSampledBone(
-        bone,
-        channel => !!curves[channel],
-        (out, channel, at) => sampleCmfChannel(out, curves, channel, at),
-        time,
-        layer.weight * mask,
-        additive
-      );
-    }
-  }
-
-  /**
-   * How strongly a layer moves a bone. The base layer is sampled without a
-   * mask (its SampleAnimation overload, Tr2GrannyAnimationLayer.cpp:663-680);
-   * an added layer blends each bone by its mask weight (cmf::BlendPoses,
-   * animation.cpp:485-492).
-   */
-  _GetLayerBoneWeight(layer, boneIndex)
-  {
-    return layer === this._baseLayer ? 1 : layer.boneMask[boneIndex];
-  }
-
-  /** Decodes and caches a CMF animation's bone curves, grouped by bone index. */
   _getCmfChannels(animation)
   {
     let channels = this._curveCache.get(animation);
     if (!channels)
     {
-      channels = new Map();
+      const byBone = new Map();
       for (const channel of animation.channels)
       {
         const slot = CMF_CHANNEL_SLOTS[channel.targetType];
@@ -2589,109 +2597,14 @@ export class Tr2GrannyAnimation extends IRoot
         {
           continue;
         }
-        if (!channels.has(boneIndex)) channels.set(boneIndex, {});
-        channels.get(boneIndex)[slot] = CjsCmfFormat.decodeAnimationCurve(animation.curves[channel.curveIndex]);
+        if (!byBone.has(boneIndex)) byBone.set(boneIndex, { boneIndex });
+        byBone.get(boneIndex)[slot] = CjsCmfFormat.decodeAnimationCurve(animation.curves[channel.curveIndex]);
       }
+      channels = Array.from(byBone.values());
       this._curveCache.set(animation, channels);
     }
     return channels;
   }
-
-  /** Samples and blends one transform track into a runtime bone. */
-  _sampleTrack(bone, track, time, duration, weight, additive)
-  {
-    const curves = this._decodeTrack(track);
-    this._blendSampledBone(
-      bone,
-      channel => !!curves[channel],
-      (out, channel, at) => CjsGrannyCurves.sampleGrannyCurve(out, curves[channel], at, false, duration),
-      time,
-      weight,
-      additive
-    );
-  }
-
-  /**
-   * Blends one bone's sampled channels into its pose, weighted or additively.
-   * Shared by the gr2 tracks and the CMF channels, which differ only in how a
-   * channel is sampled.
-   *
-   * @param {object} bone The runtime bone.
-   * @param {function(string): boolean} has Whether a channel
-   *   ("position", "orientation", "scaleShear") has a curve.
-   * @param {function(*, string, number): void} sample Samples a channel into out.
-   * @param {number} time The local animation time.
-   * @param {number} weight The layer weight.
-   * @param {boolean} additive Whether the layer blends additively.
-   */
-  _blendSampledBone(bone, has, sample, time, weight, additive)
-  {
-    // A missing curve leaves its channel as the pose holds it (cmf
-    // AnimationPlayer::SampleAtLocalTime writes only the curves it has,
-    // mesh/src/cmf/animation.cpp:750-767); the additive delta measures
-    // against rest, so it keeps rest defaults.
-    const position = vec3.clone(additive ? bone.restPosition : bone.position);
-    const orientation = quat.clone(additive ? bone.restOrientation : bone.orientation);
-    const scaleShear = mat3.clone(additive ? bone.restScaleShear : bone.scaleShear);
-    if (has("position"))
-    {
-      sample(position, "position", time);
-    }
-    if (has("orientation"))
-    {
-      sample(orientation, "orientation", time);
-      quat.normalize(orientation, orientation);
-    }
-    if (has("scaleShear"))
-    {
-      sample(scaleShear, "scaleShear", time);
-    }
-    const amount = Math.max(0, Number(weight) || 0);
-    if (!additive)
-    {
-      vec3.lerp(bone.position, bone.position, position, Math.min(1, amount));
-      quat.slerp(bone.orientation, bone.orientation, orientation, Math.min(1, amount));
-      for (let index = 0; index < 9; index++)
-      {
-        bone.scaleShear[index] += (scaleShear[index] - bone.scaleShear[index]) * Math.min(1, amount);
-      }
-      return;
-    }
-
-    const referencePosition = vec3.clone(bone.restPosition);
-    const referenceOrientation = quat.clone(bone.restOrientation);
-    const referenceScaleShear = mat3.clone(bone.restScaleShear);
-    if (has("position"))
-    {
-      sample(referencePosition, "position", 0);
-    }
-    if (has("orientation"))
-    {
-      sample(referenceOrientation, "orientation", 0);
-      quat.normalize(referenceOrientation, referenceOrientation);
-    }
-    if (has("scaleShear"))
-    {
-      sample(referenceScaleShear, "scaleShear", 0);
-    }
-    vec3.scaleAndAdd(bone.position, bone.position, vec3.subtract(position, position, referencePosition), amount);
-    // Additive delta = orientation . reference^-1, applied on the LEFT of the
-    // current pose (out = delta . bone), so amount=1 from the reference pose
-    // recovers the authored orientation exactly. Authority: the visually
-    // proven reverse-engineered composeInteriorAdditivePose
-    // (ccpwgl/src/interior/character/Tr2InteriorAdditiveAnimation.js) -
-    // right-multiplying conjugates the delta instead.
-    const inverseReference = quat.invert(quat.create(), referenceOrientation);
-    const delta = quat.multiply(quat.create(), orientation, inverseReference);
-    quat.slerp(delta, quat.create(), delta, Math.min(1, amount));
-    quat.multiply(bone.orientation, delta, bone.orientation);
-    quat.normalize(bone.orientation, bone.orientation);
-    for (let index = 0; index < 9; index++)
-    {
-      bone.scaleShear[index] += (scaleShear[index] - referenceScaleShear[index]) * amount;
-    }
-  }
-
 
 }
 
