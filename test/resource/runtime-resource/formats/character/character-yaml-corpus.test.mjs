@@ -1,4 +1,4 @@
-// The character YAML format round-trips the shipped files (format-ownership.md; model-values-interchange.md:26): every
+// The character YAML format round-trips the shipped files (format-ownership.md): every
 // file reads, writes and reads again to equal values, and the written text is the file's own. Each file is matched,
 // in order, byte for byte under its type's dump style (`CjsCharacterYamlFormat.dumpStyles`), byte for byte under the
 // other PyYAML flow style or the other Python float repr (a file dumped by another tool version), or as text with ints

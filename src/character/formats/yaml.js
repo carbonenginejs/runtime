@@ -80,8 +80,7 @@ export function readCharacterYamlObject(values, context, sourceLists, tagNames)
  *   where a file mixes tuple shapes, the names for each tuple length; `rest` takes the items after the names as one
  *   list), else whole into the `value` field, else, a mapping, field by field.
  * Tuples are colours (an RGB tuple gains alpha 1) or a vec4. The model classes hold the fields; how a file lays them
- * out is the format's. A list of records is the library's shape for a keyed collection: values hold no maps
- * (model-values-interchange.md § Collections).
+ * out is the format's. A list of records is the library's shape for a keyed collection: values hold no maps.
  *
  * Ours (non-carbon-extensions.md § *Character source YAML values*): the game's files write colours as tuple
  * lists, and the records hold one named colour per value, as Carbon exposes
