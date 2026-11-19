@@ -24,7 +24,11 @@ import { IBlueObjectProxy } from "../interfaces/IBlueObjectProxy.js";
 import { IUnloadable } from "../interfaces/IUnloadable.js";
 
 
-/** `BlueObjectProxy` - Carbon's lazily built, unloadable holder for one object. */
+/**
+ * `BlueObjectProxy` - Carbon's lazily built, unloadable holder for one object.
+ *
+ * Carbon: BlueObjectProxy (blue/src/BlueObjectProxy.h:11-50)
+ */
 export class BlueObjectProxy extends IBlueObjectProxy
 {
   /**
@@ -42,24 +46,35 @@ export class BlueObjectProxy extends IBlueObjectProxy
   /** `m_object` - the held object. */
   _object = null;
 
-  /** `m_lastTimeUsed` - real time of the last GetObject, in Blue ticks. */
+  /**
+   * `m_lastTimeUsed` - real time of the last GetObject, in Blue ticks.
+   *
+   * @carbon
+   */
   _lastTimeUsed = 0;
 
-  /** `m_temporary` - the held object is only a placeholder. */
+  /**
+   * `m_temporary` - the held object is only a placeholder.
+   *
+   * @carbon
+   */
   _temporary = false;
 
-  /** `m_isUnloaded` - the held object has released its state through IUnloadable. */
+  /**
+   * `m_isUnloaded` - the held object has released its state through IUnloadable.
+   *
+   * @carbon
+   */
   _isUnloaded = false;
 
   /**
-   * The Blue property `object` (`_Blue.cpp:17-23`): reads through GetObject.
+   * The Blue property `object` (`_Blue.cpp:18-24`): reads through GetObject.
    *
-   * Not supported: Carbon also maps a PERSISTONLY attribute named `object`
-   * onto `m_object` (`_Blue.cpp:25-31`), so writers persist the held object
-   * without building it. JavaScript cannot give one name both an accessor and
-   * a stored member, so the persisted form is not declared and a proxy is
-   * written without its object. No EVE or Frontier `.black` or `.yaml` file
-   * contains a BlueObjectProxy (tools-core scan, 2026-10-11).
+   * Carbon also maps a PERSISTONLY attribute named `object` onto `m_object`
+   * (`_Blue.cpp:26-32`), so writers persist the held object without building
+   * it. JavaScript cannot give one name both an accessor and a stored member,
+   * so that row's key is `_object`. No EVE or Frontier `.black` or `.yaml`
+   * file contains a BlueObjectProxy (tools-core scan, 2026-10-11).
    *
    * @returns {object|null} The object, built or reloaded first if needed.
    */
@@ -115,6 +130,7 @@ export class BlueObjectProxy extends IBlueObjectProxy
    * @implemented
    * @renamed OnObjectInvalidated
    * @returns {void}
+   * @carbon
    */
   _OnObjectInvalidated()
   {
@@ -132,6 +148,7 @@ export class BlueObjectProxy extends IBlueObjectProxy
    * @param {import("../interfaces/IBlueObjectBuilder.js").IBlueObjectBuilder|null} builder The builder.
    * @param {number} objectMarker Marker passed back to the builder.
    * @returns {void}
+   * @carbon
    */
   SetBuilder(builder, objectMarker)
   {
@@ -147,6 +164,7 @@ export class BlueObjectProxy extends IBlueObjectProxy
    *
    * @implemented
    * @returns {object|null} The object, or null when there is none and no builder.
+   * @carbon
    */
   GetObject()
   {
@@ -172,6 +190,7 @@ export class BlueObjectProxy extends IBlueObjectProxy
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
   ClearObject()
   {
@@ -188,6 +207,7 @@ export class BlueObjectProxy extends IBlueObjectProxy
    * @param {number} _time Simulation time in Blue ticks; unused, as in Carbon.
    * @param {number} timeout Disuse period in Blue ticks; zero never unloads.
    * @returns {boolean} True when this call unloaded the object.
+   * @carbon
    */
   Update(_time, timeout)
   {
@@ -227,6 +247,7 @@ export class BlueObjectProxy extends IBlueObjectProxy
    *
    * @implemented
    * @returns {boolean} True while an object is held.
+   * @carbon
    */
   IsResident()
   {
@@ -239,6 +260,7 @@ export class BlueObjectProxy extends IBlueObjectProxy
    * @implemented
    * @param {boolean} isTemporary Whether the held object is a placeholder.
    * @returns {void}
+   * @carbon
    */
   SetTemporary(isTemporary)
   {
@@ -250,6 +272,7 @@ export class BlueObjectProxy extends IBlueObjectProxy
    *
    * @implemented
    * @returns {boolean} Whether the held object is a placeholder.
+   * @carbon
    */
   IsTemporary()
   {
@@ -262,6 +285,7 @@ export class BlueObjectProxy extends IBlueObjectProxy
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
   OnSelected()
   {
@@ -277,6 +301,7 @@ export class BlueObjectProxy extends IBlueObjectProxy
    * @implemented
    * @param {object|null} obj The object.
    * @returns {void}
+   * @carbon
    */
   SetObject(obj)
   {
@@ -315,15 +340,24 @@ export class BlueObjectProxy extends IBlueObjectProxy
   }
 }
 
-CjsSchema.decorateField(BlueObjectProxy, "object", be.mapProperty(), type.object.ref("IRoot"));
-CjsSchema.decorateField(BlueObjectProxy, "builder", be.mapAttribute(be.READWRITE), type.object.ref.weak("IBlueObjectBuilder"));
-CjsSchema.decorateField(BlueObjectProxy, "objectMarker", be.mapAttribute(be.READWRITE), type.uint32);
-CjsSchema.decorateField(BlueObjectProxy, "temporary", be.mapProperty(), type.boolean);
-CjsSchema.decorateField(BlueObjectProxy, "isResident", be.mapPropertyReadOnly(), type.boolean);
-CjsSchema.decorateMethod(BlueObjectProxy, "Freeze", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(BlueObjectProxy, "SetObjectFromBuilder", be.mapMethodAndWrap());
-CjsSchema.be.define(BlueObjectProxy, {
+CjsSchema.decorateField(BlueObjectProxy, "object", type.object.ref("IRoot"));
+CjsSchema.decorateField(BlueObjectProxy, "_object", type.object.ref("IRoot"));
+CjsSchema.decorateField(BlueObjectProxy, "builder", type.object.ref.weak("IBlueObjectBuilder"));
+CjsSchema.decorateField(BlueObjectProxy, "objectMarker", type.uint32);
+CjsSchema.decorateField(BlueObjectProxy, "temporary", type.boolean);
+CjsSchema.decorateField(BlueObjectProxy, "isResident", type.boolean);
+// BlueObjectProxy_Blue.cpp:14-72, in Carbon's order. MAP_INTERFACE( BlueObjectProxy ) is the class's own entry.
+be.define({
   name: "BlueObjectProxy",
-  members: [ { name: "object", key: "_object", exposure: { macro: "MAP_ATTRIBUTE", flags: 24 }, type: { kind: "rootRef", className: "IRoot" }, edit: { persist: true, persistOnly: true, hidden: true }, carbon: { member: true } } ]
-});
-be.mapInterface(IBlueObjectProxy)(BlueObjectProxy);
+  interfaces: [ IBlueObjectProxy ],
+  members: [
+    [ be.PROP, "object" ],
+    [ be.ATTR, "object", be.PERSISTONLY, "_object" ],
+    [ be.ATTR, "builder", be.READWRITE ],
+    [ be.ATTR, "objectMarker", be.READWRITE ],
+    [ be.PROP, "temporary" ],
+    [ be.PROP_RO, "isResident" ],
+    [ be.METHOD, "Freeze", be.WRAP ],
+    [ be.METHOD, "SetObjectFromBuilder", be.WRAP ]
+  ]
+})(BlueObjectProxy);

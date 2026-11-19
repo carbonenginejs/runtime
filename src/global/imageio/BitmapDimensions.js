@@ -22,7 +22,7 @@
 // are the `create__` static factories, each built as Carbon's initializer list
 // builds it.
 
-import { CjsSchema } from "#schema";
+import { CjsSchema, meta, type } from "#schema";
 import {
   PixelFormat,
   TextureType,
@@ -48,28 +48,54 @@ import {
  * around are a different matter: `Tr2MsaaDesc`, the texture box and subresource,
  * and the pass attachments are `struct`s in Carbon with public members, and stay
  * that way.
+ *
+ * @carbon
  */
 export class BitmapDimensions
 {
-  /** Width of mip zero. */
+  /**
+   * Width of mip zero.
+   *
+   * @carbon
+   */
   _width = 0;
 
-  /** Height of mip zero. */
+  /**
+   * Height of mip zero.
+   *
+   * @carbon
+   */
   _height = 0;
 
   /** Carbon's `m_volumeDepth`; 1 for anything that is not a volume texture. */
   _depth = 0;
 
-  /** Declared mip count. Zero means "a full chain" - see `GetTrueMipCount`. */
+  /**
+   * Declared mip count. Zero means "a full chain" - see `GetTrueMipCount`.
+   *
+   * @carbon
+   */
   _mipCount = 0;
 
-  /** Slices. Six for a cube. */
+  /**
+   * Slices. Six for a cube.
+   *
+   * @carbon
+   */
   _arraySize = 1;
 
-  /** A `TextureType` value. */
+  /**
+   * A `TextureType` value.
+   *
+   * @carbon
+   */
   _type = TextureType.TEX_TYPE_INVALID;
 
-  /** A `PixelFormat` value. */
+  /**
+   * A `PixelFormat` value.
+   *
+   * @carbon
+   */
   _format = PixelFormat.PIXEL_FORMAT_UNKNOWN;
 
   /**
@@ -82,6 +108,7 @@ export class BitmapDimensions
    * @param {number} mipCount Declared mip count, or zero for a full chain.
    * @param {number} format A `PixelFormat` value.
    * @returns {BitmapDimensions} The description.
+   * @carbon
    */
   static create__WidthHeightMipCountFormat(width, height, mipCount, format)
   {
@@ -110,6 +137,7 @@ export class BitmapDimensions
    * @param {number} depth Volume depth.
    * @param {number} mipCount Declared mip count, or zero for a full chain.
    * @returns {BitmapDimensions} The description.
+   * @carbon
    */
   static create__TypeFormatWidthHeightDepthMipCount(type, format, width, height, depth, mipCount)
   {
@@ -139,6 +167,7 @@ export class BitmapDimensions
    * @param {number} mipCount Declared mip count, or zero for a full chain.
    * @param {number} arraySize Slices.
    * @returns {BitmapDimensions} The description.
+   * @carbon
    */
   static create__AllFields(type, format, width, height, depth, mipCount, arraySize)
   {
@@ -160,6 +189,7 @@ export class BitmapDimensions
    *
    * @implemented
    * @returns {number} Width in pixels.
+   * @carbon
    */
   GetWidth()
   {
@@ -171,6 +201,7 @@ export class BitmapDimensions
    *
    * @implemented
    * @returns {number} Height in pixels.
+   * @carbon
    */
   GetHeight()
   {
@@ -182,6 +213,7 @@ export class BitmapDimensions
    *
    * @implemented
    * @returns {number} Depth in slices.
+   * @carbon
    */
   GetDepth()
   {
@@ -193,6 +225,7 @@ export class BitmapDimensions
    *
    * @implemented
    * @returns {number} A `PixelFormat` value.
+   * @carbon
    */
   GetFormat()
   {
@@ -204,6 +237,7 @@ export class BitmapDimensions
    *
    * @implemented
    * @returns {number} A `TextureType` value.
+   * @carbon
    */
   GetType()
   {
@@ -215,6 +249,7 @@ export class BitmapDimensions
    *
    * @implemented
    * @returns {number} Array size.
+   * @carbon
    */
   GetArraySize()
   {
@@ -226,6 +261,7 @@ export class BitmapDimensions
    *
    * @implemented
    * @returns {number} Mip levels as declared.
+   * @carbon
    */
   GetMipCount()
   {
@@ -240,6 +276,7 @@ export class BitmapDimensions
    *
    * @implemented
    * @returns {number} Mip levels.
+   * @carbon
    */
   GetTrueMipCount()
   {
@@ -263,6 +300,7 @@ export class BitmapDimensions
    *
    * @implemented
    * @returns {boolean} True for the BC family.
+   * @carbon
    */
   IsCompressed()
   {
@@ -274,6 +312,7 @@ export class BitmapDimensions
    *
    * @implemented
    * @returns {boolean} True when the texture is mipped.
+   * @carbon
    */
   HasMipmap()
   {
@@ -288,6 +327,7 @@ export class BitmapDimensions
    * @implemented
    * @param {number} level Mip level.
    * @returns {number} Width, or zero past the end of the chain.
+   * @carbon
    */
   GetMipWidth(level)
   {
@@ -304,6 +344,7 @@ export class BitmapDimensions
    * @implemented
    * @param {number} level Mip level.
    * @returns {number} Height, or zero past the end of the chain.
+   * @carbon
    */
   GetMipHeight(level)
   {
@@ -320,6 +361,7 @@ export class BitmapDimensions
    * @implemented
    * @param {number} level Mip level.
    * @returns {number} Depth, or zero past the end of the chain.
+   * @carbon
    */
   GetMipDepth(level)
   {
@@ -339,6 +381,7 @@ export class BitmapDimensions
    * @implemented
    * @param {number} level Mip level.
    * @returns {number} Pitch in bytes.
+   * @carbon
    */
   GetMipPitch(level)
   {
@@ -355,6 +398,7 @@ export class BitmapDimensions
    * @implemented
    * @param {number} level Mip level.
    * @returns {number} Size in bytes.
+   * @carbon
    */
   GetMipSize(level)
   {
@@ -371,6 +415,7 @@ export class BitmapDimensions
    * @implemented
    * @param {number} level Mip level.
    * @returns {number} Row count.
+   * @carbon
    */
   GetMipNumRows(level)
   {
@@ -390,6 +435,7 @@ export class BitmapDimensions
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
   Destroy()
   {
@@ -425,4 +471,13 @@ export class BitmapDimensions
 // that reaches this file without a build first. `CjsSchema.define` is the same
 // metadata through the door the schema already provides for exactly this, and
 // it keeps the layer free of the decorator chain it has never carried.
-CjsSchema.be.define(BitmapDimensions, { name: "BitmapDimensions" });
+// The member types (BitmapDimensions.h:69-75), which Tr2HostBitmap's exposure rows resolve through its bases.
+CjsSchema.decorateField(BitmapDimensions, "_width", type.uint32);
+CjsSchema.decorateField(BitmapDimensions, "_height", type.uint32);
+CjsSchema.decorateField(BitmapDimensions, "_depth", type.uint32);
+CjsSchema.decorateField(BitmapDimensions, "_mipCount", type.uint32);
+CjsSchema.decorateField(BitmapDimensions, "_arraySize", type.uint32);
+CjsSchema.decorateField(BitmapDimensions, "_type", type.int32, type.enum("trinity.ImageIO.TextureType"));
+CjsSchema.decorateField(BitmapDimensions, "_format", type.int32, type.enum("trinity.ImageIO.PixelFormat"));
+// A C++ struct with no Blue exposure (BitmapDimensions.h:19).
+meta.define("BitmapDimensions")(BitmapDimensions);

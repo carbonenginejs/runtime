@@ -3,7 +3,7 @@
 import { EDITFLAGS } from "../../global/consts/blue.js";
 import { IBlueRtti } from "./IBlueRtti.js";
 import { BlueRttiValue } from "./BlueRttiValue.js";
-import { exposure as be } from "#be";
+import { meta } from "#schema";
 
 /**
  * A class's run-time type information, read from its canonical ClassInfo rows.
@@ -12,12 +12,13 @@ import { exposure as be } from "#be";
  *
  * Carbon: BlueRttiType (blueexposure/BlueClasses.cpp:72-231)
  *
+ * @carbon
  * @adapted Queries walk the current record instead of flattening name maps. Each result wraps the canonical row
  * anew; no member offsets or generic Python thunkers are kept, and hideInherited filters parent rows.
  */
 export class BlueRttiType extends IBlueRtti
 {
-  /** The canonical record; a held RTTI view observes its later recompiles. @cjs */
+  /** The canonical record; a held RTTI view observes its later recompiles. */
   _classInfo = null;
 
   /**
@@ -132,10 +133,10 @@ export class BlueRttiType extends IBlueRtti
   /**
    * Ours: the registered name, which minification cannot change.
    *
-   * @cjs
    * @implemented
    */
   static className = "BlueRttiType";
 }
 
-be.mapInterface(IBlueRtti)(BlueRttiType);
+// A C++ struct with no Blue exposure (BlueClasses.cpp:72): IBlueRtti, its only base, is the extends.
+meta.define("BlueRttiType")(BlueRttiType);

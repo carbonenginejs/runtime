@@ -25,7 +25,7 @@
 // `diverged:` and reported upstream. Behaviour
 // that is Carbon's design rather than a defect is kept and marked `quirk:`.
 import * as CcpLog from "../logging/ccpLog.js";
-import { meta } from "#schema";
+import { CjsSchema, meta, type } from "#schema";
 import {
   PixelFormat,
   TextureType,
@@ -118,10 +118,18 @@ const EMPTY = new Uint8Array(0);
 export class HostBitmap extends BitmapDimensions
 {
 
-  /** m_name - never set by Carbon; only swapped by the moves. */
+  /**
+   * m_name - never set by Carbon; only swapped by the moves.
+   *
+   * @carbon
+   */
   _name = "";
 
-  /** m_data - the bytes; empty means invalid. */
+  /**
+   * m_data - the bytes; empty means invalid.
+   *
+   * @carbon
+   */
   _data = EMPTY;
 
   /** HostBitmap() (HostBitmap.cpp:47-49): an empty, invalid bitmap. */
@@ -187,6 +195,7 @@ export class HostBitmap extends BitmapDimensions
    * @param {number} mipCount Mip count; 0 means the full chain.
    * @param {number} format A `PixelFormat` value.
    * @returns {boolean} Whether it was created.
+   * @carbon
    */
   Create(width, height, mipCount, format)
   {
@@ -243,6 +252,7 @@ export class HostBitmap extends BitmapDimensions
    * @param {number} arraySize Array elements.
    * @param {number} format A `PixelFormat` value.
    * @returns {boolean} Whether it was created.
+   * @carbon
    */
   Create2DArray(width, height, mipCount, arraySize, format)
   {
@@ -298,6 +308,7 @@ export class HostBitmap extends BitmapDimensions
    * @param {number} mipCount Mip count; 0 means the full chain.
    * @param {number} format A `PixelFormat` value.
    * @returns {boolean} Whether it was created.
+   * @carbon
    */
   CreateCube(width, mipCount, format)
   {
@@ -331,6 +342,7 @@ export class HostBitmap extends BitmapDimensions
    * @param {number} mipCount Mip count; 0 means the full chain.
    * @param {number} format A `PixelFormat` value.
    * @returns {boolean} Whether it was created.
+   * @carbon
    */
   CreateVolume(width, height, depth, mipCount, format)
   {
@@ -361,6 +373,7 @@ export class HostBitmap extends BitmapDimensions
    * @implemented
    * @param {BitmapDimensions} dimensions Description to copy.
    * @returns {boolean} Whether it was created.
+   * @carbon
    */
   CreateFromBitmapDimensions(dimensions)
   {
@@ -387,6 +400,7 @@ export class HostBitmap extends BitmapDimensions
    *
    * @implemented
    * @returns {boolean} Whether it is valid.
+   * @carbon
    */
   IsValid()
   {
@@ -399,6 +413,7 @@ export class HostBitmap extends BitmapDimensions
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
   Destroy()
   {
@@ -412,6 +427,7 @@ export class HostBitmap extends BitmapDimensions
    * @implemented
    * @param {number} format A `PixelFormat` value of the same byte size.
    * @returns {boolean} Whether the label changed.
+   * @carbon
    */
   ChangeFormat(format)
   {
@@ -440,6 +456,7 @@ export class HostBitmap extends BitmapDimensions
    * @adapted
    * @param {number} format A `PixelFormat` value.
    * @returns {boolean} Whether the conversion was done.
+   * @carbon
    */
   ConvertFormat(format)
   {
@@ -559,6 +576,7 @@ export class HostBitmap extends BitmapDimensions
    * @param {boolean} checkDimensions Whether width and height must match.
    * @param {string} _log Prefix included in diagnostic messages.
    * @returns {{match: boolean, alphaConvert: boolean}} The answer.
+   * @carbon
    */
   _CheckForMatch(bd, checkDimensions, _log)
   {
@@ -606,6 +624,7 @@ export class HostBitmap extends BitmapDimensions
    * @param {number} level Mip level.
    * @param {number} [arrayIndex=0] Array element.
    * @returns {Uint8Array|null} View of the mip's bytes onward.
+   * @carbon
    */
   GetMipRawData(level, arrayIndex = 0)
   {
@@ -643,6 +662,7 @@ export class HostBitmap extends BitmapDimensions
    *
    * @implemented
    * @returns {number} Pitch.
+   * @carbon
    */
   GetPitch()
   {
@@ -670,6 +690,7 @@ export class HostBitmap extends BitmapDimensions
    * @param {number} [x] Column.
    * @param {number} [y] Row.
    * @returns {Uint8Array|null} The bytes, a view into them, or null.
+   * @carbon
    */
   GetRawData(x, y)
   {
@@ -689,6 +710,7 @@ export class HostBitmap extends BitmapDimensions
    *
    * @implemented
    * @returns {number} Byte size.
+   * @carbon
    */
   GetRawDataSize()
   {
@@ -700,6 +722,7 @@ export class HostBitmap extends BitmapDimensions
    *
    * @implemented
    * @returns {number} Byte size.
+   * @carbon
    */
   GetArrayElementSize()
   {
@@ -713,6 +736,7 @@ export class HostBitmap extends BitmapDimensions
    * @implemented
    * @param {number} margin Margin width in pixels.
    * @returns {boolean} Whether the margin was filled.
+   * @carbon
    */
   PopulateMargin(margin)
   {
@@ -778,6 +802,7 @@ export class HostBitmap extends BitmapDimensions
    * @param {number} srcChannel Source byte index within a pixel.
    * @param {number} dstChannel Destination byte index within a pixel.
    * @returns {boolean} Whether the channel was copied.
+   * @carbon
    */
   CopyChannel(source, srcChannel, dstChannel)
   {
@@ -831,6 +856,7 @@ export class HostBitmap extends BitmapDimensions
    *
    * @adapted
    * @returns {boolean} Whether it was downsampled.
+   * @carbon
    */
   Downsample2x2()
   {
@@ -919,6 +945,7 @@ export class HostBitmap extends BitmapDimensions
    * @param {number} right Right column, exclusive.
    * @param {number} bottom Bottom row, exclusive.
    * @returns {boolean} Whether it was cropped.
+   * @carbon
    */
   Crop(left, top, right, bottom)
   {
@@ -967,6 +994,7 @@ export class HostBitmap extends BitmapDimensions
    * @param {number} face Array element.
    * @param {number} times Quarter turns.
    * @returns {boolean} Whether it was rotated.
+   * @carbon
    */
   RotateFaceClockwise(face, times)
   {
@@ -1042,6 +1070,7 @@ export class HostBitmap extends BitmapDimensions
    *
    * @implemented
    * @returns {boolean} Whether it was converted.
+   * @carbon
    */
   ConvertCrossmapToCubemap()
   {
@@ -1120,6 +1149,7 @@ export class HostBitmap extends BitmapDimensions
    *
    * @adapted
    * @returns {boolean} Whether it was converted.
+   * @carbon
    */
   ConvertToVolume()
   {
@@ -1182,6 +1212,7 @@ export class HostBitmap extends BitmapDimensions
    * @adapted
    * @param {number} [levels=0] Total levels to keep; 0 means the full chain.
    * @returns {boolean} Whether the mips were generated.
+   * @carbon
    */
   GenerateMipMaps(levels = 0)
   {
@@ -1261,6 +1292,7 @@ export class HostBitmap extends BitmapDimensions
    * @param {number} height Source height.
    * @param {Uint8Array} destination The destination mip.
    * @returns {boolean} Always true.
+   * @carbon
    */
   _GenerateMipLevel(source, width, height, destination)
   {
@@ -1307,6 +1339,7 @@ export class HostBitmap extends BitmapDimensions
    *
    * @implemented
    * @returns {boolean} False only for an invalid bitmap.
+   * @carbon
    */
   DropMipMaps()
   {
@@ -1348,6 +1381,7 @@ export class HostBitmap extends BitmapDimensions
    *
    * @adapted
    * @returns {{r: number, g: number, b: number, a: number}|null} The colour.
+   * @carbon
    */
   GetAverageColor()
   {
@@ -1442,6 +1476,7 @@ export class HostBitmap extends BitmapDimensions
    * @param {number} x Column.
    * @param {number} y Row.
    * @returns {{r: number, g: number, b: number, a: number}|null} The colour.
+   * @carbon
    */
   GetPixel(x, y)
   {
@@ -1506,6 +1541,8 @@ export class HostBitmap extends BitmapDimensions
 // Still stamped, not yet compared line by line: Downsample2x2, RotateFaceClockwise, ConvertCrossmapToCubemap, ConvertToVolume, GenerateMipMaps and
 // _GenerateMipLevel.
 // States against HostBitmap.cpp:645-1175. Adapted (each is a deliberate divergence from Carbon's defect, listed in the docs as a divergence to revisit): Downsample2x2 counts the true mip count (issue 12), RotateFaceClockwise needs exactly one mip (issue 17), ConvertToVolume refuses block-compressed input (issue 16), GenerateMipMaps validates and keeps the mip count on refusal (issue 13). ConvertCrossmapToCubemap (874-953) and the private GenerateMipLevel (1132-1167) are Carbon's.
+// m_name's type (HostBitmap.h:66), which Tr2HostBitmap's `name` row resolves through its base.
+CjsSchema.decorateField(HostBitmap, "_name", type.string);
 meta.define({
   name: "HostBitmap",
   chainTo: BitmapDimensions

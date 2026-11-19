@@ -5,7 +5,7 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 import { exposure as be } from "#be";
 // Maintained promotion: native ImageIO storage replaces the generated model snapshots.
 // Async saving and the explicit unimplemented Trinity methods remain unsupported.
-import { CjsSchema, meta } from "#schema";
+import { meta, type } from "#schema";
 import { blue } from "#blue";
 import { PixelFormat, TextureType, GetBytesPerPixel } from "#consts/render-context";
 import { HostBitmap, LoadParameters } from "#imageio";
@@ -50,7 +50,61 @@ function parseIntTuple(tuple, count)
   return tuple;
 }
 
-/** Describes a CPU-resident bitmap's dimensions, format, mip count, image type, and diagnostic name. */
+/**
+ * Describes a CPU-resident bitmap's dimensions, format, mip count, image type, and diagnostic name.
+ *
+ * Carbon: Tr2HostBitmap (trinity/trinity/Tr2HostBitmap.h:20-85)
+ *
+ * The attribute rows name members of the ImageIO bases, which declare their types: `_name` on HostBitmap,
+ * the rest on BitmapDimensions.
+ */
+@be.define({
+  name: "Tr2HostBitmap",
+  // Tr2HostBitmap.h:20-21: IRoot, then HostBitmap (the extends) and Tr2AsyncSave, which is not ported yet.
+  inherit: [ IRoot ],
+  capabilities: [ "destruct" ],
+  // Tr2HostBitmap_Blue.cpp:438-660, in Carbon's order; MAP_INTERFACE( IRoot ) and ( Tr2HostBitmap ) are the implicit entries.
+  members: [
+    [ be.METHOD, "IsValid", be.WRAP ],
+    [ be.METHOD, "IsCompressed", be.WRAP ],
+    [ be.METHOD, "Create", be.WRAP ],
+    [ be.METHOD, "CreateCube", be.WRAP ],
+    [ be.METHOD, "CreateVolume", be.WRAP ],
+    [ be.METHOD, "CopyFromRenderTarget", be.WRAP, "_CopyFromRenderTargetPython" ],
+    [ be.METHOD, "CopyFromRenderTargetRegion", be.WRAP, "_CopyFromRenderTargetRegionPython" ],
+    [ be.METHOD, "CopyFaceFromRenderTarget", be.WRAP, "_CopyFaceFromRenderTargetPython" ],
+    [ be.METHOD, "CopyFromTextureRes", be.WRAP, "_CopyFromTextureResPython" ],
+    [ be.METHOD, "CreateFromHeightData", be.WRAP ],
+    [ be.METHOD, "GetRawData", undefined, "_PyGetRawData" ],
+    [ be.METHOD, "GetMipRawData", undefined, "_PyGetMipRawData" ],
+    [ be.METHOD, "SetMipRawData", undefined, "_PySetMipRawData" ],
+    [ be.METHOD, "PopulateMargin", be.WRAP ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST, "_name" ],
+    [ be.ATTR, "width", be.READ, "_width" ],
+    [ be.ATTR, "height", be.READ, "_height" ],
+    [ be.ATTR, "mipCount", be.READ, "_mipCount" ],
+    [ be.ATTR, "imageType", be.READ, "_type" ],
+    [ be.ATTR_CHOOSER, "format", be.READ, "trinity.ImageIO.PixelFormat", "_format" ],
+    [ be.PROP_RO, "isValid" ],
+    [ be.METHOD, "__init__" ],
+    [ be.METHOD, "Save" ],
+    [ be.METHOD, "SaveAsync" ],
+    [ be.METHOD, "CountPixelsOfValue", be.WRAP ],
+    [ be.METHOD, "IsMonochrome", be.WRAP ],
+    [ be.METHOD, "CreateFromFile", be.AS_METHOD, "_PyCreateFromFile" ],
+    [ be.METHOD, "Compress", be.WRAP ],
+    [ be.METHOD, "Downsample2x2", be.WRAP ],
+    [ be.METHOD, "Crop", be.WRAP ],
+    [ be.METHOD, "ConvertToVolume", be.WRAP ],
+    [ be.METHOD, "SetPixel", be.AS_METHOD, "_PySetPixel" ],
+    [ be.METHOD, "GetPixel", be.AS_METHOD, "_PyGetPixel" ],
+    [ be.METHOD, "IsSaving", be.WRAP ],
+    [ be.METHOD, "IsSaveCompleted", be.WRAP ],
+    [ be.METHOD, "IsSaveSucceeded", be.WRAP ],
+    [ be.METHOD, "WaitForSave", be.WRAP ],
+    [ be.METHOD, "ChangeFormat", be.WRAP, "ChangeFormatFromScript" ]
+  ]
+})
 export class Tr2HostBitmap extends HostBitmap
 {
 
@@ -105,11 +159,22 @@ export class Tr2HostBitmap extends HostBitmap
   }
 
   /**
+   * The read-only Blue property `isValid` (Tr2HostBitmap_Blue.cpp:557), read through IsValid.
+   *
+   * @implemented
+   * @returns {boolean} Whether the bitmap holds image data.
+   */
+  @type.boolean
+  get isValid()
+  {
+    return this.IsValid();
+  }
+
+  /**
    * Uses the inherited ImageIO bitmap allocation exposed by Tr2HostBitmap_Blue.cpp:453-459.
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   Create(width, height, mipCount, format)
   {
     return super.Create(width, height, mipCount, format);
@@ -120,7 +185,6 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   CreateCube(width, mipCount, format)
   {
     return super.CreateCube(width, mipCount, format);
@@ -131,7 +195,6 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   CreateVolume(width, height, depth, mipCount, format)
   {
     return super.CreateVolume(width, height, depth, mipCount, format);
@@ -142,7 +205,6 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   PopulateMargin(...args)
   {
     throw new Error("Tr2HostBitmap.PopulateMargin is not implemented in CarbonEngineJS.");
@@ -153,7 +215,6 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @notImplemented
    */
-  @be.mapMethod()
   SaveAsync(...args)
   {
     throw new Error("Tr2HostBitmap.SaveAsync is not implemented in CarbonEngineJS.");
@@ -164,7 +225,6 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   WaitForSave(...args)
   {
     throw new Error("Tr2HostBitmap.WaitForSave is not implemented in CarbonEngineJS.");
@@ -181,7 +241,6 @@ export class Tr2HostBitmap extends HostBitmap
    * @param {number} format A `PixelFormat` value of the same byte size.
    * @returns {number} `ALResult.S_OK` when the label changed, otherwise `ALResult.E_FAIL`.
    */
-  @be.mapMethodAndWrap("ChangeFormat")
   ChangeFormatFromScript(format)
   {
     return this.ChangeFormat(format) ? ALResult.S_OK : ALResult.E_FAIL;
@@ -201,7 +260,6 @@ export class Tr2HostBitmap extends HostBitmap
    * @param {object} [options] DDS worker options and cancellation signal.
    * @returns {Promise<boolean>} Whether the complete bitmap was published.
    */
-  @be.mapMethodAndWrap()
   async Compress(compressionFormat, qualityLevel, output, options = {})
   {
     if (!output || !this.IsValid() || this.GetType() !== TextureType.TEX_TYPE_2D) return false;
@@ -238,7 +296,6 @@ export class Tr2HostBitmap extends HostBitmap
    *   The image description, or null when the bitmap is not valid.
    * @throws {TypeError} "Expected a filepath string" when `file` is not a string.
    */
-  @be.mapMethodAsMethod("CreateFromFile")
   async _PyCreateFromFile(file)
   {
     if (typeof file !== "string") throw new TypeError("Expected a filepath string");
@@ -278,6 +335,7 @@ export class Tr2HostBitmap extends HostBitmap
    * @adapted
    * @param {string} file Res path or file path of an image the registered handlers read.
    * @returns {Promise<boolean>} Whether the image was read into this bitmap.
+   * @carbon
    */
   async CreateFromFile(file)
   {
@@ -330,7 +388,6 @@ export class Tr2HostBitmap extends HostBitmap
    * @throws {TypeError} "Expected sequence of tuples" when the single argument is not a sequence.
    * @throws {Error} When a tuple in the sequence is not written (NULL without an exception in C++).
    */
-  @be.mapMethodAsMethod("SetPixel")
   _PySetPixel(...args)
   {
     if (args.length !== 1)
@@ -372,6 +429,7 @@ export class Tr2HostBitmap extends HostBitmap
    * @param {number} y Row.
    * @param {number} data The 4-byte pixel value.
    * @returns {boolean} Whether the pixel was written.
+   * @carbon
    */
   SetPixel(x, y, data)
   {
@@ -404,6 +462,7 @@ export class Tr2HostBitmap extends HostBitmap
    * @param {number} x Column.
    * @param {number} y Row.
    * @returns {number|null} The pixel value, or null.
+   * @carbon
    */
   GetPixel__Data(x, y)
   {
@@ -427,6 +486,7 @@ export class Tr2HostBitmap extends HostBitmap
    * @param {number[]} tuple `[x, y, value]`.
    * @returns {boolean} Whether the pixel was written.
    * @throws {TypeError} When the tuple is not three int32 values (a pending Python exception in C++).
+   * @carbon
    */
   _SetPixelPy(tuple)
   {
@@ -445,6 +505,7 @@ export class Tr2HostBitmap extends HostBitmap
    * @param {number[]} tuple `[x, y]`.
    * @returns {number|null} The pixel as a signed 32-bit integer, or null (None).
    * @throws {TypeError} When the tuple is not two int32 values (a pending Python exception in C++).
+   * @carbon
    */
   _GetPixelPy(tuple)
   {
@@ -467,7 +528,6 @@ export class Tr2HostBitmap extends HostBitmap
    * @returns {number|null|Array<number|null>} The value (null for None), or the list of values.
    * @throws {TypeError} "Expected sequence of tuples" when the single argument is not a sequence.
    */
-  @be.mapMethodAsMethod("GetPixel")
   _PyGetPixel(...args)
   {
     if (args.length !== 1) return this._GetPixelPy(args);
@@ -497,6 +557,7 @@ export class Tr2HostBitmap extends HostBitmap
    * @param {*} [_discard] Parsed by Carbon and never read.
    * @returns {null} None.
    * @throws {TypeError} When `pixels` is omitted or an entry is not three integers.
+   * @carbon
    */
   _PySetPixels(background, pixels, _discard)
   {
@@ -542,7 +603,6 @@ export class Tr2HostBitmap extends HostBitmap
    * @param {number} value The value each selected channel must equal.
    * @returns {number} The number of matching pixels; 0 for a bitmap that is not valid, uncompressed and four bytes per pixel.
    */
-  @be.mapMethodAndWrap()
   CountPixelsOfValue(channels, value)
   {
     if (!isFourByteUncompressed(this)) return 0;
@@ -575,7 +635,6 @@ export class Tr2HostBitmap extends HostBitmap
    * @implemented
    * @returns {boolean} False for a bitmap that is not valid, uncompressed and four bytes per pixel.
    */
-  @be.mapMethodAndWrap()
   IsMonochrome()
   {
     if (!isFourByteUncompressed(this)) return false;
@@ -602,7 +661,6 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   CreateFromHeightData(...args)
   {
     throw new Error("Tr2HostBitmap.CreateFromHeightData is not implemented in CarbonEngineJS.");
@@ -613,7 +671,6 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   Crop(left, top, right, bottom)
   {
     return super.Crop(left, top, right, bottom);
@@ -624,7 +681,6 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   Downsample2x2()
   {
     return super.Downsample2x2();
@@ -635,7 +691,6 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   IsSaveSucceeded(...args)
   {
     throw new Error("Tr2HostBitmap.IsSaveSucceeded is not implemented in CarbonEngineJS.");
@@ -646,7 +701,6 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @notImplemented
    */
-  @be.mapMethod()
   __init__(...args)
   {
     throw new Error("Tr2HostBitmap.__init__ is not implemented in CarbonEngineJS.");
@@ -657,7 +711,6 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   IsSaveCompleted(...args)
   {
     throw new Error("Tr2HostBitmap.IsSaveCompleted is not implemented in CarbonEngineJS.");
@@ -668,7 +721,6 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   IsSaving(...args)
   {
     throw new Error("Tr2HostBitmap.IsSaving is not implemented in CarbonEngineJS.");
@@ -679,7 +731,6 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   IsValid()
   {
     return super.IsValid();
@@ -690,7 +741,6 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   IsCompressed()
   {
     return super.IsCompressed();
@@ -712,7 +762,6 @@ export class Tr2HostBitmap extends HostBitmap
    * @adapted
    * @returns {boolean|Array} `false` when the bitmap is not valid, otherwise `[view, width, height, pitch]`.
    */
-  @be.mapMethod("GetRawData")
   _PyGetRawData()
   {
     if (!this.IsValid()) return false;
@@ -735,7 +784,6 @@ export class Tr2HostBitmap extends HostBitmap
    * @returns {boolean|Array} `false`, or `[view, width, height, pitch]` of that level.
    * @throws {RangeError} When the level is outside the mip chain.
    */
-  @be.mapMethod("GetMipRawData")
   _PyGetMipRawData(mipLevel)
   {
     if (!this.IsValid()) return false;
@@ -762,7 +810,6 @@ export class Tr2HostBitmap extends HostBitmap
    * @returns {null} None.
    * @throws {Error} "invalid bitmap", "mip level out of range" or "buffer too small".
    */
-  @be.mapMethod("SetMipRawData")
   _PySetMipRawData(mipLevel, buffer)
   {
     if (!this.IsValid()) throw new Error("invalid bitmap");
@@ -786,6 +833,7 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @notUsed
    * @throws {Error} Always.
+   * @carbon
    */
   @meta.notUsed
   _PyApplyConvFilter()
@@ -798,7 +846,6 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @notImplemented
    */
-  @be.mapMethod()
   Save(...args)
   {
     throw new Error("Tr2HostBitmap.Save is not implemented in CarbonEngineJS.");
@@ -812,6 +859,7 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @implemented
    * @returns {boolean} Always true.
+   * @carbon
    */
   _DoPrepareAsyncSave()
   {
@@ -827,6 +875,7 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @notImplemented
    * @throws {Error} Always.
+   * @carbon
    */
   _DoExecuteAsyncSave()
   {
@@ -841,6 +890,7 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
   _DoCleanupAsyncSave()
   {
@@ -858,7 +908,6 @@ export class Tr2HostBitmap extends HostBitmap
    * @param {Tr2RenderTarget|null} rt The render target to copy.
    * @returns {Promise<boolean>} Whether the copy succeeded.
    */
-  @be.mapMethodAndWrap("CopyFromRenderTarget")
   async _CopyFromRenderTargetPython(rt)
   {
     if (!rt) return false;
@@ -882,6 +931,7 @@ export class Tr2HostBitmap extends HostBitmap
    * @param {Tr2TextureAL} rtAL The texture to copy, readable by the CPU.
    * @param {Tr2RenderContext} renderContext The render context the readback is issued on.
    * @returns {Promise<boolean>} Whether the copy succeeded.
+   * @carbon
    */
   async CopyFromRenderTarget(rtAL, renderContext)
   {
@@ -904,6 +954,7 @@ export class Tr2HostBitmap extends HostBitmap
    * @param {number} offsetY Destination row of the source's row 0.
    * @param {Tr2RenderContext} renderContext The render context the readback is issued on.
    * @returns {Promise<boolean>} Whether the copy succeeded.
+   * @carbon
    */
   async CopyFromRenderTarget__SrcRect(rtAL, srcRect, offsetX, offsetY, renderContext)
   {
@@ -920,7 +971,6 @@ export class Tr2HostBitmap extends HostBitmap
    * @notImplemented
    * @throws {Error} Always.
    */
-  @be.mapMethodAndWrap("CopyFromRenderTargetRegion")
   _CopyFromRenderTargetRegionPython(...args)
   {
     throw new Error("Tr2HostBitmap.CopyFromRenderTargetRegionPython is not implemented in CarbonEngineJS.");
@@ -936,7 +986,6 @@ export class Tr2HostBitmap extends HostBitmap
    * @notImplemented
    * @throws {Error} Always.
    */
-  @be.mapMethodAndWrap("CopyFaceFromRenderTarget")
   _CopyFaceFromRenderTargetPython(...args)
   {
     throw new Error("Tr2HostBitmap.CopyFaceFromRenderTargetPython is not implemented in CarbonEngineJS.");
@@ -953,6 +1002,7 @@ export class Tr2HostBitmap extends HostBitmap
    * @param {Tr2TextureAL} rtAL The cube texture to copy, readable by the CPU.
    * @param {Tr2RenderContext} renderContext The render context the readback is issued on.
    * @returns {Promise<boolean>} Whether the copy succeeded.
+   * @carbon
    */
   async CopyFaceFromRenderTarget(face, rtAL, renderContext)
   {
@@ -979,6 +1029,7 @@ export class Tr2HostBitmap extends HostBitmap
    * @param {number} offsetY Destination row of the source's top edge.
    * @param {Tr2RenderContext} renderContext The render context the readbacks are issued on.
    * @returns {Promise<boolean>} Whether the copy succeeded.
+   * @carbon
    */
   async _SharedCopyFaceFromRenderTarget(face, rtAL, srcRect, offsetX, offsetY, renderContext)
   {
@@ -1070,6 +1121,7 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @notImplemented
    * @throws {Error} Always.
+   * @carbon
    */
   CopyFromTexture(...args)
   {
@@ -1086,7 +1138,6 @@ export class Tr2HostBitmap extends HostBitmap
    * @notImplemented
    * @throws {Error} Always.
    */
-  @be.mapMethodAndWrap("CopyFromTextureRes")
   _CopyFromTextureResPython(...args)
   {
     throw new Error("Tr2HostBitmap.CopyFromTextureResPython is not implemented in CarbonEngineJS.");
@@ -1100,6 +1151,7 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @notImplemented
    * @throws {Error} Always.
+   * @carbon
    */
   CopyFromTextureRes(...args)
   {
@@ -1111,7 +1163,6 @@ export class Tr2HostBitmap extends HostBitmap
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   ConvertToVolume()
   {
     return super.ConvertToVolume();
@@ -1122,20 +1173,3 @@ export class Tr2HostBitmap extends HostBitmap
   static TextureType = TextureType;
 
 }
-
-// Tr2HostBitmap.h:20-21: IRoot, then HostBitmap (the extends) and Tr2AsyncSave, which is not ported yet. IRoot supplies Destruct.
-be.inherit(IRoot)(Tr2HostBitmap);
-// Tr2HostBitmap_Blue.cpp:438-660: its own table, IRoot and the class, ending without a chain.
-be.mapInterface()(Tr2HostBitmap);
-CjsSchema.be.define(Tr2HostBitmap, {
-  name: "Tr2HostBitmap",
-  capabilities: [ "destruct" ],
-  members: [
-    { name: "format", key: "_format", exposure: { macro: "MAP_ATTRIBUTE_WITH_CHOOSER", flags: 1, chooser: "trinity.ImageIO.PixelFormat" }, type: { kind: "int32" }, enum: { enumType: "trinity.ImageIO.PixelFormat" }, edit: { read: true } },
-    { name: "width", key: "_width", exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, type: { kind: "uint32" }, edit: { read: true } },
-    { name: "height", key: "_height", exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, type: { kind: "uint32" }, edit: { read: true } },
-    { name: "mipCount", key: "_mipCount", exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, type: { kind: "uint32" }, edit: { read: true } },
-    { name: "imageType", key: "_type", exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, type: { kind: "int32" }, enum: { enumType: "trinity.ImageIO.TextureType" }, edit: { read: true } },
-    { name: "name", key: "_name", exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, type: { kind: "string" }, edit: { read: true, write: true, persist: true } }
-  ]
-});

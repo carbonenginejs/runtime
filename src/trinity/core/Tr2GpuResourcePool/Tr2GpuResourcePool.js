@@ -1,5 +1,5 @@
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
-import { CjsSchema } from "#schema";
+import { CjsSchema, meta } from "#schema";
 // Source: trinity/trinity/Tr2GpuResourcePool.h
 // Source: trinity/trinity/Tr2GpuResourcePool.cpp
 //
@@ -28,7 +28,6 @@ import { isFunction } from "#utils/is";
 import { TriStorageFlags } from "#consts/graphics";
 import { GpuResourceHandle } from "./GpuResourceHandle.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
-import { exposure as be } from "#be";
 
 const allPools = new Set();
 
@@ -42,27 +41,47 @@ export function fail(message)
 
 /**
  * Pooled scratch textures and buffers.
+ *
+ * Carbon: Tr2GpuResourcePool (trinity/trinity/Tr2GpuResourcePool.h:41-118)
+ *
+ * @carbon
  */
+@meta.define({
+  name: "Tr2GpuResourcePool",
+  inherit: [ Tr2DeviceResource ]
+})
 export class Tr2GpuResourcePool
 {
   /** Carbon's class name; never Function.name. */
   static className = "Tr2GpuResourcePool";
 
-  /** @cjs Infrastructure lives until explicit teardown, never idle purge. */
+  /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 
-  /** m_outer - the pool a miss falls through to. */
+  /**
+   * m_outer - the pool a miss falls through to.
+   *
+   * @carbon
+   */
   _outer = null;
 
+  /** @carbon */
   _tempTextures = [];
 
+  /** @carbon */
   _persistentTextures = [];
 
+  /** @carbon */
   _tempBuffers = [];
 
+  /** @carbon */
   _persistentBuffers = [];
 
-  /** m_debugMode */
+  /**
+   * m_debugMode
+   *
+   * @carbon
+   */
   _debugMode = false;
 
   /**
@@ -107,6 +126,7 @@ export class Tr2GpuResourcePool
    * @param {number} pixelFormat A `PixelFormat` value.
    * @param {number} gpuUsage A `Tr2GpuUsage` bit set.
    * @returns {GpuResourceHandle} The borrowed texture.
+   * @carbon
    */
   GetTempTexture__WidthHeight(name, width, height, pixelFormat, gpuUsage)
   {
@@ -122,6 +142,7 @@ export class Tr2GpuResourcePool
    * @param {number} pixelFormat A `PixelFormat` value.
    * @param {number} gpuUsage A `Tr2GpuUsage` bit set.
    * @returns {GpuResourceHandle} The borrowed texture.
+   * @carbon
    */
   GetTempTexture__Size(name, size, pixelFormat, gpuUsage)
   {
@@ -142,6 +163,7 @@ export class Tr2GpuResourcePool
    * @param {Tr2BitmapDimensions} desc The texture description.
    * @param {number} gpuUsage A `Tr2GpuUsage` bit set.
    * @returns {GpuResourceHandle} The borrowed texture.
+   * @carbon
    */
   GetTempTexture(name, desc, gpuUsage)
   {
@@ -160,6 +182,7 @@ export class Tr2GpuResourcePool
    * @param {number} gpuUsage A `Tr2GpuUsage` bit set.
    * @param {Function|Tr2SubresourceData[]|null} initializer As `GetPersistentTexture`.
    * @returns {GpuResourceHandle} The texture.
+   * @carbon
    */
   GetPersistentTexture__WidthHeight(name, width, height, pixelFormat, gpuUsage, initializer)
   {
@@ -185,6 +208,7 @@ export class Tr2GpuResourcePool
    *   subresource data, or a function called once with the new texture and
    *   the render context.
    * @returns {GpuResourceHandle} The texture.
+   * @carbon
    */
   GetPersistentTexture(name, desc, gpuUsage, initializer)
   {
@@ -208,6 +232,7 @@ export class Tr2GpuResourcePool
    * @param {string} name A debug name.
    * @param {object} description A `Tr2BufferDescriptionAL`.
    * @returns {GpuResourceHandle} The borrowed buffer.
+   * @carbon
    */
   GetTempBuffer(name, description)
   {
@@ -226,6 +251,7 @@ export class Tr2GpuResourcePool
    * @param {ArrayBufferView|Function|null} [initializer] Initial bytes, or a
    *   function called once with the new buffer.
    * @returns {GpuResourceHandle} The buffer.
+   * @carbon
    */
   GetPersistentBuffer(name, description, initializer = null)
   {
@@ -260,6 +286,7 @@ export class Tr2GpuResourcePool
    *
    * @param {number} [frameThreshold] How many frames of disuse to allow.
    * @returns {number} How many resources were dropped.
+   * @carbon
    */
   ClearUnusedResources(frameThreshold = 3)
   {
@@ -286,7 +313,9 @@ export class Tr2GpuResourcePool
 
   /**
    * Ends this object, once: its C++ destruction, level by level.
-   * @cjs Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
+   *
+   * Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
+   *
    * @param {*} [options] Handed to an OnDestruct, where a class below this one has one.
    * @returns {boolean} True if it ran; false on a second call.
    */
@@ -312,19 +341,31 @@ export class Tr2GpuResourcePool
     this._outer = null;
   }
 
-  /** Clears every pool once per device tick using each bound context clock. */
+  /**
+   * Clears every pool once per device tick using each bound context clock.
+   *
+   * @carbon
+   */
   static ClearAllUnusedResources(frameThreshold = 3)
   {
     for (const pool of allPools) pool.ClearUnusedResources(frameThreshold);
   }
 
-  /** Native preparation succeeds without allocating pooled resources. */
+  /**
+   * Native preparation succeeds without allocating pooled resources.
+   *
+   * @carbon
+   */
   _OnPrepareResources()
   {
     return true;
   }
 
-  /** Only the exact all-storage request drops native pool membership. */
+  /**
+   * Only the exact all-storage request drops native pool membership.
+   *
+   * @carbon
+   */
   ReleaseResources(storage)
   {
     if (storage !== TriStorageFlags.TRISTORAGE_ALL) return;
@@ -339,14 +380,20 @@ export class Tr2GpuResourcePool
     }
   }
 
-  /** @param {boolean} enable Whether to keep debug detail. */
+  /**
+   * @param {boolean} enable Whether to keep debug detail.
+   * @carbon
+   */
   SetDebugMode(enable)
   {
     this._debugMode = !!enable;
     this.ReleaseResources(TriStorageFlags.TRISTORAGE_ALL);
   }
 
-  /** @returns {boolean} Whether debug mode is on. */
+  /**
+   * @returns {boolean} Whether debug mode is on.
+   * @carbon
+   */
   GetDebugMode()
   {
     return this._debugMode;
@@ -356,6 +403,7 @@ export class Tr2GpuResourcePool
    * Every temp texture the pool holds, for a caller that must assert.
    *
    * @returns {object[]} The textures.
+   * @carbon
    */
   DebugGetAllTempTextures()
   {
@@ -507,6 +555,3 @@ export function DestroyGlobalGpuResourcePool()
   if (globalPool) globalPool.Destruct();
   globalPool = null;
 }
-
-// Carbon's Tr2DeviceResource base (Tr2GpuResourcePool.h); JS has one base class, so it is installed.
-be.inherit(Tr2DeviceResource)(Tr2GpuResourcePool, { kind: "class" });

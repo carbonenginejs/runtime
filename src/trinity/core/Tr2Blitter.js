@@ -39,7 +39,7 @@ import { Tr2TextureReference } from "./Tr2TextureReference.js";
 import { BLIT_EFFECT_PATH, BLIT_FILTERED_EFFECT_PATH } from "#consts/effectPaths";
 import { SCREEN_QUAD_FLOATS, SCREEN_VERTEX_BYTES, Tr2RenderUtils } from "./Tr2RenderUtils.js";
 import { TriVariableContentType } from "../generated/trinityCore/enums.js";
-import { exposure as be } from "#be";
+import { meta } from "#schema";
 import { Tr2DeviceResource } from "./device/Tr2DeviceResource.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "./context/Tr2RenderContext.js";
 
@@ -94,13 +94,25 @@ const BR_DEFAULT = [ 1, 1 ];
 
 /**
  * Draws a fullscreen or sub-rectangle quad with a given material.
+ *
+ * Carbon: Tr2Blitter (trinity/trinity/Tr2Blitter.h:17-73)
+ *
+ * @carbon
  */
+@meta.define({
+  name: "Tr2Blitter",
+  inherit: [ Tr2DeviceResource ]
+})
 export class Tr2Blitter
 {
   /** Carbon's class name; never Function.name. */
   static className = "Tr2Blitter";
 
-  /** m_screenVertexDecl - interned once, and -1 until it is. */
+  /**
+   * m_screenVertexDecl - interned once, and -1 until it is.
+   *
+   * @carbon
+   */
   _screenVertexDecl = -1;
 
   /**
@@ -109,18 +121,27 @@ export class Tr2Blitter
    */
   _textureReference = new Tr2TextureReference();
 
-  /** m_vertexBuffer - four Tr2ScreenVertex, rewritten per draw. */
+  /**
+   * m_vertexBuffer - four Tr2ScreenVertex, rewritten per draw.
+   *
+   * @carbon
+   */
   _vertexBuffer = null;
 
   /** The quad staged on the CPU before it goes into the buffer. */
   _quad = new Float32Array(SCREEN_QUAD_FLOATS);
 
-  /** m_blitEffect / m_blitFilteredEffect. */
+  /**
+   * m_blitEffect / m_blitFilteredEffect.
+   *
+   * @carbon
+   */
   _blitEffect = null;
 
+  /** @carbon */
   _blitFilteredEffect = null;
 
-  /** @cjs Infrastructure lives until explicit teardown, never idle purge. */
+  /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 
   /**
@@ -205,6 +226,7 @@ export class Tr2Blitter
    *
    * @adapted A main context with no backend installed creates no buffer, so DrawHelper refuses.
    * @returns {boolean} Carbon returns true unconditionally, and so does this.
+   * @carbon
    */
   _OnPrepareResources()
   {
@@ -239,7 +261,8 @@ export class Tr2Blitter
   }
 
   /**
-   * @cjs Thin public entry for this helper, without Blue schema/value exposure.
+   * Thin public entry for this helper, without Blue schema/value exposure.
+   *
    * @returns {boolean} True if it ran; false on a second call.
    */
   Destruct()
@@ -274,6 +297,7 @@ export class Tr2Blitter
    *
    * @implemented
    * @param {number} _s TriStorageFlags, unused by Carbon.
+   * @carbon
    */
   ReleaseResources(_s)
   {
@@ -296,6 +320,7 @@ export class Tr2Blitter
    * @param {ArrayLike<number>} [tlVertexCoord]
    * @param {ArrayLike<number>} [brVertexCoord]
    * @returns {boolean} Whether the quad was drawn.
+   * @carbon
    */
   DrawHelper(renderContext, shader, material, texture, isCameraSpace,
     tlTexCoord = TL_DEFAULT, brTexCoord = BR_DEFAULT, tlVertexCoord = TL_DEFAULT, brVertexCoord = BR_DEFAULT)
@@ -379,6 +404,8 @@ export class Tr2Blitter
    * Draw__EffectTexCoords or Draw__EffectVertexCoords. In these names TexCoords
    * is tlTexCoord/brTexCoord and VertexCoords is tlVertexCoord/brVertexCoord;
    * the VertexCoords forms always carry their tex coords too.
+   *
+   * @carbon
    */
   Draw()
   {
@@ -391,6 +418,7 @@ export class Tr2Blitter
    * different effects rather than a sampler setting.
    *
    * @returns {boolean} Whether the quad was drawn.
+   * @carbon
    */
   Draw__Texture(renderContext, texture, tlTexCoord = TL_DEFAULT, brTexCoord = BR_DEFAULT, filter = Filtering.FILTER_POINT)
   {
@@ -402,43 +430,71 @@ export class Tr2Blitter
     return this._DrawMaterial(renderContext, material, texture, tlTexCoord, brTexCoord);
   }
 
-  /** Carbon's Draw( renderContext, texture, tl, br, tlV, brV ) (cpp:54): the point blit effect. */
+  /**
+   * Carbon's Draw( renderContext, texture, tl, br, tlV, brV ) (cpp:54): the point blit effect.
+   *
+   * @carbon
+   */
   Draw__TextureVertexCoords(renderContext, texture, tlTexCoord, brTexCoord, tlVertexCoord, brVertexCoord)
   {
     return this._DrawMaterial(renderContext, this._blitEffect, texture, tlTexCoord, brTexCoord, tlVertexCoord, brVertexCoord);
   }
 
-  /** Carbon's Draw( renderContext, effect, texture ) (cpp:59). */
+  /**
+   * Carbon's Draw( renderContext, effect, texture ) (cpp:59).
+   *
+   * @carbon
+   */
   Draw__EffectTexture(renderContext, effect, texture)
   {
     return this._DrawMaterial(renderContext, effect, texture);
   }
 
-  /** Carbon's Draw( renderContext, effect, texture, tl, br ) (cpp:64). */
+  /**
+   * Carbon's Draw( renderContext, effect, texture, tl, br ) (cpp:64).
+   *
+   * @carbon
+   */
   Draw__EffectTextureTexCoords(renderContext, effect, texture, tlTexCoord, brTexCoord)
   {
     return this._DrawMaterial(renderContext, effect, texture, tlTexCoord, brTexCoord);
   }
 
-  /** Carbon's Draw( renderContext, effect, texture, tl, br, tlV, brV ) (cpp:69). */
+  /**
+   * Carbon's Draw( renderContext, effect, texture, tl, br, tlV, brV ) (cpp:69).
+   *
+   * @carbon
+   */
   Draw__EffectTextureVertexCoords(renderContext, effect, texture, tlTexCoord, brTexCoord, tlVertexCoord, brVertexCoord)
   {
     return this._DrawMaterial(renderContext, effect, texture, tlTexCoord, brTexCoord, tlVertexCoord, brVertexCoord);
   }
 
-  /** Carbon's Draw( renderContext, material ) (cpp:82): a fullscreen shader. */
+  /**
+   * Carbon's Draw( renderContext, material ) (cpp:82): a fullscreen shader.
+   *
+   * @carbon
+   */
   Draw__Effect(renderContext, effect)
   {
     return this._DrawMaterial(renderContext, effect, null);
   }
 
-  /** Carbon's Draw( renderContext, effect, tl, br ) (cpp:89). */
+  /**
+   * Carbon's Draw( renderContext, effect, tl, br ) (cpp:89).
+   *
+   * @carbon
+   */
   Draw__EffectTexCoords(renderContext, effect, tlTexCoord, brTexCoord)
   {
     return this._DrawMaterial(renderContext, effect, null, tlTexCoord, brTexCoord);
   }
 
-  /** Carbon's Draw( renderContext, effect, tl, br, tlV, brV ) (cpp:36-39). */
+  /**
+   * Carbon's Draw( renderContext, effect, tl, br, tlV, brV ) (cpp:36-39).
+   *
+   * @carbon
+   */
   Draw__EffectVertexCoords(renderContext, effect, tlTexCoord, brTexCoord, tlVertexCoord, brVertexCoord)
   {
     return this._DrawMaterial(renderContext, effect, null, tlTexCoord, brTexCoord, tlVertexCoord, brVertexCoord);
@@ -468,11 +524,10 @@ export class Tr2Blitter
    * @param {object} shader The shader to run.
    * @param {object} material The material to draw with.
    * @returns {boolean} Whether the quad was drawn.
+   * @carbon
    */
   DrawInCameraSpace(renderContext, shader, material)
   {
     return this.DrawHelper(renderContext, shader, material, null, true);
   }
 }
-
-be.inherit(Tr2DeviceResource)(Tr2Blitter);
