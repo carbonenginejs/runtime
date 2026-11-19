@@ -36,9 +36,14 @@ const DEBUG_END = vec3.create();
 })
 export class SplineTunnelGroup extends IRoot
 {
+  /** @carbon */
   static TunnelGroupType = TunnelGroupType;
 
-  /** CPU spline tunnel records rebuilt from the authored curve sets. */
+  /**
+   * CPU spline tunnel records rebuilt from the authored curve sets.
+   *
+   * @carbon
+   */
   tunnels = [];
 
   /**
@@ -81,8 +86,10 @@ export class SplineTunnelGroup extends IRoot
 
   // Owner callback into the system/behavior tunnel registry (Carbon
   // m_changeSystemTunnelRegistry) and its debug color.
+  /** @carbon */
   _changeSystemTunnelRegistry = null;
 
+  /** @carbon */
   _debugColor = 0xffffff00;
 
   /**
@@ -100,6 +107,7 @@ export class SplineTunnelGroup extends IRoot
    * Carbon SplineTunnelGroup::GetTunnelGroupType (cpp:24-27).
    *
    * @implemented
+   * @carbon
    */
 
   GetTunnelGroupType()
@@ -115,6 +123,7 @@ export class SplineTunnelGroup extends IRoot
    * @implemented
    * @param {Function} callback
    * @param {Number} color - debug color (retained for parity; debug rendering is omitted)
+   * @carbon
    */
 
   SetSystemTunnelFunctionReferenceAndColor(callback, color = 0xffffff00)
@@ -173,6 +182,7 @@ export class SplineTunnelGroup extends IRoot
    * Carbon SplineTunnelGroup::OnListModified.
    *
    * @implemented
+   * @carbon
    */
 
   OnListModified(event, _key = 0, _key2 = 0, _value = null, list = null)
@@ -189,6 +199,7 @@ export class SplineTunnelGroup extends IRoot
    * Returns the tunnel records (Carbon GetTunnels, cpp:81-84).
    *
    * @implemented
+   * @carbon
    */
 
   GetTunnels()
@@ -200,6 +211,7 @@ export class SplineTunnelGroup extends IRoot
    * Carbon SplineTunnelGroup::GetCurveSets (cpp:86-89).
    *
    * @implemented
+   * @carbon
    */
 
   GetCurveSets()
@@ -211,6 +223,7 @@ export class SplineTunnelGroup extends IRoot
    * Carbon SplineTunnelGroup::SetNumBreakPoints (cpp:91-94).
    *
    * @implemented
+   * @carbon
    */
 
   SetNumBreakPoints(value)
@@ -222,6 +235,7 @@ export class SplineTunnelGroup extends IRoot
    * Carbon SplineTunnelGroup::GetNumBreakPoints (cpp:96-99).
    *
    * @implemented
+   * @carbon
    */
 
   GetNumBreakPoints()
@@ -233,6 +247,7 @@ export class SplineTunnelGroup extends IRoot
    * Carbon SplineTunnelGroup::Initialize (cpp:104-107).
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -246,6 +261,7 @@ export class SplineTunnelGroup extends IRoot
    * rebuilds the tunnels.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(_value = null)
@@ -259,6 +275,7 @@ export class SplineTunnelGroup extends IRoot
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -275,6 +292,7 @@ export class SplineTunnelGroup extends IRoot
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
    * @param {mat4} parentWorldLocation Places the tunnel geometry in world space.
+   * @carbon
    */
 
   RenderDebugInfo(renderer, parentWorldLocation)

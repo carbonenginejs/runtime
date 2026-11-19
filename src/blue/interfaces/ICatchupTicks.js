@@ -21,6 +21,7 @@ export class ICatchupTicks extends IVariableTicker
    * @abstract
    * @param {number} _timestamp Time since the client started, in 100ns ticks.
    * @param {*} _cookie Whatever the registrant passed when it registered.
+   * @carbon
    */
   OnPostFrameTick(_timestamp, _cookie) {}
 }

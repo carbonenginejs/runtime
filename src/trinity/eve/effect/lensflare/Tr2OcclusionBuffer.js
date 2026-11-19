@@ -44,26 +44,46 @@ const bitsAsFloat = value => new Float32Array(new Uint32Array([ value >>> 0 ]).b
 })
 export class Tr2OcclusionBuffer
 {
-  /** @cjs The shared occlusion service survives timer eviction; explicit release retains native storage-mask behavior. */
+  /** The shared occlusion service survives timer eviction; explicit release retains native storage-mask behavior. */
   _neverPurge = true;
 
-  /** m_management (Tr2EffectPtr): Clear and CopyCounters (cpp:17-18). */
+  /**
+   * m_management (Tr2EffectPtr): Clear and CopyCounters (cpp:17-18).
+   *
+   * @carbon
+   */
   @type.object.ref("Tr2Effect")
   management = null;
 
-  /** m_buffer (Tr2GpuBufferPtr), registered as "FlareOcclusionBuffer" (cpp:20-21). */
+  /**
+   * m_buffer (Tr2GpuBufferPtr), registered as "FlareOcclusionBuffer" (cpp:20-21).
+   *
+   * @carbon
+   */
   @type.object.ref("Tr2GpuBuffer")
   buffer = null;
 
-  /** m_free (std::vector<uint32_t>): free slot bases, handed out from the back. */
+  /**
+   * m_free (std::vector<uint32_t>): free slot bases, handed out from the back.
+   *
+   * @carbon
+   */
   @type.uint32.array()
   free = [];
 
-  /** m_clear (std::vector<uint32_t>): slots waiting for the Clear compute. */
+  /**
+   * m_clear (std::vector<uint32_t>): slots waiting for the Clear compute.
+   *
+   * @carbon
+   */
   @type.uint32.array()
   clear = [];
 
-  /** m_size (uint32_t): the buffer's element count; 0 until the first slot. */
+  /**
+   * m_size (uint32_t): the buffer's element count; 0 until the first slot.
+   *
+   * @carbon
+   */
   @type.uint32
   size = 0;
 
@@ -83,6 +103,7 @@ export class Tr2OcclusionBuffer
    *
    * @adapted Allocation renews JS residency; the holder explicitly returns its slot because JS has no shared_ptr deleter.
    * @returns {number|null} The slot base, or null when none could be made.
+   * @carbon
    */
   AllocateOffset()
   {
@@ -104,6 +125,7 @@ export class Tr2OcclusionBuffer
    * @adapted Processing renews JS residency instead of native constructor registration.
    * @param {Tr2RenderContext} renderContext The context to dispatch on.
    * @returns {void}
+   * @carbon
    */
   ProcessBuffer(renderContext)
   {
@@ -132,6 +154,7 @@ export class Tr2OcclusionBuffer
    * @adapted
    * @param {number|null} offset A slot base from AllocateOffset.
    * @returns {void}
+   * @carbon
    */
   DestroyOffset(offset)
   {
@@ -142,6 +165,7 @@ export class Tr2OcclusionBuffer
    * Carbon OnPrepareResources (cpp:76-79): nothing to prepare; answers true.
    *
    * @implemented
+   * @carbon
    */
   _OnPrepareResources()
   {
@@ -155,6 +179,7 @@ export class Tr2OcclusionBuffer
    * @implemented
    * @param {number} storage Native storage mask.
    * @returns {void}
+   * @carbon
    */
   ReleaseResources(storage)
   {
@@ -176,6 +201,7 @@ export class Tr2OcclusionBuffer
    *   CreateBuffer reaches itself is handed to it; the copy goes through the AL
    *   the context composes (renderContextAL.js) where Carbon's context IS the AL.
    * @returns {void}
+   * @carbon
    */
   ResizeBuffer()
   {
@@ -223,6 +249,7 @@ export class Tr2OcclusionBuffer
    * Carbon GetInstance (cpp:59-63).
    *
    * @implemented
+   * @carbon
    */
   static getInstance()
   {
@@ -238,12 +265,14 @@ export class Tr2OcclusionBuffer
    * @param {number|null} offset A slot base.
    * @param {number} index The occluder index, 0-3.
    * @returns {number} The element index.
+   * @carbon
    */
   static getOccluderOffset(offset, index)
   {
     return offset !== null && offset !== undefined ? offset + 5 + index * 2 : 0;
   }
 
+  /** @carbon */
   static ELEMENT_SIZE = ELEMENT_SIZE;
 
   static _instance = null;

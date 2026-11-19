@@ -30,6 +30,7 @@ export class ITr2Sprite2dTextureNotifyTarget
    * @abstract
    * @param {import("./ITr2Sprite2dTexture.js").ITr2Sprite2dTexture} _texture The texture that changed.
    * @returns {void}
+   * @carbon
    */
   @meta.abstract
   Sprite2dTextureChanged(_texture)

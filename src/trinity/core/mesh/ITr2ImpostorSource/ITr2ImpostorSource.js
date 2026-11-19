@@ -11,6 +11,7 @@ export class ITr2ImpostorSource
    * Writes the source's current local-to-world transform into `out`.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetLocalToWorldTransform(transform)
@@ -21,6 +22,7 @@ export class ITr2ImpostorSource
    * Collects the batches used to capture this source into an impostor.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetImpostorBatches(frustum, TriBatchType, batches)
@@ -31,6 +33,7 @@ export class ITr2ImpostorSource
    * Scores how urgently a changed view hash should be recaptured.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetRenderPriority(oldHash, newHash)
@@ -41,6 +44,7 @@ export class ITr2ImpostorSource
    * Writes the source's current impostor bounding sphere into `out`.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetImpostorBoundingSphere(sphere)
@@ -51,6 +55,7 @@ export class ITr2ImpostorSource
    * Writes the bounding sphere used for the previous impostor capture.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetLastImpostorBoundingSphere(sphere)

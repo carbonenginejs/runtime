@@ -71,6 +71,7 @@ export class Tr2SkinnedObject extends IRoot
    * Native base list observer intentionally does nothing (Tr2SkinnedObject.cpp:743).
    *
    * @implemented
+   * @carbon
    */
 
   OnListModified(_event, _key, _key2, _value, _theList) {}
@@ -79,6 +80,7 @@ export class Tr2SkinnedObject extends IRoot
    * Native base has no transparent-sort offset.
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue() { return 0; }
@@ -87,6 +89,7 @@ export class Tr2SkinnedObject extends IRoot
    * Native base supplies no per-object render data.
    *
    * @implemented
+   * @carbon
    */
 
   GetPerObjectData(_accumulator) { return null; }
@@ -95,6 +98,7 @@ export class Tr2SkinnedObject extends IRoot
    * Carbon GetBatches (h:113, cpp:592-601): guarded delegation to the model.
    *
    * @implemented
+   * @carbon
    */
   GetBatches(batches, batchType, perObjectData, _reason)
   {
@@ -108,6 +112,7 @@ export class Tr2SkinnedObject extends IRoot
    * Native protected visibility hook (Tr2SkinnedObject.h:161-164).
    *
    * @implemented
+   * @carbon
    */
   DoDisplay()
   {
@@ -121,6 +126,7 @@ export class Tr2SkinnedObject extends IRoot
    * @implemented
    * @param {Set<string>} options The caller-owned option set the options are added to.
    * @returns {void}
+   * @carbon
    */
   GetDebugOptions(options)
   {
@@ -148,6 +154,7 @@ export class Tr2SkinnedObject extends IRoot
    *   those queues (see GetSkinningTransform).
    * @param {ITr2DebugRenderer2} renderer The debug renderer drawing this frame; it decides which options are on.
    * @returns {void}
+   * @carbon
    */
   RenderDebugInfo(renderer)
   {
@@ -178,6 +185,7 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @adapted the existing immediate CPU skinning path has no delayed transform
    *   queue, so this returns the native empty-queue value, the current transform.
+   * @carbon
    */
   GetSkinningTransform()
   {
@@ -188,24 +196,38 @@ export class Tr2SkinnedObject extends IRoot
    * Carbon's UpdatePerObjectData body is empty (h:150, cpp:612-614).
    *
    * @implemented
+   * @carbon
    */
   UpdatePerObjectData()
   {
   }
 
-  /** Native dynamic bounds start unavailable (cpp:40-44); pose updates own validity. */
+  /**
+   * Native dynamic bounds start unavailable (cpp:40-44); pose updates own validity.
+   *
+   * @carbon
+   */
   _hasDynamicBounds = false;
 
-  /** m_minDynamicBounds, retained local-space bound. */
+  /**
+   * m_minDynamicBounds, retained local-space bound.
+   *
+   * @carbon
+   */
   _minDynamicBounds = vec3.create(); // alloc: retained native bound
 
-  /** m_maxDynamicBounds, retained local-space bound. */
+  /**
+   * m_maxDynamicBounds, retained local-space bound.
+   *
+   * @carbon
+   */
   _maxDynamicBounds = vec3.create(); // alloc: retained native bound
 
   /**
    * Carbon GetLocalBoundingBox (h:74, cpp:616-638), preserving bounds precedence.
    *
    * @implemented
+   * @carbon
    */
   GetLocalBoundingBox(min, max)
   {
@@ -233,6 +255,7 @@ export class Tr2SkinnedObject extends IRoot
    * @param {mat4} localToWorld The skinning transform.
    * @param {TriFrustum|null} cameraFrustum Frustum to clip against, or null.
    * @returns {Obb|null} The box, or null without local bounds.
+   * @carbon
    */
   GetClippedWorldBoundingObb(localToWorld, cameraFrustum)
   {
@@ -250,6 +273,7 @@ export class Tr2SkinnedObject extends IRoot
    * World position awaits the maintained TriMatrix storage conversion contract.
    *
    * @notImplemented
+   * @carbon
    */
 
   GetWorldPosition(_out) { throw new Error("Tr2SkinnedObject.GetWorldPosition requires the TriMatrix conversion port."); }
@@ -258,15 +282,20 @@ export class Tr2SkinnedObject extends IRoot
    * World rotation awaits the maintained TriMatrix storage conversion contract.
    *
    * @notImplemented
+   * @carbon
    */
 
   GetWorldRotation() { throw new Error("Tr2SkinnedObject.GetWorldRotation requires the TriMatrix conversion port."); }
 
+  /** @carbon */
   lod = new Tr2SkinnedObjectLod();
+  /** @carbon */
   _lastUpdateTime = 0;
 
+  /** @carbon */
   _skeletonTag = 0;
 
+  /** @carbon */
   _boneList = [];
 
   _boneListSource = null;
@@ -316,6 +345,7 @@ export class Tr2SkinnedObject extends IRoot
    * @implemented
    * @param {mat4} out
    * @returns {mat4} out
+   * @carbon
    */
 
   GetTransform(out)
@@ -442,6 +472,7 @@ export class Tr2SkinnedObject extends IRoot
    * Carbon INotify hook: retains active model changes in the selected proxy.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -458,6 +489,7 @@ export class Tr2SkinnedObject extends IRoot
    * Carbon method GetCurrentLod.
    *
    * @implemented
+   * @carbon
    */
 
   GetCurrentLod()
@@ -470,6 +502,7 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @adapted Proxy construction belongs to the outer runtime adapter; this delegates to an
    *   already supplied proxy.
+   * @carbon
    */
 
   SetHighDetailModel(model)
@@ -482,6 +515,7 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @adapted Proxy construction belongs to the outer runtime adapter; this delegates to an
    *   already supplied proxy.
+   * @carbon
    */
 
   SetMediumDetailModel(model)
@@ -494,6 +528,7 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @adapted Proxy construction belongs to the outer runtime adapter; this delegates to an
    *   already supplied proxy.
+   * @carbon
    */
 
   SetLowDetailModel(model)
@@ -505,6 +540,7 @@ export class Tr2SkinnedObject extends IRoot
    * Carbon's base bounds implementation is deliberately an inline false stub.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(_out)
@@ -516,6 +552,7 @@ export class Tr2SkinnedObject extends IRoot
    * Carbon's base world-bounds implementation is deliberately an inline false stub.
    *
    * @implemented
+   * @carbon
    */
 
   GetWorldBoundingBox(_min, _max)
@@ -528,6 +565,7 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @adapted The caller supplies the frustum and the LOD proxy. A changed visual model is
    *   posed immediately through this class's CPU UpdateBones implementation.
+   * @carbon
    */
 
   SetLOD(frustum)
@@ -598,6 +636,7 @@ export class Tr2SkinnedObject extends IRoot
    * @implemented
    * @param {number} time Blue time in ticks.
    * @returns {void}
+   * @carbon
    */
   PrePhysicsUpdate(time)
   {
@@ -616,6 +655,7 @@ export class Tr2SkinnedObject extends IRoot
    * @param {number} time Blue time in ticks.
    * @param {object|null} apexScene The Tr2ApexScene; always null, as Apex is not ported.
    * @returns {void}
+   * @carbon
    */
   PostPhysicsUpdate(time, apexScene)
   {
@@ -643,6 +683,7 @@ export class Tr2SkinnedObject extends IRoot
    *   bounds. Native cloth synchronization, delayed queues and backend upload
    *   remain outside this update. Bounds validity resets before early returns
    *   and follows current animation transforms (cpp:134,263-268).
+   * @carbon
    */
 
   UpdateBones(_time = 0, _apexScene = null)
@@ -719,6 +760,7 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @adapted Returns a detached immediate CPU palette rather than a pointer into the native
    *   delayed skinning queue.
+   * @carbon
    */
 
   GetSkinningMatrices()
@@ -769,6 +811,7 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @adapted Returns a matrix from the CarbonEngineJS animation updater's transform array
    *   rather than a native pointer.
+   * @carbon
    */
 
   GetBoneTransform(joint)

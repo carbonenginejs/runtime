@@ -34,6 +34,7 @@ export class TriStepTestBlocking extends TriRenderStep
    *
    * @adapted Carbon logs the outcome through its own logger on each call; logging is a host
    *   concern.
+   * @carbon
    */
 
   Execute(_realTime, _simTime, _renderContext)

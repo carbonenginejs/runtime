@@ -9,7 +9,8 @@ import { getGraphHandler } from "./types/index.js";
 
 /**
  * Object traversal and value operations over shared ClassInfo records.
- * @cjs Independent registration, declared-edge traversal and value operations.
+ *
+ * Independent registration, declared-edge traversal and value operations.
  */
 export class CjsGraph
 {
@@ -53,7 +54,8 @@ export class CjsGraph
   /**
    * What a class's definition may say its instances can do. The graph gives none of them to a class:
    * each is declared by the class, and a door checks the declaration.
-   * @cjs Carbon has no such list: an IRoot can be ended by being one.
+   *
+   * Carbon has no such list: an IRoot can be ended by being one.
    */
   static Capability = { DESTRUCT: "destruct" };
 
@@ -83,7 +85,8 @@ export class CjsGraph
    * rebuilt for every class derived from it. A base given by a name must already be defined. A class defined
    * again under another name is no longer reached by a class that chains to the old name, which loses its rows.
    * A definition that throws leaves the record, and every row handed in, as it was.
-   * @cjs Compiles each member to one flat object; authored default values are not cloned.
+   *
+   * Compiles each member to one flat object; authored default values are not cloned.
    */
   static define(ctor, definition)
   {
@@ -140,7 +143,7 @@ export class CjsGraph
     return info;
   }
 
-  /** Collects declarations; ClassInfo.compile resolves them after definitions are supplied. @cjs */
+  /** Collects declarations; ClassInfo.compile resolves them after definitions are supplied. */
   static _replace(info, declared, lifetime, typeDeclaration = info._typeDeclaration)
   {
     ClassInfo.setData(info.ctor, { declared, lifetime, _typeDeclaration: typeDeclaration });
@@ -148,7 +151,9 @@ export class CjsGraph
 
   /**
    * Publishes own type facts without claiming values or lifecycle behavior. Values definitions keep these facts.
-   * @cjs Hosts normalize their declarations here; the graph imports no schema or exposure decorators.
+   *
+   * Hosts normalize their declarations here; the graph imports no schema or exposure decorators.
+   *
    * @param {Function} ctor The constructor.
    * @param {{classId?: string|null, name?: string|null, bases?: Function[], interfaces?: (string|Function)[]|null, chainTo?: Function|string|null}} definition
    *   Own facts; classId names the record when it has none yet, name is the registered IID.
@@ -176,8 +181,9 @@ export class CjsGraph
 
   /**
    * Returns a value when its native or declared base ancestry contains the contract.
-   * @cjs JavaScript lacks C++ multiple-inheritance casts. An undeclared subclass answers with its nearest declared
-   *   ancestor's bases.
+   *
+   * JavaScript lacks C++ multiple-inheritance casts. An undeclared subclass answers with its nearest declared ancestor's bases.
+   *
    * @param {*} value The value to test.
    * @param {Function} Contract The base constructor.
    * @returns {*} The value on a match, otherwise null.
@@ -195,8 +201,8 @@ export class CjsGraph
 
   /**
    * Retrieves compiled type information for the nearest declared class; lookup never creates a class definition.
-   * @cjs An undeclared subclass answers as its nearest declared ancestor, as an unexposed C++ subclass inherits
-   *   its parent's virtual QueryInterface.
+   *
+   * An undeclared subclass answers as its nearest declared ancestor, as an unexposed C++ subclass inherits its parent's virtual QueryInterface.
    */
   static _getTypeInfo(Constructor)
   {
@@ -207,7 +213,8 @@ export class CjsGraph
 
   /**
    * As _getTypeInfo, but null for a class with no declared class in its ancestry, which has no interfaces or bases.
-   * @cjs A value of a class that is not Blue answers no interface, as Carbon's QueryInterface answers E_NOINTERFACE.
+   *
+   * A value of a class that is not Blue answers no interface, as Carbon's QueryInterface answers E_NOINTERFACE.
    */
   static _findTypeInfo(Constructor)
   {
@@ -221,7 +228,9 @@ export class CjsGraph
 
   /**
    * A class's record; a declaration that names its class makes it when there is none yet.
-   * @cjs Only a named declaration creates a record; nothing is made for an unknown class.
+   *
+   * Only a named declaration creates a record; nothing is made for an unknown class.
+   *
    * @param {Function} ctor The constructor.
    * @param {string|null} name The declared name.
    * @returns {ClassInfo} The record.
@@ -239,7 +248,8 @@ export class CjsGraph
    * the record already holds has that row filled, not copied: its maker's name, key, index,
    * VARTYPE and sign stay, and only the graph's own fields are written.
    * Modelled on: Be::VarEntry (blueexposure/include/BlueTypes.h:326-376).
-   * @cjs One shape: the type's data copied flat, then name, flags and edge. JS keys replace offsets.
+   *
+   * One shape: the type's data copied flat, then name, flags and edge. JS keys replace offsets.
    */
   static compileMember(member)
   {
@@ -276,7 +286,7 @@ export class CjsGraph
     return row;
   }
 
-  /** The compiled row for a member's items, or null; the declaration is a type name, or { type, item } for a nested list. @cjs */
+  /** The compiled row for a member's items, or null; the declaration is a type name, or { type, item } for a nested list. */
   static _compileItem(member)
   {
     if (member.item === undefined) return null;
@@ -286,7 +296,8 @@ export class CjsGraph
 
   /**
    * Supplies the object metadata store: GetMetadata(object) and Set(object, key, value).
-   * @cjs The graph imports nothing of Blue; Blue hands over BeObjectMetadata.
+   *
+   * The graph imports nothing of Blue; Blue hands over BeObjectMetadata.
    */
   static setMetadataStore(store)
   {
@@ -296,7 +307,6 @@ export class CjsGraph
   /**
    * Adds presentation to a class: { settings?, members?, parameters? }. A host uses this for what
    * the class does not say itself, and for parameters of its own.
-   * @cjs
    */
   static defineUI(type, ui)
   {
@@ -309,7 +319,8 @@ export class CjsGraph
 
   /**
    * Returns a class's presentation: its own and its bases', base first, then what a host added.
-   * @cjs Built on the first request, so a library with no editor builds none.
+   *
+   * Built on the first request, so a library with no editor builds none.
    */
   static getClassUIInfo(type)
   {
@@ -331,7 +342,6 @@ export class CjsGraph
 
   /**
    * Whether a constructor already has a definition.
-   * @cjs
    */
   static isDefined(ctor)
   {
@@ -340,7 +350,9 @@ export class CjsGraph
 
   /**
    * Checks a declared capability list: an array of CjsGraph.Capability names, each once.
-   * @cjs The one place the names are checked, for the graph's own definitions and a host's.
+   *
+   * The one place the names are checked, for the graph's own definitions and a host's.
+   *
    * @param {*} capabilities The declared list.
    * @param {string} name The declaring class, for the message.
    * @returns {string[]} The same list.
@@ -359,7 +371,9 @@ export class CjsGraph
 
   /**
    * Whether a constructor has a lifetime record.
-   * @cjs A class with nothing to end has none: see defineLifetime's caller.
+   *
+   * A class with nothing to end has none: see defineLifetime's caller.
+   *
    * @param {Function} ctor The constructor.
    * @returns {boolean} True when defineLifetime or define has recorded one.
    */
@@ -371,7 +385,9 @@ export class CjsGraph
 
   /**
    * Declares ancestry, an own destructor and own capabilities without claiming a value/member definition.
-   * @cjs A host can register lifetime before opting into graph value operations, in the same record.
+   *
+   * A host can register lifetime before opting into graph value operations, in the same record.
+   *
    * @param {Function} ctor The constructor.
    * @param {{name?: string|null, bases?: Function[], destructor?: Function|null, capabilities?: string[]}} definition
    *   The class's stable name for messages, its own ancestry, _Destructor and declared capabilities.
@@ -403,7 +419,8 @@ export class CjsGraph
   /**
    * Returns a class's record, which define built. A class with no definition of its own answers with its nearest
    * defined ancestor's, as a C++ subclass with no exposure inherits its parent's ExposeToBlue.
-   * @cjs Accepts a registered constructor or stable declared name; unknown classes fail.
+   *
+   * Accepts a registered constructor or stable declared name; unknown classes fail.
    */
   static getClassInfo(type)
   {
@@ -416,7 +433,9 @@ export class CjsGraph
 
   /**
    * The check a class static adds to a door: the object is exactly that class, never a subclass.
-   * @cjs CjsGraph's own doors take any registered object; Foo.get(object) takes a Foo only.
+   *
+   * CjsGraph's own doors take any registered object; Foo.get(object) takes a Foo only.
+   *
    * @param {Function} ctor The class whose static was called.
    * @param {object} object The object handed in.
    * @returns {object} The same object.
@@ -430,7 +449,9 @@ export class CjsGraph
 
   /**
    * The check a class static adds to values: a _type they name is that class's.
-   * @cjs Values with no _type pass; whether they are plain is the door's own check.
+   *
+   * Values with no _type pass; whether they are plain is the door's own check.
+   *
    * @param {Function} ctor The class whose static was called.
    * @param {*} values The values handed in.
    * @returns {*} The same values.
@@ -445,7 +466,9 @@ export class CjsGraph
 
   /**
    * Returns an object's runtime state, creating it on the first ask. Nothing else creates one.
-   * @cjs An object that is never asked keeps `__cjs` null and costs nothing.
+   *
+   * An object that is never asked keeps `__cjs` null and costs nothing.
+   *
    * @param {object} object The object.
    * @returns {CjsGraphState} Its state.
    */
@@ -456,7 +479,9 @@ export class CjsGraph
 
   /**
    * Whether an object is being destructed or has been: its state is above ALIVE.
-   * @cjs Creates nothing and checks no class, so any object may be asked.
+   *
+   * Creates nothing and checks no class, so any object may be asked.
+   *
    * @param {object} object The object.
    * @returns {boolean} False for an object with no state.
    */
@@ -474,12 +499,9 @@ export class CjsGraph
    *    object refuses: no state changes and no destructor runs. One that throws leaves it alive.
    * 3. The state becomes DESTRUCTING, each level's _Destructor runs (finalDelete), and the state
    *    becomes DESTRUCTED.
-   * @cjs JavaScript ends nothing by itself, so the graph holds the state. OnDestruct is one method,
-   * the most derived, found by ordinary dispatch. No member is entered and no reference is cleared.
-   * A _Destructor that throws still leaves the object DESTRUCTED, and the error is rethrown: a C++
-   * destructor that throws ends the program, so Carbon has no half-destroyed object to copy, and one
-   * left DESTRUCTING would read as alive to nothing and destructed to nothing. Only an answer of
-   * exactly false refuses. An object with no __cjs field gains one here.
+   *
+   * JavaScript ends nothing by itself, so the graph holds the state. OnDestruct is one method, the most derived, found by ordinary dispatch. No member is entered and no reference is cleared. A _Destructor that throws still leaves the object DESTRUCTED, and the error is rethrown: a C++ destructor that throws ends the program, so Carbon has no half-destroyed object to copy, and one left DESTRUCTING would read as alive to nothing and destructed to nothing. Only an answer of exactly false refuses. An object with no __cjs field gains one here.
+   *
    * @param {object} target The registered object.
    * @param {*} [options] Whatever the caller gave Destruct, handed to OnDestruct unchanged.
    * @returns {boolean} True if it ran; false on a second call or a refusal.
@@ -509,10 +531,9 @@ export class CjsGraph
    * the class's base list, a shared ancestor once.
    * Modelled on: RootRefLock::FinalDelete (blueexposure/include/BlueClass.h:157-161), which runs
    * the destructor.
-   * @cjs JavaScript runs no destructor, so the graph calls each level's body in C++'s order. It
-   * reads no state, sets none, checks no capability and enters no member, so it runs for any
-   * object, more than once if asked; each _Destructor owns its repeat safety. An object whose class
-   * has no record has no destructor to run. Nothing is freed.
+   *
+   * JavaScript runs no destructor, so the graph calls each level's body in C++'s order. It reads no state, sets none, checks no capability and enters no member, so it runs for any object, more than once if asked; each _Destructor owns its repeat safety. An object whose class has no record has no destructor to run. Nothing is freed.
+   *
    * @param {object} object The object.
    * @returns {void}
    */
@@ -524,7 +545,9 @@ export class CjsGraph
 
   /**
    * The name a message gives a class: its lifetime record's or its definition's.
-   * @cjs Never Function.name, which a minifier rewrites.
+   *
+   * Never Function.name, which a minifier rewrites.
+   *
    * @param {Function} ctor The constructor.
    * @returns {string} The name.
    */
@@ -537,7 +560,9 @@ export class CjsGraph
   /**
    * An object's teardown, which its class's definition built: whether its class is
    * destruct-capable, whether it has an OnDestruct, and its destructors in destruction order.
-   * @cjs An object whose class has no lifetime record gets the empty teardown.
+   *
+   * An object whose class has no lifetime record gets the empty teardown.
+   *
    * @param {object} object The object.
    * @returns {{destruct: boolean, onDestruct: boolean, destructors: Function[]}} The teardown.
    */
@@ -552,9 +577,8 @@ export class CjsGraph
    * visit(object, classInfo) may return false to skip that object's children.
    * options.edges selects embed/ref/weak edges (default embed and ref);
    * options.acceptMember(member, classInfo) filters BEFORE inherited name resolution.
-   * @cjs Synchronous read-only traversal, not Set's payload/reference processing.
-   * Uses weak side-table pass marks so plain registered instances need no added fields.
-   * Nested calls have their own marks and stack; no graph objects survive in idle frames.
+   *
+   * Synchronous read-only traversal, not Set's payload/reference processing. Uses weak side-table pass marks so plain registered instances need no added fields. Nested calls have their own marks and stack; no graph objects survive in idle frames.
    */
   static traverse(root, visit, options = {})
   {
@@ -565,7 +589,8 @@ export class CjsGraph
    * Compiles a class-only selection without reading any graph instances.
    * definition: { matchClass(classInfo), edges?, acceptMember(member, classInfo)? }.
    * Predicates must remain stable for the selection lifetime; create a new selection if they change.
-   * @cjs Resource matching is supplied by the caller; graph imports no resource services.
+   *
+   * Resource matching is supplied by the caller; graph imports no resource services.
    */
   static compileSelection(definition, diagnostics = null)
   {
@@ -584,7 +609,8 @@ export class CjsGraph
    * options.prune=false runs the full traversal as the reference result. Both paths use the
    * same compiled eligibility and traversal. Optional stats records visited/matched/skippedEdges/
    * compiledClasses. Registration changes rebuild before walking; diagnostics reports dynamic edges.
-   * @cjs Selection assumes valid declared graphs; pruned branches are not validated or read.
+   *
+   * Selection assumes valid declared graphs; pruned branches are not validated or read.
    */
   static select(root, selection, output, options = {})
   {
@@ -620,7 +646,8 @@ export class CjsGraph
    * return an object to hold in place of writing a held one, which set then keeps as a reference.
    * allowedOrigins restricts rows to the supplied ClassInfo origins. Omitted, it selects Blue and meta exposure rows.
    * Modelled on: YamlWriter::WriteIRoot (blue/src/YamlWriter.cpp:322-376).
-   * @cjs Plain values replace YAML events. A second sight anchors the first bag, as YamlWriter does.
+   *
+   * Plain values replace YAML events. A second sight anchors the first bag, as YamlWriter does.
    */
   static get(object, options = {})
   {
@@ -642,7 +669,8 @@ export class CjsGraph
    * A nested object is the child's own set, so its owner is told only of its own members.
    * A failure rolls nothing back and tells nothing.
    * Modelled on: Blue::DictReader::ReadMembers, without its notification during the walk.
-   * @cjs The door's rules (the graph README), not Carbon's reader.
+   *
+   * The door's rules (the graph README), not Carbon's reader.
    */
   static set(object, values, options = {})
   {
@@ -674,8 +702,9 @@ export class CjsGraph
    * NOTIFY member, in member-table order: every one when names is null, otherwise those named.
    * A named member without NOTIFY is skipped. An unknown name throws unless
    * options.skipValidation, which SetValues passes for names it has already checked.
-   * @cjs Our helper over Carbon's per-member INotify, for SetValues and for direct writes. It keeps
-   * no baseline and compares nothing. Options are opt-outs (skip...). Engine code never calls it.
+   *
+   * Our helper over Carbon's per-member INotify, for SetValues and for direct writes. It keeps no baseline and compares nothing. Options are opt-outs (skip...). Engine code never calls it.
+   *
    * @param {object} object The object whose members changed.
    * @param {string|string[]|null} [names=null] One member, several, or null for all.
    * @param {{skipValidation?: boolean}} [options={}] Opt-outs.
@@ -700,8 +729,8 @@ export class CjsGraph
   /**
    * Returns what set would change, as values, or false, and writes nothing. A held object's
    * differences nest, as set's record does; anything else is the value it would write.
-   * @cjs A list is one whole value: its items are only matched once they carry a _guid or a
-   * declared key, neither of which exists yet.
+   *
+   * A list is one whole value: its items are only matched once they carry a _guid or a declared key, neither of which exists yet.
    */
   static diff(object, values, options = {})
   {
@@ -710,7 +739,7 @@ export class CjsGraph
     return this._diffObject(object, values, this._noTypes, this._beginSet(options, GraphOperation.SET));
   }
 
-  /** The differences of one object. @cjs Reads only. */
+  /** The differences of one object. Reads only. */
   static _diffObject(object, values, type, options)
   {
     const info = this._getObjectInfo(object, type);
@@ -751,7 +780,8 @@ export class CjsGraph
    * still gets LOADFINISHED, as ReadList sends it on a fresh load (DictReader.cpp:473-476).
    * type is a constructor, a registered name, or null when values names its own _type.
    * options as set; valuesMode returns plain values instead, leaving _type as data.
-   * @cjs create + set + complete. An unknown class is an error, never a plain object.
+   *
+   * Create + set + complete. An unknown class is an error, never a plain object.
    */
   static from(type, values, options = {})
   {
@@ -782,7 +812,8 @@ export class CjsGraph
    * recurses. An object with Initialize gets it at the end, even an existing target, with no
    * OnModified (Copier.cpp:141-145, :209); otherwise OnModified per changed member (:190).
    * Nothing outside the source is shared; options.copyOverride shares more, as m_override does.
-   * @cjs Get then set, not a port of Copier's walk.
+   *
+   * Get then set, not a port of Copier's walk.
    */
   static copy(source, target, options = {})
   {
@@ -796,8 +827,8 @@ export class CjsGraph
   /**
    * Creates a separate graph with the same values and topology, using copy's rules.
    * Modelled on: Copier::CloneTo delegates to CopyTo (blueexposure/Copier.cpp:37-40).
-   * @cjs Get then create under COPY: constructor structure-list rows are replaced, as
-   * BlueStructureList::AssignTo assigns its vector (blueexposure/include/BlueStructureList.h:185-195).
+   *
+   * Get then create under COPY: constructor structure-list rows are replaced, as BlueStructureList::AssignTo assigns its vector (blueexposure/include/BlueStructureList.h:185-195).
    */
   static clone(source, options = {})
   {
@@ -814,8 +845,8 @@ export class CjsGraph
    * Writes one object, or an alias to one already written, inside a running get.
    * Object handlers re-enter here; options is the operation get began.
    * Modelled on: YamlWriter::WriteIRoot (blue/src/YamlWriter.cpp:349-376).
-   * @cjs _id and _ref replace YAML anchors and aliases.
-   * The override is Copier::m_override (Copier.cpp:47-58): undefined continues, and a failure throws.
+   *
+   * _id and _ref replace YAML anchors and aliases. The override is Copier::m_override (Copier.cpp:47-58): undefined continues, and a failure throws.
    */
   static getObject(object, type, options)
   {
@@ -828,7 +859,7 @@ export class CjsGraph
     return this._writeObject(object, type, options);
   }
 
-  /** Writes an object's bag, or an alias to one already written. @cjs */
+  /** Writes an object's bag, or an alias to one already written. */
   static _writeObject(object, type, options)
   {
     const info = this._getObjectInfo(object, type);
@@ -876,7 +907,8 @@ export class CjsGraph
 
   /**
    * Reads values into an existing object inside a running set.
-   * @cjs Object handlers re-enter here; options is the operation set began.
+   *
+   * Object handlers re-enter here; options is the operation set began.
    */
   static setObject(object, values, type, options)
   {
@@ -900,9 +932,8 @@ export class CjsGraph
 
   /**
    * Creates the object a bag describes inside a running set, and reads the bag into it.
-   * @cjs An object read into under a creation gets Initialize too, as Copier gives one to every
-   * object it fills. CREATE decides this, not Set. An operation begun with `initialize: false` initializes
-   * nothing it creates or reads into, as a reader told SetDoInitialize(false) does.
+   *
+   * An object read into under a creation gets Initialize too, as Copier gives one to every object it fills. CREATE decides this, not Set. An operation begun with `initialize: false` initializes nothing it creates or reads into, as a reader told SetDoInitialize(false) does.
    */
   static createObject(values, type, options)
   {
@@ -940,9 +971,8 @@ export class CjsGraph
    * Records what a new instance holds, for leaving defaults out of a bag. A reader calls this on
    * the first object it creates of a class, straight after the constructor and before any value.
    * Modelled on: IRootWriter::WriteMembers's default instance (blue/src/IRootWriter.cpp:25-37).
-   * @cjs The first real construction stands in for Carbon's spare instance. A class with none by
-   * the time a writer needs it gets one spare, once, without Initialize, so a bag does not depend
-   * on what was built before it.
+   *
+   * The first real construction stands in for Carbon's spare instance. A class with none by the time a writer needs it gets one spare, once, without Initialize, so a bag does not depend on what was built before it.
    */
   static captureDefaults(object)
   {
@@ -952,14 +982,15 @@ export class CjsGraph
 
   /**
    * Whether an object is an instance of a named class.
-   * @cjs Resolves through the class libraries; an unknown name is an error.
+   *
+   * Resolves through the class libraries; an unknown name is an error.
    */
   static isType(object, typeName)
   {
     return this._getClass(typeName).prototype.isPrototypeOf(object);
   }
 
-  /** Whether a value is a plain object, a bag rather than a live object. @cjs */
+  /** Whether a value is a plain object, a bag rather than a live object. */
   static isPlain(value)
   {
     const prototype = Object.getPrototypeOf(value);
@@ -969,8 +1000,8 @@ export class CjsGraph
 
   /**
    * Records a reference to an _id not seen yet, written once references resolve.
-   * @cjs JS forward aliases postpone the write. record and recordKey name where the
-   * change record keeps this object.
+   *
+   * JS forward aliases postpone the write. record and recordKey name where the change record keeps this object.
    */
   static deferReference(holder, key, id, type, record, recordKey, options)
   {
@@ -981,9 +1012,8 @@ export class CjsGraph
 
   /**
    * Records an embedded object to fill by value from an _id.
-   * @cjs A struct has no identity to alias, so the fixup copies once every source is read,
-   * even for a known _id: its object can still be waiting, or part read. The value's own
-   * _id names the held object, so another waiter can chain through it.
+   *
+   * A struct has no identity to alias, so the fixup copies once every source is read, even for a known _id: its object can still be waiting, or part read. The value's own _id names the held object, so another waiter can chain through it.
    */
   static deferValues(fill, value, type, options)
   {
@@ -995,7 +1025,7 @@ export class CjsGraph
     return entry;
   }
 
-  /** Whether this write compares nothing: a creation, a copy, or skipEquality. @cjs */
+  /** Whether this write compares nothing: a creation, a copy, or skipEquality. */
   static isWritingAll(options)
   {
     return options.skipEquality || options.creating || options.operation === GraphOperation.COPY;
@@ -1004,20 +1034,21 @@ export class CjsGraph
   /**
    * Whether a list is being loaded, which sends LOADFINISHED even when it is empty.
    * Modelled on: DictReader::ReadList (blue/src/DictReader.cpp:472-476).
-   * @cjs A copy is AssignTo, which only sends it for items (BlueListUtil.h:542).
+   *
+   * A copy is AssignTo, which only sends it for items (BlueListUtil.h:542).
    */
   static isLoadingList(options)
   {
     return options.creating && options.operation !== GraphOperation.COPY;
   }
 
-  /** Whether an update reads a bag into a held reference; construction and copy create one. @cjs */
+  /** Whether an update reads a bag into a held reference; construction and copy create one. */
   static isReadingInto(options)
   {
     return options.operation === GraphOperation.SET;
   }
 
-  /** Whether a changed list waits for the end of the operation, for its events. @cjs */
+  /** Whether a changed list waits for the end of the operation, for its events. */
   static isListStaged(list, owner, options)
   {
     if (options.skipEvents) return false;
@@ -1028,7 +1059,7 @@ export class CjsGraph
     return info._typeDeclaration !== null ? info.interfaces.has("IListNotify") : info.declared.listNotify;
   }
 
-  /** Whether a value is a _ref. @cjs */
+  /** Whether a value is a _ref. */
   static isReference(value)
   {
     return this.isPlain(value) && value._ref !== undefined;
@@ -1036,8 +1067,8 @@ export class CjsGraph
 
   /**
    * Tests whether a value already describes an object, writing nothing.
-   * @cjs Compares only what the value names. An _id is recorded as it is read, because a
-   * later _ref in the same value names it; a _ref not yet known is no match.
+   *
+   * Compares only what the value names. An _id is recorded as it is read, because a later _ref in the same value names it; a _ref not yet known is no match.
    */
   static isObjectLike(object, value, type, options)
   {
@@ -1074,7 +1105,7 @@ export class CjsGraph
     return true;
   }
 
-  /** Tests whether a list already holds what a plain array describes, writing nothing. @cjs */
+  /** Tests whether a list already holds what a plain array describes, writing nothing. */
   static isListLike(list, values, type, options)
   {
     if (list.length !== values.length) return false;
@@ -1089,8 +1120,8 @@ export class CjsGraph
 
   /**
    * Returns the bag an embedded object is read from.
-   * @cjs Embedded storage keeps its identity, so a live object is copied by its values.
-   * A _ref goes through deferValues instead.
+   *
+   * Embedded storage keeps its identity, so a live object is copied by its values. A _ref goes through deferValues instead.
    */
   static getEmbeddedValues(value, options)
   {
@@ -1104,8 +1135,8 @@ export class CjsGraph
   /**
    * The defaults to write an object against. An embedded object is written against the default
    * instance's own (IRootWriter.cpp:134).
-   * @cjs A referenced one is too, where Carbon uses its class's (:149): a bag here reads into the
-   * object held, which a constructor may have set, and Carbon's reader makes a new one.
+   *
+   * A referenced one is too, where Carbon uses its class's (:149): a bag here reads into the object held, which a constructor may have set, and Carbon's reader makes a new one.
    */
   static _getWriteDefaults(info, options)
   {
@@ -1116,7 +1147,7 @@ export class CjsGraph
       ? held.values : this._getDefaults(info);
   }
 
-  /** What each member row of a new instance holds; shadowed names retain their own defaults. @cjs */
+  /** What each member row of a new instance holds; shadowed names retain their own defaults. */
   static _captureValues(object, info, seen = new Set())
   {
     const values = new Map(); // alloc: once per class, keyed by the canonical member rows.
@@ -1134,8 +1165,8 @@ export class CjsGraph
   /**
    * One member's default. A list is only compared with nothing, as AreEqual does
    * (BlueVariable.cpp:274-349), so it keeps its size.
-   * @cjs A held object keeps its values and class: _isDefault recurses into an embedded one, and
-   * _getWriteDefaults writes a referenced one against them.
+   *
+   * A held object keeps its values and class: _isDefault recurses into an embedded one, and _getWriteDefaults writes a referenced one against them.
    */
   static _captureValue(stored, member, seen)
   {
@@ -1154,7 +1185,8 @@ export class CjsGraph
   /**
    * A copy of a value member's default, down to its elements: a write fills the storage an object holds, so a
    * default that shared it would change with the object it was captured from.
-   * @cjs Once per class, at capture.
+   *
+   * Once per class, at capture.
    */
   static _copyDefault(stored)
   {
@@ -1174,7 +1206,7 @@ export class CjsGraph
     return stored;
   }
 
-  /** The defaults of a class, from one spare instance if nothing has been built yet. @cjs */
+  /** The defaults of a class, from one spare instance if nothing has been built yet. */
   static _getDefaults(info)
   {
     const { compiled } = info;
@@ -1184,7 +1216,7 @@ export class CjsGraph
     return compiled.defaults;
   }
 
-  /** Reads a member's storage, through its slot if it has one. @cjs */
+  /** Reads a member's storage, through its slot if it has one. */
   static _readMember(object, member)
   {
     return member.index < 0 ? object[member.key] : object[member.key][member.index];
@@ -1221,7 +1253,7 @@ export class CjsGraph
     return true;
   }
 
-  /** The operation record for one get. @cjs Nothing is allocated per member. */
+  /** The operation record for one get. Nothing is allocated per member. */
   static _beginGet(options)
   {
     return {
@@ -1244,7 +1276,8 @@ export class CjsGraph
 
   /**
    * Reads one member through its handler; a null never reaches a handler.
-   * @cjs member.index selects a slot of the stored array. A direct leaf needs no call.
+   *
+   * member.index selects a slot of the stored array. A direct leaf needs no call.
    */
   static _getMember(object, member, options)
   {
@@ -1267,7 +1300,7 @@ export class CjsGraph
     }
   }
 
-  /** The operation record for one set, from or copy. @cjs Nothing is allocated per member. */
+  /** The operation record for one set, from or copy. Nothing is allocated per member. */
   static _beginSet(options, operation)
   {
     return {
@@ -1294,7 +1327,7 @@ export class CjsGraph
     };
   }
 
-  /** Shares a caller's existing reference and completion state across reads. @cjs */
+  /** Shares a caller's existing reference and completion state across reads. */
   static _shareContext(operation, context)
   {
     if (!context) return;
@@ -1309,8 +1342,8 @@ export class CjsGraph
 
   /**
    * Writes each named member, recording what changed unless the object is being created.
-   * @cjs A member the table leaves out is skipped, as DictReader skips a member it may not
-   * write, and a name the class does not declare fails. A null bypasses a leaf handler.
+   *
+   * A member the table leaves out is skipped, as DictReader skips a member it may not write, and a name the class does not declare fails. A null bypasses a leaf handler.
    */
   static _setMembers(object, info, values, options)
   {
@@ -1397,14 +1430,13 @@ export class CjsGraph
   /**
    * Reads a bag's metadata into the store: string keys to string values.
    * Modelled on: DictReader::ReadMetadata (blue/src/DictReader.cpp:203-226).
-   * @cjs
    */
   static _readMetadata(object, metadata)
   {
     for (const key of Object.keys(metadata)) this._metadata.Set(object, key, metadata[key]);
   }
 
-  /** Writes one member, comparing as the operation requires. @cjs Returns as a handler's Set does. */
+  /** Writes one member, comparing as the operation requires. Returns as a handler's Set does. */
   static _setMember(holder, key, value, member, options)
   {
     if (member.edgeKind !== null) return member.handler.Set(holder, key, value, member, options);
@@ -1425,9 +1457,8 @@ export class CjsGraph
    * member when names is null), or for every named member when all is set; all with no names tells every
    * member, which nothing asks for. Names that are not members are skipped; commitValues validates them first.
    * One scan of the rows per row told: a class has few NOTIFY rows.
-   * @cjs Carbon's per-member INotify, found as DictReader finds it: a cast to the INotify base (BlueCastPtr,
-   * DictReader.cpp:164). A class that maps INotify has that base too, as MAP_INTERFACE needs its offset. Copier takes
-   * no NOTIFY flag (Copier.cpp:190), so a copy passes all.
+   *
+   * Carbon's per-member INotify, found as DictReader finds it: a cast to the INotify base (BlueCastPtr, DictReader.cpp:164). A class that maps INotify has that base too, as MAP_INTERFACE needs its offset. Copier takes no NOTIFY flag (Copier.cpp:190), so a copy passes all.
    */
   static _notify(object, info, names, all = false)
   {
@@ -1452,8 +1483,9 @@ export class CjsGraph
   /**
    * The row a name finds: the class's own, else the nearest along its exposure chain; undefined for no member.
    * Modelled on: IRootReaderBase::FindEntry (blue/src/IRootReader.cpp:304-320), without its PERSIST test.
-   * @cjs A scan of the rows, as Carbon's is. A map by name was measured against it and bought nothing: the
-   * value operations read the per-operation tables.
+   *
+   * A scan of the rows, as Carbon's is. A map by name was measured against it and bought nothing: the value operations read the per-operation tables.
+   *
    * @param {ClassInfo} info The class.
    * @param {string} name A member name.
    * @returns {VarEntry|undefined} The row.
@@ -1470,7 +1502,7 @@ export class CjsGraph
     return undefined;
   }
 
-  /** Notes where a record holds live objects, for _recordReferences. @cjs idMap only. */
+  /** Notes where a record holds live objects, for _recordReferences. idMap only. */
   static _addRecorded(record, name, member, options)
   {
     if (member.collection !== "map" || record[name] === null)
@@ -1484,7 +1516,8 @@ export class CjsGraph
 
   /**
    * The members an object changed itself, without its nested bags, or false.
-   * @cjs Runs once references resolve, so a forward reference is already in the record.
+   *
+   * Runs once references resolve, so a forward reference is already in the record.
    */
   static _getOwnChanges(changes, nested)
   {
@@ -1502,7 +1535,7 @@ export class CjsGraph
     return own;
   }
 
-  /** Records an _id, keeping the reverse table current once it exists. @cjs */
+  /** Records an _id, keeping the reverse table current once it exists. */
   static _setAnchor(id, object, options)
   {
     if (options.operation === GraphOperation.CREATE && options.anchors.has(id) && options.anchors.get(id) !== object) throw new TypeError(`Duplicate _id: ${id}`);
@@ -1512,7 +1545,8 @@ export class CjsGraph
 
   /**
    * The id of an object in the _id table, adding it when it has none.
-   * @cjs Runs at the end of a set, so a new id cannot collide with one the values name.
+   *
+   * Runs at the end of a set, so a new id cannot collide with one the values name.
    */
   static _getId(object, options)
   {
@@ -1532,7 +1566,7 @@ export class CjsGraph
     return id;
   }
 
-  /** Replaces a record's live object, or those in its list, with _ref. @cjs idMap only. */
+  /** Replaces a record's live object, or those in its list, with _ref. idMap only. */
   static _recordReferences(record, name, options)
   {
     const value = record[name];
@@ -1547,7 +1581,7 @@ export class CjsGraph
     else if (value !== null && !this.isPlain(value)) record[name] = { _ref: this._getId(value, options) };
   }
 
-  /** Writes a null over a leaf value. @cjs */
+  /** Writes a null over a leaf value. */
   static _clear(holder, key)
   {
     if (holder[key] === null) return false;
@@ -1558,7 +1592,8 @@ export class CjsGraph
 
   /**
    * Compares one stored value with incoming input, as set would.
-   * @cjs Runs IsValidValue itself: this input has not been through _setMembers.
+   *
+   * Runs IsValidValue itself: this input has not been through _setMembers.
    */
   static _isValueLike(stored, member, value, options)
   {
@@ -1574,7 +1609,7 @@ export class CjsGraph
     return this.isObjectLike(stored, value, member.edgeType, options);
   }
 
-  /** Records an object for completion, once, children before parents. @cjs */
+  /** Records an object for completion, once, children before parents. */
   static _addCompletion(object, info, changes, nested, values, options, deferredMembers = null, ownChanged = false)
   {
     const entry = options.completions.get(object);
@@ -1595,7 +1630,8 @@ export class CjsGraph
 
   /**
    * Resolves forward references, then completes every changed or created object.
-   * @cjs Nothing is told before references resolve, so a failure here notifies nothing.
+   *
+   * Nothing is told before references resolve, so a failure here notifies nothing.
    */
   static _finish(options, root = null)
   {
@@ -1619,7 +1655,7 @@ export class CjsGraph
     for (const entry of options.completions.values()) this._complete(entry, options);
   }
 
-  /** Replaces live references in returned changes with caller-owned IDs. @cjs */
+  /** Replaces live references in returned changes with caller-owned IDs. */
   static _recordChanges(options)
   {
     for (let i = 0; i < options.recorded.length; i += 2)
@@ -1631,8 +1667,8 @@ export class CjsGraph
 
   /**
    * Completes creation dependencies before their users, including through borrowed objects.
-   * @cjs Forward references extend Carbon's recursive reader completion; cycles complete once.
-   * Starts at the created root; list siblings retain their order. Only populated properties may run getters.
+   *
+   * Forward references extend Carbon's recursive reader completion; cycles complete once. Starts at the created root; list siblings retain their order. Only populated properties may run getters.
    */
   static _completeCreated(options, root)
   {
@@ -1706,7 +1742,8 @@ export class CjsGraph
 
   /**
    * Resolves aliases and embedded fills before publishing lists or completing objects.
-   * @cjs The reference phase uses the operation's existing anchors and pending records.
+   *
+   * The reference phase uses the operation's existing anchors and pending records.
    */
   static _resolveReferences(options)
   {
@@ -1733,7 +1770,8 @@ export class CjsGraph
 
   /**
    * Settles deferred embedded writes before notifications and returned changes are published.
-   * @cjs Forward references cannot be compared until their source rows are completely populated.
+   *
+   * Forward references cannot be compared until their source rows are completely populated.
    */
   static _settleCompletion(entry, options)
   {
@@ -1766,7 +1804,8 @@ export class CjsGraph
    * Tells one object what happened: Initialize, or OnModified per member, never both.
    * Carbon: "If IInitialize is provided, don't do individual notifications"
    * (DictReader.cpp:163-169, Copier.cpp:140-146).
-   * @cjs On a live set, only members it changed are told.
+   *
+   * On a live set, only members it changed are told.
    */
   static _complete(entry, options)
   {
@@ -1794,7 +1833,7 @@ export class CjsGraph
     if (changes !== false) this._notify(object, info, this._getMemberNames(changes), options.operation === GraphOperation.COPY);
   }
 
-  /** The member names in a bag, without _type, _id and _ref. @cjs */
+  /** The member names in a bag, without _type, _id and _ref. */
   static _getMemberNames(values)
   {
     const names = [];
@@ -1813,7 +1852,9 @@ export class CjsGraph
    * then LOADFINISHED only for items. A live set edits a mapped list item by item.
    * Modelled on: DictReader::ReadList (blue/src/DictReader.cpp:428-477).
    * Modelled on: BlueList_Impl::AssignTo (blueexposure/include/BlueListUtil.h:506-545).
-   * @cjs UNLOADSTART runs with the old items still in the list.
+   *
+   * UNLOADSTART runs with the old items still in the list.
+   *
    * @param {boolean} [live=false] A set on an existing object: Remove(-1), then Append per item
    *   (BlueListUtil.h:621-660, :594-618). ReadList's LOADFINISHED links no child and set never calls
    *   Initialize; registered in non-carbon-extensions.md, "Live list edits through Values".
@@ -1854,8 +1895,8 @@ export class CjsGraph
 
   /**
    * Copies a forward _ref's values into an embedded object.
-   * @cjs A source that is itself waiting fills first. The cleared fill ends a cycle. Restore the
-   * read's creation context so setObject applies DictReader's Initialize rule (DictReader.cpp:143-169).
+   *
+   * A source that is itself waiting fills first. The cleared fill ends a cycle. Restore the read's creation context so setObject applies DictReader's Initialize rule (DictReader.cpp:143-169).
    */
   static _fill(entry, options)
   {
@@ -1887,7 +1928,7 @@ export class CjsGraph
     if (entry.record !== null) entry.record[entry.recordKey] = target;
   }
 
-  /** Applies the top-level values rule: a plain object, or null for no values. @cjs */
+  /** Applies the top-level values rule: a plain object, or null for no values. */
   static _isValues(values, operation)
   {
     if (values === null) return false;
@@ -1898,7 +1939,7 @@ export class CjsGraph
     return true;
   }
 
-  /** Resolves a named registration, or a standalone graph definition. @cjs */
+  /** Resolves a named registration, or a standalone graph definition. */
   static _getClass(typeName)
   {
     const ctor = getRegisteredConstructor(typeName) ?? this._names.get(typeName)?.ctor;
@@ -1920,7 +1961,7 @@ export class CjsGraph
     return info.createFn === null ? new info.ctor() : info.createFn();
   }
 
-  /** Copies plain values, leaving _type, _id and _ref as data. @cjs Values mode. */
+  /** Copies plain values, leaving _type, _id and _ref as data. Values mode. */
   static _copyValues(value)
   {
     if (value === null || typeof value !== "object") return value;
@@ -1936,7 +1977,8 @@ export class CjsGraph
   /**
    * Whether a member takes a value from a set or a from. WRITE, PERSIST and RPERSIST each let one
    * in, as DictReader::FindEntry does (blue/src/DictReader.cpp:691-714).
-   * @cjs A member with no access flags stays open to JavaScript.
+   *
+   * A member with no access flags stays open to JavaScript.
    */
   static _isWritable(flags)
   {
@@ -1945,8 +1987,8 @@ export class CjsGraph
 
   /**
    * The members one operation sees, resolved once per class and choice of flags.
-   * @cjs Lives on the compiled record, so a registration change discards it with the rest.
-   * Resolves names after filtering, as _selectEdges does.
+   *
+   * Lives on the compiled record, so a registration change discards it with the rest. Resolves names after filtering, as _selectEdges does.
    */
   static _getMemberTable(info, operation, options)
   {
@@ -1984,7 +2026,7 @@ export class CjsGraph
     return table;
   }
 
-  /** Executes both full enumeration and compiled selection with one iterative walk. @cjs */
+  /** Executes both full enumeration and compiled selection with one iterative walk. */
   static _traverse(root, visit, options, selection, output)
   {
     const depth = this._traversalDepth++;
@@ -2107,7 +2149,8 @@ export class CjsGraph
 
   /**
    * Snapshots an explicit object/struct edge; an empty type list is dynamic.
-   * @cjs Ownership is retained independently of collection shape and target class.
+   *
+   * Ownership is retained independently of collection shape and target class.
    */
   static _compileEdge(edge)
   {
@@ -2160,8 +2203,8 @@ export class CjsGraph
 
   /**
    * Derives reachability by propagating matches/dynamic edges through reverse dependencies.
-   * @cjs Cycles need no recursion or repeated whole-registry fixed-point scan. Classes exposing a declared
-   * IID are possible targets too. Unknown targets remain conservative until registration.
+   *
+   * Cycles need no recursion or repeated whole-registry fixed-point scan. Classes exposing a declared IID are possible targets too. Unknown targets remain conservative until registration.
    */
   static _compileSelection(selection, diagnostics)
   {
@@ -2263,7 +2306,7 @@ export class CjsGraph
     return { revision, classes };
   }
 
-  /** Resolves eligible names before edge filtering, once per class per traversal. @cjs */
+  /** Resolves eligible names before edge filtering, once per class per traversal. */
   static _selectEdges(info, options)
   {
     const selected = new Map();
@@ -2283,7 +2326,7 @@ export class CjsGraph
     return members;
   }
 
-  /** Reuses a depth frame rather than allocating one per visited object. @cjs */
+  /** Reuses a depth frame rather than allocating one per visited object. */
   static _setFrame(frames, index, object, type)
   {
     const frame = frames[index] ??= {
@@ -2295,7 +2338,7 @@ export class CjsGraph
     frame.itemIndex = 0;
   }
 
-  /** Releases all graph/declaration references when a frame completes or fails. @cjs */
+  /** Releases all graph/declaration references when a frame completes or fails. */
   static _clearFrame(frame)
   {
     frame.object = null;

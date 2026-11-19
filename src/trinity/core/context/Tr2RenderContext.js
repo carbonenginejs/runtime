@@ -1361,7 +1361,8 @@ export class Tr2RenderContext extends IRoot
   /**
    * Hands a draw's bones to a backend that carries them in a uniform block.
    *
-   * @cjs Carbon's shaders read the ring; see `BONE_BLOCK_CAPACITY`.
+   * Carbon's shaders read the ring; see `BONE_BLOCK_CAPACITY`.
+   *
    * @param {object|null} objectData The draw's per-object data, a record or a `{ vs, ps }` pair.
    * @returns {void}
    */
@@ -1573,6 +1574,7 @@ export class Tr2RenderContext extends IRoot
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   static DestroyMainThreadRenderContext()

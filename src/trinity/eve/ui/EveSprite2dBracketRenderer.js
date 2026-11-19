@@ -33,7 +33,7 @@ import { EveSprite2dBracket } from "./EveSprite2dBracket.js";
 })
 export class EveSprite2dBracketRenderer extends Tr2SpriteObject
 {
-  /** @cjs Infrastructure lives until explicit teardown, never idle purge. */
+  /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 
 
@@ -79,6 +79,7 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
    * Carbon submits its own buffers directly rather than joining sprite vertices.
    *
    * @implemented
+   * @carbon
    */
 
   GetVertexCount()
@@ -86,8 +87,11 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
     return 0;
   }
 
+  /** @carbon */
   _vertexBuffer = new Tr2BufferAL();
+  /** @carbon */
   _indexBuffer = new Tr2BufferAL();
+  /** @carbon */
   _bracketCountInBuffers = 0;
   _textureWindow = vec4.create();
 
@@ -96,6 +100,7 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
    * Resource release is explicit until Tr2DeviceResource registration is ported.
    *
    * @adapted
+   * @carbon
    */
 
   GatherSprites(renderer)
@@ -207,6 +212,7 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
    * Native device-resource release; callers also use this for explicit teardown.
    *
    * @implemented
+   * @carbon
    */
 
   ReleaseResources(_storage)
@@ -220,6 +226,7 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
    * Native resource preparation requires no additional work.
    *
    * @implemented
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -231,6 +238,7 @@ export class EveSprite2dBracketRenderer extends Tr2SpriteObject
    * Carbon's bracket renderer is deliberately not point-pickable.
    *
    * @implemented
+   * @carbon
    */
 
   PickPoint(_x, _y, _renderer)

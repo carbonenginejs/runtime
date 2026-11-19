@@ -50,6 +50,7 @@ const AreaType = {
 })
 export class EveSOFDataArea extends IRoot
 {
+  /** @carbon */
   static AreaType = AreaType;
 
   /**

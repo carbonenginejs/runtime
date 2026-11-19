@@ -56,12 +56,14 @@ export class EveCloudVolumeBall extends IRoot
   @type.color
   selfIllumination = vec4.create();
 
+  /** @carbon */
   _owner = null;
 
   /**
    * Native cpp:26-33 forwards every edit; JavaScript WeakRef replaces BlueWeakRef ownership.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(_names)

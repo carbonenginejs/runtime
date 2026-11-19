@@ -25,7 +25,11 @@ import "#consts/graphics/trinityEnums";
 export class Tr2RenderNodeEffect extends IRoot
 {
 
-  /** Carbon's grouped source/parameter bindings. */
+  /**
+   * Carbon's grouped source/parameter bindings.
+   *
+   * @carbon
+   */
   @type.array("Tr2RenderNodeEffectSource")
   sources = [];
 
@@ -55,6 +59,7 @@ export class Tr2RenderNodeEffect extends IRoot
    *
    * @adapted Tr2BitmapDimensions spans are represented by JavaScript arrays of value
    *   records.
+   * @carbon
    */
 
   Validate(destinationDimensions, outputs, realTime, simTime)
@@ -140,6 +145,7 @@ export class Tr2RenderNodeEffect extends IRoot
    * @param {object} rootTimer Profile timer (Tr2ProfileTimer).
    * @param {Tr2RenderContext} renderContext Render context.
    * @throws {Error} Always.
+   * @carbon
    */
   Execute(destinations, outputs, realTime, simTime, rootTimer, renderContext)
   {

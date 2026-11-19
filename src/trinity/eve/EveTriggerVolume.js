@@ -113,6 +113,7 @@ export class EveTriggerVolume extends IRoot
   @type.float32
   intensity = 0;
 
+  /** @carbon */
   _worldTransform = mat4.create();
 
   // Carbon CcpMath::Sphere carries a radius<0 sentinel (Sphere_inline.h:9-13,
@@ -124,6 +125,7 @@ export class EveTriggerVolume extends IRoot
 
   _boundingSphereInitialized = false;
 
+  /** @carbon */
   _callback = null;
 
   /**
@@ -152,6 +154,7 @@ export class EveTriggerVolume extends IRoot
    * Invokes the stored callback, isolating the update loop from callback errors.
    *
    * @adapted
+   * @carbon
    */
   _InvokeCallback(entered)
   {
@@ -176,6 +179,7 @@ export class EveTriggerVolume extends IRoot
    * RotationMatrix * TranslationMatrix = rotate about the origin, then place.
    *
    * @implemented
+   * @carbon
    */
   _UpdateWorldTransform(time)
   {
@@ -193,6 +197,7 @@ export class EveTriggerVolume extends IRoot
    * contained spheres collapse, and the merge grows the enclosing sphere.
    *
    * @implemented
+   * @carbon
    */
   _RebuildBoundingSphere()
   {
@@ -241,6 +246,7 @@ export class EveTriggerVolume extends IRoot
    * object-space position, exiting early at 1 (Carbon cpp:109-122).
    *
    * @implemented
+   * @carbon
    */
   static _GetMaxIntensity(volumes, position)
   {
@@ -259,6 +265,7 @@ export class EveTriggerVolume extends IRoot
    * to 0 every call; the callback fires only on threshold-crossing edges.
    *
    * @adapted
+   * @carbon
    */
   _UpdateTriggerState(time)
   {
@@ -302,6 +309,7 @@ export class EveTriggerVolume extends IRoot
    * Advances the transform, the bounding sphere and the trigger state every sync update.
    *
    * @implemented
+   * @carbon
    */
   UpdateSyncronous(updateContext = null)
   {
@@ -315,6 +323,7 @@ export class EveTriggerVolume extends IRoot
    * Carbon's async update is empty (cpp:160-162).
    *
    * @implemented
+   * @carbon
    */
   UpdateAsyncronous(_updateContext = null)
   {
@@ -324,6 +333,7 @@ export class EveTriggerVolume extends IRoot
    * Carbon's visibility update is empty (cpp:164-166).
    *
    * @implemented
+   * @carbon
    */
   UpdateVisibility(_updateContext = null, _parentTransform = null)
   {
@@ -333,6 +343,7 @@ export class EveTriggerVolume extends IRoot
    * The trigger volume renders nothing (cpp:168-170).
    *
    * @implemented
+   * @carbon
    */
   GetRenderables__Impostors(_renderables, _impostors)
   {
@@ -343,6 +354,7 @@ export class EveTriggerVolume extends IRoot
    * object stays pickable (Carbon cpp:172-177); always reports true.
    *
    * @implemented
+   * @carbon
    */
   GetBoundingSphere(sphere, _query = 0)
   {
@@ -357,6 +369,7 @@ export class EveTriggerVolume extends IRoot
    * Refreshes the world transform at a time and writes the model centre (cpp:179-183).
    *
    * @implemented
+   * @carbon
    */
   UpdateModelCenterWorldPosition(position, time = 0)
   {
@@ -368,6 +381,7 @@ export class EveTriggerVolume extends IRoot
    * Writes the bounding-sphere centre in world space (cpp:185-188).
    *
    * @implemented
+   * @carbon
    */
   GetModelCenterWorldPosition(position)
   {
@@ -379,6 +393,7 @@ export class EveTriggerVolume extends IRoot
    * are set up yet so the object stays pickable (cpp:190-199); always true.
    *
    * @implemented
+   * @carbon
    */
   GetLocalBoundingBox(min, max)
   {
@@ -398,6 +413,7 @@ export class EveTriggerVolume extends IRoot
    * Writes the current world transform (cpp:201-204).
    *
    * @implemented
+   * @carbon
    */
   GetLocalToWorldTransform(transform)
   {
@@ -408,6 +424,7 @@ export class EveTriggerVolume extends IRoot
    * The world translation of the trigger volume (cpp:206-209).
    *
    * @implemented
+   * @carbon
    */
   GetWorldPosition(out)
   {
@@ -419,6 +436,7 @@ export class EveTriggerVolume extends IRoot
    * The normalized world rotation of the trigger volume (cpp:211-214).
    *
    * @implemented
+   * @carbon
    */
   GetWorldRotation(out)
   {
@@ -430,6 +448,7 @@ export class EveTriggerVolume extends IRoot
    * Primes the transform at time 0 and builds the initial bounding sphere (cpp:216-221).
    *
    * @implemented
+   * @carbon
    */
   Initialize()
   {
@@ -443,6 +462,7 @@ export class EveTriggerVolume extends IRoot
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
   GetDebugOptions(options)
   {
@@ -469,6 +489,7 @@ export class EveTriggerVolume extends IRoot
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
   RenderDebugInfo(renderer)
   {
@@ -516,7 +537,6 @@ export class EveTriggerVolume extends IRoot
    * Whether the tracked position currently counts as inside; mirrors the
    * READ-only Blue attribute for programmatic consumers.
    *
-   * @cjs
    * @implemented
    */
   IsInside()

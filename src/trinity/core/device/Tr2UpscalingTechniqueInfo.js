@@ -48,6 +48,7 @@ export class Tr2UpscalingTechniqueInfo
    *
    * Upscaling technique identified by this capability record.
    * @type {number}
+   * @carbon
    */
   @meta.struct.UINT32_1(0)
   @type.enum("trinity.Tr2UpscalingAL.Technique")
@@ -58,6 +59,7 @@ export class Tr2UpscalingTechniqueInfo
    *
    * Bitmask of quality settings supported by this technique.
    * @type {number}
+   * @carbon
    */
   @meta.struct.UINT32_1(4)
   @type.enum("trinity.Tr2UpscalingAL.Setting")

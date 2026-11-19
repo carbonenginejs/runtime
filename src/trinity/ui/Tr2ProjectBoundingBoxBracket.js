@@ -249,6 +249,7 @@ export class Tr2ProjectBoundingBoxBracket extends IRoot
    * statics (cpp:329, 339).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateValue(_time)
@@ -301,6 +302,7 @@ export class Tr2ProjectBoundingBoxBracket extends IRoot
    * Clears every published result and updates the attached bracket.
    *
    * @implemented
+   * @carbon
    */
 
   SetEmptyProjection()
@@ -321,6 +323,7 @@ export class Tr2ProjectBoundingBoxBracket extends IRoot
    * Publishes the current rectangle to the attached Sprite2D container.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateBracket()
@@ -332,7 +335,11 @@ export class Tr2ProjectBoundingBoxBracket extends IRoot
     this.bracket.SetDisplayHeight(this.projectedHeight);
   }
 
-  /** Publishes a projection covering the full active viewport. */
+  /**
+   * Publishes a projection covering the full active viewport.
+   *
+   * @carbon
+   */
 
   _SetFullViewportProjection(viewport)
   {
@@ -353,7 +360,11 @@ export class Tr2ProjectBoundingBoxBracket extends IRoot
     this.UpdateBracket();
   }
 
-  /** Applies authored size and integer-coordinate constraints. */
+  /**
+   * Applies authored size and integer-coordinate constraints.
+   *
+   * @carbon
+   */
 
   _ConstrainProjection(boxCenter, matrix, viewport)
   {
@@ -383,7 +394,11 @@ export class Tr2ProjectBoundingBoxBracket extends IRoot
     }
   }
 
-  /** Validates and publishes the current projected rectangle. */
+  /**
+   * Validates and publishes the current projected rectangle.
+   *
+   * @carbon
+   */
 
   _PublishProjection(viewport)
   {

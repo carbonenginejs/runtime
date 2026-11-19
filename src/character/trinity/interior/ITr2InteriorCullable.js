@@ -10,6 +10,7 @@ export class ITr2InteriorCullable extends IRoot
    * Tests the frustum and writes the object-to-world matrix.
    *
    * @abstract
+   * @carbon
    */
   IsInFrustum(_frustum, _objectToWorld) {}
 }

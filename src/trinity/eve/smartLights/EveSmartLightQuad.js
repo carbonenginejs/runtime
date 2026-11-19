@@ -113,10 +113,18 @@ export class EveSmartLightQuad extends EveChildTransform
   /** Caller-owned faction-colour result; never aliases the SOF model. */
   _resolvedGroupColor = color.createLinear();
 
-  /** m_effectKey (unsigned) - cached Tr2Effect hash used as the quad-renderer bucket key (EveSmartLightQuad.h:59). */
+  /**
+   * m_effectKey (unsigned) - cached Tr2Effect hash used as the quad-renderer bucket key (EveSmartLightQuad.h:59).
+   *
+   * @carbon
+   */
   _effectKey = 0;
 
-  /** m_activationStrength (float) - captured from the update params (EveSmartLightQuad.h:54). */
+  /**
+   * m_activationStrength (float) - captured from the update params (EveSmartLightQuad.h:54).
+   *
+   * @carbon
+   */
   _activationStrength = 1;
 
   /** Last softQuad value the settle hook applied (JS-only change detection). */
@@ -218,6 +226,7 @@ export class EveSmartLightQuad extends EveChildTransform
    * softQuad edits swap the flare-quad effect path (EveSmartLightQuad.cpp:36-54).
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -233,6 +242,7 @@ export class EveSmartLightQuad extends EveChildTransform
    *
    * @adapted Caches the effect key here; registration with the supplied quad renderer occurs
    *   through RegisterWithQuadRenderer.
+   * @carbon
    */
 
   Initialize()
@@ -251,6 +261,7 @@ export class EveSmartLightQuad extends EveChildTransform
    *
    * @adapted Uses the supplied quad renderer rather than Carbon's singleton, with
    *   EveChildQuad's shared vertex definition.
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -275,6 +286,7 @@ export class EveSmartLightQuad extends EveChildTransform
    * GetQuadRenderer contract.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous__Distribution(updateContext, params, _distribution)
@@ -310,6 +322,7 @@ export class EveSmartLightQuad extends EveChildTransform
    * space object parent.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous__Distribution(_updateContext, params, _distribution)
@@ -336,6 +349,7 @@ export class EveSmartLightQuad extends EveChildTransform
    *
    * @adapted Packs each logical instance into the JavaScript byte buffer and submits it
    *   through the supplied quad renderer.
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(placements, size, frustum, quadRenderer)
@@ -468,6 +482,7 @@ export class EveSmartLightQuad extends EveChildTransform
 
   static _sphere = vec4.create();
 
+  /** @carbon */
   static _color = vec3.create();
 
 }

@@ -31,27 +31,51 @@ import { BlueList } from "#blue";
 export class EveSwarmRenderable extends EveEntity
 {
 
-  /** m_mesh (Tr2MeshBasePtr) */
+  /**
+   * m_mesh (Tr2MeshBasePtr)
+   *
+   * @carbon
+   */
   @type.object.ref("Tr2MeshBase")
   mesh = null;
 
-  /** m_owner (BlueWeakRef<EveSwarm>) */
+  /**
+   * m_owner (BlueWeakRef<EveSwarm>)
+   *
+   * @carbon
+   */
   @type.object.weak("EveSwarm")
   owner = null;
 
-  /** m_worldTransform (Matrix) */
+  /**
+   * m_worldTransform (Matrix)
+   *
+   * @carbon
+   */
   @type.mat4
   worldTransform = mat4.create();
 
-  /** m_decals (PEveSpaceObjectDecalVector) */
+  /**
+   * m_decals (PEveSpaceObjectDecalVector)
+   *
+   * @carbon
+   */
   @type.list("EveSpaceObjectDecal")
   decals = new BlueList(EveSpaceObjectDecal, { className: "EveSpaceObjectDecal" });
 
-  /** m_perObjectDataVs (Tr2PersistentPerObjectData<EveSwarmRenderable>) */
+  /**
+   * m_perObjectDataVs (Tr2PersistentPerObjectData<EveSwarmRenderable>)
+   *
+   * @carbon
+   */
   @type.rawStruct("Tr2PersistentPerObjectData")
   perObjectDataVs = null;
 
-  /** m_perObjectDataPs (Tr2PersistentPerObjectData<EveSwarmRenderable>) */
+  /**
+   * m_perObjectDataPs (Tr2PersistentPerObjectData<EveSwarmRenderable>)
+   *
+   * @carbon
+   */
   @type.rawStruct("Tr2PersistentPerObjectData")
   perObjectDataPs = null;
 
@@ -80,6 +104,7 @@ export class EveSwarmRenderable extends EveEntity
    * @implemented
    * @param {EveSwarm|null} owner - the owning swarm; also this renderable's pick ID
    * @param {Tr2MeshBase|null} mesh - the shared fighter mesh
+   * @carbon
    */
 
   InitializeRenderable(owner, mesh)
@@ -94,6 +119,7 @@ export class EveSwarmRenderable extends EveEntity
    * into both records.
    *
    * @implemented
+   * @carbon
    */
 
   SetWorldTransform(transform)
@@ -110,6 +136,7 @@ export class EveSwarmRenderable extends EveEntity
    *
    * @implemented
    * @returns {Float32Array} the live logical transform, not a copy
+   * @carbon
    */
 
   GetWorldTransform()
@@ -121,6 +148,7 @@ export class EveSwarmRenderable extends EveEntity
    * Carbon EveSwarm.cpp:132: the booster glow rides in shipData.x.
    *
    * @implemented
+   * @carbon
    */
 
   SetBoosterIntensity(intensity)
@@ -137,6 +165,7 @@ export class EveSwarmRenderable extends EveEntity
    * @implemented
    * @param {RawData} vsData - the owner EveSpaceObjectVSData record
    * @param {RawData} psData - the owner EveSpaceObjectPSData record
+   * @carbon
    */
 
   SetShaderData(vsData, psData)
@@ -169,6 +198,7 @@ export class EveSwarmRenderable extends EveEntity
    *
    * @implemented
    * @param {EveSpaceObjectDecal[]} decals - the owner's authored decals
+   * @carbon
    */
 
   InitDecals(decals)
@@ -187,6 +217,7 @@ export class EveSwarmRenderable extends EveEntity
    * @implemented
    * @param {ITr2Renderable[]} renderables - the frame's renderable list
    * @param {number} screensize - the owner's mesh screen size
+   * @carbon
    */
 
   PushDecals(renderables, screensize)
@@ -209,6 +240,7 @@ export class EveSwarmRenderable extends EveEntity
    * @param {EveUpdateContext} updateContext - the frame's update context
    * @param {IEveSpaceObject2ParentData} pd - the owner's parent data; its transform is overwritten
    * @param {Tr2GrannyAnimation|null} animationUpdater - the owner's animation
+   * @carbon
    */
 
   UpdateDecalVisibility(updateContext, pd, animationUpdater)
@@ -235,6 +267,7 @@ export class EveSwarmRenderable extends EveEntity
    * @param {ITriRenderBatchAccumulator} batches - the accumulator
    * @param {number} pickTypes - Tr2PickType bits
    * @param {Tr2PerObjectData} perObjectData - this fighter's per-object data
+   * @carbon
    */
 
   GetPickingBatches(batches, pickTypes, perObjectData)
@@ -259,6 +292,7 @@ export class EveSwarmRenderable extends EveEntity
    *
    * @implemented
    * @returns {Object} the owner, or null before InitializeRenderable
+   * @carbon
    */
 
   GetID()
@@ -272,6 +306,7 @@ export class EveSwarmRenderable extends EveEntity
    * @adapted
    * @param {String} name - option name
    * @param {String|Number} value - option value
+   * @carbon
    */
 
   SetShaderOption(name, value)
@@ -289,6 +324,7 @@ export class EveSwarmRenderable extends EveEntity
    *
    * @adapted the transparent sort is written out here rather than through Carbon's
    *   GetSortedBatchesFromMeshAreaVector. Returns whether a batch was committed.
+   * @carbon
    */
 
   GetBatches(batches, batchType, perObjectData, _reason)
@@ -351,6 +387,7 @@ export class EveSwarmRenderable extends EveEntity
    * Carbon reports whether the shared fighter mesh has transparent areas.
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -363,6 +400,7 @@ export class EveSwarmRenderable extends EveEntity
    * Carbon GetSortValue (EveSwarm.cpp:54-59): distance from the view position to this fighter's translation.
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -380,6 +418,7 @@ export class EveSwarmRenderable extends EveEntity
    * self-registration.
    *
    * @adapted Carbon's RegisterComponent<IEveShadowCaster> template becomes the registry's explicit component type.
+   * @carbon
    */
 
   RegisterComponents()
@@ -403,6 +442,7 @@ export class EveSwarmRenderable extends EveEntity
    * re-check > 5 themselves) but not cascades.
    *
    * @adapted Carbon's float& out-param becomes the optional trailing length-1 array; which paths write it is kept.
+   * @carbon
    */
 
   IsCastingShadow__ShadowFrustum(cameraFrustum, shadowFrustum, renderReason, sizeInShadowOut = null)
@@ -452,6 +492,7 @@ export class EveSwarmRenderable extends EveEntity
    *
    * @adapted the geometry IsGood and GetMeshLod steps (cpp:276-286) run inside Tr2MeshBase.GetBatches rather than
    *   here, as for EveChildMesh. Returns whether any batch was committed; Carbon returns void.
+   * @carbon
    */
 
   GetShadowBatches(batches, perObjectData, shadowPixelSize)
@@ -469,6 +510,7 @@ export class EveSwarmRenderable extends EveEntity
    * SetWorldTransform and SetShaderData. No early-outs, unlike the turret gates.
    *
    * @implemented
+   * @carbon
    */
 
   GetPerObjectData(_accumulator = null)
@@ -484,6 +526,7 @@ export class EveSwarmRenderable extends EveEntity
    * pure forward to GetPerObjectData.
    *
    * @implemented
+   * @carbon
    */
 
   GetShadowPerObjectData(accumulator = null)

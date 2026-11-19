@@ -107,6 +107,7 @@ export class Tr2Transform extends IRoot
    *
    * @implemented
    * @param {number} time Blue 100ns ticks.
+   * @carbon
    */
 
   Update__Time(time)
@@ -128,6 +129,7 @@ export class Tr2Transform extends IRoot
    *
    * @implemented
    * @param {number} time Blue 100ns ticks.
+   * @carbon
    */
 
   Update(time)
@@ -145,6 +147,7 @@ export class Tr2Transform extends IRoot
    * @param {TriFrustum} _frustum The update context's frustum.
    * @param {mat4} [parentTransform] The parent's world transform.
    * @returns {mat4} The world transform.
+   * @carbon
    */
 
   UpdateViewDependentData(_frustum, parentTransform = Tr2Transform._identity)
@@ -215,6 +218,7 @@ export class Tr2Transform extends IRoot
    * Copies a new authored scale into the stable schema vector.
    *
    * @implemented
+   * @carbon
    */
 
   SetScaling(value)
@@ -226,6 +230,7 @@ export class Tr2Transform extends IRoot
    * Copies a new authored rotation into the stable schema quaternion.
    *
    * @implemented
+   * @carbon
    */
 
   SetRotation(value)
@@ -237,6 +242,7 @@ export class Tr2Transform extends IRoot
    * Copies a new authored translation into the stable schema vector.
    *
    * @implemented
+   * @carbon
    */
 
   SetTranslation(value)
@@ -273,6 +279,7 @@ export class Tr2Transform extends IRoot
    * Returns whether the displayed mesh has transparent areas.
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -289,6 +296,7 @@ export class Tr2Transform extends IRoot
    *
    * @adapted Returns whether JavaScript mesh delegation committed a batch; Carbon's void
    *   method exposes no result.
+   * @carbon
    */
 
   GetBatches(batches, batchType, perObjectData, _reason)
@@ -308,6 +316,7 @@ export class Tr2Transform extends IRoot
    * Returns camera distance times the authored sort multiplier (Tr2Transform.cpp:271-276).
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -323,6 +332,7 @@ export class Tr2Transform extends IRoot
    * Returns the authored mesh reference.
    *
    * @implemented
+   * @carbon
    */
 
   GetMesh()
@@ -487,7 +497,11 @@ export class Tr2Transform extends IRoot
   @type.mat4
   worldTransform = mat4.create();
 
-  /** Protected Carbon motion-history state; not part of the Blue schema. */
+  /**
+   * Protected Carbon motion-history state; not part of the Blue schema.
+   *
+   * @carbon
+   */
   lastWorldTransform = mat4.create();
 
   /** m_name (std::string) [READWRITE, PERSIST] */

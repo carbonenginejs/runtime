@@ -55,6 +55,7 @@ export class EveSOFDataParameter extends IRoot
    *
    * @implemented
    * @returns {Float32Array} Independent vector, matching native return-by-value.
+   * @carbon
    */
 
   GetValue()

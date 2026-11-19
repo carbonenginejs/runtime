@@ -98,46 +98,99 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    */
   _selfRef = new WeakRef(this);
 
-  /** m_texture: own AL texture, used when stand-alone or outside the atlas. */
+  /**
+   * m_texture: own AL texture, used when stand-alone or outside the atlas.
+   *
+   * @carbon
+   */
   _texture = new Tr2TextureAL();
 
-  /** m_textureRes (TriTextureResPtr), for dynamic textures. */
+  /**
+   * m_textureRes (TriTextureResPtr), for dynamic textures.
+   *
+   * @carbon
+   */
   _textureRes = null;
 
-  /** m_renderTarget (Tr2TextureAL*) */
+  /**
+   * m_renderTarget (Tr2TextureAL*)
+   *
+   * @carbon
+   */
   _renderTarget = null;
 
-  /** @type {import("./Tr2TextureAtlasArea.js").Tr2TextureAtlasArea|null} m_atlasArea */
+  /**
+   * @type {import("./Tr2TextureAtlasArea.js").Tr2TextureAtlasArea|null} m_atlasArea
+   * @carbon
+   */
   _atlasArea = null;
 
-  /** @type {import("#imageio").HostBitmap|null} m_loadedBitmap, filled by the (unported) load path. */
+  /**
+   * @type {import("#imageio").HostBitmap|null} m_loadedBitmap, filled by the (unported) load path.
+   * @carbon
+   */
   _loadedBitmap = null;
 
-  /** m_textureWindow */
+  /**
+   * m_textureWindow
+   *
+   * @carbon
+   */
   _textureWindow = vec4.create();
 
-  /** m_widthReciprocal */
+  /**
+   * m_widthReciprocal
+   *
+   * @carbon
+   */
   _widthReciprocal = 0;
 
-  /** m_heightReciprocal */
+  /**
+   * m_heightReciprocal
+   *
+   * @carbon
+   */
   _heightReciprocal = 0;
 
-  /** m_textureWidthReciprocal */
+  /**
+   * m_textureWidthReciprocal
+   *
+   * @carbon
+   */
   _textureWidthReciprocal = 0;
 
-  /** m_textureHeightReciprocal */
+  /**
+   * m_textureHeightReciprocal
+   *
+   * @carbon
+   */
   _textureHeightReciprocal = 0;
 
-  /** m_isStandAlone */
+  /**
+   * m_isStandAlone
+   *
+   * @carbon
+   */
   _isStandAlone = false;
 
-  /** m_isLocked */
+  /**
+   * m_isLocked
+   *
+   * @carbon
+   */
   _isLocked = false;
 
-  /** m_memoryUsage */
+  /**
+   * m_memoryUsage
+   *
+   * @carbon
+   */
   _memoryUsage = 0;
 
-  /** @type {Set<{AtlasTextureChanged: Function}>} m_changeListeners */
+  /**
+   * @type {Set<{AtlasTextureChanged: Function}>} m_changeListeners
+   * @carbon
+   */
   _changeListeners = new Set();
 
   /**
@@ -190,6 +243,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @implemented
    * @returns {Tr2TextureAL|null} The texture, or null.
+   * @carbon
    */
   GetTexture()
   {
@@ -209,6 +263,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @implemented
    * @returns {Tr2TextureAL|null} The render target.
+   * @carbon
    */
   GetRenderTarget()
   {
@@ -222,6 +277,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * @implemented
    * @param {Tr2TextureAL|null} rt The render target.
    * @returns {void}
+   * @carbon
    */
   SetRenderTarget(rt)
   {
@@ -250,6 +306,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * @implemented
    * @param {Float32Array|number[]} tw Receives the window.
    * @returns {void}
+   * @carbon
    */
   GetTextureWindow(tw)
   {
@@ -264,6 +321,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
   _CalcTextureWindow()
   {
@@ -281,6 +339,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * @param {number} rectWidth Width, or 0 for the texture width.
    * @param {number} rectHeight Height, or 0 for the texture height.
    * @returns {void}
+   * @carbon
    */
   CalcSubTextureWindow(tw, rectX, rectY, rectWidth, rectHeight)
   {
@@ -317,6 +376,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @adapted
    * @returns {void}
+   * @carbon
    */
   OnShutdown()
   {
@@ -351,6 +411,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @notImplemented
    * @returns {boolean} Never returns.
+   * @carbon
    */
   _OnPrepareResources()
   {
@@ -369,6 +430,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * @adapted
    * @param {number} s A `TriStorageFlags` mask.
    * @returns {void}
+   * @carbon
    */
   ReleaseResources(s)
   {
@@ -403,6 +465,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @notImplemented
    * @returns {number} Never returns.
+   * @carbon
    */
   _DoLoad()
   {
@@ -415,6 +478,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @notImplemented
    * @returns {boolean} Never returns.
+   * @carbon
    */
   _DoPrepare()
   {
@@ -425,8 +489,8 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * BlueAsyncRes's shutdown hook, which Carbon's `OnShutdown` overrides
    * (Tr2AtlasTexture.h:81).
    *
-   * @cjs BlueAsyncRes.Shutdown calls the protected hook; Carbon's override is
-   *   public, so `OnShutdown` keeps its name and this forwards to it.
+   * BlueAsyncRes.Shutdown calls the protected hook; Carbon's override is public, so `OnShutdown` keeps its name and this forwards to it.
+   *
    * @returns {void}
    */
   _OnShutdown()
@@ -439,6 +503,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @implemented
    * @returns {number} X.
+   * @carbon
    */
   GetX()
   {
@@ -450,6 +515,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @implemented
    * @returns {number} Y.
+   * @carbon
    */
   GetY()
   {
@@ -461,6 +527,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @implemented
    * @returns {number} Width.
+   * @carbon
    */
   GetWidth()
   {
@@ -472,6 +539,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @implemented
    * @returns {number} The reciprocal.
+   * @carbon
    */
   GetWidthReciprocal()
   {
@@ -483,6 +551,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @implemented
    * @returns {number} Height.
+   * @carbon
    */
   GetHeight()
   {
@@ -494,6 +563,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @implemented
    * @returns {number} The reciprocal.
+   * @carbon
    */
   GetHeightReciprocal()
   {
@@ -505,6 +575,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @implemented
    * @returns {number} Width.
+   * @carbon
    */
   GetTextureWidth()
   {
@@ -516,6 +587,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @implemented
    * @returns {number} Height.
+   * @carbon
    */
   GetTextureHeight()
   {
@@ -659,6 +731,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
   _CalcReciprocals()
   {
@@ -673,6 +746,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
   _FinalizePrepare()
   {
@@ -688,6 +762,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * @implemented
    * @param {{AtlasTextureChanged: Function}} p The listener.
    * @returns {void}
+   * @carbon
    */
   RegisterForChangeNotification(p)
   {
@@ -700,6 +775,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * @implemented
    * @param {{AtlasTextureChanged: Function}} p The listener.
    * @returns {void}
+   * @carbon
    */
   UnregisterForChangeNotification(p)
   {
@@ -713,6 +789,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * @implemented
    * @param {boolean} b Stand-alone.
    * @returns {void}
+   * @carbon
    */
   SetStandAlone(b)
   {
@@ -729,6 +806,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @implemented
    * @returns {boolean} Stand-alone.
+   * @carbon
    */
   IsStandAlone()
   {
@@ -740,6 +818,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
   _NotifyListenersOfChange()
   {
@@ -752,6 +831,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * @implemented
    * @param {import("./Tr2TextureAtlas.js").Tr2TextureAtlas} atlas The atlas.
    * @returns {void}
+   * @carbon
    */
   SetTargetAtlasBeforeLoad(atlas)
   {
@@ -766,6 +846,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * @implemented
    * @param {object} p A `TriTextureRes`.
    * @returns {void}
+   * @carbon
    */
   SetTextureRes(p)
   {
@@ -789,6 +870,7 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @implemented
    * @returns {object|null} The texture resource.
+   * @carbon
    */
   GetTextureRes()
   {

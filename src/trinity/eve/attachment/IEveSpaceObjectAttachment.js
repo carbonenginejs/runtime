@@ -17,6 +17,7 @@ export class IEveSpaceObjectAttachment extends EveEntity
    * Updates attachment visibility and reports whether it contributes visible content.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(_updateContext, _parentTransform, _bones, _boneCount)
@@ -28,6 +29,7 @@ export class IEveSpaceObjectAttachment extends EveEntity
    * Contributes renderer-neutral batches when the attachment supports them.
    *
    * @adapted
+   * @carbon
    */
 
   GetBatches(_batches, _batchType, _perObjectData, _reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
@@ -38,6 +40,7 @@ export class IEveSpaceObjectAttachment extends EveEntity
    * Registers optional attachment content with a quad renderer.
    *
    * @adapted
+   * @carbon
    */
 
   RegisterWithQuadRenderer(_quadRenderer)
@@ -48,6 +51,7 @@ export class IEveSpaceObjectAttachment extends EveEntity
    * Adds optional attachment records to a quad renderer.
    *
    * @adapted
+   * @carbon
    */
 
   AddToQuadRenderer(_quadRenderer, _parentTransform, _activation, _boosterGain, _bones, _boneCount)
@@ -58,6 +62,7 @@ export class IEveSpaceObjectAttachment extends EveEntity
    * Adds attachment-specific debug controls when available.
    *
    * @adapted
+   * @carbon
    */
 
   GetDebugOptions(_options)
@@ -68,6 +73,7 @@ export class IEveSpaceObjectAttachment extends EveEntity
    * Renders optional attachment debug information.
    *
    * @adapted
+   * @carbon
    */
 
   RenderDebugInfo(_renderer, _parentTransform, _bones, _boneCount)
@@ -78,6 +84,7 @@ export class IEveSpaceObjectAttachment extends EveEntity
    * Applies an optional shader option to the attachment.
    *
    * @adapted
+   * @carbon
    */
 
   SetShaderOption(_name, _value)
@@ -88,6 +95,7 @@ export class IEveSpaceObjectAttachment extends EveEntity
    * Updates optional lights owned by the attachment.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateLights(_parentTransform, _bones, _boneCount, _parentStrength, _boosterGain)

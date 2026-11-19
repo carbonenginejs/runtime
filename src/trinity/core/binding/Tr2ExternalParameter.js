@@ -35,7 +35,11 @@ export class Tr2ExternalParameter extends IInitialize
   /** Resolved component offset, or -1 for the complete member. */
   _destinationOffset = -1;
 
-  /** Cached schema field or portable plain-object entry. */
+  /**
+   * Cached schema field or portable plain-object entry.
+   *
+   * @carbon
+   */
   _destinationEntry = null;
 
   /** Cached portable value category used for conversion. */
@@ -126,6 +130,7 @@ export class Tr2ExternalParameter extends IInitialize
    *
    * @adapted Resolves Carbon Blue entries through CjsSchema with a narrow plain-object fallback for portable graph adapters.
    * @returns {boolean} True, including when the destination is invalid.
+   * @carbon
    */
 
   Initialize()
@@ -166,6 +171,7 @@ export class Tr2ExternalParameter extends IInitialize
    * @implemented
    * @param {string|null} [_value=null] Changed member name.
    * @returns {boolean} True after resolving the destination.
+   * @carbon
    */
 
   OnModified(_value = null)
@@ -179,6 +185,7 @@ export class Tr2ExternalParameter extends IInitialize
    *
    * @implemented
    * @returns {string} Exposed name.
+   * @carbon
    */
 
   GetName()
@@ -192,6 +199,7 @@ export class Tr2ExternalParameter extends IInitialize
    * @adapted Normalizes JavaScript inputs to a string, including null to an empty name, before assignment.
    * @param {*} name Name normalized by the portable string adapter.
    * @returns {void}
+   * @carbon
    */
 
   SetName(name)
@@ -206,6 +214,7 @@ export class Tr2ExternalParameter extends IInitialize
    * @adapted Normalizes a nullish object and eagerly rebuilds the portable entry cache; Carbon assigns the pointer and uses its notify lifecycle.
    * @param {object|null} destinationObject Destination owner.
    * @returns {void}
+   * @carbon
    */
 
   SetDestinationObject(destinationObject)
@@ -221,6 +230,7 @@ export class Tr2ExternalParameter extends IInitialize
    * @adapted Normalizes the attribute to a string and eagerly rebuilds the portable entry cache; Carbon assigns the string and uses its notify lifecycle.
    * @param {*} destinationAttribute Member name with an optional component.
    * @returns {void}
+   * @carbon
    */
 
   SetDestinationAttribute(destinationAttribute)
@@ -235,6 +245,7 @@ export class Tr2ExternalParameter extends IInitialize
    *
    * @implemented
    * @returns {boolean} Whether the destination resolved.
+   * @carbon
    */
 
   IsValid()
@@ -249,6 +260,7 @@ export class Tr2ExternalParameter extends IInitialize
    *
    * @adapted Returns the portable field value instead of Carbon's raw Be::Var pointer.
    * @returns {*} Live destination value, or null.
+   * @carbon
    */
 
   GetDestination()
@@ -263,6 +275,7 @@ export class Tr2ExternalParameter extends IInitialize
    *
    * @adapted Returns CjsSchema field metadata plus the component offset instead of Carbon's Be::VarEntry pointer.
    * @returns {object|null} Portable field metadata and component offset.
+   * @carbon
    */
 
   GetDestinationEntry()
@@ -276,6 +289,7 @@ export class Tr2ExternalParameter extends IInitialize
    *
    * @adapted Constructs the maintained portable TriValueBinding rather than a native Blue instance.
    * @returns {TriValueBinding} Binding with its destination assigned.
+   * @carbon
    */
 
   CreateBinding()

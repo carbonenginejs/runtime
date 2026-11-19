@@ -42,28 +42,36 @@ export class Tr2Light
   static SPOT_LIGHT = 2;
   static COUNT = 3;
 
+  /** @carbon */
   @type.string
   name = "";
 
+  /** @carbon */
   @type.float64
   startTime = 0;
 
+  /** @carbon */
   @type.boolean
   isDynamic = false;
 
+  /** @carbon */
   @type.float32
   brightnessMultiplier = 1;
 
+  /** @carbon */
   @type.mat4
   boneTransform = mat4.create();
 
   // Every subclass exposes it Be::READ (Tr2PointLight_Blue.cpp:44 and siblings).
+  /** @carbon */
   @type.object.ref("Tr2LightProfileRes")
   lightProfile = null;
 
+  /** @carbon */
   @type.wpath("Tr2LightProfileRes")
   lightProfilePath = "";
 
+  /** @carbon */
   @type.int32
   @type.enum("trinity.Tr2Light.LIGHT_TYPE")
   type = Tr2Light.UNDEFINED_LIGHT;
@@ -73,6 +81,8 @@ export class Tr2Light
    * constructor (Tr2Light.cpp:90). The concrete lights map their Blue
    * attributes into it as accessors (Tr2PointLight_Blue.cpp:18-34 and
    * siblings).
+   *
+   * @carbon
    */
   _lightData = new LightData();
 
@@ -91,6 +101,7 @@ export class Tr2Light
    *
    * @implemented
    * @param {LightData} lightData The light data to copy.
+   * @carbon
    */
 
   SetLightData(lightData)
@@ -103,6 +114,7 @@ export class Tr2Light
    * when the light record is built for submission.
    *
    * @implemented
+   * @carbon
    */
 
   SetBrightnessMultiplier(multiplier)
@@ -115,6 +127,7 @@ export class Tr2Light
    *
    * @implemented
    * @param {Float32Array|number[]} value The new colour.
+   * @carbon
    */
 
   ChangeLightColor(value)
@@ -128,6 +141,7 @@ export class Tr2Light
    *
    * @implemented
    * @returns {LightData}
+   * @carbon
    */
 
   GetLightData()
@@ -140,6 +154,7 @@ export class Tr2Light
    * authored brightness.
    *
    * @implemented
+   * @carbon
    */
 
   GetBrightnessMultiplier()
@@ -156,6 +171,7 @@ export class Tr2Light
    * not reset per call. `bones` is a flat Float32Array, stride 12.
    *
    * @implemented
+   * @carbon
    */
 
   SetBoneMatrix(bones, boneCount)
@@ -196,6 +212,7 @@ export class Tr2Light
    * declares and we do not. Registered rather than guessed at.
    *
    * @adapted
+   * @carbon
    */
 
   Update()
@@ -209,6 +226,7 @@ export class Tr2Light
    * @adapted The profile-index flag packing and half-float narrowing are renderer-backend
    *   concerns (record carries the profile by reference); the Perlin brightness flicker awaits
    *   the frame-clock seam (see lightConversion.js).
+   * @carbon
    */
 
   AddLight(lightManager, transform, scale, bones = null, boneCount = 0)
@@ -263,6 +281,7 @@ export class Tr2Light
    *
    * @adapted The Perlin noise flicker (cpp:157-161) reads the global frame clock (BeOS
    *   GetCurrentFrameTime) - an engine seam; the base brightness is used until it lands.
+   * @carbon
    */
 
   GetLight(out)
@@ -281,6 +300,7 @@ export class Tr2Light
    * Carbon Initialize (Tr2Light.cpp:165-174): resolve the authored profile path.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -294,6 +314,7 @@ export class Tr2Light
    * re-resolves the profile.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -331,12 +352,14 @@ export class Tr2Light
    * @param {mat4} _worldMatrix The owner's world matrix.
    * @param {Float32Array|null} [_bones] Packed Float4x3 bone matrices.
    * @param {number} [_boneCount] Number of bones in `_bones`.
+   * @carbon
    */
 
   RenderDebugInfo(_renderer, _worldMatrix, _bones = null, _boneCount = 0)
   {
   }
 
+  /** @carbon */
   static LIGHT_TYPE = Tr2Light.LightType;
 
   static PerLightShadowSetting = PerLightShadowSetting;

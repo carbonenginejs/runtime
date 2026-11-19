@@ -8,12 +8,19 @@ import { CjsSchema, type, meta } from "#schema";
  */
 export class ResourceInfoParams
 {
+    /** @carbon */
     relativePath = "";
+    /** @carbon */
     location = "";
+    /** @carbon */
     checksum = "";
+    /** @carbon */
     compressedSize = 0n;
+    /** @carbon */
     uncompressedSize = 0n;
+    /** @carbon */
     binaryOperation = 0;
+    /** @carbon */
     prefix = "";
 }
 

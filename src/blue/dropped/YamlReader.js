@@ -697,7 +697,6 @@ export class YamlReader extends IRootReaderBase
   /**
    * Dispatches schema storage descriptors in place of native Be::Var pointer casts.
    *
-   * @cjs
    * @adapted
    */
 
@@ -837,7 +836,6 @@ export class YamlReader extends IRootReaderBase
   /**
    * A 64-bit value as the member holds it: a number while it is a safe integer, else the BigInt (CE-236).
    *
-   * @cjs
    * @param {bigint} value The value read.
    * @returns {number|bigint} The stored value.
    */

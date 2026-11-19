@@ -332,9 +332,11 @@ export class CjsPaperDollDefinition
      * Every occlusion target of the active options, sorted: recipe categories
      * and modifier paths, including geometry the doll does not collect (the
      * brow base a face paint occludes).
+     *
+     * Requested selections remain untouched while the application excludes failed contributions.
+     *
      * @returns {string[]} The targets, each once.
      * @param {string[]} [excluded] Failed optional parts omitted from the effective outfit.
-     * @cjs Requested selections remain untouched while the application excludes failed contributions.
      */
     GetOccluded(excluded = [])
     {

@@ -24,6 +24,7 @@ export class EveVirtualCameraBehaviourFloatDamping extends EveVirtualCameraBehav
   @type.float32
   dampingFactor = 1;
 
+  /** @carbon */
   _lastValue = 0;
 
   /**
@@ -43,6 +44,7 @@ export class EveVirtualCameraBehaviourFloatDamping extends EveVirtualCameraBehav
    * seeds the retained value and contributes nothing.
    *
    * @implemented
+   * @carbon
    */
 
   Update(_camera, current, _deltaTime, localElapsedTime)

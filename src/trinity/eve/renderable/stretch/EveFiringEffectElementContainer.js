@@ -141,7 +141,11 @@ export class EveFiringEffectElementContainer extends EveEntity
     return true;
   }
 
-  /** Carbon's IEveSpaceObject2 spelling of UpdateSynchronous; forwards unchanged. */
+  /**
+   * Carbon's IEveSpaceObject2 spelling of UpdateSynchronous; forwards unchanged.
+   *
+   * @carbon
+   */
 
   UpdateSyncronous(context)
   {
@@ -164,6 +168,8 @@ export class EveFiringEffectElementContainer extends EveEntity
   /**
    * Carbon's IEveSpaceObject2 spelling of UpdateAsynchronous; forwards
    * unchanged.
+   *
+   * @carbon
    */
 
   UpdateAsyncronous(context)
@@ -176,6 +182,7 @@ export class EveFiringEffectElementContainer extends EveEntity
    * own display flag.
    *
    * @adapted Visibility is graph-owned; the renderer consumes the collected element later.
+   * @carbon
    */
 
   UpdateVisibility(context, transform)
@@ -188,6 +195,7 @@ export class EveFiringEffectElementContainer extends EveEntity
    *
    * @adapted Renderable collection is backend-neutral and does not build the batch yet.
    * @returns {Array} out
+   * @carbon
    */
 
   GetRenderables__Impostors(out, _impostors)
@@ -202,6 +210,7 @@ export class EveFiringEffectElementContainer extends EveEntity
    * element nothing changes (Carbon cpp:83-90).
    *
    * @implemented
+   * @carbon
    */
 
   StartFiring()
@@ -219,6 +228,7 @@ export class EveFiringEffectElementContainer extends EveEntity
    * nothing changes (Carbon cpp:92-99).
    *
    * @implemented
+   * @carbon
    */
 
   StopFiring()
@@ -235,6 +245,7 @@ export class EveFiringEffectElementContainer extends EveEntity
    * matches the current state so a repeated true does not restart the effect.
    *
    * @implemented
+   * @carbon
    */
 
   SetActive(active)
@@ -248,6 +259,7 @@ export class EveFiringEffectElementContainer extends EveEntity
    * Whether the container is currently firing.
    *
    * @implemented
+   * @carbon
    */
 
   GetActive()
@@ -261,6 +273,7 @@ export class EveFiringEffectElementContainer extends EveEntity
    * state is not reapplied to the new element (Carbon cpp:121-133).
    *
    * @implemented
+   * @carbon
    */
 
   SetElement(element)
@@ -275,6 +288,7 @@ export class EveFiringEffectElementContainer extends EveEntity
    * The wrapped firing-effect element, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetElement()
@@ -288,7 +302,6 @@ export class EveFiringEffectElementContainer extends EveEntity
    * which one was given is latched in useSourceTransform and applied on the next
    * synchronous update.
    *
-   * @cjs
    * @implemented
    */
   SetFiringTransform(source, destination)
@@ -311,7 +324,6 @@ export class EveFiringEffectElementContainer extends EveEntity
    * Records the destination-end scale forwarded to the element on the next
    * synchronous update.
    *
-   * @cjs
    * @implemented
    */
   SetDestObjectScale(scale)
@@ -323,7 +335,6 @@ export class EveFiringEffectElementContainer extends EveEntity
    * Records which endpoints the element should draw; forwarded on the next
    * synchronous update.
    *
-   * @cjs
    * @implemented
    */
   DisplayEndPoints(displaySource, displayDestination)
@@ -336,7 +347,6 @@ export class EveFiringEffectElementContainer extends EveEntity
    * Shows or hides the container, gating visibility and renderable collection
    * but not the endpoint state push.
    *
-   * @cjs
    * @implemented
    */
   SetDisplay(display)
@@ -348,7 +358,6 @@ export class EveFiringEffectElementContainer extends EveEntity
    * Curve duration reported by the wrapped element, or 0 when there is no
    * element.
    *
-   * @cjs
    * @implemented
    */
   GetCurveDuration()
@@ -362,6 +371,7 @@ export class EveFiringEffectElementContainer extends EveEntity
    * tolerates a null registry).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -374,6 +384,7 @@ export class EveFiringEffectElementContainer extends EveEntity
    * (cpp:148-154): forwards the wrapped element.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -385,6 +396,7 @@ export class EveFiringEffectElementContainer extends EveEntity
    * Carbon: GetBoundingSphere (trinity/trinity/Eve/Renderable/Stretch/EveFiringEffectElementContainer.cpp:60-63). No bounds; leaves the output untouched.
    *
    * @implemented
+   * @carbon
    */
   GetBoundingSphere(sphere, query = 0)
   {
@@ -395,6 +407,7 @@ export class EveFiringEffectElementContainer extends EveEntity
    * Carbon: UpdateModelCenterWorldPosition (trinity/trinity/Eve/Renderable/Stretch/EveFiringEffectElementContainer.cpp:65-67). Intentionally leaves position untouched.
    *
    * @implemented
+   * @carbon
    */
   UpdateModelCenterWorldPosition(position, t)
   {
@@ -404,6 +417,7 @@ export class EveFiringEffectElementContainer extends EveEntity
    * Carbon: GetModelCenterWorldPosition (trinity/trinity/Eve/Renderable/Stretch/EveFiringEffectElementContainer.cpp:69-71). Intentionally leaves position untouched.
    *
    * @implemented
+   * @carbon
    */
   GetModelCenterWorldPosition(position)
   {
@@ -413,6 +427,7 @@ export class EveFiringEffectElementContainer extends EveEntity
    * Carbon: GetLocalBoundingBox (trinity/trinity/Eve/Renderable/Stretch/EveFiringEffectElementContainer.cpp:73-76). No bounds; leaves both outputs untouched.
    *
    * @implemented
+   * @carbon
    */
   GetLocalBoundingBox(min, max)
   {
@@ -423,6 +438,7 @@ export class EveFiringEffectElementContainer extends EveEntity
    * Carbon: GetLocalToWorldTransform (trinity/trinity/Eve/Renderable/Stretch/EveFiringEffectElementContainer.cpp:78-81). Writes identity into caller storage.
    *
    * @implemented
+   * @carbon
    */
   GetLocalToWorldTransform(transform)
   {

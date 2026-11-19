@@ -23,8 +23,51 @@ function files(dir, extensions, excluded = new Set([".git", "node_modules", "npm
  * `meta.abstract` both say abstract, as `@notUsed` and `meta.notUsed` both say not used.
  */
 // `@carbon` marks a Carbon class, member or method that Blue does not expose (graph plan § 2.1); on a class it stands
-// for the retired `meta.carbon`, with the define's name as the Carbon name.
-export const MARKER_TAGS = ["implemented","adapted","noop","notSupported","renamed","cjs","carbon","abstract","notImplemented","notUsed"];
+// for the retired `meta.carbon`, with the define's name as the Carbon name. Anything without it, and without a `be` row,
+// is ours, so there is no tag for ours.
+export const MARKER_TAGS = ["implemented","adapted","noop","notSupported","renamed","carbon","abstract","notImplemented","notUsed"];
+
+/**
+ * The JS keys of a class's Blue-exposed members: the `be` rows of its define bags, read as CjsSchema's applyExposureRow
+ * reads a row's key, and members a `be.map*` decorator names. A `meta` row is ours. A Blue-exposed member is Carbon's
+ * without a `@carbon` tag (graph plan § 2.1).
+ *
+ * @param {{definitions: object[], decorators?: object[], members: object[]}} c A class from inventoryRuntime.
+ * @returns {Set<string>} The keys.
+ */
+export function blueRowKeys(c)
+{
+    const keys = new Set();
+    const add = key => { if (typeof key === "string" && key.trim()) keys.add(key.trim()); };
+    const rowKind = cell => typeof cell?.$expr === "string" ? /(?:^|\.)(meta|be|exposure)\.([A-Z_]+)$/.exec(cell.$expr) : null;
+    for (const d of c.definitions)
+    {
+        const rows = d.value?.members;
+        if (!Array.isArray(rows)) continue;
+        for (const row of rows)
+        {
+            const kind = Array.isArray(row) ? rowKind(row[0]) : null;
+            if (!kind || kind[1] === "meta") continue;
+            switch (kind[2])
+            {
+                case "ATTR": add(row[3] ?? row[1]); break;
+                case "ATTR_CHOOSER": add(row[4] ?? row[1]); break;
+                case "ATTR_INDEX": add(row[4]); break;
+                case "PROP": case "PROP_RO": case "PROP_PERSISTED": add(row[2] ?? row[1]); break;
+                case "METHOD": add((/WRAP_OPTIONAL_ARGS$/.test(row[2]?.$expr ?? "") ? row[4] : row[3]) ?? row[1]); break;
+                case "ICACHEABLE_METHODS": add("IsMemoryUsageKnown"); add("GetMemoryUsage"); break;
+            }
+        }
+    }
+    const exposing = name => /^(?:exposure|blue)\.(?:map|method\b)/.test(name);
+    for (const d of c.decorators ?? [])
+    {
+        if (d.name === "exposure.mapICacheableMethods") { add("IsMemoryUsageKnown"); add("GetMemoryUsage"); }
+        else if (exposing(d.name)) for (const key of [ d.args?.[0] ].flat()) add(key);
+    }
+    for (const m of c.members) if ((m.decorators ?? []).some(d => d.form !== "tag" && exposing(d.name))) add(m.name);
+    return keys;
+}
 const MARKER_TAG = new RegExp("^[ \\t]*\\*?[ \\t]*@(" + MARKER_TAGS.join("|") + ")\\b[ \\t]*(.*)$", "gm");
 /** The marker decorators the tags replace, by the inventory's normalized names. */
 // meta.noop is not converted (its tag is parked), so it stays a decorator in every mode; meta.carbon is a class identity,
@@ -202,7 +245,7 @@ for (const file of files(path.join(root,"src"), [".js"])) {
             const memberDecorator = n.callee.type === "CallExpression"
                 ? normalize(dotted(n.callee.callee)) : name;
             if (["meta.implemented","meta.adapted","meta.notImplemented","meta.notSupported",
-                "meta.notUsed","meta.abstract","meta.cjs","meta.renamed","blue.method"].includes(memberDecorator)
+                "meta.notUsed","meta.abstract","meta.renamed","blue.method"].includes(memberDecorator)
                 && n.arguments.length === 2)
             {
                 const targetNode = n.arguments[0], instance = targetNode.type === "MemberExpression"

@@ -18,6 +18,7 @@ export class ITriFunction extends IRoot
    * @abstract
    * @param {number} _time Native double time.
    * @returns {void}
+   * @carbon
    */
   UpdateValue(_time)
   {
@@ -29,6 +30,7 @@ export class ITriFunction extends IRoot
    *
    * @adapted
    * @returns {void}
+   * @carbon
    */
   Reset()
   {

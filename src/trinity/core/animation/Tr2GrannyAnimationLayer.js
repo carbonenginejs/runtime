@@ -26,22 +26,36 @@ const NEVER = Infinity;
 export class Tr2GrannyAnimationLayer
 {
 
-  /** Carbon m_name (public, Tr2GrannyAnimationLayer.h:106). */
+  /**
+   * Carbon m_name (public, Tr2GrannyAnimationLayer.h:106).
+   *
+   * @carbon
+   */
   name = "";
 
   /** Carbon m_layerWeight. */
   weight = 1;
 
-  /** Carbon m_bones (h:143): the bone names added to the layer, applied again when the rig is built. */
+  /**
+   * Carbon m_bones (h:143): the bone names added to the layer, applied again when the rig is built.
+   *
+   * @carbon
+   */
   bones = [];
 
   /**
    * Carbon m_defaultBoneWeight (h:148): the weight every bone starts at when
    * the rig is built - 1 for the base layer, 0 for added layers.
+   *
+   * @carbon
    */
   defaultBoneWeight = 0;
 
-  /** Carbon m_trackMaskName (h:164): the skeleton bone mask this layer blends by, or null. */
+  /**
+   * Carbon m_trackMaskName (h:164): the skeleton bone mask this layer blends by, or null.
+   *
+   * @carbon
+   */
   trackMaskName = null;
 
   /**
@@ -49,19 +63,32 @@ export class Tr2GrannyAnimationLayer
    * null while the layer has no skeleton.
    *
    * @type {Float32Array|null}
+   * @carbon
    */
   boneMask = null;
 
   /** The playing request followed by chained requests (see the class JSDoc). */
   queue = [];
 
-  /** Carbon m_controlParam. */
+  /**
+   * Carbon m_controlParam.
+   *
+   * @carbon
+   */
   controlParam = 0;
 
-  /** Carbon m_controlParamTarget. */
+  /**
+   * Carbon m_controlParamTarget.
+   *
+   * @carbon
+   */
   controlParamTarget = 0;
 
-  /** Carbon m_controlParamEnabled. */
+  /**
+   * Carbon m_controlParamEnabled.
+   *
+   * @carbon
+   */
   controlParamEnabled = false;
 
   /** Carbon m_skewRate. */
@@ -83,6 +110,7 @@ export class Tr2GrannyAnimationLayer
    *   not when Carbon's chaining truncated it, so its start is derived from the
    *   JS queue. A request whose animation has no positive duration contributes 0.
    * @returns {number} Remaining seconds; Infinity when a player never ends.
+   * @carbon
    */
   GetAnimationRemainingTime()
   {
@@ -154,6 +182,7 @@ export class Tr2GrannyAnimationLayer
    *
    * @adapted Carbon's players are the JS queue, chained ones included, so
    *   nothing is dropped; this port has no separate pre-sequencer queue.
+   * @carbon
    */
   EndAnimation()
   {
@@ -189,6 +218,7 @@ export class Tr2GrannyAnimationLayer
    *
    * @adapted the single active request carries the pinned stop as `stopAt`
    *   in its own elapsed seconds, with the pending queue dropped.
+   * @carbon
    */
   StopAnimations(delay = 0)
   {
@@ -208,6 +238,7 @@ export class Tr2GrannyAnimationLayer
    * Drops every animation, playing and queued (Tr2GrannyAnimationLayer.cpp:495-525).
    *
    * @implemented
+   * @carbon
    */
   ClearAnimations()
   {
@@ -218,6 +249,7 @@ export class Tr2GrannyAnimationLayer
    * Carbon GetLayerWeight (Tr2GrannyAnimationLayer.cpp:1071-1074).
    *
    * @implemented
+   * @carbon
    */
   GetLayerWeight()
   {
@@ -228,6 +260,7 @@ export class Tr2GrannyAnimationLayer
    * Carbon SetLayerWeight (Tr2GrannyAnimationLayer.cpp:1076-1079).
    *
    * @implemented
+   * @carbon
    */
   SetLayerWeight(layerWeight)
   {
@@ -238,6 +271,7 @@ export class Tr2GrannyAnimationLayer
    * Carbon SetControlParam (Tr2GrannyAnimationLayer.cpp:1081-1085).
    *
    * @implemented
+   * @carbon
    */
   SetControlParam(controlParam)
   {
@@ -249,6 +283,7 @@ export class Tr2GrannyAnimationLayer
    * Carbon SetControlParamSkewRate (Tr2GrannyAnimationLayer.cpp:1087-1090).
    *
    * @implemented
+   * @carbon
    */
   SetControlParamSkewRate(skewRate)
   {
@@ -263,6 +298,7 @@ export class Tr2GrannyAnimationLayer
    * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
    * @param {string} name Bone name.
    * @returns {void}
+   * @carbon
    */
   AddBone(grannyAnimation, name)
   {
@@ -280,6 +316,7 @@ export class Tr2GrannyAnimationLayer
    * @implemented
    * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
    * @returns {void}
+   * @carbon
    */
   AddAllBones(grannyAnimation)
   {
@@ -298,6 +335,7 @@ export class Tr2GrannyAnimationLayer
    * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
    * @param {string} name Bone name.
    * @returns {void}
+   * @carbon
    */
   RemoveBone(grannyAnimation, name)
   {
@@ -315,6 +353,7 @@ export class Tr2GrannyAnimationLayer
    * Not ported: queueing lives in Tr2GrannyAnimation._playLayer.
    *
    * @notImplemented
+   * @carbon
    */
   PlayAnimation(..._args)
   {
@@ -325,6 +364,7 @@ export class Tr2GrannyAnimationLayer
    * Not ported: queueing lives in Tr2GrannyAnimation._playLayer.
    *
    * @notImplemented
+   * @carbon
    */
   QueueAnimation(..._args)
   {
@@ -335,6 +375,7 @@ export class Tr2GrannyAnimationLayer
    * Not ported: the layer holds no absolute animation clock in this port.
    *
    * @notImplemented
+   * @carbon
    */
   GetAnimationChainCompleteTime(..._args)
   {
@@ -353,6 +394,7 @@ export class Tr2GrannyAnimationLayer
    *   stands in for it and is left as it is.
    * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
    * @returns {void}
+   * @carbon
    */
   InitializeAnimationLayer(grannyAnimation)
   {
@@ -377,6 +419,7 @@ export class Tr2GrannyAnimationLayer
    * Not ported: requests are consumed by Tr2GrannyAnimation._advanceLayer.
    *
    * @notImplemented
+   * @carbon
    */
   ConsumeAnimationQueue(..._args)
   {
@@ -388,6 +431,7 @@ export class Tr2GrannyAnimationLayer
    *
    * @adapted The JS queue owns decoded animation references in place of
    *   native controls/sequencer players; authored layer settings survive.
+   * @carbon
    */
   Cleanup()
   {
@@ -399,6 +443,7 @@ export class Tr2GrannyAnimationLayer
    * Not ported: sampling lives in Tr2GrannyAnimation._sampleLayer.
    *
    * @notImplemented
+   * @carbon
    */
   SampleAnimation(..._args)
   {
@@ -418,6 +463,7 @@ export class Tr2GrannyAnimationLayer
    * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
    * @param {string} name Track mask name.
    * @returns {void}
+   * @carbon
    */
   ExtractTrackMask(grannyAnimation, name)
   {
@@ -431,6 +477,7 @@ export class Tr2GrannyAnimationLayer
    * Not ported: pause is owner-wide (Tr2GrannyAnimation.TogglePauseAnimations).
    *
    * @notImplemented
+   * @carbon
    */
   TogglePauseAnimation(..._args)
   {
@@ -441,6 +488,7 @@ export class Tr2GrannyAnimationLayer
    * Carbon private GetLayerAnimationTime (cpp:183-190). Not ported: no layer clock.
    *
    * @notImplemented
+   * @carbon
    */
 
   _GetLayerAnimationTime()
@@ -452,6 +500,7 @@ export class Tr2GrannyAnimationLayer
    * Carbon private FreeCompletedControls. Not ported: _advanceLayer retires requests.
    *
    * @notImplemented
+   * @carbon
    */
 
   _FreeCompletedControls()
@@ -463,6 +512,7 @@ export class Tr2GrannyAnimationLayer
    * Carbon private IsUsingCMF. Not ported: one decoded-payload path only.
    *
    * @notImplemented
+   * @carbon
    */
 
   _IsUsingCMF()
@@ -474,6 +524,7 @@ export class Tr2GrannyAnimationLayer
    * Carbon private UpdateControlParam (cpp:1092-1125). Not ported: _advanceLayer skews it.
    *
    * @notImplemented
+   * @carbon
    */
 
   _UpdateControlParam()
@@ -485,6 +536,7 @@ export class Tr2GrannyAnimationLayer
    * Carbon private RegisterTextTracks (Granny-only). Not ported.
    *
    * @notImplemented
+   * @carbon
    */
 
   _RegisterTextTracks()
@@ -496,6 +548,7 @@ export class Tr2GrannyAnimationLayer
    * Carbon private RegisterMorphTracks. Not ported: _sampleMorphs decodes per sample.
    *
    * @notImplemented
+   * @carbon
    */
 
   _RegisterMorphTracks()
@@ -507,6 +560,7 @@ export class Tr2GrannyAnimationLayer
    * Carbon private ClearTextTracks (Granny-only). Not ported.
    *
    * @notImplemented
+   * @carbon
    */
 
   _ClearTextTracks()
@@ -518,6 +572,7 @@ export class Tr2GrannyAnimationLayer
    * Carbon private ClearMorphTracks. Not ported.
    *
    * @notImplemented
+   * @carbon
    */
 
   _ClearMorphTracks()
@@ -529,6 +584,7 @@ export class Tr2GrannyAnimationLayer
    * Carbon private SampleTextTracks (Granny-only). Not ported.
    *
    * @notImplemented
+   * @carbon
    */
 
   _SampleTextTracks()
@@ -540,6 +596,7 @@ export class Tr2GrannyAnimationLayer
    * Carbon private SampleMorphTracks. Not ported: _sampleMorphs on the owner.
    *
    * @notImplemented
+   * @carbon
    */
 
   _SampleMorphTracks()

@@ -31,19 +31,35 @@ export class EveSocketParameterString extends IEveSocketParameter
   @type.string
   value = "";
 
-  /** m_valueExposure (Tr2ExternalParameterPtr) */
+  /**
+   * m_valueExposure (Tr2ExternalParameterPtr)
+   *
+   * @carbon
+   */
   @type.object.ref("Tr2ExternalParameter")
   valueExposure = null;
 
-  /** m_externalParameters (PTr2ExternalParameterVector) */
+  /**
+   * m_externalParameters (PTr2ExternalParameterVector)
+   *
+   * @carbon
+   */
   @type.list("Tr2ExternalParameter")
   externalParameters = new BlueList(Tr2ExternalParameter, { className: "Tr2ExternalParameter" });
 
-  /** m_defaults (std::vector<std::string>) */
+  /**
+   * m_defaults (std::vector<std::string>)
+   *
+   * @carbon
+   */
   @type.string.array()
   defaults = [];
 
-  /** Returns the name an external parameter has to match before it can bind here. */
+  /**
+   * Returns the name an external parameter has to match before it can bind here.
+   *
+   * @carbon
+   */
 
   GetName()
   {
@@ -53,6 +69,8 @@ export class EveSocketParameterString extends IEveSocketParameter
   /**
    * Sets the name external parameters must match to bind, coercing null to an
    * empty string.
+   *
+   * @carbon
    */
 
   SetName(name)
@@ -65,6 +83,7 @@ export class EveSocketParameterString extends IEveSocketParameter
    * `value` attribute on first call; later calls leave the existing one alone.
    *
    * @adapted
+   * @carbon
    */
 
   Initialize()
@@ -85,6 +104,7 @@ export class EveSocketParameterString extends IEveSocketParameter
    * captured defaults are kept.
    *
    * @implemented
+   * @carbon
    */
 
   ClearBindings()
@@ -97,6 +117,7 @@ export class EveSocketParameterString extends IEveSocketParameter
    *
    * @adapted
    * @returns {boolean} True when the external parameter was valid, name-matched and stored.
+   * @carbon
    */
 
   BindToExternalParameter(externalParameter)
@@ -111,6 +132,8 @@ export class EveSocketParameterString extends IEveSocketParameter
   /**
    * Captures the external parameter's current value as a string default,
    * substituting an empty string when the read throws; always succeeds.
+   *
+   * @carbon
    */
 
   ExtractDefault(externalParameter)
@@ -154,6 +177,7 @@ export class EveSocketParameterString extends IEveSocketParameter
    * bound external parameter.
    *
    * @adapted
+   * @carbon
    */
 
   Propagate()

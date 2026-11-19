@@ -110,7 +110,6 @@ export class Tr2ShaderProgramALStub extends Tr2DeviceResourceAL
   /**
    * Ours: the stub links nothing in parallel, so a valid program is ready.
    *
-   * @cjs
    * @returns {boolean} Whether the program is valid.
    */
   IsGood()

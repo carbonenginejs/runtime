@@ -59,26 +59,42 @@ const BIND_INVALID = 2;
 export class EveChildParticleSphere extends EveSpaceObjectChild
 {
 
+  /** @carbon */
   _bindStatus = BIND_PENDING;
 
+  /** @carbon */
   _lifetimeElement = null;
 
+  /** @carbon */
   _positionElement = null;
 
+  /** @carbon */
   _previousOrigin = vec3.fromValues(500, 0, 0);
 
+  /** @carbon */
   _worldTransform = mat4.create();
 
+  /** @carbon */
   _boundingSphere = vec4.fromValues(0, 0, 0, 500);
 
+  /** @carbon */
   _egoVelocity = vec3.create();
 
-  /** m_positionShift: the raw shift length; the Blue "positionShift" attribute is the normalized value. */
+  /**
+   * m_positionShift: the raw shift length; the Blue "positionShift" attribute is the normalized value.
+   *
+   * @carbon
+   */
   _positionShift = 0;
 
-  /** Until an update has run the object cannot be rendered (m_hasUpdated). */
+  /**
+   * Until an update has run the object cannot be rendered (m_hasUpdated).
+   *
+   * @carbon
+   */
   _hasUpdated = false;
 
+  /** @carbon */
   _velocityElement = null;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
@@ -220,6 +236,7 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * Carbon EveChildParticleSphere::CheckBinding (cpp:233-240): binds on first use.
    *
    * @implemented
+   * @carbon
    */
 
   CheckBinding()
@@ -232,6 +249,7 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * Carbon EveChildParticleSphere::GetRenderables (cpp:72-79): sorts and publishes once updated; no frustum gate.
    *
    * @adapted returns the caller-owned array, as the sibling EveChildParticleSystem does.
+   * @carbon
    */
 
   GetRenderables(renderables)
@@ -248,6 +266,7 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * Carbon EveChildParticleSphere::UpdateVisibility (cpp:82-90): view-dependent particle data only while the sphere is in view.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, _parentTransform, _parentLod)
@@ -263,6 +282,7 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * Carbon EveChildParticleSphere::GetBoundingSphere (cpp:93-97).
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(out, _query = 0)
@@ -275,6 +295,7 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * Carbon EveChildParticleSphere::UpdateSyncronous (cpp:100-112): binds, then reads the ego velocity from the ballpark.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, _params)
@@ -291,6 +312,7 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * never its rotation or scale.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext, params)
@@ -309,6 +331,7 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * @implemented
    * @param {mat4} out - receives the transform
    * @returns {mat4} out
+   * @carbon
    */
 
   GetLocalToWorldTransform(out)
@@ -320,6 +343,7 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * Carbon EveChildParticleSphere::Setup (cpp:136-138) is empty.
    *
    * @adapted
+   * @carbon
    */
 
   Setup(_scale = null, _rotation = null, _translation = null, _lowestLodVisible = null)
@@ -330,6 +354,7 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * Carbon EveChildParticleSphere::GetBatches (cpp:141-152).
    *
    * @implemented
+   * @carbon
    */
 
   GetBatches(batches, batchType, perObjectData, _reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
@@ -343,6 +368,7 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * Carbon EveChildParticleSphere::HasTransparentBatches (cpp:155-163).
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -355,6 +381,7 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * Carbon EveChildParticleSphere::GetSortValue (cpp:166-169).
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -367,6 +394,7 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * and the untransposed inverse, which the shader's row-major read sees as the inverse transpose.
    *
    * @implemented
+   * @carbon
    */
 
   GetPerObjectData(accumulator)
@@ -381,6 +409,8 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
   /**
    * Carbon EveChildParticleSphere::Update (cpp:189-230): moves the particles against the clamped, scaled origin shift,
    * tracks the normalized position shift, refills particles that left the sphere and tops it up, then steps the system.
+   *
+   * @carbon
    */
 
   _Update(updateContext)
@@ -434,6 +464,8 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * Carbon EveChildParticleSphere::ApplyConstraint (cpp:298-338): every live particle moves by the reference shift,
    * takes its squared distance over the squared radius as its age and the ego direction as its velocity, and is
    * regenerated once it reaches the sphere's edge. Adapted: an element the system does not declare is skipped.
+   *
+   * @carbon
    */
 
   _ApplyConstraint(previousReferencePosition, velocityDirection)
@@ -475,6 +507,8 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
    * Carbon EveChildParticleSphere::FillParticleData (cpp:341-399): a new particle at a random point in the sphere,
    * kept out of the volume the previous frame's sphere already covered when it can be (ten tries).
    * Random draws delegate to the matching generator in global/math/random.js.
+   *
+   * @carbon
    */
 
   _FillParticleData(index, previousReferencePosition, velocityDirection)
@@ -533,7 +567,11 @@ export class EveChildParticleSphere extends EveSpaceObjectChild
     for (const generator of this.generators) generator.Generate(null, null, index);
   }
 
-  /** Carbon EveChildParticleSphere::AddParticles (cpp:402-421): fills every free slot. */
+  /**
+   * Carbon EveChildParticleSphere::AddParticles (cpp:402-421): fills every free slot.
+   *
+   * @carbon
+   */
 
   _AddParticles(previousReferencePosition, velocityDirection)
   {

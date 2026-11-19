@@ -26,11 +26,19 @@ export class EveSocketParameterBindingBase extends IEveSocketParameter
   @type.string
   name = "";
 
-  /** m_bindings (PITr2ValueBindingVector) */
+  /**
+   * m_bindings (PITr2ValueBindingVector)
+   *
+   * @carbon
+   */
   @type.list("ITr2ValueBinding")
   bindings = new BlueList(ITr2ValueBinding);
 
-  /** Returns the name an external parameter has to match before it can bind here. */
+  /**
+   * Returns the name an external parameter has to match before it can bind here.
+   *
+   * @carbon
+   */
 
   GetName()
   {
@@ -40,6 +48,8 @@ export class EveSocketParameterBindingBase extends IEveSocketParameter
   /**
    * Sets the name external parameters must match to bind, coercing null to an
    * empty string.
+   *
+   * @carbon
    */
 
   SetName(name)
@@ -51,6 +61,7 @@ export class EveSocketParameterBindingBase extends IEveSocketParameter
    * Drops every value binding, leaving the current value in place.
    *
    * @implemented
+   * @carbon
    */
 
   ClearBindings()
@@ -66,6 +77,7 @@ export class EveSocketParameterBindingBase extends IEveSocketParameter
    *
    * @implemented
    * @returns {boolean} True when the binding was created and stored.
+   * @carbon
    */
 
   BindToExternalParameter(externalParameter)
@@ -83,6 +95,7 @@ export class EveSocketParameterBindingBase extends IEveSocketParameter
    * Required hook where a typed subclass records the external parameter's current value as a restore default.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   ExtractDefault(_externalParameter)
@@ -93,6 +106,7 @@ export class EveSocketParameterBindingBase extends IEveSocketParameter
    * Reports whether anything is bound to this parameter.
    *
    * @implemented
+   * @carbon
    */
 
   Used()
@@ -104,6 +118,7 @@ export class EveSocketParameterBindingBase extends IEveSocketParameter
    * Pushes the current value out through every binding.
    *
    * @implemented
+   * @carbon
    */
 
   Propagate()

@@ -16,6 +16,7 @@ export class ICacheable extends IRoot
    *
    * @abstract
    * @returns {boolean}
+   * @carbon
    */
   IsMemoryUsageKnown() {}
 
@@ -25,6 +26,7 @@ export class ICacheable extends IRoot
    *
    * @abstract
    * @returns {number}
+   * @carbon
    */
   GetMemoryUsage() {}
 }

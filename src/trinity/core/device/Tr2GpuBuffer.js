@@ -49,6 +49,7 @@ export class Tr2GpuBuffer extends IRoot
    * Carbon Tr2GpuBuffer.cpp: create from persisted parameters on the ambient context.
    *
    * @implemented
+   * @carbon
    */
   Initialize()
   {
@@ -60,6 +61,7 @@ export class Tr2GpuBuffer extends IRoot
    * Carbon ignores the AL result here; failed creation follows CreateBuffer's ownership rules.
    *
    * @implemented
+   * @carbon
    */
   OnModified(_names)
   {
@@ -91,7 +93,11 @@ export class Tr2GpuBuffer extends IRoot
   @type.uint32
   count = 0;
 
-  /** m_name - debug label; not Blue-exposed. */
+  /**
+   * m_name - debug label; not Blue-exposed.
+   *
+   * @carbon
+   */
   @type.string
   _name = "";
 
@@ -100,6 +106,7 @@ export class Tr2GpuBuffer extends IRoot
    * private with no getter, so the paired GetName is a JS addition.
    *
    * @implemented
+   * @carbon
    */
   SetName(name)
   {
@@ -112,7 +119,11 @@ export class Tr2GpuBuffer extends IRoot
     return this._name;
   }
 
-  /** m_buffer: the AL buffer, null until CreateBuffer succeeds. */
+  /**
+   * m_buffer: the AL buffer, null until CreateBuffer succeeds.
+   *
+   * @carbon
+   */
   _buffer = null;
 
   /**
@@ -130,6 +141,7 @@ export class Tr2GpuBuffer extends IRoot
    * @param {number} creationFlags `Tr2GpuBuffer.CreationFlags` bits.
    * @param {Tr2RenderContext} renderContext The context to create on.
    * @returns {number} An `ALResult`.
+   * @carbon
    */
   Create(count, format, creationFlags, renderContext)
   {
@@ -147,6 +159,7 @@ export class Tr2GpuBuffer extends IRoot
    * @adapted Takes the caller's AL context; successful allocation renews JS device residency instead of constructor registration.
    * @param {Tr2RenderContext} renderContext The context to create on.
    * @returns {number} An `ALResult`.
+   * @carbon
    */
   CreateBuffer(renderContext)
   {
@@ -177,6 +190,7 @@ export class Tr2GpuBuffer extends IRoot
    * Carbon: Tr2GpuBuffer::ReleaseResources (trinity/trinity/Tr2GpuBuffer.cpp:179-181).
    * @implemented Carbon intentionally leaves this hook empty, including for TRISTORAGE_ALL.
    * @param {number} _storage Storage flags, unused by Carbon.
+   * @carbon
    */
   ReleaseResources(_storage)
   {
@@ -187,6 +201,7 @@ export class Tr2GpuBuffer extends IRoot
    * @adapted Takes an optional AL context for isolated hosts; null represents the uncreated native value.
    * @param {Tr2RenderContext} renderContext Context used to restore an invalid buffer.
    * @returns {boolean} Whether allocation succeeded, or no allocation was needed.
+   * @carbon
    */
   _OnPrepareResources(renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
@@ -216,6 +231,7 @@ export class Tr2GpuBuffer extends IRoot
    * @adapted Binding renews JS device residency; Carbon retains the owner until destruction.
    * @param {number} [_index] Unused, as in Carbon.
    * @returns {object|null} The AL buffer.
+   * @carbon
    */
   GetGpuBuffer(_index = 0)
   {
@@ -227,6 +243,7 @@ export class Tr2GpuBuffer extends IRoot
    * Carbon IsValid (cpp:130-133).
    *
    * @implemented
+   * @carbon
    */
   IsValid()
   {
@@ -249,6 +266,7 @@ export class Tr2GpuBuffer extends IRoot
    * Carbon GetCount (cpp:190-193): the created buffer's element count.
    *
    * @implemented
+   * @carbon
    */
   GetCount()
   {

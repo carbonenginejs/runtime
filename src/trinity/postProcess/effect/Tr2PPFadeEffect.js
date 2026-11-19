@@ -29,7 +29,11 @@ export class Tr2PPFadeEffect extends Tr2PPEffect
   @type.float32
   intensity = 0;
 
-  /** Carbon Tr2PPFadeEffect::IsActive override. */
+  /**
+   * Carbon Tr2PPFadeEffect::IsActive override.
+   *
+   * @carbon
+   */
 
   IsActive()
   {

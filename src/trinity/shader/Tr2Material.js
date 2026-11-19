@@ -53,19 +53,35 @@ function SamplerDescriptionFromOverride(override)
 export class Tr2Material extends IRoot
 {
 
-  /** m_shader (Tr2ShaderPtr) */
+  /**
+   * m_shader (Tr2ShaderPtr)
+   *
+   * @carbon
+   */
   @type.object.ref("Tr2Shader")
   shader = null;
 
-  /** m_parametersForPasses (Tr2EffectTechniqueParametersVector) */
+  /**
+   * m_parametersForPasses (Tr2EffectTechniqueParametersVector)
+   *
+   * @carbon
+   */
   @type.object.embed.array("Tr2EffectTechniqueInputs")
   parametersForPasses = [];
 
-  /** m_parametersForLibraries (Tr2EffectTechniqueParametersVector) */
+  /**
+   * m_parametersForLibraries (Tr2EffectTechniqueParametersVector)
+   *
+   * @carbon
+   */
   @type.object.embed.array("Tr2EffectTechniqueInputs")
   parametersForLibraries = [];
 
-  /** m_lodTextureParameters (std::vector<ITriEffectTextureParameterPtr>) */
+  /**
+   * m_lodTextureParameters (std::vector<ITriEffectTextureParameterPtr>)
+   *
+   * @carbon
+   */
   @type.object.ref.array("ITriEffectTextureParameter")
   lodTextureParameters = [];
 
@@ -73,7 +89,11 @@ export class Tr2Material extends IRoot
   @type.uint32
   resourceSetHash = 0;
 
-  /** m_compatibleWithGdr (bool) */
+  /**
+   * m_compatibleWithGdr (bool)
+   *
+   * @carbon
+   */
   @type.boolean
   compatibleWithGdr = false;
 
@@ -102,6 +122,8 @@ export class Tr2Material extends IRoot
   /**
    * The Tr2Shader supplying reflection and render state for this material, or
    * null before one is resolved.
+   *
+   * @carbon
    */
 
   GetShaderStateInterface()
@@ -142,6 +164,7 @@ export class Tr2Material extends IRoot
    * @param {number} passIndex Pass index within the technique.
    * @param {object} renderContext The context to bind against.
    * @returns {boolean} Whether the pass was applied.
+   * @carbon
    */
 
   ApplyMaterialDataForPass(techniqueIndex, passIndex, renderContext)
@@ -285,6 +308,7 @@ export class Tr2Material extends IRoot
    * @param {boolean} hasReroutables Whether the pass has rerouted parameters.
    * @param {object} renderContext The context to bind against.
    * @returns {boolean} Whether a buffer was bound.
+   * @carbon
    */
 
   ApplyConstants(shaderType, input, hasReroutables, renderContext)
@@ -349,6 +373,7 @@ export class Tr2Material extends IRoot
    * @param {boolean} hasReroutables Whether the pass has rerouted parameters.
    * @param {object} renderContext The context to copy against.
    * @returns {boolean} Whether the mirror was refilled.
+   * @carbon
    */
 
   UpdateConstants(shaderType, input, hasReroutables, renderContext)
@@ -517,6 +542,8 @@ export class Tr2Material extends IRoot
   /**
    * Same invalidation as InvalidateResourceSets, raised when a bound resource
    * itself changed rather than the set layout.
+   *
+   * @carbon
    */
 
   ResourceChanged()
@@ -541,6 +568,8 @@ export class Tr2Material extends IRoot
    * Flags the constant buffer of every stage that has notification-registered
    * parameters - pass stages plus each library's global and local input - and
    * clears the sort hash.
+   *
+   * @carbon
    */
 
   MarkConstantBuffersDirty()
@@ -575,6 +604,8 @@ export class Tr2Material extends IRoot
   /**
    * Forwards a screen-size/world-radius LOD query to every texture parameter
    * registered as LOD-driven during the last cached-data rebuild.
+   *
+   * @carbon
    */
 
   UsedWithScreenSize(screenSize, worldRadius, uvDensities = [])
@@ -592,6 +623,7 @@ export class Tr2Material extends IRoot
    *
    * @implemented
    * @returns {boolean}
+   * @carbon
    */
 
   CompatibleWithGdr()
@@ -607,6 +639,7 @@ export class Tr2Material extends IRoot
    * @implemented
    * @param {string} techniqueName Technique name.
    * @returns {boolean}
+   * @carbon
    */
 
   CompatibleWithGdr__TechniqueName(techniqueName)

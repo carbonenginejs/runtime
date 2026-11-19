@@ -49,7 +49,11 @@ export class Tr2ExpressionTermInfo extends IRoot
   @type.string
   description = "";
 
-  /** Factory-owned argument names, absent from the native member table. */
+  /**
+   * Factory-owned argument names, absent from the native member table.
+   *
+   * @carbon
+   */
   _arguments = [];
 
   /**
@@ -71,6 +75,7 @@ export class Tr2ExpressionTermInfo extends IRoot
    * @param {string} name Variable name.
    * @param {string} description Help text.
    * @returns {Tr2ExpressionTermInfo} New term record.
+   * @carbon
    */
 
 
@@ -88,6 +93,7 @@ export class Tr2ExpressionTermInfo extends IRoot
    * @param {string} name Function name.
    * @param {...string} argumentsAndDescription Argument names followed by help text.
    * @returns {Tr2ExpressionTermInfo} New term record.
+   * @carbon
    */
 
 
@@ -107,6 +113,7 @@ export class Tr2ExpressionTermInfo extends IRoot
    * @param {string} argument Sole argument name.
    * @param {string} description Help text.
    * @returns {Tr2ExpressionTermInfo} New term record.
+   * @carbon
    */
 
 
@@ -137,7 +144,11 @@ export class Tr2ExpressionTermInfo extends IRoot
     return term;
   }
 
-  /** Native enum values exposed by the existing JavaScript catalog adapter. */
+  /**
+   * Native enum values exposed by the existing JavaScript catalog adapter.
+   *
+   * @carbon
+   */
   static TermType = TermType;
 
 }

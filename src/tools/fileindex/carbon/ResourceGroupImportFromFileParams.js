@@ -9,7 +9,9 @@ import { CjsSchema, type, meta } from "#schema";
  */
 export class ResourceGroupImportFromFileParams
 {
+    /** @carbon */
     filename = "";
+    /** @carbon */
     callbackSettings = new CallbackSettings();
     /**
      * Caller-owned file reader; runtime performs no filesystem discovery.

@@ -67,6 +67,7 @@ export class Tr2TexturePipelineStepCompress extends ITr2TexturePipelineStep
    * @param {object} params Pipeline dimensions (unused by this step).
    * @param {object} [options] Worker construction and cancellation options.
    * @returns {Promise<boolean>} Whether the step succeeded.
+   * @carbon
    */
   async Execute(bitmap, inputs, params, options = {})
   {

@@ -85,22 +85,30 @@ export class Tr2Controller extends EveThrottleable
   @type.boolean
   isShared = false;
 
+  /** @carbon */
   _updateables = new Set();
 
+  /** @carbon */
   _callbacks = [];
 
+  /** @carbon */
   _variableView = [];
 
+  /** @carbon */
   _variableData = new Float32Array(0);
 
+  /** @carbon */
   _tempArena = new ArrayBuffer(0);
 
+  /** @carbon */
   _dirtyVariables = {
     value: 0xffffffffffffffffn
   };
 
+  /** @carbon */
   _bindingPathRoots = [];
 
+  /** @carbon */
   _owner = null;
 
   /**
@@ -134,6 +142,7 @@ export class Tr2Controller extends EveThrottleable
    *
    * @implemented
    * @returns {number} Number of registered callbacks.
+   * @carbon
    */
   GetCallbackCount()
   {
@@ -151,6 +160,7 @@ export class Tr2Controller extends EveThrottleable
    * @param {object|null} [value=null] Inserted or removed object.
    * @param {IList|null} [list=null] Emitting list identity.
    * @returns {void}
+   * @carbon
    */
 
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
@@ -176,6 +186,7 @@ export class Tr2Controller extends EveThrottleable
    *   float pointers and a uint64_t pointer; variable-view records include JS indices.
    * @param {object} owner Object controlled by this instance.
    * @returns {void}
+   * @carbon
    */
 
   Link(owner)
@@ -218,6 +229,7 @@ export class Tr2Controller extends EveThrottleable
    * @implemented
    * @param {number} [reason=UnlinkReason.UNLINKING] Native unlink reason.
    * @returns {void}
+   * @carbon
    */
 
   Unlink(reason = UnlinkReason.UNLINKING)
@@ -267,6 +279,7 @@ export class Tr2Controller extends EveThrottleable
    *
    * @implemented
    * @returns {boolean} Whether Link has run without a following Unlink.
+   * @carbon
    */
 
   IsLinked()
@@ -321,6 +334,7 @@ export class Tr2Controller extends EveThrottleable
    *   timers are omitted.
    * @param {number} [normalizedUpdateFrequency=0.5] Normalized throttle detail.
    * @returns {void}
+   * @carbon
    */
 
   Update(normalizedUpdateFrequency = 0.5)
@@ -360,6 +374,7 @@ export class Tr2Controller extends EveThrottleable
    * @param {string} name Variable name.
    * @param {number} value New value.
    * @returns {void}
+   * @carbon
    */
 
   SetVariable(name, value)
@@ -406,6 +421,7 @@ export class Tr2Controller extends EveThrottleable
    * @implemented
    * @param {string} name Variable name.
    * @returns {Tr2ControllerFloatVariable|null} Matching variable or null.
+   * @carbon
    */
 
   GetVariableByName(name)
@@ -419,6 +435,7 @@ export class Tr2Controller extends EveThrottleable
    * @adapted undefined represents native std::optional<float> absence.
    * @param {string} name Variable name.
    * @returns {number|undefined} Value, or undefined when absent.
+   * @carbon
    */
 
   GetFloatVariableByName(name)
@@ -467,6 +484,7 @@ export class Tr2Controller extends EveThrottleable
    * @adapted plain JS term records replace Tr2ExpressionTermInfo objects.
    * @param {Array<object>} out Caller-owned term collection.
    * @returns {void}
+   * @carbon
    */
 
   GetExpressionTermInfo(out)
@@ -487,6 +505,7 @@ export class Tr2Controller extends EveThrottleable
    *
    * @implemented
    * @returns {BlueList} Configured variable list.
+   * @carbon
    */
 
   GetVariables()
@@ -499,6 +518,7 @@ export class Tr2Controller extends EveThrottleable
    *
    * @adapted JS records expose both element index and byte offset.
    * @returns {Array<object>} Borrowed variable layout records.
+   * @carbon
    */
 
   GetVariableView()
@@ -511,6 +531,7 @@ export class Tr2Controller extends EveThrottleable
    *
    * @adapted Float32Array replaces the native untyped buffer pointer.
    * @returns {Float32Array} Borrowed variable storage.
+   * @carbon
    */
 
   GetVariableBuffer()
@@ -524,6 +545,7 @@ export class Tr2Controller extends EveThrottleable
    * @adapted ArrayBuffer replaces native CcpMallocBuffer scratch storage.
    * @param {number} size Required byte capacity.
    * @returns {void}
+   * @carbon
    */
 
   EnsureTempArenaSize(size)
@@ -539,6 +561,7 @@ export class Tr2Controller extends EveThrottleable
    *
    * @adapted ArrayBuffer replaces the native untyped arena pointer.
    * @returns {ArrayBuffer} Borrowed scratch storage.
+   * @carbon
    */
 
   GetTempArena()
@@ -551,6 +574,7 @@ export class Tr2Controller extends EveThrottleable
    *
    * @adapted JS references and two-item arrays replace native IRoot pointers/pairs.
    * @returns {Array<Array>} Borrowed name/object pairs.
+   * @carbon
    */
 
   GetBindingPathRoots()
@@ -575,6 +599,7 @@ export class Tr2Controller extends EveThrottleable
    * @implemented
    * @param {ITr2Updateable} updateable Object updated after state machines.
    * @returns {void}
+   * @carbon
    */
 
   RegisterUpdateable(updateable)
@@ -588,6 +613,7 @@ export class Tr2Controller extends EveThrottleable
    * @implemented
    * @param {ITr2Updateable} updateable Previously registered object.
    * @returns {void}
+   * @carbon
    */
 
   UnRegisterUpdateable(updateable)
@@ -602,6 +628,7 @@ export class Tr2Controller extends EveThrottleable
    *   return reports whether a match ran, whereas Carbon returns void.
    * @param {string} callbackName Callback name.
    * @returns {boolean} Whether a matching callback was invoked.
+   * @carbon
    */
 
   Callback(callbackName)
@@ -771,7 +798,6 @@ export class Tr2Controller extends EveThrottleable
    * @param {EveSpaceObject2} object The space object to inspect.
    * @param {EveMultiEffect[]} [effects] Additional driving effects.
    * @returns {{controller: Tr2Controller|null, owner: string, index: number, path: string|null, reference: Tr2ControllerReference|null}[]} Entries.
-   * @cjs
    */
   static getEntries(object, effects = [])
   {
@@ -805,7 +831,6 @@ export class Tr2Controller extends EveThrottleable
    * Events precede triggers within each controller; controller order is kept.
    * @param {Tr2Controller[]} controllers Controllers to inspect, in order.
    * @returns {{name: string, kind: "event"|"trigger", controller: string, running: boolean}[]} Actions.
-   * @cjs
    */
   static getActions(controllers)
   {

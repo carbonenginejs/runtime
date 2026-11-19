@@ -26,9 +26,7 @@ export class CjsWebgpuDevice
    * loaded: device buffers (`WriteDeviceBuffer`) and constant-arena pages.
    * A running total; a reader takes per-frame deltas.
    *
-   * @cjs Carbon has no counter for buffer uploads (its `CCP_STATS_DECLARE`
-   *   list has none); a load readout needs one, because a WebGPU write is a
-   *   whole copy where Carbon maps memory.
+   * Carbon has no counter for buffer uploads (its `CCP_STATS_DECLARE` list has none); a load readout needs one, because a WebGPU write is a whole copy where Carbon maps memory.
    */
   static bufferBytesWritten = 0;
 
@@ -36,7 +34,7 @@ export class CjsWebgpuDevice
    * Bytes this backend has passed to `GPUQueue.writeTexture`, since the page
    * loaded: texture creation uploads and `UpdateTexture`-style writes.
    *
-   * @cjs As `bufferBytesWritten`.
+   * As `bufferBytesWritten`.
    */
   static textureBytesWritten = 0;
 
@@ -44,8 +42,7 @@ export class CjsWebgpuDevice
    * Render pipelines created through `CjsWebgpuRenderContextAL`, since the
    * page loaded. The mip generator's own few (one per format) are not counted.
    *
-   * @cjs Carbon has no creation counter; in WebGPU each creation can stall on
-   *   a GPU-process compile, so a load readout counts them.
+   * Carbon has no creation counter; in WebGPU each creation can stall on a GPU-process compile, so a load readout counts them.
    */
   static renderPipelinesCreated = 0;
 
@@ -53,14 +50,14 @@ export class CjsWebgpuDevice
    * Compute pipelines created through `CjsWebgpuRenderContextAL`, since the
    * page loaded. The video colour sampler's own two are not counted.
    *
-   * @cjs As `renderPipelinesCreated`.
+   * As `renderPipelinesCreated`.
    */
   static computePipelinesCreated = 0;
 
   /**
    * Shader modules created by `CjsWebgpuShaderAL`, since the page loaded.
    *
-   * @cjs As `renderPipelinesCreated`.
+   * As `renderPipelinesCreated`.
    */
   static shaderModulesCreated = 0;
 
@@ -69,16 +66,14 @@ export class CjsWebgpuDevice
    * unmapped (`CjsWebgpuBufferAL.UnmapForWriting`): the buffer's full size,
    * whatever the caller wrote into it.
    *
-   * @cjs As `bufferBytesWritten`. Set beside what callers wrote (for the
-   *   ring, `Tr2DynamicRingBuffer.bytesWritten`), it shows how much of the
-   *   upload traffic is whole-buffer padding.
+   * As `bufferBytesWritten`. Set beside what callers wrote (for the ring, `Tr2DynamicRingBuffer.bytesWritten`), it shows how much of the upload traffic is whole-buffer padding.
    */
   static bufferWholeUploadBytes = 0;
 
   /**
    * How many whole-buffer uploads `bufferWholeUploadBytes` counts.
    *
-   * @cjs As `bufferWholeUploadBytes`.
+   * As `bufferWholeUploadBytes`.
    */
   static bufferWholeUploads = 0;
 
@@ -86,7 +81,8 @@ export class CjsWebgpuDevice
    * `bufferWholeUploadBytes` by buffer name (its first device buffer's
    * label), so the buffers that dominate can be named.
    *
-   * @cjs As `bufferWholeUploadBytes`.
+   * As `bufferWholeUploadBytes`.
+   *
    * @type {Map<string, number>}
    */
   static bufferWholeUploadBytesByName = new Map();
@@ -416,7 +412,9 @@ export class CjsWebgpuDevice
 
   /**
    * Ends this object, once: its OnDestruct, then its destructors.
-   * @cjs Thin public entry; this class does not extend the graph root.
+   *
+   * Thin public entry; this class does not extend the graph root.
+   *
    * @param {*} [options] Handed to OnDestruct unchanged.
    * @returns {boolean} True if it ran; false on a second call.
    */
@@ -429,7 +427,8 @@ export class CjsWebgpuDevice
    * Transitions the boundary to destroyed, invalidates its generation, and
    * destroys the native device.
    *
-   * @cjs Preserves this browser/wrapper owner's existing cleanup through graph lifetime dispatch.
+   * Preserves this browser/wrapper owner's existing cleanup through graph lifetime dispatch.
+   *
    * @returns {boolean} True: nothing here refuses.
    */
   OnDestruct()

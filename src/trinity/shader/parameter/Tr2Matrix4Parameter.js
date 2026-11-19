@@ -40,14 +40,17 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
   @type.string
   name = "";
 
+  /** @carbon */
   _bindings = [];
 
+  /** @carbon */
   _reroutedValue = null;
 
   /**
    * The shader constant name this matrix binds to; empty until authored.
    *
    * @implemented
+   * @carbon
    */
 
   GetParameterName()
@@ -59,6 +62,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * Content hash: matrix bytes then name.
    *
    * @adapted
+   * @carbon
    */
 
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -71,6 +75,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    *
    * @implemented
    * @param {Float32Array} out Receives the 16 components.
+   * @carbon
    */
 
   GetValue(out)
@@ -94,6 +99,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * one is set.
    *
    * @implemented
+   * @carbon
    */
 
   SetValue(value)
@@ -115,6 +121,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * Whether reads and writes currently go through an external destination.
    *
    * @implemented
+   * @carbon
    */
 
   IsRerouted()
@@ -127,6 +134,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    *
    * @adapted
    * @param size destination capacity in bytes, not components
+   * @carbon
    */
 
   SetDestination(dest, size = 64)
@@ -156,6 +164,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * borrowed, not copied.
    *
    * @adapted
+   * @carbon
    */
 
   GetDestination()
@@ -171,6 +180,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * duplicates are ignored.
    *
    * @adapted
+   * @carbon
    */
 
   RegisterBinding(binding)
@@ -183,6 +193,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * Stops notifying a binding; unknown bindings are ignored.
    *
    * @adapted
+   * @carbon
    */
 
   UnregisterBinding(binding)
@@ -201,6 +212,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * handle.
    *
    * @adapted
+   * @carbon
    */
 
   RebuildEffectHandles(effectRes)
@@ -240,6 +252,7 @@ export class Tr2Matrix4Parameter extends ITriEffectParameter
    * Carbon declaration: Tr2Matrix4Parameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/Tr2Matrix4Parameter.h:45).
    *
    * @adapted
+   * @carbon
    */
   CopyValueToEffect(_inputType, out)
   {

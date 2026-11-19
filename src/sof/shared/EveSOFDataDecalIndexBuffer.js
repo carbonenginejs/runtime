@@ -68,6 +68,7 @@ export class EveSOFDataDecalIndexBuffer extends ICustomPersist
    * @param {string} _memberName Ignored, as in Carbon.
    * @param {number} byteSize Nonnegative byte count; incomplete uint32 bytes are discarded.
    * @returns {Uint32Array} The backing storage, reused or new.
+   * @carbon
    */
 
   AllocateReadBuffer(_memberName, byteSize)
@@ -86,6 +87,7 @@ export class EveSOFDataDecalIndexBuffer extends ICustomPersist
    *   returned buffer shares the current storage.
    * @param {string} [_propertyName] Ignored, as in Carbon.
    * @returns {{buffer: Uint32Array, byteSize: number}} Storage and byte count.
+   * @carbon
    */
 
   GetWriteBufferAndSize(_propertyName)
@@ -100,6 +102,7 @@ export class EveSOFDataDecalIndexBuffer extends ICustomPersist
    *
    * @adapted
    * @returns {void}
+   * @carbon
    */
 
   ReleaseWriteBuffer()
@@ -118,6 +121,7 @@ export class EveSOFDataDecalIndexBuffer extends ICustomPersist
    * @param {*} _buffer Ignored, as in Carbon.
    * @param {number} byteSize Nonnegative byte count; incomplete uint32 bytes are discarded.
    * @returns {void}
+   * @carbon
    */
 
   SetBufferAndSize(_propertyName, _buffer, byteSize)

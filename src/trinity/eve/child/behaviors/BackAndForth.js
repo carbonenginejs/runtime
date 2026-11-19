@@ -128,12 +128,14 @@ export class BackAndForth extends IRoot
   locatorSetName = "damage";
 
   // Debug arrival point (Carbon m_arrivalPoint).
+  /** @carbon */
   _arrivalPoint = vec3.create();
 
   /**
    * Carbon BackAndForth::GetProcessPriority (cpp:31-34).
    *
    * @implemented
+   * @carbon
    */
 
   GetProcessPriority()
@@ -145,6 +147,7 @@ export class BackAndForth extends IRoot
    * Carbon BackAndForth::GetBehaviorName (cpp:36-39).
    *
    * @implemented
+   * @carbon
    */
 
   GetBehaviorName()
@@ -157,6 +160,7 @@ export class BackAndForth extends IRoot
    *
    * @adapted Carbon returns a byte size; the JS port models scratch as one plain record per agent, so any non-zero
    *   value means 'has scratch'.
+   * @carbon
    */
 
   GetScratchMemorySize()
@@ -168,6 +172,7 @@ export class BackAndForth extends IRoot
    * Fresh per-agent scratch record (Carbon BackAndForthData placement init).
    *
    * @adapted Carbon initializes caller-provided raw memory; the JS port returns the fresh record instead.
+   * @carbon
    */
 
   InitializeScratch()
@@ -198,6 +203,7 @@ export class BackAndForth extends IRoot
    * @returns {Array} empty (as Carbon)
    *
    * Random draws delegate to the matching generator in global/math/random.js.
+   * @carbon
    */
 
   CalculateBehavior(agents, scratchData, deltaTime, group, system, _dronesInSearchRadius)
@@ -351,6 +357,7 @@ export class BackAndForth extends IRoot
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -369,6 +376,7 @@ export class BackAndForth extends IRoot
    * @param {ITr2DebugRenderer2} renderer
    * @param {Array} _agents DroneAgent records (unused, as in Carbon).
    * @param {mat4} parentWorldLocation Places the locators in world space.
+   * @carbon
    */
 
   RenderDebugInfo(renderer, _agents, parentWorldLocation)
@@ -530,6 +538,7 @@ export class BackAndForth extends IRoot
    * Carbon BackAndForth::SetParent (cpp:348-354).
    *
    * @implemented
+   * @carbon
    */
 
   SetParent(parent)
@@ -540,6 +549,8 @@ export class BackAndForth extends IRoot
   // Carbon GetLocatorsForSet (cpp:322-332): first locator set with the name.
   /**
    * The locators of the first locator set matching a name, or null when none matches.
+   *
+   * @carbon
    */
 
   _GetLocatorsForSet(setName)
@@ -560,6 +571,7 @@ export class BackAndForth extends IRoot
    * from the behaviour's named set, into the caller's two out-vectors.
    *
    * @implemented
+   * @carbon
    */
 
   GetParentLocatorPosition(locatorIndex, outPosition, outDirection)
@@ -571,6 +583,7 @@ export class BackAndForth extends IRoot
    * Carbon GetTargetLocatorPosition (cpp:365-372): the target twin.
    *
    * @implemented
+   * @carbon
    */
 
   GetTargetLocatorPosition(locatorIndex, outPosition, outDirection)
@@ -596,6 +609,7 @@ export class BackAndForth extends IRoot
     this._ReadOwnerLocator(owner, data.locatorIndex, data.locatorTarget, data.locatorDirection);
   }
 
+  /** @carbon */
   static LocatorType = LocatorType;
 
 }

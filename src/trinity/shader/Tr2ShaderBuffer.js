@@ -42,8 +42,10 @@ export class Tr2ShaderBuffer extends IRoot
   @type.int32
   size = 0;
 
+  /** @carbon */
   data = null;
 
+  /** @carbon */
   shaderType = ShaderType.PIXEL_SHADER;
 
   /**
@@ -67,6 +69,8 @@ export class Tr2ShaderBuffer extends IRoot
   /**
    * Sets which shader stage this buffer belongs to; a non-numeric value becomes
    * 0.
+   *
+   * @carbon
    */
 
   SetShaderType(shaderType)
@@ -81,6 +85,7 @@ export class Tr2ShaderBuffer extends IRoot
    * @implemented
    * @param {Tr2RenderContext} renderContext The context receiving the data.
    * @returns {boolean} Whether the upload and binding succeeded.
+   * @carbon
    */
 
   ApplyBuffer(renderContext)

@@ -43,6 +43,7 @@ export class TriSettings extends IRoot
    * @param {string} [key] The owner's property holding the value.
    * @param {{ applies?: string, enum?: object|string|null, values?: Array|null, carbon?: boolean, category?: ReadonlyArray<string>|null }} [options] See meta.setting; `category` is ours, for menus only.
    * @returns {TriSettings} This registry.
+   * @carbon
    */
 
   RegisterSetting(name, ownerOrValue, key, { applies = "always", enum: enumType = null, values = null, carbon = false, category = null } = {})
@@ -58,6 +59,8 @@ export class TriSettings extends IRoot
    * unsupported type, else record the entry. Carbon logs and returns on
    * Be::INVALID; this throws, because a setting that silently fails to
    * register turns every later GetValue into an error far from the cause.
+   *
+   * @carbon
    */
   _RegisterSettingHelper(name, owner, key, valueType, options)
   {
@@ -75,6 +78,7 @@ export class TriSettings extends IRoot
    * @implemented
    * @param {string} name The setting's name.
    * @returns {{ valueType: string, owner: object, key: string, applies: string, enum: object|string|null, values: Array|null, carbon: boolean, category: ReadonlyArray<string>|null }|null} The entry.
+   * @carbon
    */
 
   FindSetting(name)
@@ -128,6 +132,7 @@ export class TriSettings extends IRoot
    * Carbon GetReprString (TriSettings.h:44-57): a Python dict literal of every setting, in name order.
    *
    * @implemented
+   * @carbon
    */
 
   GetReprString()
@@ -146,6 +151,7 @@ export class TriSettings extends IRoot
    *
    * @adapted Carbon formats by Be::VARTYPE (%d for integers, %f for floats);
    *   JavaScript has one number type, so numbers format as JavaScript does.
+   * @carbon
    */
 
   GetSettingReprString(setting)

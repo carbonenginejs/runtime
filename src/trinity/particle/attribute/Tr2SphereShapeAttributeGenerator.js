@@ -36,8 +36,10 @@ import { Tr2ParticleElementDeclaration } from "../element/Tr2ParticleElementDecl
 export class Tr2SphereShapeAttributeGenerator extends ITr2AttributeGenerator
 {
 
+  /** @carbon */
   _positionElement = null;
 
+  /** @carbon */
   _velocityElement = null;
 
   /** m_minPhi (float) [READWRITE, PERSIST] */
@@ -132,6 +134,7 @@ export class Tr2SphereShapeAttributeGenerator extends ITr2AttributeGenerator
    * Carbon declaration: Tr2SphereShapeAttributeGenerator::Bind (trinity/trinity/Particle/Tr2SphereShapeAttributeGenerator.h:27).
    *
    * @implemented
+   * @carbon
    */
   Bind(particleSystem, boundElements)
   {
@@ -160,6 +163,7 @@ export class Tr2SphereShapeAttributeGenerator extends ITr2AttributeGenerator
    * Uses the shared particle RNG for cone sampling, rotation and distribution-exponent order.
    *
    * @adapted
+   * @carbon
    */
 
   Generate(parentPosition, parentVelocity, index)
@@ -211,6 +215,7 @@ export class Tr2SphereShapeAttributeGenerator extends ITr2AttributeGenerator
    * A label saying whether the generator controls position, velocity, both, or neither.
    *
    * @implemented
+   * @carbon
    */
 
   GetName()
@@ -225,6 +230,7 @@ export class Tr2SphereShapeAttributeGenerator extends ITr2AttributeGenerator
    * Writes the generator's current position and rotation into the caller's vector and quaternion.
    *
    * @adapted Carbon's paired reference outputs become caller-provided out arguments.
+   * @carbon
    */
 
   GetTransform(outPosition, outRotation)
@@ -237,6 +243,7 @@ export class Tr2SphereShapeAttributeGenerator extends ITr2AttributeGenerator
    * Copies the given position and rotation into the generator's transform.
    *
    * @implemented
+   * @carbon
    */
 
   SetTransform(position, rotation)

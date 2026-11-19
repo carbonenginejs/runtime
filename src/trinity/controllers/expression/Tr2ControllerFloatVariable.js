@@ -66,16 +66,28 @@ export class Tr2ControllerFloatVariable extends IInitialize
   @type.string
   enumValues = "";
 
-  /** Caller-owned storage or callback for the live float. */
+  /**
+   * Caller-owned storage or callback for the live float.
+   *
+   * @carbon
+   */
   _destination = null;
 
   /** Indexed destination slot used by the JavaScript pointer adapter. */
   _destinationIndex = 0;
 
-  /** Caller-owned holder for the controller dirty mask. */
+  /**
+   * Caller-owned holder for the controller dirty mask.
+   *
+   * @carbon
+   */
   _dirtyMaskDestination = null;
 
-  /** Bits published by native value notifications and SetValue. */
+  /**
+   * Bits published by native value notifications and SetValue.
+   *
+   * @carbon
+   */
   _dirtyMask = 0n;
 
   /**
@@ -86,6 +98,7 @@ export class Tr2ControllerFloatVariable extends IInitialize
    *
    * @implemented
    * @returns {boolean} Always true.
+   * @carbon
    */
 
   Initialize()
@@ -103,6 +116,7 @@ export class Tr2ControllerFloatVariable extends IInitialize
    * @implemented
    * @param {string|null} _propertyName Unused modified member name.
    * @returns {boolean} Always true after both operations succeed.
+   * @carbon
    */
 
   OnModified(_propertyName)
@@ -117,6 +131,7 @@ export class Tr2ControllerFloatVariable extends IInitialize
    *
    * @implemented
    * @returns {string} Name used by the controller to expose this expression slot.
+   * @carbon
    */
 
   GetName()
@@ -129,6 +144,7 @@ export class Tr2ControllerFloatVariable extends IInitialize
    *
    * @implemented
    * @returns {number} Current value, without reading the destination back.
+   * @carbon
    */
 
   GetValue()
@@ -145,6 +161,7 @@ export class Tr2ControllerFloatVariable extends IInitialize
    * @implemented
    * @param {number} value New value for the float32 schema field.
    * @returns {void}
+   * @carbon
    */
 
   SetValue(value)
@@ -164,6 +181,7 @@ export class Tr2ControllerFloatVariable extends IInitialize
    * @param {Array<number>|Float32Array|{value: number}|function(number): void|null} buffer Destination.
    * @param {number} [index=0] Slot used only for an indexed destination.
    * @returns {void}
+   * @carbon
    */
 
   SetDestinationBuffer(buffer, index = 0)
@@ -184,6 +202,7 @@ export class Tr2ControllerFloatVariable extends IInitialize
    * @param {bigint|number} mask Bits to OR into the holder on modification.
    * @returns {void}
    * @throws {RangeError|TypeError} If mask cannot be converted to BigInt.
+   * @carbon
    */
 
   SetDirtyMask(maskDestination, mask)
@@ -256,7 +275,6 @@ export class Tr2ControllerFloatVariable extends IInitialize
    * These UI labels are ours; Carbon exposes the enum and chooser labels only.
    * @param {number} variableType Native Type value.
    * @returns {string} The kind, falling back to number for unknown values.
-   * @cjs
    */
   static getTypeName(variableType)
   {
@@ -266,11 +284,14 @@ export class Tr2ControllerFloatVariable extends IInitialize
   /**
    * Editable value-kind labels indexed by native Type.
    * @type {Object<number, string>}
-   * @cjs
    */
   static typeNames = { [Type.FLOAT]: "number", [Type.INTEGER]: "integer", [Type.BOOLEAN]: "boolean", [Type.ENUM]: "enum" };
 
-  /** Native presentation enum exposed for JavaScript callers. */
+  /**
+   * Native presentation enum exposed for JavaScript callers.
+   *
+   * @carbon
+   */
   static Type = Type;
 
 }

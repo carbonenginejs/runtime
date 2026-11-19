@@ -120,16 +120,32 @@ export class Tr2InteriorPlaceable extends IRoot
   /** Monotonic request identity prevents superseded asynchronous publication. */
   _loadRequest = 0;
 
-  /** m_cellReflectionMaps[2] (TriTextureResPtr): the current and previous per-cell reflection maps (Tr2InteriorPlaceable.h). */
+  /**
+   * m_cellReflectionMaps[2] (TriTextureResPtr): the current and previous per-cell reflection maps (Tr2InteriorPlaceable.h).
+   *
+   * @carbon
+   */
   _cellReflectionMaps = [ null, null ];
 
-  /** m_cellReflectionTime (float): seconds since the last per-cell reflection map change. */
+  /**
+   * m_cellReflectionTime (float): seconds since the last per-cell reflection map change.
+   *
+   * @carbon
+   */
   _cellReflectionTime = 0;
 
-  /** m_previousUpdateTime (Be::Time): the time of the previous PostPhysicsUpdate, in Blue ticks. */
+  /**
+   * m_previousUpdateTime (Be::Time): the time of the previous PostPhysicsUpdate, in Blue ticks.
+   *
+   * @carbon
+   */
   _previousUpdateTime = 0;
 
-  /** m_transitionFinished (bool): whether the one-second reflection swap has happened. */
+  /**
+   * m_transitionFinished (bool): whether the one-second reflection swap has happened.
+   *
+   * @carbon
+   */
   _transitionFinished = false;
 
   /**
@@ -154,6 +170,7 @@ export class Tr2InteriorPlaceable extends IRoot
    * @implemented
    * @param {number} _time Blue time in ticks.
    * @returns {void}
+   * @carbon
    */
   PrePhysicsUpdate(_time) {}
 
@@ -166,6 +183,7 @@ export class Tr2InteriorPlaceable extends IRoot
    * @param {number} time Blue time in ticks.
    * @param {object|null} _apexScene Physics scene; always null.
    * @returns {void}
+   * @carbon
    */
   PostPhysicsUpdate(time, _apexScene)
   {
@@ -197,6 +215,7 @@ export class Tr2InteriorPlaceable extends IRoot
    * Starts the native resource load after persisted fields have been populated.
    *
    * @adapted
+   * @carbon
    */
 
   Initialize()
@@ -211,6 +230,7 @@ export class Tr2InteriorPlaceable extends IRoot
    *
    * @adapted changed declaration names replace native member addresses; the path
    *   branch retains precedence when a single notification contains both names.
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -242,6 +262,7 @@ export class Tr2InteriorPlaceable extends IRoot
    *   checks prevent old completions from replacing newer edits; current errors
    *   are logged and leave the resource empty, matching failed native loads.
    * @returns {Promise<WodPlaceableRes|null>} The current accepted resource.
+   * @carbon
    */
 
   async LoadPlaceableRes()
@@ -277,6 +298,7 @@ export class Tr2InteriorPlaceable extends IRoot
    * Returns the authored resource path.
    *
    * @implemented
+   * @carbon
    */
 
   GetPlaceableResPath()
@@ -288,6 +310,7 @@ export class Tr2InteriorPlaceable extends IRoot
    * Assigns the path and starts loading, as the native direct setter does.
    *
    * @adapted
+   * @carbon
    */
 
   SetPlaceableResPath(path)
@@ -301,6 +324,7 @@ export class Tr2InteriorPlaceable extends IRoot
    * Reports whether the loaded visual model contains transparent areas.
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()

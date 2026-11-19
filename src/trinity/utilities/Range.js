@@ -46,18 +46,23 @@ export class Range extends IRoot
   @type.boolean
   isUniform = true;
 
+  /** @carbon */
   _minRange = 0;
 
+  /** @carbon */
   _maxRange = 0;
 
+  /** @carbon */
   _sliderRangeMin = 0;
 
+  /** @carbon */
   _sliderRangeMax = 0;
 
   /**
    * Moves the range while preserving both distances from its center.
    *
    * @adapted
+   * @carbon
    */
 
   SetCenterPoint(value)
@@ -72,6 +77,7 @@ export class Range extends IRoot
    * Configures the symmetric range and its slider bounds.
    *
    * @adapted
+   * @carbon
    */
 
   Setup(rangeCenterPoint, rangeDeltaFromCenter, sliderMin, sliderMax)
@@ -87,6 +93,7 @@ export class Range extends IRoot
    * Sets the lower range point and mirrors it when uniform.
    *
    * @adapted
+   * @carbon
    */
 
   SetMinRangePoint(value)
@@ -102,6 +109,7 @@ export class Range extends IRoot
    * Sets the upper range point and mirrors it when uniform.
    *
    * @adapted
+   * @carbon
    */
 
   SetMaxRangePoint(value)
@@ -117,6 +125,7 @@ export class Range extends IRoot
    * Returns the point both range points are measured from.
    *
    * @implemented
+   * @carbon
    */
 
   GetCenterPoint()
@@ -128,6 +137,7 @@ export class Range extends IRoot
    * Preserves Carbon's exact lower-bound comparison behavior.
    *
    * @adapted
+   * @carbon
    */
 
   GetMinRangePoint()
@@ -152,6 +162,7 @@ export class Range extends IRoot
    * the slider maximum, not a max (Range.cpp:68-71).
    *
    * @adapted
+   * @carbon
    */
 
   GetMaxRangePoint()
@@ -176,6 +187,7 @@ export class Range extends IRoot
    * smaller of the two distances from the center.
    *
    * @implemented
+   * @carbon
    */
 
   ToggleIsUniform()
@@ -192,6 +204,7 @@ export class Range extends IRoot
    * it.
    *
    * @implemented
+   * @carbon
    */
 
   SetIsUniform(value)
@@ -208,6 +221,7 @@ export class Range extends IRoot
    * the center on both sides, so uniformity narrows rather than widens.
    *
    * @implemented
+   * @carbon
    */
 
   FixUniformity()
@@ -224,6 +238,7 @@ export class Range extends IRoot
    * center.
    *
    * @implemented
+   * @carbon
    */
 
   GetIsUniform()
@@ -236,6 +251,7 @@ export class Range extends IRoot
    * and re-clamps them.
    *
    * @adapted
+   * @carbon
    */
 
   SetSliderMin(value)
@@ -248,6 +264,7 @@ export class Range extends IRoot
    * and re-clamps them.
    *
    * @adapted
+   * @carbon
    */
 
   SetSliderMax(value)
@@ -259,6 +276,7 @@ export class Range extends IRoot
    * Returns the lower slider bound used when clamping the exposed range points.
    *
    * @implemented
+   * @carbon
    */
 
   GetSliderMin()
@@ -270,6 +288,7 @@ export class Range extends IRoot
    * Returns the upper slider bound used when clamping the exposed range points.
    *
    * @implemented
+   * @carbon
    */
 
   GetSliderMax()

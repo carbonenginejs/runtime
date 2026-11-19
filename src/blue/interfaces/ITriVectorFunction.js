@@ -22,6 +22,7 @@ export class ITriVectorFunction extends ITriFunction
    * @param {*} _out Native pointer argument; the concrete implementation owns its JavaScript storage representation.
    * @param {number|bigint} _time Native Be::Time or double argument; the concrete implementation owns its representation.
    * @returns {*} The concrete implementation's returned value representation.
+   * @carbon
    */
   Update(_out, _time)
   {
@@ -36,6 +37,7 @@ export class ITriVectorFunction extends ITriFunction
    * @param {*} _out Native pointer argument; the concrete implementation owns its JavaScript storage representation.
    * @param {number|bigint} _time Native Be::Time or double argument; the concrete implementation owns its representation.
    * @returns {*} The concrete implementation's returned value representation.
+   * @carbon
    */
   GetValueAt(_out, _time)
   {
@@ -50,6 +52,7 @@ export class ITriVectorFunction extends ITriFunction
    * @param {*} _out Native pointer argument; the concrete implementation owns its JavaScript storage representation.
    * @param {number|bigint} _time Native Be::Time or double argument; the concrete implementation owns its representation.
    * @returns {*} The concrete implementation's derivative representation.
+   * @carbon
    */
   GetValueDotAt(_out, _time)
   {
@@ -64,6 +67,7 @@ export class ITriVectorFunction extends ITriFunction
    * @param {*} _out Native pointer argument; the concrete implementation owns its JavaScript storage representation.
    * @param {number|bigint} _time Native Be::Time or double argument; the concrete implementation owns its representation.
    * @returns {*} The concrete implementation's derivative representation.
+   * @carbon
    */
   GetValueDoubleDotAt(_out, _time)
   {
@@ -77,6 +81,7 @@ export class ITriVectorFunction extends ITriFunction
    * @param {*} _out Native pointer argument; the concrete implementation owns its JavaScript storage representation.
    * @param {number|bigint} _time Native Be::Time argument in the concrete implementation's representation.
    * @returns {*} The concrete implementation's Vector3d pointer representation.
+   * @carbon
    */
   InterpolatedPosition(_out, _time)
   {
@@ -92,6 +97,7 @@ export class ITriVectorFunction extends ITriFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned value storage.
    * @returns {Float32Array} The Update result.
+   * @carbon
    */
   Update__Ticks(time, out)
   {
@@ -108,6 +114,7 @@ export class ITriVectorFunction extends ITriFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned value storage.
    * @returns {Float32Array} The GetValueAt result.
+   * @carbon
    */
   GetValueAt__Ticks(time, out)
   {
@@ -124,6 +131,7 @@ export class ITriVectorFunction extends ITriFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned value storage.
    * @returns {Float32Array} The GetValueDotAt result.
+   * @carbon
    */
   GetValueDotAt__Ticks(time, out)
   {
@@ -140,6 +148,7 @@ export class ITriVectorFunction extends ITriFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned value storage.
    * @returns {Float32Array} The GetValueDoubleDotAt result.
+   * @carbon
    */
   GetValueDoubleDotAt__Ticks(time, out)
   {

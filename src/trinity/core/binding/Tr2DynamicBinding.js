@@ -137,13 +137,21 @@ export class Tr2DynamicBinding extends INotify
   @type.object.ref("TriValueBinding")
   binding = null;
 
-  /** m_bindingTime (Be::Time, Blue 100ns ticks): the frame time from which Update copies; 0 while unlinked. */
+  /**
+   * m_bindingTime (Be::Time, Blue 100ns ticks): the frame time from which Update copies; 0 while unlinked.
+   *
+   * @carbon
+   */
   _bindingTime = 0;
 
   /** Runtime destination ref state for the portable binding adapter. */
   _destinationRef = null;
 
-  /** Runtime owner state for the portable binding adapter. */
+  /**
+   * Runtime owner state for the portable binding adapter.
+   *
+   * @carbon
+   */
   _owner = null;
 
   /** Runtime source ref state for the portable binding adapter. */
@@ -199,6 +207,7 @@ export class Tr2DynamicBinding extends INotify
    * @adapted Resolves Carbon Blue paths through the portable JavaScript graph,
    *   and returns whether both endpoints resolved where native Link is void.
    * @returns {boolean} Binding result.
+   * @carbon
    */
 
   Link()
@@ -242,6 +251,7 @@ export class Tr2DynamicBinding extends INotify
    *
    * @adapted Explicitly detaches the held JavaScript binding destination before dropping it, replacing native reference-counted cleanup.
    * @returns {void} No return value.
+   * @carbon
    */
 
   Unlink()
@@ -262,6 +272,7 @@ export class Tr2DynamicBinding extends INotify
    * @adapted Normalizes a nullish JavaScript owner to the native null-owner state.
    * @param {object|null} owner Owner supplying GetParameterMap.
    * @returns {void} No return value.
+   * @carbon
    */
 
   SetOwner(owner)
@@ -276,6 +287,7 @@ export class Tr2DynamicBinding extends INotify
    * @adapted returns the copy result where native Update is void.
    * @param {number} time Frame time (Be::Time, Blue 100ns ticks).
    * @returns {boolean} Binding result.
+   * @carbon
    */
 
   Update(time)
@@ -295,6 +307,7 @@ export class Tr2DynamicBinding extends INotify
    * @param {number} oldTime Old simulation time (Be::Time, Blue 100ns ticks).
    * @param {number} newTime New simulation time (Be::Time, Blue 100ns ticks).
    * @returns {void} No return value.
+   * @carbon
    */
 
   OnSimClockRebase(oldTime, newTime)
@@ -308,6 +321,7 @@ export class Tr2DynamicBinding extends INotify
    *
    * @implemented
    * @returns {boolean} Binding result.
+   * @carbon
    */
 
   IsDestinationValid()
@@ -322,6 +336,7 @@ export class Tr2DynamicBinding extends INotify
    *
    * @implemented
    * @returns {boolean} Binding result.
+   * @carbon
    */
 
   IsSourceValid()
@@ -336,6 +351,7 @@ export class Tr2DynamicBinding extends INotify
    * @implemented
    * @param {string|null} propertyName Changed member name.
    * @returns {boolean} Binding result.
+   * @carbon
    */
 
   OnModified(propertyName)

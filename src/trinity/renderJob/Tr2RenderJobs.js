@@ -47,6 +47,7 @@ export class Tr2RenderJobs extends IRoot
    *
    * @adapted
    * @param {object} [executor] performs the work the jobs describe; defaults to the shared Tr2RenderContext
+   * @carbon
    */
 
   Run(realTime, simTime, executor = null)
@@ -99,6 +100,7 @@ export class Tr2RenderJobs extends IRoot
    * a batch.
    *
    * @adapted
+   * @carbon
    */
 
   RunUpdate(realTime, simTime, executor = null)

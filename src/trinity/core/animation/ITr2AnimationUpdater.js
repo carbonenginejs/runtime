@@ -13,6 +13,7 @@ export class ITr2AnimationUpdater extends IRoot
    * @param {number} _time Animation time.
    * @param {ArrayLike<number>} _modelTransform Model-to-world transform.
    * @returns {void}
+   * @carbon
    */
   @meta.abstract
   PrePhysicsAnimation(_time, _modelTransform)
@@ -26,6 +27,7 @@ export class ITr2AnimationUpdater extends IRoot
    * @param {number} _time Animation time.
    * @param {ArrayLike<number>} _modelTransform Model-to-world transform.
    * @returns {void}
+   * @carbon
    */
   @meta.abstract
   PostPhysicsAnimation(_time, _modelTransform)
@@ -38,6 +40,7 @@ export class ITr2AnimationUpdater extends IRoot
    *
    * @abstract
    * @returns {Array<ArrayLike<number>>} Bone transforms supplied by the provider.
+   * @carbon
    */
   @meta.abstract
   GetAnimationTransforms()
@@ -50,6 +53,7 @@ export class ITr2AnimationUpdater extends IRoot
    *
    * @abstract
    * @returns {Array<string>} Bone names supplied by the provider.
+   * @carbon
    */
   @meta.abstract
   GetAnimationBoneList()

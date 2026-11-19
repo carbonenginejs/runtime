@@ -29,13 +29,14 @@ import { blue, BlueList } from "#blue";
 
 export class TriRenderJob extends IRoot
 {
-  /** @cjs Scheduled render infrastructure survives idle collection; native device release remains callable. */
+  /** Scheduled render infrastructure survives idle collection; native device release remains callable. */
   _neverPurge = true;
 
   /**
    * Carbon: TriRenderJob::OnPrepareResources (trinity/trinity/RenderJob/TriRenderJob.cpp:127-139).
    * @adapted Follows BLUE_WITH_PYTHON=0: this runtime has no Python decorator-event bridge.
    * @returns {boolean} True, as in Carbon without Python.
+   * @carbon
    */
   _OnPrepareResources()
   {
@@ -46,6 +47,7 @@ export class TriRenderJob extends IRoot
    * Carbon: TriRenderJob::ReleaseResources (trinity/trinity/RenderJob/TriRenderJob.cpp:141-153).
    * @adapted Follows BLUE_WITH_PYTHON=0; Python DoReleaseResources callbacks are unsupported, not emulated.
    * @param {number} _storage Native storage mask, used only by the omitted Python callback.
+   * @carbon
    */
   ReleaseResources(_storage)
   {
@@ -80,6 +82,7 @@ export class TriRenderJob extends IRoot
   @type.list("TriRenderStep")
   steps = new BlueList(TriRenderStep, { className: "TriRenderStep" });
 
+  /** @carbon */
   _currentStep = 0;
 
   /**
@@ -88,6 +91,7 @@ export class TriRenderJob extends IRoot
    * through this accessor ("lists can change when executed").
    *
    * @implemented
+   * @carbon
    */
 
   Steps()
@@ -104,6 +108,7 @@ export class TriRenderJob extends IRoot
    * @param {number} simTime simulation time passed through to each step
    * @param {Tr2RenderContext|null} [executor] the render context the steps run against; null selects the main-thread render context, and anything that is not a Tr2RenderContext throws. Step dispatch is taken over through that context's SetStepExecutor. Nested jobs receive the same context.
    * @returns {number} the resulting TriRenderJob.Status
+   * @carbon
    */
 
   Run(realTime, simTime, executor = null)

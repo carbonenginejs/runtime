@@ -3,7 +3,6 @@ import { meta } from "#schema";
 
 /**
  * Runs one outline helper's retained mask composite after the scene driver.
- * @cjs
  */
 export class TnyOutlineCompositeNode extends ITr2RenderNode
 {
@@ -11,14 +10,12 @@ export class TnyOutlineCompositeNode extends ITr2RenderNode
   /**
    * Borrowed outline helper owning this composite node.
    * @type {TnyOutlineHelper|null}
-   * @cjs
    */
   _helper = null;
 
   /**
    * Borrows the helper; the helper owns this node and its resources.
    * @param {TnyOutlineHelper} helper Owning outline helper.
-   * @cjs
    */
   constructor(helper)
   {
@@ -32,7 +29,6 @@ export class TnyOutlineCompositeNode extends ITr2RenderNode
    * @param {object[]} dimensions Input render-target dimensions.
    * @param {object[]} outputs Named render outputs.
    * @returns {boolean}
-   * @cjs
    */
   Validate(dimensions, outputs)
   {
@@ -48,7 +44,6 @@ export class TnyOutlineCompositeNode extends ITr2RenderNode
    * @param {number} simTime Simulation frame timestamp in engine ticks.
    * @param {object|null} _rootTimer Unused render-job timer.
    * @param {object} renderContext Active render context.
-   * @cjs
    */
   Execute(destinations, _outputs, realTime, simTime, _rootTimer, renderContext)
   {
@@ -63,7 +58,6 @@ export class TnyOutlineCompositeNode extends ITr2RenderNode
   /**
    * Stable identity for diagnostics and registration.
    * @type {string}
-   * @cjs
    */
   static className = "TnyOutlineCompositeNode";
 

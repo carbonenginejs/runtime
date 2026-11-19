@@ -3,14 +3,16 @@ import { CjsGraph } from "../CjsGraph.js";
 /**
  * IROOTPTR and IROOTWEAKREF members: a reference to one object.
  * Modelled on: Be::IROOTPTR (blueexposure/BlueVariable.cpp:346-438)
- * @cjs Holds no graph logic: CjsGraph walks the object, and this is what the walk calls for such a member.
+ *
+ * Holds no graph logic: CjsGraph walks the object, and this is what the walk calls for such a member.
  */
 export class CjsGraphTypeObject
 {
 
   /**
    * Returns the held object's values, or an alias to them.
-   * @cjs options is the running operation.
+   *
+   * Options is the running operation.
    */
   Get(target, key, member, options)
   {
@@ -23,7 +25,8 @@ export class CjsGraphTypeObject
    * creation or copy (DictReader.cpp:395-426; BlueVariable.cpp:430).
    * Returns false, true for a null, the live object, or the nested change record.
    * Modelled on: Blue::DictReader::ReadIRootClass; only updates read into a held reference.
-   * @cjs A non-plain value is a reference: the declared type decides, not the value.
+   *
+   * A non-plain value is a reference: the declared type decides, not the value.
    */
   Set(target, key, value, member, options)
   {
@@ -70,7 +73,8 @@ export class CjsGraphTypeObject
 
   /**
    * Tests valid input: a bag, an _id reference or a live object.
-   * @cjs The graph operation calls it, and passes null around it.
+   *
+   * The graph operation calls it, and passes null around it.
    */
   IsValidValue(value)
   {

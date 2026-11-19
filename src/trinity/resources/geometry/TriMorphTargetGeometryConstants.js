@@ -10,22 +10,46 @@ import { CjsSchema, type, meta } from "#schema";
 export class TriMorphTargetGeometryConstants
 {
 
-  /** vertexBufferStride (uint32_t). Carbon leaves it unset (TriGeometryRes.h:91). */
+  /**
+   * vertexBufferStride (uint32_t). Carbon leaves it unset (TriGeometryRes.h:91).
+   *
+   * @carbon
+   */
   vertexBufferStride = 0;
 
-  /** positionOffset (uint32_t). Carbon leaves it unset (TriGeometryRes.h:93). */
+  /**
+   * positionOffset (uint32_t). Carbon leaves it unset (TriGeometryRes.h:93).
+   *
+   * @carbon
+   */
   positionOffset = 0;
 
-  /** positionType (uint32_t). Carbon leaves it unset (TriGeometryRes.h:94). */
+  /**
+   * positionType (uint32_t). Carbon leaves it unset (TriGeometryRes.h:94).
+   *
+   * @carbon
+   */
   positionType = 0;
 
-  /** tangentOffset (uint32_t). Carbon leaves it unset (TriGeometryRes.h:96). */
+  /**
+   * tangentOffset (uint32_t). Carbon leaves it unset (TriGeometryRes.h:96).
+   *
+   * @carbon
+   */
   tangentOffset = 0;
 
-  /** tangentType (uint32_t). Carbon leaves it unset (TriGeometryRes.h:97). */
+  /**
+   * tangentType (uint32_t). Carbon leaves it unset (TriGeometryRes.h:97).
+   *
+   * @carbon
+   */
   tangentType = 0;
 
-  /** vertexCount (uint32_t). Carbon leaves it unset (TriGeometryRes.h:99). */
+  /**
+   * vertexCount (uint32_t). Carbon leaves it unset (TriGeometryRes.h:99).
+   *
+   * @carbon
+   */
   vertexCount = 0;
 
 }

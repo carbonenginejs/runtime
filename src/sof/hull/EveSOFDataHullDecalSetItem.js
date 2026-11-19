@@ -41,6 +41,7 @@ export class EveSOFDataHullDecalSetItem extends IRoot
   static LogoType = EveSOFDataLogoSet.LogoType;
 
 
+  /** @carbon */
   static Usage = {
     USAGE_STANDARD: 0,
     USAGE_KILLCOUNTER: 1,

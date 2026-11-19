@@ -66,6 +66,7 @@ export class Tr2MaterialParameterStore extends IInitialize
    *
    * @adapted the existing resource manager completes LoadObject asynchronously.
    * @returns {boolean} True after starting or clearing the parent request.
+   * @carbon
    */
 
   Initialize()
@@ -80,6 +81,7 @@ export class Tr2MaterialParameterStore extends IInitialize
    * @implemented
    * @param {string|null} propertyName Changed declaration name.
    * @returns {boolean} True after handling the notification.
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -95,6 +97,7 @@ export class Tr2MaterialParameterStore extends IInitialize
    *   Awaiting the existing manager needs stale-result guards; failures leave
    *   the parent empty and are logged. No resource-manager lifecycle is added.
    * @returns {Promise<Tr2MaterialParameterStore|null>} Accepted current parent.
+   * @carbon
    */
 
   async _LoadParentResource()

@@ -26,6 +26,7 @@ export class Tr2Sprite2dRenderJob extends Tr2SpriteObjectBase
    * Carbon method GatherSprites.
    *
    * @implemented
+   * @carbon
    */
 
   GatherSprites(renderer)
@@ -40,6 +41,7 @@ export class Tr2Sprite2dRenderJob extends Tr2SpriteObjectBase
    * Carbon method PickPoint.
    *
    * @implemented
+   * @carbon
    */
 
   PickPoint(x, y, renderer)
@@ -79,6 +81,7 @@ export class Tr2Sprite2dRenderJob extends Tr2SpriteObjectBase
    * Carbon method GetVertexCount.
    *
    * @implemented
+   * @carbon
    */
 
   GetVertexCount()

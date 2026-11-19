@@ -112,6 +112,7 @@ export class EveMultiEffect extends IRoot
    * names, plus Owner for the effect itself (EveMultiEffect.cpp:31-47).
    *
    * @adapted Carbon's unordered_map is a prototype-free object, and a curve set is its own raw root.
+   * @carbon
    */
 
   GetParameterMap()
@@ -153,6 +154,7 @@ export class EveMultiEffect extends IRoot
    * links the bindings and controllers.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -169,6 +171,7 @@ export class EveMultiEffect extends IRoot
    * unload - then a rebind. Each value is cast to its list's type, as Carbon's BlueCastPtr does.
    *
    * @implemented
+   * @carbon
    */
 
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
@@ -252,6 +255,7 @@ export class EveMultiEffect extends IRoot
    * First parameter slot with the given name, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetParameterByName(parameterName)
@@ -265,6 +269,7 @@ export class EveMultiEffect extends IRoot
    * @adapted Carbon's unordered_map is a JavaScript object or Map, filled Owner first so a slot named Owner wins.
    * @param {Object|Map} out - caller-owned map, mutated in place
    * @returns {Object|Map} out
+   * @carbon
    */
 
   GetBindingRoots(out)
@@ -282,6 +287,7 @@ export class EveMultiEffect extends IRoot
    * is given, otherwise from the start with the range reset.
    *
    * @implemented
+   * @carbon
    */
 
   PlayCurveSet(name, rangeName = "")
@@ -302,6 +308,7 @@ export class EveMultiEffect extends IRoot
    * Stops every curve set with the given name.
    *
    * @implemented
+   * @carbon
    */
 
   StopCurveSet(name)
@@ -318,6 +325,7 @@ export class EveMultiEffect extends IRoot
    * bypassing the effect's own update pass.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateCurveSet(name, time)
@@ -333,6 +341,7 @@ export class EveMultiEffect extends IRoot
    * is no such set.
    *
    * @implemented
+   * @carbon
    */
 
   GetCurveSetDuration(name)
@@ -353,6 +362,7 @@ export class EveMultiEffect extends IRoot
    * name, or 0 when there is no such range.
    *
    * @implemented
+   * @carbon
    */
 
   GetRangeDuration(name, rangeName)
@@ -373,6 +383,7 @@ export class EveMultiEffect extends IRoot
    * has no geometry, so this is its only update phase.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext)
@@ -388,6 +399,7 @@ export class EveMultiEffect extends IRoot
    * synchronously.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext)
@@ -398,6 +410,7 @@ export class EveMultiEffect extends IRoot
    * IEveSpaceObject2 hook; the effect has nothing of its own to cull.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateVisibility(_updateContext, _parentTransform)
@@ -409,6 +422,7 @@ export class EveMultiEffect extends IRoot
    * objects that are collected by their own owners.
    *
    * @adapted
+   * @carbon
    */
 
   GetRenderables__Impostors(_renderables, _impostors)
@@ -419,6 +433,7 @@ export class EveMultiEffect extends IRoot
    * The effect has no spatial extent, so it never reports a bounding sphere.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(_sphere, _query = 0)
@@ -431,6 +446,7 @@ export class EveMultiEffect extends IRoot
    * own.
    *
    * @adapted
+   * @carbon
    */
 
   GetPerObjectStructs(_vsData, _psData)
@@ -442,6 +458,7 @@ export class EveMultiEffect extends IRoot
    * centre, so the call is a no-op.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateModelCenterWorldPosition(_position, _time)
@@ -453,6 +470,7 @@ export class EveMultiEffect extends IRoot
    * multi-effect has no model centre to report.
    *
    * @adapted
+   * @carbon
    */
 
   GetModelCenterWorldPosition(_position)
@@ -463,6 +481,7 @@ export class EveMultiEffect extends IRoot
    * The effect has no local geometry, so it never reports a bounding box.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocalBoundingBox(_min, _max)
@@ -475,6 +494,7 @@ export class EveMultiEffect extends IRoot
    * caller's matrix is left as it was.
    *
    * @adapted
+   * @carbon
    */
 
   GetLocalToWorldTransform(_transform)
@@ -486,6 +506,7 @@ export class EveMultiEffect extends IRoot
    * quads.
    *
    * @adapted
+   * @carbon
    */
 
   RegisterWithQuadRenderer(_quadRenderer)
@@ -497,6 +518,7 @@ export class EveMultiEffect extends IRoot
    * quads for the frustum.
    *
    * @adapted
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(_frustum, _quadRenderer)

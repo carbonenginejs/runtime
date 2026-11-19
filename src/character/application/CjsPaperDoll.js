@@ -88,10 +88,12 @@ export class CjsPaperDoll
     /**
      * Applies the definition's pending edits to the front instance. A composition target the idle sweep freed
      * comes back blank, so the targets its compositors report are baked again first.
+     *
+     * Applies caller-supplied character rules; Carbon has no paper-doll application.
+     *
      * @param {string[][]} exclusiveGroups The current library's mutually exclusive part groups.
      * @returns {boolean} Whether any output was rebuilt; false with no front instance.
      * @throws {Error} Whatever the instance's bindings throw.
-     * @cjs Applies caller-supplied character rules; Carbon has no paper-doll application.
      */
     Update(exclusiveGroups)
     {
@@ -109,7 +111,8 @@ export class CjsPaperDoll
      * readbacks run. A failure restores the last completed bindings and retains the requested outputs for retry.
      * An aborted or destroyed owner discards prepared outputs without touching its material parameters again.
      *
-     * @cjs Coordinates this doll's compositors; Carbon has no paper-doll publication transaction.
+     * Coordinates this doll's compositors; Carbon has no paper-doll publication transaction.
+     *
      * @param {object[]} effects This character's material consumers.
      * @param {AbortSignal} signal Cancellation for this character build, including replacement or host closure.
      * @param {boolean} [changed=true] Capture newly composed bindings, or retry the previous captured set.
@@ -192,7 +195,9 @@ export class CjsPaperDoll
 
     /**
      * Waits for captured publication work, then forgets the retiring material parameters before native destruction.
-     * @cjs Keeps the existing publication transaction as the lifetime fence for an optional part's materials.
+     *
+     * Keeps the existing publication transaction as the lifetime fence for an optional part's materials.
+     *
      * @param {object[]} effects Detached effects whose consumers have already been removed.
      * @returns {Promise<void>} Safe retirement after both successful and failed publication.
      */
@@ -256,7 +261,9 @@ export class CjsPaperDoll
 
     /**
      * Ends this object, once: its OnDestruct, then its destructors.
-     * @cjs Thin public entry; this class does not extend the graph root.
+     *
+     * Thin public entry; this class does not extend the graph root.
+     *
      * @param {*} [options] Handed to OnDestruct unchanged.
      * @returns {boolean} True if it ran; false on a second call.
      */
@@ -267,7 +274,9 @@ export class CjsPaperDoll
 
     /**
      * Releases what the doll was handed, so nothing it owned is renewed through it again.
-     * @cjs Preserves existing application-owned references; no native counterpart.
+     *
+     * Preserves existing application-owned references; no native counterpart.
+     *
      * @returns {boolean} True: nothing here refuses.
      */
     OnDestruct()

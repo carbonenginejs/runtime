@@ -12,12 +12,20 @@ import { blue, EnumRegistrationType } from "#blue";
 export class Tr2ParticleElementDeclarationName
 {
 
-  /** m_type (Type - enum Type) */
+  /**
+   * m_type (Type - enum Type)
+   *
+   * @carbon
+   */
   @type.int32
   @type.enum("trinity.Tr2ParticleElementDeclarationName.Type")
   type = 0;
 
-  /** m_name (std::string) */
+  /**
+   * m_name (std::string)
+   *
+   * @carbon
+   */
   @type.string
   name = "";
 
@@ -26,6 +34,7 @@ export class Tr2ParticleElementDeclarationName
    * (Tr2ParticleElementDeclaration.cpp:12-15); the name stays empty.
    * @param {number} type A Tr2ParticleElementDeclarationName.Type value.
    * @returns {Tr2ParticleElementDeclarationName}
+   * @carbon
    */
   static create__Type(type)
   {
@@ -40,6 +49,7 @@ export class Tr2ParticleElementDeclarationName
    * @param {number} type A Tr2ParticleElementDeclarationName.Type value.
    * @param {string} name The custom name (used when type is CUSTOM).
    * @returns {Tr2ParticleElementDeclarationName}
+   * @carbon
    */
   static create__TypeName(type, name)
   {
@@ -53,6 +63,7 @@ export class Tr2ParticleElementDeclarationName
    * Carbon operator== - CUSTOM elements also compare their names.
    *
    * @renamed operator==
+   * @carbon
    */
   Equals(other)
   {
@@ -79,7 +90,11 @@ export class Tr2ParticleElementDeclarationName
       this.name < other.name;
   }
 
-  /** Carbon GetName - human-readable name; CUSTOM returns the custom name. */
+  /**
+   * Carbon GetName - human-readable name; CUSTOM returns the custom name.
+   *
+   * @carbon
+   */
   GetName()
   {
     if (this.type >= Tr2ParticleElementDeclarationName.Type.CUSTOM)
@@ -93,6 +108,8 @@ export class Tr2ParticleElementDeclarationName
    * Carbon GetD3DUsage - vertex usage code for this particle element
    * (LIFETIME->TANGENT, POSITION->POSITION, VELOCITY->NORMAL,
    * MASS->BITANGENT, CUSTOM->TEXCOORD).
+   *
+   * @carbon
    */
   GetD3DUsage()
   {
@@ -104,6 +121,7 @@ export class Tr2ParticleElementDeclarationName
   /** Tr2VertexDefinition::UsageCode values (shared with Tr2RuntimeInstanceData.UsageCode). */
   static _usageCodes = Object.freeze([3, 0, 2, 4, 5]);
 
+  /** @carbon */
   static Type = {
     LIFETIME: 0,
     POSITION: 1,

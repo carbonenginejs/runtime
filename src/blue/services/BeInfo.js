@@ -24,69 +24,145 @@ import { meta } from "#schema";
  */
 export class BeInfo
 {
-  /** `mStructSize` - size of the record; meaningless without C++ layout, kept for shape. */
+  /**
+   * `mStructSize` - size of the record; meaningless without C++ layout, kept for shape.
+   *
+   * @carbon
+   */
   structSize = 0;
 
   // ----- Time management -----
 
-  /** `mRealTime` - Blue UTC time, in 100ns ticks. */
+  /**
+   * `mRealTime` - Blue UTC time, in 100ns ticks.
+   *
+   * @carbon
+   */
   realTime = 0;
 
-  /** `mSimTime` - like realTime, but sometimes slowed down to manage load. */
+  /**
+   * `mSimTime` - like realTime, but sometimes slowed down to manage load.
+   *
+   * @carbon
+   */
   simTime = 0;
 
-  /** `mSimDilation` - the current factor between real and simulation advancement. */
+  /**
+   * `mSimDilation` - the current factor between real and simulation advancement.
+   *
+   * @carbon
+   */
   simDilation = 1;
 
-  /** `mDilationSyncFactor` - the dilation synchronization is currently based on; may differ from simDilation. */
+  /**
+   * `mDilationSyncFactor` - the dilation synchronization is currently based on; may differ from simDilation.
+   *
+   * @carbon
+   */
   dilationSyncFactor = 1;
 
   // ----- Framerate -----
 
-  /** `mFps` - frames per second. */
+  /**
+   * `mFps` - frames per second.
+   *
+   * @carbon
+   */
   fps = 0;
 
-  /** `mFpsRefreshRate` - time between recalculations of fps, in 100ns ticks. */
+  /**
+   * `mFpsRefreshRate` - time between recalculations of fps, in 100ns ticks.
+   *
+   * @carbon
+   */
   fpsRefreshRate = 0;
 
-  /** `mLockFramerate` - framerate locking; 0 for none. */
+  /**
+   * `mLockFramerate` - framerate locking; 0 for none.
+   *
+   * @carbon
+   */
   lockFramerate = 0;
 
-  /** `m_pumpTicksTotal` - pump calls since creation. */
+  /**
+   * `m_pumpTicksTotal` - pump calls since creation.
+   *
+   * @carbon
+   */
   pumpTicksTotal = 0;
 
-  /** `m_ioRunsTotal` - special IO scheduling runs. */
+  /**
+   * `m_ioRunsTotal` - special IO scheduling runs.
+   *
+   * @carbon
+   */
   ioRunsTotal = 0;
 
   // ----- Pumping -----
 
-  /** `mSleepTime` - how long the pump sleeps. */
+  /**
+   * `mSleepTime` - how long the pump sleeps.
+   *
+   * @carbon
+   */
   sleepTime = 0;
 
-  /** `mOverrideFG` - -1 always background, 1 always foreground, 0 neither. */
+  /**
+   * `mOverrideFG` - -1 always background, 1 always foreground, 0 neither.
+   *
+   * @carbon
+   */
   overrideFG = 0;
 
   // ----- Carbon's own comment here is "ugh!" -----
 
-  /** `mStartTime` - when the client started, in Blue UTC ticks. */
+  /**
+   * `mStartTime` - when the client started, in Blue UTC ticks.
+   *
+   * @carbon
+   */
   startTime = 0;
 
-  /** `mExtraFakeTime` - time added on purpose, for testing. */
+  /**
+   * `mExtraFakeTime` - time added on purpose, for testing.
+   *
+   * @carbon
+   */
   extraFakeTime = 0;
 
-  /** `mTimeWarp` - the speed of time; 1.0 is one to one. */
+  /**
+   * `mTimeWarp` - the speed of time; 1.0 is one to one.
+   *
+   * @carbon
+   */
   timeWarp = 1;
 
-  /** `mTurnOffSetError` - quiet SetError for one report; Carbon resets it each time. */
+  /**
+   * `mTurnOffSetError` - quiet SetError for one report; Carbon resets it each time.
+   *
+   * @carbon
+   */
   turnOffSetError = false;
 
-  /** `mTimeAdjusted` - the difference SetTime was called with, or 0. */
+  /**
+   * `mTimeAdjusted` - the difference SetTime was called with, or 0.
+   *
+   * @carbon
+   */
   timeAdjusted = 0;
 
-  /** `mMiniDump` - whether the executable handles its own minidumps. */
+  /**
+   * `mMiniDump` - whether the executable handles its own minidumps.
+   *
+   * @carbon
+   */
   miniDump = false;
 
-  /** `mBuildno` - the build number. */
+  /**
+   * `mBuildno` - the build number.
+   *
+   * @carbon
+   */
   buildno = 0;
 }
 

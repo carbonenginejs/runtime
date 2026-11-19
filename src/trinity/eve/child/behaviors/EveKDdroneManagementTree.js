@@ -35,31 +35,57 @@ export class EveKDdroneManagementTree extends IRoot
    * m_tree (AgentRef, h:103): the root record, held by value. Carbon's
    * AgentRef constructor (h:58-64) nulls agent and children and sets plane X;
    * b and e are left unset.
+   *
+   * @carbon
    */
   @type.rootRef("Agent")
   tree = { agent: null, planeType: 0, b: 0, e: 0, left: null, right: null };
 
-  /** m_debugSquareSize (float) */
+  /**
+   * m_debugSquareSize (float)
+   *
+   * @carbon
+   */
   @type.float32
   debugSquareSize = 0;
 
-  /** m_updateTimeCounter (float) */
+  /**
+   * m_updateTimeCounter (float)
+   *
+   * @carbon
+   */
   @type.float32
   updateTimeCounter = 0;
 
-  /** m_maxFoundPerAgent (size_t) */
+  /**
+   * m_maxFoundPerAgent (size_t)
+   *
+   * @carbon
+   */
   @type.uint64
   maxFoundPerAgent = 5;
 
-  /** m_timeBetweenUpdate (float) */
+  /**
+   * m_timeBetweenUpdate (float)
+   *
+   * @carbon
+   */
   @type.float32
   timeBetweenUpdate = 1;
 
-  /** m_agentRefs (std::vector<AgentRef>) */
+  /**
+   * m_agentRefs (std::vector<AgentRef>)
+   *
+   * @carbon
+   */
   @type.array("Agent")
   agentRefs = [];
 
-  /** m_groupSearchReturnInfoBlock (std::vector<std::vector<std::vector<DroneAgent*>>>) */
+  /**
+   * m_groupSearchReturnInfoBlock (std::vector<std::vector<std::vector<DroneAgent*>>>)
+   *
+   * @carbon
+   */
   @type.array("std::vector<std::vector<DroneAgent>>")
   groupSearchReturnInfoBlock = [];
 
@@ -122,6 +148,7 @@ export class EveKDdroneManagementTree extends IRoot
    * @implemented
    * @param {Array} agents - DroneAgent records
    * @param {Number} numberOfBehaviors
+   * @carbon
    */
 
   CreateTree(agents, numberOfBehaviors)
@@ -155,6 +182,7 @@ export class EveKDdroneManagementTree extends IRoot
    *
    * @implemented
    * @param {Number} dt - delta time in seconds
+   * @carbon
    */
 
   UpdateTree(dt)
@@ -178,6 +206,7 @@ export class EveKDdroneManagementTree extends IRoot
    * @implemented
    * @param {Float32Array} pos
    * @returns {Object|null} the closest DroneAgent record
+   * @carbon
    */
 
   FindClosestAgent(pos)
@@ -208,6 +237,7 @@ export class EveKDdroneManagementTree extends IRoot
    * @param {Number} behaviorGroupBoundingSphereRadius
    * @returns {Array} groupSearchReturnInfoBlock
    * Carbon declaration: EveKDdroneManagementTree::FindDronesInRange (trinity/trinity/Eve/SpaceObject/Children/Behaviors/EveKDdroneManagementTree.h:23).
+   * @carbon
    */
   FindDronesInRange(agents, ranges, behaviorGroupBoundingSphereRadius)
   {
@@ -253,6 +283,8 @@ export class EveKDdroneManagementTree extends IRoot
    * Carbon SearchThroughTree (cpp:432-441): the per-agent driver - reset the
    * active range for each agent and run the recursive helper with the
    * agent's running index into the neighbour buckets.
+   *
+   * @carbon
    */
 
   _SearchThroughTree(infoBlock, node, agents, searchRanges)
@@ -268,6 +300,8 @@ export class EveKDdroneManagementTree extends IRoot
   // ChangeAgentsIntoAgentRefs, cpp:232-242).
   /**
    * Rebuilds the node shells, with default plane, bounds and null children, over the current live agents.
+   *
+   * @carbon
    */
 
   _ChangeAgentsIntoAgentRefs(agents)
@@ -291,6 +325,8 @@ export class EveKDdroneManagementTree extends IRoot
   // cpp:202-230).
   /**
    * Recursively median-splits a range of agent references along an axis, building the tree node by node and cycling the split axis at each level.
+   *
+   * @carbon
    */
 
   _SplitSort(b, e, planeType)
@@ -329,6 +365,8 @@ export class EveKDdroneManagementTree extends IRoot
   // rebuild path.
   /**
    * Stamps the given split plane on a subrange of agent references and sorts that subrange along that axis.
+   *
+   * @carbon
    */
 
   _SortByAxis(refs, b, endExclusive, planeType)
@@ -351,6 +389,8 @@ export class EveKDdroneManagementTree extends IRoot
   // one indexed body on the shared vec3 layout).
   /**
    * Recursively checks a node's split invariant against its children and re-splits that subtree from scratch when it no longer holds.
+   *
+   * @carbon
    */
 
   _CompareNodeToChildren(node)
@@ -380,6 +420,8 @@ export class EveKDdroneManagementTree extends IRoot
   // the bigger side needs checking; on other axes both sides do.
   /**
    * Whether a node and its relevant subtree all sit at or below a coordinate on an axis.
+   *
+   * @carbon
    */
 
   _IsBiggestOnAxis(node, n, planeType)
@@ -402,6 +444,8 @@ export class EveKDdroneManagementTree extends IRoot
   // Carbon IsSmallestOnAxis (cpp:157-199): mirror of IsBiggestOnAxis.
   /**
    * Whether a node and its relevant subtree all sit at or above a coordinate on an axis.
+   *
+   * @carbon
    */
 
   _IsSmallestOnAxis(node, n, planeType)
@@ -425,6 +469,8 @@ export class EveKDdroneManagementTree extends IRoot
   // pruning half-spaces the best-so-far sphere cannot reach.
   /**
    * Recursively searches for the agent closest to a position, pruning subtrees that cannot beat the current best distance.
+   *
+   * @carbon
    */
 
   _FindClosestAgentRecursive(pos, node, closest)
@@ -466,6 +512,8 @@ export class EveKDdroneManagementTree extends IRoot
   // when the widest range saturates.
   /**
    * Recursively collects one agent's neighbours into the per-behaviour result lists for each configured radius, narrowing the active range as the widest one fills.
+   *
+   * @carbon
    */
 
   _SearchThroughTreeHelperFunction(closeAgents, node, agent, ranges, c)
@@ -529,6 +577,8 @@ export class EveKDdroneManagementTree extends IRoot
   // descending, so appending stops at the first range the agent falls out of.
   /**
    * Appends a found neighbour to every behaviour's result list whose radius it still falls within, stopping at the first it falls outside.
+   *
+   * @carbon
    */
 
   static _AddAgentToSearchLists(closeAgents, node, dist, ranges, activeRange, agentNbr)
@@ -553,6 +603,7 @@ export class EveKDdroneManagementTree extends IRoot
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
    * @param {mat4} parentWorldLocation Only its translation offsets the split planes.
+   * @carbon
    */
 
   RenderDebugInfo(renderer, parentWorldLocation)
@@ -578,6 +629,7 @@ export class EveKDdroneManagementTree extends IRoot
    * @param {vec3} debugSquareCorner1
    * @param {vec3} debugSquareCorner2
    * @param {vec3} pwt The parent world translation.
+   * @carbon
    */
 
   _DrawDebugTree(renderer, tree, debugSquareCorner1, debugSquareCorner2, pwt)
@@ -645,6 +697,7 @@ export class EveKDdroneManagementTree extends IRoot
    * @param {Float32Array} C A Color, as Carbon takes it.
    * @param {number} pt A PlaneType.
    * @param {vec3} pwt The parent world translation.
+   * @carbon
    */
 
   _DrawSquareInnerLines(renderer, agentPos, P1, P2, C, pt, pwt)
@@ -675,6 +728,8 @@ export class EveKDdroneManagementTree extends IRoot
   // X -> Y -> Z -> X (Carbon FindNextSplitAxis, cpp:244-259).
   /**
    * Cycles the split axis in the order X, Y, Z and back to X.
+   *
+   * @carbon
    */
 
   static _FindNextSplitAxis(planeType)
@@ -690,6 +745,7 @@ export class EveKDdroneManagementTree extends IRoot
     }
   }
 
+  /** @carbon */
   static PlaneType = PlaneType;
 
 }

@@ -24,6 +24,7 @@ export class Tr2BoundingLineSet extends Tr2LineSet
    * Carbon Tr2BoundingLineSet.cpp:15: rebuild bounds, then apply base notifications.
    *
    * @implemented
+   * @carbon
    */
   OnModified(names)
   {
@@ -62,6 +63,7 @@ export class Tr2BoundingLineSet extends Tr2LineSet
    * Appends the twelve edges of an axis-aligned box (private Carbon AddBox, Tr2BoundingLineSet.cpp:41-64).
    *
    * @implemented
+   * @carbon
    */
 
   _AddBox(min, max, color)
@@ -82,6 +84,7 @@ export class Tr2BoundingLineSet extends Tr2LineSet
    * Appends the box's triangles so it can be picked as a solid volume (private Carbon AddPickingBox, cpp:66-87).
    *
    * @implemented
+   * @carbon
    */
 
   _AddPickingBox(min, max)

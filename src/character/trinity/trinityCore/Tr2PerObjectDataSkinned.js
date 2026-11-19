@@ -27,25 +27,46 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
   /** Native VS allocation: 207 joint registers, world, one unwritten register, mirror. */
   static vertexBufferSize = (TR2_MAX_BONES_PER_MESHAREA * 3 + 5 + 4) * 16;
 
-  /** m_jointCount: number of matrices in the borrowed animation palette. */
+  /**
+   * m_jointCount: number of matrices in the borrowed animation palette.
+   *
+   * @carbon
+   */
   _jointCount = 0;
 
-  /** m_data: borrowed packed 3x4 animation matrices. */
+  /**
+   * m_data: borrowed packed 3x4 animation matrices.
+   *
+   * @carbon
+   */
   _data = null;
 
-  /** m_worldMat: native identity, copied raw at upload. */
+  /**
+   * m_worldMat: native identity, copied raw at upload.
+   *
+   * @carbon
+   */
   _worldMat = mat4.create(); // alloc: retained per-object transform
 
-  /** m_mirrorMatrix: native identity, copied raw at upload. */
+  /**
+   * m_mirrorMatrix: native identity, copied raw at upload.
+   *
+   * @carbon
+   */
   _mirrorMatrix = mat4.create(); // alloc: retained per-object mirror transform
 
-  /** m_worldPos: native stored value; this donor does not upload it. */
+  /**
+   * m_worldPos: native stored value; this donor does not upload it.
+   *
+   * @carbon
+   */
   _worldPos = vec4.create(); // alloc: retained per-object position
 
   /**
    * Borrows the animation buffer, as Carbon's float pointer does (cpp:136).
    *
    * @implemented
+   * @carbon
    */
   SetSkinningMatrices(n, data)
   {
@@ -57,6 +78,7 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    * Returns the borrowed palette (h:119).
    *
    * @implemented
+   * @carbon
    */
   GetSkinningMatrices()
   {
@@ -65,6 +87,7 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
 
   /**
    * @adapted a typed view replaces the pointer into twelve packed floats (cpp:142).
+   * @carbon
    */
   GetSkinningMatrix(ix)
   {
@@ -75,6 +98,7 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    * Copies the world matrix without changing its byte orientation (h:124).
    *
    * @implemented
+   * @carbon
    */
   SetWorldMatrix(worldMat)
   {
@@ -85,6 +109,7 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    * Copies the mirror matrix (h:128).
    *
    * @implemented
+   * @carbon
    */
   SetMirrorMatrix(mirrorMat)
   {
@@ -95,6 +120,7 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    * Returns the retained mirror matrix (h:132).
    *
    * @implemented
+   * @carbon
    */
   GetMirrorMatrix()
   {
@@ -105,6 +131,7 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    * Stores the native position with w=0 (h:136).
    *
    * @implemented
+   * @carbon
    */
   SetWorldPosition(worldPos)
   {
@@ -116,6 +143,7 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    *
    * @adapted the AL's mapped Uint8Array replaces void* (cpp:128-132).
    *   These two memcpy sites do not transpose, unlike most per-object producers.
+   * @carbon
    */
   UpdateVertexShaderCBMirror(destination, _renderContext)
   {
@@ -135,6 +163,7 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    *
    * @adapted the inherited RawData lease supplies PS bytes and the AL returns
    *   its mapped byte view instead of filling an output pointer.
+   * @carbon
    */
   SetPerObjectDataToDevice(buffers, constantTypeMask, renderContext)
   {
@@ -162,6 +191,7 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    * Native indirect writer (cpp:113); Tr2IndirectDrawBufferWriter is not ported.
    *
    * @notImplemented
+   * @carbon
    */
   ApplyConstantBuffers(_writer, _renderContext)
   {
@@ -172,6 +202,7 @@ export class Tr2PerObjectDataSkinned extends Tr2PerObjectDataPSBuffer
    * Native PS-only indirect writer (cpp:125); its writer is not ported.
    *
    * @notImplemented
+   * @carbon
    */
   ApplyPsConstantBuffers(_writer, _renderContext)
   {

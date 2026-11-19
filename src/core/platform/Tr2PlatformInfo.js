@@ -108,7 +108,6 @@ export class Tr2PlatformInfo
      * The value `GetPlatformName` answers: the platform name for the described backend, or null for none.
      * Carbon has no member (the name is the macro TRINITY_PLATFORM_NAME), so this is ours.
      *
-     * @cjs
      * @adapted
      * @type {string|null}
      */
@@ -118,7 +117,6 @@ export class Tr2PlatformInfo
      * The value `GetPlatformID` answers: Carbon's TRINITY_PLATFORM build constant; always 0 here (see the constructor).
      * Carbon has no member, so this is ours.
      *
-     * @cjs
      * @adapted
      * @type {number}
      */
@@ -128,7 +126,6 @@ export class Tr2PlatformInfo
      * The value `IsLowPerformance` answers: whether the described platform is low-end.
      * Carbon has no member (the answer is the macro TRINITY_PLATFORM_IS_LOW_PERFORMACE), so this is ours.
      *
-     * @cjs
      * @adapted
      * @type {boolean}
      */
@@ -161,6 +158,7 @@ export class Tr2PlatformInfo
 
     _staticCaps = new Map();
 
+    /** @carbon */
     static StaticCap = PlatformStaticCap;
 
     /**
@@ -226,7 +224,6 @@ export class Tr2PlatformInfo
      * WebGL2's WEB_CODEC falling back to APPROXIMATION where WebCodecs is
      * missing. A texture's backend reads its own.
      *
-     * @cjs
      * @param {boolean} webCodecs Whether WebCodecs is available (detectWebCodecs).
      * @returns {{ webgl2: number, webgpu: number }} A Webgl2LightAveraging and a WebgpuLightAveraging value.
      */
@@ -242,7 +239,6 @@ export class Tr2PlatformInfo
     /**
      * Whether a realm has WebCodecs' VideoFrame with copyTo.
      *
-     * @cjs
      * @param {object} [host] The realm, the global one by default.
      * @returns {boolean} Whether it does.
      */
@@ -308,6 +304,7 @@ export class Tr2PlatformInfo
      * @adapted Carbon returns the compile-time macro TRINITY_PLATFORM_NAME of the linked backend; this
      *   returns the name of the backend that was probed, or null when there is none (see the head of this file).
      * @returns {string|null} The platform name.
+     * @carbon
      */
     GetPlatformName()
     {
@@ -324,6 +321,7 @@ export class Tr2PlatformInfo
      *   which names targets that do not exist here; a browser value in that numbering would be invented, so
      *   this answers 0 unless the host supplies one.
      * @returns {number} The platform id.
+     * @carbon
      */
     GetPlatformID()
     {
@@ -339,6 +337,7 @@ export class Tr2PlatformInfo
      * @adapted Carbon returns the macro TRINITY_PLATFORM_IS_LOW_PERFORMACE of the linked backend; this
      *   returns what the probe measured (a WebGPU fallback adapter), false for WebGL.
      * @returns {boolean} Whether the platform is low-end.
+     * @carbon
      */
     IsLowPerformance()
     {

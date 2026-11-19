@@ -124,6 +124,7 @@ export class Tr2DistanceTracker extends ITriFunction
    *   is used as authored, without normalization or a zero-vector special case.
    * @param {number} time Sampling time in seconds.
    * @returns {void}
+   * @carbon
    */
 
   UpdateValue(time)
@@ -162,6 +163,7 @@ export class Tr2DistanceTracker extends ITriFunction
    * @implemented
    * @param {string|null} [_value=null] Unused notified member identity.
    * @returns {boolean} True after updating the stored value.
+   * @carbon
    */
 
   OnModified(_value = null)

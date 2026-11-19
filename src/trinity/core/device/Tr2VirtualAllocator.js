@@ -9,17 +9,26 @@ import { CjsSchema, type, meta } from "#schema";
  */
 export class Tr2VirtualAllocator
 {
+  /** @carbon */
   _blockSize = 0;
 
+  /** @carbon */
   _maxSize = 0;
 
+  /** @carbon */
   _currentSize = 0;
 
+  /** @carbon */
   _allocatedMemory = 0;
 
+  /** @carbon */
   _reservedBlocks = [];
 
-  /** Adapted: ordered free spans replace VMA's native virtual-block handle. */
+  /**
+   * Adapted: ordered free spans replace VMA's native virtual-block handle.
+   *
+   * @carbon
+   */
   block = [];
 
   /**
@@ -51,6 +60,7 @@ export class Tr2VirtualAllocator
    * Exposes the lowest reserved block, or returns false at the maximum size.
    *
    * @implemented
+   * @carbon
    */
   Expand()
   {
@@ -71,6 +81,7 @@ export class Tr2VirtualAllocator
    * @param {number} alignment Required byte alignment.
    * @param {object} result Output with allocation, offset and size.
    * @returns {boolean} Whether a range was reserved.
+   * @carbon
    */
   Allocate(size, alignment, result)
   {
@@ -116,6 +127,7 @@ export class Tr2VirtualAllocator
    * Reclaim the complete reserved span and subtract its requested byte count.
    *
    * @adapted coalescing adjacent JavaScript spans replaces vmaVirtualFree.
+   * @carbon
    */
   Free(allocation)
   {
@@ -143,6 +155,7 @@ export class Tr2VirtualAllocator
    * Bytes exposed by each successful Expand.
    *
    * @implemented
+   * @carbon
    */
   GetBlockSize()
   {
@@ -153,6 +166,7 @@ export class Tr2VirtualAllocator
    * Maximum virtual address-space size.
    *
    * @implemented
+   * @carbon
    */
   GetMaxSize()
   {
@@ -163,6 +177,7 @@ export class Tr2VirtualAllocator
    * Currently exposed capacity, including free spans.
    *
    * @implemented
+   * @carbon
    */
   GetCurrentSize()
   {
@@ -173,6 +188,7 @@ export class Tr2VirtualAllocator
    * Requested bytes held by clients, excluding padding and reserved blocks.
    *
    * @implemented
+   * @carbon
    */
   GetAllocatedMemory()
   {

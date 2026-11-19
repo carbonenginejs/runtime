@@ -68,6 +68,7 @@ export class EveVirtualCameraBehaviourVector3Orbit extends EveVirtualCameraBehav
    * Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraBehaviour.cpp:364-368
    *
    * @implemented
+   * @carbon
    */
 
   SetName(name)
@@ -86,6 +87,7 @@ export class EveVirtualCameraBehaviourVector3Orbit extends EveVirtualCameraBehav
    * Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraBehaviour.cpp:371-404
    *
    * @adapted gl-matrix writes the output vector. Carbon retains the normalized zero direction; glMatrix arithmetic parity remains pending.
+   * @carbon
    */
 
   Update(camera, _current, _deltaTime, localElapsedTime, _anchorPosition, anchorRadius, anchorForwardDirection, out)

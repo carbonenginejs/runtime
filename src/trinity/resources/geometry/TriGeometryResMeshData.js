@@ -12,37 +12,81 @@ import { vec4 } from "#math/vec4";
 export class TriGeometryResMeshData
 {
 
-  /** m_name (std::string) */
+  /**
+   * m_name (std::string)
+   *
+   * @carbon
+   */
   name = "";
 
-  /** m_vertexDeclarationHandle (unsigned int) */
+  /**
+   * m_vertexDeclarationHandle (unsigned int)
+   *
+   * @carbon
+   */
   vertexDeclarationHandle = 0;
 
-  /** m_bytesPerVertex (unsigned int) */
+  /**
+   * m_bytesPerVertex (unsigned int)
+   *
+   * @carbon
+   */
   bytesPerVertex = 0xffffffff;
 
-  /** m_minBounds (Vector3) */
+  /**
+   * m_minBounds (Vector3)
+   *
+   * @carbon
+   */
   minBounds = vec3.create();
 
-  /** m_maxBounds (Vector3) */
+  /**
+   * m_maxBounds (Vector3)
+   *
+   * @carbon
+   */
   maxBounds = vec3.create();
 
-  /** m_boundingSphere (Vector4) */
+  /**
+   * m_boundingSphere (Vector4)
+   *
+   * @carbon
+   */
   boundingSphere = vec4.create();
 
-  /** m_jointBindings (TrackableStdVector<TriJointBinding>) */
+  /**
+   * m_jointBindings (TrackableStdVector<TriJointBinding>)
+   *
+   * @carbon
+   */
   jointBindings = null;
 
-  /** m_audioGeometry (std::unique_ptr<AudioGeometryResData>) */
+  /**
+   * m_audioGeometry (std::unique_ptr<AudioGeometryResData>)
+   *
+   * @carbon
+   */
   audioGeometry = null;
 
-  /** m_decals (std::vector<std::shared_ptr<MeshDecalData>>) */
+  /**
+   * m_decals (std::vector<std::shared_ptr<MeshDecalData>>)
+   *
+   * @carbon
+   */
   decals = [];
 
-  /** m_lodMask (uint32_t) */
+  /**
+   * m_lodMask (uint32_t)
+   *
+   * @carbon
+   */
   lodMask = 0;
 
-  /** m_lods (TrackableStdVector<std::unique_ptr<TriGeometryResLodData>>) */
+  /**
+   * m_lods (TrackableStdVector<std::unique_ptr<TriGeometryResLodData>>)
+   *
+   * @carbon
+   */
   lods = null;
 
 }

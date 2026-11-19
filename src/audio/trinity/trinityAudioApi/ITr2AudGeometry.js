@@ -13,6 +13,7 @@ export class ITr2AudGeometry extends IRoot
    * Registers a mesh instance using its shared geometry and world transform.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   SetGeometry(geometrySetId, instanceId, geometryData, worldTransform) {}
@@ -21,6 +22,7 @@ export class ITr2AudGeometry extends IRoot
    * Updates the world transform of an existing geometry instance.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   SetGeometryTransform(geometrySetId, instanceId, worldTransform) {}
@@ -29,6 +31,7 @@ export class ITr2AudGeometry extends IRoot
    * Releases a geometry instance and its reference to the shared mesh.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   RemoveGeometry(geometrySetId, instanceId) {}

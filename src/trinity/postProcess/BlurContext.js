@@ -14,22 +14,38 @@ import { BlurChannel, BlurFinalize, BlurProcess, BlurType } from "../generated/p
 export class BlurContext
 {
 
-  /** channel (BlurChannel - enum BlurChannel) */
+  /**
+   * channel (BlurChannel - enum BlurChannel)
+   *
+   * @carbon
+   */
   @type.int32
   @type.enum("trinity.PostProcessBlur.BlurChannel")
   channel = 4;
 
-  /** finalize (BlurFinalize - enum BlurFinalize) */
+  /**
+   * finalize (BlurFinalize - enum BlurFinalize)
+   *
+   * @carbon
+   */
   @type.int32
   @type.enum("trinity.PostProcessBlur.BlurFinalize")
   finalize = 0;
 
-  /** process (BlurProcess - enum BlurProcess) */
+  /**
+   * process (BlurProcess - enum BlurProcess)
+   *
+   * @carbon
+   */
   @type.int32
   @type.enum("trinity.PostProcessBlur.BlurProcess")
   process = 0;
 
-  /** type (BlurType - enum BlurType) */
+  /**
+   * type (BlurType - enum BlurType)
+   *
+   * @carbon
+   */
   @type.int32
   @type.enum("trinity.PostProcessBlur.BlurType")
   type = 0;
@@ -38,6 +54,7 @@ export class BlurContext
    * Carbon BlurContext::Hash - the blur-variant cache key (Tr2PostProcessRenderer.h:53-56).
    *
    * @implemented
+   * @carbon
    */
   Hash()
   {

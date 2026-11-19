@@ -16,7 +16,11 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 export class ITr2Renderable extends IRoot
 {
 
-  /** Carbon's default visibility answer for a renderable. */
+  /**
+   * Carbon's default visibility answer for a renderable.
+   *
+   * @carbon
+   */
   IsVisible(_updateContext)
   {
     return true;
@@ -26,6 +30,7 @@ export class ITr2Renderable extends IRoot
    * Emits batches of the requested type.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetBatches(batches, batchType, perObjectData, reason)
@@ -36,6 +41,7 @@ export class ITr2Renderable extends IRoot
    * Reports whether a transparent pass is required.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   HasTransparentBatches()
@@ -46,6 +52,7 @@ export class ITr2Renderable extends IRoot
    * Returns the current transparent-sort value.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetSortValue()
@@ -56,6 +63,7 @@ export class ITr2Renderable extends IRoot
    * Returns or allocates the renderable's per-object data.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetPerObjectData(accumulator)

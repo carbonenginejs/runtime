@@ -8,8 +8,10 @@ import { CjsSchema, type, meta } from "#schema";
  */
 export class StatusReturn
 {
+    /** @carbon */
     progress = 0;
 
+    /** @carbon */
     scale = 1;
 
     /**

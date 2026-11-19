@@ -86,22 +86,32 @@ export class EveDistanceField extends IRoot
   @type.float32
   maxDistance = 75000;
 
+  /** @carbon */
   _distanceCurve = null;
 
+  /** @carbon */
   _dirty = true;
 
+  /** @carbon */
   _updateDistanceCurve = false;
 
+  /** @carbon */
   _isDynamic = false;
 
   /**
    * m_debug (EveDistanceField.h:97): raised by RenderDebugInfo so the next
    * Update records the tracked positions. Carbon's constructor leaves it
    * uninitialised (cpp:15-30); false is the defined start.
+   *
+   * @carbon
    */
   _debug = false;
 
-  /** m_debugPositions (EveDistanceField.h:98): the tracked positions recorded for debug drawing. */
+  /**
+   * m_debugPositions (EveDistanceField.h:98): the tracked positions recorded for debug drawing.
+   *
+   * @carbon
+   */
   _debugPositions = [];
 
   /**
@@ -160,6 +170,7 @@ export class EveDistanceField extends IRoot
    * not a delta.
    *
    * @adapted
+   * @carbon
    */
 
   Update(updateContext)
@@ -236,6 +247,7 @@ export class EveDistanceField extends IRoot
    * maximum distance changed.
    *
    * @implemented
+   * @carbon
    */
 
   @meta.invalidates("#updateDistanceCurve")
@@ -254,6 +266,7 @@ export class EveDistanceField extends IRoot
    * ignored.
    *
    * @adapted
+   * @carbon
    */
 
   @meta.invalidates("#dirty")
@@ -282,6 +295,7 @@ export class EveDistanceField extends IRoot
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -302,6 +316,7 @@ export class EveDistanceField extends IRoot
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
 
   RenderDebugInfo(renderer)
@@ -362,6 +377,8 @@ export class EveDistanceField extends IRoot
   /**
    * Builds the curve set the field drives: a single named scalar curve falling
    * linearly from 1 to 0 across the distance range.
+   *
+   * @carbon
    */
 
   _CreateCurveSet()
@@ -378,6 +395,8 @@ export class EveDistanceField extends IRoot
   /**
    * Moves the distance curve's two keys onto the current minimum and maximum
    * distance and clears the pending-rebuild flag.
+   *
+   * @carbon
    */
 
   _UpdateDistanceCurveSize()
@@ -395,7 +414,11 @@ export class EveDistanceField extends IRoot
     this._updateDistanceCurve = false;
   }
 
-  /** Zeroes the midpoint and extent once nothing is being tracked. */
+  /**
+   * Zeroes the midpoint and extent once nothing is being tracked.
+   *
+   * @carbon
+   */
 
   _SetNeutralValues()
   {
@@ -409,6 +432,8 @@ export class EveDistanceField extends IRoot
    * it also rebuilds the midpoint and extent from the points lying within
    * distanceThreshold of the mean spread, enforcing the maximum X/Z ratio and
    * the minimum Y ratio.
+   *
+   * @carbon
    */
 
   _CalculateFieldCoverageAndDistance(time, cameraPosition, originShift)

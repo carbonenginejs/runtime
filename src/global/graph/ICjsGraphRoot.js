@@ -5,7 +5,8 @@ import { CjsGraph } from "./CjsGraph.js";
 /**
  * Base class for objects that take part in graph operations: thin forwards and per-object state.
  * It holds no logic: each method is one call into CjsGraph, which works without it.
- * @cjs Our class, above IRoot.
+ *
+ * Our class, above IRoot.
  */
 export class ICjsGraphRoot
 {
@@ -18,7 +19,9 @@ export class ICjsGraphRoot
 
   /**
    * Whether this object is being destructed or has been.
-   * @cjs Thin forward to the graph.
+   *
+   * Thin forward to the graph.
+   *
    * @returns {boolean} False for an object with no state.
    */
   IsDestructed()
@@ -28,7 +31,9 @@ export class ICjsGraphRoot
 
   /**
    * Ends this object, once: its OnDestruct, then its C++ destruction.
-   * @cjs Thin forward to the graph, which holds the steps and the state.
+   *
+   * Thin forward to the graph, which holds the steps and the state.
+   *
    * @param {*} [options] Handed to OnDestruct unchanged.
    * @returns {boolean} True if it ran; false on a second call, or if OnDestruct refused.
    */
@@ -41,7 +46,9 @@ export class ICjsGraphRoot
    * What graph Destruct must do for this class, before any C++ destruction. A class overrides it
    * for state JavaScript added and ends with `return super.OnDestruct(options)`; one that must
    * not be destructed returns false and does nothing else.
-   * @cjs Only Destruct calls it.
+   *
+   * Only Destruct calls it.
+   *
    * @param {object} [options] What Destruct was given.
    * @returns {boolean} True: the root has nothing to do and refuses nothing.
    */
@@ -52,7 +59,6 @@ export class ICjsGraphRoot
 
   /**
    * Returns this object's values.
-   * @cjs
    * @param {object} [options] As CjsGraph.get.
    * @returns {object} A plain bag.
    */
@@ -63,7 +69,6 @@ export class ICjsGraphRoot
 
   /**
    * Writes values into this object.
-   * @cjs
    * @param {?object} values Plain values.
    * @param {object} [options] As CjsGraph.set.
    * @returns {object|false} What changed, or false.
@@ -76,7 +81,9 @@ export class ICjsGraphRoot
   /**
    * Tells this object about its own members after a direct write: OnModified per NOTIFY member, in
    * member-table order, for those named or, with no names, all of them. It never reaches children.
-   * @cjs For tools and loading; engine code calls Carbon's methods.
+   *
+   * For tools and loading; engine code calls Carbon's methods.
+   *
    * @param {string|string[]|null} [names=null] One member, several, or null for all.
    * @param {{skipValidation?: boolean}} [options] Opt-outs.
    * @returns {void}
@@ -88,7 +95,6 @@ export class ICjsGraphRoot
 
   /**
    * Copies another object's values into this one, keeping this object's identity.
-   * @cjs
    * @param {object} source The object to copy from.
    * @param {object} [options] As CjsGraph.copy.
    * @returns {object|false} What changed, or false.
@@ -100,7 +106,6 @@ export class ICjsGraphRoot
 
   /**
    * Creates a separate graph with this object's values.
-   * @cjs
    * @param {object} [options] As CjsGraph.clone.
    * @returns {object} The new object.
    */
@@ -111,7 +116,6 @@ export class ICjsGraphRoot
 
   /**
    * Visits this object and what its declared members reach, once each.
-   * @cjs
    * @param {function(object, object): (boolean|void)} visit Called per object; false skips its children.
    * @param {object} [options] As CjsGraph.traverse.
    * @returns {number} How many objects were visited.
@@ -123,7 +127,9 @@ export class ICjsGraphRoot
 
   /**
    * Returns an object's values. The object must be exactly this class.
-   * @cjs CjsGraph.get behind this class's door.
+   *
+   * CjsGraph.get behind this class's door.
+   *
    * @param {object} object An instance of exactly this class.
    * @param {object} [options] As CjsGraph.get.
    * @returns {object} A plain bag.
@@ -135,7 +141,9 @@ export class ICjsGraphRoot
 
   /**
    * Writes values into an object. The object must be exactly this class, and a _type the values name must be it.
-   * @cjs CjsGraph.set behind this class's door.
+   *
+   * CjsGraph.set behind this class's door.
+   *
    * @param {object} object An instance of exactly this class.
    * @param {?object} values Plain values.
    * @param {object} [options] As CjsGraph.set.
@@ -148,7 +156,9 @@ export class ICjsGraphRoot
 
   /**
    * Copies one object's values into another. Both must be exactly this class.
-   * @cjs CjsGraph.copy behind this class's door.
+   *
+   * CjsGraph.copy behind this class's door.
+   *
    * @param {object} source The object to copy from.
    * @param {object} target The object to copy into.
    * @param {object} [options] As CjsGraph.copy.
@@ -161,7 +171,9 @@ export class ICjsGraphRoot
 
   /**
    * Creates a separate graph with a live object's values. The object must be exactly this class.
-   * @cjs CjsGraph.clone behind this class's door.
+   *
+   * CjsGraph.clone behind this class's door.
+   *
    * @param {object} object An instance of exactly this class.
    * @param {object} [options] As CjsGraph.clone.
    * @returns {object} The new object.
@@ -173,7 +185,9 @@ export class ICjsGraphRoot
 
   /**
    * Creates an instance of this class from plain values. A _type the values name must be this class.
-   * @cjs CjsGraph.from behind this class's door.
+   *
+   * CjsGraph.from behind this class's door.
+   *
    * @param {?object} values Plain values.
    * @param {object} [options] As CjsGraph.from.
    * @returns {object} The new object.

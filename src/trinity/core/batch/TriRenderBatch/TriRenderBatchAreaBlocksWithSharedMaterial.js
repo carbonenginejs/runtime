@@ -21,10 +21,18 @@ import { TriRenderBatchAreaBlock } from "./TriRenderBatchAreaBlock.js";
  */
 export class TriRenderBatchAreaBlocksWithSharedMaterial extends TriRenderBatchAreaBlock
 {
-  /** Shared shader material; Carbon's Tr2EffectPtr starts null. */
+  /**
+   * Shared shader material; Carbon's Tr2EffectPtr starts null.
+   *
+   * @carbon
+   */
   shaderMaterial = null;
 
-  /** Blocks drawn with the shared material. */
+  /**
+   * Blocks drawn with the shared material.
+   *
+   * @carbon
+   */
   areaBlockVector = [];
 
   /** Starts with no shared material and an empty block vector. */
@@ -37,6 +45,7 @@ export class TriRenderBatchAreaBlocksWithSharedMaterial extends TriRenderBatchAr
    * Compacts the owned block vector into minimal contiguous runs.
    *
    * @implemented
+   * @carbon
    */
   Optimize()
   {
@@ -47,6 +56,7 @@ export class TriRenderBatchAreaBlocksWithSharedMaterial extends TriRenderBatchAr
    * Empties the block vector while keeping the shared material bound.
    *
    * @implemented
+   * @carbon
    */
   Clear()
   {

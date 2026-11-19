@@ -50,6 +50,7 @@ export class Tr2ScalarFader extends IRoot
   /**
    * Duration in seconds used by the linear fade rate and kick-in envelope; set by StartFade.
    * @type {number}
+   * @carbon
    */
   kickInLength = 3;
 
@@ -59,6 +60,7 @@ export class Tr2ScalarFader extends IRoot
    * @implemented
    * @param {EveUpdateContext} updateContext Update context supplying GetDeltaT().
    * @returns {void}
+   * @carbon
    */
 
   Update(updateContext)
@@ -94,6 +96,7 @@ export class Tr2ScalarFader extends IRoot
    * @param {boolean} isFadeIn Whether to fade toward one.
    * @param {number} fadeLength Fade duration in seconds.
    * @returns {void}
+   * @carbon
    */
 
   StartFade(isFadeIn, fadeLength)
@@ -111,6 +114,7 @@ export class Tr2ScalarFader extends IRoot
    *
    * @implemented
    * @returns {boolean}
+   * @carbon
    */
 
   IsZero()
@@ -123,6 +127,7 @@ export class Tr2ScalarFader extends IRoot
    *
    * @implemented
    * @returns {number}
+   * @carbon
    */
 
   GetFaderValue()
@@ -135,6 +140,7 @@ export class Tr2ScalarFader extends IRoot
    *
    * @implemented
    * @returns {boolean}
+   * @carbon
    */
 
   IsKickInZero()
@@ -147,6 +153,7 @@ export class Tr2ScalarFader extends IRoot
    *
    * @implemented
    * @returns {number}
+   * @carbon
    */
 
   GetKickInValue()

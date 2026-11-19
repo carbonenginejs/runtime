@@ -25,8 +25,10 @@ export class EveVirtualCameraBehaviourVector3Inertia extends EveVirtualCameraBeh
   @type.float32
   inertiaFactor = 1;
 
+  /** @carbon */
   _lastPosition = vec3.create();
 
+  /** @carbon */
   _lastVelocity = vec3.create();
 
   /**
@@ -47,6 +49,7 @@ export class EveVirtualCameraBehaviourVector3Inertia extends EveVirtualCameraBeh
    * position and velocity and returns zero.
    *
    * @adapted
+   * @carbon
    */
 
   Update(_camera, current, deltaTime, localElapsedTime, _anchorPosition, _anchorRadius, _anchorForwardDirection, out)

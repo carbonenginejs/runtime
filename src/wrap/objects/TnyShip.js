@@ -36,7 +36,6 @@ const BOOSTER_MEMBERS = [ "alwaysOn", "alwaysOnIntensity", "warpIntensity", "sta
 /**
  * A ship (EveShip2): adds motion, kill marks, boosters, states and stance.
  * Ours, after ccpwgl's TnyShip.
- * @cjs
  */
 @meta.define({
   name: "TnyShip",
@@ -64,7 +63,6 @@ export class TnyShip extends TnyMobile
      * (SetBall), so its world velocity, EveShip2.speed and ShipSpeed() follow.
      * Null without a ball.
      * @type {number|null}
-     * @cjs
      */
     @type.float32
     speed = null;
@@ -72,7 +70,6 @@ export class TnyShip extends TnyMobile
     /**
      * EveShip2.maxSpeed, and the booster set's maxVel it scales trails by (EveBoosterSet2.cpp:109).
      * @type {number|null}
-     * @cjs
      */
     @type.float32
     maxSpeed = null;
@@ -80,7 +77,6 @@ export class TnyShip extends TnyMobile
     /**
      * Kill marks (EveShip2.displayKillCounterValue), on hulls with a kill-counter decal.
      * @type {number|null}
-     * @cjs
      */
     @type.uint32
     displayKillCounterValue = null;
@@ -88,7 +84,6 @@ export class TnyShip extends TnyMobile
     /**
      * EveBoosterSet2.alwaysOn; switching it also switches physicsUpdate (Graphene).
      * @type {boolean|null}
-     * @cjs
      */
     @type.boolean
     alwaysOn = null;
@@ -96,7 +91,6 @@ export class TnyShip extends TnyMobile
     /**
      * EveBoosterSet2.alwaysOnIntensity.
      * @type {number|null}
-     * @cjs
      */
     @type.float32
     alwaysOnIntensity = null;
@@ -104,7 +98,6 @@ export class TnyShip extends TnyMobile
     /**
      * EveBoosterSet2.warpIntensity.
      * @type {number|null}
-     * @cjs
      */
     @type.float32
     warpIntensity = null;
@@ -112,7 +105,6 @@ export class TnyShip extends TnyMobile
     /**
      * EveBoosterSet2.staticTrailLength, on sets with trails.
      * @type {number|null}
-     * @cjs
      */
     @type.float32
     staticTrailLength = null;
@@ -123,7 +115,6 @@ export class TnyShip extends TnyMobile
      * effects are separate; several can be on at once. A change the content
      * makes itself (the hangar docker turning warp off) is announced by Sync.
      * @type {boolean|null}
-     * @cjs
      */
     @type.boolean
     warp = null;
@@ -131,7 +122,6 @@ export class TnyShip extends TnyMobile
     /**
      * Docked: isDocked (and any other dock flag).
      * @type {boolean|null}
-     * @cjs
      */
     @type.boolean
     dock = null;
@@ -139,7 +129,6 @@ export class TnyShip extends TnyMobile
     /**
      * Siege mode, on ships whose controllers have a siege flag (InSiegeMode).
      * @type {boolean|null}
-     * @cjs
      */
     @type.boolean
     siege = null;
@@ -147,7 +136,6 @@ export class TnyShip extends TnyMobile
     /**
      * Attack mode, on ships whose controllers have an attack flag.
      * @type {boolean|null}
-     * @cjs
      */
     @type.boolean
     attack = null;
@@ -155,7 +143,6 @@ export class TnyShip extends TnyMobile
     /**
      * The stance's value from its enum choices, on ships with a stance.
      * @type {number|null}
-     * @cjs
      */
     @type.int32
     stance = null;
@@ -164,28 +151,24 @@ export class TnyShip extends TnyMobile
      * The ship's Destiny client ball (server/destiny CjsDestinyClientBall), or
      * null. The application owns the park; the runtime never imports Destiny.
      * @type {object|null}
-     * @cjs
      */
     _ball = null;
 
     /**
      * The states found: each state's controller variables.
      * @type {Map}
-     * @cjs
      */
     _states = new Map();
 
     /**
      * The stance: its variable name and choices, or null.
      * @type {object|null}
-     * @cjs
      */
     _stance = null;
 
     /**
      * Finds the ship's own facts after the space object's.
      * @param {string|null} dna SOF DNA, or null when unknown.
-     * @cjs
      */
     _Discover(dna)
     {
@@ -216,7 +199,6 @@ export class TnyShip extends TnyMobile
     /**
      * Each offered state's controller variables (warp and dock always).
      * @returns {Map<string, string[]>}
-     * @cjs
      */
     _FindStates()
     {
@@ -238,7 +220,6 @@ export class TnyShip extends TnyMobile
      * machine's transitions test and whose machine plays mesh animations, as
      * res:/dx9/model/controller/shipstance.black's ShipStance does.
      * @returns {object|null}
-     * @cjs
      */
     _FindStance()
     {
@@ -261,7 +242,6 @@ export class TnyShip extends TnyMobile
     /**
      * Pushes the ship's own members, else the space object's.
      * @param {string} name Member or registration name.
-     * @cjs
      */
     _Push(name)
     {
@@ -296,7 +276,6 @@ export class TnyShip extends TnyMobile
      * Whether a state is on: any of its controller variables is non-zero.
      * @param {string} name Member or registration name.
      * @returns {boolean}
-     * @cjs
      */
     _ReadState(name)
     {
@@ -307,7 +286,6 @@ export class TnyShip extends TnyMobile
      * Reads back what the content changes by itself (a docker turning warp
      * or dock on and off, a machine moving the stance) and announces each
      * change through _onModified, without pushing it down again.
-     * @cjs
      */
     Sync()
     {
@@ -338,7 +316,6 @@ export class TnyShip extends TnyMobile
      * only while a ball is attached, so the type info changes.
      *
      * @param {object|null} ball A CjsDestinyClientBall in a park the application pumps, or null.
-     * @cjs
      */
     SetBall(ball)
     {
@@ -370,7 +347,6 @@ export class TnyShip extends TnyMobile
      * speed / maxSpeed (Destiny's GotoDirection and SetSpeedFraction, which
      * clamps to [0, 1]).
      * @param {number} speed Requested speed in metres per second.
-     * @cjs
      */
     _SetSpeed(speed)
     {
@@ -389,7 +365,6 @@ export class TnyShip extends TnyMobile
      * The stance choices.
      * @param {string} name Member or registration name.
      * @returns {Array|null}
-     * @cjs
      */
     _Choices(name)
     {
@@ -400,7 +375,6 @@ export class TnyShip extends TnyMobile
     /**
      * Adds the capabilities a ship may have.
      * @returns {string[]}
-     * @cjs
      */
     _Interfaces()
     {
@@ -414,21 +388,18 @@ export class TnyShip extends TnyMobile
     /**
      * Native class accepted by this wrapper.
      * @type {Function}
-     * @cjs
      */
     static wrappedClass = EveShip2;
 
     /**
      * Reusable synchronous math scratch; callers must not retain its values.
      * @type {object}
-     * @cjs
      */
     static scratch = { vec3_0: vec3.create() };
 
     /**
      * Identity class populated by this wrapper.
      * @type {Function}
-     * @cjs
      */
     static identityClass = TnyShipIdentity;
 
@@ -436,7 +407,6 @@ export class TnyShip extends TnyMobile
      * Graphene's editor limits (MissingAnnotations, the demo's settings).
      * Speed has none of its own: the Destiny ball holds it to maxSpeed.
      * @type {object}
-     * @cjs
      */
     static ranges = { ...TnyMobile.ranges, speed: [ 0, Infinity ], maxSpeed: [ 0.01, Infinity ], displayKillCounterValue: [ 0, 999 ],
         alwaysOnIntensity: [ 0, 2 ], warpIntensity: [ 0, 1 ], staticTrailLength: [ 0, 5000 ] };
@@ -444,7 +414,6 @@ export class TnyShip extends TnyMobile
     /**
      * Stable identity for diagnostics and registration.
      * @type {string}
-     * @cjs
      */
     static className = "TnyShip";
 

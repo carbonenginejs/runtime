@@ -15,6 +15,7 @@ export class IRootReader extends IRoot
    * `ReadFromStream` - reads the stream's root object, or null on failure.
    *
    * @abstract
+   * @carbon
    */
   ReadFromStream(_stream) {}
 
@@ -22,6 +23,7 @@ export class IRootReader extends IRoot
    * `ReadForCachingFromStream` - reads the stream for caching; returns whether it succeeded.
    *
    * @abstract
+   * @carbon
    */
   ReadForCachingFromStream(_stream) {}
 
@@ -29,6 +31,7 @@ export class IRootReader extends IRoot
    * `SetFileName` - the file name reported in errors.
    *
    * @abstract
+   * @carbon
    */
   SetFileName(_name) {}
 
@@ -36,6 +39,7 @@ export class IRootReader extends IRoot
    * `SetDoInitialize` - whether read objects are initialized.
    *
    * @abstract
+   * @carbon
    */
   SetDoInitialize(_doInitialize) {}
 
@@ -43,6 +47,7 @@ export class IRootReader extends IRoot
    * `SetTimeSlice` - the time a read may take per step.
    *
    * @abstract
+   * @carbon
    */
   SetTimeSlice(_seconds) {}
 
@@ -50,6 +55,7 @@ export class IRootReader extends IRoot
    * `GetErrorMessage` - why the last `ReadFromStream` returned null.
    *
    * @abstract
+   * @carbon
    */
   GetErrorMessage() {}
 }

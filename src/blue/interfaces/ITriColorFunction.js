@@ -21,6 +21,7 @@ export class ITriColorFunction extends ITriFunction
    * @param {*} _out Native pointer argument; the concrete implementation owns its JavaScript storage representation.
    * @param {number|bigint} _time Native Be::Time or double argument; the concrete implementation owns its representation.
    * @returns {*} The concrete implementation's returned value representation.
+   * @carbon
    */
   Update(_out, _time)
   {
@@ -35,6 +36,7 @@ export class ITriColorFunction extends ITriFunction
    * @param {*} _out Native pointer argument; the concrete implementation owns its JavaScript storage representation.
    * @param {number|bigint} _time Native Be::Time or double argument; the concrete implementation owns its representation.
    * @returns {*} The concrete implementation's returned value representation.
+   * @carbon
    */
   GetValueAt(_out, _time)
   {
@@ -50,6 +52,7 @@ export class ITriColorFunction extends ITriFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned value storage.
    * @returns {Float32Array} The Update result.
+   * @carbon
    */
   Update__Ticks(time, out)
   {
@@ -66,6 +69,7 @@ export class ITriColorFunction extends ITriFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned value storage.
    * @returns {Float32Array} The GetValueAt result.
+   * @carbon
    */
   GetValueAt__Ticks(time, out)
   {

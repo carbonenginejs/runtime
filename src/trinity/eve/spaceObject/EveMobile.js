@@ -49,7 +49,9 @@ export class EveMobile extends EveSpaceObject2
   /** Native stack ParentData retained on the JS owner for reuse. */
   _turretParentData = new IEveSpaceObject2ParentData();
 
+  /** @carbon */
   _turretSetsLocatorInfo = [];
+  /** @carbon */
   _turretLocatorCountingInfo = new Map();
 
   /**
@@ -68,6 +70,7 @@ export class EveMobile extends EveSpaceObject2
    * the current locators and binds every turret set to them.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -84,6 +87,7 @@ export class EveMobile extends EveSpaceObject2
    * base first prevents repeated frames from compounding the multiplication.
    *
    * @implemented
+   * @carbon
    */
 
   PrepareShaderData(updateContext)
@@ -98,6 +102,7 @@ export class EveMobile extends EveSpaceObject2
    * Carbon EveMobile.cpp:56-100 keeps insertion independent of display.
    *
    * @implemented
+   * @carbon
    */
 
   OnListModified(event, key = 0, key2 = 0, value = null, list = null)
@@ -129,6 +134,7 @@ export class EveMobile extends EveSpaceObject2
    * then forwards the turret sets. Gate m_display.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -149,6 +155,7 @@ export class EveMobile extends EveSpaceObject2
    * the turret sets without re-checking display.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -284,6 +291,7 @@ export class EveMobile extends EveSpaceObject2
    * synchronous update.
    *
    * @implemented
+   * @carbon
    */
 
   GetActiveTurretCount()
@@ -297,6 +305,7 @@ export class EveMobile extends EveSpaceObject2
    *
    * @adapted base typed locator lookup copies into a reusable output matrix
    *   and the existing JS update returns completion.
+   * @carbon
    */
 
   UpdateSyncronous(context)
@@ -330,6 +339,7 @@ export class EveMobile extends EveSpaceObject2
    * Runs the base asynchronous update and then the turret sets.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(context)
@@ -344,6 +354,7 @@ export class EveMobile extends EveSpaceObject2
    * reuse; GetTurretTransform(0) supplies the same placement to all sets.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateTurretsAsyncronous(context)
@@ -365,6 +376,7 @@ export class EveMobile extends EveSpaceObject2
    * to the turret sets.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(context, _parentTransform = EveMobile._identity)
@@ -381,6 +393,7 @@ export class EveMobile extends EveSpaceObject2
    * accepts one output array; native impostor output remains unported.
    *
    * @adapted
+   * @carbon
    */
 
   GetRenderables__Impostors(out, _impostors)
@@ -397,6 +410,7 @@ export class EveMobile extends EveSpaceObject2
    * returns a { min, max } object.
    *
    * @adapted
+   * @carbon
    */
 
   GetLocalBoundingBox(outMin, outMax)
@@ -421,6 +435,7 @@ export class EveMobile extends EveSpaceObject2
    * Sets a controller variable on the hull and forwards it to every turret set.
    *
    * @implemented
+   * @carbon
    */
 
   SetControllerVariable(name, value)
@@ -433,6 +448,7 @@ export class EveMobile extends EveSpaceObject2
    * Raises a controller event on the hull and forwards it to every turret set.
    *
    * @implemented
+   * @carbon
    */
 
   HandleControllerEvent(name)
@@ -445,6 +461,7 @@ export class EveMobile extends EveSpaceObject2
    * Starts the hull's controllers and every turret set's controllers.
    *
    * @implemented
+   * @carbon
    */
 
   StartControllers()
@@ -458,6 +475,7 @@ export class EveMobile extends EveSpaceObject2
    * is above 0.5.
    *
    * @implemented
+   * @carbon
    */
 
   DisplayChildren()
@@ -469,6 +487,7 @@ export class EveMobile extends EveSpaceObject2
    * Forwards shader options to the hull and every turret (EveMobile.cpp:238-245).
    *
    * @implemented
+   * @carbon
    */
 
   SetShaderOption(name, value)
@@ -481,6 +500,7 @@ export class EveMobile extends EveSpaceObject2
    * Registers hull content and every turret's quad content (EveMobile.cpp:681-688).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -493,6 +513,7 @@ export class EveMobile extends EveSpaceObject2
    * Collects hull and turret quad content (EveMobile.cpp:690-697).
    *
    * @implemented
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(frustum, quadRenderer)
@@ -506,6 +527,7 @@ export class EveMobile extends EveSpaceObject2
    * world transform, regardless of swarm index.
    *
    * @implemented
+   * @carbon
    */
 
   GetTurretTransform(_turretSetIndex = 0)
@@ -517,6 +539,8 @@ export class EveMobile extends EveSpaceObject2
    * Rebuilds the per-name-prefix counters that allocate turret sets to numbered
    * locators, resetting each prefix's running count and, when asked, recomputing
    * its total from the digit that follows the prefix.
+   *
+   * @carbon
    */
 
   _ResetTurretLocatorCounter(updateTotal)
@@ -545,6 +569,8 @@ export class EveMobile extends EveSpaceObject2
   /**
    * Returns the next locator number to allocate for a name prefix together with
    * that prefix's total, or null when the prefix is unknown.
+   *
+   * @carbon
    */
 
   _GetTurretLocatorCountingInfo(name)

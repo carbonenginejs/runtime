@@ -45,6 +45,7 @@ import { Tr2ExternalParameter } from "../../core/binding/Tr2ExternalParameter.js
 export class EveChildPlug extends EveChildTransform
 {
 
+  /** @carbon */
   _controllerVariables = new Map();
 
   /** m_objects (PIEveSpaceObjectChildVector) [READ, PERSIST] */
@@ -102,6 +103,7 @@ export class EveChildPlug extends EveChildTransform
    * Registers hydrated children and links hydrated controllers.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -121,6 +123,7 @@ export class EveChildPlug extends EveChildTransform
    * @implemented
    * @param {*} [value=null] The modified member, by exposed name.
    * @returns {boolean} Always true.
+   * @carbon
    */
 
   OnModified(value = null)
@@ -142,6 +145,7 @@ export class EveChildPlug extends EveChildTransform
    * or unregister as entities.
    *
    * @implemented
+   * @carbon
    */
 
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
@@ -209,6 +213,7 @@ export class EveChildPlug extends EveChildTransform
    *
    * @adapted Goes through the shared child service, which appends to or removes from
    *   the list; the list sends the event.
+   * @carbon
    */
 
   AddToEffectChildrenList(child)
@@ -222,6 +227,7 @@ export class EveChildPlug extends EveChildTransform
    *
    * @adapted Goes through the shared child service, which appends to or removes from
    *   the list; the list sends the event.
+   * @carbon
    */
 
   RemoveFromEffectChildrenList(child)
@@ -233,6 +239,7 @@ export class EveChildPlug extends EveChildTransform
    * Propagates the owning space object through the plugged subtree.
    *
    * @implemented
+   * @carbon
    */
 
   SetOwner(owner)
@@ -246,6 +253,7 @@ export class EveChildPlug extends EveChildTransform
    * Propagates a modular part tag through the plugged subtree.
    *
    * @implemented
+   * @carbon
    */
 
   SetPartTag(tag)
@@ -294,6 +302,7 @@ export class EveChildPlug extends EveChildTransform
    * Carbon EveChildPlug::PlayAllCurveSets (cpp:272-281): forwards to the curve-set-owning objects.
    *
    * @implemented
+   * @carbon
    */
 
   PlayAllCurveSets()
@@ -309,6 +318,7 @@ export class EveChildPlug extends EveChildTransform
    * Carbon EveChildPlug::StopAllCurveSets (cpp:283-292).
    *
    * @implemented
+   * @carbon
    */
 
   StopAllCurveSets()
@@ -324,6 +334,7 @@ export class EveChildPlug extends EveChildTransform
    * Carbon EveChildPlug::PlayCurveSet (cpp:294-303).
    *
    * @implemented
+   * @carbon
    */
 
   PlayCurveSet(name, rangeName = "")
@@ -339,6 +350,7 @@ export class EveChildPlug extends EveChildTransform
    * Carbon EveChildPlug::StopCurveSet (cpp:305-314).
    *
    * @implemented
+   * @carbon
    */
 
   StopCurveSet(name)
@@ -354,6 +366,7 @@ export class EveChildPlug extends EveChildTransform
    * Carbon EveChildPlug::UpdateCurveSet (cpp:316-325).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateCurveSet(name, time)
@@ -369,6 +382,7 @@ export class EveChildPlug extends EveChildTransform
    * Carbon EveChildPlug::GetCurveSetDuration (cpp:327-339): the longest over the curve-set-owning objects.
    *
    * @implemented
+   * @carbon
    */
 
   GetCurveSetDuration(name)
@@ -386,6 +400,7 @@ export class EveChildPlug extends EveChildTransform
    * Carbon EveChildPlug::GetRangeDuration (cpp:341-353): the longest over the curve-set-owning objects.
    *
    * @implemented
+   * @carbon
    */
 
   GetRangeDuration(name, rangeName)
@@ -404,6 +419,7 @@ export class EveChildPlug extends EveChildTransform
    * the plugged objects. Gate m_display.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -423,6 +439,7 @@ export class EveChildPlug extends EveChildTransform
    * plugged objects; no display re-check.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -441,6 +458,7 @@ export class EveChildPlug extends EveChildTransform
    * Carbon GetEffectChildByName (EveChildPlug.cpp:422-433): the first object with that name.
    *
    * @implemented
+   * @carbon
    */
 
   GetEffectChildByName(name)
@@ -458,6 +476,7 @@ export class EveChildPlug extends EveChildTransform
    * @implemented
    * @param {string} name
    * @param {string} value
+   * @carbon
    */
   SetShaderOption(name, value)
   {
@@ -473,6 +492,7 @@ export class EveChildPlug extends EveChildTransform
    *
    * @implemented
    * @param {Set<string>} options
+   * @carbon
    */
   GetDebugOptions(options)
   {
@@ -492,6 +512,7 @@ export class EveChildPlug extends EveChildTransform
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
   RenderDebugInfo(renderer)
   {
@@ -513,6 +534,7 @@ export class EveChildPlug extends EveChildTransform
    * Carbon EveChildPlug::FindSoundEmitter (cpp:486-500): the first child emitter of that name.
    *
    * @implemented
+   * @carbon
    */
 
   FindSoundEmitter(name)

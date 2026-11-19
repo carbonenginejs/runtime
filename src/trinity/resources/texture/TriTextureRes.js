@@ -86,7 +86,6 @@ export class TriTextureRes extends BlueAsyncRes
   /**
    * Our asynchronous ImageIO decode bridge uses Carbon's BeCallbackMan worker owner.
    *
-   * @cjs
    * @adapted
    */
   static async _decodeImageBitmap(Format, bytes, context)
@@ -110,7 +109,6 @@ export class TriTextureRes extends BlueAsyncRes
   /**
    * Carbon: Tr2ImageRes::DoLoad (trinity/trinity/Resources/Tr2ImageRes.cpp:39-52).
    *
-   * @cjs
    * @adapted PNG/VTA and worker decoding may await; finish the bitmap in LOADING
    *   before synchronous publication. Shared by textures, raw images and light profiles.
    * @param {Uint8Array|ArrayBuffer} bytes Image bytes.
@@ -173,7 +171,6 @@ export class TriTextureRes extends BlueAsyncRes
   /**
    * Our worker-format membership check keeps non-worker ImageIO handlers local.
    *
-   * @cjs
    * @implemented
    */
   static _isDecodedImage(Format)
@@ -186,7 +183,6 @@ export class TriTextureRes extends BlueAsyncRes
    * A compression, or a failed one, is also logged on trinity's Main channel,
    * where texture loading logs (a skip is only recorded in the diagnostic).
    *
-   * @cjs
    * @adapted
    */
   static async _compressLoadedBitmap(bitmap, request, path, signal)
@@ -244,7 +240,11 @@ export class TriTextureRes extends BlueAsyncRes
   gpuMip = 0;
   wrappedRenderTarget = null;
   originalResolution = 0;
-  /** m_requestedMip (TriTextureRes.h:184), INVALID_LOD until a request (cpp:145). */
+  /**
+   * m_requestedMip (TriTextureRes.h:184), INVALID_LOD until a request (cpp:145).
+   *
+   * @carbon
+   */
   requestedMip = INVALID_LOD;
   originalMemoryUsage = 0;
   name = "";
@@ -254,7 +254,11 @@ export class TriTextureRes extends BlueAsyncRes
   cutoutX = 0;
   cutoutY = 0;
 
-  /** m_onTextureChange (OnTextureChangeEvent, TriTextureRes.h:160) */
+  /**
+   * m_onTextureChange (OnTextureChangeEvent, TriTextureRes.h:160)
+   *
+   * @carbon
+   */
   _onTextureChange = new Tr2Event();
 
 
@@ -266,6 +270,7 @@ export class TriTextureRes extends BlueAsyncRes
    * @param {string} path Resource path.
    * @param {string} [ext=""] Native factory suffix.
    * @returns {TriTextureRes} This resource.
+   * @carbon
    */
   Initialize(path, ext = "")
   {
@@ -288,7 +293,6 @@ export class TriTextureRes extends BlueAsyncRes
   /**
    * Carbon procedural rasterization, with deferred browser GPU allocation.
    *
-   * @cjs
    * @implemented
    * @param {(path: string) => HostBitmap|null} rasterize Existing procedural path decoder.
    * @returns {void}
@@ -316,19 +320,33 @@ export class TriTextureRes extends BlueAsyncRes
    * stores it here (`TriTextureRes.cpp:690-704`). This layer cannot reach a
    * render context, so Trinity creates it at first bind and stores it here,
    * where every parameter sharing the resource finds the one texture.
+   *
+   * @carbon
    */
   texture = null;
 
   /** Shared playlist owner; only a full resource purge stops playback. */
   videoController = null;
 
-  /** m_ownTexture: the value produced by deferred realization; SetTexture only borrows. */
+  /**
+   * m_ownTexture: the value produced by deferred realization; SetTexture only borrows.
+   *
+   * @carbon
+   */
   _ownTexture = null;
 
-  /** m_loadedBitmap: the decoded image the texture is made from, or null. */
+  /**
+   * m_loadedBitmap: the decoded image the texture is made from, or null.
+   *
+   * @carbon
+   */
   loadedBitmap = null;
 
-  /** m_memoryUse: the estimated memory use `GetMemoryUsage` reports. */
+  /**
+   * m_memoryUse: the estimated memory use `GetMemoryUsage` reports.
+   *
+   * @carbon
+   */
   _memoryUse = 0;
 
   /**
@@ -340,6 +358,7 @@ export class TriTextureRes extends BlueAsyncRes
    *   caller holds a reference-counted resource; our time-based cache needs this
    *   use signal, including when a runtime parameter skips repeated realization.
    * @returns {object|null} A `Tr2TextureAL`.
+   * @carbon
    */
   GetTexture()
   {
@@ -358,7 +377,6 @@ export class TriTextureRes extends BlueAsyncRes
    * Renews this resource and the render target it wraps. This is the per-frame path:
    * Tr2Effect.IsGood renews each resource parameter, which renews its resource here.
    *
-   * @cjs
    * @adapted A wrapper in use keeps its target's device residency; Carbon holds the target by reference and never expires it.
    */
   KeepAlive()
@@ -376,6 +394,7 @@ export class TriTextureRes extends BlueAsyncRes
    *   Prepared/good state follows Carbon even for textures not loaded by resMan.
    * @param {object|null} texture A `Tr2TextureAL`, or null to drop it.
    * @returns {TriTextureRes} This resource.
+   * @carbon
    */
   SetTexture(texture)
   {
@@ -394,6 +413,7 @@ export class TriTextureRes extends BlueAsyncRes
    *
    * @implemented
    * @returns {Tr2Event} m_onTextureChange.
+   * @carbon
    */
   OnTextureChange()
   {
@@ -459,7 +479,6 @@ export class TriTextureRes extends BlueAsyncRes
   /**
    * Adopt ImageIO cutout metadata read by Carbon's DoPrepare.
    *
-   * @cjs
    * @implemented
    * @param {object|null} cutout Decoded ImageIO cutout metadata.
    */
@@ -495,6 +514,7 @@ export class TriTextureRes extends BlueAsyncRes
    *
    * @implemented
    * @returns {boolean} Whether the resource loaded.
+   * @carbon
    */
   IsValid()
   {
@@ -507,6 +527,7 @@ export class TriTextureRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {number} Width of mip zero, or 0 before load.
+   * @carbon
    */
   GetWidth()
   {
@@ -518,6 +539,7 @@ export class TriTextureRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {number} Height of mip zero, or 0 before load.
+   * @carbon
    */
   GetHeight()
   {
@@ -529,6 +551,7 @@ export class TriTextureRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {number} Mip count, or 0 before load.
+   * @carbon
    */
   GetMipLevelCount()
   {
@@ -541,6 +564,7 @@ export class TriTextureRes extends BlueAsyncRes
    * @implemented
    * @param {string} name The name.
    * @returns {void}
+   * @carbon
    */
   SetName(name)
   {
@@ -552,6 +576,7 @@ export class TriTextureRes extends BlueAsyncRes
    *
    * @implemented
    * @returns {string} The name.
+   * @carbon
    */
   GetName()
   {
@@ -600,6 +625,7 @@ export class TriTextureRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {Promise<number>} Native LoadingResult.
+   * @carbon
    */
   async _DoLoad()
   {
@@ -628,6 +654,7 @@ export class TriTextureRes extends BlueAsyncRes
    *
    * @implemented
    * @returns {number[]} `[r, g, b, a]`, zero until something sets it.
+   * @carbon
    */
   GetAverageColor()
   {
@@ -639,6 +666,7 @@ export class TriTextureRes extends BlueAsyncRes
    *
    * @implemented
    * @returns {number}
+   * @carbon
    */
   GetMsaaType()
   {
@@ -652,6 +680,7 @@ export class TriTextureRes extends BlueAsyncRes
    *
    * @implemented
    * @returns {number}
+   * @carbon
    */
   GetMsaaQuality()
   {
@@ -665,6 +694,7 @@ export class TriTextureRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {boolean}
+   * @carbon
    */
   HadLodRequests()
   {
@@ -678,6 +708,7 @@ export class TriTextureRes extends BlueAsyncRes
    *
    * @param {number} requestedLod Requested mip level.
    * @returns {void}
+   * @carbon
    */
   RequestResolution(requestedLod)
   {
@@ -691,6 +722,7 @@ export class TriTextureRes extends BlueAsyncRes
    * Carbon GetOriginalResolutionAsFloat (TriTextureRes.cpp:819-822).
    *
    * @returns {number} The original resolution.
+   * @carbon
    */
   GetOriginalResolutionAsFloat()
   {
@@ -702,6 +734,7 @@ export class TriTextureRes extends BlueAsyncRes
    *
    * @notSupported
    * @returns {number}
+   * @carbon
    */
   GetSrvIndexInHeap()
   {
@@ -849,6 +882,7 @@ export class TriTextureRes extends BlueAsyncRes
    * owned value's C++ destructor.
    *
    * @notImplemented
+   * @carbon
    */
   _DestroyOwnTexture()
   {
@@ -866,6 +900,7 @@ export class TriTextureRes extends BlueAsyncRes
    * OnWrappedRenderTargetChanged (cpp:1266-1269): the wrapped render target's texture changed, so this one's did.
    *
    * @implemented
+   * @carbon
    */
   _OnWrappedRenderTargetChanged()
   {
@@ -940,6 +975,7 @@ export class TriTextureRes extends BlueAsyncRes
    * @param {number} blue
    * @param {number} alpha
    * @returns {TriTextureRes}
+   * @carbon
    */
   SetAverageColor(red = 0, green = 0, blue = 0, alpha = 0)
   {
@@ -952,6 +988,7 @@ export class TriTextureRes extends BlueAsyncRes
    *
    * @notSupported
    * @throws {Error}
+   * @carbon
    */
   UpdateSubresource()
   {
@@ -979,6 +1016,7 @@ export class TriTextureRes extends BlueAsyncRes
    *   Asynchronous saves are not implemented here.
    * @param {number} [storage=TriStorageFlags.TRISTORAGE_ALL] Carbon's TriStorage mask.
    * @returns {TriTextureRes} This resource.
+   * @carbon
    */
   ReleaseResources(storage = TriStorageFlags.TRISTORAGE_ALL)
   {
@@ -1015,6 +1053,7 @@ export class TriTextureRes extends BlueAsyncRes
    *
    * @adapted explicit JS teardown replaces native destruction.
    * @returns {void}
+   * @carbon
    */
   _OnShutdown()
   {
@@ -1071,6 +1110,7 @@ export class TriTextureRes extends BlueAsyncRes
    * Carbon DoPrepare, adapted to defer device creation until the first bind.
    *
    * @adapted
+   * @carbon
    */
   _DoPrepare()
   {
@@ -1083,6 +1123,8 @@ export class TriTextureRes extends BlueAsyncRes
   /**
    * m_pipeline: custom dynamic paths supply the recipe that Carbon reads from
    * .ctr. Keep that small recipe so native Reload can refill this same handle.
+   *
+   * @carbon
    */
   _pipeline = null;
 

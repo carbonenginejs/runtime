@@ -7,8 +7,7 @@ import { CjsGraphTypeValues } from "./CjsGraphTypeValues.js";
  * typed array; an object is read into the one held at its position when the bag's `_type` names that one's class,
  * as an object member is (CjsGraphTypeObject, CjsGraphTypeIRoot), and is created otherwise.
  *
- * @cjs No Carbon donor: Carbon's VARTYPE has no std::vector (BlueTypes.h:216-262), so a std::vector member is
- *   never exposed. A vector sends no list events, as a std::vector has none.
+ * No Carbon donor: Carbon's VARTYPE has no std::vector (BlueTypes.h:216-262), so a std::vector member is never exposed. A vector sends no list events, as a std::vector has none.
  */
 export class CjsGraphTypeArray extends CjsGraphTypeValues
 {
@@ -16,9 +15,8 @@ export class CjsGraphTypeArray extends CjsGraphTypeValues
   /**
    * Writes the vector's elements by position. A null empties a vector of objects, keeping the array.
    * Returns false, true for a changed vector of values, or a changed vector of objects' new contents.
-   * @cjs A value that already matches a vector of references is no change, as a list's is. A load starts a vector
-   *   of embedded objects from empty (ours: Carbon reads no std::vector), so a constructor's items do not show
-   *   through a bag that left a default out. Deferred embedded edits settle after their sources are populated.
+   *
+   * A value that already matches a vector of references is no change, as a list's is. A load starts a vector of embedded objects from empty (ours: Carbon reads no std::vector), so a constructor's items do not show through a bag that left a default out. Deferred embedded edits settle after their sources are populated.
    */
   Set(target, key, value, member, options)
   {

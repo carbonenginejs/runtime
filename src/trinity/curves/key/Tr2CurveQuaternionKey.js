@@ -29,6 +29,7 @@ export class Tr2CurveQuaternionKey
   /**
    * Key position on the curve's local timeline, in seconds.
    * @type {number}
+   * @carbon
    */
   @meta.struct.FLOAT32_1(0)
   time = 0;
@@ -36,6 +37,7 @@ export class Tr2CurveQuaternionKey
   /**
    * Quaternion value in [x, y, z, w] order; initial storage belongs to this key.
    * @type {Float32Array|Float64Array|number[]}
+   * @carbon
    */
   @meta.struct.FLOAT32_4(4)
   @type.quat
@@ -44,6 +46,7 @@ export class Tr2CurveQuaternionKey
   /**
    * Unsigned 16-bit key identifier used by the editor.
    * @type {number}
+   * @carbon
    */
   @meta.struct.USHORT_1(20)
   id = 0;
@@ -51,6 +54,7 @@ export class Tr2CurveQuaternionKey
   /**
    * Tr2CurveInterpolation value selecting interpolation for the following segment.
    * @type {number}
+   * @carbon
    */
   @meta.struct.USHORT_1(22)
   @type.enum("trinity.Tr2CurveInterpolation")

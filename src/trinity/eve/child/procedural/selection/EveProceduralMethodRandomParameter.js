@@ -22,6 +22,7 @@ import { EveChildRef } from "../../../../eve/child/EveChildRef.js";
 export class EveProceduralMethodRandomParameter extends IRoot
 {
 
+  /** @carbon */
   _modified = false;
 
   /** m_child (EveChildRefPtr) [READWRITE, PERSIST, NOTIFY] */
@@ -46,6 +47,7 @@ export class EveProceduralMethodRandomParameter extends IRoot
    * lazily create the child ref.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -64,6 +66,7 @@ export class EveProceduralMethodRandomParameter extends IRoot
    * OnModified duck.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(value = null)
@@ -89,6 +92,7 @@ export class EveProceduralMethodRandomParameter extends IRoot
    * Carbon method GetName (cpp:16-19).
    *
    * @implemented
+   * @carbon
    */
 
   GetName()
@@ -100,6 +104,7 @@ export class EveProceduralMethodRandomParameter extends IRoot
    * Carbon method SetName (cpp:21-24).
    *
    * @implemented
+   * @carbon
    */
 
   SetName(name)
@@ -111,6 +116,7 @@ export class EveProceduralMethodRandomParameter extends IRoot
    * Carbon method SetModified (cpp:54-57).
    *
    * @implemented
+   * @carbon
    */
 
   SetModified(isModified)
@@ -122,6 +128,7 @@ export class EveProceduralMethodRandomParameter extends IRoot
    * Carbon method IsModified (cpp:59-62).
    *
    * @implemented
+   * @carbon
    */
 
   IsModified()
@@ -133,6 +140,7 @@ export class EveProceduralMethodRandomParameter extends IRoot
    * Carbon method GetWeighting (cpp:64-67).
    *
    * @implemented
+   * @carbon
    */
 
   GetWeighting()
@@ -144,6 +152,7 @@ export class EveProceduralMethodRandomParameter extends IRoot
    * Carbon method GetChild (cpp:69-72).
    *
    * @implemented
+   * @carbon
    */
 
   GetChild()
@@ -156,6 +165,7 @@ export class EveProceduralMethodRandomParameter extends IRoot
    * bypass-blocker reload delegate.
    *
    * @implemented
+   * @carbon
    */
 
   Load()

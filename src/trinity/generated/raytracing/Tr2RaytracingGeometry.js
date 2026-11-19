@@ -63,35 +63,67 @@ export class Tr2RaytracingGeometry extends ITr2GpuBuffer
   @type.uint32
   bakedMorphOffset = 0;
 
-  /** m_geometryData (std::vector<GeometryData>) */
+  /**
+   * m_geometryData (std::vector<GeometryData>)
+   *
+   * @carbon
+   */
   @type.list("GeometryData")
   geometryData = [];
 
-  /** m_threadLocalGeometryData (Tr2EnumerableThreadSpecific<std::vector<GeometryData>>) */
+  /**
+   * m_threadLocalGeometryData (Tr2EnumerableThreadSpecific<std::vector<GeometryData>>)
+   *
+   * @carbon
+   */
   @type.list("std::vector<GeometryData>")
   threadLocalGeometryData = [];
 
-  /** m_tlas (Tr2RtTopLevelAccelerationStructureAL) */
+  /**
+   * m_tlas (Tr2RtTopLevelAccelerationStructureAL)
+   *
+   * @carbon
+   */
   @type.rawStruct("Tr2RtTopLevelAccelerationStructureAL")
   tlas = null;
 
-  /** m_skinVerticesEffect (Tr2EffectPtr) */
+  /**
+   * m_skinVerticesEffect (Tr2EffectPtr)
+   *
+   * @carbon
+   */
   @type.object.ref("Tr2Effect")
   skinVerticesEffect = null;
 
-  /** m_skinVerticesData (Tr2ConstantBufferAL) */
+  /**
+   * m_skinVerticesData (Tr2ConstantBufferAL)
+   *
+   * @carbon
+   */
   @type.rawStruct("Tr2ConstantBufferAL")
   skinVerticesData = null;
 
-  /** m_skinnedVertices (Tr2BufferAL) */
+  /**
+   * m_skinnedVertices (Tr2BufferAL)
+   *
+   * @carbon
+   */
   @type.rawStruct("Tr2BufferAL")
   skinnedVertices = null;
 
-  /** m_usedResources (Tr2BindlessResourcesAL) */
+  /**
+   * m_usedResources (Tr2BindlessResourcesAL)
+   *
+   * @carbon
+   */
   @type.rawStruct("Tr2BindlessResourcesAL")
   usedResources = null;
 
-  /** m_threadLocalUsedResources (Tr2EnumerableThreadSpecific<Tr2BindlessResourcesAL>) */
+  /**
+   * m_threadLocalUsedResources (Tr2EnumerableThreadSpecific<Tr2BindlessResourcesAL>)
+   *
+   * @carbon
+   */
   @type.rawStruct("Tr2EnumerableThreadSpecific<Tr2BindlessResourcesAL>")
   threadLocalUsedResources = null;
 
@@ -103,7 +135,11 @@ export class Tr2RaytracingGeometry extends ITr2GpuBuffer
   @type.rootRef("Float4x3")
   worldTransforms = null;
 
-  /** INVALID_MATERIAL (static const uint32_t) */
+  /**
+   * INVALID_MATERIAL (static const uint32_t)
+   *
+   * @carbon
+   */
   static INVALID_MATERIAL = 0xffffffff;
 
 }

@@ -27,7 +27,11 @@ export class EveChildModifierStretch extends IEveChildTransformModifier
   @type.object.ref("ITriVectorFunction")
   dest = null;
 
-  /** m_destPosition - runtime fallback endpoint fed via SetDestPosition. */
+  /**
+   * m_destPosition - runtime fallback endpoint fed via SetDestPosition.
+   *
+   * @carbon
+   */
   _destPosition = vec3.create();
 
   /**
@@ -48,6 +52,7 @@ export class EveChildModifierStretch extends IEveChildTransformModifier
    * @param {Float32Array} [_bones] - Carbon signature parity, unused
    * @param {Float32Array} out - caller-owned; receives the result
    * @returns {Float32Array} out
+   * @carbon
    */
 
   ApplyTransform(transform, _boneCount = 0, _bones = null, out)
@@ -79,6 +84,7 @@ export class EveChildModifierStretch extends IEveChildTransformModifier
    * in effect.
    *
    * @implemented
+   * @carbon
    */
 
   SetDest(dest)
@@ -91,6 +97,7 @@ export class EveChildModifierStretch extends IEveChildTransformModifier
    * function is bound, or before one yields a value.
    *
    * @implemented
+   * @carbon
    */
 
   SetDestPosition(destPosition)

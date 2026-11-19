@@ -22,6 +22,7 @@ export class ITr2Updateable extends IRoot
    *
    * @param {number} _realTime Wall-clock seconds.
    * @param {number} _simTime Sim-clock seconds.
+   * @carbon
    */
   Update(_realTime, _simTime)
   {

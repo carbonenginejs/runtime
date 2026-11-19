@@ -301,20 +301,38 @@ export class EveBoosterSet2 extends EveEntity
    * m_singleBoosters (h:284); read by the friend EveBoosterSet2Renderable.
    * Carbon does not map it; it persists here so values carry the boosters,
    * and Initialize derives the flares, bounds and max size from it.
+   *
+   * @carbon
    */
   @type.object.embed.array("EveBoosterSet2::SingleBoosterData")
   _singleBoosters = [];
 
-  /** m_vertexDeclHandle (h:304) */
+  /**
+   * m_vertexDeclHandle (h:304)
+   *
+   * @carbon
+   */
   _vertexDeclHandle = Tr2EffectStateManager.Unknown;
 
-  /** m_vertexBuffer (h:306): the box, as Carbon's constructor makes it (cpp:613). */
+  /**
+   * m_vertexBuffer (h:306): the box, as Carbon's constructor makes it (cpp:613).
+   *
+   * @carbon
+   */
   _vertexBuffer = MakeBoosterBoxBuffer();
 
-  /** m_instanceBuffer (h:307): invalid until RebuildInstanceData. */
+  /**
+   * m_instanceBuffer (h:307): invalid until RebuildInstanceData.
+   *
+   * @carbon
+   */
   _instanceBuffer = new Tr2SuballocatedBufferAllocation();
 
-  /** m_glowsVisible (cpp:682) - starts visible, recomputed by UpdateVisibility. */
+  /**
+   * m_glowsVisible (cpp:682) - starts visible, recomputed by UpdateVisibility.
+   *
+   * @carbon
+   */
   _glowsVisible = true;
 
   /**
@@ -377,6 +395,7 @@ export class EveBoosterSet2 extends EveEntity
    *   prepares here: the first use (IsGood) does, so a build that fails or is
    *   never drawn holds no device objects (docs internal/decisions/device-resource-registration.md,
    *   Revised lifecycle § 2).
+   * @carbon
    */
 
   Initialize()
@@ -395,6 +414,7 @@ export class EveBoosterSet2 extends EveEntity
    *
    * @adapted the allocation's own parent stands in for g_sharedBuffer, since
    *   the shared buffer here is per render context (TriGeometryResAllocations).
+   * @carbon
    */
 
   ReleaseResources(_storage)
@@ -409,6 +429,7 @@ export class EveBoosterSet2 extends EveEntity
    * buffer.
    *
    * @implemented
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -436,6 +457,7 @@ export class EveBoosterSet2 extends EveEntity
    * @adapted the allocation's own parent stands in for g_sharedBuffer (see
    *   ReleaseResources), and Allocate returns a new Allocation rather than
    *   filling m_instanceBuffer in place.
+   * @carbon
    */
 
   RebuildInstanceData(renderContext)
@@ -490,6 +512,7 @@ export class EveBoosterSet2 extends EveEntity
    * staticTrailLength respaces the static trail offsets; both only with glows.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -522,6 +545,7 @@ export class EveBoosterSet2 extends EveEntity
    * resulting count.
    *
    * @implemented
+   * @carbon
    */
 
   SetCount(count)
@@ -551,6 +575,7 @@ export class EveBoosterSet2 extends EveEntity
    * none; returns false when boosterInstance is out of range.
    *
    * @adapted
+   * @carbon
    */
 
   Update(
@@ -588,6 +613,7 @@ export class EveBoosterSet2 extends EveEntity
    * returns false when no trail set is attached.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateTrails(deltaTime, time)
@@ -612,6 +638,7 @@ export class EveBoosterSet2 extends EveEntity
    * max size as it was.
    *
    * @implemented
+   * @carbon
    */
 
   Clear()
@@ -632,6 +659,7 @@ export class EveBoosterSet2 extends EveEntity
    * sixteen values.
    *
    * @implemented
+   * @carbon
    */
 
   Add(
@@ -715,6 +743,7 @@ export class EveBoosterSet2 extends EveEntity
    * Carbon declaration: EveBoosterSet2::SetData (trinity/trinity/Eve/SpaceObject/Attachments/EveBoosterSet2.h:240).
    *
    * @implemented
+   * @carbon
    */
   SetData(
     glowScale,
@@ -744,6 +773,7 @@ export class EveBoosterSet2 extends EveEntity
    * flicker amplitude and frequency, and the normal and warp radius and colour.
    *
    * @implemented
+   * @carbon
    */
 
   SetLightData(offset, flickerAmplitude, flickerFrequency, radius, color, warpRadius, warpColor)
@@ -762,6 +792,7 @@ export class EveBoosterSet2 extends EveEntity
    * picks between them at draw time.
    *
    * @implemented
+   * @carbon
    */
 
   SetEffect(effect, effectFar)
@@ -775,6 +806,7 @@ export class EveBoosterSet2 extends EveEntity
    * one no flares are created.
    *
    * @implemented
+   * @carbon
    */
 
   SetGlow(glow)
@@ -787,6 +819,7 @@ export class EveBoosterSet2 extends EveEntity
    * trails are created.
    *
    * @implemented
+   * @carbon
    */
 
   SetTrail(trail)
@@ -800,6 +833,7 @@ export class EveBoosterSet2 extends EveEntity
    *
    * @implemented
    * @returns {number}
+   * @carbon
    */
 
   GetBoosterIntensity()
@@ -820,6 +854,7 @@ export class EveBoosterSet2 extends EveEntity
    * @implemented
    * @param {number} index Renderable instance index.
    * @returns {number}
+   * @carbon
    */
   GetBoosterIntensity__Index(index)
   {
@@ -840,6 +875,7 @@ export class EveBoosterSet2 extends EveEntity
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
 
   RenderDebugInfo(renderer)
@@ -885,6 +921,7 @@ export class EveBoosterSet2 extends EveEntity
    *
    * @adapted Carbon EveBoosterSet2.cpp:1115–1124 aggregates renderable spheres; JS writes the result to the caller's
    *   output array.
+   * @carbon
    */
 
   GetBoundingSphere(out)
@@ -906,7 +943,6 @@ export class EveBoosterSet2 extends EveEntity
    * light position, radius and phase, and atlas indices - safe for an
    * adapter to keep.
    *
-   * @cjs
    * @adapted
    */
   GetBoosterData()
@@ -930,6 +966,7 @@ export class EveBoosterSet2 extends EveEntity
    *
    * @adapted returns m_glowsVisible; Carbon returns void.
    * @returns {boolean} whether a glow is on screen
+   * @carbon
    */
 
   UpdateVisibility(updateContext)
@@ -963,6 +1000,7 @@ export class EveBoosterSet2 extends EveEntity
    *
    * @implemented
    * @param {Tr2QuadRenderer} quadRenderer
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -981,6 +1019,7 @@ export class EveBoosterSet2 extends EveEntity
    * @implemented
    * @param {Tr2QuadRenderer} quadRenderer
    * @param {mat4} _world - the parent's world transform
+   * @carbon
    */
 
   AddToQuadRenderer(quadRenderer, _world)
@@ -1005,6 +1044,7 @@ export class EveBoosterSet2 extends EveEntity
    * visibility.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(out)
@@ -1025,6 +1065,7 @@ export class EveBoosterSet2 extends EveEntity
    * LightOwner leaf self-registration.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -1053,6 +1094,7 @@ export class EveBoosterSet2 extends EveEntity
    * Random draws delegate to the matching generator in global/math/random.js.
    *
    * @adapted
+   * @carbon
    */
 
   GetLights(lightManager)
@@ -1095,6 +1137,8 @@ export class EveBoosterSet2 extends EveEntity
   /**
    * The flare parameters CreateBoosterFlares consumes, in Carbon's
    * EveBoosterFlareParams shape (EveBoosterSet2.cpp:739-742).
+   *
+   * @carbon
    */
 
   static _GetFlareParams(owner)
@@ -1152,13 +1196,18 @@ export class EveBoosterSet2 extends EveEntity
 
   static _defaultFunctionality = [0, 1, 1, 1];
 
+  /** @carbon */
   static Shape = Object.freeze({
     STAR: 0,
     BOX: 1,
     SHAPE_COUNT: 2
   });
 
-  /** Carbon EveBoosterSet2::SingleBoosterData (private, EveBoosterSet2.h:274-283). */
+  /**
+   * Carbon EveBoosterSet2::SingleBoosterData (private, EveBoosterSet2.h:274-283).
+   *
+   * @carbon
+   */
   static SingleBoosterData = EveBoosterSet2SingleBoosterData;
 
 }

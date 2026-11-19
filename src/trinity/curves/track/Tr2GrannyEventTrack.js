@@ -25,14 +25,17 @@ export class Tr2GrannyEventTrack extends Tr2GrannyTrack
 
   _entries = null;
 
+  /** @carbon */
   _previousTime = 0;
 
+  /** @carbon */
   _previousIndex = 0;
 
   /**
    * Checks whether event track handles are ready.
    *
    * @implemented
+   * @carbon
    */
 
   TracksReady()
@@ -44,6 +47,7 @@ export class Tr2GrannyEventTrack extends Tr2GrannyTrack
    * Clears event track handles.
    *
    * @implemented
+   * @carbon
    */
 
   ResetTracks()
@@ -57,6 +61,7 @@ export class Tr2GrannyEventTrack extends Tr2GrannyTrack
    * Applies event track handles.
    *
    * @adapted
+   * @carbon
    */
 
   ApplyTracks(group, duration, _timeStep)
@@ -76,6 +81,7 @@ export class Tr2GrannyEventTrack extends Tr2GrannyTrack
    * Emits resource events when available.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateValueImpl(time)

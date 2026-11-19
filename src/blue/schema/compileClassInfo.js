@@ -540,7 +540,9 @@ export function compileClassInfo(Constructor)
 /**
  * Republishes only the graph view for the compatibility adapter, including an explicit alias.
  * Normal declarations publish while compiling their rows and never enter this path.
- * @cjs Preserves the adapter's graph-only operation without rebuilding Blue tables or reader caches.
+ *
+ * Preserves the adapter's graph-only operation without rebuilding Blue tables or reader caches.
+ *
  * @param {Function} Constructor The class.
  * @param {string} name The explicit graph name.
  * @returns {ClassInfo} The shared record.
@@ -561,7 +563,9 @@ export function defineGraphClass(Constructor, name)
 
 /**
  * Publishes the graph's view of this compile's declarations and actual rows.
- * @cjs Temporary selection and row associations are discarded; ClassInfo owns the resulting rows.
+ *
+ * Temporary selection and row associations are discarded; ClassInfo owns the resulting rows.
+ *
  * @param {Function} Constructor The class.
  * @param {string} name Its graph name.
  * @param {object} schema The declaration export already read by this compile.
@@ -625,7 +629,9 @@ function publishGraphDefinition(Constructor, name, schema, ci, rows)
 
 /**
  * The graph fields of one declaration; Carbon's row fields remain on the supplied VarEntry.
- * @cjs Uses the same type translation as the native member table.
+ *
+ * Uses the same type translation as the native member table.
+ *
  * @param {object} field The declaration.
  * @returns {object} Graph member input.
  */
@@ -643,7 +649,9 @@ function graphMember(field)
 
 /**
  * Resolves presentation only when an editor asks, without retaining a second declaration snapshot.
- * @cjs Uses the same dictionary selection as existing reader and writer presentation.
+ *
+ * Uses the same dictionary selection as existing reader and writer presentation.
+ *
  * @param {Function} Constructor The class.
  * @returns {{members: object}} Presentation by member name.
  */
@@ -662,7 +670,9 @@ function graphUI(Constructor)
  * that ends nothing): one that declares no capability,
  * has no _Destructor of its own, and has no base with a record. A class Blue knows only by its
  * JavaScript parent (no definition, no declared base list) keeps the record it gave the graph itself.
- * @cjs Constructor identities carry native base lists without loading readers or compiling values.
+ *
+ * Constructor identities carry native base lists without loading readers or compiling values.
+ *
  * @param {Function} Constructor The class being compiled.
  * @param {Set<Function>} [visited] Current ancestry, including repeated/multiple bases.
  * @returns {void}

@@ -11,6 +11,7 @@ import { CjsSchema, type, meta } from "#schema";
  */
 export class Location
 {
+    /** @carbon */
     location = "";
 
     /**
@@ -39,6 +40,7 @@ export class Location
      * @param {string} [prefix] Prefix without its `:/`.
      * @returns {Result} SUCCESS.
      * @throws {TypeError} When the path holds a non-ASCII character.
+     * @carbon
      */
     SetFromRelativePathAndDataChecksum(relativePath, dataChecksum, prefix = "")
     {
@@ -52,6 +54,7 @@ export class Location
      *
      * @implemented
      * @returns {string} Formatted value using native field or path spelling.
+     * @carbon
      */
     ToString()
     {
@@ -65,6 +68,7 @@ export class Location
      * @param {string} relativePathChecksum Hexadecimal hash of the logical path.
      * @param {string} dataChecksum Content checksum text.
      * @returns {string} Formatted value using native field or path spelling.
+     * @carbon
      */
     CalculateLocationFromChecksums(relativePathChecksum, dataChecksum)
     {

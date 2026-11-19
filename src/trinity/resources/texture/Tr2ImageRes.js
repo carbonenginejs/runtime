@@ -30,7 +30,11 @@ export class Tr2ImageRes extends BlueAsyncRes
 
 
 
-  /** m_bitmap: the decoded image (Tr2ImageRes.h:38). */
+  /**
+   * m_bitmap: the decoded image (Tr2ImageRes.h:38).
+   *
+   * @carbon
+   */
   bitmap = new HostBitmap();
 
   /** Mirrors the bitmap's width, so the schema and tools can read it. */
@@ -46,6 +50,7 @@ export class Tr2ImageRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {Promise<number>} Native LoadingResult.
+   * @carbon
    */
   async _DoLoad()
   {
@@ -64,6 +69,7 @@ export class Tr2ImageRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {number}
+   * @carbon
    */
   GetWidth()
   {
@@ -75,6 +81,7 @@ export class Tr2ImageRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {number}
+   * @carbon
    */
   GetHeight()
   {
@@ -143,6 +150,7 @@ export class Tr2ImageRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {HostBitmap} The bitmap, valid once the image has loaded.
+   * @carbon
    */
   GetBitmap()
   {
@@ -155,6 +163,7 @@ export class Tr2ImageRes extends BlueAsyncRes
    *
    * @implemented
    * @returns {boolean} Always true.
+   * @carbon
    */
   _DoPrepare()
   {

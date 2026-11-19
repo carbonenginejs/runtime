@@ -88,6 +88,7 @@ export class Tr2GpuTimerAL
    *   because JavaScript has no shared_ptr; existing copies keep it alive.
    * @param {object} renderContext The primary context to create against.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Create(renderContext)
   {
@@ -108,6 +109,7 @@ export class Tr2GpuTimerAL
    * @implemented
    * @param {object} renderContext The context recording.
    * @returns {boolean} Whether the timer started.
+   * @carbon
    */
   Begin(renderContext)
   {
@@ -119,6 +121,7 @@ export class Tr2GpuTimerAL
    *
    * @implemented
    * @param {object} renderContext The context recording.
+   * @carbon
    */
   End(renderContext)
   {
@@ -131,6 +134,7 @@ export class Tr2GpuTimerAL
    * @implemented
    * @param {object} renderContext The context whose results are read.
    * @returns {number} The backend's measurement; -1 without a timer.
+   * @carbon
    */
   GetTime(renderContext)
   {
@@ -142,6 +146,7 @@ export class Tr2GpuTimerAL
    *
    * @implemented
    * @returns {boolean} True once created.
+   * @carbon
    */
   IsValid()
   {
@@ -155,6 +160,7 @@ export class Tr2GpuTimerAL
    * @renamed operator==
    * @param {Tr2GpuTimerAL} other The value to compare.
    * @returns {boolean} Whether both share one implementation.
+   * @carbon
    */
   Equals(other)
   {
@@ -166,6 +172,7 @@ export class Tr2GpuTimerAL
    *
    * @implemented
    * @returns {number} A `Tr2ALMemoryType` value.
+   * @carbon
    */
   GetMemoryClass()
   {
@@ -179,6 +186,7 @@ export class Tr2GpuTimerAL
    * @implemented
    * @param {string} name The name.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   SetName(name)
   {

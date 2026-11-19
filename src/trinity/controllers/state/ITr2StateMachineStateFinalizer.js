@@ -21,6 +21,7 @@ export class ITr2StateMachineStateFinalizer extends IRoot
    *
    * @adapted
    * @param {object} _controller The owning controller.
+   * @carbon
    */
 
   Link(_controller)
@@ -31,6 +32,7 @@ export class ITr2StateMachineStateFinalizer extends IRoot
    * Detaches this finalizer, dropping every reference to the controller.
    *
    * @adapted
+   * @carbon
    */
 
   Unlink()
@@ -46,6 +48,7 @@ export class ITr2StateMachineStateFinalizer extends IRoot
    * @abstract
    * @param {object} _controller The owning controller.
    * @returns {boolean} Whether the state machine may leave the current state.
+   * @carbon
    */
   @meta.abstract
   CanTransition(_controller)

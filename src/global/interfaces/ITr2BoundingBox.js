@@ -21,6 +21,7 @@ export class ITr2BoundingBox extends IRoot
      * Reports whether the provider can currently answer a bounds query.
      *
      * @abstract
+     * @carbon
      */
     IsBoundingBoxReady() {}
 }

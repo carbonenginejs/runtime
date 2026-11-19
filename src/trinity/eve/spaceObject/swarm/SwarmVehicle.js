@@ -14,27 +14,51 @@ import { vec3 } from "#math/vec3";
 export class SwarmVehicle
 {
 
-  /** rotation (Quaternion) */
+  /**
+   * rotation (Quaternion)
+   *
+   * @carbon
+   */
   @type.quat
   rotation = quat.create();
 
-  /** acceleration (Vector3) */
+  /**
+   * acceleration (Vector3)
+   *
+   * @carbon
+   */
   @type.vec3
   acceleration = vec3.create();
 
-  /** velocity (Vector3) */
+  /**
+   * velocity (Vector3)
+   *
+   * @carbon
+   */
   @type.vec3
   velocity = vec3.create();
 
-  /** position (Vector3) */
+  /**
+   * position (Vector3)
+   *
+   * @carbon
+   */
   @type.vec3
   position = vec3.create();
 
-  /** wanderTarget (Vector3) */
+  /**
+   * wanderTarget (Vector3)
+   *
+   * @carbon
+   */
   @type.vec3
   wanderTarget = vec3.create();
 
-  /** roll (float) */
+  /**
+   * roll (float)
+   *
+   * @carbon
+   */
   @type.float32
   roll = 0;
 

@@ -22,7 +22,11 @@ import { exposure as be } from "#be";
 export class ITriReroutable extends IRoot
 {
 
-  /** Points this value's storage at `dest`, or back at its own with null. */
+  /**
+   * Points this value's storage at `dest`, or back at its own with null.
+   *
+   * @carbon
+   */
   SetDestination(_dest, _size)
   {
     throw new Error("ITriReroutable.SetDestination must be implemented.");
@@ -32,25 +36,38 @@ export class ITriReroutable extends IRoot
    * Where this value currently stores itself.
    *
    * @returns {{dest: *, size: number}} Carbon's two out parameters, as a record.
+   * @carbon
    */
   GetDestination()
   {
     throw new Error("ITriReroutable.GetDestination must be implemented.");
   }
 
-  /** Adds a binding to be told when the destination moves. */
+  /**
+   * Adds a binding to be told when the destination moves.
+   *
+   * @carbon
+   */
   RegisterBinding(_binding)
   {
     throw new Error("ITriReroutable.RegisterBinding must be implemented.");
   }
 
-  /** Removes one. Unknown bindings are ignored. */
+  /**
+   * Removes one. Unknown bindings are ignored.
+   *
+   * @carbon
+   */
   UnregisterBinding(_binding)
   {
     throw new Error("ITriReroutable.UnregisterBinding must be implemented.");
   }
 
-  /** Whether the storage currently points somewhere other than its own. */
+  /**
+   * Whether the storage currently points somewhere other than its own.
+   *
+   * @carbon
+   */
   IsRerouted()
   {
     throw new Error("ITriReroutable.IsRerouted must be implemented.");

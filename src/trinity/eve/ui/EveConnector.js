@@ -159,7 +159,11 @@ export class EveConnector extends IRoot
   @type.float32
   length = 0;
 
-  /** Carbon's animation normalization length. */
+  /**
+   * Carbon's animation normalization length.
+   *
+   * @carbon
+   */
   _lineLength = 1;
 
   /**
@@ -167,6 +171,7 @@ export class EveConnector extends IRoot
    *
    * @adapted JavaScript vector functions use GetValueAt(time, out); Carbon's pointer-first
    *   spelling is a native calling convention.
+   * @carbon
    */
 
   Update(context)
@@ -186,6 +191,7 @@ export class EveConnector extends IRoot
    * Adds the connector's selected logical line records to an owned line set.
    *
    * @implemented
+   * @carbon
    */
 
   AddLine(lineSet)
@@ -264,7 +270,11 @@ export class EveConnector extends IRoot
     }
   }
 
-  /** Applies authored animation settings to one emitted line segment (EveConnector.cpp:111-129). */
+  /**
+   * Applies authored animation settings to one emitted line segment (EveConnector.cpp:111-129).
+   *
+   * @carbon
+   */
 
   _AnimateSegment(lineSet, lineId)
   {
@@ -286,7 +296,11 @@ export class EveConnector extends IRoot
     lineSet.ChangeLineAnimation(lineId, this.animationColor, this.animationSpeed, this.animationScale);
   }
 
-  /** Emits an XZ-aligned circle as four spherical arcs (EveConnector.cpp:131-137, the overload without a normal). */
+  /**
+   * Emits an XZ-aligned circle as four spherical arcs (EveConnector.cpp:131-137, the overload without a normal).
+   *
+   * @carbon
+   */
 
   _AddCircle(lineSet, center, radius)
   {
@@ -304,7 +318,11 @@ export class EveConnector extends IRoot
     this._AddSpheredSegment(lineSet, POINT_1, POINT_2, center);
   }
 
-  /** Emits a circle around an arbitrary plane normal as four spherical arcs (EveConnector.cpp:139-150). */
+  /**
+   * Emits a circle around an arbitrary plane normal as four spherical arcs (EveConnector.cpp:139-150).
+   *
+   * @carbon
+   */
 
   _AddCircle__PlaneNormal(lineSet, center, radius, planeNormal)
   {
@@ -326,7 +344,11 @@ export class EveConnector extends IRoot
     this._AddSpheredSegment(lineSet, POINT_1, POINT_2, center);
   }
 
-  /** Emits an orbit and the connector from its source to that orbit (EveConnector.cpp:152-173). */
+  /**
+   * Emits an orbit and the connector from its source to that orbit (EveConnector.cpp:152-173).
+   *
+   * @carbon
+   */
 
   _AddOrbit(lineSet, center, radius, planeNormal)
   {
@@ -357,7 +379,11 @@ export class EveConnector extends IRoot
     this._AddStraightLine(lineSet, this.sourcePosition, V0);
   }
 
-  /** Emits one straight connector segment (EveConnector.cpp:175-184). */
+  /**
+   * Emits one straight connector segment (EveConnector.cpp:175-184).
+   *
+   * @carbon
+   */
 
   _AddStraightLine(lineSet, source, destination, fadeEnd = false)
   {
@@ -370,7 +396,11 @@ export class EveConnector extends IRoot
     this._AnimateSegment(lineSet, id);
   }
 
-  /** Emits one spherical-curve connector segment (EveConnector.cpp:186-190). */
+  /**
+   * Emits one spherical-curve connector segment (EveConnector.cpp:186-190).
+   *
+   * @carbon
+   */
 
   _AddSpheredSegment(lineSet, point0, point1, center)
   {
@@ -378,7 +408,11 @@ export class EveConnector extends IRoot
     this._AnimateSegment(lineSet, id);
   }
 
-  /** Emits a rotated ellipse as 32 curved line segments of 5 subdivisions each (EveConnector.cpp:192-223). */
+  /**
+   * Emits a rotated ellipse as 32 curved line segments of 5 subdivisions each (EveConnector.cpp:192-223).
+   *
+   * @carbon
+   */
 
   _AddEllipse(lineSet, center, radiusX, radiusY, rotation, normal)
   {
@@ -414,7 +448,11 @@ export class EveConnector extends IRoot
     }
   }
 
-  /** Emits one curved line segment and applies connector animation (EveConnector.cpp:225-231). */
+  /**
+   * Emits one curved line segment and applies connector animation (EveConnector.cpp:225-231).
+   *
+   * @carbon
+   */
 
   _AddCurvedLine(lineSet, point1, point2, middle, segments)
   {
@@ -423,7 +461,11 @@ export class EveConnector extends IRoot
     this._AnimateSegment(lineSet, id);
   }
 
-  /** Derives orthonormal side and front axes for a plane normal (EveConnector.cpp:233-248). */
+  /**
+   * Derives orthonormal side and front axes for a plane normal (EveConnector.cpp:233-248).
+   *
+   * @carbon
+   */
 
   _CalculateSideAndFront(upDirection, outSide, outFront)
   {
@@ -444,6 +486,7 @@ export class EveConnector extends IRoot
     vec3.normalize(outFront, outFront);
   }
 
+  /** @carbon */
   static ConnectorType = ConnectorType;
 
 }

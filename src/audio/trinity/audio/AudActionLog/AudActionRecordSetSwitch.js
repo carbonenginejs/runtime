@@ -13,16 +13,32 @@ import { AudActionRecord } from "./AudActionRecord.js";
 export class AudActionRecordSetSwitch extends AudActionRecord
 {
 
-  /** Carbon's `m_time` (AudActionLog.h:43); the constructor's default argument (AudActionLog.h:48). */
+  /**
+   * Carbon's `m_time` (AudActionLog.h:43); the constructor's default argument (AudActionLog.h:48).
+   *
+   * @carbon
+   */
   time = 0;
 
-  /** Carbon's `m_emitterID` (AudActionLog.h:44); the constructor's default argument (AudActionLog.h:48). */
+  /**
+   * Carbon's `m_emitterID` (AudActionLog.h:44); the constructor's default argument (AudActionLog.h:48).
+   *
+   * @carbon
+   */
   emitterID = 0;
 
-  /** Carbon's `m_group` (AudActionLog.h:45); the constructor's default argument (AudActionLog.h:48). */
+  /**
+   * Carbon's `m_group` (AudActionLog.h:45); the constructor's default argument (AudActionLog.h:48).
+   *
+   * @carbon
+   */
   group = "";
 
-  /** Carbon's `m_state` (AudActionLog.h:46); the constructor's default argument (AudActionLog.h:48). */
+  /**
+   * Carbon's `m_state` (AudActionLog.h:46); the constructor's default argument (AudActionLog.h:48).
+   *
+   * @carbon
+   */
   state = "";
 
   /** Creates one emitter-local switch record. */
@@ -39,6 +55,7 @@ export class AudActionRecordSetSwitch extends AudActionRecord
    * Returns Carbon's Python-bridge tuple as a JavaScript array.
    *
    * @adapted
+   * @carbon
    */
   ToPyObject()
   {

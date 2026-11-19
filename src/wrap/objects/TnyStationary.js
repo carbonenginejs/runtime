@@ -4,7 +4,6 @@ import { TnySpaceObject } from "./TnySpaceObject.js";
 
 /**
  * A station or structure (EveStation2). Ours, after ccpwgl's TnyStationary.
- * @cjs
  */
 @meta.define({
   name: "TnyStationary",
@@ -16,14 +15,12 @@ export class TnyStationary extends TnySpaceObject
     /**
      * Native class accepted by this wrapper.
      * @type {Function}
-     * @cjs
      */
     static wrappedClass = EveStation2;
 
     /**
      * Stable identity for diagnostics and registration.
      * @type {string}
-     * @cjs
      */
     static className = "TnyStationary";
 

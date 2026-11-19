@@ -79,7 +79,9 @@ export class CjsAvatarDoll
      * Keeps everything this doll holds alive while nothing draws it: `IsGood(this)` on what it owns itself, and
      * `KeepAlive()` on each child. The avatar calls it each frame on a doll it holds but doesn't show.
      * Layer 4.
-     * @cjs Transient until the graph's keep-alive traversal exists; that walk will call this where a class has one.
+     *
+     * Transient until the graph's keep-alive traversal exists; that walk will call this where a class has one.
+     *
      * @returns {void}
      */
     KeepAlive()
@@ -112,7 +114,6 @@ export class CjsAvatarDoll
      * resMan expired this doll's link to a resource: release what was derived from it and empty every slot holding it,
      * keeping the paths, so use requests it again.
      * Layer 4.
-     * @cjs
      * @param {*} resource The resource.
      * @returns {void}
      */

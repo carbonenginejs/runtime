@@ -69,12 +69,16 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
     this.onCollisionEmitters.SetNotify(this);
   }
 
+  /** @carbon */
   _normalizedPlane = vec4.fromValues(0, 1, 0, 0);
 
+  /** @carbon */
   _positionElement = null;
 
+  /** @carbon */
   _velocityElement = null;
 
+  /** @carbon */
   _radiusElement = null;
 
   /** m_affectPosition (bool) [READWRITE, PERSIST] */
@@ -136,6 +140,7 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
    * Normalises the constraint plane and propagates the thread-safe flag to the on-collision emitters.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -152,6 +157,7 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
    * Renormalises the cached plane whenever the plane property changes.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -168,6 +174,7 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
    * Carbon declaration: Tr2PlaneConstraint::OnListModified (trinity/trinity/Particle/Tr2PlaneConstraint.h:47).
    *
    * @implemented
+   * @carbon
    */
   OnListModified(event, _key, _key2, value, list)
   {
@@ -184,6 +191,7 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
    * Resolves the position, velocity and radius elements and binds the attached generators, marking the constraint valid only when all of them resolve.
    *
    * @adapted
+   * @carbon
    */
 
   Bind(particleSystem)
@@ -215,6 +223,7 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
    * Pushes particles that crossed the plane back to its surface, reflects their velocity with elasticity, friction and noise, and fires the generators and on-collision emitters.
    *
    * @adapted
+   * @carbon
    */
 
   ApplyConstraint(arguments_, _buffers, _strides, count, _dt)
@@ -286,6 +295,7 @@ export class Tr2PlaneConstraint extends ITr2GenericParticleConstraint
    * @param {ITr2DebugRenderer2} renderer The debug renderer.
    * @param {mat4} worldTransform The owning particle system's world transform.
    * @param {box3} aabb The particle system's bounds, packed min/max.
+   * @carbon
    */
 
   RenderDebugInfo(renderer, worldTransform, aabb)

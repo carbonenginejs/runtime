@@ -53,6 +53,8 @@ export class EveSmartLightPointLight extends EveEntity
   /**
    * m_lightGroupData (LightData), held by value
    * (EveSmartLightPointLight.h:41).
+   *
+   * @carbon
    */
   _lightGroupData = new LightData();
 
@@ -180,7 +182,11 @@ export class EveSmartLightPointLight extends EveEntity
   @type.color
   customColor = color.createLinear();
 
-  /** m_lightType (Tr2Light::LIGHT_TYPE) - POINT_LIGHT here, SPOT_LIGHT on the subclass (EveSmartLightPointLight.cpp:15). */
+  /**
+   * m_lightType (Tr2Light::LIGHT_TYPE) - POINT_LIGHT here, SPOT_LIGHT on the subclass (EveSmartLightPointLight.cpp:15).
+   *
+   * @carbon
+   */
   lightType = Tr2Light.POINT_LIGHT;
 
   /** m_parentColorSet (const Color*) - inherited faction color set, never persisted. */
@@ -189,13 +195,25 @@ export class EveSmartLightPointLight extends EveEntity
   /** Caller-owned faction-colour result; never aliases the SOF model. */
   _resolvedGroupColor = color.createLinear();
 
-  /** m_activationStrength (float) - captured from the update params (EveSmartLightPointLight.h:49). */
+  /**
+   * m_activationStrength (float) - captured from the update params (EveSmartLightPointLight.h:49).
+   *
+   * @carbon
+   */
   _activationStrength = 1;
 
-  /** m_worldTransform (Matrix) - captured from the update params (EveSmartLightPointLight.h:45). */
+  /**
+   * m_worldTransform (Matrix) - captured from the update params (EveSmartLightPointLight.h:45).
+   *
+   * @carbon
+   */
   _worldTransform = mat4.create();
 
-  /** m_distribution (IEveDistributionMethodPtr) - captured from the update pass (EveSmartLightPointLight.h:52). */
+  /**
+   * m_distribution (IEveDistributionMethodPtr) - captured from the update pass (EveSmartLightPointLight.h:52).
+   *
+   * @carbon
+   */
   _distribution = null;
 
   /** Last lightProfilePath the settle hook applied (JS-only change detection). */
@@ -332,6 +350,7 @@ export class EveSmartLightPointLight extends EveEntity
    * Carbon Initialize (EveSmartLightPointLight.cpp:18-27): resolve the profile.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -362,6 +381,7 @@ export class EveSmartLightPointLight extends EveEntity
    * (EveSmartLightPointLight.cpp:29-41).
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -375,6 +395,7 @@ export class EveSmartLightPointLight extends EveEntity
    * strength (EveSmartLightPointLight.cpp:43-54).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous__Distribution(updateContext, params, distribution)
@@ -396,6 +417,7 @@ export class EveSmartLightPointLight extends EveEntity
    * @adapted Carbon's RegisterComponent<ITr2LightOwner> template is expressed as the
    *   registry's explicit component-name signature (verbatim "LightOwner",
    *   Lights/ITr2LightOwner.h:18).
+   * @carbon
    */
 
   RegisterComponents()
@@ -419,6 +441,7 @@ export class EveSmartLightPointLight extends EveEntity
    *
    * @adapted Physical per-light packing (half words, profile-index flag bits) moves to the
    *   renderer backend; Trinity submits the typed CPU record per placement.
+   * @carbon
    */
 
   GetLights(lightManager)
@@ -533,6 +556,7 @@ export class EveSmartLightPointLight extends EveEntity
    * @param {ITr2DebugRenderer2} renderer The debug renderer.
    * @param {Array<object>} placements Placement data with identifiers.
    * @param {number} size Number of placements to draw.
+   * @carbon
    */
 
   RenderDebugInfo(renderer, placements, size)

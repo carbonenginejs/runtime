@@ -32,31 +32,59 @@ import "#consts/renderContext/resources";
 export class Tr2TextureArray extends IRoot
 {
 
-    /** m_elements (std::vector<ImageIO::HostBitmap>) */
+    /**
+     * m_elements (std::vector<ImageIO::HostBitmap>)
+     *
+     * @carbon
+     */
     @type.object.embed.array("HostBitmap")
     elements = [];
 
-    /** m_texture (Tr2TextureAL) */
+    /**
+     * m_texture (Tr2TextureAL)
+     *
+     * @carbon
+     */
     texture = null;
 
-    /** m_dimensions (Tr2BitmapDimensions) */
+    /**
+     * m_dimensions (Tr2BitmapDimensions)
+     *
+     * @carbon
+     */
     @type.rawStruct("BitmapDimensions")
     dimensions = null;
 
-    /** m_onTextureChange (OnTextureChangeEvent, an alias of Tr2Event<>: ITr2TextureProvider.h:14) */
+    /**
+     * m_onTextureChange (OnTextureChangeEvent, an alias of Tr2Event<>: ITr2TextureProvider.h:14)
+     *
+     * @carbon
+     */
     @type.object.embed("Tr2Event")
     onTextureChange = new Tr2Event();
 
-    /** m_increment (uint32_t) */
+    /**
+     * m_increment (uint32_t)
+     *
+     * @carbon
+     */
     @type.uint32
     increment = 16;
 
-    /** m_cpuUsage (Tr2CpuUsage::Type - enum Tr2CpuUsage) */
+    /**
+     * m_cpuUsage (Tr2CpuUsage::Type - enum Tr2CpuUsage)
+     *
+     * @carbon
+     */
     @type.int32
     @type.enum("trinity.Tr2CpuUsage")
     cpuUsage = 0;
 
-    /** m_gpuUsage (Tr2GpuUsage::Type - enum Tr2GpuUsage) */
+    /**
+     * m_gpuUsage (Tr2GpuUsage::Type - enum Tr2GpuUsage)
+     *
+     * @carbon
+     */
     @type.int32
     @type.enum("trinity.Tr2GpuUsage")
     gpuUsage = 16;
@@ -64,7 +92,6 @@ export class Tr2TextureArray extends IRoot
     /**
      * Tr2DeviceResource's state, declared here because `@be.inherit` copies its methods, not its fields.
      *
-     * @cjs
      * @type {number}
      */
     _state = Tr2DeviceResourceState.NONE;
@@ -77,6 +104,7 @@ export class Tr2TextureArray extends IRoot
      * (Tr2TextureArray.cpp:9-15): ignored once a texture exists.
      *
      * @param {BitmapDimensions} dimensions The dimensions every element must have.
+     * @carbon
      */
     SetExpectedElementDimensions(dimensions)
     {
@@ -96,6 +124,7 @@ export class Tr2TextureArray extends IRoot
      * @adapted Carbon rebuilds the GPU texture here (`CreateTexture`, cpp:66-72), and on failure takes the element back out and returns an invalid handle. Ours drops the stale texture, registers the array and lets the device tick rebuild it, so a failed creation is not seen here.
      * @param {HostBitmap} bitmap The element's bitmap.
      * @returns {Tr2TextureArrayElement} A valid handle, or an invalid one.
+     * @carbon
      */
     AddElement(bitmap)
     {
@@ -147,6 +176,7 @@ export class Tr2TextureArray extends IRoot
      *
      * @adapted Carbon returns its member, invalid until created; here that is null. Reading renews device residency and creates nothing.
      * @returns {object|null} The `Tr2TextureAL`, or null until the device tick has prepared it.
+     * @carbon
      */
     GetTexture()
     {
@@ -158,6 +188,7 @@ export class Tr2TextureArray extends IRoot
      * Carbon: Tr2TextureArray::ReleaseResources (trinity/trinity/Tr2TextureArray.cpp:132-134).
      * @implemented Carbon leaves this hook empty, including for TRISTORAGE_ALL.
      * @param {number} _storage Storage flags, unused by Carbon.
+     * @carbon
      */
     ReleaseResources(_storage)
     {
@@ -169,6 +200,7 @@ export class Tr2TextureArray extends IRoot
      *
      * @implemented
      * @returns {boolean} Always true, as Carbon's.
+     * @carbon
      */
     _OnPrepareResources()
     {
@@ -189,6 +221,7 @@ export class Tr2TextureArray extends IRoot
      *
      * @adapted Returns null where Carbon returns an invalid Tr2TextureAL.
      * @returns {object|null} The new `Tr2TextureAL`, or null when the backend refused it.
+     * @carbon
      */
     _CreateTexture()
     {
@@ -250,6 +283,7 @@ export class Tr2TextureArray extends IRoot
      * the vector sized and the slot invalid.
      *
      * @param {number} index Slice index.
+     * @carbon
      */
     RemoveElement(index)
     {
@@ -268,6 +302,7 @@ export class Tr2TextureArray extends IRoot
      *
      * @implemented
      * @returns {Tr2Event} m_onTextureChange.
+     * @carbon
      */
     OnTextureChange()
     {
@@ -284,43 +319,69 @@ export class Tr2TextureArray extends IRoot
     /**
      * Slots in the array, released ones included - Carbon returns
      * `m_elements.size()` (cpp:91-94).
+     *
+     * @carbon
      */
     GetElementCount()
     {
         return this.elements.length;
     }
 
-    /** Current dimensions, or null before the first element. */
+    /**
+     * Current dimensions, or null before the first element.
+     *
+     * @carbon
+     */
     GetDimensions()
     {
         return this.dimensions;
     }
 
-    /** Element width; 0 before the first element (Carbon cpp:101-104). */
+    /**
+     * Element width; 0 before the first element (Carbon cpp:101-104).
+     *
+     * @carbon
+     */
     GetWidth()
     {
         return this.dimensions ? this.dimensions.GetWidth() : 0;
     }
 
-    /** Element height; 0 before the first element. */
+    /**
+     * Element height; 0 before the first element.
+     *
+     * @carbon
+     */
     GetHeight()
     {
         return this.dimensions ? this.dimensions.GetHeight() : 0;
     }
 
-    /** Slice capacity rounded to the increment; 0 before the first element. */
+    /**
+     * Slice capacity rounded to the increment; 0 before the first element.
+     *
+     * @carbon
+     */
     GetArraySize()
     {
         return this.dimensions ? this.dimensions.GetArraySize() : 0;
     }
 
-    /** Element pixel format, or null before the first element. */
+    /**
+     * Element pixel format, or null before the first element.
+     *
+     * @carbon
+     */
     GetFormat()
     {
         return this.dimensions ? this.dimensions.GetFormat() : null;
     }
 
-    /** Element mip count; 0 before the first element. */
+    /**
+     * Element mip count; 0 before the first element.
+     *
+     * @carbon
+     */
     GetMipCount()
     {
         return this.dimensions ? this.dimensions.GetTrueMipCount() : 0;

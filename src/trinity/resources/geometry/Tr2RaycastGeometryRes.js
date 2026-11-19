@@ -9,8 +9,10 @@ import { exposure as be } from "#be";
 /** CPU raycast session resource borrowed from a resident TriGeometryRes. */
 export class Tr2RaycastGeometryRes extends BlueAsyncRes
 {
+  /** @carbon */
   lodIndices = [];
 
+  /** @carbon */
   bvh = null;
 
   _source = null;
@@ -22,6 +24,7 @@ export class Tr2RaycastGeometryRes extends BlueAsyncRes
    * (cpp:110-124), so the indices must be set before the load runs.
    *
    * @implemented
+   * @carbon
    */
   SetLodIndices(lodIndices)
   {
@@ -34,6 +37,7 @@ export class Tr2RaycastGeometryRes extends BlueAsyncRes
    * grows the BVH type; the accessor is the contract callers hold.
    *
    * @adapted
+   * @carbon
    */
   GetBVH()
   {
@@ -46,6 +50,7 @@ export class Tr2RaycastGeometryRes extends BlueAsyncRes
    *
    * @implemented
    * @returns {boolean} Always true.
+   * @carbon
    */
   _DoPrepare()
   {
@@ -55,7 +60,6 @@ export class Tr2RaycastGeometryRes extends BlueAsyncRes
   /**
    * Attaches the resident geometry that answers this raycast session.
    *
-   * @cjs
    * @implemented
    * @param {object} source Canonical geometry projection retained for CPU ray tests.
    */

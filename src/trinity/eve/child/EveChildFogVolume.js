@@ -208,6 +208,7 @@ export class EveChildFogVolume extends ITr2FroxelFogSettings
    * radius; returns whether any volume contributed.
    *
    * @adapted
+   * @carbon
    */
 
   RebuildBoundingSphere()
@@ -256,6 +257,7 @@ export class EveChildFogVolume extends ITr2FroxelFogSettings
    * Copies the cached local-space bounding sphere into out and always reports success, even before any volume has contributed (in which case it is the zero-radius sphere at the origin).
    * @param {Float32Array} out - caller-owned; receives (x, y, z, radius)
    * @returns {Boolean} always true
+   * @carbon
    */
 
   GetBoundingSphere(out)
@@ -279,6 +281,7 @@ export class EveChildFogVolume extends ITr2FroxelFogSettings
    * matrix verbatim - the override that makes fog volumes track parents.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateTransformFromParent(params)
@@ -295,6 +298,7 @@ export class EveChildFogVolume extends ITr2FroxelFogSettings
    * outside leaves the intensity at zero.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext, params)
@@ -331,6 +335,7 @@ export class EveChildFogVolume extends ITr2FroxelFogSettings
    * @adapted
    * @param {Float32Array} out - caller-owned
    * @returns {Float32Array} out
+   * @carbon
    */
 
   GetLocalToWorldTransform(out)
@@ -341,6 +346,8 @@ export class EveChildFogVolume extends ITr2FroxelFogSettings
   /**
    * Applies the authored scale/rotation/translation through the shared child
    * transform setup.
+   *
+   * @carbon
    */
 
   Setup(scale, rotation, translation, lowestLodVisible)
@@ -348,7 +355,11 @@ export class EveChildFogVolume extends ITr2FroxelFogSettings
     return super.Setup(scale, rotation, translation, lowestLodVisible);
   }
 
-  /** Returns true unconditionally - a fog volume reports itself as always on. */
+  /**
+   * Returns true unconditionally - a fog volume reports itself as always on.
+   *
+   * @carbon
+   */
 
   IsAlwaysOn()
   {
@@ -358,6 +369,8 @@ export class EveChildFogVolume extends ITr2FroxelFogSettings
   /**
    * Builds the initial bounding sphere from the authored volumes so the first
    * frame can already reject an outside camera.
+   *
+   * @carbon
    */
 
   Initialize()
@@ -371,6 +384,7 @@ export class EveChildFogVolume extends ITr2FroxelFogSettings
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -386,6 +400,7 @@ export class EveChildFogVolume extends ITr2FroxelFogSettings
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
 
   RenderDebugInfo(renderer)
@@ -417,6 +432,7 @@ export class EveChildFogVolume extends ITr2FroxelFogSettings
    * FroxelFogSettings leaf self-registration.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -435,6 +451,7 @@ export class EveChildFogVolume extends ITr2FroxelFogSettings
    * it, so there the removal finds nothing; Carbon does it anyway.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -448,6 +465,7 @@ export class EveChildFogVolume extends ITr2FroxelFogSettings
    * `fogNoiseMovementSpeed` and derived `logThickness` attributes.
    *
    * @adapted
+   * @carbon
    */
 
   GetFroxelFogSettings()

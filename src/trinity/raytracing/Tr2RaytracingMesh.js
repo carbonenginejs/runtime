@@ -12,50 +12,98 @@ import { meta, type } from "#schema";
 export class Tr2RaytracingMesh
 {
 
-  /** m_skinnedVertices (const Tr2BufferAL*) */
+  /**
+   * m_skinnedVertices (const Tr2BufferAL*)
+   *
+   * @carbon
+   */
   skinnedVertices = null;
 
-  /** m_geometry (TriGeometryResPtr) */
+  /**
+   * m_geometry (TriGeometryResPtr)
+   *
+   * @carbon
+   */
   @type.object.ref("TriGeometryRes")
   geometry = null;
 
-  /** m_meshIndex (uint32_t) */
+  /**
+   * m_meshIndex (uint32_t)
+   *
+   * @carbon
+   */
   @type.uint32
   meshIndex = 0;
 
-  /** m_transforms (std::vector<float>) */
+  /**
+   * m_transforms (std::vector<float>)
+   *
+   * @carbon
+   */
   @type.float32Array
   transforms = new Float32Array(0); // alloc: variable-length packed transform snapshot
 
-  /** m_boneOffset (uint32_t) */
+  /**
+   * m_boneOffset (uint32_t)
+   *
+   * @carbon
+   */
   @type.uint32
   boneOffset = 0;
 
-  /** m_skinnedVertexOffset (uint32_t) */
+  /**
+   * m_skinnedVertexOffset (uint32_t)
+   *
+   * @carbon
+   */
   @type.uint32
   skinnedVertexOffset = 0;
 
-  /** m_morphAnimationDatas (std::vector<uint8_t>) */
+  /**
+   * m_morphAnimationDatas (std::vector<uint8_t>)
+   *
+   * @carbon
+   */
   @type.uint8Array
   morphAnimationDatas = new Uint8Array(0); // alloc: variable-length packed morph snapshot
 
-  /** m_morphAnimationDataOffset (uint32_t) */
+  /**
+   * m_morphAnimationDataOffset (uint32_t)
+   *
+   * @carbon
+   */
   @type.uint32
   morphAnimationDataOffset = 0;
 
-  /** m_morphAnimationDataCount (uint32_t) */
+  /**
+   * m_morphAnimationDataCount (uint32_t)
+   *
+   * @carbon
+   */
   @type.uint32
   morphAnimationDataCount = 0;
 
-  /** m_isDirty (bool) */
+  /**
+   * m_isDirty (bool)
+   *
+   * @carbon
+   */
   @type.boolean
   isDirty = true;
 
-  /** m_screenSize (float) */
+  /**
+   * m_screenSize (float)
+   *
+   * @carbon
+   */
   @type.float32
   screenSize = 0;
 
-  /** m_lodIndex (int) */
+  /**
+   * m_lodIndex (int)
+   *
+   * @carbon
+   */
   @type.int32
   lodIndex = 0;
 
@@ -64,6 +112,7 @@ export class Tr2RaytracingMesh
    * Geometry changes discard transforms; screen-size changes invalidate only a changed LOD (cpp:169-205).
    *
    * @implemented
+   * @carbon
    */
   UpdateRtMesh(geometry, meshIndex, screenSize)
   {
@@ -89,6 +138,7 @@ export class Tr2RaytracingMesh
    * A typed-array view replaces the native Float4x3 pointer; packed bytes are copied without composition, and offset-only edits do not dirty the mesh (cpp:207-227).
    *
    * @adapted
+   * @carbon
    */
   SetBoneTransforms(count, transforms, offset)
   {
@@ -112,6 +162,7 @@ export class Tr2RaytracingMesh
    * Copies packed uint32-index/float-weight records (Tr2RingBuffer.h:10-17); a byte view replaces the native struct pointer.
    *
    * @adapted
+   * @carbon
    */
   SetMorphAnimations(count, morphTargets, offset)
   {
@@ -131,6 +182,7 @@ export class Tr2RaytracingMesh
    * Requires a ready resource and the selected LOD (cpp:250-253).
    *
    * @implemented
+   * @carbon
    */
   IsGood()
   {
@@ -141,6 +193,7 @@ export class Tr2RaytracingMesh
    * Adds the selected LOD's area bound to resource readiness (cpp:255-268).
    *
    * @implemented
+   * @carbon
    */
   IsGoodForArea(area)
   {
@@ -153,6 +206,7 @@ export class Tr2RaytracingMesh
    * Consumes the mesh invalidation once (cpp:270-278).
    *
    * @implemented
+   * @carbon
    */
   GetAndResetDirtyFlag()
   {
@@ -165,6 +219,7 @@ export class Tr2RaytracingMesh
    * Invalidates the mesh independently of geometry or animation changes (cpp:280-283).
    *
    * @implemented
+   * @carbon
    */
   MarkDirty()
   {
@@ -175,6 +230,7 @@ export class Tr2RaytracingMesh
    * Uses the explicit-index equivalent of Carbon's overloaded GetMeshLod (cpp:285-288).
    *
    * @adapted
+   * @carbon
    */
   GetCurrentLodData()
   {
@@ -185,6 +241,7 @@ export class Tr2RaytracingMesh
    * Selects LOD zero through the JS explicit-index overload (cpp:290-293).
    *
    * @adapted
+   * @carbon
    */
   GetHighestLodData()
   {
@@ -195,6 +252,7 @@ export class Tr2RaytracingMesh
    * Returns the transform allocation offset (cpp:295-298).
    *
    * @implemented
+   * @carbon
    */
   GetTransformOffset()
   {
@@ -205,6 +263,7 @@ export class Tr2RaytracingMesh
    * Returns the assigned skinned buffer (cpp:300-303).
    *
    * @implemented
+   * @carbon
    */
   GetSkinnedVertexBuffer()
   {
@@ -215,6 +274,7 @@ export class Tr2RaytracingMesh
    * Records the externally owned skinned buffer and offset without invalidating geometry (cpp:305-309).
    *
    * @implemented
+   * @carbon
    */
   SetSkinnedVertices(buffer, offset)
   {
@@ -226,6 +286,7 @@ export class Tr2RaytracingMesh
    * Returns the skinned buffer offset (cpp:311-314).
    *
    * @implemented
+   * @carbon
    */
   GetSkinnedVertexOffset()
   {
@@ -236,6 +297,7 @@ export class Tr2RaytracingMesh
    * Returns the selected LOD's allocated vertex buffer (cpp:316-319).
    *
    * @implemented
+   * @carbon
    */
   GetVertexBuffer()
   {
@@ -246,6 +308,7 @@ export class Tr2RaytracingMesh
    * Returns the selected LOD's allocated index buffer (cpp:321-324).
    *
    * @implemented
+   * @carbon
    */
   GetIndexBuffer()
   {

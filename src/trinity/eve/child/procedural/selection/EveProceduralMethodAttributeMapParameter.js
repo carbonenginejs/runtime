@@ -21,6 +21,7 @@ import { EveChildRef } from "../../../../eve/child/EveChildRef.js";
 export class EveProceduralMethodAttributeMapParameter extends IRoot
 {
 
+  /** @carbon */
   _modified = false;
 
   /** m_child (EveChildRefPtr) [READWRITE, PERSIST, NOTIFY] */
@@ -39,6 +40,7 @@ export class EveProceduralMethodAttributeMapParameter extends IRoot
    * lazily create the child ref.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -56,6 +58,7 @@ export class EveProceduralMethodAttributeMapParameter extends IRoot
    * value argument follows the repo's OnModified duck.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(value = null)
@@ -75,6 +78,7 @@ export class EveProceduralMethodAttributeMapParameter extends IRoot
    * Carbon method SetModified (cpp:37-40).
    *
    * @implemented
+   * @carbon
    */
 
   SetModified(isModified)
@@ -86,6 +90,7 @@ export class EveProceduralMethodAttributeMapParameter extends IRoot
    * Carbon method IsModified (cpp:42-45).
    *
    * @implemented
+   * @carbon
    */
 
   IsModified()
@@ -97,6 +102,7 @@ export class EveProceduralMethodAttributeMapParameter extends IRoot
    * Carbon method GetName (cpp:47-50).
    *
    * @implemented
+   * @carbon
    */
 
   GetName()
@@ -108,6 +114,7 @@ export class EveProceduralMethodAttributeMapParameter extends IRoot
    * Carbon method GetChild (cpp:52-55).
    *
    * @implemented
+   * @carbon
    */
 
   GetChild()
@@ -120,6 +127,7 @@ export class EveProceduralMethodAttributeMapParameter extends IRoot
    * one-line bypass-blocker reload delegate.
    *
    * @implemented
+   * @carbon
    */
 
   Load()

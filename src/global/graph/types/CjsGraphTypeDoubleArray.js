@@ -5,15 +5,16 @@ const TOLERANCE = 1e-12;
 /**
  * DOUBLEARRAY members.
  * Modelled on: Be::DOUBLEARRAY (blueexposure/BlueVariable.cpp:779-795)
- * @cjs Float64Array storage. Carbon has no AreEqual for it, and that gap does not apply: it
- * compares as its elements do.
+ *
+ * Float64Array storage. Carbon has no AreEqual for it, and that gap does not apply: it compares as its elements do.
  */
 export class CjsGraphTypeDoubleArray
 {
 
   /**
    * Returns an independent plain array.
-   * @cjs A sized loop: Array.from cost 38% of get on real files.
+   *
+   * A sized loop: Array.from cost 38% of get on real files.
    */
   Get(holder, key)
   {
@@ -29,7 +30,7 @@ export class CjsGraphTypeDoubleArray
     return values;
   }
 
-  /** Writes unless the stored values are unchanged; returns whether it wrote. @cjs */
+  /** Writes unless the stored values are unchanged; returns whether it wrote. */
   Set(holder, key, value, member)
   {
     if (this.IsUnchanged(holder[key], value, member)) return false;
@@ -40,7 +41,8 @@ export class CjsGraphTypeDoubleArray
 
   /**
    * Stores a value with no comparison. Fixed storage is kept; only a missing or resized array allocates.
-   * @cjs Native set writes a typed source, which may overlap storage.
+   *
+   * Native set writes a typed source, which may overlap storage.
    */
   Write(holder, key, value, member)
   {
@@ -62,7 +64,7 @@ export class CjsGraphTypeDoubleArray
     for (let i = 0; i < count; i++) storage[i] = +value[i];
   }
 
-  /** Tests whether two arrays are equal within the element tolerance. @cjs */
+  /** Tests whether two arrays are equal within the element tolerance. */
   IsEqual(a, b)
   {
     const count = a.length;
@@ -76,7 +78,7 @@ export class CjsGraphTypeDoubleArray
     return true;
   }
 
-  /** Tests whether Set has nothing to do. @cjs */
+  /** Tests whether Set has nothing to do. */
   IsUnchanged(stored, value)
   {
     if (stored === null) return false;
@@ -95,7 +97,7 @@ export class CjsGraphTypeDoubleArray
     return true;
   }
 
-  /** Tests whether two arrays are exactly equal: -0 and 0 are one value. @cjs */
+  /** Tests whether two arrays are exactly equal: -0 and 0 are one value. */
   IsExactEqual(a, b)
   {
     const count = a.length;
@@ -110,7 +112,7 @@ export class CjsGraphTypeDoubleArray
     return true;
   }
 
-  /** Tests valid input: a plain or typed array of the member's length, of valid elements. @cjs */
+  /** Tests valid input: a plain or typed array of the member's length, of valid elements. */
   IsValidValue(value, member)
   {
     if (!Array.isArray(value) && !(ArrayBuffer.isView(value) && value.length !== undefined)) return false;

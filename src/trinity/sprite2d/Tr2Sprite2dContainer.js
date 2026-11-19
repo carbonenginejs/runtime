@@ -57,10 +57,13 @@ export class Tr2Sprite2dContainer extends Tr2Sprite2dContainerBase
   @type.boolean
   absoluteCoordinates = false;
 
+  /** @carbon */
   _dirtyFrameCount = 0;
 
+  /** @carbon */
   _cleanFrameCount = 0;
 
+  /** @carbon */
   _cachedDisplayList = null;
 
   /**
@@ -79,6 +82,7 @@ export class Tr2Sprite2dContainer extends Tr2Sprite2dContainerBase
    * Applies Carbon's dirty/clean-frame cache policy before gathering or replaying.
    *
    * @implemented
+   * @carbon
    */
 
   GatherSprites(renderer)
@@ -145,6 +149,7 @@ export class Tr2Sprite2dContainer extends Tr2Sprite2dContainerBase
    * Traverses nested content with translation, depth, opacity and optional clipping.
    *
    * @implemented
+   * @carbon
    */
 
   _GatherSpritesHelper(renderer)
@@ -181,6 +186,7 @@ export class Tr2Sprite2dContainer extends Tr2Sprite2dContainerBase
    * Picks visible children through native bounds, mask and clipping gates.
    *
    * @implemented
+   * @carbon
    */
 
   PickPoint(x, y, renderer)

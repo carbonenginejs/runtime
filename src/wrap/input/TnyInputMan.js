@@ -4,7 +4,6 @@ import { Tr2MainWindow } from "#input/Tr2MainWindow";
 
 /**
  * Approved browser extension: queued shared camera/tool routing over Tr2MainWindow.
- * @cjs
  */
 export class TnyInputMan
 {
@@ -12,63 +11,54 @@ export class TnyInputMan
   /**
    * Input consumers ordered by descending priority.
    * @type {object[]}
-   * @cjs
    */
   _consumers = [];
 
   /**
    * Pending normalized events in delivery order.
    * @type {object[]}
-   * @cjs
    */
   _queue = [];
 
   /**
    * Consumer holding exclusive pointer capture.
    * @type {object|null}
-   * @cjs
    */
   _owner = null;
 
   /**
    * Captured browser pointer identifier, or null.
    * @type {number|null}
-   * @cjs
    */
   _pointer = null;
 
   /**
    * Previous client-space pointer sample for movement deltas.
    * @type {object|null}
-   * @cjs
    */
   _lastPointer = null;
 
   /**
    * Cancellation generation used to reject stale asynchronous input.
    * @type {number}
-   * @cjs
    */
   _generation = 0;
 
   /**
    * Outstanding serialized event drain, or null.
    * @type {Promise<void>|null}
-   * @cjs
    */
   _pumping = null;
 
   /**
    * Borrowed host and owned callback installation.
    * @type {object|null}
-   * @cjs
    */
   _attachment = null;
 
   /**
    * Queue length at which additional non-coalesced pointer moves are dropped.
    * @type {number}
-   * @cjs
    */
   maxQueuedMoves = 256;
 
@@ -82,7 +72,6 @@ export class TnyInputMan
    * @param {Function} [options.getSize] Returns the target's backing width and height.
    * @param {boolean} [options.preventDefault=true] Whether accepted pointer input suppresses browser defaults.
    * @returns {this}
-   * @cjs
    */
   Attach({ target, window: hostWindow = globalThis.window, document: hostDocument = hostWindow?.document,
     mainWindow = null, getSize = () => ({ width: target.width, height: target.height }), preventDefault = true } = {})
@@ -117,7 +106,6 @@ export class TnyInputMan
 
   /**
    * Unregisters only callbacks owned by this manager; borrowed hosts remain attached.
-   * @cjs
    */
   Detach()
   {
@@ -139,7 +127,6 @@ export class TnyInputMan
    * @param {Function|null} [options.update=null] Receives bounded frame deltas in seconds.
    * @param {number} [options.priority=0] Higher priority receives unowned input first.
    * @returns {object}
-   * @cjs
    */
   Register({ handle, cancel, preview = null, update = null, priority = 0 })
   {
@@ -155,7 +142,6 @@ export class TnyInputMan
   /**
    * Cancels capture before removing its consumer.
    * @param {object} consumer Registration handle returned by Register.
-   * @cjs
    */
   Unregister(consumer)
   {
@@ -168,7 +154,6 @@ export class TnyInputMan
   /**
    * Queues normalized host input; only adjacent pointer moves may be coalesced.
    * @param {object} event Normalized input event.
-   * @cjs
    */
   Enqueue(event)
   {
@@ -186,7 +171,6 @@ export class TnyInputMan
    * Drains at the host's chosen frame boundary; asynchronous handle picks serialize input.
    * @param {number} [dt] Elapsed time in seconds.
    * @returns {Promise<void>} Completion of the operation.
-   * @cjs
    */
   Update(dt = 0)
   {
@@ -211,7 +195,6 @@ export class TnyInputMan
   /**
    * Cancels pending and captured interactions synchronously, including an outstanding pick.
    * @param {string} [reason] Cancellation reason passed to consumers.
-   * @cjs
    */
   Cancel(reason = "cancelled")
   {
@@ -229,7 +212,9 @@ export class TnyInputMan
 
   /**
    * Ends this object, once: its OnDestruct, then its destructors.
-   * @cjs Thin public entry; this class does not extend the graph root.
+   *
+   * Thin public entry; this class does not extend the graph root.
+   *
    * @param {*} [options] Handed to OnDestruct unchanged.
    * @returns {boolean} True if it ran; false on a second call.
    */
@@ -241,8 +226,8 @@ export class TnyInputMan
   /**
    * Releases host listeners and all registered consumers.
    *
-   * @cjs Preserves this browser/wrapper owner's existing cleanup through graph lifetime dispatch.
-   * @cjs
+   * Preserves this browser/wrapper owner's existing cleanup through graph lifetime dispatch.
+   *
    * @returns {boolean} True: nothing here refuses.
    */
   OnDestruct()
@@ -256,7 +241,6 @@ export class TnyInputMan
    * The browser default/capture policy is synchronous; scene mutation stays queued.
    * @param {string} type Normalized input event kind.
    * @param {object} event Normalized input event.
-   * @cjs
    */
   _Pointer(type, event)
   {
@@ -300,7 +284,6 @@ export class TnyInputMan
    * Shortcuts only apply to the focused host and never intercept editable controls.
    * @param {string} type Normalized input event kind.
    * @param {object} event Normalized input event.
-   * @cjs
    */
   _Key(type, event)
   {
@@ -332,7 +315,6 @@ export class TnyInputMan
   /**
    * Capture is exclusive; stale asynchronous answers cannot reclaim it after cancellation.
    * @returns {Promise<void>} Completion of the operation.
-   * @cjs
    */
   async _Drain()
   {
@@ -366,14 +348,12 @@ export class TnyInputMan
   /**
    * Stable identity for diagnostics and registration.
    * @type {string}
-   * @cjs
    */
   static className = "TnyInputMan";
 
   /**
    * Input dispatch results; values at CONSUME or above stop propagation.
    * @enum {number}
-   * @cjs
    */
   static Result = { PASS: 0, HANDLED: 1, CONSUME: 2, CAPTURE: 3, RELEASE: 4 };
 

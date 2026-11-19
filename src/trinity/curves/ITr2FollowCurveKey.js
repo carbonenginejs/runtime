@@ -21,6 +21,7 @@ export class ITr2FollowCurveKey extends IRoot
    * @abstract
    * @param {Float32Array} _out Destination vector.
    * @returns {Float32Array} The destination vector.
+   * @carbon
    */
   @be.abstract
   GetValue(out)
@@ -32,6 +33,7 @@ export class ITr2FollowCurveKey extends IRoot
    *
    * @abstract
    * @returns {number} The concrete key value.
+   * @carbon
    */
   @be.abstract
   GetTime()
@@ -43,6 +45,7 @@ export class ITr2FollowCurveKey extends IRoot
    *
    * @abstract
    * @returns {number} The concrete key value.
+   * @carbon
    */
   @be.abstract
   GetInterpolationType()
@@ -55,6 +58,7 @@ export class ITr2FollowCurveKey extends IRoot
    * @abstract
    * @param {Float32Array} _out Destination vector.
    * @returns {Float32Array} The destination vector.
+   * @carbon
    */
   @be.abstract
   GetLeftTangent(out)
@@ -67,6 +71,7 @@ export class ITr2FollowCurveKey extends IRoot
    * @abstract
    * @param {Float32Array} _out Destination vector.
    * @returns {Float32Array} The destination vector.
+   * @carbon
    */
   @be.abstract
   GetRightTangent(out)

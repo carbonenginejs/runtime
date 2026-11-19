@@ -4,7 +4,8 @@ import { CjsGraphTypeObject } from "./CjsGraphTypeObject.js";
 /**
  * IROOT members: an embedded object, or a struct written and read as one.
  * Modelled on: Be::IROOT (blueexposure/BlueVariable.cpp:274-343)
- * @cjs A held object keeps its identity, so a value is read into it.
+ *
+ * A held object keeps its identity, so a value is read into it.
  */
 export class CjsGraphTypeIRoot extends CjsGraphTypeObject
 {
@@ -13,7 +14,8 @@ export class CjsGraphTypeIRoot extends CjsGraphTypeObject
    * Reads values into the embedded object. A null is no change; a member holding nothing
    * gets a new object.
    * Modelled on: Blue::DictReader::ReadIRoot.
-   * @cjs A live object is copied by its values; a _ref fills once every source is read.
+   *
+   * A live object is copied by its values; a _ref fills once every source is read.
    */
   Set(target, key, value, member, options)
   {

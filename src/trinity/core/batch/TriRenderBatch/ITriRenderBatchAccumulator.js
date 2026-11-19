@@ -24,7 +24,11 @@ export class ITriRenderBatchAccumulator
   // Fields in Carbon's member order (TriRenderBatch.h:291-293), with the
   // constructor's init list (TriRenderBatch.h:228-231).
 
-  /** Carbon `m_userData( 0x0 )` (TriRenderBatch.h:229). */
+  /**
+   * Carbon `m_userData( 0x0 )` (TriRenderBatch.h:229).
+   *
+   * @carbon
+   */
   userData = 0;
 
   /**
@@ -36,7 +40,11 @@ export class ITriRenderBatchAccumulator
    */
   rawDataStore = null;
 
-  /** Carbon `m_renderingMode( RM_ANY )` (TriRenderBatch.h:231). */
+  /**
+   * Carbon `m_renderingMode( RM_ANY )` (TriRenderBatch.h:231).
+   *
+   * @carbon
+   */
   renderingMode = RenderingMode.RM_ANY;
 
   // Bind the per-object-data store (from the render context). Carbon's pool
@@ -86,6 +94,7 @@ export class ITriRenderBatchAccumulator
    * but in JS the GC owns lifetime, so this only calls the constructor.
    *
    * @adapted
+   * @carbon
    */
   Allocate(Constructor)
   {
@@ -97,6 +106,7 @@ export class ITriRenderBatchAccumulator
    * accumulator carries.
    *
    * @implemented
+   * @carbon
    */
   SetUserData(userData)
   {
@@ -107,6 +117,7 @@ export class ITriRenderBatchAccumulator
    * Sets the rendering mode that Commit stamps onto every batch collected here.
    *
    * @implemented
+   * @carbon
    */
   SetRenderingMode(mode)
   {
@@ -117,6 +128,7 @@ export class ITriRenderBatchAccumulator
    * The rendering mode stamped onto collected batches.
    *
    * @implemented
+   * @carbon
    */
   GetRenderingMode()
   {
@@ -128,6 +140,7 @@ export class ITriRenderBatchAccumulator
    * shared state.
    *
    * @abstract
+   * @carbon
   */
   @meta.abstract
   Clear()
@@ -139,6 +152,7 @@ export class ITriRenderBatchAccumulator
    * sorting.
    *
    * @abstract
+   * @carbon
   */
   @meta.abstract
   Commit(_batch)
@@ -149,6 +163,7 @@ export class ITriRenderBatchAccumulator
    * Abstract: the GDPR-eligible batch vector.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   GetGdprBatches()
@@ -159,6 +174,7 @@ export class ITriRenderBatchAccumulator
    * Abstract: the plain batch vector.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   GetBatches()
@@ -169,6 +185,7 @@ export class ITriRenderBatchAccumulator
    * Abstract: concrete accumulators sort and group-count the collected batches.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   Finalize()
@@ -179,6 +196,7 @@ export class ITriRenderBatchAccumulator
    * Abstract: total number of collected batches.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   GetBatchCount()
@@ -190,6 +208,7 @@ export class ITriRenderBatchAccumulator
    * order-preserving.
    *
    * @abstract
+   * @carbon
   */
   @meta.abstract
   IsChainedByEffect()
@@ -200,6 +219,7 @@ export class ITriRenderBatchAccumulator
    * Abstract: folds another accumulator's batches into this one.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   TransferFrom(_source)

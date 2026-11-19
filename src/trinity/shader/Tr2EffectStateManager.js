@@ -705,7 +705,6 @@ export class Tr2EffectStateManager
    * webgl2ProgramLinking EFFECT_READ. A refusal known now is reported now; a
    * link still running is polled until it is good or refused.
    *
-   * @cjs
    * @param {object[]} techniques The effect's techniques.
    * @param {string} effectPath The effect, for the report.
    */
@@ -729,8 +728,6 @@ export class Tr2EffectStateManager
   /**
    * Ours: polls the links EFFECT_READ started, without waiting: a good one is
    * dropped, a refused one (no longer valid) is reported.
-   *
-   * @cjs
    */
   static _PollPendingLinks()
   {
@@ -761,7 +758,6 @@ export class Tr2EffectStateManager
    * already logged why; this names the effect, as Carbon's failed read does
    * (Tr2EffectDescription.cpp:651-656).
    *
-   * @cjs
    * @param {string} effectPath The effect.
    */
   static _ReportRefusedLink(effectPath)
@@ -1459,7 +1455,9 @@ export class Tr2EffectStateManager
 
   /**
    * Ends this object, once: its C++ destruction, level by level.
-   * @cjs Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
+   *
+   * Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
+   *
    * @param {*} [options] Handed to an OnDestruct, where a class below this one has one.
    * @returns {boolean} True if it ran; false on a second call.
    */

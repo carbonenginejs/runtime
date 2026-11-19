@@ -45,7 +45,7 @@ export class VarEntry
   /**
    * The member's JavaScript key.
    *
-   * @cjs Stands in for mOffset: a JavaScript member is found by its key, not a byte offset.
+   * Stands in for mOffset: a JavaScript member is found by its key, not a byte offset.
    */
   key = "";
 
@@ -53,7 +53,8 @@ export class VarEntry
    * Whose row this is, a `ClassInfo.Origin` value: BLUE when Carbon's exposure macro wrote it,
    * BLUE_IMPOSTER when ours (`meta.map*`) did. CJS on an unexposed typed member. Null until its declaration assigns an origin.
    *
-   * @cjs Carbon's table holds only Carbon's rows.
+   * Carbon's table holds only Carbon's rows.
+   *
    * @type {string|null}
    */
   origin = null;
@@ -84,35 +85,36 @@ export class VarEntry
   /**
    * The element of an array member this row names, or -1 for the whole member.
    *
-   * @cjs Carbon's row is a byte offset, so an element is just another offset.
+   * Carbon's row is a byte offset, so an element is just another offset.
    */
   index = -1;
 
   /**
    * Whether an integer member is signed.
    *
-   * @cjs Carbon reads the sign from the C++ member type (IRootReader.cpp:131-139).
+   * Carbon reads the sign from the C++ member type (IRootReader.cpp:131-139).
    */
   signed = false;
 
   /**
    * Whether a null item stays in the member's collection.
    *
-   * @cjs Ours only: Carbon always drops a null list item (BlackReader.cpp:498-503).
+   * Ours only: Carbon always drops a null list item (BlackReader.cpp:498-503).
    */
   keepsNulls = false;
 
   /**
    * A structure list's item class, or its registered name, or null.
    *
-   * @cjs Carbon's list object answers GetStructureDefinition() itself (BlackReader.cpp:547).
+   * Carbon's list object answers GetStructureDefinition() itself (BlackReader.cpp:547).
    */
   structClass = null;
 
   /**
    * Whether the row is an attribute or a property.
    *
-   * @cjs Carbon tells them apart by mGetProperty and mSetProperty; the graph's tables ask before either is set.
+   * Carbon tells them apart by mGetProperty and mSetProperty; the graph's tables ask before either is set.
+   *
    * @type {"attribute"|"property"}
    */
   role = "attribute";
@@ -120,7 +122,8 @@ export class VarEntry
   /**
    * The graph handler for the member's storage kind, or null on a row no value operation reads.
    *
-   * @cjs Carbon's readers switch on mType; a handler is that switch's case, found once.
+   * Carbon's readers switch on mType; a handler is that switch's case, found once.
+   *
    * @type {object|null}
    */
   handler = null;
@@ -128,7 +131,8 @@ export class VarEntry
   /**
    * Whether a value operation may assign the value with no handler call.
    *
-   * @cjs A JavaScript primitive needs no copy; Carbon copies mSize bytes either way.
+   * A JavaScript primitive needs no copy; Carbon copies mSize bytes either way.
+   *
    * @type {boolean}
    */
   direct = false;
@@ -137,7 +141,8 @@ export class VarEntry
    * An array member's element count, 0 for any length. Carbon's GetFloatArraySize, GetDoubleArraySize and
    * GetIntArraySize read it.
    *
-   * @cjs Carbon divides mSize; a JavaScript member has no byte size.
+   * Carbon divides mSize; a JavaScript member has no byte size.
+   *
    * @type {number}
    */
   length = 0;
@@ -145,7 +150,8 @@ export class VarEntry
   /**
    * An integer member's width in bits.
    *
-   * @cjs Carbon has mSize.
+   * Carbon has mSize.
+   *
    * @type {number}
    */
   bits = 0;
@@ -153,7 +159,8 @@ export class VarEntry
   /**
    * The typed-array class an array member stores, or null.
    *
-   * @cjs Carbon's member is a C++ array of a known element type.
+   * Carbon's member is a C++ array of a known element type.
+   *
    * @type {Function|null}
    */
   ctor = null;
@@ -161,7 +168,8 @@ export class VarEntry
   /**
    * A check a value must pass, or null.
    *
-   * @cjs C++ refuses a wrongly typed value at compile time; a JavaScript member takes anything.
+   * C++ refuses a wrongly typed value at compile time; a JavaScript member takes anything.
+   *
    * @type {((value: *) => boolean)|null}
    */
   check = null;
@@ -169,7 +177,8 @@ export class VarEntry
   /**
    * The compiled row for the items of a values list or of a ported std::vector (values or objects), or null.
    *
-   * @cjs Carbon's list knows its own item type.
+   * Carbon's list knows its own item type.
+   *
    * @type {VarEntry|null}
    */
   item = null;
@@ -177,7 +186,8 @@ export class VarEntry
   /**
    * The member's Be::EDITFLAGS with ours merged in, and the graph's own bits (GraphMemberFlags).
    *
-   * @cjs `editFlags` above keeps what Carbon's macro wrote.
+   * `editFlags` above keeps what Carbon's macro wrote.
+   *
    * @type {number}
    */
   flags = 0;
@@ -185,7 +195,8 @@ export class VarEntry
   /**
    * Anything rare the member's definition carries, or null.
    *
-   * @cjs Ours only: a slot, so a rare fact does not widen every row.
+   * Ours only: a slot, so a rare fact does not widen every row.
+   *
    * @type {object|null}
    */
   options = null;
@@ -193,7 +204,8 @@ export class VarEntry
   /**
    * How the member holds another object: "embed", "ref", "refWeak", "weak", or null for a value.
    *
-   * @cjs Carbon reads it from the member's C++ type: a value member, a smart pointer or a weak one.
+   * Carbon reads it from the member's C++ type: a value member, a smart pointer or a weak one.
+   *
    * @type {string|null}
    */
   edgeKind = null;
@@ -203,7 +215,8 @@ export class VarEntry
    * holds none. The schema's compile writes it and the graph's writes it again; null only on a row neither
    * compiled.
    *
-   * @cjs Carbon's row has one mIID; ours may accept several.
+   * Carbon's row has one mIID; ours may accept several.
+   *
    * @type {string[]|null}
    */
   edgeType = null;
@@ -214,8 +227,8 @@ export class VarEntry
    * graph's compile writes it again when it compiles the row, which it does last. For every persisted row the two
    * agree (graph-definitions-match-black.test.js).
    *
-   * @cjs Carbon casts the live member to find out (IRootReader.cpp:161-188); a plain JavaScript array cannot be
-   * cast, so the row says.
+   * Carbon casts the live member to find out (IRootReader.cpp:161-188); a plain JavaScript array cannot be cast, so the row says.
+   *
    * @type {string|null}
    */
   collection = null;
@@ -223,7 +236,8 @@ export class VarEntry
   /**
    * The class record that declares this row; null on an item row.
    *
-   * @cjs Carbon's row sits in its class's own table and needs no pointer back.
+   * Carbon's row sits in its class's own table and needs no pointer back.
+   *
    * @type {import("./ClassInfo.js").ClassInfo|null}
    */
   owner = null;
@@ -248,7 +262,6 @@ export class VarEntry
   /**
    * Whether `mEditFlags` has NOTIFY.
    *
-   * @cjs
    * @returns {boolean} True when it has.
    */
   get notify()
@@ -259,7 +272,6 @@ export class VarEntry
   /**
    * Whether an accessor takes the value.
    *
-   * @cjs
    * @returns {boolean} True when the row has a getter or a setter.
    */
   get isProperty()
@@ -304,7 +316,6 @@ export class VarEntry
    * The classes in `edgeType`; only an explicitly untyped edge returns an empty list.
    * Resolve names on each access so declarations can precede registration and observe removal or replacement.
    *
-   * @cjs
    * @returns {Function[]} The declared classes.
    * @throws {TypeError} When a declared edge type is not registered at access time.
    */
@@ -324,7 +335,6 @@ export class VarEntry
    * A structure list's layout: the item class's `meta.struct` record, each
    * field as an entry the handlers read as a member, or null.
    *
-   * @cjs
    * @returns {{size: number, boundaries: number[], Item: Function, fields: object[], definition: object}|null} The layout.
    * @throws {TypeError} When the item class is unregistered or declares no structure.
    */
@@ -363,7 +373,6 @@ export class VarEntry
   /**
    * Ours: the rows, once resolved.
    *
-   * @cjs
    * @type {Array<Array<*>>|null}
    */
   _chooserTable = null;
@@ -371,7 +380,6 @@ export class VarEntry
   /**
    * Ours: where the rows come from until first read: given entries, or an enum by name.
    *
-   * @cjs
    * @type {{entries: (object[]|null), enumType: (string|null), required: boolean}|null}
    */
   _chooserSource = null;
@@ -379,7 +387,6 @@ export class VarEntry
   /**
    * Ours: records where `chooserTable` comes from, resolved on its first read.
    *
-   * @cjs
    * @param {object[]|null} entries The chooser's `{ name, value, description }` entries, when declared inline.
    * @param {string|null} enumType Otherwise the registered enum that supplies them.
    * @param {boolean} required Whether that enum must register a chooser.
@@ -392,7 +399,6 @@ export class VarEntry
   /**
    * Ours: the schema's lookup of an enum's chooser entries by name. Null until the schema loads.
    *
-   * @cjs
    * @type {((enumType: string, required: boolean) => (object[]|null))|null}
    */
   static chooserResolver = null;
@@ -414,7 +420,6 @@ export class VarEntry
   /**
    * Ours: the registered name, which minification cannot change.
    *
-   * @cjs
    * @implemented
    */
   static className = "VarEntry";

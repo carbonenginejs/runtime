@@ -12,15 +12,27 @@ import { vec3 } from "#math/vec3";
 export class SplineTunnelPoint
 {
 
-  /** accelerationMultiplier (float) */
+  /**
+   * accelerationMultiplier (float)
+   *
+   * @carbon
+   */
   @type.float32
   accelerationMultiplier = 1;
 
-  /** pos (Vector3) */
+  /**
+   * pos (Vector3)
+   *
+   * @carbon
+   */
   @type.vec3
   pos = vec3.create();
 
-  /** rot (Vector3) */
+  /**
+   * rot (Vector3)
+   *
+   * @carbon
+   */
   @type.vec3
   rot = vec3.create();
 
@@ -31,6 +43,7 @@ export class SplineTunnelPoint
    * @renamed operator==
    * @param {SplineTunnelPoint} other
    * @returns {boolean}
+   * @carbon
    */
   Equals(other)
   {

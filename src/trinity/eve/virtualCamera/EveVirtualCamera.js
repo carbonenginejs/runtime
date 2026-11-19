@@ -189,6 +189,7 @@ export class EveVirtualCamera extends IRoot
    * of interest.
    *
    * @adapted
+   * @carbon
    */
 
   GetViewDirection(out)
@@ -201,6 +202,7 @@ export class EveVirtualCamera extends IRoot
    * interest.
    *
    * @adapted
+   * @carbon
    */
 
   GetForwardDirection(out)
@@ -214,6 +216,7 @@ export class EveVirtualCamera extends IRoot
    * is authored in degrees.
    *
    * @adapted
+   * @carbon
    */
 
   GetUpDirection(out)
@@ -229,6 +232,7 @@ export class EveVirtualCamera extends IRoot
    * Returns the normalized cross product of the forward and up directions.
    *
    * @adapted
+   * @carbon
    */
 
   GetRightDirection(out)
@@ -244,6 +248,7 @@ export class EveVirtualCamera extends IRoot
    * channel keeps whatever was set externally.
    *
    * @adapted
+   * @carbon
    */
 
   Update(deltaTime)
@@ -314,6 +319,7 @@ export class EveVirtualCamera extends IRoot
    * Rewinds the local timeline to zero, leaving the running state alone.
    *
    * @implemented
+   * @carbon
    */
 
   Reset()
@@ -356,6 +362,7 @@ export class EveVirtualCamera extends IRoot
    * camera, leaving behaviours, name and timeline untouched.
    *
    * @implemented
+   * @carbon
    */
 
   CopyTransform(source)
@@ -384,6 +391,7 @@ export class EveVirtualCamera extends IRoot
    * Returns the camera name used to look it up in the camera system.
    *
    * @implemented
+   * @carbon
    */
 
   GetName()
@@ -395,6 +403,7 @@ export class EveVirtualCamera extends IRoot
    * Sets the camera name, coercing the argument to a string.
    *
    * @implemented
+   * @carbon
    */
 
   SetName(name)
@@ -407,6 +416,7 @@ export class EveVirtualCamera extends IRoot
    * time by to get their normalized curve time.
    *
    * @implemented
+   * @carbon
    */
 
   GetAnimationTimelineLength()
@@ -419,6 +429,7 @@ export class EveVirtualCamera extends IRoot
    * their normalized time as zero.
    *
    * @implemented
+   * @carbon
    */
 
   SetAnimationTimelineLength(value)
@@ -430,6 +441,7 @@ export class EveVirtualCamera extends IRoot
    * Returns the vertical field of view in radians.
    *
    * @implemented
+   * @carbon
    */
 
   GetFov()
@@ -442,6 +454,7 @@ export class EveVirtualCamera extends IRoot
    * overwrite it on the next update.
    *
    * @implemented
+   * @carbon
    */
 
   SetFov(value)
@@ -453,6 +466,7 @@ export class EveVirtualCamera extends IRoot
    * Returns the roll about the view axis in degrees.
    *
    * @implemented
+   * @carbon
    */
 
   GetRoll()
@@ -465,6 +479,7 @@ export class EveVirtualCamera extends IRoot
    * on the next update.
    *
    * @implemented
+   * @carbon
    */
 
   SetRoll(value)
@@ -476,6 +491,7 @@ export class EveVirtualCamera extends IRoot
    * Copies the world-space camera position into out.
    *
    * @adapted
+   * @carbon
    */
 
   GetPosition(out)
@@ -488,6 +504,7 @@ export class EveVirtualCamera extends IRoot
    * the backing vector.
    *
    * @adapted
+   * @carbon
    */
 
   SetPosition(value)
@@ -499,6 +516,7 @@ export class EveVirtualCamera extends IRoot
    * Copies the world-space point the camera looks at into out.
    *
    * @adapted
+   * @carbon
    */
 
   GetPointOfInterest(out)
@@ -511,6 +529,7 @@ export class EveVirtualCamera extends IRoot
    * of the backing vector.
    *
    * @adapted
+   * @carbon
    */
 
   SetPointOfInterest(value)
@@ -523,6 +542,7 @@ export class EveVirtualCamera extends IRoot
    * camera position, starting from the position anchor centre.
    *
    * @implemented
+   * @carbon
    */
 
   AddPositionBehaviour(behaviour)
@@ -535,6 +555,7 @@ export class EveVirtualCamera extends IRoot
    * point of interest, starting from the point-of-interest anchor centre.
    *
    * @implemented
+   * @carbon
    */
 
   AddPointOfInterestBehaviour(behaviour)
@@ -547,6 +568,7 @@ export class EveVirtualCamera extends IRoot
    * of view, which restarts from 1 radian each update.
    *
    * @implemented
+   * @carbon
    */
 
   AddFOVBehaviour(behaviour)
@@ -559,6 +581,7 @@ export class EveVirtualCamera extends IRoot
    * which restarts from 0 degrees each update.
    *
    * @implemented
+   * @carbon
    */
 
   AddRollBehaviour(behaviour)
@@ -650,6 +673,7 @@ export class EveVirtualCamera extends IRoot
    * @notImplemented
    * @param {Tr2DebugRendererOptions} options Debug options to fill.
    * @throws {Error} Always.
+   * @carbon
    */
   GetDebugOptions(options)
   {
@@ -662,6 +686,7 @@ export class EveVirtualCamera extends IRoot
    * @notImplemented
    * @param {ITr2DebugRenderer2} renderer Debug renderer to draw into.
    * @throws {Error} Always.
+   * @carbon
    */
   RenderDebugInfo(renderer)
   {

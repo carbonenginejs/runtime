@@ -65,6 +65,7 @@ export class Tr2VideoAdapters
      *
      * @adapted
      * @renamed RefreshData
+     * @carbon
      */
     async Refresh(options = {})
     {

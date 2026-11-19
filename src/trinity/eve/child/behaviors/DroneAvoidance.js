@@ -68,8 +68,10 @@ export class DroneAvoidance extends IRoot
   framesBetweenUpdates = 3;
 
   // Carbon m_frameCounter/m_lastPullForces runtime state.
+  /** @carbon */
   _frameCounter = 0;
 
+  /** @carbon */
   _lastPullForces = [];
 
   _returnForces = [];
@@ -78,6 +80,7 @@ export class DroneAvoidance extends IRoot
    * Carbon DroneAvoidance::GetProcessPriority (cpp:22-25).
    *
    * @implemented
+   * @carbon
    */
 
   GetProcessPriority()
@@ -99,6 +102,7 @@ export class DroneAvoidance extends IRoot
    * @param {Object} _system - owning EveChildBehaviorSystem
    * @param {Array} dronesInSearchRadius - per-agent neighbour lists
    * @returns {Array} debug force pairs when group.collectForces is on
+   * @carbon
    */
 
   CalculateBehavior(agents, _scratchData, _deltaTime, group, _system, dronesInSearchRadius)
@@ -221,6 +225,7 @@ export class DroneAvoidance extends IRoot
    * Carbon DroneAvoidance::GetBehaviorSearchRadius (cpp:132-144).
    *
    * @implemented
+   * @carbon
    */
 
   GetBehaviorSearchRadius()
@@ -239,6 +244,7 @@ export class DroneAvoidance extends IRoot
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -255,6 +261,7 @@ export class DroneAvoidance extends IRoot
    * @param {ITr2DebugRenderer2} renderer
    * @param {Array} agents DroneAgent records.
    * @param {mat4} parentWorldLocation Places the agents in world space.
+   * @carbon
    */
 
   RenderDebugInfo(renderer, agents, parentWorldLocation)

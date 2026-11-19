@@ -15,11 +15,19 @@ import { Tr2MaterialStageInput } from "./Tr2MaterialStageInput.js";
 export class Tr2EffectLibraryParameters
 {
 
-  /** m_localInput (Tr2MaterialStageInput) */
+  /**
+   * m_localInput (Tr2MaterialStageInput)
+   *
+   * @carbon
+   */
   @type.object.embed("Tr2MaterialStageInput")
   localInput = new Tr2MaterialStageInput();
 
-  /** m_globalInput (Tr2MaterialStageInput) */
+  /**
+   * m_globalInput (Tr2MaterialStageInput)
+   *
+   * @carbon
+   */
   @type.object.embed("Tr2MaterialStageInput")
   globalInput = new Tr2MaterialStageInput();
 
@@ -34,15 +42,27 @@ export class Tr2EffectLibraryParameters
    */
   globalResourceSet = new Tr2ResourceSetAL();
 
-  /** m_reroutedParameters (std::vector<ITriReroutable*>) */
+  /**
+   * m_reroutedParameters (std::vector<ITriReroutable*>)
+   *
+   * @carbon
+   */
   @type.object.weak.array("ITriReroutable")
   reroutedParameters = [];
 
-  /** m_usedResources (std::vector<ITr2EffectValuePtr>) */
+  /**
+   * m_usedResources (std::vector<ITr2EffectValuePtr>)
+   *
+   * @carbon
+   */
   @type.object.ref.array("ITr2EffectValue")
   usedResources = [];
 
-  /** m_usedTextures (Tr2BindlessResourcesAL) */
+  /**
+   * m_usedTextures (Tr2BindlessResourcesAL)
+   *
+   * @carbon
+   */
   usedTextures = null;
 
   /** m_globalResourceSetDirty (bool) */
@@ -52,6 +72,8 @@ export class Tr2EffectLibraryParameters
   /**
    * m_usedTexturesDirty (bool). Carbon leaves it unset: the constructor
    * (Shader/Tr2Material.cpp:99) initializes only globalResourceSetDirty.
+   *
+   * @carbon
    */
   @type.boolean
   usedTexturesDirty = false;
@@ -77,6 +99,7 @@ export class Tr2EffectLibraryParameters
    * Records a resource this library binds and marks the used-texture list stale.
    *
    * @implemented
+   * @carbon
    */
   AddUsedResource(resource)
   {
@@ -89,6 +112,7 @@ export class Tr2EffectLibraryParameters
    * library's storage.
    *
    * @implemented
+   * @carbon
    */
   AddReroutable(reroutable)
   {

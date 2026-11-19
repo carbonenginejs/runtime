@@ -101,6 +101,7 @@ export class SpawnDrones extends IRoot
    *
    * @adapted
    * @param {Object} group - owning BehaviorGroup
+   * @carbon
    */
 
   UpdateGrid(group)
@@ -180,6 +181,7 @@ export class SpawnDrones extends IRoot
    * @param {Object} _system - owning EveChildBehaviorSystem
    * @param {Array} _dronesInSearchRadius - unused
    * @returns {Array} empty (as Carbon)
+   * @carbon
    */
 
   CalculateBehavior(_agents, _scratchData, deltaTime, group, _system, _dronesInSearchRadius)

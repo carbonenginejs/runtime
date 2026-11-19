@@ -95,6 +95,7 @@ export class EveSpriteLineSetItem extends IRoot
    * centred on the run covering its full spaced length.
    *
    * @adapted
+   * @carbon
    */
 
   GetBounds(out)
@@ -115,6 +116,7 @@ export class EveSpriteLineSetItem extends IRoot
    * The parent bone this sprite run rides.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoneIndex()
@@ -128,6 +130,7 @@ export class EveSpriteLineSetItem extends IRoot
    * X axis for a line - as freshly allocated vectors.
    *
    * @adapted
+   * @carbon
    */
 
   GetPositions()

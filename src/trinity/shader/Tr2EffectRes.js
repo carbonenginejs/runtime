@@ -49,7 +49,6 @@ export class Tr2EffectRes extends BlueAsyncRes
    * Our LOADING adapter passes bytes unchanged; DoLoad retains the reader to
    * decode permutation bodies on demand. Pre-decoding here loses that lifetime.
    *
-   * @cjs
    * @adapted
    * @param {Uint8Array|ArrayBuffer} bytes Compiled effect container.
    * @returns {Uint8Array|ArrayBuffer} The same bytes.
@@ -61,6 +60,7 @@ export class Tr2EffectRes extends BlueAsyncRes
 
 
 
+  /** @carbon */
   _shaders = new Map();
 
   _reader = null;
@@ -83,6 +83,7 @@ export class Tr2EffectRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {number} Native LoadingResult.
+   * @carbon
    */
   _DoLoad()
   {
@@ -146,6 +147,7 @@ export class Tr2EffectRes extends BlueAsyncRes
    * @param {Array<object>|Map<string,string>} options Local name/value choices.
    * @param {number|null} count Number of local entries to consider.
    * @returns {Tr2Shader|null} Selected device-free shader reflection.
+   * @carbon
    */
   GetShader(options = [], count = null)
   {
@@ -247,7 +249,6 @@ export class Tr2EffectRes extends BlueAsyncRes
    * Adapted: Carbon selects compiled bodies through GetShader; CarbonEngineJS exposes exact
    * package-index hydration for deterministic package consumers and tests.
    *
-   * @cjs
    * @implemented
    * @param {number} index Exact non-negative permutation index.
    * @returns {Tr2Shader|null} The shader, or null when the index is past the end.
@@ -435,7 +436,6 @@ export class Tr2EffectRes extends BlueAsyncRes
    * The option values a permutation index selects - `GetShader`'s mixed radix,
    * first axis least significant, run backwards.
    *
-   * @cjs
    * @implemented
    * @param {number} index Permutation index.
    * @returns {Array<{name: string, value: string}>}
@@ -483,6 +483,7 @@ export class Tr2EffectRes extends BlueAsyncRes
    *
    * @adapted
    * @param {number} [storage] Native storage mask.
+   * @carbon
    */
   ReleaseResources(storage = TriStorageFlags.TRISTORAGE_ALL)
   {
@@ -551,6 +552,7 @@ export class Tr2EffectRes extends BlueAsyncRes
    *   lives in trinity and the resource layer cannot import it; this layer has no
    *   device to reset, so it answers true.
    * @returns {boolean} Always true.
+   * @carbon
    */
   _DoPrepare()
   {
@@ -570,6 +572,7 @@ export class Tr2EffectRes extends BlueAsyncRes
    *
    * @notImplemented
    * @returns {boolean} Never returns.
+   * @carbon
    */
   _OnPrepareResources()
   {
@@ -582,6 +585,7 @@ export class Tr2EffectRes extends BlueAsyncRes
    *
    * @adapted Carbon fills a `std::string&` output; the description is the return value.
    * @returns {string} The description.
+   * @carbon
    */
   GetDescription()
   {

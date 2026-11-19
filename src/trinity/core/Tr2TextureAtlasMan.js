@@ -32,6 +32,7 @@ export class Tr2TextureAtlasMan extends IRoot
    * @implemented
    * @param {number} fmt A `PixelFormat` value.
    * @returns {Tr2TextureAtlas|null} The atlas, or null.
+   * @carbon
    */
   FindAtlas(fmt)
   {
@@ -103,6 +104,7 @@ export class Tr2TextureAtlasMan extends IRoot
    * @param {number} width Atlas width.
    * @param {number} height Atlas height.
    * @returns {void}
+   * @carbon
    */
   _AddAtlasWrap(fmt, width, height)
   {
@@ -117,6 +119,7 @@ export class Tr2TextureAtlasMan extends IRoot
    * @implemented
    * @param {number} fmt A `PixelFormat` value.
    * @returns {void}
+   * @carbon
    */
   _RemoveAtlasWrap(fmt)
   {

@@ -15,6 +15,7 @@ export class IEveDistributionModifier extends IRoot
    * Applies this modifier to one distribution placement.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   ProcessDistributionModifier(_placement, _context)
@@ -26,6 +27,7 @@ export class IEveDistributionModifier extends IRoot
    * Carbon declaration: IEveDistributionModifier::AffectsTransform (trinity/trinity/Eve/SpaceObject/Utils/EveDistributionMethods/DistributionAttributeModifiers/IEveDistributionModifier.h:58).
    *
    * @implemented
+   * @carbon
    */
   AffectsTransform()
   {

@@ -35,16 +35,30 @@ const AVATAR_RESOURCE_UNLOADING_TIME_THRESHOLD = 10.0;
 @meta.define("Tr2SkinnedObjectLod")
 export class Tr2SkinnedObjectLod
 {
-  /** `m_highDetailProxy` (IBlueObjectProxyPtr). @type {import("#blue").IBlueObjectProxy|null} */
+  /**
+   * `m_highDetailProxy` (IBlueObjectProxyPtr). @type {import("#blue").IBlueObjectProxy|null}
+   *
+   * @carbon
+   */
   highDetailProxy = null;
 
-  /** `m_lowDetailProxy` (IBlueObjectProxyPtr). @type {import("#blue").IBlueObjectProxy|null} */
+  /**
+   * `m_lowDetailProxy` (IBlueObjectProxyPtr). @type {import("#blue").IBlueObjectProxy|null}
+   *
+   * @carbon
+   */
   lowDetailProxy = null;
 
-  /** `m_mediumDetailProxy` (IBlueObjectProxyPtr). @type {import("#blue").IBlueObjectProxy|null} */
+  /**
+   * `m_mediumDetailProxy` (IBlueObjectProxyPtr). @type {import("#blue").IBlueObjectProxy|null}
+   *
+   * @carbon
+   */
   mediumDetailProxy = null;
 
+  /** @carbon */
   _allowLodSelection = false;
+  /** @carbon */
   _currentLod = -1;
 
   /**
@@ -52,6 +66,7 @@ export class Tr2SkinnedObjectLod
    * changes.
    *
    * @implemented
+   * @carbon
    */
   OnModified(value)
   {
@@ -68,6 +83,7 @@ export class Tr2SkinnedObjectLod
    * Enables whole-model selection whenever at least one detail proxy is present.
    *
    * @implemented
+   * @carbon
    */
   PopulateLods()
   {
@@ -83,6 +99,7 @@ export class Tr2SkinnedObjectLod
    * pixel diameter.
    *
    * @implemented
+   * @carbon
    */
   SetLOD(_frustum, estimatedPixelDiameter)
   {
@@ -158,6 +175,7 @@ export class Tr2SkinnedObjectLod
    *   as it is.
    * @param {import("./Tr2SkinnedModel.js").Tr2SkinnedModel|null} model The model.
    * @returns {void}
+   * @carbon
    */
   SetHighDetailModel(model)
   {
@@ -184,6 +202,7 @@ export class Tr2SkinnedObjectLod
    * @adapted as SetHighDetailModel, the model is its own raw root.
    * @param {import("./Tr2SkinnedModel.js").Tr2SkinnedModel|null} model The model.
    * @returns {void}
+   * @carbon
    */
   SetMediumDetailModel(model)
   {
@@ -210,6 +229,7 @@ export class Tr2SkinnedObjectLod
    * @adapted as SetHighDetailModel, the model is its own raw root.
    * @param {import("./Tr2SkinnedModel.js").Tr2SkinnedModel|null} model The model.
    * @returns {void}
+   * @carbon
    */
   SetLowDetailModel(model)
   {
@@ -240,6 +260,7 @@ export class Tr2SkinnedObjectLod
    * @param {number} deltaTime Frame length in Blue ticks.
    * @returns {boolean} Always false, as the maintained native implementation
    *   returns, despite the older header comment describing a possible true result.
+   * @carbon
    */
   UnloadLodIfNeeded(time, deltaTime)
   {
@@ -272,6 +293,7 @@ export class Tr2SkinnedObjectLod
    * capability queries.
    *
    * @implemented
+   * @carbon
    */
   SetCurrentLod(lod)
   {
@@ -282,6 +304,7 @@ export class Tr2SkinnedObjectLod
    * Returns the selected whole-model detail index, or -1 before selection.
    *
    * @implemented
+   * @carbon
    */
   GetCurrentLod()
   {
@@ -292,6 +315,7 @@ export class Tr2SkinnedObjectLod
    * Reports whether at least one detail proxy permits whole-model selection.
    *
    * @implemented
+   * @carbon
    */
   HaveLodSetup()
   {
@@ -302,6 +326,7 @@ export class Tr2SkinnedObjectLod
    * Allows shadow casting without selection or only for the high-detail model.
    *
    * @implemented
+   * @carbon
    */
   IsCastingShadow()
   {
@@ -313,6 +338,7 @@ export class Tr2SkinnedObjectLod
    * index is within the requested maximum.
    *
    * @implemented
+   * @carbon
    */
   IsSimulatingCloth(maxClothLod)
   {
@@ -327,6 +353,7 @@ export class Tr2SkinnedObjectLod
    *   own root, so the model is passed as it is.
    * @param {import("./Tr2SkinnedModel.js").Tr2SkinnedModel|null} model The changed model.
    * @returns {void}
+   * @carbon
    */
   OnModelChanged(model)
   {

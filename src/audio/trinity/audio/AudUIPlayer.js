@@ -61,6 +61,7 @@ export class AudUIPlayer extends AudEmitter
    * The UI player has no world placement. Source: AudUIPlayer.cpp:20-23 (commit 2756050).
    *
    * @implemented
+   * @carbon
    */
 
   HasUsableWorldPosition()
@@ -141,6 +142,7 @@ export class AudUIPlayer extends AudEmitter
    *   (audio/src/AudUIPlayer.cpp:100-133).
    * @param {number} playingID Completed event identifier.
    * @returns {void}
+   * @carbon
    */
 
   EventFinishedCallback(playingID)

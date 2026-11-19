@@ -41,12 +41,14 @@ export class TriFloatArrayParameter extends ITriEffectParameter
   @type.string
   name = "";
 
+  /** @carbon */
   _cachedEffect = null;
 
   /**
    * The shader constant-array name these rows bind to.
    *
    * @implemented
+   * @carbon
    */
 
   GetParameterName()
@@ -58,6 +60,7 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    * Content hash: each row's vec4 bytes, then name.
    *
    * @adapted
+   * @carbon
    */
 
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -73,6 +76,7 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    * Nothing to resolve - the rows are authored data; returns true.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -85,6 +89,7 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    * field changes.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(_options = {})
@@ -98,6 +103,7 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    * no GPU handle is bound.
    *
    * @adapted
+   * @carbon
    */
 
   RebuildEffectHandles(effectRes)
@@ -115,6 +121,7 @@ export class TriFloatArrayParameter extends ITriEffectParameter
    * @adapted
    * @param size byte budget in the destination, four bytes per float
    * Carbon declaration: TriFloatArrayParameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/TriFloatArrayParameter.h:56).
+   * @carbon
    */
   CopyValueToEffect(_inputType, out, size = Number.POSITIVE_INFINITY)
   {

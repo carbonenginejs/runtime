@@ -11,19 +11,34 @@
  */
 export class CcpLogChannel_t
 {
-    /** @type {number} Native channel initialization flag. */
+    /**
+     * @type {number} Native channel initialization flag.
+     * @carbon
+     */
     oktocall = 1;
 
-    /** @type {string} Native module name, such as "trinity". */
+    /**
+     * @type {string} Native module name, such as "trinity".
+     * @carbon
+     */
     facility = "";
 
-    /** @type {string} Channel description, usually "Main". */
+    /**
+     * @type {string} Channel description, usually "Main".
+     * @carbon
+     */
     object = "";
 
-    /** @type {number} Host-assigned channel buffer index. */
+    /**
+     * @type {number} Host-assigned channel buffer index.
+     * @carbon
+     */
     channel = 0;
 
-    /** @type {number} Host-assigned source identifier. */
+    /**
+     * @type {number} Host-assigned source identifier.
+     * @carbon
+     */
     source = 0;
 
     /**

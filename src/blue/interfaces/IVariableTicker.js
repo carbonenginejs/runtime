@@ -20,6 +20,7 @@ export class IVariableTicker
    * @param {number} _timestamp Time since the client started, in 100ns ticks.
    * @param {number} _deltaTSec Seconds elapsed since the previous pump cycle.
    * @param {*} _cookie Whatever the registrant passed when it registered.
+   * @carbon
    */
   OnTick(_timestamp, _deltaTSec, _cookie) {}
 }

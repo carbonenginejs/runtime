@@ -13,9 +13,11 @@ import { type } from "#schema";
 @meta.define("LocatorData")
 export class LocatorData
 {
+  /** @carbon */
   @type.vec3
   position = vec3.create();
 
+  /** @carbon */
   @type.quat
   direction = quat.create();
 }

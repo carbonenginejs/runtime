@@ -16,6 +16,7 @@ export class IEveReferencePoint extends IRoot
    * Writes the world reference point for the requested time.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetReferencePoint(_time, _out)

@@ -192,7 +192,8 @@ export class CjsPaperDollComposition
     }
 
     /**
-     * @cjs Thin public entry; this plain helper has no Blue schema or graph value exposure.
+     * Thin public entry; this plain helper has no Blue schema or graph value exposure.
+     *
      * @returns {boolean} True if it ran; false on a second call.
      */
     Destruct()
@@ -202,8 +203,10 @@ export class CjsPaperDollComposition
 
     /**
      * Releases the compositor and everything it made.
+     *
+     * Existing paper-doll composition ownership, with no native counterpart.
+     *
      * @returns {boolean} True: nothing here refuses.
-     * @cjs Existing paper-doll composition ownership, with no native counterpart.
      */
     OnDestruct()
     {

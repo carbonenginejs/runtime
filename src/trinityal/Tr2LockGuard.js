@@ -39,7 +39,6 @@ export class Tr2LockGuard
   /**
    * Registered name; `constructor.name` does not survive minification.
    *
-   * @cjs
    * @implemented
    */
   static className = "Tr2LockGuard";
@@ -76,7 +75,9 @@ export class Tr2LockGuard
 
   /**
    * Ends this object, once: its C++ destruction, level by level.
-   * @cjs Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
+   *
+   * Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
+   *
    * @param {*} [options] Handed to an OnDestruct, where a class below this one has one.
    * @returns {boolean} True if it ran; false on a second call.
    */

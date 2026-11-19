@@ -26,6 +26,7 @@ export class IEveShadowCaster extends IRoot
    *
    * @adapted
    * @returns {boolean}
+   * @carbon
    */
   IsCastingShadow(cameraFrustum, second, third, fourth)
   {
@@ -40,6 +41,7 @@ export class IEveShadowCaster extends IRoot
    *
    * @abstract
    * @returns {boolean}
+   * @carbon
    */
 
   IsCastingShadow__ShadowFrustum(_cameraFrustum, _shadowFrustum, _renderReason, _sizeInShadow)
@@ -52,6 +54,7 @@ export class IEveShadowCaster extends IRoot
    *
    * @implemented
    * @returns {boolean}
+   * @carbon
    */
 
   IsCastingShadow__PositionRadius(_cameraFrustum, _position, _radius, _renderReason)
@@ -63,6 +66,7 @@ export class IEveShadowCaster extends IRoot
    * Carbon's GetShadowBatches (h:149). Pure virtual.
    *
    * @abstract
+   * @carbon
    */
 
   GetShadowBatches(_batches, _perObjectData, _shadowPixelSize)
@@ -73,6 +77,7 @@ export class IEveShadowCaster extends IRoot
    * Carbon's GetShadowPerObjectData (h:150). Pure virtual.
    *
    * @abstract
+   * @carbon
    */
 
   GetShadowPerObjectData(_accumulator)
@@ -83,6 +88,7 @@ export class IEveShadowCaster extends IRoot
    * Carbon's PushRtGeometry (h:152): raytraced shadows; empty by default.
    *
    * @implemented
+   * @carbon
    */
 
   PushRtGeometry(_raytracingManager)
@@ -93,6 +99,7 @@ export class IEveShadowCaster extends IRoot
    * Carbon's MarkRtDirty (h:155): empty by default.
    *
    * @implemented
+   * @carbon
    */
 
   MarkRtDirty()
@@ -103,6 +110,7 @@ export class IEveShadowCaster extends IRoot
    * Carbon's IsShadowCastingDirty (h:158): false by default.
    *
    * @implemented
+   * @carbon
    */
 
   IsShadowCastingDirty()

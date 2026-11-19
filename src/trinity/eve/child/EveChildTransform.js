@@ -48,30 +48,39 @@ import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
 })
 export class EveChildTransform extends EveSpaceObjectChild
 {
+  /** @carbon */
   @type.vec3
   translation = vec3.create();
 
+  /** @carbon */
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
+  /** @carbon */
   @type.quat
   rotation = quat.create();
 
+  /** @carbon */
   @type.mat4
   localTransform = mat4.create();
 
+  /** @carbon */
   @type.mat4
   worldTransform = mat4.create();
 
+  /** @carbon */
   @type.boolean
   staticTransform = false;
 
+  /** @carbon */
   @type.boolean
   useSRT = true;
 
+  /** @carbon */
   @type.boolean
   useStaticRotation = false;
 
+  /** @carbon */
   @type.boolean
   useStaticScale = false;
 
@@ -89,6 +98,7 @@ export class EveChildTransform extends EveSpaceObjectChild
    * convention receives it.
    *
    * @implemented
+   * @carbon
    */
   ComputeLocalTransform(out)
   {
@@ -104,6 +114,7 @@ export class EveChildTransform extends EveSpaceObjectChild
    * is enabled, then returns it.
    *
    * @implemented
+   * @carbon
    */
   RebuildLocalTransform()
   {
@@ -120,6 +131,7 @@ export class EveChildTransform extends EveSpaceObjectChild
    * @adapted
    * @param {Number} [_lowestLodVisible] - accepted for Carbon signature parity, unused here
    * @returns {Float32Array} the child's live local transform
+   * @carbon
    */
   Setup(scale = null, rotation = null, translation = null, _lowestLodVisible = null)
   {
@@ -147,6 +159,7 @@ export class EveChildTransform extends EveSpaceObjectChild
    * strips the parent's rotation and the child keeps a fixed world orientation.
    *
    * @adapted
+   * @carbon
    */
   SetupWithStaticRotation(scale = null, rotation = null, translation = null, lowestLodVisible = null)
   {
@@ -160,6 +173,7 @@ export class EveChildTransform extends EveSpaceObjectChild
    * values every frame.
    *
    * @adapted
+   * @carbon
    */
   SetupWithStaticTransform(scale = null, rotation = null, translation = null, lowestLodVisible = null)
   {
@@ -178,6 +192,7 @@ export class EveChildTransform extends EveSpaceObjectChild
    * @adapted
    * @param {Float32Array} parentTransform - borrowed, read only
    * @returns {Float32Array} the child's live world transform
+   * @carbon
    */
   UpdateTransform(parentTransform)
   {

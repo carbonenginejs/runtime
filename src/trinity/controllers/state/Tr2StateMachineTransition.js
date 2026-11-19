@@ -63,8 +63,10 @@ export class Tr2StateMachineTransition extends IRoot
     return this.IsConditionValid();
   }
 
+  /** @carbon */
   _source = null;
 
+  /** @carbon */
   _destination = null;
 
   _program = null;
@@ -83,6 +85,7 @@ export class Tr2StateMachineTransition extends IRoot
    * @adapted
    * @param {Tr2StateMachineState} state Source state whose machine owns the transition.
    * @returns {void}
+   * @carbon
    */
 
   Link(state)
@@ -100,6 +103,7 @@ export class Tr2StateMachineTransition extends IRoot
    *
    * @adapted
    * @returns {void}
+   * @carbon
    */
 
   Unlink()
@@ -121,6 +125,7 @@ export class Tr2StateMachineTransition extends IRoot
    *   through CjsControllerExpressionProgram, and updates the variable mask.
    * @param {string} propertyName Exposed authored member name.
    * @returns {boolean} True after the notification is handled.
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -166,6 +171,7 @@ export class Tr2StateMachineTransition extends IRoot
    *   Carbon's bytecode evaluator and uint64 mask.
    * @param {bigint|number} [variableDirtyMask=0] Changed controller variable bits.
    * @returns {boolean} Whether the current linked condition activates.
+   * @carbon
    */
 
   CanActivate(variableDirtyMask = 0)
@@ -197,6 +203,7 @@ export class Tr2StateMachineTransition extends IRoot
    *
    * @adapted
    * @returns {Tr2StateMachineState|null} Cached destination, or null when unresolved.
+   * @carbon
    */
 
   GetDestination()
@@ -234,6 +241,7 @@ export class Tr2StateMachineTransition extends IRoot
    *
    * @adapted
    * @returns {bigint} Relevant variable bits, or zero when evaluation cannot be skipped.
+   * @carbon
    */
 
   GetVariableMask()
@@ -270,6 +278,7 @@ export class Tr2StateMachineTransition extends IRoot
    * @adapted retains the lazy JavaScript compilation check, including unlinked
    *   inspection, rather than introducing native eager evaluator lifetime here.
    * @returns {boolean} Whether the authored condition compiles successfully.
+   * @carbon
    */
 
   IsConditionValid()
@@ -389,6 +398,7 @@ export class Tr2StateMachineTransition extends IRoot
    *
    * @adapted native UpdateDestination retains its private JavaScript name.
    * @returns {void}
+   * @carbon
    */
 
   _UpdateDestination()

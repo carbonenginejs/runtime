@@ -76,25 +76,53 @@ export class Tr2RenderBatch
   // Fields in Carbon's struct order and with its initializers
   // (TriRenderBatch.h:90-114); geometrySource is ours and follows the geometry members.
 
-  /** Carbon `m_material = nullptr` (TriRenderBatch.h:90). */
+  /**
+   * Carbon `m_material = nullptr` (TriRenderBatch.h:90).
+   *
+   * @carbon
+   */
   material = null;
 
-  /** Carbon `m_shader = nullptr` (TriRenderBatch.h:91). */
+  /**
+   * Carbon `m_shader = nullptr` (TriRenderBatch.h:91).
+   *
+   * @carbon
+   */
   shader = null;
 
-  /** Carbon `m_vertexDeclaration = 0` (TriRenderBatch.h:93). */
+  /**
+   * Carbon `m_vertexDeclaration = 0` (TriRenderBatch.h:93).
+   *
+   * @carbon
+   */
   vertexDeclaration = 0;
 
-  /** Carbon `m_vertexStreams[2] = {}` (TriRenderBatch.h:94). */
+  /**
+   * Carbon `m_vertexStreams[2] = {}` (TriRenderBatch.h:94).
+   *
+   * @carbon
+   */
   vertexStreams = [ null, null ];
 
-  /** Carbon `m_stride[2] = {}` (TriRenderBatch.h:95). */
+  /**
+   * Carbon `m_stride[2] = {}` (TriRenderBatch.h:95).
+   *
+   * @carbon
+   */
   stride = [ 0, 0 ];
 
-  /** Carbon `m_indexBuffer = nullptr` (TriRenderBatch.h:96). */
+  /**
+   * Carbon `m_indexBuffer = nullptr` (TriRenderBatch.h:96).
+   *
+   * @carbon
+   */
   indexBuffer = null;
 
-  /** Carbon `m_indexStride = 0` (TriRenderBatch.h:97). */
+  /**
+   * Carbon `m_indexStride = 0` (TriRenderBatch.h:97).
+   *
+   * @carbon
+   */
   indexStride = 0;
 
   /**
@@ -107,10 +135,18 @@ export class Tr2RenderBatch
    */
   geometrySource = null;
 
-  /** Carbon `m_objectData = nullptr` (TriRenderBatch.h:99). */
+  /**
+   * Carbon `m_objectData = nullptr` (TriRenderBatch.h:99).
+   *
+   * @carbon
+   */
   objectData = null;
 
-  /** Carbon `m_renderingMode = RM_ANY` (TriRenderBatch.h:100). */
+  /**
+   * Carbon `m_renderingMode = RM_ANY` (TriRenderBatch.h:100).
+   *
+   * @carbon
+   */
   renderingMode = RenderingMode.RM_ANY;
 
   /**
@@ -123,31 +159,65 @@ export class Tr2RenderBatch
    * `SetTopology` (`Tr2RenderContext.cpp:86`), so the two numberings have to
    * BE the same one, and the AL owns it. The old numbering collided rather
    * than merely disagreed - D3D's 4 is TRIANGLELIST, the AL's 4 is TOP_LINES.
+   *
+   * @carbon
    */
   topology = Topology.TOP_TRIANGLES;
 
-  /** Carbon `m_indexCountPerInstance = 0` (TriRenderBatch.h:103). */
+  /**
+   * Carbon `m_indexCountPerInstance = 0` (TriRenderBatch.h:103).
+   *
+   * @carbon
+   */
   indexCountPerInstance = 0;
 
-  /** Carbon `m_instanceCount = 0` (TriRenderBatch.h:104). */
+  /**
+   * Carbon `m_instanceCount = 0` (TriRenderBatch.h:104).
+   *
+   * @carbon
+   */
   instanceCount = 0;
 
-  /** Carbon `m_startIndexLocation = 0` (TriRenderBatch.h:105). */
+  /**
+   * Carbon `m_startIndexLocation = 0` (TriRenderBatch.h:105).
+   *
+   * @carbon
+   */
   startIndexLocation = 0;
 
-  /** Carbon `m_baseVertexLocation = 0` (TriRenderBatch.h:106). */
+  /**
+   * Carbon `m_baseVertexLocation = 0` (TriRenderBatch.h:106).
+   *
+   * @carbon
+   */
   baseVertexLocation = 0;
 
-  /** Carbon `m_startInstanceLocation = 0` (TriRenderBatch.h:107). */
+  /**
+   * Carbon `m_startInstanceLocation = 0` (TriRenderBatch.h:107).
+   *
+   * @carbon
+   */
   startInstanceLocation = 0;
 
-  /** Carbon `m_pickingData = 0` (TriRenderBatch.h:109). */
+  /**
+   * Carbon `m_pickingData = 0` (TriRenderBatch.h:109).
+   *
+   * @carbon
+   */
   pickingData = 0;
 
-  /** Carbon `m_depth = 0` (TriRenderBatch.h:110). */
+  /**
+   * Carbon `m_depth = 0` (TriRenderBatch.h:110).
+   *
+   * @carbon
+   */
   depth = 0;
 
-  /** Carbon `m_priority = 0` (TriRenderBatch.h:112). */
+  /**
+   * Carbon `m_priority = 0` (TriRenderBatch.h:112).
+   *
+   * @carbon
+   */
   priority = 0;
 
   /**
@@ -155,6 +225,8 @@ export class Tr2RenderBatch
    * partition rewrites this on the first batch of each bin-run to the run
    * length so dispatch can stride one state-set over several draws.
    * Meaningless on non-leading batches of a run.
+   *
+   * @carbon
    */
   groupCount = 1;
 
@@ -170,6 +242,7 @@ export class Tr2RenderBatch
    * still group together.
    *
    * @adapted
+   * @carbon
    */
   SetMaterial(material)
   {
@@ -186,6 +259,7 @@ export class Tr2RenderBatch
    * Sets the outermost sort key; lower priorities sort first.
    *
    * @implemented
+   * @carbon
    */
   SetPriority(priority)
   {
@@ -199,6 +273,7 @@ export class Tr2RenderBatch
    * second stream.
    *
    * @implemented
+   * @carbon
    */
   SetGeometry(vertexDeclaration, vertexBuffer, vertexStride, indexBuffer, indexStride)
   {
@@ -218,6 +293,7 @@ export class Tr2RenderBatch
    * SetGeometryFromAllocations.
    *
    * @implemented
+   * @carbon
    */
   SetGeometry__Allocation(vertexDeclaration, vertexAllocation, indexAllocation)
   {
@@ -236,6 +312,7 @@ export class Tr2RenderBatch
    * SetGeometry__Allocation; formerly SetGeometryFromAllocations2.
    *
    * @implemented
+   * @carbon
    */
   SetGeometry__AllocationSecondStream(vertexDeclaration, vertexAllocation1, vertexAllocation2, indexAllocation)
   {
@@ -273,6 +350,7 @@ export class Tr2RenderBatch
    * sorting.
    *
    * @implemented
+   * @carbon
    */
   SetVertexDeclaration(vertexDeclaration)
   {
@@ -283,6 +361,7 @@ export class Tr2RenderBatch
    * Binds one vertex stream slot and its stride.
    *
    * @adapted
+   * @carbon
    */
   SetStreamSource(index, vertexBuffer, vertexStride)
   {
@@ -299,6 +378,7 @@ export class Tr2RenderBatch
    *
    * @adapted
    * @renamed SetInidices
+   * @carbon
    */
   SetIndices(indexBuffer, indexStride)
   {
@@ -311,6 +391,7 @@ export class Tr2RenderBatch
    * binning.
    *
    * @implemented
+   * @carbon
    */
   SetTopology(topology)
   {
@@ -322,6 +403,7 @@ export class Tr2RenderBatch
    * batch; the batch borrows it and does not own it.
    *
    * @implemented
+   * @carbon
    */
   SetPerObjectData(objectData)
   {
@@ -332,6 +414,7 @@ export class Tr2RenderBatch
    * Records the indexed instanced draw arguments verbatim.
    *
    * @implemented
+   * @carbon
    */
   SetDrawIndexedInstanced(indexCountPerInstance, instanceCount, startIndexLocation, baseVertexLocation, startInstanceLocation)
   {
@@ -351,6 +434,7 @@ export class Tr2RenderBatch
    * is left untouched.
    *
    * @implemented
+   * @carbon
    */
   SetDrawInstanced(vertexCountPerInstance, instanceCount, startVertexLocation, startInstanceLocation)
   {
@@ -365,6 +449,7 @@ export class Tr2RenderBatch
    * accumulator's own mode.
    *
    * @implemented
+   * @carbon
    */
   SetRenderingMode(mode)
   {
@@ -376,6 +461,7 @@ export class Tr2RenderBatch
    *
    * @implemented
    * @param {number} pickingData uint32 picking value.
+   * @carbon
    */
   SetPickingData(pickingData)
   {
@@ -390,6 +476,7 @@ export class Tr2RenderBatch
    * @implemented
    * @param {number} meshIndex
    * @param {number} areaIndex
+   * @carbon
    */
   SetPickingData__MeshArea(meshIndex, areaIndex)
   {
@@ -405,6 +492,7 @@ export class Tr2RenderBatch
    * received a material; invalid batches are dropped silently at Commit.
    *
    * @implemented
+   * @carbon
    */
   IsValid()
   {

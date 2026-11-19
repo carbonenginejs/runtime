@@ -21,10 +21,18 @@ import { CjsSchema, type, meta } from "#schema";
  */
 export class TriRenderBatchAreaBlock
 {
-  /** First mesh-group index of the block. Carbon leaves it unset. */
+  /**
+   * First mesh-group index of the block. Carbon leaves it unset.
+   *
+   * @carbon
+   */
   startIndex = 0;
 
-  /** Number of mesh groups in the block. Carbon leaves it unset. */
+  /**
+   * Number of mesh groups in the block. Carbon leaves it unset.
+   *
+   * @carbon
+   */
   count = 0;
 
   /**
@@ -48,6 +56,7 @@ export class TriRenderBatchAreaBlock
    * returning it.
    *
    * @adapted
+   * @carbon
    */
   static Optimize(areaBlockVector)
   {

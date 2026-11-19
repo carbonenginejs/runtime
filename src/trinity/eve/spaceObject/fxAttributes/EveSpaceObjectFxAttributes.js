@@ -92,6 +92,7 @@ function RotationQuaternion(out, matrix)
 export class EveSpaceObjectFxAttributes extends IEveFxAttribute
 {
 
+  /** @carbon */
   _initialized = false;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
@@ -145,6 +146,7 @@ export class EveSpaceObjectFxAttributes extends IEveFxAttribute
    *
    * @adapted Carbon BlueCastPtr checks become JavaScript instanceof checks; native out
    *   parameters are typed-array copy-outs.
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext, params)

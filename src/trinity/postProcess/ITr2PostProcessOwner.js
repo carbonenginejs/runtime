@@ -25,6 +25,7 @@ export class ITr2PostProcessOwner extends IRoot
    *
    * @abstract
    * @returns {Tr2PostProcessAttributes|null} The owner's attributes.
+   * @carbon
    */
   @be.abstract
   GetPostProcessAttributes()

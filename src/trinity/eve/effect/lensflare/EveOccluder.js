@@ -50,7 +50,11 @@ export class EveOccluder extends IRoot
   @type.boolean
   display = true;
 
-  /** m_batches (h:82): the accumulator the sprites' batches are drawn from (cpp:115-119). */
+  /**
+   * m_batches (h:82): the accumulator the sprites' batches are drawn from (cpp:115-119).
+   *
+   * @carbon
+   */
   _batches = new TriRenderBatchAccumulator(EffectKeyGenerator);
 
   /**
@@ -68,6 +72,7 @@ export class EveOccluder extends IRoot
    * @param {number} bufferOffset The counter slot (Tr2OcclusionBuffer.getOccluderOffset).
    * @param {number} fogWeight 1 for foreground occluders, 0 for background.
    * @returns {void}
+   * @carbon
    */
 
   RunQuery(renderContext, updateContext, transform, bufferOffset, fogWeight)

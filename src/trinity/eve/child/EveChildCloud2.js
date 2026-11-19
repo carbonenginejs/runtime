@@ -270,25 +270,53 @@ export class EveChildCloud2 extends EveSpaceObjectChild
 
   // Runtime state follows EveChildCloud2.cpp:72-118.
 
-  /** m_localTransform - stamped by UpdateAsyncronous (cpp:689). */
+  /**
+   * m_localTransform - stamped by UpdateAsyncronous (cpp:689).
+   *
+   * @carbon
+   */
   localTransform = mat4.create();
 
-  /** m_worldTransform - stamped by UpdateAsyncronous (cpp:693). */
+  /**
+   * m_worldTransform - stamped by UpdateAsyncronous (cpp:693).
+   *
+   * @carbon
+   */
   worldTransform = mat4.create();
 
-  /** m_boundingSphere (CcpMath::Sphere) - the TriFrustum sphere-duck shape. */
+  /**
+   * m_boundingSphere (CcpMath::Sphere) - the TriFrustum sphere-duck shape.
+   *
+   * @carbon
+   */
   boundingSphere = { center: vec3.create(), radius: 0 };
 
-  /** m_hasUpdated (false until the first UpdateAsyncronous). */
+  /**
+   * m_hasUpdated (false until the first UpdateAsyncronous).
+   *
+   * @carbon
+   */
   hasUpdated = false;
 
-  /** m_adjustedMinScreenSize = minScreenSize * lodFactor (cpp:706). */
+  /**
+   * m_adjustedMinScreenSize = minScreenSize * lodFactor (cpp:706).
+   *
+   * @carbon
+   */
   adjustedMinScreenSize = 0;
 
-  /** m_currentQuality (cpp:85) - Tr2VolumerticQuality.High. */
+  /**
+   * m_currentQuality (cpp:85) - Tr2VolumerticQuality.High.
+   *
+   * @carbon
+   */
   currentQuality = 2;
 
-  /** m_lightmapDirty (private, h:185; ctor cpp:89). */
+  /**
+   * m_lightmapDirty (private, h:185; ctor cpp:89).
+   *
+   * @carbon
+   */
   _lightmapDirty = true;
 
   /**
@@ -313,62 +341,121 @@ export class EveChildCloud2 extends EveSpaceObjectChild
     this.MarkLightmapDirty(value);
   }
 
-  /** m_renderedLastFrame (cpp:90). */
+  /**
+   * m_renderedLastFrame (cpp:90).
+   *
+   * @carbon
+   */
   renderedLastFrame = true;
 
-  /** m_effectHash - effect identity tracked by UpdateSyncronous (cpp:625-633). */
+  /**
+   * m_effectHash - effect identity tracked by UpdateSyncronous (cpp:625-633).
+   *
+   * @carbon
+   */
   effectHash = 0;
 
   /** Unscaled lightmap dimensions - Carbon discovers them from the effect's
    * DensityMap resource (cpp:634-665, engine-owned in JS; 0 fail-closes
+   *
+   * @carbon
    * UpdateVolumetricLightmap). */
   lightmapWidth = 0;
 
-  /** m_lightmapHeight - see lightmapWidth. */
+  /**
+   * m_lightmapHeight - see lightmapWidth.
+   *
+   * @carbon
+   */
   lightmapHeight = 0;
 
-  /** m_lightmapDepth - see lightmapWidth. */
+  /**
+   * m_lightmapDepth - see lightmapWidth.
+   *
+   * @carbon
+   */
   lightmapDepth = 0;
 
-  /** m_lightmapDirtyOffset - the incremental lightmap update cursor. */
+  /**
+   * m_lightmapDirtyOffset - the incremental lightmap update cursor.
+   *
+   * @carbon
+   */
   lightmapDirtyOffset = 0;
 
-  /** m_prevSunDirection (SetSceneInformation's re-dirty threshold state). */
+  /**
+   * m_prevSunDirection (SetSceneInformation's re-dirty threshold state).
+   *
+   * @carbon
+   */
   prevSunDirection = vec3.create();
 
-  /** m_localSunDirection (SetSceneInformation cpp:407). */
+  /**
+   * m_localSunDirection (SetSceneInformation cpp:407).
+   *
+   * @carbon
+   */
   localSunDirection = vec3.create();
 
   /** m_depthSlices - SceneInformation::depthSliceCount = 4
+   *
+   * @carbon
    * (ITr2VolumetricRenderable.h:26). */
   depthSlices = new Float32Array(4);
 
   /** m_targetWidth - Carbon leaves it uninitialized until SetSceneInformation;
    * JS zeroes (targetInvSize then divides by zero to Infinity, matching
+   *
+   * @carbon
    * Carbon's float semantics on garbage-free zero). */
   targetWidth = 0;
 
-  /** m_targetHeight - see targetWidth. */
+  /**
+   * m_targetHeight - see targetWidth.
+   *
+   * @carbon
+   */
   targetHeight = 0;
 
   /** m_lightViewProj - Carbon: uninitialized memory until SetupShadowFrustum;
+   *
+   * @carbon
    * JS: identity. */
   lightViewProj = mat4.create();
 
-  /** m_shadowMapSize (cpp:101). */
+  /**
+   * m_shadowMapSize (cpp:101).
+   *
+   * @carbon
+   */
   shadowMapSize = 512;
 
-  /** Global DepthShadowMap variable registered by the native constructor. */
+  /**
+   * Global DepthShadowMap variable registered by the native constructor.
+   *
+   * @carbon
+   */
   depthShadowMapHandle = null;
 
-  /** Native constructor-owned empty lightmap provider (EveChildCloud2.cpp:105). */
+  /**
+   * Native constructor-owned empty lightmap provider (EveChildCloud2.cpp:105).
+   *
+   * @carbon
+   */
   _emptyLightMap = new Tr2TextureReference();
 
-  /** Native per-cloud shader variable store (EveChildCloud2.cpp:107). */
+  /**
+   * Native per-cloud shader variable store (EveChildCloud2.cpp:107).
+   *
+   * @carbon
+   */
   _variableStore = new Tr2VariableStore();
 
+  /** @carbon */
   _vertexBuffer = new Tr2BufferAL();
+  /** @carbon */
   _indexBuffer = new Tr2BufferAL();
+  /** @carbon */
   _declaration = Tr2EffectStateManager.Unknown;
   _lightmapPerObjectData = new EveChildCloud2PerObjectData();
 
@@ -401,6 +488,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    *
    * @adapted only a prepared cloud prepares again; one not yet used is prepared
    *   by its first use (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * @carbon
    */
 
   Initialize()
@@ -418,6 +506,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * Carbon does not check either buffer creation result; preserve that flow.
    *
    * @adapted
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -447,6 +536,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    *
    * @adapted idle release also destroys cube buffers and lightmaps retained by
    *   Carbon; explicit AL destruction frees registered storage without member RAII.
+   * @carbon
    */
 
   ReleaseResources(storage = 0)
@@ -484,6 +574,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * Creates Carbon's sampled 1x1x1 RG8 fallback (cpp:268-289).
    *
    * @adapted AL options express the native Create overload.
+   * @carbon
    */
 
   CreateEmptyLightMap(context = Tr2RenderContext_GetMainThreadRenderContext())
@@ -500,6 +591,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * Maintains light-owner membership on native list events (cpp:124-146).
    *
    * @implemented
+   * @carbon
    */
 
   OnListModified(event, _key, _key2, _value, list)
@@ -519,6 +611,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * Clears the shared shadow binding (EveChildCloud2.cpp:427-433).
    *
    * @implemented
+   * @carbon
    */
 
   ClearVariableStore()
@@ -531,6 +624,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -546,6 +640,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
 
   RenderDebugInfo(renderer)
@@ -580,6 +675,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * Native EveChildCloud2.cpp:182-204: refresh affected registrations and effects.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(names)
@@ -612,6 +708,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * removes the components, EveEntity.cpp:90).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -642,6 +739,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * deliberately NOT by the reflection path.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, _params)
@@ -715,6 +813,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * min screen size (cpp:706); hasUpdated stamp (cpp:707).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext, params)
@@ -775,6 +874,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * override - parent bounds unions consume it optional-chained.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(out, _query = 0)
@@ -792,6 +892,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * @implemented
    * @param {mat4} out - receives the transform
    * @returns {mat4} out
+   * @carbon
    */
 
   GetLocalToWorldTransform(out)
@@ -808,6 +909,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * the reflection gather would treat the cloud as always visible.
    *
    * @implemented
+   * @carbon
    */
 
   IsVisible(updateContext)
@@ -832,6 +934,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * nonzero and finite.
    *
    * @implemented
+   * @carbon
    */
 
   HasValidTransform()
@@ -844,6 +947,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * Carbon EveChildCloud2::IsLightmapDirty (cpp:730-733).
    *
    * @implemented
+   * @carbon
    */
 
   IsLightmapDirty()
@@ -857,6 +961,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * sets the flag WITHOUT resetting the offset - cpp:398-402).
    *
    * @implemented
+   * @carbon
    */
 
   MarkLightmapDirty(dirty)
@@ -875,6 +980,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * belongs to the Tr2Light port, not here.
    *
    * @implemented
+   * @carbon
    */
 
   GetLights(lightManager)
@@ -900,6 +1006,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * NOT Infinity), so the transparent reflection pass sorts the cloud to draw first.
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -914,6 +1021,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * Tr2VolumetricsRenderer.cpp:276-287).
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue__Frustum(frustum)
@@ -937,6 +1045,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * Returns whether a batch was committed (JS addition; Carbon returns void).
    *
    * @adapted
+   * @carbon
    */
 
   GetVolumetricBatches(frustum, batches)
@@ -994,6 +1103,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * (dirty false, offset 0); failure resets the offset and returns false.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateVolumetricLightmap(renderContext)
@@ -1065,6 +1175,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * the two cloud-shadow effect options (cpp:417-423).
    *
    * @implemented
+   * @carbon
    */
 
   SetSceneInformation(sceneInformation)
@@ -1128,6 +1239,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    *
    * @adapted The 'Shadow' technique gate applies only when a shader-state interface is present, and the batch is
    *   dropped otherwise; NULL_DECLARATION maps to declaration 0.
+   * @carbon
    */
 
   GetVolumetricShadowBatches(batches)
@@ -1164,6 +1276,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * (EveSpaceScene.cpp:2355-2371).
    *
    * @implemented
+   * @carbon
    */
 
   GetVolumetricShadowInfo(shadowInfo, sunDir)
@@ -1186,6 +1299,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * shadowMapSize (cpp:903-906).
    *
    * @implemented
+   * @carbon
    */
 
   SetupShadowFrustum(shadowInfo, sunDir)
@@ -1237,6 +1351,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    *
    * @adapted pass the explicit context to Tr2DepthStencil.Create; the AL owns
    *   the surface. The caller restores the three pushed states after rendering.
+   * @carbon
    */
 
   PrepareCloudShadowMap(renderContext = Tr2RenderContext_GetMainThreadRenderContext())
@@ -1267,6 +1382,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * PrepareCloudShadowMap-first call order (see above).
    *
    * @adapted
+   * @carbon
    */
 
   SetCloudShadowMapHandle()
@@ -1288,6 +1404,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * animations alive. Returns whether a batch was committed (JS addition).
    *
    * @adapted
+   * @carbon
    */
 
   GetBatches(batches, batchType, _perObjectData, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
@@ -1326,6 +1443,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * through the transparent leg that feeds GetBatches' type/reason filter.
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -1338,6 +1456,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * filled with screen size 1 (cpp:901).
    *
    * @implemented
+   * @carbon
    */
 
   GetPerObjectData(accumulator)
@@ -1350,6 +1469,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * concrete cloud struct (cpp:516).
    *
    * @implemented
+   * @carbon
    */
 
   GetPerObjectData__ScreenSize(accumulator, screenSize)
@@ -1365,6 +1485,7 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    *
    * @adapted RawData transposes matrices once.
    *   Noise offsets use CRT rand; zero noise size retains the existing zero guard.
+   * @carbon
    */
 
   PopulatePerObjectData(data, screenSize = 1)

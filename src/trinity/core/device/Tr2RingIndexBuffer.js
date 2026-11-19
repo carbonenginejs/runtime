@@ -19,7 +19,11 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2Rende
 })
 export class Tr2RingIndexBuffer extends Tr2DynamicRingBuffer
 {
-  /** _indexSize */
+  /**
+   * _indexSize
+   *
+   * @carbon
+   */
   @type.uint32
   _indexSize = 4;
 
@@ -27,6 +31,7 @@ export class Tr2RingIndexBuffer extends Tr2DynamicRingBuffer
    * Carbon Create (cpp:440-447).
    *
    * @implemented
+   * @carbon
    */
   Create(numberOfIndices, indexSize)
   {
@@ -41,6 +46,7 @@ export class Tr2RingIndexBuffer extends Tr2DynamicRingBuffer
    * Carbon CreateBuffer (cpp:458-468).
    *
    * @implemented
+   * @carbon
    */
   CreateBuffer(size)
   {

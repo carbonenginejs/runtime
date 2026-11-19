@@ -44,6 +44,7 @@ export class IBlueResMan extends IRoot
    * @param {object} [_options] Resource options.
    * @param {IBlueResManNotifications|null} [_notifications=null] Told whether the resource came from the cache or was created.
    * @returns {*} The resource.
+   * @carbon
    */
   GetResource(_path, _options, _notifications = null) {}
 
@@ -56,6 +57,7 @@ export class IBlueResMan extends IRoot
    * @param {object} [_options] Resource options, as `GetResource`.
    * @param {IBlueResManNotifications|null} [_notifications=null] As `GetResource`.
    * @returns {*} The resource.
+   * @carbon
    */
   GetResourceW(_path, _options, _notifications = null) {}
 
@@ -68,6 +70,7 @@ export class IBlueResMan extends IRoot
    * @param {number} [_init] `Be::LOADOBJECT_INIT_FLAG` (`LOADOBJECT_INIT_FLAG`, `#consts/blue`).
    * @param {object} [_options] Ours, after Carbon's: identity, source, format, loader and queue options.
    * @returns {*} The object.
+   * @carbon
    */
   LoadObject(_path, _init, _options) {}
 
@@ -80,6 +83,7 @@ export class IBlueResMan extends IRoot
    * @param {number} [_init] As `LoadObject`.
    * @param {object} [_options] As `LoadObject`.
    * @returns {*} The object.
+   * @carbon
    */
   LoadObject__WChars(_path, _init, _options) {}
 
@@ -91,6 +95,7 @@ export class IBlueResMan extends IRoot
    * @param {object} _object The object.
    * @param {string} _path File path.
    * @returns {boolean} Whether it was written.
+   * @carbon
    */
   SaveObject(_object, _path) {}
 
@@ -102,6 +107,7 @@ export class IBlueResMan extends IRoot
    * @param {object} _object The object.
    * @param {string} _path File path.
    * @returns {boolean} Whether it was written.
+   * @carbon
    */
   SaveObjectW(_object, _path) {}
 
@@ -109,6 +115,7 @@ export class IBlueResMan extends IRoot
    * `IsOnMainThread` - whether the caller shares the main-thread queue's thread.
    *
    * @abstract
+   * @carbon
    */
   IsOnMainThread() {}
 
@@ -123,6 +130,7 @@ export class IBlueResMan extends IRoot
    * @param {*} _context The callback's context.
    * @param {number} _flags `IBlueCallbackMan` flags.
    * @returns {number} The request id.
+   * @carbon
    */
   AddToQueue(_queue, _callback, _context, _flags) {}
 
@@ -130,6 +138,7 @@ export class IBlueResMan extends IRoot
    * `CancelFromQueue` - cancel a previously queued callback.
    *
    * @abstract
+   * @carbon
    */
   CancelFromQueue(_queue, _id) {}
 
@@ -137,6 +146,7 @@ export class IBlueResMan extends IRoot
    * `GetNextIdForQueue` - the id a queue would issue next, so a caller can tell whether anything was added.
    *
    * @abstract
+   * @carbon
    */
   GetNextIdForQueue(_queue) {}
 
@@ -144,6 +154,7 @@ export class IBlueResMan extends IRoot
    * `PumpMainThreadQueue` - run one main-thread item; false when the queue was empty.
    *
    * @abstract
+   * @carbon
    */
   PumpMainThreadQueue() {}
 
@@ -151,6 +162,7 @@ export class IBlueResMan extends IRoot
    * `PauseQueue` - stop a queue running work.
    *
    * @abstract
+   * @carbon
    */
   PauseQueue(_queue) {}
 
@@ -158,6 +170,7 @@ export class IBlueResMan extends IRoot
    * `ResumeQueue` - let a paused queue run again.
    *
    * @abstract
+   * @carbon
    */
   ResumeQueue(_queue) {}
 
@@ -165,6 +178,7 @@ export class IBlueResMan extends IRoot
    * `SetUrgentResourceLoads` - mark subsequent loads urgent.
    *
    * @abstract
+   * @carbon
    */
   SetUrgentResourceLoads(_urgent) {}
 
@@ -172,6 +186,7 @@ export class IBlueResMan extends IRoot
    * `IsUrgentResourceLoads` - whether loads are currently marked urgent.
    *
    * @abstract
+   * @carbon
    */
   IsUrgentResourceLoads() {}
 
@@ -179,6 +194,7 @@ export class IBlueResMan extends IRoot
    * `ReserveBackgroundLoadMemory` - claim background-load memory, blocking while over budget.
    *
    * @abstract
+   * @carbon
    */
   ReserveBackgroundLoadMemory(_size) {}
 
@@ -186,6 +202,7 @@ export class IBlueResMan extends IRoot
    * `ReleaseBackgroundLoadMemory` - return claimed background-load memory.
    *
    * @abstract
+   * @carbon
    */
   ReleaseBackgroundLoadMemory(_size) {}
 
@@ -193,6 +210,7 @@ export class IBlueResMan extends IRoot
    * `GetPendingLoads` - how many loads have not finished.
    *
    * @abstract
+   * @carbon
    */
   GetPendingLoads() {}
 
@@ -200,6 +218,7 @@ export class IBlueResMan extends IRoot
    * `GetPendingPrepares` - how many prepares have not finished.
    *
    * @abstract
+   * @carbon
    */
   GetPendingPrepares() {}
 
@@ -207,6 +226,7 @@ export class IBlueResMan extends IRoot
    * `RegisterResourceConstructor` - bind a `dynamic:/<name>` factory, as the gradient and colour textures do for themselves.
    *
    * @abstract
+   * @carbon
    */
   RegisterResourceConstructor(_name, _constructor) {}
 
@@ -214,6 +234,7 @@ export class IBlueResMan extends IRoot
    * `UnregisterResourceConstructor` - remove a `dynamic:/<name>` factory.
    *
    * @abstract
+   * @carbon
    */
   UnregisterResourceConstructor(_name) {}
 

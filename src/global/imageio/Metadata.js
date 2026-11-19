@@ -9,10 +9,18 @@ import { Cutout } from "./Cutout.js";
  */
 export class Metadata
 {
-  /** cutout - the PNG cutout rectangle; the whole image by default. */
+  /**
+   * cutout - the PNG cutout rectangle; the whole image by default.
+   *
+   * @carbon
+   */
   cutout = new Cutout();
 
-  /** metadata - `MetadataStrings`: key/value pairs from the CCP-META trailer. */
+  /**
+   * metadata - `MetadataStrings`: key/value pairs from the CCP-META trailer.
+   *
+   * @carbon
+   */
   metadata = [];
 }
 

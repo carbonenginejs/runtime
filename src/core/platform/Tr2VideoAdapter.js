@@ -68,6 +68,7 @@ export class Tr2VideoAdapter extends IRoot
      *
      * @adapted
      * @returns {string} The identifier.
+     * @carbon
      */
     GetDeviceIdentifierString()
     {

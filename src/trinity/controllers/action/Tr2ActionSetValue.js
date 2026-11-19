@@ -96,6 +96,7 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
     program: null,
     source: ""
   };
+  /** @carbon */
   _controller = null;
 
   /**
@@ -104,6 +105,7 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
    * @adapted The existing JS binding adapter resolves the destination; an AST
    *   program replaces native bytecode and is retained until a value notification,
    *   relink or unlink.
+   * @carbon
    */
 
   Link(controller)
@@ -120,6 +122,7 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
    * Unlinks the destination binding.
    *
    * @implemented
+   * @carbon
    */
 
   Unlink()
@@ -140,6 +143,7 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
    *   while successful NaN and infinity results are preserved as in native code.
    *   The existing no-argument/unlinked JavaScript convenience remains; Carbon
    *   requires an invocation controller reference.
+   * @carbon
    */
 
   Start(controller = this._controller)
@@ -168,6 +172,7 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
    * Relinks or recompiles when authored fields change.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -189,6 +194,7 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
    * Checks whether the binding currently resolves.
    *
    * @implemented
+   * @carbon
    */
 
   IsBindingValid()
@@ -200,6 +206,7 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
    * Reports retained compilation validity without compiling or rebinding.
    *
    * @implemented
+   * @carbon
    */
   IsExpressionValid()
   {
@@ -356,6 +363,7 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
    * Carbon LinkDestination (Tr2ActionSetValue.cpp:103-106): link against the controller's roots.
    *
    * @implemented
+   * @carbon
    */
 
   LinkDestination(controller = this._controller)
@@ -368,6 +376,7 @@ export class Tr2ActionSetValue extends ITr2ControllerAction
    * delayBinding flag and an authored path.
    *
    * @implemented
+   * @carbon
    */
 
   HasDelayedBinding()

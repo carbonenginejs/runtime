@@ -16,6 +16,7 @@ export class ITr2Scene extends ITr2Updateable
    * Renders this scene. @param {Tr2RenderContext} _renderContext Active context. @returns {void}
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   Render(_renderContext)
@@ -26,6 +27,7 @@ export class ITr2Scene extends ITr2Updateable
    * Renders scene debugging geometry. @param {Tr2RenderContext} _renderContext Active context. @returns {void}
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   RenderDebugInfo(_renderContext)

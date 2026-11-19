@@ -43,6 +43,7 @@ export class IBlueOS extends IRoot
    * `Startup` - bring Blue up.
    *
    * @abstract
+   * @carbon
    */
   Startup(_pyOptimizeFlag) {}
 
@@ -50,6 +51,7 @@ export class IBlueOS extends IRoot
    * `Terminate` - end the process; Blue always shuts down by terminating.
    *
    * @abstract
+   * @carbon
    */
   Terminate(_retCode) {}
 
@@ -57,6 +59,7 @@ export class IBlueOS extends IRoot
    * `RegisterIndispensableTerminationStep` - work a DLL must do before a termination signal.
    *
    * @abstract
+   * @carbon
    */
   RegisterIndispensableTerminationStep(_callback) {}
 
@@ -66,6 +69,7 @@ export class IBlueOS extends IRoot
    * `RegisterForTicks` - drive an IBlueEvents from the pump, with a cookie of the caller's choosing.
    *
    * @abstract
+   * @carbon
    */
   RegisterForTicks(_cb, _cookie) {}
 
@@ -73,6 +77,7 @@ export class IBlueOS extends IRoot
    * `UnregisterForTicks` - stop driving one.
    *
    * @abstract
+   * @carbon
    */
   UnregisterForTicks(_cb, _cookie) {}
 
@@ -80,6 +85,7 @@ export class IBlueOS extends IRoot
    * `RegisterForSimTimeRebase` - be told when the simulation clock is moved.
    *
    * @abstract
+   * @carbon
    */
   RegisterForSimTimeRebase(_cb) {}
 
@@ -87,6 +93,7 @@ export class IBlueOS extends IRoot
    * `UnregisterForSimTimeRebase` - stop being told.
    *
    * @abstract
+   * @carbon
    */
   UnregisterForSimTimeRebase(_cb) {}
 
@@ -96,6 +103,7 @@ export class IBlueOS extends IRoot
    * `SetError` - report a BLUEERROR or HRESULT, optionally naming the reporter.
    *
    * @abstract
+   * @carbon
    */
   SetError(_error, _reporter, _format, ..._args) {}
 
@@ -103,6 +111,7 @@ export class IBlueOS extends IRoot
    * `GetError` - the error log by index, null once there are no more.
    *
    * @abstract
+   * @carbon
    */
   GetError(_index) {}
 
@@ -110,6 +119,7 @@ export class IBlueOS extends IRoot
    * `FormatError` - the error log formatted as a report.
    *
    * @abstract
+   * @carbon
    */
   FormatError() {}
 
@@ -117,6 +127,7 @@ export class IBlueOS extends IRoot
    * `GetLanguageId` - the language the client is running in.
    *
    * @abstract
+   * @carbon
    */
   GetLanguageId() {}
 
@@ -126,6 +137,7 @@ export class IBlueOS extends IRoot
    * `PumpOS` - one pump cycle: advance the clocks and tick every registrant.
    *
    * @abstract
+   * @carbon
    */
   PumpOS() {}
 
@@ -135,6 +147,7 @@ export class IBlueOS extends IRoot
    * `GetInfo` - the BeInfo record: real and simulation time, dilation, fps, pump counters.
    *
    * @abstract
+   * @carbon
    */
   GetInfo() {}
 
@@ -142,6 +155,7 @@ export class IBlueOS extends IRoot
    * `GetActualTime` - the wallclock, adjusted for server sync, in Blue ticks on the runtime epoch.
    *
    * @abstract
+   * @carbon
    */
   GetActualTime() {}
 
@@ -149,6 +163,7 @@ export class IBlueOS extends IRoot
    * `IsPackaged` - whether the client is running from a package.
    *
    * @abstract
+   * @carbon
    */
   IsPackaged() {}
 
@@ -156,6 +171,7 @@ export class IBlueOS extends IRoot
    * `GetCurrentFrameTime` - the cached smoothed time for this frame, in Blue ticks on the runtime epoch.
    *
    * @abstract
+   * @carbon
    */
   GetCurrentFrameTime() {}
 
@@ -163,6 +179,7 @@ export class IBlueOS extends IRoot
    * `RunStackless` - whether the stackless scheduler is in use.
    *
    * @abstract
+   * @carbon
    */
   RunStackless() {}
 
@@ -170,6 +187,7 @@ export class IBlueOS extends IRoot
    * `SetStartupArgs` - the command line, after any expansion from an @ file.
    *
    * @abstract
+   * @carbon
    */
   SetStartupArgs(_args) {}
 
@@ -177,6 +195,7 @@ export class IBlueOS extends IRoot
    * `GetStartupArgs` - that expanded command line.
    *
    * @abstract
+   * @carbon
    */
   GetStartupArgs() {}
 
@@ -184,6 +203,7 @@ export class IBlueOS extends IRoot
    * `HasStartupArg` - whether an argument was passed.
    *
    * @abstract
+   * @carbon
    */
   HasStartupArg(_arg) {}
 
@@ -191,6 +211,7 @@ export class IBlueOS extends IRoot
    * `GetInitTab` - the Python init table.
    *
    * @abstract
+   * @carbon
    */
   GetInitTab(_tabs) {}
 
@@ -198,6 +219,7 @@ export class IBlueOS extends IRoot
    * `GetStartupArgValue` - the value of a /arg=value argument.
    *
    * @abstract
+   * @carbon
    */
   GetStartupArgValue(_arg) {}
 
@@ -205,6 +227,7 @@ export class IBlueOS extends IRoot
    * `SetMarkupZonesInPython` - whether profiling zones are marked up in Python.
    *
    * @abstract
+   * @carbon
    */
   SetMarkupZonesInPython(_markupZonesInPython) {}
 
@@ -212,6 +235,7 @@ export class IBlueOS extends IRoot
    * `ConstructPathListFromManifest` - the path list a manifest describes.
    *
    * @abstract
+   * @carbon
    */
   ConstructPathListFromManifest(_pathlist, _verifyManifest) {}
 }

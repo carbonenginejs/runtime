@@ -21,6 +21,7 @@ export class IBlueAsyncResNotifyTarget
    *
    * @abstract
    * @param {import("../resman/BlueAsyncRes.js").BlueAsyncRes} _resource The notifying resource.
+   * @carbon
    */
   ReleaseCachedData(_resource) {}
 
@@ -29,6 +30,7 @@ export class IBlueAsyncResNotifyTarget
    *
    * @abstract
    * @param {import("../resman/BlueAsyncRes.js").BlueAsyncRes} _resource The notifying resource.
+   * @carbon
    */
   RebuildCachedData(_resource) {}
 
@@ -40,7 +42,6 @@ export class IBlueAsyncResNotifyTarget
    * where Carbon's destructor calls RemoveNotifyTarget. One method does the
    * whole release, so it is never repeated.
    *
-   * @cjs
    * @abstract
    * @param {import("../resman/BlueAsyncRes.js").BlueAsyncRes} _resource The resource let go of.
    */

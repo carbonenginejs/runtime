@@ -84,6 +84,7 @@ export class TriStepRenderAtlas extends TriRenderStep
    * Carbon SetAtlas (TriStepRenderAtlas.cpp:104): selects the atlas the step draws.
    *
    * @implemented
+   * @carbon
    */
 
   SetAtlas(atlas)
@@ -95,6 +96,7 @@ export class TriStepRenderAtlas extends TriRenderStep
    * Carbon SetFocus (TriStepRenderAtlas.cpp:109): the highlighted atlas entry.
    *
    * @implemented
+   * @carbon
    */
 
   SetFocus(texture)
@@ -107,6 +109,7 @@ export class TriStepRenderAtlas extends TriRenderStep
    * itself from Tr2TextureAtlas's free and used areas, which are unported.
    *
    * @notImplemented
+   * @carbon
    */
 
   Execute(_realTime, _simTime, _renderContext)

@@ -62,6 +62,7 @@ const bitsAsFloat = value => new Float32Array(new Uint32Array([ value >>> 0 ]).b
 export class EveLensflare
 {
 
+  /** @carbon */
   _controllerVariables = new Map();
 
   /** Subscribes to controller list changes (EveLensflare.cpp:75). */
@@ -74,6 +75,7 @@ export class EveLensflare
    * Links loaded controllers once (EveLensflare.cpp:78-88).
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -89,6 +91,7 @@ export class EveLensflare
    * Native controller insertion, removal and unload (cpp:91-122).
    *
    * @implemented
+   * @carbon
    */
 
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
@@ -124,6 +127,7 @@ export class EveLensflare
    * Plays all matching curve sets, with an optional named range (cpp:414-431).
    *
    * @implemented
+   * @carbon
    */
 
   PlayCurveSet(name, rangeName = "")
@@ -144,6 +148,7 @@ export class EveLensflare
    * Stops all matching curve sets (cpp:433-442).
    *
    * @implemented
+   * @carbon
    */
 
   StopCurveSet(name)
@@ -155,6 +160,7 @@ export class EveLensflare
    * Supplies the same time to both native clock inputs (cpp:444-453).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateCurveSet(name, time)
@@ -166,6 +172,7 @@ export class EveLensflare
    * Longest duration among matching curve sets (cpp:455-466).
    *
    * @implemented
+   * @carbon
    */
 
   GetCurveSetDuration(name)
@@ -182,6 +189,7 @@ export class EveLensflare
    * Longest named-range duration among matching curve sets (cpp:468-479).
    *
    * @implemented
+   * @carbon
    */
 
   GetRangeDuration(name, rangeName)
@@ -284,38 +292,55 @@ export class EveLensflare
   display = true;
 
   /** m_isVisible (EveLensflare.h:95; ctor false, cpp:68) - runtime state,
+   *
+   * @carbon
    * not persisted. */
   isVisible = false;
 
   /** m_direction (EveLensflare.h:106) - zero until PrepareRender stamps
    * Normalize(-position); the first-frame zero direction dots to 0, which
+   *
+   * @carbon
    * counts as VISIBLE (the >= comparison) - deliberate Carbon behavior. */
   direction = vec3.create();
 
   /** m_sunSize (EveLensflare.h:107; ctor 0, cpp:71) - computed by Carbon's
    * Update from the distance-to-center falloff (cpp:161-165); PrepareRender
+   *
+   * @carbon
    * consumes it but does not produce it. Runtime state, not persisted. */
   sunSize = 0;
 
   /** m_occlusionOffset / m_backgroundOcclusionOffset (EveLensflare.h:140-141) -
    * Tr2OcclusionBuffer slots this lensflare allocates on its first occlusion
    * query (RunOcclusionQueries, cpp:330-337). null until then; Carbon's null
+   *
+   * @carbon
    * case uploads 0. */
   occlusionOffset = null;
 
+  /** @carbon */
   backgroundOcclusionOffset = null;
 
-  /** m_directionVar: the global "LensflareFxDirectionScale" (cpp:72). */
+  /**
+   * m_directionVar: the global "LensflareFxDirectionScale" (cpp:72).
+   *
+   * @carbon
+   */
   _directionVar = Tr2VariableStore.globalStore().RegisterVariableInternal("LensflareFxDirectionScale", TriVariableContentType.TRIVARIABLE_FLOAT4, [ 0, 0, 0, 1 ]);
 
   /**
    * m_occScaleVar: the global "LensflareFxOccScale" (cpp:73), (1, 0, 0, 0)
    * until the first Update. x and y carry the foreground and background slot
    * bases as float BITS; the god rays read FlareOcclusionBuffer at y.
+   *
+   * @carbon
    */
   _occScaleVar = Tr2VariableStore.globalStore().RegisterVariableInternal("LensflareFxOccScale", TriVariableContentType.TRIVARIABLE_FLOAT4, [ 1, 0, 0, 0 ]);
 
   /** m_transform (EveLensflare.h:102; ctor identity, cpp:74) - stamped by
+   *
+   * @carbon
    * PrepareRender, forwarded to the flare children as their parent. */
   transform = mat4.create();
 
@@ -332,6 +357,7 @@ export class EveLensflare
    * Carbon's is out-first.
    *
    * @implemented
+   * @carbon
    */
 
   Update(realTime, simTime)
@@ -378,6 +404,7 @@ export class EveLensflare
    * call site: EveSpaceScene.cpp:1462-1466 (sequential, single-lensflare).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext)
@@ -402,6 +429,7 @@ export class EveLensflare
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @param {EveUpdateContext} updateContext The occluders' context.
    * @returns {void}
+   * @carbon
    */
 
   RunOcclusionQueries(renderContext, updateContext)
@@ -428,6 +456,7 @@ export class EveLensflare
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @param {EveUpdateContext} updateContext The occluders' context.
    * @returns {void}
+   * @carbon
    */
 
   RunBackgroundOcclusionQueries(renderContext, updateContext)
@@ -468,6 +497,7 @@ export class EveLensflare
    * controller event rather than failing.
    *
    * @implemented
+   * @carbon
    */
 
   HandleControllerEvent(name)
@@ -501,6 +531,7 @@ export class EveLensflare
    * @implemented
    * @param {TriFrustum} frustum This frame's frustum.
    * @returns {void}
+   * @carbon
    */
 
   PrepareRender(frustum)
@@ -546,6 +577,7 @@ export class EveLensflare
    * @param {TriFrustum} _frustum This frame's frustum (unused, as in Carbon).
    * @param {Array} renderables Out: the renderables.
    * @returns {Array} `renderables`.
+   * @carbon
    */
 
   GetRenderables(_frustum, renderables)
@@ -561,6 +593,7 @@ export class EveLensflare
    * Carbon EveLensflare::GetBatches delegates the selected mesh areas (cpp:381-387).
    *
    * @implemented
+   * @carbon
    */
 
   GetBatches(batches, batchType, perObjectData, _reason)
@@ -575,6 +608,7 @@ export class EveLensflare
    * Carbon EveLensflare::HasTransparentBatches is always false (cpp:389-392).
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -586,6 +620,7 @@ export class EveLensflare
    * Carbon EveLensflare::GetSortValue is the constant one (cpp:394-397).
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -602,6 +637,7 @@ export class EveLensflare
    * (cpp:24-38).
    *
    * @implemented
+   * @carbon
    */
 
   GetPerObjectData(accumulator)

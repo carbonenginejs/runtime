@@ -11,22 +11,46 @@ import { vec3 } from "#math/vec3";
 export class TriGeometryResAreaData
 {
 
-  /** m_name (std::string) */
+  /**
+   * m_name (std::string)
+   *
+   * @carbon
+   */
   name = "";
 
-  /** m_firstIndex (int) */
+  /**
+   * m_firstIndex (int)
+   *
+   * @carbon
+   */
   firstIndex = 0;
 
-  /** m_primitiveCount (int) */
+  /**
+   * m_primitiveCount (int)
+   *
+   * @carbon
+   */
   primitiveCount = 0;
 
-  /** m_minBounds (Vector3) */
+  /**
+   * m_minBounds (Vector3)
+   *
+   * @carbon
+   */
   minBounds = vec3.create();
 
-  /** m_maxBounds (Vector3) */
+  /**
+   * m_maxBounds (Vector3)
+   *
+   * @carbon
+   */
   maxBounds = vec3.create();
 
-  /** m_jointBindings (TrackableStdVector<int>), an empty vector at construction (TriGeometryRes.cpp:1892). */
+  /**
+   * m_jointBindings (TrackableStdVector<int>), an empty vector at construction (TriGeometryRes.cpp:1892).
+   *
+   * @carbon
+   */
   jointBindings = [];
 
   /**
@@ -35,13 +59,23 @@ export class TriGeometryResAreaData
    * Adapted: Carbon embeds it by value (TriGeometryRes.h:113), but the class
    * lives in trinityal, which the resource layer may not import (layers.json),
    * so the member starts null here.
+   *
+   * @carbon
    */
   staticBlas = null;
 
-  /** m_isSkinned (bool) */
+  /**
+   * m_isSkinned (bool)
+   *
+   * @carbon
+   */
   isSkinned = false;
 
-  /** m_isMorphed (bool) */
+  /**
+   * m_isMorphed (bool)
+   *
+   * @carbon
+   */
   isMorphed = false;
 
   /**
@@ -49,6 +83,8 @@ export class TriGeometryResAreaData
    *
    * Adapted: embedded by value (TriGeometryRes.h:116); null for the same
    * layer reason as staticBlas.
+   *
+   * @carbon
    */
   rtGeometryConstants = null;
 

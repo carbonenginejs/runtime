@@ -31,11 +31,13 @@ export const SHARED_BUFFER_MAX_SIZE = 2048 * 1024 * 1024;
  */
 export class Tr2SuballocatedBuffer
 {
-  /** @cjs Infrastructure lives until explicit teardown, never idle purge. */
+  /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 
+  /** @carbon */
   _name = "";
 
+  /** @carbon */
   _gpuUsage = 0;
 
   _blockSize = SHARED_BUFFER_BLOCK_SIZE;
@@ -48,6 +50,7 @@ export class Tr2SuballocatedBuffer
   /** Adapted: one virtual allocator per physical block instead of one copied buffer. */
   _allocators = [];
 
+  /** @carbon */
   _allocations = [];
 
   /**
@@ -81,6 +84,7 @@ export class Tr2SuballocatedBuffer
    * @param {ArrayBufferView|null} data The bytes, or null to reserve only.
    * @param {object} renderContext The context to create and update through.
    * @returns {Tr2SuballocatedBufferAllocation|null} Allocation, or null when refused.
+   * @carbon
    */
   Allocate(stride, count, data, renderContext)
   {
@@ -139,6 +143,7 @@ export class Tr2SuballocatedBuffer
    *
    * @adapted select the allocation's physical-block allocator and clear its
    *   direct buffer reference, which Carbon obtains through m_parent instead.
+   * @carbon
    */
   Free(allocation)
   {
@@ -176,6 +181,7 @@ export class Tr2SuballocatedBuffer
    * The most recent block; adapted from Carbon's single shared buffer.
    *
    * @adapted
+   * @carbon
    */
   GetBuffer()
   {
@@ -193,6 +199,7 @@ export class Tr2SuballocatedBuffer
    * Source: trinity/trinity/Tr2SuballocatedBuffer.cpp:86-102.
    *
    * @adapted Destroy replaces C++ AL destruction across the physical blocks.
+   * @carbon
    */
   ReleaseResources(storage = TriStorageFlags.TRISTORAGE_ALL)
   {
@@ -209,13 +216,18 @@ export class Tr2SuballocatedBuffer
    * @adapted Carbon recreates its one buffer at the allocator's size; blocks
    *   here are made on demand by Allocate, so there is nothing to create.
    * @returns {boolean} Always true.
+   * @carbon
    */
   _OnPrepareResources()
   {
     return true;
   }
 
-  /** Carbon Tr2SuballocatedBuffer::Allocation (public, Tr2SuballocatedBuffer.h:23-66). */
+  /**
+   * Carbon Tr2SuballocatedBuffer::Allocation (public, Tr2SuballocatedBuffer.h:23-66).
+   *
+   * @carbon
+   */
   static Allocation = Tr2SuballocatedBufferAllocation;
 }
 

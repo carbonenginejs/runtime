@@ -312,6 +312,7 @@ export class Tr2SpotLight extends Tr2Light
    * @param {mat4} worldMatrix The owner's world matrix.
    * @param {Float32Array|null} [bones] Packed Float4x3 bone matrices.
    * @param {number} [boneCount] Number of bones in `bones`.
+   * @carbon
    */
 
   RenderDebugInfo(renderer, worldMatrix, bones = null, boneCount = 0)

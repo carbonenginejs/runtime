@@ -22,6 +22,7 @@ import { EveChildRef } from "../../../../eve/child/EveChildRef.js";
 export class EveProceduralMethodThresholdParameter extends IRoot
 {
 
+  /** @carbon */
   _modified = false;
 
   /** m_child (EveChildRefPtr) [READWRITE, PERSIST, NOTIFY] */
@@ -46,6 +47,7 @@ export class EveProceduralMethodThresholdParameter extends IRoot
    * lazily create the child ref.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -64,6 +66,7 @@ export class EveProceduralMethodThresholdParameter extends IRoot
    * OnModified duck.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(value = null)
@@ -89,6 +92,7 @@ export class EveProceduralMethodThresholdParameter extends IRoot
    * Carbon method SetModified (cpp:44-47).
    *
    * @implemented
+   * @carbon
    */
 
   SetModified(isModified)
@@ -100,6 +104,7 @@ export class EveProceduralMethodThresholdParameter extends IRoot
    * Carbon method IsModified (cpp:49-52).
    *
    * @implemented
+   * @carbon
    */
 
   IsModified()
@@ -111,6 +116,7 @@ export class EveProceduralMethodThresholdParameter extends IRoot
    * Carbon method GetThreshold (cpp:54-57).
    *
    * @implemented
+   * @carbon
    */
 
   GetThreshold()
@@ -122,6 +128,7 @@ export class EveProceduralMethodThresholdParameter extends IRoot
    * Carbon method GetChild (cpp:59-62).
    *
    * @implemented
+   * @carbon
    */
 
   GetChild()
@@ -134,6 +141,7 @@ export class EveProceduralMethodThresholdParameter extends IRoot
    * bypass-blocker reload delegate.
    *
    * @implemented
+   * @carbon
    */
 
   Load()

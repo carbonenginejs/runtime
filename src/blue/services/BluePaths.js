@@ -214,7 +214,6 @@ export class BluePaths extends IBluePaths
    * deduplicated across file systems. Names are as GetDirectoryContents reports
    * them; the remote file system lists stored .black as .red (Carbon).
    *
-   * @cjs
    * @implemented
    * @param {string} path Rooted glob, or literal res:/ directory when matcher is supplied.
    * @param {string|RegExp|function(string):*|null} [matcher=null] Relative glob, regex or predicate.

@@ -25,8 +25,10 @@ import { Tr2ParticleElementDeclaration } from "../element/Tr2ParticleElementDecl
 export class Tr2ConsecutiveIntegerAttributeGenerator extends ITr2AttributeGenerator
 {
 
+  /** @carbon */
   _currentValues = new Uint32Array(4);
 
+  /** @carbon */
   _element = null;
 
   /**
@@ -86,6 +88,7 @@ export class Tr2ConsecutiveIntegerAttributeGenerator extends ITr2AttributeGenera
    * Resolves the target element by semantic type or custom name, marking the generator valid only when it resolves.
    *
    * @implemented
+   * @carbon
    */
 
   Bind(particleSystem, boundElements)
@@ -101,6 +104,7 @@ export class Tr2ConsecutiveIntegerAttributeGenerator extends ITr2AttributeGenera
    * Advances and wraps a per-component running counter and writes it into the particle's element slot.
    *
    * @adapted
+   * @carbon
    */
 
   Generate(position, velocity, index)
@@ -124,6 +128,7 @@ export class Tr2ConsecutiveIntegerAttributeGenerator extends ITr2AttributeGenera
    * The bound element's component count, or zero when unbound.
    *
    * @implemented
+   * @carbon
    */
 
   GetDimension()
@@ -135,6 +140,7 @@ export class Tr2ConsecutiveIntegerAttributeGenerator extends ITr2AttributeGenera
    * The bound element's custom name, or its semantic type name.
    *
    * @implemented
+   * @carbon
    */
 
   GetName()

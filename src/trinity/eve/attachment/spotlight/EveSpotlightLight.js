@@ -23,18 +23,23 @@ import { LightData } from "../../lights/LightData.js";
 })
 export class EveSpotlightLight
 {
+  /** @carbon */
   @type.object.embed("LightData")
   lightData = new LightData();
 
+  /** @carbon */
   @type.mat4
   boneMatrix = mat4.create();
 
+  /** @carbon */
   @type.object.ref("Tr2LightProfileRes")
   lightProfile = null;
 
+  /** @carbon */
   @type.boolean
   boosterGainInfluence = false;
 
+  /** @carbon */
   @type.uint32
   index = 0;
 

@@ -21,8 +21,10 @@ import { IEveDistributionSpawner } from "./IEveDistributionSpawner.js";
 export class EveDistributionSpawnerInterval extends IEveDistributionSpawner
 {
 
+  /** @carbon */
   _localTimer = 0;
 
+  /** @carbon */
   _numTriggered = 0;
 
   /** m_delayBetweenRepeats (float) [READWRITE, PERSIST] */
@@ -54,6 +56,7 @@ export class EveDistributionSpawnerInterval extends IEveDistributionSpawner
    * Restarts the interval timer; the placement pool is not used by this spawner.
    *
    * @implemented
+   * @carbon
    */
 
   Reset(_placements)
@@ -67,6 +70,7 @@ export class EveDistributionSpawnerInterval extends IEveDistributionSpawner
    * spawn delay.
    *
    * @adapted
+   * @carbon
    */
 
   Restart()
@@ -82,6 +86,7 @@ export class EveDistributionSpawnerInterval extends IEveDistributionSpawner
    * randomized interval delta.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, _params, owner)

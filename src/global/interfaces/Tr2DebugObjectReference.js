@@ -18,16 +18,25 @@ import { meta } from "#schema";
  */
 export class Tr2DebugObjectReference
 {
-  /** m_object (IRootPtr). */
+  /**
+   * m_object (IRootPtr).
+   *
+   * @carbon
+   */
   object = null;
 
-  /** m_area (uint32_t). */
+  /**
+   * m_area (uint32_t).
+   *
+   * @carbon
+   */
   area = 0;
 
   /**
    * Carbon's `Tr2DebugObjectReference( IRoot* object )` (h:102-107, cpp:72-76).
    * @param {object} object The owning object.
    * @returns {Tr2DebugObjectReference}
+   * @carbon
    */
   static create__Object(object)
   {
@@ -42,6 +51,7 @@ export class Tr2DebugObjectReference
    * @param {object} object The owning object.
    * @param {number} area Area index within the object.
    * @returns {Tr2DebugObjectReference}
+   * @carbon
    */
   static create__ObjectArea(object, area)
   {
@@ -69,6 +79,7 @@ export class Tr2DebugObjectReference
    * @renamed operator==
    * @param {Tr2DebugObjectReference} other
    * @returns {boolean}
+   * @carbon
    */
   Equals(other)
   {

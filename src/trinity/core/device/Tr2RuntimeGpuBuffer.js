@@ -19,7 +19,11 @@ import { ITr2GpuBuffer } from "../ITr2GpuBuffer.js";
 })
 export class Tr2RuntimeGpuBuffer extends IRoot
 {
-  /** m_buffer: the AL buffer, or null for Carbon's default-constructed one. */
+  /**
+   * m_buffer: the AL buffer, or null for Carbon's default-constructed one.
+   *
+   * @carbon
+   */
   _buffer = null;
 
   /**
@@ -28,6 +32,7 @@ export class Tr2RuntimeGpuBuffer extends IRoot
    * @implemented
    * @param {number} [_index] Unused.
    * @returns {object|null} The AL buffer.
+   * @carbon
    */
 
   GetGpuBuffer(_index = 0)
@@ -41,6 +46,7 @@ export class Tr2RuntimeGpuBuffer extends IRoot
    * @adapted
    * @param {object|null} buffer The AL buffer.
    * @returns {void}
+   * @carbon
    */
 
   SetGpuBuffer(buffer)

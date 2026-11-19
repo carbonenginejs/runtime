@@ -53,13 +53,16 @@ export class Tr2FloatParameter extends ITriEffectParameter
   @type.boolean
   usedByCurrentEffect = false;
 
+  /** @carbon */
   _bindings = [];
+  /** @carbon */
   _reroutedValue = null;
 
   /**
    * The shader constant name this value binds to; empty until authored.
    *
    * @implemented
+   * @carbon
    */
 
   GetParameterName()
@@ -71,6 +74,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * Content hash: value bytes then name (Carbon hashes the interned name pointer).
    *
    * @adapted
+   * @carbon
    */
 
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -83,6 +87,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * reflects writes made by whoever owns that destination.
    *
    * @implemented
+   * @carbon
    */
 
   GetValue()
@@ -98,6 +103,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * Coerces to a number and writes through to the reroute destination when one is set.
    *
    * @implemented
+   * @carbon
    */
 
   SetValue(value)
@@ -131,6 +137,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * Whether reads and writes currently go through an external destination.
    *
    * @implemented
+   * @carbon
    */
 
   IsRerouted()
@@ -143,6 +150,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    *
    * @adapted
    * @param size destination capacity in bytes
+   * @carbon
    */
 
   SetDestination(dest, size = 4)
@@ -168,6 +176,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * own storage (Carbon's &m_value) - with its 4-byte size.
    *
    * @adapted
+   * @carbon
    */
 
   GetDestination()
@@ -183,6 +192,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * duplicates are ignored.
    *
    * @adapted
+   * @carbon
    */
 
   RegisterBinding(binding)
@@ -195,6 +205,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * Stops notifying a binding; unknown bindings are ignored.
    *
    * @adapted
+   * @carbon
    */
 
   UnregisterBinding(binding)
@@ -213,6 +224,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * handle.
    *
    * @adapted
+   * @carbon
    */
 
   RebuildEffectHandles(effectRes)
@@ -229,6 +241,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * Syncs any reroute destination with the current value; always returns true.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -246,6 +259,7 @@ export class Tr2FloatParameter extends ITriEffectParameter
    * Carbon declaration: Tr2FloatParameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/Tr2FloatParameter.h:31).
    *
    * @adapted
+   * @carbon
    */
   CopyValueToEffect(_inputType, out)
   {

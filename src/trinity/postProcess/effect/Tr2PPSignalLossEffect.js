@@ -22,7 +22,11 @@ export class Tr2PPSignalLossEffect extends Tr2PPEffect
   @type.float32
   strength = 0;
 
-  /** Carbon Tr2PPSignalLossEffect::IsActive override. */
+  /**
+   * Carbon Tr2PPSignalLossEffect::IsActive override.
+   *
+   * @carbon
+   */
 
   IsActive()
   {

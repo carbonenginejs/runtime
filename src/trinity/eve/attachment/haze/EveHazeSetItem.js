@@ -58,6 +58,7 @@ export class EveHazeSetItem extends IRoot
    *
    * @adapted Carbon returns AxisAlignedBox by value; JavaScript fills a caller-supplied
    *   box3.
+   * @carbon
    */
 
   GetBounds(out)
@@ -76,6 +77,7 @@ export class EveHazeSetItem extends IRoot
    * The parent bone this haze volume rides.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoneIndex()

@@ -118,7 +118,9 @@ export class CjsPaperDollMaterialSource
 
     /**
      * The inputs distinguishing the current recipe target from a named option.
-     * @cjs Recipe control identity belongs to its source, not the native mesh owner.
+     *
+     * Recipe control identity belongs to its source, not the native mesh owner.
+     *
      * @param {string} id The option id.
      * @returns {string[]} Stable selection fields used by the application owner.
      */
@@ -141,7 +143,9 @@ export class CjsPaperDollMaterialSource
 
     /**
      * Resolves a requested option before fetching its final inert-construction input from the library.
-     * @cjs Keeps recipe resolution and resource reads in their existing runtime owners.
+     *
+     * Keeps recipe resolution and resource reads in their existing runtime owners.
+     *
      * @param {string} id The requested option id.
      * @param {object} provided Item inputs, including the target skeleton.
      * @returns {Promise<object>} The library's final construction input.
@@ -156,7 +160,9 @@ export class CjsPaperDollMaterialSource
 
     /**
      * Prepares the requested garment's material maps through their existing source operation.
-     * @cjs Makes the source's composition prerequisites part of the ordinary garment step.
+     *
+     * Makes the source's composition prerequisites part of the ordinary garment step.
+     *
      * @param {string} id The requested option.
      * @param {boolean} [retry=false] Explicitly renew failed texture handles and restart failed map preparation.
      * @returns {Promise<void>} The maps are prepared, or their failure is propagated to the part owner.
@@ -199,9 +205,11 @@ export class CjsPaperDollMaterialSource
      * Reads one option's part from the parts library the first time it is applied: its folders and variation, its
      * dependants and occludes, its garment maps and cut masks, its default palette and colour areas; and, through the
      * host's hook, its mesh facts.
+     *
+     * Guards current garment facts and exposes their existing preparation to the application step.
+     *
      * @param {object} option The option.
      * @returns {Promise<object>} The component option's resolved fields.
-     * @cjs Guards current garment facts and exposes their existing preparation to the application step.
      */
     async _Resolve(option)
     {
@@ -259,9 +267,11 @@ export class CjsPaperDollMaterialSource
     /**
      * An option's material layer once loaded; starts the load when the option is resolved and its maps are not, and
      * rebuilds the definition when it lands. Null until then, and after a failed load (reported once).
+     *
+     * Guards current garment facts and exposes their existing preparation to the application step.
+     *
      * @param {object} option The option.
      * @returns {?object}
-     * @cjs Guards current garment facts and exposes their existing preparation to the application step.
      */
     _Maps(option)
     {
@@ -301,10 +311,12 @@ export class CjsPaperDollMaterialSource
     /**
      * Loads an option's maps and palettes and makes its material layer, its cut masks (its own, then each dependant
      * folder's, the parts library's `masks`) and the clears drawn under its coverage.
+     *
+     * Guards current garment facts and exposes their existing preparation to the application step.
+     *
      * @param {object} option The option.
      * @returns {Promise<object>} The material layer, with `masks` and `clear`.
      * @throws {Error} For an option without a detail map.
-     * @cjs Guards current garment facts and exposes their existing preparation to the application step.
      */
     async _LoadMaps(option, resources)
     {
@@ -409,9 +421,11 @@ export class CjsPaperDollMaterialSource
     /**
      * Whether a resolved option's maps are still owed (starting their load): idle or loading. A failed load does not
      * wait.
+     *
+     * Guards current garment facts and exposes their existing preparation to the application step.
+     *
      * @param {string} id The option.
      * @returns {boolean}
-     * @cjs Guards current garment facts and exposes their existing preparation to the application step.
      */
     MapsWaiting(id, required = false)
     {

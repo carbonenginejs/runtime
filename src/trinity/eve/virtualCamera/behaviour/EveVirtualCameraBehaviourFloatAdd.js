@@ -49,6 +49,7 @@ export class EveVirtualCameraBehaviourFloatAdd extends EveVirtualCameraBehaviour
    * Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraBehaviour.cpp:119-122
    *
    * @implemented
+   * @carbon
    */
 
   SetName(name)
@@ -63,6 +64,7 @@ export class EveVirtualCameraBehaviourFloatAdd extends EveVirtualCameraBehaviour
    * Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraBehaviour.cpp:125-134
    *
    * @implemented
+   * @carbon
    */
 
   Update(camera, _current, _deltaTime, localElapsedTime)

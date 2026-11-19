@@ -88,6 +88,7 @@ export class TriStepClearUav extends TriRenderStep
    * Clears the bound unordered-access buffer to its configured value.
    *
    * @adapted
+   * @carbon
    */
 
   Execute(_realTime, _simTime, renderContext)

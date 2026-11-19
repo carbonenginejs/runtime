@@ -145,43 +145,79 @@ function sphericalToCartesian(value, center)
 export class Tr2CurveLineSet
 {
 
-  /** m_lines: LineData records (h:205) tessellated into the owned AL vertex buffer. */
+  /**
+   * m_lines: LineData records (h:205) tessellated into the owned AL vertex buffer.
+   *
+   * @carbon
+   */
   @type.object.embed.array("Tr2CurveLineSet::LineData")
   lines = [];
 
-  /** Reusable invalid line slots, matching Carbon's stable ID behavior. */
+  /**
+   * Reusable invalid line slots, matching Carbon's stable ID behavior.
+   *
+   * @carbon
+   */
   @type.uint32.array()
   emptyLineID = [];
 
-  /** Number of straight segments represented by the last submission. */
+  /**
+   * Number of straight segments represented by the last submission.
+   *
+   * @carbon
+   */
   @type.uint32
   currentSubmittedLineCount = 0;
 
-  /** Logical local-to-world transform used by renderable consumers. */
+  /**
+   * Logical local-to-world transform used by renderable consumers.
+   *
+   * @carbon
+   */
   @type.mat4
   worldTransform = mat4.create();
 
-  /** Carbon's incrementally grown local-space line bound. */
+  /**
+   * Carbon's incrementally grown local-space line bound.
+   *
+   * @carbon
+   */
   @type.vec4
   boundingSphere = vec4.create();
 
-  /** Whether the last submission changed the local bounds. */
+  /**
+   * Whether the last submission changed the local bounds.
+   *
+   * @carbon
+   */
   @type.boolean
   boundsDirty = false;
 
-  /** Selects WRITE_OFTEN rather than WRITE when allocating the vertex stream. */
+  /**
+   * Selects WRITE_OFTEN rather than WRITE when allocating the vertex stream.
+   *
+   * @carbon
+   */
   @type.boolean
   dynamic = false;
 
-  /** Native device storage and grow-only segment capacity. */
+  /**
+   * Native device storage and grow-only segment capacity.
+   *
+   * @carbon
+   */
   _vertexBuffer = new Tr2BufferAL();
 
+  /** @carbon */
   _vertexBufferSize = 0;
 
+  /** @carbon */
   _vertexDeclHandle = Tr2EffectStateManager.Unknown;
 
+  /** @carbon */
   minBounds = vec3.create();
 
+  /** @carbon */
   maxBounds = vec3.create();
 
   /** Reused byte staging replaces Carbon's untyped pool allocation. */
@@ -221,6 +257,7 @@ export class Tr2CurveLineSet
    * Explicit AL release replaces assigning the native empty buffer value.
    *
    * @adapted
+   * @carbon
    */
 
   ReleaseResources()
@@ -233,6 +270,7 @@ export class Tr2CurveLineSet
    * Registers Carbon's 80-byte LineVertex declaration, then fills the stream.
    *
    * @implemented
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -264,6 +302,7 @@ export class Tr2CurveLineSet
    *   counts and culls by. IsGood then lists and stamps the set as in use, since a width
    *   edit is made to lines being shown; one edited and never drawn is still
    *   released by the sweep (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * @carbon
    */
 
   OnModified(name)
@@ -280,6 +319,7 @@ export class Tr2CurveLineSet
    * Counts all live segments while retaining stable line identifiers.
    *
    * @implemented
+   * @carbon
    */
 
   GetNumOfLines()
@@ -602,6 +642,7 @@ export class Tr2CurveLineSet
    * retains earlier bytes (initially zero), rather than unspecified pool memory.
    *
    * @adapted
+   * @carbon
    */
 
   FillVertexBuffer()
@@ -733,6 +774,7 @@ export class Tr2CurveLineSet
    * Carbon declaration: Tr2CurveLineSet::WriteLineVerticesToBuffer (trinity/trinity/Tr2CurveLineSet.h:180).
    *
    * @adapted
+   * @carbon
    */
   WriteLineVerticesToBuffer(pos1, col1, length1, pos2, col2, length2, posPrev, posNext, lineID, buffer, offset = 0)
   {
@@ -768,6 +810,7 @@ export class Tr2CurveLineSet
    * unwritten nextLineDir bytes are zeroed deterministically.
    *
    * @adapted
+   * @carbon
    */
 
   WriteParticleVerticesToBuffer(pos1, col1, length1, pos2, col2, length2, lineID, buffer, offset = 0)
@@ -801,6 +844,7 @@ export class Tr2CurveLineSet
    * Carbon's line sets participate in transparent sorting.
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -812,6 +856,7 @@ export class Tr2CurveLineSet
    * Collects transparent, additive, or picking lines through the native gates.
    *
    * @implemented
+   * @carbon
    */
 
   GetBatches(accumulator, batchType, perObjectData, _reason)
@@ -834,6 +879,7 @@ export class Tr2CurveLineSet
    * packed depth, unlike GetSortValue's transformed center; preserve that quirk.
    *
    * @adapted
+   * @carbon
    */
 
   GetBatchImpl(accumulator, perObjectData, effect)
@@ -862,6 +908,7 @@ export class Tr2CurveLineSet
    * Assigns the native line material without refilling the vertex stream.
    *
    * @implemented
+   * @carbon
    */
 
   SetLineEffect(effect)
@@ -873,6 +920,7 @@ export class Tr2CurveLineSet
    * Assigns the native picking material without refilling the vertex stream.
    *
    * @implemented
+   * @carbon
    */
 
   SetPickEffect(effect)
@@ -884,6 +932,7 @@ export class Tr2CurveLineSet
    * Distance from the transformed local bound to the renderer's view (cpp:648-657).
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -904,6 +953,7 @@ export class Tr2CurveLineSet
    * Carbon's base intentionally supplies no scene-specific constants.
    *
    * @implemented
+   * @carbon
    */
 
   GetPerObjectData(_accumulator)
@@ -915,6 +965,7 @@ export class Tr2CurveLineSet
    * Carbon ITr2Pickable identity for every line primitive.
    *
    * @implemented
+   * @carbon
    */
 
   GetID(_areaId)
@@ -926,6 +977,7 @@ export class Tr2CurveLineSet
    * Dispatches the selected pick categories through the same batch contract.
    *
    * @implemented
+   * @carbon
    */
 
   GetPickingBatches(batches, pickTypes = TR2_PICK_TYPE_DEFAULT, perObjectData = null)
@@ -949,6 +1001,7 @@ export class Tr2CurveLineSet
    * Sets Carbon's additive-pass selector.
    *
    * @implemented
+   * @carbon
    */
 
   SetAdditiveFlag(value)
@@ -960,6 +1013,7 @@ export class Tr2CurveLineSet
    * Sets Carbon's dynamic CPU-update policy.
    *
    * @implemented
+   * @carbon
    */
 
   SetDynamicFlag(value)
@@ -969,6 +1023,8 @@ export class Tr2CurveLineSet
 
   /**
    * Appends one tessellated segment's vertices to the line buffer.
+   *
+   * @carbon
    */
 
   _addLineData(line)
@@ -1005,6 +1061,8 @@ export class Tr2CurveLineSet
 
   /**
    * Whether a line identifier still refers to a live line.
+   *
+   * @carbon
    */
 
   _isValidLineID(id)
@@ -1035,6 +1093,7 @@ export class Tr2CurveLineSet
 
   static _declaration = new Tr2VertexDefinition();
 
+  /** @carbon */
   static LineType = Object.freeze({
     LINETYPE_INVALID: 0,
     LINETYPE_STRAIGHT: 1,
@@ -1044,7 +1103,11 @@ export class Tr2CurveLineSet
   });
 
 
-  /** Carbon Tr2CurveLineSet::LineData (private, h:106-121). */
+  /**
+   * Carbon Tr2CurveLineSet::LineData (private, h:106-121).
+   *
+   * @carbon
+   */
   static LineData = Tr2CurveLineSetLineData;
 
 }

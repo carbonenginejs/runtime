@@ -154,32 +154,46 @@ export class EveChildLineSet extends EveChildTransform
   @type.object.ref("Tr2Mesh")
   mesh = null;
 
+  /** @carbon */
   _worldVelocity = vec3.create();
 
+  /** @carbon */
   _ownerMaxSpeed = 0;
 
+  /** @carbon */
   _updateLineSet = true;
 
+  /** @carbon */
   _hasUpdated = false;
 
+  /** @carbon */
   _isVisible = true;
 
+  /** @carbon */
   _boundingSphere = vec4.fromValues(0, 0, 0, 1);
 
+  /** @carbon */
   _vertexBuffer = new Tr2BufferAL();
 
+  /** @carbon */
   _stride = 48;
 
+  /** @carbon */
   _vertexCount = 0;
 
+  /** @carbon */
   _totalObjectCount = 0;
 
+  /** @carbon */
   _vertexDeclarationHandle = Tr2EffectStateManager.Unknown;
 
+  /** @carbon */
   _cachedSVD = 0;
 
+  /** @carbon */
   _vsData = RawData.create("EveSpaceObjectVSData");
 
+  /** @carbon */
   _psData = RawData.create("EveSpaceObjectPSData");
 
   _instanceCursor = { view: null, offset: 0 };
@@ -201,7 +215,8 @@ export class EveChildLineSet extends EveChildTransform
   /**
    * Drops the JavaScript view over the mapped instance storage, which Carbon does not have.
    *
-   * @cjs The DataView cursor replaces Carbon's uint8_t* walk (UpdateBuffer); C++ state ends in _Destructor.
+   * The DataView cursor replaces Carbon's uint8_t* walk (UpdateBuffer); C++ state ends in _Destructor.
+   *
    * @returns {boolean} True: nothing here refuses.
    */
   OnDestruct()
@@ -236,6 +251,7 @@ export class EveChildLineSet extends EveChildTransform
    *
    * @implemented
    * @returns {boolean} True, as Carbon's always answers.
+   * @carbon
    */
 
   Initialize()
@@ -250,6 +266,7 @@ export class EveChildLineSet extends EveChildTransform
    * Updates additive selection immediately and defers regeneration until collection.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(name)
@@ -263,6 +280,7 @@ export class EveChildLineSet extends EveChildTransform
    * Regenerates every path beneath the current world transform, then bounds.
    *
    * @implemented
+   * @carbon
    */
 
   GenerateManagedPoints()
@@ -275,6 +293,7 @@ export class EveChildLineSet extends EveChildTransform
    * Empty path lists intentionally retain old line geometry (native cpp:149-165).
    *
    * @implemented
+   * @carbon
    */
 
   InitializeLineSet()
@@ -295,6 +314,7 @@ export class EveChildLineSet extends EveChildTransform
    * The resource's existing sphere accessor replaces its native inline field.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateBoundingSphere(reCalculateChildren = true)
@@ -317,6 +337,7 @@ export class EveChildLineSet extends EveChildTransform
    * Uses gl-matrix sphere transformation for Carbon's world cull and local pixel-size threshold.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateVisibility(updateContext, _parentTransform, parentLod)
@@ -339,6 +360,7 @@ export class EveChildLineSet extends EveChildTransform
    * Consumes pending regeneration only once an update and visibility allow collection.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(renderables)
@@ -358,6 +380,7 @@ export class EveChildLineSet extends EveChildTransform
    * Writes the aggregate bound transformed into world space using gl-matrix layout.
    *
    * @adapted
+   * @carbon
    */
 
   GetBoundingSphere(out, _query = 0)
@@ -370,6 +393,7 @@ export class EveChildLineSet extends EveChildTransform
    * Updates every path before visibility gates, then fills the selected render modes.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, params)
@@ -394,6 +418,7 @@ export class EveChildLineSet extends EveChildTransform
    * inverse writes nonfinite data instead of reusing an unrelated scratch value.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext, params)
@@ -422,6 +447,7 @@ export class EveChildLineSet extends EveChildTransform
    * all paths. The cursor replaces uint8_t*&; finally unmaps if a JS path throws.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateBuffer(renderContext)
@@ -458,6 +484,7 @@ export class EveChildLineSet extends EveChildTransform
    * Carbon already has that storage when UpdateSyncronous runs.
    *
    * @adapted
+   * @carbon
    */
 
   CreateSpriteVertexDeclaration()
@@ -499,6 +526,7 @@ export class EveChildLineSet extends EveChildTransform
    * count, otherwise deferred preparation would overwrite those native fields.
    *
    * @adapted
+   * @carbon
    */
 
   GetBatches(batches, batchType, perObjectData, _reason)
@@ -531,6 +559,7 @@ export class EveChildLineSet extends EveChildTransform
    * Borrows persistent owner constants; JS constructs the native pooled wrapper.
    *
    * @adapted
+   * @carbon
    */
 
   GetPerObjectData(_accumulator)
@@ -545,6 +574,7 @@ export class EveChildLineSet extends EveChildTransform
    * Reports transparent mesh areas only when display is enabled.
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -561,6 +591,7 @@ export class EveChildLineSet extends EveChildTransform
    * invalid or too small (UpdateBuffer, cpp:304-312).
    *
    * @adapted
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -577,6 +608,7 @@ export class EveChildLineSet extends EveChildTransform
    *
    * @adapted idle release destroys the buffer retained by Carbon, freeing
    *   strongly registered AL storage without deterministic member destruction.
+   * @carbon
    */
 
   ReleaseResources()
@@ -589,6 +621,7 @@ export class EveChildLineSet extends EveChildTransform
    * Copies the child's current world transform into caller-owned storage.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocalToWorldTransform(out)
@@ -600,6 +633,7 @@ export class EveChildLineSet extends EveChildTransform
    * Returns Carbon's authored activation bypass.
    *
    * @implemented
+   * @carbon
    */
 
   IsAlwaysOn()
@@ -618,6 +652,7 @@ export class EveChildLineSet extends EveChildTransform
    * Returns whether both display and the last visibility test allow updates.
    *
    * @implemented
+   * @carbon
    */
 
   IsUpdating()
@@ -629,6 +664,7 @@ export class EveChildLineSet extends EveChildTransform
    * Returns the mesh assigned to object rendering.
    *
    * @implemented
+   * @carbon
    */
 
   GetMesh()
@@ -640,6 +676,7 @@ export class EveChildLineSet extends EveChildTransform
    * Returns the owner's most recently supplied speed.
    *
    * @implemented
+   * @carbon
    */
 
   GetOwnerMaxSpeed()
@@ -651,6 +688,7 @@ export class EveChildLineSet extends EveChildTransform
    * Copies the native world velocity (zero until another owner changes it).
    *
    * @implemented
+   * @carbon
    */
 
   GetWorldVelocity(out)
@@ -662,6 +700,7 @@ export class EveChildLineSet extends EveChildTransform
    * Native child-line objects have a constant sort value.
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -673,6 +712,7 @@ export class EveChildLineSet extends EveChildTransform
    * Native shader-option hook is empty.
    *
    * @adapted
+   * @carbon
    */
 
   SetShaderOption(_name, _value)
@@ -683,6 +723,7 @@ export class EveChildLineSet extends EveChildTransform
    * Native child-line LOD hook is empty.
    *
    * @adapted
+   * @carbon
    */
 
   ChangeLOD(_lod)
@@ -694,6 +735,7 @@ export class EveChildLineSet extends EveChildTransform
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -709,6 +751,7 @@ export class EveChildLineSet extends EveChildTransform
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
 
   RenderDebugInfo(renderer)
@@ -754,6 +797,7 @@ export class EveChildLineSet extends EveChildTransform
     mat4_1: mat4.create()
   };
 
+  /** @carbon */
   static lineSetType = {
     OBJECT_RENDER: 0,
     LINE_RENDER: 1,

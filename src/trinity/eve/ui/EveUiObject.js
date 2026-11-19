@@ -52,6 +52,7 @@ export class EveUiObject extends EveSpaceObject2
    * @adapted Carbon returns nothing; this returns the base's JavaScript result.
    * @param {number} time Frame time in Blue ticks.
    * @returns {boolean} False when the base had already built the transform for this time.
+   * @carbon
    */
 
   UpdateWorldTransform(time)
@@ -89,6 +90,7 @@ export class EveUiObject extends EveSpaceObject2
    * @param {EveUpdateContext} updateContext The frame context.
    * @param {mat4} parentTransform The parent's transform.
    * @returns {boolean} isVisible, always true.
+   * @carbon
    */
 
   UpdateVisibility(updateContext, parentTransform)

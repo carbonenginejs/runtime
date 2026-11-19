@@ -45,6 +45,7 @@ export class Tr2StepExecuteRenderNode extends TriRenderStep
    * @adapted dimension spans contain JS value records and the unported
    *   profile timer is null. The destination is the underlying texture, as in
    *   Tr2StepExecuteRenderNode.cpp:35-49.
+   * @carbon
    */
 
   Execute(realTime, simTime, renderContext)
@@ -91,7 +92,11 @@ export class Tr2StepExecuteRenderNode extends TriRenderStep
     return TriRenderStep.Result.RS_OK;
   }
 
-  /** Records Carbon's black target-only clear after a recoverable failure. */
+  /**
+   * Records Carbon's black target-only clear after a recoverable failure.
+   *
+   * @carbon
+   */
 
   _ClearOnFailure(renderContext)
   {

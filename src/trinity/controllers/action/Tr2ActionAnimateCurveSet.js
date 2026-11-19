@@ -58,6 +58,7 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    * Links this action to a controller and compiles its expression.
    *
    * @adapted a CSP-safe AST program replaces native parser bytecode.
+   * @carbon
    */
 
   Link(controller)
@@ -71,6 +72,7 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    *
    * @adapted the retained JS cache reset also zeros its timestamps, unlike native
    *   Unlink which clears only the controller and evaluator.
+   * @carbon
    */
 
   Unlink()
@@ -83,6 +85,7 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    *
    * @adapted retains the JS optional-controller convenience and records the
    *   supplied controller and last time; native Start only sets the start time.
+   * @carbon
    */
 
   Start(controller = this._runtime.controller)
@@ -101,6 +104,7 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    * Stops timeline updates for this action.
    *
    * @adapted an omitted controller uses the stored JS link; no link is a no-op.
+   * @carbon
    */
 
   Stop(controller = this._runtime.controller)
@@ -112,6 +116,7 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    * Rebases stored simulation time.
    *
    * @implemented
+   * @carbon
    */
 
   RebaseSimTime(diff)
@@ -127,6 +132,7 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    *   represent native expression evaluation. Evaluation errors skip ApplyTime;
    *   successful nonfinite results and target errors remain visible. Stored text does not
    *   compile during Update; Link or OnModified owns recompilation.
+   * @carbon
    */
 
   Update(_realTime, simTime)
@@ -155,6 +161,7 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    * Recompiles when the expression changes.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -172,6 +179,7 @@ export class Tr2ActionAnimateCurveSet extends ITr2ControllerAction
    *
    * @adapted retains the JS explicit lazy-compilation helper. The live property
    *   observes the retained evaluator without compiling, as native does.
+   * @carbon
    */
   IsExpressionValid()
   {

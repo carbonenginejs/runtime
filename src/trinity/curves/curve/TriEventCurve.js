@@ -183,6 +183,7 @@ export class TriEventCurve extends ITriFunction
    * @adapted
    * @param {number} time Time in seconds.
    * @returns {void}
+   * @carbon
    */
   UpdateValue(time)
   {
@@ -223,6 +224,7 @@ export class TriEventCurve extends ITriFunction
    *
    * @adapted
    * @returns {boolean} True.
+   * @carbon
    */
   Initialize()
   {
@@ -235,6 +237,7 @@ export class TriEventCurve extends ITriFunction
    *
    * @implemented
    * @returns {number} Duration in seconds.
+   * @carbon
    */
   Length()
   {
@@ -247,6 +250,7 @@ export class TriEventCurve extends ITriFunction
    *
    * @adapted
    * @returns {void}
+   * @carbon
    */
   Sort()
   {
@@ -299,6 +303,7 @@ export class TriEventCurve extends ITriFunction
    * @adapted
    * @param {TriEventKey|object} key Key or compatible record.
    * @returns {void}
+   * @carbon
    */
   InsertKey(key)
   {

@@ -15,24 +15,31 @@ import { type } from "#schema";
 @meta.define("SeekTargetData")
 export class SeekTargetData
 {
+  /** @carbon */
   @type.int32
   bucketId = -1;
 
+  /** @carbon */
   @type.int32
   locatorIndex = -1;
 
+  /** @carbon */
   @type.float32
   timePassed = 0;
 
+  /** @carbon */
   @type.vec3
   position = vec3.create();
 
+  /** @carbon */
   @type.vec3
   direction = vec3.create();
 
+  /** @carbon */
   @type.boolean
   arrived = true;
 
+  /** @carbon */
   @type.boolean
   hasSpawned = false;
 }

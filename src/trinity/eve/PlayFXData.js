@@ -15,12 +15,15 @@ import { type } from "#schema";
 @meta.define("PlayFXData")
 export class PlayFXData
 {
+  /** @carbon */
   @type.boolean
   effectPlaying = false;
 
+  /** @carbon */
   @type.boolean
   droneArrived = false;
 
+  /** @carbon */
   @type.vec3
   oldTarget = vec3.create();
 }

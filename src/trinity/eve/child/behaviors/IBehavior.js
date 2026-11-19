@@ -14,6 +14,7 @@ export class IBehavior extends IRoot
    *
    * @implemented
    * @returns {number}
+   * @carbon
    */
   GetScratchMemorySize()
   {
@@ -25,6 +26,7 @@ export class IBehavior extends IRoot
    *
    * @implemented
    * @returns {object|null}
+   * @carbon
    */
   InitializeScratch()
   {
@@ -36,6 +38,7 @@ export class IBehavior extends IRoot
    *
    * @implemented
    * @returns {number} A ProcessPriority.
+   * @carbon
    */
   GetProcessPriority()
   {
@@ -47,6 +50,7 @@ export class IBehavior extends IRoot
    *
    * @implemented
    * @returns {string}
+   * @carbon
    */
   GetBehaviorName()
   {
@@ -57,6 +61,7 @@ export class IBehavior extends IRoot
    * Clears behavior state; used by Formation (h:49-51).
    *
    * @implemented
+   * @carbon
    */
   Reset()
   {
@@ -73,6 +78,7 @@ export class IBehavior extends IRoot
    * @param {object} _system - the owning EveChildBehaviorSystem
    * @param {Array} _dronesInSearchRadius - per-agent neighbours within the search radius
    * @returns {Array}
+   * @carbon
    */
   CalculateBehavior(_agents, _scratchData, _deltaTime, _group, _system, _dronesInSearchRadius)
   {
@@ -82,6 +88,7 @@ export class IBehavior extends IRoot
    * Debug-renderer options; none by default (h:57-59).
    *
    * @implemented
+   * @carbon
    */
   GetDebugOptions(_options)
   {
@@ -91,6 +98,7 @@ export class IBehavior extends IRoot
    * Debug drawing; nothing by default (h:60-62).
    *
    * @implemented
+   * @carbon
    */
   RenderDebugInfo(_renderer, _agents, _parentWorldLocation)
   {
@@ -101,6 +109,7 @@ export class IBehavior extends IRoot
    *
    * @implemented
    * @returns {number}
+   * @carbon
    */
   GetBehaviorSearchRadius()
   {
@@ -112,6 +121,7 @@ export class IBehavior extends IRoot
    *
    * @implemented
    * @param {boolean} _state
+   * @carbon
    */
   UpdateState(_state)
   {

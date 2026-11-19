@@ -32,6 +32,7 @@ export class Tr2TexturePipelineStepGenerateMips extends ITr2TexturePipelineStep
    * @implemented
    * @param {import("#imageio").HostBitmap} bitmap The pipeline's bitmap.
    * @returns {boolean} Whether the step succeeded.
+   * @carbon
    */
   Execute(bitmap)
   {

@@ -1,7 +1,8 @@
 /**
  * What an editor needs about a class, beside its ClassInfo and built only when asked for.
  * Blue, readers and writers never read it: presentation changes nothing a value does.
- * @cjs Carbon keeps these as `:jessica-*:` tags in its exposure docstrings (BlueExposureMacros.h).
+ *
+ * Carbon keeps these as `:jessica-*:` tags in its exposure docstrings (BlueExposureMacros.h).
  */
 export class CjsGraphClassUIInfo
 {
@@ -26,7 +27,6 @@ export class CjsGraphClassUIInfo
 
   /**
    * Layers one description over what is held; later fields win, member by member.
-   * @cjs
    */
   Merge({ settings, members, parameters })
   {

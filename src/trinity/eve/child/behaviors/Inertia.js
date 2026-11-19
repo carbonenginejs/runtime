@@ -77,6 +77,7 @@ export class Inertia extends IRoot
    * Carbon Inertia::GetProcessPriority (cpp:20-23).
    *
    * @implemented
+   * @carbon
    */
 
   GetProcessPriority()
@@ -89,6 +90,7 @@ export class Inertia extends IRoot
    *
    * @adapted Carbon returns a byte size; the JS port models scratch as one plain record per
    *   agent, so any non-zero value means 'has scratch'.
+   * @carbon
    */
 
   GetScratchMemorySize()
@@ -101,6 +103,7 @@ export class Inertia extends IRoot
    *
    * @adapted Carbon initializes caller-provided raw memory; the JS port returns the fresh
    *   record instead.
+   * @carbon
    */
 
   InitializeScratch()
@@ -126,6 +129,7 @@ export class Inertia extends IRoot
    * @param {Object} _system - owning EveChildBehaviorSystem
    * @param {Array} _dronesInSearchRadius - unused
    * @returns {Array} debug forces when group.collectForces is on
+   * @carbon
    */
 
   CalculateBehavior(agents, scratchData, deltaTime, group, _system, _dronesInSearchRadius)
@@ -199,6 +203,7 @@ export class Inertia extends IRoot
    * @param {ITr2DebugRenderer2} _renderer
    * @param {Array} _agents DroneAgent records (unused, as in Carbon).
    * @param {mat4} _parentWorldLocation
+   * @carbon
    */
 
   RenderDebugInfo(_renderer, _agents, _parentWorldLocation)

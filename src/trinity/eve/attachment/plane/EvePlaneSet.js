@@ -119,6 +119,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * Carbon EvePlaneSet.cpp:116: only the pick buffer change rebuilds.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -149,33 +150,47 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
   @type.list("EvePlaneSetItem")
   planes = new BlueList(EvePlaneSetItem, { className: "EvePlaneSetItem" });
 
+  /** @carbon */
   @type.object.embed.array("EvePlaneLight")
   lights = [];
 
   // SOF-authored shared texture parameters; persisted so the values
   // interchange reproduces Carbon's hidden plane-set bindings.
+  /** @carbon */
   @type.object.ref.weak("TriTextureParameter")
   imageMapParameter = null;
 
+  /** @carbon */
   @type.object.ref.weak("TriTextureParameter")
   layerMap1Parameter = null;
 
+  /** @carbon */
   @type.object.ref.weak("TriTextureParameter")
   layerMap2Parameter = null;
 
+  /** @carbon */
   @type.object.ref.weak("TriTextureParameter")
   maskMapParameter = null;
   _rebuildRevision = 0;
 
-  /** m_effectHash: the quad renderer's key. */
+  /**
+   * m_effectHash: the quad renderer's key.
+   *
+   * @carbon
+   */
   _effectHash = 0;
 
-  /** m_items: one PlaneVertex per visible plane, packed bytes. */
+  /**
+   * m_items: one PlaneVertex per visible plane, packed bytes.
+   *
+   * @carbon
+   */
   _items = new Uint8Array(0);
 
   /**
    * m_volatileData: one VolatileData per packed plane.
    * @type {Array<EvePlaneSetVolatileData>}
+   * @carbon
    */
   _volatileData = [];
 
@@ -186,6 +201,8 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
   _boneBounds = [];
 
   /** Carbon m_activationStrength (ctor 0, EvePlaneSet.cpp:76). Lights are
+   *
+   * @carbon
    * BLACK until UpdateLights runs. */
   _activationStrength = 0;
 
@@ -240,6 +257,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * test.
    *
    * @adapted
+   * @carbon
    */
 
   Initialize()
@@ -254,6 +272,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * current hash, one quad per plane, additive.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -268,6 +287,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * colour times activation.
    *
    * @implemented
+   * @carbon
    */
 
   AddToQuadRenderer(quadRenderer, parentTransform, activation, _boosterGain, bones, boneCount)
@@ -317,6 +337,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * Sets the effect that draws the planes.
    *
    * @implemented
+   * @carbon
    */
 
   SetEffect(effect)
@@ -330,6 +351,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * it.
    *
    * @adapted
+   * @carbon
    */
 
   SetPickBufferID(pickBufferID)
@@ -343,6 +365,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * list forwarded only when the set is skinned.
    *
    * @implemented
+   * @carbon
    */
 
   GetAabb(out, bones = null, boneCount = 0)
@@ -362,6 +385,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * frustum box test. No LOD and no display gate.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, parentTransform, bones = null, boneCount = 0)
@@ -381,6 +405,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * GetAabb consults the caller's bone list at all.
    *
    * @implemented
+   * @carbon
    */
 
   SetIsSkinned(skinned)
@@ -393,6 +418,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * Rebuild.
    *
    * @implemented
+   * @carbon
    */
 
   AddPlaneItem(item)
@@ -404,6 +430,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * The live plane item list, not a copy.
    *
    * @implemented
+   * @carbon
    */
 
   GetPlanes()
@@ -416,6 +443,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -444,6 +472,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @param {mat4} parentTransform
    * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
    * @param {number} boneCount
+   * @carbon
    */
 
   RenderDebugInfo(renderer, parentTransform, bones, boneCount)
@@ -554,6 +583,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * Sets a shader option on the plane effect, doing nothing when no effect is attached.
    *
    * @implemented
+   * @carbon
    */
 
   SetShaderOption(name, value)
@@ -569,6 +599,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * the four factors tinting the plane lights.
    *
    * @adapted
+   * @carbon
    */
 
   SetImageMapParameter(parameter)
@@ -581,6 +612,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * of the four factors tinting the plane lights.
    *
    * @adapted
+   * @carbon
    */
 
   SetLayerMap1Parameter(parameter)
@@ -593,6 +625,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * one of the four factors tinting the plane lights.
    *
    * @adapted
+   * @carbon
    */
 
   SetLayerMap2Parameter(parameter)
@@ -605,6 +638,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * four factors tinting the plane lights.
    *
    * @adapted
+   * @carbon
    */
 
   SetMaskMapParameter(parameter)
@@ -617,6 +651,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * it to the set.
    *
    * @adapted
+   * @carbon
    */
 
   AddLightFromSOF(light)
@@ -629,6 +664,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * lights are authored.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -651,6 +687,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    *   gets only the parent transform. Binding 0 is a mesh bone binding and can
    *   be animated - the Bowhead (orecs2_t1) moves its MASTER binding through
    *   Normal2Warp - so ours applies bone 0 like any other.
+   * @carbon
    */
 
   UpdateLights(parentTransform, bones, boneCount, activationStrength, _boosterGain = 0)
@@ -685,6 +722,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @implemented
    * @param {TriTextureParameter|null} map
    * @returns {ArrayLike<number>}
+   * @carbon
    */
   GetAverageColor__Map(map)
   {
@@ -702,6 +740,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * @adapted Writes and returns the caller's colour vector instead of a Color value.
    * @param {vec4} out Destination colour.
    * @returns {vec4} The destination colour.
+   * @carbon
    */
 
   GetAverageColor(out)
@@ -727,6 +766,7 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
    * Fade(fadeType, ...) (cpp:558-564); point conversion on the bone matrix.
    *
    * @adapted Light-profile packing follows the adapted light-manager surface.
+   * @carbon
    */
 
   GetLights(lightManager)
@@ -789,7 +829,11 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
 
   static _averageColorScratch = new Float32Array(4);
 
-  /** Carbon EvePlaneSet::VolatileData (private, EvePlaneSet.h:140-144). */
+  /**
+   * Carbon EvePlaneSet::VolatileData (private, EvePlaneSet.h:140-144).
+   *
+   * @carbon
+   */
   static VolatileData = EvePlaneSetVolatileData;
 }
 

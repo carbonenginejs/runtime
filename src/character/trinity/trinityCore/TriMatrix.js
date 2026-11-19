@@ -354,6 +354,7 @@ export class TriMatrix extends IRoot
    * IPythonMethods::Destroy (IPythonMethods.h:14): there is no Python wrapper to release.
    *
    * @notSupported
+   * @carbon
    */
   Destroy()
   {
@@ -365,6 +366,7 @@ export class TriMatrix extends IRoot
    * @notSupported
    * @param {string} name The attribute name.
    * @returns {null} Not handled.
+   * @carbon
    */
   GetAttr(name)
   {
@@ -378,6 +380,7 @@ export class TriMatrix extends IRoot
    * @param {string} name The attribute name.
    * @param {*} value The value.
    * @returns {boolean} False: not handled.
+   * @carbon
    */
   SetAttr(name, value)
   {
@@ -389,6 +392,7 @@ export class TriMatrix extends IRoot
    *
    * @notSupported
    * @returns {null} Not handled.
+   * @carbon
    */
   Repr()
   {
@@ -400,6 +404,7 @@ export class TriMatrix extends IRoot
    *
    * @implemented
    * @returns {mat4} The stored matrix.
+   * @carbon
    */
 
   GetMatrix()
@@ -414,6 +419,7 @@ export class TriMatrix extends IRoot
    * @param {mat4} out Receives the matrix.
    * @returns {mat4} out
    * Carbon declaration: TriMatrix::CopyMatrix (trinity/trinity/Include/TriMatrix.h:54).
+   * @carbon
    */
   CopyMatrix(out)
   {
@@ -426,6 +432,7 @@ export class TriMatrix extends IRoot
    * @implemented
    * @param {mat4} m The matrix to copy in.
    * Carbon declaration: TriMatrix::SetMatrix (trinity/trinity/Include/TriMatrix.h:49).
+   * @carbon
    */
   SetMatrix(m)
   {
@@ -438,6 +445,7 @@ export class TriMatrix extends IRoot
    * @implemented
    * @param {...number} elements The elements.
    * Carbon declaration: TriMatrix::SetPivots (trinity/trinity/Include/TriMatrix.h:31).
+   * @carbon
    */
   SetPivots(...elements)
   {
@@ -486,6 +494,7 @@ export class TriMatrix extends IRoot
    * @param {vec3} eye Eye position.
    * @param {vec3} at Target position.
    * @param {vec3} up Up direction.
+   * @carbon
    */
   LookAtRH(eye, at, up)
   {
@@ -497,6 +506,7 @@ export class TriMatrix extends IRoot
    *
    * @implemented
    * @param {mat4} m The matrix applied after this one.
+   * @carbon
    */
   Multiply(m)
   {
@@ -509,6 +519,7 @@ export class TriMatrix extends IRoot
    * @implemented
    * @param {vec3} axis Rotation axis; normalized as Carbon does.
    * @param {number} angle Angle in radians.
+   * @carbon
    */
   RotationAxis(axis, angle)
   {
@@ -520,6 +531,7 @@ export class TriMatrix extends IRoot
    *
    * @implemented
    * @param {quat} rotation The rotation.
+   * @carbon
    */
   RotationQuaternion(rotation)
   {
@@ -597,6 +609,7 @@ export class TriMatrix extends IRoot
    * @param {vec3} rotationCenter Centre of rotation.
    * @param {quat} rotation Rotation.
    * @param {vec3} translation Translation.
+   * @carbon
    */
   Transformation(scalingCenter, scalingRotation, scaling, rotationCenter, rotation, translation)
   {

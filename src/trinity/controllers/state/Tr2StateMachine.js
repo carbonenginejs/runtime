@@ -76,10 +76,12 @@ export class Tr2StateMachine
   @type.string
   name = "";
 
+  /** @carbon */
   _controller = null;
 
   _machineStartTime = 0;
 
+  /** @carbon */
   _stateStartTime = 0;
 
   /**
@@ -105,6 +107,7 @@ export class Tr2StateMachine
    * @param {object|null} [value=null] Inserted or removed object.
    * @param {IList|null} [list=this.states] Emitting list identity.
    * @returns {void}
+   * @carbon
    */
 
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = this.states)
@@ -144,6 +147,7 @@ export class Tr2StateMachine
    * @implemented
    * @param {string} propertyName Exposed member name.
    * @returns {boolean} True after the notification is handled.
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -159,6 +163,7 @@ export class Tr2StateMachine
    * @param {number} oldTime Previous simulation time in Blue ticks.
    * @param {number} newTime Replacement simulation time in Blue ticks.
    * @returns {void}
+   * @carbon
    */
 
   OnSimClockRebase(oldTime, newTime)
@@ -178,6 +183,7 @@ export class Tr2StateMachine
    * @implemented
    * @param {Tr2Controller} controller Controller owning this machine.
    * @returns {void}
+   * @carbon
    */
 
   Link(controller)
@@ -196,6 +202,7 @@ export class Tr2StateMachine
    * @implemented
    * @param {number} [reason=UnlinkReason.UNLINKING] Native unlink reason.
    * @returns {void}
+   * @carbon
    */
 
   Unlink(reason = UnlinkReason.UNLINKING)
@@ -220,6 +227,7 @@ export class Tr2StateMachine
    *
    * @adapted BigInt preserves the native all-bits uint64 dirty mask.
    * @returns {void}
+   * @carbon
    */
 
   Start()
@@ -245,6 +253,7 @@ export class Tr2StateMachine
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   Stop()
@@ -264,6 +273,7 @@ export class Tr2StateMachine
    * @adapted BigInt carries the native uint64 dirty-variable mask.
    * @param {bigint} [dirtyVariables=0n] Variables changed by the controller.
    * @returns {void}
+   * @carbon
    */
 
   Update(dirtyVariables = 0n)
@@ -279,6 +289,7 @@ export class Tr2StateMachine
    *
    * @implemented
    * @returns {Tr2Controller|null} Linked controller, or null while unlinked.
+   * @carbon
    */
 
   GetController()
@@ -311,6 +322,7 @@ export class Tr2StateMachine
    * @implemented
    * @param {string} name Authored state name.
    * @returns {Tr2StateMachineState|null} Matching state, or null when absent.
+   * @carbon
    */
 
   GetStateByName(name)
@@ -324,6 +336,7 @@ export class Tr2StateMachine
    *
    * @implemented
    * @returns {number} Elapsed seconds, or zero when the timestamp is zero.
+   * @carbon
    */
 
   GetMachineRunTime()
@@ -336,6 +349,7 @@ export class Tr2StateMachine
    *
    * @implemented
    * @returns {number} Elapsed seconds, or zero when the timestamp is zero.
+   * @carbon
    */
 
   GetStateRunTime()
@@ -361,6 +375,7 @@ export class Tr2StateMachine
    *   BigInt carries the all-bits mask and JavaScript references hold seen states.
    * @param {bigint} dirtyVariables Variables changed for the first transition.
    * @returns {void}
+   * @carbon
    */
 
   _FollowTransitions(dirtyVariables)

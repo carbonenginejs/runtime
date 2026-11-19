@@ -83,6 +83,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * Carbon EveChildBulletStorm.cpp:70: only instance-source edits rebuild the swarm.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(names)
@@ -93,18 +94,35 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
   }
 
 
+  /** @carbon */
   _changingClipSphere = false;
 
-  /** m_hasUpdated: nothing renders before the first update. */
+  /**
+   * m_hasUpdated: nothing renders before the first update.
+   *
+   * @carbon
+   */
   _hasUpdated = false;
 
-  /** m_vertexDeclHandle */
+  /**
+   * m_vertexDeclHandle
+   *
+   * @carbon
+   */
   _vertexDeclHandle = Tr2EffectStateManager.Unknown;
 
-  /** m_vertexBuffer: the four quad corners. */
+  /**
+   * m_vertexBuffer: the four quad corners.
+   *
+   * @carbon
+   */
   _vertexBuffer = new Tr2BufferAL();
 
-  /** m_perInstanceBuffer: one PerInstanceVertex per entry of instances. */
+  /**
+   * m_perInstanceBuffer: one PerInstanceVertex per entry of instances.
+   *
+   * @carbon
+   */
   _perInstanceBuffer = new Tr2BufferAL();
 
   _clipSphereMultiplier = 0;
@@ -112,9 +130,11 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
   @type.list("EveChildBulletStormInstance")
   instances = [];
 
+  /** @carbon */
   @type.vec4.array()
   targetBlobs = [];
 
+  /** @carbon */
   @type.mat4
   worldTransform = mat4.create();
 
@@ -192,6 +212,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    *
    * @adapted only a prepared storm prepares again; one not yet used is prepared
    *   by its first use (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * @carbon
    */
 
   Initialize()
@@ -204,6 +225,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * Carbon EveChildBulletStorm::ReleaseResources (cpp:98-103). Adapted: the buffers are destroyed explicitly.
    *
    * @adapted
+   * @carbon
    */
 
   ReleaseResources()
@@ -230,6 +252,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * quad-list index buffer. Adapted: the AL description replaces the native stride/count overload.
    *
    * @adapted
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -293,8 +316,8 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * The upload half of Carbon Rebuild (cpp:192-204): the per-instance stream from
    * the CPU instances, while resource creation is allowed.
    *
-   * @cjs Split out so Rebuild allocates only for a prepared storm and
-   *   _OnPrepareResources allocates while preparing.
+   * Split out so Rebuild allocates only for a prepared storm and _OnPrepareResources allocates while preparing.
+   *
    * @returns {boolean} False when the buffer could not be created.
    */
   _CreateInstanceBuffer()
@@ -319,6 +342,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * Carbon EveChildBulletStorm::GetRenderables (cpp:84-91): once updated and displayed. Adapted: returns the array.
    *
    * @adapted
+   * @carbon
    */
 
   GetRenderables(renderables)
@@ -331,6 +355,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * Carbon EveChildBulletStorm::GetBoundingSphere (cpp:209-212): reports a sphere without writing one - the storm may be huge.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(_sphere, _query = 0)
@@ -344,6 +369,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * @implemented
    * @param {mat4} out - receives the transform
    * @returns {mat4} out
+   * @carbon
    */
 
   GetLocalToWorldTransform(out)
@@ -379,6 +405,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * Carbon EveChildBulletStorm::HasTransparentBatches is always false.
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -390,6 +417,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * Carbon EveChildBulletStorm::GetSortValue is the constant zero.
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -403,6 +431,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * as the other instanced draws do.
    *
    * @adapted
+   * @carbon
    */
 
   GetBatches(batches, batchType, perObjectData, _reason)
@@ -437,6 +466,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * per-element writes keep Carbon's arena-garbage tail. VS-only payload.
    *
    * @implemented
+   * @carbon
    */
 
   GetPerObjectData(accumulator)
@@ -467,6 +497,7 @@ export class EveChildBulletStorm extends EveSpaceObjectChild
    * total reach, clamped to -1..1.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext, params = {})

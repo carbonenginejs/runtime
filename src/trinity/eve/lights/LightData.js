@@ -60,72 +60,140 @@ const TRI_2PI = Math.fround(6.283185307);
 export class LightData
 {
 
-  /** position (Vector3) = (0, 0, 0) (Tr2Light.cpp:10). */
+  /**
+   * position (Vector3) = (0, 0, 0) (Tr2Light.cpp:10).
+   *
+   * @carbon
+   */
   @type.vec3
   position = vec3.create();
 
-  /** color (Color) = (0, 0, 0, 1) (Tr2Light.cpp:11). */
+  /**
+   * color (Color) = (0, 0, 0, 1) (Tr2Light.cpp:11).
+   *
+   * @carbon
+   */
   @type.color
   color = color.fromValues(0, 0, 0, 1);
 
-  /** brightness (float) = 1 (Tr2Light.cpp:12). */
+  /**
+   * brightness (float) = 1 (Tr2Light.cpp:12).
+   *
+   * @carbon
+   */
   @type.float32
   brightness = 1;
 
-  /** noiseAmplitude (float) = 0 (Tr2Light.cpp:13). */
+  /**
+   * noiseAmplitude (float) = 0 (Tr2Light.cpp:13).
+   *
+   * @carbon
+   */
   @type.float32
   noiseAmplitude = 0;
 
-  /** noiseFrequency (float) = 1 (Tr2Light.cpp:14). */
+  /**
+   * noiseFrequency (float) = 1 (Tr2Light.cpp:14).
+   *
+   * @carbon
+   */
   @type.float32
   noiseFrequency = 1;
 
-  /** noiseOctaves (uint32_t) = 1 (Tr2Light.cpp:15). */
+  /**
+   * noiseOctaves (uint32_t) = 1 (Tr2Light.cpp:15).
+   *
+   * @carbon
+   */
   @type.uint32
   noiseOctaves = 1;
 
-  /** radius (float) = 0 (Tr2Light.cpp:16). */
+  /**
+   * radius (float) = 0 (Tr2Light.cpp:16).
+   *
+   * @carbon
+   */
   @type.float32
   radius = 0;
 
-  /** innerRadius (float) = 0 (Tr2Light.cpp:17). */
+  /**
+   * innerRadius (float) = 0 (Tr2Light.cpp:17).
+   *
+   * @carbon
+   */
   @type.float32
   innerRadius = 0;
 
-  /** rotation (Quaternion) = (0, 0, 0, 1) (Tr2Light.cpp:18). */
+  /**
+   * rotation (Quaternion) = (0, 0, 0, 1) (Tr2Light.cpp:18).
+   *
+   * @carbon
+   */
   @type.quat
   rotation = quat.create();
 
-  /** outerAngle (float) = 0 (Tr2Light.cpp:20). */
+  /**
+   * outerAngle (float) = 0 (Tr2Light.cpp:20).
+   *
+   * @carbon
+   */
   @type.float32
   outerAngle = 0;
 
-  /** innerAngle (float) = 0 (Tr2Light.cpp:19). */
+  /**
+   * innerAngle (float) = 0 (Tr2Light.cpp:19).
+   *
+   * @carbon
+   */
   @type.float32
   innerAngle = 0;
 
-  /** texturePath (std::wstring) = L"" (Tr2Light.cpp:21). */
+  /**
+   * texturePath (std::wstring) = L"" (Tr2Light.cpp:21).
+   *
+   * @carbon
+   */
   @type.wpath("TriTextureRes")
   texturePath = "";
 
-  /** boneIndex (int32_t) = -1 (Tr2Light.cpp:22). */
+  /**
+   * boneIndex (int32_t) = -1 (Tr2Light.cpp:22).
+   *
+   * @carbon
+   */
   @type.int32
   boneIndex = -1;
 
-  /** flags (uint16_t) = Tr2LightManager::FLAG_DEFAULT (Tr2Light.cpp:23). */
+  /**
+   * flags (uint16_t) = Tr2LightManager::FLAG_DEFAULT (Tr2Light.cpp:23).
+   *
+   * @carbon
+   */
   @type.uint16
   flags = Tr2LightManager.FLAG_DEFAULT;
 
-  /** startTime (Be::Time) = BeOS->GetCurrentFrameTime(), set by the constructor (Tr2Light.cpp:24). */
+  /**
+   * startTime (Be::Time) = BeOS->GetCurrentFrameTime(), set by the constructor (Tr2Light.cpp:24).
+   *
+   * @carbon
+   */
   @type.float64
   startTime = 0;
 
-  /** castsShadows (PerLightShadowSetting) = DISABLED (Tr2Light.cpp:25). */
+  /**
+   * castsShadows (PerLightShadowSetting) = DISABLED (Tr2Light.cpp:25).
+   *
+   * @carbon
+   */
   @type.int32
   @type.enum("trinity.PerLightShadowSetting")
   castsShadows = PerLightShadowSetting.DISABLED;
 
-  /** isVolumetric (bool) = false (Tr2Light.cpp:26). */
+  /**
+   * isVolumetric (bool) = false (Tr2Light.cpp:26).
+   *
+   * @carbon
+   */
   @type.boolean
   isVolumetric = false;
 
@@ -197,6 +265,7 @@ export class LightData
    * @param {number} shadowQuality A ShadowQuality value.
    * @param {object} out A light record (CreateLightRecord) to write.
    * @returns {object} out
+   * @carbon
    */
   AsPerPointLightData(transform, features, shadowQuality, out)
   {
@@ -256,6 +325,7 @@ export class LightData
    * @param {number} shadowQuality A ShadowQuality value.
    * @param {object} out A light record (CreateLightRecord) to write.
    * @returns {object} out
+   * @carbon
    */
   AsPerSpotLightData(transform, features, shadowQuality, out)
   {

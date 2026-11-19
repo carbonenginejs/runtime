@@ -120,6 +120,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * Carbon: Tr2InteriorScene::ReleaseResources (trinity/trinity/Interior/Tr2InteriorScene.cpp:287-294).
    * @adapted Explicitly destroys the old AL values before resetting Carbon's two by-value buffers.
    * @param {number} storage Native storage mask; both classes are required.
+   * @carbon
    */
   ReleaseResources(storage)
   {
@@ -136,49 +137,88 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * Carbon: Tr2InteriorScene::OnPrepareResources (trinity/trinity/Interior/Tr2InteriorScene.cpp:296-299).
    * @implemented
    * @returns {boolean} True; picking and forward rendering fill the buffers on use.
+   * @carbon
    */
   _OnPrepareResources()
   {
     return true;
   }
   // Carbon m_apexScene remains empty until the physics scene is installed.
+  /** @carbon */
   _apexScene = null;
 
   // Carbon m_dynamicsPendingLoad retains dynamics awaiting AddToScene success.
+  /** @carbon */
   _dynamicsPendingLoad = [];
 
-  /** Carbon m_lastUpdateTime (h:271): the simulation time Update last ran at; another call at that time is ignored. */
+  /**
+   * Carbon m_lastUpdateTime (h:271): the simulation time Update last ran at; another call at that time is ignored.
+   *
+   * @carbon
+   */
   _lastUpdateTime = 0;
 
-  /** Native forward-pass accumulator; its allocator is bound to the active context. */
+  /**
+   * Native forward-pass accumulator; its allocator is bound to the active context.
+   *
+   * @carbon
+   */
   _primaryRenderBatches = new TriRenderBatchAccumulator(Tr2IntKeyGenerator);
 
-  /** Native m_opaquePickingBatches (h:162, cpp:155): the picking pass's opaque batches. */
+  /**
+   * Native m_opaquePickingBatches (h:162, cpp:155): the picking pass's opaque batches.
+   *
+   * @carbon
+   */
   _opaquePickingBatches = new TriRenderBatchAccumulator(Tr2IntKeyGenerator);
 
-  /** Native m_pickingBatches (h:163, cpp:156): the picking pass's picking-area batches. */
+  /**
+   * Native m_pickingBatches (h:163, cpp:156): the picking pass's picking-area batches.
+   *
+   * @carbon
+   */
   _pickingBatches = new TriRenderBatchAccumulator(Tr2IntKeyGenerator);
 
-  /** Native m_pickBuffer (h:269, cpp:126): a one-pixel float target, cleared to zero (cpp:160). */
+  /**
+   * Native m_pickBuffer (h:269, cpp:126): a one-pixel float target, cleared to zero (cpp:160).
+   *
+   * @carbon
+   */
   _pickBuffer = new Tr2PickBuffer(PixelFormat.PIXEL_FORMAT_R32G32B32A32_FLOAT, 1);
 
+  /** @carbon */
   _activeLightSet = new Tr2InteriorLightSet();
+  /** @carbon */
   _visibilityQueryType = VisibilityQueryType.PRIMARY_QUERY;
+  /** @carbon */
   _visibleObjects = [];
+  /** @carbon */
   _renderBackgroundCubeMap = true;
+  /** @carbon */
   _perFrameVSData = RawData.create("Tr2PerFrameVSData");
+  /** @carbon */
   _perFramePSData = RawData.create("Tr2PerFramePSData");
+  /** @carbon */
   _perFramePSBuffer = new Tr2ConstantBufferAL();
 
-  /** Native m_whiteTexture (h:282), retained by the scene and shadow variables. */
+  /**
+   * Native m_whiteTexture (h:282), retained by the scene and shadow variables.
+   *
+   * @carbon
+   */
   _whiteTexture = null;
 
-  /** Native m_noiseTexture (cpp:178-179), registered as NoiseMap by RenderShadows. */
+  /**
+   * Native m_noiseTexture (cpp:178-179), registered as NoiseMap by RenderShadows.
+   *
+   * @carbon
+   */
   _noiseTexture = null;
   /**
    * Carbon Tr2InteriorScene.cpp:229-284 updates lights and dynamic membership.
    *
    * @adapted array identity search replaces FindKey; JS has no QI reference unlock.
+   * @carbon
    */
 
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
@@ -529,6 +569,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * @param {TriView} view The camera view.
    * @param {TriViewport} viewport The viewport picked in.
    * @returns {void}
+   * @carbon
    */
   SetupTransformsForPicking(fx, fy, projection, view, viewport)
   {
@@ -563,6 +604,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * @param {vec3} dirWorld The pick ray's world direction.
    * @param {Tr2RenderContext} [_context] The base class's context argument, unused here.
    * @returns {object[]} The renderables to pick among.
+   * @carbon
    */
   GetPickingObjectsToRender(dirWorld, _context)
   {
@@ -584,6 +626,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * @param {number} fov Vertical field of view, radians.
    * @param {number} aspect Width over height.
    * @returns {object[]} The renderables to pick among.
+   * @carbon
    */
   GetPickingObjectsToRender__FovAspect(dirWorld, fov, aspect)
   {
@@ -606,6 +649,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * @adapted Picking renews JS device residency instead of native constructor registration.
    * @param {Tr2RenderContext} renderContext The context the pick renders on.
    * @returns {void}
+   * @carbon
    */
   SetPerFrameDataForPicking(renderContext)
   {
@@ -622,6 +666,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    *
    * @implemented
    * @returns {TriRenderBatchAccumulator} The scene's opaque picking batches.
+   * @carbon
    */
   GetOpaquePickingBatchAccumulator()
   {
@@ -633,6 +678,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    *
    * @implemented
    * @returns {TriRenderBatchAccumulator} The scene's picking-area batches.
+   * @carbon
    */
   GetPickingBatchAccumulator()
   {
@@ -645,6 +691,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * @implemented
    * @param {number} _pass The pass's PickComponent bits.
    * @returns {boolean} Always true.
+   * @carbon
    */
   RenderPickingAreasForComponents(_pass)
   {
@@ -656,6 +703,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    *
    * @implemented
    * @returns {Tr2PickBuffer} The scene's one-pixel float pick target.
+   * @carbon
    */
   GetPickBuffer()
   {
@@ -670,6 +718,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    *   to an output array and returns the count (as Tr2PrimitiveScene's port does).
    * @param {number} requestedComponents The requested PickComponent bits.
    * @returns {number[]} The PickComponent bits each pass renders.
+   * @carbon
    */
   GetRequiredPasses(requestedComponents)
   {
@@ -691,6 +740,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * @param {number} pass The pass's PickComponent bits.
    * @param {object} results Receives objectId, areaId, depth and uv.
    * @returns {void}
+   * @carbon
    */
   DecodeBufferPixel(data, pass, results)
   {
@@ -800,6 +850,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * @param {number} realTime Real time in Blue ticks.
    * @param {number} simTime Simulation time in Blue ticks.
    * @returns {void}
+   * @carbon
    */
   Update(realTime, simTime)
   {
@@ -853,12 +904,18 @@ export class Tr2InteriorScene extends ITr2PickableScene
     this.Update(time, time);
   }
 
-  /** Native depth-stencil owner, replaced whenever shadow targets are rebuilt. */
+  /**
+   * Native depth-stencil owner, replaced whenever shadow targets are rebuilt.
+   *
+   * @carbon
+   */
   _lightDepthStencil = null;
 
   /**
    * m_perFrameVSBuffer (Tr2InteriorScene.h:304).
    * Carbon replaces it in ReleaseResources(TRISTORAGE_ALL), cpp:287-293.
+   *
+   * @carbon
    */
   _perFrameVSBuffer = new Tr2ConstantBufferAL();
 
@@ -866,6 +923,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * Carbon Render (h:76, cpp:488-500): forward, debug, then clear active lights.
    *
    * @implemented
+   * @carbon
    */
   Render(renderContext)
   {
@@ -878,6 +936,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * Carbon RenderPass (h:81, cpp:885-898) only renders the main pass.
    *
    * @implemented
+   * @carbon
    */
   RenderPass(pass, renderContext)
   {
@@ -889,6 +948,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * Carbon SetRenderBackgroundCubeMap (h:104, cpp:901-904).
    *
    * @implemented
+   * @carbon
    */
   SetRenderBackgroundCubeMap(renderBackgroundCubeMap)
   {
@@ -899,6 +959,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * Carbon VisibilityQuery (h:83, cpp:511-560): choose LOD before culling.
    *
    * @implemented
+   * @carbon
    */
   VisibilityQuery(results, renderContext)
   {
@@ -928,6 +989,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * Carbon ResolveVisibility (h:144, cpp:562-585); maxDepth is unused natively.
    *
    * @implemented
+   * @carbon
    */
   _ResolveVisibility(view, projection, _maxDepth)
   {
@@ -950,6 +1012,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * Carbon OnQueryBegin (h:128, cpp:1030-1039).
    *
    * @implemented
+   * @carbon
    */
   _OnQueryBegin()
   {
@@ -963,6 +1026,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * Carbon OnInstanceVisible (h:129, cpp:1041-1061), copying the native matrix value.
    *
    * @implemented
+   * @carbon
    */
   _OnInstanceVisible(cullable, objectToWorld)
   {
@@ -983,6 +1047,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * Carbon DoQueryBegin (h:135, cpp:1077-1090) includes every scene light.
    *
    * @implemented
+   * @carbon
    */
   _DoQueryBegin(_event)
   {
@@ -996,6 +1061,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * Carbon DoInstanceVisible (h:137, cpp:1104-1132): opaque, decal, then blend.
    *
    * @implemented
+   * @carbon
    */
   _DoInstanceVisible(event)
   {
@@ -1021,6 +1087,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * Carbon GatherFullForwardBatches (h:140, cpp:1144-1171).
    *
    * @implemented
+   * @carbon
    */
   _GatherFullForwardBatches(results)
   {
@@ -1036,6 +1103,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * Carbon ConstructKey (h:241, cpp:1252-1259); BigInt retains all 64 bits.
    *
    * @adapted
+   * @carbon
    */
   _ConstructKey(objectGroup, batchGroup)
   {
@@ -1046,6 +1114,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * Carbon PopulatePerFrameVSData (h:245, cpp:1261-1271).
    *
    * @implemented
+   * @carbon
    */
   _PopulatePerFrameVSData(data)
   {
@@ -1058,6 +1127,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    *
    * @adapted gl-matrix reverses composition; the ESM exposes target dimensions
    *   as fields. Viewport arithmetic rounds at native float operation boundaries.
+   * @carbon
    */
   _PopulatePerFramePSData(data, renderContext)
   {
@@ -1098,6 +1168,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    *
    * @adapted Rendering renews JS device residency; the allocator belongs to the active JS context, so bind it here.
    *   Profiling markers are omitted; shadows retain their explicit unported gate.
+   * @carbon
    */
   _RenderFullForward(renderContext)
   {
@@ -1149,6 +1220,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    *   ViewMat/ProjectionMat/ViewProjectionMat assignments (cpp:774-777) are the
    *   values _PopulatePerFrameVSData already writes.
    * @param {Tr2RenderContext} renderContext The frame's context.
+   * @carbon
    */
   _RenderShadows(renderContext)
   {
@@ -1255,6 +1327,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * @param {TriProjection} projection The light's projection, narrowed in place.
    * @param {TriView} view The light's view.
    * @param {TriFrustum} frustum The camera frustum the bounds are clipped to.
+   * @carbon
    */
   _MaximizeShadowMapUsage(projection, view, frustum)
   {
@@ -1309,6 +1382,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * Carbon RenderGeometry (h:222, cpp:811-829) submits through the normal context.
    *
    * @implemented
+   * @carbon
    */
   _RenderGeometry(overrideEffect, renderContext)
   {
@@ -1329,6 +1403,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    *
    * @adapted
    * @returns {boolean} Whether initialization was accepted.
+   * @carbon
    */
   Initialize()
   {
@@ -1345,6 +1420,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * changed names, so a size/count batch rebuilds once using both final values.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(name)
@@ -1362,6 +1438,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * resource manager rejects empty paths. The background effect is unchanged.
    *
    * @adapted
+   * @carbon
    */
 
   SetBackgroundCubemapResPath(resMan = blue.resMan)
@@ -1415,6 +1492,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    *
    * @implemented
    * @param {Tr2RenderContext} renderContext
+   * @carbon
    */
   RenderDebugInfo__RenderContext(renderContext)
   {
@@ -1485,6 +1563,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    *
    * @implemented
    * @param {Tr2RenderContext|ITr2DebugRenderer2} contextOrRenderer
+   * @carbon
    */
 
   RenderDebugInfo(contextOrRenderer)
@@ -1505,6 +1584,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    *
    * @implemented
    * @param {Set<string>} options
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -1522,6 +1602,7 @@ export class Tr2InteriorScene extends ITr2PickableScene
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
   RenderDebugInfo__Renderer(renderer)
   {

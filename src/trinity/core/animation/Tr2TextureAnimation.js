@@ -36,10 +36,13 @@ export class Tr2TextureAnimation extends IRoot
 {
   _channels = new Map();
 
+  /** @carbon */
   _grids = [];
 
+  /** @carbon */
   _asyncState = null;
 
+  /** @carbon */
   _restartState = 0;
 
   @type.float32
@@ -69,6 +72,7 @@ export class Tr2TextureAnimation extends IRoot
    *
    * @adapted Schedules promise-based reads and decoding instead of native queues.
    * @returns {boolean} True; asynchronous failures are reported by the load task.
+   * @carbon
    */
 
   Initialize()
@@ -82,6 +86,7 @@ export class Tr2TextureAnimation extends IRoot
    *
    * @implemented
    * @returns {boolean} True.
+   * @carbon
    */
 
   OnModified()
@@ -99,6 +104,7 @@ export class Tr2TextureAnimation extends IRoot
    *   textures are only released, never destroyed: a realized resource set may
    *   still bind one, since the parameter invalidates only on an `animation` edit.
    * @returns {Promise<boolean>} Whether the initial frame decoded successfully.
+   * @carbon
    */
 
   ReadData()
@@ -120,6 +126,7 @@ export class Tr2TextureAnimation extends IRoot
    *   VTA setting is on (Tr2TextureAnimation.cpp:286-291); that swap is not done,
    *   because files are always fetched and never limited to a local low-detail install.
    * @returns {object} Request record.
+   * @carbon
    */
 
   MakeRequest()
@@ -136,6 +143,7 @@ export class Tr2TextureAnimation extends IRoot
    *   Carbon. Texture identity stays stable across frame uploads.
    * @param {number} dt Elapsed seconds.
    * @returns {void}
+   * @carbon
    */
 
   AdvanceTime(dt)
@@ -223,6 +231,7 @@ export class Tr2TextureAnimation extends IRoot
    *
    * @adapted Calls the active AL backend through the ambient render context.
    * @returns {void}
+   * @carbon
    */
 
   UpdateGrids()
@@ -292,6 +301,7 @@ export class Tr2TextureAnimation extends IRoot
    * @adapted Returns the live AL object instead of a native shared-handle copy.
    * @param {string} channel Channel name.
    * @returns {object|null} Texture handle.
+   * @carbon
    */
 
   GetTexture(channel)
@@ -307,6 +317,7 @@ export class Tr2TextureAnimation extends IRoot
   /**
    * @implemented
    * @returns {boolean} Whether the owner should advance only when rendered.
+   * @carbon
    */
 
   UpdateOnlyWhenRendered()
@@ -393,6 +404,7 @@ export class Tr2TextureAnimation extends IRoot
    * @adapted The resource manager and DecompressionStream replace native IO tasks.
    * @param {object} request Captured load request.
    * @returns {Promise<void>} Completion of the first decode.
+   * @carbon
    */
 
 
@@ -410,6 +422,7 @@ export class Tr2TextureAnimation extends IRoot
    * @adapted Uses the format's asynchronous frame iterator.
    * @param {object} request Captured load request.
    * @returns {Promise<void>} Decode completion.
+   * @carbon
    */
 
 
@@ -425,6 +438,7 @@ export class Tr2TextureAnimation extends IRoot
    * @adapted Uses promise completion instead of an atomic worker-ready flag.
    * @param {object} request Captured load request.
    * @returns {Promise<void>} Decode completion.
+   * @carbon
    */
 
 
@@ -450,6 +464,7 @@ export class Tr2TextureAnimation extends IRoot
    * @adapted Recreates the asynchronous iterator instead of native decoder reset.
    * @param {object} request Captured load request.
    * @returns {Promise<void>} Decode completion.
+   * @carbon
    */
 
 
@@ -458,5 +473,6 @@ export class Tr2TextureAnimation extends IRoot
     await this.decodeFirstFrame(request);
   }
 
+  /** @carbon */
   static RestartState = Object.freeze({ NotRestarting: 0, WaitingToRestart: 1, WaitingForFrame: 2 });
 }

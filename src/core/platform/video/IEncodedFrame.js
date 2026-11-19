@@ -15,19 +15,31 @@ import { meta } from "#schema";
  */
 export class IEncodedFrame
 {
-  /** `GetFrameCount` - how many sub-frames this packet holds. */
+  /**
+   * `GetFrameCount` - how many sub-frames this packet holds.
+   *
+   * @carbon
+   */
   GetFrameCount()
   {
     throw new Error("IEncodedFrame.GetFrameCount must be implemented.");
   }
 
-  /** `GetTimeStamp` - presentation time in the media clock's units. */
+  /**
+   * `GetTimeStamp` - presentation time in the media clock's units.
+   *
+   * @carbon
+   */
   GetTimeStamp()
   {
     throw new Error("IEncodedFrame.GetTimeStamp must be implemented.");
   }
 
-  /** `IsSeekFrame` - whether playback may start at this frame. */
+  /**
+   * `IsSeekFrame` - whether playback may start at this frame.
+   *
+   * @carbon
+   */
   IsSeekFrame()
   {
     throw new Error("IEncodedFrame.IsSeekFrame must be implemented.");
@@ -38,6 +50,7 @@ export class IEncodedFrame
    *
    * @param {number} _index Sub-frame index.
    * @returns {Uint8Array|null} The bytes, or null when there is no such frame.
+   * @carbon
    */
   GetFrame(_index)
   {
@@ -49,13 +62,18 @@ export class IEncodedFrame
    * carries one.
    *
    * @returns {Uint8Array|null} The bytes, or null when there is no alpha plane.
+   * @carbon
    */
   GetAlphaFrame()
   {
     throw new Error("IEncodedFrame.GetAlphaFrame must be implemented.");
   }
 
-  /** `IsSkipFrame` - whether this frame is a decode-only frame. */
+  /**
+   * `IsSkipFrame` - whether this frame is a decode-only frame.
+   *
+   * @carbon
+   */
   IsSkipFrame()
   {
     throw new Error("IEncodedFrame.IsSkipFrame must be implemented.");

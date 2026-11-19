@@ -81,7 +81,11 @@ export class AudioCurveSetDriver extends ICurveSetDriver
   @type.object.ref("ITriScalarFunction")
   fallbackCurve = null;
 
-  /** m_audioParameterExists: the last monitored record's existence flag. */
+  /**
+   * m_audioParameterExists: the last monitored record's existence flag.
+   *
+   * @carbon
+   */
   _audioParameterExists = false;
 
   /** CJS lifetime adaptation: manager that owns the acquired watcher. */
@@ -97,6 +101,7 @@ export class AudioCurveSetDriver extends ICurveSetDriver
    *   A missing record retains the cached value and existence flag, as in Carbon.
    * @param {number} time Time forwarded unchanged to the fallback function.
    * @returns {number} Fallback sample or cached audio parameter value.
+   * @carbon
    */
 
   GetCurveSetTime(time)
@@ -118,6 +123,7 @@ export class AudioCurveSetDriver extends ICurveSetDriver
   /**
    * @implemented
    * @returns {boolean} Whether audio is enabled and the named parameter exists.
+   * @carbon
    */
 
   IsValid()
@@ -129,6 +135,7 @@ export class AudioCurveSetDriver extends ICurveSetDriver
   /**
    * @implemented
    * @returns {string} The stored global audio parameter name.
+   * @carbon
    */
 
   GetAudioParameterName()
@@ -145,6 +152,7 @@ export class AudioCurveSetDriver extends ICurveSetDriver
    *   A copy into an existing driver may replace stored data without its live
    *   setter; release any differently named watcher before acquiring that data.
    * @returns {boolean} Always true; a silent uncomposed driver remains usable.
+   * @carbon
    */
 
   Initialize()
@@ -174,6 +182,7 @@ export class AudioCurveSetDriver extends ICurveSetDriver
    *   unconditionally and its destructor supplies release instead of Dispose.
    * @param {string} name New global parameter name; an empty string detaches it.
    * @returns {void}
+   * @carbon
    */
 
   SetAudioParameterName(name)

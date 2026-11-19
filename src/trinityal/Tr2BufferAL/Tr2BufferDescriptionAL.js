@@ -15,19 +15,39 @@ import { GetBytesPerPixel, PixelFormat, Tr2CpuUsage, Tr2GpuUsage } from "../../g
  */
 export class Tr2BufferDescriptionAL
 {
-  /** A `PixelFormat` value; unknown for a structured buffer. */
+  /**
+   * A `PixelFormat` value; unknown for a structured buffer.
+   *
+   * @carbon
+   */
   format = PixelFormat.PIXEL_FORMAT_UNKNOWN;
 
-  /** Bytes per element. */
+  /**
+   * Bytes per element.
+   *
+   * @carbon
+   */
   stride = 0;
 
-  /** Elements. */
+  /**
+   * Elements.
+   *
+   * @carbon
+   */
   count = 0;
 
-  /** A `Tr2GpuUsage` bit set. */
+  /**
+   * A `Tr2GpuUsage` bit set.
+   *
+   * @carbon
+   */
   gpuUsage = Tr2GpuUsage.NONE;
 
-  /** A `Tr2CpuUsage` bit set. */
+  /**
+   * A `Tr2CpuUsage` bit set.
+   *
+   * @carbon
+   */
   cpuUsage = Tr2CpuUsage.NONE;
 
   /**
@@ -40,6 +60,7 @@ export class Tr2BufferDescriptionAL
    * @param {number} gpuUsage A `Tr2GpuUsage` bit set.
    * @param {number} cpuUsage A `Tr2CpuUsage` bit set.
    * @returns {Tr2BufferDescriptionAL} The description.
+   * @carbon
    */
   static create__Format(format, count, gpuUsage, cpuUsage)
   {
@@ -64,6 +85,7 @@ export class Tr2BufferDescriptionAL
    * @param {number} gpuUsage A `Tr2GpuUsage` bit set.
    * @param {number} cpuUsage A `Tr2CpuUsage` bit set.
    * @returns {Tr2BufferDescriptionAL} The description.
+   * @carbon
    */
   static create__Stride(stride, count, gpuUsage, cpuUsage)
   {

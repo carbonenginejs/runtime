@@ -50,7 +50,11 @@ const nullSwapChain = {
  */
 export class Tr2SwapChainAL
 {
-  /** m_swapChain: the shared implementation record; `nullSwapChain` until created. */
+  /**
+   * m_swapChain: the shared implementation record; `nullSwapChain` until created.
+   *
+   * @carbon
+   */
   _swapChain = nullSwapChain;
 
   /**
@@ -81,6 +85,7 @@ export class Tr2SwapChainAL
    * @param {number|object} windowHandle The window to present into.
    * @param {object} renderContext The primary context to create against.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Create(windowHandle, renderContext)
   {
@@ -99,6 +104,7 @@ export class Tr2SwapChainAL
    * @implemented
    * @param {object} renderContext The context presenting the frame.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Present(renderContext)
   {
@@ -110,6 +116,7 @@ export class Tr2SwapChainAL
    *
    * @implemented
    * @returns {boolean} True once created.
+   * @carbon
    */
   IsValid()
   {
@@ -122,6 +129,7 @@ export class Tr2SwapChainAL
    *
    * @implemented
    * @returns {Tr2TextureAL} The back buffer; a default, invalid one when uncreated.
+   * @carbon
    */
   GetBackBuffer()
   {
@@ -133,6 +141,7 @@ export class Tr2SwapChainAL
    *
    * @implemented
    * @returns {number} Width in pixels.
+   * @carbon
    */
   GetWidth()
   {
@@ -144,6 +153,7 @@ export class Tr2SwapChainAL
    *
    * @implemented
    * @returns {number} Height in pixels.
+   * @carbon
    */
   GetHeight()
   {
@@ -157,6 +167,7 @@ export class Tr2SwapChainAL
    * @renamed operator==
    * @param {Tr2SwapChainAL} other The value to compare.
    * @returns {boolean} Whether both share one implementation.
+   * @carbon
    */
   Equals(other)
   {
@@ -168,6 +179,7 @@ export class Tr2SwapChainAL
    *
    * @implemented
    * @returns {number} A `Tr2ALMemoryType` value.
+   * @carbon
    */
   GetMemoryClass()
   {
@@ -181,6 +193,7 @@ export class Tr2SwapChainAL
    * @implemented
    * @param {string} name The name.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   SetName(name)
   {

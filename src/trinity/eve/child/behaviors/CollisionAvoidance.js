@@ -65,6 +65,7 @@ export class CollisionAvoidance extends IRoot
    * Carbon CollisionAvoidance::GetProcessPriority (cpp:18-21).
    *
    * @implemented
+   * @carbon
    */
 
   GetProcessPriority()
@@ -85,6 +86,7 @@ export class CollisionAvoidance extends IRoot
    * @param {Object} _system - owning EveChildBehaviorSystem
    * @param {Array} _dronesInSearchRadius - unused
    * @returns {Array} empty (as Carbon)
+   * @carbon
    */
 
   CalculateBehavior(agents, _scratchData, _deltaTime, _group, _system, _dronesInSearchRadius)
@@ -123,6 +125,7 @@ export class CollisionAvoidance extends IRoot
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -138,6 +141,7 @@ export class CollisionAvoidance extends IRoot
    * @param {ITr2DebugRenderer2} renderer
    * @param {Array} _agents DroneAgent records (unused, as in Carbon).
    * @param {mat4} parentWorldLocation
+   * @carbon
    */
 
   RenderDebugInfo(renderer, _agents, parentWorldLocation)

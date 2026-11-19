@@ -31,6 +31,7 @@ export class EveLocator2 extends IRoot
    * Returns the name consumers select this locator by.
    *
    * @implemented
+   * @carbon
    */
 
   GetName()
@@ -43,6 +44,7 @@ export class EveLocator2 extends IRoot
    * string.
    *
    * @implemented
+   * @carbon
    */
 
   SetName(name)
@@ -55,6 +57,7 @@ export class EveLocator2 extends IRoot
    * change the locator.
    *
    * @implemented
+   * @carbon
    */
 
   GetTransform()
@@ -66,6 +69,7 @@ export class EveLocator2 extends IRoot
    * Copies a matrix into the locator's own transform storage.
    *
    * @implemented
+   * @carbon
    */
 
   SetTransform(value)

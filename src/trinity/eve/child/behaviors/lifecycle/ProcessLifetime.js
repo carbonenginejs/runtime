@@ -104,13 +104,17 @@ export class ProcessLifetime extends IRoot
 
   // Flattened tunnel pointers: system tunnels first, then local group
   // tunnels (Carbon m_privateTunnels).
+  /** @carbon */
   _privateTunnels = [];
 
   // Carbon m_shouldReassignTunnelIDs/m_intialSpawn/m_desiredVector state.
+  /** @carbon */
   _shouldReassignTunnelIDs = true;
 
+  /** @carbon */
   _intialSpawn = false;
 
+  /** @carbon */
   _desiredVector = vec3.create();
 
   _returnForces = [];
@@ -132,6 +136,7 @@ export class ProcessLifetime extends IRoot
    * Carbon ProcessLifetime::Initialize (cpp:33-38).
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -149,6 +154,7 @@ export class ProcessLifetime extends IRoot
    * taken out of the list keeps rebuilding this behavior's tunnel registry.
    *
    * @implemented
+   * @carbon
    */
 
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
@@ -172,6 +178,7 @@ export class ProcessLifetime extends IRoot
    * Carbon ProcessLifetime::OnModified (cpp:27-31).
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(_value = null)
@@ -184,6 +191,7 @@ export class ProcessLifetime extends IRoot
    * Carbon ProcessLifetime::GetProcessPriority (cpp:74-77).
    *
    * @implemented
+   * @carbon
    */
 
   GetProcessPriority()
@@ -195,6 +203,7 @@ export class ProcessLifetime extends IRoot
    * Carbon ProcessLifetime::GetBehaviorName (cpp:79-82).
    *
    * @implemented
+   * @carbon
    */
 
   GetBehaviorName()
@@ -206,6 +215,7 @@ export class ProcessLifetime extends IRoot
    * Per-agent scratch record count (Carbon sizeof(ProcessLifetimeData)).
    *
    * @adapted Carbon returns a byte size; scratch here is one record per agent, so any non-zero value means it has one.
+   * @carbon
    */
 
   GetScratchMemorySize()
@@ -217,6 +227,7 @@ export class ProcessLifetime extends IRoot
    * Fresh per-agent scratch record (Carbon ProcessLifetimeData placement init).
    *
    * @adapted Carbon initializes caller-provided raw memory; here the fresh record is returned.
+   * @carbon
    */
 
   InitializeScratch()
@@ -228,6 +239,7 @@ export class ProcessLifetime extends IRoot
    * Carbon IBehavior::UpdateState override (h:59-62).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateState(state)
@@ -253,6 +265,7 @@ export class ProcessLifetime extends IRoot
    *
    * Random draws delegate to the matching generator in global/math/random.js.
    * per-agent loop allocation-free.
+   * @carbon
    */
 
   CalculateBehavior(agents, scratchData, deltaTime, group, system, _dronesInSearchRadius)
@@ -386,6 +399,7 @@ export class ProcessLifetime extends IRoot
    * cpp:446-462).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateTunnelRegistry()
@@ -406,6 +420,7 @@ export class ProcessLifetime extends IRoot
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -421,6 +436,7 @@ export class ProcessLifetime extends IRoot
    * @param {ITr2DebugRenderer2} renderer
    * @param {Array} _agents DroneAgent records (unused, as in Carbon).
    * @param {mat4} parentWorldLocation
+   * @carbon
    */
 
   RenderDebugInfo(renderer, _agents, parentWorldLocation)
@@ -439,6 +455,7 @@ export class ProcessLifetime extends IRoot
    * timed spawn points (Carbon GetEntrancePoints, cpp:428-444).
    *
    * @implemented
+   * @carbon
    */
 
   GetEntrancePoints()
@@ -466,6 +483,8 @@ export class ProcessLifetime extends IRoot
    * ReassignTunnelIDsAndAddSystemTunnels, cpp:464-494), then clears the
    * reassignment flag - the IDs agent scratch records store are indices into
    * exactly this list.
+   *
+   * @carbon
    */
 
   _ReassignTunnelIDsAndAddSystemTunnels(system)
@@ -491,6 +510,8 @@ export class ProcessLifetime extends IRoot
    * ProcessTunnel, cpp:220-299); returns true once the agent has passed the
    * tunnel's last point. Mutates the agent's scratch tunnelPoint and the
    * behavior's shared desired vector.
+   *
+   * @carbon
    */
 
   _ProcessTunnel(agent, tunnel, data, boundingSphere)
@@ -597,6 +618,8 @@ export class ProcessLifetime extends IRoot
    * Assigns the agent the exit tunnel whose first spline point is closest to it,
    * or marks the exit as already used when no exit tunnel exists so the agent is
    * removed instead (Carbon FindAndAssignAnExitTunnel, cpp:301-327).
+   *
+   * @carbon
    */
 
   _FindAndAssignAnExitTunnel(agent, data)
@@ -638,6 +661,7 @@ export class ProcessLifetime extends IRoot
    * JavaScript NaN storage does not emulate C++ undefined float-to-int conversion.
    * @param {Float32Array} pos - caller-owned; receives the chosen spawn position
    * @returns {Boolean} false when no entrance tunnel with loaded curves is available
+   * @carbon
    */
 
   _FindInitialSpawnPoint(drone, data, pos, systemTunnels)
@@ -709,6 +733,8 @@ export class ProcessLifetime extends IRoot
    * direction and assigns it the matching tunnel (Carbon FindASpawnPoint,
    * cpp:390-426); the candidate lists are allocated here because this is a
    * respawn event, not the steady per-frame path.
+   *
+   * @carbon
    */
 
   _FindASpawnPoint(agent, data, group)

@@ -14,15 +14,27 @@ import { meta, type } from "#schema";
 export class LightFeatures
 {
 
-  /** profileIndex (int16_t) = 0 (cpp:31). */
+  /**
+   * profileIndex (int16_t) = 0 (cpp:31).
+   *
+   * @carbon
+   */
   @type.int16
   profileIndex = 0;
 
-  /** parentScale (float) = 1 (cpp:30). */
+  /**
+   * parentScale (float) = 1 (cpp:30).
+   *
+   * @carbon
+   */
   @type.float32
   parentScale = 1;
 
-  /** parentBrightness (float) = 1 (cpp:29). */
+  /**
+   * parentBrightness (float) = 1 (cpp:29).
+   *
+   * @carbon
+   */
   @type.float32
   parentBrightness = 1;
 

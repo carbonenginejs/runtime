@@ -10,6 +10,7 @@ export class ITr2Interior extends ITr2InteriorCullable
    * Provides per-object data with per-instance lighting.
    *
    * @abstract
+   * @carbon
    */
   GetPerObjectDataWithPerInstanceLighting(_accumulator, _lightSet, _objectToWorldMatrix) {}
 

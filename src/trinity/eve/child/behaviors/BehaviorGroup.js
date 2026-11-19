@@ -97,35 +97,46 @@ function ClampLength(value, maxLength)
 export class BehaviorGroup extends EveEntity
 {
 
+  /** @carbon */
   _agents = [];
 
+  /** @carbon */
   _cachedVD = null;
 
+  /** @carbon */
   _vertexDeclarationHandle = Tr2EffectStateManager.Unknown;
 
   // Per-behavior scratch: #scratchData[behaviorIndex] is an array of plain
   // per-agent records (behavior.InitializeScratch()) or null when the
   // behavior reports no scratch (Carbon m_scratchData raw buffers).
+  /** @carbon */
   _scratchData = [];
 
   // Behavior indexes ordered by ProcessPriority (Carbon m_sortedBehaviorIndexes).
+  /** @carbon */
   _sortedBehaviorIndexes = [];
 
   // Spatial partitioning tree (Carbon m_tree).
+  /** @carbon */
   _tree = null;
 
   // Carbon m_updatedOnce/m_createAgentTree runtime frame state.
+  /** @carbon */
   _updatedOnce = false;
 
+  /** @carbon */
   _createAgentTree = false;
 
   // Cached PlayFX behavior (Carbon m_playFXBehavior).
+  /** @carbon */
   _playFXBehavior = null;
 
   // Owner-provided buffer resize callback (Carbon m_changeBufferVertexCount).
+  /** @carbon */
   _changeBufferVertexCount = null;
 
   // Debug force collection (Carbon m_forces; pairs of position/force vec3s).
+  /** @carbon */
   _forces = [];
 
   // Reused per-frame search radii (Carbon local `ranges`).
@@ -133,15 +144,19 @@ export class BehaviorGroup extends EveEntity
 
   // agentIndex -> vec4(position.xyz, lightScale) (Carbon m_lightInfo);
   // filled by the GPU booster-buffer path, consumed by GetLights.
+  /** @carbon */
   _lightInfo = new Map();
 
   // World transform captured by UpdateVisibility (Carbon m_parentTransform).
+  /** @carbon */
   _parentTransform = mat4.create();
 
   // Owning space object (Carbon m_parent), captured in UpdateSyncronous.
+  /** @carbon */
   _parent = null;
 
   // Base-instance indicator assigned by the behavior system (Carbon m_groupIndex).
+  /** @carbon */
   _groupIndex = 0;
 
   /** m_display (bool) [READWRITE, PERSIST] */
@@ -236,7 +251,11 @@ export class BehaviorGroup extends EveEntity
   @type.vec3
   spawnPosition = vec3.create();
 
-  /** m_collectForces (bool) - debug toggle read by the behaviors. */
+  /**
+   * m_collectForces (bool) - debug toggle read by the behaviors.
+   *
+   * @carbon
+   */
   @type.boolean
   collectForces = false;
 
@@ -256,6 +275,7 @@ export class BehaviorGroup extends EveEntity
    *
    * @adapted the vertex declaration comes through the effect-state manager, and the agent scratch and flare storage
    *   are the group's own arrays.
+   * @carbon
    */
 
   Initialize()
@@ -277,6 +297,7 @@ export class BehaviorGroup extends EveEntity
    * re-syncs the flare count.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(value = null)
@@ -298,6 +319,7 @@ export class BehaviorGroup extends EveEntity
    *
    * @adapted per-agent records replace native scratch-memory byte buffers.
    *   Carbon declaration: BehaviorGroup::OnListModified (trinity/trinity/Eve/SpaceObject/Children/Behaviors/BehaviorGroup.h:47).
+   * @carbon
    */
   OnListModified(event, key = 0, key2 = 0, _value = null, list = null)
   {
@@ -336,6 +358,7 @@ export class BehaviorGroup extends EveEntity
    * cpp:126-140). Behaviors like SpawnDrones use this as a full reset.
    *
    * @implemented
+   * @carbon
    */
 
   InitializeGeometryResource()
@@ -360,6 +383,7 @@ export class BehaviorGroup extends EveEntity
    * Carbon BehaviorGroup::SetVertexFunctionReferance (cpp:142-145).
    *
    * @implemented
+   * @carbon
    */
 
   SetVertexFunctionReferance(callback)
@@ -371,6 +395,7 @@ export class BehaviorGroup extends EveEntity
    * Carbon BehaviorGroup::GetSize (cpp:151-154).
    *
    * @implemented
+   * @carbon
    */
 
   GetSize()
@@ -382,6 +407,7 @@ export class BehaviorGroup extends EveEntity
    * Carbon BehaviorGroup::GetCount (cpp:160-163).
    *
    * @implemented
+   * @carbon
    */
 
   GetCount()
@@ -405,6 +431,7 @@ export class BehaviorGroup extends EveEntity
    * Carbon BehaviorGroup::GetBehaviorByName (cpp:187-197).
    *
    * @implemented
+   * @carbon
    */
 
   GetBehaviorByName(name)
@@ -424,6 +451,7 @@ export class BehaviorGroup extends EveEntity
    * Carbon BehaviorGroup::SortBehaviorIndexes (cpp:206-221).
    *
    * @implemented
+   * @carbon
    */
 
   SortBehaviorIndexes()
@@ -445,6 +473,7 @@ export class BehaviorGroup extends EveEntity
    * Carbon BehaviorGroup::GetMesh (cpp:227-230).
    *
    * @implemented
+   * @carbon
    */
 
   GetMesh()
@@ -456,6 +485,7 @@ export class BehaviorGroup extends EveEntity
    * Carbon BehaviorGroup::GetMaxVelocity (cpp:236-239).
    *
    * @implemented
+   * @carbon
    */
 
   GetMaxVelocity()
@@ -467,6 +497,7 @@ export class BehaviorGroup extends EveEntity
    * Carbon BehaviorGroup::SetGroupIndexIndicator (cpp:254-257).
    *
    * @implemented
+   * @carbon
    */
 
   SetGroupIndexIndicator(index)
@@ -478,6 +509,7 @@ export class BehaviorGroup extends EveEntity
    * Carbon BehaviorGroup::GetGroupIndexIndicator (cpp:263-266).
    *
    * @implemented
+   * @carbon
    */
 
   GetGroupIndexIndicator()
@@ -502,6 +534,7 @@ export class BehaviorGroup extends EveEntity
    *
    * @implemented
    * @param {Array<Float32Array>} positions
+   * @carbon
    */
 
   AddAgents(positions)
@@ -553,6 +586,7 @@ export class BehaviorGroup extends EveEntity
    *
    * @implemented
    * @param {Number} index
+   * @carbon
    */
 
   RemoveSpecificAgent(index)
@@ -618,6 +652,7 @@ export class BehaviorGroup extends EveEntity
    * @implemented
    * @param {Number} dt - delta time in seconds
    * @param {Object} system - owning EveChildBehaviorSystem
+   * @carbon
    */
 
   UpdateAgents(dt, system)
@@ -727,6 +762,7 @@ export class BehaviorGroup extends EveEntity
    * @implemented
    * @param {EveUpdateContext} updateContext - frame context
    * @param {Float32Array} worldTransform - owning system's world transform
+   * @carbon
    */
 
   UpdateVisibility(updateContext, worldTransform)
@@ -776,6 +812,7 @@ export class BehaviorGroup extends EveEntity
    * Carbon BehaviorGroup::IsGroupVisible (cpp:683-686).
    *
    * @implemented
+   * @carbon
    */
 
   IsGroupVisible()
@@ -788,6 +825,7 @@ export class BehaviorGroup extends EveEntity
    * -1 when mixed or empty (Carbon AllTheSame, cpp:397-409).
    *
    * @implemented
+   * @carbon
    */
 
   AllTheSame()
@@ -813,6 +851,7 @@ export class BehaviorGroup extends EveEntity
    * Parent placement is deliberately left to the per-object constants.
    *
    * @adapted
+   * @carbon
    */
 
   GetShipInfoForBuffer(data, _parentWorldLocation, offset = 0)
@@ -852,6 +891,7 @@ export class BehaviorGroup extends EveEntity
    * A float offset replaces native byte-pointer arithmetic.
    *
    * @adapted
+   * @carbon
    */
 
   GetBoosterInfoForBuffer(data, parentWorldLocation, offset = 0)
@@ -903,6 +943,7 @@ export class BehaviorGroup extends EveEntity
    *
    * @adapted the resource's stable decoded elements identify the cached layout;
    *   the existing CarbonVertexElements bridge translates its CMF vocabulary.
+   * @carbon
    */
 
   CreateVertexDeclaration()
@@ -929,6 +970,7 @@ export class BehaviorGroup extends EveEntity
    * Carbon BehaviorGroup.h returns the merged vertex declaration handle.
    *
    * @implemented
+   * @carbon
    */
 
   GetVertexDeclarationHandle()
@@ -940,6 +982,7 @@ export class BehaviorGroup extends EveEntity
    * Carbon BehaviorGroup::GetRenderables (cpp:871-877): PlayFX effects only.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(renderables)
@@ -955,6 +998,7 @@ export class BehaviorGroup extends EveEntity
    * Carbon BehaviorGroup::UpdateAsyncronous (cpp:883-894): PlayFX fan-out.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext)
@@ -975,6 +1019,7 @@ export class BehaviorGroup extends EveEntity
    * rebuild, PlayFX sync update, and parent capture.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, params)
@@ -1004,6 +1049,7 @@ export class BehaviorGroup extends EveEntity
    * Carbon BehaviorGroup::GetParent (cpp:927-930).
    *
    * @implemented
+   * @carbon
    */
 
   GetParent()
@@ -1017,6 +1063,7 @@ export class BehaviorGroup extends EveEntity
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -1042,6 +1089,7 @@ export class BehaviorGroup extends EveEntity
    * Carbon BehaviorGroup::GetBoundingSphereRadius (cpp:953-956).
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphereRadius()
@@ -1053,6 +1101,7 @@ export class BehaviorGroup extends EveEntity
    * Carbon BehaviorGroup::GetKDTree (cpp:958-961).
    *
    * @implemented
+   * @carbon
    */
 
   GetKDTree()
@@ -1064,6 +1113,7 @@ export class BehaviorGroup extends EveEntity
    * Carbon BehaviorGroup::GetBooster (cpp:963-966).
    *
    * @implemented
+   * @carbon
    */
 
   GetBooster()
@@ -1079,6 +1129,7 @@ export class BehaviorGroup extends EveEntity
    * class must never land in the PlayFX slot.
    *
    * @implemented
+   * @carbon
    */
 
   SetPlayFXBehavior()
@@ -1108,6 +1159,7 @@ export class BehaviorGroup extends EveEntity
    *
    * @implemented
    * @param {Object} lightManager
+   * @carbon
    */
 
   GetLights(lightManager)
@@ -1125,6 +1177,7 @@ export class BehaviorGroup extends EveEntity
    * ITr2LightOwner::AddLight - intentionally empty in Carbon (h:116).
    *
    * @adapted
+   * @carbon
    */
 
   AddLight(_light)
@@ -1135,6 +1188,7 @@ export class BehaviorGroup extends EveEntity
    * ITr2LightOwner::ClearLights - intentionally empty in Carbon (h:117).
    *
    * @adapted
+   * @carbon
    */
 
   ClearLights()
@@ -1147,6 +1201,7 @@ export class BehaviorGroup extends EveEntity
    * Lights/ITr2LightOwner.h:18), then forwards the PlayFX behavior.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -1166,6 +1221,7 @@ export class BehaviorGroup extends EveEntity
    * Carbon BehaviorGroup::UnRegisterComponents (cpp:1017-1027).
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -1185,6 +1241,7 @@ export class BehaviorGroup extends EveEntity
    * fan-out to the booster and PlayFX quad owners.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -1205,6 +1262,7 @@ export class BehaviorGroup extends EveEntity
    * fan-out, gated on display and group visibility.
    *
    * @implemented
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(frustum, quadRenderer)
@@ -1233,6 +1291,7 @@ export class BehaviorGroup extends EveEntity
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
    * @param {mat4} parentWorldLocation Places the agents in world space.
+   * @carbon
    */
 
   RenderDebugInfo(renderer, parentWorldLocation)
@@ -1348,7 +1407,6 @@ export class BehaviorGroup extends EveEntity
   /**
    * Returns the portable DroneAgent records in stable instance order.
    *
-   * @cjs
    * @adapted
    */
   GetAgents()
@@ -1359,7 +1417,6 @@ export class BehaviorGroup extends EveEntity
   /**
    * Returns the collected debug force pairs (Carbon m_forces).
    *
-   * @cjs
    * @adapted
    */
   GetForces()
@@ -1370,6 +1427,8 @@ export class BehaviorGroup extends EveEntity
   // Carbon GetBlendModifier (cpp:628-631).
   /**
    * The reciprocal of the mesh-to-sprite blend screen-size range, used to interpolate an agent's crossfade.
+   *
+   * @carbon
    */
 
   _GetBlendModifier()
@@ -1444,6 +1503,8 @@ export class BehaviorGroup extends EveEntity
   // Carbon AddAgentPrivate (cpp:316-343).
   /**
    * Creates and appends one agent, initialises its scratch records, and increments the live agent count.
+   *
+   * @carbon
    */
 
   _AddAgentPrivate()
@@ -1458,6 +1519,8 @@ export class BehaviorGroup extends EveEntity
   // Carbon AddAgentsByCount (cpp:460-491).
   /**
    * Appends agents until the group reaches the requested count, initialising scratch records for each.
+   *
+   * @carbon
    */
 
   _AddAgentsByCount(count)
@@ -1478,6 +1541,8 @@ export class BehaviorGroup extends EveEntity
   // Carbon RemoveAgentsByCount (cpp:499-513).
   /**
    * Truncates the agent list and every behaviour's scratch array down to the requested count.
+   *
+   * @carbon
    */
 
   _RemoveAgentsByCount(count)
@@ -1524,6 +1589,8 @@ export class BehaviorGroup extends EveEntity
   // Carbon OnAgentCountChanged (cpp:376-388).
   /**
    * Flags the agent tree for rebuild, notifies the owner's buffer-resize callback, and resyncs the booster flare count.
+   *
+   * @carbon
    */
 
   _OnAgentCountChanged()

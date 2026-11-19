@@ -12,6 +12,7 @@ export class IEveFiringEffectElement extends EveEntity
    * Sets the destination-object scale applied by this firing element.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   SetDestObjectScale(_scale)
@@ -22,6 +23,7 @@ export class IEveFiringEffectElement extends EveEntity
    * Starts movement owned by this firing element.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   StartMoving()
@@ -32,6 +34,7 @@ export class IEveFiringEffectElement extends EveEntity
    * Returns the duration of the firing element's authored curves.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetCurveDuration()
@@ -42,6 +45,7 @@ export class IEveFiringEffectElement extends EveEntity
    * Starts firing after the supplied delay.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   StartFiring(_delay)
@@ -52,6 +56,7 @@ export class IEveFiringEffectElement extends EveEntity
    * Stops the active firing sequence.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   StopFiring()
@@ -62,6 +67,7 @@ export class IEveFiringEffectElement extends EveEntity
    * Sets the firing source transform and destination position.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   SetFiringTransform(_source, _destination)
@@ -72,6 +78,7 @@ export class IEveFiringEffectElement extends EveEntity
    * Sets whether the source and destination endpoints are displayed.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   DisplayEndPoints(_displaySource, _displayDestination)
@@ -82,6 +89,7 @@ export class IEveFiringEffectElement extends EveEntity
    * Performs the asynchronous firing-effect update phase.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   UpdateEffectAsync(_updateContext)
@@ -92,6 +100,7 @@ export class IEveFiringEffectElement extends EveEntity
    * Performs the synchronous firing-effect update phase.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   UpdateEffectSync(_updateContext)
@@ -102,6 +111,7 @@ export class IEveFiringEffectElement extends EveEntity
    * Updates visibility beneath the supplied parent transform.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   UpdateVisibility(_updateContext, _parentTransform)
@@ -112,6 +122,7 @@ export class IEveFiringEffectElement extends EveEntity
    * Appends this element's renderer-neutral renderables.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetRenderables(_renderables)
@@ -122,6 +133,7 @@ export class IEveFiringEffectElement extends EveEntity
    * Runs the optional general update hook.
    *
    * @adapted
+   * @carbon
    */
 
   Update(_updateContext)
@@ -132,6 +144,7 @@ export class IEveFiringEffectElement extends EveEntity
    * Registers optional content with a quad renderer.
    *
    * @adapted
+   * @carbon
    */
 
   RegisterWithQuadRenderer(_quadRenderer)
@@ -142,6 +155,7 @@ export class IEveFiringEffectElement extends EveEntity
    * Adds optional quad records to a quad renderer.
    *
    * @adapted
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(_frustum, _quadRenderer)
@@ -152,6 +166,7 @@ export class IEveFiringEffectElement extends EveEntity
    * Applies an optional intensity multiplier.
    *
    * @adapted
+   * @carbon
    */
 
   SetIntensity(_intensity)
@@ -162,6 +177,7 @@ export class IEveFiringEffectElement extends EveEntity
    * Applies an optional display state.
    *
    * @adapted
+   * @carbon
    */
 
   SetDisplay(_display)

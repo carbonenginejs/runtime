@@ -52,10 +52,15 @@ const DEBUG_TRANSFORM = mat4.create();
 export class FollowASpline extends IRoot
 {
 
-  /** Flattened CPU tunnel references used by the behavior system. */
+  /**
+   * Flattened CPU tunnel references used by the behavior system.
+   *
+   * @carbon
+   */
   @type.object.weak.array("SplineTunnel")
   privateTunnels = [];
 
+  /** @carbon */
   @type.boolean
   shouldReassignTunnelIDs = true;
 
@@ -102,14 +107,19 @@ export class FollowASpline extends IRoot
 
   // Carbon m_frameCounter/m_framesBetweenUpdates/m_lastPullForces/
   // m_targetPointVector/m_desiredVector runtime state.
+  /** @carbon */
   _frameCounter = 0;
 
+  /** @carbon */
   _framesBetweenUpdates = 11;
 
+  /** @carbon */
   _lastPullForces = [];
 
+  /** @carbon */
   _targetPointVector = [];
 
+  /** @carbon */
   _desiredVector = vec3.create();
 
   _returnForces = [];
@@ -129,6 +139,7 @@ export class FollowASpline extends IRoot
    * Carbon FollowASpline::GetProcessPriority (cpp:32-35).
    *
    * @implemented
+   * @carbon
    */
 
   GetProcessPriority()
@@ -140,6 +151,7 @@ export class FollowASpline extends IRoot
    * Carbon FollowASpline::OnModified (cpp:26-30).
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(_value = null)
@@ -160,6 +172,7 @@ export class FollowASpline extends IRoot
    * behavior holds only system tunnels until remapTunnels runs.
    *
    * @implemented
+   * @carbon
    */
 
   OnListModified(event, _key, _key2, value, theList)
@@ -182,6 +195,7 @@ export class FollowASpline extends IRoot
    *
    * @adapted Carbon returns a byte size; the JS port models scratch as one plain record per agent, so any non-zero
    *   value means 'has scratch'.
+   * @carbon
    */
 
   GetScratchMemorySize()
@@ -193,6 +207,7 @@ export class FollowASpline extends IRoot
    * Fresh per-agent scratch record (Carbon FollowASplineData placement init).
    *
    * @adapted Carbon initializes caller-provided raw memory; the JS port returns the fresh record instead.
+   * @carbon
    */
 
   InitializeScratch()
@@ -217,6 +232,7 @@ export class FollowASpline extends IRoot
    * @param {Object} system - owning EveChildBehaviorSystem
    * @param {Array} _dronesInSearchRadius - unused
    * @returns {Array} debug force pairs when group.collectForces is on
+   * @carbon
    */
 
   CalculateBehavior(agents, scratchData, _deltaTime, group, system, _dronesInSearchRadius)
@@ -369,6 +385,8 @@ export class FollowASpline extends IRoot
   // ReassignTunnelIDsAndAddSystemTunnels, cpp:337-370).
   /**
    * Prepends the system-wide tunnels to the private tunnel list and reassigns every tunnel a sequential identifier.
+   *
+   * @carbon
    */
 
   _ReassignTunnelIDsAndAddSystemTunnels(system)
@@ -407,6 +425,8 @@ export class FollowASpline extends IRoot
   // lock the agent to a tunnel; mutates this.#desiredVector.
   /**
    * Tests an unassigned agent against each tunnel's entrance sphere, locking it to a tunnel once inside the point-of-no-return radius and otherwise building a pull force as it nears.
+   *
+   * @carbon
    */
 
   _ProcessTunnelEntrances(agent, tunnels, data)
@@ -454,6 +474,8 @@ export class FollowASpline extends IRoot
   // scratch record and this.#desiredVector.
   /**
    * Steers a locked agent toward its current spline point, blending toward the next for smooth cornering, and advances or releases the lock as it arrives or drifts away.
+   *
+   * @carbon
    */
 
   _ProcessAssignedTunnel(agent, tunnels, group, data)
@@ -569,6 +591,8 @@ export class FollowASpline extends IRoot
   // cpp:295-317).
   /**
    * Locks every agent to the same tunnel and tunnel point while the group's formation behaviour is active, so the group advances as a unit.
+   *
+   * @carbon
    */
 
   _CheckForAndUpdateFormation(agents, group, scratchData, tunnel, tunnelPoint)
@@ -597,6 +621,7 @@ export class FollowASpline extends IRoot
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -614,6 +639,7 @@ export class FollowASpline extends IRoot
    * @param {ITr2DebugRenderer2} renderer
    * @param {Array} _agents DroneAgent records (unused, as in Carbon).
    * @param {mat4} parentWorldLocation Places the target points in world space.
+   * @carbon
    */
 
   RenderDebugInfo(renderer, _agents, parentWorldLocation)

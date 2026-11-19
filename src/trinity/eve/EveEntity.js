@@ -18,6 +18,7 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 export class EveEntity extends IRoot
 {
 
+  /** @carbon */
   _componentIndexLookup = new Map();
 
   // Carbon keeps m_registry/m_indexInRegistry PRIVATE (EveEntity.h:57-61) -
@@ -26,10 +27,18 @@ export class EveEntity extends IRoot
   // into values interchange and poisoned re-registration of hydrated
   // entities (Register() refuses when indexInRegistry !== -1).
 
-  /** m_registry (EveComponentRegistry*) - runtime-only. */
+  /**
+   * m_registry (EveComponentRegistry*) - runtime-only.
+   *
+   * @carbon
+   */
   registry = null;
 
-  /** m_indexInRegistry (size_t) - runtime-only. */
+  /**
+   * m_indexInRegistry (size_t) - runtime-only.
+   *
+   * @carbon
+   */
   indexInRegistry = -1;
 
   /**
@@ -51,6 +60,7 @@ export class EveEntity extends IRoot
    * Whether this entity currently belongs to a component registry.
    *
    * @implemented
+   * @carbon
    */
 
   IsInRegistry()
@@ -65,6 +75,7 @@ export class EveEntity extends IRoot
    * registry is a no-op.
    *
    * @implemented
+   * @carbon
    */
 
   Register(registry)
@@ -90,6 +101,7 @@ export class EveEntity extends IRoot
    * entity, but only when it is the registry this entity is actually in.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegister(registry)
@@ -108,6 +120,7 @@ export class EveEntity extends IRoot
    * registrations, for use after state that gates them changes.
    *
    * @implemented
+   * @carbon
    */
 
   ReRegister()
@@ -120,6 +133,7 @@ export class EveEntity extends IRoot
    * RegisterComponents to decide what to publish.
    *
    * @implemented
+   * @carbon
    */
 
   GetComponentRegistry()
@@ -132,6 +146,7 @@ export class EveEntity extends IRoot
    * entity has no component of that type.
    *
    * @implemented
+   * @carbon
    */
 
   GetComponentIndex(componentBit)
@@ -144,6 +159,7 @@ export class EveEntity extends IRoot
    * the registry, not by entities.
    *
    * @implemented
+   * @carbon
    */
 
   SetComponentState(componentBit, index)
@@ -156,6 +172,7 @@ export class EveEntity extends IRoot
    * when that component is released.
    *
    * @implemented
+   * @carbon
    */
 
   RemoveComponentState(componentBit)
@@ -166,7 +183,6 @@ export class EveEntity extends IRoot
   /**
    * Drops every recorded component slot index without touching the registry.
    *
-   * @cjs
    * @implemented
    */
   ClearComponentState()
@@ -179,6 +195,7 @@ export class EveEntity extends IRoot
    * after joining a registry, and again on ReRegister.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -191,6 +208,7 @@ export class EveEntity extends IRoot
    * records.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()

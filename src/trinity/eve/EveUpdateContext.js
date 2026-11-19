@@ -28,74 +28,138 @@ import { CcpTime } from "../../blue/CcpTime.js";
 export class EveUpdateContext
 {
 
-  /** m_currentTime (Be::Time, 100ns ticks) */
+  /**
+   * m_currentTime (Be::Time, 100ns ticks)
+   *
+   * @carbon
+   */
   @type.float64
   currentTime = 0;
 
-  /** m_lastTime (Be::Time, 100ns ticks) */
+  /**
+   * m_lastTime (Be::Time, 100ns ticks)
+   *
+   * @carbon
+   */
   @type.float64
   lastTime = 0;
 
-  /** m_visibilityThreshold (float) */
+  /**
+   * m_visibilityThreshold (float)
+   *
+   * @carbon
+   */
   @type.float32
   visibilityThreshold = 0;
 
-  /** m_highDetailThreshold (float) */
+  /**
+   * m_highDetailThreshold (float)
+   *
+   * @carbon
+   */
   @type.float32
   highDetailThreshold = 0;
 
-  /** m_mediumDetailThreshold (float) */
+  /**
+   * m_mediumDetailThreshold (float)
+   *
+   * @carbon
+   */
   @type.float32
   mediumDetailThreshold = 0;
 
-  /** m_lowDetailThreshold (float) */
+  /**
+   * m_lowDetailThreshold (float)
+   *
+   * @carbon
+   */
   @type.float32
   lowDetailThreshold = 0;
 
-  /** m_lodFactor (float) */
+  /**
+   * m_lodFactor (float)
+   *
+   * @carbon
+   */
   @type.float32
   lodFactor = 0;
 
-  /** m_invLodFactor (float) */
+  /**
+   * m_invLodFactor (float)
+   *
+   * @carbon
+   */
   @type.float32
   invLodFactor = 0;
 
-  /** m_raytracingEnabled (bool) */
+  /**
+   * m_raytracingEnabled (bool)
+   *
+   * @carbon
+   */
   @type.boolean
   raytracingEnabled = false;
 
-  /** m_dataTextureManager (Tr2DataTextureManagerPtr) */
+  /**
+   * m_dataTextureManager (Tr2DataTextureManagerPtr)
+   *
+   * @carbon
+   */
   @type.object.ref.weak("Tr2DataTextureManager")
   dataTextureManager = null;
 
-  /** m_gpuParticleSystem (Tr2GpuParticleSystemPtr) */
+  /**
+   * m_gpuParticleSystem (Tr2GpuParticleSystemPtr)
+   *
+   * @carbon
+   */
   @type.object.ref.weak("Tr2GpuParticleSystem")
   gpuParticleSystem = null;
 
-  /** m_ballpark (IEveBallparkPtr) */
+  /**
+   * m_ballpark (IEveBallparkPtr)
+   *
+   * @carbon
+   */
   @type.object.ref.weak("IEveBallpark")
   ballpark = null;
 
-  /** m_taskGroup (Tr2ParallelTaskGroup*) */
+  /**
+   * m_taskGroup (Tr2ParallelTaskGroup*)
+   *
+   * @carbon
+   */
   @type.object.weak("Tr2ParallelTaskGroup")
   taskGroup = null;
 
   /** m_frustum (TriFrustum) - Carbon holds one by value (EveUpdateContext.h:216), so a
+   *
+   * @carbon
    * context always has its own frustum; SetFrustum copies into it (ruling 16). */
   @type.object.embed("TriFrustum")
   frustum = new TriFrustum();
 
   /** m_origin (Vector3d) - double-precision world origin for camera-relative
    * rebasing. Carbon initializes it to UNINITIALIZED_ORIGIN (Infinity sentinel)
+   *
+   * @carbon
    * so the first UpdateOrigin produces no shift. */
   @type.vec3d
   origin = new Float64Array(3).fill(Infinity);
 
-  /** m_originShift (Vector3) */
+  /**
+   * m_originShift (Vector3)
+   *
+   * @carbon
+   */
   @type.vec3
   originShift = vec3.create();
 
-  /** m_originShiftRemainder (Vector3d) */
+  /**
+   * m_originShiftRemainder (Vector3d)
+   *
+   * @carbon
+   */
   @type.vec3d
   originShiftRemainder = new Float64Array(3);
 
@@ -112,6 +176,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @returns {Number}
+   * @carbon
    */
   GetTime()
   {
@@ -124,6 +189,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @param {Number} time Frame timestamp in 100ns ticks.
+   * @carbon
    */
   SetTime(time)
   {
@@ -138,6 +204,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @returns {Number}
+   * @carbon
    */
   GetDeltaT()
   {
@@ -155,6 +222,7 @@ export class EveUpdateContext
    *
    * @adapted
    * @param {Object|null} ballpark
+   * @carbon
    */
   UpdateOrigin(ballpark)
   {
@@ -189,6 +257,7 @@ export class EveUpdateContext
    *
    * @adapted
    * @returns {Float64Array}
+   * @carbon
    */
   GetOrigin()
   {
@@ -202,6 +271,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @returns {Float32Array}
+   * @carbon
    */
   GetOriginShift()
   {
@@ -214,6 +284,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @returns {Object|null}
+   * @carbon
    */
   GetDataTextureManager()
   {
@@ -225,6 +296,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @param {Object|null} manager
+   * @carbon
    */
   SetDataTextureManager(manager)
   {
@@ -236,6 +308,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @returns {Object|null}
+   * @carbon
    */
   GetGpuParticleSystem()
   {
@@ -249,6 +322,7 @@ export class EveUpdateContext
    *
    * @adapted
    * @param {Object|null} ps
+   * @carbon
    */
   SetGpuParticleSystem(ps)
   {
@@ -260,6 +334,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @returns {Object|null}
+   * @carbon
    */
   GetBallpark()
   {
@@ -271,6 +346,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @param {Object|null} taskGroup
+   * @carbon
    */
   SetTaskGroup(taskGroup)
   {
@@ -282,6 +358,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @returns {Object|null}
+   * @carbon
    */
   GetTaskGroup()
   {
@@ -293,6 +370,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @param {Number} visibilityThreshold
+   * @carbon
    */
   SetVisibilityThreshold(visibilityThreshold)
   {
@@ -304,6 +382,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @returns {Number}
+   * @carbon
    */
   GetVisibilityThreshold()
   {
@@ -315,6 +394,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @param {Number} highDetailThreshold
+   * @carbon
    */
   SetHighDetailThreshold(highDetailThreshold)
   {
@@ -326,6 +406,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @returns {Number}
+   * @carbon
    */
   GetHighDetailThreshold()
   {
@@ -337,6 +418,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @param {Number} mediumDetailThreshold
+   * @carbon
    */
   SetMediumDetailThreshold(mediumDetailThreshold)
   {
@@ -348,6 +430,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @returns {Number}
+   * @carbon
    */
   GetMediumDetailThreshold()
   {
@@ -359,6 +442,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @param {Number} lowDetailThreshold
+   * @carbon
    */
   SetLowDetailThreshold(lowDetailThreshold)
   {
@@ -370,6 +454,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @returns {Number}
+   * @carbon
    */
   GetLowDetailThreshold()
   {
@@ -382,6 +467,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @param {Number} lodFactor
+   * @carbon
    */
   SetLodFactor(lodFactor)
   {
@@ -394,6 +480,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @returns {Number}
+   * @carbon
    */
   GetLodFactor()
   {
@@ -405,6 +492,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @returns {Number}
+   * @carbon
    */
   GetInvLodFactor()
   {
@@ -417,6 +505,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @param {TriFrustum} frustum
+   * @carbon
    */
   SetFrustum(frustum)
   {
@@ -428,6 +517,7 @@ export class EveUpdateContext
    *
    * @implemented
    * @returns {TriFrustum}
+   * @carbon
    */
   GetFrustum()
   {

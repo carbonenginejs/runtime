@@ -54,7 +54,11 @@ const nullShader = {
  */
 export class Tr2ShaderAL
 {
-  /** m_shader: the shared implementation record; `nullShader` until created. */
+  /**
+   * m_shader: the shared implementation record; `nullShader` until created.
+   *
+   * @carbon
+   */
   _shader = nullShader;
 
   /**
@@ -82,6 +86,7 @@ export class Tr2ShaderAL
    *
    * @param {object} shader A backend shader implementation.
    * @returns {Tr2ShaderAL} The value.
+   * @carbon
    */
   static create__Shader(shader)
   {
@@ -105,6 +110,7 @@ export class Tr2ShaderAL
    * @param {string} shaderPath Where it came from, for diagnostics.
    * @param {object} renderContext The primary context to create against.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Create(shaderType, bytecode, signature, shaderPath, renderContext)
   {
@@ -122,6 +128,7 @@ export class Tr2ShaderAL
    *
    * @implemented
    * @returns {boolean} True once created.
+   * @carbon
    */
   IsValid()
   {
@@ -133,6 +140,7 @@ export class Tr2ShaderAL
    *
    * @implemented
    * @returns {number} A `ShaderType`; `INVALID_SHADER` when uncreated.
+   * @carbon
    */
   GetType()
   {
@@ -145,6 +153,7 @@ export class Tr2ShaderAL
    * @adapted Carbon's `Tr2ShaderBytecodeAL&` output becomes the returned
    *   `bytecode`.
    * @returns {{result: number, bytecode: ArrayBufferView|null}} The bytecode.
+   * @carbon
    */
   GetBytecode()
   {
@@ -156,6 +165,7 @@ export class Tr2ShaderAL
    *
    * @implemented
    * @returns {object|null} The signature.
+   * @carbon
    */
   GetSignature()
   {
@@ -169,6 +179,7 @@ export class Tr2ShaderAL
    * @renamed operator==
    * @param {Tr2ShaderAL} other The value to compare.
    * @returns {boolean} Whether both share one implementation.
+   * @carbon
    */
   Equals(other)
   {
@@ -195,6 +206,7 @@ export class Tr2ShaderAL
    * @implemented
    * @param {string} name The name.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   SetName(name)
   {
@@ -209,6 +221,7 @@ export class Tr2ShaderAL
    *
    * @implemented
    * @returns {object} The implementation.
+   * @carbon
    */
   TrinityALImpl_GetObject()
   {

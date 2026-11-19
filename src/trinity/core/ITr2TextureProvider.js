@@ -11,6 +11,7 @@ export class ITr2TextureProvider extends IRoot
    *
    * @abstract
    * @returns {object|null} Texture value supplied by the implementation.
+   * @carbon
    */
   @meta.abstract
   GetTexture()
@@ -23,6 +24,7 @@ export class ITr2TextureProvider extends IRoot
    *
    * @abstract
    * @returns {import("./Tr2Event.js").Tr2Event} The provider's m_onTextureChange.
+   * @carbon
    */
   @meta.abstract
   OnTextureChange()

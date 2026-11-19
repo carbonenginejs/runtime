@@ -36,12 +36,21 @@ export class TriStepRenderFps extends TriRenderStep
   @type.int32
   displayY = 0;
 
-  /** m_averageFPS - the last computed average, held between recalculations. */
+  /**
+   * m_averageFPS - the last computed average, held between recalculations.
+   *
+   * @carbon
+   */
   averageFPS = 0;
 
-  /** m_averageMSPerFrame - the same average expressed as milliseconds. */
+  /**
+   * m_averageMSPerFrame - the same average expressed as milliseconds.
+   *
+   * @carbon
+   */
   averageMSPerFrame = 0;
 
+  /** @carbon */
   _sumFPSValues = 0;
 
   _fpsValuesCount = 0;
@@ -65,7 +74,6 @@ export class TriStepRenderFps extends TriRenderStep
    * Adds one frame-rate sample and recomputes the average when the quarter
    * second has elapsed; returns the average currently being displayed.
    *
-   * @cjs
    * @adapted Carbon samples its OS layer for the frame rate and clock and draws through the
    *   debug renderer; both are host concerns, so the sample and time are supplied and the text
    *   is the caller's.
@@ -91,7 +99,6 @@ export class TriStepRenderFps extends TriRenderStep
    * The text colour for the current average: green above sixty, orange down to
    * thirty, red below that.
    *
-   * @cjs
    * @implemented
    */
   GetTextColor()
@@ -105,7 +112,6 @@ export class TriStepRenderFps extends TriRenderStep
    * The screen rectangle the text occupies within a viewport, inset by the
    * configured display offsets.
    *
-   * @cjs
    * @implemented
    */
   GetDisplayRect(viewport, out)

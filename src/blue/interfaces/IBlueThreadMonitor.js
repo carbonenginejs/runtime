@@ -31,6 +31,7 @@ export class IBlueThreadMonitor extends IRoot
    * @abstract
    * @param {number} _status `BTS_*` status.
    * @returns {number} The previous status.
+   * @carbon
    */
   SetThreadStatus(_status) {}
 }

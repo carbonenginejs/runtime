@@ -25,20 +25,28 @@ import { meta, type } from "#schema";
 @meta.struct.define({ size: 48 })
 export class Locator
 {
+  /** @carbon */
   @meta.struct.FLOAT32_3(0)
   position = vec3.create();
 
+  /** @carbon */
   @meta.struct.FLOAT32_4(12)
   @type.quat
   direction = quat.create();
 
+  /** @carbon */
   @meta.struct.FLOAT32_3(28)
   scale = vec3.fromValues(1, 1, 1);
 
+  /** @carbon */
   @meta.struct.INT32_1(40)
   boneIndex = -1;
 
-  /** Carbon modular-object ownership tag for this locator record. */
+  /**
+   * Carbon modular-object ownership tag for this locator record.
+   *
+   * @carbon
+   */
   @meta.struct.UINT32_1(44)
   partTag = 0;
 }

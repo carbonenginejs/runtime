@@ -17,7 +17,9 @@ export class CjsCharacterPartBuilder
     /**
      * Builds a caller-owned part, preserving its facts and replacing its model values with an inert native model.
      * The caller chooses when to initialize and prepare it before assembly; this method performs no reads.
-     * @cjs Applies resolved wardrobe data without introducing resource or character lifetime ownership.
+     *
+     * Applies resolved wardrobe data without introducing resource or character lifetime ownership.
+     *
      * @param {object} input The result of CjsCharacterLibraryManager.FetchPartBuildInput.
      * @returns {object} The same fact fields, with model a Tr2SkinnedModel or null for a part without geometry.
      * @throws {TypeError} For a model outside the supported skinned-model contract or incompatible area parameters.
@@ -48,7 +50,9 @@ export class CjsCharacterPartBuilder
 
     /**
      * Returns the same built part as ordinary graph values, with resource references still stored as paths.
-     * @cjs Uses the normal graph value writer over inert construction; no initialization, loading or decoding.
+     *
+     * Uses the normal graph value writer over inert construction; no initialization, loading or decoding.
+     *
      * @param {object} input The result of CjsCharacterLibraryManager.FetchPartBuildInput.
      * @returns {object} Independent part facts and model values, or model null when the part has no geometry.
      */
@@ -61,7 +65,9 @@ export class CjsCharacterPartBuilder
 
     /**
      * Wires resolved fields on an inert effect. Live setters notify resources and are deliberately not used here.
-     * @cjs Construction applies the library's setup without running the application's live-binding path.
+     *
+     * Construction applies the library's setup without running the application's live-binding path.
+     *
      * @param {object} effect The inert Tr2Effect.
      * @param {{textures: Object<string, string>, parameters: Object<string, ArrayLike<number>>}} setup Final field changes.
      * @returns {void}

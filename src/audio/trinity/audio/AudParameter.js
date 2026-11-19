@@ -53,6 +53,7 @@ export class AudParameter extends INotify
    *   audio backend's SetRTPCValue.
    * @param {string|null} propertyName Modified member name.
    * @returns {boolean} Always true when the calls complete.
+   * @carbon
    */
 
   OnModified(propertyName)

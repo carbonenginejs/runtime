@@ -75,6 +75,7 @@ export class EveChildSpherePin extends EveChildMesh
    * required context clock and advances every attached curve set.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext, params)
@@ -94,6 +95,7 @@ export class EveChildSpherePin extends EveChildMesh
    * to both per-object slots (cpp:68-75).
    *
    * @implemented
+   * @carbon
    */
 
   GetPerObjectData(accumulator)

@@ -14,6 +14,7 @@ export class IShaderConfigurer extends IRoot
    * @param {string} _name The option name.
    * @param {string} _value The option value.
    * @returns {void}
+   * @carbon
    */
   SetShaderOption(_name, _value)
   {

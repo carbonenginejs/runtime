@@ -82,13 +82,18 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
   /** AST evaluator and clock record replace native evaluator/buffer storage. */
   _runtime = CjsControllerExpressionProgram.createRuntimeState();
 
-  /** Native m_emitter: the RTPC target retained by Start. */
+  /**
+   * Native m_emitter: the RTPC target retained by Start.
+   *
+   * @carbon
+   */
   _emitter = null;
 
   /**
    * Links and compiles the RTPC value expression.
    *
    * @adapted a CSP-safe AST program replaces native parser bytecode.
+   * @carbon
    */
 
   Link(controller)
@@ -102,6 +107,7 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    *
    * @adapted the existing JS cache reset also resets timestamps; native clears
    *   only its controller and evaluator. The emitter remains retained in both.
+   * @carbon
    */
 
   Unlink()
@@ -115,6 +121,7 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * @adapted retains optional-controller and owner lookup helpers, updates the
    *   JS controller/last time, and resolves or clears the target before registering.
    *   Native registers first and retains an old target if lookup finds none.
+   * @carbon
    */
 
   Start(controller = this._runtime.controller)
@@ -144,6 +151,7 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * Stops RTPC updates.
    *
    * @adapted the omitted-controller JS convenience uses the current link, if any.
+   * @carbon
    */
 
   Stop(controller = this._runtime.controller)
@@ -167,6 +175,7 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * @adapted the CSP-safe AST context replaces native ExtraBuffer/bytecode.
    *   Evaluation failures skip the target; successful NaN/Infinity are preserved.
    *   Required target errors remain visible outside the evaluator failure boundary.
+   * @carbon
    */
 
   Update(_realTime, simTime)
@@ -194,6 +203,7 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * Recompiles when the authored value receives its notification.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -211,6 +221,7 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    *
    * @adapted retains the JS explicit lazy-compilation helper. The live property
    *   observes the retained program without compiling.
+   * @carbon
    */
   IsExpressionValid()
   {
@@ -235,6 +246,7 @@ export class Tr2ActionBindRTPC extends ITr2ControllerAction
    * Returns zero for no curve; a present ITriScalarFunction supplies GetValueAt.
    *
    * @implemented
+   * @carbon
    */
 
   GetCurveValue(time)

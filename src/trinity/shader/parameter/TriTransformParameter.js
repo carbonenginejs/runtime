@@ -70,6 +70,7 @@ export class TriTransformParameter extends ITriEffectParameter
    * Native legacy-scene hook is empty (TriTransformParameter.h:42).
    *
    * @implemented
+   * @carbon
    */
 
   RebuildEffectHandles(_effectRes)
@@ -80,6 +81,7 @@ export class TriTransformParameter extends ITriEffectParameter
    * The shader constant name the composed transform matrix is uploaded to.
    *
    * @implemented
+   * @carbon
    */
 
   GetParameterName()
@@ -92,6 +94,7 @@ export class TriTransformParameter extends ITriEffectParameter
    * name (Carbon hashes the contiguous transform-state struct region).
    *
    * @adapted
+   * @carbon
    */
 
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -120,6 +123,7 @@ export class TriTransformParameter extends ITriEffectParameter
    * Carbon declaration: TriTransformParameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/TriTransformParameter.h:28).
    *
    * @adapted
+   * @carbon
    */
   CopyValueToEffect(_inputType, dest, size = 64, context = null)
   {

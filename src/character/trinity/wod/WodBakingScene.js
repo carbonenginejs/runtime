@@ -97,6 +97,7 @@ export class WodBakingScene extends IRoot
    * batch rendering owned by an engine adapter.
    *
    * @notImplemented
+   * @carbon
    */
 
   Render()
@@ -111,6 +112,7 @@ export class WodBakingScene extends IRoot
    * unimplemented error instead.
    *
    * @notImplemented
+   * @carbon
    */
 
   RenderDebugInfo()
@@ -125,6 +127,7 @@ export class WodBakingScene extends IRoot
    * object; frame ownership stays with the outer runtime adapter.
    *
    * @notImplemented
+   * @carbon
    */
 
   Update()

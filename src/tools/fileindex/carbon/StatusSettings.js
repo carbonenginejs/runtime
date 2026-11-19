@@ -19,19 +19,26 @@ import { StatusUpdate } from "./StatusUpdate.js";
  */
 export class StatusSettings
 {
-    /** @type {StatusSettings|null} */
+    /**
+     * @type {StatusSettings|null}
+     * @carbon
+     */
     _parent = null;
 
+    /** @carbon */
     _nestingLevel = 0;
 
+    /** @carbon */
     _callbackSettings = new CallbackSettings();
 
+    /** @carbon */
     _lastUpdate = new StatusUpdate();
 
     /**
      * `SetCallbackSettings` - copies the settings, as Carbon assigns the struct (StatusSettings.cpp:22-25).
      *
      * @implemented
+     * @carbon
      */
     SetCallbackSettings(callbackSettings)
     {
@@ -48,6 +55,7 @@ export class StatusSettings
      * wants updates and then reports none.
      *
      * @implemented
+     * @carbon
      */
     RequiresStatusUpdates()
     {
@@ -60,6 +68,7 @@ export class StatusSettings
      * starts a nested scope when one is given. Progress values are float32.
      *
      * @implemented
+     * @carbon
      */
     Update(statusProgressType, progress, percentageSizeOfJob, info, nestedStatusSettingsOut = null)
     {
@@ -88,6 +97,7 @@ export class StatusSettings
      * `CalculateOverallProgress` (StatusSettings.cpp:67-93): this scope's progress scaled through its parents.
      *
      * @implemented
+     * @carbon
      */
     CalculateOverallProgress()
     {

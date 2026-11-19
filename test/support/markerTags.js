@@ -8,7 +8,7 @@ import { UNSHIPPED_SOURCE_DIRS } from "../../scripts/lib/unshipped-source.js";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "../../src");
 
-/** The state tags, as the status strings `impl.status` used to hold. `@cjs` and `@renamed` are not states. */
+/** The state tags, as the status strings `impl.status` used to hold. `@carbon` and `@renamed` are not states. */
 const STATES = [ "implemented", "adapted", "notImplemented", "notSupported", "abstract", "notUsed", "noop" ];
 const STATE_TAG = new RegExp(`^\\s*(?:/\\*\\*|\\*)?\\s*@(${STATES.join("|")})\\b`, "m");
 

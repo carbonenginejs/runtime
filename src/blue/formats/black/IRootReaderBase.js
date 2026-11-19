@@ -93,7 +93,8 @@ export class IRootReaderBase
      * holds them. Origins that include BLUE_IMPOSTER (ClassInfo.valuesOrigins) also find the rows our classes add with
      * `meta.mapAttribute`; set them only to read a file our tools wrote with them.
      *
-     * @cjs Carbon's table has no rows but its own.
+     * Carbon's table has no rows but its own.
+     *
      * @type {string[]}
      */
     allowedOrigins = ClassInfo.blueOrigins;
@@ -110,7 +111,6 @@ export class IRootReaderBase
      * The table this reader uses. Ours, for the reader that writes plain records, which replaces the handlers
      * that assume a member already holds its storage.
      *
-     * @cjs
      * @type {Array<Function|null>}
      */
     _propertyHandlers = IRootReaderBase.propertyHandlers;
@@ -122,8 +122,6 @@ export class IRootReaderBase
 
     /**
      * Whether this file has already logged a non-finite number.
-     *
-     * @cjs
      */
     _loggedNonFinite = false;
 
@@ -131,7 +129,8 @@ export class IRootReaderBase
      * The value that replaces a non-finite number read from a file, logged once per file.
      * `value - value` is 0 for every finite number and NaN otherwise, so callers test it before calling this.
      *
-     * @cjs Not Carbon: these are authoring errors, 19 values in 4 client files
+     * Not Carbon: these are authoring errors, 19 values in 4 client files
+     *
      * @param {string} memberName The member that held it.
      * @returns {number} 0.
      */
@@ -148,7 +147,8 @@ export class IRootReaderBase
     /**
      * Replaces any non-finite number in a member's array.
      *
-     * @cjs Not Carbon: see `_ReplaceNonFinite`
+     * Not Carbon: see `_ReplaceNonFinite`
+     *
      * @param {Float32Array|number[]} value The array.
      * @param {number} count Elements to check.
      * @param {string} memberName The member.
@@ -405,7 +405,8 @@ export class IRootReaderBase
      * reaches it. A vector of values has no Blue form: the attribute dispatch refuses it as an invalid attribute
      * type before this is called.
      *
-     * @cjs VARTYPE.STD_VECTOR is ours.
+     * VARTYPE.STD_VECTOR is ours.
+     *
      * @param {object} holder The object or array holding the member.
      * @param {string|number} key The member's place in the holder.
      * @param {object} entry The member's compiled entry.
@@ -602,13 +603,13 @@ export class IRootReaderBase
     /** @abstract @returns {number} `ReadValue( uint16_t& )`. */
     ReadValue__UInt16() {}
 
-    /** @cjs @abstract @returns {number} A uint16 read as signed: Carbon's member type gives the sign. */
+    /** @abstract @returns {number} A uint16 read as signed: Carbon's member type gives the sign. */
     ReadValue__Int16() {}
 
     /** @abstract @returns {number} `ReadValue( uint8_t& )`. */
     ReadValue__UInt8() {}
 
-    /** @cjs @abstract @returns {number} A uint8 read as signed: Carbon's member type gives the sign. */
+    /** @abstract @returns {number} A uint8 read as signed: Carbon's member type gives the sign. */
     ReadValue__Int8() {}
 
     /** @abstract @returns {boolean} `ReadValue( bool& )`. */
@@ -647,7 +648,8 @@ export class IRootReaderBase
     ReadList(list) {}
 
     /**
-     * @cjs A member holding a plain array instead of an IList.
+     * A member holding a plain array instead of an IList.
+     *
      * @abstract
      * @param {object} holder The object holding the member.
      * @param {string|number} key The member's place in the holder.
@@ -656,7 +658,8 @@ export class IRootReaderBase
     ReadArray(holder, key, entry) {}
 
     /**
-     * @cjs A member holding a JavaScript Set.
+     * A member holding a JavaScript Set.
+     *
      * @abstract
      * @param {object} holder The object holding the member.
      * @param {string|number} key The member's place in the holder.
@@ -683,7 +686,8 @@ export class IRootReaderBase
     ReadStructureList(holder, key, entry) {}
 
     /**
-     * @cjs A math member: Carbon embeds a TriMatrix or TriVector object, and ours is a typed array.
+     * A math member: Carbon embeds a TriMatrix or TriVector object, and ours is a typed array.
+     *
      * @abstract
      * @param {Float32Array} value The member's array.
      * @param {object} entry The member's compiled entry.

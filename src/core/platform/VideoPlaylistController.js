@@ -199,7 +199,9 @@ export class VideoPlaylistController extends IBlueDynamicResourceConstructor
 
   /**
    * Ends this object, once: its OnDestruct, then its destructors.
-   * @cjs Thin public entry; this class does not extend the graph root.
+   *
+   * Thin public entry; this class does not extend the graph root.
+   *
    * @param {*} [options] Handed to OnDestruct unchanged.
    * @returns {boolean} True if it ran; false on a second call.
    */
@@ -210,7 +212,9 @@ export class VideoPlaylistController extends IBlueDynamicResourceConstructor
 
   /**
    * Graph destruction ends playback; called by resource purge, never by an individual billboard.
-   * @cjs Carbon's controller is ended by _destroy alone; ours is also a graph object.
+   *
+   * Carbon's controller is ended by _destroy alone; ours is also a graph object.
+   *
    * @returns {boolean} True: nothing here refuses.
    */
   OnDestruct()

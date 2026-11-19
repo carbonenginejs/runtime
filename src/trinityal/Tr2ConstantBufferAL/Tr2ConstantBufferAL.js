@@ -61,7 +61,11 @@ const nullCB = {
  */
 export class Tr2ConstantBufferAL
 {
-  /** m_buffer: the shared implementation record; `nullCB` until created. */
+  /**
+   * m_buffer: the shared implementation record; `nullCB` until created.
+   *
+   * @carbon
+   */
   _buffer = nullCB;
 
   /**
@@ -90,6 +94,7 @@ export class Tr2ConstantBufferAL
    * @param {number} size Bytes.
    * @param {object} renderContext The context to create against.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Create__Size(size, renderContext)
   {
@@ -114,6 +119,7 @@ export class Tr2ConstantBufferAL
    * @param {ArrayBufferView|null} initialData Initial contents, if any.
    * @param {object} renderContext The context to create against.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Create(size, usage, initialData, renderContext)
   {
@@ -135,6 +141,7 @@ export class Tr2ConstantBufferAL
    * @adapted Carbon's `void** data` output becomes the returned `data`.
    * @param {object} renderContext The context to lock against.
    * @returns {{result: number, data: Uint8Array|null}} The locked memory.
+   * @carbon
    */
   Lock(renderContext)
   {
@@ -147,6 +154,7 @@ export class Tr2ConstantBufferAL
    * @implemented
    * @param {object} renderContext The context the lock was made against.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Unlock(renderContext)
   {
@@ -158,6 +166,7 @@ export class Tr2ConstantBufferAL
    *
    * @implemented
    * @returns {boolean} True once created.
+   * @carbon
    */
   IsValid()
   {
@@ -169,6 +178,7 @@ export class Tr2ConstantBufferAL
    *
    * @implemented
    * @returns {number} Bytes; zero when uncreated.
+   * @carbon
    */
   GetSize()
   {
@@ -180,6 +190,7 @@ export class Tr2ConstantBufferAL
    *
    * @implemented
    * @returns {number} A `Tr2ALMemoryType` value.
+   * @carbon
    */
   GetMemoryClass()
   {
@@ -193,6 +204,7 @@ export class Tr2ConstantBufferAL
    * @renamed operator==
    * @param {Tr2ConstantBufferAL} other The value to compare.
    * @returns {boolean} Whether both share one implementation.
+   * @carbon
    */
   Equals(other)
   {
@@ -206,6 +218,7 @@ export class Tr2ConstantBufferAL
    * @implemented
    * @param {string} name The name.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   SetName(name)
   {
@@ -221,6 +234,7 @@ export class Tr2ConstantBufferAL
    *
    * @implemented
    * @returns {object} The implementation.
+   * @carbon
    */
   TrinityALImpl_GetObject()
   {

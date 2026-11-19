@@ -41,6 +41,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
   @type.uint32
   uavMipLevel = 0;
 
+  /** @carbon */
   _materials = [];
 
   /**
@@ -80,6 +81,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * The shader resource name this texture binds to.
    *
    * @implemented
+   * @carbon
    */
 
   GetParameterName()
@@ -91,6 +93,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * Content hash: the texture provider's identity (Carbon hashes its pointer).
    *
    * @adapted
+   * @carbon
    */
 
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -103,6 +106,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * to.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -116,6 +120,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * later resource-set binding, which the Trinity layer leaves to engine adapters.
    *
    * @adapted
+   * @carbon
    */
 
   RebuildEffectHandles(_effectRes)
@@ -156,7 +161,6 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
   /**
    * The provider's texture, realized through the context if it is a resource that has loaded but not yet been created; null otherwise.
    *
-   * @cjs
    * @implemented
    * @param {object|null} renderContext Context used for deferred device realization.
    * @returns {object|null} Native AL texture or null until available.
@@ -202,6 +206,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * already the same object.
    *
    * @implemented
+   * @carbon
    */
 
   SetTextureProvider(texture)
@@ -220,6 +225,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * resolves or uploads it.
    *
    * @implemented
+   * @carbon
    */
 
   GetTextureProvider()
@@ -232,6 +238,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * view, coerced to uint32.
    *
    * @implemented
+   * @carbon
    */
 
   SetUavMipLevel(mipLevel)
@@ -244,6 +251,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * duplicates are ignored.
    *
    * @implemented
+   * @carbon
    */
 
   OnAddedToMaterial(material)
@@ -269,7 +277,6 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * Tr2DeviceResource and is renewed as one; a texture reference is neither and
    * holds nothing to renew.
    *
-   * @cjs
    * @adapted
    */
   KeepAlive()
@@ -289,6 +296,7 @@ export class Tr2RuntimeTextureParameter extends ITriEffectResourceParameter
    * Stops tracking a material so later texture changes no longer invalidate its resource sets.
    *
    * @implemented
+   * @carbon
    */
 
   OnRemovedFromMaterial(material)

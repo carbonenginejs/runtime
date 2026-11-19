@@ -23,18 +23,23 @@ import { LightData } from "../../lights/LightData.js";
 })
 export class EveBannerLight
 {
+  /** @carbon */
   @type.object.embed("LightData")
   lightData = new LightData();
 
+  /** @carbon */
   @type.float32
   saturation = 1;
 
+  /** @carbon */
   @type.object.ref("Tr2LightProfileRes")
   lightProfile = null;
 
+  /** @carbon */
   @type.uint32
   index = 0;
 
+  /** @carbon */
   @type.mat4
   boneMatrix = mat4.create();
 

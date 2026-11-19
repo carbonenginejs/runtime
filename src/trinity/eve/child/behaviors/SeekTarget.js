@@ -59,25 +59,43 @@ const DEBUG_DIRECTION = vec3.create();
 export class SeekTarget extends IRoot
 {
 
+  /** @carbon */
   _counter = 0;
 
+  /** @carbon */
   _doneRepairing = true;
 
+  /** @carbon */
   _droneArrived = false;
 
+  /** @carbon */
   _boundingBoxes = [];
 
+  /** @carbon */
   _locatorBucketIndices = [];
 
+  /** @carbon */
   _sortedLocators = false;
 
-  /** m_repairTimePassed */
+  /**
+   * m_repairTimePassed
+   *
+   * @carbon
+   */
   _repairTimePassed = 0;
 
-  /** m_startTimer */
+  /**
+   * m_startTimer
+   *
+   * @carbon
+   */
   _startTimer = false;
 
-  /** m_parent: the group's space object, taken on the first update. */
+  /**
+   * m_parent: the group's space object, taken on the first update.
+   *
+   * @carbon
+   */
   _parent = null;
 
   /** CalculateBehavior's (position + offset, force) pairs, rewritten each update (Carbon m_returnForces). */
@@ -85,7 +103,11 @@ export class SeekTarget extends IRoot
 
   _forcePool = [];
 
-  /** m_arrivalPoints: each agent's target point from the last update, kept for debug drawing (h:86). */
+  /**
+   * m_arrivalPoints: each agent's target point from the last update, kept for debug drawing (h:86).
+   *
+   * @carbon
+   */
   _arrivalPoints = [];
 
   /**
@@ -320,6 +342,7 @@ export class SeekTarget extends IRoot
    * @adapted Carbon erases an empty bucket's index list but keeps its bounding box (cpp:432-443), so the box and
    *   bucket lists fall out of step and UpdateAgents' bucketId = id % boxes.size() can index past the buckets
    *   (undefined behaviour in C++, a throw here); the matching box is dropped too.
+   * @carbon
    */
 
   SortLocators()
@@ -365,7 +388,6 @@ export class SeekTarget extends IRoot
   /**
    * A shallow copy of the locator index buckets produced by splitting the target's bounding box, one array per slice.
    *
-   * @cjs
    * @implemented
    */
   GetLocatorBucketIndices()
@@ -377,6 +399,7 @@ export class SeekTarget extends IRoot
    * Carbon SeekTarget::GetProcessPriority (cpp:37-40).
    *
    * @implemented
+   * @carbon
    */
 
   GetProcessPriority()
@@ -389,6 +412,7 @@ export class SeekTarget extends IRoot
    * non-zero answer means "has scratch", as for the other behaviors.
    *
    * @adapted
+   * @carbon
    */
 
   GetScratchMemorySize()
@@ -400,6 +424,7 @@ export class SeekTarget extends IRoot
    * Carbon SeekTarget::InitializeScratch (cpp:48-51) and SeekTargetData's defaults (SeekTarget.h:13-34). Adapted: returns the record.
    *
    * @adapted
+   * @carbon
    */
 
   InitializeScratch()
@@ -424,6 +449,7 @@ export class SeekTarget extends IRoot
    * Random draws delegate to the matching generator in global/math/random.js.
    *
    * @adapted
+   * @carbon
    */
 
   CalculateBehavior(agents, scratchData, deltaTime, group, _system, _dronesInSearchRadius)
@@ -586,6 +612,7 @@ export class SeekTarget extends IRoot
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -603,6 +630,7 @@ export class SeekTarget extends IRoot
    * @param {ITr2DebugRenderer2} renderer
    * @param {Array} _agents DroneAgent records (unused, as in Carbon).
    * @param {mat4} parentWorldLocation Places the locators in world space.
+   * @carbon
    */
 
   RenderDebugInfo(renderer, _agents, parentWorldLocation)
@@ -658,14 +686,22 @@ export class SeekTarget extends IRoot
     return this._forcePool[index];
   }
 
-  /** Carbon SeekTarget::GetLocatorsForSet (cpp:283-290): this behavior's own set when its name matches. */
+  /**
+   * Carbon SeekTarget::GetLocatorsForSet (cpp:283-290): this behavior's own set when its name matches.
+   *
+   * @carbon
+   */
 
   _GetLocatorsForSet(setName)
   {
     return this.locatorSet !== null && this.locatorSet.HasName(setName) ? this.locatorSet.GetLocators() : null;
   }
 
-  /** Carbon SeekTarget::FindSpawnPoint (cpp:337-355): a random locator from the own set, else from the group's space object. */
+  /**
+   * Carbon SeekTarget::FindSpawnPoint (cpp:337-355): a random locator from the own set, else from the group's space object.
+   *
+   * @carbon
+   */
 
   _FindSpawnPoint(out)
   {

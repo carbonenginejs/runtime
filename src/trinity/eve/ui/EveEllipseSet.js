@@ -133,30 +133,62 @@ export class EveEllipseSet extends EveChildTransform
   @type.object.ref("Tr2Effect")
   effect = null;
 
-  /** m_lowestLodVisible (Tr2Lod, h:76): the lowest parent LOD the set draws at; public, not exposed. */
+  /**
+   * m_lowestLodVisible (Tr2Lod, h:76): the lowest parent LOD the set draws at; public, not exposed.
+   *
+   * @carbon
+   */
   @type.int32
   @type.enum("trinity.Tr2Lod")
   lowestLodVisible = Tr2Lod.TR2_LOD_LOW;
 
-  /** m_boundingSphere (Vector4, h:91): the local sphere over every ribbon point, rebuilt with the geometry. */
+  /**
+   * m_boundingSphere (Vector4, h:91): the local sphere over every ribbon point, rebuilt with the geometry.
+   *
+   * @carbon
+   */
   _boundingSphere = vec4.create();
 
-  /** m_isVisible (bool, h:92): the last UpdateVisibility result. */
+  /**
+   * m_isVisible (bool, h:92): the last UpdateVisibility result.
+   *
+   * @carbon
+   */
   _isVisible = false;
 
-  /** m_geometryDirty (bool, h:94): whether the ribbon geometry must be rebuilt. */
+  /**
+   * m_geometryDirty (bool, h:94): whether the ribbon geometry must be rebuilt.
+   *
+   * @carbon
+   */
   _geometryDirty = true;
 
-  /** m_vertexBuffer (Tr2BufferAL, h:96): EllipseVertex records. */
+  /**
+   * m_vertexBuffer (Tr2BufferAL, h:96): EllipseVertex records.
+   *
+   * @carbon
+   */
   _vertexBuffer = new Tr2BufferAL();
 
-  /** m_indexBuffer (Tr2BufferAL, h:97): 32-bit triangle-list indices. */
+  /**
+   * m_indexBuffer (Tr2BufferAL, h:97): 32-bit triangle-list indices.
+   *
+   * @carbon
+   */
   _indexBuffer = new Tr2BufferAL();
 
-  /** m_vertexDeclHandle (unsigned int, h:98): UNINITIALIZED_DECLARATION until prepared. */
+  /**
+   * m_vertexDeclHandle (unsigned int, h:98): UNINITIALIZED_DECLARATION until prepared.
+   *
+   * @carbon
+   */
   _vertexDeclHandle = Tr2EffectStateManager.Unknown;
 
-  /** m_indexCount (unsigned int, h:99): the indices the last successful rebuild uploaded. */
+  /**
+   * m_indexCount (unsigned int, h:99): the indices the last successful rebuild uploaded.
+   *
+   * @carbon
+   */
   _indexCount = 0;
 
   /**
@@ -191,6 +223,7 @@ export class EveEllipseSet extends EveChildTransform
    *   deterministic value destruction.
    * @param {number} _s TriStorageFlags; Carbon releases everything regardless.
    * @returns {void}
+   * @carbon
    */
 
   ReleaseResources(_s)
@@ -233,6 +266,7 @@ export class EveEllipseSet extends EveChildTransform
    *
    * @implemented
    * @returns {boolean} Whether the declaration handle is valid.
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -322,6 +356,7 @@ export class EveEllipseSet extends EveChildTransform
    * @implemented
    * @param {*} [_value] The modified member.
    * @returns {boolean} Always true.
+   * @carbon
    */
 
   OnModified(_value = null)
@@ -341,6 +376,7 @@ export class EveEllipseSet extends EveChildTransform
    * @param {EveEllipseDefinition|null} value The inserted or removed item.
    * @param {Array} list The list that changed.
    * @returns {void}
+   * @carbon
    */
 
   @meta.invalidates("#geometryDirty")
@@ -383,6 +419,7 @@ export class EveEllipseSet extends EveChildTransform
    * @param {EveUpdateContext} updateContext The frame context.
    * @param {EveChildUpdateParams} _params Unused, as in Carbon.
    * @returns {void}
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, _params)
@@ -402,6 +439,7 @@ export class EveEllipseSet extends EveChildTransform
    * @param {EveUpdateContext} _updateContext Unused, as in Carbon.
    * @param {EveChildUpdateParams} params Carries the parent's local-to-world transform.
    * @returns {void}
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext, params)
@@ -419,6 +457,7 @@ export class EveEllipseSet extends EveChildTransform
    * @param {mat4} _parentTransform Unused, as in Carbon.
    * @param {number} parentLod The parent's Tr2Lod.
    * @returns {void}
+   * @carbon
    */
 
   UpdateVisibility(_updateContext, _parentTransform, parentLod)
@@ -442,6 +481,7 @@ export class EveEllipseSet extends EveChildTransform
    * @implemented
    * @param {ITr2Renderable[]} renderables Receives the set.
    * @returns {void}
+   * @carbon
    */
 
   GetRenderables(renderables)
@@ -463,6 +503,7 @@ export class EveEllipseSet extends EveChildTransform
    * @param {vec4} sphere Receives the world sphere (x, y, z, radius).
    * @param {number} [_query] BoundingSphereQuery; unused, as in Carbon.
    * @returns {boolean} Always true.
+   * @carbon
    */
 
   GetBoundingSphere(sphere, _query = BoundingSphereQuery.EVE_BOUNDS_NORMAL)
@@ -484,6 +525,7 @@ export class EveEllipseSet extends EveChildTransform
    * @implemented
    * @param {mat4} transform Receives the transform.
    * @returns {mat4} transform
+   * @carbon
    */
 
   GetLocalToWorldTransform(transform)
@@ -501,6 +543,7 @@ export class EveEllipseSet extends EveChildTransform
    * @param {vec3|null} translation
    * @param {number} lowestLodVisible A Tr2Lod.
    * @returns {void}
+   * @carbon
    */
 
   Setup(scale, rotation, translation, lowestLodVisible)
@@ -519,6 +562,7 @@ export class EveEllipseSet extends EveChildTransform
    * @implemented
    * @param {number} _areaId Unused, as in Carbon.
    * @returns {EveEllipseSet} this
+   * @carbon
    */
 
   GetID(_areaId)
@@ -538,6 +582,7 @@ export class EveEllipseSet extends EveChildTransform
    * @param {Tr2PerObjectData|null} perObjectData The set's per-object data.
    * @param {number} [_reason] Tr2RenderReason; unused, as in Carbon.
    * @returns {void}
+   * @carbon
    */
 
   GetBatches(accumulator, batchType, perObjectData, _reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
@@ -583,6 +628,7 @@ export class EveEllipseSet extends EveChildTransform
    * @param {number} pickTypes Tr2PickType flags.
    * @param {Tr2PerObjectData|null} perObjectData The set's per-object data.
    * @returns {void}
+   * @carbon
    */
 
   GetPickingBatches(batches, pickTypes, perObjectData)
@@ -603,6 +649,7 @@ export class EveEllipseSet extends EveChildTransform
    *
    * @implemented
    * @returns {boolean}
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -616,6 +663,7 @@ export class EveEllipseSet extends EveChildTransform
    *
    * @implemented
    * @returns {number}
+   * @carbon
    */
 
   GetSortValue()
@@ -640,6 +688,7 @@ export class EveEllipseSet extends EveChildTransform
    * @implemented
    * @param {ITriRenderBatchAccumulator} accumulator Leases the data.
    * @returns {Tr2PerObjectDataStandard}
+   * @carbon
    */
 
   GetPerObjectData(accumulator)
@@ -666,6 +715,7 @@ export class EveEllipseSet extends EveChildTransform
    * @param {Tr2PerObjectData} perObjectData The set's per-object data.
    * @param {Tr2Effect} effect The material.
    * @returns {void}
+   * @carbon
    */
 
   _CommitRibbonBatch(accumulator, perObjectData, effect)
@@ -702,6 +752,7 @@ export class EveEllipseSet extends EveChildTransform
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   _MarkGeometryDirty()
@@ -717,6 +768,7 @@ export class EveEllipseSet extends EveChildTransform
    * @implemented
    * @param {EveUpdateContext} updateContext The frame context.
    * @returns {void}
+   * @carbon
    */
 
   _RefreshGeometryIfNeeded(updateContext)
@@ -749,6 +801,7 @@ export class EveEllipseSet extends EveChildTransform
    *   double and rounded once, when stored into the float vertex array.
    * @param {EveUpdateContext} _updateContext Unused, as in Carbon.
    * @returns {void}
+   * @carbon
    */
 
   _RebuildGeometry(_updateContext)

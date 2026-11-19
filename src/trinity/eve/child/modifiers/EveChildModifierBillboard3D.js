@@ -39,6 +39,7 @@ export class EveChildModifierBillboard3D extends IEveChildTransformModifier
    * @param {Float32Array} [_bones] - Carbon signature parity, unused
    * @param {Float32Array} out - caller-owned; receives the result
    * @returns {Float32Array} out
+   * @carbon
    */
 
   ApplyTransform(transform, _boneCount = 0, _bones = null, out)

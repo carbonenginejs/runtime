@@ -37,6 +37,7 @@ export class TriStepGenerateMipMaps extends TriRenderStep
    * target texture's mip chain; with no target set the step is a no-op.
    *
    * @implemented
+   * @carbon
    */
 
   Execute(_realTime, _simTime, renderContext)

@@ -24,36 +24,42 @@ export class Tr2TextureCoordBox
   /**
    * Carbon leaves it unset.
    * @type {number}
+   * @carbon
    */
   left = 0;
 
   /**
    * Carbon leaves it unset.
    * @type {number}
+   * @carbon
    */
   top = 0;
 
   /**
    * Carbon leaves it unset.
    * @type {number}
+   * @carbon
    */
   front = 0;
 
   /**
    * Carbon leaves it unset.
    * @type {number}
+   * @carbon
    */
   right = 0;
 
   /**
    * Carbon leaves it unset.
    * @type {number}
+   * @carbon
    */
   bottom = 0;
 
   /**
    * Carbon leaves it unset.
    * @type {number}
+   * @carbon
    */
   back = 0;
 
@@ -62,6 +68,7 @@ export class Tr2TextureCoordBox
    *
    * @implemented
    * @returns {number} Right minus left.
+   * @carbon
    */
   GetWidth()
   {
@@ -73,6 +80,7 @@ export class Tr2TextureCoordBox
    *
    * @implemented
    * @returns {number} Bottom minus top.
+   * @carbon
    */
   GetHeight()
   {
@@ -84,6 +92,7 @@ export class Tr2TextureCoordBox
    *
    * @implemented
    * @returns {number} Back minus front.
+   * @carbon
    */
   GetDepth()
   {
@@ -97,6 +106,7 @@ export class Tr2TextureCoordBox
    * @renamed operator==
    * @param {Tr2TextureCoordBox} other The box to compare with.
    * @returns {boolean} True when every coordinate matches.
+   * @carbon
    */
   Equals(other)
   {

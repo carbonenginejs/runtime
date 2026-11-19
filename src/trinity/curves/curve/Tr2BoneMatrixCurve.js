@@ -154,6 +154,7 @@ export class Tr2BoneMatrixCurve extends ITriFunction
   /**
    * Backing name for the live bone property; the JavaScript adapter resolves this name on each sample.
    * @type {string}
+   * @carbon
    */
   _bone = "";
 
@@ -163,10 +164,18 @@ export class Tr2BoneMatrixCurve extends ITriFunction
    */
   _scratch = mat4.create();
 
-  /** m_cachedJoint: the resolved joint index, ~0u until resolved (cpp:28). */
+  /**
+   * m_cachedJoint: the resolved joint index, ~0u until resolved (cpp:28).
+   *
+   * @carbon
+   */
   _cachedJoint = 0xffffffff;
 
-  /** m_skeletonTag: the skeleton the cached joint belongs to, ~0u initially (cpp:29). */
+  /**
+   * m_skeletonTag: the skeleton the cached joint belongs to, ~0u initially (cpp:29).
+   *
+   * @carbon
+   */
   _skeletonTag = 0xffffffff;
 
   /**
@@ -312,6 +321,7 @@ export class Tr2BoneMatrixCurve extends ITriFunction
    * @param {number} time Key time in seconds.
    * @param {Float32Array} value Key matrix; copied into the new key.
    * @returns {void}
+   * @carbon
    */
   _AddKey_(time, value)
   {
@@ -424,6 +434,7 @@ export class Tr2BoneMatrixCurve extends ITriFunction
    * Carbon SetBone (Tr2BoneMatrixCurve.cpp:51-55): the bone name, and the joint caches reset.
    *
    * @implemented
+   * @carbon
    */
 
   SetBone(bone)
@@ -436,6 +447,7 @@ export class Tr2BoneMatrixCurve extends ITriFunction
    * Gets the source bone name.
    *
    * @implemented
+   * @carbon
    */
 
   GetBone()
@@ -480,6 +492,7 @@ export class Tr2BoneMatrixCurve extends ITriFunction
    * @implemented
    * @param {mat4} out
    * @returns {mat4} out
+   * @carbon
    */
   Interpolate(out)
   {

@@ -123,7 +123,6 @@ export class CjsWebgpuWorkQueue
    * depth was last cleared or written. Ours, as the shadow is (see
    * `_RefreshDepthShadows`).
    *
-   * @cjs
    * @type {WeakSet<object>}
    */
   _freshDepthShadows = new WeakSet();
@@ -468,7 +467,6 @@ export class CjsWebgpuWorkQueue
    * shadows they bind (`_RefreshDepthShadows`). It stays for a caller that
    * must refresh one outright.
    *
-   * @cjs
    * @param {object} texture The depth `Tr2TextureAL` to copy.
    * @returns {object[]} The transitions this required.
    */
@@ -534,7 +532,6 @@ export class CjsWebgpuWorkQueue
   /**
    * Encodes one shadow copy on the command encoder and records it current.
    *
-   * @cjs
    * @param {object} texture The depth `Tr2TextureAL`.
    */
   _EncodeDepthShadowCopy(texture)
@@ -545,8 +542,6 @@ export class CjsWebgpuWorkQueue
 
   /**
    * Marks the attached depth's shadow stale when the next draw writes depth.
-   *
-   * @cjs
    */
   _NoteDepthWrite()
   {

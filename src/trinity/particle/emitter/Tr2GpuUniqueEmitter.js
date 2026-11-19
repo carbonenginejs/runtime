@@ -59,6 +59,7 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
    * Retains the constructor's unique identity when parameters change.
    *
    * @adapted
+   * @carbon
    */
 
   GenerateID()
@@ -78,6 +79,7 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
    * the schema's local attractor and other authored values remain unchanged.
    *
    * @adapted
+   * @carbon
    */
 
   Update(arguments_)
@@ -112,6 +114,7 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
    * As in Carbon, spawning does not update the attractor's world position.
    *
    * @adapted
+   * @carbon
    */
   SpawnParticles(arguments_, position = null, velocity = null, rateModifier = 1)
   {
@@ -140,6 +143,7 @@ export class Tr2GpuUniqueEmitter extends Tr2GpuSharedEmitter
    * Formerly SpawnParticlesSegment.
    *
    * @adapted
+   * @carbon
    */
   SpawnParticles__StartEnd(arguments_, positionStart, positionEnd, velocityStart, velocityEnd, deltaTime)
   {

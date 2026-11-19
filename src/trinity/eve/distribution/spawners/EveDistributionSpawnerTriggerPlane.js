@@ -24,10 +24,13 @@ import { quat } from "#math/quat";
 export class EveDistributionSpawnerTriggerPlane extends IEveDistributionSpawner
 {
 
+  /** @carbon */
   _distSortedIndexes = [];
 
+  /** @carbon */
   _currentPlayTime = 0;
 
+  /** @carbon */
   _currentTrigger = 0;
 
   /** m_triggerChance (float) [READWRITE, PERSIST] */
@@ -66,6 +69,7 @@ export class EveDistributionSpawnerTriggerPlane extends IEveDistributionSpawner
    * restarts.
    *
    * @adapted
+   * @carbon
    */
 
   Reset(placements)
@@ -98,6 +102,7 @@ export class EveDistributionSpawnerTriggerPlane extends IEveDistributionSpawner
    * reversed, and clears the play time.
    *
    * @implemented
+   * @carbon
    */
 
   Restart()
@@ -112,6 +117,7 @@ export class EveDistributionSpawnerTriggerPlane extends IEveDistributionSpawner
    * exhausted or the play duration elapses.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, _params, owner)

@@ -81,6 +81,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
   @type.string
   locatorSetName = "";
 
+  /** @carbon */
   _impactEffectIndex = -1;
 
   /**
@@ -112,6 +113,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * @param {number} _time Unused seconds.
    * @param {Float32Array} out Caller-owned vec3, returned unchanged.
    * @returns {Float32Array} out
+   * @carbon
    */
 
   Update(_time, out)
@@ -127,6 +129,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned vec3.
    * @returns {Float32Array} out
+   * @carbon
    */
 
   Update__Ticks(time, out)
@@ -162,6 +165,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * @param {number} _time Unused seconds.
    * @param {Float32Array} out Caller-owned vec3.
    * @returns {Float32Array} out
+   * @carbon
    */
 
   GetValueAt(_time, out)
@@ -177,6 +181,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned vec3.
    * @returns {Float32Array} out
+   * @carbon
    */
 
   GetValueAt__Ticks(time, out)
@@ -196,6 +201,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    *
    * @adapted Carbon's call resolves to its no-op double Update overload; forwarding to the collapsed dispatching
    *   Update would be more active than the donor.
+   * @carbon
    */
 
   UpdateValue(_time)
@@ -207,6 +213,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * returned untouched.
    *
    * @implemented
+   * @carbon
    */
 
   GetValueDotAt(_time, out)
@@ -219,6 +226,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * returned untouched.
    *
    * @implemented
+   * @carbon
    */
 
   GetValueDoubleDotAt(_time, out)
@@ -232,6 +240,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * @adapted Carbon's Vector3d is any three-element numeric output buffer here.
    * @param {Float64Array} out - caller-owned
    * @returns {Float64Array} out
+   * @carbon
    */
 
   InterpolatedPosition(_time, out)
@@ -246,6 +255,8 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * POS_OFFSET_POSITION: the authored offset rotated by the parent rotation
    * curve and translated by the parent position curve, either of which may be
    * absent.
+   *
+   * @carbon
    */
 
   CalculateOffsetPosition(time, out)
@@ -269,6 +280,8 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * when there is no align curve), drops it onto the parent's height, and pushes
    * it back out along that flattened direction to its original distance from the
    * parent.
+   *
+   * @carbon
    */
 
   CalculateOffsetPlaneRotation(time, out)
@@ -295,6 +308,8 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * Falls back to the plain parent position when any of the three driving curves
    * is missing, and skips the ellipsoid term unless all three boundingSize axes
    * exceed 10.
+   *
+   * @carbon
    */
 
   CalculateNearestBoundingPoint(time, out)
@@ -330,6 +345,8 @@ export class EveLocalPositionCurve extends ITriVectorFunction
   /**
    * POS_CENTER_BOUNDING_POINT (EveLocalPositionCurve.cpp:144-156): asks the parent space object for its model centre
    * at time; out is unchanged when there is no parent.
+   *
+   * @carbon
    */
 
   GetCenterBoundingSphere(time, out)
@@ -345,6 +362,8 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * POS_TARGET_DMG_LOCATOR (EveLocalPositionCurve.cpp:158-184): on the first call picks the parent damage locator
    * nearest the aligned point and latches it, then reports that locator's position on every call. A parent that is
    * not an ITriTargetable leaves out unchanged (Carbon logs an error).
+   *
+   * @carbon
    */
 
   GetDamageLocator(time, out)
@@ -365,6 +384,8 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * POS_TARGET_DMG_LOCATOR_IMPACT (EveLocalPositionCurve.cpp:204-248): as GetDamageLocator, but also creates an
    * impact on the parent at that locator the first time, then updates it each call with the direction from the
    * locator back towards the aligned point.
+   *
+   * @carbon
    */
 
   GetDamageLocatorImpact(time, out)
@@ -393,6 +414,8 @@ export class EveLocalPositionCurve extends ITriVectorFunction
    * POS_NEAREST_FIRING_LOCATOR (EveLocalPositionCurve.cpp:186-202): the world position of the configured locator
    * within the named locator set; out is unchanged when the parent, index or set name is missing, or the parent is
    * not an EveSpaceObject2.
+   *
+   * @carbon
    */
 
   GetNearestFiringLocator(_time, out)
@@ -411,6 +434,8 @@ export class EveLocalPositionCurve extends ITriVectorFunction
   /**
    * POS_ACTIVE_TURRET (EveLocalPositionCurve.cpp:250-262): the translation of the turret set's firing bone for the
    * configured muzzle; out is unchanged without a turret set.
+   *
+   * @carbon
    */
 
   GetFiringTurretPosition(_time, out)
@@ -425,6 +450,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
 
   static _turretTransform = mat4.create();
 
+  /** @carbon */
   static LocalPositionBehavior = LocalPositionBehavior;
 
   static _parentPosition = vec3.create();

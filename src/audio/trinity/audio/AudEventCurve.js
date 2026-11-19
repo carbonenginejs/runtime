@@ -90,6 +90,7 @@ export class AudEventCurve extends IRoot
   // Playback cursor (C++ m_currentKeyIt) - runtime state, rebuildable.
   _currentKeyIndex = 0;
 
+  /** @carbon */
   _queuedEvent = "";
 
   /**
@@ -109,6 +110,7 @@ export class AudEventCurve extends IRoot
    * Carbon method InsertKey (not Blue-mapped): insert, sort, reset cursor, refresh length.
    *
    * @implemented
+   * @carbon
    */
 
   InsertKey(key)
@@ -203,6 +205,7 @@ export class AudEventCurve extends IRoot
    * Carbon method Initialize (IInitialize): sort persisted keys, refresh length and attach an emitter.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -231,6 +234,7 @@ export class AudEventCurve extends IRoot
    *
    * @adapted Declared but never defined in Carbon; the body is the shared key sort every
    *   mutating call site runs.
+   * @carbon
    */
 
   Sort()
@@ -244,6 +248,7 @@ export class AudEventCurve extends IRoot
    * Carbon declaration: AudEventCurve::Length (audio/src/AudEventCurve.h:40).
    *
    * @implemented
+   * @carbon
    */
   Length()
   {
@@ -254,6 +259,7 @@ export class AudEventCurve extends IRoot
    * Carbon method Reset (ITriFunction, not Blue-mapped): rewind the playback cursor.
    *
    * @implemented
+   * @carbon
    */
 
   Reset()
@@ -288,6 +294,7 @@ export class AudEventCurve extends IRoot
    * @adapted This preserves the donor's structural placement-observer seam until the
    *   combined runtime has a nominal multi-interface representation for the cross-layer Carbon
    *   contract.
+   * @carbon
    */
 
   CreateAudioEmitter()
@@ -317,6 +324,7 @@ export class AudEventCurve extends IRoot
    * Carbon method UpdateValue (ITriFunction): fires keyed events as time advances.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateValue(time)

@@ -42,19 +42,35 @@ export class Tr2ControllerExpression
   @meta.setting("controllerServerTime", { category: "controllers" })
   static controllerServerTime = 0;
 
-  /** Compiled JavaScript parser program; not persisted. */
+  /**
+   * Compiled JavaScript parser program; not persisted.
+   *
+   * @carbon
+   */
   @type.rawStruct("CcpParser::Program")
   program = null;
 
-  /** State-machine overload context, or null. */
+  /**
+   * State-machine overload context, or null.
+   *
+   * @carbon
+   */
   @type.object.weak("Tr2StateMachine")
   stateMachine = null;
 
-  /** Action controller whose expression buffer and owner are read. */
+  /**
+   * Action controller whose expression buffer and owner are read.
+   *
+   * @carbon
+   */
   @type.object.weak("ITr2ActionController")
   controller = null;
 
-  /** Cached variable dirty mask used to avoid unnecessary evaluation. */
+  /**
+   * Cached variable dirty mask used to avoid unnecessary evaluation.
+   *
+   * @carbon
+   */
   @type.uint64
   variableMask = 0n;
 
@@ -69,6 +85,7 @@ export class Tr2ControllerExpression
    * @param {Tr2StateMachine|ITr2ActionController} source Native overload context.
    * @param {object} [functions] Extra JavaScript parser functions.
    * @returns {string} Empty on success, otherwise the compile error.
+   * @carbon
    */
   SetExpr(expression, source, functions)
   {
@@ -98,6 +115,7 @@ export class Tr2ControllerExpression
    * @adapted GetExpressionContext is an optional JavaScript evaluator extension, not a native controller method.
    * @param {object|null} [extra=null] Additional evaluator context.
    * @returns {Array<boolean|number>} Success and numeric result.
+   * @carbon
    */
   Eval(extra = null)
   {
@@ -129,6 +147,7 @@ export class Tr2ControllerExpression
    * @adapted retained JS behavior resets variableMask too; native cpp:577-585
    *   leaves that cached mask unchanged. This existing evaluator gap is held.
    * @returns {void}
+   * @carbon
    */
   Clear()
   {
@@ -144,6 +163,7 @@ export class Tr2ControllerExpression
    *
    * @implemented
    * @returns {boolean} Whether a valid program is retained.
+   * @carbon
    */
   IsExpressionValid()
   {
@@ -155,6 +175,7 @@ export class Tr2ControllerExpression
    *
    * @adapted
    * @returns {bigint} Cached variable bit mask.
+   * @carbon
    */
   GetVariableMask()
   {
@@ -167,6 +188,7 @@ export class Tr2ControllerExpression
    * @adapted
    * @param {Array} out] Output metadata list.
    * @returns {Array} The supplied list.
+   * @carbon
    */
   GetExpressionTermInfo(out)
   {
@@ -183,6 +205,7 @@ export class Tr2ControllerExpression
    * @param {CjsControllerExpressionProgram} program Compiled program.
    * @param {ITr2ActionController|null} controller Bound controller.
    * @returns {bigint} Cached dependency mask.
+   * @carbon
    */
   static _getVariableMask(program, controller)
   {
@@ -215,12 +238,24 @@ export class Tr2ControllerExpression
     return CjsGraph.cast(value, Tr2StateMachine) !== null;
   }
 
-  /** Native parser buffer slot index. */
+  /**
+   * Native parser buffer slot index.
+   *
+   * @carbon
+   */
   static OWNER_BUFFER_INDEX = 1;
 
-  /** Native parser buffer slot index. */
+  /**
+   * Native parser buffer slot index.
+   *
+   * @carbon
+   */
   static STATE_MACHINE_BUFFER_INDEX = 2;
 
-  /** Native parser buffer slot index. */
+  /**
+   * Native parser buffer slot index.
+   *
+   * @carbon
+   */
   static EXTRA_BUFFER_INDEX = 3;
 }

@@ -15,7 +15,6 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/core/con
  * Application wrapper over an existing space scene: its membership, post
  * process and values. A graph class like the object wrappers: `GetValues`,
  * `SetValues`, `GetTypeInfo`, and `_onModified(name)` after a change.
- * @cjs
  */
 @meta.define({
   name: "TnyScene",
@@ -35,7 +34,6 @@ export class TnyScene extends ICjsGraphRoot
      * so the world moves past the ego ball. Null when unset; the host owns the
      * park (the runtime never imports Destiny).
      * @type {object|null}
-     * @cjs
      */
     @type.object.ref("IEveBallpark")
     ballpark = null;
@@ -47,7 +45,6 @@ export class TnyScene extends ICjsGraphRoot
      * Null when the scene has no post process, or the backend has no compute
      * (the renderer skips CAS there); the type info says which.
      * @type {number|null}
-     * @cjs
      */
     @type.float32
     sharpeningStrength = null;
@@ -55,56 +52,48 @@ export class TnyScene extends ICjsGraphRoot
     /**
      * Existing scene graph; native lists retain their own admission and notifications.
      * @type {EveSpaceScene|null}
-     * @cjs
      */
     wrapped = null;
 
     /**
      * Why each unsupported value is unavailable, by name; absent when it is available.
      * @type {Map}
-     * @cjs
      */
     _unavailable = new Map();
 
     /**
      * The UI's change handler, called with a member's name; null when none.
      * @type {Function|null}
-     * @cjs
      */
     _onModified = null;
 
     /**
      * The UI's type-info change handler; null when none.
      * @type {Function|null}
-     * @cjs
      */
     _onTypeInfoModified = null;
 
     /**
      * The wrappers added through AddObject.
      * @type {Array}
-     * @cjs
      */
     _objects = [];
 
     /**
      * The template SetPostProcess loaded, or null while the authored one is in use.
      * @type {object|null}
-     * @cjs
      */
     postProcessPath = null;
 
     /**
      * The post process captured on the first SetPostProcess call; null is a valid authored value.
      * @type {object|null}
-     * @cjs
      */
     _authoredPostProcess = null;
 
     /**
      * Whether SetPostProcess has captured the authored value.
      * @type {boolean}
-     * @cjs
      */
     _hasAuthoredPostProcess = false;
 
@@ -114,7 +103,6 @@ export class TnyScene extends ICjsGraphRoot
      * copyOverride, Carbon's Copier m_override), and SetValues keeps it so.
      * @param {object} options Options for this operation.
      * @returns {object}
-     * @cjs
      */
     GetValues(options)
     {
@@ -126,7 +114,6 @@ export class TnyScene extends ICjsGraphRoot
      * as interfaces, and its members.
      *
      * @returns {Array<object>} `[classInfo, interfaces, members, methods]`.
-     * @cjs
      */
     GetTypeInfo()
     {
@@ -148,7 +135,6 @@ export class TnyScene extends ICjsGraphRoot
      * A value changed: ignore it when unavailable, clamp it, push it to the scene, then tell the UI.
      * @param {string} name Member or registration name.
      * @returns {boolean}
-     * @cjs
      */
     OnModified(name)
     {
@@ -167,7 +153,6 @@ export class TnyScene extends ICjsGraphRoot
 
     /**
      * Takes the post process's sharpening, or says why there is none.
-     * @cjs
      */
     _DiscoverPost()
     {
@@ -185,7 +170,6 @@ export class TnyScene extends ICjsGraphRoot
      * @param {object} options `TnySpaceObject.fetch` options: `dna` or `resPath`, `awaitResources`, `name`.
      * @returns {Promise<TnySpaceObject>} The wrapper, now in this scene.
      * @throws {TypeError} When the object is no space object.
-     * @cjs
      */
     async Fetch(options = {})
     {
@@ -201,7 +185,6 @@ export class TnyScene extends ICjsGraphRoot
      * Adds a space object through the native scene list, once. The scene owns registration.
      * @param {TnySpaceObject} object Object to add.
      * @returns {boolean} True when newly added; false when already present.
-     * @cjs
      */
     AddObject(object)
     {
@@ -217,7 +200,6 @@ export class TnyScene extends ICjsGraphRoot
      * Removes membership without destroying the object or its resources.
      * @param {TnySpaceObject} object Object to remove.
      * @returns {boolean} Whether the ship was present and removed.
-     * @cjs
      */
     RemoveObject(object)
     {
@@ -239,7 +221,6 @@ export class TnyScene extends ICjsGraphRoot
      * @param {string|null} source A template name under
      *   `res:/dx9/postprocess/environmenttemplate/`, a resource path, or null.
      * @returns {Promise<string|null>} The path now in use, or null for the authored one.
-     * @cjs
      */
     async SetPostProcess(source)
     {
@@ -270,7 +251,6 @@ export class TnyScene extends ICjsGraphRoot
 
     /**
      * Another post process is in use: its sharpening is the value now; the UI hears of it.
-     * @cjs
      */
     _PostChanged()
     {
@@ -281,7 +261,6 @@ export class TnyScene extends ICjsGraphRoot
 
     /**
      * Lets each wrapper read back what the content changed by itself this frame (TnySpaceObject.Sync).
-     * @cjs
      */
     Sync()
     {
@@ -290,7 +269,6 @@ export class TnyScene extends ICjsGraphRoot
 
     /**
      * @returns {TnySpaceObject[]} The wrappers this scene added, in order.
-     * @cjs
      */
     GetObjects()
     {
@@ -300,7 +278,6 @@ export class TnyScene extends ICjsGraphRoot
     /**
      * Rejects incompatible wrappers before mutating the native list.
      * @param {TnySpaceObject} object Wrapper to validate before changing scene membership.
-     * @cjs
      */
     _ValidateObject(object)
     {
@@ -313,7 +290,6 @@ export class TnyScene extends ICjsGraphRoot
      * @param {string} path Scene resource path.
      * @param {object} [options={}] Passed unchanged to the library.
      * @returns {Promise<TnyScene>} Wrapper over the acquired scene.
-     * @cjs
      */
     static async fetch(path, options = {})
     {
@@ -327,7 +303,6 @@ export class TnyScene extends ICjsGraphRoot
      * Adapts an existing space scene without acquiring or initializing it again.
      * @param {EveSpaceScene} scene Borrowed native scene.
      * @returns {TnyScene}
-     * @cjs
      */
     static fromWrapped(scene)
     {
@@ -342,14 +317,12 @@ export class TnyScene extends ICjsGraphRoot
     /**
      * Stable identity for diagnostics and registration.
      * @type {string}
-     * @cjs
      */
     static className = "TnyScene";
 
     /**
      * Numeric ranges for the type info; a write is clamped to them.
      * @type {object}
-     * @cjs
      */
     static ranges = { sharpeningStrength: [ 0, 1 ] };
 
@@ -357,14 +330,12 @@ export class TnyScene extends ICjsGraphRoot
      * The wrapper classes `Fetch` chooses from, most specific first: the first
      * whose native class the object is wins (ccpwgl's TnyScene.EVE_CLASS).
      * @type {Array}
-     * @cjs
      */
     static wrappers = [ TnyShip, TnyMobile, TnyStationary, TnySpaceObject ];
 
     /**
      * Where shipped environment post-process templates live.
      * @type {string}
-     * @cjs
      */
     static postProcessTemplates = "res:/dx9/postprocess/environmenttemplate/";
 

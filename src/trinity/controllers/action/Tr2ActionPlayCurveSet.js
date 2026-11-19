@@ -52,10 +52,13 @@ export class Tr2ActionPlayCurveSet extends ITr2ControllerAction
   @type.boolean
   syncToRange = false;
 
+  /** @carbon */
   _startTime = 0;
 
+  /** @carbon */
   _prevTime = 0;
 
+  /** @carbon */
   _duration = 0;
 
   /**
@@ -63,6 +66,7 @@ export class Tr2ActionPlayCurveSet extends ITr2ControllerAction
    * (`Tr2ActionPlayCurveSet.cpp:21-36`). The start time is Blue's per-frame time in ticks, as Carbon's BeOS clock is.
    *
    * @implemented
+   * @carbon
    */
 
   Start(controller)
@@ -87,6 +91,7 @@ export class Tr2ActionPlayCurveSet extends ITr2ControllerAction
    * Unregisters updates and stops the configured curve set on a curve-set-owning owner (`Tr2ActionPlayCurveSet.cpp:38-45`).
    *
    * @implemented
+   * @carbon
    */
 
   Stop(controller)
@@ -103,6 +108,7 @@ export class Tr2ActionPlayCurveSet extends ITr2ControllerAction
    * Rebases the sync-to-range time cursor.
    *
    * @implemented
+   * @carbon
    */
 
   RebaseSimTime(diff)
@@ -118,6 +124,7 @@ export class Tr2ActionPlayCurveSet extends ITr2ControllerAction
    * frame, so a probe in the frame the action started returns true.
    *
    * @implemented
+   * @carbon
    */
 
   CanTransition()
@@ -141,6 +148,7 @@ export class Tr2ActionPlayCurveSet extends ITr2ControllerAction
    * (`Tr2ActionPlayCurveSet.cpp:69-72`).
    *
    * @implemented
+   * @carbon
    */
 
   Update(_realTime, _simTime)

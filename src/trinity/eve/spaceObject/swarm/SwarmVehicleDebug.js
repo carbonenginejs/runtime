@@ -33,7 +33,11 @@ export class SwarmVehicleDebug
   @type.vec3
   formation = vec3.create();
 
-  /** separation (Vector3) */
+  /**
+   * separation (Vector3)
+   *
+   * @carbon
+   */
   @type.vec3
   separation = vec3.create();
 

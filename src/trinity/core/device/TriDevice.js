@@ -123,12 +123,16 @@ blueEnums.Create("trinity.TriDeviceThrottlingReasonChooser", ThrottlingReason, {
 export class TriDevice extends IRoot
 {
 
+  /** @carbon */
   static ThrottlingReason = ThrottlingReason;
 
+  /** @carbon */
   static DeviceScreenType = Object.freeze({ WINDOWED: 0, FULLSCREEN: 1, NO_ADAPTER: 2 });
 
+  /** @carbon */
   static DeviceType = { DEVICE_TYPE_HARDWARE: 0, DEVICE_TYPE_SOFTWARE: 1 };
 
+  /** @carbon */
   static ApplicationActivation = Object.freeze({ APP_ACTIVATED: 0, APP_DEACTIVATED: 1 });
 
   /**
@@ -289,6 +293,7 @@ export class TriDevice extends IRoot
    * that are not loaded; 0 disables. Read and written through Get/SetMinimumModelLOD.
    *
    * @implemented
+   * @carbon
    */
   _minimumModelLOD = 0;
 
@@ -299,6 +304,7 @@ export class TriDevice extends IRoot
    *
    * @implemented
    * @returns {number} The minimum model LOD.
+   * @carbon
    */
   GetMinimumModelLOD()
   {
@@ -318,6 +324,7 @@ export class TriDevice extends IRoot
    *   value when LODs are created.
    * @param {number} minimumModelLOD The first N model LODs to skip.
    * @returns {void}
+   * @carbon
    */
   SetMinimumModelLOD(minimumModelLOD)
   {
@@ -358,6 +365,7 @@ export class TriDevice extends IRoot
    * viewport or its height is zero.
    *
    * @implemented
+   * @carbon
    */
   AspectRatio()
   {
@@ -375,6 +383,7 @@ export class TriDevice extends IRoot
    * 3 maps to 1 and pixel 0 to -1.
    *
    * @adapted
+   * @carbon
    */
   ScreenToProjection(x, y, viewport = this.viewport, out)
   {
@@ -411,6 +420,7 @@ export class TriDevice extends IRoot
    * Time in seconds, recentered regularly (once per hour).
    *
    * @implemented
+   * @carbon
    */
   GetAnimationTime()
   {
@@ -422,6 +432,7 @@ export class TriDevice extends IRoot
    * ANIMATION_TIME_MAX recenter.
    *
    * @implemented
+   * @carbon
    */
   GetAnimationTimeElapsed(startTime)
   {
@@ -449,10 +460,18 @@ export class TriDevice extends IRoot
   /** `g_currentFrameCounter` - the frame the device is on. */
   frameCounter = 0;
 
-  /** m_simTime, the simulation clock the animation delta is taken from. */
+  /**
+   * m_simTime, the simulation clock the animation delta is taken from.
+   *
+   * @carbon
+   */
   simTime = 0;
 
-  /** m_realTime. */
+  /**
+   * m_realTime.
+   *
+   * @carbon
+   */
   realTime = 0;
 
   /** The animation time before the current tick, for the render-time vector. */
@@ -483,6 +502,8 @@ export class TriDevice extends IRoot
    * so a stall does not jump every animation forward, and the clock recentres
    * hourly.
    *
+   * The fourth tick argument drives only our resource-lifetime adaptation.
+   *
    * @adapted Carbon's OnTick also sets a crash key and schedules the next event; those two
    *   operations are not ported. The clock, Update, HandleRenderTick, main-thread action drain
    *   and resource-pool sweep are. The cookie is accepted so the signature matches
@@ -492,7 +513,6 @@ export class TriDevice extends IRoot
    * @param {number} simTime The same, slowed under load to manage it.
    * @param {*} [_cookie] The cookie this device registered with; unread.
    * @param {number} [activeTime] Our optional active-frame ticks; omitted freezes retention.
-   * @cjs The fourth tick argument drives only our resource-lifetime adaptation.
    * @returns {TriDevice} This device.
    * Carbon declaration: TriDevice::OnTick (trinity/trinity/TriDevice.h:156).
    */
@@ -556,6 +576,7 @@ export class TriDevice extends IRoot
    *   whose module imports this one, so a static import here is a cycle. A
    *   class that was never loaded created no statics.
    * @returns {TriDevice} This device.
+   * @carbon
    */
   InvalidateAndUnregisterForTicks()
   {
@@ -592,13 +613,25 @@ export class TriDevice extends IRoot
   // evidence this is the right seam rather than a convenience.
   // ==========================================================================
 
-  /** Carbon mHwnd - the output window the device presents to. */
+  /**
+   * Carbon mHwnd - the output window the device presents to.
+   *
+   * @carbon
+   */
   _hwnd = null;
 
-  /** Carbon mPresentParam - the present parameters the device was created with. */
+  /**
+   * Carbon mPresentParam - the present parameters the device was created with.
+   *
+   * @carbon
+   */
   _presentParam = null;
 
-  /** Carbon mDeviceLost. */
+  /**
+   * Carbon mDeviceLost.
+   *
+   * @carbon
+   */
   _deviceLost = false;
 
   /**
@@ -609,7 +642,11 @@ export class TriDevice extends IRoot
    */
   _hasDevice = false;
 
-  /** Carbon m_postUpdateCallbacks (TriDevice.h:313). */
+  /**
+   * Carbon m_postUpdateCallbacks (TriDevice.h:313).
+   *
+   * @carbon
+   */
   _postUpdateCallbacks = [];
 
   /**
@@ -651,6 +688,7 @@ export class TriDevice extends IRoot
    *
    * @implemented
    * @returns {TriDevice} This device.
+   * @carbon
    */
   DestroyRenderContext()
   {
@@ -681,6 +719,7 @@ export class TriDevice extends IRoot
    *   RegisterResource refuses it at the door.
    * @param {number} [storage] A `TriStorage` mask.
    * @returns {TriDevice} This device.
+   * @carbon
    */
   ReleaseDeviceResources(storage = TriStorageFlags.TRISTORAGE_ALL)
   {
@@ -712,6 +751,7 @@ export class TriDevice extends IRoot
    * @adapted Carbon's third step is RebuildDeviceResourcesInPython, which has no
    *   counterpart: there is no Python here and no second resource registry to rebuild.
    * @returns {TriDevice} This device.
+   * @carbon
    */
   PrepareDeviceResources()
   {
@@ -729,16 +769,16 @@ export class TriDevice extends IRoot
   /** Native static registry, alive before a device is attached (TriDevice.h:262). */
   static _resourcesRegistered = [];
 
-  /** @cjs Registration generations for safe removal during callbacks. */
+  /** Registration generations for safe removal during callbacks. */
   static _registeredGenerations = [];
 
-  /** @cjs Idle scene-content lifetime, in seconds of Blue frame time. */
+  /** Idle scene-content lifetime, in seconds of Blue frame time. */
   static resourceIdleRule = 30;
 
-  /** @cjs Latest optional active-frame tick; shared with the static device registry. */
+  /** Latest optional active-frame tick; shared with the static device registry. */
   static activeTime = 0;
 
-  /** @cjs Seconds between idle sweeps. */
+  /** Seconds between idle sweeps. */
   static resourceSweepInterval = 60;
 
   /**
@@ -749,23 +789,25 @@ export class TriDevice extends IRoot
    * which the stub and WebGL2 do, is unregistered by the sweep without being freed. A resource in use is
    * never swept, whatever the mask: use renews it.
    *
-   * @cjs Carbon has no idle sweep; its two masks are for reset and for full release.
+   * Carbon has no idle sweep; its two masks are for reset and for full release.
+   *
    * @type {number}
    */
   static resourceSweepStorage = TriStorageFlags.TRISTORAGE_ALL;
 
-  /** @cjs Maximum preparation attempts per tick, with round-robin fairness. */
+  /** Maximum preparation attempts per tick, with round-robin fairness. */
   resourcePrepareBudget = 32;
 
-  /** @cjs Next registration to consider for preparation. */
+  /** Next registration to consider for preparation. */
   _resourcePrepareCursor = 0;
 
-  /** @cjs Blue frame time of the last idle sweep. */
+  /** Blue frame time of the last idle sweep. */
   _lastResourceSweep = 0;
 
   /**
    * Prepares pending registrations outside draw-time readiness checks.
-   * @cjs Bounded, retrying preparation supplements Carbon's device-reset walk.
+   *
+   * Bounded, retrying preparation supplements Carbon's device-reset walk.
    */
   _PreparePendingResources()
   {
@@ -798,7 +840,8 @@ export class TriDevice extends IRoot
 
   /**
    * Releases what idle scene content holds, by the resourceSweepStorage mask; infrastructure is explicitly exempt.
-   * @cjs Timer eviction supplements Carbon's explicit destruction and device reset.
+   *
+   * Timer eviction supplements Carbon's explicit destruction and device reset.
    */
   static CollectResources()
   {
@@ -814,13 +857,16 @@ export class TriDevice extends IRoot
     TriDevice.GetResourcesRegistered();
   }
 
-  /** @cjs Active-device entry point for the idle sweep. */
+  /** Active-device entry point for the idle sweep. */
   CollectResources()
   {
     TriDevice.CollectResources();
   }
 
-  /** @adapted Carbon TriDevice registry API (TriDevice.h:135-136,266). */
+  /**
+   * @adapted Carbon TriDevice registry API (TriDevice.h:135-136,266).
+   * @carbon
+   */
   static RegisterResource(resource)
   {
     if (CjsGraph.isDestructed(resource)) return;
@@ -834,26 +880,38 @@ export class TriDevice extends IRoot
     TriDevice._registeredGenerations.push(generation);
   }
 
-  /** @adapted Exposes the native static registry through the active device. */
+  /**
+   * @adapted Exposes the native static registry through the active device.
+   * @carbon
+   */
   RegisterResource(resource)
   {
     return TriDevice.RegisterResource(resource);
   }
 
-  /** @adapted Carbon TriDevice registry API (TriDevice.h:135-136,266). */
+  /**
+   * @adapted Carbon TriDevice registry API (TriDevice.h:135-136,266).
+   * @carbon
+   */
   static UnregisterResource(resource)
   {
     resource._state = Tr2DeviceResourceState.NONE;
     resource._generation = (resource._generation | 0) + 1;
   }
 
-  /** @adapted Exposes the native static registry through the active device. */
+  /**
+   * @adapted Exposes the native static registry through the active device.
+   * @carbon
+   */
   UnregisterResource(resource)
   {
     return TriDevice.UnregisterResource(resource);
   }
 
-  /** @adapted Carbon TriDevice registry API (TriDevice.h:135-136,266). */
+  /**
+   * @adapted Carbon TriDevice registry API (TriDevice.h:135-136,266).
+   * @carbon
+   */
   static GetResourcesRegistered()
   {
     const resources = TriDevice._resourcesRegistered;
@@ -872,7 +930,10 @@ export class TriDevice extends IRoot
     return listed;
   }
 
-  /** @adapted Exposes the native static registry through the active device. */
+  /**
+   * @adapted Exposes the native static registry through the active device.
+   * @carbon
+   */
   GetResourcesRegistered()
   {
     return TriDevice.GetResourcesRegistered();
@@ -890,6 +951,7 @@ export class TriDevice extends IRoot
    * @param {number} adapter Which adapter.
    * @param {object} presentParameters A `Tr2PresentParametersAL`.
    * @returns {boolean} Whether the parameters were accepted.
+   * @carbon
    */
   SetPresentParameters(adapter, presentParameters)
   {
@@ -914,6 +976,7 @@ export class TriDevice extends IRoot
    *
    * @implemented
    * @returns {boolean} Carbon's mDeviceLost.
+   * @carbon
    */
   IsDeviceLost()
   {
@@ -936,6 +999,7 @@ export class TriDevice extends IRoot
    * @param {object|null} pp Present parameters, or null for the current ones.
    * @returns {boolean} Whether a device now exists.
    * Carbon declaration: TriDevice::ChangeDevice (trinity/trinity/TriDevice.h:98).
+   * @carbon
    */
   ChangeDevice(adapter, hWnd, pp)
   {
@@ -992,6 +1056,7 @@ export class TriDevice extends IRoot
    * @param {number} [adapter] Which adapter.
    * @param {object|null} [pp] Present parameters, or null for the current ones.
    * @returns {boolean} Whether the reset succeeded.
+   * @carbon
    */
   ResetDevice(adapter = this.adapter, pp = null)
   {
@@ -1031,6 +1096,7 @@ export class TriDevice extends IRoot
    *   - see CreateSimpleDevice - so the viewport half is ported and the display-mode half is
    *   not.
    * @returns {boolean} False when there is no device to describe.
+   * @carbon
    */
   InitD3DDevice()
   {
@@ -1068,6 +1134,7 @@ export class TriDevice extends IRoot
    * @param {number} [adapter] Which adapter.
    * @returns {boolean} Whether a device now exists.
    * Carbon declaration: TriDevice::CreateSimpleDevice (trinity/trinity/TriDevice.h:116).
+   * @carbon
    */
   CreateSimpleDevice(
     hwnd,
@@ -1153,6 +1220,7 @@ export class TriDevice extends IRoot
    * @param {number} adapter Which adapter.
    * @param {object|null} presentParameters A `Tr2PresentParametersAL`, or null.
    * @returns {boolean} True, as Carbon's does unconditionally.
+   * @carbon
    */
   SetPresentation(adapter, presentParameters)
   {
@@ -1207,6 +1275,7 @@ export class TriDevice extends IRoot
    * @param {Function} callback The callback.
    * @param {*} [context] Passed back to it.
    * @returns {TriDevice} This device.
+   * @carbon
    */
   AddPostUpdateCallback(callback, context = null)
   {
@@ -1232,6 +1301,7 @@ export class TriDevice extends IRoot
    * @param {number} realTime Time since the client started, in 100ns ticks.
    * @param {number} simTime The same, for simulation.
    * @returns {TriDevice} This device.
+   * @carbon
    */
   Update(realTime, simTime)
   {
@@ -1275,6 +1345,7 @@ export class TriDevice extends IRoot
    * @param {number} realTime Time since the client started, in 100ns ticks.
    * @param {number} simTime The same, for simulation.
    * @returns {TriDevice} This device.
+   * @carbon
    */
   HandleRenderTick(realTime, simTime)
   {
@@ -1322,6 +1393,7 @@ export class TriDevice extends IRoot
    * @param {number} oldTime The simulation time before the move.
    * @param {number} newTime The simulation time after it.
    * @returns {TriDevice} This device.
+   * @carbon
    */
   OnSimClockRebase(oldTime, newTime)
   {
@@ -1440,6 +1512,7 @@ export class TriDevice extends IRoot
    *
    * @notSupported
    * @returns {void}
+   * @carbon
    */
   Throttle()
   {
@@ -1471,7 +1544,11 @@ export class TriDevice extends IRoot
     return this._renderJobs;
   }
 
-  /** Carbon m_renderJobs (TriDevice.h:311). */
+  /**
+   * Carbon m_renderJobs (TriDevice.h:311).
+   *
+   * @carbon
+   */
   _renderJobs = null;
 
   /**
@@ -1562,6 +1639,7 @@ export class TriDevice extends IRoot
 
   static PresentInterval = PresentInterval;
 
+  /** @carbon */
   static SwapEffect = SwapEffect;
 
   static UpscalingSetting = UpscalingSetting;

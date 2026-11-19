@@ -15,6 +15,7 @@ export class IEveFxAttribute extends IRoot
    * Updates effect attributes during the asynchronous graph phase.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   UpdateAsyncronous(_updateContext)

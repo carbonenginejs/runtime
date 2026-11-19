@@ -75,6 +75,7 @@ export class InclusionVolume extends IRoot
    * Carbon InclusionVolume::GetProcessPriority (cpp:21-24).
    *
    * @implemented
+   * @carbon
    */
 
   GetProcessPriority()
@@ -97,6 +98,7 @@ export class InclusionVolume extends IRoot
    * @param {Object} _system - owning EveChildBehaviorSystem
    * @param {Array} _dronesInSearchRadius - unused
    * @returns {Array} debug force pairs when group.collectForces is on
+   * @carbon
    */
 
   CalculateBehavior(agents, _scratchData, _deltaTime, group, _system, _dronesInSearchRadius)
@@ -156,6 +158,7 @@ export class InclusionVolume extends IRoot
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -171,6 +174,7 @@ export class InclusionVolume extends IRoot
    * @param {ITr2DebugRenderer2} renderer
    * @param {Array} _agents DroneAgent records (unused, as in Carbon).
    * @param {mat4} parentWorldLocation
+   * @carbon
    */
 
   RenderDebugInfo(renderer, _agents, parentWorldLocation)

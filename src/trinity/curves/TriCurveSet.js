@@ -107,25 +107,38 @@ export class TriCurveSet extends IInitialize
   @type.boolean
   useRealTime = false;
 
+  /** @carbon */
   _stopOnNextFrame = false;
 
+  /** @carbon */
   _isUsingSimTimeRebase = false;
 
+  /** @carbon */
   _hasTimeRange = false;
 
+  /** @carbon */
   _loopedTimeRange = true;
 
+  /** @carbon */
   _startTime = 0;
 
+  /** @carbon */
   _lastTime = 0;
 
+  /** @carbon */
   _endTime = 0;
 
+  /** @carbon */
   _timeRangeMin = 0;
 
+  /** @carbon */
   _timeRangeMax = 0;
 
-  /** Carbon's `m_callback`: a BlueScriptCallback value member, invalid until set. */
+  /**
+   * Carbon's `m_callback`: a BlueScriptCallback value member, invalid until set.
+   *
+   * @carbon
+   */
   _callback = new BlueScriptCallback();
 
   /**
@@ -136,6 +149,7 @@ export class TriCurveSet extends IInitialize
    * @param {number} realTime Real-time Blue 100ns ticks.
    * @param {number} simTime Simulation time in Blue 100ns ticks.
    * @returns {void}
+   * @carbon
    */
   Update__RealTimeSimTime(realTime, simTime)
   {
@@ -149,6 +163,7 @@ export class TriCurveSet extends IInitialize
    * @param {number} oldTime Previous simulation time in Blue ticks.
    * @param {number} newTime New simulation time in Blue ticks.
    * @returns {void}
+   * @carbon
    */
 
   OnSimClockRebase(oldTime, newTime)
@@ -172,6 +187,7 @@ export class TriCurveSet extends IInitialize
    * @implemented
    * @param {number} time Source seconds before optional driver conversion.
    * @returns {void}
+   * @carbon
    */
   Update(time)
   {
@@ -233,6 +249,7 @@ export class TriCurveSet extends IInitialize
    * @implemented
    * @param {number} time Scaled sample time in seconds.
    * @returns {void}
+   * @carbon
    */
 
   ApplyTime(time)
@@ -246,6 +263,7 @@ export class TriCurveSet extends IInitialize
    *
    * @adapted does not register for sim-time rebases: no TiDi sync reaches the browser (BlueOS.RegisterForSimTimeRebase). m_isUsingSimTimeRebase still records the request.
    * @returns {boolean} True after playback initialization.
+   * @carbon
    */
 
   Initialize()
@@ -279,6 +297,7 @@ export class TriCurveSet extends IInitialize
    * @implemented
    * @param {string} name Authored range name.
    * @returns {void}
+   * @carbon
    */
 
   PlayTimeRange(name)
@@ -372,6 +391,7 @@ export class TriCurveSet extends IInitialize
    *
    * @implemented
    * @returns {number} Authored time multiplier.
+   * @carbon
    */
 
   GetTimeScale()
@@ -384,6 +404,7 @@ export class TriCurveSet extends IInitialize
    *
    * @implemented
    * @returns {number} Current sample time in seconds.
+   * @carbon
    */
 
   GetScaledTime()
@@ -397,6 +418,7 @@ export class TriCurveSet extends IInitialize
    * @implemented
    * @param {string} name Authored curve-set name.
    * @returns {void}
+   * @carbon
    */
 
   SetName(name)
@@ -409,6 +431,7 @@ export class TriCurveSet extends IInitialize
    *
    * @implemented
    * @returns {string} Authored curve-set name.
+   * @carbon
    */
 
   GetName()
@@ -421,6 +444,7 @@ export class TriCurveSet extends IInitialize
    *
    * @implemented
    * @returns {number} Number of stored functions.
+   * @carbon
    */
 
   GetCurvesCount()
@@ -434,6 +458,7 @@ export class TriCurveSet extends IInitialize
    * @implemented
    * @param {number} index Stored function index.
    * @returns {ITriFunction} Stored function.
+   * @carbon
    */
 
   GetCurve(index)
@@ -447,6 +472,7 @@ export class TriCurveSet extends IInitialize
    * @implemented
    * @param {ITriFunction} curve Function to append.
    * @returns {void}
+   * @carbon
    */
 
   AddCurve(curve)
@@ -459,6 +485,7 @@ export class TriCurveSet extends IInitialize
    *
    * @implemented
    * @returns {number} Number of stored bindings.
+   * @carbon
    */
 
   GetBindingsCount()
@@ -472,6 +499,7 @@ export class TriCurveSet extends IInitialize
    * @implemented
    * @param {number} index Stored binding index.
    * @returns {ITr2ValueBinding} Stored binding.
+   * @carbon
    */
 
   GetBinding(index)
@@ -485,6 +513,7 @@ export class TriCurveSet extends IInitialize
    * @implemented
    * @param {ITr2ValueBinding} binding Binding to append.
    * @returns {void}
+   * @carbon
    */
 
   AddBinding(binding)
@@ -520,6 +549,7 @@ export class TriCurveSet extends IInitialize
    * @implemented
    * @param {string} rangeName Authored interval name.
    * @returns {number} End minus start, or zero when absent.
+   * @carbon
    */
 
   GetRangeDuration(rangeName)
@@ -533,6 +563,7 @@ export class TriCurveSet extends IInitialize
    *
    * @implemented
    * @returns {boolean} Whether playback is active.
+   * @carbon
    */
 
   IsPlaying()

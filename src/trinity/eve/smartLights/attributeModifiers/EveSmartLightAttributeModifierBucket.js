@@ -42,6 +42,7 @@ export class EveSmartLightAttributeModifierBucket extends IEveSmartLightGroupAtt
    * (EveSmartLightAttributeModifierBucket.cpp:13-21).
    *
    * @implemented
+   * @carbon
    */
 
   SetActive(isActive)
@@ -60,6 +61,7 @@ export class EveSmartLightAttributeModifierBucket extends IEveSmartLightGroupAtt
    * (EveSmartLightAttributeModifierBucket.cpp:23-26).
    *
    * @implemented
+   * @carbon
    */
 
   ResetPlayTime(active)
@@ -71,6 +73,7 @@ export class EveSmartLightAttributeModifierBucket extends IEveSmartLightGroupAtt
    * Fans the inherited color set out to the child modifiers (EveSmartLightAttributeModifierBucket.cpp:28-34).
    *
    * @implemented
+   * @carbon
    */
 
   SetInheritProperties(colorSet)
@@ -86,6 +89,7 @@ export class EveSmartLightAttributeModifierBucket extends IEveSmartLightGroupAtt
    * compounded multiplier (EveSmartLightAttributeModifierBucket.cpp:36-45).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, params, activationMultiplier)
@@ -104,6 +108,7 @@ export class EveSmartLightAttributeModifierBucket extends IEveSmartLightGroupAtt
    * strength folded in (EveSmartLightAttributeModifierBucket.cpp:47-55).
    *
    * @implemented
+   * @carbon
    */
 
   ProcessAttributeModifier(attribute, placement, entityPosition, entityDirection, modifierStrength)
@@ -123,6 +128,7 @@ export class EveSmartLightAttributeModifierBucket extends IEveSmartLightGroupAtt
    * EveSmartLightBaseAttributeModifier; the JS children share that nominal base.
    *
    * @implemented
+   * @carbon
    */
 
   ResetChildren(parentActive = true)

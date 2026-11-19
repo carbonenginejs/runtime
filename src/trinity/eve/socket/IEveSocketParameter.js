@@ -16,6 +16,7 @@ export class IEveSocketParameter extends IRoot
    * Returns Carbon's default empty socket-parameter name.
    *
    * @implemented
+   * @carbon
    */
 
   GetName()
@@ -27,6 +28,7 @@ export class IEveSocketParameter extends IRoot
    * Applies an optional socket-parameter name.
    *
    * @adapted
+   * @carbon
    */
 
   SetName(_name)
@@ -37,6 +39,7 @@ export class IEveSocketParameter extends IRoot
    * Initializes the socket parameter and reports success.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -48,6 +51,7 @@ export class IEveSocketParameter extends IRoot
    * Clears any bindings owned by the socket parameter.
    *
    * @adapted
+   * @carbon
    */
 
   ClearBindings()
@@ -58,6 +62,7 @@ export class IEveSocketParameter extends IRoot
    * Binds an external parameter and reports success.
    *
    * @implemented
+   * @carbon
    */
 
   BindToExternalParameter(_externalParameter)
@@ -69,6 +74,7 @@ export class IEveSocketParameter extends IRoot
    * Resets the socket parameter.
    *
    * @adapted
+   * @carbon
    */
 
   Reset()
@@ -79,6 +85,7 @@ export class IEveSocketParameter extends IRoot
    * Restores the socket parameter's default value.
    *
    * @adapted
+   * @carbon
    */
 
   SetValueToDefault()
@@ -89,6 +96,7 @@ export class IEveSocketParameter extends IRoot
    * Reports whether Carbon considers the socket parameter used.
    *
    * @implemented
+   * @carbon
    */
 
   Used()
@@ -100,6 +108,7 @@ export class IEveSocketParameter extends IRoot
    * Propagates the current value to owned bindings.
    *
    * @adapted
+   * @carbon
    */
 
   Propagate()

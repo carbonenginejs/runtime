@@ -85,6 +85,7 @@ export class EveSmartLightSpotLight extends EveSmartLightPointLight
    * @param {ITr2DebugRenderer2} renderer The debug renderer.
    * @param {Array<object>} placements Placement data with identifiers.
    * @param {number} size Number of placements to draw.
+   * @carbon
    */
 
   RenderDebugInfo(renderer, placements, size)

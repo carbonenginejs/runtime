@@ -96,18 +96,21 @@ export class UIScancode
      * Virtual-key value, low byte (Carbon mDIK, Scancodes.h:332). Carbon leaves
      * it unset.
      * @type {number}
+     * @carbon
      */
     mDIK = 0;
 
     /**
      * Carbon key name (Scancodes.h:333). Carbon leaves it unset.
      * @type {string}
+     * @carbon
      */
     mName = "";
 
     /**
      * Human-readable key description (Scancodes.h:334). Carbon leaves it unset.
      * @type {string}
+     * @carbon
      */
     mDescription = "";
 

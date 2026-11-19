@@ -56,6 +56,8 @@ export class Tr2PPDepthOfFieldEffect extends Tr2PPEffect
   /**
    * Returns the shader define name for the selected bokeh shape, falling back to
    * the disk shape for an unknown value.
+   *
+   * @carbon
    */
 
   GetBokehShapeString()
@@ -68,6 +70,8 @@ export class Tr2PPDepthOfFieldEffect extends Tr2PPEffect
    * Carbon IsActive (Tr2PPDepthOfFieldEffect.cpp:25-28): the
    * `postprocessDofEnabled` setting, the base activity gate, and a positive
    * blur scale.
+   *
+   * @carbon
    */
 
   IsActive()
@@ -82,8 +86,6 @@ export class Tr2PPDepthOfFieldEffect extends Tr2PPEffect
    * opaque depth behind it, then composited over the opaque result. Off is
    * exactly Carbon's depth of field. Not persisted, so Carbon's .black and
    * .red are untouched.
-   *
-   * @cjs
    */
   @type.boolean
   transparentDepth = false;
@@ -103,8 +105,6 @@ export class Tr2PPDepthOfFieldEffect extends Tr2PPEffect
    * field never blurs the foreground (CE-230;
    * Tr2PostProcessAttributes.cpp:438-444). Off keeps Carbon's behaviour.
    * ccpwgl reads the flag straight off the effect.
-   *
-   * @cjs
    */
   @meta.setting("postprocessDofCarryForegroundBlur", { category: "post-processing" })
   static postprocessDofCarryForegroundBlur = false;

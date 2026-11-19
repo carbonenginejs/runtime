@@ -130,6 +130,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {number} A constant-buffer register.
+   * @carbon
    */
   GetPerFrameVSStartRegister()
   {
@@ -141,6 +142,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {number} A constant-buffer register.
+   * @carbon
    */
   GetPerFramePSStartRegister()
   {
@@ -152,6 +154,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {number} A constant-buffer register.
+   * @carbon
    */
   GetPerObjectVSStartRegister()
   {
@@ -163,6 +166,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {number} A constant-buffer register.
+   * @carbon
    */
   GetPerObjectPSStartRegister()
   {
@@ -174,6 +178,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {number} A constant-buffer register.
+   * @carbon
    */
   GetPerObjectRTVertexBufferDataRegister()
   {
@@ -185,6 +190,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {number} A constant-buffer register.
+   * @carbon
    */
   GetPerObjectVSGUIStartRegister()
   {
@@ -202,6 +208,7 @@ export class Tr2Renderer
    * @adapted
    * @param {number} shaderType A Carbon `ShaderType` value.
    * @returns {number} A constant-buffer register.
+   * @carbon
    */
   GetPerObjectStartRegister(shaderType)
   {
@@ -231,6 +238,7 @@ export class Tr2Renderer
    *   (Tr2EffectStateManager.cpp:631-637) at construction so standalone contexts
    *   also publish it before material mapping.
    * @returns {boolean} True, as Carbon's.
+   * @carbon
    */
   static initialize()
   {
@@ -246,6 +254,7 @@ export class Tr2Renderer
    * Partial: the renderer-owned pool is still unported.
    *
    * @adapted
+   * @carbon
    */
   static shutdown()
   {
@@ -271,6 +280,7 @@ export class Tr2Renderer
    * @adapted Carbon also allocates the quad vertex buffer here; only the
    *   blitter, the debug line set and the quad-list index buffers are ported.
    * @returns {Tr2Blitter} The renderer's blitter.
+   * @carbon
    */
   static prepareDeviceResources()
   {
@@ -294,6 +304,7 @@ export class Tr2Renderer
    *   so only the two quad-list index buffers are freed.
    * @param {number} s A `TriStorage` mask.
    * @returns {void}
+   * @carbon
    */
   static releaseDeviceResources(s)
   {
@@ -320,6 +331,7 @@ export class Tr2Renderer
    * @param {object} renderContext The context to draw through.
    * @param {object} material The material to draw with.
    * @returns {boolean} Whether the quad was drawn.
+   * @carbon
    */
   static drawScreenQuad(renderContext, material)
   {
@@ -359,6 +371,7 @@ export class Tr2Renderer
    * @param {object} shader The shader state interface to run.
    * @param {object} material The material supplying its parameters.
    * @returns {boolean} Whether the quad was drawn.
+   * @carbon
    */
   static drawCameraSpaceScreenQuad(renderContext, shader, material)
   {
@@ -375,6 +388,7 @@ export class Tr2Renderer
    * @param {object} renderContext The context to draw through.
    * @param {object} material The material to draw with.
    * @returns {boolean} Whether the quad was drawn.
+   * @carbon
    */
   static drawFullScreenWithShader(renderContext, material)
   {
@@ -397,6 +411,7 @@ export class Tr2Renderer
    * @param {object} texture The texture to blit.
    * @param {object} [options] `material`, `tlTexCoord`, `brTexCoord`, `filter`.
    * @returns {boolean} Whether the quad was drawn.
+   * @carbon
    */
   static drawTexture(renderContext, texture, options = {})
   {
@@ -424,6 +439,7 @@ export class Tr2Renderer
    * @param {ArrayLike<number>} tlTexCoord Top-left texture coordinate.
    * @param {ArrayLike<number>} brTexCoord Bottom-right texture coordinate.
    * @returns {boolean} Whether the quad was drawn.
+   * @carbon
    */
   static DrawTexture__EffectTexCoords(renderContext, effect, tlTexCoord, brTexCoord)
   {
@@ -457,6 +473,7 @@ export class Tr2Renderer
    * @adapted the registry is held by TriSettingsRegistrar, so classes can
    *   register without importing the renderer.
    * @returns {TriSettings} The renderer's settings.
+   * @carbon
    */
   static getSettings()
   {
@@ -472,6 +489,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {number} Seconds since the clock was last recentred.
+   * @carbon
    */
   static GetAnimationTime()
   {
@@ -485,6 +503,7 @@ export class Tr2Renderer
    * @implemented
    * @param {number} startTime An earlier reading of the animation clock.
    * @returns {number} The elapsed seconds.
+   * @carbon
    */
   static GetAnimationTimeElapsed(startTime)
   {
@@ -502,6 +521,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {number[]} The published vector.
+   * @carbon
    */
   static BeginFrame()
   {
@@ -530,6 +550,7 @@ export class Tr2Renderer
    *   installed on the ambient context instead, and it still does; Carbon's
    *   EndFrame does not touch that renderer.
    * @returns {void}
+   * @carbon
    */
   static EndFrame()
   {
@@ -560,6 +581,7 @@ export class Tr2Renderer
    * @implemented
    * @param {Tr2RenderContext} renderContext The context to draw through.
    * @returns {void}
+   * @carbon
    */
   static RenderDebugInfo(renderContext)
   {
@@ -581,6 +603,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {*} Whatever the backend's BeginScene returns.
+   * @carbon
    */
   static BeginRenderContext()
   {
@@ -597,6 +620,7 @@ export class Tr2Renderer
    *   render context, so this clears the ambient context's. Moving the pool is open work - it
    *   has three call sites that read it off a context they were handed.
    * @returns {*} Whatever the backend's EndScene returns.
+   * @carbon
    */
   static EndRenderContext()
   {
@@ -614,6 +638,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {number} The frame number.
+   * @carbon
    */
   static GetCurrentFrameCounter()
   {
@@ -626,6 +651,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {number} A `TR2SHADERMODEL` value.
+   * @carbon
    */
   static GetShaderModel()
   {
@@ -636,6 +662,7 @@ export class Tr2Renderer
    * Carbon IsLowQuality (Tr2Renderer.cpp:1193-1197): the low shader model or below.
    *
    * @implemented
+   * @carbon
    */
   static IsLowQuality()
   {
@@ -649,6 +676,7 @@ export class Tr2Renderer
    *   device reset is ported, so nothing rebuilds tier-dependent resources.
    * @param {number} shaderModel A `TR2SHADERMODEL` value.
    * @returns {void}
+   * @carbon
    */
   static SetShaderModel(shaderModel)
   {
@@ -663,6 +691,7 @@ export class Tr2Renderer
    *   reset (TriDevice.cpp:886); no device reset is ported, so the flag has nothing to clear
    *   it.
    * @returns {boolean} True when creation is allowed.
+   * @carbon
    */
   static IsResourceCreationAllowed()
   {
@@ -677,6 +706,7 @@ export class Tr2Renderer
    * @implemented
    * @param {number} [numOfQuads] Quads the caller needs indices for.
    * @returns {void}
+   * @carbon
    */
   static ReserveQuadListIndexBuffer(numOfQuads = 0)
   {
@@ -753,6 +783,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {Tr2SuballocatedBufferAllocation} The allocation.
+   * @carbon
    */
   static GetQuadListIndexBuffer()
   {
@@ -766,6 +797,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {Tr2SuballocatedBufferAllocation} The allocation.
+   * @carbon
    */
   static GetReversedQuadListIndexBuffer()
   {
@@ -787,6 +819,7 @@ export class Tr2Renderer
    * @param {...*} args `(groupDimX, groupDimY, groupDimZ, renderContext)` or
    *     `(techniqueName, groupDimX, groupDimY, groupDimZ, renderContext)`.
    * @returns {boolean} Whether at least one pass dispatched, and none failed.
+   * @carbon
    */
   static runComputeShader(effect, ...args)
   {
@@ -842,6 +875,7 @@ export class Tr2Renderer
    * @param {number} offset Byte offset to them.
    * @param {object} renderContext The context to dispatch on.
    * @returns {boolean} False when there is no effect or shader, or a dispatch failed.
+   * @carbon
    */
   static runComputeShaderIndirect(effect, indirectParams, offset, renderContext)
   {
@@ -896,6 +930,7 @@ export class Tr2Renderer
    * @param {number} asp Aspect ratio.
    * @param {mat4} [viewportAdjustment] Scale and offset for a clipped viewport.
    * @returns {void}
+   * @carbon
    */
   static SetPerspectiveProjection__FovAspect(fov, front, back, asp, viewportAdjustment = IDENTITY)
   {
@@ -924,6 +959,7 @@ export class Tr2Renderer
    * @param {number} back Far plane.
    * @param {mat4} [viewportAdjustment] Scale and offset for a clipped viewport.
    * @returns {void}
+   * @carbon
    */
   static SetPerspectiveProjection__LeftRightBottomTop(left, right, bottom, top, front, back, viewportAdjustment = IDENTITY)
   {
@@ -947,6 +983,7 @@ export class Tr2Renderer
    * @param {number} back Far plane.
    * @param {mat4} [viewportAdjustment] Scale and offset for a clipped viewport.
    * @returns {void}
+   * @carbon
    */
   static SetOrthoProjection__WidthHeight(width, height, front, back, viewportAdjustment = IDENTITY)
   {
@@ -978,6 +1015,7 @@ export class Tr2Renderer
    * @param {number} back Far plane.
    * @param {mat4} [viewportAdjustment] Scale and offset for a clipped viewport.
    * @returns {void}
+   * @carbon
    */
   static SetOrthoProjection__LeftRightBottomTop(left, right, bottom, top, front, back, viewportAdjustment = IDENTITY)
   {
@@ -1010,6 +1048,7 @@ export class Tr2Renderer
    * @param {ArrayLike<number>} scaling x and y scale.
    * @param {ArrayLike<number>} translation x and y offset.
    * @returns {void}
+   * @carbon
    */
   static AdjustProjection(scaling, translation)
   {
@@ -1030,6 +1069,7 @@ export class Tr2Renderer
    * @param {mat4} proj The projection.
    * @param {mat4} [viewportAdjustment] Scale and offset for a clipped viewport.
    * @returns {void}
+   * @carbon
    */
   static SetProjectionTransform(proj, viewportAdjustment = IDENTITY)
   {
@@ -1045,6 +1085,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {number} A `PROJECTION_TYPE` value.
+   * @carbon
    */
   static GetCurrentProjectionType()
   {
@@ -1057,6 +1098,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {mat4} The projection.
+   * @carbon
    */
   static GetProjectionTransform()
   {
@@ -1071,6 +1113,7 @@ export class Tr2Renderer
    * @implemented
    * @param {mat4} out Receives the matrix.
    * @returns {mat4} out
+   * @carbon
    */
   static GetReversedDepthProjectionTransform(out)
   {
@@ -1086,6 +1129,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {mat4} The raw projection.
+   * @carbon
    */
   static GetProjectionRawTransform()
   {
@@ -1108,6 +1152,7 @@ export class Tr2Renderer
    * @param {{x: number, y: number, width: number, height: number, minZ: number, maxZ: number}} vp The viewport.
    * @param {vec3} out Receives the screen position.
    * @returns {vec3} out
+   * @carbon
    */
   static ProjectWorldToScreen(worldPos, vp, out)
   {
@@ -1131,6 +1176,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {mat4} The inverse of the adjusted projection.
+   * @carbon
    */
   static GetInverseProjectionTransform()
   {
@@ -1144,6 +1190,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {number} The front clip.
+   * @carbon
    */
   static GetFrontClip()
   {
@@ -1155,6 +1202,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {number} The back clip.
+   * @carbon
    */
   static GetBackClip()
   {
@@ -1167,6 +1215,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {number} The radius.
+   * @carbon
    */
   static GetFrustumRadius()
   {
@@ -1182,6 +1231,7 @@ export class Tr2Renderer
    * @param {number} index The plane, 0 to 5.
    * @param {Float32Array|number[]} plane Receives the plane.
    * @returns {Float32Array|number[]} plane
+   * @carbon
    */
   static GetFrustumPlane(index, plane)
   {
@@ -1193,6 +1243,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {number} Radians; 1 for an orthographic projection.
+   * @carbon
    */
   static GetFieldOfView()
   {
@@ -1204,6 +1255,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {number} Width over height.
+   * @carbon
    */
   static GetAspectRatio()
   {
@@ -1215,6 +1267,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {number} The width of the last orthographic projection.
+   * @carbon
    */
   static GetOrthoWidth()
   {
@@ -1226,6 +1279,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {number} The height of the last orthographic projection.
+   * @carbon
    */
   static GetOrthoHeight()
   {
@@ -1239,6 +1293,7 @@ export class Tr2Renderer
    * @implemented
    * @param {mat4} m The world matrix.
    * @returns {void}
+   * @carbon
    */
   static SetWorldTransform(m)
   {
@@ -1257,6 +1312,7 @@ export class Tr2Renderer
    * @implemented
    * @param {mat4} m The view matrix.
    * @returns {void}
+   * @carbon
    */
   static SetViewTransform(m)
   {
@@ -1277,6 +1333,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {mat4} The world matrix.
+   * @carbon
    */
   static GetWorldTransform()
   {
@@ -1289,6 +1346,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {mat4} The view matrix.
+   * @carbon
    */
   static GetViewTransform()
   {
@@ -1301,6 +1359,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {mat4} The inverse view matrix.
+   * @carbon
    */
   static GetInverseViewTransform()
   {
@@ -1314,6 +1373,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {Float32Array} The camera position, three components.
+   * @carbon
    */
   static GetViewPosition()
   {
@@ -1328,6 +1388,7 @@ export class Tr2Renderer
    * @implemented
    * @param {vec3} out Receives the direction.
    * @returns {vec3} out
+   * @carbon
    */
   static GetViewLookAt(out)
   {
@@ -1341,6 +1402,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {object|null} The viewport, or null before one is set.
+   * @carbon
    */
   static GetViewport()
   {
@@ -1353,6 +1415,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
   static PushProjection()
   {
@@ -1373,6 +1436,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
   static PopProjection()
   {
@@ -1393,6 +1457,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
   static PushViewTransform()
   {
@@ -1406,6 +1471,7 @@ export class Tr2Renderer
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
   static PopViewTransform()
   {

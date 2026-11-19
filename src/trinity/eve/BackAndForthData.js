@@ -15,24 +15,31 @@ import { type } from "#schema";
 @meta.define("BackAndForthData")
 export class BackAndForthData
 {
+  /** @carbon */
   @type.vec3
   locatorTarget = vec3.create();
 
+  /** @carbon */
   @type.vec3
   locatorDirection = vec3.create();
 
+  /** @carbon */
   @type.int32
   locatorIndex = -1;
 
+  /** @carbon */
   @type.boolean
   seek = true;
 
+  /** @carbon */
   @type.boolean
   deliver = false;
 
+  /** @carbon */
   @type.boolean
   arrived = true;
 
+  /** @carbon */
   @type.float32
   timePassed = 0;
 }

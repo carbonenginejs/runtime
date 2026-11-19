@@ -59,22 +59,46 @@ const CONTAINER_KINDS = new Set([ "list", "array", "map", "set", "structList" ])
 /** `Copier` - Blue's object copy mechanism, per blueexposure/Copier.cpp. */
 export class Copier extends ICopier
 {
-  /** m_override: the copy-override callback, or null. */
+  /**
+   * m_override: the copy-override callback, or null.
+   *
+   * @carbon
+   */
   _override = null;
 
-  /** m_overrideContext: passed to the copy-override callback. */
+  /**
+   * m_overrideContext: passed to the copy-override callback.
+   *
+   * @carbon
+   */
   _overrideContext = null;
 
-  /** m_postCopy: the post-copy callback, or null. */
+  /**
+   * m_postCopy: the post-copy callback, or null.
+   *
+   * @carbon
+   */
   _postCopy = null;
 
-  /** m_postCopyContext: passed to the post-copy callback. */
+  /**
+   * m_postCopyContext: passed to the post-copy callback.
+   *
+   * @carbon
+   */
   _postCopyContext = null;
 
-  /** mLevel: the recursion depth of the CopyTo in progress. */
+  /**
+   * mLevel: the recursion depth of the CopyTo in progress.
+   *
+   * @carbon
+   */
   _level = 0;
 
-  /** mPointers: source to destination for the current copy, created on first use. */
+  /**
+   * mPointers: source to destination for the current copy, created on first use.
+   *
+   * @carbon
+   */
   _pointers = null;
 
   /**
@@ -89,6 +113,7 @@ export class Copier extends ICopier
    *   result.
    * @param {((source: object, dest: object|null, copier: Copier, context: *) => {result: number, dest?: object|null})|null} copyOverride
    * @param {*} context Passed to the callback as its last argument.
+   * @carbon
    */
   SetCopyOverrideCallback(copyOverride, context)
   {
@@ -104,6 +129,7 @@ export class Copier extends ICopier
    * @implemented
    * @param {((source: object, dest: object, copier: Copier, context: *) => void)|null} postCopy
    * @param {*} context Passed to the callback as its last argument.
+   * @carbon
    */
   SetPostCopyCallback(postCopy, context)
   {
@@ -125,6 +151,7 @@ export class Copier extends ICopier
    * @param {object} source The object to copy.
    * @param {object|null} [dest=null] An existing object of the same class, or null.
    * @returns {object|null} The destination, or null when the copy failed.
+   * @carbon
    */
   CopyTo(source, dest = null)
   {
@@ -185,6 +212,7 @@ export class Copier extends ICopier
    * @param {object} source The object to copy.
    * @param {object|null} [dest=null] An existing object of the same class, or null.
    * @returns {object|null} The destination, or null when the copy failed.
+   * @carbon
    */
   CloneTo(source, dest = null)
   {
@@ -202,6 +230,7 @@ export class Copier extends ICopier
    * @adapted native member offsets select explicit JavaScript backing keys and
    *   optional indexes. Canonical members retain derived-to-base declaration order;
    *   live properties are not storage, and their accessors are never invoked.
+   * @carbon
    */
   _CopyToInternal(source, dest)
   {

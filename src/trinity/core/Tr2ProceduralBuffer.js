@@ -19,7 +19,7 @@ const s_buffers = {
   resources: new Map(),
 
   registered: false,
-  /** @cjs Process infrastructure is exempt from idle purge. */
+  /** Process infrastructure is exempt from idle purge. */
   _neverPurge: true,
 
   /** Carbon GetResource (cpp:14-28): the named entry, made now when a device allows it. */
@@ -83,7 +83,11 @@ const s_buffers = {
 @meta.define("Tr2ProceduralBuffer")
 export class Tr2ProceduralBuffer
 {
-  /** m_resource (h:19): the registry entry every same-named buffer shares. */
+  /**
+   * m_resource (h:19): the registry entry every same-named buffer shares.
+   *
+   * @carbon
+   */
   _resource = null;
 
   /**
@@ -104,6 +108,7 @@ export class Tr2ProceduralBuffer
    * @adapted Carbon's factory fills an out-parameter allocation that is never null; ours
    *   returns the allocation, so there is none before a device has run the factory.
    * @returns {object|null} A `Tr2SuballocatedBufferAllocation`, or null.
+   * @carbon
    */
   GetSharedResource()
   {

@@ -60,6 +60,7 @@ export class Tr2PyValueBinding extends INotify
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   Initialize()
@@ -78,6 +79,7 @@ export class Tr2PyValueBinding extends INotify
    * @implemented
    * @param {string|null} [_value=null] Changed member name.
    * @returns {boolean} True after revalidation.
+   * @carbon
    */
 
   OnModified(_value = null)
@@ -92,6 +94,7 @@ export class Tr2PyValueBinding extends INotify
    *
    * @adapted Copies JavaScript object attributes in place of Carbon's Python C-API get/set calls.
    * @returns {void}
+   * @carbon
    */
 
   CopyValue()

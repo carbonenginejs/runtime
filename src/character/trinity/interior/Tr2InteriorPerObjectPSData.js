@@ -15,30 +15,54 @@ import { Tr2InteriorPerObjectLightData } from "../../generated/interior/Tr2Inter
 export class Tr2InteriorPerObjectPSData
 {
 
-  /** lightCount (int32_t) */
+  /**
+   * lightCount (int32_t)
+   *
+   * @carbon
+   */
   @type.int32
   lightCount = 0;
 
-  /** padding (int32_t[3]) */
+  /**
+   * padding (int32_t[3])
+   *
+   * @carbon
+   */
   @type.array("int32")
   padding = [ 0, 0, 0 ];
 
-  /** pointLights (Tr2InteriorPerObjectLightData[10]) */
+  /**
+   * pointLights (Tr2InteriorPerObjectLightData[10])
+   *
+   * @carbon
+   */
   @type.array({
     kind: "root",
     className: "Tr2InteriorPerObjectLightData"
   })
   pointLights = Array.from({ length: 10 }, () => new Tr2InteriorPerObjectLightData());
 
-  /** shadowCaster0 (Vector4) */
+  /**
+   * shadowCaster0 (Vector4)
+   *
+   * @carbon
+   */
   @type.vec4
   shadowCaster0 = vec4.create();
 
-  /** shadowCaster1 (Vector4) */
+  /**
+   * shadowCaster1 (Vector4)
+   *
+   * @carbon
+   */
   @type.vec4
   shadowCaster1 = vec4.create();
 
-  /** spotLights (Matrix[4]) */
+  /**
+   * spotLights (Matrix[4])
+   *
+   * @carbon
+   */
   @type.array("mat4")
   spotLights = Array.from({ length: 4 }, () => mat4.create());
 

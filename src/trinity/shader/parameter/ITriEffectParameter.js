@@ -32,6 +32,7 @@ export class ITriEffectParameter extends IRoot
    * The authored parameter name the effect binds by.
    *
    * @abstract
+   * @carbon
    */
   GetParameterName()
   {
@@ -41,6 +42,7 @@ export class ITriEffectParameter extends IRoot
    * Re-resolves this parameter's handles against a shader's reflection.
    *
    * @abstract
+   * @carbon
    */
   RebuildEffectHandles(_effectRes)
   {
@@ -50,6 +52,7 @@ export class ITriEffectParameter extends IRoot
    * Folds this parameter's content into a running FNV1 hash.
    *
    * @abstract
+   * @carbon
    */
   GetHashValue(_startingHash)
   {
@@ -62,6 +65,7 @@ export class ITriEffectParameter extends IRoot
    * parameters do not notify, and the ones that do say so.
    *
    * @implemented
+   * @carbon
    */
   SupportsDirtyNotification()
   {

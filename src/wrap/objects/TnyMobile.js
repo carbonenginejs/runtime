@@ -7,7 +7,6 @@ import { TnySlot } from "./TnySlot.js";
 /**
  * A space object that moves (EveMobile): adds its weapon slots. Ours, after
  * ccpwgl's TnyMobile. Slots are hull facts, found once from its locators.
- * @cjs
  */
 @meta.define({
   name: "TnyMobile",
@@ -22,7 +21,6 @@ export class TnyMobile extends TnySpaceObject
     /**
      * The weapon slots (TnySlot) the hull's locators define; empty when it has none.
      * @type {BlueList}
-     * @cjs
      */
     @type.list("TnySlot")
     slots = new BlueList(TnySlot, { className: "TnySlot" });
@@ -30,7 +28,6 @@ export class TnyMobile extends TnySpaceObject
     /**
      * Finds the slots once, then the rest.
      * @param {string|null} dna SOF DNA, or null when unknown.
-     * @cjs
      */
     _Discover(dna)
     {
@@ -41,7 +38,6 @@ export class TnyMobile extends TnySpaceObject
     /**
      * Adds "weapons" when the hull has slots.
      * @returns {string[]}
-     * @cjs
      */
     _Interfaces()
     {
@@ -50,7 +46,6 @@ export class TnyMobile extends TnySpaceObject
 
     /**
      * Detaches the slots too.
-     * @cjs
      * @param {object} [options] What Destruct was given.
      * @returns {boolean} What the parent's OnDestruct answers.
      */
@@ -63,14 +58,12 @@ export class TnyMobile extends TnySpaceObject
     /**
      * Native class accepted by this wrapper.
      * @type {Function}
-     * @cjs
      */
     static wrappedClass = EveMobile;
 
     /**
      * Stable identity for diagnostics and registration.
      * @type {string}
-     * @cjs
      */
     static className = "TnyMobile";
 

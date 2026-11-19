@@ -46,7 +46,7 @@ const VEC4_BYTES = 16;
 
 export class Tr2DataTextureManager
 {
-  /** @cjs Infrastructure lives until explicit teardown, never idle purge. */
+  /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 
 
@@ -75,16 +75,32 @@ export class Tr2DataTextureManager
   @type.string
   name = "";
 
-  /** m_blockData: id -> flat Float32Array, header vec4s then data[x*H + y] vec4s. */
+  /**
+   * m_blockData: id -> flat Float32Array, header vec4s then data[x*H + y] vec4s.
+   *
+   * @carbon
+   */
   _blockData = new Map();
 
-  /** m_blockPriority, a std::multimap: [priority, id] pairs in insertion order. */
+  /**
+   * m_blockPriority, a std::multimap: [priority, id] pairs in insertion order.
+   *
+   * @carbon
+   */
   _blockPriority = [];
 
-  /** m_dataTexture */
+  /**
+   * m_dataTexture
+   *
+   * @carbon
+   */
   _dataTexture = new Tr2TextureReference();
 
-  /** m_dataTextureOffsets: id -> pixel offset. */
+  /**
+   * m_dataTextureOffsets: id -> pixel offset.
+   *
+   * @carbon
+   */
   _dataTextureOffsets = new Map();
 
   /**
@@ -125,6 +141,7 @@ export class Tr2DataTextureManager
    * Nothing to do after loading (Carbon cpp:31-34).
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -140,6 +157,7 @@ export class Tr2DataTextureManager
    * render-context factory and are installed on the reference, which broadcasts.
    *
    * @adapted
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -174,6 +192,7 @@ export class Tr2DataTextureManager
    * texture and installs null.
    *
    * @adapted
+   * @carbon
    */
 
   ReleaseResources(_storage)
@@ -185,6 +204,7 @@ export class Tr2DataTextureManager
    * Republishes the data texture as ImpactShieldDataMap (Carbon cpp:84-87).
    *
    * @implemented
+   * @carbon
    */
 
   SetVariables()
@@ -199,6 +219,7 @@ export class Tr2DataTextureManager
    * only when the texture maps.
    *
    * @implemented
+   * @carbon
    */
 
   Update(_updateContext)
@@ -265,6 +286,7 @@ export class Tr2DataTextureManager
    * @param {Number} blockLength - data columns, not counting the header
    * @param {Float32Array[][]} data - blockLength columns of textureHeight vec4s
    * @param {Number} priority - higher packs first
+   * @carbon
    */
 
   RequestBlockData(header, blockLength, data, priority)
@@ -290,6 +312,7 @@ export class Tr2DataTextureManager
    * Returns a block's pixel offset from the last packing Update, or -1 (Carbon cpp:211-220).
    *
    * @implemented
+   * @carbon
    */
 
   GetTextureOffset(blockID)
@@ -303,6 +326,7 @@ export class Tr2DataTextureManager
    *
    * @adapted a C++ output reference becomes the return value
    * @returns {string} The description.
+   * @carbon
    */
   GetDescription()
   {

@@ -11,6 +11,7 @@ export class ITr2SkinnedObject extends IRoot
    *
    * @abstract
    * @returns {ArrayLike<number>} Three-component scaling supplied by the object.
+   * @carbon
    */
   @meta.abstract
   GetScaling() {}
@@ -20,6 +21,7 @@ export class ITr2SkinnedObject extends IRoot
    *
    * @abstract
    * @returns {ArrayLike<number>} Four-component rotation supplied by the object.
+   * @carbon
    */
   @meta.abstract
   GetRotation() {}
@@ -29,6 +31,7 @@ export class ITr2SkinnedObject extends IRoot
    *
    * @abstract
    * @returns {ArrayLike<number>} Three-component position supplied by the object.
+   * @carbon
    */
   @meta.abstract
   GetPosition() {}

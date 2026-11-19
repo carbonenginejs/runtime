@@ -92,11 +92,14 @@ export class Tr2LightProfileRes extends BlueAsyncRes
   // at first pack (Tr2LightManager._ProfileSlot) and hands the handle in
   // through RegisterProfileElement. Duck-typed on purpose: this class knows
   // only GetElementIndex/Release, never the array class.
+  /** @carbon */
   _element = null;
 
   /**
    * m_bitmap: the baked profile, a 1024x1 `PIXEL_FORMAT_R16_FLOAT` strip with a
    * full mip chain (Tr2LightProfileRes.cpp:13-15, 198-215). Invalid until loaded.
+   *
+   * @carbon
    */
   bitmap = new HostBitmap();
 
@@ -106,6 +109,7 @@ export class Tr2LightProfileRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {Promise<number>} Native LoadingResult.
+   * @carbon
    */
   async _DoLoad()
   {
@@ -176,6 +180,7 @@ export class Tr2LightProfileRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {number} Slice index, or -1.
+   * @carbon
    */
   GetTextureIndex()
   {
@@ -218,6 +223,7 @@ export class Tr2LightProfileRes extends BlueAsyncRes
    *   by the first pack (Tr2LightManager._ProfileSlot), which hands it back through
    *   RegisterProfileElement; nothing is left to prepare here.
    * @returns {boolean} Always true, as Carbon's.
+   * @carbon
    */
   _DoPrepare()
   {
@@ -234,6 +240,7 @@ export class Tr2LightProfileRes extends BlueAsyncRes
    *   so the contents arrive as an argument, as in Tr2EffectRes.DoLoad.
    * @param {string} contents The IES file text.
    * @returns {boolean} Whether the contents parsed.
+   * @carbon
    */
   _ParseIes(contents)
   {
@@ -256,6 +263,7 @@ export class Tr2LightProfileRes extends BlueAsyncRes
    * @param {string} contents The IES file text.
    * @param {HostBitmap} bitmap Receives the baked 1024x1 R16_FLOAT bitmap on success.
    * @returns {boolean} Whether the contents parsed.
+   * @carbon
    */
   static _ParseIes__ContentsBitmap(contents, bitmap)
   {
@@ -290,6 +298,7 @@ export class Tr2LightProfileRes extends BlueAsyncRes
    *   which this layer cannot import; the HostBitmap it derives from is returned.
    * @param {string} path Path of the .ies file.
    * @returns {Promise<HostBitmap>} The baked bitmap.
+   * @carbon
    */
   static async BakeLightProfile(path)
   {

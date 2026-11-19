@@ -509,27 +509,36 @@ export class EveTurretSet extends EveEntity
 
   _turrets = [];
 
-  /** @cjs Explicit destruction prevents later update-time reacquisition. */
+  /** Explicit destruction prevents later update-time reacquisition. */
   _destroyed = false;
 
-  /** m_shipTransformPrev - last frame's parent transform, for motion vectors. */
+  /**
+   * m_shipTransformPrev - last frame's parent transform, for motion vectors.
+   *
+   * @carbon
+   */
   _shipTransformPrev = mat4.create();
 
   /**
    * m_parentData - the hull values an attachment renders with, refreshed by the
    * parent through IEveSpaceObject2::GetParentData.
+   *
+   * @carbon
    */
   _parentData = new IEveSpaceObject2ParentData();
 
   /**
    * m_skeletonBoneIndices - the shader's bone mapping, shared by every turret
    * of the set, resolved from the resource mesh binding during initialization.
+   *
+   * @carbon
    */
   _skeletonBoneIndices = [];
 
   /**
    * m_animationQueue: buffered AnimationRequest records, which omit delay (cpp:2483-2490).
    * @type {Array<EveTurretSetAnimationRequest>}
+   * @carbon
    */
   _animationQueue = [];
 
@@ -539,21 +548,36 @@ export class EveTurretSet extends EveEntity
   /** Native sequencer control timing; the existing updater remains the sampler. */
   _animationControls = new WeakMap();
 
+  /** @carbon */
   _skeleton = null;
+  /** @carbon */
   _systemBoneID = new Uint32Array(EveTurretAiming.SystemBones.SYSBONE_MAX).fill(0xffffffff);
+  /** @carbon */
   _turretVertexDecl = [];
+  /** @carbon */
   _turretVertexDeclElementCount = 0;
+  /** @carbon */
   _boneBounds = [];
 
-  /** Native device declaration and shared instance-ID allocation. */
+  /**
+   * Native device declaration and shared instance-ID allocation.
+   *
+   * @carbon
+   */
   _vertexDeclHandle = Tr2EffectStateManager.Unknown;
+  /** @carbon */
   _instanceBuffer = new Tr2SuballocatedBufferAllocation();
+  /** @carbon */
   _parentShLighting = null;
 
   /** Native bounded instance IDs, reused for each allocation. */
   static _instanceIds = Float32Array.from({ length: 24 }, (_, index) => index);
 
-  /** Native per-consumer cursor into the shared Float4x3 ring. */
+  /**
+   * Native per-consumer cursor into the shared Float4x3 ring.
+   *
+   * @carbon
+   */
   _boneOffsets = new Tr2RingBufferOffsets();
 
   /** Retained CPU packing storage, grown only when mount/binding capacity grows. */
@@ -572,20 +596,33 @@ export class EveTurretSet extends EveEntity
 
   static _zero4 = vec4.create();
 
+  /** @carbon */
   _activeTurret = EveTurretSet.INVALID_INDEX;
 
-  /** Native editing-mode offset; identity for distributed instances. */
+  /**
+   * Native editing-mode offset; identity for distributed instances.
+   *
+   * @carbon
+   */
   _ambientOffsetMatrix = mat4.create();
 
+  /** @carbon */
   _trackingInfluenceDelta = 0;
 
+  /** @carbon */
   _delayToFadeOutTracking = 0;
 
+  /** @carbon */
   _delayToFadeInTracking = 0;
 
+  /** @carbon */
   _recheckTimeLeft = -1;
 
-  /** Native first-firing fallback state (EveTurretSet.cpp:90,1481). */
+  /**
+   * Native first-firing fallback state (EveTurretSet.cpp:90,1481).
+   *
+   * @carbon
+   */
   _firingEffectMuzzlePosSet = false;
 
 
@@ -594,6 +631,7 @@ export class EveTurretSet extends EveEntity
    * the previous allocation before replacing the native value-owned handle.
    *
    * @adapted
+   * @carbon
    */
 
   InitializeInstanceBuffer()
@@ -610,6 +648,7 @@ export class EveTurretSet extends EveEntity
    *
    * @adapted the allocation's own parent stands in for g_sharedBuffer, since
    *   the shared buffer here is per render context (TriGeometryResAllocations).
+   * @carbon
    */
 
   ReleaseResources(_storage)
@@ -627,6 +666,7 @@ export class EveTurretSet extends EveEntity
    * (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
    *
    * @implemented
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -657,6 +697,7 @@ export class EveTurretSet extends EveEntity
    * Returns the native turret state.
    *
    * @implemented
+   * @carbon
    */
 
   GetState()
@@ -668,6 +709,7 @@ export class EveTurretSet extends EveEntity
    * Returns the authored mount prefix.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocatorName()
@@ -679,6 +721,7 @@ export class EveTurretSet extends EveEntity
    * Returns the application-assigned mount slot.
    *
    * @implemented
+   * @carbon
    */
 
   GetSlotNumber()
@@ -690,6 +733,7 @@ export class EveTurretSet extends EveEntity
    * Returns the transform group index.
    *
    * @implemented
+   * @carbon
    */
 
   GetSwarmID()
@@ -701,6 +745,7 @@ export class EveTurretSet extends EveEntity
    * Returns the current firing effect.
    *
    * @implemented
+   * @carbon
    */
 
   GetFiringEffect()
@@ -712,6 +757,7 @@ export class EveTurretSet extends EveEntity
    * Returns the authored ambient effect.
    *
    * @implemented
+   * @carbon
    */
 
   GetAmbientEffect()
@@ -767,6 +813,7 @@ export class EveTurretSet extends EveEntity
    * Forwards shader options to material and selected ambient content (cpp:3739-3750).
    *
    * @implemented
+   * @carbon
    */
 
   SetShaderOption(name, value)
@@ -780,6 +827,7 @@ export class EveTurretSet extends EveEntity
    * Returns the turret effect Carbon exposes to SOF material setup.
    *
    * @implemented
+   * @carbon
    */
 
   GetShader()
@@ -794,7 +842,6 @@ export class EveTurretSet extends EveEntity
    * consumers of the UpdateTrackingPose seam use THIS object so both hosts
    * run identical math.
    *
-   * @cjs
    * @adapted Carbon's by-value embed becomes an accessor because the pose pipeline (the aiming consumer) lives behind the animation seam.
    */
   GetAiming()
@@ -814,6 +861,7 @@ export class EveTurretSet extends EveEntity
     return aiming;
   }
 
+  /** @carbon */
   _aiming = new EveTurretAiming();
 
   /**
@@ -1115,6 +1163,7 @@ export class EveTurretSet extends EveEntity
    * Without an output array, the returned matrix belongs to the caller.
    *
    * @adapted
+   * @carbon
    */
 
   GetTurretBoneTransform(turretIndex, boneID, out) // alloc: returned native matrix value belongs to the caller; hot-path callers provide out
@@ -1189,6 +1238,7 @@ export class EveTurretSet extends EveEntity
    * not this parent or its live firing-effect setter.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -1206,6 +1256,7 @@ export class EveTurretSet extends EveEntity
    * Be::Var address; each arm retains the donor's single-member semantics.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -1242,6 +1293,7 @@ export class EveTurretSet extends EveEntity
    * already finished; manager registration preserves that immediate callback.
    *
    * @adapted Manager-owned links replace native resource notify targets.
+   * @carbon
    */
 
   InitializeGeometryResource()
@@ -1263,6 +1315,7 @@ export class EveTurretSet extends EveEntity
    * Replaces and redistributes the authored ambient effect (cpp:3554).
    *
    * @implemented
+   * @carbon
    */
 
   SetAmbientEffect(ambientEffect)
@@ -1277,6 +1330,7 @@ export class EveTurretSet extends EveEntity
    * Creates one Blue-copied ambient instance per current mount (cpp:364-425).
    *
    * @implemented
+   * @carbon
    */
 
   InitializeAmbientEffect()
@@ -1308,6 +1362,7 @@ export class EveTurretSet extends EveEntity
    * Routes per-mount variables to the source in editing mode or the generated instance (cpp:443).
    *
    * @implemented
+   * @carbon
    */
 
   SetAmbientEffectControllerVariableOnInstance(index, name, value)
@@ -1321,6 +1376,7 @@ export class EveTurretSet extends EveEntity
    * The decoder's plain CMF data replaces native cmf records; corners retain native order.
    *
    * @adapted
+   * @carbon
    */
 
   InitializeDynamicBounds(cmfData = null, skeleton = null)
@@ -1368,6 +1424,7 @@ export class EveTurretSet extends EveEntity
    * the existing CPU sequencer supplies the native model-instance readiness gate.
    *
    * @adapted
+   * @carbon
    */
 
   InitializeGrannyDynamicBounds(fi = null, skeleton = null)
@@ -1411,6 +1468,7 @@ export class EveTurretSet extends EveEntity
    * model-zero initial-placement translation. No inverse-bind palette or mount transform is applied.
    *
    * @adapted
+   * @carbon
    */
 
   GetDynamicBounds(turret, boundingSphere = null, aabbMin = null, aabbMax = null)
@@ -1457,6 +1515,7 @@ export class EveTurretSet extends EveEntity
    * Unions valid mounts' pose bounds without applying their mount matrices (cpp:1814-1838).
    *
    * @implemented
+   * @carbon
    */
 
   GetLocalBoundingBox(aabbMin, aabbMax)
@@ -1490,6 +1549,7 @@ export class EveTurretSet extends EveEntity
    *   Tr2Renderer::DrawSphere and Tr2Renderer::DrawBox. JavaScript has neither
    *   RenderDynamicBounds nor those statics, so that call is left out.
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
 
   RenderDebugInfo(renderer)
@@ -1542,6 +1602,7 @@ export class EveTurretSet extends EveEntity
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -1574,6 +1635,7 @@ export class EveTurretSet extends EveEntity
    * The obsolete native macOS Nvidia driver workaround has no JS backend equivalent.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateLOD(context)
@@ -1592,6 +1654,7 @@ export class EveTurretSet extends EveEntity
    * in place of native CMF/Granny allocations.
    *
    * @adapted
+   * @carbon
    */
 
   Cleanup()
@@ -1625,6 +1688,7 @@ export class EveTurretSet extends EveEntity
    * CarbonVertexElements bridge translates decoded CMF usage names for the AL.
    *
    * @adapted
+   * @carbon
    */
 
   RebuildCachedData(resource)
@@ -1670,6 +1734,7 @@ export class EveTurretSet extends EveEntity
    * before world composition; current-pitch queries reuse its hierarchy solver.
    *
    * @adapted
+   * @carbon
    */
 
   InitializeAnimation()
@@ -1742,6 +1807,7 @@ export class EveTurretSet extends EveEntity
    * This models the inspected CMF scheduler, not Granny SDK blend parity.
    *
    * @adapted
+   * @carbon
    */
 
   PlayAnimation(turretIndex, animName, animNameIdle = "", delay = 0)
@@ -1779,6 +1845,7 @@ export class EveTurretSet extends EveEntity
    * CMF player handles; a positive delay preserves playback until that time.
    *
    * @adapted
+   * @carbon
    */
 
   StopAnimation(turretIndex, delay = 0)
@@ -1797,6 +1864,7 @@ export class EveTurretSet extends EveEntity
    * Selects the state's native idle clip (EveTurretSet.cpp:3161-3188).
    *
    * @implemented
+   * @carbon
    */
 
   ForceIdleAnimation()
@@ -1818,6 +1886,7 @@ export class EveTurretSet extends EveEntity
    * from accumulating when a stationary frame is repeated.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateSingleTurrets()
@@ -1844,6 +1913,7 @@ export class EveTurretSet extends EveEntity
    * Clears derived state when Blue releases geometry (EveTurretSet.cpp:1081).
    *
    * @implemented
+   * @carbon
    */
 
   ReleaseCachedData(_resource)
@@ -1853,8 +1923,9 @@ export class EveTurretSet extends EveEntity
 
   /**
    * Lets go of an expired geometry: the turret data built from it, then the reference.
-   * @cjs Carbon never expires a resource, so it has no such callback. resMan calls
-   *   this when the link expires, and UpdateSyncronous reacquires from geometryResPath.
+   *
+   * Carbon never expires a resource, so it has no such callback. resMan calls this when the link expires, and UpdateSyncronous reacquires from geometryResPath.
+   *
    * @param {TriGeometryRes} resource The expired geometry.
    * @returns {void}
    */
@@ -1896,6 +1967,7 @@ export class EveTurretSet extends EveEntity
    * precedes the geometry/skeleton gates, as in the donor.
    *
    * @adapted
+   * @carbon
    */
 
   InitializeFiringEffect()
@@ -1917,6 +1989,7 @@ export class EveTurretSet extends EveEntity
    * Transfers mapped entity registration and rebinds muzzle joints (cpp:3534-3546).
    *
    * @implemented
+   * @carbon
    */
 
   SetFiringEffect(effect)
@@ -1937,6 +2010,7 @@ export class EveTurretSet extends EveEntity
    * Audio dispatch resolves the native nominal cast through optional registration.
    *
    * @adapted
+   * @carbon
    */
 
   SetTargetObject(object)
@@ -1960,6 +2034,7 @@ export class EveTurretSet extends EveEntity
    * The object currently being targeted, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetTargetObject()
@@ -1972,6 +2047,7 @@ export class EveTurretSet extends EveEntity
    * is no target.
    *
    * @implemented
+   * @carbon
    */
 
   SetTargetScale()
@@ -1995,6 +2071,7 @@ export class EveTurretSet extends EveEntity
    * CMF/Granny allocation; no second transform convention is used.
    *
    * @adapted
+   * @carbon
    */
 
   SetLocalTransform(turretIndex, localMatrix)
@@ -2042,6 +2119,7 @@ export class EveTurretSet extends EveEntity
    * local matrix and marks the record valid.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateTurretTransforms(parentTransform)
@@ -2058,7 +2136,6 @@ export class EveTurretSet extends EveEntity
    * nearest damage locator, or 0 when no valid turret is found. This JS
    * convenience wraps native GetClosestTurretAndLocator (cpp:3252).
    *
-   * @cjs
    * @adapted The closest portable turret is selected from its world up-axis and the target tracking position.
    */
   GetClosestTurret()
@@ -2088,6 +2165,7 @@ export class EveTurretSet extends EveEntity
    * @adapted The existing sampler and explicit phase calls replace native renderer-clock task dispatch.
    * @param {object} context Owner update context.
    * @param {ArrayLike<number>} _parentMatrix Unused parent transform in this resource notification path.
+   * @carbon
    */
 
   UpdateSyncronous(context, _parentMatrix)
@@ -2137,6 +2215,7 @@ export class EveTurretSet extends EveEntity
    * the existing sampler modifier phase owns pose aiming and composition.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateAsyncronous(context, parentData)
@@ -2214,6 +2293,7 @@ export class EveTurretSet extends EveEntity
    * Registers firing and ambient quad content (cpp:3662-3673).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -2227,6 +2307,7 @@ export class EveTurretSet extends EveEntity
    * Forwards visible turret quad content, applying the ambient clip gate (cpp:3677-3694).
    *
    * @implemented
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(frustum, quadRenderer)
@@ -2242,6 +2323,7 @@ export class EveTurretSet extends EveEntity
    * the supplied array; the borrowed hull SH coefficients retain native lifetime.
    *
    * @adapted
+   * @carbon
    */
 
   GetRenderables(out, shLighting = null)
@@ -2263,6 +2345,7 @@ export class EveTurretSet extends EveEntity
    * Native ambient visibility (cpp:428): clipping suppresses the effect.
    *
    * @implemented
+   * @carbon
    */
 
   IsAmbientVisible()
@@ -2276,6 +2359,7 @@ export class EveTurretSet extends EveEntity
    * existing scene contracts. Raytracing mesh/skeleton updates remain unsupported.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateVisibility(context)
@@ -2310,6 +2394,7 @@ export class EveTurretSet extends EveEntity
    * displayed (EveTurretSet.cpp:208-224).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -2330,6 +2415,7 @@ export class EveTurretSet extends EveEntity
    * EveEntity removes this owner's own components first (cpp:227-243).
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -2348,6 +2434,7 @@ export class EveTurretSet extends EveEntity
    * Carbon EveTurretSet::HasTransparentBatches: instanced turrets are opaque.
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -2362,6 +2449,7 @@ export class EveTurretSet extends EveEntity
    * generic realization from overwriting its instance data. Returns commit status.
    *
    * @adapted
+   * @carbon
    */
 
   GetBatches(batches, batchType, perObjectData, _reason)
@@ -2389,6 +2477,7 @@ export class EveTurretSet extends EveEntity
    * Carbon EveTurretSet::GetSortValue: opaque turret instances use key one.
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -2409,6 +2498,7 @@ export class EveTurretSet extends EveEntity
    * becomes the optional trailing length-1 array (out-params last).
    *
    * @adapted The length-1 out array replaces the float& out-param; the shadow math is ported, including exactly which paths write the out value.
+   * @carbon
    */
   IsCastingShadow__ShadowFrustum(cameraFrustum, shadowFrustum, renderReason, sizeInShadowOut = null)
   {
@@ -2449,6 +2539,7 @@ export class EveTurretSet extends EveEntity
    * returns commit status; native commits without the opaque validity check.
    *
    * @adapted
+   * @carbon
    */
 
   GetShadowBatches(batches, perObjectData, _shadowPixelSize)
@@ -2483,6 +2574,7 @@ export class EveTurretSet extends EveEntity
    * palettes into the shared Float4x3 ring, with one upload per frame.
    *
    * @adapted
+   * @carbon
    */
 
   GetPerObjectData(accumulator = null)
@@ -2591,6 +2683,7 @@ export class EveTurretSet extends EveEntity
    * forward to GetPerObjectData.
    *
    * @implemented
+   * @carbon
    */
 
   GetShadowPerObjectData(accumulator = null)
@@ -2603,6 +2696,7 @@ export class EveTurretSet extends EveEntity
    *
    * @notImplemented no ray-tracing manager: Tr2RaytracingManager is generated only
    * @param {object} rtManager The Tr2RaytracingManager.
+   * @carbon
    */
 
   PushRtGeometry(rtManager)
@@ -2622,6 +2716,7 @@ export class EveTurretSet extends EveEntity
    * valid predecessor states preserve native target-call/active-assignment order.
    *
    * @adapted
+   * @carbon
    */
 
   SetupFiringState()
@@ -2679,6 +2774,7 @@ export class EveTurretSet extends EveEntity
    *
    * @implemented
    * @returns {string} The fire animation name.
+   * @carbon
    */
 
   _GetFireAnimationName()
@@ -2699,6 +2795,7 @@ export class EveTurretSet extends EveEntity
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   _CalcRandomDelay()
@@ -2721,6 +2818,7 @@ export class EveTurretSet extends EveEntity
    *   record, valid until the next call; an empty set returns INVALID_INDEX / -1
    *   where Carbon returns false.
    * @returns {{turret: number, locator: number}} The shared pair record.
+   * @carbon
    */
 
   _GetClosestTurretAndLocator()
@@ -2805,6 +2903,7 @@ export class EveTurretSet extends EveEntity
    * one exists (cpp:434); no authored fallback outside editing mode.
    *
    * @implemented
+   * @carbon
    */
 
   GetAmbientEffectOrGeneratedEffect()
@@ -2839,6 +2938,7 @@ export class EveTurretSet extends EveEntity
 
   static ImpactBehaviour = EveTurretTarget.ImpactBehaviour;
 
+  /** @carbon */
   static LOD = {
     LOD_INVALID: 0,
     LOD_EMPTY: 1,
@@ -2850,6 +2950,7 @@ export class EveTurretSet extends EveEntity
   // the alias keeps this host's established surface on one identity.
   static SystemBones = EveTurretAiming.SystemBones;
 
+  /** @carbon */
   static State = {
     STATE_INVALID: 0,
     STATE_DEACTIVE: 1,
@@ -2892,10 +2993,18 @@ export class EveTurretSet extends EveEntity
   static _unitZ = vec3.fromValues(0, 0, 1);
   static _closestPair = { turret: EveTurretSet.INVALID_INDEX, locator: -1 };
 
-  /** Carbon EveTurretSet::SingleTurretData (private, EveTurretSet.h:323-347). */
+  /**
+   * Carbon EveTurretSet::SingleTurretData (private, EveTurretSet.h:323-347).
+   *
+   * @carbon
+   */
   static SingleTurretData = EveTurretSetSingleTurretData;
 
-  /** Carbon EveTurretSet::AnimationRequest (private, EveTurretSet.h:399-404). */
+  /**
+   * Carbon EveTurretSet::AnimationRequest (private, EveTurretSet.h:399-404).
+   *
+   * @carbon
+   */
   static AnimationRequest = EveTurretSetAnimationRequest;
 
 }

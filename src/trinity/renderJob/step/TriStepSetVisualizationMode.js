@@ -38,7 +38,11 @@ export class TriStepSetVisualizationMode extends TriRenderStep
     this.SetVisualizationMode(mode);
   }
 
-  /** Sets the renderer whose visualization mode this step changes. */
+  /**
+   * Sets the renderer whose visualization mode this step changes.
+   *
+   * @carbon
+   */
 
   SetObject(object)
   {
@@ -48,6 +52,8 @@ export class TriStepSetVisualizationMode extends TriRenderStep
   /**
    * Sets the mode value, coerced to a 32-bit integer; its meaning is defined by
    * the target renderer.
+   *
+   * @carbon
    */
 
   SetVisualizationMode(mode)
@@ -61,6 +67,7 @@ export class TriStepSetVisualizationMode extends TriRenderStep
    * TriStepSetVisualizationMode.cpp:33-41 null-checks only the renderer.
    *
    * @implemented
+   * @carbon
    */
 
   Execute()

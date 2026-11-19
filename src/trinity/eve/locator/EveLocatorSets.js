@@ -83,6 +83,7 @@ export class EveLocatorSets extends IRoot
    * for a zero offset.
    *
    * @implemented
+   * @carbon
    */
 
   Translate(offset)
@@ -102,6 +103,7 @@ export class EveLocatorSets extends IRoot
    * records.
    *
    * @adapted
+   * @carbon
    */
 
   Append(locators)
@@ -117,6 +119,7 @@ export class EveLocatorSets extends IRoot
    * string match.
    *
    * @implemented
+   * @carbon
    */
 
   HasName(name)
@@ -128,6 +131,7 @@ export class EveLocatorSets extends IRoot
    * Returns the set's live locator list, not a copy.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocators()
@@ -139,6 +143,7 @@ export class EveLocatorSets extends IRoot
    * Returns the name callers look this set up by.
    *
    * @implemented
+   * @carbon
    */
 
   GetName()
@@ -150,6 +155,7 @@ export class EveLocatorSets extends IRoot
    * Sets the name callers look this set up by, coercing the value to a string.
    *
    * @implemented
+   * @carbon
    */
 
   SetName(name)
@@ -162,6 +168,7 @@ export class EveLocatorSets extends IRoot
    * given locators.
    *
    * @adapted
+   * @carbon
    */
 
   Set(name, locators)

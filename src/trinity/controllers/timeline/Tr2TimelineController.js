@@ -85,24 +85,34 @@ export class Tr2TimelineController extends EveThrottleable
   @type.boolean
   isPaused = false;
 
+  /** @carbon */
   _owner = null;
 
+  /** @carbon */
   _time = 0;
 
+  /** @carbon */
   _lastUpdateTime = 0;
 
+  /** @carbon */
   _callbacks = [];
 
+  /** @carbon */
   _updateables = new Set();
 
+  /** @carbon */
   _disabledTracks = new Set();
 
+  /** @carbon */
   _variableView = [];
 
+  /** @carbon */
   _variableData = new Float32Array(0);
 
+  /** @carbon */
   _tempArena = new ArrayBuffer(0);
 
+  /** @carbon */
   _bindingPathRoots = [];
 
   /** Blue property alias for the controller's runtime timeline clock. */
@@ -122,6 +132,7 @@ export class Tr2TimelineController extends EveThrottleable
    * Links actions, variables, and event handlers to an owner.
    *
    * @adapted
+   * @carbon
    */
 
   Link(owner)
@@ -155,6 +166,7 @@ export class Tr2TimelineController extends EveThrottleable
    * Unlinks runtime children and clears owner state.
    *
    * @implemented
+   * @carbon
    */
 
   Unlink(reason = UnlinkReason.UNLINKING)
@@ -188,6 +200,7 @@ export class Tr2TimelineController extends EveThrottleable
    * Checks whether this timeline is linked.
    *
    * @implemented
+   * @carbon
    */
 
   IsLinked()
@@ -248,6 +261,7 @@ export class Tr2TimelineController extends EveThrottleable
    *
    * @adapted the action range toggling runs through `_SetTime`, and the
    *   controller mutex and stats scopes are omitted (one JavaScript thread).
+   * @carbon
    */
 
   Update(normalizedUpdateFrequency = 0.5)
@@ -281,6 +295,7 @@ export class Tr2TimelineController extends EveThrottleable
    * Sets a named variable.
    *
    * @implemented
+   * @carbon
    */
 
   SetVariable(name, value)
@@ -324,6 +339,7 @@ export class Tr2TimelineController extends EveThrottleable
    * @adapted Invokes stored JavaScript functions and reports exceptions through
    *   CcpLog, preserving Carbon's continuation after a failed callback.
    *   Returns whether a matching callback was invoked; native returns void.
+   * @carbon
    */
 
   Callback(callbackName)
@@ -356,6 +372,7 @@ export class Tr2TimelineController extends EveThrottleable
    * Registers an updateable object.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterUpdateable(updateable)
@@ -367,6 +384,7 @@ export class Tr2TimelineController extends EveThrottleable
    * Unregisters an updateable object.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterUpdateable(updateable)
@@ -378,6 +396,7 @@ export class Tr2TimelineController extends EveThrottleable
    * Gets named roots for controller binding paths.
    *
    * @adapted
+   * @carbon
    */
 
   GetBindingPathRoots()
@@ -400,6 +419,7 @@ export class Tr2TimelineController extends EveThrottleable
    * Gets a float variable by name.
    *
    * @implemented
+   * @carbon
    */
 
   GetFloatVariableByName(name)
@@ -411,6 +431,7 @@ export class Tr2TimelineController extends EveThrottleable
    * Appends expression metadata for variables.
    *
    * @implemented
+   * @carbon
    */
 
   GetExpressionTermInfo(out)
@@ -430,6 +451,7 @@ export class Tr2TimelineController extends EveThrottleable
    * Gets expression variable metadata.
    *
    * @implemented
+   * @carbon
    */
 
   GetVariableView()
@@ -441,6 +463,7 @@ export class Tr2TimelineController extends EveThrottleable
    * Gets expression variable data.
    *
    * @implemented
+   * @carbon
    */
 
   GetVariableBuffer()
@@ -452,6 +475,7 @@ export class Tr2TimelineController extends EveThrottleable
    * Ensures the expression temporary arena is large enough.
    *
    * @implemented
+   * @carbon
    */
 
   EnsureTempArenaSize(size)
@@ -466,6 +490,7 @@ export class Tr2TimelineController extends EveThrottleable
    * Gets the expression temporary arena.
    *
    * @implemented
+   * @carbon
    */
 
   GetTempArena()
@@ -478,6 +503,7 @@ export class Tr2TimelineController extends EveThrottleable
    * Source: trinity/trinity/Controllers/Tr2TimelineController.cpp:366-375
    *
    * @adapted JavaScript numeric timestamps represent native Be::Time values.
+   * @carbon
    */
 
   OnSimClockRebase(oldTime, newTime)
@@ -743,6 +769,7 @@ export class Tr2TimelineController extends EveThrottleable
    * @param {number} index Action index.
    * @returns {boolean} Whether the entry's track is enabled.
    * @throws {RangeError} When no entry exists at index (ruling 11).
+   * @carbon
    */
 
   IsActionEnabled(index)
@@ -823,6 +850,7 @@ export class Tr2TimelineController extends EveThrottleable
    * Gets current timeline time.
    *
    * @implemented
+   * @carbon
    */
 
   GetTime()
@@ -834,6 +862,7 @@ export class Tr2TimelineController extends EveThrottleable
    * Sets current timeline time and toggles action activity.
    *
    * @adapted
+   * @carbon
    */
 
   SetTime(time)
@@ -850,6 +879,8 @@ export class Tr2TimelineController extends EveThrottleable
    * time; when includePassedActions is set, an action whose whole range was
    * skipped over in one step is started and stopped back to back so it is not
    * silently missed.
+   *
+   * @carbon
    */
   _SetTime(time, includePassedActions)
   {

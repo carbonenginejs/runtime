@@ -20,6 +20,7 @@ export class IBluePaths extends IRoot
    * `InitializeStdAppPaths` - install the standard application search paths.
    *
    * @abstract
+   * @carbon
    */
   InitializeStdAppPaths() {}
 
@@ -28,6 +29,7 @@ export class IBluePaths extends IRoot
    *
    * @renamed SetSearchPathW
    * @abstract
+   * @carbon
    */
   SetSearchPath(_key, _value) {}
 
@@ -36,6 +38,7 @@ export class IBluePaths extends IRoot
    *
    * @renamed GetSearchPathW
    * @abstract
+   * @carbon
    */
   GetSearchPath(_key) {}
 
@@ -45,6 +48,7 @@ export class IBluePaths extends IRoot
    * @abstract
    * @param {string} _path Res path.
    * @returns {string} The resolved path.
+   * @carbon
    */
   ResolvePathW(_path) {}
 
@@ -54,6 +58,7 @@ export class IBluePaths extends IRoot
    * @abstract
    * @param {string} _path Res path.
    * @returns {string} The resolved path.
+   * @carbon
    */
   ResolvePathForWritingW(_path) {}
 
@@ -65,6 +70,7 @@ export class IBluePaths extends IRoot
    * @param {string} _root Root key.
    * @param {string} _path File-system path.
    * @returns {string} The res path, or an empty string.
+   * @carbon
    */
   ResolvePathToRootW(_root, _path) {}
 
@@ -72,6 +78,7 @@ export class IBluePaths extends IRoot
    * `GetExpandedSearchPaths` - every location a search-path key expands to.
    *
    * @abstract
+   * @carbon
    */
   GetExpandedSearchPaths(_key) {}
 
@@ -79,6 +86,7 @@ export class IBluePaths extends IRoot
    * `GetDirectoryContents` - what a directory holds.
    *
    * @abstract
+   * @carbon
    */
   GetDirectoryContents(_directory) {}
 
@@ -86,6 +94,7 @@ export class IBluePaths extends IRoot
    * `IsDirectory` - whether a path is a directory.
    *
    * @abstract
+   * @carbon
    */
   IsDirectory(_path) {}
 
@@ -93,6 +102,7 @@ export class IBluePaths extends IRoot
    * `FileExists` - whether a file is reachable at all, including a black file standing in for a red one.
    *
    * @abstract
+   * @carbon
    */
   FileExists(_path) {}
 
@@ -100,6 +110,7 @@ export class IBluePaths extends IRoot
    * `FileExistsLocally` - whether a file is on the local machine, rather than in a stuff file or a remote cache.
    *
    * @abstract
+   * @carbon
    */
   FileExistsLocally(_path) {}
 
@@ -107,6 +118,7 @@ export class IBluePaths extends IRoot
    * `FileNeedsDownload` - whether reaching a file would require a download.
    *
    * @abstract
+   * @carbon
    */
   FileNeedsDownload(_path) {}
 
@@ -115,6 +127,7 @@ export class IBluePaths extends IRoot
    *
    * @renamed GetStreamFromPathW
    * @abstract
+   * @carbon
    */
   GetStreamFromPath(_path) {}
 
@@ -122,6 +135,7 @@ export class IBluePaths extends IRoot
    * `GetFileContentsWithYield` - the contents of a file, yielding while it is read.
    *
    * @abstract
+   * @carbon
    */
   GetFileContentsWithYield(_path) {}
 
@@ -129,6 +143,7 @@ export class IBluePaths extends IRoot
    * `LogPaths` - write the current search paths to the log.
    *
    * @abstract
+   * @carbon
    */
   LogPaths() {}
 }

@@ -23,14 +23,19 @@ import { IEveDistributionSpawner } from "./IEveDistributionSpawner.js";
 export class EveDistributionSpawnerTriggerSnake extends IEveDistributionSpawner
 {
 
+  /** @carbon */
   _activeTargetUniqueID = 0;
 
+  /** @carbon */
   _targetPoint = vec3.create();
 
+  /** @carbon */
   _lastTarget = vec3.create();
 
+  /** @carbon */
   _currentTravelTime = 0;
 
+  /** @carbon */
   _travelDurationToNextPoint = 1;
 
   /** m_minTimeBetweenTriggers (float) [READWRITE, PERSIST] */
@@ -66,6 +71,7 @@ export class EveDistributionSpawnerTriggerSnake extends IEveDistributionSpawner
    * restarts.
    *
    * @adapted
+   * @carbon
    */
 
   Reset(placements)
@@ -88,6 +94,7 @@ export class EveDistributionSpawnerTriggerSnake extends IEveDistributionSpawner
    * duration so the next update triggers the current target immediately.
    *
    * @implemented
+   * @carbon
    */
 
   Restart()
@@ -104,6 +111,7 @@ export class EveDistributionSpawnerTriggerSnake extends IEveDistributionSpawner
    * which -1 makes unlimited.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, _params, owner)

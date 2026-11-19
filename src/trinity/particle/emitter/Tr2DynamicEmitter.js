@@ -28,15 +28,23 @@ import { ITr2AttributeGenerator } from "../attribute/ITr2AttributeGenerator.js";
 export class Tr2DynamicEmitter extends ITr2GenericEmitter
 {
 
+  /** @carbon */
   _accumulatedRate = 0;
 
+  /** @carbon */
   _declarationHash = 0;
 
+  /** @carbon */
   _emittedParticles = 0;
 
+  /** @carbon */
   _isThreadSafe = false;
 
-  /** m_lastUpdate (Be::Time, Blue 100ns ticks). */
+  /**
+   * m_lastUpdate (Be::Time, Blue 100ns ticks).
+   *
+   * @carbon
+   */
   _lastUpdate = 0;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
@@ -130,6 +138,7 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * constant rate scaled by the LOD emit-count factor.
    *
    * @implemented
+   * @carbon
    */
 
   Update(updateArguments)
@@ -152,6 +161,7 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * Rebinds the attribute generators against the particle system, re-propagating the thread-safe flag when it was already set.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -172,6 +182,7 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * Rebinds the attribute generators and re-propagates the thread-safe flag whenever the particle-system reference changes.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -192,6 +203,7 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    *
    * @adapted JavaScript updates are single-threaded; the flag is retained and propagated
    *   only for Carbon contract parity.
+   * @carbon
    */
 
   SetThreadSafeFlag()
@@ -210,6 +222,7 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * @param {vec3|null} [velocity]
    * @param {number} [rateModifier]
    * @returns {number} Particles spawned.
+   * @carbon
    */
 
   SpawnParticles(arguments_, position = null, velocity = null, rateModifier = 1)
@@ -262,6 +275,7 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * Carbon does.
    *
    * @implemented
+   * @carbon
    */
 
   SpawnParticles__StartEnd(arguments_, _positionStart, positionEnd, _velocityStart, velocityEnd, deltaTime)
@@ -275,6 +289,7 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    *
    * @implemented
    * @returns {boolean}
+   * @carbon
    */
 
   IsValid()
@@ -286,6 +301,7 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * The running count of particles emitted since the last reset.
    *
    * @implemented
+   * @carbon
    */
 
   GetEmittedParticleCount()
@@ -297,6 +313,7 @@ export class Tr2DynamicEmitter extends ITr2GenericEmitter
    * Resets the running emitted-particle count to zero.
    *
    * @implemented
+   * @carbon
    */
 
   ResetEmittedParticleCount()

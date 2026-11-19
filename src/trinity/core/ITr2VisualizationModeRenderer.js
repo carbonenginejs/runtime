@@ -13,6 +13,7 @@ export class ITr2VisualizationModeRenderer extends IRoot
    * @abstract
    * @param {number} _visualizationMode Renderer-specific mode value.
    * @returns {void}
+   * @carbon
    */
   @meta.abstract
   SetVisualizationMode(_visualizationMode)

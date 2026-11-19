@@ -36,27 +36,34 @@ import { meta, type } from "#schema";
 export class EveBannerItem
 {
 
+  /** @carbon */
   @meta.struct.INT32_1(0)
   bone = -1;
 
+  /** @carbon */
   @meta.struct.FLOAT32_3(4)
   position = vec3.create();
 
+  /** @carbon */
   @meta.struct.FLOAT32_4(16)
   @type.quat
   rotation = quat.create();
 
+  /** @carbon */
   @meta.struct.FLOAT32_3(32)
   scaling = vec3.fromValues(1, 1, 1);
 
+  /** @carbon */
   @meta.struct.FLOAT32_1(44)
   angleX = 0;
 
+  /** @carbon */
   @meta.struct.FLOAT32_1(48)
   angleY = 0;
 
   // Carbon keeps this as private structure metadata, but SOF-authored banner
   // identity is part of the editable description in CarbonEngineJS.
+  /** @carbon */
   @type.int32
   reference = 0;
 
@@ -66,7 +73,6 @@ export class EveBannerItem
    * banner bounds its own face and the depth behind it, not in front. Carbon
    * (row-vector) composes TransformationMatrix(scaling, rotation, position).
    *
-   * @cjs
    * @adapted Carbon inlines the per-banner box inside the set rebuild; the port moves it
    *   onto the item so the shared item-set builder can read it.
    */
@@ -85,7 +91,6 @@ export class EveBannerItem
    * Carbon reads the item member directly (cpp:424); the item-set builder
    * needs the accessor every other set item already has.
    *
-   * @cjs
    * @adapted Accessor for the shared item-set bounds builder; Carbon reads jt->bone
    *   directly.
    */

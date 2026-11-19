@@ -66,6 +66,7 @@ const TRI_2PI = Math.fround(6.283185307);
 export class Tr2FactionLight extends Tr2Light
 {
 
+  /** @carbon */
   _parentColorSet = null;
 
   /** Caller-owned faction-colour result; never aliases the SOF model. */
@@ -325,6 +326,7 @@ export class Tr2FactionLight extends Tr2Light
    * Stores an inherited faction colour palette and recomputes the light's colour from it.
    *
    * @implemented
+   * @carbon
    */
 
   SetInheritProperties(colorSet)
@@ -340,6 +342,7 @@ export class Tr2FactionLight extends Tr2Light
    * Recolours the light by blending its palette entry's luminance with the full palette colour by the saturation factor, reporting false when no palette entry is available.
    *
    * @implemented
+   * @carbon
    */
 
   SetLightColorFromFactionColor()
@@ -378,6 +381,7 @@ export class Tr2FactionLight extends Tr2Light
    * The light's current colour.
    *
    * @implemented
+   * @carbon
    */
 
   GetSelectedColor()
@@ -389,6 +393,7 @@ export class Tr2FactionLight extends Tr2Light
    * Switches the light between spot and point when the spotlight flag is edited, and recomputes the faction-derived colour when the faction colour or saturation changes.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -418,6 +423,7 @@ export class Tr2FactionLight extends Tr2Light
    * @param {mat4} worldMatrix The owner's world matrix.
    * @param {Float32Array|null} [bones] Packed Float4x3 bone matrices.
    * @param {number} [boneCount] Number of bones in `bones`.
+   * @carbon
    */
 
   RenderDebugInfo(renderer, worldMatrix, bones = null, boneCount = 0)

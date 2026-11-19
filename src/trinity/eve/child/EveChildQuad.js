@@ -113,19 +113,32 @@ export class EveChildQuad extends EveChildTransform
   @type.boolean
   editMode = false;
 
-  /** m_effectKey (unsigned) - cached Tr2Effect hash used as the quad-renderer bucket key. */
+  /**
+   * m_effectKey (unsigned) - cached Tr2Effect hash used as the quad-renderer bucket key.
+   *
+   * @carbon
+   */
   _effectKey = 0;
 
-  /** m_isVisible (bool) - result of the last UpdateVisibility pass. */
+  /**
+   * m_isVisible (bool) - result of the last UpdateVisibility pass.
+   *
+   * @carbon
+   */
   _isVisible = false;
 
-  /** m_hasUpdated (bool) - until an update ran, the quad cannot be rendered. */
+  /**
+   * m_hasUpdated (bool) - until an update ran, the quad cannot be rendered.
+   *
+   * @carbon
+   */
   _hasUpdated = false;
 
   // m_quad (EveChildQuad::Quad, EveChildQuad.h:55-67) - the per-instance
   // record handed to the quad renderer. Carbon stores the color/brightness
   // fields as Float_16. The logical record keeps ordinary numeric values and
   // is packed into terminal bytes immediately before AddQuads.
+  /** @carbon */
   _quad = {
     parentTransform0: vec4.create(),
     parentTransform1: vec4.create(),
@@ -145,6 +158,7 @@ export class EveChildQuad extends EveChildTransform
    * (EveChildQuad.cpp:53-65).
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -187,6 +201,7 @@ export class EveChildQuad extends EveChildTransform
    * Forwards to the base transform setup (EveChildQuad.cpp:82-85).
    *
    * @implemented
+   * @carbon
    */
 
   Setup(scale = null, rotation = null, translation = null, lowestLodVisible = null)
@@ -198,6 +213,7 @@ export class EveChildQuad extends EveChildTransform
    * Registers the effect bucket with a quad renderer (EveChildQuad.cpp:87-93).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -220,6 +236,7 @@ export class EveChildQuad extends EveChildTransform
    *
    * @adapted Trinity packs Carbon's mixed float32/float16 record into terminal
    *   bytes before direct submission to the injected renderer.
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(_frustum, quadRenderer)
@@ -245,6 +262,7 @@ export class EveChildQuad extends EveChildTransform
    * (EveChildQuad.cpp:107-112).
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(out, _query = 0)
@@ -258,6 +276,7 @@ export class EveChildQuad extends EveChildTransform
    * Always false: a quad renders only through the quad renderer, never as a transparent batch.
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -269,6 +288,7 @@ export class EveChildQuad extends EveChildTransform
    * Carbon's batch hook is empty - quads only draw through the quad renderer (EveChildQuad.cpp:119-121).
    *
    * @adapted
+   * @carbon
    */
 
   GetBatches(_batches, _batchType, _perObjectData, _reason)
@@ -280,6 +300,7 @@ export class EveChildQuad extends EveChildTransform
    * Distance from the view position to the world translation (EveChildQuad.cpp:123-128).
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -296,6 +317,7 @@ export class EveChildQuad extends EveChildTransform
    * hash changes the quad re-registers its renderer bucket.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(_updateContext, _params)
@@ -327,6 +349,7 @@ export class EveChildQuad extends EveChildTransform
    * (m[0],m[4],m[8],m[12]) etc. - matching the Carbon Float4x3 packing rule.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext, params)
@@ -351,6 +374,7 @@ export class EveChildQuad extends EveChildTransform
    * (EveChildQuad.cpp:173-196).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, _parentTransform, _parentLod)
@@ -383,6 +407,7 @@ export class EveChildQuad extends EveChildTransform
    * @implemented
    * @param {mat4} out - receives the transform
    * @returns {mat4} out
+   * @carbon
    */
 
   GetLocalToWorldTransform(out)
@@ -403,6 +428,7 @@ export class EveChildQuad extends EveChildTransform
    * Quads carry no per-object data (EveChildQuad.cpp:203-206).
    *
    * @implemented
+   * @carbon
    */
 
   GetPerObjectData(_accumulator)
@@ -419,6 +445,7 @@ export class EveChildQuad extends EveChildTransform
    * @adapted Tr2VertexDefinition is a native layout builder; the same elements
    *   are published as a frozen descriptor list though the draw itself is not
    *   ported yet.
+   * @carbon
    */
 
   static GetQuadDefinition()

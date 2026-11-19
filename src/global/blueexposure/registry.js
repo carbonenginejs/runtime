@@ -156,9 +156,8 @@ export let BeClasses = null;
 /**
  * Sets `BeClasses`.
  *
- * @cjs An ES module's own bindings can only be assigned inside that module,
- *   and Carbon writes the global directly in `BlueClasses::Initialize`
- *   (BlueClasses.cpp:257-260), so `BlueClasses.initialize` assigns through this.
+ * An ES module's own bindings can only be assigned inside that module, and Carbon writes the global directly in `BlueClasses::Initialize` (BlueClasses.cpp:257-260), so `BlueClasses.initialize` assigns through this.
+ *
  * @param {import("../../blue/exposure/BlueClasses.js").BlueClasses} instance The registry.
  * @returns {void}
  */

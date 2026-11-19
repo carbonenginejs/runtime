@@ -24,6 +24,7 @@ export class Float4x3
    * affine fourth column (0, 0, 0, 1) omitted. The Float32Array storage belongs
    * to this record; its width of 12 comes from the initializer.
    * @type {Float32Array}
+   * @carbon
    */
   @type.float32Array
   elements = new Float32Array(12);

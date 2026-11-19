@@ -9,13 +9,16 @@ import { meta } from "#schema";
 @meta.define("Tr2Event")
 export class Tr2Event
 {
+  /** @carbon */
   listeners = [];
+  /** @carbon */
   inBroadcast = false;
 
   /**
    * Registers a weak owner and its unbound member function (Tr2Event.h:58-64).
    *
    * @adapted
+   * @carbon
    */
   RegisterListener(owner, method)
   {
@@ -27,6 +30,7 @@ export class Tr2Event
    * Unregisters one member, or all members of an owner (Tr2Event.h:78-105).
    *
    * @adapted
+   * @carbon
    */
   UnregisterListener(owner, method)
   {
@@ -41,6 +45,7 @@ export class Tr2Event
    * WeakRef substitutes for BlueWeakRefBase; JS keeps the dereferenced owner live during callbacks.
    *
    * @adapted
+   * @carbon
    */
   Broadcast(...args)
   {
@@ -57,6 +62,7 @@ export class Tr2Event
    * Explicit method argument replaces Carbon's template parameter (Tr2Event.h:148-151).
    *
    * @adapted
+   * @carbon
    */
   static methodWrapper(owner, method, ...args)
   {
@@ -67,6 +73,7 @@ export class Tr2Event
    * JS has no const-qualified methods; Carbon's const wrapper calls the same member (h:157-160).
    *
    * @adapted
+   * @carbon
    */
   static constMethodWrapper(owner, method, ...args)
   {
@@ -77,6 +84,7 @@ export class Tr2Event
    * Stores the native owner/callback pair; WeakRef replaces BlueWeakRefBase (Tr2Event.h:124-132).
    *
    * @adapted
+   * @carbon
    */
   Register(owner, callback)
   {
@@ -89,6 +97,7 @@ export class Tr2Event
    * Removes the matching native owner/callback pair (Tr2Event.h:135-143).
    *
    * @implemented
+   * @carbon
    */
   Unregister(owner, callback)
   {

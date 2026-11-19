@@ -33,6 +33,7 @@ const AXIS_COLORS = Object.freeze({
 })
 export class Tr2RotationTool extends Tr2ManipulationTool
 {
+  /** @carbon */
   _angle = 0;
 
   /** Native constructor creates the five rings and selects screen rotation. */
@@ -47,6 +48,7 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    * Native axis/view/arcball rotation from consecutive plane intersections.
    *
    * @adapted
+   * @carbon
    */
   Move(x, y, dx, dy, viewport, view, projection)
   {
@@ -128,6 +130,7 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    * Native rotation prepends in Carbon and therefore postmultiplies here.
    *
    * @adapted
+   * @carbon
    */
   Update(context)
   {
@@ -170,6 +173,7 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    * Native circular arcs, screen ring, arcball disk and thick picking prisms.
    *
    * @adapted
+   * @carbon
    */
   GenLineSets()
   {
@@ -232,6 +236,7 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    *  primitive whose scale is the arcball radius, built by GenLineSets.
    *
    * @adapted Carbon declares m_wwLine (trinity/trinity/Tr2RotationTool.h:33) but does not expose it; exposed here for the values interface.
+   * @carbon
    */
   @type.object.ref("Tr2LineSet")
   wwLine = null;
@@ -249,6 +254,7 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    * @param {Float32Array} viewMatrix
    * @param {Float32Array} out Caller-owned.
    * @returns {Float32Array} The plane normal.
+   * @carbon
    */
 
   GetDesiredPlaneNormal(_ray, viewMatrix, out)
@@ -277,6 +283,7 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    * identity axes, the untransformed counterpart to GetBaseVectors.
    *
    * @implemented
+   * @carbon
    */
 
   GetUnTransformedBaseVectors(outX, outY, outZ)
@@ -308,6 +315,7 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    * @param {Float32Array} projectionMatrix
    * @param {Float32Array} out Caller-owned.
    * @returns {Float32Array} The arcball vector.
+   * @carbon
    */
 
   Hemisphere(mouseX, mouseY, viewport, viewMatrix, projectionMatrix, out)
@@ -355,6 +363,7 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    *
    * @adapted JavaScript returns a fresh array instead of Carbon's reused private
    *   visible-object vector.
+   * @carbon
    */
 
   GetPrimitivesToRender()
@@ -366,6 +375,7 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    * Restores Carbon's authored axis and ring colours.
    *
    * @implemented
+   * @carbon
    */
 
   ResetPrimitiveColors()

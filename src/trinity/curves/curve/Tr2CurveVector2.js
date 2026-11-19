@@ -67,6 +67,7 @@ export class Tr2CurveVector2 extends ITriFunction
    * @implemented
    * @param {number} time Time in seconds.
    * @returns {void}
+   * @carbon
    */
 
   UpdateValue(time)
@@ -80,6 +81,7 @@ export class Tr2CurveVector2 extends ITriFunction
    *
    * @implemented
    * @returns {number} Longest scalar component length.
+   * @carbon
    */
 
   Length()

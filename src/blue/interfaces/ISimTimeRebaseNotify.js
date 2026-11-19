@@ -24,6 +24,7 @@ export class ISimTimeRebaseNotify
    * @abstract
    * @param {number} _oldTime The simulation time before the move, in 100ns ticks.
    * @param {number} _newTime The simulation time after it.
+   * @carbon
    */
   OnSimClockRebase(_oldTime, _newTime) {}
 }

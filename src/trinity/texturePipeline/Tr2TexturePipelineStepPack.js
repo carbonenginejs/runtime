@@ -45,6 +45,7 @@ export class Tr2TexturePipelineStepPack extends ITr2TexturePipelineStep
    * @implemented
    * @param {Set<string>} [resources] Caller-owned; allocated when omitted.
    * @returns {Set<string>} The set, for the caller that omitted it.
+   * @carbon
    */
   GetResourceDependencies(resources = new Set())
   {
@@ -72,6 +73,7 @@ export class Tr2TexturePipelineStepPack extends ITr2TexturePipelineStep
    * @param {import("#imageio").HostBitmap} bitmap The pipeline's bitmap.
    * @param {Map<string, import("#imageio").HostBitmap>} inputs Loaded inputs by path.
    * @returns {boolean} Whether the step succeeded.
+   * @carbon
    */
   Execute(bitmap, inputs)
   {
@@ -229,6 +231,7 @@ export class Tr2TexturePipelineStepPack extends ITr2TexturePipelineStep
    * @param {object[]} channels Four sources: data, offset, pixelStride, rowStride.
    * @param {number} channelCount How many of them to write per pixel.
    * @param {number} mip Mip level being packed.
+   * @carbon
    */
   static pack(bitmap, channels, channelCount, mip)
   {

@@ -67,14 +67,19 @@ export class Tr2StateMachineState
   @type.string
   name = "";
 
+  /** @carbon */
   _stateMachine = null;
 
+  /** @carbon */
   _isActive = false;
 
+  /** @carbon */
   _isFinalizing = false;
 
+  /** @carbon */
   _hasBeenVetoed = false;
 
+  /** @carbon */
   _transitionVariableMask = 0n;
 
   /**
@@ -94,6 +99,7 @@ export class Tr2StateMachineState
    * @implemented
    * @param {string} propertyName Exposed member name.
    * @returns {boolean} True after the notification is handled.
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -116,6 +122,7 @@ export class Tr2StateMachineState
    * @param {object|null} [value=null] Inserted or removed object.
    * @param {IList|null} [list=null] Emitting list identity.
    * @returns {void}
+   * @carbon
    */
 
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
@@ -140,6 +147,7 @@ export class Tr2StateMachineState
    *   and mask collection, a separate outstanding algorithm difference.
    * @param {Tr2StateMachine} stateMachine Owning state machine.
    * @returns {void}
+   * @carbon
    */
 
   Link(stateMachine)
@@ -167,6 +175,7 @@ export class Tr2StateMachineState
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   UpdateVariableMask()
@@ -197,6 +206,7 @@ export class Tr2StateMachineState
    * @implemented
    * @param {number} [reason=UnlinkReason.UNLINKING] Native unlink reason.
    * @returns {void}
+   * @carbon
    */
 
   Unlink(reason = UnlinkReason.UNLINKING)
@@ -233,6 +243,7 @@ export class Tr2StateMachineState
    *
    * @adapted
    * @returns {void}
+   * @carbon
    */
 
   Start()
@@ -264,6 +275,7 @@ export class Tr2StateMachineState
    *
    * @adapted
    * @returns {void}
+   * @carbon
    */
 
   Stop()
@@ -297,6 +309,7 @@ export class Tr2StateMachineState
    * @adapted BigInt carries the native uint64 dirty-variable mask.
    * @param {bigint|number} [dirtyVariables=0n] Variables changed by the controller.
    * @returns {Tr2StateMachineState|null} Next state, or null while remaining here.
+   * @carbon
    */
 
   Update(dirtyVariables = 0n)
@@ -356,6 +369,7 @@ export class Tr2StateMachineState
    * @implemented
    * @param {number} diff Simulation-time offset in Blue ticks.
    * @returns {void}
+   * @carbon
    */
 
   RebaseSimTime(diff)
@@ -374,6 +388,7 @@ export class Tr2StateMachineState
    *
    * @implemented
    * @returns {Tr2StateMachine|null} Owning machine, or null while unlinked.
+   * @carbon
    */
   GetStateMachine()
   {
@@ -399,6 +414,7 @@ export class Tr2StateMachineState
    *
    * @implemented
    * @returns {string} Authored state name.
+   * @carbon
    */
 
   GetName()
@@ -432,6 +448,7 @@ export class Tr2StateMachineState
    * @adapted native GetNextState retains its private JavaScript name and uses
    *   BigInt for the native all-bits uint64 mask.
    * @returns {Tr2StateMachineState|null} First active destination, or null.
+   * @carbon
    */
 
   _GetNextState()

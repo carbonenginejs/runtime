@@ -76,6 +76,7 @@ export class Tr2CurveVector3 extends ITriVectorFunction
    * @implemented
    * @param {number} time Time in seconds.
    * @returns {void}
+   * @carbon
    */
 
   UpdateValue(time)
@@ -90,6 +91,7 @@ export class Tr2CurveVector3 extends ITriVectorFunction
    *
    * @implemented
    * @returns {number} Longest scalar component length.
+   * @carbon
    */
 
   Length()
@@ -153,6 +155,7 @@ export class Tr2CurveVector3 extends ITriVectorFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output.
    * @returns {Float32Array|number[]} The caller-owned output.
+   * @carbon
    */
 
   Update(time, out)
@@ -168,6 +171,7 @@ export class Tr2CurveVector3 extends ITriVectorFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output.
    * @returns {Float32Array|number[]} The caller-owned output.
+   * @carbon
    */
   GetValueAt(time, out)
   {
@@ -184,6 +188,7 @@ export class Tr2CurveVector3 extends ITriVectorFunction
    * @param {number} _time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output.
    * @returns {Float32Array|number[]} The caller-owned output.
+   * @carbon
    */
 
   GetValueDotAt(_time, out)
@@ -198,6 +203,7 @@ export class Tr2CurveVector3 extends ITriVectorFunction
    * @param {number} _time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output.
    * @returns {Float32Array|number[]} The caller-owned output.
+   * @carbon
    */
 
   GetValueDoubleDotAt(_time, out)
@@ -212,6 +218,7 @@ export class Tr2CurveVector3 extends ITriVectorFunction
    * @param {number} _time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output.
    * @returns {Float32Array|number[]} The caller-owned output.
+   * @carbon
    */
 
   InterpolatedPosition(_time, out)

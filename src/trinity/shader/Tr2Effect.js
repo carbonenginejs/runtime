@@ -230,12 +230,14 @@ export class Tr2Effect extends Tr2Material
   /**
    * Cached parameter hash; 0xffffffff marks its invalidation during rebuild.
    * @type {number}
+   * @carbon
    */
   parameterHash = 0xffffffff;
 
   /**
    * Whether this effect is enabled for display.
    * @type {boolean}
+   * @carbon
    */
   display = true;
 
@@ -244,6 +246,7 @@ export class Tr2Effect extends Tr2Material
    * call time, so a later global-store swap is seen by existing effects.
    * Read through GetVariableStore(); never capture the global eagerly.
    * @type {Tr2VariableStore|null}
+   * @carbon
    */
   variableStore = null;
 
@@ -295,6 +298,7 @@ export class Tr2Effect extends Tr2Material
   /**
    * Whether authored changes are batched until EndUpdate rebuilds the effect.
    * @type {boolean}
+   * @carbon
    */
   insideStartUpdate = false;
 
@@ -307,6 +311,7 @@ export class Tr2Effect extends Tr2Material
    *
    * @adapted
    * @param {object} [resource] Resource that finished loading.
+   * @carbon
    */
   RebuildCachedData(resource)
   {
@@ -327,6 +332,7 @@ export class Tr2Effect extends Tr2Material
    * against; passing null restores the fallback to the global store.
    *
    * @implemented
+   * @carbon
    */
 
   SetVariableStore(store)
@@ -355,6 +361,7 @@ export class Tr2Effect extends Tr2Material
    * The effect's store, falling back to the global store at call time.
    *
    * @implemented
+   * @carbon
    */
 
   GetVariableStore()
@@ -367,6 +374,7 @@ export class Tr2Effect extends Tr2Material
    * mutate it mutate the effect.
    *
    * @implemented
+   * @carbon
    */
 
   GetConstParameters()
@@ -381,6 +389,7 @@ export class Tr2Effect extends Tr2Material
    * included. Not lightweight - do not call every frame.
    *
    * @adapted
+   * @carbon
    */
 
   GetHashValue()
@@ -530,6 +539,7 @@ export class Tr2Effect extends Tr2Material
    * @param {object} callback The geometry source, with `SubmitGeometry`.
    * @param {object} renderContext The context to draw on.
    * @returns {void}
+   * @carbon
    */
 
   Render(callback, renderContext)
@@ -562,6 +572,8 @@ export class Tr2Effect extends Tr2Material
   /**
    * Attaches every resource to this material, derives actualEffectFilePath from
    * the authored path, and rebuilds cached shader data.
+   *
+   * @carbon
    */
 
   Initialize()
@@ -594,8 +606,6 @@ export class Tr2Effect extends Tr2Material
    * allocated, through `Tr2MaterialStageInput`'s own `AllocateConstants` /
    * `GetSharedConstantBuffer`. The rest is unported.
    *
-   *
-   * @cjs
    * @adapted Device-free JS reflection supplies stage signatures in authored order; pass
    *   descriptions allocate their map here and sampler states are seeded by the applying
    *   context.
@@ -688,6 +698,7 @@ export class Tr2Effect extends Tr2Material
    * @param {object} stageInput Material stage input to populate.
    * @param {object} passParameters Owning pass parameters.
    * @returns {void}
+   * @carbon
    */
   _MapPassParameters(stage, stageInput, passParameters)
   {
@@ -787,6 +798,7 @@ export class Tr2Effect extends Tr2Material
    * @param {Array} into Parameter vector to fill.
    * @param {object} passParameters Owning pass parameters.
    * @returns {void}
+   * @carbon
    */
   _MapPassResources(resources, into, passParameters)
   {
@@ -914,7 +926,11 @@ export class Tr2Effect extends Tr2Material
     if (this.effectResource) blue.resMan.notify.Add(this, this.effectResource);
   }
 
-  /** Re-runs Initialize after notified fields change; always returns true. */
+  /**
+   * Re-runs Initialize after notified fields change; always returns true.
+   *
+   * @carbon
+   */
 
   OnModified()
   {
@@ -929,6 +945,7 @@ export class Tr2Effect extends Tr2Material
    * Carbon declaration: Tr2Effect::OnListModified (trinity/trinity/Shader/Tr2Effect.h:136).
    *
    * @implemented
+   * @carbon
    */
   OnListModified(event, _key, _key2, value)
   {
@@ -1021,7 +1038,6 @@ export class Tr2Effect extends Tr2Material
    * Ours: Carbon has no KeepAlive. It keeps things by reference counts and destructors and has no timed sweep.
    * JavaScript has no destructors, so residency is timed and use is the signal.
    *
-   * @cjs
    * @adapted No destructors, so residency is timed and renewed by use; the link to the effect resource belongs to this owner, so only it can renew it.
    * @returns {void}
    */
@@ -1042,7 +1058,6 @@ export class Tr2Effect extends Tr2Material
    * be let go. Initialize (Tr2Effect.cpp:378-401) is then the recovery, because the cached shader data went with
    * the resource; the effect answers false until the new resource is ready.
    *
-   * @cjs
    * @adapted No destructors, so residency is timed: IsGood is the use signal, renews the textures it draws with, and re-initializes an effect whose resource expired.
    * @returns {boolean} Whether the effect can be drawn now.
    */
@@ -1068,6 +1083,7 @@ export class Tr2Effect extends Tr2Material
    * Destroy is the port of Carbon's `= Tr2ConstantBufferAL()` reset.
    * @implemented
    * @param {number} s TriStorageFlags.
+   * @carbon
    */
   ReleaseResources(s)
   {
@@ -1091,6 +1107,7 @@ export class Tr2Effect extends Tr2Material
    * Carbon: Tr2Effect::OnPrepareResources (trinity/trinity/Shader/Tr2Effect.cpp:304-307).
    * @implemented
    * @returns {boolean} True; the next apply recreates released constant buffers.
+   * @carbon
    */
   _OnPrepareResources()
   {
@@ -1104,6 +1121,7 @@ export class Tr2Effect extends Tr2Material
    * acts only for this effect's own resource.
    *
    * @param {object} [resource] Resource that released its payload.
+   * @carbon
    */
 
   ReleaseCachedData(resource)
@@ -1123,9 +1141,9 @@ export class Tr2Effect extends Tr2Material
 
   /**
    * Lets go of an expired effect resource: what was built from it, then the reference.
-   * @cjs Carbon never expires a resource, so it has no such callback. resMan calls
-   *   this when the link expires, so the link is already gone, and use reacquires
-   *   from effectFilePath.
+   *
+   * Carbon never expires a resource, so it has no such callback. resMan calls this when the link expires, so the link is already gone, and use reacquires from effectFilePath.
+   *
    * @param {Tr2EffectRes} resource The expired resource.
    * @returns {void}
    */
@@ -1168,6 +1186,7 @@ export class Tr2Effect extends Tr2Material
    *
    * @implemented
    * @param {string} path The authored effect path, or empty to clear it.
+   * @carbon
    */
 
   SetEffectPathName(path)
@@ -1179,6 +1198,8 @@ export class Tr2Effect extends Tr2Material
   /**
    * The authored path, not the slash-normalized actualEffectFilePath that
    * Initialize derives from it.
+   *
+   * @carbon
    */
 
   GetEffectPathName()
@@ -1189,6 +1210,8 @@ export class Tr2Effect extends Tr2Material
   /**
    * The effect resource the shader is resolved from, or null before one has been
    * assigned.
+   *
+   * @carbon
    */
 
   GetEffectRes()
@@ -1196,7 +1219,11 @@ export class Tr2Effect extends Tr2Material
     return this.effectResource;
   }
 
-  /** The authored effect name, which is independent of the effect file path. */
+  /**
+   * The authored effect name, which is independent of the effect file path.
+   *
+   * @carbon
+   */
 
   GetName()
   {
@@ -1207,6 +1234,8 @@ export class Tr2Effect extends Tr2Material
    * Appends a resource parameter; the list's INSERTED event attaches it to this
    * material and rebuilds cached data (Tr2Effect.cpp:922-925). Does not check for a
    * duplicate name and always returns true.
+   *
+   * @carbon
    */
 
   AddResource(parameter)
@@ -1228,6 +1257,8 @@ export class Tr2Effect extends Tr2Material
   /**
    * Creates and attaches a TriTextureParameter for the name, returning false
    * when a resource already uses that name.
+   *
+   * @carbon
    */
 
   AddResourceTexture2D(name, resourcePath = "")
@@ -1247,6 +1278,7 @@ export class Tr2Effect extends Tr2Material
    * resource, creating the TriTextureParameter when absent.
    *
    * @adapted
+   * @carbon
    */
 
   SetResourceTexture2D(name, resourcePath = "")
@@ -1263,6 +1295,8 @@ export class Tr2Effect extends Tr2Material
    * Adds a sampler override for the named resource using Carbon's authoring
    * defaults for the fields not passed in (addressW 1, filter 3, mipFilter 2);
    * returns false when an override of that name already exists.
+   *
+   * @carbon
    */
 
   AddSamplerOverride(name, addressU = 1, addressV = addressU)
@@ -1287,6 +1321,8 @@ export class Tr2Effect extends Tr2Material
    * Adds an authored constant parameter, cloning the value so the caller's
    * vector is not aliased; returns false when a constant of that name already
    * exists.
+   *
+   * @carbon
    */
 
   AddParameterVector4(name, value = vec4.create())
@@ -1306,6 +1342,8 @@ export class Tr2Effect extends Tr2Material
   /**
    * Adds a constant parameter with the scalar splatted across all four
    * components, matching Carbon's float authoring.
+   *
+   * @carbon
    */
 
   AddParameterFloat(name, value = 0)
@@ -1316,6 +1354,8 @@ export class Tr2Effect extends Tr2Material
   /**
    * Adds a constant parameter from a colour vector; behaviourally identical to
    * AddParameterVector4.
+   *
+   * @carbon
    */
 
   AddParameterColor(name, value)
@@ -1335,7 +1375,6 @@ export class Tr2Effect extends Tr2Material
    * has no map merge and no remove by name; the nearest is
    * `ClearAllParameters` / `ClearAllResources` (Tr2Effect.h:90-91).
    *
-   * @cjs
    * @adapted
    * @param {object|null} [values={}] Parameter names mapped to values, descriptors or null.
    * @returns {boolean} Whether any parameter or resource was added, updated or removed.
@@ -1395,6 +1434,7 @@ export class Tr2Effect extends Tr2Material
    * @param {string} name Parameter name.
    * @param {number} value Float value.
    * @returns {void}
+   * @carbon
    */
 
   SetParameter(name, value)
@@ -1411,6 +1451,7 @@ export class Tr2Effect extends Tr2Material
    * @param {string} name Parameter name.
    * @param {number} value Unsigned 32-bit integer.
    * @returns {void}
+   * @carbon
    */
 
   SetParameter__UInt32(name, value)
@@ -1427,6 +1468,7 @@ export class Tr2Effect extends Tr2Material
    * @param {string} name Parameter name.
    * @param {ArrayLike<number>} value Two components.
    * @returns {void}
+   * @carbon
    */
 
   SetParameter__Vector2(name, value)
@@ -1442,6 +1484,7 @@ export class Tr2Effect extends Tr2Material
    * @param {string} name Parameter name.
    * @param {ArrayLike<number>} value Three components.
    * @returns {void}
+   * @carbon
    */
 
   SetParameter__Vector3(name, value)
@@ -1457,6 +1500,7 @@ export class Tr2Effect extends Tr2Material
    * @param {string} name Parameter name.
    * @param {ArrayLike<number>} value Four components.
    * @returns {void}
+   * @carbon
    */
 
   SetParameter__Vector4(name, value)
@@ -1472,6 +1516,7 @@ export class Tr2Effect extends Tr2Material
    * @param {string} name Parameter name.
    * @param {ArrayLike<number>} value Sixteen components.
    * @returns {void}
+   * @carbon
    */
 
   SetParameter__Matrix(name, value)
@@ -1488,6 +1533,7 @@ export class Tr2Effect extends Tr2Material
    * @param {string} name Parameter name.
    * @param {?Object} buffer GPU buffer provider, or null to clear.
    * @returns {void}
+   * @carbon
    */
 
   SetParameter__GpuBuffer(name, buffer)
@@ -1514,6 +1560,7 @@ export class Tr2Effect extends Tr2Material
    * @param {?Object} texture Texture provider, or null to clear.
    * @param {number} [uavMipLevel=0] UAV mip level.
    * @returns {void}
+   * @carbon
    */
 
   SetParameter__TextureProvider(name, texture, uavMipLevel = 0)
@@ -1532,6 +1579,7 @@ export class Tr2Effect extends Tr2Material
    * @param {?Tr2TextureAL} texture Texture, or null for an empty one.
    * @param {number} [uavMipLevel=0] UAV mip level.
    * @returns {void}
+   * @carbon
    */
 
   SetParameter__TextureAL(name, texture, uavMipLevel = 0)
@@ -1548,6 +1596,7 @@ export class Tr2Effect extends Tr2Material
    * @param {string} name Parameter name.
    * @param {?Tr2BufferAL} buffer Buffer, or null for an empty one.
    * @returns {void}
+   * @carbon
    */
 
   SetParameter__BufferAL(name, buffer)
@@ -1689,7 +1738,6 @@ export class Tr2Effect extends Tr2Material
    * Tr2Effect.cpp:424-439). Carbon has no map merge and no remove by name;
    * the nearest is `ClearAllResources` (Tr2Effect.h:91).
    *
-   * @cjs
    * @adapted
    * @param {object|null} [values={}] Resource names mapped to res path strings or null.
    * @returns {boolean} Whether any resource was added, updated or removed.
@@ -1746,7 +1794,6 @@ export class Tr2Effect extends Tr2Material
    * overload writes `m_constParameters`. Carbon has no update or remove by
    * name; the nearest is `ClearAllParameters` (Tr2Effect.h:90).
    *
-   * @cjs
    * @adapted
    * @param {object|null} [values={}] Constant names mapped to numbers, vectors or null.
    * @returns {boolean} Whether any constant was added, updated or removed.
@@ -1804,7 +1851,6 @@ export class Tr2Effect extends Tr2Material
    * (Tr2Effect.h:86, Tr2Effect.cpp:452-478). Carbon has no update or remove
    * by name.
    *
-   * @cjs
    * @adapted
    * @param {object|null} [values={}] Sampler names mapped to scalar bags, instances or null.
    * @returns {boolean} Whether an override was inserted, removed, replaced or changed.
@@ -2077,6 +2123,8 @@ export class Tr2Effect extends Tr2Material
   /**
    * Empties both the constant and dynamic parameter lists inside one
    * StartUpdate/EndUpdate batch, so cached data rebuilds once at the end.
+   *
+   * @carbon
    */
 
   ClearAllParameters()
@@ -2090,6 +2138,8 @@ export class Tr2Effect extends Tr2Material
   /**
    * Detaches every resource from this material and empties the resource list,
    * then rebuilds cached data.
+   *
+   * @carbon
    */
 
   ClearAllResources()
@@ -2107,6 +2157,8 @@ export class Tr2Effect extends Tr2Material
    * Sets a shader option, adding it when absent; cached data is rebuilt only
    * when the value actually changes, since options select the shader
    * permutation.
+   *
+   * @carbon
    */
 
   SetOption(name, value)
@@ -2131,6 +2183,8 @@ export class Tr2Effect extends Tr2Material
   /**
    * Drops the named option so the shader resolves with its default permutation
    * again.
+   *
+   * @carbon
    */
 
   ResetOption(name)
@@ -2139,7 +2193,11 @@ export class Tr2Effect extends Tr2Material
     this.RebuildCachedDataInternal();
   }
 
-  /** The option's value, or the empty string when the option is not set. */
+  /**
+   * The option's value, or the empty string when the option is not set.
+   *
+   * @carbon
+   */
 
   GetOption(name)
   {
@@ -2149,6 +2207,8 @@ export class Tr2Effect extends Tr2Material
   /**
    * Looks the name up in the dynamic parameters first, then the resources;
    * authored constant parameters are not searched.
+   *
+   * @carbon
    */
 
   GetParameterByName(name)
@@ -2159,6 +2219,8 @@ export class Tr2Effect extends Tr2Material
   /**
    * The dynamic parameter with this shader name, or null; resources and constant
    * parameters are not consulted.
+   *
+   * @carbon
    */
 
   FindParameterByName(name)
@@ -2166,14 +2228,22 @@ export class Tr2Effect extends Tr2Material
     return this.parameters.find(parameter => getNamedValue(parameter) === name) ?? null;
   }
 
-  /** The resource parameter with this shader name, or null. */
+  /**
+   * The resource parameter with this shader name, or null.
+   *
+   * @carbon
+   */
 
   GetResourceByName(name)
   {
     return this.resources.find(parameter => getNamedValue(parameter) === name) ?? null;
   }
 
-  /** Whether a sampler override is authored for this resource name. */
+  /**
+   * Whether a sampler override is authored for this resource name.
+   *
+   * @carbon
+   */
 
   HasSamplerOverride(name)
   {
@@ -2183,6 +2253,8 @@ export class Tr2Effect extends Tr2Material
   /**
    * Whether an authored constant parameter uses this name; dynamic parameters
    * and resources do not count.
+   *
+   * @carbon
    */
 
   HasParameter(name)

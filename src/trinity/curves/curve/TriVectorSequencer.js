@@ -85,6 +85,7 @@ export class TriVectorSequencer extends ITriVectorFunction
    * @implemented
    * @param {number} time Time in seconds.
    * @returns {void}
+   * @carbon
    */
 
   UpdateValue(time)
@@ -108,6 +109,7 @@ export class TriVectorSequencer extends ITriVectorFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
 
   Update(time, out)
@@ -128,6 +130,7 @@ export class TriVectorSequencer extends ITriVectorFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   GetValueAt(time, out)
   {
@@ -143,6 +146,7 @@ export class TriVectorSequencer extends ITriVectorFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   Update__Ticks(time, out)
   {
@@ -159,6 +163,7 @@ export class TriVectorSequencer extends ITriVectorFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   GetValueAt__Ticks(time, out)
   {
@@ -177,6 +182,7 @@ export class TriVectorSequencer extends ITriVectorFunction
    * @param {boolean} ticks Whether time is Blue ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
 
   GetValueAtMult(time, out, ticks)
@@ -200,6 +206,7 @@ export class TriVectorSequencer extends ITriVectorFunction
    * @param {boolean} ticks Whether time is Blue ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
 
   GetValueAtAdd(time, out, ticks)
@@ -226,6 +233,7 @@ export class TriVectorSequencer extends ITriVectorFunction
    * @param {boolean} ticks Whether time is Blue ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
 
   GetValueAtAverage(time, out, ticks)
@@ -249,6 +257,7 @@ export class TriVectorSequencer extends ITriVectorFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   GetValueDotAt(time, out)
   {
@@ -269,6 +278,7 @@ export class TriVectorSequencer extends ITriVectorFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   GetValueDoubleDotAt(time, out)
   {
@@ -288,6 +298,7 @@ export class TriVectorSequencer extends ITriVectorFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   GetValueDotAt__Ticks(time, out)
   {
@@ -307,6 +318,7 @@ export class TriVectorSequencer extends ITriVectorFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   GetValueDoubleDotAt__Ticks(time, out)
   {
@@ -327,6 +339,7 @@ export class TriVectorSequencer extends ITriVectorFunction
    * @param {number} _time Unused time.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
 
   InterpolatedPosition(_time, out)

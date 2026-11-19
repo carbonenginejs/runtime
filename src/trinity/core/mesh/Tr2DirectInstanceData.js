@@ -50,13 +50,20 @@ export class Tr2DirectInstanceData
   @type.uint32
   count = 0;
 
-  /** m_layout (Tr2VertexDefinition) - CPU metadata for the direct GPU stream. */
+  /**
+   * m_layout (Tr2VertexDefinition) - CPU metadata for the direct GPU stream.
+   *
+   * @carbon
+   */
   _layout = [];
 
+  /** @carbon */
   _stride = 0;
 
+  /** @carbon */
   _vertexDeclaration = Tr2EffectStateManager.Unknown;
 
+  /** @carbon */
   _vertexBuffer = new Tr2BufferAL();
 
   /**
@@ -75,6 +82,7 @@ export class Tr2DirectInstanceData
    * Resets AL ownership explicitly in place of C++ RAII assignment (cpp:25-29).
    *
    * @adapted
+   * @carbon
    */
 
   ReleaseResources()
@@ -92,6 +100,7 @@ export class Tr2DirectInstanceData
    * both are non-zero (cpp:41-43).
    *
    * @adapted
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -117,6 +126,7 @@ export class Tr2DirectInstanceData
    * Both a declaration and a valid AL allocation are required (cpp:74-77).
    *
    * @implemented
+   * @carbon
    */
 
   IsInstanceDataReady()
@@ -128,6 +138,7 @@ export class Tr2DirectInstanceData
    * Returns the borrowed AL buffer and current row geometry (cpp:88-93).
    *
    * @implemented
+   * @carbon
    */
 
   GetInstanceData(_bufferIndex = 0, _screenSize = 0)
@@ -139,6 +150,7 @@ export class Tr2DirectInstanceData
    * The sole stream's declaration handle; buffer index is unused (cpp:103-106).
    *
    * @implemented
+   * @carbon
    */
 
   GetInstanceBufferVertexDeclaration(_bufferIndex = 0)
@@ -151,6 +163,7 @@ export class Tr2DirectInstanceData
    * The AL returns a byte view instead of Carbon's output pointer and HRESULT.
    *
    * @adapted
+   * @carbon
    */
 
   GetData(count)
@@ -173,6 +186,7 @@ export class Tr2DirectInstanceData
    * Publishes writes by unmapping the valid buffer (cpp:211-221).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateData()
@@ -185,6 +199,7 @@ export class Tr2DirectInstanceData
    * Explicit AL release replaces C++ RAII; layout survives (cpp:236-240).
    *
    * @adapted
+   * @carbon
    */
 
   DestroyData()
@@ -216,6 +231,7 @@ export class Tr2DirectInstanceData
    * Number of instances in the GPU-side buffer.
    *
    * @implemented
+   * @carbon
    */
 
   GetCount()
@@ -228,6 +244,7 @@ export class Tr2DirectInstanceData
    * plus element size in the layout.
    *
    * @implemented
+   * @carbon
    */
 
   GetStride()
@@ -241,6 +258,7 @@ export class Tr2DirectInstanceData
    * byteSize descriptors retain their existing representation.
    *
    * @adapted
+   * @carbon
    */
 
   SetLayout(layout)
@@ -274,6 +292,7 @@ export class Tr2DirectInstanceData
    * The owned vertex definition recorded by SetLayout.
    *
    * @implemented
+   * @carbon
    */
 
   GetLayout()
@@ -286,6 +305,7 @@ export class Tr2DirectInstanceData
    * only one stream is modelled.
    *
    * @implemented
+   * @carbon
    */
 
   GetInstanceBufferBoundingBox(_bufferIndex = 0)

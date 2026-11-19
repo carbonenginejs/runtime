@@ -49,12 +49,13 @@ export class Tr2GrannyTrack extends IRoot
   /**
    * m_grannyRes (TriGrannyResPtr) [READ]
    * Carbon: MAP_ATTRIBUTE (trinity/trinity/Curves/Tr2GrannyTrack_Blue.cpp:17).
-   * @cjs Also holds a decoded source assigned directly, which has no lifetime and is never linked.
+   *
+   * Also holds a decoded source assigned directly, which has no lifetime and is never linked.
    */
   @type.object.ref("TriGrannyRes")
   grannyRes = null;
 
-  /** @cjs Prevents a destroyed track from reacquiring an expired resource. */
+  /** Prevents a destroyed track from reacquiring an expired resource. */
   _destroyed = false;
 
 
@@ -69,6 +70,7 @@ export class Tr2GrannyTrack extends IRoot
    * Initializes the resource-backed track.
    *
    * @adapted
+   * @carbon
    */
 
   Initialize()
@@ -83,6 +85,7 @@ export class Tr2GrannyTrack extends IRoot
    * independent, so a batched change runs both.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -103,6 +106,7 @@ export class Tr2GrannyTrack extends IRoot
    *
    * @implemented
    * @param {TriGrannyRes|null} resource Resource losing its data.
+   * @carbon
    */
 
   ReleaseCachedData(resource)
@@ -116,8 +120,9 @@ export class Tr2GrannyTrack extends IRoot
 
   /**
    * Lets go of an expired resource: the tracks built from it, then the reference.
-   * @cjs Carbon never expires a resource, so it has no such callback. resMan calls
-   *   this when the link expires, and UpdateValue reacquires from grannyResPath.
+   *
+   * Carbon never expires a resource, so it has no such callback. resMan calls this when the link expires, and UpdateValue reacquires from grannyResPath.
+   *
    * @param {TriGrannyRes} resource The expired resource.
    * @returns {void}
    */
@@ -150,6 +155,7 @@ export class Tr2GrannyTrack extends IRoot
    *
    * @implemented
    * @param {TriGrannyRes} resource Resource that finished preparing.
+   * @carbon
    */
 
   RebuildCachedData(resource)
@@ -165,6 +171,7 @@ export class Tr2GrannyTrack extends IRoot
    * does, and a resource still loading binds through RebuildCachedData.
    *
    * @adapted Tracks reset first, because a rebind here can follow a bound resource.
+   * @carbon
    */
 
   SetGrannyResource()
@@ -188,6 +195,7 @@ export class Tr2GrannyTrack extends IRoot
    *
    * @adapted Ours: JavaScript links expire without use where Carbon's reference
    *   keeps the resource, so use renews the link and reloads an expired resource.
+   * @carbon
    */
 
   UpdateValue(time)
@@ -212,6 +220,7 @@ export class Tr2GrannyTrack extends IRoot
    * Gets track duration.
    *
    * @implemented
+   * @carbon
    */
 
   Length()
@@ -224,6 +233,7 @@ export class Tr2GrannyTrack extends IRoot
    * Locates resource curves.
    *
    * @adapted
+   * @carbon
    */
 
   SetCurves()
@@ -259,6 +269,7 @@ export class Tr2GrannyTrack extends IRoot
    *
    * @abstract
    * @param {number} _time Local time in seconds.
+   * @carbon
    */
   @meta.abstract
   UpdateValueImpl(_time)
@@ -270,6 +281,7 @@ export class Tr2GrannyTrack extends IRoot
    * subclass drops its resource track handles.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   ResetTracks()
@@ -285,6 +297,7 @@ export class Tr2GrannyTrack extends IRoot
    * @param {object} _group The decoded track group.
    * @param {number} _duration Animation duration in seconds.
    * @param {number} _timeStep Animation time step in seconds.
+   * @carbon
    */
   @meta.abstract
   ApplyTracks(_group, _duration, _timeStep)
@@ -296,6 +309,7 @@ export class Tr2GrannyTrack extends IRoot
    *
    * @abstract
    * @returns {boolean} Whether the subclass's track handles are bound.
+   * @carbon
    */
   @meta.abstract
   TracksReady()

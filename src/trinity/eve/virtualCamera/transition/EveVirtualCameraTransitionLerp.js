@@ -24,8 +24,10 @@ export class EveVirtualCameraTransitionLerp extends EveVirtualCameraTransitionBa
   @type.float32
   tansitionTime = 1;
 
+  /** @carbon */
   _localTime = 0;
 
+  /** @carbon */
   _transitionCurve = new Tr2CurveScalar();
 
   /**
@@ -44,6 +46,7 @@ export class EveVirtualCameraTransitionLerp extends EveVirtualCameraTransitionBa
    * time.
    *
    * @implemented
+   * @carbon
    */
 
   IsComplete()
@@ -57,6 +60,7 @@ export class EveVirtualCameraTransitionLerp extends EveVirtualCameraTransitionBa
    * finishes.
    *
    * @implemented
+   * @carbon
    */
 
   Play()
@@ -76,6 +80,7 @@ export class EveVirtualCameraTransitionLerp extends EveVirtualCameraTransitionBa
    * clamped to 0..1; a zero transition time jumps straight to the target.
    *
    * @adapted
+   * @carbon
    */
 
   Update(deltaTime)
@@ -103,6 +108,7 @@ export class EveVirtualCameraTransitionLerp extends EveVirtualCameraTransitionBa
    * misspelled attribute name "tansitionTime" so persisted data round-trips.
    *
    * @implemented
+   * @carbon
    */
 
   GetTransitionTime()
@@ -115,6 +121,7 @@ export class EveVirtualCameraTransitionLerp extends EveVirtualCameraTransitionBa
    * playing the transition.
    *
    * @implemented
+   * @carbon
    */
 
   SetTransitionTime(value)

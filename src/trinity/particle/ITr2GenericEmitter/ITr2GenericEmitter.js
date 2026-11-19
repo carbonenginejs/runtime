@@ -13,6 +13,7 @@ export class ITr2GenericEmitter extends IRoot
    * Carbon's pure virtual `Update( const UpdateArguments& arguments )` (ITr2GenericEmitter.h:59): updates emitter state for one frame.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   Update(_arguments)
@@ -23,6 +24,7 @@ export class ITr2GenericEmitter extends IRoot
    * Carbon's pure virtual SpawnParticles( arguments, position, velocity, rateModifier ) (ITr2GenericEmitter.h:75).
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   SpawnParticles(_arguments, _position = null, _velocity = null, _rateModifier = 1)
@@ -33,6 +35,7 @@ export class ITr2GenericEmitter extends IRoot
    * Carbon's pure virtual SpawnParticles( arguments, positionStart, positionEnd, velocityStart, velocityEnd, deltaTime ) (ITr2GenericEmitter.h:93).
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   SpawnParticles__StartEnd(_arguments, _positionStart, _positionEnd, _velocityStart, _velocityEnd, _deltaTime)
@@ -43,13 +46,18 @@ export class ITr2GenericEmitter extends IRoot
    * Carbon's pure virtual `SetThreadSafeFlag()` (ITr2GenericEmitter.h:105): spawn calls may arrive from concurrent simulation.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   SetThreadSafeFlag()
   {
   }
 
-  /** Carbon ITr2GenericEmitter::UpdateArguments (public, ITr2GenericEmitter.h:21-51). */
+  /**
+   * Carbon ITr2GenericEmitter::UpdateArguments (public, ITr2GenericEmitter.h:21-51).
+   *
+   * @carbon
+   */
   static UpdateArguments = ITr2GenericEmitterUpdateArguments;
 }
 

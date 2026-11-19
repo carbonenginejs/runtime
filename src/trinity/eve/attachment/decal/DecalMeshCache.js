@@ -13,10 +13,15 @@ import { DecalMeshCacheMeshBuffers } from "./DecalMeshCacheMeshBuffers.js";
 export class DecalMeshCache
 {
 
-  /** buffers (std::vector<MeshBuffers>) */
+  /**
+   * buffers (std::vector<MeshBuffers>)
+   *
+   * @carbon
+   */
   @type.object.embed.array("DecalMeshCache::MeshBuffers")
   buffers = [];
 
+  /** @carbon */
   static MeshBuffers = DecalMeshCacheMeshBuffers;
 
 }

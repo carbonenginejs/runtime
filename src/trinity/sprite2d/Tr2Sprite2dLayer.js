@@ -114,10 +114,18 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
   @type.list("ITr2SpriteObject")
   children = this.children;
 
-  /** Carbon m_renderTarget: the layer's render target, uncreated until gathered. @type {Tr2TextureAL} */
+  /**
+   * Carbon m_renderTarget: the layer's render target, uncreated until gathered. @type {Tr2TextureAL}
+   *
+   * @carbon
+   */
   _renderTarget = new Tr2TextureAL();
 
-  /** Carbon m_textureSecondary. @type {ITr2Sprite2dTexture|null} */
+  /**
+   * Carbon m_textureSecondary. @type {ITr2Sprite2dTexture|null}
+   *
+   * @carbon
+   */
   _textureSecondary = null;
 
   static Tr2SpriteObjectBlendMode = Tr2SpriteObjectBlendMode;
@@ -130,6 +138,7 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    * @implemented
    * @param {ITr2SpriteObject} _child The child that changed.
    * @returns {void}
+   * @carbon
    */
 
   SetChildDirty(_child)
@@ -150,6 +159,7 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    * @implemented
    * @param {Tr2Sprite2dScene} renderer Scene gathering this layer.
    * @returns {void}
+   * @carbon
    */
 
   GatherSprites(renderer)
@@ -198,6 +208,7 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    *
    * @implemented
    * @returns {boolean} Whether the render target exists.
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -225,6 +236,7 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    * @implemented
    * @param {number} [_storage] Carbon's TriStorage; unused, as in Carbon.
    * @returns {void}
+   * @carbon
    */
 
   ReleaseResources(_storage)
@@ -238,6 +250,7 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   _AllocateRenderTarget()
@@ -258,6 +271,7 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    *   reference counting, so the value is destroyed explicitly and replaced. The memory statistic
    *   is not ported.
    * @returns {void}
+   * @carbon
    */
 
   _FreeRenderTarget()
@@ -272,6 +286,7 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    *
    * @implemented
    * @returns {number} 0.
+   * @carbon
    */
 
   GetVertexCount()
@@ -286,6 +301,7 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    * @implemented
    * @param {ITr2Sprite2dTexture|null} t New secondary texture.
    * @returns {void}
+   * @carbon
    */
 
   _SetTextureSecondary(t)
@@ -304,6 +320,7 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    *
    * @implemented
    * @returns {ITr2Sprite2dTexture|null} The secondary texture.
+   * @carbon
    */
 
   _GetTextureSecondary()
@@ -318,6 +335,7 @@ export class Tr2Sprite2dLayer extends Tr2Sprite2dContainer
    * @implemented
    * @param {ITr2Sprite2dTexture} _p The texture that changed.
    * @returns {void}
+   * @carbon
    */
 
   Sprite2dTextureChanged(_p)

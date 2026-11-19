@@ -259,25 +259,34 @@ export class EveChildTurret extends EveChildMesh
   @type.object.ref("EveTurretTarget")
   target = new EveTurretTarget();
 
+  /** @carbon */
   _aiming = new EveTurretAiming();
 
   // Carbon m_systemBoneID[SYSBONE_MAX], all INVALID until geometry arrives.
+  /** @carbon */
   _systemBoneID = new Array(EveTurretAiming.SystemBones.SYSBONE_MAX).fill(INVALID_BONE_INDEX);
 
+  /** @carbon */
   _trackingInfluenceDelta = 0;
 
+  /** @carbon */
   _delayToFadeOutTracking = 0;
 
+  /** @carbon */
   _delayToFadeInTracking = 0;
 
   // Carbon m_hookedUpdater: the updater our pose modifier is registered on,
   // so a swap unhooks the old one (EveChildTurret.h:115, cpp:722-730).
+  /** @carbon */
   _hookedUpdater = null;
 
+  /** @carbon */
   _recheckTimeLeft = -1;
 
+  /** @carbon */
   _firingEffectMuzzlePosSet = false;
 
+  /** @carbon */
   _cachedGeometryRes = null;
 
   // JS LoadObject completion ownership; not persisted Carbon fields.
@@ -297,7 +306,6 @@ export class EveChildTurret extends EveChildMesh
   /**
    * The turret's target tracker (Carbon exposes it as the READ attribute "target").
    *
-   * @cjs
    * @implemented
    */
   GetTarget()
@@ -309,7 +317,6 @@ export class EveChildTurret extends EveChildMesh
    * The shared sysbone aiming math, synced from this turret's flat tuning
    * fields - the same object shape EveTurretSet.GetAiming returns.
    *
-   * @cjs
    * @adapted Carbon's by-value embed becomes an accessor; the flat Blue schema is preserved
    *   on this class.
    */
@@ -337,6 +344,7 @@ export class EveChildTurret extends EveChildMesh
    * asynchronously; calls needing the new effect wait for that completion.
    *
    * @adapted
+   * @carbon
    */
 
   Initialize()
@@ -356,6 +364,7 @@ export class EveChildTurret extends EveChildMesh
    *
    * @adapted the firing effect loads asynchronously (_LoadFiringEffectFromPath)
    *   where Carbon's LoadObject is synchronous.
+   * @carbon
    */
 
   OnModified(value = null)
@@ -374,7 +383,6 @@ export class EveChildTurret extends EveChildMesh
   /**
    * The typed LoadObject<EveTurretFiringFX> calls in Carbon cpp:56 and :69.
    *
-   * @cjs
    * @adapted JS loads asynchronously, so superseded completions are ignored
    *   and native forwarding/state calls resume after installation. Failure
    *   installs null, as the native typed load does; the prior effect remains
@@ -402,6 +410,7 @@ export class EveChildTurret extends EveChildMesh
    * Registers the firing effect's entity half when displayed (Carbon cpp:73-84).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -418,6 +427,7 @@ export class EveChildTurret extends EveChildMesh
    * Unregisters the firing effect's entity half; not display-gated (Carbon cpp:85-96).
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -437,6 +447,7 @@ export class EveChildTurret extends EveChildMesh
    * translation), and the movement observer following the world transform.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, params)
@@ -492,6 +503,7 @@ export class EveChildTurret extends EveChildMesh
    * late muzzle fallback to the turret root until geometry loads.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext, params)
@@ -570,6 +582,7 @@ export class EveChildTurret extends EveChildMesh
    * Forwards visibility to the firing effect when displayed (Carbon cpp:262-270).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, parentTransform, parentLod)
@@ -586,6 +599,7 @@ export class EveChildTurret extends EveChildMesh
    * Appends the firing effect's renderables when displayed (Carbon cpp:272-280).
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(renderables)
@@ -608,6 +622,7 @@ export class EveChildTurret extends EveChildMesh
    *
    * @implemented
    * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -631,6 +646,7 @@ export class EveChildTurret extends EveChildMesh
    * @implemented
    * @param {TriFrustum} frustum The view frustum.
    * @param {Tr2QuadRenderer} quadRenderer The quad renderer.
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(frustum, quadRenderer)
@@ -648,6 +664,7 @@ export class EveChildTurret extends EveChildMesh
    * changes (Carbon cpp:302-315).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateCachedGeometryData()
@@ -668,6 +685,7 @@ export class EveChildTurret extends EveChildMesh
    * current state (Carbon cpp:316-336; the sequencing is behavior).
    *
    * @implemented
+   * @carbon
    */
 
   BuildCachedGeometryData(geometryRes)
@@ -692,6 +710,7 @@ export class EveChildTurret extends EveChildMesh
    * Drops the cached geometry link and the muzzle stamp (Carbon cpp:337-341).
    *
    * @implemented
+   * @carbon
    */
 
   ReleaseCachedGeometryData()
@@ -876,6 +895,7 @@ export class EveChildTurret extends EveChildMesh
    * source deliberately uses the PARENT transform's translation.
    *
    * @implemented
+   * @carbon
    */
 
   SetupFiringState()
@@ -978,6 +998,7 @@ export class EveChildTurret extends EveChildMesh
    * Force-plays the idle loop matching the current state (Carbon cpp:608-631).
    *
    * @implemented
+   * @carbon
    */
 
   ForceIdleAnimation()
@@ -1041,6 +1062,7 @@ export class EveChildTurret extends EveChildMesh
    *
    * @adapted Carbon's CCP_LOGERR for more firing bones than MUZZLECOUNT_MAX
    *   (cpp:694-697) is not reproduced; the count is clamped as Carbon clamps it.
+   * @carbon
    */
 
   InitializeFiringEffect()
@@ -1072,6 +1094,7 @@ export class EveChildTurret extends EveChildMesh
    * hooked updater on swap (Carbon cpp:714-731).
    *
    * @implemented
+   * @carbon
    */
 
   InitializeAnimation()
@@ -1133,6 +1156,7 @@ export class EveChildTurret extends EveChildMesh
    * behind-the-arm flip.
    *
    * @implemented
+   * @carbon
    */
 
   ModifyPose(_skeleton, pose)
@@ -1166,6 +1190,7 @@ export class EveChildTurret extends EveChildMesh
    * (Carbon cpp:759-772).
    *
    * @implemented
+   * @carbon
    */
 
   GetTurretBoneTransform(boneID, out)
@@ -1186,6 +1211,7 @@ export class EveChildTurret extends EveChildMesh
    * The mesh's geometry resource, or null (Carbon cpp:774-777).
    *
    * @implemented
+   * @carbon
    */
 
   GetGeometryRes()
@@ -1199,6 +1225,7 @@ export class EveChildTurret extends EveChildMesh
    * action animation's duration (Carbon cpp:779-802).
    *
    * @implemented
+   * @carbon
    */
 
   PlayAnimation(animName, animNameIdle, delay = 0)
@@ -1231,6 +1258,7 @@ export class EveChildTurret extends EveChildMesh
    *
    * @implemented
    * @returns {string} The fire animation name.
+   * @carbon
    */
 
   _GetFireAnimationName()
@@ -1248,6 +1276,7 @@ export class EveChildTurret extends EveChildMesh
    * The firing effect module (Carbon cpp:817-820).
    *
    * @implemented
+   * @carbon
    */
 
   GetFiringEffect()
@@ -1261,6 +1290,7 @@ export class EveChildTurret extends EveChildMesh
    * supersedes pending JS IO and resumes calls deferred by that IO.
    *
    * @adapted
+   * @carbon
    */
 
   SetFiringEffect(firingEffect)
@@ -1342,6 +1372,7 @@ export class EveChildTurret extends EveChildMesh
    * or firing turret back to idle (Carbon EveChildTurret.cpp:837-864).
    *
    * @implemented
+   * @carbon
    */
 
   SetTargetObject(target)
@@ -1373,6 +1404,7 @@ export class EveChildTurret extends EveChildMesh
    * The tracked targetable, or null (Carbon cpp:866-869).
    *
    * @implemented
+   * @carbon
    */
 
   GetTargetObject()
@@ -1384,6 +1416,7 @@ export class EveChildTurret extends EveChildMesh
    * Scales the firing effect by the target's radius (Carbon cpp:871-878).
    *
    * @implemented
+   * @carbon
    */
 
   SetTargetScale()
@@ -1402,6 +1435,7 @@ export class EveChildTurret extends EveChildMesh
 
   // The state enum matches EveTurretSet's values (Carbon EveChildTurret.h:
   // 61-69); one identity, owned by the set that had it first.
+  /** @carbon */
   static State = EveTurretSet.State;
 
   static ImpactBehaviour = EveTurretTarget.ImpactBehaviour;

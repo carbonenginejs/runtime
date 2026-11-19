@@ -60,9 +60,8 @@ export class CjsBlue
 
   /**
    * Delegates resource requests to ResMan without interpreting application data.
-   * @cjs Convenience access to the installed manager. SOF-aware routing belongs
-   *   to CjsLibrary; retaining the SOF service does not make Blue its orchestrator.
-   * Options and results pass through unchanged; resMan owns readiness.
+   *
+   * Convenience access to the installed manager. SOF-aware routing belongs to CjsLibrary; retaining the SOF service does not make Blue its orchestrator. Options and results pass through unchanged; resMan owns readiness.
    */
   async Fetch(value, options)
   {

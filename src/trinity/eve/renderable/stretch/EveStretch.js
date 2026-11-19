@@ -68,6 +68,7 @@ export class EveStretch extends IEveFiringEffectElement
    * Carbon EveStretch.cpp:43: display controls component registry membership.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(names)
@@ -140,9 +141,13 @@ export class EveStretch extends IEveFiringEffectElement
  @type.object.ref("EveTransform")
   moveObject = null;
 
+  /** @carbon */
   _sourcePosition = vec3.create();
+  /** @carbon */
   _destinationPosition = vec3.create();
+  /** @carbon */
   _sourceTransform = mat4.create();
+  /** @carbon */
   _destinationTransform = mat4.create();
   _useTransforms = false;
   _displaySource = true;
@@ -170,7 +175,11 @@ export class EveStretch extends IEveFiringEffectElement
     return true;
   }
 
-  /** Carbon's IEveSpaceObject2 spelling of UpdateSynchronous; forwards unchanged. */
+  /**
+   * Carbon's IEveSpaceObject2 spelling of UpdateSynchronous; forwards unchanged.
+   *
+   * @carbon
+   */
 
   UpdateSyncronous(context)
   {
@@ -208,6 +217,8 @@ export class EveStretch extends IEveFiringEffectElement
   /**
    * Carbon's IEveSpaceObject2 spelling of UpdateAsynchronous; forwards
    * unchanged.
+   *
+   * @carbon
    */
 
   UpdateAsyncronous(context)
@@ -218,6 +229,8 @@ export class EveStretch extends IEveFiringEffectElement
   /**
    * IEveFiringEffectElement synchronous hook; EveStretch does all of its firing
    * work in the asynchronous phase, so this only reports success.
+   *
+   * @carbon
    */
 
   UpdateEffectSync(context)
@@ -229,6 +242,8 @@ export class EveStretch extends IEveFiringEffectElement
   /**
    * IEveFiringEffectElement asynchronous hook; runs both update phases through
    * Update.
+   *
+   * @carbon
    */
 
   UpdateEffectAsync(context)
@@ -240,6 +255,7 @@ export class EveStretch extends IEveFiringEffectElement
    * Runs both update phases in order, for callers that drive the stretch outside the scene's split synchronous/asynchronous pass.
    *
    * @implemented
+   * @carbon
    */
 
   Update__UpdateContext(updateContext)
@@ -253,6 +269,7 @@ export class EveStretch extends IEveFiringEffectElement
    * Carbon's Update( const EveUpdateContext& ) under its bare name (rule 11).
    *
    * @implemented
+   * @carbon
    */
 
   Update(updateContext)
@@ -270,6 +287,7 @@ export class EveStretch extends IEveFiringEffectElement
    *   EveLODHelper::ShouldUpdate on m_lodLevel) is not applied. lodLevel is set by
    *   UpdateVisibility's child LOD merge, which is not ported, so the gate would
    *   read the default level and update the curves once a second.
+   * @carbon
    */
 
   UpdateCurves(context)
@@ -293,6 +311,7 @@ export class EveStretch extends IEveFiringEffectElement
    * forward, so when a stretch child was placed both flips cancel.
    *
    * @adapted the child LOD merge is not ported; parentTransform is unused, as in Carbon.
+   * @carbon
    */
 
   UpdateVisibility(context, _parentTransform = EveStretch._identity)
@@ -362,6 +381,7 @@ export class EveStretch extends IEveFiringEffectElement
    * Carbon's GetRenderables( renderables ): forwards with no impostor manager.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(out)
@@ -375,6 +395,7 @@ export class EveStretch extends IEveFiringEffectElement
    * @adapted Appends renderables to a JavaScript array and returns it; the caller submits
    *   the collected objects.
    * @returns {Array} out
+   * @carbon
    */
 
   GetRenderables__Impostors(out, impostors)
@@ -393,6 +414,7 @@ export class EveStretch extends IEveFiringEffectElement
    * audio event.
    *
    * @implemented
+   * @carbon
    */
 
   StartMoving()
@@ -422,6 +444,7 @@ export class EveStretch extends IEveFiringEffectElement
    * and light contribution.
    *
    * @implemented
+   * @carbon
    */
 
   SetDisplay(display)
@@ -435,6 +458,7 @@ export class EveStretch extends IEveFiringEffectElement
    * span again.
    *
    * @implemented
+   * @carbon
    */
 
   SetSourcePosition(value)
@@ -448,6 +472,7 @@ export class EveStretch extends IEveFiringEffectElement
    * translation.
    *
    * @implemented
+   * @carbon
    */
 
   SetDestinationPosition(value)
@@ -462,6 +487,7 @@ export class EveStretch extends IEveFiringEffectElement
    * deriving one from the two endpoints.
    *
    * @implemented
+   * @carbon
    */
 
   SetSourceTransform(value)
@@ -476,6 +502,7 @@ export class EveStretch extends IEveFiringEffectElement
    * from that transform's translation.
    *
    * @implemented
+   * @carbon
    */
 
   SetDestinationTransform(value)
@@ -489,6 +516,7 @@ export class EveStretch extends IEveFiringEffectElement
    * authored pointing down -Z.
    *
    * @implemented
+   * @carbon
    */
 
   SetIsNegZForward(value)
@@ -501,6 +529,7 @@ export class EveStretch extends IEveFiringEffectElement
    * scale.
    *
    * @implemented
+   * @carbon
    */
 
   GetCurveDuration()
@@ -518,6 +547,7 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @implemented
    * @param {Number} [delay] - seconds the curve sets wait before reaching time zero
+   * @carbon
    */
 
   StartFiring(delay = 0)
@@ -553,6 +583,7 @@ export class EveStretch extends IEveFiringEffectElement
    * travelling child restarts and the stretch audio stops.
    *
    * @implemented
+   * @carbon
    */
 
   StopFiring()
@@ -580,6 +611,7 @@ export class EveStretch extends IEveFiringEffectElement
    * transform or a source position, and marks the stretch as -Z forward.
    *
    * @implemented
+   * @carbon
    */
 
   SetFiringTransform(source, destination)
@@ -595,6 +627,7 @@ export class EveStretch extends IEveFiringEffectElement
    * collection and light contribution.
    *
    * @implemented
+   * @carbon
    */
 
   DisplayEndPoints(displaySource, displayDestination)
@@ -608,6 +641,7 @@ export class EveStretch extends IEveFiringEffectElement
    * placement.
    *
    * @implemented
+   * @carbon
    */
 
   SetSourceObjectScale(scale)
@@ -620,6 +654,7 @@ export class EveStretch extends IEveFiringEffectElement
    * light placement.
    *
    * @implemented
+   * @carbon
    */
 
   SetDestObjectScale(scale)
@@ -646,6 +681,7 @@ export class EveStretch extends IEveFiringEffectElement
    * @param {vec4} out - packed (x, y, z, radius), written when any child contributes
    * @param {number} [query] - BoundingSphereQuery forwarded to the children
    * @returns {Boolean} whether any child contributed a sphere
+   * @carbon
    */
 
   GetBoundingSphere(out, query = 0)
@@ -671,6 +707,7 @@ export class EveStretch extends IEveFiringEffectElement
    *
    * @adapted Forwards light collection to the authored child objects through the supplied
    *   light manager.
+   * @carbon
    */
 
   GetLights(lightManager)
@@ -687,6 +724,7 @@ export class EveStretch extends IEveFiringEffectElement
    * self-registration. Gate m_display.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -702,6 +740,7 @@ export class EveStretch extends IEveFiringEffectElement
    * Carbon: UpdateModelCenterWorldPosition (trinity/trinity/Eve/Renderable/Stretch/EveStretch.h:49). Leaves position untouched.
    *
    * @implemented
+   * @carbon
    */
   UpdateModelCenterWorldPosition(position, t)
   {
@@ -711,6 +750,7 @@ export class EveStretch extends IEveFiringEffectElement
    * Carbon: GetModelCenterWorldPosition (trinity/trinity/Eve/Renderable/Stretch/EveStretch.h:50). Leaves position untouched.
    *
    * @implemented
+   * @carbon
    */
   GetModelCenterWorldPosition(position)
   {
@@ -720,6 +760,7 @@ export class EveStretch extends IEveFiringEffectElement
    * Carbon: GetLocalBoundingBox (trinity/trinity/Eve/Renderable/Stretch/EveStretch.h:51-54). No local box; leaves outputs untouched.
    *
    * @implemented
+   * @carbon
    */
   GetLocalBoundingBox(min, max)
   {
@@ -730,6 +771,7 @@ export class EveStretch extends IEveFiringEffectElement
    * Carbon: GetLocalToWorldTransform (trinity/trinity/Eve/Renderable/Stretch/EveStretch.h:55-58). Writes identity into caller storage.
    *
    * @implemented
+   * @carbon
    */
   GetLocalToWorldTransform(transform)
   {
@@ -740,6 +782,7 @@ export class EveStretch extends IEveFiringEffectElement
    * Carbon: GetLODLevel (trinity/trinity/Eve/Renderable/Stretch/EveStretch.h:76-79). Returns the stored LOD.
    *
    * @implemented
+   * @carbon
    */
   GetLODLevel()
   {
@@ -768,6 +811,7 @@ export class EveStretch extends IEveFiringEffectElement
    * @notImplemented
    * @param {Tr2DebugRendererOptions} options Debug options to fill.
    * @throws {Error} Always.
+   * @carbon
    */
   GetDebugOptions(options)
   {
@@ -780,6 +824,7 @@ export class EveStretch extends IEveFiringEffectElement
    * @notImplemented
    * @param {ITr2DebugRenderer2} renderer Debug renderer to draw into.
    * @throws {Error} Always.
+   * @carbon
    */
   RenderDebugInfo(renderer)
   {

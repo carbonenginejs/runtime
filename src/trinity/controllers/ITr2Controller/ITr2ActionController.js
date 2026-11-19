@@ -41,6 +41,7 @@ export class ITr2ActionController extends ITr2Controller
    *
    * @abstract
    * @returns {object} The owner.
+   * @carbon
    */
   @meta.abstract
   GetOwner()
@@ -52,6 +53,7 @@ export class ITr2ActionController extends ITr2Controller
    *
    * @abstract
    * @param {string} _callbackName The callback's name.
+   * @carbon
    */
   @meta.abstract
   Callback(_callbackName)
@@ -63,6 +65,7 @@ export class ITr2ActionController extends ITr2Controller
    *
    * @abstract
    * @param {object} _updateable The object to update.
+   * @carbon
    */
   @meta.abstract
   RegisterUpdateable(_updateable)
@@ -74,6 +77,7 @@ export class ITr2ActionController extends ITr2Controller
    *
    * @abstract
    * @param {object} _updateable The object to stop updating.
+   * @carbon
    */
   @meta.abstract
   UnRegisterUpdateable(_updateable)
@@ -85,6 +89,7 @@ export class ITr2ActionController extends ITr2Controller
    *
    * @abstract
    * @returns {Array} Name and root pairs.
+   * @carbon
    */
   @meta.abstract
   GetBindingPathRoots()
@@ -100,6 +105,7 @@ export class ITr2ActionController extends ITr2Controller
    * @abstract
    * @param {string} _name The variable's name.
    * @returns {number|null} Its value, or null when there is no such variable.
+   * @carbon
    */
   @meta.abstract
   GetFloatVariableByName(_name)
@@ -111,6 +117,7 @@ export class ITr2ActionController extends ITr2Controller
    *
    * @abstract
    * @param {Array} _out Term info collected from every contributor.
+   * @carbon
    */
   @meta.abstract
   GetExpressionTermInfo(_out)
@@ -122,6 +129,7 @@ export class ITr2ActionController extends ITr2Controller
    *
    * @abstract
    * @returns {Array} The variable view.
+   * @carbon
    */
   @meta.abstract
   GetVariableView()
@@ -133,6 +141,7 @@ export class ITr2ActionController extends ITr2Controller
    *
    * @abstract
    * @returns {object} The variable buffer.
+   * @carbon
    */
   @meta.abstract
   GetVariableBuffer()
@@ -144,6 +153,7 @@ export class ITr2ActionController extends ITr2Controller
    *
    * @abstract
    * @param {number} _size Bytes required.
+   * @carbon
    */
   @meta.abstract
   EnsureTempArenaSize(_size)
@@ -155,6 +165,7 @@ export class ITr2ActionController extends ITr2Controller
    *
    * @abstract
    * @returns {object} The arena.
+   * @carbon
    */
   @meta.abstract
   GetTempArena()

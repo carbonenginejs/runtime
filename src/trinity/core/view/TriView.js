@@ -29,6 +29,7 @@ export class TriView extends IRoot
    * Copies a view matrix in; the caller's buffer is not retained.
    *
    * @implemented
+   * @carbon
    */
 
   SetTransform(value)
@@ -42,6 +43,7 @@ export class TriView extends IRoot
    *
    * @adapted Copies the transform into the caller's output matrix instead of returning
    *   Carbon's const Matrix reference.
+   * @carbon
    */
 
   GetTransform(out)

@@ -160,6 +160,7 @@ export class Tr2GStateAnimation extends IRoot
    * Returns the persisted Granny animation path without resolving a resource.
    *
    * @implemented
+   * @carbon
    */
   GetResPath()
   {
@@ -172,6 +173,7 @@ export class Tr2GStateAnimation extends IRoot
    *
    * @adapted Stores the authored path; Granny resource loading belongs to the
    *   resource/state-machine adapter.
+   * @carbon
    */
   SetResPath(value)
   {
@@ -182,6 +184,7 @@ export class Tr2GStateAnimation extends IRoot
    * Returns the persisted state-graph path without resolving a resource.
    *
    * @implemented
+   * @carbon
    */
   GetGStateResPath()
   {
@@ -194,6 +197,7 @@ export class Tr2GStateAnimation extends IRoot
    *
    * @adapted Stores the authored path; state-graph loading belongs to the
    *   resource/state-machine adapter.
+   * @carbon
    */
   SetGStateResPath(value)
   {
@@ -204,6 +208,7 @@ export class Tr2GStateAnimation extends IRoot
    * Returns the persisted authored model name without instantiating it.
    *
    * @implemented
+   * @carbon
    */
   GetModel()
   {
@@ -215,6 +220,7 @@ export class Tr2GStateAnimation extends IRoot
    *
    * @adapted Stores the authored model name; native model instantiation belongs to the
    *   Granny runtime adapter.
+   * @carbon
    */
   SetModel(value)
   {
@@ -447,6 +453,7 @@ export class Tr2GStateAnimation extends IRoot
    *
    * @notSupported Granny's proprietary GState runtime advances and samples the graph. Graphene plays chosen states' clips through
    *   Tr2GrannyAnimation instead (authoredAnimation.js), without the graph's transitions.
+   * @carbon
    */
   PrePhysicsAnimation(...args)
   {
@@ -460,6 +467,7 @@ export class Tr2GStateAnimation extends IRoot
    * @param {number} _time Blue time in ticks.
    * @param {mat4} _modelTransform The owner's world transform.
    * @returns {void}
+   * @carbon
    */
   PostPhysicsAnimation(_time, _modelTransform) {}
 
@@ -477,21 +485,53 @@ export class Tr2GStateAnimation extends IRoot
     return [];
   }
 
-  /** m_paused (bool). */
+  /**
+   * m_paused (bool).
+   *
+   * @carbon
+   */
   _paused = false;
-  /** m_pauseTime (float): the animation time pausing held, in seconds. */
+  /**
+   * m_pauseTime (float): the animation time pausing held, in seconds.
+   *
+   * @carbon
+   */
   _pauseTime = 0;
-  /** m_totalPauseOffset (float): the seconds of renderer animation time spent paused. */
+  /**
+   * m_totalPauseOffset (float): the seconds of renderer animation time spent paused.
+   *
+   * @carbon
+   */
   _totalPauseOffset = 0;
-  /** m_scrubbing (bool). */
+  /**
+   * m_scrubbing (bool).
+   *
+   * @carbon
+   */
   _scrubbing = false;
-  /** m_scrub_time (float): the animation time scrubbing started at. */
+  /**
+   * m_scrub_time (float): the animation time scrubbing started at.
+   *
+   * @carbon
+   */
   _scrub_time = 0;
-  /** m_scrub_offset (float): the scrub position past _scrub_time. */
+  /**
+   * m_scrub_offset (float): the scrub position past _scrub_time.
+   *
+   * @carbon
+   */
   _scrub_offset = 0;
-  /** m_scrub_playing (bool). */
+  /**
+   * m_scrub_playing (bool).
+   *
+   * @carbon
+   */
   _scrub_playing = false;
-  /** m_scrub_play_offset (float). */
+  /**
+   * m_scrub_play_offset (float).
+   *
+   * @carbon
+   */
   _scrub_play_offset = 0;
 
   /**
@@ -626,6 +666,7 @@ export class Tr2GStateAnimation extends IRoot
    * @notImplemented
    * @returns {boolean} Whether initialization succeeded.
    * @throws {Error} Always.
+   * @carbon
    */
   Initialize()
   {
@@ -639,6 +680,7 @@ export class Tr2GStateAnimation extends IRoot
    * @notImplemented
    * @returns {Float32Array[]} The animation's bone transforms (const Matrix*).
    * @throws {Error} Always.
+   * @carbon
    */
   GetAnimationTransforms()
   {
@@ -652,6 +694,7 @@ export class Tr2GStateAnimation extends IRoot
    * @notImplemented
    * @returns {string[]} The bone names; Carbon's numBones output is the array length.
    * @throws {Error} Always.
+   * @carbon
    */
   GetAnimationBoneList()
   {

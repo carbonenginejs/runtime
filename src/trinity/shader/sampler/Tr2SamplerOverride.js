@@ -31,44 +31,80 @@ import { TextureAddressMode, TextureFilter } from "#consts/render-context";
 export class Tr2SamplerOverride
 {
 
-  /** name (BlueSharedString) */
+  /**
+   * name (BlueSharedString)
+   *
+   * @carbon
+   */
   @meta.struct.SHAREDSTRING_1(0)
   name = "";
 
-  /** addressU (Tr2RenderContextEnum::TextureAddressMode - enum Tr2RenderContextEnum) */
+  /**
+   * addressU (Tr2RenderContextEnum::TextureAddressMode - enum Tr2RenderContextEnum)
+   *
+   * @carbon
+   */
   @meta.struct.UINT32_1(8)
   @type.enum("trinity.Tr2RenderContextEnum.TextureAddressMode")
   addressU = 1;
 
-  /** addressV (Tr2RenderContextEnum::TextureAddressMode - enum Tr2RenderContextEnum) */
+  /**
+   * addressV (Tr2RenderContextEnum::TextureAddressMode - enum Tr2RenderContextEnum)
+   *
+   * @carbon
+   */
   @meta.struct.UINT32_1(12)
   @type.enum("trinity.Tr2RenderContextEnum.TextureAddressMode")
   addressV = 1;
 
-  /** addressW (Tr2RenderContextEnum::TextureAddressMode - enum Tr2RenderContextEnum) */
+  /**
+   * addressW (Tr2RenderContextEnum::TextureAddressMode - enum Tr2RenderContextEnum)
+   *
+   * @carbon
+   */
   @meta.struct.UINT32_1(16)
   @type.enum("trinity.Tr2RenderContextEnum.TextureAddressMode")
   addressW = 1;
 
-  /** filter (Tr2RenderContextEnum::TextureFilter) */
+  /**
+   * filter (Tr2RenderContextEnum::TextureFilter)
+   *
+   * @carbon
+   */
   @meta.struct.UINT32_1(20)
   @type.enum("trinity.Tr2RenderContextEnum.TextureFilter")
   filter = 2;
 
-  /** mipFilter (Tr2RenderContextEnum::TextureFilter) */
+  /**
+   * mipFilter (Tr2RenderContextEnum::TextureFilter)
+   *
+   * @carbon
+   */
   @meta.struct.UINT32_1(24)
   @type.enum("trinity.Tr2RenderContextEnum.TextureFilter")
   mipFilter = 2;
 
-  /** lodBias (float) */
+  /**
+   * lodBias (float)
+   *
+   * @carbon
+   */
   @meta.struct.FLOAT32_1(28)
   lodBias = 0;
 
-  /** maxMipLevel (uint32_t) */
+  /**
+   * maxMipLevel (uint32_t)
+   *
+   * @carbon
+   */
   @meta.struct.UINT32_1(32)
   maxMipLevel = 0;
 
-  /** maxAnisotropy (uint32_t) */
+  /**
+   * maxAnisotropy (uint32_t)
+   *
+   * @carbon
+   */
   @meta.struct.UINT32_1(36)
   maxAnisotropy = 4;
 

@@ -18,6 +18,7 @@ import { IEveDistributionSpawner } from "./IEveDistributionSpawner.js";
 export class EveDistributionSpawnerBurst extends IEveDistributionSpawner
 {
 
+  /** @carbon */
   _localTimer = 0;
 
   /** m_completeness (float) [READWRITE, PERSIST] */
@@ -40,6 +41,7 @@ export class EveDistributionSpawnerBurst extends IEveDistributionSpawner
    * by this spawner.
    *
    * @implemented
+   * @carbon
    */
 
   Reset(_placements)
@@ -52,6 +54,7 @@ export class EveDistributionSpawnerBurst extends IEveDistributionSpawner
    * fire again.
    *
    * @implemented
+   * @carbon
    */
 
   Restart()
@@ -65,6 +68,7 @@ export class EveDistributionSpawnerBurst extends IEveDistributionSpawner
    * disarms itself until restarted.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, _params, owner)

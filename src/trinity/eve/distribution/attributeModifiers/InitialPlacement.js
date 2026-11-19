@@ -13,11 +13,19 @@ import { PlacementDataWithIdentifier } from "../../PlacementDataWithIdentifier.j
 export class InitialPlacement
 {
 
-  /** placement (PlacementDataWithIdentifier), embedded by value (IEveDistributionModifier.h:48). */
+  /**
+   * placement (PlacementDataWithIdentifier), embedded by value (IEveDistributionModifier.h:48).
+   *
+   * @carbon
+   */
   @type.object.embed("PlacementDataWithIdentifier")
   placement = new PlacementDataWithIdentifier();
 
-  /** timeOutDuration (float) */
+  /**
+   * timeOutDuration (float)
+   *
+   * @carbon
+   */
   @type.float32
   timeOutDuration = 0;
 

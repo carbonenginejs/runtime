@@ -9,9 +9,13 @@ import { meta } from "#schema";
  */
 export class ResourceGroupDiffAgainstGroupParams
 {
+    /** @carbon */
     resourceGroupToDiffAgainst = null;
+    /** @carbon */
     additions = null;
+    /** @carbon */
     subtractions = null;
+    /** @carbon */
     callbackSettings = new CallbackSettings();
 }
 

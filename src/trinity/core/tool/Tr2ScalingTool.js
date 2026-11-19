@@ -32,28 +32,58 @@ const AXIS_COLORS = Object.freeze({
 })
 export class Tr2ScalingTool extends Tr2ManipulationTool
 {
+  /** @carbon */
   _initialLength = 1;
+  /** @carbon */
   _initialScale = vec3.fromValues(1, 1, 1);
 
-  /** Carbon `Tr2SolidSetPtr m_xBox` (Tr2ScalingTool.h:31); GenLineSets creates it. */
+  /**
+   * Carbon `Tr2SolidSetPtr m_xBox` (Tr2ScalingTool.h:31); GenLineSets creates it.
+   *
+   * @carbon
+   */
   xBox = null;
 
-  /** Carbon `Tr2SolidSetPtr m_yBox` (Tr2ScalingTool.h:32); GenLineSets creates it. */
+  /**
+   * Carbon `Tr2SolidSetPtr m_yBox` (Tr2ScalingTool.h:32); GenLineSets creates it.
+   *
+   * @carbon
+   */
   yBox = null;
 
-  /** Carbon `Tr2SolidSetPtr m_zBox` (Tr2ScalingTool.h:33); GenLineSets creates it. */
+  /**
+   * Carbon `Tr2SolidSetPtr m_zBox` (Tr2ScalingTool.h:33); GenLineSets creates it.
+   *
+   * @carbon
+   */
   zBox = null;
 
-  /** Carbon `Tr2SolidSetPtr m_wBox` (Tr2ScalingTool.h:34); GenLineSets creates it. */
+  /**
+   * Carbon `Tr2SolidSetPtr m_wBox` (Tr2ScalingTool.h:34); GenLineSets creates it.
+   *
+   * @carbon
+   */
   wBox = null;
 
-  /** Carbon `Tr2LineSetPtr m_xLine` (Tr2ScalingTool.h:35); GenLineSets creates it. */
+  /**
+   * Carbon `Tr2LineSetPtr m_xLine` (Tr2ScalingTool.h:35); GenLineSets creates it.
+   *
+   * @carbon
+   */
   xLine = null;
 
-  /** Carbon `Tr2LineSetPtr m_yLine` (Tr2ScalingTool.h:36); GenLineSets creates it. */
+  /**
+   * Carbon `Tr2LineSetPtr m_yLine` (Tr2ScalingTool.h:36); GenLineSets creates it.
+   *
+   * @carbon
+   */
   yLine = null;
 
-  /** Carbon `Tr2LineSetPtr m_zLine` (Tr2ScalingTool.h:37); GenLineSets creates it. */
+  /**
+   * Carbon `Tr2LineSetPtr m_zLine` (Tr2ScalingTool.h:37); GenLineSets creates it.
+   *
+   * @carbon
+   */
   zLine = null;
 
   /** Native constructor creates the scale boxes and guide lines. */
@@ -69,6 +99,7 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    * Native initialization separates the tool's scale from its display transform.
    *
    * @adapted
+   * @carbon
    */
   Init(transform)
   {
@@ -101,6 +132,7 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    * Native projected drag; scale callbacks carry scaling matrices, not object transforms.
    *
    * @adapted
+   * @carbon
    */
   Move(_mouseX, _mouseY, dx, dy, viewport, view, projection)
   {
@@ -198,6 +230,7 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    * Native primitive transforms and guide refresh.
    *
    * @adapted
+   * @carbon
    */
   Update(context)
   {
@@ -218,6 +251,7 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    * Native guides connect each transformed box's centre of mass.
    *
    * @implemented
+   * @carbon
    */
   UpdateLines()
   {
@@ -236,6 +270,7 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    * Native axis boxes, centre box and unpickable guide lines.
    *
    * @adapted
+   * @carbon
    */
   GenLineSets()
   {
@@ -300,6 +335,7 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    *
    * @adapted JavaScript returns a fresh array instead of Carbon's reused private
    *   visible-object vector.
+   * @carbon
    */
 
   GetPrimitivesToRender()
@@ -318,6 +354,7 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    * Restores Carbon's authored axis and centre colours.
    *
    * @implemented
+   * @carbon
    */
 
   ResetPrimitiveColors()

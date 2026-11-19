@@ -29,13 +29,17 @@ export class YamlWriter extends IRootWriter
    * that include BLUE_IMPOSTER (ClassInfo.valuesOrigins) also write the rows our classes add with `meta.mapAttribute`,
    * which EVE's readers do not know.
    *
-   * @cjs Carbon's table has no rows but its own.
+   * Carbon's table has no rows but its own.
+   *
    * @type {string[]}
    */
   allowedOrigins = ClassInfo.blueOrigins;
+  /** @carbon */
   _dataStream = null;
+  /** @carbon */
   _anchorNumber = 0;
   _document = null;
+  /** @carbon */
   _events = [];
 
   /**
@@ -95,19 +99,47 @@ export class YamlWriter extends IRootWriter
     finally { this._Cleanup(); }
   }
 
-  /** Bridge to the existing base's public virtual; protected donor name is retained below. */
+  /**
+   * Bridge to the existing base's public virtual; protected donor name is retained below.
+   *
+   * @carbon
+   */
   WriteMemberName(name) { this._WriteMemberName(name); }
-  /** Bridge to the existing base's pointer virtual. */
+  /**
+   * Bridge to the existing base's pointer virtual.
+   *
+   * @carbon
+   */
   WriteIRoot(instance) { this._WriteIRoot__Pointer(instance); }
-  /** Bridge to the base's embedded-object overload. */
+  /**
+   * Bridge to the base's embedded-object overload.
+   *
+   * @carbon
+   */
   WriteIRoot__Reference(instance, defaultInstance) { this._WriteIRoot__Reference(instance, defaultInstance); }
-  /** Bridge to the existing base's sequence virtual. */
+  /**
+   * Bridge to the existing base's sequence virtual.
+   *
+   * @carbon
+   */
   WriteVectorBegin(size) { this._WriteVectorBegin(size); }
-  /** Bridge to the existing base's sequence virtual. */
+  /**
+   * Bridge to the existing base's sequence virtual.
+   *
+   * @carbon
+   */
   WriteVectorEnd(size) { this._WriteVectorEnd(size); }
-  /** Bridge to the existing base's custom persistence virtual. */
+  /**
+   * Bridge to the existing base's custom persistence virtual.
+   *
+   * @carbon
+   */
   WriteBinaryBlock(persist, name) { this._WriteBinaryBlock(persist, name); }
-  /** Bridge to the existing base's struct-list virtual. */
+  /**
+   * Bridge to the existing base's struct-list virtual.
+   *
+   * @carbon
+   */
   WriteStructureList(value, type) { this._WriteStructureList(value, type); }
   /** Plain records are an existing schema adaptation of native embedded data. */
   WriteRecordBegin() { this._AddMappingStartEvent(); }
@@ -119,7 +151,6 @@ export class YamlWriter extends IRootWriter
   /**
    * Dispatches the base's JS type descriptors to Carbon's distinct primitives.
    *
-   * @cjs
    * @adapted schema descriptors replace Be::VARTYPE and storage-pointer casts.
    *   Generic records are retained for existing rawStruct schema declarations.
    * @param {*} value Declared value.
@@ -200,6 +231,7 @@ export class YamlWriter extends IRootWriter
    * Writes an unquoted member name; yaml may quote syntactically ambiguous names.
    *
    * @adapted
+   * @carbon
    */
 
   _WriteMemberName(key) { this._AddScalarEvent(key); }
@@ -208,6 +240,7 @@ export class YamlWriter extends IRootWriter
    * Emits a signed byte after C++ argument conversion.
    *
    * @implemented
+   * @carbon
    */
 
   _WriteInt8(value) { this._WriteInt32((Number(value) << 24) >> 24); }
@@ -216,6 +249,7 @@ export class YamlWriter extends IRootWriter
    * Emits a signed short after C++ argument conversion.
    *
    * @implemented
+   * @carbon
    */
 
   _WriteInt16(value) { this._WriteInt32((Number(value) << 16) >> 16); }
@@ -224,6 +258,7 @@ export class YamlWriter extends IRootWriter
    * Emits signed decimal int32.
    *
    * @implemented
+   * @carbon
    */
 
   _WriteInt32(value) { this._AddScalarEvent(Number(value) | 0); }
@@ -232,6 +267,7 @@ export class YamlWriter extends IRootWriter
    * Emits unsigned decimal uint32.
    *
    * @implemented
+   * @carbon
    */
 
   _WriteUInt32(value) { this._AddScalarEvent(Number(value) >>> 0); }
@@ -240,6 +276,7 @@ export class YamlWriter extends IRootWriter
    * BigInt replaces native int64 storage without passing through Number.
    *
    * @adapted
+   * @carbon
    */
 
   _WriteInt64(value) { this._AddScalarEvent(BigInt.asIntN(64, BigInt(value))); }
@@ -248,6 +285,7 @@ export class YamlWriter extends IRootWriter
    * BigInt replaces native uint64 storage without passing through Number.
    *
    * @adapted
+   * @carbon
    */
 
   _WriteUInt64(value) { this._AddScalarEvent(BigInt.asUintN(64, BigInt(value))); }
@@ -256,6 +294,7 @@ export class YamlWriter extends IRootWriter
    * Emits %.7f, retaining one fraction digit; BigInt arithmetic replaces printf.
    *
    * @adapted
+   * @carbon
    */
 
   _WriteFloat(value) { this._AddScalarEvent(Math.fround(value), "number", YamlWriter._Fixed(Math.fround(value), 7)); }
@@ -264,6 +303,7 @@ export class YamlWriter extends IRootWriter
    * Emits %.12f, retaining one fraction digit; BigInt arithmetic replaces printf.
    *
    * @adapted
+   * @carbon
    */
 
   _WriteDouble(value) { this._AddScalarEvent(value, "number", YamlWriter._Fixed(value, 12)); }
@@ -272,6 +312,7 @@ export class YamlWriter extends IRootWriter
    * JS strings already hold Unicode; output is quoted and non-ASCII escaped.
    *
    * @adapted
+   * @carbon
    */
 
   _WriteChar(value) { this._AddScalarEvent(String(value).split("\0", 1)[0], "quoted"); }
@@ -280,6 +321,7 @@ export class YamlWriter extends IRootWriter
    * A native null wide pointer becomes null; JS strings replace wchar_t storage.
    *
    * @adapted
+   * @carbon
    */
 
   _WriteWChar(value)
@@ -295,6 +337,7 @@ export class YamlWriter extends IRootWriter
    * bug as an error instead of silently producing a repaired block.
    *
    * @adapted
+   * @carbon
    */
 
   _WriteBinaryBlock(persist, propertyName)
@@ -325,6 +368,7 @@ export class YamlWriter extends IRootWriter
    * Begins a block sequence using an AST node in place of a sequence-start event.
    *
    * @adapted
+   * @carbon
    */
 
   _WriteVectorBegin(_size)
@@ -338,6 +382,7 @@ export class YamlWriter extends IRootWriter
    * Ends the current sequence; AST ownership replaces the native end event.
    *
    * @adapted
+   * @carbon
    */
 
   _WriteVectorEnd(_size) { this._events.pop(); }
@@ -346,6 +391,7 @@ export class YamlWriter extends IRootWriter
    * Flow scalar sequence, with each value rounded as a native float.
    *
    * @adapted
+   * @carbon
    */
 
   _WriteFloatArray(values, numValues)
@@ -360,6 +406,7 @@ export class YamlWriter extends IRootWriter
    * Emits rows without allocating numeric scratch; JS indexes replace pointer increments.
    *
    * @adapted
+   * @carbon
    */
 
   _WriteFloatMatrix(values, numRows, numColumns)
@@ -379,6 +426,7 @@ export class YamlWriter extends IRootWriter
    * Native %g six-significant-digit spelling for packed FLOAT32x4 values.
    *
    * @adapted
+   * @carbon
    */
 
   _WriteFloatSequence(values, count)
@@ -399,6 +447,7 @@ export class YamlWriter extends IRootWriter
    *
    * @adapted metadata output is restricted to YAML_WRITER_METADATA_KEYS to
    *   avoid publishing machine-identifying authoring paths.
+   * @carbon
    */
 
   _WriteIRoot__Reference(instance, defaultInstance)
@@ -432,6 +481,7 @@ export class YamlWriter extends IRootWriter
    * JS object identity replaces QueryInterface(IRoot); anchors are retrofitted on second sight.
    *
    * @adapted
+   * @carbon
    */
 
   _WriteIRoot__Pointer(instance)
@@ -452,6 +502,7 @@ export class YamlWriter extends IRootWriter
    * Only layouts supported by the runtime's meta.struct can be instantiated.
    *
    * @adapted
+   * @carbon
    */
 
   _WriteStructureList(list, type)
@@ -492,6 +543,7 @@ export class YamlWriter extends IRootWriter
    * Releases AST and reference state; garbage collection replaces event deletion.
    *
    * @adapted
+   * @carbon
    */
 
   _Cleanup()
@@ -509,6 +561,7 @@ export class YamlWriter extends IRootWriter
    * Appends a node; AST parent/key state replaces libyaml's event stream.
    *
    * @adapted
+   * @carbon
    */
 
   _AddEvent(node)
@@ -529,6 +582,7 @@ export class YamlWriter extends IRootWriter
    * Scalar AST node; custom formats preserve printf lexemes and forced quoting.
    *
    * @adapted
+   * @carbon
    */
 
   _AddScalarEvent(value, style = "plain", source = null)
@@ -548,6 +602,7 @@ export class YamlWriter extends IRootWriter
    * Begins a block mapping; AST node replaces the native event pointer.
    *
    * @adapted
+   * @carbon
    */
 
   _AddMappingStartEvent()
@@ -561,6 +616,7 @@ export class YamlWriter extends IRootWriter
    * Ends a mapping; AST ownership replaces the native event.
    *
    * @adapted
+   * @carbon
    */
 
   _AddMappingEndEvent() { this._events.pop(); }
@@ -569,6 +625,7 @@ export class YamlWriter extends IRootWriter
    * Emits an alias AST node in place of a native alias event.
    *
    * @adapted
+   * @carbon
    */
 
   _AddAliasEvent(anchor) { this._AddEvent(new Alias(anchor)); }
@@ -577,6 +634,7 @@ export class YamlWriter extends IRootWriter
    * Routes the native callback shape to the member using a JS receiver.
    *
    * @adapted
+   * @carbon
    */
 
   static _writeToStreamStatic(data, buffer, size) { return data._WriteToStream(buffer, size); }
@@ -585,6 +643,7 @@ export class YamlWriter extends IRootWriter
    * The host supplies IBlueStream.Write; no filesystem policy is introduced.
    *
    * @adapted
+   * @carbon
    */
 
   _WriteToStream(buffer, size) { return Number(this._dataStream.Write(buffer, size) === size); }
@@ -593,6 +652,7 @@ export class YamlWriter extends IRootWriter
    * Logs through the runtime's Carbon logging port; filenames are not held by this base yet.
    *
    * @adapted
+   * @carbon
    */
 
   _ReportError(message) { CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("blue"), "%s", message); }

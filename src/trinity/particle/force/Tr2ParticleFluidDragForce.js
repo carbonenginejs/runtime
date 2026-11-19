@@ -28,6 +28,7 @@ export class Tr2ParticleFluidDragForce extends ITr2ParticleForce
    * Applies quadratic drag and Carbon's one-frame velocity reversal clamp.
    *
    * @adapted
+   * @carbon
    */
 
   GetForce(_position, velocity, dt, mass, out)
@@ -54,6 +55,7 @@ export class Tr2ParticleFluidDragForce extends ITr2ParticleForce
    * current velocity and the step it is being integrated over.
    *
    * @adapted
+   * @carbon
    */
 
   Update(_dt)

@@ -71,9 +71,8 @@ export class CjsTrinity extends IBlueEvents
   /**
    * Replaces the root variable store.
    *
-   * @cjs Carbon's global store lives for the process; a test isolates itself
-   *   from the rest of the suite, or a host resets between scenes, through this
-   *   (`Tr2VariableStore.setGlobalStore`).
+   * Carbon's global store lives for the process; a test isolates itself from the rest of the suite, or a host resets between scenes, through this (`Tr2VariableStore.setGlobalStore`).
+   *
    * @param {Tr2GlobalVariableStore|null} store The new root; null makes the next read create one.
    */
   set variableStore(store)
@@ -143,11 +142,8 @@ export class CjsTrinity extends IBlueEvents
    * (TriDevice.cpp:1038-1059). A device lost and recovered is reset in place
    * (`TriDevice.HandleRenderTick`), not replaced through this.
    *
-   * @cjs Carbon fills `gTriDev` from TriDevice's constructor, with the first
-   *   device built (`TriDeviceLock`, TriDevice.h:356-365), and never replaces it.
-   *   Here the device is handed in, so it can be replaced: only `trinity` (and the
-   *   composition wrapping it) holds it, and every class reads `trinity.device`
-   *   when it uses it (scripts/lint-device-imports.js).
+   * Carbon fills `gTriDev` from TriDevice's constructor, with the first device built (`TriDeviceLock`, TriDevice.h:356-365), and never replaces it. Here the device is handed in, so it can be replaced: only `trinity` (and the composition wrapping it) holds it, and every class reads `trinity.device` when it uses it (scripts/lint-device-imports.js).
+   *
    * @param {object} device The `TriDevice` to use.
    * @returns {CjsTrinity} This.
    * @throws {TypeError} For a null device: clearing it is `Shutdown`'s.
@@ -169,9 +165,8 @@ export class CjsTrinity extends IBlueEvents
    * The registry and the variable store stay, so a later `Initialize` prepares
    * what is still registered.
    *
-   * @cjs Carbon's Trinity lives for the process; a host or test that starts it
-   *   again stops it here. The font manager's own tick is stopped by its owner
-   *   (`Tr2FontManager.shutdown`), which this module does not import.
+   * Carbon's Trinity lives for the process; a host or test that starts it again stops it here. The font manager's own tick is stopped by its owner (`Tr2FontManager.shutdown`), which this module does not import.
+   *
    * @returns {CjsTrinity} This.
    */
   Shutdown()

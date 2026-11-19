@@ -48,7 +48,11 @@ const nullLayout = {
  */
 export class Tr2VertexLayoutAL
 {
-  /** m_layout: the shared implementation record; `nullLayout` until created. */
+  /**
+   * m_layout: the shared implementation record; `nullLayout` until created.
+   *
+   * @carbon
+   */
   _layout = nullLayout;
 
   /**
@@ -82,6 +86,7 @@ export class Tr2VertexLayoutAL
    * @param {object} definition A `Tr2VertexDefinition`, or its element list.
    * @param {object} renderContext The primary context to create against.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Create(definition, renderContext)
   {
@@ -99,6 +104,7 @@ export class Tr2VertexLayoutAL
    *
    * @implemented
    * @returns {boolean} True once created.
+   * @carbon
    */
   IsValid()
   {
@@ -112,6 +118,7 @@ export class Tr2VertexLayoutAL
    * @renamed operator==
    * @param {Tr2VertexLayoutAL} other The value to compare.
    * @returns {boolean} Whether both share one implementation.
+   * @carbon
    */
   Equals(other)
   {
@@ -123,6 +130,7 @@ export class Tr2VertexLayoutAL
    *
    * @implemented
    * @returns {number} A `Tr2ALMemoryType` value.
+   * @carbon
    */
   GetMemoryClass()
   {
@@ -136,6 +144,7 @@ export class Tr2VertexLayoutAL
    * @implemented
    * @param {string} name The name.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   SetName(name)
   {

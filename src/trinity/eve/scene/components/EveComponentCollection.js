@@ -15,15 +15,27 @@ import { IEveComponentCollection } from "./IEveComponentCollection.js";
 export class EveComponentCollection
 {
 
-  /** m_name (const char*) */
+  /**
+   * m_name (const char*)
+   *
+   * @carbon
+   */
   @type.string
   name = "";
 
-  /** m_bit (uint32_t) */
+  /**
+   * m_bit (uint32_t)
+   *
+   * @carbon
+   */
   @type.uint32
   bit = 0;
 
-  /** m_collection (std::vector<T*>) */
+  /**
+   * m_collection (std::vector<T*>)
+   *
+   * @carbon
+   */
   @type.array("T")
   collection = [];
 
@@ -32,6 +44,7 @@ export class EveComponentCollection
    * records on the entity.
    *
    * @implemented
+   * @carbon
    */
   Add(entity)
   {
@@ -54,6 +67,7 @@ export class EveComponentCollection
    * @param {number} index Index of the entity to remove.
    * @returns {object|null} The entity moved into index, or null.
    * @throws {RangeError} When the write at index or the pop falls outside the collection.
+   * @carbon
    */
   SwapWithBack(index)
   {
@@ -83,6 +97,7 @@ export class EveComponentCollection
    * component state.
    *
    * @implemented
+   * @carbon
    */
   Clear()
   {
@@ -94,6 +109,7 @@ export class EveComponentCollection
    * as the key for an entity's per-component index.
    *
    * @implemented
+   * @carbon
    */
   GetBit()
   {
@@ -104,6 +120,7 @@ export class EveComponentCollection
    * Returns the number of entities currently in the collection.
    *
    * @implemented
+   * @carbon
    */
   Size()
   {

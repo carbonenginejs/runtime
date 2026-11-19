@@ -65,18 +65,21 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
   /**
    * m_start - Blue ticks of the first tick-overload sample; zero is unset (latched by the ...Ticks methods, cleared by ResetStart).
    * @type {number}
+   * @carbon
    */
   _start = 0;
 
   /**
    * m_offset - Blue ticks added to the latched local time by the ...Ticks methods; set by RandomizeStart.
    * @type {number}
+   * @carbon
    */
   _offset = 0;
 
   /**
    * Dimensionless divisor applied to incoming curve time.
    * @type {number}
+   * @carbon
    */
   _timeScale = 1;
 
@@ -99,6 +102,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @implemented
    * @param {number} time Time in seconds.
    * @returns {void}
+   * @carbon
    */
 
   UpdateValue(time)
@@ -117,6 +121,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
 
   Update(time, out)
@@ -141,6 +146,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
 
   GetValueAt(time, out)
@@ -160,6 +166,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination derivative.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
 
   GetValueDotAt(time, out)
@@ -183,6 +190,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination derivative.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   GetValueDotAt__Ticks(time, out)
   {
@@ -206,6 +214,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @param {number} _time Unused time.
    * @param {Float32Array} out Destination derivative.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
 
   GetValueDoubleDotAt(_time, out)
@@ -221,6 +230,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @param {number} _time Unused time.
    * @param {Float32Array|Float64Array} out Destination position.
    * @returns {Float32Array|Float64Array} The destination.
+   * @carbon
    */
 
   InterpolatedPosition(_time, out)
@@ -272,6 +282,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @implemented
    * @param {number} time Time in seconds.
    * @returns {number} Scaled time in seconds.
+   * @carbon
    */
 
   GetLocalTime(time)
@@ -286,6 +297,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @adapted
    * @param {number} time Scene time in Blue 100ns ticks.
    * @returns {number} Local time in seconds.
+   * @carbon
    */
   GetLocalTime__Ticks(time)
   {
@@ -300,6 +312,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   Update__Ticks(time, out)
   {
@@ -324,6 +337,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   GetValueAt__Ticks(time, out)
   {

@@ -67,6 +67,7 @@ export class Tr2Sprite2dPolygon extends Tr2TexturedSpriteObject
    * @param {BlueList|null} _theList Changed list.
    * @returns {void}
    * Carbon declaration: Tr2Sprite2dPolygon::OnListModified (trinity/trinity/Sprite2d/Tr2Sprite2dPolygon.h:70).
+   * @carbon
    */
   OnListModified(_event, _key, _key2, _value, _theList)
   {
@@ -96,12 +97,14 @@ export class Tr2Sprite2dPolygon extends Tr2TexturedSpriteObject
   /**
    * m_indices (std::vector<std::vector<unsigned short>>): one index batch per draw call.
    * @type {number[][]}
+   * @carbon
    */
   _indices = [];
 
   /**
    * m_renderVertices (std::vector<std::vector<Tr2Sprite2dD3DVertex>>): one prepared vertex batch per draw call.
    * @type {Tr2Sprite2dD3DVertex[][]}
+   * @carbon
    */
   _renderVertices = [];
 
@@ -118,6 +121,7 @@ export class Tr2Sprite2dPolygon extends Tr2TexturedSpriteObject
    *   This is a silent fix, pending a decision (CE-152).
    * @param {Tr2Sprite2dScene} renderer Gathering scene.
    * @returns {void}
+   * @carbon
    */
   GatherSprites(renderer)
   {
@@ -224,6 +228,7 @@ export class Tr2Sprite2dPolygon extends Tr2TexturedSpriteObject
    * @param {number} y Screen y.
    * @param {Tr2Sprite2dScene} renderer Picking scene.
    * @returns {Tr2Sprite2dPolygon|null} This polygon when hit.
+   * @carbon
    */
   PickPoint(x, y, renderer)
   {
@@ -253,6 +258,7 @@ export class Tr2Sprite2dPolygon extends Tr2TexturedSpriteObject
    *
    * @implemented
    * @returns {Float32Array} A copy of the polygon colour.
+   * @carbon
    */
   GetColor()
   {
@@ -267,6 +273,7 @@ export class Tr2Sprite2dPolygon extends Tr2TexturedSpriteObject
    * @implemented
    * @param {Float32Array|number[]} val New RGBA colour.
    * @returns {void}
+   * @carbon
    */
   SetColor(val)
   {
@@ -501,6 +508,7 @@ export class Tr2Sprite2dPolygon extends Tr2TexturedSpriteObject
    *
    * @implemented
    * @returns {number} Vertex count.
+   * @carbon
    */
   GetVertexCount()
   {
@@ -548,7 +556,6 @@ export class Tr2Sprite2dPolygon extends Tr2TexturedSpriteObject
    * `_41.._43` receive the three tuples. `None` keeps the identity. The matrix shares gl-matrix's byte layout, so
    * `_11` is index 0, `_21` index 4 and `_41` index 12.
    *
-   * @cjs
    * @adapted Python tuples are JS arrays and `None` is `null`.
    * @param {Float32Array} transform Receives the 4x4 transform.
    * @param {Array<number[]>|null} value Three 3-item rows, or null.
@@ -586,7 +593,6 @@ export class Tr2Sprite2dPolygon extends Tr2TexturedSpriteObject
    * `vec3.transformMat4` on (x, y, 0) computes exactly this: row 2 is multiplied by z = 0, and its w division is
    * by the same w = 1 (math conventions: TransformCoord is vec3.transformMat4 on the shared layout).
    *
-   * @cjs
    * @implemented
    * @param {Float32Array} out Receives x, y and z.
    * @param {Float32Array|number[]} position Input x and y.

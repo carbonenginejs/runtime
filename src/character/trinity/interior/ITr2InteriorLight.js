@@ -10,6 +10,7 @@ export class ITr2InteriorLight extends ITr2InteriorCullable
    * Copies light parameters into the caller's per-object light data.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   PopulateLightData(lightData) {}
@@ -18,6 +19,7 @@ export class ITr2InteriorLight extends ITr2InteriorCullable
    * Advances light animation to the supplied time.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   Update(time) {}

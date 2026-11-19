@@ -109,6 +109,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
   @type.list("EveHazeSetItem")
   hazes = new BlueList(EveHazeSetItem, { className: "EveHazeSetItem" });
 
+  /** @carbon */
   @type.object.embed.array("EveHazeSetLight")
   lights = [];
 
@@ -122,24 +123,47 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
 
   /** Carbon m_activationStrength (ctor 0, EveHazeSet.cpp:66) and
    * m_boosterGain (ctor `false` = 0.0f, cpp:67 - a float initialized with a
+   *
+   * @carbon
    * bool, verbatim quirk). Lights are BLACK until UpdateLights runs. */
   _activationStrength = 0;
 
+  /** @carbon */
   _boosterGain = 0;
 
-  /** m_vertexDeclHandle */
+  /**
+   * m_vertexDeclHandle
+   *
+   * @carbon
+   */
   _vertexDeclHandle = Tr2EffectStateManager.Unknown;
 
-  /** m_vertexCount: 24 per haze, a box of six quads. */
+  /**
+   * m_vertexCount: 24 per haze, a box of six quads.
+   *
+   * @carbon
+   */
   _vertexCount = 0;
 
-  /** m_parentMirrored (h:112): the parent transform flips winding, so the reversed quad indices draw. */
+  /**
+   * m_parentMirrored (h:112): the parent transform flips winding, so the reversed quad indices draw.
+   *
+   * @carbon
+   */
   _parentMirrored = false;
 
-  /** m_vertexBuffer (h:110): the shared-buffer allocation, invalid until prepared. */
+  /**
+   * m_vertexBuffer (h:110): the shared-buffer allocation, invalid until prepared.
+   *
+   * @carbon
+   */
   _vertexBuffer = new Tr2SuballocatedBufferAllocation();
 
-  /** m_cachedTransforms: each haze's local transform. */
+  /**
+   * m_cachedTransforms: each haze's local transform.
+   *
+   * @carbon
+   */
   _cachedTransforms = [];
 
   /**
@@ -176,6 +200,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * Sets the effect that draws the haze volumes.
    *
    * @implemented
+   * @carbon
    */
 
   Setup(effect)
@@ -190,6 +215,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    *   build: the first use (IsGood) does, so a build that fails or is never drawn
    *   holds no device objects (docs internal/decisions/device-resource-registration.md,
    *   Revised lifecycle § 2).
+   * @carbon
    */
 
   Initialize()
@@ -220,6 +246,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    *
    * @adapted the allocation's own parent stands in for g_sharedBuffer, since
    *   the shared buffer here is per render context (TriGeometryResAllocations).
+   * @carbon
    */
 
   ReleaseResources(_storage)
@@ -236,6 +263,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * all of them.
    *
    * @implemented
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -301,6 +329,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * indexed as quads, never in a reflection.
    *
    * @adapted
+   * @carbon
    */
 
   GetBatches(accumulator, batchType, perObjectData, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
@@ -334,6 +363,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * shared item-set helper, always skinned.
    *
    * @implemented
+   * @carbon
    */
 
   CreateBoundingBox()
@@ -347,6 +377,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * its bounds are always built skinned.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, parentTransform, bones = null, boneCount = 0)
@@ -374,6 +405,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * Rebuild.
    *
    * @implemented
+   * @carbon
    */
 
   AddHazeItem(item)
@@ -386,6 +418,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -411,6 +444,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * @param {mat4} parentTransform
    * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
    * @param {number} boneCount
+   * @carbon
    */
 
   RenderDebugInfo(renderer, parentTransform, bones, boneCount)
@@ -497,6 +531,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * Sets a shader option on the haze effect, doing nothing when no effect is attached.
    *
    * @implemented
+   * @carbon
    */
 
   SetShaderOption(name, value)
@@ -512,6 +547,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * appends it to the set.
    *
    * @adapted
+   * @carbon
    */
 
   AddLightFromSOF(light)
@@ -524,6 +560,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * lights are authored.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -546,6 +583,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    *   gets only the parent transform. Binding 0 is a mesh bone binding and can
    *   be animated - the Bowhead (orecs2_t1) moves its MASTER binding through
    *   Normal2Warp - so ours applies bone 0 like any other.
+   * @carbon
    */
 
   UpdateLights(parentTransform, bones, boneCount, activationStrength, boosterGain = 0)
@@ -579,6 +617,7 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
    * matrix; no blink/fade, no gates.
    *
    * @adapted Profile-index packing is by-reference per lightConversion.js conventions.
+   * @carbon
    */
 
   GetLights(lightManager)

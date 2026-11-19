@@ -27,7 +27,11 @@ import { float32FromBits } from "#utils/bytes";
 })
 export class TriVariable extends ITr2EffectValue
 {
-  /** Existing JavaScript name inspection declaration; not a native Blue member. */
+  /**
+   * Existing JavaScript name inspection declaration; not a native Blue member.
+   *
+   * @carbon
+   */
   @type.string
   name = "";
 
@@ -40,6 +44,8 @@ export class TriVariable extends ITr2EffectValue
    * Held gap: a texture/buffer provider in this mixed scalar/array/reference
    * slot is not discovered by declared resource traversal. The existing
    * single-slot adapter is retained without adding duplicate resource storage.
+   *
+   * @carbon
    */
   value = null;
 
@@ -48,6 +54,7 @@ export class TriVariable extends ITr2EffectValue
    *
    * @implemented
    * @returns {string} Variable result.
+   * @carbon
    */
 
   GetName()
@@ -61,6 +68,7 @@ export class TriVariable extends ITr2EffectValue
    * @implemented
    * @returns {number} Variable result.
    * Carbon declaration: TriVariable::GetType (trinity/trinity/TriVariable.h:188).
+   * @carbon
    */
   GetType()
   {
@@ -80,6 +88,7 @@ export class TriVariable extends ITr2EffectValue
    * @adapted Preserves the single JavaScript payload slot instead of the native typed union and returns success to existing callers.
    * @param {*} value Portable value payload.
    * @returns {boolean} Variable result.
+   * @carbon
    */
 
   SetValue(value)
@@ -111,6 +120,7 @@ export class TriVariable extends ITr2EffectValue
    * @adapted Adapts native typed output arguments to an optional array output or a direct JavaScript value return.
    * @param {ArrayLike|undefined} [out] Optional destination for array components.
    * @returns {*} Variable result.
+   * @carbon
    */
 
   GetValue(out = undefined)
@@ -134,6 +144,7 @@ export class TriVariable extends ITr2EffectValue
    *
    * @adapted Releases the single JavaScript payload and invalidates its type; native Clear separately releases resource fields and clears union storage.
    * @returns {void} No return value.
+   * @carbon
    */
 
   Invalidate()
@@ -149,6 +160,7 @@ export class TriVariable extends ITr2EffectValue
    *
    * @adapted Preserves the portable array/scalar/reference clearing rules instead of zeroing the native union and separate resource pointers.
    * @returns {void} No return value.
+   * @carbon
    */
 
   Clear()
@@ -246,7 +258,6 @@ export class TriVariable extends ITr2EffectValue
    * Custom: Carbon's resource creates its texture in DoPrepare; ours is made at
    * first bind (Tr2ImageIOHelpers.RealizeTexture), so only a resource realizes.
    *
-   * @cjs
    * @implemented
    * @param {object|null} [renderContext] Optional texture realization context.
    * @returns {object|null} The provider's texture.
@@ -283,6 +294,7 @@ export class TriVariable extends ITr2EffectValue
    *
    * @implemented
    * @returns {string}
+   * @carbon
    */
 
   GetTypeName()
@@ -296,6 +308,7 @@ export class TriVariable extends ITr2EffectValue
    *
    * @implemented
    * @returns {number}
+   * @carbon
    */
 
   GetTypeSize()
@@ -308,6 +321,7 @@ export class TriVariable extends ITr2EffectValue
    *
    * @implemented
    * @returns {number} Byte size for this variable's registered type.
+   * @carbon
    */
 
   GetValueSize()
@@ -391,6 +405,7 @@ export class TriVariable extends ITr2EffectValue
    * @param {ArrayLike} destination Constant destination.
    * @param {number} [size] Byte budget in the destination.
    * @returns {boolean} Whether anything was written.
+   * @carbon
    */
   CopyValueToEffect(_inputType, destination, size = Number.POSITIVE_INFINITY)
   {
@@ -435,6 +450,7 @@ export class TriVariable extends ITr2EffectValue
    * @adapted Uses the existing JavaScript lookup table and preserves its INVALID fallback for an unknown index.
    * @param {number} contentType Native content-type value.
    * @returns {string} Variable result.
+   * @carbon
    */
 
 
@@ -453,6 +469,7 @@ export class TriVariable extends ITr2EffectValue
    * @adapted Uses the existing JavaScript size table, including eight-byte reference slots and the zero fallback for an unknown index.
    * @param {number} contentType Native content-type value.
    * @returns {number} Variable result.
+   * @carbon
    */
 
 

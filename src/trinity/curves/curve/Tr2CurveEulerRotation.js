@@ -61,6 +61,7 @@ export class Tr2CurveEulerRotation extends ITriQuaternionFunction
    * @implemented
    * @param {number} time Source time in seconds.
    * @returns {void}
+   * @carbon
    */
 
   UpdateValue(time)
@@ -79,6 +80,7 @@ export class Tr2CurveEulerRotation extends ITriQuaternionFunction
    * @param {number} time Source time in seconds.
    * @param {Float32Array|number[]} out Caller-owned quaternion.
    * @returns {Float32Array|number[]} The same output buffer.
+   * @carbon
    */
 
   Update(time, out)
@@ -95,6 +97,7 @@ export class Tr2CurveEulerRotation extends ITriQuaternionFunction
    * @param {number} time Source time in seconds.
    * @param {Float32Array|number[]} out Caller-owned quaternion.
    * @returns {Float32Array|number[]} The same output buffer.
+   * @carbon
    */
   GetValueAt(time, out)
   {
@@ -108,6 +111,7 @@ export class Tr2CurveEulerRotation extends ITriQuaternionFunction
    * @param {number} _time Unused source time in seconds.
    * @param {Float32Array|number[]} out Caller-owned quaternion.
    * @returns {Float32Array|number[]} The unchanged output buffer.
+   * @carbon
    */
 
   GetValueDotAt(_time, out)
@@ -122,6 +126,7 @@ export class Tr2CurveEulerRotation extends ITriQuaternionFunction
    * @param {number} _time Unused source time in seconds.
    * @param {Float32Array|number[]} out Caller-owned quaternion.
    * @returns {Float32Array|number[]} The unchanged output buffer.
+   * @carbon
    */
 
   GetValueDoubleDotAt(_time, out)
@@ -134,6 +139,7 @@ export class Tr2CurveEulerRotation extends ITriQuaternionFunction
    *
    * @implemented
    * @returns {number} Duration in seconds.
+   * @carbon
    */
 
   Length()

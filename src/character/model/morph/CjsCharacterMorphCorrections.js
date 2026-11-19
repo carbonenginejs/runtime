@@ -9,7 +9,7 @@
  * sphere `center`/`inner`/`outer`, or `right`: `inner`/`outer` from the midline, the character's right being -x)
  * or `carry` (the mirrored mesh whose smoothed change a riding mesh takes). Base meshes, files and other morphs stay.
  *
- * Ours (no Carbon counterpart: Carbon bakes shipped morph data; `TriGrannyRes.SetMorphTargetOffsets` is our `@cjs`
+ * Ours (no Carbon counterpart: Carbon bakes shipped morph data; `TriGrannyRes.SetMorphTargetOffsets` is our
  * addition). A deliberate extension: Carbon applies shipped morph data as it is.
  */
 export class CjsCharacterMorphCorrections

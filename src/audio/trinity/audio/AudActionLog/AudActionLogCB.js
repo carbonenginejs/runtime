@@ -28,6 +28,7 @@ export class AudActionLogCB extends IAudActionLog
 
   _callback = null;
 
+  /** @carbon */
   _queue = [];
 
   /**
@@ -58,6 +59,7 @@ export class AudActionLogCB extends IAudActionLog
    * @param {number} eventID Event identifier.
    * @param {string} name Event name.
    * @returns {void}
+   * @carbon
    */
 
   LogPostEvent(emitterID, playID, eventID, name)
@@ -75,6 +77,7 @@ export class AudActionLogCB extends IAudActionLog
    * @param {number} playID Playing identifier.
    * @param {string} action Action name.
    * @returns {void}
+   * @carbon
    */
 
   LogExecuteActionOnPlayingID(emitterID, playID, action)
@@ -92,6 +95,7 @@ export class AudActionLogCB extends IAudActionLog
    * @param {string} group Switch group.
    * @param {string} state Selected state.
    * @returns {void}
+   * @carbon
    */
 
   LogSetSwitch(emitterID, group, state)
@@ -108,6 +112,7 @@ export class AudActionLogCB extends IAudActionLog
    * @param {string} group State group.
    * @param {string} state Selected state.
    * @returns {void}
+   * @carbon
    */
 
   LogSetState(group, state)
@@ -126,6 +131,7 @@ export class AudActionLogCB extends IAudActionLog
    * @param {number} value Parameter value.
    * @param {number} [playID=0] Playing identifier.
    * @returns {void}
+   * @carbon
    */
 
   LogSetRTPC(emitterID, name, value, playID = 0)
@@ -142,6 +148,7 @@ export class AudActionLogCB extends IAudActionLog
    *   (audio/src/AudActionLog.cpp:118-129). No callback leaves records queued.
    * @returns {void}
    * @throws {*} Propagates callback exceptions without removing the current record.
+   * @carbon
    */
 
   Flush()

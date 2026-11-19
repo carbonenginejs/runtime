@@ -10,10 +10,18 @@ import { CjsSchema, type, meta } from "#schema";
 export class TriGeometryResSkeletonData
 {
 
-  /** m_name (std::string) */
+  /**
+   * m_name (std::string)
+   *
+   * @carbon
+   */
   name = "";
 
-  /** m_joints (TrackableStdVector<TriGeometryResJointData>) */
+  /**
+   * m_joints (TrackableStdVector<TriGeometryResJointData>)
+   *
+   * @carbon
+   */
   joints = [];
 
   /**
@@ -22,6 +30,7 @@ export class TriGeometryResSkeletonData
    * names as a bones string array; the same method accepts that record form.
    *
    * @adapted
+   * @carbon
    */
   FindJoint(name)
   {

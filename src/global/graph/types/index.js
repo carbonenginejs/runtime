@@ -31,7 +31,6 @@ let handlers = null;
 
 /**
  * The one handler for a handler name in GRAPH_TYPES.
- * @cjs
  */
 export function getGraphHandler(name)
 {

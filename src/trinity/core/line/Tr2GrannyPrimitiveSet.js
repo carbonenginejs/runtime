@@ -56,22 +56,30 @@ export class Tr2GrannyPrimitiveSet extends Tr2PrimitiveSet
   @type.object.ref("TriGeometryRes")
   grannyRes = null;
 
+  /** @carbon */
   @type.float32Array
   _points = new Float32Array(0); // alloc: initially empty, owned variable-length geometry cache.
+  /** @carbon */
   @type.uint32Array
   _triangleIndices = new Uint32Array(0); // alloc: initially empty, owned variable-length geometry cache.
+  /** @carbon */
   @type.uint32Array
   _lineIndices = new Uint32Array(0); // alloc: initially empty, owned variable-length geometry cache.
+  /** @carbon */
   @type.uint32
   _primitiveCount = 0;
+  /** @carbon */
   @type.uint32
   _pickingPrimitiveCount = 0;
+  /** @carbon */
   @type.uint32
   _pickingIndexOffset = 0;
   @type.uint32
   _vertexDeclHandle = Tr2EffectStateManager.Unknown;
   _vertexBuffer = new Tr2BufferAL();
+  /** @carbon */
   _triangleIndexBuffer = new Tr2BufferAL();
+  /** @carbon */
   _lineIndexBuffer = new Tr2BufferAL();
   _destroyed = false;
 
@@ -83,6 +91,7 @@ export class Tr2GrannyPrimitiveSet extends Tr2PrimitiveSet
    * device objects (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
    *
    * @adapted Acquires the authored resource after reader population (cpp:38-44). Carbon prepares here (Tr2GrannyPrimitiveSet::Initialize); here nothing prepares during a build: the fi
+   * @carbon
    */
 
   Initialize()
@@ -95,6 +104,7 @@ export class Tr2GrannyPrimitiveSet extends Tr2PrimitiveSet
    * Resource replacement precedes the base's color notification (cpp:174-182).
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(names)
@@ -110,6 +120,7 @@ export class Tr2GrannyPrimitiveSet extends Tr2PrimitiveSet
    *   this implementation reads its decoded mesh channels rather than SDK handles.
    *   A pending nonempty replacement retains the old primitive buffers until it
    *   succeeds, as native does.
+   * @carbon
    */
 
   SetGrannyResource()
@@ -132,6 +143,7 @@ export class Tr2GrannyPrimitiveSet extends Tr2PrimitiveSet
    * Releases only the current resource's derived data (cpp:185-191).
    *
    * @implemented
+   * @carbon
    */
 
   ReleaseCachedData(resource)
@@ -141,8 +153,9 @@ export class Tr2GrannyPrimitiveSet extends Tr2PrimitiveSet
 
   /**
    * Lets go of an expired resource: what was built from it, then the reference.
-   * @cjs Carbon never expires a resource, so it has no such callback. resMan calls
-   *   this when the link expires, and GetBatchesImpl reacquires from grannyResPath.
+   *
+   * Carbon never expires a resource, so it has no such callback. resMan calls this when the link expires, and GetBatchesImpl reacquires from grannyResPath.
+   *
    * @param {TriGeometryRes} resource The expired resource.
    * @returns {void}
    */
@@ -183,6 +196,7 @@ export class Tr2GrannyPrimitiveSet extends Tr2PrimitiveSet
    * (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
    *
    * @adapted Rebuilds only a successfully prepared current resource (cpp:194-202). Prepares now, as Carbon does, rather than on first use: CreatePrimitive replaced the points and inde
+   * @carbon
    */
 
   RebuildCachedData(resource)
@@ -198,6 +212,7 @@ export class Tr2GrannyPrimitiveSet extends Tr2PrimitiveSet
    * Clears cached geometry and GPU storage, retaining the native last bound (cpp:205-212).
    *
    * @adapted Clears cached geometry and GPU storage, retaining the native last bound (cpp:205-212)
+   * @carbon
    */
 
   CleanUp()
@@ -213,6 +228,7 @@ export class Tr2GrannyPrimitiveSet extends Tr2PrimitiveSet
    * Keeps source-format provenance despite the common decoded payload shape (cpp:240-253).
    *
    * @implemented
+   * @carbon
    */
 
   CreatePrimitive()
@@ -226,6 +242,7 @@ export class Tr2GrannyPrimitiveSet extends Tr2PrimitiveSet
    * Decoded CPU channels replace native CMF streams; exact picking name is preserved.
    *
    * @adapted Decoded CPU channels replace native CMF streams; exact picking name is preserved
+   * @carbon
    */
 
   CreatePrimitiveFromCMF()
@@ -239,6 +256,7 @@ export class Tr2GrannyPrimitiveSet extends Tr2PrimitiveSet
    * including triangles outside material groups, as the native SDK does.
    *
    * @adapted Decoded CPU channels replace the Granny SDK; native picking-prefix matching is preserved. The shared projection retains the complete topology stream, including triangles
+   * @carbon
    */
 
   CreatePrimitiveFromGranny()
@@ -316,6 +334,7 @@ export class Tr2GrannyPrimitiveSet extends Tr2PrimitiveSet
    * is still released by the sweep (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
    *
    * @adapted Updates cached vertex colors, without reassigning the authored color field (cpp:519-526). Prepares now, as Carbon does, rather than on first use: preparing is the only pa
+   * @carbon
    */
 
   SetCurrentColor(color)
@@ -329,6 +348,7 @@ export class Tr2GrannyPrimitiveSet extends Tr2PrimitiveSet
    * Explicit destruction replaces native empty-handle assignment (cpp:47-53).
    *
    * @adapted Explicit destruction replaces native empty-handle assignment (cpp:47-53)
+   * @carbon
    */
 
   ReleaseResources()
@@ -343,6 +363,7 @@ export class Tr2GrannyPrimitiveSet extends Tr2PrimitiveSet
    * Creates and uploads native buffers through existing AL descriptions (cpp:54-133).
    *
    * @adapted Creates and uploads native buffers through existing AL descriptions (cpp:54-133)
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -391,6 +412,7 @@ export class Tr2GrannyPrimitiveSet extends Tr2PrimitiveSet
    * @param {object} perObjectData Owner per-object constants.
    * @param {Tr2Effect|null} effect Explicit effect override.
    * @param {number} reason Render pass reason.
+   * @carbon
    */
 
   GetBatchesImpl(accumulator, perObjectData, effect, reason)
@@ -420,6 +442,7 @@ export class Tr2GrannyPrimitiveSet extends Tr2PrimitiveSet
    * Native development resource description, returned instead of an output string.
    *
    * @adapted Native development resource description, returned instead of an output string
+   * @carbon
    */
 
   GetDescription()

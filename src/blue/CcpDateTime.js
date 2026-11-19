@@ -30,28 +30,60 @@ export class CcpDateTime
   // Carbon's struct has no initializers (CcpTime.h:25-35), so every member is
   // unset there; 0 is the neutral value.
 
-  /** Full year, e.g. 2026. Not offset from 1900, unlike the `tm` it is built from. Carbon leaves it unset. */
+  /**
+   * Full year, e.g. 2026. Not offset from 1900, unlike the `tm` it is built from. Carbon leaves it unset.
+   *
+   * @carbon
+   */
   year = 0;
 
-  /** 1-12. One-based, unlike `tm_mon`. Carbon leaves it unset. */
+  /**
+   * 1-12. One-based, unlike `tm_mon`. Carbon leaves it unset.
+   *
+   * @carbon
+   */
   month = 0;
 
-  /** 0-6, Sunday first. Output only - see the class note. Carbon leaves it unset. */
+  /**
+   * 0-6, Sunday first. Output only - see the class note. Carbon leaves it unset.
+   *
+   * @carbon
+   */
   dayOfWeek = 0;
 
-  /** 1-31. Carbon leaves it unset. */
+  /**
+   * 1-31. Carbon leaves it unset.
+   *
+   * @carbon
+   */
   day = 0;
 
-  /** 0-23. Carbon leaves it unset. */
+  /**
+   * 0-23. Carbon leaves it unset.
+   *
+   * @carbon
+   */
   hour = 0;
 
-  /** 0-59. Carbon leaves it unset. */
+  /**
+   * 0-59. Carbon leaves it unset.
+   *
+   * @carbon
+   */
   minute = 0;
 
-  /** 0-59. Carbon leaves it unset. */
+  /**
+   * 0-59. Carbon leaves it unset.
+   *
+   * @carbon
+   */
   second = 0;
 
-  /** 0-999. Carbon leaves it unset. */
+  /**
+   * 0-999. Carbon leaves it unset.
+   *
+   * @carbon
+   */
   milliseconds = 0;
 }
 

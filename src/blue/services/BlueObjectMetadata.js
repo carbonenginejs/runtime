@@ -28,6 +28,7 @@ export class BlueObjectMetadata extends IBlueObjectMetadata
    * register or unregister step exists here.
    *
    * @type {WeakMap<object, Object<string, string>>}
+   * @carbon
    */
   _metadata = new WeakMap();
 
@@ -37,6 +38,7 @@ export class BlueObjectMetadata extends IBlueObjectMetadata
    * @adapted
    * @param {object} owner The object.
    * @returns {Object<string, string>|null} The table, or null when it has none.
+   * @carbon
    */
   GetMetadata(owner)
   {

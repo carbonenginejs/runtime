@@ -668,7 +668,8 @@ export class CjsLibrary
   /**
    * Acquires a live DNA graph through SOF, or an object/resource through resMan.
    *
-   * @cjs Application routing belongs to the composition root; Blue only holds the services.
+   * Application routing belongs to the composition root; Blue only holds the services.
+   *
    * @adapted TEMPORARY: SOF emits values. Hydrate them here until the new type
    *   handlers replace CjsSchema.from, then direct SOF construction replaces the
    *   intermediate graph. Keep this bridge in one place; service values builds stay unchanged.

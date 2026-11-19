@@ -45,12 +45,16 @@ export class EveModularObjectModifier extends IRoot
     if (this._object) this.ApplyBounds();
   }
 
+  /** @carbon */
   _object = null;
 
+  /** @carbon */
   _data = null;
 
+  /** @carbon */
   _instancedMeshes = null;
 
+  /** @carbon */
   _sof = null;
 
   _objectLoader = null;
@@ -62,6 +66,7 @@ export class EveModularObjectModifier extends IRoot
    * Opens an edit session and creates persistent part data when absent.
    *
    * @adapted
+   * @carbon
    */
 
   Create(object, sof, objectLoader = null)
@@ -103,6 +108,7 @@ export class EveModularObjectModifier extends IRoot
    * Completes one serialized native hull edit after awaiting its SOF build.
    *
    * @adapted
+   * @carbon
    */
   async _AddHull(hullName, factionName, raceName, position, rotation, scale)
   {
@@ -164,6 +170,7 @@ export class EveModularObjectModifier extends IRoot
    * Completes one serialized child load before updating tags, records and bounds.
    *
    * @adapted
+   * @carbon
    */
   async _AddChild(resourcePath, position, rotation, scale)
   {
@@ -394,7 +401,11 @@ export class EveModularObjectModifier extends IRoot
     return part;
   }
 
-  /** Finds an unused nonzero tag across recorded parts and attached children. */
+  /**
+   * Finds an unused nonzero tag across recorded parts and attached children.
+   *
+   * @carbon
+   */
 
   _AllocatePartId()
   {
@@ -407,7 +418,11 @@ export class EveModularObjectModifier extends IRoot
     return id >>> 0;
   }
 
-  /** Refreshes the owning impact overlay after the locator graph changes. */
+  /**
+   * Refreshes the owning impact overlay after the locator graph changes.
+   *
+   * @carbon
+   */
 
   _UpdateImpactOverlayLocatorCount()
   {
@@ -416,6 +431,7 @@ export class EveModularObjectModifier extends IRoot
     this._object.impactOverlay.SetDamageLocatorCount(this._object.GetDamageLocatorCount());
   }
 
+  /** @carbon */
   static INVALID_PART_TAG = 0xffffffff;
 }
 

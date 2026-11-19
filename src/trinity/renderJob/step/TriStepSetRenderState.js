@@ -55,6 +55,8 @@ export class TriStepSetRenderState extends TriRenderStep
   /**
    * Sets the state selector and its value together, both coerced to unsigned
    * 32-bit.
+   *
+   * @carbon
    */
 
   SetStateAndValue(state, value)
@@ -68,6 +70,7 @@ export class TriStepSetRenderState extends TriRenderStep
    * real pipeline state.
    *
    * @implemented
+   * @carbon
    */
 
   Execute(_realTime, _simTime, renderContext)

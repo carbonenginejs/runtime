@@ -81,6 +81,7 @@ export class TriStepRenderObject extends TriRenderStep
   // ours reaches the allocator through the render context, so the map is built
   // on first Execute instead. Instance state, never serialized: the accumulators
   // are scratch that Execute fills and empties within the one call.
+  /** @carbon */
   _batches = null;
 
   /**
@@ -108,6 +109,7 @@ export class TriStepRenderObject extends TriRenderStep
    * (cpp:65-68), so the step holds no batches between frames.
    *
    * @implemented
+   * @carbon
    */
 
   Execute(_realTime, _simTime, renderContext)

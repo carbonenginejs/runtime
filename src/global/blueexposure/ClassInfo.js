@@ -103,7 +103,8 @@ export class ClassInfo
    * It is the factory of the class's first live registration, as the registry keeps the first of a name; null
    * while the class has none.
    *
-   * @cjs Carbon keeps it on the ClassRegistration that points at this record (BlueTypes.h:409-413); ours has one record per class.
+   * Carbon keeps it on the ClassRegistration that points at this record (BlueTypes.h:409-413); ours has one record per class.
+   *
    * @type {(() => (object|null))|null}
    */
   createFn = null;
@@ -111,7 +112,8 @@ export class ClassInfo
   /**
    * `ClassRegistration::mFlags`: `ClassRegistration::Flags` bits (DISABLE_PYTHON_CONSTRUCTION is 1).
    *
-   * @cjs Kept here for the reason `createFn` is.
+   * Kept here for the reason `createFn` is.
+   *
    * @type {number}
    */
   flags = 0;
@@ -119,7 +121,6 @@ export class ClassInfo
   /**
    * Ours: the keys of parent rows this class hides (`hideInherited`), which its RTTI leaves out. Carbon has no way to
    * hide an inherited member; our classes declare it where a subclass drops a base's member.
-   * @cjs
    * @implemented
    */
   hiddenInherited = new Set();
@@ -128,7 +129,6 @@ export class ClassInfo
    * Ours: the class this information describes. Carbon's `ClassInfo` is the
    * class's own static; here it is compiled from the class.
    *
-   * @cjs
    * @type {Function|null}
    */
   ctor = null;
@@ -137,7 +137,6 @@ export class ClassInfo
    * Whether an exposure definition has been supplied for this record.
    * Creating a record alone does not declare an exposure table.
    *
-   * @cjs
    * @type {boolean}
    */
   exposed = false;
@@ -145,21 +144,24 @@ export class ClassInfo
   /**
    * The class definition data, or null when only type identity or lifetime has been declared.
    *
-   * @cjs
    * @type {object|null}
    */
   declared = null;
 
   /**
    * Compiled traversal rows and operation caches, or null before compilation.
-   * @cjs JavaScript compiles typed member declarations for repeated traversal.
+   *
+   * JavaScript compiles typed member declarations for repeated traversal.
+   *
    * @type {object|null}
    */
   compiled = null;
 
   /**
    * Every native and declared base, transitively, as constructor identities. Rebuilt at definition.
-   * @cjs JavaScript has no multiple-inheritance RTTI; ClassInfo compiles the declared ancestry once.
+   *
+   * JavaScript has no multiple-inheritance RTTI; ClassInfo compiles the declared ancestry once.
+   *
    * @type {Function[]}
    */
   bases = [];
@@ -171,17 +173,18 @@ export class ClassInfo
    */
   interfaces = new Set();
 
-  /** Whether type closures have been compiled, including a type-only record with no member definition. @cjs */
+  /** Whether type closures have been compiled, including a type-only record with no member definition. */
   _typeCompiled = false;
 
-  /** The definition revision this record was last compiled at. @cjs */
+  /** The definition revision this record was last compiled at. */
   _compiledAt = -1;
 
   /**
    * Own ancestry and exposure facts supplied separately from values or lifetime. Null lets those definitions supply them.
    * A null interfaces list means no own table: use the native parent's table. An empty list is an own, empty table.
-   * @cjs Type identity can be declared independently of member and lifetime definitions.
-   * Interface constructor references retain dependencies before their own stable names register.
+   *
+   * Type identity can be declared independently of member and lifetime definitions. Interface constructor references retain dependencies before their own stable names register.
+   *
    * @type {{name: string|null, bases: Function[], interfaces: (string|Function)[]|null, chainTo: Function|string|null}|null}
    */
   _typeDeclaration = null;
@@ -190,7 +193,6 @@ export class ClassInfo
    * Ours: what ends an instance: the class's base list, its own `_Destructor` and its declared capabilities.
    * Null for a class with nothing to end.
    *
-   * @cjs
    * @type {{name: (string|null), bases: Array, destructor: (Function|null), capabilities: string[]}|null}
    */
   lifetime = null;
@@ -198,7 +200,6 @@ export class ClassInfo
   /**
    * Whether lifetime data was supplied separately from the class definition.
    *
-   * @cjs
    * @type {boolean}
    */
   lifetimeExplicit = false;
@@ -206,7 +207,6 @@ export class ClassInfo
   /**
    * Ours: the compiled teardown, built with `compiled`, or null for a class with no lifetime.
    *
-   * @cjs
    * @type {object|null}
    */
   teardown = null;
@@ -214,7 +214,6 @@ export class ClassInfo
   /**
    * Ours: each own row's declaration, for the record `meta` builds.
    *
-   * @cjs
    * @type {Map<import("./VarEntry.js").VarEntry, object>}
    */
   _declarations = new Map();
@@ -224,7 +223,8 @@ export class ClassInfo
    * the persisted rows by exposed name, found as `IRootReaderBase::FindEntry`
    * finds them (IRootReader.cpp:304-320). Null until a reader asks.
    *
-   * @cjs Carbon keeps no such table: FindEntry walks the chain on every lookup.
+   * Carbon keeps no such table: FindEntry walks the chain on every lookup.
+   *
    * @type {Map<string, import("./VarEntry.js").VarEntry>|null}
    */
   _entries = null;
@@ -233,7 +233,8 @@ export class ClassInfo
    * Ours, built with `_entries`: the persisted rows by name including our own (`meta.mapAttribute`), which a reader
    * finds only when its `allowedOrigins` include BLUE_IMPOSTER.
    *
-   * @cjs Carbon's table holds only its own rows.
+   * Carbon's table holds only its own rows.
+   *
    * @type {Map<string, import("./VarEntry.js").VarEntry>|null}
    */
   _entriesWithOurs = null;
@@ -241,7 +242,8 @@ export class ClassInfo
   /**
    * The persisted rows by exposed name.
    *
-   * @cjs The lazy face of `_entries`: built on the first ask after a compile.
+   * The lazy face of `_entries`: built on the first ask after a compile.
+   *
    * @returns {Map<string, import("./VarEntry.js").VarEntry>} The rows.
    */
   get entries()
@@ -253,7 +255,8 @@ export class ClassInfo
   /**
    * The persisted rows by exposed name, our own rows as well as Blue's.
    *
-   * @cjs The lazy face of `_entriesWithOurs`, built with `entries`.
+   * The lazy face of `_entriesWithOurs`, built with `entries`.
+   *
    * @returns {Map<string, import("./VarEntry.js").VarEntry>} The rows.
    */
   get entriesWithOurs()
@@ -265,7 +268,6 @@ export class ClassInfo
   /**
    * Ours: the declaration an own row was compiled from.
    *
-   * @cjs
    * @param {import("./VarEntry.js").VarEntry} row A row of `memberTable`.
    * @returns {object} The schema's member or property record.
    */
@@ -277,31 +279,31 @@ export class ClassInfo
   /**
    * The one store, a record per constructor. Registrations and consumers reference these same objects.
    *
-   * @cjs A Map allows compilation to iterate every stored record. It holds every class it is asked
-   *   about for the life of the process, so a class made at runtime is never collected; classes are module-level.
+   * A Map allows compilation to iterate every stored record. It holds every class it is asked about for the life of the process, so a class made at runtime is never collected; classes are module-level.
+   *
    * @type {Map<Function, ClassInfo>}
    */
   static _byType = new Map();
 
-  /** Named definitions share the constructor's record. @cjs */
+  /** Named definitions share the constructor's record. */
   static _byName = new Map();
 
-  /** Changes when compiled class information changes. @cjs */
+  /** Changes when compiled class information changes. */
   static _revision = 0;
 
-  /** Returns existing class data without creating a record. @cjs */
+  /** Returns existing class data without creating a record. */
   static getData(Constructor)
   {
     return (typeof Constructor === "string" ? this._byName.get(Constructor) : this._byType.get(Constructor)) ?? null;
   }
 
-  /** Whether the constructor has a class record. @cjs */
+  /** Whether the constructor has a class record. */
   static hasData(Constructor)
   {
     return this.getData(Constructor) !== null;
   }
 
-  /** Assigns declarations to an existing record without changing its identity. @cjs */
+  /** Assigns declarations to an existing record without changing its identity. */
   static setData(type, data)
   {
     const info = this.getData(type);
@@ -319,7 +321,9 @@ export class ClassInfo
 
   /**
    * Returns the record compiled against the current definitions, compiling it if a definition changed since.
-   * @cjs Each record compiles from declarations alone, so one record is rebuilt without its neighbours.
+   *
+   * Each record compiles from declarations alone, so one record is rebuilt without its neighbours.
+   *
    * @param {ClassInfo} info The record.
    * @returns {ClassInfo} The record.
    */
@@ -331,7 +335,9 @@ export class ClassInfo
 
   /**
    * Compiles stored rows and type relationships without constructing instances.
-   * @cjs Carbon's static tables need no JavaScript traversal compilation.
+   *
+   * Carbon's static tables need no JavaScript traversal compilation.
+   *
    * @returns {void}
    */
   static compile()
@@ -345,7 +351,7 @@ export class ClassInfo
     }
   }
 
-  /** Rebuilds traversal and type tables for the supplied records. @cjs */
+  /** Rebuilds traversal and type tables for the supplied records. */
   static _compileRecords(records)
   {
     const built = [];
@@ -369,7 +375,8 @@ export class ClassInfo
    * exposed as Blue is (a `meta.*` row): values carry it beside BLUE, Blue's files do not. CJS is a typed member
    * with no row, which only our own walks enter. A class has no origin of its own.
    *
-   * @cjs Carbon has one origin, itself.
+   * Carbon has one origin, itself.
+   *
    * @enum {string}
    */
   static Origin = Object.freeze({ BLUE: "BLUE", BLUE_IMPOSTER: "BLUE_IMPOSTER", CJS: "CJS" });
@@ -378,7 +385,8 @@ export class ClassInfo
    * Ours: the default `allowedOrigins` of Blue's readers, writers and walk, Carbon's rows only.
    * Shared and never written.
    *
-   * @cjs Carbon has one origin.
+   * Carbon has one origin.
+   *
    * @type {string[]}
    */
   static blueOrigins = [ ClassInfo.Origin.BLUE ];
@@ -387,7 +395,8 @@ export class ClassInfo
    * `allowedOrigins` that include our exposed rows (BLUE_IMPOSTER) for value operations. A
    * reader or writer given them reads or writes a file our tools wrote. Shared and never written.
    *
-   * @cjs Carbon has one origin.
+   * Carbon has one origin.
+   *
    * @type {string[]}
    */
   static valuesOrigins = [ ClassInfo.Origin.BLUE, ClassInfo.Origin.BLUE_IMPOSTER ];
@@ -396,7 +405,8 @@ export class ClassInfo
    * Ours: `allowedOrigins` that take every typed member, exposed or not, for a walk of ours (GetResources, the
    * audio walks). Shared and never written.
    *
-   * @cjs Carbon has one origin.
+   * Carbon has one origin.
+   *
    * @type {string[]}
    */
   static typedOrigins = [ ClassInfo.Origin.BLUE, ClassInfo.Origin.BLUE_IMPOSTER, ClassInfo.Origin.CJS ];
@@ -404,7 +414,8 @@ export class ClassInfo
   /**
    * Ours: whether `allowedOrigins` take our exposed rows (BLUE_IMPOSTER) as well as Carbon's.
    *
-   * @cjs An operation picks its rows by origin; Carbon has one.
+   * An operation picks its rows by origin; Carbon has one.
+   *
    * @param {string[]} allowedOrigins The origins an operation allows, of ClassInfo.Origin.
    * @returns {boolean} True when they include BLUE_IMPOSTER.
    * @throws {TypeError} When allowedOrigins is not an array.
@@ -418,7 +429,8 @@ export class ClassInfo
   /**
    * Ours: whether `allowedOrigins` take typed members with no exposure (CJS), which only a walk of ours enters.
    *
-   * @cjs An operation picks its rows by origin; Carbon has one.
+   * An operation picks its rows by origin; Carbon has one.
+   *
    * @param {string[]} allowedOrigins The origins an operation allows, of ClassInfo.Origin.
    * @returns {boolean} True when they include CJS.
    * @throws {TypeError} When allowedOrigins is not an array.
@@ -452,7 +464,9 @@ export class ClassInfo
 
 /**
    * Builds every native and declared base, once, without reading previously compiled closures.
-   * @cjs JavaScript has no C++ multiple-inheritance RTTI; constructor identities stand for its base types.
+ *
+ * JavaScript has no C++ multiple-inheritance RTTI; constructor identities stand for its base types.
+ *
    * @param {ClassInfo} info The class whose bases are built.
    * @returns {Function[]} Every base, with native ancestry visited first. Lifetime order stays separate.
    */
@@ -527,7 +541,7 @@ export class ClassInfo
     return interfaces;
   }
 
-/** Returns the declared exposure chain, rejecting unresolved names and cycles. @cjs */
+/** Returns the declared exposure chain, rejecting unresolved names and cycles. */
   static _GetExposureChain(info)
   {
     const chain = [];
@@ -599,7 +613,7 @@ export class ClassInfo
     ci._entriesWithOurs = entriesWithOurs;
   }
 
-  /** Compiles declared destructor order without constructing instances. @cjs */
+  /** Compiles declared destructor order without constructing instances. */
   static _compileTeardown(info)
   {
     const seen = new Set(), active = new Set(), destructors = [];

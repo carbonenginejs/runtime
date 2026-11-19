@@ -13,34 +13,66 @@ import { Tr2ConstantBufferAL } from "../../../trinityal/Tr2ConstantBufferAL/inde
 export class Tr2MaterialStageInput
 {
 
-  /** m_constantBufferDirty (bool) */
+  /**
+   * m_constantBufferDirty (bool)
+   *
+   * @carbon
+   */
   @type.boolean
   constantBufferDirty = false;
 
-  /** m_sharedBufferKey (Tr2SharedConstantBuffers::Key) */
+  /**
+   * m_sharedBufferKey (Tr2SharedConstantBuffers::Key)
+   *
+   * @carbon
+   */
   @type.rawStruct("Tr2SharedConstantBuffers::Key")
   sharedBufferKey = null;
 
-  /** m_shaderParameters (Tr2EffectParamVector) */
+  /**
+   * m_shaderParameters (Tr2EffectParamVector)
+   *
+   * @carbon
+   */
   @type.object.embed.array("Tr2EffectParam")
   shaderParameters = [];
 
-  /** m_shaderParametersWithNotification (Tr2EffectParamVector) */
+  /**
+   * m_shaderParametersWithNotification (Tr2EffectParamVector)
+   *
+   * @carbon
+   */
   @type.object.embed.array("Tr2EffectParam")
   shaderParametersWithNotification = [];
 
-  /** m_textures (Tr2EffectParamVector) */
+  /**
+   * m_textures (Tr2EffectParamVector)
+   *
+   * @carbon
+   */
   @type.object.embed.array("Tr2EffectParam")
   textures = [];
 
-  /** m_uavs (Tr2EffectParamVector) */
+  /**
+   * m_uavs (Tr2EffectParamVector)
+   *
+   * @carbon
+   */
   @type.object.embed.array("Tr2EffectParam")
   uavs = [];
 
-  /** m_constantBuffer (Tr2ConstantBufferAL, Shader/Tr2Material.h:98), by value; invalid until the first apply creates it. */
+  /**
+   * m_constantBuffer (Tr2ConstantBufferAL, Shader/Tr2Material.h:98), by value; invalid until the first apply creates it.
+   *
+   * @carbon
+   */
   constantBuffer = new Tr2ConstantBufferAL();
 
-  /** m_constantMirror (CcpMallocBuffer) */
+  /**
+   * m_constantMirror (CcpMallocBuffer)
+   *
+   * @carbon
+   */
   @type.uint8Array
   constantMirror = null;
 
@@ -65,6 +97,7 @@ export class Tr2MaterialStageInput
    *
    * @adapted
    * @param size requested mirror size in bytes
+   * @carbon
    */
   AllocateConstants(size = 0)
   {
@@ -79,6 +112,7 @@ export class Tr2MaterialStageInput
    *
    * @adapted
    * @param size byte count to copy, defaulting to the contents' own byte length
+   * @carbon
    */
   GetSharedConstantBuffer(contents, size = contents?.byteLength ?? contents?.length ?? 0)
   {

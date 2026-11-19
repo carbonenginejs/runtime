@@ -14,13 +14,16 @@ export class ITr2MultiPassScene extends IRoot
    * @param {number} _pass Native PassType value.
    * @param {Tr2RenderContext} _renderContext Active render context.
    * @returns {number} Native RenderPassResult value.
+   * @carbon
    */
   @meta.abstract
   RenderPass(_pass, _renderContext)
   {
   }
 
+  /** @carbon */
   static PassType = PassType;
+  /** @carbon */
   static RenderPassResult = RenderPassResult;
 }
 

@@ -106,12 +106,15 @@ export class EveChildBehaviorSystem extends EveChildTransform
   display = true;
 
   // System-wide flattened tunnel registry with reassigned IDs (Carbon m_tunnels).
+  /** @carbon */
   _tunnels = [];
 
   // Base-instance offsets per group (Carbon m_startInstanceValues).
+  /** @carbon */
   _startInstanceValues = [];
 
   // Carbon m_hasUpdated: until an update ran, the object cannot be rendered.
+  /** @carbon */
   _hasUpdated = false;
 
   /** m_vsData / m_psData - this system PERSISTENT per-object record pair. */
@@ -122,15 +125,22 @@ export class EveChildBehaviorSystem extends EveChildTransform
 
   // Carbon m_behaviorGroupLoaded/m_behaviorGroupLoadedForTunnel: one-shot
   // wiring flags for the callback pass-ins.
+  /** @carbon */
   _behaviorGroupLoaded = false;
 
+  /** @carbon */
   _behaviorGroupLoadedForTunnel = false;
 
-  /** Carbon instance streams: six float4 rows per ship, three per booster. */
+  /**
+   * Carbon instance streams: six float4 rows per ship, three per booster.
+   *
+   * @carbon
+   */
   _shipInstanceBuffer = new Tr2BufferAL();
 
   _boosterInstanceBuffer = new Tr2BufferAL();
 
+  /** @carbon */
   _shipStride = 96;
 
   _boosterStride = 48;
@@ -174,6 +184,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    *
    * @adapted idle release destroys buffers retained by Carbon, freeing strongly
    *   registered AL storage without deterministic member destruction.
+   * @carbon
    */
 
   ReleaseResources()
@@ -186,6 +197,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * Replaces the two native AL values, then allocates their current count.
    *
    * @adapted
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -202,6 +214,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * Carbon declaration: EveChildBehaviorSystem::OnListModified (trinity/trinity/Eve/SpaceObject/Children/EveChildBehaviorSystem.h:60).
    *
    * @implemented
+   * @carbon
    */
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
@@ -245,6 +258,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * Carbon EveChildBehaviorSystem::Initialize (cpp:67-77).
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -263,6 +277,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * Carbon EveChildBehaviorSystem::OnModified (cpp:79-86): a display change re-registers the components.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(value = null)
@@ -281,6 +296,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * UpdateSyncronous, matching Carbon's deferred-initialization comment.
    *
    * @implemented
+   * @carbon
    */
 
   PassInVertexesToBehaviorGroups()
@@ -298,6 +314,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * (Carbon PassInTunnelFunctionsToBehaviorGroups, cpp:246-254).
    *
    * @implemented
+   * @carbon
    */
 
   PassInTunnelFunctionsToBehaviorGroups()
@@ -317,6 +334,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * @implemented
    * @param {Object} updateContext - frame context (EveUpdateContext)
    * @param {Object} params - EveChildUpdateParams
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, params)
@@ -353,6 +371,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * @adapted
    * @param {Object} updateContext - frame context (EveUpdateContext)
    * @param {Object} params - EveChildUpdateParams (localToWorldTransform)
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext, params)
@@ -414,6 +433,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * Carbon EveChildBehaviorSystem::UpdateVisibility (cpp:655-666).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, _parentTransform = null, _parentLod = null)
@@ -434,6 +454,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * renderables (Carbon GetRenderables). Mapping remains on the render thread.
    *
    * @adapted Waits for device-tick preparation before publishing or mapping streams.
+   * @carbon
    */
 
   GetRenderables(renderables)
@@ -475,6 +496,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * Carbon's body is empty (EveChildBehaviorSystem.cpp:664-666): the argument is left as it was.
    *
    * @adapted
+   * @carbon
    */
 
   GetLocalToWorldTransform(_transform = null)
@@ -494,6 +516,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * Forwards to the base transform setup (cpp:623-626).
    *
    * @implemented
+   * @carbon
    */
 
   Setup(scale = null, rotation = null, translation = null, lowestLodVisible = null)
@@ -507,6 +530,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    *
    * @adapted Carbon multiple-inherits EveEntity per concrete child; here it is the child root's base, so the class
    *   inherits GetComponentRegistry. Without a registry nothing registers.
+   * @carbon
    */
 
   RegisterComponents()
@@ -531,6 +555,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * Carbon EveChildBehaviorSystem::UnRegisterComponents (cpp:702-711).
    *
    * @adapted as RegisterComponents, the registry comes from the inherited EveEntity base.
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -550,6 +575,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * Carbon EveChildBehaviorSystem::RegisterWithQuadRenderer (cpp:713-719).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -564,6 +590,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * Carbon EveChildBehaviorSystem::AddQuadsToQuadRenderer (cpp:721-732).
    *
    * @implemented
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(frustum, quadRenderer)
@@ -583,6 +610,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * Carbon EveChildBehaviorSystem::GetWorldTransform (cpp:734-737).
    *
    * @implemented
+   * @carbon
    */
 
   GetWorldTransform()
@@ -598,6 +626,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * @adapted the count is always kept; the streams are reallocated only for a
    *   prepared system, and otherwise by _OnPrepareResources, so a build allocates
    *   nothing (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * @carbon
    */
 
   ChangeBufferInstanceCount()
@@ -612,8 +641,8 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * The allocation half of Carbon ChangeBufferInstanceCount: the ship and booster
    * streams for `instanceCount`.
    *
-   * @cjs Split out so ChangeBufferInstanceCount allocates only for a prepared
-   *   system and _OnPrepareResources allocates while preparing.
+   * Split out so ChangeBufferInstanceCount allocates only for a prepared system and _OnPrepareResources allocates while preparing.
+   *
    * @returns {void}
    */
   _CreateInstanceBuffers()
@@ -635,6 +664,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -654,6 +684,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
 
   RenderDebugInfo(renderer)
@@ -676,6 +707,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * Carbon EveChildBehaviorSystem::GetTunnels (cpp:498-501).
    *
    * @implemented
+   * @carbon
    */
 
   GetTunnels()
@@ -687,6 +719,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * Carbon EveChildBehaviorSystem::GetSplineTunnels (cpp:503-506).
    *
    * @implemented
+   * @carbon
    */
 
   GetSplineTunnels()
@@ -701,6 +734,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    *
    * @adapted Carbon copies each SplineTunnel by value into m_tunnels; here the tunnel records are shared, so the
    *   reassigned IDs stay visible to their groups.
+   * @carbon
    */
 
   UpdateTunnelRegistry()
@@ -734,6 +768,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    *
    * @notImplemented
    * @returns {boolean}
+   * @carbon
    */
   IsInstanceDataReady()
   {
@@ -744,6 +779,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * Carbon EveChildBehaviorSystem::GetInstanceBufferCount (cpp:206-209).
    *
    * @implemented
+   * @carbon
    */
 
   GetInstanceBufferCount()
@@ -764,6 +800,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * @notImplemented
    * @param {number} _bufferIndex The instance buffer.
    * @returns {number}
+   * @carbon
    */
   GetInstanceBufferVertexDeclaration(_bufferIndex)
   {
@@ -774,6 +811,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * Carbon EveChildBehaviorSystem::GetInstanceBufferVertexCount (cpp:221-229).
    *
    * @implemented
+   * @carbon
    */
 
   GetInstanceBufferVertexCount(_bufferIndex = 0)
@@ -790,6 +828,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * Carbon EveChildBehaviorSystem::GetInstanceBufferBoundingBox (cpp:673-676).
    *
    * @implemented
+   * @carbon
    */
 
   GetInstanceBufferBoundingBox(_bufferIndex, _minBounds, _maxBounds)
@@ -801,6 +840,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * Carbon EveChildBehaviorSystem::HasTransparentBatches (cpp:424-441).
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -823,6 +863,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * No transparency, no sorting (cpp:447-450).
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -834,6 +875,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * Carbon GetBatches: hide unready systems and mesh groups fully at sprite LOD.
    *
    * @implemented
+   * @carbon
    */
 
   GetBatches(batches, batchType, perObjectData, _reason = 0)
@@ -853,6 +895,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    *
    * @adapted realize cold geometry through Trinity's existing allocation seam
    *   before binding; a deferred geometry descriptor would overwrite instancing.
+   * @carbon
    */
 
   GetGroupBatches(batches, batchType, perObjectData, mesh, group)
@@ -892,6 +935,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * Carbon GetGroupBoosterBatches submits boosters only to the additive pass.
    *
    * @implemented
+   * @carbon
    */
 
   GetGroupBoosterBatches(batches, batchType, perObjectData, group)
@@ -910,6 +954,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * over this system PERSISTENT record pair.
    *
    * @implemented
+   * @carbon
    */
 
   GetPerObjectData(_accumulator = null)
@@ -930,6 +975,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
   /**
    * Advances every behaviour group's agents by one step (Carbon cpp:287-293).
    * @param {Number} dt - elapsed seconds
+   * @carbon
    */
 
   _UpdateAgents(dt)
@@ -946,6 +992,7 @@ export class EveChildBehaviorSystem extends EveChildTransform
    * blocks preserve the native scope-exit unmaps, including packing failures.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateBuffer(renderContext)

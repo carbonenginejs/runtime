@@ -76,22 +76,46 @@ export class Tr2DepthStencil extends IRoot
   @type.enum("trinity.Tr2RenderContextEnum.DepthStencilFormat")
   format = 7;
 
-  /** m_depthStencil (Tr2TextureAL), the one resource this class exists to hold. */
+  /**
+   * m_depthStencil (Tr2TextureAL), the one resource this class exists to hold.
+   *
+   * @carbon
+   */
   _depthStencil = null;
 
-  /** m_msaa (Tr2MsaaDesc), retained so OnPrepareResources can rebuild. */
+  /**
+   * m_msaa (Tr2MsaaDesc), retained so OnPrepareResources can rebuild.
+   *
+   * @carbon
+   */
   _msaa = null;
 
-  /** m_flags (Tr2RenderContextEnum::ExFlag), retained for the same reason. */
+  /**
+   * m_flags (Tr2RenderContextEnum::ExFlag), retained for the same reason.
+   *
+   * @carbon
+   */
   _flags = ExFlag.EX_NONE;
 
-  /** m_width (uint32_t), retained so OnPrepareResources can rebuild; 0 when there is nothing to rebuild. */
+  /**
+   * m_width (uint32_t), retained so OnPrepareResources can rebuild; 0 when there is nothing to rebuild.
+   *
+   * @carbon
+   */
   _width = 0;
 
-  /** m_height (uint32_t), retained for the same reason. */
+  /**
+   * m_height (uint32_t), retained for the same reason.
+   *
+   * @carbon
+   */
   _height = 0;
 
-  /** m_onTextureChange (OnTextureChangeEvent) */
+  /**
+   * m_onTextureChange (OnTextureChangeEvent)
+   *
+   * @carbon
+   */
   _onTextureChange = new Tr2Event();
 
   /**
@@ -158,6 +182,7 @@ export class Tr2DepthStencil extends IRoot
    *
    * @adapted Sampling renews device residency (through GetDepthStencil); Carbon keeps the surface until destruction.
    * @returns {object|null} The `Tr2TextureAL`, or null when it is not readable.
+   * @carbon
    */
 
   GetTexture()
@@ -197,6 +222,7 @@ export class Tr2DepthStencil extends IRoot
    *
    * @implemented
    * @returns {Tr2Event} m_onTextureChange.
+   * @carbon
    */
 
   OnTextureChange()
@@ -208,6 +234,7 @@ export class Tr2DepthStencil extends IRoot
    * Carbon `IsValid` (`cpp:95-98`): whether the texture exists.
    *
    * @implemented
+   * @carbon
    */
 
   IsValid()
@@ -219,6 +246,7 @@ export class Tr2DepthStencil extends IRoot
    * Carbon `IsReadable` (`cpp:90-93`): whether the surface carries SHADER_RESOURCE.
    *
    * @implemented
+   * @carbon
    */
 
   IsReadable()
@@ -235,6 +263,7 @@ export class Tr2DepthStencil extends IRoot
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   Destroy()
@@ -255,6 +284,7 @@ export class Tr2DepthStencil extends IRoot
    *
    * @adapted Explicit Destroy replaces assigning an empty Tr2TextureAL over the owned value.
    * @param {number} storage TriStorageFlags being released.
+   * @carbon
    */
   ReleaseResources(storage)
   {
@@ -273,6 +303,7 @@ export class Tr2DepthStencil extends IRoot
    *
    * @implemented
    * @returns {boolean} Always true, as Carbon's.
+   * @carbon
    */
   _OnPrepareResources()
   {
@@ -305,6 +336,7 @@ export class Tr2DepthStencil extends IRoot
    * Carbon `GetWidth` (`cpp:141-144`), read off the texture.
    *
    * @implemented
+   * @carbon
    */
 
   GetWidth()
@@ -316,6 +348,7 @@ export class Tr2DepthStencil extends IRoot
    * Carbon `GetHeight` (`cpp:147-150`), read off the texture.
    *
    * @implemented
+   * @carbon
    */
 
   GetHeight()
@@ -327,6 +360,7 @@ export class Tr2DepthStencil extends IRoot
    * Carbon `GetMsaaSamples` (`cpp:153-156`).
    *
    * @implemented
+   * @carbon
    */
 
   GetMsaaSamples()
@@ -338,6 +372,7 @@ export class Tr2DepthStencil extends IRoot
    * Carbon `GetMsaaQuality` (`cpp:159-162`).
    *
    * @implemented
+   * @carbon
    */
 
   GetMsaaQuality()
@@ -349,6 +384,7 @@ export class Tr2DepthStencil extends IRoot
    * Carbon `GetMipCount` (`cpp:164-167`) returns a literal 1.
    *
    * @implemented
+   * @carbon
    */
 
   GetMipCount()
@@ -360,6 +396,7 @@ export class Tr2DepthStencil extends IRoot
    * Carbon `GetFormat` (`cpp:170-173`), the format asked for rather than the texture's.
    *
    * @implemented
+   * @carbon
    */
 
   GetFormat()
@@ -371,6 +408,7 @@ export class Tr2DepthStencil extends IRoot
    * Carbon `SetName` (`cpp:20-24`), which names the texture too.
    *
    * @implemented
+   * @carbon
    */
 
   SetName(name)
@@ -383,6 +421,7 @@ export class Tr2DepthStencil extends IRoot
    * Carbon `GetName` (`cpp:26-29`).
    *
    * @implemented
+   * @carbon
    */
 
   GetName()

@@ -144,6 +144,7 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
     return this.destinationType === DestinationType.OWNER || this._resolvedDestination !== null;
   }
 
+  /** @carbon */
   _controller = null;
 
   _resolvedDestination = null;
@@ -153,6 +154,7 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    *
    * @adapted preserves the flattened JavaScript destination/cache adapter
    *   instead of Carbon's embedded Tr2BindingPoint.
+   * @carbon
    */
 
   Link(controller)
@@ -168,6 +170,7 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    * Clears the resolved destination.
    *
    * @implemented
+   * @carbon
    */
 
   Unlink()
@@ -184,6 +187,7 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    *   AddAnimationLayerWithTrackMask are not implemented by the shared JS domain.
    *   Native Start only rebinds delayed destinations; this adapter retains lazy
    *   resolution and optional linked-controller invocation.
+   * @carbon
    */
 
   Start(controller = this._controller)
@@ -223,6 +227,7 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    *   lazy destination resolution and optional linked-controller invocation.
    *   Native Stop observes the already-bound child and does not rebind it. A
    *   returned animation layer supplies its required ClearAnimations/EndAnimation.
+   * @carbon
    */
 
   Stop(controller = this._controller)
@@ -273,6 +278,7 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    * Relinks after authored destination changes.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -291,6 +297,7 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    *
    * @adapted stores the JavaScript resolved object instead of the native embedded
    *   binding. OWNER also retains this adapter's resolution rather than unlinking.
+   * @carbon
    */
 
   LinkDestination(controller = this._controller)
@@ -324,6 +331,7 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    * Reports whether a nonempty binding path defers destination resolution.
    *
    * @implemented
+   * @carbon
    */
 
   HasDelayedBinding()
@@ -337,6 +345,7 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
    *
    * @adapted the legacy method may resolve the child; the native READ property
    *   above observes only the cached destination and never triggers binding.
+   * @carbon
    */
 
   IsBindingValid()
@@ -381,18 +390,21 @@ export class Tr2ActionPlayMeshAnimation extends ITr2ControllerAction
   /**
    * Numeric OWNER/CHILD choices exposed for destination selection.
    * @type {Object<string, number>}
+   * @carbon
    */
   static DestinationType = DestinationType;
 
   /**
    * Numeric PLAY/ENQUEUE_PLAY choices exposed for playback selection.
    * @type {Object<string, number>}
+   * @carbon
    */
   static PlayAction = PlayAction;
 
   /**
    * Numeric STOP/ENQUEUE_STOP/NONE choices exposed for stopping behavior.
    * @type {Object<string, number>}
+   * @carbon
    */
   static StopAction = StopAction;
 

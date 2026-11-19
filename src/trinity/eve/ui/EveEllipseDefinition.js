@@ -27,6 +27,7 @@ import { vec3 } from "#math/vec3";
 })
 export class EveEllipseDefinition extends IRoot
 {
+  /** @carbon */
   _dirtyFlag = null;
 
 
@@ -52,6 +53,8 @@ export class EveEllipseDefinition extends IRoot
   /**
    * Invokes the bound dirty callback so the owning set regenerates its geometry
    * after any authored field changes.
+   *
+   * @carbon
    */
 
   OnModified(_value = null)
@@ -63,6 +66,8 @@ export class EveEllipseDefinition extends IRoot
   /**
    * Installs the callback invoked whenever this definition is modified; pass
    * null to unbind, and anything that is neither a function nor null throws.
+   *
+   * @carbon
    */
 
   SetDirtyFlag(dirtyFlag)

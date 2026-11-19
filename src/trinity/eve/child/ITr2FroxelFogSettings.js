@@ -19,6 +19,7 @@ export class ITr2FroxelFogSettings extends EveChildTransform
    * Returns the provider's stable FroxelFogSettings value record.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetFroxelFogSettings()

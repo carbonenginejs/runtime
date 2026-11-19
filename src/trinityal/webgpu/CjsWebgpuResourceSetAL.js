@@ -135,7 +135,6 @@ export class CjsWebgpuResourceSetAL
   /**
    * One slot's resource, or the dummy Metal would put there.
    *
-   * @cjs
    * @adapted Resolves dense native records to WebGPU views and buffers; a pending resource
    *   or empty slot uses the context dummy, following Metal.
    */

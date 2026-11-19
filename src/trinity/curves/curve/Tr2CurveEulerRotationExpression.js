@@ -180,18 +180,21 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
   /**
    * Divisor applied before expression evaluation and implicit-time input sampling.
    * @type {number}
+   * @carbon
    */
   timeScale = 1;
 
   /**
    * Random draws delegate to the matching generator in global/math/random.js.
    * @type {number}
+   * @carbon
    */
   randomConstant = carbonRandom.triFloatRandom01();
 
   /**
    * Compiled JavaScript expression programs for yaw, pitch and roll; null means no program.
    * @type {Array<CjsControllerExpressionProgram|null>}
+   * @carbon
    */
   _programs = [null, null, null];
 
@@ -213,6 +216,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    *
    * @adapted
    * @returns {boolean} True.
+   * @carbon
    */
 
   Initialize()
@@ -235,6 +239,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * @implemented
    * @param {number} time Time in seconds.
    * @returns {void}
+   * @carbon
    */
 
   UpdateValue(time)
@@ -249,6 +254,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
 
   Update(time, out)
@@ -264,6 +270,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   GetValueAt(time, out)
   {
@@ -293,6 +300,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * @param {number} _time Unused time.
    * @param {Float32Array} out Destination.
    * @returns {Float32Array} Unchanged destination.
+   * @carbon
    */
 
   GetValueDotAt(_time, out)
@@ -307,6 +315,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * @param {number} _time Unused time.
    * @param {Float32Array} out Destination.
    * @returns {Float32Array} Unchanged destination.
+   * @carbon
    */
 
   GetValueDoubleDotAt(_time, out)
@@ -318,6 +327,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * Reads one stored component expression. @param {number} index Component index. @returns {string} Source.
    *
    * @implemented
+   * @carbon
    */
 
   GetExpression(index)
@@ -333,6 +343,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * @param {number} index Component index.
    * @param {string} expression Source text.
    * @returns {void}
+   * @carbon
    */
 
   SetExpression(index, expression)
@@ -354,6 +365,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * Gets the stored yaw expression text. @returns {string} Source text.
    *
    * @implemented
+   * @carbon
    */
 
   GetExpressionYaw()
@@ -365,6 +377,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * Gets the stored pitch expression text. @returns {string} Source text.
    *
    * @implemented
+   * @carbon
    */
 
   GetExpressionPitch()
@@ -376,6 +389,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * Gets the stored roll expression text. @returns {string} Source text.
    *
    * @implemented
+   * @carbon
    */
 
   GetExpressionRoll()
@@ -389,6 +403,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * @adapted
    * @param {string} expression Source text.
    * @returns {void}
+   * @carbon
    */
 
   SetExpressionYaw(expression)
@@ -402,6 +417,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * @adapted
    * @param {string} expression Source text.
    * @returns {void}
+   * @carbon
    */
 
   SetExpressionPitch(expression)
@@ -415,6 +431,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * @adapted
    * @param {string} expression Source text.
    * @returns {void}
+   * @carbon
    */
 
   SetExpressionRoll(expression)
@@ -429,6 +446,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * @implemented
    * @param {number} index Input index.
    * @returns {number}
+   * @carbon
    */
 
   GetInputValue(index)
@@ -443,6 +461,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * @param {number} index Input index.
    * @param {number} time Sample time.
    * @returns {number}
+   * @carbon
    */
   GetInputValue__Time(index, time)
   {
@@ -457,6 +476,7 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    *
    * @adapted
    * @returns {number} Cached random constant.
+   * @carbon
    */
 
   GetRandomConstant()

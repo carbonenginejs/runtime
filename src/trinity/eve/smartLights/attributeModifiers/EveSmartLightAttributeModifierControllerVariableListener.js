@@ -60,6 +60,7 @@ export class EveSmartLightAttributeModifierControllerVariableListener extends Ev
    * (EveSmartLightAttributeModifierControllerVariableListener.cpp:15-21).
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -76,6 +77,7 @@ export class EveSmartLightAttributeModifierControllerVariableListener extends Ev
    * (EveSmartLightAttributeModifierControllerVariableListener.cpp:23-39).
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -91,6 +93,7 @@ export class EveSmartLightAttributeModifierControllerVariableListener extends Ev
    * (EveSmartLightAttributeModifierControllerVariableListener.cpp:41-60).
    *
    * @implemented
+   * @carbon
    */
 
   SetControllerVariable(name, value)

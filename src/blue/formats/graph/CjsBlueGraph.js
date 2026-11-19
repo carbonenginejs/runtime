@@ -3,7 +3,7 @@ import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { defineGraphClass } from "../../schema/compileClassInfo.js";
 import { BeObjectMetadata } from "../../services/BlueObjectMetadata.js";
 
-/** Compatibility metadata setup and explicit graph publication for existing callers. @cjs */
+/** Compatibility metadata setup and explicit graph publication for existing callers. */
 export class CjsBlueGraph
 {
   /** Installs the existing Blue metadata store. @returns {void} */

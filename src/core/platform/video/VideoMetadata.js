@@ -13,19 +13,27 @@ import { meta } from "#schema";
  */
 export class VideoMetadata
 {
-  /** `VideoMetadata::Codec` (Metadata.h:13-18). */
+  /**
+   * `VideoMetadata::Codec` (Metadata.h:13-18).
+   *
+   * @carbon
+   */
   static Codec = Object.freeze({
     OTHER: 0,
     VP8: 1,
     VP9: 2
   });
 
+  /** @carbon */
   codec = VideoMetadata.Codec.OTHER;
 
+  /** @carbon */
   width = 0;
 
+  /** @carbon */
   height = 0;
 
+  /** @carbon */
   hasAlpha = false;
 
   /**

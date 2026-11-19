@@ -405,6 +405,7 @@ export class EveSOF extends IRoot
    * Memoized file-existence results keyed by candidate inserted texture resource path; JavaScript
    * Map counterpart of native m_existingFilesCache.
    * @type {Map<string, boolean>}
+   * @carbon
    */
   _existingFilesCache = new Map();
 
@@ -757,6 +758,7 @@ export class EveSOF extends IRoot
    *
    * @adapted Carbon loads synchronously; public JS acquisition returns a promise
    *   so explicit reloads cannot bypass pending reads or source-replacement checks.
+   * @carbon
    */
 
   async LoadData(filePath = this._dataPath)
@@ -820,6 +822,7 @@ export class EveSOF extends IRoot
    * Creates a DNA selection after acquiring its catalog closure.
    *
    * @adapted Carbon starts with a monolithic catalog; JS callers await readiness.
+   * @carbon
    */
 
   async CreateDna(dnaString, options = {})
@@ -832,6 +835,7 @@ export class EveSOF extends IRoot
    * Resolves Carbon's DNA against prepared data during synchronous assembly.
    *
    * @adapted
+   * @carbon
    */
 
   _CreateDna(dnaString)
@@ -1038,6 +1042,7 @@ export class EveSOF extends IRoot
    * @param {object} [options={}] Layout/projection options; hydration and registry options are forwarded to SetValues.
    * @returns {Promise<boolean>} Whether the composed values were applied.
    * @throws {TypeError|RangeError} If the owner, part tag or transform is invalid; downstream build and hydration errors also propagate.
+   * @carbon
    */
 
   async BuildChild(owner, dnaString, partTag, transform = identityMatrix(), options = {})
@@ -1055,6 +1060,7 @@ export class EveSOF extends IRoot
    * pass computes dependencies without publishing values or mutating the owner.
    *
    * @adapted JS values composition replaces native in-place object assembly.
+   * @carbon
    */
 
   _BuildChild(owner, dnaString, partTag, transform, options, collectOnly = false)
@@ -1351,6 +1357,7 @@ export class EveSOF extends IRoot
    * model values instead of constructing Trinity objects.
    *
    * @adapted
+   * @carbon
    */
   _BuildFromDNA(dnaString, options)
   {
@@ -1703,6 +1710,7 @@ export class EveSOF extends IRoot
    *   allocating a live mesh. Transparent-area records feed depth generation; missing
    *   shader records produce build diagnostics.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   CreateMesh(dna, document)
@@ -1730,6 +1738,7 @@ export class EveSOF extends IRoot
    *   records for depth generation. Category order and accumulated mesh-index offsets
    *   follow Carbon; the method returns true instead of void.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupShaders(dna, document, meshFields, transparent)
@@ -1763,6 +1772,7 @@ export class EveSOF extends IRoot
    *   the source count. Missing shaders produce diagnostics; already produced areas are
    *   retained while that source contributes zero count. Missing source vectors are empty.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   FillMeshAreaVector(target, batchType, dna, hullIndex, meshIndexOffset, document)
@@ -1817,6 +1827,7 @@ export class EveSOF extends IRoot
    *   instead of copying live objects through Carbon’s class system. The depth effect
    *   retains the transparency-resource reference selected by the generic depth shader.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   GenerateDepthFromAreaVector(document, depthAreas, transparentAreas, dna)
@@ -1850,6 +1861,7 @@ export class EveSOF extends IRoot
    * @adapted Emits mask nodes and fields instead of constructing live masks and
    *   calling their Setup method.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupCustomMask(document, rootFields, dna)
@@ -1883,6 +1895,7 @@ export class EveSOF extends IRoot
    * @adapted Emits decal/effect nodes and staticIndexBuffers for hydration instead
    *   of constructing live decals and calling their initialization methods.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupDecalSets(document, rootFields, dna, stampOrigins = false)
@@ -2004,6 +2017,7 @@ export class EveSOF extends IRoot
    *   Trinity objects or preparing GPU resources. Space-object initialization derives
    *   the damage-locator count after hydration.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupImpactEffects(document, rootFields, dna)
@@ -2087,6 +2101,7 @@ export class EveSOF extends IRoot
    * @adapted Selects the legacy or SOF6 branch using document field owners in place
    *   of live object interfaces.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupEffects(document, objectFields, childOwnerFields, dna, offsets = [identityMatrix()], buildFlags = EveSOFDataHull.BuildFilter.STANDALONE)
@@ -2109,6 +2124,7 @@ export class EveSOF extends IRoot
    *   emitter-rate bindings into unloaded children are diagnosed rather than constructed.
    *   Curves and bindings are data for later initialization.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupChildrenAndAnimations(document, objectFields, childOwnerFields, dna, offsets = [identityMatrix()], buildFlags = EveSOFDataHull.BuildFilter.STANDALONE)
@@ -2213,6 +2229,7 @@ export class EveSOF extends IRoot
    *   loading live objects. Placement is stored in node fields; visibility/build filtering
    *   and wrong-type early termination follow Carbon.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupEffectChildren(document, objectFields, childOwnerFields, dna, offsets = [identityMatrix()], buildFlags = EveSOFDataHull.BuildFilter.STANDALONE)
@@ -2383,6 +2400,7 @@ export class EveSOF extends IRoot
    *   values instead of constructing and initializing audio interfaces. Hydration and
    *   audio realization remain caller-owned.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupAudio(document, rootFields, dna, parentOffset = identityMatrix())
@@ -2442,6 +2460,7 @@ export class EveSOF extends IRoot
    *   resolver, emits Tr2ControllerReference. Unresolved or incompatible resolved roots
    *   are diagnosed and skipped.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupControllers(document, rootFields, dna, buildFlags = EveSOFDataHull.BuildFilter.STANDALONE)
@@ -2468,6 +2487,7 @@ export class EveSOF extends IRoot
    *   emits CjsExternalRef nodes carrying the required interface instead of loading typed
    *   resources immediately.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupModelCurves(document, rootFields, dna)
@@ -2493,6 +2513,7 @@ export class EveSOF extends IRoot
    *   of allocating runtime instance buffers and preparing effects. Identity/general
    *   transform paths retain Carbon’s different auxiliary-matrix orientations.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupInstancedMeshes(document, rootFields, dna, offsets = [identityMatrix()])
@@ -2576,6 +2597,7 @@ export class EveSOF extends IRoot
    *   of copying records into Tr2RuntimeInstanceData and uploading them. Empty input
    *   returns null.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   CreateInstancedMesh(document, instances, resourcePath)
@@ -2616,6 +2638,7 @@ export class EveSOF extends IRoot
    *   builds omit Carbon’s incrementing per-placement tags; modular builds supply a fixed
    *   part tag through buildContext.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupLayout(document, rootFields, dna, options = {}, targetFields = null, buildContext = {})
@@ -2956,6 +2979,7 @@ export class EveSOF extends IRoot
    *   populating live sets and preparing resources. Multi-hull offsets accumulate;
    *   the last hull supplies alwaysOn, and any hull can enable trails.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupBoosters(document, rootFields, dna)
@@ -3137,6 +3161,7 @@ export class EveSOF extends IRoot
    *   preparation. The first hull supplies the drive name, shader path, parameter and
    *   texture overrides for the whole set; all hulls contribute items with offsets.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupChildBoosters(document, placementFields, dna)
@@ -3352,6 +3377,7 @@ export class EveSOF extends IRoot
    *   externalParameters to select banner-capable roots. The native instanced-placement
    *   build flag is a boolean here. Sprite and sprite-line effects share within this call.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupAttachments(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false)
@@ -3382,6 +3408,7 @@ export class EveSOF extends IRoot
    *   acquisition or set rebuilding. The supplied sharedEffect carries document-local
    *   effect identity, and light timestamps use the injected buildTime.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupSpriteSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false, sharedEffect = { ref: null })
@@ -3489,6 +3516,7 @@ export class EveSOF extends IRoot
    * @adapted Emits effect, texture, spotlight and light descriptors instead of
    *   constructing and rebuilding native attachments. Light timestamps use buildTime.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupSpotlightSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false)
@@ -3639,6 +3667,7 @@ export class EveSOF extends IRoot
    *   references for light-driven planes without native effect updates or set rebuilding.
    *   Light timestamps use the injected buildTime.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupPlaneSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false)
@@ -3829,6 +3858,7 @@ export class EveSOF extends IRoot
    *   paths instead of acquiring resources, and uses the supplied document-local effect.
    *   Light timestamps use the injected buildTime.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupSpriteLineSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false, sharedEffect = { ref: null })
@@ -3958,6 +3988,7 @@ export class EveSOF extends IRoot
    *   or set rebuilding. Effects share by path within this call instead of being retained
    *   on the EveSOF instance. Light timestamps use the injected buildTime.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupHazeSets(document, rootFields, dna, offsets = [identityMatrix()], isInstancedPlacement = false)
@@ -4106,6 +4137,7 @@ export class EveSOF extends IRoot
    *   consumer. Light timestamps use buildTime. Explicit empty offsets emit no set here;
    *   Carbon can retain an empty set and external parameter for visible authored items.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupBanners(document, rootFields, dna, offsets = [identityMatrix()])
@@ -4169,6 +4201,7 @@ export class EveSOF extends IRoot
    *   consumer. Light timestamps use buildTime. Explicit empty offsets emit no set here;
    *   Carbon can retain an empty set and external parameter for visible authored items.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupBannerSets(document, rootFields, dna, offsets = [identityMatrix()])
@@ -4252,6 +4285,7 @@ export class EveSOF extends IRoot
    *   and calling SetLightData. Timestamps use buildTime; unsupported light kinds and
    *   missing colors are skipped without native error logging.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupLights(document, rootFields, dna, offsets = [identityMatrix()])
@@ -4336,6 +4370,7 @@ export class EveSOF extends IRoot
    * @adapted Appends document references instead of constructing native EveLocator2
    *   objects; hull selection and translation offsets follow Carbon.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupLocators(document, rootFields, dna)
@@ -4407,6 +4442,7 @@ export class EveSOF extends IRoot
    *   EveLocatorSets instances. Hull-local positions, authored scale and bone indices
    *   remain available to the placement child.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   BuildHullLocalLocatorSets(document, dna)
@@ -4453,6 +4489,7 @@ export class EveSOF extends IRoot
    *   offsets use one identity placement; Carbon does not populate locators in its explicit
    *   empty-offset branch. Optional part tags are normalized to uint32 here.
    * @internal Prepared assembly; called only behind asynchronous public entries.
+   * @carbon
    */
 
   SetupLocatorSets(document, rootFields, dna, offsets = [identityMatrix()], partTag = null)
@@ -4627,6 +4664,7 @@ export class EveSOF extends IRoot
    * @param {object} genericData Generic turret material configuration.
    * @param {object} factionData Faction material and color configuration.
    * @returns {Promise<void>} Resolves after materials have been applied.
+   * @carbon
    */
 
   async ApplyFactionToTurretShader(turret, genericData, factionData, options = {})
@@ -4643,6 +4681,7 @@ export class EveSOF extends IRoot
    * Applies already-resolved native faction material parameters synchronously.
    *
    * @adapted
+   * @carbon
    */
 
   _ApplyFactionToTurretShader(turret, genericData, factionData)

@@ -111,6 +111,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @param {Tr2CurveScalarKey} k0 Segment start key.
    * @param {Tr2CurveScalarKey} k1 Segment end key.
    * @returns {number} The curve result.
+   * @carbon
    */
   static getSegmentValue(time, k0, k1)
   {
@@ -144,6 +145,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @param {Tr2CurveScalarKey} k0 Segment start key.
    * @param {Tr2CurveScalarKey} k1 Segment end key.
    * @returns {number} The curve result.
+   * @carbon
    */
   static getSegmentTangent(time, k0, k1)
   {
@@ -276,6 +278,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
   /**
    * Cached key-segment index used by the JavaScript lookup adapter.
    * @type {number}
+   * @carbon
    */
   _lastSegment = 0;
 
@@ -285,6 +288,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @implemented
    * @param {number} time Time in seconds.
    * @returns {void}
+   * @carbon
    */
 
   UpdateValue(time)
@@ -298,6 +302,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @implemented
    * @param {number} time Time in seconds.
    * @returns {number} The curve result.
+   * @carbon
    */
 
   Update(time)
@@ -312,6 +317,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @implemented
    * @param {number} time Time in seconds.
    * @returns {number} The curve result.
+   * @carbon
    */
   GetValueAt(time)
   {
@@ -324,6 +330,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @implemented
    * @param {number} scale Curve parameter.
    * @returns {void}
+   * @carbon
    */
 
   ScaleTime(scale)
@@ -336,6 +343,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    *
    * @implemented
    * @returns {number} The curve result.
+   * @carbon
    */
 
   Length()
@@ -348,6 +356,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    *
    * @implemented
    * @returns {string} The curve result.
+   * @carbon
    */
 
   GetName()
@@ -361,6 +370,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @implemented
    * @param {string} name Authored curve name.
    * @returns {void}
+   * @carbon
    */
 
   SetName(name)
@@ -469,6 +479,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    *
    * @implemented
    * @returns {number} The curve result.
+   * @carbon
    */
 
   GetCurrentValue()
@@ -527,6 +538,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    *
    * @implemented
    * @returns {boolean} Whether the curve has no keys.
+   * @carbon
    */
 
   IsEmpty()
@@ -625,6 +637,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    *
    * @implemented
    * @returns {Tr2CurveScalarKey[]} The curve result.
+   * @carbon
    */
 
   GetKeys()
@@ -638,6 +651,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @adapted
    * @param {{keys: Tr2CurveScalarKey[], keyCount: number, extrapolationBefore: number, extrapolationAfter: number}} definition Authored key range and extrapolation.
    * @returns {void}
+   * @carbon
    */
 
   SetDefinition(definition)
@@ -666,6 +680,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    *
    * @adapted
    * @returns {{keys: Tr2CurveScalarKey[], keyCount: number, extrapolationBefore: number, extrapolationAfter: number}} The curve result.
+   * @carbon
    */
 
   GetDefinition()
@@ -684,6 +699,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @adapted
    * @param {{width: number, stride: number, data: Float32Array|number[]}} destination Raster output and stride.
    * @returns {void}
+   * @carbon
    */
 
   Rasterize(destination)
@@ -713,6 +729,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @adapted
    * @param {number} time Time in seconds.
    * @returns {number} The curve result.
+   * @carbon
    */
 
   GetLocalTime(time)
@@ -801,6 +818,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @param {{width: number, stride: number, data: Float32Array|number[]}} destination Raster output and stride.
    * @param {{keys: Tr2CurveScalarKey[], keyCount: number, extrapolationBefore: number, extrapolationAfter: number}} definition Authored key range and extrapolation.
    * @returns {void}
+   * @carbon
    */
 
   static Rasterize(destination, definition)
@@ -814,6 +832,7 @@ export class Tr2CurveScalar extends ITriScalarFunction
    * @param {{width: number, stride: number, data: Float32Array|number[]}} destination Raster output and stride.
    * @param {{keys: Tr2CurveScalarKey[], keyCount: number, extrapolationBefore: number, extrapolationAfter: number}} definition Authored key range and extrapolation.
    * @returns {void}
+   * @carbon
    */
   static rasterize(destination, definition)
   {

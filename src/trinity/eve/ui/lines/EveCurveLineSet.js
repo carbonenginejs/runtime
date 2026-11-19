@@ -51,7 +51,11 @@ export class EveCurveLineSet extends Tr2CurveLineSet
     this.ReleaseResources();
   }
 
-  /** Carbon's last visibility result. */
+  /**
+   * Carbon's last visibility result.
+   *
+   * @carbon
+   */
   @type.boolean
   isVisible = false;
 
@@ -59,6 +63,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * Carbon performs no synchronous work for this leaf.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(_updateContext)
@@ -69,6 +74,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * Carbon performs no asynchronous work for this leaf.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext)
@@ -79,6 +85,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * Carbon's IEveTransform update is intentionally empty.
    *
    * @implemented
+   * @carbon
    */
 
   Update__UpdateContext(updateContext)
@@ -90,6 +97,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * Carbon's Update( const EveUpdateContext& ) under its bare name (rule 11).
    *
    * @implemented
+   * @carbon
    */
 
   Update(updateContext)
@@ -101,6 +109,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * Composes local SRT with the parent and culls the transformed local sphere.
    *
    * @implemented
+   * @carbon
    */
 
   @be.contextual(["camera"])
@@ -128,6 +137,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * Carbon's GetRenderables( renderables ): forwards with no impostor manager.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(renderables)
@@ -139,6 +149,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * Appends this renderable only when the last cull passed.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables__Impostors(renderables, _impostors)
@@ -154,6 +165,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * Copies Carbon's local-space bound.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(out, _query = 0)
@@ -167,6 +179,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * pair as EveLineSet, each with a transposed WorldMat.
    *
    * @implemented
+   * @carbon
    */
 
   GetPerObjectData(accumulator)
@@ -183,6 +196,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * Carbon always reports the high LOD for this UI renderable.
    *
    * @implemented
+   * @carbon
    */
 
   GetLODLevel()
@@ -194,6 +208,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * Carbon provides no model-center update for this object.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateModelCenterWorldPosition(_position, _time)
@@ -204,6 +219,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * Carbon provides no model-center result for this object.
    *
    * @implemented
+   * @carbon
    */
 
   GetModelCenterWorldPosition(_position)
@@ -214,6 +230,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * Carbon provides no local box for this object.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocalBoundingBox(_minBounds, _maxBounds)
@@ -225,6 +242,7 @@ export class EveCurveLineSet extends Tr2CurveLineSet
    * Carbon's IEveTransform implementation deliberately returns identity.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocalToWorldTransform(out)

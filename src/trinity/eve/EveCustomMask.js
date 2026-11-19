@@ -64,6 +64,7 @@ export class EveCustomMask extends IRoot
    * any argument that is missing.
    *
    * @adapted
+   * @carbon
    */
 
   Setup(position, scaling, rotation, isMirrored, clampU, clampV, sourceMaterialID, targets)
@@ -85,6 +86,7 @@ export class EveCustomMask extends IRoot
    * @adapted
    * @param {Array} out - caller-owned mat4
    * @returns {Array} out
+   * @carbon
    */
 
   GetDebugDrawMatrix(out, objectRadius = 0)
@@ -100,6 +102,7 @@ export class EveCustomMask extends IRoot
    * @adapted
    * @param {Number} index - custom-mask slot, 0 or 1
    * @returns {Boolean} false for an out-of-range slot, a missing struct, or a placement that cannot be inverted
+   * @carbon
    */
 
   FillPerObjectData(index, vsData, psData)
@@ -137,6 +140,7 @@ export class EveCustomMask extends IRoot
    * @adapted
    * @param {Number} index - custom-mask slot, 0 or 1
    * @returns {Boolean} false for an out-of-range slot or a missing struct
+   * @carbon
    */
 
   static ZeroPerObjectData(index, vsData, psData)

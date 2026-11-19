@@ -82,6 +82,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * m_currentPosition (Vector3): the last position SetPosition applied (Tr2IntSkinnedObject.h:116).
    *
    * @implemented
+   * @carbon
    */
   _currentPosition = vec3.fromValues(0, 0, 0);
 
@@ -89,6 +90,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * m_currentScaling (Vector3): the last scaling SetScaling applied (Tr2IntSkinnedObject.h:117).
    *
    * @implemented
+   * @carbon
    */
   _currentScaling = vec3.fromValues(1, 1, 1);
 
@@ -96,6 +98,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * m_currentRotation (Quaternion): the last rotation SetRotation applied (Tr2IntSkinnedObject.h:118).
    *
    * @implemented
+   * @carbon
    */
   _currentRotation = quat.fromValues(0, 0, 0, 1);
 
@@ -103,6 +106,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * m_positionSet (bool) (Tr2IntSkinnedObject.h:119).
    *
    * @implemented
+   * @carbon
    */
   _positionSet = false;
 
@@ -110,6 +114,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * m_scalingSet (bool) (Tr2IntSkinnedObject.h:120).
    *
    * @implemented
+   * @carbon
    */
   _scalingSet = false;
 
@@ -117,6 +122,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * m_rotationSet (bool) (Tr2IntSkinnedObject.h:121).
    *
    * @implemented
+   * @carbon
    */
   _rotationSet = false;
 
@@ -124,6 +130,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * m_isInApexScene (bool) (Tr2IntSkinnedObject.h:124).
    *
    * @implemented
+   * @carbon
    */
   _isInApexScene = false;
 
@@ -131,6 +138,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * m_lightSet (Tr2InteriorLightSet): the lights on this avatar (Tr2IntSkinnedObject.h:114).
    *
    * @implemented
+   * @carbon
    */
   _lightSet = new Tr2InteriorLightSet();
 
@@ -138,6 +146,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * m_cellReflectionMaps[2] (TriTextureResPtr): the current and previous per-cell reflection maps (Tr2IntSkinnedObject.h:132).
    *
    * @implemented
+   * @carbon
    */
   _cellReflectionMaps = [ null, null ];
 
@@ -145,6 +154,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * m_cellReflectionTime (float): seconds since the last per-cell reflection map change (Tr2IntSkinnedObject.h:134).
    *
    * @implemented
+   * @carbon
    */
   _cellReflectionTime = 0;
 
@@ -152,6 +162,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * m_previousUpdateTime (Be::Time): the time of the previous PostPhysicsUpdate, in Blue ticks (Tr2IntSkinnedObject.h:136).
    *
    * @implemented
+   * @carbon
    */
   _previousUpdateTime = 0;
 
@@ -185,6 +196,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * Carbon GetPerObjectData (h:75, cpp:173-180): display-gated local lighting.
    *
    * @implemented
+   * @carbon
    */
   GetPerObjectData(accumulator)
   {
@@ -197,6 +209,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * Carbon per-instance override (h:56-59, cpp:387-398), independent of display.
    *
    * @implemented
+   * @carbon
    */
   GetPerObjectDataWithPerInstanceLighting(accumulator, lightSet, objectToWorldMatrix)
   {
@@ -209,6 +222,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * @adapted the existing per-object allocator leases the uploadable RawData,
    *   removing the native stack-struct memcpy. Explicit zeroing preserves memset,
    *   including unused light slots and non-identity unused spotlight matrices.
+   * @carbon
    */
   GetPerObjectDataGpuSkinning(accumulator, lightSet, objectToWorldMatrix)
   {
@@ -234,6 +248,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    *   picking revision did (92483097^, cpp:272): our objectId picking reads it
    *   (Tr2RenderContext.eveSpacePickingFramework), so without it every skinned
    *   object picked as candidate 0.
+   * @carbon
    */
   GetBatches(batches, batchType, perObjectData, _reason)
   {
@@ -305,6 +320,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    *
    * @adapted JS exposes the native protected LOD member as lod; the owner model accessors
    *   alias its proxy storage.
+   * @carbon
    */
 
   Initialize()
@@ -317,6 +333,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * Carbon INotify hook delegates to Tr2SkinnedObject and accepts all changes.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -332,6 +349,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * @implemented
    * @param {number} time Blue time in ticks.
    * @returns {void}
+   * @carbon
    */
   PrePhysicsUpdate(time)
   {
@@ -346,6 +364,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * @param {number} time Blue time in ticks.
    * @param {object|null} apexScene Physics scene; always null.
    * @returns {void}
+   * @carbon
    */
   PostPhysicsUpdate(time, apexScene)
   {
@@ -366,6 +385,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * @implemented
    * @param {object|null} texture The per-cell reflection map; null is ignored.
    * @returns {void}
+   * @carbon
    */
   _AddReflectionMap(texture)
   {
@@ -408,6 +428,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * @implemented
    * @param {object|null} texture The per-cell reflection map; null is ignored.
    * @returns {void}
+   * @carbon
    */
   _RemoveReflectionMap(texture)
   {
@@ -437,6 +458,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * @param {vec3} min Receives the world minimum.
    * @param {vec3} max Receives the world maximum.
    * @returns {boolean} Whether local bounds were available.
+   * @carbon
    */
   GetWorldBoundingBox(min, max)
   {
@@ -486,6 +508,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * Carbon IsBoundingBoxReady (h:93, cpp:150-154): query the world box.
    *
    * @implemented
+   * @carbon
    */
   IsBoundingBoxReady()
   {
@@ -500,6 +523,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * @implemented
    * @param {object|null} _apexScene Unused physics scene.
    * @returns {void}
+   * @carbon
    */
   AddToApexScene(_apexScene)
   {
@@ -515,6 +539,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
   RemoveFromApexScene()
   {
@@ -542,6 +567,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * @implemented
    * @param {object|null} apexScene Physics scene.
    * @returns {boolean} Whether the object was ready to enter the scene.
+   * @carbon
    */
   AddToScene(apexScene)
   {
@@ -557,6 +583,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
   RemoveFromScene()
   {
@@ -570,6 +597,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * @implemented
    * @param {number} _areaId Unused.
    * @returns {Tr2IntSkinnedObject} This object (Carbon's GetRawRoot()).
+   * @carbon
    */
   GetID(_areaId)
   {
@@ -587,6 +615,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * @implemented
    * @param {vec3} pos The position.
    * @returns {void}
+   * @carbon
    */
   SetPosition(pos)
   {
@@ -610,6 +639,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * @implemented
    * @param {quat} rotQuat The rotation.
    * @returns {void}
+   * @carbon
    */
   SetRotation(rotQuat)
   {
@@ -634,6 +664,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * @implemented
    * @param {vec3} scaleVec The scaling.
    * @returns {void}
+   * @carbon
    */
   SetScaling(scaleVec)
   {
@@ -664,6 +695,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * @param {vec3} _top Unused.
    * @param {vec3} pos The position.
    * @returns {void}
+   * @carbon
    */
   UpdatePlacement(front, _top, pos)
   {
@@ -706,6 +738,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * @param {TriFrustum} frustum The frustum to test against.
    * @param {mat4} objectToWorld Receives the transform.
    * @returns {boolean} Whether the box is visible.
+   * @carbon
    */
   IsInFrustum(frustum, objectToWorld)
   {
@@ -725,6 +758,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * @param {number} pickTypes A Tr2PickType bit mask.
    * @param {object} perObjectData The object's per-object data.
    * @returns {void}
+   * @carbon
    */
   GetPickingBatches(batches, pickTypes, perObjectData)
   {
@@ -747,6 +781,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * Carbon override delegates LOD selection to Tr2SkinnedObject.
    *
    * @implemented
+   * @carbon
    */
 
   SetLOD(frustum)

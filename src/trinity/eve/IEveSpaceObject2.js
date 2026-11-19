@@ -26,6 +26,7 @@ export class IEveSpaceObject2 extends IRoot
    * Runs the frame work that must happen on the sim thread, in order.
    *
    * @param {object} _updateContext The frame's EveUpdateContext.
+   * @carbon
    */
 
   UpdateSyncronous(_updateContext)
@@ -37,6 +38,7 @@ export class IEveSpaceObject2 extends IRoot
    * Runs the frame work Carbon may run in parallel.
    *
    * @param {object} _updateContext The frame's EveUpdateContext.
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext)
@@ -49,6 +51,7 @@ export class IEveSpaceObject2 extends IRoot
    *
    * @param {object} _updateContext The frame's EveUpdateContext.
    * @param {Float32Array} _parentTransform The parent's world transform.
+   * @carbon
    */
 
   UpdateVisibility(_updateContext, _parentTransform)
@@ -61,6 +64,7 @@ export class IEveSpaceObject2 extends IRoot
    *
    * @param {Array} _renderables Collected renderables.
    * @param {object} [_impostors] The impostor manager, when one exists.
+   * @carbon
    */
 
   GetRenderables__Impostors(_renderables, _impostors)
@@ -74,6 +78,7 @@ export class IEveSpaceObject2 extends IRoot
    * @param {Float32Array} _sphere Receives centre xyz and radius w.
    * @param {number} [_query] A BoundingSphereQuery.
    * @returns {boolean} Whether a sphere was written.
+   * @carbon
    */
 
   GetBoundingSphere(_sphere, _query)
@@ -86,6 +91,7 @@ export class IEveSpaceObject2 extends IRoot
    *
    * @param {Float32Array} _position Receives the position.
    * @param {number} _time Sim seconds.
+   * @carbon
    */
 
   UpdateModelCenterWorldPosition(_position, _time)
@@ -97,6 +103,7 @@ export class IEveSpaceObject2 extends IRoot
    * Writes the model centre's world position without updating the object.
    *
    * @param {Float32Array} _position Receives the position.
+   * @carbon
    */
 
   GetModelCenterWorldPosition(_position)
@@ -110,6 +117,7 @@ export class IEveSpaceObject2 extends IRoot
    * @param {Float32Array} _min Receives the minimum corner.
    * @param {Float32Array} _max Receives the maximum corner.
    * @returns {boolean} Whether a box was written.
+   * @carbon
    */
 
   GetLocalBoundingBox(_min, _max)
@@ -121,6 +129,7 @@ export class IEveSpaceObject2 extends IRoot
    * Writes the local-to-world transform.
    *
    * @param {Float32Array} _transform Receives the matrix.
+   * @carbon
    */
 
   GetLocalToWorldTransform(_transform)
@@ -133,6 +142,7 @@ export class IEveSpaceObject2 extends IRoot
    *
    * @implemented
    * @param {Float32Array} velocity Receives the velocity.
+   * @carbon
    */
 
   GetWorldVelocity(velocity)
@@ -144,6 +154,7 @@ export class IEveSpaceObject2 extends IRoot
    * Registers this object and its attachments with the quad renderer.
    *
    * @param {object} _quadRenderer The scene's quad renderer.
+   * @carbon
    */
 
   RegisterWithQuadRenderer(_quadRenderer)
@@ -155,6 +166,7 @@ export class IEveSpaceObject2 extends IRoot
    *
    * @param {object} _frustum The frame's frustum.
    * @param {object} _quadRenderer The scene's quad renderer.
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(_frustum, _quadRenderer)
@@ -166,6 +178,7 @@ export class IEveSpaceObject2 extends IRoot
    *
    * @param {object} _vsData Receives EveSpaceObjectVSData.
    * @param {object} _psData Receives EveSpaceObjectPSData.
+   * @carbon
    */
 
   GetPerObjectStructs(_vsData, _psData)
@@ -177,6 +190,7 @@ export class IEveSpaceObject2 extends IRoot
    *
    * @implemented
    * @returns {boolean} True unless the object opts out.
+   * @carbon
    */
 
   IsPickable()
@@ -189,6 +203,7 @@ export class IEveSpaceObject2 extends IRoot
    *
    * @implemented
    * @returns {boolean} False unless the object opts in.
+   * @carbon
    */
 
   IsAudioOccluder()
@@ -201,6 +216,7 @@ export class IEveSpaceObject2 extends IRoot
    *
    * @param {string} _name The variable's name.
    * @param {number} _value Its new value.
+   * @carbon
    */
 
   SetProceduralContainerVariable(_name, _value)
@@ -211,6 +227,7 @@ export class IEveSpaceObject2 extends IRoot
    * Fills the ParentData record passed down to children.
    *
    * @param {object} _parentData Receives the record.
+   * @carbon
    */
 
   GetParentData(_parentData)
@@ -221,13 +238,18 @@ export class IEveSpaceObject2 extends IRoot
    * Invalidates merged locator state after a structural change.
    *
    * @param {number} _reason A LocatorInvalidationReason.
+   * @carbon
    */
 
   InvalidateMergedLocators(_reason)
   {
   }
 
-  /** Carbon IEveSpaceObject2::ParentData (public, IEveSpaceObject2.h:31-43). */
+  /**
+   * Carbon IEveSpaceObject2::ParentData (public, IEveSpaceObject2.h:31-43).
+   *
+   * @carbon
+   */
   static ParentData = IEveSpaceObject2ParentData;
 }
 

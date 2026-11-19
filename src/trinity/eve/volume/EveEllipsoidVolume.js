@@ -75,19 +75,33 @@ export class EveEllipsoidVolume extends IEveVolume
 
   _nextCallbackId = 1;
 
-  /** Carbon m_rotationMatrix (EveEllipsoidVolume.h:51, identity at cpp:17): Setup builds it (cpp:42). */
+  /**
+   * Carbon m_rotationMatrix (EveEllipsoidVolume.h:51, identity at cpp:17): Setup builds it (cpp:42).
+   *
+   * @carbon
+   */
   _rotationMatrix = mat4.create();
 
-  /** Carbon m_inverseRotationMatrix (identity at cpp:18): Setup inverts m_rotationMatrix into it (cpp:43). */
+  /**
+   * Carbon m_inverseRotationMatrix (identity at cpp:18): Setup inverts m_rotationMatrix into it (cpp:43).
+   *
+   * @carbon
+   */
   _inverseRotationMatrix = mat4.create();
 
-  /** Carbon m_boundingSphere (zero at cpp:20): Setup fills it (cpp:45-46). */
+  /**
+   * Carbon m_boundingSphere (zero at cpp:20): Setup fills it (cpp:45-46).
+   *
+   * @carbon
+   */
   _boundingSphere = { center: vec3.create(), radius: 0 };
 
   /**
    * Carbon m_innerIntersection (EveEllipsoidVolume.h:47, zero at cpp:14): the
    * last GetIntensity's inner-ellipsoid hit in the inverse-rotated frame, or
    * the origin when the inner shape is zero (cpp:89, cpp:95).
+   *
+   * @carbon
    */
   _innerIntersection = vec3.create();
 
@@ -95,6 +109,8 @@ export class EveEllipsoidVolume extends IEveVolume
    * Carbon m_outerIntersection (EveEllipsoidVolume.h:48, zero at cpp:15): the
    * last GetIntensity's outer-ellipsoid hit in the inverse-rotated frame
    * (cpp:92).
+   *
+   * @carbon
    */
   _outerIntersection = vec3.create();
 
@@ -102,6 +118,7 @@ export class EveEllipsoidVolume extends IEveVolume
    * Carbon Initialize (EveEllipsoidVolume.cpp:29-33): runs Setup.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -116,6 +133,7 @@ export class EveEllipsoidVolume extends IEveVolume
    *
    * @implemented
    * @returns {{center: vec3, radius: number}}
+   * @carbon
    */
 
   GetBoundingSphere()
@@ -145,6 +163,7 @@ export class EveEllipsoidVolume extends IEveVolume
    * @implemented
    * @param {vec3} position Point in the volume's parent space; not modified.
    * @returns {number} The intensity.
+   * @carbon
    */
 
   GetIntensity(position)
@@ -185,6 +204,7 @@ export class EveEllipsoidVolume extends IEveVolume
    * @adapted
    * @param points Caller-owned array the new points are pushed onto.
    * @param excludeInnerVolume Keeps every point in the shell between the inner and outer shapes.
+   * @carbon
    */
 
   GeneratePointsInVolume(points, howManyToAdd, excludeInnerVolume, fallOffFactor)
@@ -239,6 +259,7 @@ export class EveEllipsoidVolume extends IEveVolume
    * needed to unregister it again.
    *
    * @adapted
+   * @carbon
    */
 
   RegisterForChanges(callback)
@@ -252,6 +273,7 @@ export class EveEllipsoidVolume extends IEveVolume
    * Drops a change callback by the id RegisterForChanges returned.
    *
    * @implemented
+   * @carbon
    */
 
   UnregisterForChanges(callbackId)
@@ -264,6 +286,7 @@ export class EveEllipsoidVolume extends IEveVolume
    * also notifies every registered listener.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified()
@@ -289,6 +312,7 @@ export class EveEllipsoidVolume extends IEveVolume
    * @param {ITr2DebugRenderer2} renderer The debug renderer.
    * @param {mat4} parentTransform The parent's world transform.
    * @param {vec4} [baseColor] Base colour, Carbon's `const Color&`; defaults to Color( 0xFFFFFFFF ).
+   * @carbon
    */
 
   RenderDebugInfo(renderer, parentTransform, baseColor = DEFAULT_BASE_COLOR)
@@ -332,6 +356,7 @@ export class EveEllipsoidVolume extends IEveVolume
    * Setup, opposite to the box's, whose OnModified fires them.
    *
    * @implemented
+   * @carbon
    */
 
   Setup()

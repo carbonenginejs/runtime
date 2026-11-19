@@ -64,6 +64,7 @@ export class EveVirtualCameraBehaviourVector3Shake extends EveVirtualCameraBehav
    * Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraBehaviour.cpp:504-507
    *
    * @implemented
+   * @carbon
    */
 
   SetName(name)
@@ -81,6 +82,7 @@ export class EveVirtualCameraBehaviourVector3Shake extends EveVirtualCameraBehav
    * Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraBehaviour.cpp:510-530
    *
    * @adapted gl-matrix writes the output vector; existing noise and allocated phase replace native noise and pointer-derived phase.
+   * @carbon
    */
 
   Update(camera, _current, _deltaTime, localElapsedTime, _anchorPosition, _anchorRadius, _anchorForwardDirection, out)

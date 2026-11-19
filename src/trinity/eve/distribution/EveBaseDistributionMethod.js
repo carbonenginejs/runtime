@@ -40,16 +40,22 @@ import { IEveDistributionSpawnModifier } from "./spawnModifiers/IEveDistribution
 export class EveBaseDistributionMethod extends IEveDistributionMethod
 {
 
+  /** @carbon */
   _initialPlacements = [];
 
+  /** @carbon */
   _uniqueIDIndices = new Map();
 
+  /** @carbon */
   _placementDataCenter = vec3.create();
 
+  /** @carbon */
   _playTime = 0;
 
+  /** @carbon */
   _isPlaying = true;
 
+  /** @carbon */
   _resetTransformOnUpdate = false;
 
   /** m_distributionModifiers (PIEveDistributionModifierVector) [READ, PERSIST] */
@@ -136,6 +142,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * Rebuilds the authored placement pool from every Carbon placement generator.
    *
    * @adapted
+   * @carbon
    */
 
   RegeneratePlacementData()
@@ -163,6 +170,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * generators authored.
    *
    * @implemented
+   * @carbon
    */
 
   GetNumberOfPlacements()
@@ -175,6 +183,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * each update and removed as entities are killed.
    *
    * @adapted
+   * @carbon
    */
 
   GetPlacementData()
@@ -187,6 +196,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * placements, recomputed on every synchronous update.
    *
    * @adapted
+   * @carbon
    */
 
   GetPlacementDataCenter()
@@ -200,6 +210,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * update.
    *
    * @implemented
+   * @carbon
    */
 
   GetHasDynamicMovement()
@@ -211,6 +222,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * Brings the distribution into its start state by running a full restart.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -225,6 +237,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * changes.
    *
    * @adapted
+   * @carbon
    */
 
   OnListModified(_event, _key, _key2, _value, list)
@@ -267,6 +280,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @adapted
    * @param params Supplies the bone array and the space-object parent read by the bone transform and the lifetime modifiers.
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, params = new EveChildUpdateParams())
@@ -350,6 +364,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * synchronous update.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext, _params)
@@ -383,6 +398,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @adapted
    * @returns {number} The index the placement ends up at, or -1 when nothing is free, the id is unknown, or the placement is still timing out.
+   * @carbon
    */
 
   TriggerEntityByID(entityID)
@@ -420,6 +436,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * Returns how many pooled placements are currently free to be triggered.
    *
    * @implemented
+   * @carbon
    */
 
   GetFreePlacementCount()
@@ -432,6 +449,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * nearest the given position, or -1 when none are free.
    *
    * @adapted
+   * @carbon
    */
 
   GetClosestFreePlacement(position)
@@ -460,6 +478,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * unknown; this is the pool entry itself, not a copy.
    *
    * @adapted
+   * @carbon
    */
 
   GetInitialPlacementData(uniqueID)
@@ -475,6 +494,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * triggers can react to it.
    *
    * @implemented
+   * @carbon
    */
 
   SetControllerVariable(name, value)
@@ -502,6 +522,8 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
   /**
    * Maps a placement unique id to its current index in the pool, or -1 when the
    * id is unknown.
+   *
+   * @carbon
    */
 
   _GetInitialPlacementIndexByID(entityID)
@@ -512,6 +534,8 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
   /**
    * Swaps two pool entries and updates the id-to-index map; this is how
    * placements move between the free and in-use partitions of the pool.
+   *
+   * @carbon
    */
 
   _SwapInitialPlacements(indexA, indexB)
@@ -534,6 +558,8 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * its re-trigger timeout and runs the spawn modifiers plus a zero-delta
    * lifetime modifier pass over the clone; returns null when that placement is
    * not free.
+   *
+   * @carbon
    */
 
   _GetPlacement(entityID)
@@ -569,7 +595,11 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
     return placement;
   }
 
-  /** Takes a uniformly chosen free placement out of the pool. */
+  /**
+   * Takes a uniformly chosen free placement out of the pool.
+   *
+   * @carbon
+   */
 
   _GetRandomPlacement()
   {
@@ -637,6 +667,7 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * no longer exists.
    *
    * @renamed GetInitialPlacementMatrixForPlacement
+   * @carbon
    */
 
   _getInitialPlacementMatrix(placement)
@@ -660,6 +691,8 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    * swapping the last entity into its slot, or replacing it with a fresh
    * placement drawn from the distribution, from its initial position, or from
    * its current position.
+   *
+   * @carbon
    */
 
   _HandleDistributionEntityLifetimeEvent(index, event)

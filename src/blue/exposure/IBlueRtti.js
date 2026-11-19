@@ -17,6 +17,7 @@ export class IBlueRtti
    * @abstract
    * @adapted JavaScript stands in for Python under BLUE_WITH_PYTHON, so the list is an array of names.
    * @returns {string[]} Method names.
+   * @carbon
    */
   GetMethodsAsList() {}
 
@@ -26,6 +27,7 @@ export class IBlueRtti
    * @abstract
    * @param {string} _name Exposed name.
    * @returns {import("./BlueRttiValue.js").BlueRttiValue|null} The member or property, or null.
+   * @carbon
    */
   FindAttribute(_name) {}
 
@@ -35,6 +37,7 @@ export class IBlueRtti
    * @abstract
    * @param {string} _name Exposed name.
    * @returns {import("./BlueRttiValue.js").BlueRttiValue|null} The entry, or null.
+   * @carbon
    */
   FindMethod(_name) {}
 }

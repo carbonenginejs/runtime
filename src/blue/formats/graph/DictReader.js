@@ -74,13 +74,25 @@ const PENDING_LIST_READS = new WeakMap();
  */
 export class DictReader extends IRootReaderBase
 {
-  /** m_doInitialize: whether the reader initializes newly allocated objects. */
+  /**
+   * m_doInitialize: whether the reader initializes newly allocated objects.
+   *
+   * @carbon
+   */
   _doInitialize = true;
 
-  /** m_currentSource: the value being read. */
+  /**
+   * m_currentSource: the value being read.
+   *
+   * @carbon
+   */
   _currentSource = null;
 
-  /** m_contextStack: member names from the root, for error messages. */
+  /**
+   * m_contextStack: member names from the root, for error messages.
+   *
+   * @carbon
+   */
   _contextStack = [];
 
   /**
@@ -227,6 +239,7 @@ export class DictReader extends IRootReaderBase
    * `Initialize`.
    *
    * @adapted JavaScript static from overrides precede registered factories; bags without _type retain the declared constructor fallback.
+   * @carbon
    */
   _CreateObjectInternal(Declared)
   {
@@ -359,8 +372,8 @@ export class DictReader extends IRootReaderBase
    * (blue/src/DictReader.cpp:228-390), or null when it can. Only plain values are checked: a
    * dictionary, an alias or an object is read by its own path.
    *
-   * @cjs Carbon has no message for a string member, whose ReadString answers null (:345-353).
-   *   A null value is not checked: values bags carry null for an unset member, and it is written as before.
+   * Carbon has no message for a string member, whose ReadString answers null (:345-353). A null value is not checked: values bags carry null for an unset member, and it is written as before.
+   *
    * @param {*} value The source value.
    * @param {object} type The member's type descriptor.
    * @returns {string|null} The message, or null.
@@ -421,6 +434,7 @@ export class DictReader extends IRootReaderBase
    * @param {object|null} notify The INotify to tell, or null.
    * @param {Function|null} [onWrite=null] Optional successful-write observer.
    * @returns {Set<string>} The members whose values changed.
+   * @carbon
    */
   ReadMembers(instance, notify, onWrite = null)
   {
@@ -481,6 +495,7 @@ export class DictReader extends IRootReaderBase
    * @param {object|null} [notify=null] Native member notification target.
    * @param {Function|null} [onRead=null] Receives the settled changed result.
    * @returns {boolean} Immediate changes; deferred changes reach onRead at finalization.
+   * @carbon
    */
   ReadStructureList(instance, field, notify = null, onRead = null)
   {
@@ -585,6 +600,7 @@ export class DictReader extends IRootReaderBase
    * @adapted
    * @param {object} owner The object.
    * @param {object} metadata The dictionary.
+   * @carbon
    */
   ReadMetadata(owner, metadata)
   {
@@ -621,6 +637,7 @@ export class DictReader extends IRootReaderBase
    * `ReadValue`: the current source value, as the member's kind normalizes it.
    *
    * @adapted
+   * @carbon
    */
   ReadValue()
   {
@@ -761,6 +778,7 @@ export class DictReader extends IRootReaderBase
    *
    * @adapted
    * @returns {boolean} Whether the member changed.
+   * @carbon
    */
   ReadIRoot(current, field)
   {
@@ -827,6 +845,7 @@ export class DictReader extends IRootReaderBase
    * @param {object|null} field The member, whose declared class is the fallback.
    * @param {string|null} [itemClassName] A list's declared item class.
    * @returns {object} The new object.
+   * @carbon
    */
   ReadIRootClass(field, itemClassName = null)
   {
@@ -847,6 +866,7 @@ export class DictReader extends IRootReaderBase
    *
    * @adapted
    * @returns {boolean} Whether the list changed.
+   * @carbon
    */
   ReadList(instance, field)
   {
@@ -952,6 +972,7 @@ export class DictReader extends IRootReaderBase
    * @param {object} field The map declaration.
    * @returns {boolean|undefined} Whether the member changed, or undefined when the map's values declare no
    *   registered class, so the value read keeps it.
+   * @carbon
    */
   ReadDict(instance, field)
   {
@@ -1094,10 +1115,7 @@ export class DictReader extends IRootReaderBase
   /**
    * Stages an object list, then edits a live owner's list item by item.
    *
-   * @cjs Carbon's ReadList mutes inserts and ends with LOADFINISHED, which these
-   *   handlers ignore, so a live edit would leave children unlinked. Registered in
-   *   non-carbon-extensions.md; retires with DictReader at cutover.
-   *   Callback failures propagate without promising rollback of domain effects.
+   * Carbon's ReadList mutes inserts and ends with LOADFINISHED, which these handlers ignore, so a live edit would leave children unlinked. Registered in non-carbon-extensions.md; retires with DictReader at cutover. Callback failures propagate without promising rollback of domain effects.
    */
   _ReadLiveList(instance, field, list, source, itemClassName, replacement = list)
   {
@@ -1577,6 +1595,7 @@ export class DictReader extends IRootReaderBase
    * `CleanupAfterCreate` (:600-605).
    *
    * @adapted
+   * @carbon
    */
   _CleanupAfterCreate()
   {
@@ -1598,6 +1617,7 @@ export class DictReader extends IRootReaderBase
    *
    * @implemented
    * @throws {IRootReaderException} Always.
+   * @carbon
    */
   ReadBinaryBlock(_instance, _propertyName)
   {
@@ -1608,6 +1628,7 @@ export class DictReader extends IRootReaderBase
    * `ThrowError` (:584-598): the message, prefixed with the member path.
    *
    * @adapted
+   * @carbon
    */
   _ThrowError(message)
   {

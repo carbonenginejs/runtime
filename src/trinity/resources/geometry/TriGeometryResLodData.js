@@ -10,64 +10,144 @@ import { CjsSchema, type, meta } from "#schema";
 export class TriGeometryResLodData
 {
 
-  /** m_mesh (TriGeometryResMeshData*) */
+  /**
+   * m_mesh (TriGeometryResMeshData*)
+   *
+   * @carbon
+   */
   mesh = null;
 
-  /** m_grannyMeshIndex (int32_t) */
+  /**
+   * m_grannyMeshIndex (int32_t)
+   *
+   * @carbon
+   */
   grannyMeshIndex = 0;
 
-  /** m_name (std::string) */
+  /**
+   * m_name (std::string)
+   *
+   * @carbon
+   */
   name = "";
 
-  /** m_originalLodIndex (int32_t) */
+  /**
+   * m_originalLodIndex (int32_t)
+   *
+   * @carbon
+   */
   originalLodIndex = 0;
 
-  /** m_maxScreenSize (float) */
+  /**
+   * m_maxScreenSize (float)
+   *
+   * @carbon
+   */
   maxScreenSize = 0;
 
-  /** m_vertexCount (unsigned int) */
+  /**
+   * m_vertexCount (unsigned int)
+   *
+   * @carbon
+   */
   vertexCount = 0;
 
-  /** m_primitiveCount (unsigned int) */
+  /**
+   * m_primitiveCount (unsigned int)
+   *
+   * @carbon
+   */
   primitiveCount = 0;
 
-  /** m_uvDensities (std::vector<float>) */
+  /**
+   * m_uvDensities (std::vector<float>)
+   *
+   * @carbon
+   */
   uvDensities = [];
 
-  /** m_areas (TrackableStdVector<TriGeometryResAreaData>) */
+  /**
+   * m_areas (TrackableStdVector<TriGeometryResAreaData>)
+   *
+   * @carbon
+   */
   areas = null;
 
-  /** m_allocationsValid (bool) */
+  /**
+   * m_allocationsValid (bool)
+   *
+   * @carbon
+   */
   allocationsValid = false;
 
-  /** m_vertexAllocation (Tr2SuballocatedBuffer::Allocation) */
+  /**
+   * m_vertexAllocation (Tr2SuballocatedBuffer::Allocation)
+   *
+   * @carbon
+   */
   vertexAllocation = null;
 
-  /** m_indexAllocation (Tr2SuballocatedBuffer::Allocation) */
+  /**
+   * m_indexAllocation (Tr2SuballocatedBuffer::Allocation)
+   *
+   * @carbon
+   */
   indexAllocation = null;
 
-  /** m_morphTargetAllocation (Tr2SuballocatedBuffer::Allocation) */
+  /**
+   * m_morphTargetAllocation (Tr2SuballocatedBuffer::Allocation)
+   *
+   * @carbon
+   */
   morphTargetAllocation = null;
 
-  /** m_morphTargetNames (std::vector<std::string>) */
+  /**
+   * m_morphTargetNames (std::vector<std::string>)
+   *
+   * @carbon
+   */
   morphTargetNames = [];
 
-  /** m_morphTargetDeformationAmounts (std::vector<float>) */
+  /**
+   * m_morphTargetDeformationAmounts (std::vector<float>)
+   *
+   * @carbon
+   */
   morphTargetDeformationAmounts = [];
 
-  /** m_isBakedMorphTarget (std::vector<bool>) */
+  /**
+   * m_isBakedMorphTarget (std::vector<bool>)
+   *
+   * @carbon
+   */
   isBakedMorphTarget = [];
 
-  /** m_morphVertexDeclaration (unsigned int) */
+  /**
+   * m_morphVertexDeclaration (unsigned int)
+   *
+   * @carbon
+   */
   morphVertexDeclaration = 0;
 
-  /** m_bytesPerMorphTargetVertex (unsigned int) */
+  /**
+   * m_bytesPerMorphTargetVertex (unsigned int)
+   *
+   * @carbon
+   */
   bytesPerMorphTargetVertex = 0;
 
-  /** m_reversedIndicesValid (bool) */
+  /**
+   * m_reversedIndicesValid (bool)
+   *
+   * @carbon
+   */
   reversedIndicesValid = false;
 
-  /** m_reversedIndexAllocation (Tr2SuballocatedBuffer::Allocation) */
+  /**
+   * m_reversedIndexAllocation (Tr2SuballocatedBuffer::Allocation)
+   *
+   * @carbon
+   */
   reversedIndexAllocation = null;
 
   /**

@@ -151,13 +151,25 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
   @type.float32
   input4 = 0;
 
-  /** Native runtime time scale; not an exposed member. */
+  /**
+   * Native runtime time scale; not an exposed member.
+   *
+   * @carbon
+   */
   timeScale = 1;
 
-  /** Runtime random constant using the existing JavaScript random adapter. */
+  /**
+   * Runtime random constant using the existing JavaScript random adapter.
+   *
+   * @carbon
+   */
   randomConstant = carbonRandom.triFloatRandom01();
 
-  /** Compiled JavaScript component programs; no held resources. */
+  /**
+   * Compiled JavaScript component programs; no held resources.
+   *
+   * @carbon
+   */
   _programs = [null, null, null];
 
   /** Last successfully compiled component sources, separate from hydrated backing text. */
@@ -171,6 +183,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    *
    * @adapted uses the existing JavaScript expression program.
    * @returns {boolean} True.
+   * @carbon
    */
 
   Initialize()
@@ -191,6 +204,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Updates the cached vector value.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateValue(time)
@@ -202,6 +216,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Updates and returns the vector value.
    *
    * @adapted
+   * @carbon
    */
 
   Update(time, out)
@@ -219,6 +234,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Gets the vector value at a time.
    *
    * @adapted
+   * @carbon
    */
   GetValueAt(time, out)
   {
@@ -244,6 +260,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Derivatives are not represented by Carbon expression curves.
    *
    * @adapted
+   * @carbon
    */
 
   GetValueDotAt(_time, out)
@@ -255,6 +272,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Derivatives are not represented by Carbon expression curves.
    *
    * @adapted
+   * @carbon
    */
 
   GetValueDoubleDotAt(_time, out)
@@ -270,6 +288,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @param {number} _time Unused Blue ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} out
+   * @carbon
    */
   GetValueDotAt__Ticks(_time, out)
   {
@@ -283,6 +302,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @param {number} _time Unused Blue ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} out
+   * @carbon
    */
   GetValueDoubleDotAt__Ticks(_time, out)
   {
@@ -293,6 +313,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Expression curves do not have segment interpolation state.
    *
    * @adapted
+   * @carbon
    */
 
   InterpolatedPosition(_time, out)
@@ -306,6 +327,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @implemented
    * @param {number} index Native component index.
    * @returns {string} Stored source text.
+   * @carbon
    */
 
   GetExpression(index)
@@ -321,6 +343,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @param {number} index Native component index, 0 through 2.
    * @param {string} expression Authored source text.
    * @returns {void}
+   * @carbon
    */
 
   SetExpression(index, expression)
@@ -341,6 +364,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Gets the authored x-component expression source.
    *
    * @implemented
+   * @carbon
    */
 
   GetExpressionX()
@@ -352,6 +376,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Gets the authored y-component expression source.
    *
    * @implemented
+   * @carbon
    */
 
   GetExpressionY()
@@ -363,6 +388,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * Gets the authored z-component expression source.
    *
    * @implemented
+   * @carbon
    */
 
   GetExpressionZ()
@@ -376,6 +402,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @adapted compilation uses the existing JavaScript expression program.
    * @param {string} expression Authored source text.
    * @returns {void}
+   * @carbon
    */
 
   SetExpressionX(expression)
@@ -389,6 +416,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @adapted compilation uses the existing JavaScript expression program.
    * @param {string} expression Authored source text.
    * @returns {void}
+   * @carbon
    */
 
   SetExpressionY(expression)
@@ -402,6 +430,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @adapted compilation uses the existing JavaScript expression program.
    * @param {string} expression Authored source text.
    * @returns {void}
+   * @carbon
    */
 
   SetExpressionZ(expression)
@@ -416,6 +445,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @implemented
    * @param {number} index Input index.
    * @returns {number}
+   * @carbon
    */
 
   GetInputValue(index)
@@ -430,6 +460,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * @param {number} index Input index.
    * @param {number} time Sample time.
    * @returns {number}
+   * @carbon
    */
   GetInputValue__Time(index, time)
   {
@@ -447,6 +478,7 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    * over time.
    *
    * @implemented
+   * @carbon
    */
 
   GetRandomConstant()

@@ -172,15 +172,25 @@ export class EveSpherePin
   pickEffect = null;
 
   /** m_worldTransform (EveSpherePin.cpp:46; ctor identity) - runtime state
+   *
+   * @carbon
    * stamped by UpdateViewDependentData; not persisted. */
   worldTransform = mat4.create();
 
-  /** Native local sphere: centerNormal and pinRadius, independent of geometry. */
+  /**
+   * Native local sphere: centerNormal and pinRadius, independent of geometry.
+   *
+   * @carbon
+   */
   boundingSphere = vec4.create();
 
+  /** @carbon */
   _geometryResource = null;
+  /** @carbon */
   _tree = null;
+  /** @carbon */
   _rebuildIndices = 0;
+  /** @carbon */
   _indexBuffer = new Tr2BufferAL();
   _indexResult = { primitives: 0, indices: [] };
 
@@ -230,6 +240,7 @@ export class EveSpherePin
    * Native initialization requests geometry and refreshes bounds, not the draw effect path.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -244,6 +255,7 @@ export class EveSpherePin
    * into one call, so independent branches handle every field in that call.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(name)
@@ -266,6 +278,7 @@ export class EveSpherePin
    * both empty; JS polls its readiness without installing inert subscriptions.
    *
    * @adapted
+   * @carbon
    */
 
   InitializeGeometryResource()
@@ -282,6 +295,7 @@ export class EveSpherePin
    *
    * @adapted idle release destroys indices retained by Carbon, freeing strongly
    *   registered AL storage without deterministic member destruction.
+   * @carbon
    */
 
   ReleaseResources(_storage)
@@ -293,6 +307,7 @@ export class EveSpherePin
    * Requests index regeneration when initialized geometry outlives its AL buffer.
    *
    * @implemented
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -305,6 +320,7 @@ export class EveSpherePin
    * The native resource completion callback is empty.
    *
    * @adapted
+   * @carbon
    */
 
   RebuildCachedData(_resource)
@@ -315,6 +331,7 @@ export class EveSpherePin
    * The native resource release callback is empty.
    *
    * @adapted
+   * @carbon
    */
 
   ReleaseCachedData(_resource)
@@ -327,6 +344,7 @@ export class EveSpherePin
    * Empty selections destroy the old buffer but retain the native rebuild flag.
    *
    * @adapted
+   * @carbon
    */
 
   CreateIndexBuffer()
@@ -352,6 +370,7 @@ export class EveSpherePin
    * replaces Carbon's separate "raw" TriGrannyRes request.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateSyncronous(_updateContext)
@@ -378,6 +397,7 @@ export class EveSpherePin
    * Advances curves using native TimeAsDouble conversion from 100 ns ticks.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext)
@@ -389,6 +409,7 @@ export class EveSpherePin
    * Native update orders synchronous geometry publication before curve updates.
    *
    * @implemented
+   * @carbon
    */
 
   Update__UpdateContext(updateContext)
@@ -401,6 +422,7 @@ export class EveSpherePin
    * Carbon's Update( const EveUpdateContext& ) under its bare name (rule 11).
    *
    * @implemented
+   * @carbon
    */
 
   Update(updateContext)
@@ -412,6 +434,7 @@ export class EveSpherePin
    * Native visibility updates placement but performs no frustum cull.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, parentTransform)
@@ -424,6 +447,7 @@ export class EveSpherePin
    * Carbon's GetRenderables( renderables ): forwards with no impostor manager.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(renderables)
@@ -435,6 +459,7 @@ export class EveSpherePin
    * Native collection checks display only; the optional impostor manager is unused.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables__Impostors(renderables, _impostors)
@@ -446,6 +471,7 @@ export class EveSpherePin
    * Native query returns the local sphere, without applying the world matrix.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(out, _query = 0)
@@ -458,6 +484,7 @@ export class EveSpherePin
    * Native bounds are the center normal and authored pin radius.
    *
    * @implemented
+   * @carbon
    */
 
   BuildBoundingSphere()
@@ -469,6 +496,7 @@ export class EveSpherePin
    * Native sphere pins always use high LOD.
    *
    * @implemented
+   * @carbon
    */
 
   GetLODLevel()
@@ -480,6 +508,7 @@ export class EveSpherePin
    * Native model-center update is empty.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateModelCenterWorldPosition(_position, _time)
@@ -490,6 +519,7 @@ export class EveSpherePin
    * Native model-center query leaves its output untouched.
    *
    * @adapted
+   * @carbon
    */
 
   GetModelCenterWorldPosition(_position)
@@ -500,6 +530,7 @@ export class EveSpherePin
    * Native pins do not provide a local bounding box.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocalBoundingBox(_min, _max)
@@ -511,6 +542,7 @@ export class EveSpherePin
    * Native IEveTransform query deliberately returns identity.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocalToWorldTransform(out)
@@ -523,6 +555,7 @@ export class EveSpherePin
    * Carbon EveSpherePin::HasTransparentBatches is always true.
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -534,6 +567,7 @@ export class EveSpherePin
    * Distance from the renderer's view, without per-frame vector allocation.
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -547,6 +581,7 @@ export class EveSpherePin
    * Routes transparent and picking passes through the corresponding native effect.
    *
    * @implemented
+   * @carbon
    */
 
   GetBatches(accumulator, batchType, perObjectData, _reason)
@@ -566,6 +601,7 @@ export class EveSpherePin
    * JS realizes geometry lazily here because its resource layer cannot use AL.
    *
    * @adapted
+   * @carbon
    */
 
   GetBatchWithEffect(accumulator, perObjectData, effect)
@@ -596,6 +632,7 @@ export class EveSpherePin
    * Native picking-mask routing, including transparent and additive requests.
    *
    * @implemented
+   * @carbon
    */
 
   GetPickingBatches(accumulator, pickTypes = TR2_PICK_TYPE_DEFAULT, perObjectData = null)
@@ -614,6 +651,7 @@ export class EveSpherePin
    * Carbon EveSpherePin::GetID uses the pin itself as its picking identity.
    *
    * @implemented
+   * @carbon
    */
 
   GetID()
@@ -630,6 +668,7 @@ export class EveSpherePin
    * in Carbon's body and kept for signature parity.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateViewDependentData(_frustum, parentTransform)
@@ -647,6 +686,7 @@ export class EveSpherePin
    * to both per-object slots (cpp:415-425).
    *
    * @implemented
+   * @carbon
    */
 
   GetPerObjectData(accumulator)

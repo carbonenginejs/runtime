@@ -32,8 +32,9 @@ import { CJS_CLASS_NAME } from "./className.js";
 
 /**
  * Publishes only own type facts, even before the schema installs its change listener.
- * @cjs JavaScript records secondary bases and exposure separately from value/lifetime definitions.
- *   The implicit IRoot remains a name; only self and explicit mappings publish constructor references.
+ *
+ * JavaScript records secondary bases and exposure separately from value/lifetime definitions. The implicit IRoot remains a name; only self and explicit mappings publish constructor references.
+ *
  * @param {Function} Constructor The declared class.
  * @returns {object} The shared class record.
  */
@@ -55,7 +56,7 @@ export function registerGraphType(Constructor)
     });
 }
 
-/** Publish added direct bases before installing members; a rejected closure leaves the declaration intact. @cjs */
+/** Publish added direct bases before installing members; a rejected closure leaves the declaration intact. */
 function DeclareBases(Constructor, bases)
 {
     Object.defineProperty(Constructor, BASES, { value: [ ...baseList(Constructor), ...bases ], configurable: true });
@@ -64,7 +65,9 @@ function DeclareBases(Constructor, bases)
 
 /**
  * Installs one secondary base and publishes its declaration, independently of schema registration.
- * @cjs JavaScript has no native multiple inheritance.
+ *
+ * JavaScript has no native multiple inheritance.
+ *
  * @param {Function} Constructor The receiver.
  * @param {Function} Contract The additional base.
  * @param {Function|null} onInstalled Optional member metadata installer.
@@ -80,7 +83,7 @@ export function installInterface(Constructor, Contract, onInstalled = null)
     return Constructor;
 }
 
-/** Publish an edited own exposure table, restoring its declaration if closure validation rejects it. @cjs */
+/** Publish an edited own exposure table, restoring its declaration if closure validation rejects it. */
 function EditInterfaceTable(Constructor, decoratorName, edit)
 {
     if (typeof Constructor !== "function" || !Constructor.prototype)
@@ -316,7 +319,7 @@ function InstallMembers(Constructor, Contract, onInstalled = null)
  * object. The value is that HOW the question is answered lives in one place:
  * CjsGraph's native check and flat base closure, with no call site touched if either changes.
  *
- * @cjs JavaScript has no C++ multiple-inheritance cast; this compatibility door forwards to the graph.
+ * JavaScript has no C++ multiple-inheritance cast; this compatibility door forwards to the graph.
  *
  * @param {*} value The object to test.
  * @param {Function} Contract The contract to test against.

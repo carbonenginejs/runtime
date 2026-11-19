@@ -81,47 +81,87 @@ const INVALID_OFFSET = 0xffffffff;
 
 export class Tr2RingBuffer
 {
-  /** @cjs Infrastructure lives until explicit teardown, never idle purge. */
+  /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 
   /** One arena per data type, as Carbon's typed `GetInstance` gives. */
   static _instances = new Map();
 
-  /** m_name */
+  /**
+   * m_name
+   *
+   * @carbon
+   */
   @type.string
   name = "";
 
-  /** m_stride - bytes per element; every upload must match it. */
+  /**
+   * m_stride - bytes per element; every upload must match it.
+   *
+   * @carbon
+   */
   @type.uint32
   stride = 0;
 
-  /** m_size - capacity in ELEMENTS, not bytes. */
+  /**
+   * m_size - capacity in ELEMENTS, not bytes.
+   *
+   * @carbon
+   */
   @type.uint32
   size = 0;
 
-  /** m_head - where the next upload lands, in elements. */
+  /**
+   * m_head - where the next upload lands, in elements.
+   *
+   * @carbon
+   */
   @type.uint32
   head = 0;
 
-  /** m_tail - the oldest element the GPU may still be reading. */
+  /**
+   * m_tail - the oldest element the GPU may still be reading.
+   *
+   * @carbon
+   */
   @type.uint32
   tail = 0;
 
-  /** m_frame - the frame being recorded. */
+  /**
+   * m_frame - the frame being recorded.
+   *
+   * @carbon
+   */
   @type.uint64
   _frame = 0;
 
-  /** m_mirror - the CPU copy, and the authority until a backend uploads it. */
+  /**
+   * m_mirror - the CPU copy, and the authority until a backend uploads it.
+   *
+   * @carbon
+   */
   @type.uint8Array
   _mirror = new Uint8Array(0);
 
-  /** m_buffer */
+  /**
+   * m_buffer
+   *
+   * @carbon
+   */
   _buffer = null;
 
-  /** m_dirtyRegions[2] - what changed since the last PrepareBuffer. */
+  /**
+   * m_dirtyRegions[2] - what changed since the last PrepareBuffer.
+   *
+   * @carbon
+   */
   _dirtyRegions = [ { offset: 0, size: 0 }, { offset: 0, size: 0 } ];
 
-  /** m_lockedRegions - uploads the GPU may still be reading, by frame. */
+  /**
+   * m_lockedRegions - uploads the GPU may still be reading, by frame.
+   *
+   * @carbon
+   */
   _lockedRegions = [];
 
   /** Explicit context for isolated callers; null reacquires Carbon's current main-thread context. */
@@ -150,6 +190,7 @@ export class Tr2RingBuffer
    * @param {number} stride Bytes per row.
    * @param {object} renderContext The context to create the buffer through.
    * @returns {Tr2RingBuffer} The arena.
+   * @carbon
    */
 
   static GetInstance(key, stride, renderContext)
@@ -186,7 +227,7 @@ export class Tr2RingBuffer
     return created;
   }
 
-  /** @cjs Existing context/test teardown destroys storage and unregisters process-lived native arenas. */
+  /** Existing context/test teardown destroys storage and unregisters process-lived native arenas. */
   static ResetInstances()
   {
     for (const ring of Tr2RingBuffer._instances.values())
@@ -232,6 +273,7 @@ export class Tr2RingBuffer
    * @implemented
    * @param {string} name The debug label.
    * @returns {void}
+   * @carbon
    */
 
   SetName(name)
@@ -246,6 +288,7 @@ export class Tr2RingBuffer
    *
    * @implemented
    * @returns {object|null} The buffer, or null until backend creation succeeds.
+   * @carbon
    */
 
   GetGpuBuffer()
@@ -265,6 +308,7 @@ export class Tr2RingBuffer
    * @param {ArrayBufferView} data The packed rows.
    * @param {number} count How many rows.
    * @returns {number} The element offset the rows landed at.
+   * @carbon
    */
 
   UploadTransforms(data, count)
@@ -310,6 +354,7 @@ export class Tr2RingBuffer
    *   bookkeeping; later preparation restores all bytes from the CPU mirror.
    * @param {object} renderContext The context to update through.
    * @returns {void}
+   * @carbon
    */
 
   PrepareBuffer(renderContext)
@@ -344,6 +389,7 @@ export class Tr2RingBuffer
    * @param {number} recordingFrame The frame being recorded.
    * @param {number} completedFrame The frame the device reports finished.
    * @returns {void}
+   * @carbon
    */
 
   SetFrameNumbers(recordingFrame, completedFrame)
@@ -379,6 +425,7 @@ export class Tr2RingBuffer
    *   mirror for OnPrepareResources.
    * @param {number} size The new capacity, in elements.
    * @returns {void}
+   * @carbon
    */
 
   Resize(size)
@@ -408,6 +455,7 @@ export class Tr2RingBuffer
    * @implemented
    * @param {number} _storage Storage mask.
    * @returns {void}
+   * @carbon
    */
 
   ReleaseResources(_storage)
@@ -425,6 +473,7 @@ export class Tr2RingBuffer
    *   and its offsets remain unchanged. Failed allocation retains the mirror,
    *   just as Carbon keeps its invalid inline buffer for another preparation.
    * @returns {boolean} True, matching Carbon even if allocation fails.
+   * @carbon
    */
 
   _OnPrepareResources()

@@ -39,14 +39,17 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
   @type.string
   name = "";
 
+  /** @carbon */
   resourceType = 0;
 
+  /** @carbon */
   _materials = [];
 
   /**
    * The shader resource name the animated texture binds to.
    *
    * @implemented
+   * @carbon
    */
 
   GetParameterName()
@@ -58,6 +61,7 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * Content hash: the animation object's identity (Carbon hashes its pointer).
    *
    * @adapted
+   * @carbon
    */
 
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -69,6 +73,7 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * Invalidates each registered material's resource sets on an animation edit.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -87,6 +92,7 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * created.
    *
    * @adapted
+   * @carbon
    */
 
   RebuildEffectHandles(effectRes)
@@ -140,6 +146,7 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * Registers one material occurrence for animation-reference invalidation.
    *
    * @implemented
+   * @carbon
    */
 
   OnAddedToMaterial(material)
@@ -151,6 +158,7 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * Removes the first matching material registration, retaining duplicates.
    *
    * @implemented
+   * @carbon
    */
 
   OnRemovedFromMaterial(material)
@@ -167,6 +175,7 @@ export class Tr2TextureAnimationParameter extends ITriEffectResourceParameter
    * animation is attached.
    *
    * @adapted
+   * @carbon
    */
 
   GetTexture()

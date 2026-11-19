@@ -53,21 +53,39 @@ export class Tr2TextureLodManager extends IRoot
   /** gpuUploadSize (size_t) */
   gpuUploadSize = 0;
 
-  /** m_gpuMemorySize (CcpAtomic<uint32_t>) */
+  /**
+   * m_gpuMemorySize (CcpAtomic<uint32_t>)
+   *
+   * @carbon
+   */
   gpuMemorySize = 0;
 
-  /** m_cpuMemorySize (CcpAtomic<uint32_t>) */
+  /**
+   * m_cpuMemorySize (CcpAtomic<uint32_t>)
+   *
+   * @carbon
+   */
   cpuMemorySize = 0;
 
-  /** m_currentStats (Stats) */
+  /**
+   * m_currentStats (Stats)
+   *
+   * @carbon
+   */
   currentStats = null;
 
-  /** m_lowDetailVtaFiles (bool) */
+  /**
+   * m_lowDetailVtaFiles (bool)
+   *
+   * @carbon
+   */
   lowDetailVtaFiles = false;
 
   /**
    * m_textures (std::vector<std::pair<TriTextureRes*, Tr2TextureLodUpdateRequest>>): each
    * managed texture with its LOD update request, in registration order (Tr2TextureLodManager.h:56).
+   *
+   * @carbon
    */
   _textures = [];
 
@@ -134,6 +152,7 @@ export class Tr2TextureLodManager extends IRoot
    *
    * @adapted
    * @returns {Tr2TextureLodManager} The manager.
+   * @carbon
    */
   static Instance()
   {
@@ -160,6 +179,7 @@ export class Tr2TextureLodManager extends IRoot
    * @param {number} _simTime Simulation time in ticks.
    * @param {*} _cookie The registration cookie.
    * @returns {void}
+   * @carbon
    */
   OnTick(_realTime, _simTime, _cookie)
   {
@@ -230,6 +250,7 @@ export class Tr2TextureLodManager extends IRoot
    * @implemented
    * @param {object} _desc A Tr2BitmapDimensions.
    * @returns {boolean} True.
+   * @carbon
    */
   CanUploadToGpu(_desc)
   {
@@ -241,6 +262,7 @@ export class Tr2TextureLodManager extends IRoot
    *
    * @implemented
    * @returns {boolean} Whether the tracked GPU texture memory is over the textureLodGpuBudget.
+   * @carbon
    */
   NeedToTrimGpuTexture()
   {
@@ -252,6 +274,7 @@ export class Tr2TextureLodManager extends IRoot
    *
    * @implemented
    * @returns {boolean} Whether the tracked CPU texture memory is over the textureLodCpuBudget.
+   * @carbon
    */
   NeedToTrimCpuTexture()
   {
@@ -266,6 +289,7 @@ export class Tr2TextureLodManager extends IRoot
    *   are not ported; statistics have no JavaScript home yet.
    * @param {object} desc A Tr2BitmapDimensions.
    * @returns {void}
+   * @carbon
    */
   GpuTextureCreated(desc)
   {
@@ -281,6 +305,7 @@ export class Tr2TextureLodManager extends IRoot
    * @adapted the Trinity/TextureLod/GpuSize statistic is not ported.
    * @param {object} desc A Tr2BitmapDimensions.
    * @returns {void}
+   * @carbon
    */
   GpuTextureDestroyed(desc)
   {
@@ -294,6 +319,7 @@ export class Tr2TextureLodManager extends IRoot
    * @adapted the Trinity/TextureLod/CpuSize statistic is not ported.
    * @param {object} desc A Tr2BitmapDimensions.
    * @returns {void}
+   * @carbon
    */
   CpuTextureCreated(desc)
   {
@@ -307,6 +333,7 @@ export class Tr2TextureLodManager extends IRoot
    * @adapted the Trinity/TextureLod/CpuSize statistic is not ported.
    * @param {object} desc A Tr2BitmapDimensions.
    * @returns {void}
+   * @carbon
    */
   CpuTextureDestroyed(desc)
   {
@@ -322,6 +349,7 @@ export class Tr2TextureLodManager extends IRoot
    *
    * @implemented
    * @returns {{gpuMemoryUsed: number, gpuMemoryAllocated: number, cpuMemoryUsed: number, cpuMemoryAllocated: number, gpuUploadSize: number}} The stats, by value.
+   * @carbon
    */
   GetStats()
   {
@@ -336,6 +364,7 @@ export class Tr2TextureLodManager extends IRoot
    * @implemented
    * @param {boolean} setting Whether to use the _lowdetail VTA file versions.
    * @returns {void}
+   * @carbon
    */
   SetUseLowResVtaFilesSetting(setting)
   {
@@ -358,6 +387,7 @@ export class Tr2TextureLodManager extends IRoot
    *
    * @implemented
    * @returns {boolean} Whether the _lowdetail VTA file versions are in use.
+   * @carbon
    */
   GetUseLowResVtaFilesSetting()
   {
@@ -392,6 +422,7 @@ export class Tr2TextureLodManager extends IRoot
    * @implemented
    * @param {object} texture Texture resource.
    * @returns {Tr2TextureLodManager} This manager.
+   * @carbon
    */
   RegisterTexture(texture)
   {
@@ -409,6 +440,7 @@ export class Tr2TextureLodManager extends IRoot
    * @implemented
    * @param {object} texture Texture resource.
    * @returns {Tr2TextureLodManager} This manager.
+   * @carbon
    */
   UnregisterTexture(texture)
   {

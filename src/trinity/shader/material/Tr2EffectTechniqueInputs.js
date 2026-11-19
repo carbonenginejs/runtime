@@ -17,7 +17,11 @@ export class Tr2EffectTechniqueInputs
   @type.array("Tr2EffectPassParameters")
   passes = [];
 
-  /** libraries (std::vector<std::unique_ptr<Tr2EffectLibraryParameters>>) */
+  /**
+   * libraries (std::vector<std::unique_ptr<Tr2EffectLibraryParameters>>)
+   *
+   * @carbon
+   */
   @type.array("Tr2EffectLibraryParameters")
   libraries = [];
 

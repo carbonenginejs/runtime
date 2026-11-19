@@ -48,6 +48,7 @@ export class TriStepSetVariableStore extends TriRenderStep
    * Sets the name of the variable this step writes.
    *
    * @implemented
+   * @carbon
    */
   SetName(name)
   {
@@ -58,6 +59,7 @@ export class TriStepSetVariableStore extends TriRenderStep
    * The value this step writes into the variable store.
    *
    * @adapted
+   * @carbon
    */
   GetValue()
   {
@@ -71,6 +73,7 @@ export class TriStepSetVariableStore extends TriRenderStep
    * later mutation by the caller cannot change what the step publishes.
    *
    * @adapted
+   * @carbon
    */
   SetValue(value)
   {
@@ -82,6 +85,7 @@ export class TriStepSetVariableStore extends TriRenderStep
    * that variable see it from this point in the job order onward.
    *
    * @adapted
+   * @carbon
    */
   Execute(_realTime, _simTime, _renderContext)
   {

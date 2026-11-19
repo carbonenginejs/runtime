@@ -37,12 +37,16 @@ const DEBUG_SPHERE = vec4.create();
 export class EveLineChildContainer extends IEveLineSetPath
 {
 
+  /** @carbon */
   _boundingSphere = sph3.create();
 
+  /** @carbon */
   _meshSize = 0;
 
+  /** @carbon */
   _parentTransform = mat4.create();
 
+  /** @carbon */
   _regenerate = false;
 
   /** m_isVisible (bool) [READ] */
@@ -102,6 +106,7 @@ export class EveLineChildContainer extends IEveLineSetPath
    * Carbon invalidates generated points and bounds for every authored change.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(_value = null)
@@ -114,6 +119,7 @@ export class EveLineChildContainer extends IEveLineSetPath
    * Carbon invalidates generated points and bounds for every line-list change.
    *
    * @implemented
+   * @carbon
    */
 
   OnListModified(_event = 0, _key = 0, _key2 = 0, _value = null, _list = null)
@@ -125,6 +131,7 @@ export class EveLineChildContainer extends IEveLineSetPath
    * Updates every child and rebuilds points or aggregate bounds when required.
    *
    * @implemented
+   * @carbon
    */
 
   Update(updateContext, params)
@@ -155,6 +162,7 @@ export class EveLineChildContainer extends IEveLineSetPath
    * Regenerates child points beneath this container's composed world transform.
    *
    * @implemented
+   * @carbon
    */
 
   GeneratePoints(parentTransform = EveLineChildContainer._identity)
@@ -182,6 +190,7 @@ export class EveLineChildContainer extends IEveLineSetPath
    * uint8_t*&; no extra container transform is applied (cpp:58-83).
    *
    * @adapted
+   * @carbon
    */
 
   UpdateBuffer(renderContext, cursor, systemLocation, stride)
@@ -206,6 +215,7 @@ export class EveLineChildContainer extends IEveLineSetPath
    * Returns the sum of every child path's generated-point count.
    *
    * @implemented
+   * @carbon
    */
 
   GetPointCount()
@@ -223,6 +233,7 @@ export class EveLineChildContainer extends IEveLineSetPath
    * centre plus the largest centre distance and largest child radius.
    *
    * @implemented
+   * @carbon
    */
 
   CalculateBoundingSphere(meshSize = 0, reCalculateChildren = true)
@@ -279,6 +290,7 @@ export class EveLineChildContainer extends IEveLineSetPath
    * Writes the aggregate sphere after applying this container's local transform.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(out)
@@ -290,6 +302,7 @@ export class EveLineChildContainer extends IEveLineSetPath
    * Culls the container before forwarding visibility to every child path.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(frustum, parentLod, systemLocation)
@@ -317,6 +330,7 @@ export class EveLineChildContainer extends IEveLineSetPath
    * Forwards line emission while both authored and computed visibility permit it.
    *
    * @implemented
+   * @carbon
    */
 
   AddLinesToSet(lineSet, color, animationColor, scrollSpeed)
@@ -335,6 +349,7 @@ export class EveLineChildContainer extends IEveLineSetPath
    * Carbon declares no container-specific debug options (cpp:170-173).
    *
    * @adapted
+   * @carbon
    */
 
   GetDebugOptions(_options)
@@ -350,6 +365,7 @@ export class EveLineChildContainer extends IEveLineSetPath
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
    * @param {mat4} parentWorldLocation
+   * @carbon
    */
 
   RenderDebugInfo(renderer, parentWorldLocation)

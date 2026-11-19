@@ -36,8 +36,10 @@ import { Tr2ParticleElementDeclaration } from "../element/Tr2ParticleElementDecl
 export class Tr2CapsuleShapeAttributeGenerator extends ITr2AttributeGenerator
 {
 
+  /** @carbon */
   #positionElement = null;
 
+  /** @carbon */
   #velocityElement = null;
 
   /** m_minPhi (float) [READWRITE, PERSIST] */
@@ -132,6 +134,7 @@ export class Tr2CapsuleShapeAttributeGenerator extends ITr2AttributeGenerator
    * Carbon declaration: Tr2CapsuleShapeAttributeGenerator::Bind (trinity/trinity/Particle/Tr2CapsuleShapeAttributeGenerator.h:27).
    *
    * @implemented
+   * @carbon
    */
   Bind(particleSystem, boundElements)
   {
@@ -158,6 +161,7 @@ export class Tr2CapsuleShapeAttributeGenerator extends ITr2AttributeGenerator
    * Uses the shared particle RNG for capsule sampling and interpolation.
    *
    * @adapted
+   * @carbon
    */
 
   Generate(parentPosition, parentVelocity, index)
@@ -216,6 +220,7 @@ export class Tr2CapsuleShapeAttributeGenerator extends ITr2AttributeGenerator
    * A label saying whether the generator controls position only, or position and velocity.
    *
    * @implemented
+   * @carbon
    */
 
   GetName()
@@ -228,6 +233,7 @@ export class Tr2CapsuleShapeAttributeGenerator extends ITr2AttributeGenerator
    * Carbon declaration: Tr2CapsuleShapeAttributeGenerator::SetPositions (trinity/trinity/Particle/Tr2CapsuleShapeAttributeGenerator.h:31).
    *
    * @implemented
+   * @carbon
    */
   SetPositions(startPosition, startRotation, endPosition, endRotation)
   {

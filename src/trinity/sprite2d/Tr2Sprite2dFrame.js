@@ -90,16 +90,32 @@ export class Tr2Sprite2dFrame extends Tr2TexturedSpriteObject
   @type.boolean
   fillCenter = true;
 
-  /** Carbon m_resPath: declared but never read or exposed by Tr2Sprite2dFrame.cpp. @type {string} */
+  /**
+   * Carbon m_resPath: declared but never read or exposed by Tr2Sprite2dFrame.cpp. @type {string}
+   *
+   * @carbon
+   */
   _resPath = "";
 
-  /** Carbon m_saturation: not Blue-exposed on Frame (Tr2Sprite2dFrame_Blue.cpp). @type {number} */
+  /**
+   * Carbon m_saturation: not Blue-exposed on Frame (Tr2Sprite2dFrame_Blue.cpp). @type {number}
+   *
+   * @carbon
+   */
   _saturation = 1;
 
-  /** Carbon m_effectOpacity: not Blue-exposed on Frame (Tr2Sprite2dFrame_Blue.cpp). @type {number} */
+  /**
+   * Carbon m_effectOpacity: not Blue-exposed on Frame (Tr2Sprite2dFrame_Blue.cpp). @type {number}
+   *
+   * @carbon
+   */
   _effectOpacity = 1;
 
-  /** Carbon m_vertices[16 * 3]: shadow, frame and glow segments. @type {Tr2Sprite2dD3DVertex[]} */
+  /**
+   * Carbon m_vertices[16 * 3]: shadow, frame and glow segments. @type {Tr2Sprite2dD3DVertex[]}
+   *
+   * @carbon
+   */
   _vertices = Array.from({ length: 16 * 3 }, () => new Tr2Sprite2dD3DVertex());
 
   /**
@@ -120,6 +136,7 @@ export class Tr2Sprite2dFrame extends Tr2TexturedSpriteObject
    * @implemented
    * @param {Tr2Sprite2dScene} renderer Scene gathering this frame.
    * @returns {void}
+   * @carbon
    */
 
   GatherSprites(renderer)
@@ -199,6 +216,7 @@ export class Tr2Sprite2dFrame extends Tr2TexturedSpriteObject
    * @param {number} y Screen y.
    * @param {Tr2Sprite2dScene} renderer Scene supplying the active transform and clip.
    * @returns {Tr2Sprite2dFrame|null} This frame when hit, otherwise null.
+   * @carbon
    */
 
   PickPoint(x, y, renderer)
@@ -223,6 +241,7 @@ export class Tr2Sprite2dFrame extends Tr2TexturedSpriteObject
    *
    * @implemented
    * @returns {number} 48.
+   * @carbon
    */
 
   GetVertexCount()
@@ -247,6 +266,7 @@ export class Tr2Sprite2dFrame extends Tr2TexturedSpriteObject
    * @param {ArrayLike<number>} vertOffset Offset added to every position.
    * @param {ArrayLike<number>} scale Scale applied to the frame extents.
    * @returns {void}
+   * @carbon
    */
 
   _PrepareVertices(v, srcWidth, srcHeight, vertOffset, scale)

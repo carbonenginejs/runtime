@@ -22,7 +22,11 @@ export class Tr2PPEffect extends IRoot
   @type.boolean
   display = true;
 
-  /** Carbon Tr2PPEffect::IsActive - the base activity gate. */
+  /**
+   * Carbon Tr2PPEffect::IsActive - the base activity gate.
+   *
+   * @carbon
+   */
 
   IsActive()
   {

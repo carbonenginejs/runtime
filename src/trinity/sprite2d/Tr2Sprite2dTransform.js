@@ -78,6 +78,7 @@ export class Tr2Sprite2dTransform extends Tr2Sprite2dContainerBase
    * Gathers backgrounds then children in reverse order under the local transform and opacity.
    *
    * @implemented
+   * @carbon
    */
 
   GatherSprites(renderer)
@@ -106,6 +107,7 @@ export class Tr2Sprite2dTransform extends Tr2Sprite2dContainerBase
    * Picks translated bounds first, then transformed children in front-to-back order.
    *
    * @implemented
+   * @carbon
    */
 
   PickPoint(x, y, renderer)
@@ -155,6 +157,7 @@ export class Tr2Sprite2dTransform extends Tr2Sprite2dContainerBase
    * @adapted Expands Transformation2DMatrix into column-vector coefficients;
    *   this preserves its scale-axis rotation, scale, final rotation and translation order.
    * @returns {Float32Array} Owned 4x4 local transform.
+   * @carbon
    */
 
   _GetTransformationMatrix()

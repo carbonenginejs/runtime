@@ -15,6 +15,7 @@ export class IEveDistributionSpawnModifier extends IRoot
    * Applies this modifier to one newly spawned placement.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   ProcessSpawnModifier(_placement, _context)

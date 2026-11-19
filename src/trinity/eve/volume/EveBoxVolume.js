@@ -81,43 +81,76 @@ export class EveBoxVolume extends IEveVolume
 
   _nextCallbackId = 1;
 
-  /** Carbon m_boxTransform (EveBoxVolume.h:49, identity at cpp:21): Setup builds it (cpp:104). */
+  /**
+   * Carbon m_boxTransform (EveBoxVolume.h:49, identity at cpp:21): Setup builds it (cpp:104).
+   *
+   * @carbon
+   */
   _boxTransform = mat4.create();
 
-  /** Carbon m_innerBoxTransform (EveBoxVolume.h:50, identity at cpp:22): Setup builds it (cpp:105). */
+  /**
+   * Carbon m_innerBoxTransform (EveBoxVolume.h:50, identity at cpp:22): Setup builds it (cpp:105).
+   *
+   * @carbon
+   */
   _innerBoxTransform = mat4.create();
 
-  /** Carbon m_inverseBoxTransform (identity at cpp:23): Setup inverts m_boxTransform into it (cpp:107). */
+  /**
+   * Carbon m_inverseBoxTransform (identity at cpp:23): Setup inverts m_boxTransform into it (cpp:107).
+   *
+   * @carbon
+   */
   _inverseBoxTransform = mat4.create();
 
-  /** Carbon m_inverseInnerBoxTransform (identity at cpp:24): Setup inverts m_innerBoxTransform into it (cpp:108). */
+  /**
+   * Carbon m_inverseInnerBoxTransform (identity at cpp:24): Setup inverts m_innerBoxTransform into it (cpp:108).
+   *
+   * @carbon
+   */
   _inverseInnerBoxTransform = mat4.create();
 
-  /** Carbon m_boundingSphere (zero at cpp:25): Setup fills it (cpp:110-111). */
+  /**
+   * Carbon m_boundingSphere (zero at cpp:25): Setup fills it (cpp:110-111).
+   *
+   * @carbon
+   */
   _boundingSphere = { center: vec3.create(), radius: 0 };
 
   /**
    * Carbon m_innerIntersection (EveBoxVolume.h:54, zero at cpp:19): the last
    * GetIntensity's inner-box hit, in outer-box unit space (cpp:80, cpp:83).
+   *
+   * @carbon
    */
   _innerIntersection = vec3.create();
 
   /**
    * Carbon m_outerIntersection (EveBoxVolume.h:55, zero at cpp:20): the last
    * GetIntensity's outer-box hit, in outer-box unit space (cpp:79).
+   *
+   * @carbon
    */
   _outerIntersection = vec3.create();
 
-  /** Carbon EveBoxVolume::MAX_AABB (EveBoxVolume.h:59, cpp:11). */
+  /**
+   * Carbon EveBoxVolume::MAX_AABB (EveBoxVolume.h:59, cpp:11).
+   *
+   * @carbon
+   */
   static _MAX_AABB = vec3.fromValues(0.5, 0.5, 0.5);
 
-  /** Carbon EveBoxVolume::MIN_AABB (EveBoxVolume.h:60, cpp:12). */
+  /**
+   * Carbon EveBoxVolume::MIN_AABB (EveBoxVolume.h:60, cpp:12).
+   *
+   * @carbon
+   */
   static _MIN_AABB = vec3.fromValues(-0.5, -0.5, -0.5);
 
   /**
    * Carbon Initialize (EveBoxVolume.cpp:35-39): runs Setup.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -132,6 +165,7 @@ export class EveBoxVolume extends IEveVolume
    *
    * @implemented
    * @returns {{center: vec3, radius: number}}
+   * @carbon
    */
 
   GetBoundingSphere()
@@ -164,6 +198,7 @@ export class EveBoxVolume extends IEveVolume
    * @implemented
    * @param {vec3} position Point in the volume's parent space; not modified.
    * @returns {number} The intensity.
+   * @carbon
    */
 
   GetIntensity(position)
@@ -207,6 +242,7 @@ export class EveBoxVolume extends IEveVolume
    * @adapted
    * @param points Caller-owned array the new points are pushed onto.
    * @param excludeInnerVolume Drops the inner box from the choice, keeping every point in the shell.
+   * @carbon
    */
 
   GeneratePointsInVolume(points, howManyToAdd, excludeInnerVolume, fallOffFactor)
@@ -294,6 +330,7 @@ export class EveBoxVolume extends IEveVolume
    * needed to unregister it again.
    *
    * @adapted
+   * @carbon
    */
 
   RegisterForChanges(callback)
@@ -307,6 +344,7 @@ export class EveBoxVolume extends IEveVolume
    * Drops a change callback by the id RegisterForChanges returned.
    *
    * @implemented
+   * @carbon
    */
 
   UnregisterForChanges(callbackId)
@@ -319,6 +357,7 @@ export class EveBoxVolume extends IEveVolume
    * inner scaling, then notifies every registered listener.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -347,6 +386,7 @@ export class EveBoxVolume extends IEveVolume
    * @param {ITr2DebugRenderer2} renderer The debug renderer.
    * @param {mat4} parentTransform The parent's world transform.
    * @param {vec4} [baseColor] Base colour, Carbon's `const Color&`; defaults to Color( 0xFFFFFFFF ).
+   * @carbon
    */
 
   RenderDebugInfo(renderer, parentTransform, baseColor = DEFAULT_BASE_COLOR)
@@ -389,6 +429,7 @@ export class EveBoxVolume extends IEveVolume
    * whose Setup fires them itself.
    *
    * @implemented
+   * @carbon
    */
 
   Setup()

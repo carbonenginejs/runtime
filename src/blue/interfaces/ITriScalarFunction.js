@@ -19,6 +19,7 @@ export class ITriScalarFunction extends ITriFunction
    * @abstract
    * @param {number|bigint} _time Native Be::Time or double argument; the concrete implementation owns its representation.
    * @returns {number} Native float value.
+   * @carbon
    */
   Update(_time)
   {
@@ -31,6 +32,7 @@ export class ITriScalarFunction extends ITriFunction
    * @abstract
    * @param {number|bigint} _time Native Be::Time or double argument; the concrete implementation owns its representation.
    * @returns {number} Native float value.
+   * @carbon
    */
   GetValueAt(_time)
   {
@@ -43,6 +45,7 @@ export class ITriScalarFunction extends ITriFunction
    * @abstract
    * @param {number} _s Native float scale.
    * @returns {void}
+   * @carbon
    */
   ScaleTime(_s)
   {
@@ -57,6 +60,7 @@ export class ITriScalarFunction extends ITriFunction
    * @adapted
    * @param {number} time Scene time in Blue 100ns ticks.
    * @returns {number} The Update result.
+   * @carbon
    */
   Update__Ticks(time)
   {
@@ -72,6 +76,7 @@ export class ITriScalarFunction extends ITriFunction
    * @adapted
    * @param {number} time Scene time in Blue 100ns ticks.
    * @returns {number} The GetValueAt result.
+   * @carbon
    */
   GetValueAt__Ticks(time)
   {

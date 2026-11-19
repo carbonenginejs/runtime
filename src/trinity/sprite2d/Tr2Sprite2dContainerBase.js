@@ -45,6 +45,7 @@ export class Tr2Sprite2dContainerBase extends Tr2SpriteObjectBase
    * @implemented
    * @param {ITr2SpriteObject} _child The child that changed.
    * @returns {void}
+   * @carbon
    */
 
   SetChildDirty(_child)
@@ -82,6 +83,7 @@ export class Tr2Sprite2dContainerBase extends Tr2SpriteObjectBase
    * Carbon declaration: Tr2Sprite2dContainerBase::OnListModified (trinity/trinity/Sprite2d/Tr2Sprite2dContainer.h:28).
    *
    * @implemented
+   * @carbon
    */
   OnListModified(event, _key, _key2, value, list)
   {

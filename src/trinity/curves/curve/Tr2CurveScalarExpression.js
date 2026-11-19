@@ -78,7 +78,11 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
   @type.float32
   currentValue = 0;
 
-  /** Compiled JavaScript expression program; no held resource. */
+  /**
+   * Compiled JavaScript expression program; no held resource.
+   *
+   * @carbon
+   */
   _program = null;
 
   /** Source of the last successful program; tracks uninitialized stored-member hydration. */
@@ -109,10 +113,18 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
   @type.float32
   input4 = 0;
 
-  /** Native runtime time scale; not an exposed member. */
+  /**
+   * Native runtime time scale; not an exposed member.
+   *
+   * @carbon
+   */
   timeScale = 1;
 
-  /** Runtime random constant using the existing JavaScript random adapter. */
+  /**
+   * Runtime random constant using the existing JavaScript random adapter.
+   *
+   * @carbon
+   */
   randomConstant = carbonRandom.triFloatRandom01();
 
   /** Last scaled seconds value supplied to expression inputs. */
@@ -123,6 +135,7 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    *
    * @adapted uses the existing JavaScript expression program.
    * @returns {boolean} True.
+   * @carbon
    */
 
   Initialize()
@@ -140,6 +153,7 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * Updates the cached scalar value.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateValue(time)
@@ -151,6 +165,7 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * Updates and returns the scalar value.
    *
    * @implemented
+   * @carbon
    */
 
   Update(time)
@@ -163,6 +178,7 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * Gets the scalar value at a time.
    *
    * @implemented
+   * @carbon
    */
   GetValueAt(time)
   {
@@ -173,6 +189,7 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * Scales expression time.
    *
    * @implemented
+   * @carbon
    */
 
   ScaleTime(scale)
@@ -216,6 +233,7 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * Gets the authored expression.
    *
    * @implemented
+   * @carbon
    */
 
   GetExpression()
@@ -230,6 +248,7 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * @adapted uses the existing JavaScript expression program.
    * @param {string} expression Authored source text.
    * @returns {void}
+   * @carbon
    */
 
   SetExpression(expression)
@@ -250,6 +269,7 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * Gets this curve's random constant.
    *
    * @implemented
+   * @carbon
    */
 
   GetRandomConstant()
@@ -264,6 +284,7 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * @implemented
    * @param {number} index Input index.
    * @returns {number}
+   * @carbon
    */
 
   GetInputValue(index)
@@ -278,6 +299,7 @@ export class Tr2CurveScalarExpression extends ITriScalarFunction
    * @param {number} index Input index.
    * @param {number} time Sample time.
    * @returns {number}
+   * @carbon
    */
   GetInputValue__Time(index, time)
   {

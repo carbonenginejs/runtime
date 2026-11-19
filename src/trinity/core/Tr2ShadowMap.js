@@ -219,19 +219,27 @@ export class Tr2ShadowMap
    * it with the inverse view and the atlas cell, and
    * `RawData.SetAndTransposeIndex` performs the single packing transpose;
    * engines must not transpose or rebuild these matrices.
+   *
+   * @carbon
    */
   perSplitData = createPerSplitData();
 
+  /** @carbon */
   _width = SHADOW_MAP_WIDTH;
 
+  /** @carbon */
   _height = SHADOW_MAP_HEIGHT;
 
+  /** @carbon */
   _oldZFar = 0;
 
+  /** @carbon */
   _useDenoiser = true;
 
+  /** @carbon */
   _lastNearClip = 0;
 
+  /** @carbon */
   _lastFarClip = 0;
 
   _splitSetups = Array.from({ length: SHADOW_FRUSTUM_COUNT }, () => createSplitSetup());
@@ -249,6 +257,7 @@ export class Tr2ShadowMap
    *
    * @adapted The fixed PerSplitData arrays make split counts above Carbon's 16-slot capacity
    *   fail immediately instead of corrupting adjacent native memory.
+   * @carbon
    */
 
   Setup(elementSize, elementCount, useDenoiser)
@@ -278,6 +287,7 @@ export class Tr2ShadowMap
    * or resets the dynamic clip range; every notification refreshes the split count.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(value = null)
@@ -306,6 +316,7 @@ export class Tr2ShadowMap
    * Changes whether an existing denoiser should be used for future results.
    *
    * @implemented
+   * @carbon
    */
 
   ShouldUseDenoiser(value)
@@ -328,6 +339,7 @@ export class Tr2ShadowMap
    * Recomputes geometric dynamic split endpoints when the clip range changes.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSplitValues(nearClip, farClip)
@@ -351,6 +363,7 @@ export class Tr2ShadowMap
    *
    * @adapted The caller supplies owned JS output containers; matrix bytes stay in logical
    *   gl-matrix form and are never pre-transposed.
+   * @carbon
    */
 
   static CalculateAABB(
@@ -402,6 +415,7 @@ export class Tr2ShadowMap
    * @adapted Carbon stores Transpose(lightViewProjection) and returns SplitSetup by value;
    *   Trinity stores the logical matrix for RawData's terminal transpose and reuses one
    *   allocation-free result per split.
+   * @carbon
    */
 
   SetupShadowSplit(splitIndex, invViewTransform, lightDirection, zNear, leftDivNear, rightDivNear, topDivNear, bottomDivNear)
@@ -491,6 +505,7 @@ export class Tr2ShadowMap
    * @param {object} renderContext The context to set state on.
    * @returns {object|null} The borrowed depth texture, or null when the pool
    *   could not supply one - which Carbon notes happens on a lost device.
+   * @carbon
    */
 
   PrepareShadowRendering(gpuResourcePool, renderContext)
@@ -532,6 +547,7 @@ export class Tr2ShadowMap
    * @implemented
    * @param {object} renderContext The context to set the viewport on.
    * @param {number} splitIndex Which cascade split.
+   * @carbon
    */
 
   BeginShadowRendering(renderContext, splitIndex)
@@ -554,6 +570,7 @@ export class Tr2ShadowMap
    *
    * @implemented
    * @param {object} renderContext The context to restore.
+   * @carbon
    */
 
   EndShadowRendering(renderContext)
@@ -595,6 +612,7 @@ export class Tr2ShadowMap
    * @param {number} upscaling The denoiser's upscaling factor.
    * @param {object} renderer The renderer owning the blitter.
    * @returns {object|null} The shadow-factor target, or null without a pool.
+   * @carbon
    */
 
   DrawToShadowMapResult(renderContext, gpuResourcePool, depthMap, cascadedShadowDepth, upscaling, renderer)
@@ -645,6 +663,7 @@ export class Tr2ShadowMap
    * Returns the number of active cascade splits.
    *
    * @implemented
+   * @carbon
    */
 
   GetShadowSplitCount()
@@ -656,6 +675,7 @@ export class Tr2ShadowMap
    * Returns the square pixel size of one atlas cell.
    *
    * @implemented
+   * @carbon
    */
 
   GetShadowMapSize()
@@ -700,6 +720,7 @@ export class Tr2ShadowMap
    * Returns the logical effect used to resolve the screen-space shadow mask.
    *
    * @implemented
+   * @carbon
    */
 
   GetShadowEffect()
@@ -711,6 +732,7 @@ export class Tr2ShadowMap
    * Reports whether cascade-debug colouring is enabled.
    *
    * @implemented
+   * @carbon
    */
 
   GetDebugSplitValue()
@@ -722,6 +744,7 @@ export class Tr2ShadowMap
    * Returns Carbon's packed debug colour for a cascade colour index.
    *
    * @implemented
+   * @carbon
    */
 
   GetDebugColors(switchCase)
@@ -741,7 +764,11 @@ export class Tr2ShadowMap
     }
   }
 
-  /** Restores the sixteen fixed Carbon cascade endpoints. */
+  /**
+   * Restores the sixteen fixed Carbon cascade endpoints.
+   *
+   * @carbon
+   */
   _SetStaticShadowSplits()
   {
     for (let index = 0; index < STATIC_SPLITS.length; index++)
@@ -762,6 +789,7 @@ export class Tr2ShadowMap
     return this[`SplitNr${index}`];
   }
 
+  /** @carbon */
   static ShadowSplitMode = {
     STATIC: 0,
     DYNAMIC: 1,

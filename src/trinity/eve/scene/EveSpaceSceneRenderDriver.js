@@ -115,7 +115,7 @@ const CARBON_DEFAULT_SETTINGS = new EveSpaceSceneRenderDriverSettings();
 })
 export class EveSpaceSceneRenderDriver
 {
-  /** @cjs Infrastructure lives until explicit teardown, never idle purge. */
+  /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 
 
@@ -382,6 +382,7 @@ export class EveSpaceSceneRenderDriver
    *   copied by value, as Carbon's struct assignment does.
    * @param {EveSpaceSceneRenderDriverSettings} settings The settings to render with.
    * @returns {void}
+   * @carbon
    */
 
   SetSettings(settings)
@@ -410,6 +411,7 @@ export class EveSpaceSceneRenderDriver
    * @implemented
    * @param {boolean} enable Whether temporary GPU resources stop being shared.
    * @returns {void}
+   * @carbon
    */
 
   SetDebugMode(enable)
@@ -425,6 +427,7 @@ export class EveSpaceSceneRenderDriver
    *
    * @implemented
    * @returns {boolean} The pool's debug mode.
+   * @carbon
    */
 
   GetDebugMode()
@@ -437,6 +440,7 @@ export class EveSpaceSceneRenderDriver
    *
    * @implemented
    * @returns {EveSpaceScene|null} The scene this driver renders.
+   * @carbon
    */
 
   GetScene()
@@ -451,6 +455,7 @@ export class EveSpaceSceneRenderDriver
    * @implemented
    * @param {EveSpaceScene|null} scene The scene to render.
    * @returns {void}
+   * @carbon
    */
 
   SetScene(scene)
@@ -475,6 +480,7 @@ export class EveSpaceSceneRenderDriver
    * @implemented
    * @param {number} s TriStorageFlags.
    * @returns {void}
+   * @carbon
    */
 
   ReleaseResources(s)
@@ -492,6 +498,7 @@ export class EveSpaceSceneRenderDriver
    *
    * @implemented
    * @returns {boolean} True.
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -538,6 +545,7 @@ export class EveSpaceSceneRenderDriver
    *   GetDisplayDimensions becomes a returned { width, height }.
    * @param {TextureSize2D} displaySize The destination size.
    * @returns {void}
+   * @carbon
    */
 
   _SetupUpscaling(displaySize)
@@ -583,6 +591,7 @@ export class EveSpaceSceneRenderDriver
    *   AL (Tr2UpscalingAL.h:174), so today this is always the display size.
    * @param {TextureSize2D} displaySize The destination size.
    * @returns {TextureSize2D} The size the scene renders at.
+   * @carbon
    */
 
   _GetRenderSize(displaySize)
@@ -601,16 +610,26 @@ export class EveSpaceSceneRenderDriver
   /** Collects renderables into batches; composed, so the caller owns its producers. */
   _batchManager = null;
 
-  /** m_gpuResourcePool: the scene's colour and depth, and every post-process target. */
+  /**
+   * m_gpuResourcePool: the scene's colour and depth, and every post-process target.
+   *
+   * @carbon
+   */
   _gpuResourcePool = new Tr2GpuResourcePool();
 
   /**
    * m_upscalingContext (Tr2UpscalingContextAL*, h:127), nullptr in Carbon.
    * SetupUpscaling creates it; ReleaseResources and Destruct delete it.
+   *
+   * @carbon
    */
   _upscalingContext = null;
 
-  /** m_timers (h:155-168): one profile timer per frame section, embedded by value. */
+  /**
+   * m_timers (h:155-168): one profile timer per frame section, embedded by value.
+   *
+   * @carbon
+   */
   _timers = new EveSpaceSceneRenderDriverTimers();
 
   /** Carbon's Tr2Renderer is static; ours is an instance, prepared per context. */
@@ -619,6 +638,8 @@ export class EveSpaceSceneRenderDriver
   /**
    * m_distortionEffect: the full-screen pass that warps the scene colour by the
    * distortion map, pointed at its path in the constructor (cpp:148-149).
+   *
+   * @carbon
    */
   _distortionEffect = EveSpaceSceneRenderDriver._CreateDistortionEffect();
 
@@ -686,9 +707,12 @@ export class EveSpaceSceneRenderDriver
    * previous frame's camera. The driver owns them, not the scene, because
    * several drivers can render one scene; they are handed in at the start of
    * Execute and back out after the main pass (cpp:431-432, 597-598).
+   *
+   * @carbon
    */
   _viewLast = mat4.create();
 
+  /** @carbon */
   _projectionLast = mat4.create();
 
   /**
@@ -758,6 +782,7 @@ export class EveSpaceSceneRenderDriver
    * @param {number} realTime Real time in Blue ticks.
    * @param {number} simTime Simulation time in Blue ticks.
    * @returns {boolean} Whether the render-job step may execute this frame.
+   * @carbon
    */
 
   Validate(destinationDimensions = [], _outputs = [], realTime = 0, simTime = 0)
@@ -808,6 +833,7 @@ export class EveSpaceSceneRenderDriver
    *   named outputs and 3D UI remain unported. A null destination is retained
    *   only for isolated legacy tests. JS returns a submission boolean.
    * @returns {boolean} Whether anything was submitted.
+   * @carbon
    */
 
   Execute(destinations = null, _outputs = null, realTime = 0, simTime = 0, rootTimer = null, renderContext = null)
@@ -1102,7 +1128,6 @@ export class EveSpaceSceneRenderDriver
    * pass runs. They land on `offscreen` so the post process receives them and
    * an early exit frees them.
    *
-   * @cjs
    * @adapted BeginRender's CPU gather is split with the scene and native
    *   RenderMainPass batches are submitted here through the JS batch manager.
    * @param {object} renderContext Recording render context.
@@ -1416,6 +1441,7 @@ export class EveSpaceSceneRenderDriver
    *   and post quality follow Carbon's settings.
    *
    * @returns {void}
+   * @carbon
    */
 
   _PropagateSettings()
@@ -1492,6 +1518,7 @@ export class EveSpaceSceneRenderDriver
    * @param {object|null} normalMap The depth pass's normal map.
    * @param {object} renderContext The frame's context.
    * @returns {GpuResourceHandle} The SSAO texture.
+   * @carbon
    */
 
   _RenderSSAO(depthMap, normalMap, renderContext)
@@ -1523,6 +1550,7 @@ export class EveSpaceSceneRenderDriver
    *
    * @param {{width: number, height: number}} size The render size.
    * @returns {GpuResourceHandle|null} The map, or null.
+   * @carbon
    */
 
   _GetNormalMapIfNeeded(size)
@@ -1544,6 +1572,7 @@ export class EveSpaceSceneRenderDriver
    *   output, which does not exist here.
    * @param {{width: number, height: number}} size The render size.
    * @returns {GpuResourceHandle|null} The map, or null.
+   * @carbon
    */
 
   _GetVelocityMapIfNeeded(size)
@@ -1567,6 +1596,7 @@ export class EveSpaceSceneRenderDriver
    *   (cpp:690-692, CE-186).
    * @param {{width: number, height: number}} size The render size.
    * @returns {GpuResourceHandle|null} The map, or null.
+   * @carbon
    */
 
   _GetCustomStencilMapIfNeeded(size)
@@ -1587,6 +1617,7 @@ export class EveSpaceSceneRenderDriver
    *   (cpp:346-355), so it cannot fire (CE-185).
    * @param {{width: number, height: number}} size The render size.
    * @returns {GpuResourceHandle|null} The copy, or null.
+   * @carbon
    */
 
   _GetOpaqueColorMapIfNeeded(size)
@@ -1604,6 +1635,7 @@ export class EveSpaceSceneRenderDriver
    *
    * @param {{width: number, height: number}} size The render size.
    * @returns {GpuResourceHandle|null} The map, or null.
+   * @carbon
    */
 
   _GetDistortionMapIfNeeded(size)
@@ -1845,7 +1877,8 @@ export class EveSpaceSceneRenderDriver
    * (its merged effect available at the renderer's quality) with
    * `transparentDepth` on.
    *
-   * @cjs The separated depth-of-field layers (non-carbon-extensions.md).
+   * The separated depth-of-field layers (non-carbon-extensions.md).
+   *
    * @param {object|null} offscreen The frame's off-screen targets.
    * @returns {boolean} Whether to draw layers.
    */
@@ -1866,7 +1899,8 @@ export class EveSpaceSceneRenderDriver
    * is its nearest visible surface (ccpwgl 89973207, Tw2DofLayerRenderer and
    * Tw2DofDepthRenderer.DrawBatch).
    *
-   * @cjs The separated depth-of-field layers (non-carbon-extensions.md).
+   * The separated depth-of-field layers (non-carbon-extensions.md).
+   *
    * @param {object|null} map The batch map `_Collect` produced.
    * @param {object} offscreen The frame's off-screen targets.
    * @param {object} renderContext Recording render context.
@@ -1948,6 +1982,7 @@ export class EveSpaceSceneRenderDriver
    * @adapted Carbon's GPU region is not ported.
    * @param {object} renderContext The Tr2RenderContext.
    * @returns {void}
+   * @carbon
    */
 
   UpdateGpuParticleSystem(renderContext)
@@ -1970,6 +2005,7 @@ export class EveSpaceSceneRenderDriver
    *
    * @param {object} renderContext Recording render context.
    * @returns {void}
+   * @carbon
    */
 
   _SetCameraToRenderer(renderContext)
@@ -1993,11 +2029,17 @@ export class EveSpaceSceneRenderDriver
     this.scene.StampFrameContext({ frustum: this._frustum });
   }
 
-  /** Carbon's nested EveSpaceSceneRenderDriver::Settings (h:54-71). */
+  /**
+   * Carbon's nested EveSpaceSceneRenderDriver::Settings (h:54-71).
+   *
+   * @carbon
+   */
   static Settings = EveSpaceSceneRenderDriverSettings;
 
+  /** @carbon */
   static AmbientOcclusionQuality = AmbientOcclusionQuality;
 
+  /** @carbon */
   static AntiAliasingQuality = AntiAliasingQuality;
 
   static EveVisualizeMethod = EveVisualizeMethod;

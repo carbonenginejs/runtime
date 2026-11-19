@@ -217,20 +217,34 @@ function GetLodSlotDraw(geometry, meshIndex, areaIndex, areaCount, areaReversed,
 export class EveInstancedMeshManager
 {
 
-  /** Carbon EveInstancedMeshManager::InstanceFlags (h:13-26). */
+  /**
+   * Carbon EveInstancedMeshManager::InstanceFlags (h:13-26).
+   *
+   * @carbon
+   */
   static InstanceFlags = EveInstancedMeshManagerInstanceFlags;
 
-  /** Carbon EveInstancedMeshManager::DynamicPerInstanceData (h:28-36). */
+  /**
+   * Carbon EveInstancedMeshManager::DynamicPerInstanceData (h:28-36).
+   *
+   * @carbon
+   */
   static DynamicPerInstanceData = EveInstancedMeshManagerDynamicPerInstanceData;
 
   /**
    * Carbon EveInstancedMeshManager::StaticPerInstanceData (h:38-45). Its
    * port is EveChildInstancedMeshInstance, the record EveChildInstancedMeshes
    * persists per instance.
+   *
+   * @carbon
    */
   static StaticPerInstanceData = EveChildInstancedMeshInstance;
 
-  /** Carbon EveInstancedMeshManager::DataHandle<T> (h:46-91). */
+  /**
+   * Carbon EveInstancedMeshManager::DataHandle<T> (h:46-91).
+   *
+   * @carbon
+   */
   static DataHandle = EveInstancedMeshManagerDataHandle;
 
   /** Carbon `using PerObjectDataHandle = DataHandle<struct PerObjectDataTag>` (h:93). */
@@ -242,34 +256,68 @@ export class EveInstancedMeshManager
   /** Carbon `using MeshGroupHandle = DataHandle<struct MeshGroupTag>` (h:95). */
   static MeshGroupHandle = EveInstancedMeshManagerDataHandle;
 
-  /** Carbon EveInstancedMeshManager::StaticPerInstanceBufferElement (private, h:150-156). */
+  /**
+   * Carbon EveInstancedMeshManager::StaticPerInstanceBufferElement (private, h:150-156).
+   *
+   * @carbon
+   */
   static StaticPerInstanceBufferElement = EveInstancedMeshManagerStaticPerInstanceBufferElement;
 
-  /** Carbon EveInstancedMeshManager::DynamicPerInstanceBufferElement (private, h:158-165). */
+  /**
+   * Carbon EveInstancedMeshManager::DynamicPerInstanceBufferElement (private, h:158-165).
+   *
+   * @carbon
+   */
   static DynamicPerInstanceBufferElement = EveInstancedMeshManagerDynamicPerInstanceBufferElement;
 
-  /** Carbon EveInstancedMeshManager::MeshKey (private, h:167-189). */
+  /**
+   * Carbon EveInstancedMeshManager::MeshKey (private, h:167-189).
+   *
+   * @carbon
+   */
   static MeshKey = EveInstancedMeshManagerMeshKey;
 
-  /** Carbon EveInstancedMeshManager::MeshGroup (private, h:191-204). */
+  /**
+   * Carbon EveInstancedMeshManager::MeshGroup (private, h:191-204).
+   *
+   * @carbon
+   */
   static MeshGroup = EveInstancedMeshManagerMeshGroup;
 
-  /** Carbon EveInstancedMeshManager::InstanceBuffer (private, h:206-235). */
+  /**
+   * Carbon EveInstancedMeshManager::InstanceBuffer (private, h:206-235).
+   *
+   * @carbon
+   */
   static InstanceBuffer = EveInstancedMeshManagerInstanceBuffer;
 
-  /** Carbon EveInstancedMeshManager::MeshData (private, h:237-249). */
+  /**
+   * Carbon EveInstancedMeshManager::MeshData (private, h:237-249).
+   *
+   * @carbon
+   */
   static MeshData = EveInstancedMeshManagerMeshData;
 
-  /** Carbon EveInstancedMeshManager::KeyHasher (private, h:251-258). */
+  /**
+   * Carbon EveInstancedMeshManager::KeyHasher (private, h:251-258).
+   *
+   * @carbon
+   */
   static KeyHasher = EveInstancedMeshManagerKeyHasher;
 
-  /** Carbon EveInstancedMeshManager::SphereGroup (private, h:260-269). */
+  /**
+   * Carbon EveInstancedMeshManager::SphereGroup (private, h:260-269).
+   *
+   * @carbon
+   */
   static SphereGroup = EveInstancedMeshManagerSphereGroup;
 
   /**
    * m_meshInstances (std::unordered_map<MeshKey, MeshData, KeyHasher>, h:285).
    * A Map from KeyHasher.hash(key) to Carbon's value_type `[key, meshData]`;
    * see EveInstancedMeshManagerKeyHasher for why the key is a string.
+   *
+   * @carbon
    */
   @type.map("EveInstancedMeshManager::MeshData")
   _meshInstances = new Map();
@@ -278,28 +326,48 @@ export class EveInstancedMeshManager
    * m_perObjectData (std::vector<std::pair<const EveSpacePerObjectData*,
    * PerObjectDataHandle*>>, h:286): each entry `[data, handle]`, `data` the
    * provider's EveSpacePerObjectData RawData record, read in place.
+   *
+   * @carbon
    */
   _perObjectData = [];
 
-  /** m_sphereGroups (std::vector<SphereGroup>, h:287). */
+  /**
+   * m_sphereGroups (std::vector<SphereGroup>, h:287).
+   *
+   * @carbon
+   */
   @type.object.embed.array("EveInstancedMeshManager::SphereGroup")
   _sphereGroups = [];
 
   /** m_perObjectDataBuffer (Tr2GpuStructuredBufferPtr, h:288): created on the first frame with per-object data. */
   /** Carbon: m_perObjectDataBuffer (trinity/trinity/Eve/EveInstancedMeshManager.h:288).
+   *
+   * @carbon
    */
   @type.object.ref("Tr2GpuStructuredBuffer")
   _perObjectDataBuffer = null;
 
-  /** m_staticInstanceBuffer (InstanceBuffer, h:289), embedded by value. */
+  /**
+   * m_staticInstanceBuffer (InstanceBuffer, h:289), embedded by value.
+   *
+   * @carbon
+   */
   @type.object.embed("EveInstancedMeshManager::InstanceBuffer")
   _staticInstanceBuffer = new EveInstancedMeshManagerInstanceBuffer();
 
-  /** m_dynamicInstanceBuffer (InstanceBuffer, h:290), embedded by value. */
+  /**
+   * m_dynamicInstanceBuffer (InstanceBuffer, h:290), embedded by value.
+   *
+   * @carbon
+   */
   @type.object.embed("EveInstancedMeshManager::InstanceBuffer")
   _dynamicInstanceBuffer = new EveInstancedMeshManagerInstanceBuffer();
 
-  /** m_instanceCount (size_t, h:292): instances across every mesh group. */
+  /**
+   * m_instanceCount (size_t, h:292): instances across every mesh group.
+   *
+   * @carbon
+   */
   @type.uint64
   _instanceCount = 0;
 
@@ -326,6 +394,7 @@ export class EveInstancedMeshManager
    *   - The CCP_STATS counters (cpp:107, 112-115, 119-120) have no JavaScript
    *   counterpart and are omitted.
    * @param {EveComponentRegistry} registry The scene's component registry.
+   * @carbon
    */
   CollectMeshes(registry)
   {
@@ -381,6 +450,7 @@ export class EveInstancedMeshManager
    *   so it is always empty and the guard always passes.
    * @param {RawData} data The provider's EveSpacePerObjectData record, read in place each frame.
    * @returns {EveInstancedMeshManagerDataHandle} The PerObjectDataHandle.
+   * @carbon
    */
   AddPerObjectData(data)
   {
@@ -405,6 +475,7 @@ export class EveInstancedMeshManager
    *
    * @implemented
    * @param {EveInstancedMeshManagerDataHandle} handle A valid PerObjectDataHandle.
+   * @carbon
    */
   RemovePerObjectData(handle)
   {
@@ -446,6 +517,7 @@ export class EveInstancedMeshManager
    * @param {Array<{center: vec3, radius: number}>} boundingSpheres The provider's per-instance spheres, read in place.
    * @param {number} count The number of spheres.
    * @returns {EveInstancedMeshManagerDataHandle} The BoundingSphereHandle.
+   * @carbon
    */
   AddBoundingSphereGroup(bounds, flags, boundingSpheres, count)
   {
@@ -474,6 +546,7 @@ export class EveInstancedMeshManager
    *
    * @implemented
    * @param {EveInstancedMeshManagerDataHandle} handle The BoundingSphereHandle.
+   * @carbon
    */
   RemoveBoundingSphereGroup(handle)
   {
@@ -514,6 +587,7 @@ export class EveInstancedMeshManager
    * @param {EveInstancedMeshManagerDataHandle} handle A valid BoundingSphereHandle.
    * @param {{center: vec3, radius: number}} bounds The group's enclosing sphere, copied.
    * @param {EveInstancedMeshManagerInstanceFlags} flags The group's flags, copied.
+   * @carbon
    */
   SetSphereGroupBounds(handle, bounds, flags)
   {
@@ -533,6 +607,7 @@ export class EveInstancedMeshManager
    *
    * @notSupported Carbon's bare AddMeshGroup (h:113-145). Its two overloads differ in the C++ type of the instance array - `DynamicPerInstanceData*` against `StaticPerInstanceData*` - and
    * @throws {TypeError} Always.
+   * @carbon
    */
   AddMeshGroup()
   {
@@ -566,6 +641,7 @@ export class EveInstancedMeshManager
    * @param {object} pickingOwner
    * @param {number} pickingOwnerIndex
    * @returns {EveInstancedMeshManagerDataHandle} The MeshGroupHandle.
+   * @carbon
    */
   AddMeshGroup__DynamicPerInstanceData(geometry, combinedVertexDeclaration, batchType, meshIndex, areaIndex, areaCount, material, materialHash, perObjectDataHandle, sphereHandle, perInstanceData, count, pickingOwner, pickingOwnerIndex)
   {
@@ -645,6 +721,7 @@ export class EveInstancedMeshManager
    * @param {object} pickingOwner
    * @param {number} pickingOwnerIndex
    * @returns {EveInstancedMeshManagerDataHandle} The MeshGroupHandle.
+   * @carbon
    */
   AddMeshGroup__StaticPerInstanceData(geometry, combinedVertexDeclaration, batchType, meshIndex, areaIndex, areaCount, areaReversed, material, materialHash, perObjectDataHandle, sphereHandle, perInstanceData, count, pickingOwner, pickingOwnerIndex)
   {
@@ -711,6 +788,7 @@ export class EveInstancedMeshManager
    *
    * @implemented
    * @param {EveInstancedMeshManagerDataHandle} handle The MeshGroupHandle.
+   * @carbon
    */
   RemoveMeshGroup(handle)
   {
@@ -749,6 +827,7 @@ export class EveInstancedMeshManager
    * @param {number} count Instance records.
    * @param {boolean} isDynamic Which buffer and element layout.
    * @returns {EveInstancedMeshManagerInstanceBufferAllocation}
+   * @carbon
    */
   _AllocateInstanceData(count, isDynamic)
   {
@@ -772,6 +851,7 @@ export class EveInstancedMeshManager
    * @param {Array<[number, ITriRenderBatchAccumulator]>} batches `[batchType, accumulator]` pairs, Carbon's initializer_list.
    * @param {number} [reason] A Tr2RenderReason value; Carbon's default is TR2RENDERREASON_NORMAL.
    * @returns {number} The number of batches committed.
+   * @carbon
    */
   GetBatches(cameraFrustum, invLodFactor, batches, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
@@ -801,6 +881,7 @@ export class EveInstancedMeshManager
    * @param {Array<[number, ITriRenderBatchAccumulator]>} batches `[batchType, accumulator]` pairs.
    * @param {number} [reason] A Tr2RenderReason value; Carbon's default is TR2RENDERREASON_NORMAL.
    * @returns {number} The number of batches committed.
+   * @carbon
    */
   GetShadowBatches(cameraFrustum, shadowFrustum, invLodFactor, batches, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
   {
@@ -830,6 +911,7 @@ export class EveInstancedMeshManager
    * @param {TriFrustum} pickingFrustum
    * @param {number} invLodFactor
    * @param {Array<[number, ITriRenderBatchAccumulator]>} batches `[batchType, accumulator]` pairs, Carbon's vector.
+   * @carbon
    */
   GetPickingBatches(readback, viewFrustum, pickingFrustum, invLodFactor, batches)
   {
@@ -850,6 +932,7 @@ export class EveInstancedMeshManager
    *
    * @notSupported Carbon GetPickedObject (h:101). Current Carbon declares it with no body, so there is nothing to port; picking resolves through the readback framework (GetPickingBatches)
    * @throws {TypeError} Always.
+   * @carbon
    */
   GetPickedObject()
   {
@@ -866,6 +949,7 @@ export class EveInstancedMeshManager
    *
    * @notSupported Carbon ReplaceHandle, its three overloads (h:106, :111, :147; cpp:160-167, :222-229, :385-395). Carbon re-points the manager's stored `DataHandle*` when a provider's vect
    * @throws {TypeError} Always.
+   * @carbon
    */
   ReplaceHandle()
   {
@@ -880,6 +964,7 @@ export class EveInstancedMeshManager
    * @adapted Carbon reads `m_uvDensities` off LOD 0; a decoded LOD without
    *   densities passes an empty list, as Tr2MeshBase does, which the material
    *   reads as "no LOD data".
+   * @carbon
    */
   ReportUsedScreenSizes()
   {
@@ -911,6 +996,7 @@ export class EveInstancedMeshManager
    * @param {TriFrustum} cameraFrustum
    * @param {number} invLodFactor
    * @param {EveInstancedMeshManagerInstanceFlags} filter
+   * @carbon
    */
   _PerformFrustumCulling(cameraFrustum, invLodFactor, filter)
   {
@@ -963,6 +1049,7 @@ export class EveInstancedMeshManager
    * @param {TriFrustum} pickingFrustum
    * @param {number} invLodFactor
    * @param {EveInstancedMeshManagerInstanceFlags} filter
+   * @carbon
    */
   _PerformFrustumCulling__PickingFrustum(cameraFrustum, pickingFrustum, invLodFactor, filter)
   {
@@ -1017,6 +1104,7 @@ export class EveInstancedMeshManager
    * @param {IEveShadowFrustum} shadowFrustum
    * @param {number} invLodFactor
    * @param {EveInstancedMeshManagerInstanceFlags} filter
+   * @carbon
    */
   _PerformFrustumCulling__ShadowFrustum(cameraFrustum, shadowFrustum, invLodFactor, filter)
   {
@@ -1076,6 +1164,7 @@ export class EveInstancedMeshManager
    *
    * @notSupported Carbon's three private BinVisibleInstances overloads (h:274-276) differ in parameter type and count; JavaScript cannot tell them apart, so this name throws and the manage
    * @throws {TypeError} Always.
+   * @carbon
    */
   _BinVisibleInstances()
   {
@@ -1090,6 +1179,7 @@ export class EveInstancedMeshManager
    * @param {EveInstancedMeshManagerMeshKey} mesh
    * @param {EveInstancedMeshManagerMeshData} meshInfo
    * @returns {[number, number]} The binned instance count and the largest screen size seen.
+   * @carbon
    */
   _BinVisibleInstances__MeshInfo(mesh, meshInfo)
   {
@@ -1122,6 +1212,7 @@ export class EveInstancedMeshManager
    * @param {EveInstancedMeshManagerMeshData} meshInfo
    * @param {EveInstancedMeshManagerMeshGroup} group
    * @returns {[number, number]} The binned instance count and the largest screen size seen.
+   * @carbon
    */
   _BinVisibleInstances__Group(mesh, meshInfo, group)
   {
@@ -1155,6 +1246,7 @@ export class EveInstancedMeshManager
    *
    * @implemented
    * @param {Array<[number, ITriRenderBatchAccumulator]>} batches
+   * @carbon
    */
   _BinVisibleInstances__Batches(batches)
   {
@@ -1185,6 +1277,7 @@ export class EveInstancedMeshManager
    *   CollectMeshes; LOD allocations are realized on use (GetLodSlotDraw).
    * @param {Array<[number, ITriRenderBatchAccumulator]>} batches
    * @returns {number} The number of batches committed.
+   * @carbon
    */
   _GetBatches(batches)
   {
@@ -1284,6 +1377,7 @@ export class EveInstancedMeshManager
    *   root object here.
    * @param {EvePendingPickingReadback} readback
    * @param {Array<[number, ITriRenderBatchAccumulator]>} batches
+   * @carbon
    */
   _GetPickingBatches(readback, batches)
   {
@@ -1369,6 +1463,7 @@ export class EveInstancedMeshManager
    * @param {EveInstancedMeshManagerMeshData} meshInfo
    * @param {number} lod A lodIndices slot.
    * @param {EveInstancedMeshManagerInstanceBufferAllocation} allocation Advanced in place.
+   * @carbon
    */
   _UploadLodData(mesh, meshInfo, lod, allocation)
   {
@@ -1433,6 +1528,7 @@ export class EveInstancedMeshManager
    * @param {EveInstancedMeshManagerMeshData} meshInfo
    * @param {number} screenSize
    * @returns {number} The LOD index.
+   * @carbon
    */
   static _GetMeshLod(meshInfo, screenSize)
   {

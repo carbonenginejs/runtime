@@ -1239,7 +1239,9 @@ export class CjsCharacterLibraryManager
     /**
      * Reads authored model values through the existing object reader without initializing geometry, shaders or textures.
      * Area queries and part construction share this one structural read; neither owns a decoder or resource cache.
-     * @cjs The library caches facts; resMan retains loading and decoding ownership.
+     *
+     * The library caches facts; resMan retains loading and decoding ownership.
+     *
      * @param {string} path The model's resource path.
      * @returns {Promise<object>} A caller-owned graph value snapshot.
      * @throws {Error} When resMan cannot read the model.
@@ -1268,6 +1270,8 @@ export class CjsCharacterLibraryManager
      *
      * Ours, as `FetchOptions`.
      *
+     * Resolves areas from the shared inert model snapshot, without initializing resources.
+     *
      * @param {string} path The `.black`'s `res:` path.
      * @param {string} category The category of the part the model belongs to (`topinner`, `hair`).
      * @returns {Promise<{ model: string, meshes: CjsCharacterModelMesh[] }>}
@@ -1276,7 +1280,6 @@ export class CjsCharacterLibraryManager
      *   generic data (`_ResolveAreaValues`), or one whose resolved value would change a parameter it authors as other
      *   than a Vector4, or a default would set one it authors as neither a Vector4 nor a float (none in the shipped
      *   content).
-     * @cjs Resolves areas from the shared inert model snapshot, without initializing resources.
      */
     FetchModelAreas(path, category)
     {
@@ -2471,7 +2474,9 @@ export class CjsCharacterLibraryManager
 
     /**
      * Lists exact light-rig identities, optionally restricted to a named folder in the generic's `lightSets`.
-     * @cjs The character library owns content selection; the caller names a set, never a folder.
+     *
+     * The character library owns content selection; the caller names a set, never a folder.
+     *
      * @param {?string} [set=null] The configured set, or null for every indexed and installed rig.
      * @returns {Promise<Array<string>>} Sorted canonical identities, without loading the rigs.
      * @throws {Error} For an unknown set or a configured folder without its trailing slash.
@@ -2784,7 +2789,9 @@ export class CjsCharacterLibraryManager
     /**
      * Resolves an archetype's sculpt limits through its bloodline head, falling back to the generic's default record.
      * The generic supplies the path template; the character format owns decoding, including last-key-wins limits.
-     * @cjs The parts library owns character file selection, independent of a caller's translated display labels.
+     *
+     * The parts library owns character file selection, independent of a caller's translated display labels.
+     *
      * @param {string} sex The character sex.
      * @param {string} archetype The archetype folder below the sex's root, as accepted by `FetchBloodline`.
      * @returns {Promise<CjsCharacterSculptingLimits>} The resolved record, including its canonical `_pdpID`.
@@ -3032,7 +3039,9 @@ export class CjsCharacterLibraryManager
 
 /**
  * Reads source pixels through the registered image handler, retaining native channels and atlas placement.
- * @cjs Colour-area facts need CPU pixels, not a render texture or its resource lifecycle.
+ *
+ * Colour-area facts need CPU pixels, not a render texture or its resource lifecycle.
+ *
  * @param {string} path The image's `res:` path.
  * @returns {Promise<object>} CPU bitmap, native format, dimensions and cutout for the material-mask decode.
  * @throws {Error} For source-read or image-decode failure; failures are not cached by the library.

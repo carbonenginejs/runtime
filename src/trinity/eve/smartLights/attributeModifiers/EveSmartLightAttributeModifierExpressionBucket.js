@@ -89,14 +89,23 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
     return this.attributeMultiplier;
   }
 
-  /** Compiled expression program (Carbon m_program, a CcpParser::Program). */
+  /**
+   * Compiled expression program (Carbon m_program, a CcpParser::Program).
+   *
+   * @carbon
+   */
   _program = null;
 
-  /** m_randomConstant (float) - per-instance random constant (h:48). */
+  /**
+   * m_randomConstant (float) - per-instance random constant (h:48).
+   *
+   * @carbon
+   */
   _randomConstant = carbonRandom.triFloatRandom01();
 
   // m_arguments (h:50-55): the expression variable bindings, embedded by
   // value and refreshed each synchronous update.
+  /** @carbon */
   _arguments = new EveSmartLightAttributeModifierExpressionBucketArguments();
 
   /**
@@ -105,6 +114,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    *
    * @adapted CcpParser is replaced by the shared CjsControllerExpressionProgram VM, matching
    *   the Tr2CurveScalarExpression consumer pattern.
+   * @carbon
    */
 
   Initialize()
@@ -124,6 +134,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * @implemented
    * @param {number} index Input index.
    * @returns {number}
+   * @carbon
    */
 
   GetInputValue(index)
@@ -138,6 +149,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * @param {number} index Input index.
    * @param {number} time Sample time.
    * @returns {number}
+   * @carbon
    */
 
   GetInputValue__Time(index, time)
@@ -155,6 +167,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * Gets this bucket's random constant (cpp:123-126).
    *
    * @implemented
+   * @carbon
    */
 
   GetRandomConstant()
@@ -166,6 +179,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * Gets the authored expression (cpp:128-131).
    *
    * @implemented
+   * @carbon
    */
 
   GetExpression()
@@ -183,6 +197,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    *
    * @adapted the shared CjsControllerExpressionProgram VM replaces CcpParser,
    *   and its temp arena (cpp:162) has no counterpart.
+   * @carbon
    */
 
   SetExpression(expression)
@@ -208,6 +223,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * Regenerates the random constant (Carbon jessica hook, h:34).
    *
    * @implemented
+   * @carbon
    */
 
   ResetRandomConstant()
@@ -221,6 +237,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    *
    * @adapted Returns the term list in the CjsControllerExpressionProgram term-info shape
    *   instead of Tr2ExpressionTermInfo instances.
+   * @carbon
    */
 
   GetExpressionTermInfo()
@@ -249,6 +266,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    *
    * @adapted Returns the numeric value directly (0 when the expression does not compile)
    *   instead of Carbon's BlueStdResult out-parameter pair.
+   * @carbon
    */
 
   EvaluateExpression(expression)
@@ -267,6 +285,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * (EveSmartLightAttributeModifierExpressionBucket.cpp:215-223).
    *
    * @implemented
+   * @carbon
    */
 
   SetControllerVariable(name, value)
@@ -285,6 +304,7 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
    * the expression into the attribute multiplier for the next fold.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, params, activationMultiplier)
@@ -345,7 +365,11 @@ export class EveSmartLightAttributeModifierExpressionBucket extends EveSmartLigh
 
   static _velocity = vec3.create();
 
-  /** Carbon EveSmartLightAttributeModifierExpressionBucket::Arguments (private, EveSmartLightAttributeModifierExpressionBucket.h:50-55). */
+  /**
+   * Carbon EveSmartLightAttributeModifierExpressionBucket::Arguments (private, EveSmartLightAttributeModifierExpressionBucket.h:50-55).
+   *
+   * @carbon
+   */
   static Arguments = EveSmartLightAttributeModifierExpressionBucketArguments;
 
 }

@@ -1,6 +1,5 @@
 /**
  * Our collection-scoped handle. It cannot close or purge the shared backend.
- * @cjs
  */
 export class TnyStore
 {
@@ -8,14 +7,12 @@ export class TnyStore
     /**
      * Borrowed storage manager that owns this handle lifetime.
      * @type {TnyStorage|null}
-     * @cjs
      */
     _owner = null;
 
     /**
      * Collection name used for every operation.
      * @type {string}
-     * @cjs
      */
     _name = "";
 
@@ -23,7 +20,6 @@ export class TnyStore
      * Bind a named collection to its owning storage manager.
      * @param {TnyStorage} owner Borrowed owner of this facade.
      * @param {string} name Member or registration name.
-     * @cjs
      */
     constructor(owner, name)
     {
@@ -34,7 +30,6 @@ export class TnyStore
     /**
      * Return the stable collection name.
      * @returns {string}
-     * @cjs
      */
     get name()
     {
@@ -46,7 +41,6 @@ export class TnyStore
      * @param {string|number} key Record identity within this collection.
      * @param {object} [options] Read version and expiry options accepted by CjsStorage.
      * @returns {Promise<import("../../resource/storage/CjsStorage.js").CjsStorageReadResult>} Value or cache-miss details.
-     * @cjs
      */
     async Read(key, options)
     {
@@ -59,7 +53,6 @@ export class TnyStore
      * @param {*} value Value to write.
      * @param {object} [options] Storage kind, version and expiry options.
      * @returns {Promise<import("../../resource/storage/CjsStorage.js").CjsStorageWriteResult>} Storage outcome.
-     * @cjs
      */
     async Write(key, value, options)
     {
@@ -70,7 +63,6 @@ export class TnyStore
      * Write a batch of values scoped to this collection.
      * @param {object[]} entries Batch records forwarded to storage.
      * @returns {Promise<import("../../resource/storage/CjsStorage.js").CjsStorageWriteResult>} Storage outcome.
-     * @cjs
      */
     async WriteBatch(entries)
     {
@@ -81,7 +73,6 @@ export class TnyStore
      * Delete one key from this collection.
      * @param {string|number} key Record identity within this collection.
      * @returns {Promise<{deleted: boolean, error: object|null}>} Deletion outcome.
-     * @cjs
      */
     async Delete(key)
     {
@@ -91,7 +82,6 @@ export class TnyStore
     /**
      * List identities belonging to this collection.
      * @returns {Promise<object[]>} Record identities including namespace, collection, key and version.
-     * @cjs
      */
     async List()
     {
@@ -101,7 +91,6 @@ export class TnyStore
     /**
      * Stable identity for diagnostics and registration.
      * @type {string}
-     * @cjs
      */
     static className = "TnyStore";
 

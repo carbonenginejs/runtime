@@ -35,7 +35,6 @@ const EFFECTS = {
  * the helper is created. Await loading and inspect error on failure.
  * While loading or with no active objects this node allows the scene to draw.
  * The application owns picking, clicks and retained hover during camera drags.
- * @cjs
  */
 export class TnyOutlineHelper extends ITr2RenderNode
 {
@@ -43,154 +42,132 @@ export class TnyOutlineHelper extends ITr2RenderNode
   /**
    * Borrowed native object receiving the hover outline.
    * @type {object|null}
-   * @cjs
    */
   hovered = null;
 
   /**
    * Borrowed native objects receiving selection outlines.
    * @type {Set<object>}
-   * @cjs
    */
   selected = new Set();
 
   /**
    * Whether hover outlines are drawn.
    * @type {boolean}
-   * @cjs
    */
   hoveredEnabled = true;
 
   /**
    * Whether selection outlines are drawn.
    * @type {boolean}
-   * @cjs
    */
   selectedEnabled = true;
 
   /**
    * Whether selection styling takes precedence over hover styling.
    * @type {boolean}
-   * @cjs
    */
   selectedWins = true;
 
   /**
    * Hover outline RGBA colour.
    * @type {Float32Array}
-   * @cjs
    */
   hoveredColour = vec4.fromValues(1, 0.55, 0.1, 1);
 
   /**
    * Selection outline RGBA colour.
    * @type {Float32Array}
-   * @cjs
    */
   selectedColour = vec4.fromValues(1, 1, 1, 1);
 
   /**
    * Hover outline width in destination pixels, clamped to 1–8 when drawn.
    * @type {number}
-   * @cjs
    */
   hoveredWidth = 2;
 
   /**
    * Selection outline width in destination pixels, clamped to 1–8 when drawn.
    * @type {number}
-   * @cjs
    */
   selectedWidth = 2;
 
   /**
    * Composite stage: afterPost or beforePost.
    * @type {string}
-   * @cjs
    */
   compositePlacement = "afterPost";
 
   /**
    * Effect acquisition error retained for host inspection.
    * @type {Error|null}
-   * @cjs
    */
   error = null;
 
   /**
    * Owned node for compositing after post processing.
    * @type {TnyOutlineCompositeNode|null}
-   * @cjs
    */
   compositeNode = null;
 
   /**
    * Effect acquisition result; false after failure or destruction.
    * @type {Promise<boolean>|null}
-   * @cjs
    */
   loading = null;
 
   /**
    * Owned effects keyed by mask, skinnedMask and outline.
    * @type {Object<string, Tr2Effect>}
-   * @cjs
    */
   _effects = {};
 
   /**
    * Owned selection mask matching the scene depth size.
    * @type {Tr2RenderTarget|null}
-   * @cjs
    */
   _mask = null;
 
   /**
    * Rendering context that owns the current mask.
    * @type {object|null}
-   * @cjs
    */
   _context = null;
 
   /**
    * Mask frame awaiting its matching composite invocation.
    * @type {object|null}
-   * @cjs
    */
   _frame = null;
 
   /**
    * Whether all outline effects finished acquisition.
    * @type {boolean}
-   * @cjs
    */
   _ready = false;
 
   /**
    * Whether owned render resources have been released.
    * @type {boolean}
-   * @cjs
    */
   _destroyed = false;
 
   /**
    * Owned outline size and width parameter scratch.
    * @type {Float32Array}
-   * @cjs
    */
   _settings = vec4.create();
 
   /**
    * Owned RGBA mask-channel parameter scratch.
    * @type {Float32Array}
-   * @cjs
    */
   _channel = vec4.create();
 
   /**
    * Owned override-render step reused for each outlined object.
    * @type {TriStepRenderObject}
-   * @cjs
    */
   _step = new TriStepRenderObject();
 
@@ -198,7 +175,6 @@ export class TnyOutlineHelper extends ITr2RenderNode
    * Starts resource-manager acquisition without installing input or changing a driver.
    * @param {object} [options] hovered/selectedEnabled, Colour and Width (1–8 frame
    * pixels), selectedWins, and compositePlacement (afterPost or beforePost).
-   * @cjs
    */
   constructor(options = {})
   {
@@ -224,7 +200,6 @@ export class TnyOutlineHelper extends ITr2RenderNode
    * Acquires only through Blue; the application supplies resource routing.
    *
    * @returns {Promise<void>} Completion of the operation.
-   * @cjs
    */
   async _LoadEffects()
   {
@@ -252,7 +227,6 @@ export class TnyOutlineHelper extends ITr2RenderNode
    * @param {object[]} dimensions Input render-target dimensions.
    * @param {object[]} outputs Named render outputs.
    * @returns {boolean}
-   * @cjs
    */
   Validate(dimensions, outputs)
   {
@@ -265,7 +239,6 @@ export class TnyOutlineHelper extends ITr2RenderNode
   /**
    * Snapshots active objects and their styles; the winning mode owns overlap.
    * @returns {object[]}
-   * @cjs
    */
   _Modes()
   {
@@ -289,7 +262,6 @@ export class TnyOutlineHelper extends ITr2RenderNode
    * @param {number} simTime Simulation frame timestamp in engine ticks.
    * @param {object|null} _rootTimer Unused render-job timer.
    * @param {object} renderContext Active render context.
-   * @cjs
    */
   Execute(destinations, _outputs, realTime, simTime, _rootTimer, renderContext)
   {
@@ -351,7 +323,6 @@ export class TnyOutlineHelper extends ITr2RenderNode
    * Replaces the owned mask when depth size or rendering context changes.
    * @param {object} depth Scene depth texture.
    * @param {object} renderContext Active render context.
-   * @cjs
    */
   _EnsureMask(depth, renderContext)
   {
@@ -370,7 +341,6 @@ export class TnyOutlineHelper extends ITr2RenderNode
    * @param {object} destination Destination render target.
    * @param {object} frame Retained mask frame and outline styles.
    * @param {object} renderContext Active render context.
-   * @cjs
    */
   _Composite(destination, frame, renderContext)
   {
@@ -409,8 +379,8 @@ export class TnyOutlineHelper extends ITr2RenderNode
   /**
    * Releases owned textures/effects; detaching the nodes from the job is the caller's job.
    *
-   * @cjs Preserves this browser/wrapper owner's existing cleanup through graph lifetime dispatch.
-   * @cjs
+   * Preserves this browser/wrapper owner's existing cleanup through graph lifetime dispatch.
+   *
    * @returns {boolean} True: nothing here refuses.
    */
   OnDestruct()
@@ -432,7 +402,6 @@ export class TnyOutlineHelper extends ITr2RenderNode
   /**
    * Stable identity for diagnostics and registration.
    * @type {string}
-   * @cjs
    */
   static className = "TnyOutlineHelper";
 

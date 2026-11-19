@@ -35,32 +35,43 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
 
 export class YamlReader extends IRootReaderBase
 {
+  /** @carbon */
   _event = null;
 
+  /** @carbon */
   _eventList = [];
 
+  /** @carbon */
   _currentEvent = 0;
 
+  /** @carbon */
   _objectMarkers = [];
 
+  /** @carbon */
   _anchorClassMap = new Map();
 
+  /** @carbon */
   _hasPushedEvent = false;
 
+  /** @carbon */
   _pushedEvent = null;
 
   _filename = "";
 
+  /** @carbon */
   _errorMessage = "";
 
   _isStrict = false;
 
   _doInitialize = true;
 
+  /** @carbon */
   _timeSlice = Math.fround(0.005);
 
+  /** @carbon */
   _allowYield = false;
 
+  /** @carbon */
   _dataStream = null;
 
   _cached = false;
@@ -74,6 +85,7 @@ export class YamlReader extends IRootReaderBase
    * @adapted Reads an object, returning null on a reader error. Adapted: host Read fills bytes synchronously; UTF-8 and yaml nodes replace libyaml callbacks
    * @param {object} stream Stream implementing Read(buffer, size).
    * @returns {object|null} Last root mapping, or null on a reader failure.
+   * @carbon
    */
 
   ReadFromStream(stream)
@@ -120,6 +132,7 @@ export class YamlReader extends IRootReaderBase
    * @adapted Caches parser events for repeated construction and lazy proxies. Adapted: nodes are parsed once; event indices replace native list iterators
    * @param {object} stream Stream implementing Read(buffer, size).
    * @returns {boolean} Whether a root mapping was cached.
+   * @carbon
    */
 
   ReadForCachingFromStream(stream)
@@ -195,6 +208,7 @@ export class YamlReader extends IRootReaderBase
    * Sets the filename included in reader diagnostics.
    *
    * @implemented
+   * @carbon
    */
 
   SetFileName(name) { this._filename = name; }
@@ -203,6 +217,7 @@ export class YamlReader extends IRootReaderBase
    * Controls mapped IInitialize completion after members have been read.
    *
    * @implemented
+   * @carbon
    */
 
   SetDoInitialize(value) { this._doInitialize = value; }
@@ -211,6 +226,7 @@ export class YamlReader extends IRootReaderBase
    * Stores the float32 slice; JavaScript has no synchronous Stackless tasklet yield.
    *
    * @adapted Stores the float32 slice; JavaScript has no synchronous Stackless tasklet yield
+   * @carbon
    */
 
   SetTimeSlice(value) { this._timeSlice = Math.max(0, Math.fround(value)); }
@@ -219,6 +235,7 @@ export class YamlReader extends IRootReaderBase
    * Returns the native string output parameter.
    *
    * @adapted Returns the native string output parameter
+   * @carbon
    */
 
   GetErrorMessage() { return this._errorMessage; }
@@ -227,6 +244,7 @@ export class YamlReader extends IRootReaderBase
    * Builds from an event marker. Garbage collection replaces native reference counting.
    *
    * @adapted Builds from an event marker. Garbage collection replaces native reference counting
+   * @carbon
    */
 
   CreateObject(objectMarker, callingProxy)
@@ -238,6 +256,7 @@ export class YamlReader extends IRootReaderBase
    * Builds synchronously: JavaScript cannot yield a synchronous Stackless tasklet.
    *
    * @adapted Builds synchronously: JavaScript cannot yield a synchronous Stackless tasklet
+   * @carbon
    */
 
   CreateObjectWithYield(objectMarker, callingProxy)
@@ -265,6 +284,7 @@ export class YamlReader extends IRootReaderBase
    * Cached event indices replace native iterators; Stackless scheduling is unavailable.
    *
    * @adapted Cached event indices replace native iterators; Stackless scheduling is unavailable
+   * @carbon
    */
 
   _CreateObjectHelper(objectMarker, _callingProxy, _yieldBehavior)
@@ -345,6 +365,7 @@ export class YamlReader extends IRootReaderBase
    * Uses the current node's source location instead of libyaml's parser mark.
    *
    * @adapted Uses the current node's source location instead of libyaml's parser mark
+   * @carbon
    */
 
   _ConstructMessage(message)
@@ -358,6 +379,7 @@ export class YamlReader extends IRootReaderBase
    * Throws the native reader exception with filename and line context.
    *
    * @adapted Throws the native reader exception with filename and line context
+   * @carbon
    */
 
   _ReportError(message) { throw new IRootReaderException(this._ConstructMessage(message)); }
@@ -366,6 +388,7 @@ export class YamlReader extends IRootReaderBase
    * Escalates warnings only in native strict mode.
    *
    * @implemented
+   * @carbon
    */
 
   _ReportWarning(message)
@@ -378,6 +401,7 @@ export class YamlReader extends IRootReaderBase
    * Validates the event currently being consumed.
    *
    * @adapted Validates the event currently being consumed
+   * @carbon
    */
 
   _VerifyEvent(type)
@@ -390,6 +414,7 @@ export class YamlReader extends IRootReaderBase
    * Advances the buffered node events, honoring Carbon's single-event pushback.
    *
    * @adapted Advances the buffered node events, honoring Carbon's single-event pushback
+   * @carbon
    */
 
   _GetNextEvent()
@@ -410,6 +435,7 @@ export class YamlReader extends IRootReaderBase
    * Retains one event for the next read, as native PushEvent does.
    *
    * @implemented
+   * @carbon
    */
 
   _PushEvent()
@@ -423,6 +449,7 @@ export class YamlReader extends IRootReaderBase
    * Buffered parsing has already checked syntax; exhaustion is the end event.
    *
    * @adapted Buffered parsing has already checked syntax; exhaustion is the end event
+   * @carbon
    */
 
   _IsParserExhausted() { return this._event?.type === "STREAM_END"; }
@@ -431,6 +458,7 @@ export class YamlReader extends IRootReaderBase
    * Releases native cached-event storage through JavaScript garbage collection.
    *
    * @adapted Releases native cached-event storage through JavaScript garbage collection
+   * @carbon
    */
 
   _ClearCachedEvents()
@@ -446,6 +474,7 @@ export class YamlReader extends IRootReaderBase
    * Consumes a complete nested mapping or sequence, preserving native cursor behavior.
    *
    * @implemented
+   * @carbon
    */
 
   _ParseUntilMatchingEnd(start, end)
@@ -463,6 +492,7 @@ export class YamlReader extends IRootReaderBase
    * Skips the remainder of the current native mapping.
    *
    * @implemented
+   * @carbon
    */
 
   _ParseUntilMatchingMappingEnd() { this._ParseUntilMatchingEnd("MAPPING_START", "MAPPING_END"); }
@@ -471,6 +501,7 @@ export class YamlReader extends IRootReaderBase
    * Skips the remainder of the current native sequence.
    *
    * @implemented
+   * @carbon
    */
 
   _ParseUntilMatchingSequenceEnd() { this._ParseUntilMatchingEnd("SEQUENCE_START", "SEQUENCE_END"); }
@@ -479,6 +510,7 @@ export class YamlReader extends IRootReaderBase
    * Consumes one scalar, alias or entire collection.
    *
    * @implemented
+   * @carbon
    */
 
   _SkipValue()
@@ -492,6 +524,7 @@ export class YamlReader extends IRootReaderBase
    * Returns scalar text, never YAML's inferred boolean/numeric value.
    *
    * @adapted Returns scalar text, never YAML's inferred boolean/numeric value
+   * @carbon
    */
 
   _ReadScalar()
@@ -505,6 +538,7 @@ export class YamlReader extends IRootReaderBase
    * Returns null at a mapping end; native string output becomes the result.
    *
    * @adapted Returns null at a mapping end; native string output becomes the result
+   * @carbon
    */
 
   _ReadMemberName()
@@ -517,6 +551,7 @@ export class YamlReader extends IRootReaderBase
    * Reads the mandatory first type key; C++'s output pointer becomes the return value.
    *
    * @adapted Reads the mandatory first type key; C++'s output pointer becomes the return value
+   * @carbon
    */
 
   _ReadClassType() { return this._ReadScalar() === "type" ? this._ReadScalar() : null; }
@@ -525,6 +560,7 @@ export class YamlReader extends IRootReaderBase
    * Exact Blue registration replaces native CLSID lookup and factory resolution.
    *
    * @adapted Exact Blue registration replaces native CLSID lookup and factory resolution
+   * @carbon
    */
 
   _ReadClsid()
@@ -540,6 +576,7 @@ export class YamlReader extends IRootReaderBase
    * Preserves the native eight-byte identifier, using BigInt instead of memcpy.
    *
    * @adapted Preserves the native eight-byte identifier, using BigInt instead of memcpy
+   * @carbon
    */
 
   _ExtractAnchorFromMappingStart() { return YamlReader._AnchorId(this._event.node?.anchor); }
@@ -548,6 +585,7 @@ export class YamlReader extends IRootReaderBase
    * Creates directly through the registered factory; no values/hydration adapter intervenes.
    *
    * @adapted Creates directly through the registered factory; no values/hydration adapter intervenes
+   * @carbon
    */
 
   _ReadIRootClassInternal()
@@ -587,6 +625,7 @@ export class YamlReader extends IRootReaderBase
    * Reads null, a class mapping or an already completed object's alias.
    *
    * @adapted Reads null, a class mapping or an already completed object's alias
+   * @carbon
    */
 
   ReadIRootClass()
@@ -615,6 +654,7 @@ export class YamlReader extends IRootReaderBase
    * Fills an existing embedded object only when its exact registered type matches.
    *
    * @adapted Fills an existing embedded object only when its exact registered type matches
+   * @carbon
    */
 
   ReadIRoot(instance)
@@ -638,6 +678,7 @@ export class YamlReader extends IRootReaderBase
    * Reads metadata only in native first-member position; preserves native exception recovery.
    *
    * @adapted Reads metadata only in native first-member position; preserves native exception recovery
+   * @carbon
    */
 
   _ReadMembers(instance)
@@ -670,6 +711,7 @@ export class YamlReader extends IRootReaderBase
    * JS objects are weakly addressable, so every constructed owner can have metadata.
    *
    * @adapted JS objects are weakly addressable, so every constructed owner can have metadata
+   * @carbon
    */
 
   _ReadMetadata(instance)
@@ -690,6 +732,7 @@ export class YamlReader extends IRootReaderBase
    * atoi's decimal prefix, with explicit native signed 32-bit storage.
    *
    * @adapted atoi's decimal prefix, with explicit native signed 32-bit storage
+   * @carbon
    */
 
   ReadValue__Int32() { return Number(BigInt.asIntN(32, YamlReader._Decimal(this._ReadScalar()))); }
@@ -698,6 +741,7 @@ export class YamlReader extends IRootReaderBase
    * Windows strtoul's 32-bit saturation and unsigned sign conversion.
    *
    * @adapted Windows strtoul's 32-bit saturation and unsigned sign conversion
+   * @carbon
    */
 
   ReadValue__UInt32() { return Number(YamlReader._Unsigned(this._ReadScalar(), 32)); }
@@ -706,6 +750,7 @@ export class YamlReader extends IRootReaderBase
    * Native atoi followed by uint16 storage conversion.
    *
    * @adapted Native atoi followed by uint16 storage conversion
+   * @carbon
    */
 
   ReadValue__UInt16() { return this.ReadValue__Int32() & 65535; }
@@ -714,6 +759,7 @@ export class YamlReader extends IRootReaderBase
    * Native atoi followed by uint8 storage conversion.
    *
    * @adapted Native atoi followed by uint8 storage conversion
+   * @carbon
    */
 
   ReadValue__UInt8() { return this.ReadValue__Int32() & 255; }
@@ -722,6 +768,7 @@ export class YamlReader extends IRootReaderBase
    * Native atoi followed by int16 storage conversion.
    *
    * @adapted Native atoi followed by int16 storage conversion
+   * @carbon
    */
 
   ReadValue__Int16() { return (this.ReadValue__Int32() << 16) >> 16; }
@@ -730,6 +777,7 @@ export class YamlReader extends IRootReaderBase
    * Native atoi followed by int8 storage conversion.
    *
    * @adapted Native atoi followed by int8 storage conversion
+   * @carbon
    */
 
   ReadValue__Int8() { return (this.ReadValue__Int32() << 24) >> 24; }
@@ -738,6 +786,7 @@ export class YamlReader extends IRootReaderBase
    * Carbon treats boolean scalar text as atoi != 0, not YAML true/false.
    *
    * @implemented
+   * @carbon
    */
 
   ReadValue__Bool() { return this.ReadValue__Int32() !== 0; }
@@ -746,6 +795,7 @@ export class YamlReader extends IRootReaderBase
    * BigInt retains native signed 64-bit precision; strtoll overflow saturates.
    *
    * @adapted BigInt retains native signed 64-bit precision; strtoll overflow saturates
+   * @carbon
    */
 
   ReadValue__Int64()
@@ -758,6 +808,7 @@ export class YamlReader extends IRootReaderBase
    * BigInt retains native unsigned 64-bit precision.
    *
    * @adapted BigInt retains native unsigned 64-bit precision
+   * @carbon
    */
 
   ReadValue__UInt64() { return YamlReader._Unsigned(this._ReadScalar(), 64); }
@@ -766,6 +817,7 @@ export class YamlReader extends IRootReaderBase
    * C locale atof decimal prefixes and nonfinite spellings, using JS binary64.
    *
    * @adapted C locale atof decimal prefixes and nonfinite spellings, using JS binary64
+   * @carbon
    */
 
   ReadValue__Double() { return YamlReader._NativeDouble(this._ReadScalar()); }
@@ -774,6 +826,7 @@ export class YamlReader extends IRootReaderBase
    * Rounds at the native float assignment.
    *
    * @adapted Rounds at the native float assignment
+   * @carbon
    */
 
   ReadValue__Float() { return Math.fround(this.ReadValue__Double()); }
@@ -782,6 +835,7 @@ export class YamlReader extends IRootReaderBase
    * Native shared-string output is a garbage-collected JS string.
    *
    * @adapted Native shared-string output is a garbage-collected JS string
+   * @carbon
    */
 
   _ReadValue__BlueSharedString() { return this.ReadString(); }
@@ -790,6 +844,7 @@ export class YamlReader extends IRootReaderBase
    * Native output storage is supplied by the caller.
    *
    * @adapted Native output storage is supplied by the caller
+   * @carbon
    */
 
   _ReadValue__Vector4(value) { this.ReadFloatArray(value, 4); }
@@ -800,6 +855,7 @@ export class YamlReader extends IRootReaderBase
    * spelling and subnormal rounding are intentionally not num.toHalfFloat's.
    *
    * @adapted Returns native half bits. BlueStructureList.cpp:559-651's conversion is inlined because its class/helper is not ported. Its 0x7fff nonfinite spelling and subnormal roundi
+   * @carbon
    */
 
   _ReadFloat16()
@@ -836,6 +892,7 @@ export class YamlReader extends IRootReaderBase
    * Reads scalar strings only in native plain or quoted styles.
    *
    * @adapted Reads scalar strings only in native plain or quoted styles
+   * @carbon
    */
 
   ReadString()
@@ -849,6 +906,7 @@ export class YamlReader extends IRootReaderBase
    * JS strings already represent wide text; native allocation is garbage-collected.
    *
    * @adapted JS strings already represent wide text; native allocation is garbage-collected
+   * @carbon
    */
 
   ReadWString() { return this.ReadString(); }
@@ -857,6 +915,7 @@ export class YamlReader extends IRootReaderBase
    * CE-212: fills existing float storage; shorter sequences leave the tail unchanged.
    *
    * @adapted CE-212: fills existing float storage; shorter sequences leave the tail unchanged
+   * @carbon
    */
 
   ReadFloatArray(values, count)
@@ -897,6 +956,7 @@ export class YamlReader extends IRootReaderBase
    * Reads the native custom-persistence buffer, preserving Base64's permissive lookup.
    *
    * @adapted Reads the native custom-persistence buffer, preserving Base64's permissive lookup
+   * @carbon
    */
 
   ReadBinaryBlock(persist, name)
@@ -928,6 +988,7 @@ export class YamlReader extends IRootReaderBase
    * Native vector framing; unexpected mappings fail, other events are pushed back.
    *
    * @implemented
+   * @carbon
    */
 
   _ReadVectorBegin()
@@ -943,6 +1004,7 @@ export class YamlReader extends IRootReaderBase
    * Looks ahead one event; items are pushed back for their typed reader.
    *
    * @implemented
+   * @carbon
    */
 
   _ReadVectorNext()
@@ -957,6 +1019,7 @@ export class YamlReader extends IRootReaderBase
    * Preserves native non-consuming vector-end behavior.
    *
    * @implemented
+   * @carbon
    */
 
   _ReadVectorEnd()
@@ -970,6 +1033,7 @@ export class YamlReader extends IRootReaderBase
    * Native IList population.
    *
    * @adapted Native IList population
+   * @carbon
    */
 
   ReadList(list)
@@ -992,7 +1056,7 @@ export class YamlReader extends IRootReaderBase
   /**
    * A list member that holds a plain array, adapting the same ownership rules.
    *
-   * @cjs Carbon's list members are all IList
+   * Carbon's list members are all IList
    */
 
   ReadArray(holder, key, entry)
@@ -1023,7 +1087,7 @@ export class YamlReader extends IRootReaderBase
   /**
    * A math member's array; the file holds a sequence.
    *
-   * @cjs Carbon's member is a TriMatrix or similar object
+   * Carbon's member is a TriMatrix or similar object
    */
 
   ReadWrapper(value, entry)
@@ -1035,6 +1099,7 @@ export class YamlReader extends IRootReaderBase
    * Alternating string keys and object values; Map replaces native IBlueDict storage.
    *
    * @adapted Alternating string keys and object values; Map replaces native IBlueDict storage
+   * @carbon
    */
 
   ReadDict(holder, key, entry)
@@ -1055,6 +1120,7 @@ export class YamlReader extends IRootReaderBase
    * Checks native wire layouts; schema records replace native byte-offset writes.
    *
    * @adapted Checks native wire layouts; schema records replace native byte-offset writes
+   * @carbon
    */
 
   ReadStructureList(holder, key, entry)
@@ -1112,6 +1178,7 @@ export class YamlReader extends IRootReaderBase
    * read into one scratch, as Carbon reads a skipped item into stack storage (YamlReader.cpp:1554-1581).
    *
    * @adapted Type codes choose readers; a row is an object with fields, not a buffer at offsets
+   * @carbon
    */
 
   _ReadStructureListItem(definition, item)
@@ -1166,9 +1233,7 @@ export class YamlReader extends IRootReaderBase
   }
 
   /**
-   * @cjs The class's scratch. `float32array_0` holds a skipped row's Vector4 fields, as Carbon reads a skipped
-   * item into stack storage (`float itemStorage[16]`, YamlReader.cpp:1559). Ours holds a whole Vector4 field: at
-   * most 16 Vector4s (its count is 4 bits plus one), so 64 floats.
+   * The class's scratch. `float32array_0` holds a skipped row's Vector4 fields, as Carbon reads a skipped item into stack storage (`float itemStorage[16]`, YamlReader.cpp:1559). Ours holds a whole Vector4 field: at most 16 Vector4s (its count is 4 bits plus one), so 64 floats.
    */
   static scratch = { float32array_0: new Float32Array(64) };
 

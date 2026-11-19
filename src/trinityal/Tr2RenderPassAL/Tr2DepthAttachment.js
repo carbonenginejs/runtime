@@ -16,13 +16,25 @@ import { Tr2LoadAction, Tr2StoreAction } from "../../global/consts/renderContext
  */
 export class Tr2DepthAttachment
 {
-  /** What the pass does with the existing depth. */
+  /**
+   * What the pass does with the existing depth.
+   *
+   * @carbon
+   */
   load = Tr2LoadAction.DONT_CARE;
 
-  /** Whether the resulting depth is written back. */
+  /**
+   * Whether the resulting depth is written back.
+   *
+   * @carbon
+   */
   store = Tr2StoreAction.DONT_CARE;
 
-  /** The depth a CLEAR load starts from. */
+  /**
+   * The depth a CLEAR load starts from.
+   *
+   * @carbon
+   */
   clearValue = 0;
 
   /**

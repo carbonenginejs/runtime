@@ -80,7 +80,11 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
   @type.boolean
   removeOnStop = true;
 
-  /** Carbon m_overlay: the overlay found or loaded by Start, until Stop. */
+  /**
+   * Carbon m_overlay: the overlay found or loaded by Start, until Stop.
+   *
+   * @carbon
+   */
   _overlay = null;
 
   /** Counts loads, so a Stop or a newer Start discards one still in flight. */
@@ -94,6 +98,7 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    *
    * @adapted the load is asynchronous (see LoadOverlay), so a redirected
    *   owner is rebound once it settles.
+   * @carbon
    */
 
   Start(controller)
@@ -118,6 +123,7 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    * overlay from the owner Start would resolve.
    *
    * @adapted also discards a load still in flight.
+   * @carbon
    */
 
   Stop(controller)
@@ -142,6 +148,7 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    *   arrives, and a Stop or a newer Start before then discards it.
    * @param {object} owner The EveSpaceObject2.
    * @returns {Promise<void>|null} The pending load, or null when none started.
+   * @carbon
    */
 
   LoadOverlay(owner)

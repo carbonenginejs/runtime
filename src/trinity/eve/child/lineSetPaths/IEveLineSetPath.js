@@ -14,6 +14,7 @@ export class IEveLineSetPath extends EveChildTransform
    * Updates the authored line path for the current child context.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   Update(_updateContext, _params)
@@ -25,6 +26,7 @@ export class IEveLineSetPath extends EveChildTransform
    * cursor. The cursor replaces Carbon's advancing uint8_t*&; stride is bytes.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   UpdateBuffer(_renderContext, _cursor, _transform, _stride)
@@ -35,6 +37,7 @@ export class IEveLineSetPath extends EveChildTransform
    * Regenerates the path points beneath the supplied transform.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GeneratePoints(_transform)
@@ -45,6 +48,7 @@ export class IEveLineSetPath extends EveChildTransform
    * Returns the number of generated points in the path.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetPointCount()
@@ -55,6 +59,7 @@ export class IEveLineSetPath extends EveChildTransform
    * Adds this path's lines to a maintained curve-line set.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   AddLinesToSet(_lineSet, _color, _animationColor, _scrollSpeed)
@@ -65,6 +70,7 @@ export class IEveLineSetPath extends EveChildTransform
    * Recalculates the path's bounding sphere.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   CalculateBoundingSphere(_radius = 0, _updateLines = true)
@@ -75,6 +81,7 @@ export class IEveLineSetPath extends EveChildTransform
    * Writes the path's current bounding sphere.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetBoundingSphere(_out)
@@ -85,6 +92,7 @@ export class IEveLineSetPath extends EveChildTransform
    * Updates path visibility for the current frustum and LOD.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   UpdateVisibility(_frustum, _lod, _parentTransform)
@@ -95,6 +103,7 @@ export class IEveLineSetPath extends EveChildTransform
    * Adds line-path debug controls.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetDebugOptions(_options)
@@ -105,6 +114,7 @@ export class IEveLineSetPath extends EveChildTransform
    * Renders line-path debug information.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   RenderDebugInfo(_renderer, _parentTransform)

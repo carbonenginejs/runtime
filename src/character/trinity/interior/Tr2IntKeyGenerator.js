@@ -14,6 +14,7 @@ export class Tr2IntKeyGenerator
    * Carbon static comparator for interior render batches.
    *
    * @implemented
+   * @carbon
    */
   static Less(batch1, batch2)
   {
@@ -26,12 +27,14 @@ export class Tr2IntKeyGenerator
    * Carbon requests stable sorting so authored decal order is preserved.
    *
    * @implemented
+   * @carbon
    */
   static GetSortType()
   {
     return 2;
   }
 
+  /** @carbon */
   static ALLOW_GDPR = false;
 
 }

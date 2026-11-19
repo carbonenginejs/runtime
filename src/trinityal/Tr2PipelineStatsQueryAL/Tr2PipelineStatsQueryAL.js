@@ -57,7 +57,11 @@ const recordSource = new WeakMap();
  */
 export class Tr2PipelineStatsQueryAL
 {
-  /** m_query: the shared implementation record; `nullQuery` until created. */
+  /**
+   * m_query: the shared implementation record; `nullQuery` until created.
+   *
+   * @carbon
+   */
   _query = nullQuery;
 
   /**
@@ -88,6 +92,7 @@ export class Tr2PipelineStatsQueryAL
    *   because JavaScript has no shared_ptr; existing copies keep it alive.
    * @param {object} renderContext The primary context to create against.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Create(renderContext)
   {
@@ -106,6 +111,7 @@ export class Tr2PipelineStatsQueryAL
    * @implemented
    * @param {object} renderContext The context recording.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Begin(renderContext)
   {
@@ -118,6 +124,7 @@ export class Tr2PipelineStatsQueryAL
    * @implemented
    * @param {object} renderContext The context recording.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   End(renderContext)
   {
@@ -131,6 +138,7 @@ export class Tr2PipelineStatsQueryAL
    *   `data`, and the record remembers which backend made it, for the statics.
    * @param {object} renderContext The context whose results are read.
    * @returns {{result: number, data: object}} The statistics record.
+   * @carbon
    */
   GetStats(renderContext)
   {
@@ -146,6 +154,7 @@ export class Tr2PipelineStatsQueryAL
    *
    * @implemented
    * @returns {boolean} True once created.
+   * @carbon
    */
   IsValid()
   {
@@ -159,6 +168,7 @@ export class Tr2PipelineStatsQueryAL
    * @renamed operator==
    * @param {Tr2PipelineStatsQueryAL} other The value to compare.
    * @returns {boolean} Whether both share one implementation.
+   * @carbon
    */
   Equals(other)
   {
@@ -170,6 +180,7 @@ export class Tr2PipelineStatsQueryAL
    *
    * @implemented
    * @returns {number} A `Tr2ALMemoryType` value.
+   * @carbon
    */
   GetMemoryClass()
   {
@@ -184,6 +195,7 @@ export class Tr2PipelineStatsQueryAL
    *   A record no backend made holds no values.
    * @param {object} data A statistics record from `GetStats`.
    * @returns {number} The value count.
+   * @carbon
    */
   static GetValueCount(data)
   {
@@ -198,6 +210,7 @@ export class Tr2PipelineStatsQueryAL
    * @param {object} data A statistics record from `GetStats`.
    * @param {number} index Which value.
    * @returns {string} The label.
+   * @carbon
    */
   static GetLabel(data, index)
   {
@@ -212,6 +225,7 @@ export class Tr2PipelineStatsQueryAL
    * @param {object} data A statistics record from `GetStats`.
    * @param {number} index Which value.
    * @returns {string} The description.
+   * @carbon
    */
   static GetDescription(data, index)
   {
@@ -226,6 +240,7 @@ export class Tr2PipelineStatsQueryAL
    * @param {object} data A statistics record from `GetStats`.
    * @param {number} index Which value.
    * @returns {number} The value.
+   * @carbon
    */
   static GetValue(data, index)
   {
@@ -240,6 +255,7 @@ export class Tr2PipelineStatsQueryAL
    * @implemented
    * @param {string} name The name.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   SetName(name)
   {

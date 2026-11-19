@@ -7,7 +7,6 @@ import { Tr2Controller } from "../../trinity/controllers/Tr2Controller.js";
  * and their state machines' current states. Ours. Writes go through the
  * object's own SetControllerVariable, which in Carbon reaches the object's
  * controllers, effect children and overlays.
- * @cjs
  */
 export class TnyControllers
 {
@@ -15,14 +14,12 @@ export class TnyControllers
     /**
      * The TnySpaceObject whose controllers these are.
      * @type {TnySpaceObject|null}
-     * @cjs
      */
     owner = null;
 
     /**
      * Gives the multi-effects listed beside the owner's own controllers; none by default.
      * @type {Function}
-     * @cjs
      */
     effects = () => [];
 
@@ -30,7 +27,6 @@ export class TnyControllers
      * @param {import("./TnySpaceObject.js").TnySpaceObject} owner The wrapper.
      * @param {Function} [effects] Gives EveMultiEffects driving the owner (a hangar's docker),
      *   whose controllers are listed and set too.
-     * @cjs
      */
     constructor(owner, effects = null)
     {
@@ -47,7 +43,6 @@ export class TnyControllers
      * listing controllers, so they are not shown.
      *
      * @returns {object[]} The native controllers.
-     * @cjs
      */
     _Controllers()
     {
@@ -62,7 +57,6 @@ export class TnyControllers
      * A controller whose name starts with "_" is private to the content.
      *
      * @returns {{controller: object|null, owner: string, index: number, path: string|null, reference: object|null}[]} The entries.
-     * @cjs
      */
     _Entries()
     {
@@ -71,7 +65,6 @@ export class TnyControllers
 
     /**
      * Starts every controller (Tr2Controller.Start), as Graphene's Start all.
-     * @cjs
      */
     Start()
     {
@@ -80,7 +73,6 @@ export class TnyControllers
 
     /**
      * Stops every controller.
-     * @cjs
      */
     Stop()
     {
@@ -89,7 +81,6 @@ export class TnyControllers
 
     /**
      * Stops and starts every controller again.
-     * @cjs
      */
     Restart()
     {
@@ -103,7 +94,6 @@ export class TnyControllers
      * @returns {{name: string, owner: string, index: number, loading: string|null, variables: object[], stateMachines: {name: string, state: string|null}[]}[]}
      *   One per controller: `owner` names where it sits, `index` its place there; a reference still
      *   loading has `loading` (its path) and no variables.
-     * @cjs
      */
     GetControllers()
     {
@@ -140,7 +130,6 @@ export class TnyControllers
      *
      * @returns {{name: string, kind: "event"|"trigger", controller: string, running: boolean}[]} The actions;
      *   a trigger is running until the content has set it back to 0 (an event has no running state).
-     * @cjs
      */
     GetActions()
     {
@@ -154,7 +143,6 @@ export class TnyControllers
      *
      * @param {string} name The action.
      * @returns {boolean} Whether it was an action.
-     * @cjs
      */
     Trigger(name)
     {
@@ -174,7 +162,6 @@ export class TnyControllers
      * The names of every variable the controllers declare, without repeats.
      *
      * @returns {string[]} Variable names.
-     * @cjs
      */
     GetVariableNames()
     {
@@ -186,7 +173,6 @@ export class TnyControllers
      *
      * @param {string} name The variable.
      * @returns {number|null} Its value, or null when no controller declares it or it is private.
-     * @cjs
      */
     GetVariable(name)
     {
@@ -204,7 +190,6 @@ export class TnyControllers
      *
      * @param {string} name The variable.
      * @param {number} value Its new value.
-     * @cjs
      */
     SetVariable(name, value)
     {
@@ -217,7 +202,6 @@ export class TnyControllers
     /**
      * Stable identity for diagnostics and registration.
      * @type {string}
-     * @cjs
      */
     static className = "TnyControllers";
 

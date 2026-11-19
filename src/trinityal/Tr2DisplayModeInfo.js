@@ -13,36 +13,43 @@ export class Tr2DisplayModeInfo
   /**
    * Horizontal display-mode resolution in pixels (native uint32_t). Carbon leaves it unset.
    * @type {number}
+   * @carbon
    */
   width = 0;
   /**
    * Vertical display-mode resolution in pixels (native uint32_t). Carbon leaves it unset.
    * @type {number}
+   * @carbon
    */
   height = 0;
   /**
    * Numerator of the display refresh rate in hertz (native uint32_t). Carbon leaves it unset.
    * @type {number}
+   * @carbon
    */
   refreshRateNumerator = 0;
   /**
    * Denominator of the display refresh rate in hertz (native uint32_t). Carbon leaves it unset.
    * @type {number}
+   * @carbon
    */
   refreshRateDenominator = 0;
   /**
    * Pixel format of the display mode (native Tr2RenderContextEnum::PixelFormat). Carbon leaves it unset.
    * @type {number}
+   * @carbon
    */
   format = 0;
   /**
    * Progressive or interlaced scanline order (native Tr2RenderContextEnum::ScanlineOrdering). Carbon leaves it unset.
    * @type {number}
+   * @carbon
    */
   scanlineOrdering = 0;
   /**
    * Display-mode scaling policy (native Tr2RenderContextEnum::DisplayScaling). Carbon leaves it unset.
    * @type {number}
+   * @carbon
    */
   scaling = 0;
 }

@@ -60,13 +60,25 @@ export class Tr2StreamingBitmapSaver extends IRoot
   @type.uint32
   width = 0;
 
-  /** m_output - Carbon's Blue IResFile stream; here any { Write(Uint8Array) } sink. */
+  /**
+   * m_output - Carbon's Blue IResFile stream; here any { Write(Uint8Array) } sink.
+   *
+   * @carbon
+   */
   _output = null;
 
-  /** m_bytesPerPixel, derived from the format at StartSaving. */
+  /**
+   * m_bytesPerPixel, derived from the format at StartSaving.
+   *
+   * @carbon
+   */
   _bytesPerPixel = 0;
 
-  /** m_rowsPerBatch - non-zero only between StartBatch and FlushBatch. */
+  /**
+   * m_rowsPerBatch - non-zero only between StartBatch and FlushBatch.
+   *
+   * @carbon
+   */
   _rowsPerBatch = 0;
 
   /**
@@ -89,6 +101,7 @@ export class Tr2StreamingBitmapSaver extends IRoot
    * @param {number} height
    * @param {number} pixelFormat A PixelFormat value.
    * @returns {number} An ALResult value.
+   * @carbon
    */
 
   StartSaving(output, width, height, pixelFormat)
@@ -138,6 +151,7 @@ export class Tr2StreamingBitmapSaver extends IRoot
    * Carbon IsSaving (cpp:282-284): whether an output stream is open.
    *
    * @implemented
+   * @carbon
    */
 
   IsSaving()
@@ -163,6 +177,7 @@ export class Tr2StreamingBitmapSaver extends IRoot
    * Carbon HasStartedBatch (cpp:294-296): whether a batch is in flight.
    *
    * @implemented
+   * @carbon
    */
 
   HasStartedBatch()

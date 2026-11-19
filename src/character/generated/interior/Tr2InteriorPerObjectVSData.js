@@ -15,19 +15,35 @@ import { vec4 } from "#math/vec4";
 export class Tr2InteriorPerObjectVSData
 {
 
-  /** WorldMat (Matrix) */
+  /**
+   * WorldMat (Matrix)
+   *
+   * @carbon
+   */
   @type.mat4
   WorldMat = mat4.create();
 
-  /** uvLinearTransform (Vector4) */
+  /**
+   * uvLinearTransform (Vector4)
+   *
+   * @carbon
+   */
   @type.vec4
   uvLinearTransform = vec4.create();
 
-  /** uvTranslation (Vector2) */
+  /**
+   * uvTranslation (Vector2)
+   *
+   * @carbon
+   */
   @type.vec2
   uvTranslation = vec2.create();
 
-  /** padding (Vector2) */
+  /**
+   * padding (Vector2)
+   *
+   * @carbon
+   */
   @type.vec2
   padding = vec2.create();
 

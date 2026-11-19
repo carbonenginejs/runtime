@@ -57,6 +57,7 @@ export class Tr2ActionResetClipSphereCenter extends ITr2ControllerAction
    * @implemented
    * @param {ITr2ActionController} controller
    * @returns {void}
+   * @carbon
    */
 
   Start(controller)
@@ -92,6 +93,7 @@ export class Tr2ActionResetClipSphereCenter extends ITr2ControllerAction
    * @param {string} locatorSetName
    * @param {number} locatorIndex
    * @returns {void}
+   * @carbon
    */
 
   _ResetClipSphereToLocator(owner, locatorSetName, locatorIndex)
@@ -111,6 +113,7 @@ export class Tr2ActionResetClipSphereCenter extends ITr2ControllerAction
   /**
    * Numeric object-center, last-damage-locator and custom-locator reset choices.
    * @type {Object<string, number>}
+   * @carbon
    */
   static ResetBehavior = ResetBehavior;
 

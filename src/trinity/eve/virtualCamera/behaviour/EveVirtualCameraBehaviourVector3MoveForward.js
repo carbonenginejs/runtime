@@ -49,6 +49,7 @@ export class EveVirtualCameraBehaviourVector3MoveForward extends EveVirtualCamer
    * Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraBehaviour.cpp:425-428
    *
    * @implemented
+   * @carbon
    */
 
   SetName(name)
@@ -61,6 +62,7 @@ export class EveVirtualCameraBehaviourVector3MoveForward extends EveVirtualCamer
    * Returns the camera's forward direction scaled by the current distance.
    *
    * @adapted
+   * @carbon
    */
 
   Update(camera, _current, _deltaTime, localElapsedTime, _anchorPosition, anchorRadius, _anchorForwardDirection, out)
@@ -75,6 +77,7 @@ export class EveVirtualCameraBehaviourVector3MoveForward extends EveVirtualCamer
    * Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraBehaviour.cpp:436-447
    *
    * @implemented
+   * @carbon
    */
 
   GetCurrentValue(camera, localElapsedTime, anchorRadius)

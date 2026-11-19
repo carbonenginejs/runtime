@@ -19,6 +19,7 @@ export class ITr2DebugRenderable extends IRoot
    * @abstract
    * @param {Set<string>} _options The caller-owned set, adapting std::set<std::string>.
    * @returns {void}
+   * @carbon
    */
   GetDebugOptions(_options)
   {
@@ -31,6 +32,7 @@ export class ITr2DebugRenderable extends IRoot
    * @abstract
    * @param {object} _renderer The caller's debug renderer.
    * @returns {void}
+   * @carbon
    */
   RenderDebugInfo(_renderer)
   {

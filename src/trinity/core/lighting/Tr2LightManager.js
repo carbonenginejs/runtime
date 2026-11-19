@@ -148,7 +148,7 @@ const toHalf = num.toHalfFloatCarbon;
 })
 export class Tr2LightManager
 {
-  /** @cjs Infrastructure lives until explicit teardown, never idle purge. */
+  /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 
   // Carbon m_lightData after the TLS flatten: the frame's accepted records,
@@ -910,7 +910,9 @@ export class Tr2LightManager
 
   /**
    * Ends this object, once: its C++ destruction, level by level.
-   * @cjs Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
+   *
+   * Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
+   *
    * @param {*} [options] Handed to an OnDestruct, where a class below this one has one.
    * @returns {boolean} True if it ran; false on a second call.
    */
@@ -1571,7 +1573,6 @@ export class Tr2LightManager
    * first pack instead; same array, same first-fit slot, one seam later.
    * The profile is Carbon's m_lightProfile, a Tr2LightProfileRes.
    *
-   * @cjs
    * @adapted
    * @param {Tr2LightProfileRes|null} profile Resource bound to this light.
    * @returns {number} Packed profile slot, or zero while unavailable.

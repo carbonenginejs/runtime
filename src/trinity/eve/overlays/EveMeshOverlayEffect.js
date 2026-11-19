@@ -103,6 +103,7 @@ export class EveMeshOverlayEffect extends IRoot
    *
    * @adapted Carbon reports success through a bool out-parameter; JavaScript returns null
    *   for unsupported or hidden batches.
+   * @carbon
    */
 
   GetEffects(batchType)
@@ -125,6 +126,7 @@ export class EveMeshOverlayEffect extends IRoot
    * batches, given the batch type being queried.
    *
    * @implemented
+   * @carbon
    */
 
   GetType(batchType)
@@ -139,6 +141,7 @@ export class EveMeshOverlayEffect extends IRoot
    * decides whether it needs a transparent pass.
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentArea()
@@ -150,6 +153,7 @@ export class EveMeshOverlayEffect extends IRoot
    * Sets a shader option on every effect across all five batch lists.
    *
    * @implemented
+   * @carbon
    */
 
   SetShaderOption(name, value)
@@ -165,6 +169,7 @@ export class EveMeshOverlayEffect extends IRoot
    * resolve the overlay's variables; always succeeds.
    *
    * @adapted Blue root locking is represented by the hydrated JavaScript object identity.
+   * @carbon
    */
 
   Initialize()
@@ -183,6 +188,7 @@ export class EveMeshOverlayEffect extends IRoot
    *
    * @adapted Plain JavaScript arrays do not raise Blue IList notifications; callers forward
    *   the equivalent event explicitly.
+   * @carbon
    */
 
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = this.controllers)
@@ -207,6 +213,7 @@ export class EveMeshOverlayEffect extends IRoot
    * Forwards a named variable value to every controller.
    *
    * @implemented
+   * @carbon
    */
 
   SetControllerVariable(name, value)
@@ -218,6 +225,7 @@ export class EveMeshOverlayEffect extends IRoot
    * Forwards a named event to every controller.
    *
    * @implemented
+   * @carbon
    */
 
   HandleControllerEvent(name)
@@ -229,6 +237,7 @@ export class EveMeshOverlayEffect extends IRoot
    * Starts every controller attached to the overlay.
    *
    * @implemented
+   * @carbon
    */
 
   StartControllers()
@@ -242,6 +251,7 @@ export class EveMeshOverlayEffect extends IRoot
    * start; a name that does not match is ignored.
    *
    * @implemented
+   * @carbon
    */
 
   PlayCurveSet(name, rangeName = "")
@@ -261,6 +271,7 @@ export class EveMeshOverlayEffect extends IRoot
    * otherwise.
    *
    * @implemented
+   * @carbon
    */
 
   StopCurveSet(name)
@@ -273,6 +284,7 @@ export class EveMeshOverlayEffect extends IRoot
    * name does not match the overlay's set.
    *
    * @implemented
+   * @carbon
    */
 
   GetCurveSetDuration(name)
@@ -287,6 +299,7 @@ export class EveMeshOverlayEffect extends IRoot
    * when either name does not match.
    *
    * @implemented
+   * @carbon
    */
 
   GetRangeDuration(name, rangeName)
@@ -302,6 +315,7 @@ export class EveMeshOverlayEffect extends IRoot
    * entirely when updates are disabled or no curve set is assigned.
    *
    * @implemented
+   * @carbon
    */
 
   Update(realTime, simTime)
@@ -462,6 +476,7 @@ export class EveMeshOverlayEffect extends IRoot
     return accumulator.Commit(batch) === true;
   }
 
+  /** @carbon */
   static OverlayType = Object.freeze({
     TYPE_OPAQUEONLY: 0,
     TYPE_ALL: 1,

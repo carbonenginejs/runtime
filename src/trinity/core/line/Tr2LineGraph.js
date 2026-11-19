@@ -24,8 +24,10 @@ export class Tr2LineGraph extends IRoot
 
   _currentIndex = 0;
 
+  /** @carbon */
   _data = new Array(200).fill(0);
 
+  /** @carbon */
   _markers = [];
 
   /** m_name (std::string) [READWRITE, PERSIST] */
@@ -43,6 +45,7 @@ export class Tr2LineGraph extends IRoot
    *
    * @implemented
    * @returns {string} The graph's name.
+   * @carbon
    */
   GetName()
   {
@@ -57,6 +60,7 @@ export class Tr2LineGraph extends IRoot
    * @adapted
    * @param {vec4} out Receives the colour.
    * @returns {vec4} out
+   * @carbon
    */
   GetColor(out)
   {
@@ -69,6 +73,7 @@ export class Tr2LineGraph extends IRoot
    * @implemented
    * @param {vec4} val The colour to copy in.
    * @returns {void}
+   * @carbon
    */
   SetColor(val)
   {
@@ -87,6 +92,7 @@ export class Tr2LineGraph extends IRoot
    *
    * @notImplemented
    * @returns {boolean} Never returns.
+   * @carbon
    */
   _OnPrepareResources()
   {
@@ -102,6 +108,7 @@ export class Tr2LineGraph extends IRoot
    * @notImplemented
    * @param {number} _storage A TriStorage value.
    * @returns {void}
+   * @carbon
    */
   ReleaseResources(_storage)
   {
@@ -119,6 +126,7 @@ export class Tr2LineGraph extends IRoot
    * @param {number} _scale The vertical scale.
    * @param {object} _renderContext The Tr2RenderContext.
    * @returns {void}
+   * @carbon
    */
   Render(_scale, _renderContext)
   {
@@ -178,6 +186,7 @@ export class Tr2LineGraph extends IRoot
    * Adds a sample through Carbon's ICcpStatisticsAccumulator interface.
    *
    * @adapted
+   * @carbon
    */
   Add(value)
   {
@@ -196,6 +205,7 @@ export class Tr2LineGraph extends IRoot
    * The number of samples the history retains.
    *
    * @implemented
+   * @carbon
    */
   GetSize()
   {
@@ -206,6 +216,7 @@ export class Tr2LineGraph extends IRoot
    * The largest sample currently in the history.
    *
    * @implemented
+   * @carbon
    */
   GetMaxValue()
   {

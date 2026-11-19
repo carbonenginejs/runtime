@@ -5,7 +5,6 @@ import { CjsTableData } from "../../resource/format/CjsTableData.js";
 
 /**
  * Host-owned table registry. Providers own acquisition; callers use one query surface.
- * @cjs
  */
 export class TnyDatabase
 {
@@ -13,28 +12,24 @@ export class TnyDatabase
     /**
      * Service registry used by this owner.
      * @type {TnyServices|null}
-     * @cjs
      */
     _services = null;
 
     /**
      * Registered table schemas, provider names and provenance.
      * @type {Map<string, object>}
-     * @cjs
      */
     _tables = new Map();
 
     /**
      * Whether new operations are rejected.
      * @type {boolean}
-     * @cjs
      */
     _closed = false;
 
     /**
      * Bind table routing to the supplied service registry.
      * @param {TnyServices} services Service registry providing table data.
-     * @cjs
      */
     constructor(services)
     {
@@ -50,7 +45,6 @@ export class TnyDatabase
      * @param {string|number} options.build Positive build number, stored as a string.
      * @param {number} [options.revision=1] Cache representation revision.
      * @returns {TnyDatabase}
-     * @cjs
      */
     Register(definition, { service, source, build, revision = 1 })
     {
@@ -69,7 +63,6 @@ export class TnyDatabase
     /**
      * Resolve the names of all registered tables while the database is open.
      * @returns {Promise<string[]>}
-     * @cjs
      */
     async List()
     {
@@ -81,7 +74,6 @@ export class TnyDatabase
      * Description and provenance are owned copies; inspecting a table does not load it.
      * @param {string} name Member or registration name.
      * @returns {Promise<object>}
-     * @cjs
      */
     async Describe(name)
     {
@@ -94,7 +86,6 @@ export class TnyDatabase
      * @param {string} name Member or registration name.
      * @param {string|number} id Primary-key identity.
      * @returns {Promise<object|null>}
-     * @cjs
      */
     async GetByID(name, id)
     {
@@ -113,7 +104,6 @@ export class TnyDatabase
      * @param {string} name Member or registration name.
      * @param {object} [query] Bounded filters, cursor and limit.
      * @returns {Promise<object>}
-     * @cjs
      */
     async Find(name, query = {})
     {
@@ -146,7 +136,6 @@ export class TnyDatabase
     /**
      * Reject subsequent database operations by marking the registry closed.
      * @returns {Promise<void>} Completion of the operation.
-     * @cjs
      */
     async Close()
     {
@@ -155,7 +144,6 @@ export class TnyDatabase
 
     /**
      * Reject operations after the registry has closed.
-     * @cjs
      */
     _AssertOpen()
     {
@@ -166,7 +154,6 @@ export class TnyDatabase
      * Resolve a registered table or reject an unknown name or closed registry.
      * @param {string} name Member or registration name.
      * @returns {object}
-     * @cjs
      */
     _Table(name)
     {
@@ -179,7 +166,6 @@ export class TnyDatabase
     /**
      * Stable identity for diagnostics and registration.
      * @type {string}
-     * @cjs
      */
     static className = "TnyDatabase";
 

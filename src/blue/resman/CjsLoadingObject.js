@@ -17,7 +17,8 @@ export class CjsLoadingObject extends BlueAsyncRes
    * Carries the object read rather than being the result; object routes
    * construct independently for each LoadObject caller.
    *
-   * @cjs Forced divergence: see BlueAsyncRes.resourceHandlerMode.
+   * Forced divergence: see BlueAsyncRes.resourceHandlerMode.
+   *
    * @type {string}
    */
   static resourceHandlerMode = ResourceHandlerMode.OBJECT;

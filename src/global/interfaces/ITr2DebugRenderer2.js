@@ -20,7 +20,11 @@ import { exposure as be } from "#be";
  */
 export class ITr2DebugRenderer2 extends IRoot
 {
-  /** Native nested Effect enum (blue/include/ITr2DebugRenderer2.h:129-134). */
+  /**
+   * Native nested Effect enum (blue/include/ITr2DebugRenderer2.h:129-134).
+   *
+   * @carbon
+   */
   static Effect = { Wireframe: 0, Solid: 1, Lit: 2 };
 
   /**
@@ -32,6 +36,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {object} _owner The object being queried.
    * @param {string} _option The option name.
    * @returns {boolean} Whether the option is enabled.
+   * @carbon
    */
   HasOption(_owner, _option) {}
 
@@ -41,6 +46,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @abstract
    * @param {object} _owner The object being queried.
    * @returns {boolean} Whether the object is selected.
+   * @carbon
    */
   IsSelected__Root(_owner) {}
 
@@ -50,6 +56,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @abstract
    * @param {Tr2DebugObjectReference} _owner The object and area being queried.
    * @returns {boolean} Whether the referenced area is selected.
+   * @carbon
    */
   IsSelected__Reference(_owner) {}
 
@@ -62,6 +69,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {Float32Array} _to Second endpoint.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawLine(_owner, _from, _to, _color) {}
 
@@ -78,6 +86,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {Float32Array} _normal3
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawTriangle__VertexNormals(_owner, _vertex1, _normal1, _vertex2, _normal2, _vertex3, _normal3, _color) {}
 
@@ -92,6 +101,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {Float32Array} _normal
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawTriangle__FaceNormal(_owner, _vertex1, _vertex2, _vertex3, _normal, _color) {}
 
@@ -105,6 +115,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {number} _effect An Effect value.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawBox__MinMax(_owner, _min, _max, _effect, _color) {}
 
@@ -119,6 +130,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {number} _effect An Effect value.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawBox__Transform(_owner, _transform, _min, _max, _effect, _color) {}
 
@@ -132,6 +144,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {number} _effect An Effect value.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawSphere__Sphere(_owner, _sphere, _segments, _effect, _color) {}
 
@@ -146,6 +159,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {number} _effect An Effect value.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawSphere__CenterRadius(_owner, _center, _radius, _segments, _effect, _color) {}
 
@@ -159,6 +173,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {number} _effect An Effect value.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawSphere__Transform(_owner, _transform, _segments, _effect, _color) {}
 
@@ -173,6 +188,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {number} _effect An Effect value.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawSphere__TransformRadius(_owner, _transform, _radius, _segments, _effect, _color) {}
 
@@ -188,6 +204,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {number} _effect An Effect value.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawSphere__TransformCenterRadius(_owner, _transform, _center, _radius, _segments, _effect, _color) {}
 
@@ -203,6 +220,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {number} _effect An Effect value.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawCylinder__TransformHeight(_owner, _transform, _radius, _height, _segments, _effect, _color) {}
 
@@ -218,6 +236,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {number} _effect An Effect value.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawCylinder__Caps(_owner, _cap0, _cap1, _radius, _segments, _effect, _color) {}
 
@@ -234,6 +253,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {number} _effect An Effect value.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawCylinder__TransformCaps(_owner, _transform, _cap0, _cap1, _radius, _segments, _effect, _color) {}
 
@@ -249,6 +269,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {number} _effect An Effect value.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawCone__TransformRadius(_owner, _transform, _radius, _height, _segments, _effect, _color) {}
 
@@ -264,6 +285,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {number} _effect An Effect value.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawCone__BaseFocal(_owner, _base, _focal, _radius, _segments, _effect, _color) {}
 
@@ -280,6 +302,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {number} _effect An Effect value.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawCone__TransformAngle(_owner, _transform, _height, _angle, _segments, _coneSegments, _effect, _color) {}
 
@@ -295,6 +318,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {number} _effect An Effect value.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawCapsule__TransformHeight(_owner, _transform, _radius, _height, _segments, _effect, _color) {}
 
@@ -310,6 +334,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {number} _effect An Effect value.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawCapsule__Caps(_owner, _cap0, _cap1, _radius, _segments, _effect, _color) {}
 
@@ -326,6 +351,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {number} _effect An Effect value.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawArrow(_owner, _start, _end, _radius, _pointerLength, _segments, _effect, _color) {}
 
@@ -342,6 +368,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {number} _effect An Effect value.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawDoubleArrow(_owner, _start, _end, _radius, _pointerLength, _segments, _effect, _color) {}
 
@@ -357,6 +384,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {number} _effect An Effect value.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawSphereArrow(_owner, _center, _direction, _radius, _segments, _effect, _color) {}
 
@@ -368,6 +396,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {Float32Array} _transform Axis transform.
    * @param {number} _effect An Effect value.
    * @returns {void}
+   * @carbon
    */
   DrawAxis(_owner, _transform, _effect) {}
 
@@ -384,6 +413,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {number} _effect An Effect value.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawExtrusionShape(_owner, _transform, _vertices, _normals, _vertexCount, _segments, _effect, _color) {}
 
@@ -397,6 +427,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {string} _format Format string.
    * @param {...*} _args Format arguments.
    * @returns {void}
+   * @carbon
    */
   DrawText(_font, _position, _color, _format, ..._args) {}
 
@@ -408,6 +439,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @abstract
    * @param {string} _option The option name.
    * @returns {Float32Array|null} The color.
+   * @carbon
    */
   GetColorForOption(_option) {}
 
@@ -418,6 +450,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {string} _option The option name, first as in Carbon.
    * @param {Float32Array} _color Input color.
    * @returns {void}
+   * @carbon
    */
   SetColorForOption(_option, _color) {}
 
@@ -432,6 +465,7 @@ export class ITr2DebugRenderer2 extends IRoot
    * @param {number} _effect An Effect value.
    * @param {Tr2DebugColor} _color
    * @returns {void}
+   * @carbon
    */
   DrawAudioSpeaker(_owner, _transform, _size, _segments, _effect, _color) {}
 }

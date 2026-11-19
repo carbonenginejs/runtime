@@ -41,6 +41,7 @@ export class Tr2ActionSetShaderOption extends ITr2ControllerAction
    *
    * @adapted preserves the existing owner adapter until the native
    *   IShaderConfigurer contract is ported; this is not a native BlueCast check.
+   * @carbon
    */
 
   Start(controller)

@@ -22,22 +22,46 @@ import { meta } from "#schema";
  */
 export class Tr2Viewport
 {
-  /** Carbon leaves it unset (`Tr2HalHelperStructures.h:33-35`). */
+  /**
+   * Carbon leaves it unset (`Tr2HalHelperStructures.h:33-35`).
+   *
+   * @carbon
+   */
   x = 0;
 
-  /** Carbon leaves it unset (`Tr2HalHelperStructures.h:33-35`). */
+  /**
+   * Carbon leaves it unset (`Tr2HalHelperStructures.h:33-35`).
+   *
+   * @carbon
+   */
   y = 0;
 
-  /** Carbon leaves it unset (`Tr2HalHelperStructures.h:33-35`). */
+  /**
+   * Carbon leaves it unset (`Tr2HalHelperStructures.h:33-35`).
+   *
+   * @carbon
+   */
   width = 0;
 
-  /** Carbon leaves it unset (`Tr2HalHelperStructures.h:33-35`). */
+  /**
+   * Carbon leaves it unset (`Tr2HalHelperStructures.h:33-35`).
+   *
+   * @carbon
+   */
   height = 0;
 
-  /** Near depth. Carbon leaves it unset (`Tr2HalHelperStructures.h:33-35`). */
+  /**
+   * Near depth. Carbon leaves it unset (`Tr2HalHelperStructures.h:33-35`).
+   *
+   * @carbon
+   */
   minZ = 0;
 
-  /** Far depth. Carbon leaves it unset (`Tr2HalHelperStructures.h:33-35`). */
+  /**
+   * Far depth. Carbon leaves it unset (`Tr2HalHelperStructures.h:33-35`).
+   *
+   * @carbon
+   */
   maxZ = 0;
 
   /**
@@ -47,6 +71,7 @@ export class Tr2Viewport
    * @param {number} width Width in pixels.
    * @param {number} height Height in pixels.
    * @returns {Tr2Viewport} The viewport.
+   * @carbon
    */
   static create__WidthHeight(width, height)
   {

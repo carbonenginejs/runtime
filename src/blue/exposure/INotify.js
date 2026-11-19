@@ -31,6 +31,7 @@ export class INotify extends IRoot
    * @abstract
    * @param {string|string[]|null} _propertyName The changed member's name in JavaScript.
    * @returns {boolean} False to halt the caller.
+   * @carbon
    */
   OnModified(_propertyName) {}
 }

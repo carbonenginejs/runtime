@@ -103,9 +103,9 @@ export const EDITFLAGS = Object.freeze({
  * Python entries retain their native identities; declaring them does not
  * provide Python value handling in JavaScript.
  *
- * @cjs Ours from 100 (the typed integer arrays Carbon has none for); Carbon's own end at VARTYPE_MAX.
- *
  * Carbon: Be::VARTYPE (blueexposure/include/BlueTypes.h:216-262)
+ *
+ * Ours from 100 (the typed integer arrays Carbon has none for); Carbon's own end at VARTYPE_MAX.
  */
 export const VARTYPE = Object.freeze({
   INVALID: 0,

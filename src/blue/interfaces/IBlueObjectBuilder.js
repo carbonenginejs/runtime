@@ -24,6 +24,7 @@ export class IBlueObjectBuilder extends IRoot
    * @param {number} _objectMarker Marker the proxy was given in SetBuilder.
    * @param {object} _callingProxy The proxy asking.
    * @returns {object|null} The new object, or null; GetErrorMessage then says why.
+   * @carbon
    */
   CreateObjectWithYield(_objectMarker, _callingProxy) {}
 
@@ -34,6 +35,7 @@ export class IBlueObjectBuilder extends IRoot
    * @param {number} _objectMarker Marker the proxy was given in SetBuilder.
    * @param {object} _callingProxy The proxy asking.
    * @returns {object|null} The new object, or null; GetErrorMessage then says why.
+   * @carbon
    */
   CreateObject(_objectMarker, _callingProxy) {}
 
@@ -45,6 +47,7 @@ export class IBlueObjectBuilder extends IRoot
    * @param {number} _objectMarker Marker of the object being dropped.
    * @param {object} _callingProxy The proxy dropping it.
    * @returns {void}
+   * @carbon
    */
   OnObjectDestroyed(_objectMarker, _callingProxy) {}
 
@@ -56,6 +59,7 @@ export class IBlueObjectBuilder extends IRoot
    * @param {number} _objectMarker Marker of the selected object.
    * @param {object} _callingProxy The proxy that was selected.
    * @returns {void}
+   * @carbon
    */
   OnSelected(_objectMarker, _callingProxy) {}
 
@@ -66,6 +70,7 @@ export class IBlueObjectBuilder extends IRoot
    *
    * @abstract
    * @returns {string} The error message.
+   * @carbon
    */
   GetErrorMessage() {}
 }

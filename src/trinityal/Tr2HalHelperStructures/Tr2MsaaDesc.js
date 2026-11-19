@@ -16,10 +16,18 @@ import { meta } from "#schema";
  */
 export class Tr2MsaaDesc
 {
-  /** Samples per pixel; never below one. */
+  /**
+   * Samples per pixel; never below one.
+   *
+   * @carbon
+   */
   samples = 1;
 
-  /** Backend-defined quality level. */
+  /**
+   * Backend-defined quality level.
+   *
+   * @carbon
+   */
   quality = 0;
 
   /**
@@ -42,6 +50,7 @@ export class Tr2MsaaDesc
    * @renamed operator==
    * @param {Tr2MsaaDesc} other The description to compare with.
    * @returns {boolean} True when they match.
+   * @carbon
    */
   Equals(other)
   {

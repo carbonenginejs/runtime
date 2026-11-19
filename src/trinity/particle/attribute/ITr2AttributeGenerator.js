@@ -15,6 +15,7 @@ export class ITr2AttributeGenerator extends IRoot
    * Binds this generator to a particle-system declaration.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   Bind(_particleSystem, _boundElements)
@@ -25,6 +26,7 @@ export class ITr2AttributeGenerator extends IRoot
    * Writes this generator's attribute values for one particle.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   Generate(_position, _velocity, _index)

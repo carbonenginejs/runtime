@@ -17,7 +17,11 @@ import { vec3 } from "#math/vec3";
 export class AudPosition extends IBluePlacementObserver
 {
 
-  /** Native AkSoundPosition replacement; not part of Blue serialization. */
+  /**
+   * Native AkSoundPosition replacement; not part of Blue serialization.
+   *
+   * @carbon
+   */
   value = {
     front: vec3.fromValues(0, 0, 1),
     top: vec3.fromValues(0, 1, 0),
@@ -34,6 +38,7 @@ export class AudPosition extends IBluePlacementObserver
    * @param {ArrayLike<number>} top Up direction.
    * @param {ArrayLike<number>} position Position.
    * @returns {void}
+   * @carbon
    */
 
   UpdatePlacement(front, top, position)
@@ -50,6 +55,7 @@ export class AudPosition extends IBluePlacementObserver
    *
    * @implemented
    * @returns {boolean} Always true.
+   * @carbon
    */
 
   OnModified()

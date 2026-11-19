@@ -21,6 +21,7 @@ export class ITr2SpriteObject extends IRoot
    * @abstract
    * @param {object} _renderer Sprite scene renderer.
    * @returns {void}
+   * @carbon
    */
   @meta.abstract
   GatherSprites(_renderer)
@@ -35,6 +36,7 @@ export class ITr2SpriteObject extends IRoot
    * @param {number} _y Vertical coordinate.
    * @param {object} _renderer Sprite scene renderer.
    * @returns {ITr2SpriteObject|null}
+   * @carbon
    */
   @meta.abstract
   PickPoint(_x, _y, _renderer)
@@ -47,6 +49,7 @@ export class ITr2SpriteObject extends IRoot
    * @abstract
    * @param {ITr2SpriteObject|null} _parent New parent.
    * @returns {void}
+   * @carbon
    */
   @meta.abstract
   SetParent(_parent)
@@ -58,6 +61,7 @@ export class ITr2SpriteObject extends IRoot
    *
    * @abstract
    * @returns {void}
+   * @carbon
    */
   @meta.abstract
   SetDirty()
@@ -70,6 +74,7 @@ export class ITr2SpriteObject extends IRoot
    * @abstract
    * @param {ITr2SpriteObject|null} _child Changed child.
    * @returns {void}
+   * @carbon
    */
   @meta.abstract
   SetChildDirty(_child)
@@ -81,6 +86,7 @@ export class ITr2SpriteObject extends IRoot
    *
    * @abstract
    * @returns {boolean}
+   * @carbon
    */
   @meta.abstract
   IsAuxMouseover()

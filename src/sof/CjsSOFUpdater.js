@@ -1331,7 +1331,8 @@ export class CjsSOFUpdater
    * members implement no OnModified (Tr2MeshArea, EveSpriteSet, the parameter classes), so the owner is not passed to
    * the reader as its notify target.
    *
-   * @cjs Ours: the values write this replaces did the same through the values module.
+   * Ours: the values write this replaces did the same through the values module.
+   *
    * @param {object} object The owner.
    * @param {object} values Its changed fields by exposed name.
    * @returns {void}

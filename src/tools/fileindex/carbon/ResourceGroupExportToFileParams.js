@@ -11,8 +11,11 @@ import { CjsSchema, type, meta } from "#schema";
  */
 export class ResourceGroupExportToFileParams
 {
+    /** @carbon */
     filename = "ResourceGroup.yaml";
+    /** @carbon */
     outputDocumentVersion = new VersionInternal(S_DOCUMENT_VERSION);
+    /** @carbon */
     callbackSettings = new CallbackSettings();
     /**
      * Caller-owned file writer; the caller owns directory creation.

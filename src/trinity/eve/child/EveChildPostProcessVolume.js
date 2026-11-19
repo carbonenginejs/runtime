@@ -72,6 +72,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
   // Carbon constructor initializes it to center (0,0,0), radius 0
   // (EveChildPostProcessVolume.cpp:11-18). The read-only mirror fields above
   // are refreshed after every rebuild.
+  /** @carbon */
   _boundingSphere = vec4.create();
 
   /**
@@ -83,6 +84,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
    *
    * @adapted Volume bounds use { center, radius } records instead of CcpMath::Sphere values;
    *   missing centres and negative or invalid radii are skipped.
+   * @carbon
    */
 
   RebuildBoundingSphere()
@@ -169,6 +171,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
    * Copies the object-space bound (EveChildPostProcessVolume.cpp:88-94).
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(out, _query = 0)
@@ -193,6 +196,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
    *
    * @adapted a singular world transform keeps the volume off for the frame,
    *   where Carbon inverts unconditionally (cpp:100).
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext, params)
@@ -259,6 +263,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
    * Carbon's implementation is empty (EveChildPostProcessVolume.cpp:143-145): the argument is left as it was.
    *
    * @adapted
+   * @carbon
    */
 
   GetLocalToWorldTransform(_out = null)
@@ -269,6 +274,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
    * Forwards to the base transform setup (EveChildPostProcessVolume.cpp:164-168).
    *
    * @implemented
+   * @carbon
    */
 
   Setup(scale = null, rotation = null, translation = null, lowestLodVisible = null)
@@ -280,6 +286,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
    * Always true: the volume stays active regardless of where the camera is.
    *
    * @implemented
+   * @carbon
    */
 
   IsAlwaysOn()
@@ -292,6 +299,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
    *
    * @adapted The Carbon constructor's attribute-instance creation (cpp:11-18) is deferred to
    *   first use because the generated field default stays null.
+   * @carbon
    */
 
   Initialize()
@@ -306,6 +314,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -326,6 +335,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
 
   RenderDebugInfo(renderer)
@@ -365,6 +375,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
    * unconditional PostProcessOwner leaf self-registration.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -383,6 +394,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
    * it, so there the removal finds nothing; Carbon does it anyway.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -394,6 +406,7 @@ export class EveChildPostProcessVolume extends EveChildTransform
    * Returns the owned attribute record (EveChildPostProcessVolume.cpp:217-220).
    *
    * @implemented
+   * @carbon
    */
 
   GetPostProcessAttributes()
@@ -401,7 +414,11 @@ export class EveChildPostProcessVolume extends EveChildTransform
     return this._EnsureAttributes();
   }
 
-  /** Rebuilds the world transform from the parent (EveChildPostProcessVolume.cpp:153-158). */
+  /**
+   * Rebuilds the world transform from the parent (EveChildPostProcessVolume.cpp:153-158).
+   *
+   * @carbon
+   */
   _UpdateTransformFromParent(params)
   {
     const parentTransform = params?.localToWorldTransform;

@@ -19,6 +19,7 @@ export class IEveShadowFrustum
    * @param {TriFrustum} _camera
    * @param {vec4} _boundingSphere
    * @returns {boolean}
+   * @carbon
    */
   @meta.abstract
   IsVisible(_camera, _boundingSphere)
@@ -31,6 +32,7 @@ export class IEveShadowFrustum
    * @abstract
    * @param {vec4} _boundingSphere
    * @returns {number}
+   * @carbon
    */
   @meta.abstract
   GetSizeInShadow(_boundingSphere)
@@ -42,6 +44,7 @@ export class IEveShadowFrustum
    *
    * @abstract
    * @returns {vec3}
+   * @carbon
    */
   @meta.abstract
   GetEyePos()
@@ -55,6 +58,7 @@ export class IEveShadowFrustum
    * @param {TriFrustum} _camera
    * @param {sph3} _sphere
    * @returns {number} A TriFrustumTestResult value.
+   * @carbon
    */
   @meta.abstract
   SphereTest(_camera, _sphere)

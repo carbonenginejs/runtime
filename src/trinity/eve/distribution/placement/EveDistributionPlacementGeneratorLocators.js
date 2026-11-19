@@ -18,6 +18,7 @@ import { PlacementDataWithIdentifier } from "../../PlacementDataWithIdentifier.j
 export class EveDistributionPlacementGeneratorLocators extends IEveDistributionPlacementGenerators
 {
 
+  /** @carbon */
   _requestRegeneration = false;
 
   /** m_locators (PLocatorStructureList) [READ, PERSIST] */
@@ -29,6 +30,7 @@ export class EveDistributionPlacementGeneratorLocators extends IEveDistributionP
    * Flags the pool as stale when the authored locator list changes.
    *
    * @adapted
+   * @carbon
    */
 
   OnStructureListModified(_event, _item, _index, _list)
@@ -42,6 +44,7 @@ export class EveDistributionPlacementGeneratorLocators extends IEveDistributionP
    * @adapted
    * @param placements Caller-owned pool array that is appended to.
    * @param trackingID Mutable counter shared across all generators; each placement consumes one unique id from it.
+   * @carbon
    */
 
   GetInitialPlacements(placements, trackingID)
@@ -67,6 +70,7 @@ export class EveDistributionPlacementGeneratorLocators extends IEveDistributionP
    * Reports whether the locator list changed since the pool was last generated.
    *
    * @implemented
+   * @carbon
    */
 
   IsRequestingRegeneration()
@@ -78,6 +82,7 @@ export class EveDistributionPlacementGeneratorLocators extends IEveDistributionP
    * No per-frame work; this generator only reacts to locator list changes.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(_updateContext, _params, _owner)

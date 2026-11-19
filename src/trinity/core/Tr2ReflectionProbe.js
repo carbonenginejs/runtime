@@ -135,13 +135,25 @@ export class Tr2ReflectionProbe
   @type.object.ref("Tr2RenderTarget")
   unfilteredTexture = null;
 
-  /** m_initialized */
+  /**
+   * m_initialized
+   *
+   * @carbon
+   */
   _initialized = false;
 
-  /** m_hasData */
+  /**
+   * m_hasData
+   *
+   * @carbon
+   */
   _hasData = false;
 
-  /** m_onePassDone */
+  /**
+   * m_onePassDone
+   *
+   * @carbon
+   */
   _onePassDone = false;
 
   /** m_renderTargets: the six face targets the scene renders into. */
@@ -160,16 +172,32 @@ export class Tr2ReflectionProbe
   /** m_stencilMaps: their depth buffers, Tr2TextureAL each. */
   _stencilMaps = new Array(6).fill(null);
 
-  /** m_preFilterTarget */
+  /**
+   * m_preFilterTarget
+   *
+   * @carbon
+   */
   _preFilterTarget = new Tr2RenderTarget();
 
-  /** m_preFilterEffect */
+  /**
+   * m_preFilterEffect
+   *
+   * @carbon
+   */
   _preFilterEffect = new Tr2Effect();
 
-  /** m_filterEffect */
+  /**
+   * m_filterEffect
+   *
+   * @carbon
+   */
   _filterEffect = new Tr2Effect();
 
-  /** m_copyMipEffect */
+  /**
+   * m_copyMipEffect
+   *
+   * @carbon
+   */
   _copyMipEffect = new Tr2Effect();
 
   /**
@@ -188,6 +216,7 @@ export class Tr2ReflectionProbe
    *
    * @implemented
    * @returns {boolean} True when prepared.
+   * @carbon
    */
 
   IsValid()
@@ -214,6 +243,7 @@ export class Tr2ReflectionProbe
    * Carbon `HasData` (`cpp:68-71`): whether a filter has written the reflection.
    *
    * @implemented
+   * @carbon
    */
 
   HasData()
@@ -225,6 +255,7 @@ export class Tr2ReflectionProbe
    * Carbon `GetReflection` (`cpp:206-209`): the filtered cube.
    *
    * @implemented
+   * @carbon
    */
 
   GetReflection()
@@ -236,6 +267,7 @@ export class Tr2ReflectionProbe
    * Carbon `SetBackLightColor` (`cpp:211-214`).
    *
    * @implemented
+   * @carbon
    */
 
   SetBackLightColor(color)
@@ -247,6 +279,7 @@ export class Tr2ReflectionProbe
    * Carbon `SetBackLightContrast` (`cpp:216-219`).
    *
    * @implemented
+   * @carbon
    */
 
   SetBackLightContrast(contrast)
@@ -258,6 +291,7 @@ export class Tr2ReflectionProbe
    * Carbon `ReleaseResources` (`cpp:221-224`).
    *
    * @implemented
+   * @carbon
    */
 
   ReleaseResources(_storage)
@@ -284,6 +318,7 @@ export class Tr2ReflectionProbe
    *
    * @adapted RGBA16F on every backend: WebGPU cannot write R11G11B10 from compute.
    * @returns {boolean} Whether the resources are ready.
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -304,6 +339,7 @@ export class Tr2ReflectionProbe
    *
    * @implemented
    * @returns {boolean} Whether every target was created.
+   * @carbon
    */
 
   DoPrepareResources(rtFormat, renderContext)
@@ -387,6 +423,7 @@ export class Tr2ReflectionProbe
    * Carbon `OnModified` (`cpp:323-329`): destroy the render targets and prepare again, on any change.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(_value)
@@ -400,6 +437,7 @@ export class Tr2ReflectionProbe
    * Carbon `DestroyRenderTargets` (`cpp:331-345`).
    *
    * @implemented
+   * @carbon
    */
 
   DestroyRenderTargets()
@@ -426,6 +464,7 @@ export class Tr2ReflectionProbe
    * seen from the current view.
    *
    * @implemented
+   * @carbon
    */
 
   Filter(renderContext)
@@ -472,6 +511,7 @@ export class Tr2ReflectionProbe
    * Carbon `IsHollyWoodModeOn` (`cpp:391-394`).
    *
    * @implemented
+   * @carbon
    */
 
   IsHollyWoodModeOn()
@@ -483,6 +523,7 @@ export class Tr2ReflectionProbe
    * Carbon `ReadyForDynamicObjectReflections` (`cpp:396-400`).
    *
    * @implemented
+   * @carbon
    */
 
   ReadyForDynamicObjectReflections()
@@ -494,6 +535,7 @@ export class Tr2ReflectionProbe
    * Carbon `GetStartFace` (`cpp:80-87`).
    *
    * @implemented
+   * @carbon
    */
 
   GetStartFace()
@@ -507,6 +549,7 @@ export class Tr2ReflectionProbe
    * Carbon `GetEndFace` (`cpp:89-96`).
    *
    * @implemented
+   * @carbon
    */
 
   GetEndFace()
@@ -665,6 +708,7 @@ export class Tr2ReflectionProbe
   /** Carbon's xInverter (cpp:169-171): mirrors X for the left-handed cube. */
   static _xInverter = mat4.fromValues(-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
 
+  /** @carbon */
   static ReflectionProbeRenderFrequency = {
     ONE_SIDE_PER_FRAME: 0,
     ALL_SIDES_PER_FRAME: 1,

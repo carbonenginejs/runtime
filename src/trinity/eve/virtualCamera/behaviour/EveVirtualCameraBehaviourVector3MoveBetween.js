@@ -57,6 +57,7 @@ export class EveVirtualCameraBehaviourVector3MoveBetween extends EveVirtualCamer
    * Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraBehaviour.cpp:271-274
    *
    * @implemented
+   * @carbon
    */
 
   SetName(name)
@@ -74,6 +75,7 @@ export class EveVirtualCameraBehaviourVector3MoveBetween extends EveVirtualCamer
    * Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraBehaviour.cpp:277-305
    *
    * @adapted gl-matrix writes the output vector and the existing anchor-rotation helper supplies the native rotation.
+   * @carbon
    */
 
   Update(camera, _current, _deltaTime, localElapsedTime, _anchorPosition, anchorRadius, anchorForwardDirection, out)

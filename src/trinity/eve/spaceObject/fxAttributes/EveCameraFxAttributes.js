@@ -66,6 +66,7 @@ export class EveCameraFxAttributes extends IEveFxAttribute
    * @adapted the parents' GetModelCenterWorldPosition and GetLocalToWorldTransform
    *   return their result rather than filling a reference, and a missing
    *   localToWorldTransform reads as the identity.
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext, params)

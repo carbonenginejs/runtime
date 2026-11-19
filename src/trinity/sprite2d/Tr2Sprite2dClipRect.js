@@ -15,19 +15,35 @@ import { type } from "#schema";
 export class Tr2Sprite2dClipRect
 {
 
-  /** left (float). Carbon leaves it unset. */
+  /**
+   * left (float). Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @type.float32
   left = 0;
 
-  /** top (float). Carbon leaves it unset. */
+  /**
+   * top (float). Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @type.float32
   top = 0;
 
-  /** right (float). Carbon leaves it unset. */
+  /**
+   * right (float). Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @type.float32
   right = 0;
 
-  /** bottom (float). Carbon leaves it unset. */
+  /**
+   * bottom (float). Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @type.float32
   bottom = 0;
 
@@ -41,6 +57,7 @@ export class Tr2Sprite2dClipRect
    * @param {number} r Right bound.
    * @param {number} b Bottom bound.
    * @returns {Tr2Sprite2dClipRect} The clip rectangle.
+   * @carbon
    */
   static create__AllFields(l, t, r, b)
   {

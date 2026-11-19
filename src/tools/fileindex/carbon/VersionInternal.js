@@ -10,8 +10,11 @@ import { CjsSchema, type, meta } from "#schema";
  */
 export class VersionInternal
 {
+    /** @carbon */
     _major = undefined;
+    /** @carbon */
     _minor = undefined;
+    /** @carbon */
     _patch = undefined;
 
     /**
@@ -103,6 +106,7 @@ export class VersionInternal
      * @renamed operator==
      * @param {import('./VersionInternal.js').VersionInternal} value Version to compare against.
      * @returns {boolean} Whether the documented condition or parse succeeds.
+     * @carbon
      */
     Equals(value)
     {
@@ -114,6 +118,7 @@ export class VersionInternal
      *
      * @implemented
      * @returns {string} Formatted value using native field or path spelling.
+     * @carbon
      */
     ToString()
     {
@@ -126,6 +131,7 @@ export class VersionInternal
      * @implemented
      * @param {string} text Dotted version text to parse.
      * @returns {boolean} Whether the documented condition or parse succeeds.
+     * @carbon
      */
     FromString(text)
     {
@@ -147,6 +153,7 @@ export class VersionInternal
      *
      * @implemented
      * @returns {number|undefined} Stored version component, or undefined before initialization.
+     * @carbon
      */
     getMajor()
     {
@@ -158,6 +165,7 @@ export class VersionInternal
      *
      * @implemented
      * @returns {number|undefined} Stored version component, or undefined before initialization.
+     * @carbon
      */
     getMinor()
     {
@@ -169,6 +177,7 @@ export class VersionInternal
      *
      * @implemented
      * @returns {number|undefined} Stored version component, or undefined before initialization.
+     * @carbon
      */
     getPatch()
     {
@@ -181,6 +190,7 @@ export class VersionInternal
      *
      * @implemented
      * @returns {boolean} Whether the version is valid.
+     * @carbon
      */
     isVersionValid()
     {

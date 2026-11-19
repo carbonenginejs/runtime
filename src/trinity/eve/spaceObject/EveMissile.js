@@ -46,16 +46,22 @@ export class EveMissile extends EveSpaceObject2
   @type.float32 targetRadius = 0;
   @type.scriptCallback explosionCallback = null;
 
+  /** @carbon */
   _inheritedStartVelocity = vec3.create();
+  /** @carbon */
   _inheritedVelocity = vec3.create();
+  /** @carbon */
   _time = 0;
+  /** @carbon */
   _estimatedTotalAliveTime = 1;
+  /** @carbon */
   _lastValidSpeed = 0;
 
   /**
    * Registers each warhead's sprites; Carbon does not register the missile base.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -67,6 +73,7 @@ export class EveMissile extends EveSpaceObject2
    * Forwards quad submission to each warhead with the caller's frustum and renderer.
    *
    * @implemented
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(frustum, quadRenderer)
@@ -79,6 +86,7 @@ export class EveMissile extends EveSpaceObject2
    * until launch.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -113,6 +121,7 @@ export class EveMissile extends EveSpaceObject2
    * the missile bounding sphere from the warheads.
    *
    * @adapted Target and curve output parameters are out-last; the optional script callback uses the existing JavaScript callback adapter at invocation.
+   * @carbon
    */
 
   UpdateSyncronous(context)
@@ -185,6 +194,7 @@ export class EveMissile extends EveSpaceObject2
    * into the missile's.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(context, parentTransform = EveMissile._identity)
@@ -204,6 +214,7 @@ export class EveMissile extends EveSpaceObject2
    *
    * @adapted returns the caller's output array; the existing collectors do not
    *   represent Carbon's impostor-manager argument.
+   * @carbon
    */
 
   GetRenderables__Impostors(out, _impostors)
@@ -218,6 +229,7 @@ export class EveMissile extends EveSpaceObject2
    * warhead-derived local sphere and the missile world transform.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(out)
@@ -251,6 +263,7 @@ export class EveMissile extends EveSpaceObject2
    * own per-object record.
    *
    * @adapted The missile owns no renderable; its warheads publish their own backend-neutral records.
+   * @carbon
    */
 
   GetPerObjectData()

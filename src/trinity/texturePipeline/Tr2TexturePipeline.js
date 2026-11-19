@@ -127,6 +127,7 @@ export class Tr2TexturePipeline extends IRoot
    * following step can consume its bitmap.
    * @param {object} [options] Worker construction and cancellation options.
    * @returns {Promise<boolean>} Whether the pipeline succeeded.
+   * @carbon
    */
   async Execute(result, inputs, params = new Tr2TexturePipelineParams(), options = {})
   {
@@ -157,6 +158,7 @@ export class Tr2TexturePipeline extends IRoot
    * @adapted Carbon fills a caller-owned set; ours returns the paths sorted, for a stable
    *   load order.
    * @returns {string[]} Resource dependency paths.
+   * @carbon
    */
   GetResourceDependencies()
   {

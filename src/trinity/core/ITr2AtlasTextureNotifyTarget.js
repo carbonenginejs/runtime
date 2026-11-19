@@ -31,6 +31,7 @@ export class ITr2AtlasTextureNotifyTarget
    * @abstract
    * @param {import("./Tr2AtlasTexture.js").Tr2AtlasTexture} _texture The atlas texture that changed.
    * @returns {void}
+   * @carbon
    */
   @meta.abstract
   AtlasTextureChanged(_texture)

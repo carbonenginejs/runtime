@@ -58,6 +58,7 @@ export class Tr2CurveConstant extends ITriScalarFunction
    * @adapted
    * @param {number} _time Time in seconds.
    * @returns {void}
+   * @carbon
    */
 
   UpdateValue(_time)
@@ -71,6 +72,7 @@ export class Tr2CurveConstant extends ITriScalarFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} [out] Caller-owned output storage.
    * @returns {number|Float32Array|number[]} The supplied output or scalar value.
+   * @carbon
    */
 
   Update(time, out)
@@ -90,6 +92,7 @@ export class Tr2CurveConstant extends ITriScalarFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} [out] Caller-owned output storage.
    * @returns {number|Float32Array|number[]} The supplied output or scalar value.
+   * @carbon
    */
 
   GetValueAt(time, out)
@@ -111,6 +114,7 @@ export class Tr2CurveConstant extends ITriScalarFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array|number[]} [out] Caller-owned output storage for the non-scalar forms.
    * @returns {number|Float32Array|number[]} The supplied output or scalar value.
+   * @carbon
    */
   Update__Ticks(time, out)
   {
@@ -124,6 +128,7 @@ export class Tr2CurveConstant extends ITriScalarFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array|number[]} [out] Caller-owned output storage for the non-scalar forms.
    * @returns {number|Float32Array|number[]} The supplied output or scalar value.
+   * @carbon
    */
   GetValueAt__Ticks(time, out)
   {
@@ -136,6 +141,7 @@ export class Tr2CurveConstant extends ITriScalarFunction
    * @adapted
    * @param {number} _scale Curve parameter.
    * @returns {void}
+   * @carbon
    */
 
   ScaleTime(_scale)
@@ -149,6 +155,7 @@ export class Tr2CurveConstant extends ITriScalarFunction
    * @param {number} _time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output storage.
    * @returns {Float32Array|number[]} The caller-owned output.
+   * @carbon
    */
 
   GetValueDotAt(_time, out)
@@ -163,6 +170,7 @@ export class Tr2CurveConstant extends ITriScalarFunction
    * @param {number} _time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output storage.
    * @returns {Float32Array|number[]} The caller-owned output.
+   * @carbon
    */
 
   GetValueDoubleDotAt(_time, out)
@@ -177,6 +185,7 @@ export class Tr2CurveConstant extends ITriScalarFunction
    * @param {number} _time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output storage.
    * @returns {Float32Array|number[]} The caller-owned output.
+   * @carbon
    */
 
   InterpolatedPosition(_time, out)

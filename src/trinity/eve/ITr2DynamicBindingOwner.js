@@ -12,6 +12,7 @@ export class ITr2DynamicBindingOwner extends IRoot
    *
    * @abstract
    * @returns {Object<string, object>} The owner's parameter map.
+   * @carbon
    */
 
   GetParameterMap()

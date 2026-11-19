@@ -16,6 +16,7 @@ export class ITriCurveLength extends IRoot
    *
    * @abstract
    * @returns {number} Length in seconds.
+   * @carbon
    */
   Length()
   {

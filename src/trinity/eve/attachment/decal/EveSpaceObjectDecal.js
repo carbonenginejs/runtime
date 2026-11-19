@@ -94,6 +94,7 @@ export class EveSpaceObjectDecal
    *
    * @adapted
    * @param {number} _s TriStorageFlags.
+   * @carbon
    */
 
   ReleaseResources(_s)
@@ -106,6 +107,7 @@ export class EveSpaceObjectDecal
    *
    * @implemented
    * @returns {boolean} True.
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -151,41 +153,69 @@ export class EveSpaceObjectDecal
   // SOF-authored per-LOD triangle indices; persisted so the values
   // interchange reproduces Carbon's hidden decal geometry selection.
 
+  /** @carbon */
   @type.array({ kind: "array", itemType: "uint32" })
   staticIndexBuffers = [];
 
+  /** @carbon */
   _decalMatrix = mat4.create();
 
+  /** @carbon */
   _inverseDecalMatrix = mat4.create();
 
+  /** @carbon */
   _priority = 0;
 
-  /** m_baseGeometryResource (TriGeometryResPtr) - the hull's, not the decal's. */
+  /**
+   * m_baseGeometryResource (TriGeometryResPtr) - the hull's, not the decal's.
+   *
+   * @carbon
+   */
   _baseGeometryResource = null;
 
-  /** m_geometryLodIndex (int) */
+  /**
+   * m_geometryLodIndex (int)
+   *
+   * @carbon
+   */
   _geometryLodIndex = 0;
 
-  /** m_decalGeometry (std::shared_ptr<MeshDecalData>) */
+  /**
+   * m_decalGeometry (std::shared_ptr<MeshDecalData>)
+   *
+   * @carbon
+   */
   _decalGeometry = null;
 
-  /** m_isGeometryFrozen (bool) - pins the decal to LOD 0. */
+  /**
+   * m_isGeometryFrozen (bool) - pins the decal to LOD 0.
+   *
+   * @carbon
+   */
   _isGeometryFrozen = false;
 
   /** m_parentData (EveSpaceObjectDecal.h:178) - copied by value from the
    * owning space object each frame; zeroed with an identity transform by
+   *
+   * @carbon
    * Carbon's constructor (cpp:56-57). Runtime state, never persisted. */
   _parentData = new IEveSpaceObject2ParentData();
 
   /** m_parentBoneMatrix (h:190) - the animated parent bone this decal rides,
+   *
+   * @carbon
    * identity until SetBoneMatrix supplies one. */
   _parentBoneMatrix = mat4.create();
 
   /** m_isVisible (h:204) - a float, not a bool: the non-LOD paths set exactly
+   *
+   * @carbon
    * 0 or 1 while the LOD path writes a 0..1 fade ramp (cpp:119-176). */
   _isVisible = 0;
 
   /** m_minBounds / m_maxBounds (h:215) - the geometry mesh bounds an instanced
+   *
+   * @carbon
    * decal measures instead of the unit cube. Stamped by the loader. */
   _minBounds = vec3.create();
 
@@ -193,14 +223,22 @@ export class EveSpaceObjectDecal
 
   /** m_instanceData (h:212) - non-null selects the instanced visibility path.
    * The instance buffer itself is not ported yet; the graph only needs to know
+   *
+   * @carbon
    * whether one is attached. */
   _instanceData = null;
 
-  /** m_instanceScreenSize (cpp:45) - the instanced mesh's screen size, set by GetInstancedRenderables. */
+  /**
+   * m_instanceScreenSize (cpp:45) - the instanced mesh's screen size, set by GetInstancedRenderables.
+   *
+   * @carbon
+   */
   _instanceScreenSize = -1;
 
   /** m_vertexDeclarationOverride (h:211) - UNINITIALIZED_DECLARATION until
    * GetInstancedRenderables (cpp:227-234, not ported) stamps the instanced
+   *
+   * @carbon
    * mesh's declaration. */
   _vertexDeclarationOverride = Tr2EffectStateManager.Unknown;
 
@@ -229,6 +267,7 @@ export class EveSpaceObjectDecal
    *   build: the first use (IsGood) does, so a build that fails or is never drawn
    *   holds no device objects (docs internal/decisions/device-resource-registration.md,
    *   Revised lifecycle § 2).
+   * @carbon
    */
 
   Initialize()
@@ -241,6 +280,7 @@ export class EveSpaceObjectDecal
    * change.
    *
    * @implemented
+   * @carbon
    */
 
   @meta.invalidates("#decalGeometry")
@@ -261,6 +301,7 @@ export class EveSpaceObjectDecal
    *
    * @implemented
    * @param {EveSpaceObjectDecal} source
+   * @carbon
    */
 
   CopyFrom(source)
@@ -282,6 +323,7 @@ export class EveSpaceObjectDecal
    * returns it.
    *
    * @adapted
+   * @carbon
    */
 
   GetPosition(out)
@@ -295,6 +337,7 @@ export class EveSpaceObjectDecal
    * decal.
    *
    * @implemented
+   * @carbon
    */
 
   SetPosition(value)
@@ -307,6 +350,7 @@ export class EveSpaceObjectDecal
    * returns it.
    *
    * @adapted
+   * @carbon
    */
 
   GetRotation(out)
@@ -320,6 +364,7 @@ export class EveSpaceObjectDecal
    * decal.
    *
    * @implemented
+   * @carbon
    */
 
   SetRotation(value)
@@ -332,6 +377,7 @@ export class EveSpaceObjectDecal
    * returns it.
    *
    * @adapted
+   * @carbon
    */
 
   GetScaling(out)
@@ -343,7 +389,6 @@ export class EveSpaceObjectDecal
    * Copies the decal's projection matrix into out; the value is only current as
    * of the last Initialize, OnModified or placement setter.
    *
-   * @cjs
    * @adapted
    */
   GetDecalMatrix(out)
@@ -355,7 +400,6 @@ export class EveSpaceObjectDecal
    * Copies the inverse of the decal's projection matrix into out, which is what
    * maps hull-space positions into the decal's unit cube.
    *
-   * @cjs
    * @adapted
    */
   GetInverseDecalMatrix(out)
@@ -369,6 +413,7 @@ export class EveSpaceObjectDecal
    * decal.
    *
    * @implemented
+   * @carbon
    */
 
   SetScaling(value)
@@ -381,6 +426,7 @@ export class EveSpaceObjectDecal
    * directly.
    *
    * @adapted
+   * @carbon
    */
 
   GetBoneIndex()
@@ -393,6 +439,7 @@ export class EveSpaceObjectDecal
    * picked up on the next SetBoneMatrix.
    *
    * @adapted
+   * @carbon
    */
 
   SetBoneIndex(index)
@@ -406,6 +453,7 @@ export class EveSpaceObjectDecal
    * each entry to an unsigned integer.
    *
    * @adapted
+   * @carbon
    */
 
   SetIndices(indices)
@@ -430,6 +478,7 @@ export class EveSpaceObjectDecal
    * geometry to draw.
    *
    * @adapted
+   * @carbon
    */
 
   HasStaticIndexBuffers()
@@ -452,6 +501,7 @@ export class EveSpaceObjectDecal
    * the decal; zero disables the test and makes the decal always visible.
    *
    * @adapted
+   * @carbon
    */
 
   SetMinScreenSize(value)
@@ -464,6 +514,7 @@ export class EveSpaceObjectDecal
    * Sets the effect that draws the decal; a decal without one is never visible.
    *
    * @adapted
+   * @carbon
    */
 
   SetEffect(effect)
@@ -477,6 +528,7 @@ export class EveSpaceObjectDecal
    * accepts options is attached.
    *
    * @adapted
+   * @carbon
    */
 
   SetShaderOption(name, value)
@@ -491,6 +543,7 @@ export class EveSpaceObjectDecal
    * the constructor establishes.
    *
    * @adapted
+   * @carbon
    */
 
   SetBatchType(value)
@@ -504,6 +557,7 @@ export class EveSpaceObjectDecal
    * and never persisted.
    *
    * @adapted
+   * @carbon
    */
 
   SetPriority(value)
@@ -519,6 +573,7 @@ export class EveSpaceObjectDecal
    *
    * @adapted returns whether a matrix was copied for existing JS callers;
    *   the native method returns void.
+   * @carbon
    */
 
   SetBoneMatrix(boneMatrices, boneMatrixCount)
@@ -544,6 +599,7 @@ export class EveSpaceObjectDecal
    * is cleared - so the copy happens solely on the accept paths.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, parentData)
@@ -636,7 +692,6 @@ export class EveSpaceObjectDecal
   /**
    * The visibility fade Carbon writes to displayData.y; 0 when lodded out.
    *
-   * @cjs
    * @adapted Carbon reads the m_isVisible member directly; JavaScript exposes the private runtime value through an
    *   accessor.
    */
@@ -649,6 +704,7 @@ export class EveSpaceObjectDecal
    * Carbon EveSpaceObjectDecal::HasTransparentBatches (cpp:241-244).
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -660,6 +716,7 @@ export class EveSpaceObjectDecal
    * Carbon EveSpaceObjectDecal::GetSortValue (cpp:337-340).
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -672,6 +729,7 @@ export class EveSpaceObjectDecal
    * the object itself; the area id selects nothing on this class.
    *
    * @implemented
+   * @carbon
    */
 
   GetID(_areaId)
@@ -692,6 +750,7 @@ export class EveSpaceObjectDecal
    * output with one transpose less work.
    *
    * @implemented
+   * @carbon
    */
 
   GetPerObjectData(accumulator)
@@ -764,6 +823,7 @@ export class EveSpaceObjectDecal
    * @param {object} geometryResource The hull's geometry.
    * @param {number} screenSize The parent's mesh screen size, for LOD choice.
    * @returns {boolean} Whether the decal was added.
+   * @carbon
    */
 
   GetRenderables(out, _meshCache = null, geometryResource = null, screenSize = Infinity)
@@ -816,6 +876,7 @@ export class EveSpaceObjectDecal
    * @param {object} meshCache Carbon's DecalMeshCache, passed through.
    * @param {Tr2InstancedMesh} instancedMesh The instanced mesh the decal sits on.
    * @param {number} [instanceScreenSize] The instanced mesh's screen size.
+   * @carbon
    */
 
   GetInstancedRenderables(out, meshCache, instancedMesh, instanceScreenSize = Number.MAX_VALUE)
@@ -886,6 +947,7 @@ export class EveSpaceObjectDecal
    * Carbon EveSpaceObjectDecal::SetHighDetailDecalState (cpp:514-517).
    *
    * @implemented
+   * @carbon
    */
 
   SetHighDetailDecalState(isFrozen)
@@ -911,6 +973,7 @@ export class EveSpaceObjectDecal
    * @param {number} batchType The batch type being collected.
    * @param {object} perObjectData This decal's per-object data.
    * @returns {void}
+   * @carbon
    */
 
   GetBatches(batches, batchType, perObjectData, _reason)
@@ -974,6 +1037,7 @@ export class EveSpaceObjectDecal
    * attachment pick type, then the ordinary batches.
    *
    * @implemented
+   * @carbon
    */
 
   GetPickingBatches(batches, pickTypes, perObjectData)
@@ -986,6 +1050,8 @@ export class EveSpaceObjectDecal
   /**
    * Recomposes the decal matrix from the authored rotation, position and scaling
    * and inverts it; returns whether the inverse existed.
+   *
+   * @carbon
    */
 
   _UpdateDecalMatrix()

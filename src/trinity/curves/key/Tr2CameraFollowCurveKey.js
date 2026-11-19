@@ -116,25 +116,53 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
   @type.boolean
   enabled = true;
 
-  /** Native cached half-FOV and near plane used by the framing calculation. */
+  /**
+   * Native cached half-FOV and near plane used by the framing calculation.
+   *
+   * @carbon
+   */
   _fov = 0;
 
-  /** Cached near clip distance. */
+  /**
+   * Cached near clip distance.
+   *
+   * @carbon
+   */
   _frontClip = 0;
 
-  /** Cached minimum distance along the view direction. */
+  /**
+   * Cached minimum distance along the view direction.
+   *
+   * @carbon
+   */
   _minDistanceAlongViewAngle = 0;
 
-  /** Cached minimum distance from the view direction. */
+  /**
+   * Cached minimum distance from the view direction.
+   *
+   * @carbon
+   */
   _minDistanceFromViewAngle = 0;
 
-  /** Camera state captured when enabled changes, used while disabled. */
+  /**
+   * Camera state captured when enabled changes, used while disabled.
+   *
+   * @carbon
+   */
   _lastEnabledFOV = 0;
 
-  /** Near clip captured by an enabled-field notification. */
+  /**
+   * Near clip captured by an enabled-field notification.
+   *
+   * @carbon
+   */
   _lastEnabledFrontClip = 10;
 
-  /** Independent inverse-view snapshot captured on enabled changes. */
+  /**
+   * Independent inverse-view snapshot captured on enabled changes.
+   *
+   * @carbon
+   */
   _lastEnabledInverseViewMatrix = mat4.create();
 
   /** Quaternion scratch for the existing JavaScript framing calculation. */
@@ -148,6 +176,7 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
    *
    * @implemented
    * @returns {boolean} True after calculating the camera box.
+   * @carbon
    */
 
   Initialize()
@@ -162,6 +191,7 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
    * @implemented
    * @param {string|null} [propertyName=null] Changed field name.
    * @returns {boolean} True.
+   * @carbon
    */
 
   OnModified(propertyName = null)
@@ -188,6 +218,7 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
    *   current aspect (Tr2FollowCurveKey.cpp:204-220). Tangents use coordinate
    *   transforms, including translation, as Carbon does.
    * @returns {void}
+   * @carbon
    */
 
   CalculateBoxPosition()
@@ -241,6 +272,7 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
    * @adapted Returns the caller-provided vector instead of a native value copy.
    * @param {Float32Array} out Destination vector.
    * @returns {Float32Array} The destination vector.
+   * @carbon
    */
 
   GetValue(out)
@@ -254,6 +286,7 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
    *
    * @implemented
    * @returns {number} Authored key time.
+   * @carbon
    */
 
   GetTime()
@@ -266,6 +299,7 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
    *
    * @implemented
    * @returns {number} Native follow-key interpolation enum value.
+   * @carbon
    */
 
   GetInterpolationType()
@@ -279,6 +313,7 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
    * @adapted Uses a caller-provided output vector instead of a native value copy.
    * @param {Float32Array} out Destination vector.
    * @returns {Float32Array} The destination vector.
+   * @carbon
    */
 
   GetLeftTangent(out)
@@ -292,6 +327,7 @@ export class Tr2CameraFollowCurveKey extends ITr2FollowCurveKey
    * @adapted Uses a caller-provided output vector instead of a native value copy.
    * @param {Float32Array} out Destination vector.
    * @returns {Float32Array} The destination vector.
+   * @carbon
    */
 
   GetRightTangent(out)

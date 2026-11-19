@@ -14,6 +14,7 @@ export class ITr2CurveSetOwner extends IRoot
    * @param {string} _name The curve set name.
    * @param {string} _rangeName The range name.
    * @returns {void}
+   * @carbon
    */
   PlayCurveSet(_name, _rangeName)
   {
@@ -25,6 +26,7 @@ export class ITr2CurveSetOwner extends IRoot
    * @abstract
    * @param {string} _name The curve set name.
    * @returns {void}
+   * @carbon
    */
   StopCurveSet(_name)
   {
@@ -37,6 +39,7 @@ export class ITr2CurveSetOwner extends IRoot
    * @param {string} _name The curve set name.
    * @param {number} _time The time supplied by the caller.
    * @returns {void}
+   * @carbon
    */
   UpdateCurveSet(_name, _time)
   {
@@ -48,6 +51,7 @@ export class ITr2CurveSetOwner extends IRoot
    * @abstract
    * @param {string} _name The curve set name.
    * @returns {number} The duration reported by the owner.
+   * @carbon
    */
   GetCurveSetDuration(_name)
   {
@@ -60,6 +64,7 @@ export class ITr2CurveSetOwner extends IRoot
    * @param {string} _name The curve set name.
    * @param {string} _rangeName The range name.
    * @returns {number} The range duration reported by the owner.
+   * @carbon
    */
   GetRangeDuration(_name, _rangeName)
   {
@@ -70,6 +75,7 @@ export class ITr2CurveSetOwner extends IRoot
    *
    * @adapted
    * @returns {void}
+   * @carbon
    */
   PlayAllCurveSets()
   {
@@ -80,6 +86,7 @@ export class ITr2CurveSetOwner extends IRoot
    *
    * @adapted
    * @returns {void}
+   * @carbon
    */
   StopAllCurveSets()
   {

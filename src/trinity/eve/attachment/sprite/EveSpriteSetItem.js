@@ -71,6 +71,7 @@ export class EveSpriteSetItem extends IRoot
    *
    * @adapted Carbon returns Sphere by value; JavaScript follows the runtime sphere
    *   out-parameter convention.
+   * @carbon
    */
 
   GetBounds(out)
@@ -82,6 +83,7 @@ export class EveSpriteSetItem extends IRoot
    * The parent bone this sprite rides.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoneIndex()

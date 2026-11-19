@@ -55,6 +55,7 @@ export class Tr2ForceSphereVolume extends ITr2ParticleForce
    * Does nothing: the contained forces are not updated through the volume.
    *
    * @adapted
+   * @carbon
    */
 
   Update(_dt)
@@ -66,6 +67,7 @@ export class Tr2ForceSphereVolume extends ITr2ParticleForce
    * (Tr2ForceSphereVolume.cpp:38-59).
    *
    * @adapted
+   * @carbon
    */
 
   GetForce(position, velocity, dt, mass, out)
@@ -96,6 +98,7 @@ export class Tr2ForceSphereVolume extends ITr2ParticleForce
    * @param {ITr2DebugRenderer2} renderer The debug renderer.
    * @param {mat4} worldTransform The owning particle system's world transform.
    * @param {box3} aabb The particle system's bounds, packed min/max.
+   * @carbon
    */
 
   RenderDebugInfo(renderer, worldTransform, aabb)

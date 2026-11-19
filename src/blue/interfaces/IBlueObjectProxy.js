@@ -17,6 +17,7 @@ export class IBlueObjectProxy extends IRoot
    * @param {import("./IBlueObjectBuilder.js").IBlueObjectBuilder|null} _builder The builder.
    * @param {number} _objectMarker Marker passed back to the builder.
    * @returns {void}
+   * @carbon
    */
   SetBuilder(_builder, _objectMarker) {}
 
@@ -25,6 +26,7 @@ export class IBlueObjectProxy extends IRoot
    *
    * @abstract
    * @returns {object|null} The object, or null when there is none and no builder.
+   * @carbon
    */
   GetObject() {}
 
@@ -33,6 +35,7 @@ export class IBlueObjectProxy extends IRoot
    *
    * @abstract
    * @returns {boolean} True while an object is held.
+   * @carbon
    */
   IsResident() {}
 
@@ -42,6 +45,7 @@ export class IBlueObjectProxy extends IRoot
    *
    * @abstract
    * @returns {void}
+   * @carbon
    */
   Freeze() {}
 
@@ -50,6 +54,7 @@ export class IBlueObjectProxy extends IRoot
    *
    * @abstract
    * @returns {void}
+   * @carbon
    */
   ClearObject() {}
 
@@ -60,6 +65,7 @@ export class IBlueObjectProxy extends IRoot
    * @param {number} _time Simulation time in Blue ticks.
    * @param {number} _timeout Disuse period in Blue ticks; zero never unloads.
    * @returns {boolean} True when the object was unloaded by this call.
+   * @carbon
    */
   Update(_time, _timeout) {}
 
@@ -69,6 +75,7 @@ export class IBlueObjectProxy extends IRoot
    * @abstract
    * @param {object|null} _obj The object.
    * @returns {void}
+   * @carbon
    */
   SetObject(_obj) {}
 
@@ -79,6 +86,7 @@ export class IBlueObjectProxy extends IRoot
    * @abstract
    * @param {object|null} _obj The object.
    * @returns {void}
+   * @carbon
    */
   SetObjectFromBuilder(_obj) {}
 
@@ -89,6 +97,7 @@ export class IBlueObjectProxy extends IRoot
    * @abstract
    * @param {boolean} _isTemporary Whether the object is a placeholder.
    * @returns {void}
+   * @carbon
    */
   SetTemporary(_isTemporary) {}
 
@@ -97,6 +106,7 @@ export class IBlueObjectProxy extends IRoot
    *
    * @abstract
    * @returns {boolean} True for a placeholder.
+   * @carbon
    */
   IsTemporary() {}
 
@@ -105,6 +115,7 @@ export class IBlueObjectProxy extends IRoot
    *
    * @abstract
    * @returns {void}
+   * @carbon
    */
   OnSelected() {}
 }

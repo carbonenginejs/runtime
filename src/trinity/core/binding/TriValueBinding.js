@@ -171,10 +171,18 @@ export class TriValueBinding extends INotify
   @type.scriptCallback
   copyValueCallable = null;
 
-  /** Runtime source state for the portable binding adapter. */
+  /**
+   * Runtime source state for the portable binding adapter.
+   *
+   * @carbon
+   */
   _source = null;
 
-  /** Runtime destination state for the portable binding adapter. */
+  /**
+   * Runtime destination state for the portable binding adapter.
+   *
+   * @carbon
+   */
   _destination = null;
 
   /** Runtime source offset state for the portable binding adapter. */
@@ -183,10 +191,18 @@ export class TriValueBinding extends INotify
   /** Runtime destination offset state for the portable binding adapter. */
   _destinationOffset = -1;
 
-  /** Runtime source object weak state for the portable binding adapter. */
+  /**
+   * Runtime source object weak state for the portable binding adapter.
+   *
+   * @carbon
+   */
   _sourceObjectWeak = null;
 
-  /** Runtime destination object weak state for the portable binding adapter. */
+  /**
+   * Runtime destination object weak state for the portable binding adapter.
+   *
+   * @carbon
+   */
   _destinationObjectWeak = null;
 
   /** Runtime copy plan state for the portable binding adapter. */
@@ -217,6 +233,7 @@ export class TriValueBinding extends INotify
    * @adapted GetDestination returns the native pointer and size as a JavaScript record.
    *   Adapted: Resolves Blue field metadata through JavaScript properties and supports the portable runtime's numeric, vector, boolean, and callback value families.
    * @returns {void} No return value.
+   * @carbon
    */
 
   Initialize()
@@ -289,6 +306,7 @@ export class TriValueBinding extends INotify
    *
    * @adapted Copies portable JavaScript values instead of invoking Carbon's native typed copy-function table; scalar reroute records synchronize the exposed value property.
    * @returns {boolean} Binding result.
+   * @carbon
    */
 
   CopyValue()
@@ -331,6 +349,7 @@ export class TriValueBinding extends INotify
    * @implemented
    * @param {string|null} [_value] Changed member name.
    * @returns {boolean} Binding result.
+   * @carbon
    */
 
   OnModified(_value = null)
@@ -344,6 +363,7 @@ export class TriValueBinding extends INotify
    *
    * @implemented
    * @returns {string} Binding result.
+   * @carbon
    */
 
   GetDestinationAttributeName()
@@ -359,6 +379,7 @@ export class TriValueBinding extends INotify
    * @param {string} sourceAttribute Source member name with an optional component.
    * @param {object|null} sourceObject Source endpoint.
    * @returns {void} No return value.
+   * @carbon
    */
 
   SetSource(sourceAttribute, sourceObject)
@@ -381,6 +402,7 @@ export class TriValueBinding extends INotify
    * @param {string} destinationAttribute Destination member name with an optional component.
    * @param {object|null} destinationObject Destination endpoint.
    * @returns {void} No return value.
+   * @carbon
    */
 
   SetDestination(destinationAttribute, destinationObject)
@@ -401,6 +423,7 @@ export class TriValueBinding extends INotify
    * @adapted Normalizes the JavaScript argument to a number before assigning the native float multiplier.
    * @param {number} scale Source multiplier.
    * @returns {void} No return value.
+   * @carbon
    */
 
   SetScale(scale)
@@ -421,6 +444,7 @@ export class TriValueBinding extends INotify
    * @param {number} [scale] Source multiplier.
    * @param {ArrayLike|number} [offset] Component offset or four-component value offset.
    * @returns {boolean} Binding result.
+   * @carbon
    */
 
   CreateWeakBinding(source, sourceAttribute, destination, destinationAttribute, scale = 1, offset = [0, 0, 0, 0])
@@ -453,6 +477,7 @@ export class TriValueBinding extends INotify
    *
    * @implemented
    * @returns {boolean} Binding result.
+   * @carbon
    */
 
   IsValid()
@@ -466,6 +491,7 @@ export class TriValueBinding extends INotify
    *
    * @implemented
    * @returns {object|null} Binding result.
+   * @carbon
    */
 
   GetCurrentSourceObject()
@@ -479,6 +505,7 @@ export class TriValueBinding extends INotify
    *
    * @implemented
    * @returns {object|null} Binding result.
+   * @carbon
    */
 
   GetCurrentDestinationObject()
@@ -491,6 +518,7 @@ export class TriValueBinding extends INotify
    *
    * @implemented
    * @returns {object|null} Binding result.
+   * @carbon
    */
 
   GetSourceObject()
@@ -505,6 +533,7 @@ export class TriValueBinding extends INotify
    * @adapted Keeps the portable WeakRef or strong endpoint representation, normalizes nullish inputs, and rebuilds the copy plan.
    * @param {object|null} sourceObject Source endpoint.
    * @returns {void} No return value.
+   * @carbon
    */
 
   SetSourceObject(sourceObject)
@@ -527,6 +556,7 @@ export class TriValueBinding extends INotify
    *
    * @implemented
    * @returns {object|null} Binding result.
+   * @carbon
    */
 
   GetDestinationObject()
@@ -541,6 +571,7 @@ export class TriValueBinding extends INotify
    * @adapted Keeps the portable WeakRef or strong endpoint representation, normalizes nullish inputs, detaches the old reroute and rebuilds the copy plan.
    * @param {object|null} destinationObject Destination endpoint.
    * @returns {void} No return value.
+   * @carbon
    */
 
   SetDestinationObject(destinationObject)
@@ -567,6 +598,7 @@ export class TriValueBinding extends INotify
    * @adapted Swaps the portable array or scalar-holder destination supplied by ITriReroutable instead of Carbon's raw byte pointer.
    * @param {*} destination Destination storage or endpoint.
    * @returns {void} No return value.
+   * @carbon
    */
 
   RerouteDestination(destination)

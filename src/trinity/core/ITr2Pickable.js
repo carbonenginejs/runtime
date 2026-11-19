@@ -13,6 +13,7 @@ export class ITr2Pickable extends IRoot
    * @abstract
    * @param {number} _areaId The picked area.
    * @returns {object|null} The represented object.
+   * @carbon
    */
   GetID(_areaId)
   {
@@ -27,6 +28,7 @@ export class ITr2Pickable extends IRoot
    * @param {ITriRenderBatchAccumulator} _batches Receives the batches.
    * @param {number} _pickTypes Requested pick types.
    * @param {object} _perObjectData The object's per-object data.
+   * @carbon
    */
   GetPickingBatches(_batches, _pickTypes, _perObjectData)
   {

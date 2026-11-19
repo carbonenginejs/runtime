@@ -44,34 +44,66 @@ export class Tr2LineSet extends Tr2PrimitiveSet
   _vertexBuffer = new Tr2BufferAL();
   _destroyed = false;
 
-  /** m_lines (std::vector<LineData>) */
+  /**
+   * m_lines (std::vector<LineData>)
+   *
+   * @carbon
+   */
   @type.object.embed.array("LineData")
   lines = [];
 
-  /** m_maxCurrentLineCount (unsigned int) */
+  /**
+   * m_maxCurrentLineCount (unsigned int)
+   *
+   * @carbon
+   */
   @type.uint32
   maxCurrentLineCount = 0;
 
-  /** m_currentSubmittedLineCount (unsigned int) */
+  /**
+   * m_currentSubmittedLineCount (unsigned int)
+   *
+   * @carbon
+   */
   @type.uint32
   currentSubmittedLineCount = 0;
 
-  /** m_pickingVertexDeclHandle (unsigned int) */
+  /**
+   * m_pickingVertexDeclHandle (unsigned int)
+   *
+   * @carbon
+   */
   @type.uint32
   pickingVertexDeclHandle = Tr2EffectStateManager.Unknown;
 
-  /** m_pickingVertexBuffer (Tr2BufferAL) */
+  /**
+   * m_pickingVertexBuffer (Tr2BufferAL)
+   *
+   * @carbon
+   */
   pickingVertexBuffer = new Tr2BufferAL();
 
-  /** m_triangles (std::vector<Triangle>) */
+  /**
+   * m_triangles (std::vector<Triangle>)
+   *
+   * @carbon
+   */
   @type.object.embed.array("Triangle")
   triangles = [];
 
-  /** m_maxCurrentTriangleCount (unsigned int) */
+  /**
+   * m_maxCurrentTriangleCount (unsigned int)
+   *
+   * @carbon
+   */
   @type.uint32
   maxCurrentTriangleCount = 0;
 
-  /** m_currentSubmittedTriangleCount (unsigned int) */
+  /**
+   * m_currentSubmittedTriangleCount (unsigned int)
+   *
+   * @carbon
+   */
   @type.uint32
   currentSubmittedTriangleCount = 0;
 
@@ -157,6 +189,7 @@ export class Tr2LineSet extends Tr2PrimitiveSet
    * Recolors all existing vertices and submits them, as Carbon does.
    *
    * @adapted
+   * @carbon
    */
 
   SetCurrentColor(color)
@@ -177,6 +210,7 @@ export class Tr2LineSet extends Tr2PrimitiveSet
    * device objects (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
    *
    * @adapted
+   * @carbon
    */
 
   Initialize()
@@ -189,6 +223,7 @@ export class Tr2LineSet extends Tr2PrimitiveSet
    * Explicit AL destruction replaces Carbon's empty reference-counted handles.
    *
    * @adapted
+   * @carbon
    */
 
   ReleaseResources()
@@ -203,6 +238,7 @@ export class Tr2LineSet extends Tr2PrimitiveSet
    * Packs Carbon's native vertex records into mapped AL storage instead of memcpy.
    *
    * @adapted
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -283,6 +319,7 @@ export class Tr2LineSet extends Tr2PrimitiveSet
    * Native Tr2LineSet draw dispatch, including the visible-buffer gate for picking.
    *
    * @implemented
+   * @carbon
    */
 
   GetBatchesImpl(accumulator, perObjectData, effect, reason)
@@ -321,6 +358,7 @@ export class Tr2LineSet extends Tr2PrimitiveSet
    *
    * @adapted a C++ output reference becomes the return value
    * @returns {string} The description.
+   * @carbon
    */
   GetDescription()
   {

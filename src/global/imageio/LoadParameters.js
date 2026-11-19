@@ -21,13 +21,25 @@ import { meta } from "#schema";
 export class LoadParameters
 {
 
-  /** m_filename - used for picking the handler and for logging. */
+  /**
+   * m_filename - used for picking the handler and for logging.
+   *
+   * @carbon
+   */
   filename = "";
 
-  /** m_mipLevelSkipCount - top mip levels to skip. */
+  /**
+   * m_mipLevelSkipCount - top mip levels to skip.
+   *
+   * @carbon
+   */
   mipLevelSkipCount = 0;
 
-  /** m_mipLevelMaxCount - the most mip levels to keep. */
+  /**
+   * m_mipLevelMaxCount - the most mip levels to keep.
+   *
+   * @carbon
+   */
   mipLevelMaxCount = 0xffffffff;
 
   /** Not Carbon: the `PixelFormat` the caller needs, or null for the native format. */
@@ -60,6 +72,7 @@ export class LoadParameters
    * @param {number} height Height of mip 0.
    * @param {number} mipCount The source's mip count.
    * @returns {{skipCount: number, mipCount: number}} The range.
+   * @carbon
    */
   GetMipLevelRange(width, height, mipCount)
   {

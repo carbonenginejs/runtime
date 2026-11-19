@@ -11,13 +11,25 @@ import { vec3 } from "#math/vec3";
 export class TriJointBinding
 {
 
-  /** m_name (std::string) */
+  /**
+   * m_name (std::string)
+   *
+   * @carbon
+   */
   name = "";
 
-  /** m_obbMin (Vector3) */
+  /**
+   * m_obbMin (Vector3)
+   *
+   * @carbon
+   */
   obbMin = vec3.create();
 
-  /** m_obbMax (Vector3) */
+  /**
+   * m_obbMax (Vector3)
+   *
+   * @carbon
+   */
   obbMax = vec3.create();
 
 }

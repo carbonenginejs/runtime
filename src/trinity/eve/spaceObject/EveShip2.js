@@ -75,7 +75,11 @@ export class EveShip2 extends EveMobile
   @type.object.ref("TriFloat")
   speed = null;
 
-  /** m_audioSpeedParameter (IRootPtr, private, h:76) - the audio value holder. */
+  /**
+   * m_audioSpeedParameter (IRootPtr, private, h:76) - the audio value holder.
+   *
+   * @carbon
+   */
   _audioSpeedParameter = null;
 
   /**
@@ -101,7 +105,11 @@ export class EveShip2 extends EveMobile
     this._SetAudioParameter(value);
   }
 
-  /** m_acceleration - second derivative of the position curve, fed to boosters. */
+  /**
+   * m_acceleration - second derivative of the position curve, fed to boosters.
+   *
+   * @carbon
+   */
   _acceleration = vec3.create();
 
   /**
@@ -110,6 +118,7 @@ export class EveShip2 extends EveMobile
    * position curve's second derivative (EveShip2.cpp:16-45).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext)
@@ -146,6 +155,7 @@ export class EveShip2 extends EveMobile
    * Carbon EveShip2::UpdateAsyncronous - base async, then boosters.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext)
@@ -162,6 +172,7 @@ export class EveShip2 extends EveMobile
    * Carbon EveShip2::UpdateBoosters (EveShip2.cpp:55-64).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateBoosters(updateContext)
@@ -187,6 +198,7 @@ export class EveShip2 extends EveMobile
    * Carbon EveShip2::UpdateVisibility - base, then booster visibility.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, parentTransform)
@@ -206,6 +218,7 @@ export class EveShip2 extends EveMobile
    * Carbon EveShip2::GetRenderables - base, then booster renderables.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables__Impostors(out, _impostors)
@@ -226,6 +239,7 @@ export class EveShip2 extends EveMobile
    * Carbon EveShip2::RegisterWithQuadRenderer (EveShip2.cpp:165-172): EveMobile's, then the booster glows.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -241,6 +255,7 @@ export class EveShip2 extends EveMobile
    * Carbon EveShip2::AddQuadsToQuadRenderer (EveShip2.cpp:174-185): EveMobile's, then the booster glows.
    *
    * @implemented
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(frustum, quadRenderer)
@@ -260,6 +275,7 @@ export class EveShip2 extends EveMobile
    * Returns the attached booster set, or null when the ship has none.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoosters()
@@ -275,6 +291,7 @@ export class EveShip2 extends EveMobile
    * an omitted pointer as null; replacing a reference does not destroy it.
    *
    * @adapted
+   * @carbon
    */
 
   SetBoosters(boosters)
@@ -298,6 +315,7 @@ export class EveShip2 extends EveMobile
    * then forwards the booster set (no display gate of its own).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -315,6 +333,7 @@ export class EveShip2 extends EveMobile
    * the booster set.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -331,6 +350,7 @@ export class EveShip2 extends EveMobile
    * Carbon EveShip2::DisplayBoosters - boosters render with the children.
    *
    * @implemented
+   * @carbon
    */
 
   DisplayBoosters()
@@ -345,6 +365,7 @@ export class EveShip2 extends EveMobile
    * @implemented
    * @param {IEveSpaceObject2ParentData} out Caller-owned record, refreshed in place.
    * @returns {IEveSpaceObject2ParentData} out
+   * @carbon
    */
 
   GetParentData(out)
@@ -359,6 +380,7 @@ export class EveShip2 extends EveMobile
    * attributes expose to effect bindings.
    *
    * @implemented
+   * @carbon
    */
 
   GetKillCounterValue()
@@ -372,6 +394,7 @@ export class EveShip2 extends EveMobile
    *
    * @implemented
    * @returns {number}
+   * @carbon
    */
 
   GetBoosterIntensity()
@@ -385,6 +408,7 @@ export class EveShip2 extends EveMobile
    * stops UpdateShipSpeedForAudio feeding the audio parameter.
    *
    * @implemented
+   * @carbon
    */
 
   GetMaxSpeed()
@@ -398,6 +422,7 @@ export class EveShip2 extends EveMobile
    *
    * @adapted Blue FindEntry member binding becomes a duck-typed value holder; the runtime
    *   audio layer owns the emitter side.
+   * @carbon
    */
 
   UpdateShipSpeedForAudio()
@@ -422,6 +447,7 @@ export class EveShip2 extends EveMobile
    *   cpp:296-324); UpdateShipSpeedForAudio's value-holder check stands in
    *   for that cached member pointer.
    * @param {object|null} aud The audio parameter, or null to unbind.
+   * @carbon
    */
   _SetAudioParameter(aud)
   {
@@ -433,6 +459,7 @@ export class EveShip2 extends EveMobile
    *
    * @implemented
    * @returns {object|null} The bound audio parameter.
+   * @carbon
    */
   _GetAudioParameter()
   {
@@ -444,6 +471,7 @@ export class EveShip2 extends EveMobile
    * turrets to the freshly loaded locators (EveShip2.cpp:169-174).
    *
    * @implemented
+   * @carbon
    */
 
   RebuildCachedData(asyncRes)
@@ -480,6 +508,7 @@ export class EveShip2 extends EveMobile
    * own.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -495,6 +524,7 @@ export class EveShip2 extends EveMobile
    * per-object values builder.
    *
    * @implemented
+   * @carbon
    */
 
   GetPerObjectData(accumulator = null)

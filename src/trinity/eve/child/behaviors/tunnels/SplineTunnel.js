@@ -12,31 +12,59 @@ import { type } from "#schema";
 export class SplineTunnel
 {
 
-  /** tunnelID (int) */
+  /**
+   * tunnelID (int)
+   *
+   * @carbon
+   */
   @type.int32
   tunnelID = -1;
 
-  /** tunnelGroupType (int) */
+  /**
+   * tunnelGroupType (int)
+   *
+   * @carbon
+   */
   @type.int32
   tunnelGroupType = 0;
 
-  /** splinePoints (std::vector<SplineTunnelPoint>) */
+  /**
+   * splinePoints (std::vector<SplineTunnelPoint>)
+   *
+   * @carbon
+   */
   @type.object.embed.array("SplineTunnelPoint")
   splinePoints = [];
 
-  /** cylWidth (float) */
+  /**
+   * cylWidth (float)
+   *
+   * @carbon
+   */
   @type.float32
   cylWidth = 20;
 
-  /** accelerationMultiplier (float). Carbon leaves it unset. */
+  /**
+   * accelerationMultiplier (float). Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @type.float32
   accelerationMultiplier = 0;
 
-  /** pullSize (float) */
+  /**
+   * pullSize (float)
+   *
+   * @carbon
+   */
   @type.float32
   pullSize = 50;
 
-  /** pointOfNoReturnSize (float) */
+  /**
+   * pointOfNoReturnSize (float)
+   *
+   * @carbon
+   */
   @type.float32
   pointOfNoReturnSize = 20;
 

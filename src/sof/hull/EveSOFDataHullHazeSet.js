@@ -50,6 +50,7 @@ export class EveSOFDataHullHazeSet extends IRoot
   @type.list("EveSOFDataHullHazeSetItem")
   items = new BlueList(EveSOFDataHullHazeSetItem, { className: "EveSOFDataHullHazeSetItem" });
 
+  /** @carbon */
   static HazeType = {
     TYPE_SPHERICAL: 0,
     TYPE_HALFSPHERICAL: 1

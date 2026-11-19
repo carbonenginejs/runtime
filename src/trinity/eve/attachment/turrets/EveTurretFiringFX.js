@@ -462,6 +462,7 @@ export class EveTurretFiringFX extends EveEntity
    * the record defaults except the invalid bone ID; elapsedTime, which Carbon
    * leaves unset there, keeps the record's 0.
    * @type {Array<EveTurretFiringFXPerMuzzleData>}
+   * @carbon
    */
   _perMuzzleData = Array.from({ length: EveTurretFiringFX.MUZZLE_COUNT_MAX }, () =>
   {
@@ -473,18 +474,21 @@ export class EveTurretFiringFX extends EveEntity
   /**
    * Whether firing elements display their source endpoint objects.
    * @type {boolean}
+   * @carbon
    */
   _displaySourceObject = true;
 
   /**
    * Whether firing elements display their destination endpoint objects.
    * @type {boolean}
+   * @carbon
    */
   _displayDestObject = true;
 
   /**
    * Last impact surface configuration used to update the destination audio emitter switch.
    * @type {number}
+   * @carbon
    */
   _impactConfiguration = EveTurretFiringFX.ImpactConfiguration.IMPACT_INVALID;
 
@@ -493,6 +497,7 @@ export class EveTurretFiringFX extends EveEntity
    * stretch-element curve.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -513,6 +518,7 @@ export class EveTurretFiringFX extends EveEntity
    * restores the native time-taking constructor's LOD defaults.
    *
    * @adapted
+   * @carbon
    */
 
   CleanUp()
@@ -531,6 +537,7 @@ export class EveTurretFiringFX extends EveEntity
    * JS identifies the changed native member by its exposed name.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -553,6 +560,7 @@ export class EveTurretFiringFX extends EveEntity
    * @param {number} _key2 Secondary index.
    * @param {object|null} value Changed element.
    * @param {Array|null} list Changed list.
+   * @carbon
    */
 
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
@@ -571,6 +579,7 @@ export class EveTurretFiringFX extends EveEntity
    * twelve-muzzle range is ignored rather than reported.
    *
    * @implemented
+   * @carbon
    */
 
   SetMuzzleBoneID(muzzleID, boneID)
@@ -583,6 +592,7 @@ export class EveTurretFiringFX extends EveEntity
    * twelve-muzzle range is ignored rather than reported.
    *
    * @implemented
+   * @carbon
    */
 
   SetMuzzleTransform(muzzleID, transform)
@@ -607,6 +617,7 @@ export class EveTurretFiringFX extends EveEntity
    * impact end of the shot.
    *
    * @implemented
+   * @carbon
    */
 
   SetEndPosition(value)
@@ -621,6 +632,7 @@ export class EveTurretFiringFX extends EveEntity
    * factor; does nothing unless scaleEffectTarget is authored.
    *
    * @implemented
+   * @carbon
    */
 
   SetScaleByRadius(radius)
@@ -649,6 +661,7 @@ export class EveTurretFiringFX extends EveEntity
    * without resetting the per-muzzle delays that PrepareFiring establishes.
    *
    * @implemented
+   * @carbon
    */
 
   PrepareFiringEffectMoveObjects()
@@ -672,6 +685,7 @@ export class EveTurretFiringFX extends EveEntity
    * @param {number} delay Common start delay added to each muzzle's authored constant delay.
    * @param {number} [muzzleID] First muzzle of the firing group; INVALID_INDEX arms every muzzle.
    * @param {number} [muzzleCount] Number of consecutive muzzles in the group.
+   * @carbon
    */
 
   PrepareFiring(delay, muzzleID = EveTurretFiringFX.INVALID_INDEX, muzzleCount = EveTurretFiringFX.INVALID_INDEX)
@@ -697,6 +711,7 @@ export class EveTurretFiringFX extends EveEntity
    * firing duration falls back to when no override is authored.
    *
    * @implemented
+   * @carbon
    */
 
   GetCurveDuration()
@@ -716,6 +731,7 @@ export class EveTurretFiringFX extends EveEntity
    * @implemented
    * @param {vec3} out Caller-owned vector filled with the averaged position.
    * @returns {boolean} False when the effect is not firing or no muzzle has started, in which case out is left untouched.
+   * @carbon
    */
 
   GetStartPosition(out)
@@ -741,6 +757,7 @@ export class EveTurretFiringFX extends EveEntity
    * duration resolved at Initialize.
    *
    * @implemented
+   * @carbon
    */
 
   GetFiringDuration()
@@ -753,6 +770,7 @@ export class EveTurretFiringFX extends EveEntity
    * used to time the target's impact.
    *
    * @implemented
+   * @carbon
    */
 
   GetFiringPeakTime()
@@ -765,6 +783,7 @@ export class EveTurretFiringFX extends EveEntity
    * authored otherwise.
    *
    * @implemented
+   * @carbon
    */
 
   GetFiringBoneName()
@@ -778,6 +797,7 @@ export class EveTurretFiringFX extends EveEntity
    * halted; returns false when the muzzle has no record or no element.
    *
    * @implemented
+   * @carbon
    */
 
   StartMuzzleEffect(muzzleID)
@@ -798,6 +818,7 @@ export class EveTurretFiringFX extends EveEntity
    * firing.
    *
    * @implemented
+   * @carbon
    */
 
   StopFiring()
@@ -820,6 +841,7 @@ export class EveTurretFiringFX extends EveEntity
    * inside the firing duration or belongs to a looping effect.
    *
    * @implemented
+   * @carbon
    */
 
   ReadyToFire()
@@ -835,6 +857,7 @@ export class EveTurretFiringFX extends EveEntity
    * whether a muzzle started firing on this call. JS executes the task phase serially.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateAsynchronous(context)
@@ -886,6 +909,7 @@ export class EveTurretFiringFX extends EveEntity
    * duration, or for all of them when the effect loops. JS executes the task phase serially.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateSynchronous(context)
@@ -917,6 +941,7 @@ export class EveTurretFiringFX extends EveEntity
    * angle; gated on display and isFiring.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(context)
@@ -955,6 +980,7 @@ export class EveTurretFiringFX extends EveEntity
    * duration to out; gated on display and isFiring. JS returns the caller's output array.
    *
    * @adapted
+   * @carbon
    */
 
   GetRenderables(out)
@@ -973,6 +999,7 @@ export class EveTurretFiringFX extends EveEntity
    * Registers every stretch with the quad renderer (cpp:771-777).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -984,6 +1011,7 @@ export class EveTurretFiringFX extends EveEntity
    * Collects stretch quads only while displayed and firing (cpp:780-792).
    *
    * @implemented
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(frustum, quadRenderer)
@@ -1016,6 +1044,7 @@ export class EveTurretFiringFX extends EveEntity
    * rides a supplied transform instead of a bone.
    *
    * @implemented
+   * @carbon
    */
 
   GetPerMuzzleBoneID(muzzleID)
@@ -1029,6 +1058,7 @@ export class EveTurretFiringFX extends EveEntity
    * elapses.
    *
    * @implemented
+   * @carbon
    */
 
   IsLooping()
@@ -1041,6 +1071,7 @@ export class EveTurretFiringFX extends EveEntity
    * impact on the target.
    *
    * @implemented
+   * @carbon
    */
 
   SetDisplayDestObject(display)
@@ -1052,6 +1083,7 @@ export class EveTurretFiringFX extends EveEntity
    * Whether the stretch elements draw their destination end.
    *
    * @implemented
+   * @carbon
    */
 
   GetDisplayDestObject()
@@ -1064,6 +1096,7 @@ export class EveTurretFiringFX extends EveEntity
    * flash.
    *
    * @implemented
+   * @carbon
    */
 
   SetDisplaySourceObject(display)
@@ -1075,6 +1108,7 @@ export class EveTurretFiringFX extends EveEntity
    * Whether the stretch elements draw their source end.
    *
    * @implemented
+   * @carbon
    */
 
   GetDisplaySourceObject()
@@ -1086,6 +1120,7 @@ export class EveTurretFiringFX extends EveEntity
    * Forwards a named variable to stretches exposing Carbon's controller-owner interface.
    *
    * @implemented
+   * @carbon
    */
 
   SetControllerVariable(name, value)
@@ -1103,6 +1138,7 @@ export class EveTurretFiringFX extends EveEntity
    * Forwards a named event to stretches exposing Carbon's controller-owner interface.
    *
    * @implemented
+   * @carbon
    */
 
   HandleControllerEvent(name)
@@ -1120,6 +1156,7 @@ export class EveTurretFiringFX extends EveEntity
    * Starts controllers on stretches exposing Carbon's controller-owner interface.
    *
    * @implemented
+   * @carbon
    */
 
   StartControllers()
@@ -1140,6 +1177,7 @@ export class EveTurretFiringFX extends EveEntity
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -1171,6 +1209,7 @@ export class EveTurretFiringFX extends EveEntity
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
 
   RenderDebugInfo(renderer)
@@ -1200,6 +1239,7 @@ export class EveTurretFiringFX extends EveEntity
    * stretch elements. Gate m_display && m_isFiring.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -1219,6 +1259,7 @@ export class EveTurretFiringFX extends EveEntity
    * the stretch elements; no display/isFiring re-check.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -1240,6 +1281,7 @@ export class EveTurretFiringFX extends EveEntity
    * IMPACT_INVALID. JS resolves the nominal emitter type through Audio registration.
    *
    * @adapted
+   * @carbon
    */
 
   SetImpactConfiguration(configuration)
@@ -1260,6 +1302,7 @@ export class EveTurretFiringFX extends EveEntity
   /**
    * Native muzzle-count limit exposed as an enum-shaped constant.
    * @type {Readonly<{MUZZLECOUNT_MAX: number}>}
+   * @carbon
    */
   static MaxMuzzleCount = Object.freeze({
     MUZZLECOUNT_MAX: 12,
@@ -1306,7 +1349,11 @@ export class EveTurretFiringFX extends EveEntity
    */
   static _center = vec3.create();
 
-  /** Carbon EveTurretFiringFX::PerMuzzleData (private, EveTurretFiringFX.h:185-197). */
+  /**
+   * Carbon EveTurretFiringFX::PerMuzzleData (private, EveTurretFiringFX.h:185-197).
+   *
+   * @carbon
+   */
   static PerMuzzleData = EveTurretFiringFXPerMuzzleData;
 
 }

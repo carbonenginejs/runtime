@@ -15,11 +15,19 @@ import { Tr2MaterialStageInput } from "./Tr2MaterialStageInput.js";
 export class Tr2EffectPassParameters
 {
 
-  /** m_stageInput (Tr2MaterialStageInput) */
+  /**
+   * m_stageInput (Tr2MaterialStageInput)
+   *
+   * @carbon
+   */
   @type.object.embed.array("Tr2MaterialStageInput", 6)
   stageInput = Array.from({ length: 6 }, () => new Tr2MaterialStageInput());
 
-  /** m_reroutedParameters (std::vector<ITriReroutable*>) */
+  /**
+   * m_reroutedParameters (std::vector<ITriReroutable*>)
+   *
+   * @carbon
+   */
   @type.object.weak.array("ITriReroutable")
   reroutedParameters = [];
 
@@ -46,11 +54,19 @@ export class Tr2EffectPassParameters
    */
   resourceSet = new Tr2ResourceSetAL();
 
-  /** m_usedResources (std::vector<ITr2EffectValuePtr>) */
+  /**
+   * m_usedResources (std::vector<ITr2EffectValuePtr>)
+   *
+   * @carbon
+   */
   @type.object.ref.array("ITr2EffectValue")
   usedResources = [];
 
-  /** m_usedTextures (Tr2BindlessResourcesAL) */
+  /**
+   * m_usedTextures (Tr2BindlessResourcesAL)
+   *
+   * @carbon
+   */
   usedTextures = null;
 
   /** m_resourceSetHash (uint32_t) */
@@ -61,13 +77,19 @@ export class Tr2EffectPassParameters
   @type.boolean
   resourceSetDirty = true;
 
-  /** m_compatibleWithGdr (bool) */
+  /**
+   * m_compatibleWithGdr (bool)
+   *
+   * @carbon
+   */
   @type.boolean
   compatibleWithGdr = true;
 
   /**
    * m_usedTexturesDirty (bool). Carbon leaves it unset: the constructor
    * (Shader/Tr2Material.cpp:120) initializes only the other three scalars.
+   *
+   * @carbon
    */
   @type.boolean
   usedTexturesDirty = false;
@@ -94,6 +116,7 @@ export class Tr2EffectPassParameters
    * Records a resource this pass binds and marks the used-texture list stale.
    *
    * @implemented
+   * @carbon
    */
   AddUsedResource(resource)
   {
@@ -106,6 +129,7 @@ export class Tr2EffectPassParameters
    * pass's storage.
    *
    * @implemented
+   * @carbon
    */
   AddReroutable(reroutable)
   {
@@ -118,6 +142,7 @@ export class Tr2EffectPassParameters
    * @adapted
    * @param type stage index into stageInput
    * @param size mirror size in bytes, rounded up to 16 by the stage
+   * @carbon
    */
   AllocateConstantMirror(type, size)
   {
@@ -129,6 +154,7 @@ export class Tr2EffectPassParameters
    *
    * @adapted
    * @param type stage index into stageInput
+   * @carbon
    */
   GetSharedConstantBuffer(type, contents, size)
   {

@@ -41,6 +41,8 @@ export class Tr2PPTaaEffect extends Tr2PPEffect
   /**
    * Reports TAA as contributing whenever it is displayed; unlike the other
    * effects it has no intensity or scale to gate on.
+   *
+   * @carbon
    */
 
   IsActive()
@@ -48,8 +50,10 @@ export class Tr2PPTaaEffect extends Tr2PPEffect
     return this.display !== false;
   }
 
+  /** @carbon */
   static Quality = { TAA_LOW: 1, TAA_MEDIUM: 2, TAA_HIGH: 3 };
 
+  /** @carbon */
   static Debug = Debug;
 
   static TAA_LOW = 1;

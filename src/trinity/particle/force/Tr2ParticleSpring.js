@@ -38,6 +38,7 @@ export class Tr2ParticleSpring extends ITr2ParticleForce
    * Applies Carbon's linear spring force toward the configured origin.
    *
    * @adapted
+   * @carbon
    */
 
   GetForce(position, _velocity, _dt, _mass, out)
@@ -51,6 +52,7 @@ export class Tr2ParticleSpring extends ITr2ParticleForce
    * particle's current position.
    *
    * @adapted
+   * @carbon
    */
 
   Update(_dt)
@@ -65,6 +67,7 @@ export class Tr2ParticleSpring extends ITr2ParticleForce
    * @param {ITr2DebugRenderer2} renderer The debug renderer.
    * @param {mat4} worldTransform The owning particle system's world transform.
    * @param {box3} _aabb The particle system's bounds, packed min/max.
+   * @carbon
    */
 
   RenderDebugInfo(renderer, worldTransform, _aabb)

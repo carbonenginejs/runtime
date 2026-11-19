@@ -18,6 +18,7 @@ export class ITr2GenericParticleConstraint extends IRoot
    *
    * @abstract
    * @param {Tr2ParticleSystem} _particleSystem The owning particle system.
+   * @carbon
    */
   @be.abstract
   Bind(_particleSystem)
@@ -36,6 +37,7 @@ export class ITr2GenericParticleConstraint extends IRoot
    * @param {Array<number>} _strides Floats per particle in each array.
    * @param {number} _count Number of particles.
    * @param {number} _dt Frame time.
+   * @carbon
    */
   @be.abstract
   ApplyConstraint(_arguments, _particles, _strides, _count, _dt)
@@ -52,6 +54,7 @@ export class ITr2GenericParticleConstraint extends IRoot
    * @param {ITr2DebugRenderer2} _renderer The debug renderer.
    * @param {mat4} _worldTransform The owning particle system's world transform.
    * @param {box3} _aabb The particle system's bounds, packed min/max.
+   * @carbon
    */
 
   RenderDebugInfo(_renderer, _worldTransform, _aabb)

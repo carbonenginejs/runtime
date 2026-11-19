@@ -22,6 +22,7 @@ import { vec4 } from "#math/vec4";
 export class Tr2ParticleTurbulenceForce extends ITr2ParticleForce
 {
 
+  /** @carbon */
   _time = 0;
 
   /** m_amplitude (Vector3) [READWRITE, PERSIST] */
@@ -48,6 +49,7 @@ export class Tr2ParticleTurbulenceForce extends ITr2ParticleForce
    * Samples the four-dimensional turbulence field at a particle's position and time, scaled by the configured amplitude.
    *
    * @adapted Uses core-math's browser port of Carbon's four-dimensional turbulence lookup.
+   * @carbon
    */
 
   GetForce(position, _velocity, _dt, _mass, out)
@@ -90,6 +92,7 @@ export class Tr2ParticleTurbulenceForce extends ITr2ParticleForce
    * Advances the time accumulator that animates the turbulence field.
    *
    * @implemented
+   * @carbon
    */
 
   Update(dt)

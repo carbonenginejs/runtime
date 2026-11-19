@@ -16,6 +16,7 @@ export class ITr2ValueBinding extends IRoot
    *
    * @abstract
    * @returns {void}
+   * @carbon
    */
   CopyValue()
   {

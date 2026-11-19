@@ -24,9 +24,11 @@ import { EveChildRef } from "../../../../eve/child/EveChildRef.js";
 export class EveProceduralMethodCyclingParameter extends IRoot
 {
 
+  /** @carbon */
   _modified = false;
 
   // Carbon m_hasLoaded: runtime-only load latch (never persisted).
+  /** @carbon */
   _hasLoaded = false;
 
   /** m_child (EveChildRefPtr) [READWRITE, PERSIST, NOTIFY] */
@@ -60,6 +62,7 @@ export class EveProceduralMethodCyclingParameter extends IRoot
    * lazily create the child ref.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -77,6 +80,7 @@ export class EveProceduralMethodCyclingParameter extends IRoot
    * value argument follows the repo's OnModified duck.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(value = null)
@@ -96,6 +100,7 @@ export class EveProceduralMethodCyclingParameter extends IRoot
    * Carbon method SetModified (cpp:41-44).
    *
    * @implemented
+   * @carbon
    */
 
   SetModified(isModified)
@@ -107,6 +112,7 @@ export class EveProceduralMethodCyclingParameter extends IRoot
    * Carbon method IsModified (cpp:46-49).
    *
    * @implemented
+   * @carbon
    */
 
   IsModified()
@@ -118,6 +124,7 @@ export class EveProceduralMethodCyclingParameter extends IRoot
    * Carbon method GetName (cpp:51-54).
    *
    * @implemented
+   * @carbon
    */
 
   GetName()
@@ -129,6 +136,7 @@ export class EveProceduralMethodCyclingParameter extends IRoot
    * Carbon method GetChild (cpp:56-59).
    *
    * @implemented
+   * @carbon
    */
 
   GetChild()
@@ -140,6 +148,7 @@ export class EveProceduralMethodCyclingParameter extends IRoot
    * Carbon method GetDuration (cpp:61-64).
    *
    * @implemented
+   * @carbon
    */
 
   GetDuration()
@@ -154,6 +163,7 @@ export class EveProceduralMethodCyclingParameter extends IRoot
    * with the auto-load blocker bypassed.
    *
    * @implemented
+   * @carbon
    */
 
   Load()

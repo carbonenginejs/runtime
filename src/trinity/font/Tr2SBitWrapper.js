@@ -69,10 +69,18 @@ export class Tr2SBitWrapper extends IRoot
   @type.int32
   y = 0;
 
-  /** Browser-rasterized equivalent of the native FTC_SBit record. */
+  /**
+   * Browser-rasterized equivalent of the native FTC_SBit record.
+   *
+   * @carbon
+   */
   sbit = null;
 
-  /** Face identifier owned by the font manager. */
+  /**
+   * Face identifier owned by the font manager.
+   *
+   * @carbon
+   */
   faceId = 0;
 
   /**
@@ -155,6 +163,7 @@ export class Tr2SBitWrapper extends IRoot
    * Returns the cached glyph width.
    *
    * @implemented
+   * @carbon
    */
   GetWidth()
   {
@@ -165,6 +174,7 @@ export class Tr2SBitWrapper extends IRoot
    * Returns the cached glyph height.
    *
    * @implemented
+   * @carbon
    */
   GetHeight()
   {
@@ -175,6 +185,7 @@ export class Tr2SBitWrapper extends IRoot
    * Returns the cached glyph left.
    *
    * @implemented
+   * @carbon
    */
   GetXOffset()
   {
@@ -185,6 +196,7 @@ export class Tr2SBitWrapper extends IRoot
    * Returns the cached glyph top.
    *
    * @implemented
+   * @carbon
    */
   GetYOffset()
   {
@@ -195,6 +207,7 @@ export class Tr2SBitWrapper extends IRoot
    * Returns the cached glyph xadvance.
    *
    * @implemented
+   * @carbon
    */
   GetXAdvance()
   {
@@ -205,6 +218,7 @@ export class Tr2SBitWrapper extends IRoot
    * Returns the cached glyph yadvance.
    *
    * @implemented
+   * @carbon
    */
   GetYAdvance()
   {

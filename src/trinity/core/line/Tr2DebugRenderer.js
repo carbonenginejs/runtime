@@ -242,32 +242,60 @@ export class Tr2DebugRenderer
 
   /** m_effect (Tr2EffectPtr): DebugPrimitive.fx, created with the renderer (cpp:141-142). */
   /** Carbon: m_effect (trinity/trinity/Tr2DebugRenderer.h:126).
+   *
+   * @carbon
    */
   @type.object.ref("Tr2Effect")
   _effect = null;
 
   /** m_pickingEffect (Tr2EffectPtr): DebugPrimitivePicking.fx (cpp:143-144). */
   /** Carbon: m_pickingEffect (trinity/trinity/Tr2DebugRenderer.h:127).
+   *
+   * @carbon
    */
   @type.object.ref("Tr2Effect")
   _pickingEffect = null;
 
-  /** m_lines (std::vector<Vertex>): two vertices per line. */
+  /**
+   * m_lines (std::vector<Vertex>): two vertices per line.
+   *
+   * @carbon
+   */
   _lines = [];
 
-  /** m_triangles (std::vector<Vertex>): three vertices per triangle. */
+  /**
+   * m_triangles (std::vector<Vertex>): three vertices per triangle.
+   *
+   * @carbon
+   */
   _triangles = [];
 
-  /** m_objectLineOffsets: { owner: Tr2DebugObjectReference, offset } where each owner's lines start. */
+  /**
+   * m_objectLineOffsets: { owner: Tr2DebugObjectReference, offset } where each owner's lines start.
+   *
+   * @carbon
+   */
   _objectLineOffsets = [];
 
-  /** m_objectTriangleOffsets: as _objectLineOffsets, for triangles. */
+  /**
+   * m_objectTriangleOffsets: as _objectLineOffsets, for triangles.
+   *
+   * @carbon
+   */
   _objectTriangleOffsets = [];
 
-  /** m_defaultOptions (Tr2DebugRendererOptions). */
+  /**
+   * m_defaultOptions (Tr2DebugRendererOptions).
+   *
+   * @carbon
+   */
   _defaultOptions = new Set();
 
-  /** m_options (std::map<IRootPtr, Tr2DebugRendererOptions>). */
+  /**
+   * m_options (std::map<IRootPtr, Tr2DebugRendererOptions>).
+   *
+   * @carbon
+   */
   _options = new Map();
 
   /**
@@ -275,13 +303,23 @@ export class Tr2DebugRenderer
    * set of areas: Carbon's set orders references by pointer address
    * (Tr2DebugObjectReference::operator<, cpp:89-100), which JavaScript objects
    * do not have.
+   *
+   * @carbon
    */
   _selectedObjects = new Map();
 
-  /** m_optionColors (std::map<Tr2DebugRendererOption, Color>). */
+  /**
+   * m_optionColors (std::map<Tr2DebugRendererOption, Color>).
+   *
+   * @carbon
+   */
   _optionColors = new Map();
 
-  /** m_vertexBuffer (Tr2RingVertexBuffer). */
+  /**
+   * m_vertexBuffer (Tr2RingVertexBuffer).
+   *
+   * @carbon
+   */
   _vertexBuffer = new Tr2RingVertexBuffer();
 
   constructor()
@@ -301,6 +339,7 @@ export class Tr2DebugRenderer
    * @param {object} owner
    * @param {string} option
    * @returns {boolean}
+   * @carbon
    */
 
   HasOption(owner, option)
@@ -320,6 +359,7 @@ export class Tr2DebugRenderer
    * @implemented
    * @param {object} owner
    * @returns {boolean}
+   * @carbon
    */
 
   IsSelected__Root(owner)
@@ -333,6 +373,7 @@ export class Tr2DebugRenderer
    * @implemented
    * @param {Tr2DebugObjectReference} owner
    * @returns {boolean}
+   * @carbon
    */
 
   IsSelected__Reference(owner)
@@ -345,6 +386,7 @@ export class Tr2DebugRenderer
    * @param {object} object
    * @param {number} area
    * @returns {boolean}
+   * @carbon
    */
   _IsSelected(object, area)
   {
@@ -361,6 +403,7 @@ export class Tr2DebugRenderer
    * @param {vec3} from
    * @param {vec3} to
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawLine(owner, from, to, color)
@@ -388,6 +431,7 @@ export class Tr2DebugRenderer
    * @param {vec3} vertex3
    * @param {vec3} normal3
    * @param {Tr2DebugColor} color
+   * @carbon
    */
   DrawTriangle__VertexNormals(owner, vertex1, normal1, vertex2, normal2, vertex3, normal3, color)
   {
@@ -413,6 +457,7 @@ export class Tr2DebugRenderer
    * @param {vec3} vertex3
    * @param {vec3} normal
    * @param {Tr2DebugColor} color
+   * @carbon
    */
   DrawTriangle__FaceNormal(owner, vertex1, vertex2, vertex3, normal, color)
   {
@@ -428,6 +473,7 @@ export class Tr2DebugRenderer
    * @param {vec3} max
    * @param {number} effect An Effect value.
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawBox__MinMax(owner, min, max, effect, color)
@@ -447,6 +493,7 @@ export class Tr2DebugRenderer
    * @param {vec3} max
    * @param {number} effect An Effect value.
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawBox__Transform(owner, transform, min, max, effect, color)
@@ -523,6 +570,7 @@ export class Tr2DebugRenderer
    * @param {number} segments
    * @param {number} effect An Effect value.
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawSphere__Sphere(owner, sphere, segments, effect, color)
@@ -540,6 +588,7 @@ export class Tr2DebugRenderer
    * @param {number} segments
    * @param {number} effect An Effect value.
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawSphere__CenterRadius(owner, center, radius, segments, effect, color)
@@ -556,6 +605,7 @@ export class Tr2DebugRenderer
    * @param {number} segments
    * @param {number} effect An Effect value.
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawSphere__Transform(owner, transform, segments, effect, color)
@@ -573,6 +623,7 @@ export class Tr2DebugRenderer
    * @param {number} segments
    * @param {number} effect An Effect value.
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawSphere__TransformRadius(owner, transform, radius, segments, effect, color)
@@ -594,6 +645,7 @@ export class Tr2DebugRenderer
    * @param {number} segments
    * @param {number} effect An Effect value.
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawSphere__TransformCenterRadius(owner, transform, center, radius, segments, effect, color)
@@ -657,6 +709,7 @@ export class Tr2DebugRenderer
    * @param {number} segments
    * @param {number} effect An Effect value.
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawCylinder__TransformHeight(owner, transform, radius, height, segments, effect, color)
@@ -677,6 +730,7 @@ export class Tr2DebugRenderer
    * @param {number} segments
    * @param {number} effect An Effect value.
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawCylinder__Caps(owner, cap0, cap1, radius, segments, effect, color)
@@ -696,6 +750,7 @@ export class Tr2DebugRenderer
    * @param {number} segments
    * @param {number} effect An Effect value.
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawCylinder__TransformCaps(owner, transform, cap0, cap1, radius, segments, effect, color)
@@ -716,6 +771,7 @@ export class Tr2DebugRenderer
    * @param {number} segments
    * @param {number} effect An Effect value.
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawCone__TransformRadius(owner, transform, radius, height, segments, effect, color)
@@ -737,6 +793,7 @@ export class Tr2DebugRenderer
    * @param {number} segments
    * @param {number} effect An Effect value.
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawCone__BaseFocal(owner, base, focal, radius, segments, effect, color)
@@ -759,6 +816,7 @@ export class Tr2DebugRenderer
    * @param {number} coneSegments
    * @param {number} effect An Effect value.
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawCone__TransformAngle(owner, transform, height, angle, segments, coneSegments, effect, color)
@@ -799,6 +857,7 @@ export class Tr2DebugRenderer
    * @param {number} segments
    * @param {number} effect An Effect value.
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawCapsule__TransformHeight(owner, transform, radius, height, segments, effect, color)
@@ -846,6 +905,7 @@ export class Tr2DebugRenderer
    * @param {number} segments
    * @param {number} effect An Effect value.
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawCapsule__Caps(owner, cap0, cap1, radius, segments, effect, color)
@@ -868,6 +928,7 @@ export class Tr2DebugRenderer
    * @param {number} segments
    * @param {number} effect An Effect value.
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawArrow(owner, start, end, radius, pointerLength, segments, effect, color)
@@ -925,6 +986,7 @@ export class Tr2DebugRenderer
    * @param {number} segments
    * @param {number} effect An Effect value.
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawDoubleArrow(owner, start, end, radius, pointerLength, segments, effect, color)
@@ -994,6 +1056,7 @@ export class Tr2DebugRenderer
    * @param {number} segments
    * @param {number} effect An Effect value.
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawSphereArrow(owner, center, direction, radius, segments, effect, color)
@@ -1058,6 +1121,7 @@ export class Tr2DebugRenderer
    * @param {Tr2DebugObjectReference} owner
    * @param {mat4} transform
    * @param {number} effect An Effect value.
+   * @carbon
    */
 
   DrawAxis(owner, transform, effect)
@@ -1085,6 +1149,7 @@ export class Tr2DebugRenderer
    * @param {number} segments
    * @param {number} effect An Effect value.
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawExtrusionShape(owner, transform, vertices, normals, vertexCount, segments, effect, color)
@@ -1152,6 +1217,7 @@ export class Tr2DebugRenderer
    * @param {number} segments
    * @param {number} effect An Effect value.
    * @param {Tr2DebugColor} color
+   * @carbon
    */
 
   DrawAudioSpeaker(owner, transform, size, segments, effect, color)
@@ -1213,6 +1279,7 @@ export class Tr2DebugRenderer
    * method; drops last frame's primitives.
    *
    * @implemented
+   * @carbon
    */
 
   BeginRender()
@@ -1230,6 +1297,7 @@ export class Tr2DebugRenderer
    *
    * @implemented
    * @param {Tr2RenderContext} renderContext
+   * @carbon
    */
 
   EndRender(renderContext)
@@ -1304,6 +1372,7 @@ export class Tr2DebugRenderer
    * @param {Float32Array} color RGBA colour.
    * @param {string} msg printf format.
    * @param {...*} args Format arguments.
+   * @carbon
    */
 
   DrawText(font, pos, color, msg, ...args)
@@ -1332,6 +1401,7 @@ export class Tr2DebugRenderer
    * picking target.
    *
    * @notImplemented
+   * @carbon
    */
 
   Pick(_readback, _renderContext)
@@ -1445,7 +1515,11 @@ export class Tr2DebugRenderer
     return Array.from(this._defaultOptions);
   }
 
-  /** Carbon Tr2DebugRenderer::Vertex (private, Tr2DebugRenderer.h:112-124). */
+  /**
+   * Carbon Tr2DebugRenderer::Vertex (private, Tr2DebugRenderer.h:112-124).
+   *
+   * @carbon
+   */
   static Vertex = Tr2DebugRendererVertex;
 
 }

@@ -11,13 +11,25 @@ import { mat4 } from "#math/mat4";
 export class TriGeometryResJointData
 {
 
-  /** m_name (std::string) */
+  /**
+   * m_name (std::string)
+   *
+   * @carbon
+   */
   name = "";
 
-  /** m_parentJoint (unsigned int). Carbon leaves it unset (TriGeometryRes.h:237). */
+  /**
+   * m_parentJoint (unsigned int). Carbon leaves it unset (TriGeometryRes.h:237).
+   *
+   * @carbon
+   */
   parentJoint = 0;
 
-  /** m_inverseWorldTransform (Matrix) */
+  /**
+   * m_inverseWorldTransform (Matrix)
+   *
+   * @carbon
+   */
   inverseWorldTransform = mat4.create();
 
 }

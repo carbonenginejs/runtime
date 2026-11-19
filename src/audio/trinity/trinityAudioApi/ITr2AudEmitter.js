@@ -40,6 +40,7 @@ export class ITr2AudEmitter extends IRoot
    * @param {string} _name The emitter's name.
    * @param {string} _prefix The event-name prefix.
    * @param {Float32Array} _position Initial world position.
+   * @carbon
    */
   Initialize__WithParameters(_name, _prefix, _position) {}
 
@@ -51,6 +52,7 @@ export class ITr2AudEmitter extends IRoot
    * @param {Float32Array} _top Up vector.
    * @param {Float32Array} _position World position.
    * @returns {number} A status code.
+   * @carbon
    */
   SetPosition(_front, _top, _position) {}
 
@@ -59,6 +61,7 @@ export class ITr2AudEmitter extends IRoot
    *
    * @abstract
    * @param {string} _name The new name.
+   * @carbon
    */
   SetName(_name) {}
 
@@ -67,6 +70,7 @@ export class ITr2AudEmitter extends IRoot
    *
    * @abstract
    * @param {string} _prefix The new prefix.
+   * @carbon
    */
   SetPrefix(_prefix) {}
 
@@ -77,6 +81,7 @@ export class ITr2AudEmitter extends IRoot
    * @param {string} _name The event's name.
    * @param {boolean} [_bypassPrefix] Whether to skip the prefix.
    * @returns {number} The playing id, or 0 when the post failed.
+   * @carbon
    */
   SendEvent(_name, _bypassPrefix = false) {}
 
@@ -87,6 +92,7 @@ export class ITr2AudEmitter extends IRoot
    * @param {string} _switchGroup The group's name.
    * @param {string} _switchState The state's name.
    * @returns {boolean} Whether the switch applied.
+   * @carbon
    */
   SetSwitch(_switchGroup, _switchState) {}
 
@@ -97,6 +103,7 @@ export class ITr2AudEmitter extends IRoot
    * @param {string} _rtpcName The parameter's name.
    * @param {number} _rtpcValue Its new value.
    * @returns {boolean} Whether the parameter applied.
+   * @carbon
    */
   SetRTPC(_rtpcName, _rtpcValue) {}
 
@@ -106,6 +113,7 @@ export class ITr2AudEmitter extends IRoot
    * @abstract
    * @param {number} _scalingFactor The scaling factor.
    * @returns {boolean} Whether the factor applied.
+   * @carbon
    */
   SetAttenuationScalingFactor(_scalingFactor) {}
 
@@ -114,6 +122,7 @@ export class ITr2AudEmitter extends IRoot
    *
    * @abstract
    * @returns {string} The name.
+   * @carbon
    */
   GetName() {}
 
@@ -122,6 +131,7 @@ export class ITr2AudEmitter extends IRoot
    *
    * @abstract
    * @param {boolean} _visible Whether the owner is visible.
+   * @carbon
    */
   SetVisibility(_visible) {}
 
@@ -129,6 +139,7 @@ export class ITr2AudEmitter extends IRoot
    * Silences the emitter.
    *
    * @abstract
+   * @carbon
    */
   Mute() {}
 
@@ -136,6 +147,7 @@ export class ITr2AudEmitter extends IRoot
    * Restores the emitter after Mute.
    *
    * @abstract
+   * @carbon
    */
   Unmute() {}
 
@@ -143,6 +155,7 @@ export class ITr2AudEmitter extends IRoot
    * Forces the emitter's culling state to be re-evaluated.
    *
    * @abstract
+   * @carbon
    */
   ForceCullingStateChange() {}
 
@@ -150,6 +163,7 @@ export class ITr2AudEmitter extends IRoot
    * Releases a forced culling state.
    *
    * @abstract
+   * @carbon
    */
   ReleaseForcedCullingState() {}
 }

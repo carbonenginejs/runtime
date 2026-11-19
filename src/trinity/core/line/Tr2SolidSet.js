@@ -39,15 +39,27 @@ export class Tr2SolidSet extends Tr2PrimitiveSet
   _vertexBuffer = new Tr2BufferAL();
   _destroyed = false;
 
-  /** m_triangles (std::vector<TriangleData>) */
+  /**
+   * m_triangles (std::vector<TriangleData>)
+   *
+   * @carbon
+   */
   @type.object.embed.array("TriangleData")
   triangles = [];
 
-  /** m_maxCurrentTriangleCount (unsigned int) */
+  /**
+   * m_maxCurrentTriangleCount (unsigned int)
+   *
+   * @carbon
+   */
   @type.uint32
   maxCurrentTriangleCount = 100;
 
-  /** m_currentSubmittedTriangleCount (unsigned int) */
+  /**
+   * m_currentSubmittedTriangleCount (unsigned int)
+   *
+   * @carbon
+   */
   @type.uint32
   currentSubmittedTriangleCount = 0;
 
@@ -110,6 +122,7 @@ export class Tr2SolidSet extends Tr2PrimitiveSet
    * Recolors all existing vertices and submits them, as Carbon does.
    *
    * @adapted
+   * @carbon
    */
   SetCurrentColor(color)
   {
@@ -130,6 +143,7 @@ export class Tr2SolidSet extends Tr2PrimitiveSet
    * device objects (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
    *
    * @adapted
+   * @carbon
    */
 
   Initialize()
@@ -141,6 +155,7 @@ export class Tr2SolidSet extends Tr2PrimitiveSet
    * The native average of triangle vertices transformed into world space.
    *
    * @implemented
+   * @carbon
    */
   GetCenterOfMass(out)
   {
@@ -160,6 +175,7 @@ export class Tr2SolidSet extends Tr2PrimitiveSet
    * Explicit AL destruction replaces Carbon's empty reference-counted handles.
    *
    * @adapted
+   * @carbon
    */
 
   ReleaseResources()
@@ -172,6 +188,7 @@ export class Tr2SolidSet extends Tr2PrimitiveSet
    * Packs Carbon's native vertex records into mapped AL storage instead of memcpy.
    *
    * @adapted
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -227,6 +244,7 @@ export class Tr2SolidSet extends Tr2PrimitiveSet
    * Native Tr2SolidSet draw dispatch, including the visible-buffer gate for picking.
    *
    * @implemented
+   * @carbon
    */
 
   GetBatchesImpl(accumulator, perObjectData, effect, _reason)
@@ -262,6 +280,7 @@ export class Tr2SolidSet extends Tr2PrimitiveSet
    *
    * @adapted a C++ output reference becomes the return value
    * @returns {string} The description.
+   * @carbon
    */
   GetDescription()
   {

@@ -14,9 +14,11 @@ import { type } from "#schema";
 @meta.define("FollowASplineData")
 export class FollowASplineData
 {
+  /** @carbon */
   @type.int32
   tunnelLock = -1;
 
+  /** @carbon */
   @type.int32
   tunnelPoint = 0;
 }

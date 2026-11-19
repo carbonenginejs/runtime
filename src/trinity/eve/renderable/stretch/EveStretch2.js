@@ -121,22 +121,40 @@ export class EveStretch2 extends IEveFiringEffectElement
  @type.float32
   boundingRadius = 100;
 
+  /** @carbon */
   _source = vec3.create();
+  /** @carbon */
   _destination = vec3.create();
+  /** @carbon */
   _sourceTransform = mat4.create();
+  /** @carbon */
   _destinationTransform = mat4.create();
+  /** @carbon */
   _destinationScale = 1;
+  /** @carbon */
   _currentDestinationScale = 1;
+  /** @carbon */
   _visible = true;
   _inFrustum = true;
+  /** @carbon */
   _startTime = 0;
+  /** @carbon */
   _intensity = 1;
+  /** @carbon */
   _effectData = [vec4.fromValues(0, 0, 0, carbonRandom.triFloatRandom01()), vec4.fromValues(1, 0, 0, 0)];
 
-  /** m_vb (Tr2ProceduralBuffer "EveStretch2VB"): the shared quad vertices (cpp:90). */
+  /**
+   * m_vb (Tr2ProceduralBuffer "EveStretch2VB"): the shared quad vertices (cpp:90).
+   *
+   * @carbon
+   */
   _vb = new Tr2ProceduralBuffer("EveStretch2VB", GetEveStretch2Quads);
 
-  /** m_vertexDeclHandle (cpp:84), set by OnPrepareResources. */
+  /**
+   * m_vertexDeclHandle (cpp:84), set by OnPrepareResources.
+   *
+   * @carbon
+   */
   _vertexDeclHandle = Tr2EffectStateManager.Unknown;
 
   /**
@@ -147,6 +165,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * device objects (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
    *
    * @adapted Carbon Initialize (cpp:96-100): prepares the device half. Carbon prepares here (cpp:96-100); here nothing prepares during a build: the first use (IsGood) does, so a build
+   * @carbon
    */
 
   Initialize()
@@ -166,6 +185,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * one edited and never drawn is still released by the sweep (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
    *
    * @adapted Carbon OnModified (cpp:102-111): a new quad count re-prepares. Carbon's CCP_ASSERT on more than MAX_QUAD_COUNT quads (cpp:106) is compiled out of shipping builds, so noth
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -183,6 +203,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * Carbon ReleaseResources (cpp:371-374): forgets the declaration.
    *
    * @implemented
+   * @carbon
    */
 
   ReleaseResources(_storage = null)
@@ -195,6 +216,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * declaration, and the quad-list index buffer reserved for quadCount.
    *
    * @implemented
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -209,6 +231,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * hidden-destination override left by DisplayEndPoints.
    *
    * @implemented
+   * @carbon
    */
 
   SetDestObjectScale(scale)
@@ -220,6 +243,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * IEveFiringEffectElement move hook; EveStretch2 has no travelling child.
    *
    * @adapted IEveFiringEffectElement move hook; EveStretch2 has no travelling child
+   * @carbon
    */
 
   StartMoving()
@@ -230,6 +254,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * Longer of the start and loop curve-set durations.
    *
    * @implemented
+   * @carbon
    */
 
   GetCurveDuration()
@@ -247,6 +272,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * @adapted Begins a shot: reseeds the per-shot random value carried in the effect data, plays the start and loop sets from -delay and stops the end set. Uses the shared CRT rand()/R
    * @param {Number} [delay] - seconds the curve sets wait before reaching time zero
+   * @carbon
    */
 
   StartFiring(delay = 0)
@@ -261,6 +287,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * Ends a shot: stops the start and loop sets and plays the end set.
    *
    * @implemented
+   * @carbon
    */
 
   StopFiring()
@@ -276,6 +303,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * each update - or a source position.
    *
    * @implemented
+   * @carbon
    */
 
   SetFiringTransform(source, destination)
@@ -290,6 +318,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * always drawn, so the source flag is ignored.
    *
    * @implemented
+   * @carbon
    */
 
   DisplayEndPoints(_displaySource, displayDestination)
@@ -302,6 +331,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * light contribution; a change re-registers its components (EveStretch2.cpp:187-195).
    *
    * @implemented
+   * @carbon
    */
 
   SetDisplay(display)
@@ -317,6 +347,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * intensity also suppresses visibility, renderables and lights.
    *
    * @implemented
+   * @carbon
    */
 
   SetIntensity(intensity)
@@ -331,6 +362,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * in the asynchronous phase.
    *
    * @adapted IEveFiringEffectElement synchronous hook; EveStretch2 does all of its work in the asynchronous phase
+   * @carbon
    */
 
   UpdateEffectSync(_context)
@@ -342,6 +374,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * IEveFiringEffectElement asynchronous hook; runs Update.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateEffectAsync(context)
@@ -357,6 +390,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * @adapted the emitters receive the JavaScript mirror of Carbon's ITr2GenericEmitter::UpdateArguments, one reused
    *   object per end, rather than a stack-constructed structure.
+   * @carbon
    */
 
   Update(context)
@@ -418,6 +452,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @adapted Frustum-tests the beam's box (EveStretch2.cpp:303-315): boundingRadius sideways and the endpoint distance plus boundingRadius forwards in the source basis, transformed by
    * @param {EveUpdateContext} context Update context carrying the frustum.
    * @returns {boolean} Whether the stretch is in the frustum.
+   * @carbon
    */
 
   UpdateVisibility(context)
@@ -447,6 +482,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @implemented
    * @param {mat4} source Receives the source basis, translated to the source.
    * @param {mat4} destination Receives the destination basis, translated to the destination.
+   * @carbon
    */
 
   GetEndPointTransforms(source, destination)
@@ -488,6 +524,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * @implemented
    * @returns {Array} out
+   * @carbon
    */
 
   GetRenderables(out)
@@ -503,6 +540,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * per-object slots (cpp:23-39). One payload, stages ["vs", "ps"].
    *
    * @implemented
+   * @carbon
    */
 
   GetPerObjectData(accumulator)
@@ -530,6 +568,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    *
    * @adapted Carbon GetBatches (cpp:339-360): one additive batch over the shared quad vertices and the renderer's quad-list index buffer, 6 indices a quad, based at the allocation's f
    * @returns {Boolean} whether the batch was committed
+   * @carbon
    */
 
   GetBatches(batches, batchType, perObjectData, _reason)
@@ -560,6 +599,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * Carbon EveStretch2::HasTransparentBatches: the strip is additive.
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -571,6 +611,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * Carbon EveStretch2::GetSortValue: additive batches are unsorted.
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -584,6 +625,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * at exactly zero intensity (EveStretch2.cpp:400-418).
    *
    * @implemented
+   * @carbon
    */
 
   GetLights(lightManager)
@@ -599,6 +641,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * destination light.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -646,6 +689,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * Copies the destination endpoint basis, which is only valid once Update has run.
    * @param {Array} out - caller-owned mat4
    * @returns {Array} out
+   * @carbon
    */
 
   GetDestinationTransform(out)
@@ -665,6 +709,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @notImplemented
    * @param {Tr2DebugRendererOptions} options Debug options to fill.
    * @throws {Error} Always.
+   * @carbon
    */
   GetDebugOptions(options)
   {
@@ -677,6 +722,7 @@ export class EveStretch2 extends IEveFiringEffectElement
    * @notImplemented
    * @param {ITr2DebugRenderer2} renderer Debug renderer to draw into.
    * @throws {Error} Always.
+   * @carbon
    */
   RenderDebugInfo(renderer)
   {

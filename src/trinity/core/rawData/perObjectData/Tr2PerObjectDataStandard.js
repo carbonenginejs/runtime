@@ -105,6 +105,7 @@ export class Tr2PerObjectDataStandard extends Tr2PerObjectDataPSBuffer
    * @param {number} constantTypeMask A bit per `ShaderType`.
    * @param {object} renderContext The context to upload and bind against.
    * @returns {number} How many payloads were uploaded.
+   * @carbon
    */
   SetPerObjectDataToDevice(buffers, constantTypeMask, renderContext)
   {
@@ -123,6 +124,7 @@ export class Tr2PerObjectDataStandard extends Tr2PerObjectDataPSBuffer
    * indirectly.
    *
    * @notImplemented
+   * @carbon
    */
   ApplyConstantBuffers()
   {

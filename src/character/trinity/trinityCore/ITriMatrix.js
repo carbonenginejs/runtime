@@ -15,6 +15,7 @@ export class ITriMatrix extends IRoot
    *
    * @abstract
    * @param {...number} elements _11 .. _44.
+   * @carbon
    */
   SetPivots(...elements) {}
 
@@ -23,6 +24,7 @@ export class ITriMatrix extends IRoot
    *
    * @abstract
    * @param {ArrayLike<number>} m The source matrix.
+   * @carbon
    */
   SetMatrix(m) {}
 
@@ -31,6 +33,7 @@ export class ITriMatrix extends IRoot
    *
    * @abstract
    * @returns {ArrayLike<number>} The stored matrix.
+   * @carbon
    */
   GetMatrix() {}
 
@@ -40,6 +43,7 @@ export class ITriMatrix extends IRoot
    * @abstract
    * @param {ArrayLike<number>} out The destination.
    * @returns {ArrayLike<number>} `out`.
+   * @carbon
    */
   CopyMatrix(out) {}
 
@@ -47,6 +51,7 @@ export class ITriMatrix extends IRoot
    * Resets the matrix to identity.
    *
    * @abstract
+   * @carbon
    */
   Identity() {}
 }

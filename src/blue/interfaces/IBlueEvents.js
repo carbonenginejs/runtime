@@ -26,8 +26,8 @@ export class IBlueEvents
   /**
    * `OnTick` - one pump cycle.
    *
-   * @cjs Optional fourth active-time argument is our resource-lifetime extension;
-   *   native Carbon declares only realTime, simTime and cookie.
+   * Optional fourth active-time argument is our resource-lifetime extension; native Carbon declares only realTime, simTime and cookie.
+   *
    * @abstract
    * @param {number} _realTime Time since the client started, in 100ns ticks.
    * @param {number} _simTime The same, slowed under load to manage it.

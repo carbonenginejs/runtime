@@ -55,15 +55,27 @@ const OFFSET_SCRATCH = vec3.create();
 export class EveSceneStaticParticles extends IRoot
 {
 
-  /** m_clusters: ClusterData records (h:89) retained on the CPU. */
+  /**
+   * m_clusters: ClusterData records (h:89) retained on the CPU.
+   *
+   * @carbon
+   */
   @type.object.embed.array("EveSceneStaticParticles::ClusterData")
   clusters = [];
 
-  /** Double-precision aggregate origin used for camera-relative placement. */
+  /**
+   * Double-precision aggregate origin used for camera-relative placement.
+   *
+   * @carbon
+   */
   @type.vec3d
   centerOfClusters = new Float64Array(3);
 
-  /** Local particle bounds rebuilt with the CPU instance data. */
+  /**
+   * Local particle bounds rebuilt with the CPU instance data.
+   *
+   * @carbon
+   */
   @type.vec4
   boundingSphere = new Float32Array(4);
 
@@ -100,14 +112,20 @@ export class EveSceneStaticParticles extends IRoot
   visible = false;
 
   /** m_worldMatrix (EveSceneStaticParticles.h:93; ctor identity, cpp:27) -
+   *
+   * @carbon
    * the camera-relative placement stamped by Update. */
   worldMatrix = mat4.create();
 
   /** m_lastWorldMatrix (h:94; ctor identity, cpp:28) - the previous frame's
+   *
+   * @carbon
    * placement, consumed by GetPerObjectData for motion vectors. */
   lastWorldMatrix = mat4.create();
 
   /** m_center (h:95; ctor zero, cpp:24) - the world-space sphere center
+   *
+   * @carbon
    * stamped by Update. */
   center = vec3.create();
 
@@ -115,6 +133,7 @@ export class EveSceneStaticParticles extends IRoot
    * Carbon's post-hydration initializer has no additional work.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -131,6 +150,7 @@ export class EveSceneStaticParticles extends IRoot
    * float(offset.x) casts), and stamps the world-space sphere center.
    *
    * @implemented
+   * @carbon
    */
 
   Update(updateContext)
@@ -166,6 +186,7 @@ export class EveSceneStaticParticles extends IRoot
    * when invisible - GetBatches consumes it as the LOD size (cpp:139).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext)
@@ -195,6 +216,7 @@ export class EveSceneStaticParticles extends IRoot
    * back-plane-ignored TriFrustum quirk applies (cullBackPlane false).
    *
    * @implemented
+   * @carbon
    */
 
   IsVisible(updateContext)
@@ -209,6 +231,7 @@ export class EveSceneStaticParticles extends IRoot
    * (kept for the scene call-site contract, EveSpaceScene.cpp:1504-1507).
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(_frustum, out)
@@ -226,6 +249,7 @@ export class EveSceneStaticParticles extends IRoot
    * screen size.
    *
    * @implemented
+   * @carbon
    */
 
   GetBatches(batches, batchType, perObjectData, _reason)
@@ -238,6 +262,7 @@ export class EveSceneStaticParticles extends IRoot
    * particle clusters never cast shadows.
    *
    * @implemented
+   * @carbon
    */
 
   GetShadowBatches(_batches, _perObjectData, _shadowPixelSize)
@@ -252,6 +277,7 @@ export class EveSceneStaticParticles extends IRoot
    *
    * @adapted the accumulator allocates the catalogued record by name, and
    *   SetAndTranspose writes the stored layout.
+   * @carbon
    */
 
   GetPerObjectData(accumulator)
@@ -270,6 +296,7 @@ export class EveSceneStaticParticles extends IRoot
    * Carbon EveSceneStaticParticles::HasTransparentBatches (cpp:160-163).
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -281,6 +308,7 @@ export class EveSceneStaticParticles extends IRoot
    * Carbon EveSceneStaticParticles::GetSortValue (cpp:165-168).
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -293,6 +321,7 @@ export class EveSceneStaticParticles extends IRoot
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -306,6 +335,7 @@ export class EveSceneStaticParticles extends IRoot
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
 
   RenderDebugInfo(renderer)
@@ -468,6 +498,7 @@ export class EveSceneStaticParticles extends IRoot
    *   is explicit because JavaScript modules have no native module-name linker symbol.
    * @private
    * @returns {Tr2RuntimeInstanceData|null} The accepted instance-data receiver.
+   * @carbon
    */
 
   _GetInstanceDataObject()
@@ -484,7 +515,11 @@ export class EveSceneStaticParticles extends IRoot
   }
 
 
-  /** Carbon EveSceneStaticParticles::ClusterData (private, h:31-38). */
+  /**
+   * Carbon EveSceneStaticParticles::ClusterData (private, h:31-38).
+   *
+   * @carbon
+   */
   static ClusterData = EveSceneStaticParticlesClusterData;
 
 }

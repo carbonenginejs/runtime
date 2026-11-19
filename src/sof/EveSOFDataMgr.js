@@ -56,6 +56,7 @@ const LOGO_KEYS = Object.freeze(["Primary", "Secondary", "Tertiary", "Marking_01
 export class EveSOFDataMgr extends IRoot
 {
 
+  /** @carbon */
   static DistributionMethod = Object.freeze({
     RANDOM_INCLUCION: 0,
     PARENT_MATCH: 1,
@@ -63,18 +64,25 @@ export class EveSOFDataMgr extends IRoot
     GRAPHIC_SETTING_MAP: 3
   });
 
+  /** @carbon */
   _hullData = new Map();
 
+  /** @carbon */
   _factionData = new Map();
 
+  /** @carbon */
   _raceData = new Map();
 
+  /** @carbon */
   _materialData = new Map();
 
+  /** @carbon */
   _patternData = new Map();
 
+  /** @carbon */
   _layoutData = new Map();
 
+  /** @carbon */
   _genericData = createGenericData(null);
 
   _hasGenericData = false;
@@ -175,6 +183,7 @@ export class EveSOFDataMgr extends IRoot
    *
    * @adapted the record is prepared on its first request and the result kept
    *   (see `SetData`); Carbon prepared it at load.
+   * @carbon
    */
 
   GetHullData(name)
@@ -198,6 +207,7 @@ export class EveSOFDataMgr extends IRoot
    *
    * @adapted the record is prepared on its first request and the result kept
    *   (see `SetData`); Carbon prepared it at load.
+   * @carbon
    */
 
   GetFactionData(name)
@@ -221,6 +231,7 @@ export class EveSOFDataMgr extends IRoot
    *
    * @adapted the record is prepared on its first request and the result kept
    *   (see `SetData`); Carbon prepared it at load.
+   * @carbon
    */
 
   GetRaceData(name)
@@ -244,6 +255,7 @@ export class EveSOFDataMgr extends IRoot
    *
    * @adapted the record is prepared on its first request and the result kept
    *   (see `SetData`); Carbon prepared it at load.
+   * @carbon
    */
 
   GetMaterialData(name)
@@ -267,6 +279,7 @@ export class EveSOFDataMgr extends IRoot
    *
    * @adapted the record is prepared on its first request and the result kept
    *   (see `SetData`); Carbon prepared it at load.
+   * @carbon
    */
 
   GetPatternData(name)
@@ -278,6 +291,7 @@ export class EveSOFDataMgr extends IRoot
    * Tests the exact layout key in the manager's normalized projection table.
    *
    * @implemented
+   * @carbon
    */
 
   HasLayoutData(name)
@@ -290,6 +304,7 @@ export class EveSOFDataMgr extends IRoot
    *
    * @adapted the record is prepared on its first request and the result kept
    *   (see `SetData`); Carbon prepared it at load.
+   * @carbon
    */
 
   GetLayoutData(name)
@@ -305,6 +320,7 @@ export class EveSOFDataMgr extends IRoot
    * @implemented
    * @param {string[]} names
    * @returns {object[]}
+   * @carbon
    */
   GetLayoutData__Vector(names)
   {
@@ -322,6 +338,7 @@ export class EveSOFDataMgr extends IRoot
    * assembly.
    *
    * @implemented
+   * @carbon
    */
 
   GetGenericData()

@@ -175,6 +175,7 @@ export class EveChildSocket extends EveChildTransform
    * Carbon EveChildSocket.cpp:174-183 propagates each bound parameter.
    *
    * @implemented
+   * @carbon
    */
 
   Propogate()
@@ -187,6 +188,7 @@ export class EveChildSocket extends EveChildTransform
    * propagation, and deferred forwarding follow asynchronous LoadChild.
    *
    * @adapted
+   * @carbon
    */
 
   Initialize()
@@ -209,6 +211,7 @@ export class EveChildSocket extends EveChildTransform
    * Carbon EveChildSocket.cpp:28-31 returns the authored plug path.
    *
    * @implemented
+   * @carbon
    */
 
   GetPlugResPath()
@@ -221,6 +224,7 @@ export class EveChildSocket extends EveChildTransform
    *
    * @adapted forward calls made during the asynchronous load after arrival;
    *   unlike Initialize, this setter does not bind or propagate parameters.
+   * @carbon
    */
 
   SetPlugResPath(path)
@@ -252,6 +256,7 @@ export class EveChildSocket extends EveChildTransform
    * Carbon EveChildSocket.cpp:194-206 reacts to path and display changes.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName = null)
@@ -267,6 +272,7 @@ export class EveChildSocket extends EveChildTransform
    * @adapted LoadObject is asynchronous in JS. Discard superseded completions,
    *   let the caller finish native binding and deferred forwarding. The promise
    *   resolves to the native success boolean; failure logs and leaves no plug.
+   * @carbon
    */
 
   async LoadChild()
@@ -306,6 +312,7 @@ export class EveChildSocket extends EveChildTransform
    * Propagates the owning space object to the loaded plug.
    *
    * @implemented
+   * @carbon
    */
 
   SetOwner(owner)
@@ -319,6 +326,7 @@ export class EveChildSocket extends EveChildTransform
    * Propagates a modular part tag to the loaded plug.
    *
    * @implemented
+   * @carbon
    */
 
   SetPartTag(tag)
@@ -358,6 +366,7 @@ export class EveChildSocket extends EveChildTransform
    * still loading, as SetControllerVariable is.
    *
    * @adapted
+   * @carbon
    */
 
   PlayAllCurveSets()
@@ -370,6 +379,7 @@ export class EveChildSocket extends EveChildTransform
    * Carbon cpp:352-358 forwards to the plug. Adapted: queued while loading.
    *
    * @adapted
+   * @carbon
    */
 
   StopAllCurveSets()
@@ -382,6 +392,7 @@ export class EveChildSocket extends EveChildTransform
    * Carbon cpp:360-366 forwards to the plug. Adapted: queued while loading.
    *
    * @adapted
+   * @carbon
    */
 
   PlayCurveSet(name, rangeName = "")
@@ -394,6 +405,7 @@ export class EveChildSocket extends EveChildTransform
    * Carbon cpp:368-374 forwards to the plug. Adapted: queued while loading.
    *
    * @adapted
+   * @carbon
    */
 
   StopCurveSet(name)
@@ -406,6 +418,7 @@ export class EveChildSocket extends EveChildTransform
    * Carbon cpp:376-382 forwards a sample to the plug; while it loads there is no plug and the sample is dropped.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateCurveSet(name, time)
@@ -417,6 +430,7 @@ export class EveChildSocket extends EveChildTransform
    * Carbon cpp:384-391: the plug's duration, 0 without one.
    *
    * @implemented
+   * @carbon
    */
 
   GetCurveSetDuration(name)
@@ -428,6 +442,7 @@ export class EveChildSocket extends EveChildTransform
    * Carbon cpp:393-400: the plug's range duration, 0 without one.
    *
    * @implemented
+   * @carbon
    */
 
   GetRangeDuration(name, rangeName)
@@ -440,6 +455,7 @@ export class EveChildSocket extends EveChildTransform
    * the plug. Gate IsInRegistry() && plug && m_display.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -455,6 +471,7 @@ export class EveChildSocket extends EveChildTransform
    * the plug; no display re-check.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -470,6 +487,7 @@ export class EveChildSocket extends EveChildTransform
    * Carbon GetEffectChildByName (EveChildSocket.cpp:239-246): asks the plug.
    *
    * @implemented
+   * @carbon
    */
 
   GetEffectChildByName(name)
@@ -482,6 +500,7 @@ export class EveChildSocket extends EveChildTransform
    * Carbon AddToEffectChildrenList (EveChildSocket.cpp:248-250): does nothing.
    *
    * @implemented
+   * @carbon
    */
 
   AddToEffectChildrenList(_child)
@@ -492,6 +511,7 @@ export class EveChildSocket extends EveChildTransform
    * Carbon RemoveFromEffectChildrenList (EveChildSocket.cpp:252-254): does nothing.
    *
    * @implemented
+   * @carbon
    */
 
   RemoveFromEffectChildrenList(_child)
@@ -503,6 +523,7 @@ export class EveChildSocket extends EveChildTransform
    * @implemented
    * @param {string} name
    * @param {string} value
+   * @carbon
    */
   SetShaderOption(name, value)
   {
@@ -517,6 +538,7 @@ export class EveChildSocket extends EveChildTransform
    *
    * @implemented
    * @param {Set<string>} options
+   * @carbon
    */
   GetDebugOptions(options)
   {
@@ -537,6 +559,7 @@ export class EveChildSocket extends EveChildTransform
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
   RenderDebugInfo(renderer)
   {
@@ -555,6 +578,7 @@ export class EveChildSocket extends EveChildTransform
    * Carbon EveChildSocket::FindSoundEmitter (cpp:499-506): the plug's emitter.
    *
    * @implemented
+   * @carbon
    */
 
   FindSoundEmitter(name)

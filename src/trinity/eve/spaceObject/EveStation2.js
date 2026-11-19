@@ -27,6 +27,7 @@ export class EveStation2 extends EveSpaceObject2
    * @implemented
    * @param {EveUpdateContext} updateContext Scene update context.
    * @returns {void}
+   * @carbon
    */
 
   PrepareShaderData(updateContext)

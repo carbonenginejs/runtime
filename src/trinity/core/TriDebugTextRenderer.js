@@ -66,13 +66,21 @@ function FormatTruncated(msg, args)
 })
 export class TriDebugTextRenderer
 {
-  /** @cjs Shared debug-renderer infrastructure survives timer eviction, but not explicit device release. */
+  /** Shared debug-renderer infrastructure survives timer eviction, but not explicit device release. */
   _neverPurge = true;
 
-  /** m_entries: { font, rect, format, color, text } records, rect as { left, top, right, bottom }. */
+  /**
+   * m_entries: { font, rect, format, color, text } records, rect as { left, top, right, bottom }.
+   *
+   * @carbon
+   */
   _entries = [];
 
-  /** m_texture (Tr2TextureAL): the temporary text texture. */
+  /**
+   * m_texture (Tr2TextureAL): the temporary text texture.
+   *
+   * @carbon
+   */
   _texture = new Tr2TextureAL();
 
   /**
@@ -85,6 +93,7 @@ export class TriDebugTextRenderer
    * @param {Float32Array} color
    * @param {string} msg printf format.
    * @param {...*} args
+   * @carbon
    */
   Printf(font, rect, format, color, msg, ...args)
   {
@@ -102,6 +111,7 @@ export class TriDebugTextRenderer
    * @param {Float32Array} color
    * @param {string} msg printf format.
    * @param {...*} args
+   * @carbon
    */
   PrintfImmediate(renderContext, font, rect, format, color, msg, ...args)
   {
@@ -119,6 +129,7 @@ export class TriDebugTextRenderer
    * @param {Float32Array} color
    * @param {string} msg
    * @param {Array<*>} args
+   * @carbon
    */
   Vprintf(font, rect, format, color, msg, args)
   {
@@ -143,6 +154,7 @@ export class TriDebugTextRenderer
    * @param {Float32Array} color
    * @param {string} msg
    * @param {Array<*>} args
+   * @carbon
    */
   VprintfImmediate(renderContext, font, rect, format, color, msg, args)
   {
@@ -154,6 +166,7 @@ export class TriDebugTextRenderer
    *
    * @implemented
    * @param {Tr2RenderContext} renderContext
+   * @carbon
    */
   Render(renderContext)
   {
@@ -167,6 +180,7 @@ export class TriDebugTextRenderer
    * Carbon Clear (cpp:121-128).
    *
    * @implemented
+   * @carbon
    */
   Clear()
   {
@@ -179,6 +193,7 @@ export class TriDebugTextRenderer
    *
    * @implemented
    * @returns {boolean} True, always.
+   * @carbon
    */
   _OnPrepareResources()
   {
@@ -192,6 +207,7 @@ export class TriDebugTextRenderer
    * @adapted returned rather than written to an output string, as the other
    *   resource descriptions are (TriDebugResourceHelper.GetDescription).
    * @returns {string} "<TriDebugFont>".
+   * @carbon
    */
   GetDescription()
   {
@@ -203,6 +219,7 @@ export class TriDebugTextRenderer
    *
    * @adapted Explicit AL destruction releases Carbon's old by-value texture before resetting the member.
    * @param {number} _s TriStorage flags.
+   * @carbon
    */
   ReleaseResources(_s)
   {
@@ -223,6 +240,7 @@ export class TriDebugTextRenderer
    * @param {{left: number, top: number, right: number, bottom: number}} rect
    * @param {number} format
    * @param {Float32Array} vecColor
+   * @carbon
    */
   _DrawText(renderContext, font, string, rect, format, vecColor)
   {

@@ -100,11 +100,13 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
   @type.int32
   key = 0;
 
+  /** @carbon */
   @type.object.embed.array("EveBannerLight")
   lights = [];
 
   // SOF-authored primary banner texture parameter; persisted so the values
   // interchange reproduces Carbon's hidden banner binding.
+  /** @carbon */
   @type.object.ref.weak("TriTextureParameter")
   primaryTextureParameter = null;
 
@@ -117,18 +119,33 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
   _boneBounds = [];
 
   /** m_maxBannerRadius (cpp:421) - the largest single banner half-diagonal,
+   *
+   * @carbon
    * which is the radius the LOD test measures rather than the whole set. */
   _maxBannerRadius = 0;
 
-  /** m_isVisible - the result of the last UpdateVisibility. */
+  /**
+   * m_isVisible - the result of the last UpdateVisibility.
+   *
+   * @carbon
+   */
   _isVisible = false;
 
-  /** m_vertexDeclaration */
+  /**
+   * m_vertexDeclaration
+   *
+   * @carbon
+   */
   _vertexDeclaration = Tr2EffectStateManager.Unknown;
 
-  /** m_vertexBuffer / m_indexBuffer: shared-buffer allocations, null until built. */
+  /**
+   * m_vertexBuffer / m_indexBuffer: shared-buffer allocations, null until built.
+   *
+   * @carbon
+   */
   _vertexBuffer = null;
 
+  /** @carbon */
   _indexBuffer = null;
 
   /**
@@ -149,6 +166,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * Carbon ReleaseResources (cpp:362-364): nothing to release.
    *
    * @implemented
+   * @carbon
    */
 
   ReleaseResources(_storage)
@@ -156,6 +174,8 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
   }
 
   /** Carbon m_activationStrength (ctor 0, EveBannerSet.cpp:94). Lights are
+   *
+   * @carbon
    * BLACK until UpdateLights runs. */
   _activationStrength = 0;
 
@@ -208,8 +228,8 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * The geometry half of Carbon Rebuild (cpp:412-430): every banner's vertices
    * and indices into the shared buffer.
    *
-   * @cjs Split out of Rebuild so it runs only once the set is prepared (Rebuild)
-   *   or while it prepares (_OnPrepareResources): a build allocates nothing.
+   * Split out of Rebuild so it runs only once the set is prepared (Rebuild) or while it prepares (_OnPrepareResources): a build allocates nothing.
+   *
    * @returns {void}
    */
   _BuildGeometry()
@@ -249,6 +269,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * the bone. The buffers are built if they are missing.
    *
    * @implemented
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -277,6 +298,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * picking when pickable), not until the primary texture has loaded.
    *
    * @adapted
+   * @carbon
    */
 
   GetBatches(batches, batchType, perObjectData, _reason)
@@ -307,6 +329,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * Carbon CreateBannerGeometry (cpp:493-513): flat, or curved along one or both axes.
    *
    * @implemented
+   * @carbon
    */
 
   CreateBannerGeometry(vertices, indices, item)
@@ -323,6 +346,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * Carbon CreateFlatBannerGeometry (cpp:515-533): one quad.
    *
    * @implemented
+   * @carbon
    */
 
   CreateFlatBannerGeometry(vertices, indices, item)
@@ -343,6 +367,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * Carbon CreateVerticalCurvedBannerGeometry (cpp:535-583): bent around X, a segment per 5 degrees.
    *
    * @implemented
+   * @carbon
    */
 
   CreateVerticalCurvedBannerGeometry(vertices, indices, item)
@@ -385,6 +410,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * Carbon CreateHorizontalCurvedBannerGeometry (cpp:585-634): bent around Y.
    *
    * @implemented
+   * @carbon
    */
 
   CreateHorizontalCurvedBannerGeometry(vertices, indices, item)
@@ -428,6 +454,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * Carbon CreateCurvedBannerGeometry (cpp:636-693): bent around both axes.
    *
    * @implemented
+   * @carbon
    */
 
   CreateCurvedBannerGeometry(vertices, indices, item)
@@ -495,6 +522,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * count is forwarded ungated - a banner set has no skinned flag.
    *
    * @implemented
+   * @carbon
    */
 
   GetAabb(out, bones = null, boneCount = 0)
@@ -505,7 +533,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
   /**
    * The largest single banner half-diagonal, as measured by the last Rebuild.
    *
-   * @cjs
    * @adapted Carbon reads the m_maxBannerRadius member directly; JavaScript exposes it
    *   through an accessor.
    */
@@ -517,7 +544,6 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
   /**
    * The result of the last UpdateVisibility (Carbon m_isVisible).
    *
-   * @cjs
    * @adapted Carbon reads the m_isVisible member directly; JavaScript exposes it through an
    *   accessor.
    */
@@ -541,6 +567,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * drives texture streaming rather than drawing.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, parentTransform, bones = null, boneCount = 0)
@@ -603,6 +630,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -632,6 +660,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @param {mat4} parentTransform
    * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
    * @param {number} boneCount
+   * @carbon
    */
 
   RenderDebugInfo(renderer, parentTransform, bones, boneCount)
@@ -744,6 +773,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * generation.
    *
    * @implemented
+   * @carbon
    */
 
   static GetBannerAspectRatio(banner)
@@ -798,6 +828,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *   build: the first use (IsGood) does, so a build that fails or is never drawn
    *   holds no device objects (docs internal/decisions/device-resource-registration.md,
    *   Revised lifecycle § 2).
+   * @carbon
    */
 
   Initialize()
@@ -811,6 +842,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * and returns the copy; the source object is not retained.
    *
    * @implemented
+   * @carbon
    */
 
   AddBanner(banner)
@@ -825,6 +857,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * Carbon structure-list observer, EveBannerSet.cpp:357–360.
    *
    * @implemented
+   * @carbon
    */
 
   OnStructureListModified()
@@ -857,6 +890,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * bounds and the set never draws.
    *
    * @implemented
+   * @carbon
    */
 
   SetEffect(effect)
@@ -868,6 +902,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * Sets the banner key that the set's picking id is derived from.
    *
    * @implemented
+   * @carbon
    */
 
   SetKey(key)
@@ -879,6 +914,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * The picking id this set writes, which is 101 plus the authored key.
    *
    * @implemented
+   * @carbon
    */
 
   GetPickingID()
@@ -891,6 +927,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * the banner effect when one is attached.
    *
    * @implemented
+   * @carbon
    */
 
   SetShaderOption(name, value)
@@ -906,6 +943,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * of every banner light.
    *
    * @adapted
+   * @carbon
    */
 
   SetPrimaryTextureParameter(parameter)
@@ -918,6 +956,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * it to the set.
    *
    * @adapted
+   * @carbon
    */
 
   AddLightFromSOF(light)
@@ -931,6 +970,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * GetLights self-gates on display/lights instead, cpp:468).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -953,6 +993,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *   gets only the parent transform. Binding 0 is a mesh bone binding and can
    *   be animated - the Bowhead (orecs2_t1) moves its MASTER binding through
    *   Normal2Warp - so ours applies bone 0 like any other.
+   * @carbon
    */
 
   UpdateLights(parentTransform, bones, boneCount, activationStrength, _boosterGain = 0)
@@ -986,6 +1027,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    * @adapted Writes and returns the caller's colour vector instead of a Color value.
    * @param {vec4} out Destination colour.
    * @returns {vec4} The destination colour.
+   * @carbon
    */
 
   GetAverageColor(out)
@@ -1022,6 +1064,7 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
    *
    * @adapted The light manager receives a JavaScript light record carrying the profile
    *   reference; average colour is read through the texture resource contract.
+   * @carbon
    */
 
   GetLights(lightManager)

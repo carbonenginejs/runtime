@@ -4,8 +4,7 @@
  * This is a type handler, not a trait or a new Carbon VARTYPE. One instance is shared by every
  * member with the same item handler, which supplies each element's conversion and comparison.
  *
- * @cjs No single Carbon donor: a JS array of values, where object lists use CjsGraphTypeList and a ported
- *   std::vector CjsGraphTypeArray.
+ * No single Carbon donor: a JS array of values, where object lists use CjsGraphTypeList and a ported std::vector CjsGraphTypeArray.
  */
 export class CjsGraphTypeValues
 {
@@ -14,7 +13,6 @@ export class CjsGraphTypeValues
 
   /**
    * Returns a plain array of element values; a null element stays null.
-   * @cjs
    */
   Get(target, key, member, options)
   {
@@ -31,7 +29,8 @@ export class CjsGraphTypeValues
 
   /**
    * Writes each element through its handler, keeping the array and any element storage.
-   * @cjs A missing element holds null until its handler writes it.
+   *
+   * A missing element holds null until its handler writes it.
    */
   Set(target, key, value, member, options)
   {
@@ -57,7 +56,6 @@ export class CjsGraphTypeValues
 
   /**
    * Writes every element with no comparison.
-   * @cjs
    */
   Write(target, key, value, member, options)
   {
@@ -75,7 +73,6 @@ export class CjsGraphTypeValues
 
   /**
    * Tests exact equality with no tolerance, element by element.
-   * @cjs
    */
   IsEqual(stored, value, member)
   {
@@ -97,7 +94,6 @@ export class CjsGraphTypeValues
 
   /**
    * Tests whether two lists are exactly equal, item by item.
-   * @cjs
    */
   IsExactEqual(stored, value, member)
   {
@@ -119,7 +115,6 @@ export class CjsGraphTypeValues
 
   /**
    * Tests valid input: a plain array of null or valid elements.
-   * @cjs
    */
   IsValidValue(value, member)
   {
@@ -137,7 +132,6 @@ export class CjsGraphTypeValues
 
   /**
    * Whether Set has nothing to do.
-   * @cjs
    */
   IsUnchanged(stored, value, member)
   {
@@ -162,7 +156,8 @@ export class CjsGraphTypeValues
    * element is written into the storage at its position, so a held element moved elsewhere would be overwritten
    * before it is read. Only typed storage is looked for, which is what a list of values holds; a bag's plain
    * arrays never are, and cost nothing here.
-   * @cjs Carbon's values come from Python objects and never share a member's storage (DictReader.cpp:370-393).
+   *
+   * Carbon's values come from Python objects and never share a member's storage (DictReader.cpp:370-393).
    */
   static _unalias(list, value)
   {
@@ -181,7 +176,7 @@ export class CjsGraphTypeValues
     return copy ?? value;
   }
 
-  /** @cjs One Set, reused and left empty: the elements a list holds, while _unalias looks for moved ones. */
+  /** One Set, reused and left empty: the elements a list holds, while _unalias looks for moved ones. */
   static _held = new Set();
 
   /** Stable class identity. */

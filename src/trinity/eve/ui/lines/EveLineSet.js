@@ -63,13 +63,19 @@ const EVE_LINE_DATA_SIZE = EVE_LINE_DATA_FLOATS * 4;
 export class EveLineSet
 {
 
-  /** Carbon's pending CPU line records (m_lines: std::vector<EveLineData>, EveLineSet.h:109). */
+  /**
+   * Carbon's pending CPU line records (m_lines: std::vector<EveLineData>, EveLineSet.h:109).
+   *
+   * @carbon
+   */
   @type.object.embed.array("EveLineData")
   lines = [];
 
+  /** @carbon */
   @type.uint32
   maxCurrentLineCount = 0;
 
+  /** @carbon */
   @type.uint32
   currentSubmittedLineCount = 0;
 
@@ -110,16 +116,30 @@ export class EveLineSet
   translationCurve = null;
 
   /** m_worldTransform (EveLineSet.h:119) - runtime state stamped by
+   *
+   * @carbon
    * UpdateSyncronous from the curves and scaling; not persisted. */
   worldTransform = mat4.create();
 
-  /** m_boundingSphere: rebuilt by SubmitChanges from the line end points. */
+  /**
+   * m_boundingSphere: rebuilt by SubmitChanges from the line end points.
+   *
+   * @carbon
+   */
   boundingSphere = vec4.create();
 
-  /** m_vertexDeclHandle */
+  /**
+   * m_vertexDeclHandle
+   *
+   * @carbon
+   */
   _vertexDeclHandle = Tr2EffectStateManager.Unknown;
 
-  /** m_vertexBuffer */
+  /**
+   * m_vertexBuffer
+   *
+   * @carbon
+   */
   _vertexBuffer = new Tr2BufferAL();
 
   /** The EveLineData bytes an upload copies from, grown with the line count. */
@@ -134,6 +154,7 @@ export class EveLineSet
    * device objects (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
    *
    * @adapted Carbon Initialize (cpp:35-42): seeds the line capacity at 100 and prepares the resources. Carbon also reserves the line vector; a JavaScript array needs no reserve. Carbo
+   * @carbon
    */
 
   Initialize()
@@ -146,6 +167,7 @@ export class EveLineSet
    * Carbon ReleaseResources (cpp:45-50). Adapted: the buffer is destroyed explicitly.
    *
    * @adapted Carbon ReleaseResources (cpp:45-50). Adapted: the buffer is destroyed explicitly
+   * @carbon
    */
 
   ReleaseResources(_storage)
@@ -170,6 +192,7 @@ export class EveLineSet
    * maxCurrentLineCount lines on first need, and uploads the current lines.
    *
    * @adapted the AL description replaces the native stride/count overload.
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -198,6 +221,7 @@ export class EveLineSet
    * TransformationMatrix( scaling, rotation, translation ), which is gl's fromRotationTranslationScale( r, t, s ).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext)
@@ -217,6 +241,7 @@ export class EveLineSet
    * Carbon UpdateAsyncronous (cpp:117-119): nothing to do.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext)
@@ -227,6 +252,7 @@ export class EveLineSet
    * Carbon EveLineSet::Update forwards to UpdateSyncronous (cpp:120-123).
    *
    * @implemented
+   * @carbon
    */
 
   Update__UpdateContext(updateContext)
@@ -238,6 +264,7 @@ export class EveLineSet
    * Carbon's Update( const EveUpdateContext& ) under its bare name (rule 11).
    *
    * @implemented
+   * @carbon
    */
 
   Update(updateContext)
@@ -249,6 +276,7 @@ export class EveLineSet
    * Carbon UpdateViewDependentData (cpp:130-132): nothing to do.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateViewDependentData(_frustum, _parentTransform)
@@ -259,6 +287,7 @@ export class EveLineSet
    * Carbon UpdateVisibility (cpp:134-136): nothing to do; a line set is never culled.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(_updateContext, _parentTransform)
@@ -269,6 +298,7 @@ export class EveLineSet
    * Carbon's GetRenderables( renderables, impostors ) (cpp:138-146): the set itself while displayed.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables__Impostors(out, _impostors = null)
@@ -282,6 +312,7 @@ export class EveLineSet
    * Carbon's GetRenderables( renderables ) (cpp:148-151): forwards with no impostor manager.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(out)
@@ -293,6 +324,7 @@ export class EveLineSet
    * Carbon GetBoundingSphere (cpp:153-157): the sphere SubmitChanges last built; always valid.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(out, _query = 0)
@@ -432,6 +464,7 @@ export class EveLineSet
    * Carbon EveLineSet::HasTransparentBatches is always true (cpp:161-164).
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -444,6 +477,7 @@ export class EveLineSet
    * vertex buffer and a declaration, one line-list draw of the submitted lines' vertices.
    *
    * @implemented
+   * @carbon
    */
 
   GetBatches(accumulator, batchType, perObjectData, _reason)
@@ -471,6 +505,7 @@ export class EveLineSet
    * Carbon GetSortValue (cpp:203-208): the distance from the view position to the world translation.
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -495,6 +530,7 @@ export class EveLineSet
    * SetAndTranspose is Carbon's `Transpose( m_worldTransform )`.
    *
    * @implemented
+   * @carbon
    */
 
   GetPerObjectData(accumulator)
@@ -544,6 +580,7 @@ export class EveLineSet
    * Carbon: UpdateModelCenterWorldPosition (trinity/trinity/Eve/UI/EveLineSet.h:61-63). Leaves position untouched.
    *
    * @implemented
+   * @carbon
    */
   UpdateModelCenterWorldPosition(position, t)
   {
@@ -553,6 +590,7 @@ export class EveLineSet
    * Carbon: GetModelCenterWorldPosition (trinity/trinity/Eve/UI/EveLineSet.h:64-66). Leaves position untouched.
    *
    * @implemented
+   * @carbon
    */
   GetModelCenterWorldPosition(position)
   {
@@ -562,6 +600,7 @@ export class EveLineSet
    * Carbon: GetLocalBoundingBox (trinity/trinity/Eve/UI/EveLineSet.h:67-70). No local box; leaves outputs untouched.
    *
    * @implemented
+   * @carbon
    */
   GetLocalBoundingBox(min, max)
   {
@@ -572,6 +611,7 @@ export class EveLineSet
    * Carbon: GetLocalToWorldTransform (trinity/trinity/Eve/UI/EveLineSet.h:71-74). Writes identity into caller storage.
    *
    * @implemented
+   * @carbon
    */
   GetLocalToWorldTransform(transform)
   {
@@ -582,6 +622,7 @@ export class EveLineSet
    * Carbon: GetLODLevel (trinity/trinity/Eve/UI/EveLineSet.h:92-95). Always returns high LOD.
    *
    * @implemented
+   * @carbon
    */
   GetLODLevel()
   {

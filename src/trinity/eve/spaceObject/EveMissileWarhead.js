@@ -82,26 +82,45 @@ export class EveMissileWarhead extends EveTransform
 
   @type.float32 warheadRadius = 1;
 
+  /** @carbon */
   _state = EveMissileWarhead.State.STATE_DELAYED;
+  /** @carbon */
   _flyingTime = 0;
+  /** @carbon */
   _movement = vec3.create();
   _positionLastFrame = vec3.create();
   _lastRelativePosition = vec3.create();
+  /** @carbon */
   _currentStartOffset = vec3.create();
+  /** @carbon */
   _startOrientation = quat.create();
+  /** @carbon */
   _oldEndOffset = vec3.create();
+  /** @carbon */
   _currentEndOffset = vec3.create();
+  /** @carbon */
   _endOffset = vec3.create();
+  /** @carbon */
   _currentOffset = vec3.create();
+  /** @carbon */
   _currentOrientation = quat.create();
+  /** @carbon */
   _currentEjectVelocity = 0;
+  /** @carbon */
   _currentDurationEjectPhase = 0;
+  /** @carbon */
   _currentOffsetTransform = mat4.create();
+  /** @carbon */
   _finalDestinationTimer = 0;
+  /** @carbon */
   _speedModifier = 1.04 - carbonRandom.triRand() * 0.08;
+  /** @carbon */
   _finalTargetTime = 0.75 - carbonRandom.triRand() * 0.1;
+  /** @carbon */
   _explosionDistance = 0;
+  /** @carbon */
   _bombFlightpath = false;
+  /** @carbon */
   _lastPositionValid = false;
   _noisePhase = EveMissileWarhead._nextNoisePhase++ & 0xfff;
 
@@ -109,6 +128,7 @@ export class EveMissileWarhead extends EveTransform
    * Registers the sprite effect independently of launch state and mesh visibility.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -120,6 +140,7 @@ export class EveMissileWarhead extends EveTransform
    * Submits valid, non-dead warhead sprites at the current world transform.
    *
    * @implemented
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(_frustum, quadRenderer)
@@ -184,6 +205,7 @@ export class EveMissileWarhead extends EveTransform
    * blended in rather than snapped.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateEndTransform(endTransform, switchLocators)
@@ -201,6 +223,7 @@ export class EveMissileWarhead extends EveTransform
    *
    * @implemented
    * @returns {number} The state-change event the missile must act on, or EVT_NONE.
+   * @carbon
    */
 
   UpdateState(deltaTime, estimatedTotalAliveTime, target)
@@ -265,6 +288,7 @@ export class EveMissileWarhead extends EveTransform
    * @adapted the targetable's output position is its last argument instead of
    *   its first, because JavaScript has no reference parameters.
    * @returns {number} EVT_EXPLODE when the warhead detonated this frame, otherwise EVT_NONE.
+   * @carbon
    */
 
   CheckImpact(deltaTime, estimatedTotalAliveTime, target)
@@ -305,6 +329,7 @@ export class EveMissileWarhead extends EveTransform
    * per-instance sequence rather than Carbon's pointer-derived one.
    *
    * @adapted Carbon's pointer-derived Perlin phase is replaced with a stable per-instance 12-bit sequence.
+   * @carbon
    */
 
   Update__UpdateContext(context)
@@ -327,6 +352,7 @@ export class EveMissileWarhead extends EveTransform
    * and slerps its orientation toward the direction of travel.
    *
    * @adapted Flight produces only the offset transform; visibility publishes world placement. Per-object data uses fresh CPU records instead of persistent native buffer invalidation.
+   * @carbon
    */
 
   UpdateWarhead(deltaTime, estimatedTotalAliveTime, currentBallVelocity, currentInheritedVelocity, inverseBallRotation, missileTransform, originShift = EveMissileWarhead._zero)
@@ -385,6 +411,7 @@ export class EveMissileWarhead extends EveTransform
    * Blue exposure maps EveTransform.
    *
    * @implemented
+   * @carbon
    */
 
   EnableParticleEmitting(enable)
@@ -414,6 +441,7 @@ export class EveMissileWarhead extends EveTransform
    * is not used). Returns the visibility.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(context, parentTransform)
@@ -448,6 +476,7 @@ export class EveMissileWarhead extends EveTransform
    * no GetRenderables at all - attachments render through the batch path.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables__Impostors(out, _impostors)
@@ -462,6 +491,7 @@ export class EveMissileWarhead extends EveTransform
    * from warheadLength.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(out)
@@ -476,6 +506,7 @@ export class EveMissileWarhead extends EveTransform
    * unions into its own bounding sphere.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocalBoundingSphere(out)
@@ -490,6 +521,7 @@ export class EveMissileWarhead extends EveTransform
    * the warhead's own matrix and is rewritten by the next flight update.
    *
    * @implemented
+   * @carbon
    */
 
   GetCurrentOffsetTransform()
@@ -502,6 +534,7 @@ export class EveMissileWarhead extends EveTransform
    * has been chosen.
    *
    * @implemented
+   * @carbon
    */
 
   GetTargetLocator()
@@ -513,6 +546,7 @@ export class EveMissileWarhead extends EveTransform
    * Overrides the damage locator index this warhead tracks.
    *
    * @implemented
+   * @carbon
    */
 
   SetTargetLocator(locator)
@@ -524,6 +558,7 @@ export class EveMissileWarhead extends EveTransform
    * Returns the current flight state, one of EveMissileWarhead.State.
    *
    * @implemented
+   * @carbon
    */
 
   GetState()
@@ -536,6 +571,7 @@ export class EveMissileWarhead extends EveTransform
    * callback.
    *
    * @implemented
+   * @carbon
    */
 
   GetWarheadID()
@@ -549,6 +585,7 @@ export class EveMissileWarhead extends EveTransform
    * never GPU resources.
    *
    * @adapted A fresh CPU record encodes the world and missile size fields instead of invalidating persistent native per-object buffers.
+   * @carbon
    */
 
   GetPerObjectData(accumulator)
@@ -567,6 +604,7 @@ export class EveMissileWarhead extends EveTransform
    * layout below.
    *
    * @implemented
+   * @carbon
    */
 
   GetPerObjectDataSize(shaderType)
@@ -584,6 +622,7 @@ export class EveMissileWarhead extends EveTransform
    * @param {number} shaderType A ShaderType value.
    * @param {number} _size Caller's byte budget (Carbon ignores it too).
    * @param {DataView} data Caller-owned staging view, little-endian.
+   * @carbon
    */
 
   UpdatePerObjectBuffer(shaderType, _size, data)
@@ -601,8 +640,10 @@ export class EveMissileWarhead extends EveTransform
     data.setFloat32(76, 0, true);
   }
 
+  /** @carbon */
   static State = State;
 
+  /** @carbon */
   static StateChangeEvent = StateChangeEvent;
 
   static _nextNoisePhase = 1;

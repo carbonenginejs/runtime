@@ -12,40 +12,56 @@ import { meta } from "#schema";
 export class SpatialAudioSettings
 {
 
+  /** @carbon */
   _spatialAudioGeometryEnabled = false;
 
+  /** @carbon */
   _movementThreshold = 100;
 
+  /** @carbon */
   _numberOfPrimaryRays = 35;
 
+  /** @carbon */
   _maxReflectionOrder = 0;
 
+  /** @carbon */
   _maxDiffractionOrder = 4;
 
+  /** @carbon */
   _maxEmitterRoomAuxSends = 0;
 
+  /** @carbon */
   _diffractionOnReflectionsOrder = 0;
 
+  /** @carbon */
   _maxPathLength = 1000;
 
+  /** @carbon */
   _cpuLimitPercentage = 20;
 
+  /** @carbon */
   _loadBalancingSpread = 1;
 
+  /** @carbon */
   _enableDiffractionAndTransmission = true;
 
+  /** @carbon */
   _calcEmitterVirtualPosition = true;
 
+  /** @carbon */
   _transmissionLoss = Math.fround(0.7);
 
+  /** @carbon */
   _enableDiffraction = true;
 
+  /** @carbon */
   _enableDiffractionOnBoundaryEdges = true;
 
   /**
    * Returns whether geometry-based spatial audio is enabled.
    *
    * @implemented
+   * @carbon
    */
   GetSpatialAudioGeometryEnabled()
   {
@@ -56,6 +72,7 @@ export class SpatialAudioSettings
    * Enables or disables geometry-based spatial audio.
    *
    * @implemented
+   * @carbon
    */
   SetSpatialAudioGeometryEnabled(value)
   {
@@ -66,6 +83,7 @@ export class SpatialAudioSettings
    * Returns the movement threshold used for spatial path validation.
    *
    * @implemented
+   * @carbon
    */
   GetMovementThreshold()
   {
@@ -76,6 +94,7 @@ export class SpatialAudioSettings
    * Sets the movement threshold used for spatial path validation.
    *
    * @implemented
+   * @carbon
    */
   SetMovementThreshold(value)
   {
@@ -86,6 +105,7 @@ export class SpatialAudioSettings
    * Returns the maximum number of primary spatial-audio rays.
    *
    * @implemented
+   * @carbon
    */
   GetNumberOfPrimaryRays()
   {
@@ -96,6 +116,7 @@ export class SpatialAudioSettings
    * Sets the maximum number of primary spatial-audio rays.
    *
    * @implemented
+   * @carbon
    */
   SetNumberOfPrimaryRays(value)
   {
@@ -106,6 +127,7 @@ export class SpatialAudioSettings
    * Returns the maximum reflection order.
    *
    * @implemented
+   * @carbon
    */
   GetMaxReflectionOrder()
   {
@@ -116,6 +138,7 @@ export class SpatialAudioSettings
    * Sets the maximum reflection order.
    *
    * @implemented
+   * @carbon
    */
   SetMaxReflectionOrder(value)
   {
@@ -126,6 +149,7 @@ export class SpatialAudioSettings
    * Returns the maximum diffraction order.
    *
    * @implemented
+   * @carbon
    */
   GetMaxDiffractionOrder()
   {
@@ -136,6 +160,7 @@ export class SpatialAudioSettings
    * Sets the maximum diffraction order.
    *
    * @implemented
+   * @carbon
    */
   SetMaxDiffractionOrder(value)
   {
@@ -146,6 +171,7 @@ export class SpatialAudioSettings
    * Returns the maximum number of emitter room auxiliary sends.
    *
    * @implemented
+   * @carbon
    */
   GetMaxEmitterRoomAuxSends()
   {
@@ -156,6 +182,7 @@ export class SpatialAudioSettings
    * Sets the maximum number of emitter room auxiliary sends.
    *
    * @implemented
+   * @carbon
    */
   SetMaxEmitterRoomAuxSends(value)
   {
@@ -166,6 +193,7 @@ export class SpatialAudioSettings
    * Returns the diffraction order applied at reflection endpoints.
    *
    * @implemented
+   * @carbon
    */
   GetDiffractionOnReflectionsOrder()
   {
@@ -176,6 +204,7 @@ export class SpatialAudioSettings
    * Sets the diffraction order applied at reflection endpoints.
    *
    * @implemented
+   * @carbon
    */
   SetDiffractionOnReflectionsOrder(value)
   {
@@ -186,6 +215,7 @@ export class SpatialAudioSettings
    * Returns the maximum spatial-audio path length.
    *
    * @implemented
+   * @carbon
    */
   GetMaxPathLength()
   {
@@ -196,6 +226,7 @@ export class SpatialAudioSettings
    * Sets the maximum spatial-audio path length.
    *
    * @implemented
+   * @carbon
    */
   SetMaxPathLength(value)
   {
@@ -206,6 +237,7 @@ export class SpatialAudioSettings
    * Returns the targeted spatial-audio CPU percentage.
    *
    * @implemented
+   * @carbon
    */
   GetCPULimitPercentage()
   {
@@ -216,6 +248,7 @@ export class SpatialAudioSettings
    * Sets the targeted spatial-audio CPU percentage.
    *
    * @implemented
+   * @carbon
    */
   SetCPULimitPercentage(value)
   {
@@ -226,6 +259,7 @@ export class SpatialAudioSettings
    * Returns the number of frames used for load balancing.
    *
    * @implemented
+   * @carbon
    */
   GetLoadBalancingSpread()
   {
@@ -236,6 +270,7 @@ export class SpatialAudioSettings
    * Sets the number of frames used for load balancing.
    *
    * @implemented
+   * @carbon
    */
   SetLoadBalancingSpread(value)
   {
@@ -246,6 +281,7 @@ export class SpatialAudioSettings
    * Returns whether geometric diffraction and transmission are enabled.
    *
    * @implemented
+   * @carbon
    */
   GetEnableDiffractionAndTransmission()
   {
@@ -256,6 +292,7 @@ export class SpatialAudioSettings
    * Enables or disables geometric diffraction and transmission.
    *
    * @implemented
+   * @carbon
    */
   SetEnableDiffractionAndTransmission(value)
   {
@@ -266,6 +303,7 @@ export class SpatialAudioSettings
    * Returns whether Wwise calculates emitter virtual positions.
    *
    * @implemented
+   * @carbon
    */
   GetCalcEmitterVirtualPosition()
   {
@@ -276,6 +314,7 @@ export class SpatialAudioSettings
    * Enables or disables Wwise emitter virtual-position calculation.
    *
    * @implemented
+   * @carbon
    */
   SetCalcEmitterVirtualPosition(value)
   {
@@ -286,6 +325,7 @@ export class SpatialAudioSettings
    * Returns the geometry surface transmission loss.
    *
    * @implemented
+   * @carbon
    */
   GetTransmissionLoss()
   {
@@ -296,6 +336,7 @@ export class SpatialAudioSettings
    * Sets geometry surface transmission loss, clamped to the Carbon range.
    *
    * @implemented
+   * @carbon
    */
   SetTransmissionLoss(value)
   {
@@ -306,6 +347,7 @@ export class SpatialAudioSettings
    * Returns whether geometry diffraction is enabled.
    *
    * @implemented
+   * @carbon
    */
   GetEnableDiffraction()
   {
@@ -316,6 +358,7 @@ export class SpatialAudioSettings
    * Enables or disables geometry diffraction.
    *
    * @implemented
+   * @carbon
    */
   SetEnableDiffraction(value)
   {
@@ -326,6 +369,7 @@ export class SpatialAudioSettings
    * Returns whether geometry boundary-edge diffraction is enabled.
    *
    * @implemented
+   * @carbon
    */
   GetEnableDiffractionOnBoundaryEdges()
   {
@@ -336,6 +380,7 @@ export class SpatialAudioSettings
    * Enables or disables geometry boundary-edge diffraction.
    *
    * @implemented
+   * @carbon
    */
   SetEnableDiffractionOnBoundaryEdges(value)
   {
@@ -347,6 +392,7 @@ export class SpatialAudioSettings
    *
    * @adapted AkSpatialAudioInitSettings is represented by a caller-owned plain JavaScript
    *   object.
+   * @carbon
    */
   PopulateInitSettings(out)
   {

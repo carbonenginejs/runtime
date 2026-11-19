@@ -146,6 +146,7 @@ export class EveTacticalOverlay
    * Attaches the owned variable store to every authored effect.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -160,6 +161,7 @@ export class EveTacticalOverlay
    * Reattaches only effect references that changed since the prior settle.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -175,6 +177,7 @@ export class EveTacticalOverlay
    *
    * @adapted Carbon vector-function output pointers use the runtime's established
    *   time-first, out-last JavaScript contract.
+   * @carbon
    */
 
   UpdateSyncronous(updateContext)
@@ -196,6 +199,7 @@ export class EveTacticalOverlay
    * Carbon's asynchronous overlay update is intentionally empty.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext)
@@ -207,6 +211,7 @@ export class EveTacticalOverlay
    *
    * @adapted Carbon's typed vertex vectors are represented by flat Float32Array-compatible
    *   number buffers consumed by Tr2QuadRenderer.
+   * @carbon
    */
 
   UpdateVisibility(updateContext, _parentTransform)
@@ -364,6 +369,7 @@ export class EveTacticalOverlay
    * Carbon's tactical overlay has no ordinary renderable children.
    *
    * @adapted
+   * @carbon
    */
 
   GetRenderables__Impostors(_renderables, _impostors)
@@ -374,6 +380,7 @@ export class EveTacticalOverlay
    * The overlay supplies no spatial bounds.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(_sphere, _query)
@@ -385,6 +392,7 @@ export class EveTacticalOverlay
    * The overlay's model center is always the world origin.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateModelCenterWorldPosition(out, _time)
@@ -396,6 +404,7 @@ export class EveTacticalOverlay
    * The overlay's model center is always the world origin.
    *
    * @implemented
+   * @carbon
    */
 
   GetModelCenterWorldPosition(out)
@@ -407,6 +416,7 @@ export class EveTacticalOverlay
    * The overlay supplies no local box.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocalBoundingBox(_min, _max)
@@ -418,6 +428,7 @@ export class EveTacticalOverlay
    * The overlay has no authored object transform.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocalToWorldTransform(out)
@@ -430,6 +441,7 @@ export class EveTacticalOverlay
    *
    * @adapted Carbon combines an effect content hash with its native pointer; JavaScript
    *   combines it with a stable WeakMap identity.
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -476,6 +488,7 @@ export class EveTacticalOverlay
    * Adds all three instance streams once their effect registrations exist.
    *
    * @implemented
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(_frustum, quadRenderer)
@@ -486,7 +499,11 @@ export class EveTacticalOverlay
     quadRenderer.AddQuads(this._velocityEffectKey, this._velocityBuffer, this._velocityBuffer.length / 8);
   }
 
-  /** Refreshes the variable-store values exposed to tactical effects. */
+  /**
+   * Refreshes the variable-store values exposed to tactical effects.
+   *
+   * @carbon
+   */
 
   _RegisterVariables()
   {
@@ -502,7 +519,11 @@ export class EveTacticalOverlay
     this._variableStore.RegisterVariableInternal("RootVelocity", TriVariableContentType.TRIVARIABLE_FLOAT3, this._rootVelocity);
   }
 
-  /** Attaches the local variable store to one nullable effect. */
+  /**
+   * Attaches the local variable store to one nullable effect.
+   *
+   * @carbon
+   */
 
   _SetVariableStore(effect)
   {
@@ -626,11 +647,17 @@ export class EveTacticalOverlay
   // overlay and its authored effects therefore share one graph lifetime. A
   // future nominal graph-lifecycle contract must own explicit detachment rather
   // than relying on a finalizer or a backend-specific teardown probe.
+  /** @carbon */
   _rootVelocity = vec3.create();
+  /** @carbon */
   _variableStore = new Tr2VariableStore();
+  /** @carbon */
   _ranges = vec4.fromValues(200000, 50000, 1, 50);
+  /** @carbon */
   _anchorBuffer = [];
+  /** @carbon */
   _connectorBuffer = [];
+  /** @carbon */
   _velocityBuffer = [];
   _positionScratch = vec3.create();
   _velocityScratch = vec3.create();

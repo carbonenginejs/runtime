@@ -50,38 +50,74 @@ function Lcm(a, b)
 })
 export class Tr2QuadRenderer extends IRoot
 {
-  /** @cjs Shared renderer infrastructure survives timer eviction; native release still applies on reset. */
+  /** Shared renderer infrastructure survives timer eviction; native release still applies on reset. */
   _neverPurge = true;
 
-  /** m_vertexBufferOffset: the frame's ring offset, -1 when the upload failed (cpp:27). */
+  /**
+   * m_vertexBufferOffset: the frame's ring offset, -1 when the upload failed (cpp:27).
+   *
+   * @carbon
+   */
   @type.int32
   vertexBufferOffset = -1;
 
-  /** m_lastInstanceDataSize (uint32_t) */
+  /**
+   * m_lastInstanceDataSize (uint32_t)
+   *
+   * @carbon
+   */
   @type.uint32
   lastInstanceDataSize = 0;
 
-  /** m_bufferAlignment (uint32_t) - lcm of registered instance sizes. */
+  /**
+   * m_bufferAlignment (uint32_t) - lcm of registered instance sizes.
+   *
+   * @carbon
+   */
   @type.uint32
   bufferAlignment = 4;
 
-  /** m_bufferSize - bytes accumulated this frame across all records. */
+  /**
+   * m_bufferSize - bytes accumulated this frame across all records.
+   *
+   * @carbon
+   */
   @type.uint32
   bufferSize = 0;
 
-  /** m_effects - EffectKey -> Tr2QuadRendererEffectRecord. */
+  /**
+   * m_effects - EffectKey -> Tr2QuadRendererEffectRecord.
+   *
+   * @carbon
+   */
   _effects = new Map();
 
-  /** m_buffer - the merged CPU instance bytes. */
+  /**
+   * m_buffer - the merged CPU instance bytes.
+   *
+   * @carbon
+   */
   _buffer = null;
 
-  /** m_quad - quad corner indices 0..4n-1 as floats; null until created. */
+  /**
+   * m_quad - quad corner indices 0..4n-1 as floats; null until created.
+   *
+   * @carbon
+   */
   _quad = null;
 
-  /** m_quadIB - six uint16 indices per quad; null until created. */
+  /**
+   * m_quadIB - six uint16 indices per quad; null until created.
+   *
+   * @carbon
+   */
   _quadIB = null;
 
-  /** m_vertexBuffer - the ring the merged instances are uploaded into. */
+  /**
+   * m_vertexBuffer - the ring the merged instances are uploaded into.
+   *
+   * @carbon
+   */
   _vertexBuffer = null;
 
   /** Whether a failed upload has been reported; see `UpdateInstanceBuffer`. */
@@ -101,6 +137,7 @@ export class Tr2QuadRenderer extends IRoot
    * registered instance sizes.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterEffect(key, batchType, instanceSize, quadCount, definition, effect)
@@ -125,6 +162,7 @@ export class Tr2QuadRenderer extends IRoot
    * Drops a registered effect and the quads accumulated for it.
    *
    * @adapted CE-241: Carbon declares UnregisterEffect (Tr2QuadRenderer.h:33) and never defines or calls it; ours is defined, and Tr2ImpostorManager calls it.
+   * @carbon
    */
 
   UnregisterEffect(key)
@@ -139,6 +177,7 @@ export class Tr2QuadRenderer extends IRoot
    *   one pending list per record. The bytes are copied raw, as Carbon's memcpy;
    *   a number array is packed as float32, so a mixed-width record (float16
    *   tails) is packed by its producer first.
+   * @carbon
    */
 
   AddQuads(effectKey, sprites, count = 1)
@@ -166,6 +205,7 @@ export class Tr2QuadRenderer extends IRoot
    * Returns the largest quadCount among live records.
    *
    * @implemented
+   * @carbon
    */
 
   MergeBuffers()
@@ -207,6 +247,7 @@ export class Tr2QuadRenderer extends IRoot
    * @adapted Carbon stops without a word on a failed upload (cpp:187-191). Here
    *   the first failure is logged with its code: no quad draws after one, and
    *   nothing else reports it.
+   * @carbon
    */
 
   UpdateInstanceBuffer(renderContext)
@@ -237,6 +278,7 @@ export class Tr2QuadRenderer extends IRoot
    * largest quad count seen.
    *
    * @implemented
+   * @carbon
    */
 
   RecreateQuadBuffers(quadCount)
@@ -272,6 +314,7 @@ export class Tr2QuadRenderer extends IRoot
    * buffers, make the declarations.
    *
    * @implemented
+   * @carbon
    */
 
   BeginRendering(renderContext)
@@ -286,6 +329,7 @@ export class Tr2QuadRenderer extends IRoot
    * Carbon DoneRendering (cpp:89-93): the ring region is fenced, the size reset.
    *
    * @implemented
+   * @carbon
    */
 
   DoneRendering(renderContext)
@@ -298,6 +342,7 @@ export class Tr2QuadRenderer extends IRoot
    * Carbon ReleaseResources (cpp:262-271): declarations are recreated on prepare.
    *
    * @implemented
+   * @carbon
    */
 
   ReleaseResources(storage)
@@ -326,6 +371,7 @@ export class Tr2QuadRenderer extends IRoot
    * Carbon OnPrepareResources (cpp:279-289): a declaration per registered effect.
    *
    * @implemented
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -346,6 +392,7 @@ export class Tr2QuadRenderer extends IRoot
    *
    * @adapted Carbon commits a stack batch the accumulator copies; the
    *   accumulator allocates it here.
+   * @carbon
    */
 
   GetBatches(batchType, accumulator)
@@ -375,6 +422,7 @@ export class Tr2QuadRenderer extends IRoot
    * Carbon GetInstanceBufferSize (cpp:324-327).
    *
    * @implemented
+   * @carbon
    */
 
   GetInstanceBufferSize()
@@ -398,6 +446,7 @@ export class Tr2QuadRenderer extends IRoot
    * Carbon GetInstanceDataSize (cpp:333-336).
    *
    * @implemented
+   * @carbon
    */
 
   GetInstanceDataSize()
@@ -423,7 +472,11 @@ export class Tr2QuadRenderer extends IRoot
     return this._effects;
   }
 
-  /** Carbon Tr2QuadRenderer::Instance - the scene-global singleton. */
+  /**
+   * Carbon Tr2QuadRenderer::Instance - the scene-global singleton.
+   *
+   * @carbon
+   */
   static Instance()
   {
     if (!Tr2QuadRenderer._instance)

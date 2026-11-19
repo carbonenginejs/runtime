@@ -10,7 +10,11 @@ import { CjsSchema, type, meta } from "#schema";
 export class GStateBindingCallbackData
 {
 
-  /** gsf_path (std::string) */
+  /**
+   * gsf_path (std::string)
+   *
+   * @carbon
+   */
   gsf_path = "";
 
 }

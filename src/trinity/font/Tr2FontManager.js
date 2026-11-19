@@ -152,6 +152,7 @@ export class Tr2FontManager extends IRoot
    * @adapted the singleton is returned for `CjsTrinity.Initialize` to hold as
    *   `trinity.fontManager`, Carbon's `g_fontManager`.
    * @returns {Tr2FontManager} The font manager.
+   * @carbon
    */
   static initialize()
   {
@@ -166,6 +167,7 @@ export class Tr2FontManager extends IRoot
    *
    * @adapted The existing shutdown caller delegates tick/cache cleanup to public Destruct.
    * @returns {void}
+   * @carbon
    */
 
 
@@ -180,7 +182,11 @@ export class Tr2FontManager extends IRoot
     trinity.fontManager = null;
   }
 
-  /** m_faceMap: font name to face ID. @type {Map<string, number>} */
+  /**
+   * m_faceMap: font name to face ID. @type {Map<string, number>}
+   *
+   * @carbon
+   */
   _faceMap = new Map();
 
   /**
@@ -197,6 +203,7 @@ export class Tr2FontManager extends IRoot
    * entered in the forward map, so it never resolves to a font.
    *
    * @type {string[]}
+   * @carbon
    */
   _reverseFaceMap = [ "dummy" ];
 
@@ -253,6 +260,7 @@ export class Tr2FontManager extends IRoot
    * @adapted face IDs refer to browser font families rather than FreeType faces.
    * @param {string} font Font name: a res path or a CSS family.
    * @returns {number} The face ID.
+   * @carbon
    */
 
   GetFaceID(font)
@@ -348,6 +356,7 @@ export class Tr2FontManager extends IRoot
    *   `null` for Carbon's null `FT_Face`.
    * @param {number} faceID Face ID.
    * @returns {string|null} The family, or null.
+   * @carbon
    */
 
   LookupFace(faceID)
@@ -359,6 +368,7 @@ export class Tr2FontManager extends IRoot
    * Carbon `GetLoadFlag` (Tr2FontManager.h:84-87). @returns {number} The load flag.
    *
    * @implemented
+   * @carbon
    */
 
   GetLoadFlag()
@@ -414,6 +424,7 @@ export class Tr2FontManager extends IRoot
    * @param {number} faceID Face ID.
    * @param {number} charCode Unicode code point.
    * @returns {number} Glyph index, or -1.
+   * @carbon
    */
   LookupGlyphIndex(faceID, charCode)
   {
@@ -481,6 +492,7 @@ export class Tr2FontManager extends IRoot
    * @param {number} width Pixel width.
    * @param {number} height Pixel height.
    * @returns {{ascender: number, descender: number, height: number}} 26.6 metrics.
+   * @carbon
    */
   LookupMetrics(faceID, width, height)
   {
@@ -561,6 +573,7 @@ export class Tr2FontManager extends IRoot
    * @param {number} charCode1 Left glyph index.
    * @param {number} charCode2 Right glyph index.
    * @returns {number} The doubly shifted kerning.
+   * @carbon
    */
   _PyLookupKerningXP(faceID, charCode1, charCode2)
   {
@@ -841,6 +854,7 @@ export class Tr2FontManager extends IRoot
    * @param {number} _simTime Simulation time, unused.
    * @param {*} _cookie Registration cookie, unused.
    * @returns {void}
+   * @carbon
    */
 
   OnTick(_realTime, _simTime, _cookie)
@@ -883,6 +897,7 @@ export class Tr2FontManager extends IRoot
    * weak reference; a dead entry is replaced on the next lookup.
    *
    * @type {Map<string, WeakRef<object>>}
+   * @carbon
    */
   _sbitToTextureMap = new Map();
 
@@ -897,6 +912,7 @@ export class Tr2FontManager extends IRoot
    *   instead of bool plus out pointer.
    * @param {object} sbit The sbit record.
    * @returns {object|null} The glyph's atlas texture, or null.
+   * @carbon
    */
 
   GetAtlasTextureForSbit(sbit)
@@ -941,6 +957,7 @@ export class Tr2FontManager extends IRoot
    *   moment a texture's last user lets go, so an unused texture counts until
    *   the collector reclaims it.
    * @returns {number} Glyphs in use.
+   * @carbon
    */
 
   GetNumGlyphsInUse()
@@ -956,6 +973,7 @@ export class Tr2FontManager extends IRoot
    *
    * @adapted the CPU sbit cache's entries (see TrimGlyphCache).
    * @returns {number} Glyphs cached.
+   * @carbon
    */
 
   GetNumGlyphsCached()
@@ -993,6 +1011,7 @@ export class Tr2FontManager extends IRoot
    *   WeakRefUnregister, and the CPU sbit cache for its cached textures.
    * @param {number} storage `TriStorageFlags` bits.
    * @returns {void}
+   * @carbon
    */
 
   ReleaseResources(storage)
@@ -1013,6 +1032,7 @@ export class Tr2FontManager extends IRoot
    *
    * @notImplemented
    * @throws {Error} Always.
+   * @carbon
    */
 
 
@@ -1030,6 +1050,7 @@ export class Tr2FontManager extends IRoot
    *
    * @notImplemented
    * @throws {Error} Always.
+   * @carbon
    */
 
   _LoadFromDisk(_faceID)
@@ -1045,6 +1066,7 @@ export class Tr2FontManager extends IRoot
    *
    * @notImplemented
    * @throws {Error} Always.
+   * @carbon
    */
 
   GetManager()
@@ -1059,6 +1081,7 @@ export class Tr2FontManager extends IRoot
    *
    * @notImplemented
    * @throws {Error} Always.
+   * @carbon
    */
 
   GetCmCache()
@@ -1074,6 +1097,7 @@ export class Tr2FontManager extends IRoot
    *
    * @notImplemented
    * @throws {Error} Always.
+   * @carbon
    */
 
   GetSbitCache()
@@ -1085,6 +1109,7 @@ export class Tr2FontManager extends IRoot
    * Carbon `OnPrepareResources` (Tr2FontManager.cpp:606-609): nothing to prepare.
    *
    * @implemented
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -1102,6 +1127,7 @@ export class Tr2FontManager extends IRoot
    *
    * @notImplemented
    * @throws {Error} Always.
+   * @carbon
    */
 
   WeakRefNotify(_object)

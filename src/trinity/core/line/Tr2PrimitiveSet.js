@@ -48,6 +48,7 @@ export class Tr2PrimitiveSet extends IRoot
    * Carbon Tr2PrimitiveSet.cpp:170: propagate edited color through the virtual setter.
    *
    * @implemented
+   * @carbon
    */
   OnModified(names)
   {
@@ -111,7 +112,11 @@ export class Tr2PrimitiveSet extends IRoot
   {
   }
 
-  /** Native local-space bound; CleanUp in derived sets deliberately retains it. */
+  /**
+   * Native local-space bound; CleanUp in derived sets deliberately retains it.
+   *
+   * @carbon
+   */
   @type.vec4
   boundingSphere = vec4.create();
 
@@ -120,6 +125,7 @@ export class Tr2PrimitiveSet extends IRoot
    *
    * @adapted the effect is asked `IsGood()` first, which renews what it
    *   holds and skips it while its resource is not good (Tr2Effect.IsGood).
+   * @carbon
    */
 
   GetBatches(accumulator, batchType, perObjectData, _reason)
@@ -134,6 +140,7 @@ export class Tr2PrimitiveSet extends IRoot
    * Native subclasses supply their own geometry.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   GetBatchesImpl(_accumulator, _perObjectData, _effect, _reason)
@@ -144,6 +151,7 @@ export class Tr2PrimitiveSet extends IRoot
    * Native primitive sets participate in transparent sorting (cpp:47).
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -155,6 +163,7 @@ export class Tr2PrimitiveSet extends IRoot
    * Distance from the view to the bounding sphere's surface (cpp:67-75).
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -168,6 +177,7 @@ export class Tr2PrimitiveSet extends IRoot
    * An optional output replaces Carbon's value-returned world sphere (cpp:82).
    *
    * @adapted
+   * @carbon
    */
 
   GetBoundingSphere(out) // alloc: value-returned sphere belongs to the caller.
@@ -181,6 +191,7 @@ export class Tr2PrimitiveSet extends IRoot
    * Native transform reference (header:29).
    *
    * @implemented
+   * @carbon
    */
 
   GetWorldTransform()
@@ -193,6 +204,7 @@ export class Tr2PrimitiveSet extends IRoot
    * GetID/GetPickingBatches implement the native ITr2Pickable contract.
    *
    * @adapted
+   * @carbon
    */
 
   GetID(_areaId)
@@ -204,6 +216,7 @@ export class Tr2PrimitiveSet extends IRoot
    * Both cpp-local native structs contain exactly one WorldMat (cpp:93-114).
    *
    * @adapted
+   * @carbon
    */
 
   GetPerObjectData(accumulator)
@@ -226,6 +239,7 @@ export class Tr2PrimitiveSet extends IRoot
    * renderer's current view; matrix composition reverses Carbon order.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateTransform()
@@ -260,6 +274,7 @@ export class Tr2PrimitiveSet extends IRoot
    * Native bit-mask dispatch through the regular batch gates (cpp:182).
    *
    * @implemented
+   * @carbon
    */
 
   GetPickingBatches(accumulator, pickTypes, perObjectData)
@@ -278,6 +293,7 @@ export class Tr2PrimitiveSet extends IRoot
 
   static scratch = { vec3_0: vec3.create(), vec4_0: vec4.create() };
 
+  /** @carbon */
   static GetBatchesReason = Object.freeze({
     Draw: 0,
     Picking: 1,

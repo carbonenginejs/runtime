@@ -43,13 +43,25 @@ import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
 })
 export class Tr2InstancedMesh extends Tr2Mesh
 {
-  /** Carbon m_vertexDeclaration: combined mesh and instance elements. */
+  /**
+   * Carbon m_vertexDeclaration: combined mesh and instance elements.
+   *
+   * @carbon
+   */
   _vertexDeclaration = Tr2EffectStateManager.Unknown;
 
-  /** Carbon m_instanceDeclaration: provider handle used by the merge. */
+  /**
+   * Carbon m_instanceDeclaration: provider handle used by the merge.
+   *
+   * @carbon
+   */
   _instanceDeclaration = Tr2EffectStateManager.Unknown;
 
-  /** Carbon m_loadedGeometryResource, preferred over an assigned provider. */
+  /**
+   * Carbon m_loadedGeometryResource, preferred over an assigned provider.
+   *
+   * @carbon
+   */
   _loadedGeometryResource = null;
 
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Tr2InstancedMesh_Blue.cpp:39); chooser BoundsMethodChooser (trinity/trinity/Tr2InstancedMesh_Blue.cpp:13). */
@@ -101,6 +113,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * Loads the instance path before base geometry (Tr2InstancedMesh.cpp:57-69).
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -116,6 +129,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * Resource path the instance data is loaded from.
    *
    * @implemented
+   * @carbon
    */
 
   GetInstanceMeshResPath()
@@ -127,6 +141,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * Sets the instance-data resource path; schedules the instanceBuffer rebuild.
    *
    * @adapted
+   * @carbon
    */
 
   SetInstanceMeshResPath(path)
@@ -139,6 +154,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * Index of the instance buffer within the instance geometry resource.
    *
    * @implemented
+   * @carbon
    */
 
   GetInstanceMeshIndex()
@@ -151,6 +167,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * set.
    *
    * @implemented
+   * @carbon
    */
 
   GetInstanceGeometryResource()
@@ -162,6 +179,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * Binds the instance provider and rebuilds declarations (cpp:198-208).
    *
    * @implemented
+   * @carbon
    */
 
   SetInstanceGeometryRes(resource)
@@ -194,6 +212,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * Invalidates both cached declarations (Tr2InstancedMesh.cpp:78-82).
    *
    * @implemented
+   * @carbon
    */
 
   ReleaseResources()
@@ -210,6 +229,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * load later, so it is made when they are ready (RebuildCachedData, cpp:160-164) or at the draw.
    *
    * @implemented
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -222,6 +242,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * Rebuilds the declaration before the base geometry caches (cpp:160-164).
    *
    * @implemented
+   * @carbon
    */
 
   RebuildCachedData(resource)
@@ -235,6 +256,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * declarations (Tr2InstancedMesh.cpp:105-138).
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -274,6 +296,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @param {boolean} [reverseAreas] Reverse each area's authored winding.
    * @returns {boolean} Whether a batch was committed.
    * Carbon declaration: Tr2InstancedMesh::GetBatches (trinity/trinity/Tr2InstancedMesh.h:85).
+   * @carbon
    */
   GetBatches(batches, areas, data, screenSize = Infinity, reverseAreas = false)
   {
@@ -341,6 +364,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * so preparation happens at first use, for loaded and assigned providers.
    *
    * @adapted
+   * @carbon
    */
 
   CreateVertexDeclaration()
@@ -376,6 +400,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * Returns the combined declaration handle (Tr2InstancedMesh.cpp:531-534).
    *
    * @implemented
+   * @carbon
    */
 
   GetVertexDeclaration()
@@ -388,6 +413,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * treated as the origin.
    *
    * @adapted
+   * @carbon
    */
 
   SetBoundingBox(minBounds, maxBounds)
@@ -401,6 +427,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * fixed instance size in world units.
    *
    * @adapted
+   * @carbon
    */
 
   SetDynamicBounds(maxInstanceSize)
@@ -414,6 +441,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * expanded by maxScale multiplied by the mesh geometry's own radius.
    *
    * @adapted
+   * @carbon
    */
 
   SetDynamicScaledBounds(maxScale)
@@ -429,6 +457,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * freshly allocated pair.
    *
    * @adapted
+   * @carbon
    */
 
   GetBounds()
@@ -481,6 +510,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * Overrides Tr2MeshBase - instanced areas share the whole-mesh bounds.
    *
    * @implemented
+   * @carbon
    */
 
   GetAreaBounds(_areaIndex, _boneTransforms)
@@ -492,6 +522,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * Bounding box of a single instance - the mesh's own geometry bounds.
    *
    * @adapted
+   * @carbon
    */
 
   GetInstanceBounds()
@@ -516,6 +547,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * sphere.
    *
    * @adapted
+   * @carbon
    */
 
   GetInstanceBoundsClosestToPoint(point)
@@ -552,6 +584,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -584,6 +617,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @param {number} [_boneCount]
    * @param {{ index: number, weight: number }[]|null} [_morphTargets]
    * @param {number} [_morphTargetsCount]
+   * @carbon
    */
 
   RenderDebugInfo(worldTransform, renderer, _boneTransforms = null, _meshBindingIndices = null, _boneCount = 0, _morphTargets = null, _morphTargetsCount = 0)
@@ -687,6 +721,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
   static _debugMin = vec3.create();
   static _debugMax = vec3.create();
 
+  /** @carbon */
   static BoundsMethod = {
     STATIC: 0,
     DYNAMIC: 1,
@@ -698,6 +733,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
    *
    * @adapted a C++ output reference becomes the return value
    * @returns {string} The description.
+   * @carbon
    */
   GetDescription()
   {

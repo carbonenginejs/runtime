@@ -19,7 +19,11 @@ const emptyMsaa = new Tr2MsaaDesc();
  */
 export class Tr2TextureAL
 {
-  /** Native shared_ptr control block; null represents the uncreated value. */
+  /**
+   * Native shared_ptr control block; null represents the uncreated value.
+   *
+   * @carbon
+   */
   _texture = null;
 
   /** Explicit copy construction replaces C++ implicit value copies. Plain JS assignment aliases. */
@@ -39,6 +43,7 @@ export class Tr2TextureAL
    * @param {number} gpuUsage A `Tr2GpuUsage` bit set.
    * @param {object} renderContext The context to create against.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Create__GpuUsage(desc, gpuUsage, renderContext)
   {
@@ -56,6 +61,7 @@ export class Tr2TextureAL
    * @param {number} gpuUsage A `Tr2GpuUsage` bit set.
    * @param {object} renderContext The context to create against.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Create__MsaaGpuUsage(desc, msaa, gpuUsage, renderContext)
   {
@@ -73,6 +79,7 @@ export class Tr2TextureAL
    * @param {Tr2SubresourceData[]|null} initialData Initial subresource data, indexed `mip + layer * mipCount`.
    * @param {object} renderContext The context to create against.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Create__GpuUsageInitialData(desc, gpuUsage, initialData, renderContext)
   {
@@ -90,6 +97,7 @@ export class Tr2TextureAL
    * @param {number} cpuUsage A `Tr2CpuUsage` bit set.
    * @param {object} renderContext The context to create against.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Create__GpuUsageCpuUsage(desc, gpuUsage, cpuUsage, renderContext)
   {
@@ -108,6 +116,7 @@ export class Tr2TextureAL
    * @param {Tr2SubresourceData[]|null} initialData Initial subresource data, indexed `mip + layer * mipCount`.
    * @param {object} renderContext The context to create against.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Create__GpuUsageCpuUsageInitialData(desc, gpuUsage, cpuUsage, initialData, renderContext)
   {
@@ -131,6 +140,7 @@ export class Tr2TextureAL
    * @param {Tr2SubresourceData[]|null} initialData Initial subresource data, indexed `mip + layer * mipCount`, or null.
    * @param {object} renderContext The context to create against.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Create(desc, msaa, gpuUsage, cpuUsage, initialData, renderContext)
   {
@@ -145,6 +155,7 @@ export class Tr2TextureAL
    * Shared external textures are unsupported by the current JS backends; failure resets this value.
    *
    * @notSupported
+   * @carbon
    */
   OpenShared(_handle, _gpuUsage, _renderContext)
   {
@@ -157,7 +168,6 @@ export class Tr2TextureAL
    * lights VideoPlayer feeds (Carbon averages each frame as it decodes it,
    * VpxDecoder.cpp:255-272). Never blocks.
    *
-   * @cjs
    * @param {{ webgl2: number, webgpu: number }} modes Each backend's Webgl2LightAveraging or
    *   WebgpuLightAveraging value (Tr2PlatformInfo.resolveLightAveraging); a backend reads its own.
    * @param {HTMLVideoElement|null} video The element the texture is filled from.
@@ -174,6 +184,7 @@ export class Tr2TextureAL
    * Reports whether this value references valid backend storage.
    *
    * @implemented
+   * @carbon
    */
   IsValid()
   {
@@ -184,6 +195,7 @@ export class Tr2TextureAL
    * Returns the backend memory class, or managed for an uncreated value.
    *
    * @implemented
+   * @carbon
    */
   GetMemoryClass()
   {
@@ -194,6 +206,7 @@ export class Tr2TextureAL
    * Returns the native description, including its empty-value defaults.
    *
    * @implemented
+   * @carbon
    */
   GetDesc()
   {
@@ -204,6 +217,7 @@ export class Tr2TextureAL
    * Returns the native multisample description.
    *
    * @implemented
+   * @carbon
    */
   GetMsaaDesc()
   {
@@ -214,6 +228,7 @@ export class Tr2TextureAL
    * Returns the native usage flags.
    *
    * @implemented
+   * @carbon
    */
   GetGpuUsage()
   {
@@ -224,6 +239,7 @@ export class Tr2TextureAL
    * Returns the native usage flags.
    *
    * @implemented
+   * @carbon
    */
   GetCpuUsage()
   {
@@ -234,6 +250,7 @@ export class Tr2TextureAL
    * Returns the corresponding native texture dimension.
    *
    * @implemented
+   * @carbon
    */
   GetWidth()
   {
@@ -244,6 +261,7 @@ export class Tr2TextureAL
    * Returns the corresponding native texture dimension.
    *
    * @implemented
+   * @carbon
    */
   GetHeight()
   {
@@ -254,6 +272,7 @@ export class Tr2TextureAL
    * Returns the corresponding native texture dimension.
    *
    * @implemented
+   * @carbon
    */
   GetDepth()
   {
@@ -264,6 +283,7 @@ export class Tr2TextureAL
    * Returns the corresponding native texture dimension.
    *
    * @implemented
+   * @carbon
    */
   GetMipCount()
   {
@@ -274,6 +294,7 @@ export class Tr2TextureAL
    * Returns the corresponding native texture dimension.
    *
    * @implemented
+   * @carbon
    */
   GetTrueMipCount()
   {
@@ -284,6 +305,7 @@ export class Tr2TextureAL
    * Returns the corresponding native texture dimension.
    *
    * @implemented
+   * @carbon
    */
   GetFormat()
   {
@@ -294,6 +316,7 @@ export class Tr2TextureAL
    * Returns the corresponding native texture dimension.
    *
    * @implemented
+   * @carbon
    */
   GetType()
   {
@@ -304,6 +327,7 @@ export class Tr2TextureAL
    * Returns the corresponding native texture dimension.
    *
    * @implemented
+   * @carbon
    */
   GetArraySize()
   {
@@ -314,6 +338,7 @@ export class Tr2TextureAL
    * Returns the byte size of a mip level.
    *
    * @implemented
+   * @carbon
    */
   GetMipSize(mip)
   {
@@ -325,6 +350,7 @@ export class Tr2TextureAL
    *
    * @adapted
    * @renamed operator==
+   * @carbon
    */
   Equals(other)
   {
@@ -335,6 +361,7 @@ export class Tr2TextureAL
    * Creates an independently owned snapshot, retaining native empty-value semantics.
    *
    * @adapted
+   * @carbon
    */
   CreateReadback(region, renderContext)
   {
@@ -346,6 +373,7 @@ export class Tr2TextureAL
    * Forwards the current native mapping signature and preserves the empty-value result.
    *
    * @implemented
+   * @carbon
    */
   MapForReading(region, renderContext)
   {
@@ -356,6 +384,7 @@ export class Tr2TextureAL
    * Forwards UnmapForReading to the implementation, preserving the empty-value result.
    *
    * @implemented
+   * @carbon
    */
   UnmapForReading(renderContext)
   {
@@ -366,6 +395,7 @@ export class Tr2TextureAL
    * Forwards MapForWriting to the implementation, preserving the empty-value result.
    *
    * @implemented
+   * @carbon
    */
   MapForWriting(region, renderContext)
   {
@@ -376,6 +406,7 @@ export class Tr2TextureAL
    * Forwards UnmapForWriting to the implementation, preserving the empty-value result.
    *
    * @implemented
+   * @carbon
    */
   UnmapForWriting(renderContext)
   {
@@ -386,6 +417,7 @@ export class Tr2TextureAL
    * Forwards UpdateSubresource to the implementation, preserving the empty-value result.
    *
    * @implemented
+   * @carbon
    */
   UpdateSubresource(region, source, pitch, slicePitch, renderContext)
   {
@@ -396,6 +428,7 @@ export class Tr2TextureAL
    * Forwards CopySubresourceRegion to the implementation, preserving the empty-value result.
    *
    * @implemented
+   * @carbon
    */
   CopySubresourceRegion(destinationRegion, source, sourceRegion, renderContext)
   {
@@ -408,6 +441,7 @@ export class Tr2TextureAL
    * Forwards Resolve to the implementation, preserving the empty-value result.
    *
    * @implemented
+   * @carbon
    */
   Resolve(destination, renderContext)
   {
@@ -424,6 +458,7 @@ export class Tr2TextureAL
    * Forwards GetSharedHandle to the implementation, preserving the empty-value result.
    *
    * @implemented
+   * @carbon
    */
   GetSharedHandle()
   {
@@ -434,6 +469,7 @@ export class Tr2TextureAL
    * Forwards GetSrvIndexInHeap to the implementation, preserving the empty-value result.
    *
    * @implemented
+   * @carbon
    */
   GetSrvIndexInHeap(colorSpace = 0)
   {
@@ -444,6 +480,7 @@ export class Tr2TextureAL
    * Forwards GetUavIndexInHeap to the implementation, preserving the empty-value result.
    *
    * @implemented
+   * @carbon
    */
   GetUavIndexInHeap(mip)
   {
@@ -454,6 +491,7 @@ export class Tr2TextureAL
    * Generates mips with Carbon’s validity, mip-count and BGR-format gates.
    *
    * @implemented
+   * @carbon
    */
   GenerateMipMaps(renderContext)
   {
@@ -467,6 +505,7 @@ export class Tr2TextureAL
    * Names valid storage; invalid values and absent names retain Carbon’s errors.
    *
    * @implemented
+   * @carbon
    */
   SetName(name)
   {
@@ -479,6 +518,7 @@ export class Tr2TextureAL
    * Returns the backend name for valid storage.
    *
    * @implemented
+   * @carbon
    */
   GetName()
   {
@@ -489,6 +529,7 @@ export class Tr2TextureAL
    * Returns the borrowed backend implementation for backend-only operations.
    *
    * @implemented
+   * @carbon
    */
   TrinityALImpl_GetObject()
   {

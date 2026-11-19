@@ -17,15 +17,27 @@ import { meta } from "#schema";
 @meta.struct.define({ size: 12 })
 export class Tr2TimelineEntry
 {
-  /** Inclusive start of the action interval, in timeline seconds. Carbon leaves it unset. */
+  /**
+   * Inclusive start of the action interval, in timeline seconds. Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @meta.struct.FLOAT32_1(0)
   startTime = 0;
 
-  /** Exclusive end of the action interval, in timeline seconds. Carbon leaves it unset. */
+  /**
+   * Exclusive end of the action interval, in timeline seconds. Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @meta.struct.FLOAT32_1(4)
   endTime = 0;
 
-  /** Track identifier used to enable or disable this action. Carbon leaves it unset. */
+  /**
+   * Track identifier used to enable or disable this action. Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @meta.struct.UINT32_1(8)
   trackID = 0;
 }

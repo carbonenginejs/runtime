@@ -15,6 +15,7 @@ export class IEveDistributionMethod extends IRoot
    * Regenerates the distribution's complete placement data.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   RegeneratePlacementData()
@@ -25,6 +26,7 @@ export class IEveDistributionMethod extends IRoot
    * Returns the number of available placements.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetNumberOfPlacements()
@@ -35,6 +37,7 @@ export class IEveDistributionMethod extends IRoot
    * Returns placement data for the requested entry.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetPlacementData(_index)
@@ -45,6 +48,7 @@ export class IEveDistributionMethod extends IRoot
    * Writes the center of the requested placement data.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetPlacementDataCenter(_index, _out)
@@ -55,6 +59,7 @@ export class IEveDistributionMethod extends IRoot
    * Reports whether the distribution produces dynamic movement.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetHasDynamicMovement()
@@ -65,6 +70,7 @@ export class IEveDistributionMethod extends IRoot
    * Runs the optional synchronous distribution update hook.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateSyncronous(_updateContext)
@@ -75,6 +81,7 @@ export class IEveDistributionMethod extends IRoot
    * Runs the optional asynchronous distribution update hook.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext)
@@ -85,6 +92,7 @@ export class IEveDistributionMethod extends IRoot
    * Accepts an optional controller variable.
    *
    * @adapted
+   * @carbon
    */
 
   SetControllerVariable(_name, _value)

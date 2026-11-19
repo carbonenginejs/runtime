@@ -159,6 +159,7 @@ export class Tr2ScalarExprKey extends IInitialize
    *   (Tr2ScalarExprKeyCurve.cpp:109-116). JavaScript defers compilation until
    *   evaluation and does not report compilation failures during initialization.
    * @returns {boolean} True.
+   * @carbon
    */
 
   Initialize()
@@ -177,6 +178,7 @@ export class Tr2ScalarExprKey extends IInitialize
    *   the changed property is not needed. The values are the same.
    * @param {string} propertyName Modified property name; unused.
    * @returns {boolean} True after evaluation completes.
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -212,6 +214,7 @@ export class Tr2ScalarExprKey extends IInitialize
    *   context supplies zero time and value, as in Carbon.
    * @param {Tr2ScalarExprKey|null} previousKey Previous key, or null for the first key.
    * @returns {void}
+   * @carbon
    */
 
   UpdateValues(previousKey)
@@ -275,6 +278,7 @@ export class Tr2ScalarExprKey extends IInitialize
    * @param {CjsControllerExpressionProgram|null} parser The current program, handed back when the parse fails.
    * @param {string} expression Expression source.
    * @returns {CjsControllerExpressionProgram|null} The compiled program, null for an empty expression, or the passed program when the parse fails.
+   * @carbon
    */
   SetExpression(parser, expression)
   {

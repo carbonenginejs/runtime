@@ -328,7 +328,7 @@ function EmptyShadowResources()
 })
 export class EveSpaceScene
 {
-  /** @cjs Infrastructure lives until explicit teardown, never idle purge. */
+  /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 
 
@@ -346,6 +346,8 @@ export class EveSpaceScene
    * constructor sets PIXEL_SHADER_REPLACEMENT and no effect (h:580-584); the
    * scene's constructor makes LIGHT_COUNT an overlay (cpp:285), and each effect
    * is created the first time its method renders (cpp:1315-1322).
+   *
+   * @carbon
    */
   _visualizerEffects = Array.from({ length: EveVisualizeMethod.VM_COUNT }, () => ({
     effect: null,
@@ -468,6 +470,8 @@ export class EveSpaceScene
   /** m_cameraAttachmentParent (EveEffectRoot2Ptr) - protected Carbon scene
    * entity, default-constructed like Carbon's ctor CreateInstance (cpp:287, no
    * further setup applied). Consumers still optional-chain - deserialization
+   *
+   * @carbon
    * may null it. */
   @type.object.ref("EveEffectRoot2")
   cameraAttachmentParent = new EveEffectRoot2();
@@ -485,7 +489,11 @@ export class EveSpaceScene
     return this._GetCameraAttachments();
   }
 
-  /** m_postProcessDebug (BluePy) - protected Carbon debug payload. */
+  /**
+   * m_postProcessDebug (BluePy) - protected Carbon debug payload.
+   *
+   * @carbon
+   */
   @type.rawStruct("BluePy")
   postProcessDebug = null;
 
@@ -584,6 +592,8 @@ export class EveSpaceScene
    * collecting the renderables' batches. Its draw
    * side (GetBatches, GetShadowBatches, GetPickingBatches, GetPickedObject,
    * ReportUsedScreenSizes) is not ported.
+   *
+   * @carbon
    */
   @type.object.embed("EveInstancedMeshManager")
   instancedMeshManager = new EveInstancedMeshManager();
@@ -710,7 +720,11 @@ export class EveSpaceScene
   @type.object.ref("Tr2ShadowMap")
   cascadedShadowMap = null;
 
-  /** m_reflectionShadowMap (h:406): reflections' own cascaded map, made by EnableShadowsInReflections. */
+  /**
+   * m_reflectionShadowMap (h:406): reflections' own cascaded map, made by EnableShadowsInReflections.
+   *
+   * @carbon
+   */
   _reflectionShadowMap = null;
 
   /**
@@ -787,6 +801,7 @@ export class EveSpaceScene
   // owns ONE frame context, constructed once and re-stamped each Update. The
   // host/driver stamps .device per pass before calling Update; the camera is
   // the Tr2Renderer view statics, as in Carbon.
+  /** @carbon */
   updateContext = new EveUpdateContext();
 
   /**
@@ -810,6 +825,7 @@ export class EveSpaceScene
    *
    * @implemented
    * @returns {object|null} The Tr2GpuParticleSystem, or null.
+   * @carbon
    */
 
   GetGpuParticleSystem()
@@ -824,6 +840,7 @@ export class EveSpaceScene
    *
    * @adapted
    * @param {object|null} ps The Tr2GpuParticleSystem, or null.
+   * @carbon
    */
 
   SetGpuParticleSystem(ps)
@@ -834,28 +851,35 @@ export class EveSpaceScene
   // Carbon m_sceneDefaultPostProcessAttributes (EveSpaceScene.h:640, ctor
   // CreateInstance cpp:296): the scene default's attribute snapshot, refreshed
   // by UpdatePostProcessAttributes each frame.
+  /** @carbon */
   _sceneDefaultPostProcessAttributes = new Tr2PostProcessAttributes();
 
   // Carbon m_combinedPostProcess (EveSpaceScene.h:636): the merged output
   // post-process, lazily constructed on first combine (cpp:367-370).
+  /** @carbon */
   _combinedPostProcess = null;
 
   // Carbon m_currentSunColor / m_currentNebulaIntensity /
   // m_currentReflectionIntensity (EveSpaceScene.h:492-493/650, protected):
   // outputs of the BeginRender lighting-override blend (cpp:1360-1362).
+  /** @carbon */
   currentSunColor = vec4.fromValues(1, 1, 1, 1);
 
+  /** @carbon */
   currentNebulaIntensity = 1;
 
+  /** @carbon */
   currentReflectionIntensity = 1;
 
   // Carbon m_viewLast / m_projectionLast / m_jitterMatrix
   // (EveSpaceScene.h:296-297, protected): the previous frame's camera, which
   // the per-frame vertex block hands to the shader for motion vectors.
+  /** @carbon */
   viewLast = mat4.create();
 
   projectionLast = mat4.create();
 
+  /** @carbon */
   jitterMatrix = mat4.create();
 
   // Carbon m_jitter (EveSpaceScene.h:624) - xy: projection offset, zw: pixel
@@ -869,12 +893,15 @@ export class EveSpaceScene
   // Carbon m_projection (the camera's unjittered projection, which EndRender
   // stores as next frame's projectionLast) and m_jitteredProjection (what the
   // frame draws with), both written by Jitter.
+  /** @carbon */
   projection = mat4.create();
 
+  /** @carbon */
   jitteredProjection = mat4.create();
 
   // Carbon m_upscalingAmount (EveSpaceScene.h:623, =1 by default at cpp:221).
   // Reset by the per-frame pixel fill and raised by an upscaler, if any.
+  /** @carbon */
   upscalingAmount = 1;
 
   /**
@@ -939,6 +966,7 @@ export class EveSpaceScene
    * @adapted
    * @param {Number} realTime
    * @param {Number} simTime
+   * @carbon
    */
 
   Update(realTime, simTime)
@@ -1102,8 +1130,11 @@ export class EveSpaceScene
     return result[0] ? result : null;
   }
 
+  /** @carbon */
   _pickBuffer = new Tr2TextureAL();
+  /** @carbon */
   _pickDepthBuffer = new Tr2TextureAL();
+  /** @carbon */
   _pickingBatches = new TriRenderBatchAccumulator(DefaultKeyGenerator);
 
   /** Explicit native destruction cannot be followed by another picking submission. */
@@ -1154,6 +1185,7 @@ export class EveSpaceScene
    *
    * @implemented
    * @param {number} s TriStorageFlags.
+   * @carbon
    */
 
   ReleaseResources(s)
@@ -1182,6 +1214,7 @@ export class EveSpaceScene
    *
    * @implemented
    * @returns {boolean} False when either cannot be created.
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -1209,6 +1242,7 @@ export class EveSpaceScene
    * shared-index and baked-morph handles are not owned by this scene port.
    *
    * @adapted
+   * @carbon
    */
 
   ClearVariableStore()
@@ -1224,6 +1258,7 @@ export class EveSpaceScene
    *
    * @implemented
    * @returns {import("../../core/lighting/Tr2ShLightingManager.js").Tr2ShLightingManager|null} The scene's SH lighting manager, or null.
+   * @carbon
    */
   GetShLightingManager()
   {
@@ -1238,6 +1273,7 @@ export class EveSpaceScene
    * @implemented
    * @param {import("../../core/lighting/Tr2ShLightingManager.js").Tr2ShLightingManager|null} manager The replacement manager, or null.
    * @returns {void}
+   * @carbon
    */
   SetShLightingManager(manager)
   {
@@ -1265,6 +1301,8 @@ export class EveSpaceScene
   /**
    * Our wrapper selecting one Carbon picking revision. Each request retains
    * its framework so changing the setting cannot reinterpret queued results.
+   *
+   * @carbon
    */
 
   PerformPicking(listener, immediate, x, y, projection, view, viewport, pickTypes = TR2_PICK_TYPE_DEFAULT,
@@ -1288,6 +1326,7 @@ export class EveSpaceScene
    * Pick entry is an explicit unported obligation, not silently skipped.
    *
    * @adapted
+   * @carbon
    */
   PerformPicking__ObjectId(listener, immediate, x, y, projection, view, viewport, pickTypes = TR2_PICK_TYPE_DEFAULT,
     renderContext = Tr2RenderContext_GetMainThreadRenderContext())
@@ -1398,6 +1437,7 @@ export class EveSpaceScene
    *   buffers; here they are gathered once the buffers exist, inside the block
    *   whose finally clears the picking accumulator, so a failed pick cannot
    *   leave them queued for the next one.
+   * @carbon
    */
   PerformPicking__Pointer(listener, immediate, x, y, projection, view, viewport, pickTypes = TR2_PICK_TYPE_DEFAULT,
     renderContext = Tr2RenderContext_GetMainThreadRenderContext())
@@ -1561,6 +1601,7 @@ export class EveSpaceScene
    * records.
    *
    * @adapted
+   * @carbon
    */
 
   SetupTransformsForPicking(fx, fy, projection, view, viewport, renderContext)
@@ -1589,6 +1630,7 @@ export class EveSpaceScene
    * Native one-pixel frustum visibility gather, with the previous frustum restored.
    *
    * @adapted
+   * @carbon
    */
 
   GetPickingObjectsToRender(renderContext)
@@ -1764,6 +1806,7 @@ export class EveSpaceScene
    *
    * @adapted the debug payload is a plain object, null while the
    *   enablePostProcessDebugging setting is off.
+   * @carbon
    */
 
   UpdatePostProcessAttributes()
@@ -1848,6 +1891,7 @@ export class EveSpaceScene
    * post-process, or null while the scene is not displayed.
    *
    * @implemented
+   * @carbon
    */
 
   GetPostProcess()
@@ -1982,6 +2026,7 @@ export class EveSpaceScene
    * @param {Array} objects - scene objects and the camera attachment parent
    * @returns {Number} how many receivers were updated
    * Carbon declaration: EveSpaceScene::UpdateShLighting (trinity/trinity/Eve/EveSpaceScene.h:600).
+   * @carbon
    */
   UpdateShLighting(objects = [])
   {
@@ -2011,10 +2056,16 @@ export class EveSpaceScene
    * EveSpaceScene.h:300). Persistent, not arena-leased: it is rewritten each
    * frame and bound once, and the PS fill reads m_upscalingAmount back out of
    * the same pass.
+   *
+   * @carbon
    */
   _perFrameVS = RawData.create("EveSpaceScenePerFrameVSData");
 
-  /** Carbon m_perFramePS (EveSpaceScene.h:240). */
+  /**
+   * Carbon m_perFramePS (EveSpaceScene.h:240).
+   *
+   * @carbon
+   */
   _perFramePS = RawData.create("EveSpaceScenePerFramePSData");
 
   /** The record PopulatePerFrameVSData fills. */
@@ -2038,6 +2089,7 @@ export class EveSpaceScene
    * @param {object} _depthMap The scene depth; unused by Carbon's body too.
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @returns {void}
+   * @carbon
    */
 
   RunLensflareOcclusionQueries(_depthMap, renderContext)
@@ -2050,6 +2102,7 @@ export class EveSpaceScene
    * Native scene Render entry point is intentionally empty (EveSpaceScene.cpp:2950).
    *
    * @implemented
+   * @carbon
    */
 
   Render(_renderContext)
@@ -2060,6 +2113,7 @@ export class EveSpaceScene
    * Scene debugging requires the pending debug renderer and global flush port.
    *
    * @notImplemented
+   * @carbon
    */
 
   RenderDebugInfo(_renderContext)
@@ -2072,6 +2126,7 @@ export class EveSpaceScene
    * Updates only the notified scene property (EveSpaceScene.cpp:3279-3366).
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(property)
@@ -2139,10 +2194,18 @@ export class EveSpaceScene
   // Effects bind these by name when their materials map, so they exist from
   // construction.
 
-  /** m_envMapHandle: "EveSpaceSceneEnvMap", the reflection (probe or nebula). */
+  /**
+   * m_envMapHandle: "EveSpaceSceneEnvMap", the reflection (probe or nebula).
+   *
+   * @carbon
+   */
   _envMapHandle = Tr2VariableStore.globalStore().RegisterVariableInternal("EveSpaceSceneEnvMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, new Tr2TextureReference());
 
-  /** m_staticEnvMapHandle: "EveSpaceSceneStaticEnvMap", the nebula itself. */
+  /**
+   * m_staticEnvMapHandle: "EveSpaceSceneStaticEnvMap", the nebula itself.
+   *
+   * @carbon
+   */
   _staticEnvMapHandle = Tr2VariableStore.globalStore().RegisterVariableInternal("EveSpaceSceneStaticEnvMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, new Tr2TextureReference());
 
   /** "SSAOMap", registered empty (cpp:256); the driver fills it when SSAO runs. */
@@ -2167,6 +2230,8 @@ export class EveSpaceScene
    * instead of clearing it. Cleared per frame by BlendLightingOverrides
    * (Carbon's BeginRender, cpp:1334). The driver reads it, because our main
    * pass runs there.
+   *
+   * @carbon
    */
   _velocityMapDirty = false;
 
@@ -2240,9 +2305,14 @@ export class EveSpaceScene
     ShadowMapAtlas: new Tr2TextureReference()
   };
 
-  /** m_envMapTextureRes / m_staticEnvMapTextureRes, set by Initialize. */
+  /**
+   * m_envMapTextureRes / m_staticEnvMapTextureRes, set by Initialize.
+   *
+   * @carbon
+   */
   _envMapTextureRes = null;
 
+  /** @carbon */
   _staticEnvMapTextureRes = null;
 
   /**
@@ -2250,6 +2320,7 @@ export class EveSpaceScene
    *
    * @adapted BoneTransforms is already registered at construction, before any object effect can map it.
    * @returns {boolean} True.
+   * @carbon
    */
 
   Initialize()
@@ -2320,6 +2391,7 @@ export class EveSpaceScene
    *
    * @adapted
    * @returns {void}
+   * @carbon
    */
 
   UpdateVariableStore()
@@ -2383,10 +2455,18 @@ export class EveSpaceScene
     };
   }
 
-  /** m_perFrameVSBuffer (EveSpaceScene.h:536), by value: invalid until FillAndSetConstants sizes it (cpp:833). */
+  /**
+   * m_perFrameVSBuffer (EveSpaceScene.h:536), by value: invalid until FillAndSetConstants sizes it (cpp:833).
+   *
+   * @carbon
+   */
   _perFrameVSBuffer = new Tr2ConstantBufferAL();
 
-  /** m_perFramePSBuffer (h:537), by value; filled at cpp:834. */
+  /**
+   * m_perFramePSBuffer (h:537), by value; filled at cpp:834.
+   *
+   * @carbon
+   */
   _perFramePSBuffer = new Tr2ConstantBufferAL();
 
   /**
@@ -2495,6 +2575,7 @@ export class EveSpaceScene
    * @param {Array<object>} objects The objects to add quads from.
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @returns {void}
+   * @carbon
    */
   UpdateQuadRenderer(frustum, objects, renderContext)
   {
@@ -2509,6 +2590,7 @@ export class EveSpaceScene
    * Carbon GetQuadRenderer (cpp:1765-1768): the shared quad renderer.
    *
    * @implemented
+   * @carbon
    */
   GetQuadRenderer()
   {
@@ -2521,6 +2603,7 @@ export class EveSpaceScene
    *
    * @implemented
    * @returns {Array} The camera attachment parent's effect children.
+   * @carbon
    */
   _GetCameraAttachments()
   {
@@ -2546,6 +2629,7 @@ export class EveSpaceScene
    * @param {number} [reason] The render reason.
    * @returns {void}
    * Carbon declaration: EveSpaceScene::RenderRenderables (trinity/trinity/Eve/EveSpaceScene.h:376).
+   * @carbon
    */
   RenderRenderables(renderables, batch, batchType, rm, renderContext, reason = undefined)
   {
@@ -2577,6 +2661,7 @@ export class EveSpaceScene
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @returns {void}
    * Carbon declaration: EveSpaceScene::RenderBatch (trinity/trinity/Eve/EveSpaceScene.h:372).
+   * @carbon
    */
   RenderBatch(batch, rm, renderContext)
   {
@@ -2615,6 +2700,7 @@ export class EveSpaceScene
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @param {Tr2Renderer} renderer The renderer that draws screen quads.
    * @returns {boolean} Whether any background distortion batches were drawn.
+   * @carbon
    */
 
   RenderBackgroundPass(depthMap, distortionMap, velocityMap, renderContext, renderer)
@@ -2708,6 +2794,7 @@ export class EveSpaceScene
    *   reference does not need.
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @returns {void}
+   * @carbon
    */
 
   UpdateImpostors(renderContext)
@@ -2816,6 +2903,7 @@ export class EveSpaceScene
    * Carbon HasReflectionProbe (cpp:4106-4109).
    *
    * @implemented
+   * @carbon
    */
 
   HasReflectionProbe()
@@ -2827,6 +2915,7 @@ export class EveSpaceScene
    * Carbon EnableShadowsInReflections (cpp:4154-4168): a 512 cascaded map for reflections, or none.
    *
    * @implemented
+   * @carbon
    */
   EnableShadowsInReflections(enable)
   {
@@ -2848,6 +2937,7 @@ export class EveSpaceScene
    * Carbon IsShadowsInReflectionsEnabled (cpp:4170-4173).
    *
    * @implemented
+   * @carbon
    */
   IsShadowsInReflectionsEnabled()
   {
@@ -3077,6 +3167,7 @@ export class EveSpaceScene
    * @param {Tr2Renderer} renderer The renderer that draws screen quads.
    * @param {number} reason An EveSpaceScene.BackgroundRenderingReason value.
    * @returns {boolean} Whether any background distortion batches were drawn.
+   * @carbon
    */
 
   RenderBackgroundPassObjects(depthMap, distortionMap, renderContext, renderer, reason)
@@ -3133,7 +3224,11 @@ export class EveSpaceScene
   /** Native celestial visibility scratch, retained between frames. */
   _planetFrustum = new TriFrustum();
 
-  /** Carbon m_secondaryBatches: effect-sorted except order-preserving transparency. */
+  /**
+   * Carbon m_secondaryBatches: effect-sorted except order-preserving transparency.
+   *
+   * @carbon
+   */
   _secondaryBatches = new Map([
     [ TriBatchType.TRIBATCHTYPE_OPAQUE, new TriRenderBatchAccumulator(EffectKeyGenerator) ],
     [ TriBatchType.TRIBATCHTYPE_DECAL, new TriRenderBatchAccumulator(EffectKeyGenerator) ],
@@ -3147,6 +3242,7 @@ export class EveSpaceScene
    * Scales view translation only (EveSpaceScene.cpp:3908-3915).
    *
    * @adapted the output is caller-owned instead of returned by value.
+   * @carbon
    */
 
   CreatePlanetViewMatrix(original, out)
@@ -3163,6 +3259,7 @@ export class EveSpaceScene
    * (cpp:3828-3841).
    *
    * @implemented
+   * @carbon
    */
 
   UpdatePlanets(updateContext)
@@ -3188,6 +3285,7 @@ export class EveSpaceScene
    * (cpp:856-876,956-981). Adapted: no parallel tasks; the context carries the pool.
    *
    * @adapted
+   * @carbon
    */
 
   GetAllBatchesFromRenderables(renderables, transparent, includeDistortions, batches, context, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
@@ -3209,6 +3307,7 @@ export class EveSpaceScene
    * Stable front-to-back sort, visited backwards, as cpp:838-852.
    *
    * @implemented
+   * @carbon
    */
 
   PrepareTransparentBatch(transparent, batches, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
@@ -3226,6 +3325,7 @@ export class EveSpaceScene
    * Finalizes every accumulator in the native BatchMap (cpp:2974-2982).
    *
    * @implemented
+   * @carbon
    */
 
   FinalizeBatches(batches)
@@ -3237,6 +3337,7 @@ export class EveSpaceScene
    * Clears every accumulator in the native BatchMap (cpp:2960-2966).
    *
    * @implemented
+   * @carbon
    */
 
   ClearBatches(batches)
@@ -3249,6 +3350,7 @@ export class EveSpaceScene
    * through the current visualizer as RenderBatch does.
    *
    * @implemented
+   * @carbon
    */
 
   RenderOpaqueBatches(batches, context)
@@ -3280,6 +3382,7 @@ export class EveSpaceScene
    * additive batches, through the current visualizer as RenderBatch does.
    *
    * @implemented
+   * @carbon
    */
 
   RenderTransparentBatches(batches, context)
@@ -3312,6 +3415,7 @@ export class EveSpaceScene
    * @adapted renderer globals are the supplied context; try/finally implements
    *   native scope guards. The background caller queries occlusion before clearing
    *   this pass's depth. Per-frame constants are refilled for both camera spaces.
+   * @carbon
    */
 
   RenderPlanets(context)
@@ -3391,7 +3495,11 @@ export class EveSpaceScene
     CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "%s", `EveSpaceScene: ${what} is not ported yet; it is not drawn.`);
   }
 
-  /** Carbon EveSpaceScene::BackgroundRenderingReason (EveSpaceScene.h:613-616). */
+  /**
+   * Carbon EveSpaceScene::BackgroundRenderingReason (EveSpaceScene.h:613-616).
+   *
+   * @carbon
+   */
   static BackgroundRenderingReason = BackgroundRenderingReason;
 
   /**
@@ -3417,6 +3525,7 @@ export class EveSpaceScene
    * @param {string} techniqueName The depth technique ("Depth" from the driver).
    * @param {object} batchMap The frame's batch map.
    * @returns {void}
+   * @carbon
    */
 
   RenderDepthPass(depthMap, normalMap, customStencil, renderContext, techniqueName, batchMap)
@@ -3535,10 +3644,18 @@ export class EveSpaceScene
   /** Carbon's two nearest significant planet shadow spheres (cpp:2350-2354). */
   _planetShadowSpheres = [ vec4.create(), vec4.create() ];
 
-  /** m_planetPerObjData (EveSpaceScene.h:336-340), two packed float4 spheres. */
+  /**
+   * m_planetPerObjData (EveSpaceScene.h:336-340), two packed float4 spheres.
+   *
+   * @carbon
+   */
   _planetPerObjData = RawData.create("EvePlanetPerObjData");
 
-  /** m_planetPerObjBuffer, constructed in EveSpaceScene.cpp:283. */
+  /**
+   * m_planetPerObjBuffer, constructed in EveSpaceScene.cpp:283.
+   *
+   * @carbon
+   */
   _planetPerObjBuffer = new Tr2ShaderBuffer();
 
   /**
@@ -3549,6 +3666,7 @@ export class EveSpaceScene
    *
    * @implemented
    * @param {Tr2RenderContext} renderContext The shadow pass context.
+   * @carbon
    */
   SetupPlanetsAsShadowCaster__RenderContext(renderContext)
   {
@@ -3565,6 +3683,7 @@ export class EveSpaceScene
    * (cpp:3930-3980). Adapted: caller-owned vec4 values represent native spheres.
    *
    * @adapted
+   * @carbon
    */
   SetupPlanetsAsShadowCaster__Planets(planets, maxPlanets)
   {
@@ -3616,6 +3735,7 @@ export class EveSpaceScene
    * @param {object|null} depthMap The scene depth, or null.
    * @param {object} renderContext The frame's context.
    * @returns {boolean} Whether any distortion batch was drawn.
+   * @carbon
    */
 
   RenderDistortionBatches(batches, distortionMap, depthMap, renderContext)
@@ -3645,19 +3765,29 @@ export class EveSpaceScene
     return true;
   }
 
-  /** m_enableShadows: C++-only, set in the constructor and never cleared (EveSpaceScene.cpp:180). */
+  /**
+   * m_enableShadows: C++-only, set in the constructor and never cleared (EveSpaceScene.cpp:180).
+   *
+   * @carbon
+   */
   _enableShadows = true;
 
   /**
    * m_shadowBatches: one accumulator per cascade split (cpp:245-250). Carbon
    * gives each its own pool allocator; ours draw from the context's.
+   *
+   * @carbon
    */
   _shadowBatches = Array.from({ length: CjsPerFrameLayouts.SHADOW_FRUSTUM_COUNT }, () => new TriRenderBatchAccumulator(EffectKeyGenerator));
 
   /** The shadow pass's per-frame vertex block, of which only ViewProjectionMat is set (cpp:764-765). */
   _shadowPerFrameVS = RawData.create("EveSpaceScenePerFrameVSData");
 
-  /** m_shadowPerFrameVSBuffer (h:538), by value; filled at cpp:778 and cpp:2429. */
+  /**
+   * m_shadowPerFrameVSBuffer (h:538), by value; filled at cpp:778 and cpp:2429.
+   *
+   * @carbon
+   */
   _shadowPerFrameVSBuffer = new Tr2ConstantBufferAL();
 
   /**
@@ -3679,6 +3809,7 @@ export class EveSpaceScene
    * @returns {object} ShadowResources: `shadowMap`, `cascadedShadowDepth`,
    *   `pointLightShadowMap`, `pointLightShadowDepth`, each a GpuResourceHandle,
    *   empty when absent.
+   * @carbon
    */
 
   RenderShadows(depthMap, normalMap, gpuResourcePool, renderContext, renderer)
@@ -3735,6 +3866,7 @@ export class EveSpaceScene
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @param {object} renderer The renderer owning the blitter.
    * @returns {object} ShadowResources, as RenderShadows.
+   * @carbon
    */
 
   SetupCascadedShadows(renderReason, shadowMap, viewFrustum, depthMap, gpuResourcePool, renderContext, renderer)
@@ -3911,6 +4043,7 @@ export class EveSpaceScene
    *   defaults it replaces would be per-frame garbage.
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @returns {void}
+   * @carbon
    */
 
   RenderVolumetricShadowMap(renderContext)
@@ -3950,6 +4083,7 @@ export class EveSpaceScene
    *   `{ shadowFrustum, lightViewProj, aabbMax, shadowMapSize }`.
    * @param {Array<IEveShadowCaster>} shadowCasters The registry's shadow casters.
    * @returns {void}
+   * @carbon
    */
 
   RenderIntoCloudShadowMap(renderContext, cloudShadowInformation, shadowCasters)
@@ -4069,6 +4203,7 @@ export class EveSpaceScene
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @param {object} shadowMap The light shadow atlas.
    * @returns {boolean} True, as Carbon's.
+   * @carbon
    */
 
   PrepareShadowMapForLights(renderContext, shadowMap)
@@ -4109,6 +4244,7 @@ export class EveSpaceScene
    * @param {object} shadowMap The light shadow atlas.
    * @returns {void}
    * Carbon declaration: EveSpaceScene::RenderShadowMapForSpotLight (trinity/trinity/Eve/EveSpaceScene.h:660).
+   * @carbon
    */
   RenderShadowMapForSpotLight(renderContext, shadowCasters, shadowMapScale, shadowMapOffsetX, shadowMapOffsetY, lightPosition, view, projection, shadowMap)
   {
@@ -4217,6 +4353,7 @@ export class EveSpaceScene
    * @param {object} lightData The light's record.
    * @param {object} shadowMap The light shadow atlas.
    * @returns {void}
+   * @carbon
    */
 
   RenderShadowMapForLight(renderContext, shadowCasters, lightData, shadowMap)
@@ -4270,6 +4407,7 @@ export class EveSpaceScene
    * @implemented
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @returns {void}
+   * @carbon
    */
 
   FinishRenderingShadowMapForLights(renderContext)
@@ -4294,6 +4432,7 @@ export class EveSpaceScene
    * @param {object} lightData The light's record.
    * @param {{projection: mat4, view: mat4}} out Receives the matrices.
    * @returns {{projection: mat4, view: mat4}} out
+   * @carbon
    */
 
   GetLightMatrices(lightData, out)
@@ -4326,6 +4465,7 @@ export class EveSpaceScene
    *
    * @adapted context transforms replace the renderer's pending view statics;
    *   returned pool handles require explicit release by the caller.
+   * @carbon
    */
 
   RenderVolumetrics(depthMap, gpuResourcePool, renderContext)
@@ -4366,6 +4506,7 @@ export class EveSpaceScene
    * @implemented
    * @param {Tr2RenderContext} renderContext The context to bind on.
    * @returns {void}
+   * @carbon
    */
 
   PopulateAndApplyPerFrameData(renderContext)
@@ -4390,6 +4531,7 @@ export class EveSpaceScene
    * @implemented
    * @param {Tr2RenderContext} renderContext The context to bind on.
    * @returns {void}
+   * @carbon
    */
 
   ApplyPerFrameData(renderContext)
@@ -4442,6 +4584,7 @@ export class EveSpaceScene
    *   or a local one as the shadow pass uses, cpp:760-769)
    * @param {Object} renderContext - the frame's Tr2RenderContext
    * @returns {Object} data
+   * @carbon
    */
 
   PopulatePerFrameVSData(data, renderContext)
@@ -4570,6 +4713,7 @@ export class EveSpaceScene
    * @param {Object} data - the per-frame PS record to fill (Carbon m_perFramePS)
    * @param {Object} renderContext - the frame's Tr2RenderContext
    * @returns {Object} data
+   * @carbon
    */
 
   PopulatePerFramePSData(data, renderContext)
@@ -4595,6 +4739,7 @@ export class EveSpaceScene
    * @param {Tr2ShadowMap|null} shadowMap - null disables cascade packing
    * @param {Object} renderContext - the frame's Tr2RenderContext
    * @returns {Object} data
+   * @carbon
    */
   PopulatePerFramePSData__ShadowMap(data, shadowMap, renderContext)
   {
@@ -4791,6 +4936,7 @@ export class EveSpaceScene
    * @param {object|null} value The inserted or removed item.
    * @param {Array} list The list that changed.
    * Carbon declaration: EveSpaceScene::OnListModified (trinity/trinity/Eve/EveSpaceScene.h:168).
+   * @carbon
    */
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
@@ -4882,6 +5028,7 @@ export class EveSpaceScene
    * points at this registry - strictly more hygienic than Carbon; kept.
    *
    * @implemented
+   * @carbon
    */
 
   ClearComponentRegistry()
@@ -4910,12 +5057,17 @@ export class EveSpaceScene
     return this.Update(time, time);
   }
 
+  /** @carbon */
   static EveVisualizeMethod = EveVisualizeMethod;
 
   /** EveSpaceScene::VisualizerEffect::VisualizerType (h:573-578). */
   static VisualizerType = VisualizerType;
 
-  /** Carbon EveSpaceScene::PerThreadAccumulator (public, h:194-200). */
+  /**
+   * Carbon EveSpaceScene::PerThreadAccumulator (public, h:194-200).
+   *
+   * @carbon
+   */
   static PerThreadAccumulator = EveSpaceScenePerThreadAccumulator;
 
   /** g_eveSpaceSceneGammaBrightness (TRI_REGISTER_SETTING "eveSpaceSceneGammaBrightness",

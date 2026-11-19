@@ -41,6 +41,7 @@ export class Tr2VariableStore
   /**
    * Native parent pointer backing the live parentStore property; not persisted.
    * @type {Tr2VariableStore|null}
+   * @carbon
    */
   parentVariableStore = null;
 
@@ -92,6 +93,7 @@ export class Tr2VariableStore
    *
    * @implemented
    * @returns {Tr2VariableStore|null} Current parent.
+   * @carbon
    */
 
   GetParentVariableStore()
@@ -107,6 +109,7 @@ export class Tr2VariableStore
    *   assertion remains a held gap; this method does not validate the graph.
    * @param {Tr2VariableStore|null} variableStore Next store searched.
    * @returns {void}
+   * @carbon
    */
 
   SetParentVariableStore(variableStore)
@@ -136,6 +139,7 @@ export class Tr2VariableStore
    * @param {number} contentType TriVariableContentType of the value.
    * @param {*} value Value to store.
    * @returns {TriVariable|null} Registered variable, or null on a type conflict.
+   * @carbon
    */
 
   RegisterVariableInternal(name, contentType, value)
@@ -157,6 +161,7 @@ export class Tr2VariableStore
    * @param {string} name Local variable name.
    * @param {Tr2TextureAL} texture Texture to publish.
    * @returns {TriVariable|null} Registered variable, or null on a type conflict.
+   * @carbon
    */
 
   RegisterVariable__TextureAL(name, texture)
@@ -324,6 +329,7 @@ export class Tr2VariableStore
    * @param {string} name Local key.
    * @param {number} contentType Native TriVariableContentType.
    * @returns {TriVariable|null} Reused or created variable, or type conflict.
+   * @carbon
    */
 
   RegisterVariableType(name, contentType)
@@ -388,7 +394,8 @@ export class Tr2VariableStore
    * rest of the suite has registered, and so a host can reset between scenes.
    * Nothing in a frame should call it.
    *
-   * @cjs Forwards to `trinity.variableStore`, which holds the root.
+   * Forwards to `trinity.variableStore`, which holds the root.
+   *
    * @param {Tr2VariableStore} [store] The new root; a fresh store when omitted.
    * @returns {Tr2VariableStore} The store now acting as the root.
    */

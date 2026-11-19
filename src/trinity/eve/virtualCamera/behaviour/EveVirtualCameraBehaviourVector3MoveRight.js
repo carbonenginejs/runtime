@@ -32,6 +32,7 @@ export class EveVirtualCameraBehaviourVector3MoveRight extends EveVirtualCameraB
    * Returns the camera's right direction scaled by the current distance.
    *
    * @adapted
+   * @carbon
    */
 
   Update(camera, _current, _deltaTime, localElapsedTime, _anchorPosition, anchorRadius, _anchorForwardDirection, out)

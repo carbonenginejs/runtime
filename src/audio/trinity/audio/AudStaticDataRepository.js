@@ -25,12 +25,16 @@ const INVALID_UNIQUE_ID = 0;
 export class AudStaticDataRepository extends IRoot
 {
 
+  /** @carbon */
   _events = new Map();
 
+  /** @carbon */
   _soundBanks = new Map();
 
+  /** @carbon */
   _sources = new Map();
 
+  /** @carbon */
   _initialized = false;
 
   /**
@@ -92,6 +96,7 @@ export class AudStaticDataRepository extends IRoot
    *
    * @implemented
    * @returns {boolean} Whether initialization completed.
+   * @carbon
    */
 
   IsInitialized()
@@ -107,6 +112,7 @@ export class AudStaticDataRepository extends IRoot
    * Carbon GetData<DataType> (h:68-78): the named record, or null.
    *
    * @adapted
+   * @carbon
    */
 
   _GetData(map, name)
@@ -119,6 +125,7 @@ export class AudStaticDataRepository extends IRoot
    *  named record, or the default when the record is absent.
    *
    * @adapted
+   * @carbon
    */
 
   _GetAttribute(map, name, attribute, defaultValue)
@@ -133,6 +140,7 @@ export class AudStaticDataRepository extends IRoot
    * @implemented
    * @param {string} eventName Event name.
    * @returns {number} Event ID or zero.
+   * @carbon
    */
 
   GetEventID(eventName)
@@ -147,6 +155,7 @@ export class AudStaticDataRepository extends IRoot
    *   narrowing of the radius and result (audio/src/AudStaticDataRepository.cpp:106-116).
    * @param {string} eventName Event name.
    * @returns {number} Squared attenuation radius.
+   * @carbon
    */
 
   GetEventRadiusSq(eventName)
@@ -165,6 +174,7 @@ export class AudStaticDataRepository extends IRoot
    * @implemented
    * @param {string} eventName Event name.
    * @returns {boolean} Whether the event loops.
+   * @carbon
    */
 
   EventIsLoop(eventName)
@@ -178,6 +188,7 @@ export class AudStaticDataRepository extends IRoot
    * @implemented
    * @param {string} eventName Event name.
    * @returns {boolean} Whether the event is 2D.
+   * @carbon
    */
 
   EventIs2D(eventName)
@@ -191,6 +202,7 @@ export class AudStaticDataRepository extends IRoot
    * @implemented
    * @param {string} eventName Event name.
    * @returns {boolean} Whether the event is vital.
+   * @carbon
    */
 
   EventIsVital(eventName)
@@ -205,6 +217,7 @@ export class AudStaticDataRepository extends IRoot
    * @param {string} eventPotentiallyStopped Event whose stop list is queried.
    * @param {string} eventPotentiallyStopping Potential stopping event.
    * @returns {boolean} Whether the second event stops the first; false if the first is unknown.
+   * @carbon
    */
 
   EventIsStopped(eventPotentiallyStopped, eventPotentiallyStopping)
@@ -219,6 +232,7 @@ export class AudStaticDataRepository extends IRoot
    * @implemented
    * @param {number} sourceID WEM source ID.
    * @returns {boolean} Whether the source is essential.
+   * @carbon
    */
 
   SourceIsEssential(sourceID)
@@ -232,6 +246,7 @@ export class AudStaticDataRepository extends IRoot
    * @implemented
    * @param {string} soundBankName Sound-bank name.
    * @returns {boolean} Whether the bank is essential.
+   * @carbon
    */
 
   SoundBankIsEssential(soundBankName)
@@ -246,6 +261,7 @@ export class AudStaticDataRepository extends IRoot
    * @implemented
    * @param {string} eventName Event name.
    * @returns {ReadonlyArray<string>} Required sound-bank names.
+   * @carbon
    */
 
   SoundBanksRequiredForEvent(eventName)

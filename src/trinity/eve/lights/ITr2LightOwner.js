@@ -17,6 +17,7 @@ export class ITr2LightOwner extends IRoot
    * @abstract
    * @param {object} _lightManager The Tr2LightManager collecting lights.
    * @returns {void}
+   * @carbon
    */
   GetLights(_lightManager)
   {
@@ -28,6 +29,7 @@ export class ITr2LightOwner extends IRoot
    * @adapted
    * @param {object} _light The Tr2Light.
    * @returns {void}
+   * @carbon
    */
   AddLight(_light)
   {
@@ -38,6 +40,7 @@ export class ITr2LightOwner extends IRoot
    *
    * @adapted
    * @returns {void}
+   * @carbon
    */
   ClearLights()
   {

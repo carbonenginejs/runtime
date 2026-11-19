@@ -51,12 +51,17 @@ export class Tr2ActionSetAttenuationScaling extends ITr2ControllerAction
     return this.GetScalingFactor();
   }
 
-  /** m_controller: non-owning controller pointer established by Link. */
+  /**
+   * m_controller: non-owning controller pointer established by Link.
+   *
+   * @carbon
+   */
   _controller = null;
 
   /**
    * @implemented
    * @param {ITr2ActionController} controller Controller supplying the multiplier.
+   * @carbon
    */
 
   Link(controller)
@@ -68,6 +73,7 @@ export class Tr2ActionSetAttenuationScaling extends ITr2ControllerAction
    * Releases the linked controller pointer.
    *
    * @implemented
+   * @carbon
    */
 
   Unlink()
@@ -82,6 +88,7 @@ export class Tr2ActionSetAttenuationScaling extends ITr2ControllerAction
    *
    * @implemented
    * @param {ITr2ActionController} controller The invoking controller.
+   * @carbon
    */
 
   Start(controller)
@@ -109,6 +116,7 @@ export class Tr2ActionSetAttenuationScaling extends ITr2ControllerAction
    * @adapted the controller's undefined value represents native optional absence.
    *   Native zero means no multiplier; negative and nonfinite values are not clamped.
    * @returns {number} The attenuation scaling factor.
+   * @carbon
    */
 
   GetScalingFactor()

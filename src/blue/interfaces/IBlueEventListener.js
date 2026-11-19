@@ -18,6 +18,7 @@ export class IBlueEventListener extends IRoot
    * @abstract
    * @param {string} _eventName The event name; JavaScript strings retain the native wide-string content.
    * @returns {void}
+   * @carbon
    */
   HandleEvent(_eventName)
   {

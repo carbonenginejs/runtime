@@ -38,6 +38,7 @@ export class Tr2ActionSetAudioEmitterPrefix extends ITr2ControllerAction
    *
    * @implemented
    * @param {ITr2ActionController} controller The invoking controller.
+   * @carbon
    */
 
   Start(controller)

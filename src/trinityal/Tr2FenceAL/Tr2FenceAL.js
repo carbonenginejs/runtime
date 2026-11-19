@@ -48,7 +48,11 @@ const nullFence = {
  */
 export class Tr2FenceAL
 {
-  /** m_fence: the shared implementation record; `nullFence` until created. */
+  /**
+   * m_fence: the shared implementation record; `nullFence` until created.
+   *
+   * @carbon
+   */
   _fence = nullFence;
 
   /**
@@ -78,6 +82,7 @@ export class Tr2FenceAL
    *   because JavaScript has no shared_ptr; existing copies keep it alive.
    * @param {object} renderContext The primary context to create against.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Create(renderContext)
   {
@@ -96,6 +101,7 @@ export class Tr2FenceAL
    * @implemented
    * @param {object} renderContext The context recording.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   PutFence(renderContext)
   {
@@ -108,6 +114,7 @@ export class Tr2FenceAL
    * @adapted Carbon's `bool& isReached` output becomes the returned `isReached`.
    * @param {object} renderContext The context whose stream is asked.
    * @returns {{result: number, isReached: boolean}} The answer.
+   * @carbon
    */
   IsReached(renderContext)
   {
@@ -120,6 +127,7 @@ export class Tr2FenceAL
    * @implemented
    * @param {object} renderContext The context whose stream is waited on.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Wait(renderContext)
   {
@@ -131,6 +139,7 @@ export class Tr2FenceAL
    *
    * @implemented
    * @returns {boolean} True once created.
+   * @carbon
    */
   IsValid()
   {
@@ -144,6 +153,7 @@ export class Tr2FenceAL
    * @renamed operator==
    * @param {Tr2FenceAL} other The value to compare.
    * @returns {boolean} Whether both share one implementation.
+   * @carbon
    */
   Equals(other)
   {
@@ -155,6 +165,7 @@ export class Tr2FenceAL
    *
    * @implemented
    * @returns {number} A `Tr2ALMemoryType` value.
+   * @carbon
    */
   GetMemoryClass()
   {
@@ -168,6 +179,7 @@ export class Tr2FenceAL
    * @implemented
    * @param {string} name The name.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   SetName(name)
   {

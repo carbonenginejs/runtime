@@ -128,7 +128,7 @@ function CheckEffect(effect)
 })
 export class Tr2GpuParticleSystem
 {
-  /** @cjs Infrastructure lives until explicit teardown, never idle purge. */
+  /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 
 
@@ -219,34 +219,74 @@ export class Tr2GpuParticleSystem
   /** The passes standing in for compute; see `_GetNoCompute`. */
   _noCompute = null;
 
-  /** m_particleData: per-particle data (ParticleData). */
+  /**
+   * m_particleData: per-particle data (ParticleData).
+   *
+   * @carbon
+   */
   _particleData = null;
 
-  /** m_deadList: indices of dead particles, re-populated during Update and Clear. */
+  /**
+   * m_deadList: indices of dead particles, re-populated during Update and Clear.
+   *
+   * @carbon
+   */
   _deadList = null;
 
-  /** m_visibleList: indices of visible (and alive) particles. */
+  /**
+   * m_visibleList: indices of visible (and alive) particles.
+   *
+   * @carbon
+   */
   _visibleList = null;
 
-  /** m_drawParameters: DrawInstancedIndirect arguments. */
+  /**
+   * m_drawParameters: DrawInstancedIndirect arguments.
+   *
+   * @carbon
+   */
   _drawParameters = null;
 
-  /** m_sortParameters: the sort dispatch's indirect arguments. */
+  /**
+   * m_sortParameters: the sort dispatch's indirect arguments.
+   *
+   * @carbon
+   */
   _sortParameters = null;
 
-  /** m_emitterParamsBuffer: persistent emitter data (EmitterParamsGpu). */
+  /**
+   * m_emitterParamsBuffer: persistent emitter data (EmitterParamsGpu).
+   *
+   * @carbon
+   */
   _emitterParamsBuffer = null;
 
-  /** m_counters: the dead and visible counts. */
+  /**
+   * m_counters: the dead and visible counts.
+   *
+   * @carbon
+   */
   _counters = null;
 
-  /** m_emitterParamsIndex: params id to `{ index, hash, lifetime }`. */
+  /**
+   * m_emitterParamsIndex: params id to `{ index, hash, lifetime }`.
+   *
+   * @carbon
+   */
   _emitterParamsIndex = new Map();
 
-  /** m_expiredEmitters: free slots in m_emitterParams. */
+  /**
+   * m_expiredEmitters: free slots in m_emitterParams.
+   *
+   * @carbon
+   */
   _expiredEmitters = [];
 
-  /** m_emitterParams: the CPU mirror of the params buffer, EMITTER_PARAMS_GPU_SIZE bytes per entry. */
+  /**
+   * m_emitterParams: the CPU mirror of the params buffer, EMITTER_PARAMS_GPU_SIZE bytes per entry.
+   *
+   * @carbon
+   */
   _emitterParams = new Uint8Array(64 * EMITTER_PARAMS_GPU_SIZE);
 
   /** How many entries of `_emitterParams` are in use (m_emitterParams.size()). */
@@ -256,6 +296,8 @@ export class Tr2GpuParticleSystem
    * m_emitRequests: the frame's emit requests. Records are kept and reused
    * (Tr2AddSafeGrowableBuffer grows and is cleared, not freed); only the first
    * `_emitRequestCount` are live.
+   *
+   * @carbon
    */
   _emitRequests = [];
 
@@ -266,31 +308,65 @@ export class Tr2GpuParticleSystem
    * m_emitCB (Tr2GpuParticleSystem.h:241), held by value and created with the
    * system; invalid until FillAndSetConstants creates it at the size it needs
    * (Tr2RenderUtils.cpp:106-110, called at Tr2GpuParticleSystem.cpp:589).
+   *
+   * @carbon
    */
   _emitCB = new Tr2ConstantBufferAL();
 
-  /** m_updateCB (h:243), by value; filled at cpp:403 and cpp:451. */
+  /**
+   * m_updateCB (h:243), by value; filled at cpp:403 and cpp:451.
+   *
+   * @carbon
+   */
   _updateCB = new Tr2ConstantBufferAL();
 
-  /** m_sortCB (h:245), by value; filled at cpp:671. */
+  /**
+   * m_sortCB (h:245), by value; filled at cpp:671.
+   *
+   * @carbon
+   */
   _sortCB = new Tr2ConstantBufferAL();
 
-  /** m_liveTime: time until the last particle in the system dies. */
+  /**
+   * m_liveTime: time until the last particle in the system dies.
+   *
+   * @carbon
+   */
   _liveTime = 0;
 
-  /** m_turbulenceOffset: turbulence origin offset in world space, from origin shifts. */
+  /**
+   * m_turbulenceOffset: turbulence origin offset in world space, from origin shifts.
+   *
+   * @carbon
+   */
   _turbulenceOffset = vec3.create();
 
-  /** m_turbulenceAnimation: turbulence animation in local turbulence space. */
+  /**
+   * m_turbulenceAnimation: turbulence animation in local turbulence space.
+   *
+   * @carbon
+   */
   _turbulenceAnimation = vec3.create();
 
-  /** m_clearRequested */
+  /**
+   * m_clearRequested
+   *
+   * @carbon
+   */
   _clearRequested = true;
 
-  /** m_previousTime (Be::Time, Blue 100ns ticks); -1 until the first Update. */
+  /**
+   * m_previousTime (Be::Time, Blue 100ns ticks); -1 until the first Update.
+   *
+   * @carbon
+   */
   _previousTime = -1;
 
-  /** m_variableStore: the local store the effects read the buffers from. */
+  /**
+   * m_variableStore: the local store the effects read the buffers from.
+   *
+   * @carbon
+   */
   _variableStore = new Tr2VariableStore();
 
   /** The emit constants: prefix plus EMITS_PER_DISPATCH emitters. */
@@ -313,6 +389,8 @@ export class Tr2GpuParticleSystem
    * parity audit counts only methods, so the audit's
    * "omitted Tr2GpuParticleSystem.EmitterParamsGpu" is baselined: the member is
    * this type, and its constructor is `write`.
+   *
+   * @carbon
    */
   static EmitterParamsGpu = Tr2GpuParticleSystemEmitterParamsGpu;
 
@@ -371,6 +449,7 @@ export class Tr2GpuParticleSystem
    * Carbon InitializeBuffers (cpp:125-134): the GPU buffer objects, created empty.
    *
    * @implemented
+   * @carbon
    */
 
   InitializeBuffers()
@@ -389,6 +468,7 @@ export class Tr2GpuParticleSystem
    * effects bind them under.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterVariables()
@@ -409,6 +489,7 @@ export class Tr2GpuParticleSystem
    *
    * @implemented
    * @returns {boolean} True.
+   * @carbon
    */
 
   Initialize()
@@ -429,6 +510,7 @@ export class Tr2GpuParticleSystem
    *
    * @implemented
    * @param {number} maxParticles The capacity.
+   * @carbon
    */
 
   SetMaxParticles(maxParticles)
@@ -444,6 +526,7 @@ export class Tr2GpuParticleSystem
    *
    * @implemented
    * @param {number} storage The TriStorage mask being released.
+   * @carbon
    */
 
   ReleaseResources(storage)
@@ -461,6 +544,7 @@ export class Tr2GpuParticleSystem
    *
    * @implemented
    * @returns {boolean} True.
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -524,6 +608,7 @@ export class Tr2GpuParticleSystem
    * @implemented
    * @param {string} propertyName The Blue name that changed.
    * @returns {boolean} True.
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -541,6 +626,7 @@ export class Tr2GpuParticleSystem
    *
    * @implemented
    * @param {object|null} effect A Tr2Effect.
+   * @carbon
    */
 
   SetVariableStore(effect)
@@ -570,6 +656,7 @@ export class Tr2GpuParticleSystem
    *   the tick difference.
    * @param {Float32Array|number[]} originShift The world origin shift since the previous frame.
    * @param {object} renderContext The Tr2RenderContext.
+   * @carbon
    */
 
   Update(time, originShift, renderContext)
@@ -641,6 +728,7 @@ export class Tr2GpuParticleSystem
    *
    * @notImplemented
    * @param {object} _renderContext The Tr2RenderContext.
+   * @carbon
    */
 
   UpdateLiveCount(_renderContext)
@@ -656,6 +744,7 @@ export class Tr2GpuParticleSystem
    * @implemented
    * @param {object} renderContext The Tr2RenderContext.
    * @returns {boolean} Whether the clear kernel ran.
+   * @carbon
    */
 
   DoClear(renderContext)
@@ -678,6 +767,7 @@ export class Tr2GpuParticleSystem
    * @param {number} dt The frame time.
    * @param {Float32Array|number[]} originShift The world origin shift.
    * @param {object} renderContext The Tr2RenderContext.
+   * @carbon
    */
 
   RunSimulation(dt, originShift, renderContext)
@@ -720,6 +810,7 @@ export class Tr2GpuParticleSystem
    *   decides which free slot the next new params entry reuses, and that slot
    *   is always rewritten before the GPU reads it.
    * @param {number} dt The frame time.
+   * @carbon
    */
 
   ExpireEmitterParams(dt)
@@ -744,6 +835,7 @@ export class Tr2GpuParticleSystem
    *
    * @implemented
    * @param {object} renderContext The Tr2RenderContext.
+   * @carbon
    */
 
   UpdateEmitterParams(renderContext)
@@ -799,6 +891,7 @@ export class Tr2GpuParticleSystem
    *
    * @implemented
    * @param {object} renderContext The Tr2RenderContext.
+   * @carbon
    */
 
   UpdateGpuEmitterParams(renderContext)
@@ -830,6 +923,7 @@ export class Tr2GpuParticleSystem
    *
    * @implemented
    * @param {object} renderContext The Tr2RenderContext.
+   * @carbon
    */
 
   EmitParticles(renderContext)
@@ -864,6 +958,7 @@ export class Tr2GpuParticleSystem
    *
    * @implemented
    * @param {object} renderContext The Tr2RenderContext.
+   * @carbon
    */
 
   Sort(renderContext)
@@ -902,6 +997,7 @@ export class Tr2GpuParticleSystem
    * @param {number} presorted The size already sorted.
    * @param {object} renderContext The Tr2RenderContext.
    * @returns {boolean} Whether this was the last level.
+   * @carbon
    */
 
   SortIncremental(presorted, renderContext)
@@ -948,6 +1044,7 @@ export class Tr2GpuParticleSystem
    *
    * @implemented
    * @param {object} renderContext The Tr2RenderContext.
+   * @carbon
    */
 
   Render(renderContext)
@@ -972,6 +1069,7 @@ export class Tr2GpuParticleSystem
    *
    * @implemented
    * @param {object} renderContext The Tr2RenderContext.
+   * @carbon
    */
 
   SubmitGeometry(renderContext)
@@ -1001,6 +1099,7 @@ export class Tr2GpuParticleSystem
    * @param {number} id The params' semi-unique id.
    * @param {number} hash The params' hash.
    * @param {object} params A Tr2GpuSharedEmitter params record.
+   * @carbon
    */
 
   Emit(emitter, id, hash, params)
@@ -1040,6 +1139,7 @@ export class Tr2GpuParticleSystem
    * unconverted until these Gets exist, since a reading getter would throw.
    *
    * @notImplemented
+   * @carbon
    */
 
   GetEmitTime()
@@ -1063,6 +1163,7 @@ export class Tr2GpuParticleSystem
    * Carbon GetUpdateTime (cpp:737-740); see GetEmitTime. Waiting: its "updateTime" property.
    *
    * @notImplemented
+   * @carbon
    */
 
   GetUpdateTime()
@@ -1086,6 +1187,7 @@ export class Tr2GpuParticleSystem
    * Carbon GetSortTime (cpp:742-745); see GetEmitTime. Waiting: its "sortTime" property.
    *
    * @notImplemented
+   * @carbon
    */
 
   GetSortTime()
@@ -1109,6 +1211,7 @@ export class Tr2GpuParticleSystem
    * Carbon GetRenderTime (cpp:747-750); see GetEmitTime. Waiting: its "renderTime" property.
    *
    * @notImplemented
+   * @carbon
    */
 
   GetRenderTime()
@@ -1134,6 +1237,7 @@ export class Tr2GpuParticleSystem
    *
    * @implemented
    * @returns {boolean} Whether any particle may be alive.
+   * @carbon
    */
 
   HasParticles()
@@ -1151,7 +1255,8 @@ export class Tr2GpuParticleSystem
   /**
    * The passes that stand in for compute where the backend has none, or null.
    *
-   * @cjs Carbon's backends all have compute.
+   * Carbon's backends all have compute.
+   *
    * @returns {Tr2GpuParticleSystemNoCompute|null} The passes.
    */
   _GetNoCompute()

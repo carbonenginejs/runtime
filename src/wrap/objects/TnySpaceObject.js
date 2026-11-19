@@ -19,7 +19,6 @@ import { TnySpaceObjectIdentity } from "./TnySpaceObjectIdentity.js";
  *
  * @param {number} weeks Weeks since the last clean.
  * @returns {number} The dirt level, never below 0.
- * @cjs
  */
 export function dirtLevelFromWeeks(weeks)
 {
@@ -36,7 +35,6 @@ const VALUE = meta.READWRITE | meta.NOTIFY;
  * A schema member's edit facts as Carbon's EDITFLAGS bitmask, for the type info.
  * @param {object|null} edit Schema member edit flags, or null.
  * @returns {number}
- * @cjs
  */
 function EditFlags(edit)
 {
@@ -58,7 +56,6 @@ let wrapperCount = 0;
  * Every declared member is always present; null means the object does not
  * support it, writes to it are ignored and a UI does not draw it. Hull facts
  * are discovered once, after the object is built.
- * @cjs
  */
 @meta.define({
   name: "TnySpaceObject",
@@ -86,7 +83,6 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * The user's name for the object, written to the native `name` too.
      * @type {string|null}
-     * @cjs
      */
     @type.string
     name = null;
@@ -94,7 +90,6 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * What the object is, filled in by the library (TnySpaceObjectIdentity), read-only.
      * @type {TnySpaceObjectIdentity|null}
-     * @cjs
      */
     @type.object.ref("TnySpaceObjectIdentity")
     identity = null;
@@ -104,7 +99,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * not a value here). Ours, client behaviour as found in ccpwgl; Graphene's
      * TrinityShipAge.
      * @type {number|null}
-     * @cjs
      */
     @type.float32
     age = null;
@@ -112,7 +106,6 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * EveSpaceObject2.activationStrength.
      * @type {number|null}
-     * @cjs
      */
     @type.float32
     activationStrength = null;
@@ -122,7 +115,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * drives the core damage overlays and the ShieldDamage controller variable
      * (Carbon gives that variable what remains, despite its name).
      * @type {number|null}
-     * @cjs
      */
     @type.float32
     shield = null;
@@ -130,7 +122,6 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * Armour left, 1 to 0 (SetImpactDamageState `armor`).
      * @type {number|null}
-     * @cjs
      */
     @type.float32
     armor = null;
@@ -138,7 +129,6 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * Hull left, 1 to 0 (SetImpactDamageState `hull`).
      * @type {number|null}
-     * @cjs
      */
     @type.float32
     hull = null;
@@ -146,7 +136,6 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * Shield booster animation (SetImpactAnimation).
      * @type {boolean|null}
-     * @cjs
      */
     @type.boolean
     shieldboost = null;
@@ -154,7 +143,6 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * Shield hardener animation.
      * @type {boolean|null}
-     * @cjs
      */
     @type.boolean
     shieldhardening = null;
@@ -162,7 +150,6 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * Armour hardener animation.
      * @type {boolean|null}
-     * @cjs
      */
     @type.boolean
     armorhardening = null;
@@ -170,7 +157,6 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * Armour repairer animation.
      * @type {boolean|null}
-     * @cjs
      */
     @type.boolean
     armorrepair = null;
@@ -178,7 +164,6 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * Hull repairer animation.
      * @type {boolean|null}
-     * @cjs
      */
     @type.boolean
     hullrepair = null;
@@ -186,7 +171,6 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * The client's cloak: res:/fisfx/cloaking/cloaking(_skinned).black as an overlay (TnyOverlays).
      * @type {boolean|null}
-     * @cjs
      */
     @type.boolean
     cloak = null;
@@ -194,62 +178,53 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * The borrowed native object; a UI never reads it.
      * @type {EveSpaceObject2|null}
-     * @cjs
      */
     wrapped = null;
 
     /**
      * This wrapper's id, kept for its life (across skin changes too).
      * @type {number}
-     * @cjs
      */
     id = 0;
 
     /**
      * Called with a member's name after the wrapper handled a change to it; set by a UI.
      * @type {Function|null}
-     * @cjs
      */
     _onModified = null;
 
     /**
      * Called when this wrapper's type info changes (a skin change); set by a UI.
      * @type {Function|null}
-     * @cjs
      */
     _onTypeInfoModified = null;
 
     /**
      * Members discovery found supported.
      * @type {Set}
-     * @cjs
      */
     _supported = new Set();
 
     /**
      * Tr2ExternalParameter bindings by target and attribute, built on first write.
      * @type {Map}
-     * @cjs
      */
     _bindings = new Map();
 
     /**
      * The object's controllers (TnyControllers); built on first use.
      * @type {TnyControllers|null}
-     * @cjs
      */
     _controllers = null;
 
     /**
      * The object's overlays (TnyOverlays); built on first use.
      * @type {TnyOverlays|null}
-     * @cjs
      */
     _overlays = null;
 
     /**
      * The JS constructor is the no-argument one; wrap a live object with `fromWrapped`.
-     * @cjs
      */
     constructor()
     {
@@ -263,7 +238,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * For the host's camera framing.
      *
      * @returns {{centre: number[], radius: number}|null} The sphere.
-     * @cjs
      */
     GetBoundingSphere()
     {
@@ -276,7 +250,6 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * What the object's controllers expose (TnyControllers).
      * @returns {TnyControllers}
-     * @cjs
      */
     get controllers()
     {
@@ -286,7 +259,6 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * The object's mesh overlays beyond its core damage ones (TnyOverlays).
      * @returns {TnyOverlays}
-     * @cjs
      */
     get overlays()
     {
@@ -298,7 +270,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      *
      * @param {object} [options] Graph get options; `full` is the default.
      * @returns {object} The values.
-     * @cjs
      */
     GetValues(options)
     {
@@ -310,7 +281,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * facts are found once here; a skin change runs it again.
      *
      * @param {string|null} dna The DNA it was built from.
-     * @cjs
      */
     _Discover(dna)
     {
@@ -340,7 +310,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * (typeID, typeName, graphicID) stay null until a service supplies them.
      * @param {string|null} dna SOF DNA, or null when unknown.
      * @returns {TnySpaceObjectIdentity}
-     * @cjs
      */
     _Identity(dna)
     {
@@ -366,7 +335,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      *
      * @param {string} name The member.
      * @returns {boolean} True.
-     * @cjs
      */
     OnModified(name)
     {
@@ -385,7 +353,6 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * Writes one supported member to its native owner.
      * @param {string} name Member or registration name.
-     * @cjs
      */
     _Push(name)
     {
@@ -407,7 +374,6 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * Adds or removes the cloak overlay; a load failure is logged and the value restored.
      * @param {boolean} on Whether the cloak overlay should be present.
-     * @cjs
      */
     _SetCloak(on)
     {
@@ -424,7 +390,6 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * The cloak overlay for this hull: skinned when its opaque areas use skinned shaders, as Graphene picks.
      * @returns {string}
-     * @cjs
      */
     _CloakPath()
     {
@@ -439,7 +404,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @param {object|null} target Target consumed by the operation; null clears it where supported.
      * @param {string} attribute Exposed destination attribute name.
      * @returns {Tr2ExternalParameter}
-     * @cjs
      */
     _Bind(target, attribute)
     {
@@ -465,7 +429,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * only what it supports; methods only the actions that work on it.
      *
      * @returns {Array<object>} `[classInfo, interfaces, members, methods]`.
-     * @cjs
      */
     GetTypeInfo()
     {
@@ -488,7 +451,6 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * The Tny layers and capabilities this instance has.
      * @returns {string[]}
-     * @cjs
      */
     _Interfaces()
     {
@@ -499,7 +461,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * The actions that work on this instance, with signatures: Destruct, and
      * Trigger with the content's actions (TnyControllers.GetActions).
      * @returns {object}
-     * @cjs
      */
     _Methods()
     {
@@ -513,7 +474,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      *
      * @param {string} action The action's name.
      * @returns {boolean} Whether it was an action.
-     * @cjs
      */
     Trigger(action)
     {
@@ -522,7 +482,6 @@ export class TnySpaceObject extends ICjsGraphRoot
 
     /**
      * Reads back what the content changes by itself and announces it; the space object has nothing to read.
-     * @cjs
      */
     Sync()
     {
@@ -532,7 +491,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * A member's choices, `[[value, name], ...]`, or null.
      * @param {string} _name Member name reserved for subclass choices.
      * @returns {Array|null}
-     * @cjs
      */
     _Choices(_name)
     {
@@ -542,7 +500,6 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * A one-line description for the type info.
      * @returns {string}
-     * @cjs
      */
     _Description()
     {
@@ -551,7 +508,6 @@ export class TnySpaceObject extends ICjsGraphRoot
 
     /**
      * Detaches the UI and this wrapper; the native object is the library's.
-     * @cjs
      * @param {object} [options] What Destruct was given.
      * @returns {boolean} What the parent's OnDestruct answers.
      */
@@ -572,7 +528,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @param {boolean} [options.awaitResources=false] Resolve once the object's resources have loaded.
      * @param {string} [options.name] The user's name for it.
      * @returns {Promise<TnySpaceObject>} An instance of the class it was called on.
-     * @cjs
      */
     static async fetch(options = {})
     {
@@ -586,7 +541,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @param {{name?: string|null, dna?: string|null}} [options] Fetch options.
      * @returns {TnySpaceObject} The wrapper.
      * @throws {TypeError} When the object is not this class's native class.
-     * @cjs
      */
     static fromWrapped(object, { name = null, dna = null } = {})
     {
@@ -610,7 +564,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      *
      * @param {object} options See `fetch`.
      * @returns {Promise<object|null>} The live object.
-     * @cjs
      */
     static async acquire({ dna = null, resPath = null, awaitResources = false, name = null, ...unknown } = {})
     {
@@ -629,42 +582,36 @@ export class TnySpaceObject extends ICjsGraphRoot
     /**
      * The native class this wrapper borrows.
      * @type {Function}
-     * @cjs
      */
     static wrappedClass = EveSpaceObject2;
 
     /**
      * Reusable synchronous math scratch; callers must not retain its values.
      * @type {object}
-     * @cjs
      */
     static scratch = { vec4_0: vec4.create() };
 
     /**
      * The identity class this layer fills in.
      * @type {Function}
-     * @cjs
      */
     static identityClass = TnySpaceObjectIdentity;
 
     /**
      * Numeric ranges for the type info; a write is clamped to them. Graphene's editor limits: age in weeks 0-260.
      * @type {object}
-     * @cjs
      */
     static ranges = { age: [ 0, 260 ], activationStrength: [ 0, 1 ], shield: [ 0, 1 ], armor: [ 0, 1 ], hull: [ 0, 1 ] };
 
     /**
      * Seconds a module animation fades over (a quarter of it); Graphene's demo value.
      * @type {number}
-     * @cjs
      */
     static animationDuration = 4;
 
     /**
      * Stable identity for diagnostics and registration.
      * @type {string}
-     * @cjs
      */
     static className = "TnySpaceObject";
 

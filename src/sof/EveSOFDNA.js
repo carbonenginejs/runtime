@@ -42,6 +42,7 @@ const BUILD_CLASSES = Object.freeze([
 export class EveSOFDNA extends IRoot
 {
 
+  /** @carbon */
   static DnaCommand = Object.freeze({
     CMD_INVALID: 0,
     CMD_MATERIAL: 1,
@@ -54,51 +55,67 @@ export class EveSOFDNA extends IRoot
     CMD_MAX: 8
   });
 
+  /** @carbon */
   @type.string
   dna = "";
 
+  /** @carbon */
   @type.object.ref.weak("EveSOFDataMgr")
   dataMgr = null;
 
+  /** @carbon */
   @type.object.weak.array("EveSOFDataMgr::HullData")
   hullDatas = [];
 
+  /** @carbon */
   @type.object.weak("EveSOFDataMgr::FactionData")
   factionData = null;
 
+  /** @carbon */
   @type.object.weak("EveSOFDataMgr::RaceData")
   raceData = null;
 
+  /** @carbon */
   @type.object.weak("EveSOFDataMgr::GenericData")
   genericData = null;
 
+  /** @carbon */
   @type.object.weak("EveSOFDataMgr::PatternData")
   patternData = null;
 
+  /** @carbon */
   @type.object.weak.array("EveSOFDataMgr::LayoutData")
   layoutData = [];
 
+  /** @carbon */
   @type.array("EveSOFDataMgr::HullData")
   customHullData = [];
 
+  /** @carbon */
   @type.string.array()
   hullNames = [];
 
+  /** @carbon */
   @type.string
   factionName = "";
 
+  /** @carbon */
   @type.string
   raceName = "";
 
+  /** @carbon */
   @type.rawStruct("CcpMath::Sphere")
   parentBoundingSphere = null;
 
+  /** @carbon */
   @type.rawStruct("CcpMath::AxisAlignedEllipsoid")
   parentHullShapeEllipsoid = null;
 
+  /** @carbon */
   @type.boolean
   isSkinned = false;
 
+  /** @carbon */
   _commands = new Map();
 
   _parseError = null;
@@ -110,6 +127,7 @@ export class EveSOFDNA extends IRoot
    * @implemented
    * @param {string} dnaString
    * @param {EveSOFDataMgr} dataMgr
+   * @carbon
    */
 
   Setup(dnaString, dataMgr)
@@ -128,6 +146,7 @@ export class EveSOFDNA extends IRoot
    * @param {object} descriptor DNADescriptorData
    * @param {EveSOFDNA|null} parent
    * @param {EveSOFDataMgr} dataMgr
+   * @carbon
    */
   Setup__Descriptor(layoutName, descriptor, parent, dataMgr)
   {
@@ -138,6 +157,7 @@ export class EveSOFDNA extends IRoot
    * Returns whether the three required catalog selections resolved.
    *
    * @implemented
+   * @carbon
    */
 
   IsValid()
@@ -155,6 +175,7 @@ export class EveSOFDNA extends IRoot
    * Performs Carbon's slow command validation with unsafe C++ cases guarded.
    *
    * @implemented
+   * @carbon
    */
 
   ValidateContent()
@@ -209,6 +230,7 @@ export class EveSOFDNA extends IRoot
    * Returns the normalized DNA text stored for the resolved selection.
    *
    * @implemented
+   * @carbon
    */
 
   GetDnaString()
@@ -220,6 +242,7 @@ export class EveSOFDNA extends IRoot
    * Returns the number of hull records composing this selection.
    *
    * @implemented
+   * @carbon
    */
 
   GetMultiHullCount()
@@ -231,6 +254,7 @@ export class EveSOFDNA extends IRoot
    * Returns the resolver's live hull-name array in composition order.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullNames()
@@ -243,6 +267,7 @@ export class EveSOFDNA extends IRoot
    * hull's default.
    *
    * @implemented
+   * @carbon
    */
 
   GetBuildClass()
@@ -261,6 +286,7 @@ export class EveSOFDNA extends IRoot
    * convention for a multi-hull selection.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullGeometryResPath()
@@ -285,6 +311,7 @@ export class EveSOFDNA extends IRoot
    * type, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullMeshAreas(batchType, hullIndex = 0)
@@ -307,6 +334,7 @@ export class EveSOFDNA extends IRoot
    * when that hull is unavailable.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullDecalSets(hullIndex = 0)
@@ -319,6 +347,7 @@ export class EveSOFDNA extends IRoot
    * when that hull is unavailable.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullLightSets(hullIndex = 0)
@@ -331,6 +360,7 @@ export class EveSOFDNA extends IRoot
    * when that hull is unavailable.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullSpriteSets(hullIndex = 0)
@@ -343,6 +373,7 @@ export class EveSOFDNA extends IRoot
    * when that hull is unavailable.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullSpotlightSets(hullIndex = 0)
@@ -355,6 +386,7 @@ export class EveSOFDNA extends IRoot
    * treating -1 or a missing group as absent.
    *
    * @implemented
+   * @carbon
    */
 
   GetFactionSpotlightSetData(groupIndex)
@@ -368,6 +400,7 @@ export class EveSOFDNA extends IRoot
    * when that hull is unavailable.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullPlaneSets(hullIndex = 0)
@@ -380,6 +413,7 @@ export class EveSOFDNA extends IRoot
    * treating -1 or a missing group as absent.
    *
    * @implemented
+   * @carbon
    */
 
   GetFactionPlaneSetData(groupIndex)
@@ -393,6 +427,7 @@ export class EveSOFDNA extends IRoot
    * list when that hull is unavailable.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullSpriteLineSets(hullIndex = 0)
@@ -405,6 +440,7 @@ export class EveSOFDNA extends IRoot
    * that hull is unavailable.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullHazeSets(hullIndex = 0)
@@ -417,6 +453,7 @@ export class EveSOFDNA extends IRoot
    * that hull is unavailable.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullBanners(hullIndex = 0)
@@ -429,6 +466,7 @@ export class EveSOFDNA extends IRoot
    * when that hull is unavailable.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullBannerSets(hullIndex = 0)
@@ -440,6 +478,7 @@ export class EveSOFDNA extends IRoot
    * Returns legacy hull children from Carbon's first-hull-only path.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullChildren()
@@ -451,6 +490,7 @@ export class EveSOFDNA extends IRoot
    * Returns SOF6 child sets from Carbon's first-hull-only path.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullChildSets()
@@ -462,6 +502,7 @@ export class EveSOFDNA extends IRoot
    * Returns instanced attachments from Carbon's first-hull-only path.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullInstancedMeshes()
@@ -473,6 +514,7 @@ export class EveSOFDNA extends IRoot
    * Returns legacy animation declarations from Carbon's first hull.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullAnimations()
@@ -485,6 +527,7 @@ export class EveSOFDNA extends IRoot
    * list.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullSoundEmitters()
@@ -497,6 +540,7 @@ export class EveSOFDNA extends IRoot
    * list.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullControllers()
@@ -508,6 +552,7 @@ export class EveSOFDNA extends IRoot
    * Returns the first hull's non-empty model-rotation curve path, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetModelRotationCurvePath()
@@ -519,6 +564,7 @@ export class EveSOFDNA extends IRoot
    * Returns the first hull's non-empty model-translation curve path, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetModelTranslationCurvePath()
@@ -530,6 +576,7 @@ export class EveSOFDNA extends IRoot
    * Gets the faction visibility override for one legacy child group.
    *
    * @implemented
+   * @carbon
    */
 
   GetFactionChildData(groupIndex)
@@ -543,6 +590,7 @@ export class EveSOFDNA extends IRoot
    * Returns the resolved generic catalog's banner-shader data, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetGenericBannerShaderData()
@@ -554,6 +602,7 @@ export class EveSOFDNA extends IRoot
    * Returns Carbon's decal minimum screen size for one HullDecalSetItem Usage.
    *
    * @implemented
+   * @carbon
    */
 
   GetDecalMinScreenSize(usage)
@@ -566,6 +615,7 @@ export class EveSOFDNA extends IRoot
    * non-opaque batches or an empty area list.
    *
    * @implemented
+   * @carbon
    */
 
   GetHighestMeshAreaIndex(batchType, hullIndex = 0)
@@ -584,6 +634,7 @@ export class EveSOFDNA extends IRoot
    * list.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullTurretLocators(hullIndex = 0)
@@ -595,6 +646,7 @@ export class EveSOFDNA extends IRoot
    * Returns a new sorted snapshot of the selected hull's locator-set names.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullLocatorSetNames(hullIndex = 0)
@@ -608,6 +660,7 @@ export class EveSOFDNA extends IRoot
    * null.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullLocators(setName, hullIndex = 0)
@@ -621,6 +674,7 @@ export class EveSOFDNA extends IRoot
    * selected hull, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetPlacementLocators(hullIndex, locatorSetName)
@@ -632,6 +686,7 @@ export class EveSOFDNA extends IRoot
    * Returns the number of layout catalog records selected by the DNA.
    *
    * @implemented
+   * @carbon
    */
 
   GetLayoutCount()
@@ -643,6 +698,7 @@ export class EveSOFDNA extends IRoot
    * Returns the catalog-owned selected layout at the numeric index, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetLayoutData(index)
@@ -655,6 +711,7 @@ export class EveSOFDNA extends IRoot
    * hull.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocatorCount(setName)
@@ -672,6 +729,7 @@ export class EveSOFDNA extends IRoot
    * null.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullNextSubsystemOffset(hullIndex = 0)
@@ -684,6 +742,7 @@ export class EveSOFDNA extends IRoot
    * final hull in the composition.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullAudioPosition(hullIndex = 0)
@@ -697,6 +756,7 @@ export class EveSOFDNA extends IRoot
    * empty string.
    *
    * @implemented
+   * @carbon
    */
 
   GetAreaShaderLocationResPath()
@@ -709,6 +769,7 @@ export class EveSOFDNA extends IRoot
    * empty string.
    *
    * @implemented
+   * @carbon
    */
 
   GetDecalShaderLocationResPath()
@@ -720,6 +781,7 @@ export class EveSOFDNA extends IRoot
    * Carbon returns constant decal shader 0.
    *
    * @implemented
+   * @carbon
    */
 
   GetDecalShader()
@@ -731,6 +793,7 @@ export class EveSOFDNA extends IRoot
    * Reports whether the first selected hull explicitly enables decal sets.
    *
    * @implemented
+   * @carbon
    */
 
   IsHullUsingDecalSets()
@@ -743,6 +806,7 @@ export class EveSOFDNA extends IRoot
    * caller.
    *
    * @implemented
+   * @carbon
    */
 
   GetShaderPrefix(isAnimated)
@@ -755,6 +819,7 @@ export class EveSOFDNA extends IRoot
    * hull animation prefix, and the supplied suffix.
    *
    * @implemented
+   * @carbon
    */
 
   GetCompleteShaderPath(path)
@@ -771,6 +836,7 @@ export class EveSOFDNA extends IRoot
    * name, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetGenericAreaShaderData(shaderName)
@@ -783,6 +849,7 @@ export class EveSOFDNA extends IRoot
    * name, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetGenericDecalShaderData(shaderName)
@@ -794,6 +861,7 @@ export class EveSOFDNA extends IRoot
    * Returns a hull-local texture path for a projected opaque mesh index.
    *
    * @adapted
+   * @carbon
    */
 
   GetHullTextureWithMeshIndex(textureName, meshIndex, hullIndex = 0, resourceExists = null, cache = null)
@@ -810,6 +878,7 @@ export class EveSOFDNA extends IRoot
    * Returns the resolved generic catalog's damage settings, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetGenericDamageData()
@@ -821,6 +890,7 @@ export class EveSOFDNA extends IRoot
    * Returns the resolved generic catalog's hull-damage settings, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetGenericHullDamageData()
@@ -832,6 +902,7 @@ export class EveSOFDNA extends IRoot
    * Returns the resolved generic catalog's swarm behavior properties, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetGenericSwarmProperties()
@@ -843,6 +914,7 @@ export class EveSOFDNA extends IRoot
    * Returns the resolved race catalog's damage settings, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetRaceDamageData()
@@ -854,6 +926,7 @@ export class EveSOFDNA extends IRoot
    * Returns the resolved race catalog's booster settings, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetRaceBoosterData()
@@ -865,6 +938,7 @@ export class EveSOFDNA extends IRoot
    * Returns the selected hull record's live booster settings, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullBoosterData(hullIndex = 0)
@@ -877,6 +951,7 @@ export class EveSOFDNA extends IRoot
    * hulls.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullBoosterCount()
@@ -892,6 +967,7 @@ export class EveSOFDNA extends IRoot
    * effect.
    *
    * @implemented
+   * @carbon
    */
 
   GetImpactEffectType()
@@ -904,6 +980,7 @@ export class EveSOFDNA extends IRoot
    * type, or null when no supported shield effect applies.
    *
    * @implemented
+   * @carbon
    */
 
   GetImpactShieldShader()
@@ -922,6 +999,7 @@ export class EveSOFDNA extends IRoot
    * Applies Carbon's optional faction/DNA texture path insertion.
    *
    * @implemented
+   * @carbon
    */
 
   ModifyTextureResPath(resourcePath, resourceExists = null, cache = null)
@@ -948,6 +1026,7 @@ export class EveSOFDNA extends IRoot
    * Returns the resolved faction's catalog-owned color array, or an empty list.
    *
    * @implemented
+   * @carbon
    */
 
   GetColorSet()
@@ -960,6 +1039,7 @@ export class EveSOFDNA extends IRoot
    * null.
    *
    * @implemented
+   * @carbon
    */
 
   GetLogo(index)
@@ -972,6 +1052,7 @@ export class EveSOFDNA extends IRoot
    * texture.
    *
    * @implemented
+   * @carbon
    */
 
   HasLogoSet(index)
@@ -984,6 +1065,7 @@ export class EveSOFDNA extends IRoot
    * unsigned 32-bit normalization.
    *
    * @implemented
+   * @carbon
    */
 
   IsInVisibilityData(hash)
@@ -995,6 +1077,7 @@ export class EveSOFDNA extends IRoot
    * Resolves one mesh parameter using Carbon's ordered material fallbacks.
    *
    * @implemented
+   * @carbon
    */
 
   GetMeshAreaParameter(areaType, parameterName, hullParameters = null, blockedMaterials = 0)
@@ -1070,6 +1153,7 @@ export class EveSOFDNA extends IRoot
    * Resolves a turret shader parameter after applying the faction's material-usage remap.
    *
    * @implemented
+   * @carbon
    */
 
   GetFactionTurretParameters(parameterName)
@@ -1097,6 +1181,7 @@ export class EveSOFDNA extends IRoot
    * faction-default, or legacy hull-default data as appropriate.
    *
    * @implemented
+   * @carbon
    */
 
   GetPatternLayerCount()
@@ -1118,6 +1203,7 @@ export class EveSOFDNA extends IRoot
    * first hull, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetFactionalPatternApplicationData()
@@ -1131,6 +1217,7 @@ export class EveSOFDNA extends IRoot
    * first hull, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullPatternApplicationData()
@@ -1147,6 +1234,7 @@ export class EveSOFDNA extends IRoot
    * synthesizes a fresh legacy default wrapper.
    *
    * @adapted
+   * @carbon
    */
 
   GetPatternApplicationData()
@@ -1166,6 +1254,7 @@ export class EveSOFDNA extends IRoot
    * null.
    *
    * @implemented
+   * @carbon
    */
 
   GetPatternProjectionData(application, layer)
@@ -1180,6 +1269,7 @@ export class EveSOFDNA extends IRoot
    * null.
    *
    * @implemented
+   * @carbon
    */
 
   GetPatternLayerData(application, layer)
@@ -1194,6 +1284,7 @@ export class EveSOFDNA extends IRoot
    * null.
    *
    * @implemented
+   * @carbon
    */
 
   GetMaterialTargets(layerData)
@@ -1206,6 +1297,7 @@ export class EveSOFDNA extends IRoot
    * type.
    *
    * @implemented
+   * @carbon
    */
 
   IsPatternLayerApplicableToArea(layerData, areaType)
@@ -1218,6 +1310,7 @@ export class EveSOFDNA extends IRoot
    * to Carbon's built-in category rules.
    *
    * @implemented
+   * @carbon
    */
 
   GetReflectionMode()
@@ -1241,6 +1334,7 @@ export class EveSOFDNA extends IRoot
    * applying chained next-subsystem offsets, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullBoundingSphere()
@@ -1275,6 +1369,7 @@ export class EveSOFDNA extends IRoot
    * ellipsoid vectors, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullShapeEllipsoid()
@@ -1292,6 +1387,7 @@ export class EveSOFDNA extends IRoot
    * null.
    *
    * @implemented
+   * @carbon
    */
 
   GetParentBoundingSphere()
@@ -1303,6 +1399,7 @@ export class EveSOFDNA extends IRoot
    * Returns the resolver-owned parent hull-shape ellipsoid descriptor, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetParentHullShapeEllipsoid()
@@ -1315,6 +1412,7 @@ export class EveSOFDNA extends IRoot
    * coordinates.
    *
    * @implemented
+   * @carbon
    */
 
   SetParentBoundingSphere(boundingSphere)
@@ -1327,6 +1425,7 @@ export class EveSOFDNA extends IRoot
    * center and radius vectors.
    *
    * @implemented
+   * @carbon
    */
 
   SetParentShapeEllipsoidInfo(ellipsoid)
@@ -1361,6 +1460,7 @@ export class EveSOFDNA extends IRoot
    * disable independently of catalog data.
    *
    * @implemented
+   * @carbon
    */
 
   IsHullAnimated()
@@ -1373,6 +1473,7 @@ export class EveSOFDNA extends IRoot
    * source hull record.
    *
    * @implemented
+   * @carbon
    */
 
   DisableAnimation()
@@ -1385,6 +1486,7 @@ export class EveSOFDNA extends IRoot
    * dynamic bounds.
    *
    * @implemented
+   * @carbon
    */
 
   DynamicBoundingSphereEnabled()
@@ -1396,6 +1498,7 @@ export class EveSOFDNA extends IRoot
    * Reports whether the first selected hull is authored to cast shadows.
    *
    * @implemented
+   * @carbon
    */
 
   CastShadow()
@@ -1410,6 +1513,7 @@ export class EveSOFDNA extends IRoot
    * valid numeric command.
    *
    * @implemented
+   * @carbon
    */
 
   HasDnaCommand(command)
@@ -1423,6 +1527,7 @@ export class EveSOFDNA extends IRoot
    * null.
    *
    * @implemented
+   * @carbon
    */
 
   GetDnaCommandArgs(command)
@@ -1436,6 +1541,7 @@ export class EveSOFDNA extends IRoot
    * Reports whether the first selected hull uses the SOF6 data model.
    *
    * @implemented
+   * @carbon
    */
 
   UsingSof6()
@@ -1447,6 +1553,7 @@ export class EveSOFDNA extends IRoot
    * Returns the faction catalog name resolved for this DNA.
    *
    * @implemented
+   * @carbon
    */
 
   GetFactionName()
@@ -1458,6 +1565,7 @@ export class EveSOFDNA extends IRoot
    * Returns the race catalog name resolved for this DNA.
    *
    * @implemented
+   * @carbon
    */
 
   GetRaceName()
@@ -1665,6 +1773,8 @@ export class EveSOFDNA extends IRoot
   /**
    * Replaces the resolved hull references with resolver-owned variant hull
    * snapshots when a variant command is active.
+   *
+   * @carbon
    */
 
   _SetupCustomData()

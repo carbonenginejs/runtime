@@ -48,7 +48,11 @@ const nullProgram = {
  */
 export class Tr2ShaderProgramAL
 {
-  /** m_program: the shared implementation record; `nullProgram` until created. */
+  /**
+   * m_program: the shared implementation record; `nullProgram` until created.
+   *
+   * @carbon
+   */
   _program = nullProgram;
 
   /**
@@ -83,6 +87,7 @@ export class Tr2ShaderProgramAL
    * @param {number} count How many of them to link.
    * @param {object} renderContext The primary context to create against.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Create(shaders, count, renderContext)
   {
@@ -105,6 +110,7 @@ export class Tr2ShaderProgramAL
    * @param {object} _bufferLayout A `Tr2IndirectBufferLayoutAL`.
    * @param {object} _renderContext The primary context.
    * @returns {number} `E_FAIL`.
+   * @carbon
    */
   CreateCommandSignatures(_bufferLayout, _renderContext)
   {
@@ -116,6 +122,7 @@ export class Tr2ShaderProgramAL
    *
    * @implemented
    * @returns {boolean} True once created.
+   * @carbon
    */
   IsValid()
   {
@@ -127,7 +134,6 @@ export class Tr2ShaderProgramAL
    * links in parallel (KHR_parallel_shader_compile), so elsewhere this is
    * IsValid. Never waits.
    *
-   * @cjs
    * @returns {boolean} Whether the program is ready.
    */
   IsGood()
@@ -140,6 +146,7 @@ export class Tr2ShaderProgramAL
    *
    * @implemented
    * @returns {number} A `Tr2ALMemoryType` value.
+   * @carbon
    */
   GetMemoryClass()
   {
@@ -153,6 +160,7 @@ export class Tr2ShaderProgramAL
    * @renamed operator==
    * @param {Tr2ShaderProgramAL} other The value to compare.
    * @returns {boolean} Whether both share one implementation.
+   * @carbon
    */
   Equals(other)
   {
@@ -164,6 +172,7 @@ export class Tr2ShaderProgramAL
    *
    * @implemented
    * @returns {Tr2RegisterMapAL} The map; empty when uncreated.
+   * @carbon
    */
   GetRegisterMap()
   {
@@ -177,6 +186,7 @@ export class Tr2ShaderProgramAL
    * @implemented
    * @param {string} name The name.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   SetName(name)
   {
@@ -191,6 +201,7 @@ export class Tr2ShaderProgramAL
    *
    * @implemented
    * @returns {object} The implementation.
+   * @carbon
    */
   TrinityALImpl_GetObject()
   {

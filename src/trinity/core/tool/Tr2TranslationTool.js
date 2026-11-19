@@ -42,6 +42,7 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
    * Native projected incremental movement along the selected local basis.
    *
    * @adapted
+   * @carbon
    */
   Move(_x, _y, dx, dy, viewport, view, projection)
   {
@@ -75,6 +76,7 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
    * Native callback veto and world/local transform propagation.
    *
    * @adapted
+   * @carbon
    */
   Update(context)
   {
@@ -114,6 +116,7 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
    * Carbon's three cones, axis lines and view-oriented centre ring.
    *
    * @adapted
+   * @carbon
    */
   GenLineSets()
   {
@@ -189,6 +192,7 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
    *
    * @adapted JavaScript returns a fresh array instead of Carbon's reused private
    *   visible-object vector.
+   * @carbon
    */
 
   GetPrimitivesToRender()
@@ -205,6 +209,7 @@ export class Tr2TranslationTool extends Tr2ManipulationTool
    * Restores Carbon's authored axis and centre colours.
    *
    * @implemented
+   * @carbon
    */
 
   ResetPrimitiveColors()

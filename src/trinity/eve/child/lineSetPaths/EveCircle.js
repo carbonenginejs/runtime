@@ -119,20 +119,26 @@ export class EveCircle extends IEveLineSetPath
   @type.float32
   animValue = 0;
 
+  /** @carbon */
   _points = [];
 
+  /** @carbon */
   _parentTransform = mat4.create();
 
+  /** @carbon */
   _boundingSphere = vec4.create();
 
+  /** @carbon */
   _meshSize = 0;
 
+  /** @carbon */
   _regeneratePoints = true;
 
   /**
    * Marks the point chain dirty so the first update regenerates it.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -146,6 +152,7 @@ export class EveCircle extends IEveLineSetPath
    * one turn, then marks the point chain dirty.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -163,6 +170,7 @@ export class EveCircle extends IEveLineSetPath
    * bounding sphere; returns whether a regeneration ran.
    *
    * @adapted
+   * @carbon
    */
 
   Update(updateContext, _params = null)
@@ -185,6 +193,7 @@ export class EveCircle extends IEveLineSetPath
    *
    * @adapted
    * @param {Float32Array} [parentTransform] - a non-identity matrix is used and cached, so later identity calls reuse the last real parent transform
+   * @carbon
    */
 
   GeneratePoints(parentTransform = mat4.create())
@@ -228,6 +237,7 @@ export class EveCircle extends IEveLineSetPath
    * Number of generated points; zero until GeneratePoints has run.
    *
    * @adapted
+   * @carbon
    */
 
   GetPointCount()
@@ -240,6 +250,7 @@ export class EveCircle extends IEveLineSetPath
    *
    * @adapted
    * @param {Number} [meshSize] - a non-zero value is remembered and reused on later zero-argument calls
+   * @carbon
    */
 
   CalculateBoundingSphere(meshSize = 0, _reCalculateChildren = true)
@@ -261,6 +272,7 @@ export class EveCircle extends IEveLineSetPath
    * @adapted
    * @param {Float32Array} out - caller-owned
    * @returns {Float32Array} out
+   * @carbon
    */
 
   GetBoundingSphere(out)
@@ -274,6 +286,7 @@ export class EveCircle extends IEveLineSetPath
    * non-displayed path returns early and keeps its previous flag.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateVisibility(frustum, _parentLod = null, systemLocation = mat4.create())
@@ -295,6 +308,7 @@ export class EveCircle extends IEveLineSetPath
    * closing the ring is skipped unless completeness is exactly 1.
    *
    * @adapted
+   * @carbon
    */
 
   AddLinesToSet(lineSet, color, animColor, scrollSpeed = 0)
@@ -334,6 +348,7 @@ export class EveCircle extends IEveLineSetPath
    * JS scalar intermediates are not claimed SIMD/libm byte-identical.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateBuffer(renderContext, cursor, systemLocation, stride)
@@ -393,6 +408,7 @@ export class EveCircle extends IEveLineSetPath
    * Carbon declares no circle-specific debug options (cpp:269-271).
    *
    * @adapted
+   * @carbon
    */
 
   GetDebugOptions(_options)
@@ -408,6 +424,7 @@ export class EveCircle extends IEveLineSetPath
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
    * @param {mat4} systemLocation
+   * @carbon
    */
 
   RenderDebugInfo(renderer, systemLocation)

@@ -14,7 +14,6 @@ const SHADER_MODELS = { lo: "TR2SM_3_0_LO", low: "TR2SM_3_0_LO", hi: "TR2SM_3_0_
  * rendering or a browser; only `Initialize` loads the engine, by dynamic import.
  * Ours, with no Carbon counterpart: the EVE client starts its device and scene
  * in proprietary client code.
- * @cjs
  */
 export class Tny
 {
@@ -22,140 +21,120 @@ export class Tny
     /**
      * Owned application storage manager.
      * @type {TnyStorage|null}
-     * @cjs
      */
     _storage = null;
 
     /**
      * Service registry used by this owner.
      * @type {TnyServices|null}
-     * @cjs
      */
     _services = null;
 
     /**
      * Owned table routing registry.
      * @type {TnyDatabase|null}
-     * @cjs
      */
     _database = null;
 
     /**
      * Shared shutdown promise, created by the first Close call.
      * @type {Promise<void>|null}
-     * @cjs
      */
     _closing = null;
 
     /**
      * The library Initialize created; null before it and after Close.
      * @type {object|null}
-     * @cjs
      */
     library = null;
 
     /**
      * The library's device backend (CjsBrowserBackend), owned by the library; null before Initialize.
      * @type {object|null}
-     * @cjs
      */
     backend = null;
 
     /**
      * The TnyScene being drawn; null before Initialize.
      * @type {object|null}
-     * @cjs
      */
     scene = null;
 
     /**
      * The scene driver's camera (EveCamera); null before Initialize.
      * @type {object|null}
-     * @cjs
      */
     camera = null;
 
     /**
      * The scene render driver (EveSpaceSceneRenderDriver); null before Initialize.
      * @type {object|null}
-     * @cjs
      */
     driver = null;
 
     /**
      * The camera controls (TnyCameraControls) over `camera`; null before Initialize.
      * @type {object|null}
-     * @cjs
      */
     controls = null;
 
     /**
      * The browser input router (TnyInputMan) on the canvas; null before Initialize.
      * @type {object|null}
-     * @cjs
      */
     input = null;
 
     /**
      * The object the camera frames (`Focus`), or null.
      * @type {object|null}
-     * @cjs
      */
     focus = null;
 
     /**
      * Device pixels per CSS pixel the canvas is sized at, read every frame.
      * @type {number}
-     * @cjs
      */
     pixelRatio = 1;
 
     /**
      * The first error a frame threw, kept for inspection; later frames still run.
      * @type {object|null}
-     * @cjs
      */
     frameError = null;
 
     /**
      * Replaces the default scene draw when set: called as `(tny)` inside the frame's render job.
      * @type {Function|null}
-     * @cjs
      */
     _renderHandler = null;
 
     /**
      * The render job holding the frame's draw step, while the loop runs.
      * @type {object|null}
-     * @cjs
      */
     _job = null;
 
     /**
      * The device's render jobs the frame job was added to.
      * @type {object|null}
-     * @cjs
      */
     _jobs = null;
 
     /**
      * The requestAnimationFrame id, while the loop runs.
      * @type {number}
-     * @cjs
      */
     _frame = 0;
 
     /**
      * Engine modules Initialize loaded.
      * @type {object|null}
-     * @cjs
      */
     _engine = null;
 
     /**
      * Construct inert storage, service and database owners from host options.
      * @param {object} [options] Options for this operation.
-     * @cjs
      */
     constructor({ storage = {} } = {})
     {
@@ -167,7 +146,6 @@ export class Tny
     /**
      * Return the table registry owned by this host.
      * @returns {TnyDatabase}
-     * @cjs
      */
     get database()
     {
@@ -177,7 +155,6 @@ export class Tny
     /**
      * Return the storage manager owned by this host.
      * @returns {TnyStorage}
-     * @cjs
      */
     get storage()
     {
@@ -187,7 +164,6 @@ export class Tny
     /**
      * Return the service registry owned by this host.
      * @returns {TnyServices}
-     * @cjs
      */
     get services()
     {
@@ -212,7 +188,6 @@ export class Tny
      * @param {"opaque"|"premultiplied"} [options.alphaMode="opaque"] Canvas compositing.
      * @param {number} [options.pixelRatio] Device pixels per CSS pixel, default the window's.
      * @returns {Promise<Tny>} This host.
-     * @cjs
      */
     async Initialize({ canvas, resources = null, preference, scene = null, configuration = {}, services = {},
         shaderModel = "depth", alphaMode = "opaque", pixelRatio = globalThis.devicePixelRatio || 1 } = {})
@@ -264,7 +239,6 @@ export class Tny
      * Draws another scene from the next frame. The previous scene is not destroyed.
      *
      * @param {TnyScene} scene The scene to draw.
-     * @cjs
      */
     SetScene(scene)
     {
@@ -283,7 +257,6 @@ export class Tny
      * @param {boolean} [options.animate=false] Fly rather than jump; not with `from`.
      * @param {number[]|null} [options.from=null] A world point to look from.
      * @returns {boolean} Whether the camera moved; false while the object has no bounds yet.
-     * @cjs
      */
     Focus(object, { animate = false, from = null } = {})
     {
@@ -302,7 +275,6 @@ export class Tny
      * Turns the user's camera input on or off; programmatic camera calls still work.
      *
      * @param {boolean} enabled Whether pointer and key input moves the camera.
-     * @cjs
      */
     SetInteractive(enabled)
     {
@@ -317,7 +289,6 @@ export class Tny
      *
      * @param {string} path The scene's resource path.
      * @returns {Promise<TnyScene>} The new scene, also `this.scene`.
-     * @cjs
      */
     async LoadScene(path)
     {
@@ -338,7 +309,6 @@ export class Tny
      * choices, and whether CjsLibrary makes it available here and why not.
      *
      * @returns {{name: string, type: string, value: *, applies: string, category: string[]|null, values: Array|null, available: boolean, reason: string|null}[]} The settings.
-     * @cjs
      */
     GetSettings()
     {
@@ -357,7 +327,6 @@ export class Tny
      *
      * @param {string} name A registered setting.
      * @returns {*} Its value.
-     * @cjs
      */
     GetSetting(name)
     {
@@ -370,7 +339,6 @@ export class Tny
      *
      * @param {string} name A registered setting.
      * @param {*} value A value of its type.
-     * @cjs
      */
     SetSetting(name, value)
     {
@@ -382,7 +350,6 @@ export class Tny
      * render job each frame, after Blue's tick; it may call `RenderScene`.
      *
      * @param {Function|null} handler Called as `(tny)`; null restores the default.
-     * @cjs
      */
     SetRenderHandler(handler)
     {
@@ -395,7 +362,6 @@ export class Tny
      * Medium and High TAA passes read and write a UAV in the pixel shader,
      * which WebGL2 cannot run. The host holds the preference; the runtime does
      * not substitute (as Graphene's host does).
-     * @cjs
      */
     RenderScene()
     {
@@ -408,7 +374,6 @@ export class Tny
     /**
      * Return the shared promise for closing this host once.
      * @returns {Promise<void>} Completion of the operation.
-     * @cjs
      */
     Close()
     {
@@ -420,7 +385,6 @@ export class Tny
      * Stop the engine, then close the database, services and storage in order,
      * and aggregate shutdown errors.
      * @returns {Promise<void>} Completion of the operation.
-     * @cjs
      */
     async _Close()
     {
@@ -458,7 +422,6 @@ export class Tny
      * pumping Blue once per animation frame. Trinity is registered for Blue's
      * tick (trinity.Initialize) and runs the device's jobs, so the draw happens
      * inside PumpOS; the scene driver updates the scene and camera itself.
-     * @cjs
      */
     _Start()
     {
@@ -498,7 +461,6 @@ export class Tny
      * tick, so a moving ship stays in view and the user's pan is kept. The
      * driver updates the camera before the scene, so it trails by one frame.
      * @param {number[]|null} before Focused object position captured before the engine tick.
-     * @cjs
      */
     _Follow(before)
     {
@@ -509,7 +471,6 @@ export class Tny
 
     /**
      * One frame's draw; a failure is kept and logged once, and later frames still run.
-     * @cjs
      */
     _Draw()
     {
@@ -527,7 +488,6 @@ export class Tny
 
     /**
      * Keeps the canvas back buffer at its displayed size times `pixelRatio`.
-     * @cjs
      */
     _FitCanvas()
     {
@@ -546,7 +506,6 @@ export class Tny
     /**
      * Stops the loop, removes the frame job and shuts the library down, which releases its backend.
      * @returns {Promise<void>} Completion of the operation.
-     * @cjs
      */
     async _Stop()
     {
@@ -570,7 +529,6 @@ export class Tny
     /**
      * Stable identity for diagnostics and registration.
      * @type {string}
-     * @cjs
      */
     static className = "Tny";
 
@@ -579,7 +537,6 @@ export class Tny
 /**
  * Loads the engine modules Initialize composes; Tny itself imports none.
  * @returns {Promise<object>}
- * @cjs
  */
 async function LoadEngine()
 {
@@ -625,7 +582,6 @@ async function LoadEngine()
  * An empty space scene, initialized against the attached device.
  * @param {object} engine Dynamically loaded engine modules.
  * @returns {object}
- * @cjs
  */
 function CreateEmptyScene(engine)
 {

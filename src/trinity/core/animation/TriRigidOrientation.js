@@ -143,6 +143,7 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * Carbon declaration: TriRigidOrientation::Seek (trinity/trinity/TriRigidOrientation.h:108).
    *
    * @adapted
+   * @carbon
    */
   Seek(time)
   {
@@ -178,6 +179,7 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * GetValueAt__Ticks is the Be::Time overload.
    *
    * @adapted
+   * @carbon
    */
   GetValueAt(time, out)
   {
@@ -211,6 +213,7 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * `out`; before the first key it is zero.
    *
    * @adapted
+   * @carbon
    */
   GetValueDotAt(time, out)
   {
@@ -236,6 +239,7 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * which is what a curve consumer reads back.
    *
    * @implemented
+   * @carbon
    */
 
   Update(time, out)
@@ -251,6 +255,7 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * @adapted
    * @param {number} time Seconds relative to the curve start.
    * @returns {void}
+   * @carbon
    */
 
   UpdateValue(time)
@@ -265,6 +270,7 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned quaternion.
    * @returns {Float32Array} out
+   * @carbon
    */
 
   GetValueAt__Ticks(time, out)
@@ -279,6 +285,7 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned quaternion.
    * @returns {Float32Array} out
+   * @carbon
    */
 
   Update__Ticks(time, out)
@@ -295,6 +302,7 @@ export class TriRigidOrientation extends ITriQuaternionFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned vector.
    * @returns {Float32Array} out
+   * @carbon
    */
 
   GetValueDotAt__Ticks(time, out)

@@ -10,13 +10,25 @@ import { exposure as be } from "#be";
 export class Tr2Shader extends IRoot
 {
 
-  /** m_sortValue (unsigned int) */
+  /**
+   * m_sortValue (unsigned int)
+   *
+   * @carbon
+   */
   sortValue = 0;
 
-  /** m_effect (Tr2EffectDescription) */
+  /**
+   * m_effect (Tr2EffectDescription)
+   *
+   * @carbon
+   */
   effect = new Tr2EffectDescription();
 
-  /** m_hasVertexBufferAccessInRtShadow (bool) */
+  /**
+   * m_hasVertexBufferAccessInRtShadow (bool)
+   *
+   * @carbon
+   */
   hasVertexBufferAccessInRtShadow = false;
 
   /**
@@ -25,6 +37,7 @@ export class Tr2Shader extends IRoot
    *
    * @adapted Carbon returns success through a bool plus output index; CarbonEngineJS returns
    *   the index directly or -1 while preserving exact name lookup.
+   * @carbon
    */
   GetTechniqueIndex(name = "Main")
   {
@@ -45,6 +58,7 @@ export class Tr2Shader extends IRoot
    *
    * @adapted Carbon assumes an already-validated technique index; CarbonEngineJS safely
    *   returns zero for an unavailable index.
+   * @carbon
    */
   GetPassCount(techniqueIndex = 0)
   {
@@ -56,6 +70,7 @@ export class Tr2Shader extends IRoot
    * the description is metadata, not a bound GPU slot.
    *
    * @implemented
+   * @carbon
    */
   GetConstant(name)
   {
@@ -67,6 +82,7 @@ export class Tr2Shader extends IRoot
    * UAVs; null when neither has it.
    *
    * @implemented
+   * @carbon
    */
   GetResource(name)
   {
@@ -94,6 +110,7 @@ export class Tr2Shader extends IRoot
    * depends on the reflection source.
    *
    * @implemented
+   * @carbon
    */
   GetParameterAnnotations(parameterName)
   {
@@ -107,6 +124,7 @@ export class Tr2Shader extends IRoot
    * The packed draw-sort key; 0 until ProcessEffect runs with registered stage handles.
    *
    * @implemented
+   * @carbon
    */
   GetSortValue()
   {
@@ -117,6 +135,7 @@ export class Tr2Shader extends IRoot
    * The reflected effect description, by reference rather than copy.
    *
    * @implemented
+   * @carbon
    */
   GetEffectDescription()
   {
@@ -127,6 +146,7 @@ export class Tr2Shader extends IRoot
    * The same object GetEffectDescription returns.
    *
    * @implemented
+   * @carbon
    */
   GetEffect()
   {
@@ -138,6 +158,7 @@ export class Tr2Shader extends IRoot
    *
    * @adapted Carbon assumes an already-validated technique index; CarbonEngineJS safely
    *   returns zero for an unavailable index.
+   * @carbon
    */
   GetShaderTypeMask(techniqueIndex = 0)
   {
@@ -170,6 +191,7 @@ export class Tr2Shader extends IRoot
    * @param {number} passIndex Pass index within the technique.
    * @param {object} renderContext The context whose state manager to bind on.
    * @returns {boolean} Whether the pass existed and was applied.
+   * @carbon
    */
   ApplyAllStateForPass(techniqueIndex, passIndex, renderContext)
   {
@@ -198,6 +220,7 @@ export class Tr2Shader extends IRoot
    * @param {number} passIndex Pass index within the technique.
    * @param {object} renderContext The context whose state manager to bind on.
    * @returns {void}
+   * @carbon
    */
   ApplyRenderStates(techniqueIndex, passIndex, renderContext)
   {
@@ -226,6 +249,7 @@ export class Tr2Shader extends IRoot
    * @param {number} _overridePassIndex Pass index within the override shader's technique 0.
    * @param {object} _renderContext The context whose state manager to bind on.
    * @returns {number} Never returns.
+   * @carbon
    */
   ApplyShaderOverride(_techniqueIndex, _passIndex, _overrideShader, _overridePassIndex, _renderContext)
   {
@@ -241,6 +265,7 @@ export class Tr2Shader extends IRoot
    * @adapted Carbon packs renderer handles assigned while reading; here registration happens
    *   at prepare, so the sort key stays zero until the shader-registration tables assign stage
    *   handles. The difference is timing and table ownership, not device-freeness.
+   * @carbon
    */
   ProcessEffect()
   {
@@ -279,6 +304,7 @@ export class Tr2Shader extends IRoot
    * Whether this shader accesses vertex buffers in RT shadow mode.
    *
    * @implemented
+   * @carbon
    */
   HasVertexBufferAccessInRtShadow()
   {

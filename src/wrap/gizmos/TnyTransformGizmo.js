@@ -13,7 +13,6 @@ const DEFAULT_KEY_BINDINGS = { off: "KeyQ", translation: "KeyW", rotation: "KeyE
 
 /**
  * Thin composition of Carbon tools, GPU handle picking and explicit matrix targets.
- * @cjs
  */
 export class TnyTransformGizmo
 {
@@ -21,14 +20,12 @@ export class TnyTransformGizmo
   /**
    * Owned scene containing the active native manipulator.
    * @type {Tr2PrimitiveScene}
-   * @cjs
    */
   scene = new Tr2PrimitiveScene();
 
   /**
    * Borrowed transform target with explicit matrix accessors.
    * @type {object|null}
-   * @cjs
    */
   target = null;
 
@@ -36,98 +33,84 @@ export class TnyTransformGizmo
    * The active transform mode: "translation", "rotation", "scaling" or "off".
    * Set through SetMode, which the constructor calls.
    * @type {string}
-   * @cjs
    */
   mode = "off";
 
   /**
    * The native tool for the active mode, or null when the mode is "off".
    * @type {Tr2TranslationTool|Tr2RotationTool|Tr2ScalingTool|null}
-   * @cjs
    */
   tool = null;
 
   /**
    * Edit space, "local" or "world"; set by the constructor.
    * @type {string}
-   * @cjs
    */
   space = "local";
 
   /**
    * Returns the current view for picking and dragging; set by the constructor.
    * @type {Function|null}
-   * @cjs
    */
   getView = null;
 
   /**
    * Called with (target, phase) as an edit progresses, or null.
    * @type {Function|null}
-   * @cjs
    */
   onChange = null;
 
   /**
    * Called when a click selects an object, or null.
    * @type {Function|null}
-   * @cjs
    */
   onSelect = null;
 
   /**
    * Resolves the object under (x, y, view) for click-select, or null.
    * @type {Function|null}
-   * @cjs
    */
   pickObject = null;
 
   /**
    * Borrowed input router while installed.
    * @type {TnyInputMan|null}
-   * @cjs
    */
   _input = null;
 
   /**
    * Registration handle owned by this input consumer.
    * @type {object|null}
-   * @cjs
    */
   _consumer = null;
 
   /**
    * Current edit snapshot retained until commit or cancellation.
    * @type {object|null}
-   * @cjs
    */
   _drag = null;
 
   /**
    * A left press that may become a click-select: where it started and how far it has moved.
    * @type {object|null}
-   * @cjs
    */
   _press = null;
 
   /**
    * Cancellation generation used to reject stale asynchronous input.
    * @type {number}
-   * @cjs
    */
   _generation = 0;
 
   /**
    * Owned orthonormal display frame; never the edited target matrix.
    * @type {Float32Array}
-   * @cjs
    */
   _frame = mat4.create();
 
   /**
    * Validated key bindings for the current interaction policy.
    * @type {object|null}
-   * @cjs
    */
   _keyBindings = null;
 
@@ -141,7 +124,6 @@ export class TnyTransformGizmo
    * @param {Function|null} [options.onSelect] Receives the selected object or null after a miss.
    * @param {Function|null} [options.pickObject] Asynchronous object picker.
    * @param {object} [options.keyBindings] Overrides mode shortcuts.
-   * @cjs
    */
   constructor({ mode = "translation", space = "local", getView = null, onChange = null, onSelect = null, pickObject = null, keyBindings = {} } = {})
   {
@@ -161,7 +143,6 @@ export class TnyTransformGizmo
    * Duplicate or invalid bindings leave the previous mapping unchanged.
    * @param {object} [bindings] Key binding overrides; null values unbind actions.
    * @returns {this}
-   * @cjs
    */
   SetKeyBindings(bindings = {})
   {
@@ -181,7 +162,6 @@ export class TnyTransformGizmo
   /**
    * Returns a detached mapping for the host's rebinding UI and persistence.
    * @returns {object}
-   * @cjs
    */
   GetKeyBindings()
   {
@@ -192,7 +172,6 @@ export class TnyTransformGizmo
    * Switches native tools, cancelling any unfinished edit first.
    * @param {string} mode Manipulator mode.
    * @returns {this}
-   * @cjs
    */
   SetMode(mode)
   {
@@ -214,7 +193,6 @@ export class TnyTransformGizmo
    * the complete affine matrix; an SRT-only target cannot preserve shear.
    * @param {object|null} target Target consumed by the operation; null clears it where supported.
    * @returns {this}
-   * @cjs
    */
   SetTarget(target)
   {
@@ -232,7 +210,6 @@ export class TnyTransformGizmo
    * @param {TnyInputMan} input Borrowed shared input router.
    * @param {number} [priority] Dispatch priority; larger values run first.
    * @returns {this}
-   * @cjs
    */
   Install(input, priority = 100)
   {
@@ -245,7 +222,6 @@ export class TnyTransformGizmo
 
   /**
    * Removes shared routing and rolls back an incomplete edit.
-   * @cjs
    */
   Uninstall()
   {
@@ -257,7 +233,6 @@ export class TnyTransformGizmo
   /**
    * Builds an orthonormal display frame only. The target matrix is never
    * decomposed or rebuilt: its shear and parent scaling survive every edit.
-   * @cjs
    */
   Sync()
   {
@@ -307,7 +282,6 @@ export class TnyTransformGizmo
   /**
    * Draws the native handle scene inside the host's current render context.
    * @param {object} context Active render context.
-   * @cjs
    */
   Render(context)
   {
@@ -319,7 +293,6 @@ export class TnyTransformGizmo
    * Queued input, with request cancellation checked after every GPU await.
    * @param {object} event Normalized input event.
    * @returns {Promise<number>}
-   * @cjs
    */
   async HandleInput(event)
   {
@@ -425,7 +398,6 @@ export class TnyTransformGizmo
    * @param {number} dx Horizontal movement in backing pixels.
    * @param {number} dy Vertical movement in backing pixels.
    * @param {object} view Host view, projection and viewport providers.
-   * @cjs
    */
   _Move(x, y, dx, dy, view)
   {
@@ -448,7 +420,6 @@ export class TnyTransformGizmo
    * Matches unmodified mode shortcuts without mutating during browser dispatch.
    * @param {object} event Normalized input event.
    * @returns {string|null}
-   * @cjs
    */
   _KeyMode(event)
   {
@@ -459,7 +430,6 @@ export class TnyTransformGizmo
 
   /**
    * Restores the exact initial local matrix and invalidates outstanding handle picks.
-   * @cjs
    */
   Cancel()
   {
@@ -479,7 +449,9 @@ export class TnyTransformGizmo
 
   /**
    * Ends this object, once: its OnDestruct, then its destructors.
-   * @cjs Thin public entry; this class does not extend the graph root.
+   *
+   * Thin public entry; this class does not extend the graph root.
+   *
    * @param {*} [options] Handed to OnDestruct unchanged.
    * @returns {boolean} True if it ran; false on a second call.
    */
@@ -491,8 +463,8 @@ export class TnyTransformGizmo
   /**
    * Releases owned tools/scenes and borrowed target references.
    *
-   * @cjs Preserves this browser/wrapper owner's existing cleanup through graph lifetime dispatch.
-   * @cjs
+   * Preserves this browser/wrapper owner's existing cleanup through graph lifetime dispatch.
+   *
    * @returns {boolean} True: nothing here refuses.
    */
   OnDestruct()
@@ -510,7 +482,6 @@ export class TnyTransformGizmo
    * @param {Float32Array} current Current native tool matrix.
    * @param {Float32Array} next Proposed native tool matrix.
    * @returns {boolean}
-   * @cjs
    */
   _Apply(current, next)
   {
@@ -561,14 +532,12 @@ export class TnyTransformGizmo
   /**
    * How far, in backing pixels, a press may travel and still count as a click.
    * @type {number}
-   * @cjs
    */
   static clickSlop = 4;
 
   /**
    * Stable identity for diagnostics and registration.
    * @type {string}
-   * @cjs
    */
   static className = "TnyTransformGizmo";
 

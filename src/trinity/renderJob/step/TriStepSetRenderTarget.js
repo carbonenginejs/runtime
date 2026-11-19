@@ -41,6 +41,7 @@ export class TriStepSetRenderTarget extends TriRenderStep
    * the current binding is left alone rather than cleared.
    *
    * @adapted Using the target renews it (IsGood); a target without a surface (not yet prepared, or released by the idle sweep) fails the step instead of binding empty, so the job draws nothing.
+   * @carbon
    */
 
   Execute(_realTime, _simTime, renderContext)

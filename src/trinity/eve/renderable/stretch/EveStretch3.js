@@ -311,13 +311,19 @@ export class EveStretch3 extends IEveFiringEffectElement
     this.SetDestSpaceObject(value);
   }
 
+  /** @carbon */
   _sourceSpaceObject = null;
   _destinationSpaceObject = null;
+  /** @carbon */
   _sourceMatrix = mat4.create();
+  /** @carbon */
   _stretchModifier = null;
   _destinationScale = 1;
+  /** @carbon */
   _delay = 0;
+  /** @carbon */
   _isMuzzleEffect = false;
+  /** @carbon */
   _stretchState = EveStretch3.StretchState.STRETCH_STATE_UNDEFINED;
 
   /**
@@ -325,6 +331,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * takes ownership of the dynamic bindings. JS stores lists without native parent locks.
    *
    * @adapted
+   * @carbon
    */
 
   Initialize()
@@ -344,6 +351,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * null.
    *
    * @implemented
+   * @carbon
    */
 
   GetSourceSpaceObject()
@@ -356,6 +364,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * relinks the dynamic bindings, since it is one of their roots.
    *
    * @implemented
+   * @carbon
    */
 
   SetSourceSpaceObject(value)
@@ -368,6 +377,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * The space object standing in as parent for the destination child, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetDestSpaceObject()
@@ -380,6 +390,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * the dynamic bindings, since it is one of their roots.
    *
    * @implemented
+   * @carbon
    */
 
   SetDestSpaceObject(value)
@@ -394,6 +405,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @adapted
    * @param {Boolean} [onlyUpdateBindings] - leave the controllers linked as they are
+   * @carbon
    */
 
   Rebind(onlyUpdateBindings = false)
@@ -416,6 +428,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * JS objects serve as raw roots; the native unordered map becomes a plain name map.
    *
    * @adapted
+   * @carbon
    */
 
   GetParameterMap()
@@ -441,6 +454,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @param {Object} out - caller-owned map, mutated in place
    * @returns {Object} out
+   * @carbon
    */
 
   GetBindingRoots(out)
@@ -461,6 +475,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * every controller on unload - and ignores events flagged as loading.
    *
    * @adapted
+   * @carbon
    */
 
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
@@ -497,6 +512,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Refreshes modifier or registration; JS notifications name the exposed native member.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -518,6 +534,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Returns the source child.
    *
    * @implemented
+   * @carbon
    */
 
   GetSourceObject()
@@ -529,6 +546,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Replaces the source child and transfers its mapped entity registration.
    *
    * @implemented
+   * @carbon
    */
 
   SetSourceObject(value)
@@ -546,6 +564,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Returns the dest child.
    *
    * @implemented
+   * @carbon
    */
 
   GetDestObject()
@@ -557,6 +576,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Replaces the dest child and transfers its mapped entity registration.
    *
    * @implemented
+   * @carbon
    */
 
   SetDestObject(value)
@@ -574,6 +594,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Returns the stretch child.
    *
    * @implemented
+   * @carbon
    */
 
   GetStretchObject()
@@ -585,6 +606,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Replaces the stretch child and transfers its mapped entity registration.
    *
    * @implemented
+   * @carbon
    */
 
   SetStretchObject(value)
@@ -608,6 +630,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Returns the move child.
    *
    * @implemented
+   * @carbon
    */
 
   GetMoveObject()
@@ -619,6 +642,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Replaces the move child and transfers its mapped entity registration.
    *
    * @implemented
+   * @carbon
    */
 
   SetMoveObject(value)
@@ -689,6 +713,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Carbon's IEveSpaceObject2 spelling of UpdateSynchronous; forwards unchanged.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateSyncronous(context)
@@ -763,6 +788,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * unchanged.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateAsyncronous(context)
@@ -775,6 +801,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * update.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateEffectSync(context)
@@ -787,6 +814,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * update.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateEffectAsync(context)
@@ -799,6 +827,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * from the moveProgression value instead of a start event.
    *
    * @adapted
+   * @carbon
    */
 
   StartMoving()
@@ -813,6 +842,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * placed at the interpolated position.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(context, parentTransform = EveStretch3._identity)
@@ -836,6 +866,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Registers every displayed stretch component with Carbon's quad renderer.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -848,6 +879,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Submits displayed components in source, destination, stretch, then move order.
    *
    * @implemented
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(frustum, quadRenderer)
@@ -860,6 +892,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Carbon's GetRenderables( renderables ): forwards with no impostor manager.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(out)
@@ -873,6 +906,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    *
    * @implemented
    * @returns {Array} out
+   * @carbon
    */
 
   GetRenderables__Impostors(out, _impostors)
@@ -886,6 +920,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * curve-set control and component registration.
    *
    * @implemented
+   * @carbon
    */
 
   SetDisplay(display)
@@ -902,6 +937,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @adapted
    * @param {Array} out - caller-owned packed (x, y, z, radius), overwritten
    * @returns {Boolean} whether any child contributed a sphere
+   * @carbon
    */
 
   GetBoundingSphere(out, query = 0)
@@ -925,6 +961,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * scale.
    *
    * @implemented
+   * @carbon
    */
 
   GetCurveDuration()
@@ -975,6 +1012,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * derived span basis.
    *
    * @implemented
+   * @carbon
    */
 
   SetFiringTransform(source, destination)
@@ -1000,6 +1038,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Native stretch effects leave the requested model centre untouched.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateModelCenterWorldPosition(_position, _time)
@@ -1010,6 +1049,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Native stretch effects leave the requested model centre untouched.
    *
    * @adapted
+   * @carbon
    */
 
   GetModelCenterWorldPosition(_position)
@@ -1020,6 +1060,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Native stretch effects do not supply a local bounding box.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocalBoundingBox(_min, _max)
@@ -1031,6 +1072,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Native stretch effects leave the requested transform untouched.
    *
    * @adapted
+   * @carbon
    */
 
   GetLocalToWorldTransform(_transform)
@@ -1041,6 +1083,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * IEveFiringEffectElement hook; EveStretch3 cannot hide individual endpoints.
    *
    * @adapted
+   * @carbon
    */
 
   DisplayEndPoints(_displaySource, _displayDestination)
@@ -1051,6 +1094,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Uniform scale applied to the destination child's asynchronous placement.
    *
    * @implemented
+   * @carbon
    */
 
   SetDestObjectScale(scale)
@@ -1085,6 +1129,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * controllers.
    *
    * @implemented
+   * @carbon
    */
 
   HandleControllerEvent(name)
@@ -1097,6 +1142,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Starts every child's controllers and this stretch's own.
    *
    * @implemented
+   * @carbon
    */
 
   StartControllers()
@@ -1111,6 +1157,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * forwards the call to the children. Ignored while hidden.
    *
    * @implemented
+   * @carbon
    */
 
   PlayCurveSet(name, rangeName = "")
@@ -1134,6 +1181,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * children. Ignored while hidden.
    *
    * @implemented
+   * @carbon
    */
 
   StopCurveSet(name)
@@ -1153,6 +1201,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * call to the children; unlike play and stop this is not gated on display.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateCurveSet(name, time)
@@ -1176,6 +1225,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * children; 0 while hidden.
    *
    * @implemented
+   * @carbon
    */
 
   GetCurveSetDuration(name)
@@ -1196,6 +1246,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * this stretch and its children; 0 while hidden.
    *
    * @implemented
+   * @carbon
    */
 
   GetRangeDuration(name, rangeName)
@@ -1217,6 +1268,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Audio constructors are resolved by registration to preserve the optional service boundary.
    *
    * @adapted
+   * @carbon
    */
 
   FindSoundEmitter(name)
@@ -1235,6 +1287,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Registers all four mapped child entities while displayed.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -1254,6 +1307,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * Unregisters all four mapped child entities without a display recheck.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -1276,6 +1330,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @param {function(*): void} func
    * @returns {void}
+   * @carbon
    */
 
   _RunOnComponents(func)
@@ -1294,6 +1349,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @implemented
    * @param {function(*): number} func
    * @returns {number}
+   * @carbon
    */
 
   _RunOnComponentsGetMax(func)
@@ -1309,6 +1365,8 @@ export class EveStretch3 extends IEveFiringEffectElement
   /**
    * Takes ownership of every dynamic binding and links it, so the bindings
    * resolve against this stretch's roots.
+   *
+   * @carbon
    */
 
   _InitializeBindings()
@@ -1331,6 +1389,7 @@ export class EveStretch3 extends IEveFiringEffectElement
     return params;
   }
 
+  /** @carbon */
   static StretchState = StretchState;
   static _identity = mat4.create();
   static _sourceTransform = mat4.create();
@@ -1347,6 +1406,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @notImplemented
    * @param {Tr2DebugRendererOptions} options Debug options to fill.
    * @throws {Error} Always.
+   * @carbon
    */
   GetDebugOptions(options)
   {
@@ -1359,6 +1419,7 @@ export class EveStretch3 extends IEveFiringEffectElement
    * @notImplemented
    * @param {ITr2DebugRenderer2} renderer Debug renderer to draw into.
    * @throws {Error} Always.
+   * @carbon
    */
   RenderDebugInfo(renderer)
   {

@@ -13,6 +13,7 @@ export class IAudActionLog extends IRoot
    * Records an event post.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   LogPostEvent(emitterID, playID, eventID, name) {}
@@ -21,6 +22,7 @@ export class IAudActionLog extends IRoot
    * Records an action applied to a playing event.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   LogExecuteActionOnPlayingID(emitterID, playID, action) {}
@@ -29,6 +31,7 @@ export class IAudActionLog extends IRoot
    * Records an emitter switch change.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   LogSetSwitch(emitterID, group, state) {}
@@ -37,6 +40,7 @@ export class IAudActionLog extends IRoot
    * Records a global state change.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   LogSetState(group, state) {}
@@ -45,6 +49,7 @@ export class IAudActionLog extends IRoot
    * Records a real-time parameter change.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   LogSetRTPC(emitterID, name, value, playID = 0) {}
@@ -53,6 +58,7 @@ export class IAudActionLog extends IRoot
    * Delivers pending records.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   Flush() {}

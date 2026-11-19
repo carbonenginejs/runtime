@@ -90,6 +90,7 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * @implemented
    * @param {number} time Time in seconds.
    * @returns {void}
+   * @carbon
    */
 
   UpdateValue(time)
@@ -105,6 +106,7 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
 
   Update(time, out)
@@ -122,6 +124,7 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   GetValueAt(time, out)
   {
@@ -144,6 +147,7 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   Update__Ticks(time, out)
   {
@@ -160,6 +164,7 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   GetValueAt__Ticks(time, out)
   {
@@ -181,6 +186,7 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * @param {number} _time Unused time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The unchanged destination.
+   * @carbon
    */
   GetValueDotAt(_time, out)
   {
@@ -194,6 +200,7 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    * @param {number} _time Unused time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The unchanged destination.
+   * @carbon
    */
   GetValueDoubleDotAt(_time, out)
   {
@@ -205,6 +212,7 @@ export class Tr2QuaternionLerpCurve extends ITriQuaternionFunction
    *
    * @implemented
    * @returns {number} Duration in seconds.
+   * @carbon
    */
 
   Length()

@@ -14,51 +14,99 @@ import { vec4 } from "#math/vec4";
 export class Tr2InteriorPerObjectLightData
 {
 
-  /** position (Vector3) */
+  /**
+   * position (Vector3)
+   *
+   * @carbon
+   */
   @type.vec3
   position = vec3.create();
 
-  /** radius (float). Carbon leaves it unset. */
+  /**
+   * radius (float). Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @type.float32
   radius = 0;
 
-  /** color (Vector3) */
+  /**
+   * color (Vector3)
+   *
+   * @carbon
+   */
   @type.vec3
   color = vec3.create();
 
-  /** pointLightFalloff (float). Carbon leaves it unset. */
+  /**
+   * pointLightFalloff (float). Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @type.float32
   pointLightFalloff = 0;
 
-  /** shadow0Influence (float). Carbon leaves it unset. */
+  /**
+   * shadow0Influence (float). Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @type.float32
   shadow0Influence = 0;
 
-  /** shadow1Influence (float). Carbon leaves it unset. */
+  /**
+   * shadow1Influence (float). Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @type.float32
   shadow1Influence = 0;
 
-  /** coneCosAlphaOuter (float). Carbon leaves it unset. */
+  /**
+   * coneCosAlphaOuter (float). Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @type.float32
   coneCosAlphaOuter = 0;
 
-  /** coneCosAlphaInner (float). Carbon leaves it unset. */
+  /**
+   * coneCosAlphaInner (float). Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @type.float32
   coneCosAlphaInner = 0;
 
-  /** spotDirection (Vector3) */
+  /**
+   * spotDirection (Vector3)
+   *
+   * @carbon
+   */
   @type.vec3
   spotDirection = vec3.create();
 
-  /** unused2 (float). Carbon leaves it unset. */
+  /**
+   * unused2 (float). Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @type.float32
   unused2 = 0;
 
-  /** boxTransformRow3 (Vector4) */
+  /**
+   * boxTransformRow3 (Vector4)
+   *
+   * @carbon
+   */
   @type.vec4
   boxTransformRow3 = vec4.create();
 
-  /** boxTransformRow4 (Vector4) */
+  /**
+   * boxTransformRow4 (Vector4)
+   *
+   * @carbon
+   */
   @type.vec4
   boxTransformRow4 = vec4.create();
 

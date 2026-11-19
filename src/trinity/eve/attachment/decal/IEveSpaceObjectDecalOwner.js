@@ -13,6 +13,7 @@ export class IEveSpaceObjectDecalOwner extends IRoot
    *
    * @abstract
    * @param {EveSpaceObjectDecal} _newDecal
+   * @carbon
    */
   AddDecal(_newDecal)
   {

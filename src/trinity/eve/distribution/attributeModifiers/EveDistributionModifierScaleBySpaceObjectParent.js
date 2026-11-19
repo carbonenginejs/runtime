@@ -39,6 +39,7 @@ export class EveDistributionModifierScaleBySpaceObjectParent extends IEveDistrib
    * Reports a transform effect whenever a non-zero scale factor is authored.
    *
    * @implemented
+   * @carbon
    */
 
   AffectsTransform()
@@ -51,6 +52,7 @@ export class EveDistributionModifierScaleBySpaceObjectParent extends IEveDistrib
    *
    * @adapted
    * @returns {number} Always DO_NOTHING; this modifier never ends an entity's life.
+   * @carbon
    */
 
   ProcessDistributionModifier(placement, _deltaTime, params)

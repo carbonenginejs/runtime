@@ -66,28 +66,60 @@ import { BlueList } from "#blue";
 export class EveChildExplosion extends EveChildContainer
 {
 
-  /** m_countdownToGlobalExplosionStart: seconds until the global explosion spawns. */
+  /**
+   * m_countdownToGlobalExplosionStart: seconds until the global explosion spawns.
+   *
+   * @carbon
+   */
   _countdownToGlobalExplosionStart = 0;
 
-  /** m_sharedObjects: every object reachable from localExplosionShared, aliased through copies (cpp:319-388). */
+  /**
+   * m_sharedObjects: every object reachable from localExplosionShared, aliased through copies (cpp:319-388).
+   *
+   * @carbon
+   */
   _sharedObjects = new Set();
 
-  /** m_localExplosionTimes: per-explosion delays in seconds (cpp:113-141). */
+  /**
+   * m_localExplosionTimes: per-explosion delays in seconds (cpp:113-141).
+   *
+   * @carbon
+   */
   _localExplosionTimes = [];
 
-  /** m_nextLocalExplosion: index into the local explosion transforms. */
+  /**
+   * m_nextLocalExplosion: index into the local explosion transforms.
+   *
+   * @carbon
+   */
   _nextLocalExplosion = 0;
 
-  /** m_nextLocalExplosionTime: seconds until the next local explosion. */
+  /**
+   * m_nextLocalExplosionTime: seconds until the next local explosion.
+   *
+   * @carbon
+   */
   _nextLocalExplosionTime = 0;
 
-  /** m_localExplosionTransforms: caller-supplied local explosion transforms (not Blue-exposed). */
+  /**
+   * m_localExplosionTransforms: caller-supplied local explosion transforms (not Blue-exposed).
+   *
+   * @carbon
+   */
   _localExplosionTransforms = [];
 
-  /** m_globalExplosionOffset: global explosion offset divided by the explosion's scaling (cpp:167-173). */
+  /**
+   * m_globalExplosionOffset: global explosion offset divided by the explosion's scaling (cpp:167-173).
+   *
+   * @carbon
+   */
   _globalExplosionOffset = vec3.create();
 
-  /** m_globalExplosionInstances: the spawned global explosion copies (not Blue-exposed). */
+  /**
+   * m_globalExplosionInstances: the spawned global explosion copies (not Blue-exposed).
+   *
+   * @carbon
+   */
   _globalExplosionInstances = [];
 
   /** m_globalExplosionContainer (EveChildContainerPtr) [READ] */
@@ -219,6 +251,7 @@ export class EveChildExplosion extends EveChildContainer
    * Carbon RegisterComponents (cpp:45-48): base container registration only.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -231,6 +264,7 @@ export class EveChildExplosion extends EveChildContainer
    * base container's children. The container is always an EveChildContainer, so Carbon's EveEntity cast holds.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -303,6 +337,7 @@ export class EveChildExplosion extends EveChildContainer
    * @implemented
    * @param {EveUpdateContext} updateContext Frame context; GetDeltaT is in seconds.
    * @param {object} params Child update params from the owner.
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, params)
@@ -411,6 +446,7 @@ export class EveChildExplosion extends EveChildContainer
    *
    * @implemented
    * @param {Tr2QuadRenderer} quadRenderer Quad renderer.
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -429,6 +465,7 @@ export class EveChildExplosion extends EveChildContainer
    *
    * @adapted
    * @param {number} localExplosionCount Number of local explosions.
+   * @carbon
    */
 
   CalculateExplosionTimes(localExplosionCount)
@@ -465,6 +502,7 @@ export class EveChildExplosion extends EveChildContainer
    * the Blue member table; Carbon's extra push of the current object (cpp:360) is a no-op on the visited set.
    *
    * @implemented
+   * @carbon
    */
 
   FindSharedObjects()
@@ -504,6 +542,7 @@ export class EveChildExplosion extends EveChildContainer
    *   bound to the explosion and returns the copier override's `{ result, dest }` record.
    * @param {object} source Object being copied.
    * @returns {{result: number, dest?: object}} Copier override result.
+   * @carbon
    */
 
   CopyElement(source)
@@ -520,6 +559,7 @@ export class EveChildExplosion extends EveChildContainer
    * Static in Carbon (a C callback), camelCase here by the statics rule.
    * @param {object} dest Copied object.
    * @param {{position: vec3, rotation: quat}} transform Local explosion transform.
+   * @carbon
    */
   static updateEmitter(dest, transform)
   {
@@ -552,6 +592,7 @@ export class EveChildExplosion extends EveChildContainer
    *
    * @adapted
    * @param {mat4} transform Local explosion transform in this child's local frame.
+   * @carbon
    */
 
   SpawnLocalExplosion(transform)

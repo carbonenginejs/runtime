@@ -78,6 +78,8 @@ export class EveSOFDataHullChildSetItem extends IRoot
   /**
    * Derives a child-set item's basename without its extension only from resource
    * paths containing a forward slash.
+   *
+   * @carbon
    */
 
   GetName()

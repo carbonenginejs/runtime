@@ -27,27 +27,35 @@ import { LightData } from "../../lights/LightData.js";
 })
 export class EveSpriteLight
 {
+  /** @carbon */
   @type.object.embed("LightData")
   lightData = new LightData();
 
+  /** @carbon */
   @type.float32
   blinkPhase = 0;
 
+  /** @carbon */
   @type.float32
   blinkRate = 0;
 
+  /** @carbon */
   @type.float32
   minScale = 0;
 
+  /** @carbon */
   @type.float32
   maxScale = 0;
 
+  /** @carbon */
   @type.object.ref("Tr2LightProfileRes")
   lightProfile = null;
 
+  /** @carbon */
   @type.uint32
   index = 0;
 
+  /** @carbon */
   @type.mat4
   boneMatrix = mat4.create();
 

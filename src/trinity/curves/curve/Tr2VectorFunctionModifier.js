@@ -65,6 +65,7 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * @implemented
    * @param {Float32Array} out Destination vector; defaults to shared scratch.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
 
   GetOffsetPosition(out = OFFSET_SCRATCH)
@@ -89,6 +90,7 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * @implemented
    * @param {Float32Array} inOut Position to transform.
    * @returns {Float32Array} The position buffer.
+   * @carbon
    */
 
   GetTransformedPosition(inOut)
@@ -107,6 +109,7 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * @param {number} _time Unused seconds.
    * @param {Float32Array} inOut Destination, returned unchanged.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
 
   Update(_time, inOut)
@@ -122,6 +125,7 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * @param {number} _time Unused seconds.
    * @param {Float32Array} inOut Destination, returned unchanged.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
 
   GetValueAt(_time, inOut)
@@ -137,6 +141,7 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * @param {number} _time Unused seconds.
    * @param {Float32Array} inOut Destination, returned unchanged.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
 
   GetValueDotAt(_time, inOut)
@@ -152,6 +157,7 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * @param {number} _time Unused seconds.
    * @param {Float32Array} inOut Destination, returned unchanged.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
 
   GetValueDoubleDotAt(_time, inOut)
@@ -167,6 +173,7 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} inOut Destination position.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   Update__Ticks(time, inOut)
   {
@@ -186,6 +193,7 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} inOut Destination position.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   GetValueAt__Ticks(time, inOut)
   {
@@ -204,6 +212,7 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} inOut Destination velocity.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   GetValueDotAt__Ticks(time, inOut)
   {
@@ -223,6 +232,7 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} inOut Destination acceleration.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   GetValueDoubleDotAt__Ticks(time, inOut)
   {
@@ -242,6 +252,7 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * @param {number} time Time forwarded unchanged.
    * @param {Float32Array|Float64Array} out Destination position.
    * @returns {Float32Array|Float64Array} The destination.
+   * @carbon
    */
 
   InterpolatedPosition(time, out)
@@ -259,6 +270,7 @@ export class Tr2VectorFunctionModifier extends ITriVectorFunction
    * @adapted
    * @param {number} _time Unused time.
    * @returns {void}
+   * @carbon
    */
 
   UpdateValue(_time)

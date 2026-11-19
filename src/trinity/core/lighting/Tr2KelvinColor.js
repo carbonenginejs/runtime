@@ -70,6 +70,7 @@ export class Tr2KelvinColor extends IInitialize
    * Native initialization has no work and always succeeds.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -157,6 +158,7 @@ export class Tr2KelvinColor extends IInitialize
    * Carbon GetTemperature (Tr2KelvinColor.h:53-56).
    *
    * @implemented
+   * @carbon
    */
   GetTemperature()
   {
@@ -167,6 +169,7 @@ export class Tr2KelvinColor extends IInitialize
    * Carbon GetTint (Tr2KelvinColor.h:58-61).
    *
    * @implemented
+   * @carbon
    */
   GetTint()
   {
@@ -177,6 +180,7 @@ export class Tr2KelvinColor extends IInitialize
    * Carbon GetWhiteBalance (Tr2KelvinColor.h:63-66).
    *
    * @implemented
+   * @carbon
    */
   GetWhiteBalance()
   {
@@ -191,6 +195,7 @@ export class Tr2KelvinColor extends IInitialize
    *   float32 where Carbon converts its Vector3d at the end.
    * @param {vec4} out Receives the colour.
    * @returns {vec4} out
+   * @carbon
    */
   AsRGB(out)
   {

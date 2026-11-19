@@ -55,6 +55,7 @@ export class Tr2AudioStretchBase
    * Carbon method Initialize: create the three standard emitters when absent.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -84,6 +85,7 @@ export class Tr2AudioStretchBase
    *   registered audio listener position, or the source position before a listener
    *   is registered. Present listeners must supply GetPosition. Carbon Update is
    *   Tr2AudioStretchBase.cpp:38-62.
+   * @carbon
    */
 
   Update(sourcePosition, destPosition)
@@ -106,6 +108,7 @@ export class Tr2AudioStretchBase
    * @implemented
    * @param {string} name Emitter name.
    * @returns {ITr2AudEmitter|null} Matching emitter, or null.
+   * @carbon
    */
 
   FindEmitterByName(name)
@@ -124,6 +127,7 @@ export class Tr2AudioStretchBase
    * Forwards supported debug options to the three nominal emitter interfaces.
    *
    * @implemented
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -139,6 +143,7 @@ export class Tr2AudioStretchBase
    * Forwards debug drawing to the three nominal emitter interfaces.
    *
    * @implemented
+   * @carbon
    */
 
   RenderDebugInfo(renderer)

@@ -35,6 +35,7 @@ export class TriStepRenderSceneDebug extends TriRenderStep
    * Renders the bound scene through its debug representation and reports the step complete.
    *
    * @implemented
+   * @carbon
    */
 
   Execute(_realTime, _simTime, renderContext)

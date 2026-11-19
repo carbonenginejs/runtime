@@ -35,6 +35,7 @@ export class TriStepEnableWireframeMode extends TriRenderStep
    * matching step is needed to turn wireframe back off.
    *
    * @implemented
+   * @carbon
    */
 
   Execute(_realTime, _simTime, renderContext)

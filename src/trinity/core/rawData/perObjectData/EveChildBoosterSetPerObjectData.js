@@ -74,6 +74,7 @@ export class EveChildBoosterSetPerObjectData extends Tr2PerObjectData
    * @param {number} constantTypeMask A bit per `ShaderType`.
    * @param {object} renderContext The context to upload and bind against.
    * @returns {number} How many payloads were uploaded.
+   * @carbon
    */
   SetPerObjectDataToDevice(buffers, constantTypeMask, renderContext)
   {

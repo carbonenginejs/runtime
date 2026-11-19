@@ -46,6 +46,7 @@ export class EveVirtualCameraSystem
   @type.object.ref("EveVirtualCameraTransitionBase")
   transition = null;
 
+  /** @carbon */
   _lastUpdate = 0;
 
   /**
@@ -65,6 +66,7 @@ export class EveVirtualCameraSystem
    * always succeeds.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -88,6 +90,7 @@ export class EveVirtualCameraSystem
    * camera and duplicates; returns whether it was added.
    *
    * @implemented
+   * @carbon
    */
 
   AddCamera(camera)
@@ -176,6 +179,7 @@ export class EveVirtualCameraSystem
    * @param {Number} simTime Absolute simulation time; the delta is derived from the previous call, and the first call produces a zero delta
    * Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraSystem.cpp:133-160
    * @throws {TypeError} If simTime is not a finite number.
+   * @carbon
    */
 
   Update(simTime)
@@ -208,6 +212,7 @@ export class EveVirtualCameraSystem
    *
    * @implemented
    * @param {EveVirtualCamera} camera
+   * @carbon
    */
 
   SetMainCamera(camera)
@@ -225,6 +230,7 @@ export class EveVirtualCameraSystem
    * @implemented
    * @param {EveVirtualCamera} camera
    * @param {EveVirtualCameraTransitionBase} transition
+   * @carbon
    */
 
   SetMainCamera__Transition(camera, transition)
@@ -246,6 +252,7 @@ export class EveVirtualCameraSystem
    * @notImplemented
    * @param {Tr2DebugRendererOptions} options Debug options to fill.
    * @throws {Error} Always.
+   * @carbon
    */
   GetDebugOptions(options)
   {
@@ -258,6 +265,7 @@ export class EveVirtualCameraSystem
    * @notImplemented
    * @param {ITr2DebugRenderer2} renderer Debug renderer to draw into.
    * @throws {Error} Always.
+   * @carbon
    */
   RenderDebugInfo(renderer)
   {

@@ -77,6 +77,7 @@ import { IEveSOFDataHullLocatorSet } from "./IEveSOFDataHullLocatorSet.js";
 export class EveSOFDataHull extends IRoot
 {
 
+  /** @carbon */
   static BuildClass = {
     BUILDCLASS_SHIP: 0,
     BUILDCLASS_MOBILE: 1,
@@ -86,6 +87,7 @@ export class EveSOFDataHull extends IRoot
     BUILDCLASS_COUNT: 5
   };
 
+  /** @carbon */
   static ImpactEffectType = {
     IMPACTEFFECT_NONE: 0,
     IMPACTEFFECT_ELLIPSOID: 1,

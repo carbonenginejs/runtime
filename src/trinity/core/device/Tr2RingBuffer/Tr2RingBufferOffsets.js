@@ -53,13 +53,25 @@ const INVALID_OFFSET = 0xffffffff;
  */
 export class Tr2RingBufferOffsets
 {
-  /** Carbon's `INVALID_OFFSET`; the "nothing uploaded" state, and a no-draw. */
+  /**
+   * Carbon's `INVALID_OFFSET`; the "nothing uploaded" state, and a no-draw.
+   *
+   * @carbon
+   */
   static INVALID_OFFSET = INVALID_OFFSET;
 
-  /** m_currentFrameOffset */
+  /**
+   * m_currentFrameOffset
+   *
+   * @carbon
+   */
   _currentFrameOffset = INVALID_OFFSET;
 
-  /** m_previousFrameOffset */
+  /**
+   * m_previousFrameOffset
+   *
+   * @carbon
+   */
   _previousFrameOffset = INVALID_OFFSET;
 
   /**
@@ -67,6 +79,7 @@ export class Tr2RingBufferOffsets
    *
    * @implemented
    * @returns {number} The offset, or `INVALID_OFFSET` before an upload.
+   * @carbon
    */
   GetCurrentFrameOffset()
   {
@@ -78,6 +91,7 @@ export class Tr2RingBufferOffsets
    *
    * @implemented
    * @returns {number} The offset, or `INVALID_OFFSET` before a second frame.
+   * @carbon
    */
   GetPreviousFrameOffset()
   {
@@ -96,6 +110,7 @@ export class Tr2RingBufferOffsets
    * @param {ArrayBufferView} transforms The packed rows.
    * @param {number} count How many rows.
    * @returns {void}
+   * @carbon
    */
   UploadTransforms(buffer, transforms, count)
   {
@@ -116,6 +131,7 @@ export class Tr2RingBufferOffsets
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
   AdvanceFrame()
   {

@@ -1375,7 +1375,6 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
    * applied with Cb and Cr swapped, before averaging; ours converts with the
    * video's own tagged colour space in both modes.
    *
-   * @cjs
    * @param {{ webgl2: number, webgpu: number }} modes Each backend's mode
    *   (Tr2PlatformInfo.resolveLightAveraging); this reads `webgl2`.
    * @param {HTMLVideoElement|null} video The element this texture is filled from.
@@ -1507,7 +1506,6 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
    * read-only. dx11 binds a read-only view of one texture; WebGL2 has no views,
    * and sampling an attached texture is a feedback loop, so the copy stands in.
    *
-   * @cjs
    * @param {WebGLFramebuffer} readFramebuffer Scratch framebuffer to read this depth from.
    * @param {WebGLFramebuffer} drawFramebuffer Scratch framebuffer to write the copy to.
    * @returns {WebGLTexture} The copy. The caller rebinds its own framebuffers.

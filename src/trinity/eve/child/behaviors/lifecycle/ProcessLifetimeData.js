@@ -13,18 +13,23 @@ import { type } from "#schema";
 @meta.define("ProcessLifetimeData")
 export class ProcessLifetimeData
 {
+  /** @carbon */
   @type.boolean
   hasUsedEntryTunnel = false;
 
+  /** @carbon */
   @type.boolean
   hasUsedExitTunnel = false;
 
+  /** @carbon */
   @type.int32
   assignedLifeTimeTunnel = 0;
 
+  /** @carbon */
   @type.int32
   tunnelPoint = 0;
 
+  /** @carbon */
   @type.boolean
   hasSpawned = false;
 }

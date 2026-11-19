@@ -64,148 +64,242 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
   @type.uint32
   partTag = 0;
 
+  /** @carbon */
   _owner = null;
 
+  /** @carbon */
   _parent = null;
 
-  /** Returns the authored child name. */
+  /**
+   * Returns the authored child name.
+   *
+   * @carbon
+   */
 
   GetName()
   {
     return this.name;
   }
 
-  /** Sets the authored child name. */
+  /**
+   * Sets the authored child name.
+   *
+   * @carbon
+   */
 
   SetName(name)
   {
     this.name = String(name ?? "");
   }
 
-  /** Provides the Carbon default no-op visibility update. */
+  /**
+   * Provides the Carbon default no-op visibility update.
+   *
+   * @carbon
+   */
 
   UpdateVisibility(_updateContext, _parentTransform, _parentLod)
   {
   }
 
-  /** Provides the Carbon default no-op renderable collection. */
+  /**
+   * Provides the Carbon default no-op renderable collection.
+   *
+   * @carbon
+   */
 
   GetRenderables(_renderables)
   {
   }
 
-  /** Reports that the base child has no bounding sphere. */
+  /**
+   * Reports that the base child has no bounding sphere.
+   *
+   * @carbon
+   */
 
   GetBoundingSphere(_sphere, _query)
   {
     return false;
   }
 
-  /** Provides the Carbon default no-op quad-effect registration. */
+  /**
+   * Provides the Carbon default no-op quad-effect registration.
+   *
+   * @carbon
+   */
 
   RegisterWithQuadRenderer(_quadRenderer)
   {
   }
 
-  /** Provides the Carbon default no-op quad submission. */
+  /**
+   * Provides the Carbon default no-op quad submission.
+   *
+   * @carbon
+   */
 
   AddQuadsToQuadRenderer(_frustum, _quadRenderer)
   {
   }
 
-  /** Provides the Carbon default no-op synchronous update. */
+  /**
+   * Provides the Carbon default no-op synchronous update.
+   *
+   * @carbon
+   */
 
   UpdateSyncronous(_updateContext, _params)
   {
   }
 
-  /** Provides the Carbon default no-op asynchronous update. */
+  /**
+   * Provides the Carbon default no-op asynchronous update.
+   *
+   * @carbon
+   */
 
   UpdateAsyncronous(_updateContext, _params)
   {
   }
 
-  /** Provides the Carbon default no-op local-to-world query. */
+  /**
+   * Provides the Carbon default no-op local-to-world query.
+   *
+   * @carbon
+   */
 
   GetLocalToWorldTransform(_transform)
   {
   }
 
-  /** Reports that the base child is not forced visible. */
+  /**
+   * Reports that the base child is not forced visible.
+   *
+   * @carbon
+   */
 
   IsAlwaysOn()
   {
     return false;
   }
 
-  /** Provides the Carbon default no-op child setup. */
+  /**
+   * Provides the Carbon default no-op child setup.
+   *
+   * @carbon
+   */
 
   Setup(_scale, _rotation, _translation, _lowestLodVisible)
   {
   }
 
-  /** Provides the Carbon default no-op LOD change. */
+  /**
+   * Provides the Carbon default no-op LOD change.
+   *
+   * @carbon
+   */
 
   ChangeLOD(_lod)
   {
   }
 
-  /** Provides the Carbon default no-op controller-variable update. */
+  /**
+   * Provides the Carbon default no-op controller-variable update.
+   *
+   * @carbon
+   */
 
   SetControllerVariable(_name, _value)
   {
   }
 
-  /** Provides the Carbon default no-op controller-event handler. */
+  /**
+   * Provides the Carbon default no-op controller-event handler.
+   *
+   * @carbon
+   */
 
   HandleControllerEvent(_name)
   {
   }
 
-  /** Provides the Carbon default no-op controller start. */
+  /**
+   * Provides the Carbon default no-op controller start.
+   *
+   * @carbon
+   */
 
   StartControllers()
   {
   }
 
-  /** Provides the Carbon default no-op procedural-variable update. */
+  /**
+   * Provides the Carbon default no-op procedural-variable update.
+   *
+   * @carbon
+   */
 
   SetProceduralContainerVariable(_name, _value)
   {
   }
 
-  /** Provides the Carbon default no-op shader-option update. */
+  /**
+   * Provides the Carbon default no-op shader-option update.
+   *
+   * @carbon
+   */
 
   SetShaderOption(_name, _value)
   {
   }
 
-  /** Provides the Carbon default no-op origin update. */
+  /**
+   * Provides the Carbon default no-op origin update.
+   *
+   * @carbon
+   */
 
   SetOrigin(_origin)
   {
   }
 
-  /** Provides the Carbon default no-op transform-modifier attachment. */
+  /**
+   * Provides the Carbon default no-op transform-modifier attachment.
+   *
+   * @carbon
+   */
 
   AddTransformModifier(_modifier)
   {
   }
 
-  /** Provides the Carbon default no-op mute update. */
+  /**
+   * Provides the Carbon default no-op mute update.
+   *
+   * @carbon
+   */
 
   SetMute(_isMuted)
   {
   }
 
-  /** Returns the child part tag. */
+  /**
+   * Returns the child part tag.
+   *
+   * @carbon
+   */
 
   GetPartTag()
   {
     return this.partTag;
   }
 
-  /** Sets the child part tag as an unsigned 32-bit value. */
+  /**
+   * Sets the child part tag as an unsigned 32-bit value.
+   *
+   * @carbon
+   */
 
   SetPartTag(tag)
   {
@@ -222,7 +316,11 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
     return this._owner;
   }
 
-  /** Sets the owning space object. */
+  /**
+   * Sets the owning space object.
+   *
+   * @carbon
+   */
 
   SetOwner(owner)
   {
@@ -239,14 +337,22 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
     return this._parent;
   }
 
-  /** Sets the parent child node. */
+  /**
+   * Sets the parent child node.
+   *
+   * @carbon
+   */
 
   SetParent(parent)
   {
     this._parent = parent ?? null;
   }
 
-  /** Provides the Carbon default no-op locator-set collection. */
+  /**
+   * Provides the Carbon default no-op locator-set collection.
+   *
+   * @carbon
+   */
 
   CollectOwnedLocatorSets(_parentTransform, _out)
   {
@@ -257,6 +363,8 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    * (EveSpaceObjectChild.h:284-291): records land in `out` as
    * {geometry, childToObject, areaStart, areaCount} and their areas in the
    * shared `areaPool`.
+   *
+   * @carbon
    */
 
   CollectOwnedGeometry(_type, _parentTransform, _out, _areaPool)
@@ -268,6 +376,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    * part has none (Carbon EveSpaceObjectChild.cpp:138-141 base default).
    *
    * @implemented
+   * @carbon
    */
 
   GetPartDamageOverlay(_partTag)
@@ -279,6 +388,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    * Creates the damage overlay of one part (Carbon cpp:143-145 base no-op).
    *
    * @implemented
+   * @carbon
    */
 
   CreatePartDamageOverlay(_partTag)
@@ -290,6 +400,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    * none (Carbon cpp:147-150 base default).
    *
    * @implemented
+   * @carbon
    */
 
   GetPartArmorDamageShaderEffect(_partTag)
@@ -302,6 +413,7 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
    * the base child owns none, so nothing is written (Carbon cpp:152-155).
    *
    * @implemented
+   * @carbon
    */
 
   GetPartDamageLocatorAnimatedLocal(_partTag, _index, _position, _direction)
@@ -309,7 +421,11 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
     return false;
   }
 
-  /** Attaches one child and propagates owner and nonzero part-tag state. */
+  /**
+   * Attaches one child and propagates owner and nonzero part-tag state.
+   *
+   * @carbon
+   */
 
   RegisterChild(child)
   {
@@ -327,7 +443,11 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
     }
   }
 
-  /** Detaches one child while retaining its part tag. */
+  /**
+   * Detaches one child while retaining its part tag.
+   *
+   * @carbon
+   */
 
   UnregisterChild(child)
   {
@@ -346,7 +466,11 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
     child.SetOwner(null);
   }
 
-  /** Attaches every child in an iterable. */
+  /**
+   * Attaches every child in an iterable.
+   *
+   * @carbon
+   */
 
   RegisterChildren(children)
   {
@@ -356,7 +480,11 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
     }
   }
 
-  /** Detaches every child in an iterable. */
+  /**
+   * Detaches every child in an iterable.
+   *
+   * @carbon
+   */
 
   UnregisterChildren(children)
   {
@@ -366,8 +494,10 @@ export class EveSpaceObjectChild extends IEveSpaceObjectChild
     }
   }
 
+  /** @carbon */
   static Origin = Origin;
 
+  /** @carbon */
   static NO_PART_TAG = 0;
 
 }

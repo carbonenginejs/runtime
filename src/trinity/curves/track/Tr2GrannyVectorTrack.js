@@ -23,6 +23,7 @@ export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
   @type.float32
   value = 0;
 
+  /** @carbon */
   _valueCurve = null;
 
   _valueScratch = [0];
@@ -31,6 +32,7 @@ export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
    * Checks whether vector track handles are ready.
    *
    * @implemented
+   * @carbon
    */
 
   TracksReady()
@@ -42,6 +44,7 @@ export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
    * Clears vector track handles.
    *
    * @implemented
+   * @carbon
    */
 
   ResetTracks()
@@ -53,6 +56,7 @@ export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
    * Applies vector track handles.
    *
    * @adapted
+   * @carbon
    */
 
   ApplyTracks(group, duration, _timeStep)
@@ -78,6 +82,7 @@ export class Tr2GrannyVectorTrack extends Tr2GrannyTrack
    * (Tr2GrannyVectorTrack.cpp:21-32).
    *
    * @adapted
+   * @carbon
    */
 
   UpdateValueImpl(time)

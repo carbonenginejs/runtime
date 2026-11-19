@@ -27,6 +27,7 @@ export class Tr2BindlessResourcesAL
    * @adapted
    * @param {object} _resource The resource to make resident.
    * @throws {TypeError} Always.
+   * @carbon
    */
   Add(_resource)
   {
@@ -39,6 +40,7 @@ export class Tr2BindlessResourcesAL
    *
    * @implemented
    * @param {object} _texture A `Tr2TextureAL`.
+   * @carbon
    */
   Add__TextureAL(_texture)
   {
@@ -50,6 +52,7 @@ export class Tr2BindlessResourcesAL
    *
    * @implemented
    * @param {object} _buffer A `Tr2BufferAL`.
+   * @carbon
    */
   Add__BufferAL(_buffer)
   {
@@ -62,6 +65,7 @@ export class Tr2BindlessResourcesAL
    *
    * @implemented
    * @param {Tr2BindlessResourcesAL} _resources The list whose contents to add.
+   * @carbon
    */
   Add__BindlessResourcesAL(_resources)
   {
@@ -71,6 +75,7 @@ export class Tr2BindlessResourcesAL
    * Empties the list.
    *
    * @implemented
+   * @carbon
    */
   Clear()
   {

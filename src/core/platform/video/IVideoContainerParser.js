@@ -18,37 +18,61 @@ import { meta } from "#schema";
  */
 export class IVideoContainerParser
 {
-  /** `IsMetadataAvailable` - whether the track metadata has been read yet. */
+  /**
+   * `IsMetadataAvailable` - whether the track metadata has been read yet.
+   *
+   * @carbon
+   */
   IsMetadataAvailable()
   {
     throw new Error("IVideoContainerParser.IsMetadataAvailable must be implemented.");
   }
 
-  /** `GetVideoMetadata` - the video track's `VideoMetadata`. */
+  /**
+   * `GetVideoMetadata` - the video track's `VideoMetadata`.
+   *
+   * @carbon
+   */
   GetVideoMetadata()
   {
     throw new Error("IVideoContainerParser.GetVideoMetadata must be implemented.");
   }
 
-  /** `GetAudioMetadata` - the audio track's `AudioMetadata`. */
+  /**
+   * `GetAudioMetadata` - the audio track's `AudioMetadata`.
+   *
+   * @carbon
+   */
   GetAudioMetadata()
   {
     throw new Error("IVideoContainerParser.GetAudioMetadata must be implemented.");
   }
 
-  /** `CompleteQueues` - mark both encoded queues complete; nothing more arrives. */
+  /**
+   * `CompleteQueues` - mark both encoded queues complete; nothing more arrives.
+   *
+   * @carbon
+   */
   CompleteQueues()
   {
     throw new Error("IVideoContainerParser.CompleteQueues must be implemented.");
   }
 
-  /** `GetDuration` - total media duration. */
+  /**
+   * `GetDuration` - total media duration.
+   *
+   * @carbon
+   */
   GetDuration()
   {
     throw new Error("IVideoContainerParser.GetDuration must be implemented.");
   }
 
-  /** `GetDownloadedMediaTime` - how much of the media has arrived. */
+  /**
+   * `GetDownloadedMediaTime` - how much of the media has arrived.
+   *
+   * @carbon
+   */
   GetDownloadedMediaTime()
   {
     throw new Error("IVideoContainerParser.GetDownloadedMediaTime must be implemented.");
@@ -59,25 +83,38 @@ export class IVideoContainerParser
    *
    * @param {number} _time Media time.
    * @returns {void}
+   * @carbon
    */
   Seek(_time)
   {
     throw new Error("IVideoContainerParser.Seek must be implemented.");
   }
 
-  /** `GetAudioQueue` - the encoded audio queue, or null when there is no audio. */
+  /**
+   * `GetAudioQueue` - the encoded audio queue, or null when there is no audio.
+   *
+   * @carbon
+   */
   GetAudioQueue()
   {
     throw new Error("IVideoContainerParser.GetAudioQueue must be implemented.");
   }
 
-  /** `GetVideoQueue` - the encoded video queue, or null when there is no video. */
+  /**
+   * `GetVideoQueue` - the encoded video queue, or null when there is no video.
+   *
+   * @carbon
+   */
   GetVideoQueue()
   {
     throw new Error("IVideoContainerParser.GetVideoQueue must be implemented.");
   }
 
-  /** `GetError` - a `ParserError` member. */
+  /**
+   * `GetError` - a `ParserError` member.
+   *
+   * @carbon
+   */
   GetError()
   {
     throw new Error("IVideoContainerParser.GetError must be implemented.");

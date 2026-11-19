@@ -91,14 +91,19 @@ export class EveStarfield
   numStars = 500;
 
 
+  /** @carbon */
   _dirty = false;
 
+  /** @carbon */
   _bytesPerVertex = 0;
 
+  /** @carbon */
   _vertexCount = 0;
 
+  /** @carbon */
   _vertexDeclHandle = Tr2EffectStateManager.Unknown;
 
+  /** @carbon */
   _vertexBuffer = new Tr2BufferAL();
 
   /**
@@ -120,6 +125,7 @@ export class EveStarfield
    * device objects (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
    *
    * @adapted Initializes device storage when creation is allowed (cpp:98-102). Carbon prepares here (cpp:98-102); here nothing prepares during a build: the first use (IsGood) does, so
+   * @carbon
    */
 
   Initialize()
@@ -131,6 +137,7 @@ export class EveStarfield
    * Explicit AL destruction replaces native assignment to an empty buffer.
    *
    * @adapted Explicit AL destruction replaces native assignment to an empty buffer
+   * @carbon
    */
 
   ReleaseResources()
@@ -145,6 +152,7 @@ export class EveStarfield
    * TriRand sequence preserves seeded stars without reseeding unrelated JS code.
    *
    * @adapted Generates the native packed sprite stream and uploads it (cpp:110-174). The AL description replaces the C++ stride/count overload. The local TriRand sequence preserves se
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -175,6 +183,7 @@ export class EveStarfield
    * All notified changes request a regenerated seeded stream (cpp:176-181).
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(_name)
@@ -187,6 +196,7 @@ export class EveStarfield
    * Regenerates dirty storage, retaining the retry flag after failure (cpp:183-193).
    *
    * @implemented
+   * @carbon
    */
 
   Update(_time)
@@ -200,6 +210,7 @@ export class EveStarfield
    * Returns the assigned star material (header:78-81).
    *
    * @implemented
+   * @carbon
    */
 
   GetEffect()
@@ -211,6 +222,7 @@ export class EveStarfield
    * Assigns the material without regenerating vertices (header:83-86).
    *
    * @implemented
+   * @carbon
    */
 
   SetEffect(effect)
@@ -222,6 +234,7 @@ export class EveStarfield
    * Submits the sprite quads through the existing shared index allocation (cpp:62-95).
    *
    * @adapted Submits the sprite quads through the existing shared index allocation (cpp:62-95)
+   * @carbon
    */
 
   GetBatches(accumulator, perObjectData)

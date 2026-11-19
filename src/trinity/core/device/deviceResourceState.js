@@ -10,7 +10,6 @@
  * (its device objects exist). Whether its owner tore it down is not here: the graph
  * holds that (`CjsGraph.isDestructed`), and a destructed resource never prepares again.
  *
- * @cjs
  * @type {{ NONE: number, PREPARED: number }}
  */
 export const Tr2DeviceResourceState = { NONE: 0, PREPARED: 1 };
@@ -27,7 +26,8 @@ export const TICKS_PER_SECOND = 10000000;
  * prepare before its next use tries again, so a broken resource does not re-run
  * its prepare for every draw.
  *
- * @cjs Ours, with the rest of the lifecycle (Ruru, 2026-11-02).
+ * Ours, with the rest of the lifecycle (Ruru, 2026-11-02).
+ *
  * @type {number}
  */
 export const PREPARE_RETRY_SECONDS = 1;

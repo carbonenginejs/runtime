@@ -58,7 +58,11 @@ export class TriStepSetStdRndStates extends TriRenderStep
     if (arguments.length && state !== undefined) this.SetState(state);
   }
 
-  /** Sets the rendering mode, silently ignoring values at or above RM_COUNT. */
+  /**
+   * Sets the rendering mode, silently ignoring values at or above RM_COUNT.
+   *
+   * @carbon
+   */
 
   SetState(state)
   {
@@ -74,6 +78,7 @@ export class TriStepSetStdRndStates extends TriRenderStep
    * rendering mode; which states that block contains is the render context's concern.
    *
    * @implemented
+   * @carbon
    */
 
   Execute(_realTime, _simTime, renderContext)

@@ -22,20 +22,36 @@ import { vec3 } from "#math/vec3";
 export class EveChildInstanceTransform
 {
 
-  /** scale (Vector3) */
+  /**
+   * scale (Vector3)
+   *
+   * @carbon
+   */
   @meta.struct.FLOAT32_3(0)
   scale = vec3.fromValues(1, 1, 1);
 
-  /** rotation (Quaternion) */
+  /**
+   * rotation (Quaternion)
+   *
+   * @carbon
+   */
   @meta.struct.FLOAT32_4(12)
   @type.quat
   rotation = quat.create();
 
-  /** translation (Vector3) */
+  /**
+   * translation (Vector3)
+   *
+   * @carbon
+   */
   @meta.struct.FLOAT32_3(28)
   translation = vec3.create();
 
-  /** boneIndex (int32_t) */
+  /**
+   * boneIndex (int32_t)
+   *
+   * @carbon
+   */
   @meta.struct.INT32_1(40)
   boneIndex = -1;
 

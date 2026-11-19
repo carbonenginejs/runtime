@@ -121,16 +121,32 @@ export class Tr2Denoiser extends IRoot
   @type.uint32
   stepSize = 1;
 
-  /** m_estimateNoise */
+  /**
+   * m_estimateNoise
+   *
+   * @carbon
+   */
   _estimateNoise = effectAt(ESTIMATE_NOISE_PATH);
 
-  /** m_denoiseEstimate */
+  /**
+   * m_denoiseEstimate
+   *
+   * @carbon
+   */
   _denoiseEstimate = effectAt(DENOISE_ESTIMATE_PATH);
 
-  /** m_denoiseHoriz - Denoise1D with Axis (stepSize, 0). */
+  /**
+   * m_denoiseHoriz - Denoise1D with Axis (stepSize, 0).
+   *
+   * @carbon
+   */
   _denoiseHoriz = effectAt(DENOISE_1D_PATH);
 
-  /** m_denoiseVert - the SAME effect file with Axis (0, stepSize). */
+  /**
+   * m_denoiseVert - the SAME effect file with Axis (0, stepSize).
+   *
+   * @carbon
+   */
   _denoiseVert = effectAt(DENOISE_1D_PATH);
 
   /**
@@ -138,6 +154,8 @@ export class Tr2Denoiser extends IRoot
    *
    * The weights and the axis are only re-sent when something changed, which is
    * the one place this class caches anything.
+   *
+   * @carbon
    */
   _parametersDirty = true;
 
@@ -162,6 +180,7 @@ export class Tr2Denoiser extends IRoot
    * @param {object} renderContext The context to draw through.
    * @param {object} renderer Legacy argument; fullscreen draws use the native static renderer.
    * @returns {object|null} The result handle, or null.
+   * @carbon
    */
 
   Apply(source, depth, normals, projection, upscaling, gpuResourcePool, renderContext, renderer)
@@ -177,6 +196,7 @@ export class Tr2Denoiser extends IRoot
    * @adapted
    * @param {number} index Array slice of the result to render into.
    * @returns {object|null} The result handle, or null.
+   * @carbon
    */
   Apply__Index(source, depth, normals, projection, index, upscaling, gpuResourcePool, renderContext, renderer)
   {
@@ -297,6 +317,7 @@ export class Tr2Denoiser extends IRoot
    * @implemented
    * @param {number} value The new radius.
    * @returns {void}
+   * @carbon
    */
 
   SetRadius(value)
@@ -311,6 +332,7 @@ export class Tr2Denoiser extends IRoot
    *
    * @implemented
    * @returns {boolean} True, as Carbon's does.
+   * @carbon
    */
 
   OnModified()

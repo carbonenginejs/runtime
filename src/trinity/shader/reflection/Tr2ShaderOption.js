@@ -25,12 +25,20 @@ import { meta } from "#schema";
 export class Tr2ShaderOption
 {
 
-  /** name (BlueSharedString) */
+  /**
+   * name (BlueSharedString)
+   *
+   * @carbon
+   */
 
   @meta.struct.SHAREDSTRING_1(0)
   name = "";
 
-  /** value (BlueSharedString) */
+  /**
+   * value (BlueSharedString)
+   *
+   * @carbon
+   */
 
   @meta.struct.SHAREDSTRING_1(8)
   value = "";

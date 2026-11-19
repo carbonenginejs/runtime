@@ -3,7 +3,6 @@ import { TnyServiceDatabase } from "./TnyServiceDatabase.js";
 // Source: tools-core CjsToolHttpProxy.HandleSdeRoute wire contract; Tny host extension.
 /**
  * Remote tools-core SDE provider. HTTP transport is injectable for Node and workers.
- * @cjs
  */
 export class TnyServiceAPI extends TnyServiceDatabase
 {
@@ -11,28 +10,24 @@ export class TnyServiceAPI extends TnyServiceDatabase
     /**
      * Remote endpoint without a trailing slash.
      * @type {string}
-     * @cjs
      */
     _url = "";
 
     /**
      * Remote data target, such as eve.
      * @type {string}
-     * @cjs
      */
     _target = "";
 
     /**
      * Injected HTTP transport called without a receiver.
      * @type {Function|null}
-     * @cjs
      */
     _fetch = null;
 
     /**
      * Owned table-to-primary-key mapping supplied by the host.
      * @type {object|null}
-     * @cjs
      */
     _tables = null;
 
@@ -45,7 +40,6 @@ export class TnyServiceAPI extends TnyServiceDatabase
      * @param {string} [options.target="eve"] Remote data target.
      * @param {Function} [options.fetcher=globalThis.fetch] HTTP transport.
      * @param {object} options.tables Table names mapped to records containing their primary-key field name.
-     * @cjs
      */
     constructor(store, { url, target = "eve", fetcher = globalThis.fetch, tables })
     {
@@ -61,7 +55,6 @@ export class TnyServiceAPI extends TnyServiceDatabase
      * @param {object} identity Explicit identity and provenance for the operation.
      * @param {string|number} id Primary-key identity.
      * @returns {Promise<object|null>}
-     * @cjs
      */
     async GetByID(identity, id)
     {
@@ -81,7 +74,6 @@ export class TnyServiceAPI extends TnyServiceDatabase
      * @param {object} identity Explicit identity and provenance for the operation.
      * @param {object} query Bounded filters, cursor and limit.
      * @returns {Promise<object>}
-     * @cjs
      */
     async Find(identity, query)
     {
@@ -113,7 +105,6 @@ export class TnyServiceAPI extends TnyServiceDatabase
      * @param {object} identity Explicit identity and provenance for the operation.
      * @param {string} suffix Encoded request path or query suffix.
      * @returns {Promise<object|null>}
-     * @cjs
      */
     async _Read(identity, suffix)
     {
@@ -141,7 +132,6 @@ export class TnyServiceAPI extends TnyServiceDatabase
      * @param {object} identity Explicit identity and provenance for the operation.
      * @param {object} row API row with table, id and payload.
      * @returns {object}
-     * @cjs
      */
     _Record(identity, row)
     {
@@ -156,7 +146,6 @@ export class TnyServiceAPI extends TnyServiceDatabase
     /**
      * Stable identity for diagnostics and registration.
      * @type {string}
-     * @cjs
      */
     static className = "TnyServiceAPI";
 

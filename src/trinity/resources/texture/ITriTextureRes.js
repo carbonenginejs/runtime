@@ -20,6 +20,7 @@ export class ITriTextureRes extends IRoot
    * Returns the width of mip zero.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetWidth()
@@ -30,6 +31,7 @@ export class ITriTextureRes extends IRoot
    * Returns the height of mip zero.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetHeight()
@@ -40,6 +42,7 @@ export class ITriTextureRes extends IRoot
    * Returns the number of mip levels.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetMipLevelCount()
@@ -50,6 +53,7 @@ export class ITriTextureRes extends IRoot
    * Returns whether the texture can be used.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   IsValid()
@@ -60,6 +64,7 @@ export class ITriTextureRes extends IRoot
    * Sets the name shown in debugging and memory overviews.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   SetName(_name)
@@ -70,6 +75,7 @@ export class ITriTextureRes extends IRoot
    * Returns the name shown in debugging and memory overviews.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetName()
@@ -88,6 +94,7 @@ export class ITriTextureRes extends IRoot
    * @param {ArrayBufferView} _source The pixels.
    * @param {number} _sourcePitch Bytes per source row.
    * @returns {number} -1.
+   * @carbon
    */
   UpdateSubresource(_left, _top, _right, _bottom, _source, _sourcePitch)
   {
@@ -103,6 +110,7 @@ export class ITriTextureRes extends IRoot
    * @param {number} _blue Blue.
    * @param {number} _alpha Alpha.
    * @returns {void}
+   * @carbon
    */
   SetAverageColor(_red, _green, _blue, _alpha)
   {

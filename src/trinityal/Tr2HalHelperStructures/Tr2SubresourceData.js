@@ -23,10 +23,16 @@ export class Tr2SubresourceData
    * Carbon's `const void* m_sysMem`. A pointer there; the bytes themselves here,
    * because JavaScript has no pointer to hand a backend instead. Carbon leaves it
    * unset (`Tr2HalHelperStructures.h:22`).
+   *
+   * @carbon
    */
   sysMem = null;
 
-  /** Size in bytes of one line of pixels. Carbon leaves it unset (`Tr2HalHelperStructures.h:23`). */
+  /**
+   * Size in bytes of one line of pixels. Carbon leaves it unset (`Tr2HalHelperStructures.h:23`).
+   *
+   * @carbon
+   */
   sysMemPitch = 0;
 
   /**
@@ -36,6 +42,8 @@ export class Tr2SubresourceData
    * away or validated here: the donor states the requirement and leaves the
    * caller to meet it, and a zero reaching a backend is the caller's bug to see.
    * Carbon leaves it unset (`Tr2HalHelperStructures.h:24`).
+   *
+   * @carbon
    */
   sysMemSlicePitch = 0;
 

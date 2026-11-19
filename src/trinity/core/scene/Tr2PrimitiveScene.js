@@ -39,7 +39,7 @@ import { Tr2PrimitiveText } from "../../generated/trinityCore/Tr2PrimitiveText.j
 })
 export class Tr2PrimitiveScene extends ITr2PickableScene
 {
-  /** @cjs Infrastructure lives until explicit teardown, never idle purge. */
+  /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 
 
@@ -53,14 +53,19 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
   @type.object.ref.weak("Tr2ManipulationTool")
   manipulator = null;
 
+  /** @carbon */
   @type.object.embed("Tr2PickBuffer")
   _pickBuffer = new Tr2PickBuffer(PixelFormat.PIXEL_FORMAT_R32G32B32A32_FLOAT, 1);
+  /** @carbon */
   @type.object.embed("TriPoolAllocator")
   _allocator = new TriPoolAllocator().RegisterCatalog();
+  /** @carbon */
   @type.object.embed("ITriRenderBatchAccumulator")
   _opaqueBatches = new TriRenderBatchAccumulator().SetTriPoolAllocator(this._allocator);
+  /** @carbon */
   @type.object.embed("ITriRenderBatchAccumulator")
   _pickingBatches = new TriRenderBatchAccumulator().SetTriPoolAllocator(this._allocator);
+  /** @carbon */
   _vertexConstants = new Tr2ConstantBufferAL();
   _frameData = RawData.create("Tr2PerFrameVSData");
 
@@ -100,6 +105,7 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
    * Native back-to-front primitive draw, inside the caller's render context.
    *
    * @adapted
+   * @carbon
    */
   Render(context)
   {
@@ -134,6 +140,7 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
    * Native empty scene update; manipulators update when rendered or picked.
    *
    * @implemented
+   * @carbon
    */
   Update(_realTime, _simTime)
   {
@@ -143,6 +150,7 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
    * Native empty debug-render entry point.
    *
    * @implemented
+   * @carbon
    */
   RenderDebugInfo(_context)
   {
@@ -152,6 +160,7 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
    * Native empty prepare hook; constants are created when first filled.
    *
    * @implemented
+   * @carbon
    */
   _OnPrepareResources()
   {
@@ -172,6 +181,7 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
    * Native constant-buffer release.
    *
    * @adapted
+   * @carbon
    */
   ReleaseResources()
   {
@@ -202,6 +212,7 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
    * does.
    *
    * @implemented
+   * @carbon
    */
   SetupTransformsForPicking(fx, fy, projection, view, viewport)
   {
@@ -234,6 +245,7 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
    * Native zero-initialized per-frame struct, with the three transposed matrices.
    *
    * @adapted
+   * @carbon
    */
   SetupPerFrameData(context)
   {
@@ -261,6 +273,7 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
    * Native per-frame hook.
    *
    * @implemented
+   * @carbon
    */
   SetPerFrameDataForPicking(context)
   {
@@ -271,6 +284,7 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
    * Native primitive and current manipulator visibility gather.
    *
    * @adapted
+   * @carbon
    */
   GetPickingObjectsToRender(_direction, context = Tr2RenderContext_GetMainThreadRenderContext())
   {
@@ -292,6 +306,7 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
    * Native scene-owned accumulator.
    *
    * @implemented
+   * @carbon
    */
   GetOpaquePickingBatchAccumulator()
   {
@@ -301,6 +316,7 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
    * Native scene-owned accumulator.
    *
    * @implemented
+   * @carbon
    */
   GetPickingBatchAccumulator()
   {
@@ -310,6 +326,7 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
    * Native primitive picking areas always participate.
    *
    * @implemented
+   * @carbon
    */
   RenderPickingAreasForComponents(_pass)
   {
@@ -319,6 +336,7 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
    * Native scene-owned float picking target.
    *
    * @implemented
+   * @carbon
    */
   GetPickBuffer()
   {
@@ -329,6 +347,7 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
    * Returns native pass masks instead of an output array and count.
    *
    * @adapted
+   * @carbon
    */
   GetRequiredPasses(requested)
   {
@@ -347,6 +366,7 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
    * Native float decoding; the donor does not write areaId for primitives.
    *
    * @adapted
+   * @carbon
    */
   DecodeBufferPixel(data, pass, results)
   {
@@ -362,6 +382,7 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
    * Native primitive pass draws dedicated picking geometry only.
    *
    * @adapted
+   * @carbon
    */
   RenderPicking(_opaque, picking, pass, context)
   {

@@ -50,7 +50,11 @@ const nullQuery = {
  */
 export class Tr2OcclusionQueryAL
 {
-  /** `Tr2OcclusionQueryAL::WaitMode` (`Tr2OcclusionQueryAL.h:20-24`). */
+  /**
+   * `Tr2OcclusionQueryAL::WaitMode` (`Tr2OcclusionQueryAL.h:20-24`).
+   *
+   * @carbon
+   */
   static WaitMode = Object.freeze({
     /** Block until the result is ready. */
     WAIT: 0,
@@ -59,7 +63,11 @@ export class Tr2OcclusionQueryAL
     DO_NOT_WAIT: 1
   });
 
-  /** m_query: the shared implementation record; `nullQuery` until created. */
+  /**
+   * m_query: the shared implementation record; `nullQuery` until created.
+   *
+   * @carbon
+   */
   _query = nullQuery;
 
   /**
@@ -90,6 +98,7 @@ export class Tr2OcclusionQueryAL
    *   because JavaScript has no shared_ptr; existing copies keep it alive.
    * @param {object} renderContext The primary context to create against.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Create(renderContext)
   {
@@ -108,6 +117,7 @@ export class Tr2OcclusionQueryAL
    * @implemented
    * @param {object} renderContext The context recording.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Begin(renderContext)
   {
@@ -120,6 +130,7 @@ export class Tr2OcclusionQueryAL
    * @implemented
    * @param {object} renderContext The context recording.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   End(renderContext)
   {
@@ -134,6 +145,7 @@ export class Tr2OcclusionQueryAL
    * @param {object} renderContext The context whose results are read.
    * @param {number} [waitMode] A `WaitMode`; Carbon's default is `DO_NOT_WAIT`.
    * @returns {{result: number, count: number}} The answer.
+   * @carbon
    */
   GetPixelCount(renderContext, waitMode = Tr2OcclusionQueryAL.WaitMode.DO_NOT_WAIT)
   {
@@ -145,6 +157,7 @@ export class Tr2OcclusionQueryAL
    *
    * @implemented
    * @returns {boolean} True once created.
+   * @carbon
    */
   IsValid()
   {
@@ -158,6 +171,7 @@ export class Tr2OcclusionQueryAL
    * @renamed operator==
    * @param {Tr2OcclusionQueryAL} other The value to compare.
    * @returns {boolean} Whether both share one implementation.
+   * @carbon
    */
   Equals(other)
   {
@@ -169,6 +183,7 @@ export class Tr2OcclusionQueryAL
    *
    * @implemented
    * @returns {number} A `Tr2ALMemoryType` value.
+   * @carbon
    */
   GetMemoryClass()
   {
@@ -182,6 +197,7 @@ export class Tr2OcclusionQueryAL
    * @implemented
    * @param {string} name The name.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   SetName(name)
   {

@@ -32,6 +32,7 @@ import { EveSOFDataHullBanner } from "./EveSOFDataHullBanner.js";
 export class EveSOFDataHullBannerSetItem extends IRoot
 {
 
+  /** @carbon */
   static Usage = {
     ALLIANCE_LOGO: 0,
     CORP_LOGO: 1,
@@ -196,7 +197,11 @@ export class EveSOFDataHullBannerSetItem extends IRoot
   @type.boolean
   maintainAspectRatio = true;
 
-  /** Maps this banner usage to Carbon's canonical target width-to-height ratio. */
+  /**
+   * Maps this banner usage to Carbon's canonical target width-to-height ratio.
+   *
+   * @carbon
+   */
 
   GetTargetAspectRatio()
   {
@@ -222,6 +227,8 @@ export class EveSOFDataHullBannerSetItem extends IRoot
   /**
    * Computes the curved banner's current width-to-height ratio from its scale
    * and bend angles.
+   *
+   * @carbon
    */
 
   GetAspectRatio()
@@ -235,7 +242,11 @@ export class EveSOFDataHullBannerSetItem extends IRoot
     });
   }
 
-  /** Reads the horizontal bend angle stored for this banner placement. */
+  /**
+   * Reads the horizontal bend angle stored for this banner placement.
+   *
+   * @carbon
+   */
 
   GetAngleX()
   {
@@ -245,6 +256,8 @@ export class EveSOFDataHullBannerSetItem extends IRoot
   /**
    * Updates the horizontal bend and rescales the vertical axis when ratio
    * preservation is enabled.
+   *
+   * @carbon
    */
 
   SetAngleX(angle)
@@ -256,7 +269,11 @@ export class EveSOFDataHullBannerSetItem extends IRoot
     }
   }
 
-  /** Reads the vertical bend angle stored for this banner placement. */
+  /**
+   * Reads the vertical bend angle stored for this banner placement.
+   *
+   * @carbon
+   */
 
   GetAngleY()
   {
@@ -266,6 +283,8 @@ export class EveSOFDataHullBannerSetItem extends IRoot
   /**
    * Updates the vertical bend and rescales the horizontal axis when ratio
    * preservation is enabled.
+   *
+   * @carbon
    */
 
   SetAngleY(angle)
@@ -281,7 +300,11 @@ export class EveSOFDataHullBannerSetItem extends IRoot
     }
   }
 
-  /** Returns a detached copy of this banner placement's three-axis scale. */
+  /**
+   * Returns a detached copy of this banner placement's three-axis scale.
+   *
+   * @carbon
+   */
 
   GetScaling()
   {
@@ -291,6 +314,8 @@ export class EveSOFDataHullBannerSetItem extends IRoot
   /**
    * Copies a three-axis scale into this placement and corrects one axis to
    * preserve its target ratio.
+   *
+   * @carbon
    */
 
   SetScaling(scaling)

@@ -2,8 +2,8 @@ import { CjsGraph } from "../CjsGraph.js";
 
 /**
  * A member that holds a list of objects: BlueList, a plain array or a structure list.
- * @cjs No single Carbon donor. Holds no graph logic: CjsGraph walks each item, and this is what the
- * walk calls for such a member.
+ *
+ * No single Carbon donor. Holds no graph logic: CjsGraph walks each item, and this is what the walk calls for such a member.
  */
 export class CjsGraphTypeList
 {
@@ -11,7 +11,6 @@ export class CjsGraphTypeList
   /**
    * Returns a plain array of item values; a null item stays null.
    * Modelled on: YamlWriter's list rule (IRootWriter.WriteList).
-   * @cjs
    */
   Get(target, key, member, options)
   {
@@ -40,9 +39,8 @@ export class CjsGraphTypeList
    * in another order are a change. A null empties the list, keeping the list object; a structure-list load keeps
    * the rows the list holds and appends none (CE-240).
    * Returns false, or the whole new contents as a plain array.
-   * @cjs No positional matching of objects. A list that sends events waits for the end of the
-   * operation, because they need the old items still in place. A list with neither is
-   * written here, raw (BlueListUtil.h:206-210). A copy rebuilds unless both sides are empty.
+   *
+   * No positional matching of objects. A list that sends events waits for the end of the operation, because they need the old items still in place. A list with neither is written here, raw (BlueListUtil.h:206-210). A copy rebuilds unless both sides are empty.
    */
   Set(target, key, value, member, options)
   {
@@ -93,7 +91,6 @@ export class CjsGraphTypeList
 
   /**
    * Resolves one incoming item; a forward reference holds its slot with null.
-   * @cjs
    */
   _getItem(value, list, index, items, type, options)
   {
@@ -115,8 +112,8 @@ export class CjsGraphTypeList
    * Reads records into a structure list's rows. A load appends them to the rows the list holds, as Carbon's
    * DictReader does (blue/src/DictReader.cpp:533-654), so a constructor's rows stay first.
    * Modelled on: Blue::DictReader::ReadStructureList.
-   * @cjs A set into a live object writes the rows by position: rows are values with no identity, so they reuse
-   * their position. A _ref fills its row after every source is read; completion decides whether it changed.
+   *
+   * A set into a live object writes the rows by position: rows are values with no identity, so they reuse their position. A _ref fills its row after every source is read; completion decides whether it changed.
    */
   _setRows(list, source, type, options)
   {
@@ -179,7 +176,8 @@ export class CjsGraphTypeList
 
   /**
    * Tests valid input.
-   * @cjs The graph operation calls it, and passes null around it.
+   *
+   * The graph operation calls it, and passes null around it.
    */
   IsValidValue(value)
   {

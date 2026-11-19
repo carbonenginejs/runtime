@@ -107,6 +107,7 @@ export class Tr2CurveColor extends ITriColorFunction
    * @adapted
    * @param {number} time Time in seconds.
    * @returns {void}
+   * @carbon
    */
 
   UpdateValue(time)
@@ -130,6 +131,7 @@ export class Tr2CurveColor extends ITriColorFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output.
    * @returns {Float32Array|number[]} The caller-owned output.
+   * @carbon
    */
 
   Update(time, out)
@@ -145,6 +147,7 @@ export class Tr2CurveColor extends ITriColorFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output.
    * @returns {Float32Array|number[]} The caller-owned output.
+   * @carbon
    */
   GetValueAt(time, out)
   {
@@ -167,6 +170,7 @@ export class Tr2CurveColor extends ITriColorFunction
    *
    * @implemented
    * @returns {number} Longest scalar component length.
+   * @carbon
    */
 
   Length()

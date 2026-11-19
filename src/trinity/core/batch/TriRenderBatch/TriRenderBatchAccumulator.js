@@ -30,10 +30,18 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
    */
   keyGenerator = DefaultKeyGenerator;
 
-  /** Carbon `std::vector<Tr2RenderBatch> m_gdprBatches` (TriRenderBatch.h:424). */
+  /**
+   * Carbon `std::vector<Tr2RenderBatch> m_gdprBatches` (TriRenderBatch.h:424).
+   *
+   * @carbon
+   */
   gdprBatches = [];
 
-  /** Carbon `std::vector<Tr2RenderBatch> m_batches` (TriRenderBatch.h:425). */
+  /**
+   * Carbon `std::vector<Tr2RenderBatch> m_batches` (TriRenderBatch.h:425).
+   *
+   * @carbon
+   */
   batches = [];
 
   /**
@@ -51,6 +59,7 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
    * defaults.
    *
    * @implemented
+   * @carbon
    */
   Clear()
   {
@@ -75,6 +84,7 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
    * the batch. Returns whether it was accepted.
    *
    * @adapted
+   * @carbon
    */
   Commit(batch)
   {
@@ -104,6 +114,7 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
    * not allow GDPR.
    *
    * @implemented
+   * @carbon
    */
   TransferFrom(source)
   {
@@ -127,6 +138,7 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
    * The live GDPR-eligible batch vector, not a copy.
    *
    * @implemented
+   * @carbon
    */
   GetGdprBatches()
   {
@@ -137,6 +149,7 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
    * The live plain batch vector, not a copy.
    *
    * @implemented
+   * @carbon
    */
   GetBatches()
   {
@@ -153,6 +166,7 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
    * GDPR-enabled ones, and a plain comparator sort otherwise.
    *
    * @adapted
+   * @carbon
    */
   Finalize()
   {
@@ -179,6 +193,7 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
    * Total batches across both vectors.
    *
    * @implemented
+   * @carbon
    */
   GetBatchCount()
   {
@@ -190,6 +205,7 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
    * state-set, rather than order-preserving.
    *
    * @implemented
+   * @carbon
    */
   IsChainedByEffect()
   {

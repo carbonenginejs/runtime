@@ -25,7 +25,8 @@ import { ITr2GenericEmitter } from "../../particle/ITr2GenericEmitter/ITr2Generi
  * particle system on demand.
  *
  * Bases are Tr2RuntimeInstanceData.h:23-27 and the table _Blue.cpp:401-405, in Carbon's order, plus ICopierCustomAssignment.
- * @cjs ICopierCustomAssignment is inherited and mapped, which Carbon's is not: Copier copies the layout and rows, which are not members, only through a mapped AssignTo.
+ *
+ * ICopierCustomAssignment is inherited and mapped, which Carbon's is not: Copier copies the layout and rows, which are not members, only through a mapped AssignTo.
  */
 @be.define({
   name: "Tr2RuntimeInstanceData",
@@ -61,7 +62,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * Builds instance data from a values bag, which may carry `layout` and `rows`: SOF emits both
    * in its documents, and Carbon's files carry neither.
    *
-   * @cjs SOF's values output has no Carbon counterpart; Carbon's SOF calls SetLayout (EveSOF.cpp:2336).
+   * SOF's values output has no Carbon counterpart; Carbon's SOF calls SetLayout (EveSOF.cpp:2336).
    */
   static from(values = {}, options = {})
   {
@@ -122,7 +123,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
     return this.PySetItemElement(index, elementIndex, value);
   }
 
-  /** @cjs This class holds values that are not members (GetOwnValues). */
+  /** This class holds values that are not members (GetOwnValues). */
   static get ownValues()
   {
     return true;
@@ -137,6 +138,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
 
   /**
    * @adapted Carbon declares m_explicitBoundingBox (trinity/trinity/Tr2RuntimeInstanceData.h:109) but does not expose it; exposed here for the values interface.
+   * @carbon
    */
   @type.boolean
   explicitBoundingBox = false;
@@ -165,15 +167,20 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   @type.vec3
   aabbMax = vec3.create();
 
-  /** m_layout (Tr2RuntimeInstanceData.h:99). */
+  /**
+   * m_layout (Tr2RuntimeInstanceData.h:99).
+   *
+   * @carbon
+   */
   _layout = new Tr2VertexDefinition();
 
-  /** @cjs The normalized element descriptors behind m_layout, which rows are read and packed against. */
+  /** The normalized element descriptors behind m_layout, which rows are read and packed against. */
   _elements = Object.freeze([]);
 
-  /** @cjs The CPU rows, one array of element values per instance, that m_data is packed from. */
+  /** The CPU rows, one array of element values per instance, that m_data is packed from. */
   _rows = [];
 
+  /** @carbon */
   _data = null;
 
   /** A view over `#data`, made once per packed buffer, for in-place writes. */
@@ -184,6 +191,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
 
   _bytes = null;
 
+  /** @carbon */
   _stride = 0;
 
   _dirty = false;
@@ -194,6 +202,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
 
   _allocation = null;
 
+  /** @carbon */
   _vertexDeclaration = Tr2EffectStateManager.Unknown;
 
   /**
@@ -212,6 +221,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * Releases the borrowed allocator range and declaration; CPU rows survive.
    *
    * @adapted
+   * @carbon
    */
   ReleaseResources()
   {
@@ -227,6 +237,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * (cpp:445-457).
    *
    * @adapted
+   * @carbon
    */
   _OnPrepareResources()
   {
@@ -273,6 +284,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * @adapted The element descriptors are JS state; SetElementLayout supplies them.
    * @param {Tr2VertexDefinition} layout The new layout.
+   * @carbon
    */
   SetLayout(layout)
   {
@@ -296,6 +308,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * @implemented
    * @returns {Tr2VertexDefinition} The current layout.
+   * @carbon
    */
   GetLayout()
   {
@@ -305,8 +318,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * The layout and rows as plain values, which a graph holds in place of members.
    *
-   * @cjs Carbon keeps both private and never copies them. JS has callers that copy SOF-built
-   *   instance data, and SOF's documents carry them.
+   * Carbon keeps both private and never copies them. JS has callers that copy SOF-built instance data, and SOF's documents carry them.
+   *
    * @returns {{layout?: object[], rows?: Array}} Plain values; none while no layout is set.
    */
   GetOwnValues()
@@ -322,7 +335,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * Takes a layout and rows from plain values. A missing one leaves its state alone.
    *
-   * @cjs See GetOwnValues.
+   * See GetOwnValues.
+   *
    * @param {{layout?: object[], rows?: Array}} values Plain values.
    * @returns {void}
    */
@@ -335,7 +349,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * Whether plain values describe the layout and rows held now.
    *
-   * @cjs See GetOwnValues.
+   * See GetOwnValues.
+   *
    * @param {{layout?: object[], rows?: Array}} values Plain values.
    * @returns {boolean} True when nothing would change.
    */
@@ -350,7 +365,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * Copies the layout and rows, which are not members.
    *
-   * @cjs See GetOwnValues. Carbon's class has no AssignTo.
+   * See GetOwnValues. Carbon's class has no AssignTo.
+   *
    * @param {Tr2RuntimeInstanceData} other The destination.
    * @returns {boolean} True.
    */
@@ -363,7 +379,6 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * The rows, as held. Callers do not change them.
    *
-   * @cjs
    * @returns {Array} One array of element values per instance.
    */
   GetRows()
@@ -375,7 +390,6 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * The frozen normalized element descriptors, each carrying usage, type, component count, byte
    * size and byte offset.
    *
-   * @cjs
    * @returns {object[]} The descriptors.
    */
   GetElementLayout()
@@ -570,6 +584,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * @param {vec3} [minBounds] Caller-owned destination for the minimum.
    * @param {vec3} [maxBounds] Caller-owned destination for the maximum.
    * @returns {boolean|{min: vec3, max: vec3}} True when written into the out vectors, otherwise a new { min, max } pair.
+   * @carbon
    */
   GetBoundingBox(minBounds, maxBounds)
   {
@@ -590,6 +605,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * ignored because only one stream exists.
    *
    * @implemented
+   * @carbon
    */
   GetInstanceBufferBoundingBox(_bufferIndex = 0)
   {
@@ -600,6 +616,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * Number of packed instance rows.
    *
    * @implemented
+   * @carbon
    */
   GetCount()
   {
@@ -610,6 +627,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * Byte size of one packed row, summed from the element layout.
    *
    * @implemented
+   * @carbon
    */
   GetStride()
   {
@@ -621,6 +639,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * caller owns the returned array.
    *
    * @adapted
+   * @carbon
    */
   GetData()
   {
@@ -631,6 +650,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * Both a declaration and a valid allocation are required (cpp:239-242).
    *
    * @implemented
+   * @carbon
    */
   IsInstanceDataReady()
   {
@@ -642,6 +662,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * Borrowed AL buffer and physical row slice (cpp:244-250).
    *
    * @implemented
+   * @carbon
    */
   GetInstanceData(_bufferIndex = 0, _screenSize = 0)
   {
@@ -656,6 +677,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * The registered instance-stream declaration handle (cpp:260-263).
    *
    * @implemented
+   * @carbon
    */
   GetInstanceBufferVertexDeclaration(_bufferIndex = 0)
   {
@@ -666,6 +688,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * Borrowed instance AL buffer (cpp:278-281).
    *
    * @implemented
+   * @carbon
    */
   GetGpuBuffer(_bufferIndex = 0)
   {
@@ -677,6 +700,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * the data dirty.
    *
    * @adapted
+   * @carbon
    */
   @meta.invalidates("#dirty")
   DestroyData()
@@ -758,6 +782,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * particles on demand (Spawn).
    *
    * @implemented
+   * @carbon
    */
   Update(_arguments)
   {
@@ -768,6 +793,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * particles on demand (Spawn); both Carbon overloads are deliberate no-ops.
    *
    * @implemented
+   * @carbon
    */
   SpawnParticles(_arguments, _position = null, _velocity = null, _rateModifier = 1)
   {
@@ -777,6 +803,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * Carbon's start/end SpawnParticles overload; also a deliberate no-op.
    *
    * @implemented
+   * @carbon
    */
   SpawnParticles__StartEnd(_arguments, _positionStart, _positionEnd, _velocityStart, _velocityEnd, _deltaTime)
   {
@@ -787,6 +814,7 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * spawns from the threaded particle update.
    *
    * @implemented
+   * @carbon
    */
   SetThreadSafeFlag()
   {

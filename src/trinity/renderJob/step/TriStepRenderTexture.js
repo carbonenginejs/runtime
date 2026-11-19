@@ -80,6 +80,7 @@ export class TriStepRenderTexture extends TriRenderStep
    * @param {boolean} result Whether the blit drew.
    * @param {object} renderContext The context to clear through.
    * @returns {number} Always `RS_OK`; a failed blit is not a failed step.
+   * @carbon
    */
 
   ClearIfFail(result, renderContext)
@@ -106,6 +107,7 @@ export class TriStepRenderTexture extends TriRenderStep
    * worth transcribing until the atlas type exists.
    *
    * @adapted
+   * @carbon
    */
 
   Execute(_realTime, _simTime, renderContext)

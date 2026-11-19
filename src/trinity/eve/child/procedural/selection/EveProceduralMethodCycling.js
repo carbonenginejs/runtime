@@ -31,9 +31,14 @@ const BELIST_LOADING = 0x10;
 export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
 {
 
+  /** @carbon */
   _selectedChildModified = false;
 
-  /** m_startTime (Be::Time, Blue 100ns ticks): Blue's frame time at the last selection, less the offset. */
+  /**
+   * m_startTime (Be::Time, Blue 100ns ticks): Blue's frame time at the last selection, less the offset.
+   *
+   * @carbon
+   */
   _startTime = 0;
 
   /** m_parameters (PEveProceduralMethodCyclingParameterVector) [READ, PERSIST] */
@@ -112,6 +117,7 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    * intentional no-op notify.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(_value = null)
@@ -124,6 +130,7 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    * non-loading change to the parameter list reselects.
    *
    * @implemented
+   * @carbon
    */
 
   OnListModified(event, _key, _key2, _value, list)
@@ -139,6 +146,7 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    * (cpp:62-65).
    *
    * @implemented
+   * @carbon
    */
 
   IsSelectedChildModified()
@@ -153,6 +161,7 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    * path.
    *
    * @implemented
+   * @carbon
    */
 
   GetSelectedChild()
@@ -184,6 +193,7 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    * BeOS->GetCurrentFrameTime() less the start (cpp:100).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext, _params)
@@ -210,6 +220,7 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    * Carbon returns the owned volume vector by reference (cpp:108-111).
    *
    * @implemented
+   * @carbon
    */
 
   GetDebugVolumes()

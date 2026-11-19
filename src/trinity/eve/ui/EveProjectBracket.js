@@ -100,6 +100,7 @@ export class EveProjectBracket extends IRoot
    * ported yet (Waiting: g_debugRenderer).
    *
    * @adapted
+   * @carbon
    */
 
   UpdateValue(_time)
@@ -116,7 +117,11 @@ export class EveProjectBracket extends IRoot
     }
   }
 
-  /** Evaluates one bracket projection using depth-indexed reentrant scratch. */
+  /**
+   * Evaluates one bracket projection using depth-indexed reentrant scratch.
+   *
+   * @carbon
+   */
   _UpdateValue(scratch)
   {
     const { position, projected } = scratch;
@@ -244,6 +249,7 @@ export class EveProjectBracket extends IRoot
    *
    * @adapted the callback member is wrapped as a BlueScriptCallback at the
    *   call, which takes exactly a function or a BlueScriptCallback.
+   * @carbon
    */
 
   SetBracketDisplayState(state)
@@ -360,6 +366,7 @@ export class EveProjectBracket extends IRoot
   @type.boolean
   isVisible = true;
 
+  /** @carbon */
   _isVisibleStateSet = false;
   _scratch = [];
   _scratchDepth = 0;

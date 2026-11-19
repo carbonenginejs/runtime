@@ -43,7 +43,11 @@ export class EveSOFDataHullBannerSet extends IRoot
     return this.GetName();
   }
 
-  /** Uses the banner set's visibility group as its externally comparable name. */
+  /**
+   * Uses the banner set's visibility group as its externally comparable name.
+   *
+   * @carbon
+   */
 
   GetName()
   {

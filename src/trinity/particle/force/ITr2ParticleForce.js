@@ -15,6 +15,7 @@ export class ITr2ParticleForce extends IRoot
    * Updates force-owned state before particle integration.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   Update(_dt)
@@ -37,6 +38,7 @@ export class ITr2ParticleForce extends IRoot
    * @param {number} _mass The particle mass.
    * @param {vec3} [_out] Receives the force.
    * @returns {vec3} out
+   * @carbon
    */
   @be.abstract
   GetForce(_position, _velocity, _dt, _mass, _out)
@@ -53,6 +55,7 @@ export class ITr2ParticleForce extends IRoot
    * @param {ITr2DebugRenderer2} _renderer The debug renderer.
    * @param {mat4} _worldTransform The owning particle system's world transform.
    * @param {box3} _aabb The particle system's bounds, packed min/max.
+   * @carbon
    */
 
   RenderDebugInfo(_renderer, _worldTransform, _aabb)

@@ -189,6 +189,8 @@ export class TriGrannyRes extends BlueAsyncRes
    * the resource by size. A `.cmf` would take the stream's size (:213), but a
    * `.cmf` cannot load here, so it stays 0 and the cache does not keep it
    * (MotherLode.cpp:381-387), as for any failed load.
+   *
+   * @carbon
    */
   _memoryUsage = 0;
 
@@ -196,6 +198,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * m_useCMF - whether the file is a `.cmf` (TriGrannyRes.h:140).
    *
    * @implemented
+   * @carbon
    */
   _useCMF = false;
 
@@ -228,6 +231,7 @@ export class TriGrannyRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {Promise<number>} Native LoadingResult.
+   * @carbon
    */
   async _DoLoad()
   {
@@ -323,6 +327,7 @@ export class TriGrannyRes extends BlueAsyncRes
    *
    * @implemented
    * @returns {boolean} Whether `Load` was given a `.cmf`.
+   * @carbon
    */
   IsUsingCMF()
   {
@@ -335,6 +340,7 @@ export class TriGrannyRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {object|null} Retained Granny graph.
+   * @carbon
    */
   GetGrannyFile()
   {
@@ -350,6 +356,7 @@ export class TriGrannyRes extends BlueAsyncRes
    *
    * @notImplemented
    * @throws {Error} Always.
+   * @carbon
    */
   GetGrannySkeleton(_skeletonIx)
   {
@@ -366,6 +373,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * @adapted the file is the payload and the mesh is its projected mesh record, not a `granny_mesh`.
    * @param {number} meshIx Mesh index.
    * @returns {object|null} The projected mesh, or null.
+   * @carbon
    */
   GetGrannyMesh(meshIx)
   {
@@ -395,6 +403,7 @@ export class TriGrannyRes extends BlueAsyncRes
    *
    * @notImplemented
    * @throws {Error} Always.
+   * @carbon
    */
   GetGrannyVertexType(_meshIx)
   {
@@ -410,6 +419,7 @@ export class TriGrannyRes extends BlueAsyncRes
    *
    * @notImplemented
    * @throws {Error} Always.
+   * @carbon
    */
   GetVertexSize(_meshIx)
   {
@@ -424,6 +434,7 @@ export class TriGrannyRes extends BlueAsyncRes
    *
    * @notImplemented
    * @throws {Error} Always.
+   * @carbon
    */
   GetVertexComponentOffset(_meshIx, _componentName)
   {
@@ -440,6 +451,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * @adapted `granny_file_info*` is the payload, the projection `CjsGr2Format` emits. It has no
    *   separate "invalid file info" state, so only the first message applies.
    * @returns {object|null} The payload, or null.
+   * @carbon
    */
   ValidateFileInfo()
   {
@@ -464,6 +476,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * @adapted
    * @param {number} ix Animation index.
    * @returns {object|null} The payload, or null.
+   * @carbon
    */
   _ValidateAnimationIx(ix)
   {
@@ -491,6 +504,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * @param {number} _meshIx Mesh index.
    * @returns {void}
    * @throws {Error} "Tried to use an invalid CMF file".
+   * @carbon
    */
   _ValidateMeshIndex(_meshIx)
   {
@@ -508,6 +522,7 @@ export class TriGrannyRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {number} The number of animations of a loaded file; 0 for the CMF branch or without a file.
+   * @carbon
    */
   GetModelCount()
   {
@@ -595,7 +610,6 @@ export class TriGrannyRes extends BlueAsyncRes
    * The checks the Granny branch of each mesh query opens with (TriGrannyRes.cpp:1038-1046,
    * repeated in every query). Adapted: the failure message is thrown.
    *
-   * @cjs
    * @adapted
    * @param {number} meshIx Mesh index.
    * @returns {object} The projected mesh.
@@ -802,6 +816,7 @@ export class TriGrannyRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {number} The animation count; 0 for the CMF branch or without a file.
+   * @carbon
    */
   GetAnimationCount()
   {
@@ -1095,7 +1110,6 @@ export class TriGrannyRes extends BlueAsyncRes
    * Carbon: FindAreaIndex, an anonymous-namespace helper of TriGrannyRes.cpp (cpp:1937-1948). The index
    * is divided by 3 and the first group with `TriFirst <= index < TriFirst + TriCount` wins.
    *
-   * @cjs
    * @adapted
    * @param {object} mesh A projected mesh.
    * @param {number} index Index of the triangle's first vertex index.
@@ -1136,6 +1150,7 @@ export class TriGrannyRes extends BlueAsyncRes
    *
    * @notImplemented
    * @throws {Error} Always.
+   * @carbon
    */
   BakeBlendshape__NameToWeight(_meshIx, _nameToWeight, _vertexData, _renderContext, _vertexDataSize)
   {
@@ -1151,6 +1166,7 @@ export class TriGrannyRes extends BlueAsyncRes
    *
    * @notImplemented
    * @throws {Error} Always.
+   * @carbon
    */
   BakeBlendshape__Weights(_meshIx, _weights, _vertexData, _renderContext, _vertexDataSize)
   {
@@ -1166,6 +1182,7 @@ export class TriGrannyRes extends BlueAsyncRes
    *
    * @notImplemented
    * @throws {Error} Always.
+   * @carbon
    */
   _BakeBlendshape__DeltaOnly(_meshIx, _weights, _vertexData, _renderContext, _vertexDataSize, _nameToWeight, _deltaOnly)
   {
@@ -1186,6 +1203,7 @@ export class TriGrannyRes extends BlueAsyncRes
    * @param {TriGeometryRes} geom Destination geometry read as Granny.
    * @returns {boolean} True after a successful vertex upload.
    * @throws {Error} With Carbon's messages, when the mesh, weights or destination do not fit.
+   * @carbon
    */
   _BakeBlendshape__GrannyFile(meshIx, weights, geom)
   {
@@ -1313,7 +1331,8 @@ export class TriGrannyRes extends BlueAsyncRes
   /**
    * A morph target's base positions and offsets, read from the data the bake uses.
    *
-   * @cjs Carbon bakes shipped morph data and has no way to replace it.
+   * Carbon bakes shipped morph data and has no way to replace it.
+   *
    * @param {number} meshIx Mesh index.
    * @param {number} morphIx Morph target index.
    * @returns {{base: Float32Array, position: Float32Array, normal: ?Float32Array}} Fresh copies.
@@ -1333,7 +1352,8 @@ export class TriGrannyRes extends BlueAsyncRes
   /**
    * Replaces one morph target's offsets for later bakes, in memory only.
    *
-   * @cjs The shipped data stays untouched.
+   * The shipped data stays untouched.
+   *
    * @param {number} meshIx Mesh index.
    * @param {number} morphIx Morph target index.
    * @param {Float32Array} position Replacement position offsets.
@@ -1350,7 +1370,8 @@ export class TriGrannyRes extends BlueAsyncRes
   /**
    * Restores a morph target's shipped offsets for later bakes.
    *
-   * @cjs Pair of `SetMorphTargetOffsets`.
+   * Pair of `SetMorphTargetOffsets`.
+   *
    * @param {number} meshIx Mesh index.
    * @param {number} morphIx Morph target index.
    * @returns {void}
@@ -1369,6 +1390,7 @@ export class TriGrannyRes extends BlueAsyncRes
    *
    * @notSupported
    * @throws {Error} Always.
+   * @carbon
    */
   GetCMFData()
   {
@@ -1383,6 +1405,7 @@ export class TriGrannyRes extends BlueAsyncRes
    *
    * @notSupported
    * @throws {Error} Always.
+   * @carbon
    */
   GetCMFViewData(_view)
   {
@@ -1397,6 +1420,7 @@ export class TriGrannyRes extends BlueAsyncRes
    *
    * @notSupported
    * @throws {Error} Always.
+   * @carbon
    */
   GetCMFContents()
   {
@@ -1408,6 +1432,7 @@ export class TriGrannyRes extends BlueAsyncRes
    *
    * @implemented
    * @returns {boolean} Always true.
+   * @carbon
    */
   _DoPrepare()
   {
@@ -1415,7 +1440,11 @@ export class TriGrannyRes extends BlueAsyncRes
   }
 
 
-  /** m_grannyFile, represented by the decoded Granny graph in JS. */
+  /**
+   * m_grannyFile, represented by the decoded Granny graph in JS.
+   *
+   * @carbon
+   */
   _grannyFile = null;
 
   /** Morph offsets replaced in memory, by `meshIx:morphIx`. Ours; see `SetMorphTargetOffsets`. */

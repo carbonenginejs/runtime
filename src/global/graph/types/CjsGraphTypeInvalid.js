@@ -1,48 +1,49 @@
 /**
  * A member with no value type. It describes and walks, and every value operation refuses.
  * Modelled on: Be::INVALID (blueexposure/include/BlueTypes.h:219)
- * @cjs Fails before reading or changing anything.
+ *
+ * Fails before reading or changing anything.
  */
 export class CjsGraphTypeInvalid
 {
 
-  /** Refuses. @cjs */
+  /** Refuses. */
   Get(_holder, key)
   {
     throw new TypeError(`Invalid type handler cannot get property ${String(key)}.`);
   }
 
-  /** Refuses. @cjs */
+  /** Refuses. */
   Set(_holder, key)
   {
     throw new TypeError(`Invalid type handler cannot set property ${String(key)}.`);
   }
 
-  /** Refuses. @cjs */
+  /** Refuses. */
   Write(_holder, key)
   {
     throw new TypeError(`Invalid type handler cannot write property ${String(key)}.`);
   }
 
-  /** Refuses. @cjs */
+  /** Refuses. */
   IsEqual()
   {
     throw new TypeError("Invalid type handler cannot compare values.");
   }
 
-  /** Refuses. @cjs */
+  /** Refuses. */
   IsUnchanged()
   {
     throw new TypeError("Invalid type handler cannot compare values.");
   }
 
-  /** Refuses. @cjs */
+  /** Refuses. */
   IsExactEqual()
   {
     throw new TypeError("Invalid type handler cannot compare values.");
   }
 
-  /** Refuses. @cjs */
+  /** Refuses. */
   IsValidValue()
   {
     throw new TypeError("Invalid type handler cannot test a value.");

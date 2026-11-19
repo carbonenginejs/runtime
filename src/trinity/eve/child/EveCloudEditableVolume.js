@@ -88,14 +88,18 @@ export class EveCloudEditableVolume
   @type.boolean
   renderDebugInfo = false;
 
+  /** @carbon */
   _thread = null;
 
   _timer = null;
 
+  /** @carbon */
   _currentParams = null;
 
+  /** @carbon */
   _volumeDirty = false;
 
+  /** @carbon */
   _updating = false;
 
   /** Installs the native single observer on the owned ball list (cpp:35-51). */
@@ -123,6 +127,7 @@ export class EveCloudEditableVolume
    * Begins the initial volume snapshot (cpp:64-68).
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -135,6 +140,7 @@ export class EveCloudEditableVolume
    * Any notified volume property schedules regeneration (cpp:70-74).
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(_names)
@@ -170,6 +176,7 @@ export class EveCloudEditableVolume
    * republish the bitmap until a new job changes that status.
    *
    * @implemented
+   * @carbon
    */
 
   Update(time)
@@ -188,6 +195,7 @@ export class EveCloudEditableVolume
    *
    * @adapted JavaScript WeakRef stores the native BlueWeakRef owner.
    *   Carbon declaration: EveCloudEditableVolume::OnListModified (trinity/trinity/Eve/SpaceObject/Children/EveCloudEditableVolume.h:77).
+   * @carbon
    */
   OnListModified(event, _key, _key2, value, _list)
   {
@@ -280,6 +288,7 @@ export class EveCloudEditableVolume
    * Returns the owned texture, whose bitmap is adopted at publication (cpp:357-360).
    *
    * @implemented
+   * @carbon
    */
 
   GetTexture()
@@ -317,6 +326,7 @@ export class EveCloudEditableVolume
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -334,6 +344,7 @@ export class EveCloudEditableVolume
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
    * @param {mat4} worldTransform
+   * @carbon
    */
 
   RenderDebugInfo(renderer, worldTransform)
@@ -375,6 +386,7 @@ export class EveCloudEditableVolume
    * @notImplemented
    * @param {mat4} _world
    * @param {Tr2RenderContext} _renderContext
+   * @carbon
    */
 
   RenderDebugInfo__RenderContext(_world, _renderContext)
@@ -386,6 +398,7 @@ export class EveCloudEditableVolume
    * Native worker entry (cpp:232-237); iterator suspension replaces its OS thread.
    *
    * @adapted
+   * @carbon
    */
 
   static *threadProc(params)
@@ -398,6 +411,7 @@ export class EveCloudEditableVolume
    * Native animated worker entry (cpp:239-243); iterator suspension replaces its OS thread.
    *
    * @adapted
+   * @carbon
    */
 
   static *threadProcAnimated(params)
@@ -410,6 +424,7 @@ export class EveCloudEditableVolume
    * Native cpp:244-267; yields between rows and conversion blocks for portable scheduling.
    *
    * @adapted
+   * @carbon
    */
 
   static *rasterizeBalls(params)
@@ -432,6 +447,7 @@ export class EveCloudEditableVolume
    * Native cpp:270-294 packs four opacity frames into R,G,B,A; yields replace worker execution.
    *
    * @adapted
+   * @carbon
    */
 
   static *rasterizeBallsAnimated(params)
@@ -461,6 +477,7 @@ export class EveCloudEditableVolume
    * @adapted row yields permit cooperative cancellation; the existing gamma
    *   helpers and arithmetic use JavaScript intermediates while accumulated
    *   channels round to float32; native floating-point byte identity is not claimed.
+   * @carbon
    */
 
   static *rasterizeBall(ball, params, pixels)

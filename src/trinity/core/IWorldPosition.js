@@ -12,6 +12,7 @@ export class IWorldPosition extends IRoot
    * @abstract
    * @param {Float32Array} out Caller-owned position.
    * @returns {Float32Array} out
+   * @carbon
    */
   @be.abstract
   GetWorldPosition(out)
@@ -23,6 +24,7 @@ export class IWorldPosition extends IRoot
    *
    * @abstract
    * @returns {Float32Array} Rotation quaternion.
+   * @carbon
    */
   @be.abstract
   GetWorldRotation()

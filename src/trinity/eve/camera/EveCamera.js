@@ -172,38 +172,51 @@ const CAMERA_YAW_PITCH_ROLL = new Float64Array(3);
 export class EveCamera extends IRoot
 {
 
+  /** @carbon */
   _failedLastFrame = false;
 
+  /** @carbon */
   _idleTheta = 0;
 
 
 
+  /** @carbon */
   _maxNoise = 80;
 
   _noiseX = 0;
 
   _noiseY = 0;
 
+  /** @carbon */
   _pitchInt = 0;
 
+  /** @carbon */
   _pitchIntSpeed = 0;
 
+  /** @carbon */
   _pitchSpeed = 0;
 
   _startTime = 0;
 
+  /** @carbon */
   _time = 0;
 
+  /** @carbon */
   _trackInterest = false;
 
+  /** @carbon */
   _yawInt = 0;
 
+  /** @carbon */
   _yawIntSpeed = 0;
 
+  /** @carbon */
   _yawSpeed = 0;
 
+  /** @carbon */
   _zoomKey = 0;
 
+  /** @carbon */
   _zoomTime = 0;
 
   /**
@@ -416,6 +429,7 @@ export class EveCamera extends IRoot
    * Builds Carbon's aspect-clamped, off-centre projection matrix.
    *
    * @implemented
+   * @carbon
    */
 
   static CalculateProjectionMatrix(
@@ -456,6 +470,7 @@ export class EveCamera extends IRoot
    * applies above 1.6.
    *
    * @implemented
+   * @carbon
    */
 
   static CalculateFovFromProjection(transform)
@@ -471,6 +486,7 @@ export class EveCamera extends IRoot
    * the original.
    *
    * @implemented
+   * @carbon
    */
 
   static ModifyClipPlanes(original, nearClip, farClip, out)
@@ -494,6 +510,7 @@ export class EveCamera extends IRoot
    * without moving the camera.
    *
    * @implemented
+   * @carbon
    */
 
   static AddCenterOffset(original, xOffset, yOffset, nearClip, farClip, out)
@@ -516,6 +533,7 @@ export class EveCamera extends IRoot
    * successful update; it is live storage, not a copy.
    *
    * @implemented
+   * @carbon
    */
 
   GetViewMatrix()
@@ -528,6 +546,7 @@ export class EveCamera extends IRoot
    * the field of view and clip planes on each update.
    *
    * @implemented
+   * @carbon
    */
 
   GetProjection()
@@ -540,6 +559,7 @@ export class EveCamera extends IRoot
    * camera's own storage and is overwritten next update.
    *
    * @implemented
+   * @carbon
    */
 
   GetPosition()
@@ -682,6 +702,7 @@ export class EveCamera extends IRoot
    *   arguments so the camera remains GPU- and platform-free. An application
    *   minimumDistance override permits character close-ups; null preserves the
    *   native distance floor.
+   * @carbon
    */
 
   Update(time, aspectRatio = 1, realTime = time)
@@ -979,6 +1000,7 @@ export class EveCamera extends IRoot
    * the interest object changes.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -1044,6 +1066,8 @@ export class EveCamera extends IRoot
   /**
    * Clamps pitch into the authored min/max range, and yaw as well but only when
    * a yaw range is configured, that is when minYaw and maxYaw differ.
+   *
+   * @carbon
    */
 
   _CapPitchAndYaw()

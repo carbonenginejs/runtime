@@ -43,6 +43,7 @@ export class ITr2EffectValue extends IRoot
    * @param {number} _size Available bytes.
    * @param {object} _renderContext Binding context.
    * @returns {void} No operation.
+   * @carbon
    */
   CopyValueToEffect(_inputType, _destination, _size, _renderContext)
   {
@@ -83,6 +84,7 @@ export class ITr2EffectValue extends IRoot
    * @adapted
    * @param {object} _usedTextures Bindless texture collection.
    * @returns {void} No operation.
+   * @carbon
    */
   AddUsedTexture(_usedTextures)
   {

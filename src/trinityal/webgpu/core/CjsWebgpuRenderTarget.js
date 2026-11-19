@@ -405,7 +405,7 @@ export class CjsWebgpuRenderTarget
     return this;
   }
 
-  /** @cjs Generic lifetime dispatch while retaining the existing fluent public return. */
+  /** Generic lifetime dispatch while retaining the existing fluent public return. */
   Destruct()
   {
     CjsGraph.destruct(this);
@@ -415,7 +415,8 @@ export class CjsWebgpuRenderTarget
   /**
    * Releases every attachment this target created. The canvas is the caller's.
    *
-   * @cjs Preserves the existing browser surface and attachment ownership.
+   * Preserves the existing browser surface and attachment ownership.
+   *
    * @returns {boolean} True: nothing here refuses.
    */
   OnDestruct()

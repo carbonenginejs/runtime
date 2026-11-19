@@ -110,6 +110,7 @@ export class EveDamageOverlay extends IRoot
   @type.object.ref("TriPerlinCurve")
   hullDamageFlickerCurve = null;
 
+  /** @carbon */
   _dataTextureOffset = -1;
 
   // Disabled indices are the compact complement of Carbon's enabled-index
@@ -117,8 +118,10 @@ export class EveDamageOverlay extends IRoot
   // gigabytes when a caller passes a wrapped unsigned value.
   _disabledDamageLocators = [];
 
+  /** @carbon */
   _lastDamageState = vec3.fromValues(1, 1, 1);
 
+  /** @carbon */
   _impactIndexSource = null;
 
   _armorImpacts = new Map();
@@ -138,6 +141,7 @@ export class EveDamageOverlay extends IRoot
    * Initializes the damage-overlay state.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -149,6 +153,7 @@ export class EveDamageOverlay extends IRoot
    * Sets the deterministic seed used to choose damage locators.
    *
    * @implemented
+   * @carbon
    */
 
   SetSeed(seed)
@@ -160,6 +165,7 @@ export class EveDamageOverlay extends IRoot
    * Sets the number of damage locators owned by the target.
    *
    * @implemented
+   * @carbon
    */
 
   SetDamageLocatorCount(count)
@@ -174,6 +180,7 @@ export class EveDamageOverlay extends IRoot
    *
    * @adapted
    * @param {Array<boolean>} enabled Per-locator flags.
+   * @carbon
    */
 
   SetEnabledDamageLocators(enabled)
@@ -186,161 +193,253 @@ export class EveDamageOverlay extends IRoot
     }
   }
 
-  /** Sets whether every armour impact requests debris. */
+  /**
+   * Sets whether every armour impact requests debris.
+   *
+   * @carbon
+   */
 
   SetDebugForceSpawnDebris(value)
   {
     this.debugForceSpawnDebris = !!value;
   }
 
-  /** Sets the authored hull-damage multiplier. */
+  /**
+   * Sets the authored hull-damage multiplier.
+   *
+   * @carbon
+   */
 
   SetHullDamageFactor(value)
   {
     this.hullDamageFactor = Number(value);
   }
 
-  /** Sets the material used by the armour-damage pass. */
+  /**
+   * Sets the material used by the armour-damage pass.
+   *
+   * @carbon
+   */
 
   SetArmorDamageShaderEffect(value)
   {
     this.armorDamageShader = value;
   }
 
-  /** Sets the curve used to flicker hull damage. */
+  /**
+   * Sets the curve used to flicker hull damage.
+   *
+   * @carbon
+   */
 
   SetHullDamageFlickerCurve(value)
   {
     this.hullDamageFlickerCurve = value;
   }
 
-  /** Replaces the armour-repair fader. */
+  /**
+   * Replaces the armour-repair fader.
+   *
+   * @carbon
+   */
 
   SetArmorRepairing(value)
   {
     this.armorRepairing = value;
   }
 
-  /** Replaces the armour-hardening fader. */
+  /**
+   * Replaces the armour-hardening fader.
+   *
+   * @carbon
+   */
 
   SetArmorHardening(value)
   {
     this.armorHardening = value;
   }
 
-  /** Replaces the hull-repair fader. */
+  /**
+   * Replaces the hull-repair fader.
+   *
+   * @carbon
+   */
 
   SetHullRepairing(value)
   {
     this.hullRepairing = value;
   }
 
-  /** Shares impact indices with another damage overlay. */
+  /**
+   * Shares impact indices with another damage overlay.
+   *
+   * @carbon
+   */
 
   SetImpactIndexSource(value)
   {
     this._impactIndexSource = value;
   }
 
-  /** Returns the deterministic damage seed. */
+  /**
+   * Returns the deterministic damage seed.
+   *
+   * @carbon
+   */
 
   GetSeed()
   {
     return this.seed;
   }
 
-  /** Returns the next locally allocated impact index. */
+  /**
+   * Returns the next locally allocated impact index.
+   *
+   * @carbon
+   */
 
   GetImpactDataNextIdx()
   {
     return this.impactDataNextIdx;
   }
 
-  /** Returns the target number of live armour impacts. */
+  /**
+   * Returns the target number of live armour impacts.
+   *
+   * @carbon
+   */
 
   GetArmorImpactGoalCount()
   {
     return this.armorImpactGoalCount;
   }
 
-  /** Returns the parent size used to scale armour impacts. */
+  /**
+   * Returns the parent size used to scale armour impacts.
+   *
+   * @carbon
+   */
 
   GetArmorImpactParentSize()
   {
     return this.armorImpactParentSize;
   }
 
-  /** Returns whether debris is forced for every impact. */
+  /**
+   * Returns whether debris is forced for every impact.
+   *
+   * @carbon
+   */
 
   GetDebugForceSpawnDebris()
   {
     return this.debugForceSpawnDebris;
   }
 
-  /** Returns the authored hull-damage multiplier. */
+  /**
+   * Returns the authored hull-damage multiplier.
+   *
+   * @carbon
+   */
 
   GetHullDamageFactor()
   {
     return this.hullDamageFactor;
   }
 
-  /** Returns the armour-damage material. */
+  /**
+   * Returns the armour-damage material.
+   *
+   * @carbon
+   */
 
   GetArmorDamageShaderEffect()
   {
     return this.armorDamageShader;
   }
 
-  /** Returns the hull-damage flicker curve. */
+  /**
+   * Returns the hull-damage flicker curve.
+   *
+   * @carbon
+   */
 
   GetHullDamageFlickerCurve()
   {
     return this.hullDamageFlickerCurve;
   }
 
-  /** Returns the armour-repair fader. */
+  /**
+   * Returns the armour-repair fader.
+   *
+   * @carbon
+   */
 
   GetArmorRepairing()
   {
     return this.armorRepairing;
   }
 
-  /** Returns the armour-hardening fader. */
+  /**
+   * Returns the armour-hardening fader.
+   *
+   * @carbon
+   */
 
   GetArmorHardening()
   {
     return this.armorHardening;
   }
 
-  /** Returns the hull-repair fader. */
+  /**
+   * Returns the hull-repair fader.
+   *
+   * @carbon
+   */
 
   GetHullRepairing()
   {
     return this.hullRepairing;
   }
 
-  /** Returns the damage overlay render priority. */
+  /**
+   * Returns the damage overlay render priority.
+   *
+   * @carbon
+   */
 
   GetRenderPriority()
   {
     return this.renderPriority;
   }
 
-  /** Returns this overlay's first row in the shared data texture. */
+  /**
+   * Returns this overlay's first row in the shared data texture.
+   *
+   * @carbon
+   */
 
   GetDataTextureOffset()
   {
     return this._dataTextureOffset;
   }
 
-  /** Returns this overlay's shared data-texture block identifier. */
+  /**
+   * Returns this overlay's shared data-texture block identifier.
+   *
+   * @carbon
+   */
 
   GetDataTextureBlockID()
   {
     return this.dataTextureBlockID;
   }
 
-  /** Returns the active armour or hull impact configuration. */
+  /**
+   * Returns the active armour or hull impact configuration.
+   *
+   * @carbon
+   */
 
   GetImpactConfiguration()
   {
@@ -363,21 +462,33 @@ export class EveDamageOverlay extends IRoot
     return vec3.copy(out, this._lastDamageState);
   }
 
-  /** Returns the mutable header row used by EveImpactOverlay's shield half. */
+  /**
+   * Returns the mutable header row used by EveImpactOverlay's shield half.
+   *
+   * @carbon
+   */
 
   HeaderRow()
   {
     return this._header;
   }
 
-  /** Returns one mutable impact texel row. */
+  /**
+   * Returns one mutable impact texel row.
+   *
+   * @carbon
+   */
 
   TexelRow(index)
   {
     return this._texelRows[index];
   }
 
-  /** Returns the live armour-impact table. */
+  /**
+   * Returns the live armour-impact table.
+   *
+   * @carbon
+   */
 
   ArmorImpacts()
   {
@@ -388,6 +499,7 @@ export class EveDamageOverlay extends IRoot
    * Allocates the next impact identifier from the shared or local source.
    *
    * @implemented
+   * @carbon
    */
 
   AllocateImpactIndex()
@@ -401,6 +513,7 @@ export class EveDamageOverlay extends IRoot
    * Advances armour impacts, faders, priorities and data-texture rows.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext, ownerInfo, minTexelRows, hasExternalActivity)
@@ -462,6 +575,7 @@ export class EveDamageOverlay extends IRoot
    * Publishes the current damage block during the synchronous update.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext)
@@ -473,6 +587,7 @@ export class EveDamageOverlay extends IRoot
    * Requests or releases this overlay's shared data-texture block.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateBlockData(dataTextureManager, hasActivity)
@@ -488,7 +603,11 @@ export class EveDamageOverlay extends IRoot
       this._header, this._texelRows.length, this._texelRows, this.renderPriority);
   }
 
-  /** Reports whether armour impacts or armour faders are active. */
+  /**
+   * Reports whether armour impacts or armour faders are active.
+   *
+   * @carbon
+   */
 
   HasArmorActivity()
   {
@@ -496,14 +615,22 @@ export class EveDamageOverlay extends IRoot
       (this._armorImpacts.size !== 0 || !this.armorHardening.IsZero() || !this.armorRepairing.IsZero());
   }
 
-  /** Reports whether hull damage presentation is active. */
+  /**
+   * Reports whether hull damage presentation is active.
+   *
+   * @carbon
+   */
 
   HasHullActivity()
   {
     return EveDamageOverlay.impactEffectEnabled && !this.hullRepairing.IsZero();
   }
 
-  /** Reports whether any armour or hull presentation is active. */
+  /**
+   * Reports whether any armour or hull presentation is active.
+   *
+   * @carbon
+   */
 
   HasGeneralActivity()
   {
@@ -514,6 +641,7 @@ export class EveDamageOverlay extends IRoot
    * Calculates the current hull-flicker activation strength.
    *
    * @implemented
+   * @carbon
    */
 
   GetActivationStrength(updateContext)
@@ -630,6 +758,7 @@ export class EveDamageOverlay extends IRoot
    * Reports whether an armour impact identifier is live.
    *
    * @implemented
+   * @carbon
    */
 
   HasImpact(impactIndex)
@@ -641,6 +770,7 @@ export class EveDamageOverlay extends IRoot
    * Returns the active armour-damage material for the decal pass.
    *
    * @implemented
+   * @carbon
    */
 
   GetArmorDamageShader(batchType)
@@ -656,7 +786,11 @@ export class EveDamageOverlay extends IRoot
 
   static ImpactConfiguration = ImpactConfiguration;
 
-  /** Carbon EveDamageOverlay::OwnerInfo (public, EveDamageOverlay.h:63-69). */
+  /**
+   * Carbon EveDamageOverlay::OwnerInfo (public, EveDamageOverlay.h:63-69).
+   *
+   * @carbon
+   */
   static OwnerInfo = EveDamageOverlayOwnerInfo;
 }
 

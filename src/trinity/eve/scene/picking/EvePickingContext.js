@@ -17,21 +17,27 @@ import { type } from "#schema";
 })
 export class EvePickingContext extends IRoot
 {
+  /** @carbon */
   @type.array("EvePendingPickingReadback")
   readbacks = [];
 
+  /** @carbon */
   @type.uint32
   lastPickedX = 0;
 
+  /** @carbon */
   @type.uint32
   lastPickedY = 0;
 
+  /** @carbon */
   @type.object.ref("IRoot")
   lastPickedObject = null;
 
+  /** @carbon */
   @type.uint32
   lastPickedExtraData1 = 0;
 
+  /** @carbon */
   @type.uint32
   lastPickedExtraData2 = 0;
 
@@ -40,6 +46,7 @@ export class EvePickingContext extends IRoot
    * object hit (null for none) and its area index.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateResult(x, y, object, extraData1, extraData2)
@@ -56,6 +63,7 @@ export class EvePickingContext extends IRoot
    * the reference is borrowed and replaced by the next pick.
    *
    * @implemented
+   * @carbon
    */
 
   GetObject()
@@ -67,6 +75,7 @@ export class EvePickingContext extends IRoot
    * Returns the area index from the last resolved pick.
    *
    * @implemented
+   * @carbon
    */
 
   GetExtraData1()
@@ -78,6 +87,7 @@ export class EvePickingContext extends IRoot
    * Returns the second extra-data word from the last resolved pick.
    *
    * @implemented
+   * @carbon
    */
 
   GetExtraData2()

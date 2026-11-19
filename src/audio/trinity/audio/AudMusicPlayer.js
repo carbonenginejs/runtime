@@ -38,6 +38,7 @@ export class AudMusicPlayer extends AudEmitter
    * The music player has no world placement. Source: AudMusicPlayer.cpp:17-20 (commit 2756050).
    *
    * @implemented
+   * @carbon
    */
 
   HasUsableWorldPosition()

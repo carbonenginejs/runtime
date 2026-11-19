@@ -33,10 +33,12 @@ const BELIST_LOADING = 0x10;
 export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
 {
 
+  /** @carbon */
   _selectedChildModified = false;
 
   // Carbon m_parameterMapping: cumulative-weight thresholds, one per
   // parameter (runtime-only, rebuilt by GenerateParameterMapping).
+  /** @carbon */
   _parameterMapping = [];
 
   /** m_parameters (PEveProceduralMethodRandomParameterVector) [READ, PERSIST] */
@@ -87,6 +89,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * Carbon EveProceduralMethodRandom::Initialize (cpp:21-25).
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -100,6 +103,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * reselects. The value argument follows the repo's OnModified duck.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(value = null)
@@ -117,6 +121,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * non-loading change to the parameter list regenerates the weight map.
    *
    * @implemented
+   * @carbon
    */
 
   OnListModified(event, _key, _key2, _value, list)
@@ -132,6 +137,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * cumulative weight thresholds over the parameter list.
    *
    * @implemented
+   * @carbon
    */
 
   GenerateParameterMapping()
@@ -152,6 +158,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * srand((int)m_seed) + rand() % totalWeight on the shared CRT stream.
    *
    * @adapted
+   * @carbon
    */
 
   SelectARandomParameter()
@@ -185,6 +192,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * Carbon EveProceduralMethodRandom::IsSelectedChildModified (cpp:84-87).
    *
    * @implemented
+   * @carbon
    */
 
   IsSelectedChildModified()
@@ -199,6 +207,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * path.
    *
    * @implemented
+   * @carbon
    */
 
   GetSelectedChild()
@@ -229,6 +238,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * modified, clearing the flags on the way.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext, _params)
@@ -253,6 +263,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * Carbon returns the owned volume vector by reference (cpp:129-132).
    *
    * @implemented
+   * @carbon
    */
 
   GetDebugVolumes()
@@ -266,6 +277,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * reselects.
    *
    * @implemented
+   * @carbon
    */
 
   SetProceduralMethodVariable(name, value)
@@ -286,6 +298,7 @@ export class EveProceduralMethodRandom extends IEveProceduralSelectionMethod
    * (cpp:146-154).
    *
    * @implemented
+   * @carbon
    */
 
   GetProceduralMethodVariable()

@@ -15,6 +15,7 @@ export class IEveEffectChildrenOwner extends IRoot
    * @abstract
    * @param {string} _name The child's name.
    * @returns {object|null} The EveSpaceObjectChild, or null when absent.
+   * @carbon
    */
   @be.abstract
   GetEffectChildByName(name)
@@ -27,6 +28,7 @@ export class IEveEffectChildrenOwner extends IRoot
    * @abstract
    * @param {object} _child The EveSpaceObjectChild to add.
    * @returns {void}
+   * @carbon
    */
   @be.abstract
   AddToEffectChildrenList(child)
@@ -39,6 +41,7 @@ export class IEveEffectChildrenOwner extends IRoot
    * @abstract
    * @param {object} _child The EveSpaceObjectChild to remove.
    * @returns {void}
+   * @carbon
    */
   @be.abstract
   RemoveFromEffectChildrenList(child)

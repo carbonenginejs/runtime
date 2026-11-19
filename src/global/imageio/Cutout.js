@@ -9,16 +9,32 @@ import { meta } from "#schema";
  */
 export class Cutout
 {
-  /** x - left edge, 0..1. */
+  /**
+   * x - left edge, 0..1.
+   *
+   * @carbon
+   */
   x = 0;
 
-  /** y - top edge, 0..1. */
+  /**
+   * y - top edge, 0..1.
+   *
+   * @carbon
+   */
   y = 0;
 
-  /** width - 0..1. */
+  /**
+   * width - 0..1.
+   *
+   * @carbon
+   */
   width = 1;
 
-  /** height - 0..1. */
+  /**
+   * height - 0..1.
+   *
+   * @carbon
+   */
   height = 1;
 }
 

@@ -112,32 +112,39 @@ export class AudManager extends IRoot
    *
    * @adapted Carbon supplies this via UpdateSettings() outside Blue serialization; CarbonEngineJS persists it for
    *   values interchange.
+   * @carbon
    */
   @type.object.ref.weak("AudSettings")
   settings = null;
 
   // AudioState (Uninitialized/Disabled/Enabled) as lowercase strings;
   // GetStateValue preserves Carbon's 0/1/2.
+  /** @carbon */
   _state = "uninitialized";
 
+  /** @carbon */
   _soundBankInfoMap = new Map();
 
   _nextSoundBankOperation = 1;
 
   _monitoredParameters = new Map();
 
+  /** @carbon */
   _callbackGameObjects = new Map();
 
   _debugDisplayAllEmitters = false;
 
+  /** @carbon */
   _spatialAudioSettings = new SpatialAudioSettings();
 
   _spatialAudioGeometryBackends = new WeakSet();
 
+  /** @carbon */
   _obstructionOcclusion = new AudObstructionOcclusion(this);
 
   // CarbonEngineJS-original: the prioritization is a public collaborator so
   // emitters can read weights directly (see AudGameObjResource notes).
+  /** @carbon */
   soundPrioritization = new SoundPrioritization();
 
   /** Enabled convenience over the Carbon state (the guard emitters check). */
@@ -150,6 +157,7 @@ export class AudManager extends IRoot
    * Carbon method GetState.
    *
    * @adapted
+   * @carbon
    */
   GetState()
   {
@@ -329,6 +337,7 @@ export class AudManager extends IRoot
    * Carbon method UpdateSoundBankStatus.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSoundBankStatus(bankID, status)
@@ -353,6 +362,7 @@ export class AudManager extends IRoot
    * Carbon method RegisterEventAfterSoundBankLoad: queue an event on a LOADING bank (matched by name).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterEventAfterSoundBankLoad(soundBankName, eventName, emitter)
@@ -370,6 +380,7 @@ export class AudManager extends IRoot
    * Carbon method GetSoundBankStatus: by name or key; "not_loaded" when unknown.
    *
    * @implemented
+   * @carbon
    */
 
   GetSoundBankStatus(name)
@@ -446,6 +457,7 @@ export class AudManager extends IRoot
    * Carbon method LogPostEvent.
    *
    * @implemented
+   * @carbon
    */
 
   LogPostEvent(emitterID, playID, eventID, name)
@@ -460,6 +472,7 @@ export class AudManager extends IRoot
    * Carbon method LogExecuteActionOnPlayingID.
    *
    * @implemented
+   * @carbon
    */
 
   LogExecuteActionOnPlayingID(emitterID, playID, action)
@@ -474,6 +487,7 @@ export class AudManager extends IRoot
    * Carbon method LogSetSwitch.
    *
    * @implemented
+   * @carbon
    */
 
   LogSetSwitch(emitterID, group, state)
@@ -488,6 +502,7 @@ export class AudManager extends IRoot
    * Carbon method LogSetState.
    *
    * @implemented
+   * @carbon
    */
 
   LogSetState(group, state)
@@ -502,6 +517,7 @@ export class AudManager extends IRoot
    * Carbon method LogSetRTPC.
    *
    * @implemented
+   * @carbon
    */
 
   LogSetRTPC(emitterID, name, value, playID = 0)
@@ -516,6 +532,7 @@ export class AudManager extends IRoot
    * Carbon method GetSpatialAudioGeometryEnabled.
    *
    * @implemented
+   * @carbon
    */
 
   GetSpatialAudioGeometryEnabled()
@@ -570,6 +587,7 @@ export class AudManager extends IRoot
    * Carbon Blue property getter for game-driven obstruction/occlusion.
    *
    * @implemented
+   * @carbon
    */
 
   GetObstructionOcclusionEnabled()
@@ -581,6 +599,7 @@ export class AudManager extends IRoot
    * Carbon Blue property setter for game-driven obstruction/occlusion.
    *
    * @implemented
+   * @carbon
    */
 
   SetObstructionOcclusionEnabled(value)
@@ -611,6 +630,7 @@ export class AudManager extends IRoot
    * Carbon Blue property getter for the obstruction/occlusion fade rate.
    *
    * @implemented
+   * @carbon
    */
 
   GetObstructionOcclusionFadeRate()
@@ -622,6 +642,7 @@ export class AudManager extends IRoot
    * Carbon Blue property setter for the obstruction/occlusion fade rate.
    *
    * @implemented
+   * @carbon
    */
 
   SetObstructionOcclusionFadeRate(value)
@@ -653,6 +674,7 @@ export class AudManager extends IRoot
    *
    * @adapted Browser backends may expose InitSpatialAudioGeometry; the setting and geometry lifecycle remain
    *   available even though WebAudio has no native diffraction engine.
+   * @carbon
    */
 
   SetSpatialAudioGeometryEnabled(enabled)
@@ -1663,6 +1685,7 @@ export class AudManager extends IRoot
    * Carbon method RegisterGameObject: callback map + prioritization registration.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterGameObject(gameObjID, gameObject)
@@ -1683,6 +1706,7 @@ export class AudManager extends IRoot
    *
    * @adapted Carbon keeps deferred emitters alive through strong pointers; CarbonEngineJS explicit release must
    *   prevent a stale post after re-adoption.
+   * @carbon
    */
 
   UnregisterGameObject(gameObjID)
@@ -1701,6 +1725,7 @@ export class AudManager extends IRoot
    * Carbon method RemoveCallbackGameObject.
    *
    * @implemented
+   * @carbon
    */
 
   RemoveCallbackGameObject(gameObjID)
@@ -1722,6 +1747,7 @@ export class AudManager extends IRoot
    * Carbon method WithCallbackGameObject.
    *
    * @adapted The native locked callback map is synchronous in JavaScript's single-threaded graph runtime.
+   * @carbon
    */
 
   WithCallbackGameObject(gameObjID, callback)
@@ -1740,6 +1766,7 @@ export class AudManager extends IRoot
    *
    * @adapted Carbon dereferences a missing emitter in this debug helper; the JavaScript graph returns an empty name
    *   when no emitter is registered.
+   * @carbon
    */
 
   GetEventName(emitterID, playingID)
@@ -1752,6 +1779,7 @@ export class AudManager extends IRoot
    * Carbon method GetListener: the fixed-id listener object.
    *
    * @implemented
+   * @carbon
    */
 
   GetListener()
@@ -1763,6 +1791,7 @@ export class AudManager extends IRoot
    * Carbon method RegisterParameter: watcher refcount, entry created at 1.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterParameter(name)
@@ -1780,6 +1809,7 @@ export class AudManager extends IRoot
    * Carbon method UnregisterParameter: erased when watchers hit 0.
    *
    * @implemented
+   * @carbon
    */
 
   UnregisterParameter(name)
@@ -1799,6 +1829,7 @@ export class AudManager extends IRoot
    * Carbon method GetParameterInfo.
    *
    * @implemented
+   * @carbon
    */
 
   GetParameterInfo(name)
@@ -1810,6 +1841,7 @@ export class AudManager extends IRoot
    * Carbon method UpdateMonitoredParameters: refresh every entry from the backend RTPC query.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateMonitoredParameters()
@@ -1826,6 +1858,7 @@ export class AudManager extends IRoot
    * Carbon method GetAudioCullingEnabled.
    *
    * @implemented
+   * @carbon
    */
 
   GetAudioCullingEnabled()
@@ -1838,6 +1871,7 @@ export class AudManager extends IRoot
    * Carbon Blue property getter GetAudioCullingEnabledProperty.
    *
    * @implemented
+   * @carbon
    */
 
   GetAudioCullingEnabledProperty()
@@ -1849,6 +1883,7 @@ export class AudManager extends IRoot
    * Carbon method Process: cull (when enabled+flagged), render, flush the log.
    *
    * @implemented
+   * @carbon
    */
 
   Process()
@@ -1923,6 +1958,7 @@ export class AudManager extends IRoot
    * @adapted Carbon returns SoundPrioritization's current debug list; CarbonEngineJS returns a defensive array of the
    *   same current order.
    * @renamed GetPrioritizedAudioEmitters
+   * @carbon
    */
   GetPrioritizedEmitters()
   {

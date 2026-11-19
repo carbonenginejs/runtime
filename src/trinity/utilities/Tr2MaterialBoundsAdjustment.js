@@ -19,6 +19,7 @@ export class Tr2MaterialBoundsAdjustment
    * Maximum dimensionless vertex scale applied about the local origin before
    * displacement growth; 1 leaves the original scale unchanged.
    * @type {number}
+   * @carbon
    */
   @type.float32
   maxLocalScale = 1;
@@ -27,6 +28,7 @@ export class Tr2MaterialBoundsAdjustment
    * Maximum shader displacement in local geometry units, used to grow every
    * bounding-box face outwards after applying maxLocalScale.
    * @type {number}
+   * @carbon
    */
   @type.float32
   maxLocalDisplacement = 0;
@@ -35,6 +37,7 @@ export class Tr2MaterialBoundsAdjustment
    * Whether shader rotation requires an origin-centered cube enclosing the
    * furthest corner of the scaled and displacement-expanded bounds.
    * @type {boolean}
+   * @carbon
    */
   @type.boolean
   rotatesVertices = false;
@@ -64,6 +67,7 @@ export class Tr2MaterialBoundsAdjustment
    * empty-box early return is retained, including when rotation is enabled.
    *
    * @adapted
+   * @carbon
    */
   AdjustBounds(box, out)
   {

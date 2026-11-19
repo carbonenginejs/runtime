@@ -70,6 +70,7 @@ export class Tr2Sprite2dVertex extends Tr2Sprite2dVertexBase
    * @implemented
    * @param {Float32Array|number[]} c New RGBA colour.
    * @returns {void}
+   * @carbon
    */
 
   SetColor(c)
@@ -82,6 +83,7 @@ export class Tr2Sprite2dVertex extends Tr2Sprite2dVertexBase
    *
    * @implemented
    * @returns {Float32Array} A copy of the colour.
+   * @carbon
    */
 
   GetColor()

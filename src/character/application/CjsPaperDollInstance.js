@@ -138,11 +138,13 @@ export class CjsPaperDollInstance
      * settings changed. Successful targets are acknowledged independently;
      * failed targets retry. Edits made during a binding remain dirty for the
      * following Update.
+     *
+     * Applies caller-supplied character rules; Carbon has no paper-doll application.
+     *
      * @param {import("./CjsPaperDollDefinition.js").CjsPaperDollDefinition} definition The settings to build from.
      * @param {string[][]} exclusiveGroups The current exclusive part groups supplied by the caller; an empty array applies none.
      * @returns {boolean} Whether any output was rebuilt.
      * @throws {Error} Whatever a binding throws; the failed targets are rebuilt on the next Update.
-     * @cjs Applies caller-supplied character rules; Carbon has no paper-doll application.
      */
     Update(definition, exclusiveGroups)
     {
@@ -239,12 +241,14 @@ export class CjsPaperDollInstance
      *
      * Ours (no Carbon counterpart): the client's paper doll is Python. The library holds the groups
      * (`CjsCharacterLibraryManager.GetExclusiveParts`); this applies them.
+     *
+     * Excludes failed contributions without changing requested selections.
+     *
      * @param {import("./CjsPaperDollDefinition.js").CjsPaperDollDefinition} definition The settings.
      * @param {Map<number, ?string>} last The part each group wore at the previous call, by group index; updated.
      * @param {string[][]} groups The groups, each its definition members.
      * @returns {string[]} The parts switched off.
      * @param {string[]} [excluded] Failed optional parts omitted from the effective outfit.
-     * @cjs Excludes failed contributions without changing requested selections.
      */
     static exclusiveParts(definition, last, groups, excluded = [])
     {
@@ -268,10 +272,12 @@ export class CjsPaperDollInstance
      * resolution through the host's `error` binding.
      *
      * Ours (no Carbon counterpart): the client's paper doll is Python.
+     *
+     * Excludes failed contributions without changing requested selections.
+     *
      * @param {import("./CjsPaperDollDefinition.js").CjsPaperDollDefinition} definition The settings.
      * @returns {Array<[ string, Promise<*> ]>} Each held part whose option is resolving, and the resolution.
      * @param {string[]} [excluded] Failed optional parts omitted from the effective outfit.
-     * @cjs Excludes failed contributions without changing requested selections.
      */
     static holdParts(definition, excluded = [])
     {
@@ -286,7 +292,9 @@ export class CjsPaperDollInstance
 
     /**
      * The disabled protected parts the current outfit's hold rule would enable.
-     * @cjs Shared by readiness and the existing hold operation so hidden parts acquire no new prerequisites.
+     *
+     * Shared by readiness and the existing hold operation so hidden parts acquire no new prerequisites.
+     *
      * @param {CjsPaperDollDefinition} definition The requested outfit.
      * @param {string[]} [excluded] Failed optional parts.
      * @returns {string[]} Parts that would be switched on.
@@ -312,10 +320,12 @@ export class CjsPaperDollInstance
     /**
      * The worn parts (on, with an option, resolved): each one's name, category, path (its option's content path, else its
      * category) and what it occludes.
+     *
+     * Excludes failed contributions without changing requested selections.
+     *
      * @param {import("./CjsPaperDollDefinition.js").CjsPaperDollDefinition} definition The settings.
      * @returns {Array<{ name: string, category: string, path: string, occludes: string[] }>}
      * @param {string[]} [excluded] Failed optional parts omitted from the effective outfit.
-     * @cjs Excludes failed contributions without changing requested selections.
      */
     static _Worn(definition, excluded = [])
     {
@@ -353,10 +363,12 @@ export class CjsPaperDollInstance
      * only by category or a folder above it (`makeup`, `makeup/eyebrows`, `tattoo`). What a part occludes is its
      * option's `occludesModifiers`, none where the option states none: no colourised, eye, skin or tattoo metadata names
      * any (content, resource index of build 3670638).
+     *
+     * Excludes failed contributions without changing requested selections.
+     *
      * @param {import("./CjsPaperDollDefinition.js").CjsPaperDollDefinition} definition The settings.
      * @returns {{ suppressed: string[], cyclic: string[] }} The suppressed parts and the parts a cycle kept active.
      * @param {string[]} [excluded] Failed optional parts omitted from the effective outfit.
-     * @cjs Excludes failed contributions without changing requested selections.
      */
     static suppress(definition, excluded = [])
     {
@@ -946,6 +958,9 @@ export class CjsPaperDollInstance
      * composition draws. `order` is the bake order without the suppressed parts: an occluded part leaves every target's
      * bake. The head's `brow` list is the parts after the eyebrows: what covers the brows on the
      * face covers them on the brow mesh.
+     *
+     * Excludes failed contributions without changing requested selections.
+     *
      * @param {import("./CjsPaperDollDefinition.js").CjsPaperDollDefinition} definition The settings.
      * @param {number} target The target, a `PaperDollTarget` bit.
      * @param {string[]} [names] Its parts in bake order; `GetLayerOrder`'s by default.
@@ -953,7 +968,6 @@ export class CjsPaperDollInstance
      * @returns {object} The capture: each part's settings by name, `order` (the ready order), `lists`, `suppressed`,
      *   `cyclic` and `occluded`.
      * @param {string[]} [excluded] Failed optional parts omitted from the effective outfit.
-     * @cjs Excludes failed contributions without changing requested selections.
      */
     static ready(definition, target, names = definition.GetLayerOrder(target), suppression = CjsPaperDollInstance.suppress(definition), excluded = [])
     {
@@ -973,7 +987,9 @@ export class CjsPaperDollInstance
      * Attaches an already-prepared beard fur effect to borrowed face ranges. The application owns only the
      * appended transparent areas; the host, source ranges, effects and composed texture remain with their owners.
      * The caller decides whether a selected beard has fur, and passes null for a baked-only or suppressed beard.
-     * @cjs Carbon has no paper doll; this is the application seam for Graphene's existing fur-shell attachment.
+     *
+     * Carbon has no paper doll; this is the application seam for Graphene's existing fur-shell attachment.
+     *
      * @param {object} options Borrowed host and face meshes, diagnostic area name, build signal and publication fence.
      * @returns {{apply: function(?object): void, dispose: function(): Promise<void>}} The owned attachment.
      */
@@ -2393,7 +2409,9 @@ export class CjsPaperDollInstance
 
     /**
      * The existing native area lists of one garment, in batch order.
-     * @cjs Iterates the native batch enum rather than adding an application-owned area table.
+     *
+     * Iterates the native batch enum rather than adding an application-owned area table.
+     *
      * @param {object} mesh The skinned mesh.
      * @returns {object[]} Its authored areas.
      */
@@ -2406,7 +2424,9 @@ export class CjsPaperDollInstance
 
     /**
      * Checks required garment steps until failures reveal no newly held protected part.
-     * @cjs A bounded walk over registered slots closes the existing hold rule before any target capture.
+     *
+     * A bounded walk over registered slots closes the existing hold rule before any target capture.
+     *
      * @param {CjsPaperDollDefinition} definition The requested outfit.
      * @returns {boolean} Whether any required step is still preparing.
      */
@@ -2428,7 +2448,9 @@ export class CjsPaperDollInstance
 
     /**
      * Registered garment steps that are selected or will be enabled by the current hold rule.
-     * @cjs Shares the paper doll's existing hold decision without changing selection during preparation.
+     *
+     * Shares the paper doll's existing hold decision without changing selection during preparation.
+     *
      * @param {CjsPaperDollDefinition} definition The requested outfit.
      * @returns {Array<[string, object]>} The required application steps.
      */
@@ -2441,7 +2463,9 @@ export class CjsPaperDollInstance
 
     /**
      * Waits for the currently requested ordinary garments before a direct update/publication.
-     * @cjs Uses only registered application steps; resource waits remain with resMan.
+     *
+     * Uses only registered application steps; resource waits remain with resMan.
+     *
      * @param {CjsPaperDollDefinition} definition The current requested selections.
      * @param {string[][]} exclusiveGroups The caller's current library groups, also used by Update.
      * @returns {Promise<void>} Completion, including configured optional-part skips.
@@ -2472,7 +2496,9 @@ export class CjsPaperDollInstance
 
     /**
      * Registers one native model's morph consumer for that model's lifetime.
-     * @cjs Application ownership prevents retired meshes from rejoining the morph update.
+     *
+     * Application ownership prevents retired meshes from rejoining the morph update.
+     *
      * @param {object} model The owner.
      * @param {object} entry The prepared morph consumer.
      * @returns {object} The same entry.
@@ -2486,7 +2512,9 @@ export class CjsPaperDollInstance
 
     /**
      * Returns the morph consumers whose native models are still owned.
-     * @cjs Supplies the existing morph application with the current lifetime set.
+     *
+     * Supplies the existing morph application with the current lifetime set.
+     *
      * @returns {object[]} Current registrations.
      */
     GetMorphEntries()
@@ -2496,7 +2524,9 @@ export class CjsPaperDollInstance
 
     /**
      * Unregisters all morph consumers before their native model is released.
-     * @cjs Application lifetime cleanup; borrowed geometry remains with its producer.
+     *
+     * Application lifetime cleanup; borrowed geometry remains with its producer.
+     *
      * @param {object} model The retiring owner.
      * @returns {void}
      */

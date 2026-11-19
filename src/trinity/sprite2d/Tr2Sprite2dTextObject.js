@@ -73,6 +73,7 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
   static Tr2SpriteObjectEffect = Tr2SpriteObjectEffect;
 
 
+  /** @carbon */
   _fontMeasurer = null;
 
   /** Native mapped property routes through subscription management. */
@@ -98,6 +99,7 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * Changes the measurer subscription and invalidates geometry.
    *
    * @implemented
+   * @carbon
    */
 
   SetFontMeasurer(value)
@@ -113,6 +115,7 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * Returns the subscribed measurer.
    *
    * @implemented
+   * @carbon
    */
 
   GetFontMeasurer()
@@ -124,6 +127,7 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * Invalidates cached geometry after a measurer edit.
    *
    * @implemented
+   * @carbon
    */
 
   FontMeasurerChanged(_source)
@@ -135,6 +139,7 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * Prepares dirty text then submits it within its native shadow-expanded clip.
    *
    * @implemented
+   * @carbon
    */
 
   GatherSprites(renderer)
@@ -161,6 +166,7 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * Includes auxiliary labels in picking even when normal picking is disabled.
    *
    * @implemented
+   * @carbon
    */
 
   PickPoint(x, y, renderer)
@@ -174,6 +180,7 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * Reports a tooltip-only hit target.
    *
    * @implemented
+   * @carbon
    */
 
   IsAuxMouseover()
@@ -185,6 +192,7 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * Returns the attached measurer's vertex budget.
    *
    * @implemented
+   * @carbon
    */
 
   GetVertexCount()
@@ -196,6 +204,7 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * Invalidates geometry and drops cached atlas references.
    *
    * @implemented
+   * @carbon
    */
 
   ReleaseResources(_storage)
@@ -208,6 +217,7 @@ export class Tr2Sprite2dTextObject extends Tr2SpriteObject
    * Native preparation has no extra resources of its own.
    *
    * @implemented
+   * @carbon
    */
 
   _OnPrepareResources()

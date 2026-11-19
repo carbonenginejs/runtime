@@ -38,6 +38,7 @@ export class Tr2TexturePipelineStepLimitSize extends ITr2TexturePipelineStep
    * @implemented
    * @param {import("#imageio").HostBitmap} bitmap The pipeline's bitmap.
    * @returns {boolean} Whether the step succeeded.
+   * @carbon
    */
   Execute(bitmap)
   {
@@ -62,6 +63,7 @@ export class Tr2TexturePipelineStepLimitSize extends ITr2TexturePipelineStep
    * @param {number} maxWidth Width limit, 0 for none.
    * @param {number} maxHeight Height limit, 0 for none.
    * @returns {boolean} Whether it now fits.
+   * @carbon
    */
   static limitSize(bitmap, maxWidth, maxHeight)
   {

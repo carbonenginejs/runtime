@@ -17,6 +17,7 @@ export class IBlueObjectMetadata extends IRoot
    * `GetMetadata` - the object's key/value table, or null when it has none.
    *
    * @abstract
+   * @carbon
    */
   GetMetadata(_owner) {}
 
@@ -24,6 +25,7 @@ export class IBlueObjectMetadata extends IRoot
    * `Set` - sets one key on the object.
    *
    * @abstract
+   * @carbon
    */
   Set(_owner, _key, _value) {}
 
@@ -31,6 +33,7 @@ export class IBlueObjectMetadata extends IRoot
    * `Get` - one key's value, or `defaultValue` when absent.
    *
    * @abstract
+   * @carbon
    */
   Get(_owner, _key, _defaultValue) {}
 
@@ -38,6 +41,7 @@ export class IBlueObjectMetadata extends IRoot
    * `Delete` - removes one key.
    *
    * @abstract
+   * @carbon
    */
   Delete(_owner, _key) {}
 
@@ -45,6 +49,7 @@ export class IBlueObjectMetadata extends IRoot
    * `DeleteObject` - removes every key the object has.
    *
    * @abstract
+   * @carbon
    */
   DeleteObject(_owner) {}
 
@@ -52,6 +57,7 @@ export class IBlueObjectMetadata extends IRoot
    * `CopyShallow` - copies the source object's keys onto the target.
    *
    * @abstract
+   * @carbon
    */
   CopyShallow(_source, _target) {}
 
@@ -59,6 +65,7 @@ export class IBlueObjectMetadata extends IRoot
    * `CopyDeep` - copies metadata across an object graph.
    *
    * @abstract
+   * @carbon
    */
   CopyDeep(_source, _target) {}
 }

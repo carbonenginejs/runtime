@@ -81,6 +81,7 @@ export class EveSOFDataHullPlaneSet extends IRoot
   @type.list("EveSOFDataHullPlaneSetItem")
   items = new BlueList(EveSOFDataHullPlaneSetItem, { className: "EveSOFDataHullPlaneSetItem" });
 
+  /** @carbon */
   static Usage = {
     USAGE_STANDARD: 0,
     USAGE_SPACE_VIDEO: 2,

@@ -78,6 +78,7 @@ export class EveChildLink extends EveChildMesh
    *
    * @adapted Omits the base EveChildMesh::UpdateSyncronous call; only link
    *   targeting runs here.
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, params)
@@ -112,6 +113,7 @@ export class EveChildLink extends EveChildMesh
    *
    * @adapted Per-object GPU buffer invalidation (cpp:143-144) is not ported
    *   yet; the vs/ps records are the backend-neutral value classes.
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext, params)
@@ -205,6 +207,7 @@ export class EveChildLink extends EveChildMesh
    * present mesh is always visible (EveChildLink.cpp:154-169).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(_updateContext, _parentTransform, _parentLod)
@@ -226,6 +229,7 @@ export class EveChildLink extends EveChildMesh
    * transformed by the world matrix (EveChildLink.cpp:171-178).
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(out, _query = 0)
@@ -246,6 +250,7 @@ export class EveChildLink extends EveChildMesh
    * Links never cast shadows (EveChildLink.cpp:180-183).
    *
    * @implemented
+   * @carbon
    */
 
   IsCastingShadow__ShadowFrustum(_cameraFrustum, _shadowFrustum, _renderReason, _sizeInShadow)
@@ -259,6 +264,7 @@ export class EveChildLink extends EveChildMesh
    * @implemented
    * @param {mat4} out - receives the transform
    * @returns {mat4} out
+   * @carbon
    */
 
   GetLocalToWorldTransform(out)

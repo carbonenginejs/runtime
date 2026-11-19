@@ -56,12 +56,14 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
   @type.string
   name = "";
 
+  /** @carbon */
   cachedEffect = null;
 
   /**
    * The shader resource name this buffer binds to.
    *
    * @implemented
+   * @carbon
    */
 
   GetParameterName()
@@ -73,6 +75,7 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * Content hash: resource path (when set) then name.
    *
    * @adapted
+   * @carbon
    */
 
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -94,6 +97,7 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    *
    * @implemented
    * @returns {boolean} Always true.
+   * @carbon
    */
 
   Initialize()
@@ -111,6 +115,7 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * handles against the cached shader.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -129,6 +134,7 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * no GPU buffer is bound.
    *
    * @adapted
+   * @carbon
    */
 
   RebuildEffectHandles(effectRes)
@@ -190,6 +196,7 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * alone does not make the parameter valid.
    *
    * @implemented
+   * @carbon
    */
 
   IsValid()
@@ -214,6 +221,7 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * the path can no longer override it.
    *
    * @implemented
+   * @carbon
    */
 
   SetGpuBuffer(buffer)
@@ -227,6 +235,7 @@ export class Tr2GeometryBufferParameter extends ITriEffectResourceParameter
    * here.
    *
    * @implemented
+   * @carbon
    */
 
   GetGpuBuffer()

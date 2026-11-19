@@ -64,7 +64,11 @@ export class EveSmartLightAttributeModifierColor extends IEveSmartLightGroupAttr
   @type.float32
   saturationMultiplier = 1;
 
-  /** m_parentColorSet (const Color*) - inherited faction color set, never persisted. */
+  /**
+   * m_parentColorSet (const Color*) - inherited faction color set, never persisted.
+   *
+   * @carbon
+   */
   _parentColorSet = null;
 
   /** Caller-owned faction-colour result; never aliases the SOF model. */
@@ -74,6 +78,7 @@ export class EveSmartLightAttributeModifierColor extends IEveSmartLightGroupAttr
    * Stores the inherited faction color set (EveSmartLightAttributeModifierColor.cpp:18-24).
    *
    * @implemented
+   * @carbon
    */
 
   SetInheritProperties(colorSet)
@@ -102,6 +107,7 @@ export class EveSmartLightAttributeModifierColor extends IEveSmartLightGroupAttr
    * exactly that array, so its length is the bound.
    *
    * @implemented
+   * @carbon
    */
 
   GetGroupColor()
@@ -119,6 +125,7 @@ export class EveSmartLightAttributeModifierColor extends IEveSmartLightGroupAttr
    * Advances the crossfade state machine (EveSmartLightAttributeModifierColor.cpp:38-41).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, _params, activationMultiplier)
@@ -133,6 +140,7 @@ export class EveSmartLightAttributeModifierColor extends IEveSmartLightGroupAttr
    * only - no allocation.
    *
    * @implemented
+   * @carbon
    */
 
   ProcessAttributeModifier(attribute, placement, _entityPosition, _entityDirection, modifierStrength)

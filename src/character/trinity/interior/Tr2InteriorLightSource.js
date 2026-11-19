@@ -48,7 +48,11 @@ import { TriCurveSet } from "../../../trinity/curves/TriCurveSet.js";
 })
 export class Tr2InteriorLightSource extends IRoot
 {
-  /** Native public m_viewProjection (h:83, cpp:40), already packed by the scene. */
+  /**
+   * Native public m_viewProjection (h:83, cpp:40), already packed by the scene.
+   *
+   * @carbon
+   */
   @type.mat4
   viewProjection = mat4.create(); // alloc: retained native spotlight transform
 
@@ -185,6 +189,7 @@ export class Tr2InteriorLightSource extends IRoot
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
   GetDebugOptions(options)
   {
@@ -198,6 +203,7 @@ export class Tr2InteriorLightSource extends IRoot
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer The renderer to draw with.
+   * @carbon
    */
   RenderDebugInfo(renderer)
   {
@@ -225,6 +231,7 @@ export class Tr2InteriorLightSource extends IRoot
    * Carbon Initialize (cpp:59-63): derive the world box from position ± radius.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -241,6 +248,7 @@ export class Tr2InteriorLightSource extends IRoot
    * @implemented
    * @param {string|null} [value=null] The modified member, by exposed name.
    * @returns {boolean} Always true.
+   * @carbon
    */
 
   OnModified(value = null)
@@ -265,6 +273,7 @@ export class Tr2InteriorLightSource extends IRoot
    * @implemented
    * @param {object} lightData Tr2InteriorPerObjectLightData-shaped record.
    * @returns {object} lightData
+   * @carbon
    */
 
   PopulateLightData(lightData)
@@ -316,6 +325,7 @@ export class Tr2InteriorLightSource extends IRoot
    * @implemented
    * @param {number} time Blue ticks, as Tr2InteriorScene.Update passes its simulation time.
    * @returns {void}
+   * @carbon
    */
   Update(time)
   {
@@ -335,6 +345,7 @@ export class Tr2InteriorLightSource extends IRoot
    * @param {object} frustum TriFrustum-shaped culler.
    * @param {Float32Array} [outObjectToWorld] Receives the translation matrix.
    * @returns {boolean}
+   * @carbon
    */
 
   IsInFrustum(frustum, outObjectToWorld = null)

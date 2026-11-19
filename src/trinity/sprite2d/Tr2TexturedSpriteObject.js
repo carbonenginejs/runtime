@@ -50,16 +50,25 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
   }
 
 
-  /** Primary texture and its native change subscription. @type {ITr2Sprite2dTexture|null} */
+  /**
+   * Primary texture and its native change subscription. @type {ITr2Sprite2dTexture|null}
+   *
+   * @carbon
+   */
   _texturePrimary = null;
 
-  /** Secondary texture and its native change subscription. @type {ITr2Sprite2dTexture|null} */
+  /**
+   * Secondary texture and its native change subscription. @type {ITr2Sprite2dTexture|null}
+   *
+   * @carbon
+   */
   _textureSecondary = null;
 
   /**
    * Invalidates prepared vertices after a texture changes.
    *
    * @implemented
+   * @carbon
    */
 
   Sprite2dTextureChanged(_texture)
@@ -71,6 +80,7 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
    * Replaces the primary subscription and invalidates prepared vertices.
    *
    * @implemented
+   * @carbon
    */
 
   SetTexturePrimary(texture)
@@ -87,6 +97,7 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
    * Returns the current primary texture.
    *
    * @implemented
+   * @carbon
    */
 
   GetTexturePrimary()
@@ -98,6 +109,7 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
    * Replaces the secondary subscription and invalidates prepared vertices.
    *
    * @implemented
+   * @carbon
    */
 
   SetTextureSecondary(texture)
@@ -114,6 +126,7 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
    * Returns the current secondary texture.
    *
    * @implemented
+   * @carbon
    */
 
   GetTextureSecondary()
@@ -125,6 +138,7 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
    * Validates required textures and applies their current renderer settings.
    *
    * @adapted Renews both required textures before returning for an unavailable slot.
+   * @carbon
    */
 
   _ValidateAndSetTextures(renderer)
@@ -152,6 +166,7 @@ export class Tr2TexturedSpriteObject extends Tr2SpriteObject
    * Reapplies bindings for vertices already validated while dirty.
    *
    * @implemented
+   * @carbon
    */
 
   _SetValidatedTextures(renderer)

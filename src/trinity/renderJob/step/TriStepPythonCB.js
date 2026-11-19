@@ -19,7 +19,11 @@ import { BlueScriptCallback } from "#blue";
 export class TriStepPythonCB extends TriRenderStep
 {
 
-  /** m_callback (BlueScriptCallback) */
+  /**
+   * m_callback (BlueScriptCallback)
+   *
+   * @carbon
+   */
   @type.scriptCallback
   callback = null;
 
@@ -48,6 +52,7 @@ export class TriStepPythonCB extends TriRenderStep
    * Invokes the host callback and reports the step complete.
    *
    * @adapted
+   * @carbon
    */
 
   Execute(_realTime, _simTime, renderContext)

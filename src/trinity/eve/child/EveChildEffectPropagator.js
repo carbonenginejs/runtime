@@ -289,16 +289,21 @@ export class EveChildEffectPropagator extends EveChildContainer
   @type.boolean
   skipCleanup = false;
 
+  /** @carbon */
   _currentTriggerIndex = 0;
 
+  /** @carbon */
   _numDeleted = 0;
 
   // Carbon m_processedTransforms/m_lastTriggered/m_delayTimer: runtime-only
   // trigger state (never persisted; Carbon keeps them off the Blue surface).
+  /** @carbon */
   _processedTransforms = [];
 
+  /** @carbon */
   _lastTriggered = [];
 
+  /** @carbon */
   _delayTimer = 0;
 
   /**
@@ -306,6 +311,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * arm playback; without an effect the propagator never starts.
    *
    * @implemented
+   * @carbon
    */
 
   Play()
@@ -344,6 +350,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * Carbon EveChildEffectPropagator::Initialize (cpp:131-138).
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -359,6 +366,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * the repo's OnModified duck (field name or field value).
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(value = null)
@@ -401,6 +409,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * locator still outside.
    *
    * @implemented
+   * @carbon
    */
 
   ManageTriggers()
@@ -445,6 +454,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @implemented
    * @param {Object} updateContext - frame context (EveUpdateContext)
    * @param {EveChildUpdateParams} params
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, params)
@@ -512,6 +522,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * sizes, or stop).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateTriggerCurve(updateContext)
@@ -563,6 +574,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * drains.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateTriggerInterval(updateContext)
@@ -624,6 +636,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * Random draws delegate to the matching generator in global/math/random.js.
    *
    * @adapted
+   * @carbon
    */
 
   GetSmartRandomLocatorIndex()
@@ -668,6 +681,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * @param {Object} updateContext - frame context (EveUpdateContext)
    * @param {EveChildUpdateParams} params
    * @returns {Float32Array} worldTransform
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext, params)
@@ -687,6 +701,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * effect container alone receives the visibility tick (no base fan-out).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, parentTransform = null, parentLod = Tr2Lod.TR2_LOD_HIGH)
@@ -700,6 +715,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * contributes its instances.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(out)
@@ -718,6 +734,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * only the propagated effect adds quads, not the container's objects.
    *
    * @implemented
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(frustum, quadRenderer)
@@ -733,6 +750,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * Carbon EveChildEffectPropagator::RegisterWithQuadRenderer (cpp:383-389).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -748,6 +766,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * Random draws delegate to the matching generator in global/math/random.js.
    *
    * @adapted
+   * @carbon
    */
 
   ProcessLocalLocators()
@@ -795,6 +814,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * does (EveChildInstanceContainer.cpp:211, :265-273).
    *
    * @adapted
+   * @carbon
    */
 
   ProcessRefLocators(parent)
@@ -849,6 +869,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * Random draws delegate to the matching generator in global/math/random.js.
    *
    * @adapted
+   * @carbon
    */
 
   ProcessRandomSpreadLocators()
@@ -894,6 +915,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * nothing survived the completeness gate, then distance-sort.
    *
    * @implemented
+   * @carbon
    */
 
   ProcessLocators(parent = null)
@@ -931,6 +953,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * Random draws delegate to the matching generator in global/math/random.js.
    *
    * @adapted
+   * @carbon
    */
 
   RecalculateLocatorSizes()
@@ -949,6 +972,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * then an ascending sort so ManageTriggers can early-out.
    *
    * @implemented
+   * @carbon
    */
 
   DistanceSortLocators()
@@ -968,6 +992,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * Carbon EveChildEffectPropagator::GetEffect (cpp:642-645).
    *
    * @implemented
+   * @carbon
    */
 
   GetEffect()
@@ -981,6 +1006,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * installs the replacement, then registers it with both owners.
    *
    * @implemented
+   * @carbon
    */
 
   SetEffect(effect)
@@ -997,6 +1023,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * the effect container alone receives the variable (no base fan-out).
    *
    * @implemented
+   * @carbon
    */
 
   SetControllerVariable(name, value)
@@ -1008,6 +1035,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * Carbon EveChildEffectPropagator::RegisterComponents (cpp:45-51).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -1022,6 +1050,7 @@ export class EveChildEffectPropagator extends EveChildContainer
    * Carbon EveChildEffectPropagator::UnRegisterComponents (cpp:53-59).
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -1032,8 +1061,10 @@ export class EveChildEffectPropagator extends EveChildContainer
     }
   }
 
+  /** @carbon */
   static PropagationType = PropagationType;
 
+  /** @carbon */
   static TriggerType = TriggerType;
 
 }

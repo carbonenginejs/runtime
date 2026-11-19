@@ -24,6 +24,7 @@ export class IEveChildTransformModifier extends IRoot
    * @param {Float32Array|null} _bones Float4x3 palette, 12 floats per bone.
    * @param {mat4} _out Caller-owned; receives the modified transform.
    * @returns {mat4} `out`.
+   * @carbon
    */
   @be.abstract
   ApplyTransform(_transform, _boneCount, _bones, _out)

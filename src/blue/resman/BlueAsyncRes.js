@@ -79,9 +79,8 @@ export class BlueAsyncRes
    * `m_queryArguments`, `m_isUrgent` and `m_isForcedSynchronous`: source,
    * format options and loader options, as resMan captured them.
    *
-   * @cjs Carbon reads from its file system by path alone; a browser read also
-   *   names its source and decoding options, and a released or purged
-   *   resource needs them to load again.
+   * Carbon reads from its file system by path alone; a browser read also names its source and decoding options, and a released or purged resource needs them to load again.
+   *
    * @type {object}
    */
   _request = {};
@@ -90,9 +89,8 @@ export class BlueAsyncRes
    * The current load attempt, while load or prepare is scheduled: the browser
    * form of Carbon's `m_loadCbId`/`m_prepareCbId`, or null.
    *
-   * @cjs The promise behind `Ready` and the token late asynchronous results
-   *   are checked against; Carbon's callback ids cancel a queued call, but a
-   *   browser read is already in flight and can only be ignored.
+   * The promise behind `Ready` and the token late asynchronous results are checked against; Carbon's callback ids cancel a queued call, but a browser read is already in flight and can only be ignored.
+   *
    * @type {object|null}
    */
   _loadAttempt = null;
@@ -100,8 +98,8 @@ export class BlueAsyncRes
   /**
    * Why the last attempt failed or was cancelled, or null.
    *
-   * @cjs Carbon logs a failure and keeps only `m_isGood`; callers here await
-   *   `Ready` and need the reason it rejects with.
+   * Carbon logs a failure and keeps only `m_isGood`; callers here await `Ready` and need the reason it rejects with.
+   *
    * @type {Error|null}
    */
   _loadError = null;
@@ -109,8 +107,8 @@ export class BlueAsyncRes
   /**
    * resMan's purge dropped this resource's data; the next renewal revives it.
    *
-   * @cjs Carbon's purge releases the object itself; ours keeps the handle its
-   *   owners hold and reloads it in place.
+   * Carbon's purge releases the object itself; ours keeps the handle its owners hold and reloads it in place.
+   *
    * @type {boolean}
    */
   _isPurged = false;
@@ -119,7 +117,8 @@ export class BlueAsyncRes
    * Automatic revivals since the last good load, capped by
    * `BlueResMan.maxReloadAttempts`.
    *
-   * @cjs Belongs with `_isPurged`; Carbon has no revival.
+   * Belongs with `_isPurged`; Carbon has no revival.
+   *
    * @type {number}
    */
   _revivalAttempts = 0;
@@ -411,7 +410,9 @@ export class BlueAsyncRes
 
   /**
    * Refuses graph Destruct: a resource is shared, and its manager ends it.
-   * @cjs No class below this one overrides it.
+   *
+   * No class below this one overrides it.
+   *
    * @returns {boolean} False, always.
    */
   OnDestruct()
@@ -671,7 +672,8 @@ export class BlueAsyncRes
    * with OBJECT. Resource discovery (GetResources, the schema's resources
    * bucket) and resMan's handle-or-payload choice read it from the class.
    *
-   * @cjs Forced divergence: an asynchronous LoadObject needs a carrier that Carbon's blocking read does not.
+   * Forced divergence: an asynchronous LoadObject needs a carrier that Carbon's blocking read does not.
+   *
    * @type {string}
    */
   static resourceHandlerMode = ResourceHandlerMode.RESOURCE;

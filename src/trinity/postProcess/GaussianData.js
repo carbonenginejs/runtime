@@ -33,6 +33,7 @@ export class GaussianData
   /**
    * RGB multiplier for the blur output, held in this record's three-component buffer.
    * @type {Float32Array|Float64Array|number[]}
+   * @carbon
    */
   @type.vec3
   overallWeight = vec3.create();
@@ -40,6 +41,7 @@ export class GaussianData
   /**
    * Number of active weightOffset entries; each encodes two [weight, offset] pairs.
    * @type {number}
+   * @carbon
    */
   @type.uint32
   count = 0;
@@ -48,6 +50,7 @@ export class GaussianData
    * Sixty-four separately allocated buffers in [weight0, offset0, weight1, offset1]
    * order. Weights are normalized; offsets use normalized texture coordinates.
    * @type {Array<Float32Array|Float64Array|number[]>}
+   * @carbon
    */
   @type.vec4.array(MAX_FILTER_STEPS / 2)
   weightOffset = Array.from({ length: MAX_FILTER_STEPS / 2 }, () => vec4.create());

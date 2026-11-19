@@ -20,6 +20,7 @@ export class EveVirtualCameraTransitionCut extends EveVirtualCameraTransitionBas
    * Always reports complete, which is what makes the hand-over a cut.
    *
    * @implemented
+   * @carbon
    */
 
   IsComplete()
@@ -32,6 +33,7 @@ export class EveVirtualCameraTransitionCut extends EveVirtualCameraTransitionBas
    * cut is already complete.
    *
    * @implemented
+   * @carbon
    */
 
   Update(deltaTime)

@@ -11,22 +11,46 @@ import { vec3 } from "#math/vec3";
 export class AudioGeometryResData
 {
 
-  /** m_id (uint64_t) */
+  /**
+   * m_id (uint64_t)
+   *
+   * @carbon
+   */
   id = 0;
 
-  /** m_vertices (std::vector<Vector3>) */
+  /**
+   * m_vertices (std::vector<Vector3>)
+   *
+   * @carbon
+   */
   vertices = [];
 
-  /** m_indices (std::vector<uint32_t>) */
+  /**
+   * m_indices (std::vector<uint32_t>)
+   *
+   * @carbon
+   */
   indices = [];
 
-  /** m_minBounds (Vector3) */
+  /**
+   * m_minBounds (Vector3)
+   *
+   * @carbon
+   */
   minBounds = vec3.create();
 
-  /** m_maxBounds (Vector3) */
+  /**
+   * m_maxBounds (Vector3)
+   *
+   * @carbon
+   */
   maxBounds = vec3.create();
 
-  /** s_nextId (static std::atomic<uint64_t>) */
+  /**
+   * s_nextId (static std::atomic<uint64_t>)
+   *
+   * @carbon
+   */
   s_nextId = null;
 
 }

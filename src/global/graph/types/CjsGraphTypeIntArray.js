@@ -1,15 +1,16 @@
 /**
  * INTARRAY members and the typed integer arrays: the array class, width and sign are on the member.
  * Modelled on: Be::INTARRAY (blueexposure/BlueVariable.cpp:798-814)
- * @cjs Storage converts on write, so a clamped array clamps. Carbon has no AreEqual for it, and
- * that gap does not apply: it compares as its elements do.
+ *
+ * Storage converts on write, so a clamped array clamps. Carbon has no AreEqual for it, and that gap does not apply: it compares as its elements do.
  */
 export class CjsGraphTypeIntArray
 {
 
   /**
    * Returns an independent plain array.
-   * @cjs A sized loop: Array.from cost 38% of get on real files.
+   *
+   * A sized loop: Array.from cost 38% of get on real files.
    */
   Get(holder, key, member)
   {
@@ -20,7 +21,7 @@ export class CjsGraphTypeIntArray
     return values;
   }
 
-  /** Writes unless the stored values are unchanged; returns whether it wrote. @cjs */
+  /** Writes unless the stored values are unchanged; returns whether it wrote. */
   Set(holder, key, value, member)
   {
     if (this.IsUnchanged(holder[key], value, member)) return false;
@@ -31,7 +32,8 @@ export class CjsGraphTypeIntArray
 
   /**
    * Stores a value with no comparison. Fixed storage is kept; only a missing or resized array allocates.
-   * @cjs Native set writes a typed source, which may overlap storage.
+   *
+   * Native set writes a typed source, which may overlap storage.
    */
   Write(holder, key, value, member)
   {
@@ -53,19 +55,19 @@ export class CjsGraphTypeIntArray
     for (let i = 0; i < count; i++) storage[i] = +value[i];
   }
 
-  /** Tests whether two arrays hold the same integers. @cjs */
+  /** Tests whether two arrays hold the same integers. */
   IsEqual(a, b)
   {
     return this.IsExactEqual(a, b);
   }
 
-  /** Tests whether Set has nothing to do. @cjs */
+  /** Tests whether Set has nothing to do. */
   IsUnchanged(stored, value)
   {
     return stored !== null && this.IsExactEqual(stored, value);
   }
 
-  /** Tests whether two arrays hold the same integers. @cjs */
+  /** Tests whether two arrays hold the same integers. */
   IsExactEqual(a, b)
   {
     const count = a.length;
@@ -79,7 +81,7 @@ export class CjsGraphTypeIntArray
     return true;
   }
 
-  /** Tests valid input: a plain or typed array of the member's length, of valid elements. @cjs */
+  /** Tests valid input: a plain or typed array of the member's length, of valid elements. */
   IsValidValue(value, member)
   {
     if (!Array.isArray(value) && !(ArrayBuffer.isView(value) && value.length !== undefined)) return false;

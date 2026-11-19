@@ -49,6 +49,7 @@ export class EveVirtualCameraBehaviourVector3Offset extends EveVirtualCameraBeha
    * time and delta time entirely.
    *
    * @adapted
+   * @carbon
    */
 
   Update(_camera, _current, _deltaTime, _localElapsedTime, _anchorPosition, anchorRadius, anchorForwardDirection, out)

@@ -42,7 +42,8 @@ export class CjsTexturePipelineStepConvert
    * The host registers IMAGE_DECODE_CALLBACK_MODULES and starts the manager;
    * workers decode off-thread, or the host ticks Update when workers are disabled.
    *
-   * @cjs Browser workers require clone-safe packets and an asynchronous result.
+   * Browser workers require clone-safe packets and an asynchronous result.
+   *
    * @param {import("#imageio").HostBitmap} _bitmap The pipeline's bitmap (unused).
    * @param {Map<string, import("#imageio").HostBitmap>} inputs Loaded inputs by path; entries are replaced.
    * @param {object} _params Pipeline dimensions (unused by this step).

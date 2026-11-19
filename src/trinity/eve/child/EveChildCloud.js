@@ -118,25 +118,48 @@ export class EveChildCloud extends EveSpaceObjectChild
   @type.vec4
   boundingSphere = vec4.create();
 
-  /** Runtime-local authored SRT transform. */
+  /**
+   * Runtime-local authored SRT transform.
+   *
+   * @carbon
+   */
   localTransform = mat4.create();
 
-  /** Runtime world transform composed during the sync pass. */
+  /**
+   * Runtime world transform composed during the sync pass.
+   *
+   * @carbon
+   */
   worldTransform = mat4.create();
 
-  /** Whether the last visibility pass accepted the cloud. */
+  /**
+   * Whether the last visibility pass accepted the cloud.
+   *
+   * @carbon
+   */
   isVisible = false;
 
-  /** Carbon does not render the cloud before its first update. */
+  /**
+   * Carbon does not render the cloud before its first update.
+   *
+   * @carbon
+   */
   hasUpdated = false;
 
-  /** LOD factor retained for an engine's tessellation selection. */
+  /**
+   * LOD factor retained for an engine's tessellation selection.
+   *
+   * @carbon
+   */
   lastLodFactor = 1;
 
+  /** @carbon */
   _vertexBuffer = new Tr2BufferAL();
 
+  /** @carbon */
   _indexBuffers = [];
 
+  /** @carbon */
   _declaration = Tr2EffectStateManager.Unknown;
 
   /**
@@ -159,6 +182,7 @@ export class EveChildCloud extends EveSpaceObjectChild
    * @adapted explicit destruction replaces C++ buffer assignment, and only a
    *   prepared cloud prepares again; one not yet used is prepared by its first
    *   use (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * @carbon
    */
 
   Initialize()
@@ -174,6 +198,7 @@ export class EveChildCloud extends EveSpaceObjectChild
    *
    * @adapted only a prepared cloud prepares again; one not yet used is prepared
    *   by its first use (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * @carbon
    */
 
   OnModified(value = null)
@@ -195,6 +220,7 @@ export class EveChildCloud extends EveSpaceObjectChild
    *
    * @adapted idle release also destroys the vertex buffer retained by Carbon;
    *   explicit AL destruction frees registered storage without C++ member RAII.
+   * @carbon
    */
 
   ReleaseResources()
@@ -221,6 +247,7 @@ export class EveChildCloud extends EveSpaceObjectChild
    *
    * @adapted the AL description replaces the native stride/count overload.
    *   Native quirks retained: LODs stop ABOVE 16, and uint16 indices wrap.
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -287,6 +314,7 @@ export class EveChildCloud extends EveSpaceObjectChild
    * Collects only visible, updated clouds with prepared geometry (cpp:218-230).
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(renderables)
@@ -301,6 +329,7 @@ export class EveChildCloud extends EveSpaceObjectChild
    * Distance from the renderer's view, less the scaled sorting radius (cpp:247-252).
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -316,6 +345,7 @@ export class EveChildCloud extends EveSpaceObjectChild
    * The JS accumulator retains ownership, so each submission needs a fresh batch.
    *
    * @adapted
+   * @carbon
    */
 
   GetBatches(batches, batchType, perObjectData)
@@ -339,6 +369,7 @@ export class EveChildCloud extends EveSpaceObjectChild
    *
    * @adapted RawData owns the single GPU transpose. Empty clipped bounds use a zero-area rectangle,
    *   replacing the donor's uninitialized points[0] read when every point is clipped.
+   * @carbon
    */
 
   GetPerObjectData(accumulator)
@@ -391,6 +422,7 @@ export class EveChildCloud extends EveSpaceObjectChild
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -409,6 +441,7 @@ export class EveChildCloud extends EveSpaceObjectChild
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
 
   RenderDebugInfo(renderer)
@@ -435,6 +468,7 @@ export class EveChildCloud extends EveSpaceObjectChild
    * Advances the editable volume, composes local SRT with its live parent and refreshes bounds.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, params)
@@ -458,6 +492,7 @@ export class EveChildCloud extends EveSpaceObjectChild
    * Refreshes bounds from the transform finalized by the sync pass.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext, _params)
@@ -469,6 +504,7 @@ export class EveChildCloud extends EveSpaceObjectChild
    * Applies Carbon's display, frustum and minimum-screen-size visibility gate.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, _parentTransform, _parentLod)
@@ -485,6 +521,7 @@ export class EveChildCloud extends EveSpaceObjectChild
    * Copies the current world-space sphere and always reports it available.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(out, _query = 0)
@@ -497,6 +534,7 @@ export class EveChildCloud extends EveSpaceObjectChild
    * Copies the transform composed during the last sync pass.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocalToWorldTransform(out)
@@ -508,6 +546,7 @@ export class EveChildCloud extends EveSpaceObjectChild
    * Carbon always routes this legacy cloud through transparent rendering.
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()

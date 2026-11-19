@@ -2,14 +2,15 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { inventoryRuntime } from "./lib/decorator-target-inventory.js";
+import { blueRowKeys, inventoryRuntime } from "./lib/decorator-target-inventory.js";
 import { checkAccessorBodies } from "./lib/carbon-accessor-bodies.js";
 import { requireCarbonRoot } from "./lib/carbon-root.js";
 
 // Two checks against Carbon's headers and exposure blocks that no other lint makes:
 //
-// - carbon-origin-name: a method on a class with a Carbon identity that matches no method Carbon declares on that class or its
-//   bases, and carries no @cjs. lint-native-method-parity checks the other direction (Carbon methods we lack).
+// - carbon-origin-name: a Carbon method on a class with a Carbon identity that matches no method Carbon declares on that class
+//   or its bases. A method is Carbon's when it carries `@carbon` or is a `be` row; any other method is ours (graph plan
+//   § 2.1). lint-native-method-parity checks the other direction (Carbon methods we lack).
 // - property-field-body: a MAP_PROPERTY realised on a plain field (`be.mapProperty*__Field`, on the member or above the class)
 //   is faithful only where Carbon's getter and setter just read and write one member (lib/carbon-accessor-bodies.js). Needs
 //   CARBON_ROOT, since it reads the accessor bodies.
@@ -48,8 +49,14 @@ export function readCarbonReports(reports)
     return { headers, properties };
 }
 
-/** Uses declared native identity, keeping own modelled-on donors distinct. */
-function identity(c)
+/**
+ * A class's Carbon names: its `Carbon:` donor comments, its `@carbon` define name, or its `be.define` name, keeping own
+ * modelled-on donors distinct.
+ *
+ * @param {object} c A class from inventoryRuntime.
+ * @returns {string[]} The names; empty for our class.
+ */
+export function identity(c)
 {
     const native = [];
     const carbonComments = (c.donorComments ?? []).filter(d => !d.error && d.kind === "Carbon").map(d => d.name);
@@ -116,11 +123,13 @@ export function auditDecorators(inventory, carbon, { accessorBodies = false } = 
         for (const d of (c.decorators ?? []).filter(d => PROPERTY_FIELD.test(d.name)))
             for (const name of [ d.args[0] ].flat()) checkField({ name: String(name), line: d.line }, d.name, name, [ ...searched ]);
 
+        const exposed = blueRowKeys(c);
         for (const m of c.members)
         {
             const ds = m.decorators ?? [];
             for (const d of ds.filter(d => PROPERTY_FIELD.test(d.name))) checkField(m, d.name, d.args[0] ?? m.name, [ ...searched ]);
-            if (!native.length || m.kind !== "method" || ds.some(d => d.name === "meta.cjs")) continue;
+            if (!native.length || m.kind !== "method") continue;
+            if (!ds.some(d => d.name === "meta.carbon") && !exposed.has(m.name)) continue;
             const name = m.name.replace(/^[_#]/, "").split("__")[0];
             const candidates = [ m.name, name, ...ds.filter(d => d.name === "meta.renamed").map(d => d.args[0]) ];
             if (m.static) candidates.push(name[0]?.toUpperCase() + name.slice(1));

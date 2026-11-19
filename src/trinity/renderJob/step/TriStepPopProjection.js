@@ -25,6 +25,7 @@ export class TriStepPopProjection extends TriRenderStep
    * Restores the projection saved by the matching push step.
    *
    * @implemented
+   * @carbon
    */
 
   Execute(_realTime, _simTime, _renderContext)

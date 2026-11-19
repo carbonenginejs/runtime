@@ -113,10 +113,13 @@ const DEBUG_CAP1 = vec3.fromValues(0, 0, -1);
 export class EveChildBoosterSet extends EveSpaceObjectChild
 {
 
+  /** @carbon */
   static DEFAULT_DRIVE_NAME = "ThrustMain";
 
+  /** @carbon */
   static WARP_DRIVE_NAME = "WarpState";
 
+  /** @carbon */
   static DEFAULT_EFFECT_PATH = "res:/Graphics/Effect/Managed/Space/Booster/ChildBoosterVolumetric.fx";
 
 
@@ -230,6 +233,8 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * m_singleBoosters (h:180). Carbon does not map it; it persists here so
    * values carry the boosters, and Initialize derives the flares, bounds and
    * max size from it.
+   *
+   * @carbon
    */
   @type.object.embed.array("EveChildBoosterSet::SingleBoosterData")
   _singleBoosters = [];
@@ -273,29 +278,49 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
   // offset does.
   _ringBuffer = null;
 
+  /** @carbon */
   _ringBufferOffsets = null;
 
+  /** @carbon */
   _parentTransform = mat4.create();
 
+  /** @carbon */
   _parentScale = 1;
 
+  /** @carbon */
   _boosterHighLod = false;
 
+  /** @carbon */
   _boostersVisible = false;
 
+  /** @carbon */
   _glowsVisible = false;
 
+  /** @carbon */
   _isVisible = false;
 
+  /** @carbon */
   _hasUpdated = false;
 
-  /** m_vertexDeclHandle: the box's declaration, made by OnPrepareResources. */
+  /**
+   * m_vertexDeclHandle: the box's declaration, made by OnPrepareResources.
+   *
+   * @carbon
+   */
   _vertexDeclHandle = Tr2EffectStateManager.Unknown;
 
-  /** m_vertexBuffer (h:196): the shared box, as Carbon's constructor makes it (cpp:48). */
+  /**
+   * m_vertexBuffer (h:196): the shared box, as Carbon's constructor makes it (cpp:48).
+   *
+   * @carbon
+   */
   _vertexBuffer = MakeChildBoosterBoxBuffer();
 
-  /** m_parentMirrored (h:231): the parent transform flips winding, so the reversed quad indices draw. */
+  /**
+   * m_parentMirrored (h:231): the parent transform flips winding, so the reversed quad indices draw.
+   *
+   * @carbon
+   */
   _parentMirrored = false;
 
   /**
@@ -305,6 +330,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    *   derives what Add derives from them: the flares, the bounding sphere and
    *   the max size. Only a prepared set prepares again; one not yet used is
    *   prepared by its first use (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
+   * @carbon
    */
 
   Initialize()
@@ -343,6 +369,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * Carbon OnPrepareResources (cpp:267-286): the box's one-position vertex declaration.
    *
    * @implemented
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -355,6 +382,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * Carbon ReleaseResources (cpp:258-261): forget the declaration.
    *
    * @implemented
+   * @carbon
    */
 
   ReleaseResources(_storage)
@@ -384,6 +412,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * @implemented
    * @param {*} [value=null] The modified member, by exposed name.
    * @returns {boolean} Always true.
+   * @carbon
    */
 
   OnModified(value = null)
@@ -402,7 +431,11 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
     return true;
   }
 
-  /** Collects this booster's glow and halo settings for flare creation. */
+  /**
+   * Collects this booster's glow and halo settings for flare creation.
+   *
+   * @carbon
+   */
 
   _GetFlareParams()
   {
@@ -462,6 +495,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    *
    * @adapted Ring-buffer AdvanceFrame/UploadTransforms are the AL backend's; the CPU packs the rows and the offset
    *   stays INVALID (Carbon's own no-draw state) until a ring buffer is installed.
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext = null, params = null)
@@ -537,6 +571,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * Clears every booster, the glows and the bounds (Carbon cpp:142-157).
    *
    * @implemented
+   * @carbon
    */
 
   Clear()
@@ -559,6 +594,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * must run before Add - SOF respects that order.
    *
    * @implemented
+   * @carbon
    */
 
   Add(localMatrix, atlasIndex0, atlasIndex1, lightScale = 1)
@@ -607,6 +643,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * Carbon declaration: EveChildBoosterSet::SetData (trinity/trinity/Eve/SpaceObject/Children/EveChildBoosterSet.h:139).
    *
    * @implemented
+   * @carbon
    */
   SetData(glowScale, glowColor, warpGlowColor, symHaloScale, haloScaleX, haloScaleY, haloColor, warpHaloColor)
   {
@@ -624,6 +661,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * Sets the point-light description in one call (Carbon cpp:222-231).
    *
    * @implemented
+   * @carbon
    */
 
   SetLightData(offset, flickerAmplitude, flickerFrequency, radius, color, warpRadius, warpColor)
@@ -641,6 +679,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * Sets the near and far booster effects (Carbon cpp:237-241).
    *
    * @implemented
+   * @carbon
    */
 
   SetEffect(effect, effectFar)
@@ -653,6 +692,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * Sets the glow sprite set (Carbon cpp:247-250).
    *
    * @implemented
+   * @carbon
    */
 
   SetGlow(glow)
@@ -664,6 +704,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * Sets the controller name observed for the thrust value (Carbon cpp:396-399).
    *
    * @implemented
+   * @carbon
    */
 
   SetDriveName(driveName)
@@ -677,6 +718,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * padded sphere's pixel size, plus the glow set's own visibility pass.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, _parentTransform = null, _parentLod = 0)
@@ -710,6 +752,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * Adds this set as a renderable when displayed, lit and visible (Carbon cpp:330-343).
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(renderables)
@@ -728,6 +771,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * parent scale. False before the first async update.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(sphere, _query = 0)
@@ -742,6 +786,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * Forwards quad registration to the glow set (Carbon cpp:368-374).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -756,6 +801,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * Forwards glow quads when visible and past flare LOD (Carbon cpp:383-394).
    *
    * @implemented
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(_frustum, quadRenderer)
@@ -773,6 +819,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * by the parent scale - EveBoosterSet2 deliberately does NOT.
    *
    * @implemented
+   * @carbon
    */
 
   GetLights(lightManager)
@@ -800,6 +847,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * Thrust from the observed drive controller, warp from WarpState (Carbon cpp:442-452).
    *
    * @implemented
+   * @carbon
    */
 
   SetControllerVariable(name, value)
@@ -818,6 +866,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * The booster pass is additive-only (Carbon cpp:458-461).
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -829,6 +878,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * Fixed additive sort value (Carbon cpp:522-525).
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -841,6 +891,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -857,6 +908,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
 
   RenderDebugInfo(renderer)
@@ -900,6 +952,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    *
    * @adapted The procedural box vertex buffer and quad-list index buffer are not ported yet; the batch carries the
    *   material, per-object data, vertex declaration, draw arguments and the shared buffer name.
+   * @carbon
    */
 
   GetBatches(batches, batchType, perObjectData = null)
@@ -940,6 +993,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    *
    * @adapted Carbon's struct fill becomes the registered EveChildBoosterSet RawData layouts; the instanceOffset lane
    *   carries the AL ring offset when one is installed.
+   * @carbon
    */
 
   GetPerObjectData(accumulator = null)
@@ -960,7 +1014,11 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
     return this._singleBoosters;
   }
 
-  /** Carbon EveChildBoosterSet::SingleBoosterData (private, EveChildBoosterSet.h:170-179). */
+  /**
+   * Carbon EveChildBoosterSet::SingleBoosterData (private, EveChildBoosterSet.h:170-179).
+   *
+   * @carbon
+   */
   static SingleBoosterData = EveChildBoosterSetSingleBoosterData;
 
 }

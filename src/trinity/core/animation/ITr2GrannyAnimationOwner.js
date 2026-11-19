@@ -13,6 +13,7 @@ export class ITr2GrannyAnimationOwner extends IRoot
    *
    * @abstract
    * @returns {Tr2GrannyAnimation|null}
+   * @carbon
    */
   GetAnimationController()
   {

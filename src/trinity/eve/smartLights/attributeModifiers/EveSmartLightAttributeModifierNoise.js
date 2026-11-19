@@ -42,6 +42,7 @@ export class EveSmartLightAttributeModifierNoise extends IEveSmartLightGroupAttr
    * (EveSmartLightAttributeModifierNoise.cpp:14-17).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, _params, activationMultiplier)
@@ -56,6 +57,7 @@ export class EveSmartLightAttributeModifierNoise extends IEveSmartLightGroupAttr
    * PerlinNoise1D(x, 2, 2, n) maps to the shared perlin1DCarbon port.
    *
    * @implemented
+   * @carbon
    */
 
   ProcessAttributeModifier(attribute, placement, _entityPosition, _entityDirection, modifierStrength)

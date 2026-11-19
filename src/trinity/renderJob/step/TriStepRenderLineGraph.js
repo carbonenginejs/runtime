@@ -54,7 +54,11 @@ export class TriStepRenderLineGraph extends TriRenderStep
   @type.float32
   maxLegend = 1000000000000;
 
-  /** Carbon's m_scaleChangeCallback storage: a BlueScriptCallback, or null. */
+  /**
+   * Carbon's m_scaleChangeCallback storage: a BlueScriptCallback, or null.
+   *
+   * @carbon
+   */
   _scaleChangeCallback = null;
 
   /** m_scaleChangeCallback (BlueScriptCallback) [READWRITE]: the stored script callback, or null. */
@@ -90,6 +94,7 @@ export class TriStepRenderLineGraph extends TriRenderStep
    * Adapted: A supplied JavaScript function is also accepted as a callback.
    *
    * @notImplemented
+   * @carbon
    */
 
   Execute(_realTime, _simTime, _renderContext)

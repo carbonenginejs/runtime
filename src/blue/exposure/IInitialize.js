@@ -35,6 +35,7 @@ export class IInitialize extends IRoot
    * @abstract
    * @returns {boolean} False when initialization failed. Readers ignore this;
    * object construction and copying do not.
+   * @carbon
    */
   Initialize() {}
 }

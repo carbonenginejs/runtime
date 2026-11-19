@@ -60,21 +60,32 @@ export class EveTurretTarget extends IRoot
 
   _targetable = null;
   _worldPositionObject = null;
+  /** @carbon */
   _impactLength = -1;
+  /** @carbon */
   _impactDelay = -1;
+  /** @carbon */
   _impactID = -1;
+  /** @carbon */
   _positionMiss = vec3.create();
+  /** @carbon */
   _missQueue = [];
   _lastShotMissed = false;
+  /** @carbon */
   _lastShotTime = 0;
+  /** @carbon */
   _laserMissBehaviour = false;
   _projectileMissBehaviour = false;
+  /** @carbon */
   _impactSize = 0;
+  /** @carbon */
   _randomMissDistanceOffset = 0.5;
+  /** @carbon */
   _randomMissPositionOffset = vec3.create();
 
   // Carbon m_fadeOnLocatorChange (EveTurretTarget.h:92) - default off; only
   // EveChildTurret enables it, so ship turrets keep the snap behaviour.
+  /** @carbon */
   _fadeOnLocatorChange = false;
 
   /**
@@ -82,6 +93,7 @@ export class EveTurretTarget extends IRoot
    * target.
    *
    * @implemented
+   * @carbon
    */
 
   GetTargetable()
@@ -96,6 +108,7 @@ export class EveTurretTarget extends IRoot
    * Null clears the target (cpp:62-67). Returns whether the object was accepted.
    *
    * @implemented
+   * @carbon
    */
 
   SetTargetable(object)
@@ -124,6 +137,7 @@ export class EveTurretTarget extends IRoot
    * The damage locator index currently being fired at, or -1 when not firing.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocator()
@@ -137,6 +151,7 @@ export class EveTurretTarget extends IRoot
    * position blend from the current tracking position.
    *
    * @implemented
+   * @carbon
    */
 
   SetFadeOnLocatorChange(fade)
@@ -154,6 +169,7 @@ export class EveTurretTarget extends IRoot
    * Vector outputs use the org-standard out-last convention.
    *
    * @adapted
+   * @carbon
    */
 
   StartFireAtLocator(locator, delay, length, source = EveTurretTarget._zero)
@@ -197,6 +213,7 @@ export class EveTurretTarget extends IRoot
    * and every queued shot result.
    *
    * @implemented
+   * @carbon
    */
 
   StopFireAtLocator()
@@ -224,6 +241,7 @@ export class EveTurretTarget extends IRoot
    * shield-ellipsoid intercept, falling back to the damage locator from inside it.
    *
    * @adapted Targetable output parameters use CarbonEngineJS's out-last calling convention.
+   * @carbon
    */
 
   GetImpactPosition(source, out)
@@ -260,6 +278,7 @@ export class EveTurretTarget extends IRoot
    * Update.
    *
    * @adapted Targetable output parameters use CarbonEngineJS's out-last calling convention.
+   * @carbon
    */
 
   Update(deltaTime, source = EveTurretTarget._zero)
@@ -313,6 +332,7 @@ export class EveTurretTarget extends IRoot
    * otherwise returns the live buffer.
    *
    * @implemented
+   * @carbon
    */
 
   GetTrackingPosition(out)
@@ -326,6 +346,7 @@ export class EveTurretTarget extends IRoot
    * is given, otherwise returns the live buffer.
    *
    * @implemented
+   * @carbon
    */
 
   GetTargetPosition(out)
@@ -339,6 +360,7 @@ export class EveTurretTarget extends IRoot
    * position.
    *
    * @adapted Targetable output parameters use CarbonEngineJS's out-last calling convention.
+   * @carbon
    */
 
   FindClosestLocator(source, out)
@@ -355,6 +377,7 @@ export class EveTurretTarget extends IRoot
    * one, with its world position written into out; -1 when neither resolves.
    *
    * @adapted Targetable output parameters use CarbonEngineJS's out-last calling convention.
+   * @carbon
    */
 
   FindRandomValidLocator(source, out)
@@ -374,6 +397,7 @@ export class EveTurretTarget extends IRoot
    * impact-position behaviour.
    *
    * @implemented
+   * @carbon
    */
 
   SetBehaviour(laserMiss, projectileMiss, impactSize, impactBehaviour)
@@ -388,6 +412,7 @@ export class EveTurretTarget extends IRoot
    * (Carbon EveTurretTarget.cpp:371-375, split out for EveChildTurret).
    *
    * @implemented
+   * @carbon
    */
 
   SetImpactBehaviour(impactSize, impactBehaviour)
@@ -401,6 +426,7 @@ export class EveTurretTarget extends IRoot
    * empty queue counts as a hit.
    *
    * @implemented
+   * @carbon
    */
 
   PopShotMissed()
@@ -414,6 +440,7 @@ export class EveTurretTarget extends IRoot
    * selects the miss position for tracking and targeting.
    *
    * @implemented
+   * @carbon
    */
 
   GetShotMissed()
@@ -470,6 +497,7 @@ export class EveTurretTarget extends IRoot
    * target.
    *
    * @implemented
+   * @carbon
    */
 
   GetRadius()
@@ -483,6 +511,7 @@ export class EveTurretTarget extends IRoot
    * IMPACT_INVALID when the target does not report one.
    *
    * @implemented
+   * @carbon
    */
 
   GetImpactConfiguration()
@@ -496,6 +525,7 @@ export class EveTurretTarget extends IRoot
    * shot missed and projectile miss behaviour is set.
    *
    * @implemented
+   * @carbon
    */
 
   ShowDestObject()

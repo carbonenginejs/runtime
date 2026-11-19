@@ -70,6 +70,7 @@ export class IRootReaderBase
    * @param {object} instance The object being read into.
    * @param {object|null} notify The INotify to tell, or null.
    * @returns {boolean} Whether the member changed; false for a skipped read-only one.
+   * @carbon
    */
   HandleAttribute(attributeName, instance, notify)
   {
@@ -200,6 +201,7 @@ export class IRootReaderBase
    *
    * @adapted a JavaScript member holds its object by reference, so an empty one is null and a read creates it
    * @returns {boolean} Whether the member changed.
+   * @carbon
    */
   HandlePropertyIRoot(instance, field)
   {
@@ -230,6 +232,7 @@ export class IRootReaderBase
    * @param {object} instance The owner.
    * @param {object} field The struct-list declaration.
    * @returns {boolean} Whether the member changed.
+   * @carbon
    */
   ReadStructureList(instance, field)
   {
@@ -276,6 +279,7 @@ export class IRootReaderBase
    * @param {string} name The key.
    * @param {Function} Constructor The instance's class.
    * @returns {object|null} The field record.
+   * @carbon
    */
   FindEntry(name, Constructor)
   {
@@ -305,6 +309,7 @@ export class IRootReaderBase
    * Reads the current source value (`ReadValue`); a subclass provides it.
    *
    * @abstract
+   * @carbon
    */
   ReadValue() {}
 
@@ -325,6 +330,7 @@ export class IRootReaderBase
    *
    * @notImplemented
    * @renamed HandlePropertyIRootPtr
+   * @carbon
    */
   ReadIRootPtr(_instance, _field)
   {
@@ -335,6 +341,7 @@ export class IRootReaderBase
    * Reads into an existing object (`ReadIRoot`); a subclass provides it.
    *
    * @abstract
+   * @carbon
    */
   ReadIRoot(_instance, _field) {}
 
@@ -342,6 +349,7 @@ export class IRootReaderBase
    * Reads a new object (`ReadIRootClass`); a subclass provides it.
    *
    * @abstract
+   * @carbon
    */
   ReadIRootClass(_field) {}
 
@@ -349,6 +357,7 @@ export class IRootReaderBase
    * Reads a list member (`ReadList`); a subclass provides it.
    *
    * @abstract
+   * @carbon
    */
   ReadList(_instance, _field) {}
 
@@ -357,6 +366,7 @@ export class IRootReaderBase
    *
    * @adapted Carbon's is pure virtual; undefined here leaves the map to the value read.
    * @returns {boolean|undefined} Whether the member changed, or undefined to read it by value.
+   * @carbon
    */
   ReadDict(_instance, _field)
   {
@@ -367,6 +377,7 @@ export class IRootReaderBase
    * Reads a binary block into an ICustomPersist (`ReadBinaryBlock`, IRootReader.h:114); a subclass provides it.
    *
    * @abstract
+   * @carbon
    */
   ReadBinaryBlock(_instance, _propertyName) {}
 
@@ -400,7 +411,9 @@ export class IRootReaderBase
 
   /**
    * Returns the schema-owned dictionary selection used by readers, writers and graph presentation.
-   * @cjs Retains the reader entry point without owning another declaration view.
+   *
+   * Retains the reader entry point without owning another declaration view.
+   *
    * @param {Function} Constructor Declared class.
    * @returns {object} Selected fields and exact-name lookup.
    */

@@ -124,13 +124,22 @@ export class Tr2Sprite2dStretchVertical extends Tr2TexturedSpriteObject
    * Carbon m_offset (int): declared and read by `PrepareVertices` but not Blue-exposed
    * (Tr2Sprite2dStretchVertical_Blue.cpp), so it stays at Carbon's constructor value 0.
    * @type {number}
+   * @carbon
    */
   _offset = 0;
 
-  /** Carbon m_resPath: declared but never read or exposed by Tr2Sprite2dStretchVertical.cpp. @type {string} */
+  /**
+   * Carbon m_resPath: declared but never read or exposed by Tr2Sprite2dStretchVertical.cpp. @type {string}
+   *
+   * @carbon
+   */
   _resPath = "";
 
-  /** Carbon m_vertices[8 * 3]: shadow, stretch and glow segments. @type {Tr2Sprite2dD3DVertex[]} */
+  /**
+   * Carbon m_vertices[8 * 3]: shadow, stretch and glow segments. @type {Tr2Sprite2dD3DVertex[]}
+   *
+   * @carbon
+   */
   _vertices = Array.from({ length: 8 * 3 }, () => new Tr2Sprite2dD3DVertex());
 
   /**
@@ -154,6 +163,7 @@ export class Tr2Sprite2dStretchVertical extends Tr2TexturedSpriteObject
    * @implemented
    * @param {Tr2Sprite2dScene} renderer Scene gathering this sprite.
    * @returns {void}
+   * @carbon
    */
 
   GatherSprites(renderer)
@@ -228,6 +238,7 @@ export class Tr2Sprite2dStretchVertical extends Tr2TexturedSpriteObject
    * @param {number} y Screen y.
    * @param {Tr2Sprite2dScene} renderer Scene supplying the active transform and clip.
    * @returns {Tr2Sprite2dStretchVertical|null} This sprite when hit, otherwise null.
+   * @carbon
    */
 
   PickPoint(x, y, renderer)
@@ -251,6 +262,7 @@ export class Tr2Sprite2dStretchVertical extends Tr2TexturedSpriteObject
    *
    * @implemented
    * @returns {number} 0 when hidden, otherwise 24.
+   * @carbon
    */
 
   GetVertexCount()
@@ -276,6 +288,7 @@ export class Tr2Sprite2dStretchVertical extends Tr2TexturedSpriteObject
    * @param {ArrayLike<number>} vertOffset Offset added to every position.
    * @param {ArrayLike<number>} scale Scale applied to the sprite extents.
    * @returns {void}
+   * @carbon
    */
 
   _PrepareVertices(v, srcHeight, vertOffset, scale)

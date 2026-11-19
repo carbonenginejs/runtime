@@ -1275,7 +1275,6 @@ export class Tr2RenderContextALWebgl2
    * it, shaders compile and programs link without being waited for
    * (Tr2ShaderProgramALWebgl2.IsGood). Asked once per context.
    *
-   * @cjs
    * @returns {object|null} The extension.
    */
   GetParallelShaderCompile()
@@ -1293,7 +1292,7 @@ export class Tr2RenderContextALWebgl2
    * keeps its own framebuffer bound, so this restores it without reading the
    * binding back, which would wait for the GPU process.
    *
-   * @cjs WebGL2 copies and reads through framebuffers; dx11 does neither on the bound targets.
+   * WebGL2 copies and reads through framebuffers; dx11 does neither on the bound targets.
    */
   _RebindFramebuffer()
   {
@@ -1814,7 +1813,8 @@ export class Tr2RenderContextALWebgl2
    * Records the bones the next draws read, as Carbon's per-object upload records
    * their ring offset.
    *
-   * @cjs Bones ride a uniform block here; see `BONE_BLOCK_CAPACITY`.
+   * Bones ride a uniform block here; see `BONE_BLOCK_CAPACITY`.
+   *
    * @param {Float32Array|null} transforms The palette, or null where the object has none.
    * @param {number} count How many bones.
    * @returns {void}
@@ -1831,7 +1831,6 @@ export class Tr2RenderContextALWebgl2
    * a palette is rewritten in place each frame. A draw with no palette cannot read
    * its bones, so it does not happen.
    *
-   * @cjs
    * @param {Tr2ShaderProgramALWebgl2} program The bound program.
    * @returns {boolean} Whether the draw can proceed.
    */

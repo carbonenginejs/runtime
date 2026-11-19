@@ -18,6 +18,7 @@ export class ITriDuration extends IRoot
    *
    * @abstract
    * @returns {number|bigint} The concrete implementation's native Be::Time representation.
+   * @carbon
    */
   Start()
   {
@@ -30,6 +31,7 @@ export class ITriDuration extends IRoot
    * @abstract
    * @param {number|bigint} _startTime The concrete implementation's native Be::Time representation.
    * @returns {void}
+   * @carbon
    */
   SetStartTime(_startTime)
   {
@@ -41,6 +43,7 @@ export class ITriDuration extends IRoot
    *
    * @abstract
    * @returns {void}
+   * @carbon
    */
   Sort()
   {
@@ -53,6 +56,7 @@ export class ITriDuration extends IRoot
    * @abstract
    * @param {number} _s Native float scale.
    * @returns {void}
+   * @carbon
    */
   ScaleTime(_s)
   {
@@ -64,6 +68,7 @@ export class ITriDuration extends IRoot
    *
    * @abstract
    * @returns {void}
+   * @carbon
    */
   Reverse()
   {
@@ -76,6 +81,7 @@ export class ITriDuration extends IRoot
    * @abstract
    * @param {number} _s Native float scale.
    * @returns {void}
+   * @carbon
    */
   ScaleValue(_s)
   {
@@ -87,6 +93,7 @@ export class ITriDuration extends IRoot
    *
    * @abstract
    * @returns {number} Native float length.
+   * @carbon
    */
   Length()
   {
@@ -98,6 +105,7 @@ export class ITriDuration extends IRoot
    *
    * @abstract
    * @returns {number} Native TRIEXTRAPOLATION value.
+   * @carbon
    */
   Extrapolation()
   {

@@ -102,18 +102,26 @@ export class EveChildInstanceContainer extends EveChildTransform
   @type.quat
   rotation = quat.create();
 
+  /** @carbon */
   _controllerVariables = new Map();
 
-  /** Native non-persisted edit-mode gate (cpp:43). */
+  /**
+   * Native non-persisted edit-mode gate (cpp:43).
+   *
+   * @carbon
+   */
   disableEditMode = false;
 
   // Carbon m_hasUpdated: set by UpdateAsyncronous, gates GetRenderables.
+  /** @carbon */
   _hasUpdated = false;
 
   // Carbon m_ownerMaxSpeed, captured from the sync params each frame.
+  /** @carbon */
   _ownerMaxSpeed = 0;
 
   // Carbon m_worldVelocity, sampled from a space-object-rooted parent.
+  /** @carbon */
   _worldVelocity = vec3.create();
 
   /** m_transformModifiers (PIEveChildTransformModifierVector) [READ, PERSIST, NOTIFY] */
@@ -218,6 +226,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Carbon EveChildInstanceContainer::GetOwnerMaxSpeed (cpp:362-365).
    *
    * @implemented
+   * @carbon
    */
 
   GetOwnerMaxSpeed()
@@ -229,6 +238,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Propagates the owning space object to the source and live instances.
    *
    * @implemented
+   * @carbon
    */
 
   SetOwner(owner)
@@ -243,6 +253,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Propagates a modular part tag to the source and live instances.
    *
    * @implemented
+   * @carbon
    */
 
   SetPartTag(tag)
@@ -258,6 +269,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Carbon EveChildInstanceContainer.cpp:160-166: modifiers invalidate distributed instances.
    *
    * @implemented
+   * @carbon
    */
 
   OnListModified(_event, _key = 0, _key2 = 0, _value = null, list = null)
@@ -273,6 +285,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * @implemented
    * @param {*} [value=null] The modified member, by exposed name.
    * @returns {boolean} Always true.
+   * @carbon
    */
 
   OnModified(value = null)
@@ -293,6 +306,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Replaces the source and requests native instance recreation (cpp:116).
    *
    * @implemented
+   * @carbon
    */
 
   SetSourceEffect(sourceEffect)
@@ -305,6 +319,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Returns the authored source (cpp:122).
    *
    * @implemented
+   * @carbon
    */
 
   GetSource()
@@ -316,6 +331,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Transfers child ownership and the source's edit-mode registration (cpp:128).
    *
    * @implemented
+   * @carbon
    */
 
   SetSource(source)
@@ -333,6 +349,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Retains an authored transform and immediately creates its instance (cpp:146).
    *
    * @implemented
+   * @carbon
    */
 
   AddInstanceTransform(scale, rotation, translation, boneIndex = -1)
@@ -351,6 +368,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Recreates locator instances first, followed by authored transforms (cpp:194).
    *
    * @implemented
+   * @carbon
    */
 
   CreateInstances(parent)
@@ -372,6 +390,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Carbon GetEffectChildByName (cpp:513-517): none; the instances are not named children.
    *
    * @implemented
+   * @carbon
    */
 
   GetEffectChildByName(_name)
@@ -383,6 +402,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Carbon AddToEffectChildrenList (cpp:519-522): does nothing.
    *
    * @implemented
+   * @carbon
    */
 
   AddToEffectChildrenList(_child)
@@ -393,6 +413,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Carbon RemoveFromEffectChildrenList (cpp:524-527): does nothing.
    *
    * @implemented
+   * @carbon
    */
 
   RemoveFromEffectChildrenList(_child)
@@ -403,6 +424,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Copies the source with Blue's copier, retaining native wrapper/registration order (cpp:234).
    *
    * @implemented
+   * @carbon
    */
 
   CreateInstance(scale, rotation, translation, boneIndex = -1)
@@ -438,6 +460,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Updates an existing root; an absent list entry is ignored (cpp:301).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateInstance(index, scale, rotation, translation)
@@ -450,6 +473,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Unregisters components and detaches children before clearing (cpp:339).
    *
    * @implemented
+   * @carbon
    */
 
   ClearInstanceList()
@@ -465,6 +489,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   PopFront()
@@ -485,6 +510,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Selects whether an empty container exposes its source (cpp:333).
    *
    * @implemented
+   * @carbon
    */
 
   DisableEditMode(disable)
@@ -497,6 +523,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Sets one instance variable, preserving the donor boundary bug (cpp:557-566).
    *
    * @adapted
+   * @carbon
    */
 
   SetControllerVariableForInstance(index, name, value)
@@ -511,6 +538,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Sends one instance event; JS throws at the donor's invalid size boundary (cpp:568-577).
    *
    * @adapted
+   * @carbon
    */
 
   HandleControllerEventForInstance(index, name)
@@ -559,6 +587,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Carbon EveChildInstanceContainer::PlayCurveSet (cpp:579-588): every curve-set-owning instance plays it.
    *
    * @implemented
+   * @carbon
    */
 
   PlayCurveSet(name, rangeName = "")
@@ -573,6 +602,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Carbon EveChildInstanceContainer::StopCurveSet (cpp:590-600).
    *
    * @implemented
+   * @carbon
    */
 
   StopCurveSet(name)
@@ -587,6 +617,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Carbon EveChildInstanceContainer::UpdateCurveSet (cpp:602-611).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateCurveSet(name, time)
@@ -601,6 +632,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Carbon EveChildInstanceContainer::GetCurveSetDuration (cpp:613-623): the source template answers.
    *
    * @implemented
+   * @carbon
    */
 
   GetCurveSetDuration(name)
@@ -613,6 +645,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Carbon EveChildInstanceContainer::GetRangeDuration (cpp:625-635): the source template answers.
    *
    * @implemented
+   * @carbon
    */
 
   GetRangeDuration(name, rangeName)
@@ -625,6 +658,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Carbon EveChildInstanceContainer::PlayAllCurveSets (cpp:637-646): only container instances are asked.
    *
    * @implemented
+   * @carbon
    */
 
   PlayAllCurveSets()
@@ -639,6 +673,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Carbon EveChildInstanceContainer::StopAllCurveSets (cpp:648-657): only container instances are asked.
    *
    * @implemented
+   * @carbon
    */
 
   StopAllCurveSets()
@@ -656,6 +691,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * @implemented
    * @param {string} name Shader option name.
    * @param {string} value Shader option value.
+   * @carbon
    */
 
   SetShaderOption(name, value)
@@ -665,6 +701,8 @@ export class EveChildInstanceContainer extends EveChildTransform
 
   /** Carbon EveChildInstanceContainer::RunOnInstances (cpp:318-331): with no
    * instances, the source template stands in - but only while edit mode is
+   *
+   * @carbon
    * enabled. */
   _RunOnInstances(func)
   {
@@ -711,6 +749,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Recreates pending instances, captures owner speed, and forwards native child params (cpp:388-410).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, params)
@@ -741,6 +780,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * hiding, so JS ports ONE method.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext, params)
@@ -774,6 +814,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * unlike the update pair, which rebase onto this container's transform.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, parentTransform = null, parentLod = Tr2Lod.TR2_LOD_HIGH)
@@ -789,6 +830,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * the returned array.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(out)
@@ -804,6 +846,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * the shared source registers once for every instance.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -815,6 +858,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * Carbon EveChildInstanceContainer::AddQuadsToQuadRenderer (cpp:475-478).
    *
    * @implemented
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(frustum, quadRenderer)
@@ -828,6 +872,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * template registers instead. Gate IsInRegistry() && m_display.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -852,6 +897,7 @@ export class EveChildInstanceContainer extends EveChildTransform
    * forwards the instances and the source; no display re-check.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()

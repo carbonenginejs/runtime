@@ -254,18 +254,31 @@ export class Tr2Sprite2dScene extends ITr2Scene
   @type.uint32
   captureIndexDataCapacity = 1536;
 
-  /** Carbon m_useLinearColorSpace, behind the Blue useLinearColorSpace property. @type {boolean} */
+  /**
+   * Carbon m_useLinearColorSpace, behind the Blue useLinearColorSpace property. @type {boolean}
+   *
+   * @carbon
+   */
   _useLinearColorSpace = false;
 
-  /** Carbon m_isGammaCorrectingText, behind the Blue gammaCorrectText property. @type {boolean} */
+  /**
+   * Carbon m_isGammaCorrectingText, behind the Blue gammaCorrectText property. @type {boolean}
+   *
+   * @carbon
+   */
   _isGammaCorrectingText = true;
 
-  /** Carbon m_defaultTextureFlash, the grey level FlashDefaultTexture writes next. @type {number} */
+  /**
+   * Carbon m_defaultTextureFlash, the grey level FlashDefaultTexture writes next. @type {number}
+   *
+   * @carbon
+   */
   _defaultTextureFlash = 0;
 
   /**
    * Carbon m_stackOfStacks: the transform and clip stacks set aside by each open layer.
    * @type {Array<{transformStack: Array<object>, depthStack: null, clipStack: Tr2Sprite2dClipRect[], renderTargetTexture: Tr2TextureAL, renderTargetWrapper: Tr2AtlasTexture}>}
+   * @carbon
    */
   _stackOfStacks = [];
 
@@ -322,6 +335,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    *
    * @implemented
    * @returns {boolean} Whether the scene renders in linear colour space.
+   * @carbon
    */
 
   _IsUsingLinearColorSpace()
@@ -340,6 +354,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @param {boolean} use Whether to render in linear colour space.
    * @returns {void}
+   * @carbon
    */
 
   _SetUseLinearColorSpace(use)
@@ -357,6 +372,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @param {boolean} use Whether font output is gamma corrected.
    * @returns {void}
+   * @carbon
    */
 
   _SetGammaCorrectText(use)
@@ -370,6 +386,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    *
    * @implemented
    * @returns {boolean} Whether font output is gamma corrected.
+   * @carbon
    */
 
   _IsGammaCorrectingText()
@@ -377,35 +394,57 @@ export class Tr2Sprite2dScene extends ITr2Scene
     return this._isGammaCorrectingText;
   }
 
-  /** Last real-time timestamp received, in raw Blue 100ns ticks. @type {number} */
+  /**
+   * Last real-time timestamp received, in raw Blue 100ns ticks. @type {number}
+   *
+   * @carbon
+   */
   _realTime = 0;
 
-  /** Last simulation timestamp received, in raw Blue 100ns ticks. @type {number} */
+  /**
+   * Last simulation timestamp received, in raw Blue 100ns ticks. @type {number}
+   *
+   * @carbon
+   */
   _simTime = 0;
 
   /** Persistent shader-vector storage because TriVariable.SetValue retains its input array. @type {Float32Array} */
   _dotVectorValue = vec4.fromValues(0, 0, 0, 1);
 
-  /** Native nullable global shader-variable handle, using the existing store adapter. @type {TriVariable|null} */
+  /**
+   * Native nullable global shader-variable handle, using the existing store adapter. @type {TriVariable|null}
+   *
+   * @carbon
+   */
   _dotVectorVar = Tr2VariableStore.globalStore().RegisterVariableInternal("g_DotVector", TriVariableContentType.TRIVARIABLE_FLOAT4, this._dotVectorValue);
 
-  /** Native traversal stacks; entries own their values until popped. */
+  /**
+   * Native traversal stacks; entries own their values until popped.
+   *
+   * @carbon
+   */
   _transformStack = [];
 
+  /** @carbon */
   _clipStack = [];
 
+  /** @carbon */
   _depthStack = [];
 
+  /** @carbon */
   _accumulatedAlpha = 1;
 
+  /** @carbon */
   _is2dRenderContext = true;
 
+  /** @carbon */
   _depth = 0;
 
   /**
    * Combines a translation with the current parent without promoting translation-only paths.
    *
    * @implemented
+   * @carbon
    */
 
   PushTranslation(translation)
@@ -430,6 +469,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Removes the current translation scope.
    *
    * @implemented
+   * @carbon
    */
 
   PopTranslation()
@@ -441,6 +481,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Returns the current native translation slot, or zero outside traversal.
    *
    * @adapted
+   * @carbon
    */
 
   GetTranslation()
@@ -452,6 +493,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Composes local then parent using reversed gl-matrix multiplication order.
    *
    * @adapted
+   * @carbon
    */
 
   PushTransform(matrix)
@@ -476,6 +518,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Removes the current matrix scope.
    *
    * @implemented
+   * @carbon
    */
 
   PopTransform()
@@ -487,6 +530,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Temporarily ignores inherited transforms for absolute-coordinate containers.
    *
    * @implemented
+   * @carbon
    */
 
   PushTransformAbsolute()
@@ -498,6 +542,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Restores the parent after an absolute-coordinate scope.
    *
    * @implemented
+   * @carbon
    */
 
   PopTransformAbsolute()
@@ -509,6 +554,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Returns a point in local coordinates; matrices use the native non-perspective transform.
    *
    * @adapted
+   * @carbon
    */
 
   InverseTransformPoint(point)
@@ -538,6 +584,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @param {Float32Array|number[]} point The point to transform.
    * @param {Float32Array} matrix The transform.
    * @returns {void}
+   * @carbon
    */
 
   _TransformPoint(result, point, matrix)
@@ -551,6 +598,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Pushes the transformed axis-aligned bounds intersected with the parent clip.
    *
    * @implemented
+   * @carbon
    */
 
   PushClipRectangle(x, y, width, height)
@@ -604,6 +652,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Restores the parent clip; native 3D clipping remains disabled.
    *
    * @implemented
+   * @carbon
    */
 
   PopClipRectangle()
@@ -617,6 +666,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Returns the active absolute clipping bounds.
    *
    * @implemented
+   * @carbon
    */
 
   GetClipRectangle()
@@ -628,6 +678,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Tests inclusive absolute clip bounds before local-coordinate hit testing.
    *
    * @implemented
+   * @carbon
    */
 
   IsInsideClipRect(point)
@@ -640,6 +691,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Native rectangular, circular or radius=-1 elliptical hit test.
    *
    * @implemented
+   * @carbon
    */
 
   IsInside(point, topLeft, width, height, radius)
@@ -668,6 +720,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Tests Carbon's finite line band and midpoint-radius endpoint bound in screen space.
    *
    * @implemented
+   * @carbon
    */
 
   IsInsideLineSegment(point, start, end, lineWidth)
@@ -702,6 +755,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Tests native triangle winding after transforming vertices, including native degeneracy gates.
    *
    * @implemented
+   * @carbon
    */
 
   IsInsideTriangle(point, v0, v1, v2)
@@ -739,18 +793,33 @@ export class Tr2Sprite2dScene extends ITr2Scene
     return true;
   }
 
-  /** Native CPU render state and two texture slots. */
+  /**
+   * Native CPU render state and two texture slots.
+   *
+   * @carbon
+   */
   _color = vec4.fromValues(1, 1, 1, 1);
+  /** @carbon */
   _outlineColor = vec4.fromValues(0, 0, 0, 1);
+  /** @carbon */
   _outlineThreshold = 0;
+  /** @carbon */
   _blendMode = 0;
+  /** @carbon */
   _spriteTarget = 1;
+  /** @carbon */
   _glowBrightness = 1;
+  /** @carbon */
   _spriteEffect = 0;
+  /** @carbon */
   _numTexturesUsed = 0;
+  /** @carbon */
   _isAntiAliased = false;
+  /** @carbon */
   _tileMode = 0;
+  /** @carbon */
   _texture = [null, null];
+  /** @carbon */
   _textureSettings = Array.from({ length: 2 }, () => ({
     textureWindow: vec4.fromValues(0, 0, 1, 1), // alloc: one retained window per instance texture slot
     useTransform: false,
@@ -764,6 +833,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Copies the current vertex tint.
    *
    * @implemented
+   * @carbon
    */
 
   SetColor(value)
@@ -775,6 +845,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Copies the outline tint.
    *
    * @implemented
+   * @carbon
    */
 
   SetOutlineColor(value)
@@ -786,6 +857,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Sets the outline alpha threshold.
    *
    * @implemented
+   * @carbon
    */
 
   SetOutlineThreshold(value)
@@ -797,6 +869,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Sets the sprite blend code.
    *
    * @implemented
+   * @carbon
    */
 
   SetBlendmode(value)
@@ -808,6 +881,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Selects color, glow, or both render outputs.
    *
    * @implemented
+   * @carbon
    */
 
   SetSpriteTarget(value)
@@ -819,6 +893,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Sets glow output intensity.
    *
    * @implemented
+   * @carbon
    */
 
   SetGlowBrightness(value)
@@ -830,6 +905,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Retains only the native horizontal and vertical tiling bits.
    *
    * @implemented
+   * @carbon
    */
 
   SetTileMode(value)
@@ -841,6 +917,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Selects the vertex effect and its required texture count.
    *
    * @implemented
+   * @carbon
    */
 
   SetSpriteEffect(value)
@@ -861,6 +938,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Selects a subrectangle within the current atlas input.
    *
    * @implemented
+   * @carbon
    */
 
   SetTextureWindow(index, x, y, width, height)
@@ -872,6 +950,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Copies the texture transform, or disables it for a null matrix.
    *
    * @implemented
+   * @carbon
    */
 
   SetTextureTransform(index, matrix)
@@ -885,6 +964,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Checks every texture required by the active effect.
    *
    * @adapted Renews every required texture even when an earlier slot is unavailable.
+   * @carbon
    */
 
   _TexturesReady()
@@ -907,6 +987,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @param {number} width Sprite width, for tiling.
    * @param {number} height Sprite height, for tiling.
    * @returns {void}
+   * @carbon
    */
 
   SetSpriteVerticesUVs(uv, width, height)
@@ -939,6 +1020,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    *
    * @adapted unused native UV stack slots are zero-filled deterministically in JS.
    *   Carbon declaration: Tr2Sprite2dScene::PrepareSpriteVerts (trinity/trinity/Sprite2d/Tr2Sprite2dScene.h:99).
+   * @carbon
    */
   PrepareSpriteVerts(vertices, position, width, height, effect)
   {
@@ -1008,6 +1090,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @param {number} vertexCount Number of vertices to convert.
    * @returns {boolean} False when a texture the current effect needs is not ready.
    * Carbon declaration: Tr2Sprite2dScene::PrepareTriangleVerts (trinity/trinity/Sprite2d/Tr2Sprite2dScene.h:108).
+   * @carbon
    */
   PrepareTriangleVerts(destVerts, verts, _stride, vertexCount)
   {
@@ -1065,6 +1148,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Stores inherited opacity for the next gathered elements.
    *
    * @implemented
+   * @carbon
    */
 
   SetAccumulatedAlpha(value)
@@ -1076,6 +1160,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Returns inherited opacity.
    *
    * @implemented
+   * @carbon
    */
 
   GetAccumulatedAlpha()
@@ -1087,6 +1172,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Seeds the native root depth and unclipped bounds before gathering.
    *
    * @implemented
+   * @carbon
    */
 
   _PrepareStacksBeforeRender()
@@ -1101,6 +1187,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Removes the root stack entries after balanced traversal.
    *
    * @implemented
+   * @carbon
    */
 
   _CleanUpStacksAfterRender()
@@ -1113,6 +1200,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Maps a child [-1,1] depth interval into its parent's interval in 3D mode.
    *
    * @implemented
+   * @carbon
    */
 
   PushDepthRange(min, max)
@@ -1127,6 +1215,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Restores the parent 3D depth interval.
    *
    * @implemented
+   * @carbon
    */
 
   PopDepthRange()
@@ -1138,6 +1227,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Maps a relative depth into the active 3D interval.
    *
    * @implemented
+   * @carbon
    */
 
   SetDepth(depth)
@@ -1166,6 +1256,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * ITr2Scene interface entry.
    *
    * @returns {void}
+   * @carbon
    */
 
   Update(realTime, simTime)
@@ -1203,6 +1294,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   _RemoveFinishedCurveSets()
@@ -1221,6 +1313,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @param {*} value The modified Blue value.
    * @returns {boolean} Always true.
+   * @carbon
    */
 
   OnModified(value)
@@ -1237,6 +1330,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Native scene resource release; explicit Destroy replaces AL value destruction.
    *
    * @adapted
+   * @carbon
    */
 
   ReleaseResources(storage)
@@ -1289,6 +1383,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    *   stored.
    * @param {Tr2RenderContext} renderContext The context to render into.
    * @returns {void}
+   * @carbon
    */
 
   Render(renderContext)
@@ -1339,6 +1434,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   _DetermineWorldTransform()
@@ -1357,6 +1453,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   _DetermineViewportSize()
@@ -1378,6 +1475,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @param {number} displayWidth Width in pixels.
    * @param {number} displayHeight Height in pixels.
    * @returns {void}
+   * @carbon
    */
 
   _SetViewportSizeToVariableStore(displayWidth, displayHeight)
@@ -1392,6 +1490,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @param {Tr2RenderContext} renderContext The rendering context.
    * @returns {void}
+   * @carbon
    */
 
   _PrepareRenderContextForRendering(renderContext)
@@ -1415,6 +1514,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @param {Tr2RenderContext} renderContext The rendering context.
    * @returns {void}
+   * @carbon
    */
 
   _PrepareRenderContextAfterRendering(renderContext)
@@ -1435,6 +1535,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   _FlashDefaultTexture()
@@ -1464,6 +1565,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Native scene debug rendering is empty. @param {Tr2RenderContext} _renderContext Active context. @returns {void}
    *
    * @adapted
+   * @carbon
    */
 
   RenderDebugInfo(_renderContext)
@@ -1540,28 +1642,44 @@ export class Tr2Sprite2dScene extends ITr2Scene
     return null;
   }
 
+  /** @carbon */
   _vertexBuffer = new Tr2RingVertexBuffer();
+  /** @carbon */
   _indexBuffer = new Tr2RingIndexBuffer();
+  /** @carbon */
   _vertexDecl = -1;
   _vertexBytes = null;
   _vertexView = null;
   _indexData = null;
+  /** @carbon */
   _vertexCount = 0;
+  /** @carbon */
   _indexCount = 0;
+  /** @carbon */
   _transformCurrent = 0;
+  /** @carbon */
   _transformArray = Array.from({ length: 32 }, () => mat4.create()); // alloc: per-instance transform palette, retained for subsequent draws
   _transposedTransforms = new Float32Array(32 * 16); // alloc: per-instance packed matrix palette, not a vector
+  /** @carbon */
   _uiTransformsCb = new Tr2ConstantBufferAL();
+  /** @carbon */
   _effect = null;
+  /** @carbon */
   _textureRegisters = [0, 1];
+  /** @carbon */
   _defaultTexture = null;
+  /** @carbon */
   _drawCallStartIndex = 0;
+  /** @carbon */
   _drawCallsRendered = 0;
+  /** @carbon */
   _itemsRendered = 0;
   _worldTransform = mat4.create();
   _viewportSizeValue = vec4.create();
+  /** @carbon */
   _viewportSizeVar = Tr2VariableStore.globalStore().RegisterVariableInternal("UIViewportSize", TriVariableContentType.TRIVARIABLE_FLOAT4, this._viewportSizeValue);
   _texelSizeValues = [vec4.create(), vec4.create()];
+  /** @carbon */
   _texelSizeVar = this._texelSizeValues.map((value, index) => Tr2VariableStore.globalStore().RegisterVariableInternal(`g_texelSizeUI${index}`, TriVariableContentType.TRIVARIABLE_FLOAT4, value));
 
   /**
@@ -1580,6 +1698,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    *
    * @adapted Retains the pending CE-126 declaration check and renews expiring effect owners.
    * @returns {boolean} Whether rendering can go forward.
+   * @carbon
    */
 
   _PrepareResourcesForRender()
@@ -1622,6 +1741,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Creates native ring buffers, the 88-byte vertex declaration and diagnostic texture.
    *
    * @adapted
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -1662,6 +1782,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Resolves primary texture registers from the native UI effect reflection.
    *
    * @implemented
+   * @carbon
    */
 
   _SelectEffect()
@@ -1706,6 +1827,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @param {Tr2AtlasTexture|null} texture The texture, or null.
    * @param {number} settings Tr2Sprite2dTextureSettings bits.
    * @returns {void}
+   * @carbon
    */
 
   SetTexture(index, texture, settings)
@@ -1733,6 +1855,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Reports an active native display-list capture.
    *
    * @implemented
+   * @carbon
    */
 
   IsCapturing()
@@ -1740,12 +1863,19 @@ export class Tr2Sprite2dScene extends ITr2Scene
     return this._captureDisplayList !== null;
   }
 
+  /** @carbon */
   _captureDisplayList = null;
+  /** @carbon */
   _captureVertexDataCapacity = 1024;
+  /** @carbon */
   _captureVertexData = new Uint8Array(1024 * 88); // alloc: retained geometry storage allocated only on preparation or capacity growth
+  /** @carbon */
   _captureIndexData = new Uint32Array(1536); // alloc: retained geometry storage allocated only on preparation or capacity growth
+  /** @carbon */
   _captureVertexDataSize = 0;
+  /** @carbon */
   _captureIndexDataSize = 0;
+  /** @carbon */
   _captureStartIndex = 0;
 
   /**
@@ -1758,6 +1888,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @param {ITr2SpriteObject} owner The display list's owner.
    * @returns {boolean} Always true; the capture storage always exists here.
+   * @carbon
    */
 
   StartCapture(owner)
@@ -1772,6 +1903,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Native doubling growth; typed-array allocation/copy replaces aligned realloc.
    *
    * @adapted
+   * @carbon
    */
 
   _GrowCaptureVertexBuffer(vertexCount)
@@ -1786,6 +1918,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Native doubling growth; typed-array allocation/copy replaces aligned realloc.
    *
    * @adapted
+   * @carbon
    */
 
   _GrowCaptureIndexBuffer(indexCount)
@@ -1801,6 +1934,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Explicit AL ownership transfer replaces C++ value assignment.
    *
    * @adapted
+   * @carbon
    */
 
   EndCapture(previousDisplayList)
@@ -1848,6 +1982,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Native capture cancellation/restoration; JS keeps direct and capture arrays separately.
    *
    * @adapted
+   * @carbon
    */
 
   _ResetCapture()
@@ -1869,6 +2004,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @param {Tr2Sprite2dDisplayList} list The display list to replay.
    * @returns {void}
+   * @carbon
    */
 
   ReplayCapture(list)
@@ -1922,6 +2058,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @param {TriRenderJob} job The render job.
    * @returns {void}
+   * @carbon
    */
 
   RunJob(job)
@@ -1953,6 +2090,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @param {TriRenderJob} job The render job.
    * @returns {void}
+   * @carbon
    */
 
   RunJobHelper(job)
@@ -1994,6 +2132,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @implemented
    * @param {Tr2TextureAL} rt The layer's render-target texture.
    * @returns {void}
+   * @carbon
    */
 
   StartLayer(rt)
@@ -2048,6 +2187,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @param {number} height Layer height.
    * @param {ITr2Sprite2dTexture|null} secondaryTexture Optional secondary texture.
    * @returns {void}
+   * @carbon
    */
 
   EndLayer(x, y, width, height, secondaryTexture)
@@ -2107,6 +2247,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Carbon GetMaxVertexCountPerDrawCall (Tr2Sprite2dScene.cpp:2183-2186). @returns {number} Vertex capacity of one draw.
    *
    * @implemented
+   * @carbon
    */
 
   GetMaxVertexCountPerDrawCall()
@@ -2118,6 +2259,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * Carbon GetMaxIndexCountPerDrawCall (Tr2Sprite2dScene.cpp:2188-2191). @returns {number} Index capacity of one draw.
    *
    * @implemented
+   * @carbon
    */
 
   GetMaxIndexCountPerDrawCall()
@@ -2140,6 +2282,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @param {number[]} indices Triangle indices relative to the first vertex.
    * @param {number} indexCount Number of indices.
    * @returns {void}
+   * @carbon
    */
   RenderTriangleVerts(vertices, vertexCount, indices, indexCount)
   {
@@ -2216,6 +2359,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @param {Tr2BufferAL} indices Index buffer.
    * @param {number} indexCount Number of indices.
    * @returns {void}
+   * @carbon
    */
   RenderTriangleVerts__Tr2BufferAL(vertices, vertexCount, indices, indexCount)
   {
@@ -2265,6 +2409,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   _IssueDrawCall()
@@ -2355,6 +2500,7 @@ export class Tr2Sprite2dScene extends ITr2Scene
    * @adapted a typed-array palette replaces the native stack matrix array.
    * @param {Tr2RenderContext} context The rendering context.
    * @returns {void}
+   * @carbon
    */
 
   SubmitGeometry(context)

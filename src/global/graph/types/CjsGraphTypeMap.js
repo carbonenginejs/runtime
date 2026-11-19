@@ -7,14 +7,13 @@ import { CjsGraph } from "../CjsGraph.js";
  * CjsGraph walks each object, and this class is what the walk calls for such a member.
  * Its member declares an edge with map set. A Map of leaf values is not implemented.
  *
- * @cjs No single Carbon donor: a JS Map in JSON form, as an object keyed by name.
+ * No single Carbon donor: a JS Map in JSON form, as an object keyed by name.
  */
 export class CjsGraphTypeMap
 {
 
   /**
    * Returns a bag of each entry's values; a null entry stays null.
-   * @cjs
    */
   Get(target, key, member, options)
   {
@@ -33,7 +32,8 @@ export class CjsGraphTypeMap
    * Replaces the Map's contents in place, as a list does: objects stay, bags are new, and the
    * rest are removed. A value that already matches is no change. A null empties the Map.
    * Returns false, or the new contents as a plain bag.
-   * @cjs A forward reference holds its entry with null until the end of the operation.
+   *
+   * A forward reference holds its entry with null until the end of the operation.
    */
   Set(target, key, value, member, options)
   {
@@ -61,7 +61,8 @@ export class CjsGraphTypeMap
 
   /**
    * Tests valid input: a Map or a plain object.
-   * @cjs The graph operation calls it, and passes null around it.
+   *
+   * The graph operation calls it, and passes null around it.
    */
   IsValidValue(value)
   {
@@ -70,14 +71,15 @@ export class CjsGraphTypeMap
 
   /**
    * Whether Set has nothing to do.
-   * @cjs Compares objects through the graph, as a list does.
+   *
+   * Compares objects through the graph, as a list does.
    */
   IsUnchanged(stored, value, member, options)
   {
     return this._isEntriesLike(stored, this._getEntries(value), member.edgeType, options);
   }
 
-  /** The entries of a Map, a bag or a null. @cjs */
+  /** The entries of a Map, a bag or a null. */
   _getEntries(value)
   {
     if (value === null) return [];
@@ -85,7 +87,7 @@ export class CjsGraphTypeMap
     return value instanceof Map ? Array.from(value) : Object.entries(value);
   }
 
-  /** Tests whether a Map already holds these entries, writing nothing. @cjs */
+  /** Tests whether a Map already holds these entries, writing nothing. */
   _isEntriesLike(map, entries, type, options)
   {
     if (map.size !== entries.length) return false;
@@ -98,7 +100,7 @@ export class CjsGraphTypeMap
     return true;
   }
 
-  /** Resolves one incoming entry. @cjs */
+  /** Resolves one incoming entry. */
   _getItem(value, map, name, record, type, options)
   {
     if (value === null || !CjsGraph.isPlain(value)) return value;

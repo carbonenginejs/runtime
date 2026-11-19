@@ -13,6 +13,7 @@ export class ITr2Audio extends IRoot
    * Updates the source and destination world positions.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   Update(sourcePosition, destPosition) {}
@@ -21,6 +22,7 @@ export class ITr2Audio extends IRoot
    * Returns the named emitter, or null when no emitter matches.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   FindEmitterByName(name) {}

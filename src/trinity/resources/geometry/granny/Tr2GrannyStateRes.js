@@ -38,7 +38,11 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
   /** Resolved animation path to its loaded resource, as Carbon's m_gStateAnimFiles. */
   _animations = new Map();
 
-  /** m_dataSize: the byte length of the file `DoLoad` read, or 0 when handed a document. */
+  /**
+   * m_dataSize: the byte length of the file `DoLoad` read, or 0 when handed a document.
+   *
+   * @carbon
+   */
   _dataSize = 0;
 
   /**
@@ -59,6 +63,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {Promise<number>} Native LoadingResult.
+   * @carbon
    */
   async _DoLoad()
   {
@@ -91,7 +96,6 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
   /**
    * The authored animation state graph.
    *
-   * @cjs
    * @implemented
    */
   GetStateMachine()
@@ -102,7 +106,6 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
   /**
    * Named slots the state machine binds clips into.
    *
-   * @cjs
    * @implemented
    */
   GetAnimationSlots()
@@ -113,7 +116,6 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
   /**
    * Animation sets, each naming external `.gr2` clips.
    *
-   * @cjs
    * @implemented
    */
   GetAnimationSets()
@@ -125,6 +127,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
    * Which model in the referenced geometry this graph drives, and its retarget source.
    *
    * @adapted
+   * @carbon
    */
   GetCharacterInfo()
   {
@@ -143,6 +146,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {string[]} Resolved animation resource paths.
+   * @carbon
    */
   GetGStateAnimFileRefPaths()
   {
@@ -227,6 +231,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {boolean}
+   * @carbon
    */
   IsFullyLoaded()
   {
@@ -284,6 +289,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {boolean} The decoded state file is ready for its consumer.
+   * @carbon
    */
   _DoPrepare()
   {

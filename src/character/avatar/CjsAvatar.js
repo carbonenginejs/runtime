@@ -33,7 +33,6 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     /**
      * Shows a doll's model: writes it as `visualModel` and poses it the same frame, as `SetLOD` does.
      * Layer 5.
-     * @cjs
      * @param {CjsAvatarDoll} doll The doll to show.
      * @returns {void}
      */
@@ -44,7 +43,6 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     /**
      * Gives the avatar a doll to build behind the front; its per-frame work runs from this avatar's update.
      * Layer 10.
-     * @cjs
      * @param {CjsAvatarDoll} doll The back doll.
      * @returns {void}
      */
@@ -55,7 +53,6 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     /**
      * Takes the back doll off, on leaving edit mode. Releasing its targets waits on the destruction walk.
      * Layer 10.
-     * @cjs
      * @returns {CjsAvatarDoll|null} The doll removed.
      */
     RemoveBackDoll()
@@ -67,7 +64,6 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * Swaps the back doll in once it `IsGood`: its model becomes `visualModel`, the rig bindings reset, the bones
      * are posed the same frame, and the old front becomes the back.
      * Layer 10.
-     * @cjs
      * @returns {boolean} True when a swap happened.
      */
     SwapDolls()
@@ -77,7 +73,6 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
     /**
      * The front doll.
-     * @cjs
      * @returns {CjsAvatarDoll|null}
      */
     GetFrontDoll()
@@ -87,7 +82,6 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
     /**
      * The back doll.
-     * @cjs
      * @returns {CjsAvatarDoll|null}
      */
     GetBackDoll()

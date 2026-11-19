@@ -162,6 +162,7 @@ export class Tr2SSAO extends IRoot
    * Enables or disables Carbon's detail SSAO layer.
    *
    * @implemented
+   * @carbon
    */
 
   Enable(enable)
@@ -173,6 +174,7 @@ export class Tr2SSAO extends IRoot
    * Selects the detail-layer quality and resolution policy.
    *
    * @implemented
+   * @carbon
    */
 
   SetQuality(quality, downsampled)
@@ -181,24 +183,46 @@ export class Tr2SSAO extends IRoot
     this.downsampled = Boolean(downsampled);
   }
 
-  /** m_cortaoInitialized: CORTAO's effects and table are made on first use. */
+  /**
+   * m_cortaoInitialized: CORTAO's effects and table are made on first use.
+   *
+   * @carbon
+   */
   _cortaoInitialized = false;
 
-  /** m_cortaoEffect: the Pack and MainPass kernels. */
+  /**
+   * m_cortaoEffect: the Pack and MainPass kernels.
+   *
+   * @carbon
+   */
   _cortaoEffect = null;
 
-  /** m_cortaoBlurEffect: the two-pass (or temporal) blur. */
+  /**
+   * m_cortaoBlurEffect: the two-pass (or temporal) blur.
+   *
+   * @carbon
+   */
   _cortaoBlurEffect = null;
 
-  /** m_cortaoLookupTable: the occlusion lookup, a 3D R16_UNORM texture. */
+  /**
+   * m_cortaoLookupTable: the occlusion lookup, a 3D R16_UNORM texture.
+   *
+   * @carbon
+   */
   _cortaoLookupTable = null;
 
-  /** m_cortaoConstantBuffer: CortaoPerObjectData. */
+  /**
+   * m_cortaoConstantBuffer: CortaoPerObjectData.
+   *
+   * @carbon
+   */
   _cortaoConstantBuffer = new Tr2ConstantBufferAL();
 
   /**
    * m_cortaoRandSeeds. Carbon never initialises them (`Tr2SSAO.h:113`), so
    * a non-temporal frame reads whatever the allocation held; zero here.
+   *
+   * @carbon
    */
   _cortaoRandSeeds = new Uint32Array(4);
 
@@ -218,6 +242,7 @@ export class Tr2SSAO extends IRoot
    *   upscaler) follows, which reseeds the sampling every frame.
    * @returns {GpuResourceHandle} The SSAO texture, or an empty handle.
    * @throws {Error} When CORTAO is off: the CACAO path is not ported.
+   * @carbon
    */
 
   Filter(depthBuffer, normalBuffer, gpuResourcePool, renderContext, temporal)
@@ -266,6 +291,7 @@ export class Tr2SSAO extends IRoot
    * @param {object} renderContext The render context.
    * @param {boolean} temporal Whether to reseed and blur temporally.
    * @returns {GpuResourceHandle} The SSAO texture, or an empty handle.
+   * @carbon
    */
 
   ComputeCORTAO(depthBuffer, normalBuffer, gpuResourcePool, renderContext, temporal)
@@ -478,6 +504,7 @@ export class Tr2SSAO extends IRoot
    * uint32 multiplication wrap with imul.
    *
    * @implemented
+   * @carbon
    */
   _Hash(n)
   {

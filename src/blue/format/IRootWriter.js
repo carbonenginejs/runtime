@@ -48,7 +48,11 @@ export class IRootWriter extends IRoot
   _writtenReadOnly = new Map();
   /** Current read-only member nesting. */
   _readOnlyDepth = 0;
-  /** m_skipDefaults: off; see the head comment. */
+  /**
+   * m_skipDefaults: off; see the head comment.
+   *
+   * @carbon
+   */
   _skipDefaults = false;
 
   /**
@@ -57,6 +61,7 @@ export class IRootWriter extends IRoot
    * @adapted JavaScript fields replace native member storage.
    * @param {object} instance The object.
    * @param {object} options `persistOnly`, and what the writer reads.
+   * @carbon
    */
   WriteMembers(instance, options = {})
   {
@@ -187,6 +192,8 @@ export class IRootWriter extends IRoot
   /**
    * The values writer's existing struct-list representation. A textual writer
    * overrides this to emit Carbon's structure definition and packed rows.
+   *
+   * @carbon
    */
   WriteStructureList(value, type)
   {
@@ -203,6 +210,7 @@ export class IRootWriter extends IRoot
    * @param {Array} list The list.
    * @param {string|null} declaredClassName The list's declared item class.
    * @param {*} [itemType] Complete declared type for plain list items.
+   * @carbon
    */
   WriteList(list, declaredClassName, itemType = declaredClassName)
   {
@@ -278,6 +286,7 @@ export class IRootWriter extends IRoot
    * Writes a binary block from an ICustomPersist (`WriteBinaryBlock`, IRootWriter.h:52); a writer provides it.
    *
    * @abstract
+   * @carbon
    */
   WriteBinaryBlock(_persist, _propertyName) {}
 
@@ -297,6 +306,7 @@ export class IRootWriter extends IRoot
    * Writes the next member's name; a writer provides it.
    *
    * @abstract
+   * @carbon
    */
   WriteMemberName(_name) {}
 
@@ -316,12 +326,15 @@ export class IRootWriter extends IRoot
    * Writes an object, or an alias to one already written; a writer provides it.
    *
    * @abstract
+   * @carbon
    */
   WriteIRoot(_instance, _declaredClassName) {}
 
   /**
    * Embedded-object overload. The values writer retains its pointer-style
    * representation; the YAML writer uses the supplied embedded default.
+   *
+   * @carbon
    */
   WriteIRoot__Reference(instance, _defaultInstance, declaredClassName)
   {
@@ -332,6 +345,7 @@ export class IRootWriter extends IRoot
    * Begins a list; a writer provides it.
    *
    * @abstract
+   * @carbon
    */
   WriteVectorBegin(_size) {}
 
@@ -339,6 +353,7 @@ export class IRootWriter extends IRoot
    * Ends a list; a writer provides it.
    *
    * @abstract
+   * @carbon
    */
   WriteVectorEnd(_size) {}
 

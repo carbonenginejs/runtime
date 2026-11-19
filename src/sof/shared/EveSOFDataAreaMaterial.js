@@ -34,6 +34,7 @@ export class EveSOFDataAreaMaterial extends IRoot
    * Native material-slot indices exposed as JavaScript constants; MATERIAL_MAX is the slot count,
    * not an assignable slot.
    * @type {Object<string, number>}
+   * @carbon
    */
   static MaterialType = Object.freeze({
     MATERIAL1: 0,

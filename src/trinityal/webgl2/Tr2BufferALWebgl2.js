@@ -552,7 +552,8 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
    * `UnmapForWriting`. Otherwise the old storage stays and `bufferSubData`
    * writes the range from the retained shadow.
    *
-   * @cjs See Tr2BufferAL.UnmapForWriting__WrittenRange.
+   * See Tr2BufferAL.UnmapForWriting__WrittenRange.
+   *
    * @adapted Updates both allocations of combined vertex/index buffers.
    * @param {number} offset Byte offset of the written range.
    * @param {number} size Bytes written.

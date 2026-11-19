@@ -56,6 +56,7 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
    * Carbon declaration: Tr2SphereConstraint::OnListModified (trinity/trinity/Particle/Tr2SphereConstraint.h:42).
    *
    * @implemented
+   * @carbon
    */
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
@@ -74,10 +75,13 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
   }
 
 
+  /** @carbon */
   _positionElement = null;
 
+  /** @carbon */
   _velocityElement = null;
 
+  /** @carbon */
   _radiusElement = null;
 
   /** m_affectPosition (bool) [READWRITE, PERSIST] */
@@ -148,6 +152,7 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
    * Propagates the thread-safe flag to the on-collision emitters.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -163,6 +168,7 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
    * Resolves the position, velocity and radius elements and binds the attached generators, marking the constraint valid only when all of them resolve.
    *
    * @adapted
+   * @carbon
    */
 
   Bind(particleSystem)
@@ -199,6 +205,7 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
    * is preserved.
    *
    * @adapted Runs single-threaded against CPU element views, using the shared particle RNG.
+   * @carbon
    */
 
   ApplyConstraint(arguments_, _buffers, _strides, count, dt)
@@ -294,6 +301,7 @@ export class Tr2SphereConstraint extends ITr2GenericParticleConstraint
    * @param {ITr2DebugRenderer2} renderer The debug renderer.
    * @param {mat4} worldTransform The owning particle system's world transform.
    * @param {box3} _aabb The particle system's bounds, packed min/max.
+   * @carbon
    */
 
   RenderDebugInfo(renderer, worldTransform, _aabb)

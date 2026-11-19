@@ -1,4 +1,4 @@
-/** The entries of a Map or a plain bag. @cjs */
+/** The entries of a Map or a plain bag. */
 function getEntries(value)
 {
   return value instanceof Map ? Array.from(value) : Object.entries(value);
@@ -6,15 +6,14 @@ function getEntries(value)
 
 /**
  * A member that holds a Map of plain values: the item type is on the member.
- * @cjs No single Carbon donor: IBlueDict holds only IRoot objects (blueexposure/include/IBlueDict.h:20).
- * A bag's keys are strings, so a Map's keys are written as strings.
+ *
+ * No single Carbon donor: IBlueDict holds only IRoot objects (blueexposure/include/IBlueDict.h:20). A bag's keys are strings, so a Map's keys are written as strings.
  */
 export class CjsGraphTypeValuesMap
 {
 
   /**
    * Returns a bag of plain values.
-   * @cjs
    */
   Get(target, key, member, options)
   {
@@ -31,7 +30,6 @@ export class CjsGraphTypeValuesMap
 
   /**
    * Replaces the Map's contents unless they are unchanged; returns whether it wrote.
-   * @cjs
    */
   Set(target, key, value, member, options)
   {
@@ -44,7 +42,6 @@ export class CjsGraphTypeValuesMap
   /**
    * Stores a value with no comparison, keeping the Map object and the storage each key already holds, in the
    * value's key order.
-   * @cjs
    */
   Write(target, key, value, member, options)
   {
@@ -62,7 +59,7 @@ export class CjsGraphTypeValuesMap
     for (let i = 0; i < written.length; i += 2) map.set(written[i], written[i + 1]);
   }
 
-  /** Tests whether two Maps hold equal values under the same keys. @cjs */
+  /** Tests whether two Maps hold equal values under the same keys. */
   IsEqual(stored, value, member)
   {
     return this._isSame(stored, value, member, "IsEqual");
@@ -71,20 +68,19 @@ export class CjsGraphTypeValuesMap
   /**
    * Tests whether Set has nothing to do, through each item's own IsUnchanged: IsEqual keeps Carbon's NaN quirk
    * (CE-202), which would hide a NaN written over a finite item or the reverse.
-   * @cjs
    */
   IsUnchanged(stored, value, member)
   {
     return stored !== null && this._isSame(stored, value, member, "IsUnchanged");
   }
 
-  /** Tests whether two Maps hold exactly equal values under the same keys. @cjs */
+  /** Tests whether two Maps hold exactly equal values under the same keys. */
   IsExactEqual(stored, value, member)
   {
     return this._isSame(stored, value, member, "IsExactEqual");
   }
 
-  /** Tests valid input: a Map or a bag of valid items. @cjs */
+  /** Tests valid input: a Map or a bag of valid items. */
   IsValidValue(value, member)
   {
     if (!(value instanceof Map) && (typeof value !== "object" || Array.isArray(value) || ArrayBuffer.isView(value))) return false;
@@ -98,7 +94,7 @@ export class CjsGraphTypeValuesMap
     return true;
   }
 
-  /** Compares entries through the item's handler. @cjs */
+  /** Compares entries through the item's handler. */
   _isSame(stored, value, member, comparison)
   {
     const { item } = member, entries = getEntries(value);

@@ -4,8 +4,8 @@ import { VARTYPE } from "../consts/blue.js";
 
 /**
  * Tests that a string can be a path: empty, or text with no control characters.
- * @cjs Authored files hold paths with no scheme, backslashes, spaces and drive letters, so the
- * shape is not enforced. What a path may name is `accepts`, which only tools read.
+ *
+ * Authored files hold paths with no scheme, backslashes, spaces and drive letters, so the shape is not enforced. What a path may name is `accepts`, which only tools read.
  */
 function isPathLike(value)
 {
@@ -27,7 +27,8 @@ const integers = (storage, ctor, bits, signed, length = 0) => ({ storage, handle
  * Every type name, as data: its storage kind, its handler, and what differs from others of that
  * kind. These are the `@type.*` names. A new name exists only if it changes a default, a widget
  * or a meaning.
- * @cjs Modelled on: BLUE_DEFINE_TYPE_TRAIT (blueexposure/include/BlueTypeTraits.h:64-74,432).
+ *
+ * Modelled on: BLUE_DEFINE_TYPE_TRAIT (blueexposure/include/BlueTypeTraits.h:64-74,432).
  */
 export const GRAPH_TYPES = {
   invalid: scalar(VARTYPE.INVALID, "invalid"),
@@ -95,8 +96,8 @@ export const GRAPH_METADATA_KEY = "__bluemetadata__";
  * A compiled member's own bits, above Be::EDMASK, in the integer that holds its Be::EDITFLAGS.
  * BINARY is a block its class reads and writes itself, RUNTIMEONLY claims a name and is never read, and NULLABLE
  * is a value member that may hold null (graph plan 2.2: only object members will otherwise; not enforced yet).
- * @cjs Carbon's binary block is a VARTYPE on a PERSISTONLY row, it has no runtime-only member, and a C++ value
- *   member cannot be null.
+ *
+ * Carbon's binary block is a VARTYPE on a PERSISTONLY row, it has no runtime-only member, and a C++ value member cannot be null.
  */
 export const GraphMemberFlags = Object.freeze({
   BINARY: 0x1000,
@@ -106,7 +107,8 @@ export const GraphMemberFlags = Object.freeze({
 
 /**
  * The operations the graph runs.
- * @cjs Our graph operations; Carbon has no single equivalent.
+ *
+ * Our graph operations; Carbon has no single equivalent.
  */
 export const GraphOperation = Object.freeze({
   GET: 0,

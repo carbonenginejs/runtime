@@ -140,7 +140,6 @@ export class CjsPaperDollComponent
     /**
      * Forgets one option's resolution, so the next `ResolveOption` reads it again: a `recipe` option whose part folder
      * (`recipePath`) changed.
-     * @cjs
      * @param {string} id The option's id.
      * @returns {void}
      */
@@ -153,7 +152,6 @@ export class CjsPaperDollComponent
     /**
      * Whether an option's record is complete: its resolution finished, or the component has no resolver (every
      * option arrived fully described).
-     * @cjs
      * @param {string} id The option's id.
      * @returns {boolean}
      */
@@ -165,7 +163,9 @@ export class CjsPaperDollComponent
     /**
      * Switches the part on with its option and colours as they are: only `enabled` changes, and the option is resolved
      * if it was not (a part switched off before it was ever applied). Switching back on is not selecting again.
-     * @cjs The paper doll is ours (the client's is Python).
+     *
+     * The paper doll is ours (the client's is Python).
+     *
      * @returns {?Promise<?object>} The option's resolution when it had none yet, else null.
      */
     SwitchOn()

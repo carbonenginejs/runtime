@@ -29,6 +29,7 @@ export class IBlueResManNotifications
    * @implemented
    * @param {BlueAsyncRes} _resource The new resource (Carbon's `void*`).
    * @returns {void}
+   * @carbon
    */
   OnResourceCreated(_resource) {}
 
@@ -38,6 +39,7 @@ export class IBlueResManNotifications
    * @implemented
    * @param {BlueAsyncRes} _resource The cached resource (Carbon's `void*`).
    * @returns {void}
+   * @carbon
    */
   OnResourceFromCache(_resource) {}
 }

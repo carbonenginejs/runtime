@@ -9,7 +9,9 @@ import { CjsSchema, type, meta } from "#schema";
  */
 export class Result
 {
+    /** @carbon */
     type = ResultType.SUCCESS;
+    /** @carbon */
     info = "";
 
     /**

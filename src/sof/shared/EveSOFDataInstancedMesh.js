@@ -68,6 +68,7 @@ export class EveSOFDataInstancedMesh extends IRoot
   @type.string
   shader = "";
 
+  /** @carbon */
   static DisplayQualityModifier = {
     SHADER_LOW: 0,
     SHADER_LOWMID: 1,

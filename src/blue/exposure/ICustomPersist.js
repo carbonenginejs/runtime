@@ -26,6 +26,7 @@ export class ICustomPersist extends IRoot
    * @param {*} _buffer Native output argument for the byte pointer.
    * @param {*} _bufferSize Native output argument for the used byte count.
    * @returns {void} Native result; concrete JavaScript return adaptations remain class-owned.
+   * @carbon
    */
   GetWriteBufferAndSize(_memberName, _buffer, _bufferSize)
   {
@@ -39,6 +40,7 @@ export class ICustomPersist extends IRoot
    * @abstract
    * @param {*} _buffer The concrete implementation's write-buffer representation.
    * @returns {void}
+   * @carbon
    */
   ReleaseWriteBuffer(_buffer)
   {
@@ -54,6 +56,7 @@ export class ICustomPersist extends IRoot
    * @param {string} _memberName The persisted member's name.
    * @param {number} _bufferSize Requested storage size in bytes.
    * @returns {*} The concrete implementation's writable buffer representation.
+   * @carbon
    */
   AllocateReadBuffer(_memberName, _bufferSize)
   {
@@ -70,6 +73,7 @@ export class ICustomPersist extends IRoot
    * @param {*} _buffer The concrete implementation's filled buffer representation.
    * @param {number} _bufferSize Used byte count.
    * @returns {void}
+   * @carbon
    */
   SetBufferAndSize(_memberName, _buffer, _bufferSize)
   {

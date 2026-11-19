@@ -31,6 +31,7 @@ const BELIST_LOADING = 0x10;
 export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
 {
 
+  /** @carbon */
   _selectedChildModified = false;
 
   /** m_parameters (PEveProceduralMethodThresholdParameterVector) [READ, PERSIST] */
@@ -77,6 +78,7 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * Carbon EveProceduralMethodThresholds::Initialize (cpp:20-24).
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -90,6 +92,7 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * change reselects.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(value = null)
@@ -107,6 +110,7 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * non-loading change to the parameter list re-sorts.
    *
    * @implemented
+   * @carbon
    */
 
   OnListModified(event, _key, _key2, _value, list)
@@ -124,6 +128,7 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * index untouched when the seed exceeds every threshold.
    *
    * @implemented
+   * @carbon
    */
 
   SelectParameter()
@@ -151,6 +156,7 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * observable order for distinct thresholds).
    *
    * @implemented
+   * @carbon
    */
 
   SortParameters()
@@ -169,6 +175,7 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * (cpp:84-87).
    *
    * @implemented
+   * @carbon
    */
 
   IsSelectedChildModified()
@@ -183,6 +190,7 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * path.
    *
    * @implemented
+   * @carbon
    */
 
   GetSelectedChild()
@@ -213,6 +221,7 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * the flags on the way.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext, _params)
@@ -237,6 +246,7 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * Carbon returns the owned volume vector by reference (cpp:129-132).
    *
    * @implemented
+   * @carbon
    */
 
   GetDebugVolumes()
@@ -250,6 +260,7 @@ export class EveProceduralMethodThresholds extends IEveProceduralSelectionMethod
    * value reselects.
    *
    * @implemented
+   * @carbon
    */
 
   SetProceduralMethodVariable(name, value)

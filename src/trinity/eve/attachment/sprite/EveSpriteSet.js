@@ -92,6 +92,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
   @type.boolean
   display = true;
 
+  /** @carbon */
   @type.object.embed.array("EveSpriteLight")
   lights = [];
 
@@ -105,6 +106,8 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
 
   /** Carbon m_activationStrength (ctor default 0, EveSpriteSet.cpp:67 - NOT
    * 1: packed-set lights are BLACK until the owner's update calls
+   *
+   * @carbon
    * UpdateLights). */
   _activationStrength = 0;
 
@@ -117,6 +120,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
 
   _poolView = null;
 
+  /** @carbon */
   _spriteData = [];
 
   static _positionScratch = vec3.create();
@@ -128,6 +132,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * Rebuild.
    *
    * @implemented
+   * @carbon
    */
 
   Clear()
@@ -149,6 +154,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    *   gets only the parent transform. Binding 0 is a mesh bone binding and can
    *   be animated - the Bowhead (orecs2_t1) moves its MASTER binding through
    *   Normal2Warp - so ours applies bone 0 like any other.
+   * @carbon
    */
 
   UpdateLights(parentTransform, bones, boneCount, activationStrength, _boosterGain = 0)
@@ -181,6 +187,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @adapted
    * @param {EveSpriteSetItem} newItem
    * @returns {EveSpriteSetItem}
+   * @carbon
    */
 
   Add(newItem)
@@ -196,6 +203,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    *
    * @adapted
    * @returns {EveSpriteSetItem}
+   * @carbon
    */
   Add__Scale(pos, scale, color, warpColor)
   {
@@ -209,6 +217,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    *
    * @adapted
    * @returns {EveSpriteSetItem}
+   * @carbon
    */
   Add__Blink(pos, blinkRate, blinkPhase, minScale, maxScale, falloff, color, warpColor)
   {
@@ -236,6 +245,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * The live sprite item list, not a copy.
    *
    * @implemented
+   * @carbon
    */
 
   GetSprites()
@@ -247,6 +257,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * The authored set name, which SOF uses to match this set to its DNA entry.
    *
    * @implemented
+   * @carbon
    */
 
   GetName()
@@ -258,6 +269,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * Sets the authored set name, coercing null or undefined to an empty string.
    *
    * @implemented
+   * @carbon
    */
 
   SetName(name)
@@ -269,6 +281,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * The effect that draws the sprites.
    *
    * @implemented
+   * @carbon
    */
 
   GetEffect()
@@ -280,6 +293,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * Sets the effect that draws the sprites.
    *
    * @implemented
+   * @carbon
    */
 
   SetEffect(effect)
@@ -292,6 +306,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * GetAabb consults the caller's bone list at all.
    *
    * @implemented
+   * @carbon
    */
 
   SetSkinned(skinned)
@@ -368,6 +383,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * flow (cpp:430-438), whose singleton reach is not ported yet here.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -398,6 +414,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @param {number} _boosterGain Accepted for signature parity (cpp:174).
    * @param {Float32Array} [bones] Flat Float4x3 list, stride 12.
    * @param {number} [boneCount] Bones available.
+   * @carbon
    */
 
   AddToQuadRenderer(quadRenderer, parentTransform, activation, _boosterGain = 0, bones = null, boneCount = 0)
@@ -447,6 +464,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * serves either path each frame, and whichever runs repacks it.
    *
    * @implemented
+   * @carbon
    */
 
   AddBoosterGlowToQuadRenderer(quadRenderer, world, boosterGain, warpIntensity)
@@ -508,6 +526,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * bone list forwarded only when the set is skinned.
    *
    * @implemented
+   * @carbon
    */
 
   GetAabb(out, bones = null, boneCount = 0)
@@ -528,6 +547,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * time, not here.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, parentTransform, bones = null, boneCount = 0)
@@ -547,6 +567,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * test.
    *
    * @adapted
+   * @carbon
    */
 
   Initialize()
@@ -560,6 +581,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * it to the set.
    *
    * @adapted
+   * @carbon
    */
 
   AddLightFromSOF(light)
@@ -572,6 +594,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * lights are authored.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -593,6 +616,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * recorded).
    *
    * @adapted Profile-index packing is by-reference per lightConversion.js.
+   * @carbon
    */
 
   GetLights(lightManager)
@@ -623,6 +647,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -650,6 +675,7 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
    * @param {mat4} parentTransform
    * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
    * @param {number} boneCount
+   * @carbon
    */
 
   RenderDebugInfo(renderer, parentTransform, bones, boneCount)
@@ -768,7 +794,11 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
 
   static _debugMissingBoneZFailColor = vec4.fromValues(0.9, 0.2, 0.2, 0.1);
 
-  /** Carbon EveSpriteSet::SpriteData (public, EveSpriteSet.h:70-74). */
+  /**
+   * Carbon EveSpriteSet::SpriteData (public, EveSpriteSet.h:70-74).
+   *
+   * @carbon
+   */
   static SpriteData = EveSpriteSetSpriteData;
 }
 

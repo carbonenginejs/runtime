@@ -9,8 +9,11 @@ import { CjsSchema, type, meta } from "#schema";
  */
 export class ResourceGroupRemoveResourcesParams
 {
+    /** @carbon */
     resourcesToRemove = null;
+    /** @carbon */
     errorIfResourceNotFound = true;
+    /** @carbon */
     callbackSettings = new CallbackSettings();
 }
 

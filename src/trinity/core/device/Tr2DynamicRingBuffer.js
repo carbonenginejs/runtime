@@ -43,38 +43,68 @@ export class Tr2DynamicRingBuffer
    * uploads for them (CjsWebgpuDevice's `bufferWholeUploadBytes`). A running
    * total; a reader takes per-frame deltas.
    *
-   * @cjs Carbon declares no counter for ring writes.
+   * Carbon declares no counter for ring writes.
    */
   static bytesWritten = 0;
 
-  /** _bufferSize - bytes. */
+  /**
+   * _bufferSize - bytes.
+   *
+   * @carbon
+   */
   @type.uint32
   _bufferSize = 0;
 
-  /** _regions - `{ offset, length, fence }`, oldest first. */
+  /**
+   * _regions - `{ offset, length, fence }`, oldest first.
+   *
+   * @carbon
+   */
   _regions = [];
 
-  /** _sizeIncrement */
+  /**
+   * _sizeIncrement
+   *
+   * @carbon
+   */
   @type.uint32
   _sizeIncrement = 0;
 
-  /** _lastPutSucceeded */
+  /**
+   * _lastPutSucceeded
+   *
+   * @carbon
+   */
   @type.boolean
   _lastPutSucceeded = false;
 
-  /** _availableFences */
+  /**
+   * _availableFences
+   *
+   * @carbon
+   */
   _availableFences = [];
 
-  /** _buffer */
+  /**
+   * _buffer
+   *
+   * @carbon
+   */
   _buffer = null;
 
-  /** _name */
+  /**
+   * _name
+   *
+   * @carbon
+   */
   @type.string
   _name = "";
 
   /**
    * Ends this object, once: its C++ destruction, level by level.
-   * @cjs Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
+   *
+   * Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
+   *
    * @param {*} [options] Handed to an OnDestruct, where a class below this one has one.
    * @returns {boolean} True if it ran; false on a second call.
    */
@@ -102,6 +132,7 @@ export class Tr2DynamicRingBuffer
    * @param {number} alignment Alignment of the returned offset.
    * @param {object} renderContext The recording context.
    * @returns {{result: number, offset: number}} The result and the data's offset.
+   * @carbon
    */
   PutData(data, size, alignment, renderContext)
   {
@@ -146,6 +177,7 @@ export class Tr2DynamicRingBuffer
    *
    * @implemented
    * @param {object} renderContext The recording context.
+   * @carbon
    */
   DoneUsingData(renderContext)
   {
@@ -164,6 +196,7 @@ export class Tr2DynamicRingBuffer
    * Carbon IsRegionUsedByGpu (cpp:151-160).
    *
    * @implemented
+   * @carbon
    */
   IsRegionUsedByGpu(region, renderContext)
   {
@@ -178,6 +211,7 @@ export class Tr2DynamicRingBuffer
    * Carbon TrimUnusedRegions (cpp:168-180): drops leading regions the GPU is done with.
    *
    * @implemented
+   * @carbon
    */
   TrimUnusedRegions(renderContext)
   {
@@ -194,6 +228,7 @@ export class Tr2DynamicRingBuffer
    * @adapted
    * @param {number} minSize Bytes needed.
    * @returns {number|null} The region's offset, or null when none fits.
+   * @carbon
    */
   GetUnusedRegion(minSize)
   {
@@ -219,6 +254,7 @@ export class Tr2DynamicRingBuffer
    * Carbon ReleaseResources (cpp:228-238).
    *
    * @implemented
+   * @carbon
    */
   ReleaseResources(_storage)
   {
@@ -244,6 +280,7 @@ export class Tr2DynamicRingBuffer
    * Carbon OnPrepareResources (cpp:246-253).
    *
    * @implemented
+   * @carbon
    */
   _OnPrepareResources()
   {
@@ -258,6 +295,7 @@ export class Tr2DynamicRingBuffer
    * fence whose Create failed is still returned; it answers as invalid.
    *
    * @implemented
+   * @carbon
    */
   AllocateFence()
   {
@@ -272,6 +310,7 @@ export class Tr2DynamicRingBuffer
    * Carbon DeallocateFence (cpp:284-290).
    *
    * @implemented
+   * @carbon
    */
   DeallocateFence(fence)
   {
@@ -284,6 +323,7 @@ export class Tr2DynamicRingBuffer
    * @adapted
    * @param {number} begin First region to remove.
    * @param {number} end One past the last.
+   * @carbon
    */
   RemoveRegions(begin, end)
   {
@@ -296,6 +336,7 @@ export class Tr2DynamicRingBuffer
    * Carbon SetSizeIncrement (cpp:312-315).
    *
    * @implemented
+   * @carbon
    */
   SetSizeIncrement(sizeIncrement)
   {
@@ -306,6 +347,7 @@ export class Tr2DynamicRingBuffer
    * Carbon GetBufferSize (cpp:321-324).
    *
    * @implemented
+   * @carbon
    */
   GetBufferSize()
   {
@@ -316,6 +358,7 @@ export class Tr2DynamicRingBuffer
    * Carbon SetName (cpp:326-333).
    *
    * @implemented
+   * @carbon
    */
   SetName(name)
   {
@@ -327,6 +370,7 @@ export class Tr2DynamicRingBuffer
    * Carbon IsValid (cpp:342-345).
    *
    * @implemented
+   * @carbon
    */
   IsValid()
   {
@@ -337,6 +381,7 @@ export class Tr2DynamicRingBuffer
    * Carbon GetBuffer (cpp:353-356): the AL buffer, null before creation.
    *
    * @adapted Binding renews JS device residency; Carbon retains the owner until destruction.
+   * @carbon
    */
   GetBuffer()
   {
@@ -351,6 +396,7 @@ export class Tr2DynamicRingBuffer
    * @abstract
    * @param {number} _size Bytes.
    * @returns {number} An `ALResult`.
+   * @carbon
    */
   @meta.abstract
   CreateBuffer(_size)
@@ -366,6 +412,7 @@ export class Tr2DynamicRingBuffer
    *   copy through `queue.writeBuffer`, and without the range it copied the
    *   whole ring on every put.
    * @returns {number} An `ALResult`.
+   * @carbon
    */
   UpdateBuffer(data, offset, size, renderContext)
   {

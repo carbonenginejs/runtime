@@ -67,8 +67,10 @@ export class ApproachGroup extends IRoot
   framesBetweenUpdates = 83;
 
   // Carbon m_frameCounter/m_lastPullForces runtime state.
+  /** @carbon */
   _frameCounter = 0;
 
+  /** @carbon */
   _lastPullForces = [];
 
   _returnForces = [];
@@ -77,6 +79,7 @@ export class ApproachGroup extends IRoot
    * Carbon ApproachGroup::GetProcessPriority (cpp:22-25).
    *
    * @implemented
+   * @carbon
    */
 
   GetProcessPriority()
@@ -98,6 +101,7 @@ export class ApproachGroup extends IRoot
    * @param {Object} _system - owning EveChildBehaviorSystem
    * @param {Array} dronesInSearchRadius - per-agent neighbour lists
    * @returns {Array} debug force pairs when group.collectForces is on
+   * @carbon
    */
 
   CalculateBehavior(agents, _scratchData, _deltaTime, group, _system, dronesInSearchRadius)
@@ -195,6 +199,7 @@ export class ApproachGroup extends IRoot
    * Carbon ApproachGroup::GetBehaviorSearchRadius (cpp:108-120).
    *
    * @implemented
+   * @carbon
    */
 
   GetBehaviorSearchRadius()
@@ -213,6 +218,7 @@ export class ApproachGroup extends IRoot
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -229,6 +235,7 @@ export class ApproachGroup extends IRoot
    * @param {ITr2DebugRenderer2} renderer
    * @param {Array} agents DroneAgent records.
    * @param {mat4} parentWorldLocation Places the agents in world space.
+   * @carbon
    */
 
   RenderDebugInfo(renderer, agents, parentWorldLocation)

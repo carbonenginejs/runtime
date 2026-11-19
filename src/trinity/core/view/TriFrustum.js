@@ -54,7 +54,11 @@ export function PlaneDotNormal(plane, v)
 @meta.define("TriFrustum")
 export class TriFrustum
 {
-  /** m_planes[PLANE_COUNT] - normalized world-space planes (a, b, c, d). */
+  /**
+   * m_planes[PLANE_COUNT] - normalized world-space planes (a, b, c, d).
+   *
+   * @carbon
+   */
   @type.vec4.array(6)
   planes = [
     vec4.create(),
@@ -65,23 +69,43 @@ export class TriFrustum
     vec4.create()
   ];
 
-  /** m_projectionMatrix */
+  /**
+   * m_projectionMatrix
+   *
+   * @carbon
+   */
   @type.mat4
   projectionMatrix = mat4.create();
 
-  /** m_viewPos - camera world position supplied to DeriveFrustum. */
+  /**
+   * m_viewPos - camera world position supplied to DeriveFrustum.
+   *
+   * @carbon
+   */
   @type.vec3
   viewPos = vec3.create();
 
-  /** m_viewDir - third column of the view matrix (view->_13/_23/_33). */
+  /**
+   * m_viewDir - third column of the view matrix (view->_13/_23/_33).
+   *
+   * @carbon
+   */
   @type.vec3
   viewDir = vec3.create();
 
-  /** m_halfWidthProjection = projection._11 * viewport.width * 0.5 */
+  /**
+   * m_halfWidthProjection = projection._11 * viewport.width * 0.5
+   *
+   * @carbon
+   */
   @type.float32
   halfWidthProjection = 0;
 
-  /** m_zNear */
+  /**
+   * m_zNear
+   *
+   * @carbon
+   */
   @type.float32
   zNear = 0;
 
@@ -89,7 +113,11 @@ export class TriFrustum
   @type.float32
   zFar = 0;
 
-  /** m_aspectRatio */
+  /**
+   * m_aspectRatio
+   *
+   * @carbon
+   */
   @type.float32
   aspectRatio = 1;
 
@@ -132,6 +160,7 @@ export class TriFrustum
    * @param {Float32Array} viewPos - camera world position
    * @param {Float32Array} projection
    * @param {Object} viewport - TriViewport duck ({ width })
+   * @carbon
    */
   DeriveFrustum(view, viewPos, projection, viewport)
   {
@@ -152,6 +181,7 @@ export class TriFrustum
    *
    * @implemented
    * @param {Float32Array} proj - composed view*projection (or projection alone)
+   * @carbon
    */
   ExtractFrustum(proj)
   {
@@ -190,6 +220,7 @@ export class TriFrustum
    * @param {Float32Array} sphere - packed (x, y, z, radius)
    * @param {Boolean} [cullBackPlane]
    * @returns {Boolean}
+   * @carbon
    */
   IsSphereVisible(sphere, cullBackPlane = false)
   {
@@ -208,6 +239,7 @@ export class TriFrustum
    * @param {Number} radius
    * @param {Boolean} [cullBackPlane]
    * @returns {Boolean}
+   * @carbon
    */
   IsSphereVisible__CenterRadius(center, radius, cullBackPlane = false)
   {
@@ -236,6 +268,7 @@ export class TriFrustum
    * @adapted
    * @param {Object|Float32Array} sphere - { center, radius } or packed vec4
    * @returns {Number} TriFrustumTestResult
+   * @carbon
    */
   SphereTest(sphere)
   {
@@ -266,6 +299,7 @@ export class TriFrustum
    * @implemented
    * @param {Float32Array} point
    * @returns {Boolean}
+   * @carbon
    */
   IsPointVisible(point)
   {
@@ -279,6 +313,7 @@ export class TriFrustum
    * @implemented
    * @param {Float32Array} aabb - box3
    * @returns {Boolean}
+   * @carbon
    */
   IsBoxVisible(aabb)
   {
@@ -298,6 +333,7 @@ export class TriFrustum
    * @param {Float32Array} min - boundsMin
    * @param {Float32Array} max - boundsMax
    * @returns {Boolean}
+   * @carbon
    */
   IsBoxVisible__BoundsMinMax(min, max)
   {
@@ -324,6 +360,7 @@ export class TriFrustum
    * @implemented
    * @param {Float32Array} sphere
    * @returns {Number}
+   * @carbon
    */
   GetPixelSizeAccross(sphere)
   {
@@ -337,6 +374,7 @@ export class TriFrustum
    * @implemented
    * @param {{ center: Float32Array, radius: Number }} sphere
    * @returns {Number}
+   * @carbon
    */
   GetPixelSizeAccross__Sphere(sphere)
   {
@@ -351,6 +389,7 @@ export class TriFrustum
    * @implemented
    * @param {Float32Array} box - box3
    * @returns {Number}
+   * @carbon
    */
   GetPixelSizeAccross__AxisAlignedBox(box)
   {
@@ -366,6 +405,7 @@ export class TriFrustum
    * @implemented
    * @param {Float32Array} sphere
    * @returns {Number}
+   * @carbon
    */
   GetPixelSizeAccrossEst(sphere)
   {
@@ -380,6 +420,7 @@ export class TriFrustum
    * @param {Float32Array} center
    * @param {Number} radius
    * @returns {Number}
+   * @carbon
    */
   GetPixelSizeAccross__CenterRadius(center, radius)
   {
@@ -416,6 +457,7 @@ export class TriFrustum
    * @param {Float32Array} center
    * @param {Number} radius
    * @returns {Number}
+   * @carbon
    */
   GetPixelSizeAccrossEst__CenterRadius(center, radius)
   {
@@ -451,6 +493,7 @@ export class TriFrustum
    * @param {Float32Array} viewPos
    * @param {Float32Array} projection
    * @param {Object} viewport
+   * @carbon
    */
   _CacheTransformationData(view, viewPos, projection, viewport)
   {

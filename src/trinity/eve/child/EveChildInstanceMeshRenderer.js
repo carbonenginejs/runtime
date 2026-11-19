@@ -130,16 +130,32 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
   @type.vec3
   staticOffsetScale = vec3.fromValues(1, 1, 1);
 
-  /** Carbon m_lastEntityCount; protected-style for EveSmartLightMesh. */
+  /**
+   * Carbon m_lastEntityCount; protected-style for EveSmartLightMesh.
+   *
+   * @carbon
+   */
   _lastEntityCount = 0;
 
-  /** Carbon m_refreshStaticGeometry. */
+  /**
+   * Carbon m_refreshStaticGeometry.
+   *
+   * @carbon
+   */
   _refreshStaticGeometry = false;
 
-  /** Carbon m_totalObjectCount. */
+  /**
+   * Carbon m_totalObjectCount.
+   *
+   * @carbon
+   */
   _totalObjectCount = 0;
 
-  /** Carbon m_boundingSphere, kept in distribution-local space. */
+  /**
+   * Carbon m_boundingSphere, kept in distribution-local space.
+   *
+   * @carbon
+   */
   _boundingSphere = vec4.create();
 
   /** Subclass visibility state used by Carbon's synchronous upload gate. */
@@ -156,6 +172,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    * Distribution-local bound, valid whenever mesh and distribution exist.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(out, _query = 0)
@@ -173,6 +190,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    *
    * @adapted Carbon reads the active renderer frustum through EveUpdateContext; the CPU
    *   sphere and threshold policy are unchanged.
+   * @carbon
    */
 
   @be.contextual(["camera"])
@@ -196,6 +214,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    *
    * @adapted The float& sizeInShadow output is an optional one-element array; all culling
    *   and >5-pixel policy are ported.
+   * @carbon
    */
   IsCastingShadow__ShadowFrustum(cameraFrustum, shadowFrustum, renderReason, sizeInShadowOut = null)
   {
@@ -252,6 +271,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    * Two-stage cull: the distribution sphere first, then EveChildMesh.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, parentTransform, parentLod)
@@ -273,6 +293,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    *
    * @adapted Tr2RuntimeInstanceData replaces Carbon's GPU-backed Tr2DirectInstanceData;
    *   logical transform production and refresh policy remain Trinity-owned.
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, params)
@@ -327,6 +348,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    * Async mesh update followed by distribution lifetime work.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext, params)
@@ -343,6 +365,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    *
    * @adapted The engine realizes the bound Tr2RuntimeInstanceData; Trinity owns its
    *   canonical transform layout and bytes.
+   * @carbon
    */
 
   ConfigureInstanceData()
@@ -360,6 +383,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    * Number of live placements in the owned distribution.
    *
    * @implemented
+   * @carbon
    */
 
   GetNumberOfEntities()
@@ -385,6 +409,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    * @adapted Carbon packs Tr2DirectInstanceData and stores transposed auxiliary
    *   matrices; JS keeps auxiliary ray/filter transforms logical and delegates row
    *   packing to Tr2RuntimeInstanceData. The camera is the renderer's (cpp:243).
+   * @carbon
    */
 
   UpdateGeometryResource(placements, size)
@@ -517,6 +542,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    *
    * @adapted The bounding calculation is unchanged; JS reads the same mesh sphere through
    *   TriGeometryRes's maintained geometry facade.
+   * @carbon
    */
 
   UpdateBoundingSphere(placements, distribution)
@@ -571,6 +597,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
    *
    * @adapted Tr2RuntimeInstanceData owns the canonical CPU transform packing while engines
    *   own physical instance-buffer realization.
+   * @carbon
    */
 
   UpdateInstanceData(instances)
@@ -666,6 +693,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
     return out;
   }
 
+  /** @carbon */
   static RotationalConstraints = RotationalConstraints;
 }
 

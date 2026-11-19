@@ -15,6 +15,7 @@ export class IEveDistributionPlacementGenerators extends IRoot
    * Writes the generator's initial placement records.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetInitialPlacements(_out)
@@ -25,6 +26,7 @@ export class IEveDistributionPlacementGenerators extends IRoot
    * Reports whether this generator requests placement regeneration.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   IsRequestingRegeneration()
@@ -35,6 +37,7 @@ export class IEveDistributionPlacementGenerators extends IRoot
    * Runs the optional synchronous placement-generator update hook.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateSyncronous(_updateContext)

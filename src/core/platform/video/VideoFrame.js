@@ -18,17 +18,31 @@ import { meta } from "#schema";
  */
 export class VideoFrame
 {
+  /** @carbon */
   width = 0;
 
+  /** @carbon */
   height = 0;
 
-  /** Presentation time, in the media clock's units. */
+  /**
+   * Presentation time, in the media clock's units.
+   *
+   * @carbon
+   */
   timeStamp = 0;
 
-  /** `uint8_t* bgra`: width * height * 4 bytes. */
+  /**
+   * `uint8_t* bgra`: width * height * 4 bytes.
+   *
+   * @carbon
+   */
   bgra = null;
 
-  /** `VideoFrame::Color averageColor` - what the player passes to SetAverageColor. */
+  /**
+   * `VideoFrame::Color averageColor` - what the player passes to SetAverageColor.
+   *
+   * @carbon
+   */
   averageColor = { red: 0, green: 0, blue: 0, alpha: 0 };
 
   /**

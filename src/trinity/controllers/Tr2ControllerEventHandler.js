@@ -54,7 +54,11 @@ export class Tr2ControllerEventHandler extends IListNotify
   @type.list("ITr2ControllerAction")
   actions = new BlueList(ITr2ControllerAction, { className: null, listOps: 0 });
 
-  /** Retained controller; native Unlink deliberately leaves this pointer intact. */
+  /**
+   * Retained controller; native Unlink deliberately leaves this pointer intact.
+   *
+   * @carbon
+   */
   _controller = null;
 
   /** Subscribes to the owned action vector (native constructor, cpp:8-12). */
@@ -78,6 +82,7 @@ export class Tr2ControllerEventHandler extends IListNotify
    * @param {object|null} [value=null] Inserted or removed action.
    * @param {BlueList} [list=this.actions] List that emitted the notification.
    * @returns {void}
+   * @carbon
    */
 
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = this.actions)
@@ -110,6 +115,7 @@ export class Tr2ControllerEventHandler extends IListNotify
    * @implemented
    * @param {ITr2ActionController} controller Controller used to resolve bindings.
    * @returns {void}
+   * @carbon
    */
 
   Link(controller)
@@ -131,6 +137,7 @@ export class Tr2ControllerEventHandler extends IListNotify
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   Unlink()
@@ -150,6 +157,7 @@ export class Tr2ControllerEventHandler extends IListNotify
    *
    * @implemented
    * @returns {string} Name compared with incoming controller event names.
+   * @carbon
    */
 
   GetName()
@@ -167,6 +175,7 @@ export class Tr2ControllerEventHandler extends IListNotify
    * @implemented
    * @param {ITr2ActionController} controller Controller passed to Start and Stop.
    * @returns {void}
+   * @carbon
    */
 
   Execute(controller)

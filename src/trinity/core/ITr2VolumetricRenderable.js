@@ -34,6 +34,7 @@ export class ITr2VolumetricRenderable extends IRoot
    * @abstract
    * @param {TriFrustum} _frustum The view frustum.
    * @returns {number} The sort value.
+   * @carbon
    */
   @be.abstract
   GetSortValue__Frustum(_frustum)
@@ -47,6 +48,7 @@ export class ITr2VolumetricRenderable extends IRoot
    * @abstract
    * @param {TriFrustum} _frustum The view frustum.
    * @param {ITriRenderBatchAccumulator} _batches Receives the batches.
+   * @carbon
    */
   @be.abstract
   GetVolumetricBatches(_frustum, _batches)
@@ -60,6 +62,7 @@ export class ITr2VolumetricRenderable extends IRoot
    * @abstract
    * @param {Tr2RenderContext} _renderContext The render context.
    * @returns {boolean} Whether the lightmap is up to date.
+   * @carbon
    */
   @be.abstract
   UpdateVolumetricLightmap(_renderContext)
@@ -72,6 +75,7 @@ export class ITr2VolumetricRenderable extends IRoot
    *
    * @abstract
    * @param {object} _sceneInformation A SceneInformation record (h:26-36).
+   * @carbon
    */
   @be.abstract
   SetSceneInformation(_sceneInformation)
@@ -84,6 +88,7 @@ export class ITr2VolumetricRenderable extends IRoot
    *
    * @abstract
    * @param {ITriRenderBatchAccumulator} _batches Receives the batches.
+   * @carbon
    */
   @be.abstract
   GetVolumetricShadowBatches(_batches)
@@ -97,6 +102,7 @@ export class ITr2VolumetricRenderable extends IRoot
    * @abstract
    * @param {object} _shadowInfo The ShadowInfo record (h:38-43) to fill.
    * @param {vec3} _sunDir The sun direction.
+   * @carbon
    */
   @be.abstract
   GetVolumetricShadowInfo(_shadowInfo, _sunDir)
@@ -110,6 +116,7 @@ export class ITr2VolumetricRenderable extends IRoot
    * @abstract
    * @param {Tr2RenderContext} _renderContext The render context.
    * @returns {boolean} Whether the shadow map is ready.
+   * @carbon
    */
   @be.abstract
   PrepareCloudShadowMap(_renderContext)
@@ -120,6 +127,7 @@ export class ITr2VolumetricRenderable extends IRoot
    * Carbon's pure virtual `void SetCloudShadowMapHandle()` (h:52).
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   SetCloudShadowMapHandle()

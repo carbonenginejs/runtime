@@ -3,11 +3,6 @@ import { assertNonNegativeNumber } from "#utils/validation";
 /**
  * Tracks which owners listen to which resources, and dispatches their cached-data callbacks.
  *
- * @cjs JavaScript has no deterministic destructor or last-reference notification.
- *   One helper belongs to each BlueResMan; the helper reads activity time and
- *   link expiry from its owning manager. It owns links, not resource loading or
- *   eviction. Explicit owner teardown still unregisters immediately.
- *
  *   A link is an owner and a resource, as Carbon's AddNotifyTarget takes only the
  *   owner. Where the owner holds the resource is its own business: expiry calls
  *   RemoveCachedData and trusts the owner to clear its slots and derived data.
@@ -24,6 +19,8 @@ import { assertNonNegativeNumber } from "#utils/validation";
  * lifetime. BlueResMan.h and IBlueResMan.h have no owner/resource link registry.
  * Native notification methods stay on BlueAsyncRes; this is the browser tracking
  * mechanism exposed as resMan.notify, not another native type.
+ *
+ * JavaScript has no deterministic destructor or last-reference notification. One helper belongs to each BlueResMan; the helper reads activity time and link expiry from its owning manager. It owns links, not resource loading or eviction. Explicit owner teardown still unregisters immediately.
  */
 export class CjsBlueResManNotify
 {
@@ -31,13 +28,13 @@ export class CjsBlueResManNotify
   /** Owning manager supplies the activity clock and link expiry. */
   _resMan = null;
 
-  /** @cjs Persistent owner/resource links, compacted during Update. */
+  /** Persistent owner/resource links, compacted during Update. */
   _targets = [];
 
-  /** @cjs Owner, then resource, to its one link, for allocation-free per-use renewal. */
+  /** Owner, then resource, to its one link, for allocation-free per-use renewal. */
   _targetsByOwner = new Map();
 
-  /** @cjs Resource index, so dispatch and Clear(resource) never scan every link. */
+  /** Resource index, so dispatch and Clear(resource) never scan every link. */
   _targetsByResource = new Map();
 
   /**
@@ -120,7 +117,9 @@ export class CjsBlueResManNotify
 
   /**
    * Renews an owner's link to a resource without allocating.
-   * @cjs Per-target activity replaces native destructor certainty.
+   *
+   * Per-target activity replaces native destructor certainty.
+   *
    * @implemented
    * @param {object} owner Resource user.
    * @param {BlueAsyncRes} resource Resource being used.
@@ -140,7 +139,9 @@ export class CjsBlueResManNotify
 
   /**
    * Returns a detached diagnostic snapshot of links for an owner.
-   * @cjs Debugging manager-owned retention without exposing mutable link records.
+   *
+   * Debugging manager-owned retention without exposing mutable link records.
+   *
    * @implemented
    * @param {object} owner Owner to inspect.
    * @returns {object[]} Its active resource links.
@@ -153,7 +154,9 @@ export class CjsBlueResManNotify
 
   /**
    * Returns a detached diagnostic snapshot of links for a resource.
-   * @cjs Debugging manager-owned retention without exposing mutable link records.
+   *
+   * Debugging manager-owned retention without exposing mutable link records.
+   *
    * @implemented
    * @param {BlueAsyncRes} resource Resource to inspect.
    * @returns {object[]} Its active owner links.
@@ -166,7 +169,9 @@ export class CjsBlueResManNotify
 
   /**
    * Removes an indexed link before callbacks can re-enter its owner's setter.
-   * @cjs A removed record releases its strong references before array compaction.
+   *
+   * A removed record releases its strong references before array compaction.
+   *
    * @implemented
    * @param {object} entry Active link.
    * @returns {void}
@@ -199,11 +204,9 @@ export class CjsBlueResManNotify
 
   /**
    * Releases an expired link and has its owner let go of the resource.
-   * @cjs Carbon never expires a resource, so it has no RemoveCachedData. Revisit
-   *   aliveness checks once Destruct exists. Explicit Destruct must remove links;
-   *   expiry only bounds retention for owners that never clean up. The owner
-   *   clears its own slots and derived data. Registered owner contracts are
-   *   verified by remove-cached-data-contract.test.js, not rechecked here.
+   *
+   * Carbon never expires a resource, so it has no RemoveCachedData. Revisit aliveness checks once Destruct exists. Explicit Destruct must remove links; expiry only bounds retention for owners that never clean up. The owner clears its own slots and derived data. Registered owner contracts are verified by remove-cached-data-contract.test.js, not rechecked here.
+   *
    * @implemented
    * @param {object} entry Link to expire.
    * @returns {void}
@@ -219,7 +222,9 @@ export class CjsBlueResManNotify
 
   /**
    * Expires unrenewed owner links independently of whether their resource is busy.
-   * @cjs JavaScript has no reliable native last-reference/destructor signal.
+   *
+   * JavaScript has no reliable native last-reference/destructor signal.
+   *
    * @implemented
    * @param {number|null} [now=null] Explicit sweep timestamp, otherwise the manager activity clock.
    * @returns {void}
@@ -281,8 +286,9 @@ export class CjsBlueResManNotify
 
   /**
    * Dispatches a stable notification walk, once per owner of the resource.
-   * @cjs Revisit aliveness checks once Destruct exists. Until explicit teardown
-   *   removes a dead owner's links, the manager retains it until the link expires.
+   *
+   * Revisit aliveness checks once Destruct exists. Until explicit teardown removes a dead owner's links, the manager retains it until the link expires.
+   *
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose state changed.
    * @param {boolean} prepared True for rebuild, false for release.
@@ -347,7 +353,6 @@ export class CjsBlueResManNotify
   /**
    * The one clock for link times: the manager's per-tick time, or a direct read
    * before its first tick.
-   * @cjs
    * @implemented
    * @returns {number} Current activity time in milliseconds.
    */

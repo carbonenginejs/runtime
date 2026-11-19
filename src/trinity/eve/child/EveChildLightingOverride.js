@@ -49,6 +49,7 @@ const DEBUG_TRANSFORM = mat4.create();
 export class EveChildLightingOverride extends EveChildTransform
 {
   _overrideIntensity = 0;
+  /** @carbon */
   _boundingSphere = { center: vec3.create(), radius: 0, initialized: false };
 
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObject/Children/EveChildLightingOverride_Blue.cpp:23); chooser Tr2PostProcessPriorityChooser (trinity/trinity/PostProcess/Tr2PostProcessAttributes_Blue.cpp:9). */
@@ -82,6 +83,7 @@ export class EveChildLightingOverride extends EveChildTransform
    * unconditional EveLightingOverride leaf self-registration.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -101,6 +103,7 @@ export class EveChildLightingOverride extends EveChildTransform
    * anyway.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -114,6 +117,7 @@ export class EveChildLightingOverride extends EveChildTransform
    * colour/intensity plus background and reflection intensities to blend toward.
    *
    * @implemented
+   * @carbon
    */
 
   GetOverrides()
@@ -157,6 +161,7 @@ export class EveChildLightingOverride extends EveChildTransform
    * @adapted
    * @param {Float32Array} out - caller-owned; receives (x, y, z, radius)
    * @returns {Boolean} always true
+   * @carbon
    */
 
   GetBoundingSphere(out)
@@ -183,6 +188,7 @@ export class EveChildLightingOverride extends EveChildTransform
    * outside leaves the strength at zero.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext, params = {})
@@ -216,6 +222,7 @@ export class EveChildLightingOverride extends EveChildTransform
    * Copies the child's world transform, as rebuilt by the last async update.
    * @param {Float32Array} out - caller-owned
    * @returns {Float32Array} out
+   * @carbon
    */
 
   GetLocalToWorldTransform(out)
@@ -226,6 +233,8 @@ export class EveChildLightingOverride extends EveChildTransform
   /**
    * Applies the authored scale/rotation/translation through the shared child
    * transform setup.
+   *
+   * @carbon
    */
 
   Setup(scale, rotation, translation, lowestLodVisible)
@@ -236,6 +245,8 @@ export class EveChildLightingOverride extends EveChildTransform
   /**
    * Returns true unconditionally - a lighting override reports itself as always
    * on.
+   *
+   * @carbon
    */
 
   IsAlwaysOn()
@@ -246,6 +257,8 @@ export class EveChildLightingOverride extends EveChildTransform
   /**
    * Builds the initial bounding sphere from the authored volumes so the first
    * frame can already reject an outside camera.
+   *
+   * @carbon
    */
 
   Initialize()
@@ -259,6 +272,7 @@ export class EveChildLightingOverride extends EveChildTransform
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -274,6 +288,7 @@ export class EveChildLightingOverride extends EveChildTransform
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
 
   RenderDebugInfo(renderer)
@@ -333,6 +348,8 @@ export class EveChildLightingOverride extends EveChildTransform
    * Recomputes the cached bounding sphere as the union of the child volumes'
    * spheres, skipping volumes with a missing centre or a non-finite/negative
    * radius, and records whether any volume contributed.
+   *
+   * @carbon
    */
 
   _RebuildBoundingSphere()

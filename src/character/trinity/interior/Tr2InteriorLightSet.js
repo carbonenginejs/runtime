@@ -13,12 +13,14 @@ import { Tr2InteriorLightSource } from "./Tr2InteriorLightSource.js";
 export class Tr2InteriorLightSet
 {
 
+  /** @carbon */
   _lightInstances = [];
 
   /**
    * Adds one native light identity to the transient active-light set.
    *
    * @implemented
+   * @carbon
    */
   AddLight(lightSource, _viewPosition)
   {
@@ -33,6 +35,7 @@ export class Tr2InteriorLightSet
    * Clears every transient light instance.
    *
    * @implemented
+   * @carbon
    */
   Clear()
   {
@@ -43,6 +46,7 @@ export class Tr2InteriorLightSet
    * Returns the source-backed active-light count.
    *
    * @implemented
+   * @carbon
    */
   GetNumOfActiveLights()
   {
@@ -56,6 +60,7 @@ export class Tr2InteriorLightSet
    *   stack struct copied afterwards. Cached records retain native field order.
    *   Native lightCount is the full list size even when only ten records fit.
    *   The first four viewProjection matrices are already packed: copy raw.
+   * @carbon
    */
   PopulateLightData(perObjectPSData)
   {

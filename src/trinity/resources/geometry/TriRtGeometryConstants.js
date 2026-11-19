@@ -10,64 +10,144 @@ import { CjsSchema, type, meta } from "#schema";
 export class TriRtGeometryConstants
 {
 
-  /** indexBufferId (uint32_t). Carbon leaves it unset (TriGeometryRes.h:57). */
+  /**
+   * indexBufferId (uint32_t). Carbon leaves it unset (TriGeometryRes.h:57).
+   *
+   * @carbon
+   */
   indexBufferId = 0;
 
-  /** indexBufferStride (uint32_t). Carbon leaves it unset (TriGeometryRes.h:58). */
+  /**
+   * indexBufferStride (uint32_t). Carbon leaves it unset (TriGeometryRes.h:58).
+   *
+   * @carbon
+   */
   indexBufferStride = 0;
 
-  /** indexOffset (uint32_t). Carbon leaves it unset (TriGeometryRes.h:60). */
+  /**
+   * indexOffset (uint32_t). Carbon leaves it unset (TriGeometryRes.h:60).
+   *
+   * @carbon
+   */
   indexOffset = 0;
 
-  /** vertexBufferId (uint32_t). Carbon leaves it unset (TriGeometryRes.h:62). */
+  /**
+   * vertexBufferId (uint32_t). Carbon leaves it unset (TriGeometryRes.h:62).
+   *
+   * @carbon
+   */
   vertexBufferId = 0;
 
-  /** vertexBufferStride (uint32_t). Carbon leaves it unset (TriGeometryRes.h:63). */
+  /**
+   * vertexBufferStride (uint32_t). Carbon leaves it unset (TriGeometryRes.h:63).
+   *
+   * @carbon
+   */
   vertexBufferStride = 0;
 
-  /** positionOffset (uint32_t). Carbon leaves it unset (TriGeometryRes.h:65). */
+  /**
+   * positionOffset (uint32_t). Carbon leaves it unset (TriGeometryRes.h:65).
+   *
+   * @carbon
+   */
   positionOffset = 0;
 
-  /** positionType (uint32_t). Carbon leaves it unset (TriGeometryRes.h:66). */
+  /**
+   * positionType (uint32_t). Carbon leaves it unset (TriGeometryRes.h:66).
+   *
+   * @carbon
+   */
   positionType = 0;
 
-  /** normalOffset (uint32_t). Carbon leaves it unset (TriGeometryRes.h:68). */
+  /**
+   * normalOffset (uint32_t). Carbon leaves it unset (TriGeometryRes.h:68).
+   *
+   * @carbon
+   */
   normalOffset = 0;
 
-  /** normalType (uint32_t). Carbon leaves it unset (TriGeometryRes.h:69). */
+  /**
+   * normalType (uint32_t). Carbon leaves it unset (TriGeometryRes.h:69).
+   *
+   * @carbon
+   */
   normalType = 0;
 
-  /** tangentOffset (uint32_t). Carbon leaves it unset (TriGeometryRes.h:71). */
+  /**
+   * tangentOffset (uint32_t). Carbon leaves it unset (TriGeometryRes.h:71).
+   *
+   * @carbon
+   */
   tangentOffset = 0;
 
-  /** tangentType (uint32_t). Carbon leaves it unset (TriGeometryRes.h:72). */
+  /**
+   * tangentType (uint32_t). Carbon leaves it unset (TriGeometryRes.h:72).
+   *
+   * @carbon
+   */
   tangentType = 0;
 
-  /** bitangentOffset (uint32_t). Carbon leaves it unset (TriGeometryRes.h:74). */
+  /**
+   * bitangentOffset (uint32_t). Carbon leaves it unset (TriGeometryRes.h:74).
+   *
+   * @carbon
+   */
   bitangentOffset = 0;
 
-  /** bitangentType (uint32_t). Carbon leaves it unset (TriGeometryRes.h:75). */
+  /**
+   * bitangentType (uint32_t). Carbon leaves it unset (TriGeometryRes.h:75).
+   *
+   * @carbon
+   */
   bitangentType = 0;
 
-  /** texCoord0Offset (uint32_t). Carbon leaves it unset (TriGeometryRes.h:77). */
+  /**
+   * texCoord0Offset (uint32_t). Carbon leaves it unset (TriGeometryRes.h:77).
+   *
+   * @carbon
+   */
   texCoord0Offset = 0;
 
-  /** texCoord0Type (uint32_t). Carbon leaves it unset (TriGeometryRes.h:78). */
+  /**
+   * texCoord0Type (uint32_t). Carbon leaves it unset (TriGeometryRes.h:78).
+   *
+   * @carbon
+   */
   texCoord0Type = 0;
 
-  /** texCoord1Offset (uint32_t). Carbon leaves it unset (TriGeometryRes.h:80). */
+  /**
+   * texCoord1Offset (uint32_t). Carbon leaves it unset (TriGeometryRes.h:80).
+   *
+   * @carbon
+   */
   texCoord1Offset = 0;
 
-  /** texCoord1Type (uint32_t). Carbon leaves it unset (TriGeometryRes.h:81). */
+  /**
+   * texCoord1Type (uint32_t). Carbon leaves it unset (TriGeometryRes.h:81).
+   *
+   * @carbon
+   */
   texCoord1Type = 0;
 
-  /** texCoord2Offset (uint32_t). Carbon leaves it unset (TriGeometryRes.h:83). */
+  /**
+   * texCoord2Offset (uint32_t). Carbon leaves it unset (TriGeometryRes.h:83).
+   *
+   * @carbon
+   */
   texCoord2Offset = 0;
 
-  /** texCoord2Type (uint32_t). Carbon leaves it unset (TriGeometryRes.h:84). */
+  /**
+   * texCoord2Type (uint32_t). Carbon leaves it unset (TriGeometryRes.h:84).
+   *
+   * @carbon
+   */
   texCoord2Type = 0;
 
-  /** padding (uint32_t). Carbon leaves it unset (TriGeometryRes.h:86). */
+  /**
+   * padding (uint32_t). Carbon leaves it unset (TriGeometryRes.h:86).
+   *
+   * @carbon
+   */
   padding = 0;
 
 }

@@ -117,7 +117,8 @@ export class CjsIncarnaEmulator
    * Attaches the emulator: the data manager its assemblies go into, and the resource manager that serves the areas'
    * textures (`dynamic:/incarna` is registered on it). Construction is inert; this is the attaching step.
    *
-   * @cjs Ours: the emulator has no Carbon counterpart.
+   * Ours: the emulator has no Carbon counterpart.
+   *
    * @param {object} dataMgr The EveSOFDataMgr whose factory builds the result.
    * @param {object} resourceManager The `BlueResMan` that serves the areas' textures.
    * @returns {CjsIncarnaEmulator} This emulator.

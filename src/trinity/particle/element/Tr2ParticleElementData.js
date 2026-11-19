@@ -12,20 +12,36 @@ import { blue } from "#blue";
 export class Tr2ParticleElementData
 {
 
-  /** m_dimension (unsigned). Carbon leaves it unset (Tr2ParticleElementDeclaration.h:74). */
+  /**
+   * m_dimension (unsigned). Carbon leaves it unset (Tr2ParticleElementDeclaration.h:74).
+   *
+   * @carbon
+   */
   @type.uint32
   dimension = 0;
 
-  /** m_usageIndex (unsigned). Carbon leaves it unset (Tr2ParticleElementDeclaration.h:76). */
+  /**
+   * m_usageIndex (unsigned). Carbon leaves it unset (Tr2ParticleElementDeclaration.h:76).
+   *
+   * @carbon
+   */
   @type.uint32
   usageIndex = 0;
 
-  /** m_bufferType (BufferType - enum BufferType). Carbon leaves it unset (Tr2ParticleElementDeclaration.h:78). */
+  /**
+   * m_bufferType (BufferType - enum BufferType). Carbon leaves it unset (Tr2ParticleElementDeclaration.h:78).
+   *
+   * @carbon
+   */
   @type.int32
   @type.enum("trinity.Tr2ParticleElementData.BufferType")
   bufferType = 0;
 
-  /** m_offset (unsigned). Carbon leaves it unset (Tr2ParticleElementDeclaration.h:80). */
+  /**
+   * m_offset (unsigned). Carbon leaves it unset (Tr2ParticleElementDeclaration.h:80).
+   *
+   * @carbon
+   */
   @type.uint32
   offset = 0;
 
@@ -36,6 +52,7 @@ export class Tr2ParticleElementData
    *
    * @implemented
    * @returns {Tr2ParticleElementData} The invalid descriptor.
+   * @carbon
    */
   static Invalid()
   {
@@ -54,6 +71,8 @@ export class Tr2ParticleElementData
    * .m_bufferType] + element.m_offset` (Tr2ParticleSystem.cpp:448,
    * Tr2ConsecutiveIntegerAttributeGenerator.cpp:50) - so GPU and CPU are
    * positions, and COUNT is the array's length rather than a state.
+   *
+   * @carbon
    */
   static BufferType = {
     /** Buffer that is copied to the GPU vertex buffer. */

@@ -44,6 +44,7 @@ export class Tr2Model extends IRoot
    * Returns the authored mesh count.
    *
    * @implemented
+   * @carbon
    */
 
   GetNumOfMeshes()
@@ -55,6 +56,7 @@ export class Tr2Model extends IRoot
    * Returns the mesh at the requested index.
    *
    * @implemented
+   * @carbon
    */
 
   GetMesh(index)
@@ -66,6 +68,7 @@ export class Tr2Model extends IRoot
    * Returns the live mesh collection.
    *
    * @implemented
+   * @carbon
    */
 
   GetMeshes()
@@ -77,6 +80,7 @@ export class Tr2Model extends IRoot
    * Appends a mesh to the authored collection.
    *
    * @implemented
+   * @carbon
    */
 
   AddMesh(mesh)
@@ -88,6 +92,7 @@ export class Tr2Model extends IRoot
    * Includes hidden meshes, matching Carbon's area-list test.
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparency()
@@ -99,6 +104,7 @@ export class Tr2Model extends IRoot
    * Reports pending preparation in any mesh.
    *
    * @implemented
+   * @carbon
    */
 
   IsLoading()
@@ -110,6 +116,7 @@ export class Tr2Model extends IRoot
    * Copies aggregate bounds only when every mesh has finished and has bounds.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingBox(min, max)
@@ -159,6 +166,7 @@ export class Tr2Model extends IRoot
    * @adapted JS batches own their references so Carbon's accumulator matrix
    *   allocation is unnecessary.
    *   Carbon declaration: Tr2Model::GetBatches (trinity/trinity/Tr2Model.h:26).
+   * @carbon
    */
   GetBatches(batches, batchType, matrix, data)
   {
@@ -200,6 +208,7 @@ export class Tr2Model extends IRoot
    * @adapted AL allocations are lazy in JavaScript, so the shared geometry owner
    *   realizes the selected LOD here before applying the native allocation gate.
    *   Carbon declaration: Tr2Model::GetBatchesFromMesh (trinity/trinity/Tr2Model.h:63).
+   * @carbon
    */
   GetBatchesFromMesh(mesh, batchType, batches, matrix, data)
   {

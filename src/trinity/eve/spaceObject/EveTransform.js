@@ -182,16 +182,19 @@ export class EveTransform extends Tr2Transform
   /**
    * Cached visibility result controlling submission of this node's mesh.
    * @type {boolean}
+   * @carbon
    */
   _isVisible = true;
   /**
    * Accumulated update delta used to decide when LOD-throttled curve sets advance.
    * @type {number}
+   * @carbon
    */
   _lastCurveUpdateDelta = EveLODHelper.lowUpdateRate;
   /**
    * The context delta seen by the last asynchronous update, in seconds.
    * @type {number}
+   * @carbon
    */
   _lastDeltaTime = 0;
 
@@ -200,6 +203,7 @@ export class EveTransform extends Tr2Transform
    * graph that only authored the LOD mesh still renders.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -219,6 +223,7 @@ export class EveTransform extends Tr2Transform
    * @param {TriFrustum} frustum The update context's frustum.
    * @param {mat4} [parentTransform] The parent's world transform.
    * @returns {mat4} The node's live worldTransform, valid until the next update.
+   * @carbon
   */
 
   UpdateViewDependentData(frustum, parentTransform = EveTransform._identity)
@@ -235,6 +240,7 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @param {EveUpdateContext} context
+   * @carbon
    */
 
   Update__UpdateContext(context)
@@ -252,6 +258,7 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @param {number|EveUpdateContext} timeOrContext
+   * @carbon
    */
 
   Update(timeOrContext)
@@ -268,6 +275,7 @@ export class EveTransform extends Tr2Transform
    * UpdateAsyncronous.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(_context)
@@ -287,6 +295,7 @@ export class EveTransform extends Tr2Transform
    * @adapted the emitter and system argument records are the JavaScript mirror
    *   of Carbon's ITr2GenericEmitter::UpdateArguments, one reused static object
    *   each, rather than stack-constructed structures (cpp:145, 153).
+   * @carbon
    */
 
   UpdateAsyncronous(context)
@@ -336,6 +345,7 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @returns {boolean} Whether this node itself is visible.
+   * @carbon
    */
 
   UpdateVisibility(context, parentTransform = EveTransform._identity)
@@ -379,6 +389,7 @@ export class EveTransform extends Tr2Transform
    * Carbon's GetRenderables( renderables ): forwards with no impostor manager.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(out)
@@ -392,6 +403,7 @@ export class EveTransform extends Tr2Transform
    * off.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables__Impostors(out, _impostors)
@@ -416,6 +428,7 @@ export class EveTransform extends Tr2Transform
    *   fields into the canonical stored layout; the engine owns GPU allocation,
    *   upload, and binding.
    * @returns {object} The allocated record, owned by the accumulator.
+   * @carbon
    */
 
   GetPerObjectData(accumulator)
@@ -461,6 +474,7 @@ export class EveTransform extends Tr2Transform
    * @param {Object} batches - the picking accumulator
    * @param {Number} pickTypes - a Tr2PickType mask
    * @param {Object} perObjectData - this transform's per-object record
+   * @carbon
    */
 
   GetPickingBatches(batches, pickTypes = TR2_PICK_TYPE_DEFAULT, perObjectData = null)
@@ -491,6 +505,7 @@ export class EveTransform extends Tr2Transform
    * @implemented
    * @param {Number} [_areaID] - the picked area, unused by this class
    * @returns {EveTransform} this
+   * @carbon
    */
 
   GetID(_areaID = 0)
@@ -502,6 +517,7 @@ export class EveTransform extends Tr2Transform
    * Writes the override bounds, or the displayed mesh's local bounds when no override exists.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocalBoundingBox(min, max)
@@ -536,6 +552,7 @@ export class EveTransform extends Tr2Transform
    * Reports whether override or mesh bounds are currently available.
    *
    * @implemented
+   * @carbon
    */
 
   IsBoundingBoxReady()
@@ -549,6 +566,7 @@ export class EveTransform extends Tr2Transform
    * @implemented
    * @param {vec4} out Caller-owned sphere; left untouched when no source produced one.
    * @returns {boolean} Whether a sphere was written.
+   * @carbon
    */
 
   GetBoundingSphere(out, query = 0)
@@ -587,6 +605,7 @@ export class EveTransform extends Tr2Transform
    * @implemented
    * @param {Float32Array} out Caller-owned position.
    * @returns {Float32Array} out
+   * @carbon
    */
 
   GetWorldPosition(out)
@@ -599,6 +618,7 @@ export class EveTransform extends Tr2Transform
    * parameter it returns the live field rather than a copy.
    *
    * @implemented
+   * @carbon
    */
 
   GetWorldRotation(out)
@@ -612,6 +632,7 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -652,6 +673,7 @@ export class EveTransform extends Tr2Transform
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
 
   RenderDebugInfo(renderer)
@@ -747,6 +769,7 @@ export class EveTransform extends Tr2Transform
    * Returns the LOD level chosen by the last visibility pass.
    *
    * @implemented
+   * @carbon
    */
 
   GetLODLevel()
@@ -758,6 +781,7 @@ export class EveTransform extends Tr2Transform
    * Turns rendering of this node and its subtree on or off.
    *
    * @implemented
+   * @carbon
    */
 
   SetDisplay(value)
@@ -769,6 +793,7 @@ export class EveTransform extends Tr2Transform
    * Starts playback on every curve set on this node.
    *
    * @implemented
+   * @carbon
    */
 
   PlayCurveSets()
@@ -781,6 +806,7 @@ export class EveTransform extends Tr2Transform
    * when one is supplied and otherwise resetting to the full range first.
    *
    * @implemented
+   * @carbon
    */
 
   PlayCurveSet(name, rangeName = "")
@@ -804,6 +830,7 @@ export class EveTransform extends Tr2Transform
    * Stops every curve set carrying the given name.
    *
    * @implemented
+   * @carbon
    */
 
   StopCurveSet(name)
@@ -816,6 +843,7 @@ export class EveTransform extends Tr2Transform
    * name, or 0 when none match.
    *
    * @implemented
+   * @carbon
    */
 
   GetCurveSetDuration(name)
@@ -830,6 +858,7 @@ export class EveTransform extends Tr2Transform
    * carrying the given name, or 0 when none match.
    *
    * @implemented
+   * @carbon
    */
 
   GetRangeDuration(name, rangeName)
@@ -845,6 +874,7 @@ export class EveTransform extends Tr2Transform
    * the context's JS default LOD factors are zero, while that native constructor sets one.
    *
    * @adapted
+   * @carbon
    */
   UpdateModelCenterWorldPosition(position, t)
   {
@@ -860,6 +890,7 @@ export class EveTransform extends Tr2Transform
    * Carbon: GetModelCenterWorldPosition (trinity/trinity/Eve/EveTransform.cpp:453-456). Copies the current translation without updating.
    *
    * @implemented
+   * @carbon
    */
   GetModelCenterWorldPosition(position)
   {
@@ -870,6 +901,7 @@ export class EveTransform extends Tr2Transform
    * Carbon: GetLocalToWorldTransform (trinity/trinity/Eve/EveTransform.h:65-68). Copies the world matrix into caller storage.
    *
    * @implemented
+   * @carbon
    */
   GetLocalToWorldTransform(transform)
   {

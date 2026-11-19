@@ -13,19 +13,35 @@ import { vec3 } from "#math/vec3";
 export class Tr2AudGeometryData
 {
 
-  /** m_vertices (std::vector<Vector3>) */
+  /**
+   * m_vertices (std::vector<Vector3>)
+   *
+   * @carbon
+   */
   @type.list("Vector3")
   vertices = [];
 
-  /** m_indices (std::vector<uint32_t>) */
+  /**
+   * m_indices (std::vector<uint32_t>)
+   *
+   * @carbon
+   */
   @type.list("uint32_t")
   indices = [];
 
-  /** m_minBounds (Vector3) */
+  /**
+   * m_minBounds (Vector3)
+   *
+   * @carbon
+   */
   @type.vec3
   minBounds = vec3.create();
 
-  /** m_maxBounds (Vector3) */
+  /**
+   * m_maxBounds (Vector3)
+   *
+   * @carbon
+   */
   @type.vec3
   maxBounds = vec3.create();
 

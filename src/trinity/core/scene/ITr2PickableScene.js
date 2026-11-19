@@ -20,6 +20,7 @@ import { mat4 } from "#math/mat4";
  */
 export class ITr2PickableScene
 {
+  /** @carbon */
   static PickComponent = Object.freeze({ PICK_OBJECT: 1, PICK_AREA: 2, PICK_POSITION: 4, PICK_UV: 8 });
 
   /**
@@ -28,6 +29,7 @@ export class ITr2PickableScene
    * the candidate list is retained by this call until decoding finishes.
    *
    * @adapted
+   * @carbon
    */
   async PickObject(context, x, y, projection, view, viewport, results)
   {
@@ -129,6 +131,7 @@ export class ITr2PickableScene
    * Carbon's own Tr2PrimitiveScene overrides for exactly that.
    *
    * @implemented
+   * @carbon
    */
   SetupTransformsForPicking(fx, fy, projection, view, viewport)
   {
@@ -146,6 +149,7 @@ export class ITr2PickableScene
    * Native object indices remain local to this call's retained candidate list.
    *
    * @adapted
+   * @carbon
    */
   GetBatches(objects, opaque, picking)
   {
@@ -167,6 +171,7 @@ export class ITr2PickableScene
    * The native generic opaque/picking pass; primitives override its draw choice.
    *
    * @adapted
+   * @carbon
    */
   RenderPicking(opaque, picking, pass, context)
   {
@@ -190,6 +195,7 @@ export class ITr2PickableScene
    * Native virtual scene hook.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   SetPerFrameDataForPicking(_context)
@@ -199,6 +205,7 @@ export class ITr2PickableScene
    * Native virtual scene hook.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   GetPickingObjectsToRender(_direction, _context)
@@ -208,6 +215,7 @@ export class ITr2PickableScene
    * Native virtual scene hook.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   GetOpaquePickingBatchAccumulator()
@@ -217,6 +225,7 @@ export class ITr2PickableScene
    * Native virtual scene hook.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   GetPickingBatchAccumulator()
@@ -226,6 +235,7 @@ export class ITr2PickableScene
    * Native virtual scene hook.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   GetRequiredPasses(_components)
@@ -235,6 +245,7 @@ export class ITr2PickableScene
    * Native virtual scene hook.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   RenderPickingAreasForComponents(_pass)
@@ -244,6 +255,7 @@ export class ITr2PickableScene
    * Native virtual scene hook.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   DecodeBufferPixel(_data, _pass, _results)
@@ -253,6 +265,7 @@ export class ITr2PickableScene
    * Native virtual scene hook.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   GetPickBuffer()

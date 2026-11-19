@@ -15,9 +15,11 @@ import { type } from "#schema";
 @meta.define("InertiaData")
 export class InertiaData
 {
+  /** @carbon */
   @type.vec3
   agentAccel = vec3.create();
 
+  /** @carbon */
   @type.float32
   inertiaWeight = 0;
 }

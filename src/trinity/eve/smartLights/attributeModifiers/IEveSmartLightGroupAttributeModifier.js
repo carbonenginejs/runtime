@@ -12,6 +12,7 @@ export class IEveSmartLightGroupAttributeModifier extends EveSmartLightBaseAttri
    * Updates modifier state for the current smart-light group activation.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   UpdateSyncronous(_updateContext, _params, _activationMultiplier)
@@ -22,6 +23,7 @@ export class IEveSmartLightGroupAttributeModifier extends EveSmartLightBaseAttri
    * Applies this modifier to one smart-light attribute.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   ProcessAttributeModifier(_attribute, _placement, _entityPosition, _entityDirection, _modifierStrength)
@@ -32,6 +34,7 @@ export class IEveSmartLightGroupAttributeModifier extends EveSmartLightBaseAttri
    * Accepts an optional controller variable.
    *
    * @adapted
+   * @carbon
    */
 
   SetControllerVariable(_name, _value)
@@ -42,6 +45,7 @@ export class IEveSmartLightGroupAttributeModifier extends EveSmartLightBaseAttri
    * Accepts optional inherited colour properties.
    *
    * @adapted
+   * @carbon
    */
 
   SetInheritProperties(_colorSet)

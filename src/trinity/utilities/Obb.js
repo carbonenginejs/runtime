@@ -47,6 +47,7 @@ export class Obb
    * @adapted Retains the optional-null frustum and affine local-to-world JS adapter:
    *   transformMat4 divides by w, while native Transform takes xyz directly; affine inputs
    *   have w=1.
+   * @carbon
    */
   CreateClippedWorldBoundingObb(localMin, localMax, localToWorld, frustum = null)
   {
@@ -128,6 +129,7 @@ export class Obb
    *
    * @adapted Carbon asserts the 0..7 range; JavaScript reports the same contract with
    *   RangeError.
+   * @carbon
    */
   GetPoint(index)
   {
@@ -145,6 +147,7 @@ export class Obb
    * @adapted Retains transformMat4's w || 1 denominator fallback; native TransformCoord
    *   returns zero xyz for w=0. Number/Float32Array precision also follows the existing JS
    *   math path.
+   * @carbon
    */
   ComputeAABB(min, max, transform)
   {
@@ -189,6 +192,7 @@ export class Obb
    * Owned world-space X basis vector in [x, y, z] order. Box construction
    * retains the local-to-world transform's scale rather than normalizing it.
    * @type {Float32Array|Float64Array|number[]}
+   * @carbon
    */
   @type.vec3
   x = vec3.create();
@@ -197,6 +201,7 @@ export class Obb
    * Owned world-space Y basis vector in [x, y, z] order. Box construction
    * retains the local-to-world transform's scale rather than normalizing it.
    * @type {Float32Array|Float64Array|number[]}
+   * @carbon
    */
   @type.vec3
   y = vec3.create();
@@ -205,6 +210,7 @@ export class Obb
    * Owned world-space Z basis vector in [x, y, z] order. Box construction
    * retains the local-to-world transform's scale rather than normalizing it.
    * @type {Float32Array|Float64Array|number[]}
+   * @carbon
    */
   @type.vec3
   z = vec3.create();
@@ -213,6 +219,7 @@ export class Obb
    * Owned [x, y, z] world-space center of the box, in geometry position units.
    * Frustum clipping can move it as the box's sides are tightened.
    * @type {Float32Array|Float64Array|number[]}
+   * @carbon
    */
   @type.vec3
   center = vec3.create();
@@ -221,6 +228,7 @@ export class Obb
    * Owned half-extent coefficients for the X, Y and Z box bases. Each
    * corner offset multiplies a basis vector by its corresponding coefficient.
    * @type {Float32Array|Float64Array|number[]}
+   * @carbon
    */
   @type.vec3
   sizes = vec3.create();

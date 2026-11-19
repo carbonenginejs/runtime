@@ -14,7 +14,11 @@ import { type, meta } from "#schema";
 export class IEveSOFDataHullExtensionPlacementDistribution extends IRoot
 {
 
-  /** m_name (std::string); persisted by each concrete Blue class. */
+  /**
+   * m_name (std::string); persisted by each concrete Blue class.
+   *
+   * @carbon
+   */
 
   @type.string
   name = "";

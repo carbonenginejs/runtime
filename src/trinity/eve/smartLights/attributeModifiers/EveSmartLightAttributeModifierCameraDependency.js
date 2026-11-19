@@ -130,6 +130,7 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
    * (EveSmartLightAttributeModifierCameraDependency.cpp:31-34).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, _params, activationMultiplier)
@@ -142,6 +143,7 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
    * (EveSmartLightAttributeModifierCameraDependency.cpp:106-117).
    *
    * @implemented
+   * @carbon
    */
 
   ProcessAttributeModifier(attribute, placement, entityPosition, entityDirection, modifierStrength)
@@ -164,6 +166,7 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
    * (EveSmartLightAttributeModifierCameraDependency.cpp:95-104).
    *
    * @implemented
+   * @carbon
    */
 
   _GetActivationValue(objectPosition, entityDirection)
@@ -186,7 +189,11 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
     return this.minimumActivation + (this.maximumActivation - this.minimumActivation) * activationValue;
   }
 
-  /** Normalized camera-distance ramp (EveSmartLightAttributeModifierCameraDependency.cpp:36-50). */
+  /**
+   * Normalized camera-distance ramp (EveSmartLightAttributeModifierCameraDependency.cpp:36-50).
+   *
+   * @carbon
+   */
 
   _GetDistanceAmplitude(vec2obj)
   {
@@ -208,6 +215,7 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
    * (EveSmartLightAttributeModifierCameraDependency.cpp:52-72).
    *
    * @implemented
+   * @carbon
    */
 
   _GetLookAtAmplitude(vec2obj)
@@ -234,7 +242,11 @@ export class EveSmartLightAttributeModifierCameraDependency extends EveSmartLigh
     return lookAtAmplitude;
   }
 
-  /** Entity-facing amplitude (EveSmartLightAttributeModifierCameraDependency.cpp:74-93). */
+  /**
+   * Entity-facing amplitude (EveSmartLightAttributeModifierCameraDependency.cpp:74-93).
+   *
+   * @carbon
+   */
 
   _GetPlacementAmplitude(vec2obj, entityDirection)
   {

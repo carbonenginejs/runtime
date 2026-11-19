@@ -41,34 +41,66 @@ export class Tr2BindingPoint
   // as its own rows, READWRITE|PERSIST|NOTIFY on the owner, which is the INotify that is told
   // (Tr2ActionSetValue_Blue.cpp:18-20, Tr2ActionAnimateValue_Blue.cpp:19-21). So NOTIFY is not on these.
 
-  /** m_path: a reference from one of the roots, or empty to use `object`. */
+  /**
+   * m_path: a reference from one of the roots, or empty to use `object`.
+   *
+   * @carbon
+   */
   @type.string
   path = "";
 
-  /** m_object: the destination object when `path` is empty. */
+  /**
+   * m_object: the destination object when `path` is empty.
+   *
+   * @carbon
+   */
   @type.object.ref.weak("IRoot")
   object = null;
 
-  /** m_attribute: the member name, optionally with a one-letter swizzle (`color.a`). */
+  /**
+   * m_attribute: the member name, optionally with a one-letter swizzle (`color.a`).
+   *
+   * @carbon
+   */
   @type.string
   attribute = "";
 
-  /** m_resolvedObject: the object `path` resolved to. */
+  /**
+   * m_resolvedObject: the object `path` resolved to.
+   *
+   * @carbon
+   */
   _resolvedObject = null;
 
-  /** m_notifyPtr: the destination object as INotify, or null. */
+  /**
+   * m_notifyPtr: the destination object as INotify, or null.
+   *
+   * @carbon
+   */
   _notifyPtr = null;
 
   /** The destination object whose member `_entry` describes (m_destination's owner). */
   _destinationObject = null;
 
-  /** m_entry: the destination member's schema declaration. */
+  /**
+   * m_entry: the destination member's schema declaration.
+   *
+   * @carbon
+   */
   _entry = null;
 
-  /** m_entryOffset: the component written, or -1 for every component. */
+  /**
+   * m_entryOffset: the component written, or -1 for every component.
+   *
+   * @carbon
+   */
   _entryOffset = -1;
 
-  /** m_arraySize: the component count of a float-array destination. */
+  /**
+   * m_arraySize: the component count of a float-array destination.
+   *
+   * @carbon
+   */
   _arraySize = 0;
 
   /**
@@ -77,6 +109,7 @@ export class Tr2BindingPoint
    *
    * @implemented
    * @param {Array<[string, object]>} roots Named roots, as a controller's GetBindingPathRoots.
+   * @carbon
    */
   Link(roots)
   {
@@ -96,6 +129,7 @@ export class Tr2BindingPoint
    * Carbon Unlink (cpp:295-303).
    *
    * @implemented
+   * @carbon
    */
   Unlink()
   {
@@ -112,6 +146,7 @@ export class Tr2BindingPoint
    *
    * @implemented
    * @returns {boolean} Whether a destination is bound.
+   * @carbon
    */
   IsValid()
   {
@@ -126,6 +161,7 @@ export class Tr2BindingPoint
    * @adapted OnModified receives the member's exposed name; Carbon passes the
    *   member's storage address, which INotify implementations match by member.
    * @param {number} value The value; stored as a C++ float first.
+   * @carbon
    */
   SetValue(value)
   {
@@ -160,6 +196,7 @@ export class Tr2BindingPoint
    *
    * @adapted returns the value, or null where Carbon returns false.
    * @returns {number|null} The destination value as a float.
+   * @carbon
    */
   GetValue()
   {
@@ -176,6 +213,7 @@ export class Tr2BindingPoint
    *
    * @implemented
    * @returns {object|null} The resolved object, else the authored one.
+   * @carbon
    */
   GetBoundObject()
   {
@@ -192,6 +230,7 @@ export class Tr2BindingPoint
    * @param {object|null} object The destination object.
    * @param {string} attribute Member name with an optional `.x` swizzle.
    * @returns {boolean} Whether a destination was bound.
+   * @carbon
    */
   SetDestination(object, attribute)
   {

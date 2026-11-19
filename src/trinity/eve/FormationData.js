@@ -13,6 +13,7 @@ import { type } from "#schema";
 @meta.define("FormationData")
 export class FormationData
 {
+  /** @carbon */
   @type.int32
   assignedSlot = -1;
 }

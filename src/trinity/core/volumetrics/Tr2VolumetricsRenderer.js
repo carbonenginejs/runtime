@@ -163,68 +163,113 @@ export class Tr2VolumetricsRenderer
   @type.float32
   scaleFactor = 0.7;
 
+  /** @carbon */
   @type.float64
   _godRayNoiseAnimation = 0;
 
+  /** @carbon */
   @type.float64Array
   _fogNoiseMovement = new Float64Array(3); // alloc: Carbon Vector3d; no double-precision math type
 
+  /** @carbon */
   @type.vec4.array(2)
   _planets = [ vec4.fromValues(0, 0, 0, -1), vec4.fromValues(0, 0, 0, -1) ];
 
+  /** @carbon */
   @type.float32
   _sunAngle = 0;
 
-  /** m_fogResources / m_fogReflectionResources (cpp:51-52): the scene view's froxels filter temporally. */
+  /**
+   * m_fogResources / m_fogReflectionResources (cpp:51-52): the scene view's froxels filter temporally.
+   *
+   * @carbon
+   */
   _fogResources = new Tr2VolumetricsRendererFogViewDependentResources(true);
+  /** @carbon */
   _fogReflectionResources = new Tr2VolumetricsRendererFogViewDependentResources(false);
 
   /** m_froxel3DNoise (cpp:80-98): 64³ signed random noise, created in the constructor. */
   /** Carbon: m_froxel3DNoise (trinity/trinity/Tr2VolumetricsRenderer.h:213).
+   *
+   * @carbon
    */
   @type.object.ref("Tr2TextureReference")
   _froxel3DNoise = new Tr2TextureReference();
 
-  /** m_godRayNoiseMatrix (cpp:100-102): a double-precision matrix kept aligned with the sun. */
+  /**
+   * m_godRayNoiseMatrix (cpp:100-102): a double-precision matrix kept aligned with the sun.
+   *
+   * @carbon
+   */
   @type.float64Array
   _godRayNoiseMatrix = new Float64Array([ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ]); // alloc: Carbon double[16]; no double-precision math type
 
   /** m_updateMieEnvironmentMap and the environment map's update state (cpp:104-122). */
   /** Carbon: m_updateMieEnvironmentMap (trinity/trinity/Tr2VolumetricsRenderer.h:224).
+   *
+   * @carbon
    */
   @type.object.ref("Tr2Effect")
   _updateMieEnvironmentMap = new Tr2Effect();
+  /** @carbon */
   @type.vec2
   _environmentJitter = vec2.create();
+  /** @carbon */
   @type.float32
   _environmentRandom = 0;
+  /** @carbon */
   @type.float32
   _previousEnvironmentG = 0;
+  /** @carbon */
   @type.float32
   _environmentBlendCounter = 0;
 
-  /** m_isReflectionProbe (h:112-115): scales the fog by reflectionIntensity while a probe renders. */
+  /**
+   * m_isReflectionProbe (h:112-115): scales the fog by reflectionIntensity while a probe renders.
+   *
+   * @carbon
+   */
   @type.boolean
   _isReflectionProbe = false;
 
-  /** m_fogConstantBuffer (h:303), by value, created on first use (cpp:661-663); and the record its bytes are filled from. */
+  /**
+   * m_fogConstantBuffer (h:303), by value, created on first use (cpp:661-663); and the record its bytes are filled from.
+   *
+   * @carbon
+   */
   _fogConstantBuffer = new Tr2ConstantBufferAL();
   _fogPerObjectData = RawData.create("FogPerObjectData");
 
-  /** Native cloud pass effects (cpp:51-66). */
+  /**
+   * Native cloud pass effects (cpp:51-66).
+   *
+   * @carbon
+   */
   @type.object.ref("Tr2Effect")
   volumeBlit = new Tr2Effect();
+  /** @carbon */
   @type.object.ref("Tr2Effect")
   downsampleDepth = new Tr2Effect();
+  /** @carbon */
   @type.object.ref("Tr2Effect")
   hBlur = new Tr2Effect();
+  /** @carbon */
   @type.object.ref("Tr2Effect")
   vBlur = new Tr2Effect();
-  /** Native unsorted cloud accumulator. */
+  /**
+   * Native unsorted cloud accumulator.
+   *
+   * @carbon
+   */
   batches = new TriRenderBatchAccumulator();
-  /** Last dimensions requested, for the native empty-scene cache keepalive. */
+  /**
+   * Last dimensions requested, for the native empty-scene cache keepalive.
+   *
+   * @carbon
+   */
   @type.uint32
   lastRequestedWidth = 0;
+  /** @carbon */
   @type.uint32
   lastRequestedHeight = 0;
 
@@ -276,6 +321,7 @@ export class Tr2VolumetricsRenderer
    *   FROXEL_ACCUMULATE macro passes a member pointer. A backend without compute
    *   ends with thickness 0: froxels are compute-only, so HasFog, the fog passes,
    *   the environment map and the fog constants all read the fog as off.
+   * @carbon
    */
 
   UpdateFogSettings(registry, updateContext)
@@ -326,6 +372,7 @@ export class Tr2VolumetricsRenderer
    * Reports whether the blended fog thickness is strictly positive.
    *
    * @implemented
+   * @carbon
    */
 
   HasFog()
@@ -340,6 +387,7 @@ export class Tr2VolumetricsRenderer
    * @adapted Carbon fills an inline constant struct; this writes the same fields through the per-frame RawData layout.
    * @param {RawData} out The per-frame record.
    * @returns {RawData} out
+   * @carbon
    */
 
   PopulatePerFrameData(out)
@@ -366,6 +414,7 @@ export class Tr2VolumetricsRenderer
    *
    * @implemented
    * @param {boolean} isReflectionProbe Whether a reflection probe is rendering.
+   * @carbon
    */
 
   SetIsReflectionProbe(isReflectionProbe)
@@ -377,6 +426,7 @@ export class Tr2VolumetricsRenderer
    * Applies Carbon's four quality presets.
    *
    * @implemented
+   * @carbon
    */
 
   SetQuality(quality)
@@ -412,6 +462,7 @@ export class Tr2VolumetricsRenderer
    *
    * @adapted Carbon asserts a two-sphere span and copies it whole; this throws a RangeError for any other count and
    *   copies the two vec4 records.
+   * @carbon
    */
 
   SetPlanets(planets)
@@ -428,6 +479,7 @@ export class Tr2VolumetricsRenderer
    * Stores the sun angle consumed by later fog constant production.
    *
    * @implemented
+   * @carbon
    */
 
   SetSunAngle(angle)
@@ -443,6 +495,7 @@ export class Tr2VolumetricsRenderer
    *   explicit Free calls replace scope-bound pool handles. JS shader failures
    *   throw, so finally also restores native target stacks and borrowed bindings.
    *   Carbon declaration: Tr2VolumetricsRenderer::RenderVolumetrics (trinity/trinity/Tr2VolumetricsRenderer.h:68).
+   * @carbon
    */
   RenderVolumetrics(registry, frustum, sceneDepth, froxelFog, sunDirection,
     depthSlices, raytracingEnabled, gpuResourcePool, renderContext)
@@ -567,6 +620,7 @@ export class Tr2VolumetricsRenderer
    * Native four transparent slices (cpp:125-150); options combine the pool overloads.
    *
    * @adapted
+   * @carbon
    */
 
 
@@ -585,6 +639,7 @@ export class Tr2VolumetricsRenderer
    *
    * @implemented
    * @returns {object} The froxel texture, or the empty fog texture.
+   * @carbon
    */
   RenderFog(renderContext, gpuResourcePool, width, height, cascadedShadowMap, raytracingGeometry, shadowQuality,
     sunDirection, sunColor, origin, originShift, view, projection, viewLast, projectionLast)
@@ -607,6 +662,7 @@ export class Tr2VolumetricsRenderer
    *
    * @adapted a WebGPU device without texture-formats-tier2 has no raymarch shader for this set, whose froxels would
    *   be returned unmarched, so reflections take the empty fog texture instead.
+   * @carbon
    */
   RenderFogIntoReflectionMap(renderContext, gpuResourcePool, width, height, sunDirection, sunColor, origin, view, projection)
   {
@@ -624,6 +680,7 @@ export class Tr2VolumetricsRenderer
    * Native transparent 3D fog texel (cpp:536-553).
    *
    * @implemented
+   * @carbon
    */
 
 
@@ -659,6 +716,7 @@ export class Tr2VolumetricsRenderer
    * @renamed RenderFog
    * @param {Tr2VolumetricsRendererFogViewDependentResources} resources The view's froxel effects and temporal state.
    * @returns {GpuResourceHandle|null} The froxel texture; null where Carbon returns an empty texture.
+   * @carbon
    */
   _RenderFog_Resources(resources, renderContext, gpuResourcePool, originalWidth, originalHeight, cascadedShadowMap,
     raytracingGeometry, shadowQuality, sunDirection, sunColor, origin, originShift, view, projection, viewLast,
@@ -827,6 +885,7 @@ export class Tr2VolumetricsRenderer
    *
    * @adapted the black cube drops unordered access on a backend without compute, which refuses that usage.
    * @param {object} renderContext The frame's Tr2RenderContext.
+   * @carbon
    */
 
   UpdateFogEnvironmentMap(renderContext)
@@ -919,6 +978,7 @@ export class Tr2VolumetricsRenderer
    * @param {RawData} data The FogPerObjectData record.
    * @param {Tr2ShadowMap|null} cascadedShadowMap The scene's cascades, or null for no shadows.
    * Carbon declaration: Tr2VolumetricsRenderer::UpdatePerObjectData (trinity/trinity/Tr2VolumetricsRenderer.h:287).
+   * @carbon
    */
 
   _UpdatePerObjectData(data, view, projection, viewLast, projectionLast, origin, originShift, sunDirection, sunColor,
@@ -1127,6 +1187,7 @@ export class Tr2VolumetricsRenderer
    * `renderContext` parameter that existed only to reach an executor.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVariableStore()
@@ -1139,6 +1200,7 @@ export class Tr2VolumetricsRenderer
    *
    * @adapted finally restores native stacks when a JavaScript shader draw throws.
    *   Carbon declaration: Tr2VolumetricsRenderer::RenderShadows (trinity/trinity/Tr2VolumetricsRenderer.h:120).
+   * @carbon
    */
   RenderShadows(registry, shadowMap, renderContext)
   {
@@ -1179,6 +1241,7 @@ export class Tr2VolumetricsRenderer
     vec4d_0: new Float64Array(4),
     vec4d_1: new Float64Array(4)
   };
+  /** @carbon */
   static FogViewDependentResources = Tr2VolumetricsRendererFogViewDependentResources;
   /**
    * Carbon's RotationMatrix( axis, angle ) (math/include/Matrix_inline.h:388-413), whose bytes match gl-matrix's

@@ -13,15 +13,28 @@ import { meta } from "#schema";
  */
 export class PcmFrame
 {
-  /** Presentation time, in the media clock's units. */
+  /**
+   * Presentation time, in the media clock's units.
+   *
+   * @carbon
+   */
   timeStamp = 0;
 
-  /** Samples per channel. */
+  /**
+   * Samples per channel.
+   *
+   * @carbon
+   */
   samples = 0;
 
+  /** @carbon */
   channels = 0;
 
-  /** `int16_t* data`: channels * samples interleaved samples. */
+  /**
+   * `int16_t* data`: channels * samples interleaved samples.
+   *
+   * @carbon
+   */
   data = null;
 
   /**

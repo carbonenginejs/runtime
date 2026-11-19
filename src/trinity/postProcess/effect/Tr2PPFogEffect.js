@@ -181,7 +181,11 @@ export class Tr2PPFogEffect extends Tr2PPEffect
   @type.float32
   originalBrightenOnly = 0.5;
 
-  /** Carbon Tr2PPFogEffect::IsActive override. */
+  /**
+   * Carbon Tr2PPFogEffect::IsActive override.
+   *
+   * @carbon
+   */
 
   IsActive()
   {

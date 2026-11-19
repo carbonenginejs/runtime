@@ -93,6 +93,7 @@ export class Tr2PostProcess2 extends IRoot
   @type.object.ref("Tr2PPGenericEffect")
   genericEffect = null;
 
+  /** @carbon */
   exposureAdjustment = 0;
 
   /**
@@ -111,6 +112,7 @@ export class Tr2PostProcess2 extends IRoot
    * active, and 0 otherwise.
    *
    * @implemented
+   * @carbon
    */
 
   GetMipLodBias()
@@ -124,6 +126,7 @@ export class Tr2PostProcess2 extends IRoot
    * @implemented
    * @param {Array} container caller-owned array, cleared and refilled in place
    * @returns {Array} the same container, left untouched when the quality setting is below LOW
+   * @carbon
    */
 
   GetAvilableSortedLuts(container, qualitySetting = Tr2PostProcess2.HIGH)
@@ -144,6 +147,7 @@ export class Tr2PostProcess2 extends IRoot
    * explicit null entry.
    *
    * @implemented
+   * @carbon
    */
 
   AddLut(effect)
@@ -155,6 +159,7 @@ export class Tr2PostProcess2 extends IRoot
    * Empties the LUT list in place, leaving the single lut slot alone.
    *
    * @implemented
+   * @carbon
    */
 
   ClearLuts()
@@ -165,6 +170,8 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Returns the signal-loss effect when it is active with a positive strength
    * and the quality setting is at least LOW, otherwise null.
+   *
+   * @carbon
    */
 
   GetSignalLossIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -175,6 +182,8 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Returns the god-rays effect when it is active with a positive intensity and
    * the quality setting is HIGH, otherwise null.
+   *
+   * @carbon
    */
 
   GetGodRaysIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -185,6 +194,8 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Returns the bloom effect when it is active and the quality setting is at
    * least MEDIUM, otherwise null.
+   *
+   * @carbon
    */
 
   GetBloomIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -199,6 +210,7 @@ export class Tr2PostProcess2 extends IRoot
    * @adapted null on a backend without compute: the histogram passes are compute,
    *   so nothing would write the exposure buffer, and the tonemap and TAA would
    *   multiply the whole image by its zeros.
+   * @carbon
    */
 
   GetDynamicExposureIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -211,6 +223,8 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Returns the film-grain effect when it is active with a positive intensity
    * and the quality setting is HIGH, otherwise null.
+   *
+   * @carbon
    */
 
   GetFilmGrainIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -221,6 +235,8 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Returns the desaturate effect when it is active and the quality setting is
    * at least MEDIUM, otherwise null.
+   *
+   * @carbon
    */
 
   GetDesaturateIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -231,6 +247,8 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Returns the fade effect when it is active with a positive intensity and the
    * quality setting is at least LOW, otherwise null.
+   *
+   * @carbon
    */
 
   GetFadeIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -241,6 +259,8 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Returns the vignette effect when it is active with both intensity and
    * opacity positive and the quality setting is at least MEDIUM, otherwise null.
+   *
+   * @carbon
    */
 
   GetVignetteIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -251,6 +271,8 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Returns the fog effect when it is active with a positive intensity and the
    * quality setting is HIGH, otherwise null.
+   *
+   * @carbon
    */
 
   GetFogIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -261,6 +283,8 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Returns the temporal anti-aliasing effect when it is active and the quality
    * setting is at least LOW, otherwise null.
+   *
+   * @carbon
    */
 
   GetTaaIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -272,6 +296,8 @@ export class Tr2PostProcess2 extends IRoot
    * Carbon GetDepthOfFieldIfAvailable (Tr2PostProcess2.cpp:170-173): the
    * effect when it is active and the quality setting is HIGH, otherwise null.
    * Its IsActive carries the `postprocessDofEnabled` setting and the scale.
+   *
+   * @carbon
    */
 
   GetDepthOfFieldIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -282,6 +308,8 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Returns the tonemapping effect when it is active and the quality setting is
    * at least LOW, otherwise null.
+   *
+   * @carbon
    */
 
   GetTonemappingIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -292,6 +320,8 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Returns the colour-correction effect when it is active and the quality
    * setting is at least LOW, otherwise null.
+   *
+   * @carbon
    */
 
   GetColorCorrectionIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -302,6 +332,8 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Returns the generic effect when it is active and the quality setting meets
    * the floor the effect itself declares, otherwise null.
+   *
+   * @carbon
    */
 
   GetGenericEffectIfAvailable(quality = Tr2PostProcess2.HIGH)
@@ -309,63 +341,99 @@ export class Tr2PostProcess2 extends IRoot
     return Tr2PostProcess2.GetIfAvailable(this.genericEffect, quality, Number(this.genericEffect?.quality ?? Tr2PostProcess2.MEDIUM));
   }
 
-  /** Installs the signal-loss effect; a nullish value clears the slot. */
+  /**
+   * Installs the signal-loss effect; a nullish value clears the slot.
+   *
+   * @carbon
+   */
 
   SetSignalLoss(effect)
   {
     this.signalLoss = effect ?? null;
   }
 
-  /** Installs the god-rays effect; a nullish value clears the slot. */
+  /**
+   * Installs the god-rays effect; a nullish value clears the slot.
+   *
+   * @carbon
+   */
 
   SetGodRays(effect)
   {
     this.godRays = effect ?? null;
   }
 
-  /** Installs the bloom effect; a nullish value clears the slot. */
+  /**
+   * Installs the bloom effect; a nullish value clears the slot.
+   *
+   * @carbon
+   */
 
   SetBloom(effect)
   {
     this.bloom = effect ?? null;
   }
 
-  /** Installs the dynamic-exposure effect; a nullish value clears the slot. */
+  /**
+   * Installs the dynamic-exposure effect; a nullish value clears the slot.
+   *
+   * @carbon
+   */
 
   SetDynamicExposure(effect)
   {
     this.dynamicExposure = effect ?? null;
   }
 
-  /** Installs the film-grain effect; a nullish value clears the slot. */
+  /**
+   * Installs the film-grain effect; a nullish value clears the slot.
+   *
+   * @carbon
+   */
 
   SetFilmGrain(effect)
   {
     this.filmGrain = effect ?? null;
   }
 
-  /** Installs the desaturate effect; a nullish value clears the slot. */
+  /**
+   * Installs the desaturate effect; a nullish value clears the slot.
+   *
+   * @carbon
+   */
 
   SetDesaturate(effect)
   {
     this.desaturate = effect ?? null;
   }
 
-  /** Installs the fade effect; a nullish value clears the slot. */
+  /**
+   * Installs the fade effect; a nullish value clears the slot.
+   *
+   * @carbon
+   */
 
   SetFade(effect)
   {
     this.fade = effect ?? null;
   }
 
-  /** Installs the vignette effect; a nullish value clears the slot. */
+  /**
+   * Installs the vignette effect; a nullish value clears the slot.
+   *
+   * @carbon
+   */
 
   SetVignette(effect)
   {
     this.vignette = effect ?? null;
   }
 
-  /** Installs the fog effect; a nullish value clears the slot. */
+  /**
+   * Installs the fog effect; a nullish value clears the slot.
+   *
+   * @carbon
+   */
 
   SetFog(effect)
   {
@@ -375,6 +443,8 @@ export class Tr2PostProcess2 extends IRoot
   /**
    * Installs the temporal anti-aliasing effect; a nullish value clears the slot,
    * which also drops the mip LOD bias.
+   *
+   * @carbon
    */
 
   SetTaa(effect)
@@ -382,28 +452,44 @@ export class Tr2PostProcess2 extends IRoot
     this.taa = effect ?? null;
   }
 
-  /** Installs the depth-of-field effect; a nullish value clears the slot. */
+  /**
+   * Installs the depth-of-field effect; a nullish value clears the slot.
+   *
+   * @carbon
+   */
 
   SetDepthOfField(effect)
   {
     this.depthOfField = effect ?? null;
   }
 
-  /** Installs the tonemapping effect; a nullish value clears the slot. */
+  /**
+   * Installs the tonemapping effect; a nullish value clears the slot.
+   *
+   * @carbon
+   */
 
   SetTonemapping(effect)
   {
     this.tonemapping = effect ?? null;
   }
 
-  /** Installs the colour-correction effect; a nullish value clears the slot. */
+  /**
+   * Installs the colour-correction effect; a nullish value clears the slot.
+   *
+   * @carbon
+   */
 
   SetColorCorrection(effect)
   {
     this.colorCorrection = effect ?? null;
   }
 
-  /** Installs the generic effect; a nullish value clears the slot. */
+  /**
+   * Installs the generic effect; a nullish value clears the slot.
+   *
+   * @carbon
+   */
 
   SetGenericEffect(effect)
   {

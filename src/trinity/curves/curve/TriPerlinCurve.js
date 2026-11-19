@@ -92,17 +92,27 @@ export class TriPerlinCurve extends ITriScalarFunction
   @type.int32
   n = 3;
 
-  /** Native mLastUpdated cache sentinel; Update(-1) initially retains mValue. */
+  /**
+   * Native mLastUpdated cache sentinel; Update(-1) initially retains mValue.
+   *
+   * @carbon
+   */
   _lastUpdated = -1;
 
-  /** mStart - seconds of the first Be::Time sample; zero is unset (TriSequencer.cpp:472-473). */
+  /**
+   * mStart - seconds of the first Be::Time sample; zero is unset (TriSequencer.cpp:472-473).
+   *
+   * @carbon
+   */
   _start = 0;
+  /** @carbon */
   _startOffset = TriPerlinCurve._nextStartOffset();
 
   /**
    * Updates the cached value for the supplied time.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateValue(time)
@@ -115,6 +125,7 @@ export class TriPerlinCurve extends ITriScalarFunction
    * time is unchanged since the last call. This is the native double-seconds overload; Update__Ticks is the Be::Time one.
    *
    * @implemented
+   * @carbon
    */
 
   Update(time)
@@ -135,6 +146,7 @@ export class TriPerlinCurve extends ITriScalarFunction
    * @adapted JavaScript Number seconds follows the native double overload; GetValueAt__Ticks is the Be::Time overload
    *   with its first-call origin. Existing
    *   noise arithmetic retains JS precision rather than native float rounding.
+   * @carbon
    */
   GetValueAt(time)
   {
@@ -159,6 +171,7 @@ export class TriPerlinCurve extends ITriScalarFunction
    * @adapted
    * @param {number} time Scene time in Blue 100ns ticks.
    * @returns {number} The cached value.
+   * @carbon
    */
   Update__Ticks(time)
   {
@@ -178,6 +191,7 @@ export class TriPerlinCurve extends ITriScalarFunction
    * @adapted
    * @param {number} time Scene time in Blue 100ns ticks.
    * @returns {number} The sampled value.
+   * @carbon
    */
   GetValueAt__Ticks(time)
   {
@@ -190,6 +204,7 @@ export class TriPerlinCurve extends ITriScalarFunction
    * Carbon declaration: TriPerlinCurve::ScaleTime (trinity/trinity/TriSequencer.h:212).
    *
    * @implemented
+   * @carbon
    */
   ScaleTime(scale)
   {
@@ -211,7 +226,6 @@ export class TriPerlinCurve extends ITriScalarFunction
    * linear-congruential TriRand state, reproducing its 32-bit integer truncation
    * so offsets match that sequence. The state is shared with other TriRand callers, as in Carbon.
    *
-   * @cjs
    * @adapted
    */
   static _nextStartOffset()

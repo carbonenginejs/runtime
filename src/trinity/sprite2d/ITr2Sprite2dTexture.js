@@ -19,6 +19,7 @@ export class ITr2Sprite2dTexture extends IRoot
    * Applies the texture and sampling settings.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   Apply(_renderer, _index)
@@ -29,6 +30,7 @@ export class ITr2Sprite2dTexture extends IRoot
    * Returns texture width.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   GetWidth()
@@ -39,6 +41,7 @@ export class ITr2Sprite2dTexture extends IRoot
    * Returns texture height.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   GetHeight()
@@ -49,6 +52,7 @@ export class ITr2Sprite2dTexture extends IRoot
    * Returns the source window width.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   GetSrcWidth()
@@ -59,6 +63,7 @@ export class ITr2Sprite2dTexture extends IRoot
    * Returns the source window height.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   GetSrcHeight()
@@ -69,6 +74,7 @@ export class ITr2Sprite2dTexture extends IRoot
    * Reports asynchronous texture loading.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   IsLoading()
@@ -79,6 +85,7 @@ export class ITr2Sprite2dTexture extends IRoot
    * Reports whether the texture is ready.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   IsGood()
@@ -89,6 +96,7 @@ export class ITr2Sprite2dTexture extends IRoot
    * Registers a change listener.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   RegisterForChangeNotification(_target)
@@ -99,6 +107,7 @@ export class ITr2Sprite2dTexture extends IRoot
    * Removes a change listener.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   UnregisterForChangeNotification(_target)

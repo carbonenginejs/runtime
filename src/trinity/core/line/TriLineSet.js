@@ -42,10 +42,15 @@ const MAX_VERTICES = 100000;
 export class TriLineSet extends IRoot
 {
 
+  /** @carbon */
   @type.uint32
   defaultColor = 0xffffffff;
 
-  /** m_vertices: VertexPosColor records (TriLineSet.h:57), the colour already swizzled. */
+  /**
+   * m_vertices: VertexPosColor records (TriLineSet.h:57), the colour already swizzled.
+   *
+   * @carbon
+   */
   @type.object.embed.array("TriDebugResourceHelper::VertexPosColor")
   vertices = [];
 
@@ -64,6 +69,7 @@ export class TriLineSet extends IRoot
    * Carbon AddDefaultColor (cpp:30-47): one line in the default colour; ignored past the vertex cap.
    *
    * @implemented
+   * @carbon
    */
   AddDefaultColor(from, to)
   {
@@ -92,6 +98,7 @@ export class TriLineSet extends IRoot
    * Carbon AddTransformed (cpp:68-75): one line with both ends taken through a transform first.
    *
    * @implemented
+   * @carbon
    */
   AddTransformed(transform, from, colorFrom, to, colorTo)
   {
@@ -146,6 +153,7 @@ export class TriLineSet extends IRoot
    * a side line, lines to the two end points, and the two rim edges.
    *
    * @implemented
+   * @carbon
    */
   AddCylinder(start, end, radius, segments, color = 0xffffffff)
   {
@@ -177,6 +185,7 @@ export class TriLineSet extends IRoot
    * it still adds the apex-to-start and apex-to-apex lines, which have zero length.
    *
    * @implemented
+   * @carbon
    */
   AddCone(start, end, radius, segments, color = 0xffffffff)
   {
@@ -220,6 +229,7 @@ export class TriLineSet extends IRoot
    * Carbon's AddOrientedBox( transform, min, max, color ) (cpp:330-353): AddBox's edges through a transform.
    *
    * @implemented
+   * @carbon
    */
   AddOrientedBox__MinMax(transform, min, max, color)
   {
@@ -233,6 +243,7 @@ export class TriLineSet extends IRoot
    * Carbon's AddOrientedBox( boxMatrix, color ) (cpp:355-389): the unit box's corners through boxMatrix.
    *
    * @implemented
+   * @carbon
    */
   AddOrientedBox(boxMatrix, color)
   {
@@ -286,6 +297,7 @@ export class TriLineSet extends IRoot
    *
    * @implemented
    * @param {Tr2RenderContext} renderContext The render context.
+   * @carbon
    */
   Render(renderContext)
   {
@@ -300,6 +312,7 @@ export class TriLineSet extends IRoot
    * Carbon SubmitGeometry (cpp:420-430): the vertices as a line list, drawn from memory.
    *
    * @implemented
+   * @carbon
    */
   SubmitGeometry(renderContext)
   {

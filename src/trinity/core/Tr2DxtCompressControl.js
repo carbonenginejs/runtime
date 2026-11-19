@@ -8,9 +8,17 @@ import { meta } from "#schema";
  */
 export class Tr2DxtCompressControl
 {
-    /** m_cancel, initially false. */
+    /**
+     * m_cancel, initially false.
+     *
+     * @carbon
+     */
     _cancel = false;
-    /** m_isDone, initially false. */
+    /**
+     * m_isDone, initially false.
+     *
+     * @carbon
+     */
     _isDone = false;
     /** Browser replacement for the native scheduled task id. */
     _abortController = null;
@@ -19,6 +27,7 @@ export class Tr2DxtCompressControl
      * Abort the owned worker; a browser AbortController replaces TaskSystem.CancelTask.
      *
      * @adapted
+     * @carbon
      */
     Cancel()
     {
@@ -31,6 +40,7 @@ export class Tr2DxtCompressControl
      * Whether the task completed or was canceled (cpp:960-963).
      *
      * @implemented
+     * @carbon
      */
     IsDone()
     {
@@ -41,6 +51,7 @@ export class Tr2DxtCompressControl
      * Return the native cancellation flag (cpp:968-971).
      *
      * @implemented
+     * @carbon
      */
     IsCanceling()
     {
@@ -51,6 +62,7 @@ export class Tr2DxtCompressControl
      * Mark the task completed (cpp:974-977).
      *
      * @implemented
+     * @carbon
      */
     Done()
     {

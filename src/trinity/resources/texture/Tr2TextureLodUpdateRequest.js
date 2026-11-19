@@ -10,13 +10,25 @@ import { CjsSchema, type, meta } from "#schema";
 export class Tr2TextureLodUpdateRequest
 {
 
-  /** frameNumber (uint64_t). Carbon leaves it unset (Tr2TextureLodManager.h:11). */
+  /**
+   * frameNumber (uint64_t). Carbon leaves it unset (Tr2TextureLodManager.h:11).
+   *
+   * @carbon
+   */
   frameNumber = 0;
 
-  /** mipChange (int32_t). Carbon leaves it unset (Tr2TextureLodManager.h:12). */
+  /**
+   * mipChange (int32_t). Carbon leaves it unset (Tr2TextureLodManager.h:12).
+   *
+   * @carbon
+   */
   mipChange = 0;
 
-  /** cachedInRam (bool). Carbon leaves it unset (Tr2TextureLodManager.h:13). */
+  /**
+   * cachedInRam (bool). Carbon leaves it unset (Tr2TextureLodManager.h:13).
+   *
+   * @carbon
+   */
   cachedInRam = false;
 
 }

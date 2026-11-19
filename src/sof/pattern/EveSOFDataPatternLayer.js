@@ -26,12 +26,14 @@ import { blue, EnumRegistrationType } from "#blue";
 export class EveSOFDataPatternLayer
 {
 
+  /** @carbon */
   static ProjectionType = {
     PROJECTION_REPEAT: 0,
     PROJECTION_CLAMP: 1,
     PROJECTION_BORDER: 2
   };
 
+  /** @carbon */
   static MaterialSource = {
     SOURCE_MATERIAL1: 0,
     SOURCE_MATERIAL2: 1,

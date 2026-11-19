@@ -82,22 +82,31 @@ const FLT_MAX = 3.4028234663852886e38;
 export class EveSwarm extends EveShip2
 {
 
-  /** CPU SwarmVehicle state; live draw resources remain renderer-owned. */
+  /**
+   * CPU SwarmVehicle state; live draw resources remain renderer-owned.
+   *
+   * @carbon
+   */
   @type.object.embed.array("SwarmVehicle")
   vehicles = [];
 
+  /** @carbon */
   @type.list("EveSwarmRenderable")
   renderables = new BlueList(EveSwarmRenderable, { className: "EveSwarmRenderable" });
 
+  /** @carbon */
   @type.int32
   targetIndex = 0;
 
+  /** @carbon */
   @type.int32
   firingIndex = 0;
 
+  /** @carbon */
   @type.vec3
   squadBoundsMin = vec3.create();
 
+  /** @carbon */
   @type.vec3
   squadBoundsMax = vec3.create();
 
@@ -241,28 +250,60 @@ export class EveSwarm extends EveShip2
   @type.float32
   weightAlign = 50;
 
-  /** m_debugInfo: one force record per vehicle while debugShowForces is on. */
+  /**
+   * m_debugInfo: one force record per vehicle while debugShowForces is on.
+   *
+   * @carbon
+   */
   _debugInfo = [];
 
-  /** m_origin: the ball's reference point at the last update, Infinity until read (UNINITIALIZED_ORIGIN). */
+  /**
+   * m_origin: the ball's reference point at the last update, Infinity until read (UNINITIALIZED_ORIGIN).
+   *
+   * @carbon
+   */
   _origin = new Float64Array(3).fill(Infinity);
 
-  /** m_timeLast, in Blue ticks. */
+  /**
+   * m_timeLast, in Blue ticks.
+   *
+   * @carbon
+   */
   _timeLast = 0;
 
-  /** m_timeSinceUpdate, in seconds. */
+  /**
+   * m_timeSinceUpdate, in seconds.
+   *
+   * @carbon
+   */
   _timeSinceUpdate = 0;
 
-  /** m_lodUpdateTime: staggered a little so all fighters do not update together (EveSwarm.cpp:335-336). */
+  /**
+   * m_lodUpdateTime: staggered a little so all fighters do not update together (EveSwarm.cpp:335-336).
+   *
+   * @carbon
+   */
   _lodUpdateTime = 1.1 - carbonRandom.triRand() * 0.2;
 
-  /** m_started */
+  /**
+   * m_started
+   *
+   * @carbon
+   */
   _started = false;
 
-  /** m_debugSize */
+  /**
+   * m_debugSize
+   *
+   * @carbon
+   */
   _debugSize = 24;
 
-  /** m_worldAcceleration: the change in world velocity over the last UpdateWorldTransform. */
+  /**
+   * m_worldAcceleration: the change in world velocity over the last UpdateWorldTransform.
+   *
+   * @carbon
+   */
   _worldAcceleration = vec3.create();
 
   /**
@@ -272,6 +313,7 @@ export class EveSwarm extends EveShip2
    * then forwards the per-swarmer renderables.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -293,6 +335,7 @@ export class EveSwarm extends EveShip2
    * then forwards the renderables.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -315,6 +358,7 @@ export class EveSwarm extends EveShip2
    * @adapted Carbon returns the Matrix by value; it is written to the caller-owned out, which is returned.
    * @param {mat4} out - receives the transform
    * @returns {mat4} out
+   * @carbon
    */
 
   GetObserverTransform(out)
@@ -333,6 +377,7 @@ export class EveSwarm extends EveShip2
    * @implemented
    * @param {number} swarmID - the turret set's GetSwarmID()
    * @returns {mat4} the live transform, not a copy
+   * @carbon
    */
 
   GetTurretTransform(swarmID)
@@ -348,6 +393,7 @@ export class EveSwarm extends EveShip2
    * Carbon RebuildCachedData (EveSwarm.cpp:371-378): the base, then every fighter rebinds to the rebuilt mesh.
    *
    * @implemented
+   * @carbon
    */
 
   RebuildCachedData(asyncRes)
@@ -363,6 +409,7 @@ export class EveSwarm extends EveShip2
    * Carbon UpdateSyncronous (EveSwarm.cpp:384-391): the swarm steps before the ship.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext)
@@ -381,6 +428,7 @@ export class EveSwarm extends EveShip2
    * @implemented
    * @param {number} time - Blue ticks
    * @returns {boolean} the base's result
+   * @carbon
    */
 
   UpdateWorldTransform(time)
@@ -401,6 +449,7 @@ export class EveSwarm extends EveShip2
    *   (Quaternion_inline.h:244-266) switches at 0.001; the two agree to float precision in that band.
    * @param {SwarmVehicle} vehicle
    * @param {number} timeDiff - seconds
+   * @carbon
    */
 
   UpdateOrientation(vehicle, timeDiff)
@@ -428,6 +477,7 @@ export class EveSwarm extends EveShip2
    * the fighter it rides.
    *
    * @adapted EveMobile's reusable parent-data record is refilled per set instead of a fresh zeroed stack record.
+   * @carbon
    */
 
   UpdateTurretsAsyncronous(updateContext)
@@ -453,6 +503,7 @@ export class EveSwarm extends EveShip2
    * instance. Then the base update, whose UpdateBoosters call this class leaves empty.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext)
@@ -508,6 +559,7 @@ export class EveSwarm extends EveShip2
    *
    * @implemented
    * @param {EveUpdateContext} _updateContext
+   * @carbon
    */
 
   UpdateBoosters(_updateContext)
@@ -525,6 +577,7 @@ export class EveSwarm extends EveShip2
    *
    * @adapted
    * @param {number} t - Blue ticks
+   * @carbon
    */
 
   UpdateSwarm(t)
@@ -692,6 +745,7 @@ export class EveSwarm extends EveShip2
    * glows. Carbon does not call the base, so turret quads are not registered.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -712,6 +766,7 @@ export class EveSwarm extends EveShip2
    * fighters' transforms, so the world passed is the identity.
    *
    * @implemented
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(frustum, quadRenderer)
@@ -739,6 +794,7 @@ export class EveSwarm extends EveShip2
    *
    * @implemented
    * @param {ITr2Renderable[]} out - the frame's renderable list
+   * @carbon
    */
 
   PushRenderables(out)
@@ -757,6 +813,7 @@ export class EveSwarm extends EveShip2
    * Carbon UpdateVisibility (EveSwarm.cpp:754-770): the base, then each fighter places its own decals.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, parentTransform)
@@ -779,6 +836,7 @@ export class EveSwarm extends EveShip2
    *
    * @implemented
    * @returns {number} the estimate
+   * @carbon
    */
 
   EstimatePixelDiameter(frustum)
@@ -797,6 +855,7 @@ export class EveSwarm extends EveShip2
    * Carbon UpdateWorldBounds (EveSwarm.cpp:787-795): the squad box's sphere, grown by the model's own radius.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateWorldBounds()
@@ -818,6 +877,7 @@ export class EveSwarm extends EveShip2
    * squad-radius-at-the-fighter cull sphere.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(sphere, query = 0)
@@ -837,6 +897,7 @@ export class EveSwarm extends EveShip2
    * @implemented
    * @param {vec3} position - receives the world-space centre
    * @param {number} t - Blue ticks
+   * @carbon
    */
 
   UpdateModelCenterWorldPosition(position, t)
@@ -857,6 +918,7 @@ export class EveSwarm extends EveShip2
    * Carbon GetModelCenterWorldPosition (EveSwarm.cpp:833-843): the squad box's centre while swarming.
    *
    * @implemented
+   * @carbon
    */
 
   GetModelCenterWorldPosition(out)
@@ -881,6 +943,7 @@ export class EveSwarm extends EveShip2
    * @param {vec3} min - receives the box minimum
    * @param {vec3} max - receives the box maximum
    * @returns {boolean} true
+   * @carbon
    */
 
   GetLocalBoundingBox(min, max)
@@ -923,6 +986,7 @@ export class EveSwarm extends EveShip2
    * Carbon Initialize (EveSwarm.cpp:883-891): the base, then the persisted count of fighters is created.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -939,6 +1003,7 @@ export class EveSwarm extends EveShip2
    * Carbon OnModified (EveSwarm.cpp:897-906): the base, then debugShowForces resizes the force record.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName = null)
@@ -1101,6 +1166,7 @@ export class EveSwarm extends EveShip2
    *
    * @implemented
    * @param {boolean} enable
+   * @carbon
    */
 
   EnableSwarmForceDebug(enable)
@@ -1125,6 +1191,7 @@ export class EveSwarm extends EveShip2
    * gl multiply(out, inverseWorldTransform, renderableWorld).
    *
    * @implemented
+   * @carbon
    */
 
   GetLocatorInObjectSpace(outPosition, outDirection, locator, mergedDamageIndex = -1)
@@ -1153,6 +1220,7 @@ export class EveSwarm extends EveShip2
    * @param {boolean} inWorldSpace
    * @param {vec3} out - receives the position
    * @returns {boolean} whether a locator was found
+   * @carbon
    */
 
   GetDamageLocatorPosition(index, inWorldSpace, out)
@@ -1203,6 +1271,7 @@ export class EveSwarm extends EveShip2
    *
    * @adapted the force is written to out, which is returned.
    * @returns {vec3} out
+   * @carbon
    */
 
   CalculateForces(i0, swarmers, followPosition, centerOfMass, alignment, formationDirection, formationSide, timeSeconds, out)
@@ -1277,6 +1346,7 @@ export class EveSwarm extends EveShip2
    *
    * @adapted written to out, which is returned.
    * @returns {vec3} out
+   * @carbon
    */
 
   Calculate_Cohesion(p0, p1, out)
@@ -1292,6 +1362,7 @@ export class EveSwarm extends EveShip2
    *
    * @adapted
    * @returns {vec3} out
+   * @carbon
    */
 
   Calculate_Separation(p0, p1, out)
@@ -1319,6 +1390,7 @@ export class EveSwarm extends EveShip2
    *
    * @adapted
    * @returns {vec3} out
+   * @carbon
    */
 
   Calculate_Wander(s, wanderDistance, radius, fluctuation, t, out)

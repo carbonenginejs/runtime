@@ -53,19 +53,34 @@ export class EveTurretAiming
 
   // Specific system bone tuning values (EveTurretAiming.h:44-54); offsets
   // are authored in degrees.
+  /** @carbon */
   sysBoneHeight = 1;
+  /** @carbon */
   sysBonePitchOffset = 0;
+  /** @carbon */
   sysBonePitchFactor = 1;
+  /** @carbon */
   sysBonePitchMin = 0;
+  /** @carbon */
   sysBonePitchMax = 90;
+  /** @carbon */
   sysBonePitch01Offset = 0;
+  /** @carbon */
   sysBonePitch01Factor = 1;
+  /** @carbon */
   sysBonePitch02Offset = 0;
+  /** @carbon */
   sysBonePitch02Factor = 1;
+  /** @carbon */
   sysBonePitch03Offset = 0;
+  /** @carbon */
   sysBonePitch03Factor = 1;
 
-  /** System-controlled bones (EveTurretAiming.h:13-31). */
+  /**
+   * System-controlled bones (EveTurretAiming.h:13-31).
+   *
+   * @carbon
+   */
   static SystemBones = Object.freeze({
     SYSBONE_INVALID: 0,
     SYSBONE_ROTATION: 1,
@@ -89,6 +104,7 @@ export class EveTurretAiming
    * The skeleton bone name for a system bone, "invalid" out of range.
    *
    * @implemented
+   * @carbon
    */
   static getSystemBoneName(bone)
   {
@@ -113,6 +129,7 @@ export class EveTurretAiming
    * @param {Number} trackingInfluence - 0..1 blend applied to every angle
    * @param {Float32Array} position - the bone position to modify
    * @param {Float32Array} rotation - the bone rotation to modify
+   * @carbon
    */
   ModifySystemBoneTransform(bone, target, localTransform, trackingInfluence, position, rotation)
   {
@@ -175,6 +192,7 @@ export class EveTurretAiming
    * angle flips through pi. `rotation` mutates in place.
    *
    * @implemented
+   * @carbon
    */
   CalcTransformForPitchBone(target, minPitch, maxPitch, boneIndex, localTransform, trackingInfluence, rotation)
   {
@@ -219,6 +237,7 @@ export class EveTurretAiming
    * The pitch factor for a bone; bones without a tuning member use 1 (cpp:148-165).
    *
    * @implemented
+   * @carbon
    */
   GetBonePitchFactor(boneIndex)
   {
@@ -244,6 +263,7 @@ export class EveTurretAiming
    * The pitch offset in degrees for a bone; bones without a tuning member use 0 (cpp:167-183).
    *
    * @implemented
+   * @carbon
    */
   GetBonePitchOffset(boneIndex)
   {

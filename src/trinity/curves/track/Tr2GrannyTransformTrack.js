@@ -38,10 +38,13 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
   @type.vec3
   scale = vec3.create();
 
+  /** @carbon */
   _positionCurve = null;
 
+  /** @carbon */
   _orientationCurve = null;
 
+  /** @carbon */
   _scaleCurve = null;
 
   _scaleShearScratch = new Array(9).fill(0);
@@ -50,6 +53,7 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
    * Checks whether transform track handles are ready.
    *
    * @implemented
+   * @carbon
    */
 
   TracksReady()
@@ -61,6 +65,7 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
    * Clears transform track handles.
    *
    * @implemented
+   * @carbon
    */
 
   ResetTracks()
@@ -74,6 +79,7 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
    * Applies transform track handles.
    *
    * @adapted
+   * @carbon
    */
 
   ApplyTracks(group, duration, _timeStep)
@@ -104,6 +110,7 @@ export class Tr2GrannyTransformTrack extends Tr2GrannyTrack
    * (Tr2GrannyTransformTrack.cpp:27-53).
    *
    * @adapted
+   * @carbon
    */
 
   UpdateValueImpl(time)

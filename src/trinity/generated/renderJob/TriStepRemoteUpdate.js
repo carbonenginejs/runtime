@@ -16,39 +16,75 @@ import { TriRenderStep } from "../../renderJob/step/TriRenderStep.js";
 export class TriStepRemoteUpdate extends TriRenderStep
 {
 
-  /** m_view (TriViewPtr) */
+  /**
+   * m_view (TriViewPtr)
+   *
+   * @carbon
+   */
   @type.object.ref("TriView")
   view = null;
 
-  /** m_viewport (TriViewportPtr) */
+  /**
+   * m_viewport (TriViewportPtr)
+   *
+   * @carbon
+   */
   @type.object.ref("TriViewport")
   viewport = null;
 
-  /** m_projection (TriProjectionPtr) */
+  /**
+   * m_projection (TriProjectionPtr)
+   *
+   * @carbon
+   */
   @type.object.ref("TriProjection")
   projection = null;
 
-  /** m_sharedMemoryHandle (HANDLE) */
+  /**
+   * m_sharedMemoryHandle (HANDLE)
+   *
+   * @carbon
+   */
   @type.rawStruct("HANDLE")
   sharedMemoryHandle = null;
 
-  /** m_needsHndl (HANDLE) */
+  /**
+   * m_needsHndl (HANDLE)
+   *
+   * @carbon
+   */
   @type.rawStruct("HANDLE")
   needsHndl = null;
 
-  /** m_readingHndl (HANDLE) */
+  /**
+   * m_readingHndl (HANDLE)
+   *
+   * @carbon
+   */
   @type.rawStruct("HANDLE")
   readingHndl = null;
 
-  /** m_writingHndl (HANDLE) */
+  /**
+   * m_writingHndl (HANDLE)
+   *
+   * @carbon
+   */
   @type.rawStruct("HANDLE")
   writingHndl = null;
 
-  /** m_sharedMemory (const char*) */
+  /**
+   * m_sharedMemory (const char*)
+   *
+   * @carbon
+   */
   @type.rootRef("char")
   sharedMemory = null;
 
-  /** m_id (int) */
+  /**
+   * m_id (int)
+   *
+   * @carbon
+   */
   @type.int32
   id = -1;
 
@@ -76,6 +112,7 @@ export class TriStepRemoteUpdate extends TriRenderStep
    * @param {TriProjection} projection The projection.
    * @param {TriViewport} viewport The viewport.
    * @param {number} id The shared-memory instance id.
+   * @carbon
    */
   SetData(view, projection, viewport, id)
   {

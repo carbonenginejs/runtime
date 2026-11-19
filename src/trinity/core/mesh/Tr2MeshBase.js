@@ -63,19 +63,35 @@ export class Tr2MeshBase
   @type.int32
   meshIndex = 0;
 
-  /** m_jointMappingAnimRig: for each of the mesh's joint bindings, its bone index in the bound rig. */
+  /**
+   * m_jointMappingAnimRig: for each of the mesh's joint bindings, its bone index in the bound rig.
+   *
+   * @carbon
+   */
   _jointMappingAnimRig = null;
 
   /** m_pBoneList: the bone list the mesh was last bound to. */
   _boneList = null;
 
-  /** m_renderRig: the skeleton the mesh was last bound against. */
+  /**
+   * m_renderRig: the skeleton the mesh was last bound against.
+   *
+   * @carbon
+   */
   _renderRig = null;
 
-  /** m_numBones */
+  /**
+   * m_numBones
+   *
+   * @carbon
+   */
   _numBones = 0;
 
-  /** m_forcedRebind */
+  /**
+   * m_forcedRebind
+   *
+   * @carbon
+   */
   _forcedRebind = false;
 
   @type.list("Tr2MeshArea")
@@ -121,6 +137,7 @@ export class Tr2MeshBase
   // this list is typed without being read or persisted: the type declaration is
   // what makes its areas reachable to graph traversal, independent of edit.
 
+  /** @carbon */
   @type.list("Tr2MeshArea")
   flareAreas = new BlueList(Tr2MeshArea, { className: "Tr2MeshArea" });
 
@@ -163,6 +180,7 @@ export class Tr2MeshBase
    * Whether this mesh participates in rendering.
    *
    * @implemented
+   * @carbon
    */
 
   GetDisplay()
@@ -174,6 +192,7 @@ export class Tr2MeshBase
    * Index of this mesh inside its geometry resource.
    *
    * @implemented
+   * @carbon
    */
 
   GetMeshIndex()
@@ -189,6 +208,7 @@ export class Tr2MeshBase
    * @param {number} numBones
    * @param {string|null} name
    * @returns {number} the index, or 0xffffffff when absent
+   * @carbon
    */
   FindJoint(boneList, numBones, name)
   {
@@ -217,6 +237,7 @@ export class Tr2MeshBase
    * @param {TriGeometryResSkeletonData} renderRig - the geometry resource's skeleton
    * @param {boolean} [forceRebind]
    * @returns {boolean} false while the geometry is not prepared
+   * @carbon
    */
   BindToRig(boneList, numBones, renderRig, forceRebind = false)
   {
@@ -306,6 +327,7 @@ export class Tr2MeshBase
    * @param {{ index: number, weight: number }[]|null} [morphTargets]
    * @param {number} [morphTargetsCount]
    * @returns {{ min: vec3, max: vec3 }|null}
+   * @carbon
    */
 
   GetBounds(boneTransforms = null, meshBindingIndices = null, boneCount = 0, morphTargets = null, morphTargetsCount = 0)
@@ -428,6 +450,7 @@ export class Tr2MeshBase
    * Writes the adjusted mesh bounds into caller-owned minimum and maximum vectors.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingBox(min, max)
@@ -451,6 +474,7 @@ export class Tr2MeshBase
    *
    * @abstract
    * @returns {object} The geometry resource.
+   * @carbon
    */
   @be.abstract
   GetGeometryResource()
@@ -464,6 +488,7 @@ export class Tr2MeshBase
    * Carbon: PyGetAreas (trinity/trinity/Tr2Mesh_Blue.cpp:26-52)
    *
    * @implemented
+   * @carbon
    */
 
   GetAreas(areaType)
@@ -482,6 +507,7 @@ export class Tr2MeshBase
    * Carbon declaration: Tr2MeshBase::OnListModified (trinity/trinity/Tr2MeshBase.h:83).
    *
    * @implemented
+   * @carbon
    */
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
@@ -550,6 +576,7 @@ export class Tr2MeshBase
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -573,6 +600,7 @@ export class Tr2MeshBase
    * @param {number} [boneCount]
    * @param {{ index: number, weight: number }[]|null} [morphTargets]
    * @param {number} [morphTargetsCount]
+   * @carbon
    */
 
   RenderDebugInfo(worldTransform, renderer, boneTransforms = null, meshBindingIndices = null, boneCount = 0, morphTargets = null, morphTargetsCount = 0)
@@ -617,6 +645,7 @@ export class Tr2MeshBase
    * (EveSpaceObject2, EveTransform, EveChildMesh, BehaviorGroup).
    *
    * @implemented
+   * @carbon
    */
 
   UseWithScreenSize(screenSize, worldRadius)
@@ -651,6 +680,7 @@ export class Tr2MeshBase
    * Source: trinity/trinity/Tr2MeshBase.cpp:521-538
    *
    * @adapted returns whether any material was updated; Carbon returns void.
+   * @carbon
    */
 
   SetShaderOption(name, value)
@@ -721,6 +751,7 @@ export class Tr2MeshBase
    *
    * @adapted Emits descriptor batches; resolving geometry buffers and final draw args at dispatch is not ported yet.
    *   Carbon declaration: Tr2MeshBase::GetBatches (trinity/trinity/Tr2MeshBase.h:33).
+   * @carbon
    */
   GetBatches(accumulator, areas, perObjectData, screenSize = Infinity, reverseWinding = false)
   {
@@ -835,6 +866,7 @@ export class Tr2MeshBase
    * Carbon does because overlay rendering over build effects misbehaves.
    *
    * @implemented
+   * @carbon
    */
 
   CollectAreaBlocks(collector, areaType)
@@ -861,6 +893,7 @@ export class Tr2MeshBase
    * Carbon's asymmetry by not clamping negative index or count.
    *
    * @adapted Material grouping uses reference identity in place of Carbon's effect hash values.
+   * @carbon
    */
 
   CollectAreaBlocksWithSharedMaterials(collectors, areaType)

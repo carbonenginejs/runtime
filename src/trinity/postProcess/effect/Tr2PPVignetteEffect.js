@@ -90,7 +90,11 @@ export class Tr2PPVignetteEffect extends Tr2PPEffect
   @type.float32
   sineMinimum = 0;
 
-  /** Carbon Tr2PPVignetteEffect::IsActive override. */
+  /**
+   * Carbon Tr2PPVignetteEffect::IsActive override.
+   *
+   * @carbon
+   */
 
   IsActive()
   {

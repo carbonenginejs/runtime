@@ -26,6 +26,7 @@ import { Tr2ParticleElementDeclaration } from "../element/Tr2ParticleElementDecl
 export class Tr2RandomIntegerAttributeGenerator extends ITr2AttributeGenerator
 {
 
+  /** @carbon */
   _element = null;
 
   /**
@@ -85,6 +86,7 @@ export class Tr2RandomIntegerAttributeGenerator extends ITr2AttributeGenerator
    * Resolves the target element by semantic type or custom name, marking the generator valid only when it resolves.
    *
    * @implemented
+   * @carbon
    */
 
   Bind(particleSystem, boundElements)
@@ -100,6 +102,7 @@ export class Tr2RandomIntegerAttributeGenerator extends ITr2AttributeGenerator
    * Writes a per-component rounded random integer between the configured bounds into the particle's element slot.
    *
    * @adapted
+   * @carbon
    */
 
   Generate(position, velocity, index)
@@ -123,6 +126,7 @@ export class Tr2RandomIntegerAttributeGenerator extends ITr2AttributeGenerator
    * The bound element's component count, or zero when unbound.
    *
    * @implemented
+   * @carbon
    */
 
   GetDimension()
@@ -134,6 +138,7 @@ export class Tr2RandomIntegerAttributeGenerator extends ITr2AttributeGenerator
    * The bound element's custom name, or its semantic type name.
    *
    * @implemented
+   * @carbon
    */
 
   GetName()

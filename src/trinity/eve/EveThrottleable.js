@@ -36,7 +36,11 @@ export class EveThrottleable extends IRoot
   @type.uint32
   minUpdateFrequency = 2;
 
-  /** m_nextUpdateTS (Be::Time, Blue 100ns ticks): the actual time before which updates are skipped. */
+  /**
+   * m_nextUpdateTS (Be::Time, Blue 100ns ticks): the actual time before which updates are skipped.
+   *
+   * @carbon
+   */
   _nextUpdateTS = 0;
 
   /**
@@ -49,6 +53,7 @@ export class EveThrottleable extends IRoot
    * @implemented
    * @param {number} [normalizedUpdateFrequency=0.5] 0..1 detail level between the min and max frequency.
    * @returns {boolean} True to skip this update.
+   * @carbon
    */
 
   ShouldSkipUpdate(normalizedUpdateFrequency = 0.5)

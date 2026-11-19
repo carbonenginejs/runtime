@@ -12,10 +12,13 @@ import { ParameterInfo, Parameter } from "./ParameterInfo.js";
  */
 export class VersionedParameter
 {
+    /** @carbon */
     _tag = "";
 
+    /** @carbon */
     _context = "";
 
+    /** @carbon */
     _parameter = 0;
 
     /**
@@ -33,6 +36,7 @@ export class VersionedParameter
      * `IsParameterExpectedInDocumentVersion` - whether this field is in a document of that version.
      *
      * @implemented
+     * @carbon
      */
     IsParameterExpectedInDocumentVersion(documentVersion)
     {
@@ -43,6 +47,7 @@ export class VersionedParameter
      * `GetTag` - the field's wire tag.
      *
      * @implemented
+     * @carbon
      */
     GetTag()
     {

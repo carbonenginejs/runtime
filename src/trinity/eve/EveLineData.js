@@ -13,15 +13,19 @@ import { type } from "#schema";
 @meta.define("EveLineData")
 export class EveLineData
 {
+  /** @carbon */
   @type.vec3
   position1 = vec3.create();
 
+  /** @carbon */
   @type.color
   color1 = vec4.create();
 
+  /** @carbon */
   @type.vec3
   position2 = vec3.create();
 
+  /** @carbon */
   @type.color
   color2 = vec4.create();
 }

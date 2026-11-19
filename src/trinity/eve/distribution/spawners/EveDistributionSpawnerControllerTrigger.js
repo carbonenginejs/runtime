@@ -58,6 +58,7 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
    * trigger.
    *
    * @implemented
+   * @carbon
    */
 
   Reset(_placements)
@@ -69,6 +70,7 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
    * Restarts every wrapped spawner, leaving the active state untouched.
    *
    * @implemented
+   * @carbon
    */
 
   Restart()
@@ -84,6 +86,7 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
    * rather than through a controller.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(name)
@@ -99,6 +102,7 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
    * Ticks the wrapped spawners only while the trigger is active.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, params, owner)
@@ -119,6 +123,7 @@ export class EveDistributionSpawnerControllerTrigger extends IEveDistributionSpa
    * re-evaluates the active state; other names are ignored.
    *
    * @implemented
+   * @carbon
    */
 
   SetControllerVariable(name, value)

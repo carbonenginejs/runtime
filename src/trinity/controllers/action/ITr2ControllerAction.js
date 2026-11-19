@@ -27,6 +27,7 @@ export class ITr2ControllerAction extends IRoot
    *
    * @adapted
    * @param {object} _controller The driving action controller.
+   * @carbon
    */
 
   Link(_controller)
@@ -37,6 +38,7 @@ export class ITr2ControllerAction extends IRoot
    * Detaches this action, dropping every reference to the controller.
    *
    * @adapted
+   * @carbon
    */
 
   Unlink()
@@ -48,6 +50,7 @@ export class ITr2ControllerAction extends IRoot
    *
    * @adapted
    * @param {object} _controller The driving action controller.
+   * @carbon
    */
 
   Start(_controller)
@@ -59,6 +62,7 @@ export class ITr2ControllerAction extends IRoot
    *
    * @adapted
    * @param {object} _controller The driving action controller.
+   * @carbon
    */
 
   Stop(_controller)
@@ -70,6 +74,7 @@ export class ITr2ControllerAction extends IRoot
    *
    * @adapted
    * @param {number} _diff Seconds added to the sim clock.
+   * @carbon
    */
 
   RebaseSimTime(_diff)
@@ -84,6 +89,7 @@ export class ITr2ControllerAction extends IRoot
    *
    * @implemented
    * @returns {boolean} True unless the action needs to finish first.
+   * @carbon
    */
 
   CanTransition()

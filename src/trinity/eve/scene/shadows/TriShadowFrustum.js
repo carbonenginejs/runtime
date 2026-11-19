@@ -20,7 +20,11 @@ import { IEveShadowFrustum } from "./IEveShadowFrustum.js";
 export class TriShadowFrustum
 {
 
-  /** m_shadow (TriFrustum), by value. */
+  /**
+   * m_shadow (TriFrustum), by value.
+   *
+   * @carbon
+   */
   shadow = new TriFrustum();
 
   /**
@@ -29,6 +33,7 @@ export class TriShadowFrustum
    * TriFrustum's defaults.
    * @param {TriFrustum} shadow
    * @returns {TriShadowFrustum}
+   * @carbon
    */
   static create__Shadow(shadow)
   {
@@ -46,6 +51,7 @@ export class TriShadowFrustum
    * @param {Object} _camera - TriFrustum duck (unused, Carbon parity)
    * @param {Float32Array} boundingSphere - packed (x, y, z, radius)
    * @returns {Boolean}
+   * @carbon
    */
   IsVisible(_camera, boundingSphere)
   {
@@ -58,6 +64,7 @@ export class TriShadowFrustum
    * @implemented
    * @param {Float32Array} boundingSphere - packed (x, y, z, radius)
    * @returns {Number}
+   * @carbon
    */
   GetSizeInShadow(boundingSphere)
   {
@@ -70,6 +77,7 @@ export class TriShadowFrustum
    *
    * @implemented
    * @returns {Float32Array}
+   * @carbon
    */
   GetEyePos()
   {
@@ -84,6 +92,7 @@ export class TriShadowFrustum
    * @param {Object} _camera - TriFrustum duck (unused)
    * @param {Object|Float32Array} sphere - { center, radius } or packed vec4
    * @returns {Number} TriFrustumTestResult
+   * @carbon
    */
   SphereTest(_camera, sphere)
   {

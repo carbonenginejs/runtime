@@ -34,6 +34,7 @@ import { EveSOFDataHullBannerLight } from "./EveSOFDataHullBannerLight.js";
 export class EveSOFDataHullBanner extends IRoot
 {
 
+  /** @carbon */
   static Usage = {
     ALLIANCE_LOGO: 0,
     CORP_LOGO: 1,
@@ -206,6 +207,8 @@ export class EveSOFDataHullBanner extends IRoot
   /**
    * Maps the banner usage to its authored width-to-height target, defaulting
    * unknown usages to square.
+   *
+   * @carbon
    */
 
   GetTargetAspectRatio()
@@ -232,6 +235,8 @@ export class EveSOFDataHullBanner extends IRoot
   /**
    * Measures the current width-to-height ratio after scaling and horizontal or
    * vertical curvature are applied.
+   *
+   * @carbon
    */
 
   GetAspectRatio()
@@ -245,7 +250,11 @@ export class EveSOFDataHullBanner extends IRoot
     });
   }
 
-  /** Reads the authored horizontal curvature angle in degrees. */
+  /**
+   * Reads the authored horizontal curvature angle in degrees.
+   *
+   * @carbon
+   */
 
   GetAngleX()
   {
@@ -255,6 +264,8 @@ export class EveSOFDataHullBanner extends IRoot
   /**
    * Stores the horizontal curvature angle and adjusts vertical scale when
    * target-ratio preservation is enabled.
+   *
+   * @carbon
    */
 
   SetAngleX(angle)
@@ -266,7 +277,11 @@ export class EveSOFDataHullBanner extends IRoot
     }
   }
 
-  /** Reads the authored vertical curvature angle in degrees. */
+  /**
+   * Reads the authored vertical curvature angle in degrees.
+   *
+   * @carbon
+   */
 
   GetAngleY()
   {
@@ -276,6 +291,8 @@ export class EveSOFDataHullBanner extends IRoot
   /**
    * Stores the vertical curvature angle and adjusts horizontal scale when
    * target-ratio preservation is enabled.
+   *
+   * @carbon
    */
 
   SetAngleY(angle)
@@ -291,7 +308,11 @@ export class EveSOFDataHullBanner extends IRoot
     }
   }
 
-  /** Returns a detached copy of the banner's three-axis scale. */
+  /**
+   * Returns a detached copy of the banner's three-axis scale.
+   *
+   * @carbon
+   */
 
   GetScaling()
   {
@@ -301,6 +322,8 @@ export class EveSOFDataHullBanner extends IRoot
   /**
    * Copies a new three-axis scale and corrects one axis to preserve the
    * usage-specific target ratio.
+   *
+   * @carbon
    */
 
   SetScaling(scaling)

@@ -116,7 +116,11 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
   /** Caller-owned faction-colour result; never aliases the SOF model. */
   _resolvedGroupColor = color.createLinear();
 
-  /** Carbon m_lastAreaColor = (0,0,0,1). */
+  /**
+   * Carbon m_lastAreaColor = (0,0,0,1).
+   *
+   * @carbon
+   */
   _lastAreaColor = color.createLinear();
 
   /**
@@ -201,6 +205,7 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * drives this mesh through UpdateSyncronous__Distribution instead.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateSyncronous(_updateContext, _params)
@@ -213,6 +218,7 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * supplies the distribution.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous__Distribution(updateContext, params, distribution)
@@ -296,6 +302,7 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * Carbon's EveChildMesh overload UpdateAsyncronous( context, params ): an empty override (EveSmartLightMesh.h:24).
    *
    * @adapted
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext, _params)
@@ -307,6 +314,7 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * distribution ) (EveSmartLightMesh.cpp:139): updates the instance-mesh base.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous__Distribution(updateContext, params, _distribution)
@@ -318,6 +326,7 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * Forward to the instance renderer's two-stage visibility pass.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, parentTransform, parentLod)
@@ -329,6 +338,7 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * Forward renderable collection to the instance renderer.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(renderables)
@@ -340,6 +350,7 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    * Smart groups report the last set-owned distribution count.
    *
    * @implemented
+   * @carbon
    */
 
   GetNumberOfEntities()
@@ -365,6 +376,7 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
    *
    * @adapted TriGeometryRes exposes mesh validity through its maintained count contract
    *   instead of Carbon's native GetMeshData pointer.
+   * @carbon
    */
 
   SetMeshColorParameter(meshColor)

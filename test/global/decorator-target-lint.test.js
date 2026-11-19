@@ -25,27 +25,39 @@ function inspect(source, relative = "src/Example.js", facts = carbon, options = 
 }
 const origin = findings => findings.filter(f => f.rule === "carbon-origin-name").map(f => f.member);
 
-test("a method with no header match on a Carbon class is a carbon-origin-name finding", () =>
+test("a @carbon method with no header match on a Carbon class is a carbon-origin-name finding", () =>
 {
     assert.deepEqual(origin(inspect(`import {exposure as target} from '#be';
-        @target.define('Native') class Example { Call(){} Renamed(){} }`)), [ "Renamed" ]);
+        @target.define('Native') class Example { /** @carbon */ Call(){} /** @carbon */ Renamed(){} }`)), [ "Renamed" ]);
 });
 
-test("@cjs, renamed, static and private spellings resolve before a finding", () =>
+test("an untagged method on a Carbon class is ours, and no finding", () =>
+{
+    assert.deepEqual(origin(inspect(`import {exposure as target} from '#be';
+        @target.define('Native') class Example { Call(){} Ours(){} }`)), []);
+});
+
+test("a be row is Carbon's without a tag; a meta row is ours", () =>
+{
+    assert.deepEqual(origin(inspect(`import {exposure as be} from '#be'; import {meta} from '#schema';
+        @be.define({ name: "Native", members: [ [ be.METHOD, "Exposed" ], [ be.METHOD, "Mapped", be.WRAP, "mapped" ], [ meta.METHOD, "Mine" ] ] })
+        class Example { Exposed(){} mapped(){} Mine(){} }`)), [ "Exposed", "mapped" ]);
+});
+
+test("renamed, static, private and overload spellings resolve before a finding", () =>
 {
     assert.deepEqual(origin(inspect(`import {exposure as target} from '#be'; import {meta} from '#schema';
         @target.define('Native') class Example {
-            @meta.cjs Ours(){}
-            @meta.renamed('Call') Other(){}
-            static call(){}
-            _Call(){}
-            Call__Twice(){}
+            /** @carbon */ @meta.renamed('Call') Other(){}
+            /** @carbon */ static call(){}
+            /** @carbon */ _Call(){}
+            /** @carbon */ Call__Twice(){}
         }`)), []);
 });
 
 test("literal imperative registrations carry native identity", () =>
 {
-    const findings = inspect(`import {CjsSchema} from '#schema'; /** Carbon: Native (native/Native.h:1) */ class Example {Call(){} Extra(){}}
+    const findings = inspect(`import {CjsSchema} from '#schema'; /** Carbon: Native (native/Native.h:1) */ class Example {Call(){} /** @carbon */ Extra(){}}
         CjsSchema.be.define(Example,{name:'Example'});`);
     assert.deepEqual(origin(findings), [ "Extra" ]);
 });
@@ -54,9 +66,9 @@ test("create__ and Assign__ variants resolve to the constructor and operator= of
 {
     assert.deepEqual(origin(inspect(`import {exposure as target} from '#be';
         @target.define('Native') class Example {
-            static create__Move(){}
-            Assign__Move(){}
-            Invented(){}
+            /** @carbon */ static create__Move(){}
+            /** @carbon */ Assign__Move(){}
+            /** @carbon */ Invented(){}
         }`)), [ "Invented" ]);
 });
 
@@ -64,16 +76,16 @@ test("methods declared on a Carbon base resolve, and a nested class is found by 
 {
     const facts = readCarbonReports([ report(header("Child", [], [ "Base" ]), header("Base", [ "Shared" ]), header("Outer.Inner", [ "Step" ])) ]);
     assert.deepEqual(origin(inspect(`import {exposure as target} from '#be';
-        @target.define('Child') class Child { Shared(){} }`, "src/Child.js", facts)), []);
+        @target.define('Child') class Child { /** @carbon */ Shared(){} }`, "src/Child.js", facts)), []);
     assert.deepEqual(origin(inspect(`import {meta} from '#schema';
-        /** Carbon: Outer::Inner (native/Outer.h:1) */ class Inner { Step(){} }
+        /** Carbon: Outer::Inner (native/Outer.h:1) */ class Inner { /** @carbon */ Step(){} }
         meta.define('Outer::Inner')(Inner);`, "src/Inner.js", facts)), []);
 });
 
 test("a class @carbon tag makes its define name the Carbon class; without it the class is ours", () =>
 {
     assert.deepEqual(origin(inspect(`import {meta} from '#schema';
-        /** @carbon */ class Example { Call(){} Extra(){} }
+        /** @carbon */ class Example { Call(){} /** @carbon */ Extra(){} }
         meta.define('Native')(Example);`)), [ "Extra" ]);
     assert.deepEqual(origin(inspect(`import {meta} from '#schema';
         /**
@@ -81,22 +93,22 @@ test("a class @carbon tag makes its define name the Carbon class; without it the
          *
          * @carbon
          */
-        @meta.define({ name: "Native" }) class Example { Call(){} Extra(){} }`)), [ "Extra" ]);
+        @meta.define({ name: "Native" }) class Example { Call(){} /** @carbon */ Extra(){} }`)), [ "Extra" ]);
     assert.deepEqual(origin(inspect(`import {meta} from '#schema';
-        class Example { Call(){} Extra(){} }
+        class Example { Call(){} /** @carbon */ Extra(){} }
         meta.define('Native')(Example);`)), []);
 });
 
 test("a be.define bag names the Carbon class", () =>
 {
     assert.deepEqual(origin(inspect(`import {exposure as be} from '#be';
-        @be.define({ name: "Native", members: [] }) class Example { Call(){} Extra(){} }`)), [ "Extra" ]);
+        @be.define({ name: "Native", members: [] }) class Example { Call(){} /** @carbon */ Extra(){} }`)), [ "Extra" ]);
 });
 
 test("direct static and prototype metadata retain factory rename arguments", () =>
 {
     const findings = inspect(`import {meta} from '#schema';
-        /** @carbon */ class Example { static Call() {} Call() {} static renamed() {} }
+        /** @carbon */ class Example { /** @carbon */ static Call() {} /** @carbon */ Call() {} /** @carbon */ static renamed() {} }
         meta.define('Native')(Example);
         meta.renamed('Call')(Example, 'renamed');`);
     assert.deepEqual(origin(findings), []);
@@ -106,13 +118,13 @@ test("class donor comments give the same identity whatever the registration synt
 {
     const expected = origin(inspect(`import {blue} from '#schema';
         /** Carbon: Native (native/Native.h:1) */
-        @blue.define('CjsAlias') class CjsAlias { Call(){} Extra(){} }`));
+        @blue.define('CjsAlias') class CjsAlias { Call(){} /** @carbon */ Extra(){} }`));
     assert.deepEqual(expected, [ "Extra" ]);
     for (const definition of [ "blue.define('CjsAlias')", "target.define('CjsAlias')" ])
     {
         assert.deepEqual(origin(inspect(`import {blue} from '#schema'; import {exposure as target} from '#be';
             /** Carbon: Native (native/Native.h:1) */
-            @${definition} export class CjsAlias { Call(){} Extra(){} }`)), expected);
+            @${definition} export class CjsAlias { Call(){} /** @carbon */ Extra(){} }`)), expected);
     }
 });
 

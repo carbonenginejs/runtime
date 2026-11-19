@@ -23,6 +23,7 @@ export class Tr2RingVertexBuffer extends Tr2DynamicRingBuffer
    * Carbon Create (cpp:395-400).
    *
    * @implemented
+   * @carbon
    */
   Create(bufferSize)
   {
@@ -36,6 +37,7 @@ export class Tr2RingVertexBuffer extends Tr2DynamicRingBuffer
    * Carbon CreateBuffer (cpp:411-421): a stride-1 WRITE_OFTEN vertex buffer.
    *
    * @implemented
+   * @carbon
    */
   CreateBuffer(size)
   {

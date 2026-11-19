@@ -37,6 +37,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
   /**
    * Native by-value AL share; opaque storage, not a Blue resource edge.
    * @type {Tr2TextureAL|null}
+   * @carbon
    */
   texture = new Tr2TextureAL();
 
@@ -44,6 +45,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * The texture-change event, held by value (Tr2TextureReference.h:41); its listeners carry the subscriptions.
    * Carbon's OnTextureChangeEvent is an alias of Tr2Event<> (ITr2TextureProvider.h:14), so the class is Tr2Event.
    * @type {Tr2Event}
+   * @carbon
    */
   @type.object.embed("Tr2Event")
   onTextureChange = new Tr2Event();
@@ -148,6 +150,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * Returns the borrowed native by-value texture (Tr2TextureReference.cpp:11-14).
    *
    * @implemented
+   * @carbon
    */
 
   GetTexture()
@@ -159,6 +162,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * Returns the owned native change event (Tr2TextureReference.cpp:16-19).
    *
    * @implemented
+   * @carbon
    */
 
   OnTextureChange()
@@ -183,6 +187,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * Texture width, or 0 with no texture (Carbon GetWidth, cpp:65-68).
    *
    * @implemented
+   * @carbon
    */
 
   GetWidth()
@@ -194,6 +199,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * Texture height, or 0 with no texture (Carbon GetHeight, cpp:70-73).
    *
    * @implemented
+   * @carbon
    */
 
   GetHeight()
@@ -205,6 +211,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * Texture depth, or 0 with no texture (Carbon GetDepth, cpp:75-78).
    *
    * @implemented
+   * @carbon
    */
 
   GetDepth()
@@ -216,6 +223,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * Texture type, or 0 with no texture (Carbon GetType, cpp:80-83).
    *
    * @implemented
+   * @carbon
    */
 
   GetType()
@@ -227,6 +235,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * Mip level count, or 0 with no texture (Carbon GetMipCount, cpp:85-88).
    *
    * @implemented
+   * @carbon
    */
 
   GetMipCount()
@@ -238,6 +247,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * Array size, or 0 with no texture (Carbon GetArraySize, cpp:90-93).
    *
    * @implemented
+   * @carbon
    */
 
   GetArraySize()
@@ -249,6 +259,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * Pixel format, or 0 with no texture (Carbon GetFormat, cpp:95-98).
    *
    * @implemented
+   * @carbon
    */
 
   GetFormat()
@@ -260,6 +271,7 @@ export class Tr2TextureReference extends ITr2TextureProvider
    * Texture debug name, or "" with no texture (Carbon GetName, cpp:100-104).
    *
    * @implemented
+   * @carbon
    */
 
   GetName()

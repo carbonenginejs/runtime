@@ -23,16 +23,30 @@ export class MeshDecalData
    * the built geometry is cached on the mesh and looked up by this matrix
    * (EveSpaceObjectDecal.cpp:620-631, 848-856). Without it the cache cannot be
    * consulted and every decal on a hull rebuilds - eleven times on a frigate.
+   *
+   * @carbon
    */
   inverseDecalMatrix = mat4.create();
 
-  /** m_indexBuffer (Tr2SuballocatedBuffer::Allocation, held by value, TriGeometryRes.h:136) */
+  /**
+   * m_indexBuffer (Tr2SuballocatedBuffer::Allocation, held by value, TriGeometryRes.h:136)
+   *
+   * @carbon
+   */
   indexBuffer = null;
 
-  /** m_lodMask (uint32_t) */
+  /**
+   * m_lodMask (uint32_t)
+   *
+   * @carbon
+   */
   lodMask = 0;
 
-  /** m_lods (std::vector<MeshDecalLodData>) */
+  /**
+   * m_lods (std::vector<MeshDecalLodData>)
+   *
+   * @carbon
+   */
   lods = [];
 
 }

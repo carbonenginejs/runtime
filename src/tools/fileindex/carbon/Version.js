@@ -10,13 +10,25 @@ import { CjsSchema, type, meta } from "#schema";
  */
 export class Version
 {
-    /** Carbon leaves it unset (`resources/include/Enums.h:246`). */
+    /**
+     * Carbon leaves it unset (`resources/include/Enums.h:246`).
+     *
+     * @carbon
+     */
     major = 0;
 
-    /** Carbon leaves it unset (`resources/include/Enums.h:247`). */
+    /**
+     * Carbon leaves it unset (`resources/include/Enums.h:247`).
+     *
+     * @carbon
+     */
     minor = 0;
 
-    /** Carbon leaves it unset (`resources/include/Enums.h:248`). */
+    /**
+     * Carbon leaves it unset (`resources/include/Enums.h:248`).
+     *
+     * @carbon
+     */
     patch = 0;
 
     /**

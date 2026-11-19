@@ -24,15 +24,24 @@ import { IInitialize } from "#exposure/IInitialize";
 })
 export class GrannyBoneOffset extends IInitialize
 {
-  /** Runtime name-to-offset storage; not exposed or persisted. */
+  /**
+   * Runtime name-to-offset storage; not exposed or persisted.
+   *
+   * @carbon
+   */
   _transforms = new Map();
-  /** Runtime rig-order references into the offset map; not exposed. */
+  /**
+   * Runtime rig-order references into the offset map; not exposed.
+   *
+   * @carbon
+   */
   _riggedTransforms = [];
 
   /**
    * Nothing to prepare; always succeeds.
    *
    * @implemented
+   * @carbon
    */
   Initialize()
   {
@@ -43,6 +52,7 @@ export class GrannyBoneOffset extends IInitialize
    * Whether any bone offset has been set.
    *
    * @implemented
+   * @carbon
    */
   HaveTransforms()
   {
@@ -54,6 +64,7 @@ export class GrannyBoneOffset extends IInitialize
    * bone count, so BindToRig must run again.
    *
    * @implemented
+   * @carbon
    */
   NeedRebind(numBones)
   {
@@ -65,6 +76,7 @@ export class GrannyBoneOffset extends IInitialize
    * named offsets are kept.
    *
    * @implemented
+   * @carbon
    */
   ClearRigBindings()
   {
@@ -124,6 +136,7 @@ export class GrannyBoneOffset extends IInitialize
    * which can retain unmatched slots when rebinding an unchanged size.
    *
    * @adapted
+   * @carbon
    */
   BindToRig(bones, numBones = bones?.length ?? 0)
   {
@@ -140,6 +153,7 @@ export class GrannyBoneOffset extends IInitialize
    * than transformed.
    *
    * @adapted
+   * @carbon
    */
   Apply(out, joint, boneMatrix, parentMatrix)
   {
@@ -164,6 +178,7 @@ export class GrannyBoneOffset extends IInitialize
    * as unbound and uses gl-matrix decomposition and reversed composition.
    *
    * @adapted
+   * @carbon
    */
   ApplyToLocal(joint, rotation, position)
   {

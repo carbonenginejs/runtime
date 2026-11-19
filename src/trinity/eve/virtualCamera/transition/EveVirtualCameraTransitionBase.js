@@ -21,12 +21,15 @@ import { EveVirtualCamera } from "../EveVirtualCamera.js";
 @be.abstract
 export class EveVirtualCameraTransitionBase extends IRoot
 {
+  /** @carbon */
   @type.object.ref.weak("EveVirtualCamera")
   sourceCamera = null;
 
+  /** @carbon */
   @type.object.ref.weak("EveVirtualCamera")
   targetCamera = null;
 
+  /** @carbon */
   @type.object.ref("EveVirtualCamera")
   transitionCamera = null;
 
@@ -35,6 +38,7 @@ export class EveVirtualCameraTransitionBase extends IRoot
    * completed, otherwise the temporary transition camera.
    *
    * @implemented
+   * @carbon
    */
 
   GetCamera()
@@ -47,6 +51,7 @@ export class EveVirtualCameraTransitionBase extends IRoot
    * stops.
    *
    * @implemented
+   * @carbon
    */
 
   SetSource(camera)
@@ -59,6 +64,7 @@ export class EveVirtualCameraTransitionBase extends IRoot
    * Play and it is resumed on Stop.
    *
    * @implemented
+   * @carbon
    */
 
   SetTarget(camera)
@@ -72,6 +78,7 @@ export class EveVirtualCameraTransitionBase extends IRoot
    * starts the transition camera running.
    *
    * @implemented
+   * @carbon
    */
 
   Play()
@@ -91,6 +98,7 @@ export class EveVirtualCameraTransitionBase extends IRoot
    * transition cameras.
    *
    * @implemented
+   * @carbon
    */
 
   Stop()
@@ -105,6 +113,7 @@ export class EveVirtualCameraTransitionBase extends IRoot
    * subclass reports it complete.
    *
    * @implemented
+   * @carbon
    */
 
   Update(deltaTime)

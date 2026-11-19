@@ -14,11 +14,19 @@ import { mat4 } from "#math/mat4";
 export class Tr2PerObjectParticleVSData
 {
 
-  /** WorldMat (Matrix) */
+  /**
+   * WorldMat (Matrix)
+   *
+   * @carbon
+   */
   @type.mat4
   WorldMat = mat4.create();
 
-  /** InvViewMat (Matrix) */
+  /**
+   * InvViewMat (Matrix)
+   *
+   * @carbon
+   */
   @type.mat4
   InvViewMat = mat4.create();
 

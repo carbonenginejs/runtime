@@ -42,6 +42,7 @@ export class EveVirtualCameraBehaviourVector3Base extends IRoot
    * Returns the authored behaviour name shown in tooling.
    *
    * @implemented
+   * @carbon
    */
 
   GetName()
@@ -54,6 +55,7 @@ export class EveVirtualCameraBehaviourVector3Base extends IRoot
    * rename the curves they own alongside it.
    *
    * @implemented
+   * @carbon
    */
 
   SetName(name)
@@ -66,6 +68,7 @@ export class EveVirtualCameraBehaviourVector3Base extends IRoot
    * owned curves through the subclass SetName override.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -78,6 +81,7 @@ export class EveVirtualCameraBehaviourVector3Base extends IRoot
    * Reports whether the camera should evaluate this behaviour this update.
    *
    * @implemented
+   * @carbon
    */
 
   IsActive()

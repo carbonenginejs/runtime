@@ -264,7 +264,6 @@ export class CjsWebgpuShaderProgramAL
   /**
    * Ours: WebGPU programs need no link, so a valid program is ready.
    *
-   * @cjs
    * @returns {boolean} Whether the program is valid.
    */
   IsGood()

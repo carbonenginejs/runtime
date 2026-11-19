@@ -30,16 +30,23 @@ import { EveChildPartDataPartData } from "./EveChildPartDataPartData.js";
 })
 export class EveChildPartData extends EveSpaceObjectChild
 {
+  /** @carbon */
   @type.string
   faction = "";
 
+  /** @carbon */
   @type.string
   race = "";
 
+  /** @carbon */
   @type.object.embed.array("EveChildPartData::PartData")
   parts = [];
 
-  /** Returns the first monotonically available positive Carbon part tag. */
+  /**
+   * Returns the first monotonically available positive Carbon part tag.
+   *
+   * @carbon
+   */
 
   GetUnusedPartID()
   {
@@ -54,6 +61,7 @@ export class EveChildPartData extends EveSpaceObjectChild
     return nextId >>> 0;
   }
 
+  /** @carbon */
   static PartData = EveChildPartDataPartData;
 }
 

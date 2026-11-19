@@ -39,10 +39,13 @@ function DefaultSettings()
 export class SoundPrioritization
 {
 
+  /** @carbon */
   _settings = DefaultSettings();
 
+  /** @carbon */
   _gameObjects = [];
 
+  /** @carbon */
   _listener = null;
 
   _audioCullingEnabled = true;
@@ -51,6 +54,7 @@ export class SoundPrioritization
    * Carbon method RegisterGameObject: listener recognized by its fixed id.
    *
    * @implemented
+   * @carbon
    */
   RegisterGameObject(object)
   {
@@ -69,6 +73,7 @@ export class SoundPrioritization
    * Carbon method UnregisterGameObject (by id).
    *
    * @implemented
+   * @carbon
    */
   UnregisterGameObject(objectID)
   {
@@ -85,6 +90,7 @@ export class SoundPrioritization
    * Carbon method CullAudio: distance + weight every object, sort ascending, wake the top set.
    *
    * @implemented
+   * @carbon
    */
   CullAudio(now)
   {
@@ -131,6 +137,7 @@ export class SoundPrioritization
    * Carbon method ResetCullingSettings: restore constructor defaults.
    *
    * @implemented
+   * @carbon
    */
   ResetCullingSettings()
   {
@@ -141,6 +148,7 @@ export class SoundPrioritization
    * Carbon method GetAudioCullingEnabled.
    *
    * @implemented
+   * @carbon
    */
   GetAudioCullingEnabled()
   {
@@ -150,7 +158,6 @@ export class SoundPrioritization
   /**
    * Carbon method SetAudioCullingEnabled.
    *
-   * @cjs
    * @implemented
    */
   SetAudioCullingEnabled(enabled)
@@ -162,6 +169,7 @@ export class SoundPrioritization
    * Carbon method EnableAudioCulling.
    *
    * @implemented
+   * @carbon
    */
   EnableAudioCulling()
   {
@@ -174,6 +182,7 @@ export class SoundPrioritization
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
   DisableAudioCulling()
   {
@@ -193,6 +202,7 @@ export class SoundPrioritization
    * Carbon method GetMaxAwakeGameObjects (plain, no multiply).
    *
    * @implemented
+   * @carbon
    */
   GetMaxAwakeGameObjects()
   {
@@ -203,6 +213,7 @@ export class SoundPrioritization
    * Carbon method SetMaxAwakeGameObjects.
    *
    * @implemented
+   * @carbon
    */
   SetMaxAwakeGameObjects(value)
   {
@@ -213,6 +224,7 @@ export class SoundPrioritization
    * Carbon method GetOneShotWindow (ms, plain).
    *
    * @implemented
+   * @carbon
    */
   GetOneShotWindow()
   {
@@ -223,6 +235,7 @@ export class SoundPrioritization
    * Carbon method SetOneShotWindow.
    *
    * @implemented
+   * @carbon
    */
   SetOneShotWindow(value)
   {
@@ -233,6 +246,7 @@ export class SoundPrioritization
    * Carbon method GetWeightMultiplier (plain).
    *
    * @implemented
+   * @carbon
    */
   GetWeightMultiplier()
   {
@@ -243,6 +257,7 @@ export class SoundPrioritization
    * Carbon method SetWeightMultiplier.
    *
    * @implemented
+   * @carbon
    */
   SetWeightMultiplier(value)
   {
@@ -253,6 +268,7 @@ export class SoundPrioritization
    * Carbon method GetPlayingVitalSoundWeight (multiplied).
    *
    * @implemented
+   * @carbon
    */
   GetPlayingVitalSoundWeight()
   {
@@ -263,6 +279,7 @@ export class SoundPrioritization
    * Carbon method SetPlayingVitalSoundWeight (raw).
    *
    * @implemented
+   * @carbon
    */
   SetPlayingVitalSoundWeight(value)
   {
@@ -273,6 +290,7 @@ export class SoundPrioritization
    * Carbon method GetPlaying2DWeight (multiplied).
    *
    * @implemented
+   * @carbon
    */
   GetPlaying2DWeight()
   {
@@ -283,6 +301,7 @@ export class SoundPrioritization
    * Carbon method SetPlaying2DWeight (raw).
    *
    * @implemented
+   * @carbon
    */
   SetPlaying2DWeight(value)
   {
@@ -293,6 +312,7 @@ export class SoundPrioritization
    * Carbon method GetRangeWeight (multiplied).
    *
    * @implemented
+   * @carbon
    */
   GetRangeWeight()
   {
@@ -303,6 +323,7 @@ export class SoundPrioritization
    * Carbon method SetRangeWeight (raw).
    *
    * @implemented
+   * @carbon
    */
   SetRangeWeight(value)
   {
@@ -313,6 +334,7 @@ export class SoundPrioritization
    * Carbon method GetPlayingEventsWeight (multiplied activeSoundsWeight).
    *
    * @implemented
+   * @carbon
    */
   GetPlayingEventsWeight()
   {
@@ -323,6 +345,7 @@ export class SoundPrioritization
    * Carbon method SetPlayingEventsWeight (raw).
    *
    * @implemented
+   * @carbon
    */
   SetPlayingEventsWeight(value)
   {
@@ -333,6 +356,7 @@ export class SoundPrioritization
    * Carbon method GetWaitingOneShotWeight (multiplied).
    *
    * @implemented
+   * @carbon
    */
   GetWaitingOneShotWeight()
   {
@@ -343,6 +367,7 @@ export class SoundPrioritization
    * Carbon method SetWaitingOneShotWeight (raw).
    *
    * @implemented
+   * @carbon
    */
   SetWaitingOneShotWeight(value)
   {
@@ -353,6 +378,7 @@ export class SoundPrioritization
    * Carbon method GetVisibleWeight (multiplied).
    *
    * @implemented
+   * @carbon
    */
   GetVisibleWeight()
   {
@@ -363,6 +389,7 @@ export class SoundPrioritization
    * Carbon method SetVisibleWeight (raw).
    *
    * @implemented
+   * @carbon
    */
   SetVisibleWeight(value)
   {
@@ -373,6 +400,7 @@ export class SoundPrioritization
    * Carbon method GetUsedEmitterWeight (multiplied).
    *
    * @implemented
+   * @carbon
    */
   GetUsedEmitterWeight()
   {
@@ -383,6 +411,7 @@ export class SoundPrioritization
    * Carbon method SetUsedEmitterWeight (raw).
    *
    * @implemented
+   * @carbon
    */
   SetUsedEmitterWeight(value)
   {
@@ -394,6 +423,7 @@ export class SoundPrioritization
    *
    * @adapted Carbon returns a const vector reference; CarbonEngineJS returns a defensive
    *   array.
+   * @carbon
    */
   GetPrioritizedAudioObjects()
   {
@@ -404,6 +434,7 @@ export class SoundPrioritization
    * Carbon method ForEachAwakeAudioObject: visits every non-culled tracked object. Source: SoundPrioritization.h:264-274 (commit c9b986d).
    *
    * @implemented
+   * @carbon
    */
   ForEachAwakeAudioObject(visitor)
   {
@@ -420,6 +451,7 @@ export class SoundPrioritization
    * Carbon static CalculateObjectWeight: lower weight = higher priority; pure subtraction, no clamps.
    *
    * @implemented
+   * @carbon
    */
 
   static calculateObjectWeight(distanceSq, isMuted, isInRange, isUsed, isVisible, isPlaying2D, isPlayingVital,

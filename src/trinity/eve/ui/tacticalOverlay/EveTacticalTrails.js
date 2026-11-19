@@ -78,19 +78,35 @@ const LINE_VERTEX_BYTES = TRAIL_VERTEX_DEFINITION.nextOffset[0];
 })
 export class EveTacticalTrails
 {
-  /** m_vertexDeclHandle, interned on first need. */
+  /**
+   * m_vertexDeclHandle, interned on first need.
+   *
+   * @carbon
+   */
   _vertexDeclHandle = Tr2EffectStateManager.Unknown;
 
-  /** m_vertexBuffer, filled by UpdateGraphicsState. */
+  /**
+   * m_vertexBuffer, filled by UpdateGraphicsState.
+   *
+   * @carbon
+   */
   _vertexBuffer = new Tr2BufferAL();
 
   /** The LineVertex records an upload copies from, grown with the segment count (Carbon allocates from the pool). */
   _staging = new Float32Array(0);
 
-  /** m_egoBallPosition (Vector3d): the double-precision origin every trail position is rebased against. */
+  /**
+   * m_egoBallPosition (Vector3d): the double-precision origin every trail position is rebased against.
+   *
+   * @carbon
+   */
   _egoBallPosition = new Float64Array(3); // alloc: Carbon Vector3d; no double-precision math type
 
-  /** m_trackedObjects: TrackedObject records (h:65), each ball held by a WeakRef (Carbon's BlueWeakRef). */
+  /**
+   * m_trackedObjects: TrackedObject records (h:65), each ball held by a WeakRef (Carbon's BlueWeakRef).
+   *
+   * @carbon
+   */
   @type.object.embed.array("EveTacticalTrails::TrackedObject")
   trackedObjects = [];
 
@@ -118,6 +134,7 @@ export class EveTacticalTrails
    *
    * @adapted idle release destroys the buffer retained by Carbon, freeing
    *   strongly registered AL storage without deterministic member destruction.
+   * @carbon
    */
 
   ReleaseResources(_storage)
@@ -133,6 +150,7 @@ export class EveTacticalTrails
    * (cpp:244-247).
    *
    * @implemented
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -195,6 +213,7 @@ export class EveTacticalTrails
    * and rebuilds the vertices.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext)
@@ -266,6 +285,7 @@ export class EveTacticalTrails
    *
    * @implemented
    * @param {number} now Scene time in Blue ticks.
+   * @carbon
    */
 
   UpdateGraphicsState(now)
@@ -339,6 +359,7 @@ export class EveTacticalTrails
    * Carbon UpdateAsyncronous (cpp:261-263): nothing to do.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext)
@@ -349,6 +370,7 @@ export class EveTacticalTrails
    * Carbon UpdateVisibility (cpp:265-267): nothing to do; the trails are never culled.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(_updateContext, _parentTransform)
@@ -359,6 +381,7 @@ export class EveTacticalTrails
    * Carbon's GetRenderables( renderables, impostors ) (cpp:269-272): always the trails themselves.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables__Impostors(out, _impostors = null)
@@ -371,6 +394,7 @@ export class EveTacticalTrails
    * Carbon GetBoundingSphere (cpp:274-277): the trails have none.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(_sphere, _query = 0)
@@ -382,6 +406,7 @@ export class EveTacticalTrails
    * Carbon UpdateModelCenterWorldPosition (cpp:279-282): the origin.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateModelCenterWorldPosition(position, _time)
@@ -393,6 +418,7 @@ export class EveTacticalTrails
    * Carbon GetModelCenterWorldPosition (cpp:284-287): the origin.
    *
    * @implemented
+   * @carbon
    */
 
   GetModelCenterWorldPosition(position)
@@ -404,6 +430,7 @@ export class EveTacticalTrails
    * Carbon GetLocalBoundingBox (cpp:289-292): the trails have none.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocalBoundingBox(_min, _max)
@@ -415,6 +442,7 @@ export class EveTacticalTrails
    * Carbon GetLocalToWorldTransform (cpp:294-297): the identity.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocalToWorldTransform(transform)
@@ -427,6 +455,7 @@ export class EveTacticalTrails
    * twelve vertices per segment under RM_ALPHA.
    *
    * @implemented
+   * @carbon
    */
 
   GetBatches(batches, batchType, perObjectData, _reason)
@@ -449,6 +478,7 @@ export class EveTacticalTrails
    * Carbon EveTacticalTrails::HasTransparentBatches is always true (cpp:319-322).
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -460,6 +490,7 @@ export class EveTacticalTrails
    * Carbon EveTacticalTrails::GetSortValue is zero (cpp:324-327).
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -471,6 +502,7 @@ export class EveTacticalTrails
    * Carbon EveTacticalTrails::GetPerObjectData returns null (cpp:329-332).
    *
    * @implemented
+   * @carbon
    */
 
   GetPerObjectData(_accumulator)
@@ -534,10 +566,18 @@ export class EveTacticalTrails
     vec3d_0: new Float64Array(3)
   };
 
-  /** Carbon EveTacticalTrails::Postion (private, h:48-52; Carbon's spelling). */
+  /**
+   * Carbon EveTacticalTrails::Postion (private, h:48-52; Carbon's spelling).
+   *
+   * @carbon
+   */
   static Postion = EveTacticalTrailsPostion;
 
-  /** Carbon EveTacticalTrails::TrackedObject (private, h:54-58). */
+  /**
+   * Carbon EveTacticalTrails::TrackedObject (private, h:54-58).
+   *
+   * @carbon
+   */
   static TrackedObject = EveTacticalTrailsTrackedObject;
 
 }

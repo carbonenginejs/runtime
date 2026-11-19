@@ -13,12 +13,14 @@ export class EveSOFUtilsParameterName
   /**
    * Direct copy of the original name (Carbon m_fullname, EveSOFUtils.h:32).
    * @type {string}
+   * @carbon
    */
   fullname = "";
 
   /**
    * Name without the material prefix (Carbon m_shortname, EveSOFUtils.h:34).
    * @type {string}
+   * @carbon
    */
   shortname = "";
 
@@ -26,6 +28,7 @@ export class EveSOFUtilsParameterName
    * Original material index, -1 when no prefix matched (Carbon m_materialIdx,
    * EveSOFUtils.h:36; initialised to -1 in the ctor init list, EveSOFUtils.cpp:13).
    * @type {number}
+   * @carbon
    */
   materialIdx = -1;
 
@@ -54,6 +57,7 @@ export class EveSOFUtilsParameterName
    * Reports whether construction matched one of the supplied material prefixes (EveSOFUtils.cpp:32-35).
    *
    * @implemented
+   * @carbon
    */
   IsMaterialIdxValid()
   {
@@ -64,6 +68,7 @@ export class EveSOFUtilsParameterName
    * Returns the zero-based matched prefix position, or -1 when none matched (EveSOFUtils.cpp:41-44).
    *
    * @implemented
+   * @carbon
    */
   GetMaterialIdx()
   {
@@ -74,6 +79,7 @@ export class EveSOFUtilsParameterName
    * Returns the currently qualified material parameter name (EveSOFUtils.cpp:56-59).
    *
    * @implemented
+   * @carbon
    */
   GetFullName()
   {
@@ -84,6 +90,7 @@ export class EveSOFUtilsParameterName
    * Returns the parameter suffix remaining after its recognized material prefix (EveSOFUtils.cpp:50-53).
    *
    * @implemented
+   * @carbon
    */
   GetShortName()
   {
@@ -95,6 +102,7 @@ export class EveSOFUtilsParameterName
    * generic material prefix and updates the stored index (EveSOFUtils.cpp:65-72).
    *
    * @implemented
+   * @carbon
    */
   ChangeMaterialIdx(genericData, index)
   {

@@ -50,7 +50,6 @@ export class BlueRttiValue
   /**
    * Ours: the registered name, which minification cannot change.
    *
-   * @cjs
    * @implemented
    */
   static className = "BlueRttiValue";

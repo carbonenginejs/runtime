@@ -19,7 +19,11 @@ import { meta } from "#schema";
  */
 export class IVideoDecoder
 {
-  /** `GetDecodedQueue` - the queue decoded frames are published to. */
+  /**
+   * `GetDecodedQueue` - the queue decoded frames are published to.
+   *
+   * @carbon
+   */
   GetDecodedQueue()
   {
     throw new Error("IVideoDecoder.GetDecodedQueue must be implemented.");
@@ -30,13 +34,18 @@ export class IVideoDecoder
    *
    * @param {number} _time Media time.
    * @returns {void}
+   * @carbon
    */
   SetDropFrameTime(_time)
   {
     throw new Error("IVideoDecoder.SetDropFrameTime must be implemented.");
   }
 
-  /** `GetError` - a `DecoderError` member. */
+  /**
+   * `GetError` - a `DecoderError` member.
+   *
+   * @carbon
+   */
   GetError()
   {
     throw new Error("IVideoDecoder.GetError must be implemented.");

@@ -91,6 +91,7 @@ export class EveChildProceduralContainer extends EveChildTransform
   @type.mat4
   localTransform = mat4.create();
 
+  /** @carbon */
   _proceduralContainerVariables = new Map();
 
   /** m_transformModifiers (PIEveChildTransformModifierVector) [READ, PERSIST] */
@@ -121,6 +122,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * Carbon EveChildProceduralContainer::Initialize (cpp:29-32).
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -135,6 +137,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * @implemented
    * @param {*} [value=null] The modified member, by exposed name.
    * @returns {boolean} Always true.
+   * @carbon
    */
 
   OnModified(value = null)
@@ -151,6 +154,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * intentional no-op.
    *
    * @implemented
+   * @carbon
    */
 
   OnListModified(_event = 0, _key = 0, _key2 = 0, _value = null, _list = null)
@@ -186,6 +190,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * (cpp:94-97).
    *
    * @implemented
+   * @carbon
    */
 
   ConfigureSelectedObject()
@@ -223,6 +228,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    *
    * @implemented
    * @param {Tr2QuadRenderer} quadRenderer
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -240,6 +246,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * @implemented
    * @param {TriFrustum} frustum
    * @param {Tr2QuadRenderer} quadRenderer
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(frustum, quadRenderer)
@@ -261,6 +268,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    *
    * @implemented
    * @param {IEveSpaceObject2|null} owner
+   * @carbon
    */
 
   SetOwner(owner)
@@ -281,6 +289,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    *
    * @implemented
    * @param {number} tag
+   * @carbon
    */
 
   SetPartTag(tag)
@@ -357,6 +366,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * @implemented
    * @param {Object} updateContext - frame context (EveUpdateContext)
    * @param {EveChildUpdateParams} params
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, params)
@@ -386,6 +396,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * @param {Object} updateContext - frame context (EveUpdateContext)
    * @param {EveChildUpdateParams} params - localToWorldTransform + boneCount/bones
    * @returns {Float32Array} worldTransform
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext, params)
@@ -417,6 +428,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * child.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, parentTransform = null, parentLod = Tr2Lod.TR2_LOD_HIGH)
@@ -433,6 +445,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * Carbon EveChildProceduralContainer::GetRenderables (cpp:51-57).
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(out)
@@ -452,6 +465,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * path.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(out, _query = 0)
@@ -471,6 +485,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * @implemented
    * @param {mat4} out - receives the transform
    * @returns {mat4} out
+   * @carbon
    */
 
   GetLocalToWorldTransform(out)
@@ -482,6 +497,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * Carbon EveChildProceduralContainer::ChangeLOD (cpp:186-192).
    *
    * @implemented
+   * @carbon
    */
 
   ChangeLOD(lod)
@@ -493,6 +509,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * Carbon EveChildProceduralContainer::PlayCurveSet (cpp:187-193): the selected child, when it owns curve sets.
    *
    * @implemented
+   * @carbon
    */
 
   PlayCurveSet(name, rangeName = "")
@@ -505,6 +522,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * Carbon EveChildProceduralContainer::StopCurveSet (cpp:218-224).
    *
    * @implemented
+   * @carbon
    */
 
   StopCurveSet(name)
@@ -517,6 +535,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * Carbon EveChildProceduralContainer::UpdateCurveSet (cpp:226-232).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateCurveSet(name, time)
@@ -529,6 +548,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * Carbon EveChildProceduralContainer::GetCurveSetDuration (cpp:234-244).
    *
    * @implemented
+   * @carbon
    */
 
   GetCurveSetDuration(name)
@@ -541,6 +561,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * Carbon EveChildProceduralContainer::GetRangeDuration (cpp:246-256).
    *
    * @implemented
+   * @carbon
    */
 
   GetRangeDuration(name, rangeName)
@@ -553,6 +574,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * Carbon EveChildProceduralContainer::PlayAllCurveSets (cpp:202-208).
    *
    * @implemented
+   * @carbon
    */
 
   PlayAllCurveSets()
@@ -565,6 +587,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * Carbon EveChildProceduralContainer::StopAllCurveSets (cpp:210-216).
    *
    * @implemented
+   * @carbon
    */
 
   StopAllCurveSets()
@@ -577,6 +600,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * Carbon EveChildProceduralContainer::Setup (cpp:258-261).
    *
    * @implemented
+   * @carbon
    */
 
   Setup(scale = null, rotation = null, translation = null, lowestLodVisible = null)
@@ -589,6 +613,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * selected child through Carbon's ITr2SoundEmitterOwner dynamic_cast.
    *
    * @implemented
+   * @carbon
    */
 
   FindSoundEmitter(name)
@@ -602,6 +627,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * (cpp:300-303).
    *
    * @implemented
+   * @carbon
    */
 
   AddTransformModifier(modifier)
@@ -613,6 +639,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * Carbon EveChildProceduralContainer::SetShaderOption (cpp:305-311).
    *
    * @implemented
+   * @carbon
    */
 
   SetShaderOption(name, value)
@@ -625,6 +652,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * the IEveInheritPropertiesOwner BlueCast is the instanceof gate.
    *
    * @implemented
+   * @carbon
    */
 
   SetInheritProperties(colorSet)
@@ -637,6 +665,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * forward-only to the selected object. Gate m_display.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -653,6 +682,7 @@ export class EveChildProceduralContainer extends EveChildTransform
    * forwards to the selected object; no display re-check.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()

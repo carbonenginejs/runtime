@@ -96,7 +96,9 @@ export class CjsPaperDollCompositor
 
     /**
      * Preserves a failed prerequisite on the error so an application-owned explicit retry can renew it.
-     * @cjs Waiting and resource identity remain with resMan, including nested pattern and effect preparation.
+     *
+     * Waiting and resource identity remain with resMan, including nested pattern and effect preparation.
+     *
      * @param {object} resource The existing resource handle.
      * @returns {Promise<object>} The prepared handle.
      */
@@ -274,7 +276,8 @@ export class CjsPaperDollCompositor
     }
 
     /**
-     * @cjs Thin public entry; this plain helper has no Blue schema or graph value exposure.
+     * Thin public entry; this plain helper has no Blue schema or graph value exposure.
+     *
      * @returns {boolean} True if it ran; false on a second call.
      */
     Destruct()
@@ -285,8 +288,10 @@ export class CjsPaperDollCompositor
     /**
      * Releases every target and effect this compositor made, and its blitter. Textures it loaded are resMan's and
      * stay. Nothing it produced may be drawn or bound after this; a second call does nothing.
+     *
+     * Existing paper-doll composition ownership, with no native counterpart.
+     *
      * @returns {boolean} True: nothing here refuses.
-     * @cjs Existing paper-doll composition ownership, with no native counterpart.
      */
     OnDestruct()
     {

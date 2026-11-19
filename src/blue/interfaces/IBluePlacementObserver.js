@@ -20,6 +20,7 @@ export class IBluePlacementObserver extends IRoot
    * @param {Float32Array} _top The caller's up vector.
    * @param {Float32Array} _position The caller's position vector.
    * @returns {void}
+   * @carbon
    */
   UpdatePlacement(_front, _top, _position)
   {

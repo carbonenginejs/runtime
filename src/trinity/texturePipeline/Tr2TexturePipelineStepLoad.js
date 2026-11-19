@@ -21,6 +21,7 @@ export class Tr2TexturePipelineStepLoad extends ITr2TexturePipelineStep
    * @implemented
    * @param {Set<string>} [resources] Caller-owned; allocated when omitted.
    * @returns {Set<string>} The set.
+   * @carbon
    */
   GetResourceDependencies(resources = new Set())
   {
@@ -35,6 +36,7 @@ export class Tr2TexturePipelineStepLoad extends ITr2TexturePipelineStep
    * @param {import("#imageio").HostBitmap} bitmap The pipeline's bitmap.
    * @param {Map<string, import("#imageio").HostBitmap>} inputs Loaded inputs by path.
    * @returns {boolean} Whether the step succeeded.
+   * @carbon
    */
   Execute(bitmap, inputs)
   {

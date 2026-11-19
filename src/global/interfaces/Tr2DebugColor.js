@@ -22,16 +22,32 @@ const SELECTED_BOOST = Math.fround(0.7);
  */
 export class Tr2DebugColor
 {
-  /** m_color: front color. */
+  /**
+   * m_color: front color.
+   *
+   * @carbon
+   */
   color = 0;
 
-  /** m_zFailColor: color for things behind other geometry. */
+  /**
+   * m_zFailColor: color for things behind other geometry.
+   *
+   * @carbon
+   */
   zFailColor = 0;
 
-  /** m_colorSelected: front color when the object is selected. */
+  /**
+   * m_colorSelected: front color when the object is selected.
+   *
+   * @carbon
+   */
   colorSelected = 0;
 
-  /** m_zFailColorSelected: color for things behind other geometry when the object is selected. */
+  /**
+   * m_zFailColorSelected: color for things behind other geometry when the object is selected.
+   *
+   * @carbon
+   */
   zFailColorSelected = 0;
 
   /**
@@ -41,6 +57,7 @@ export class Tr2DebugColor
    * @implemented
    * @param {number} color Packed ARGB word.
    * @returns {number} Packed ARGB word.
+   * @carbon
    */
   GetAutoSelectedColor(color)
   {
@@ -55,6 +72,7 @@ export class Tr2DebugColor
    * Carbon's `Tr2DebugColor( uint32_t color )` (h:57-63).
    * @param {number} color Packed ARGB word.
    * @returns {Tr2DebugColor}
+   * @carbon
    */
   static create__Uint32(color)
   {
@@ -70,6 +88,7 @@ export class Tr2DebugColor
    * Carbon's `Tr2DebugColor( const Color& color )` (h:65-71).
    * @param {Float32Array} color A Color.
    * @returns {Tr2DebugColor}
+   * @carbon
    */
   static create__Color(color)
   {
@@ -81,6 +100,7 @@ export class Tr2DebugColor
    * @param {number} color Packed ARGB word.
    * @param {number} zFailColor Packed ARGB word.
    * @returns {Tr2DebugColor}
+   * @carbon
    */
   static create__Uint32ZFail(color, zFailColor)
   {
@@ -97,6 +117,7 @@ export class Tr2DebugColor
    * @param {Float32Array} color A Color.
    * @param {Float32Array} zFailColor A Color.
    * @returns {Tr2DebugColor}
+   * @carbon
    */
   static create__ColorZFail(color, zFailColor)
   {
@@ -110,6 +131,7 @@ export class Tr2DebugColor
    * @param {Float32Array} selectedColor A Color.
    * @param {Float32Array} zFailSelectedColor A Color.
    * @returns {Tr2DebugColor}
+   * @carbon
    */
   static create__ColorZFailSelected(color, zFailColor, selectedColor, zFailSelectedColor)
   {

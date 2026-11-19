@@ -16,13 +16,25 @@ import { Tr2LoadAction, Tr2StoreAction } from "../../global/consts/renderContext
  */
 export class Tr2ColorAttachment
 {
-  /** What the pass does with the existing colour. */
+  /**
+   * What the pass does with the existing colour.
+   *
+   * @carbon
+   */
   load = Tr2LoadAction.DONT_CARE;
 
-  /** Whether the resulting colour is written back. */
+  /**
+   * Whether the resulting colour is written back.
+   *
+   * @carbon
+   */
   store = Tr2StoreAction.DONT_CARE;
 
-  /** The packed colour a CLEAR load starts from. */
+  /**
+   * The packed colour a CLEAR load starts from.
+   *
+   * @carbon
+   */
   clearColor = 0;
 
   /**

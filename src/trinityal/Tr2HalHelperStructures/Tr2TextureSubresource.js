@@ -27,22 +27,39 @@ const UNSET = 0xffffffff;
  */
 export class Tr2TextureSubresource
 {
-  /** First slice. */
+  /**
+   * First slice.
+   *
+   * @carbon
+   */
   startFace = 0;
 
-  /** One past the last slice. */
+  /**
+   * One past the last slice.
+   *
+   * @carbon
+   */
   endFace = UNSET;
 
-  /** First mip level. */
+  /**
+   * First mip level.
+   *
+   * @carbon
+   */
   startMipLevel = 0;
 
-  /** One past the last mip level. */
+  /**
+   * One past the last mip level.
+   *
+   * @carbon
+   */
   endMipLevel = UNSET;
 
   /**
    * Pixel box; every coordinate `0xffffffff` means "no box" (Carbon's
    * constructors, Tr2HalHelperStructures.cpp:24,33,47).
    * @type {Tr2TextureCoordBox}
+   * @carbon
    */
   box = Object.assign(new Tr2TextureCoordBox(), {
     left: UNSET,
@@ -60,6 +77,7 @@ export class Tr2TextureSubresource
    *
    * @param {number} mipLevel The mip level.
    * @returns {Tr2TextureSubresource} The region.
+   * @carbon
    */
   static create__MipLevel(mipLevel)
   {
@@ -81,6 +99,7 @@ export class Tr2TextureSubresource
    * @param {number} face The slice or cube face.
    * @param {number} mipLevel The mip level.
    * @returns {Tr2TextureSubresource} The region.
+   * @carbon
    */
   static create__FaceMipLevel(face, mipLevel)
   {
@@ -99,6 +118,7 @@ export class Tr2TextureSubresource
    *
    * @implemented
    * @returns {number} Width in pixels.
+   * @carbon
    */
   GetWidth()
   {
@@ -110,6 +130,7 @@ export class Tr2TextureSubresource
    *
    * @implemented
    * @returns {number} Height in pixels.
+   * @carbon
    */
   GetHeight()
   {
@@ -121,6 +142,7 @@ export class Tr2TextureSubresource
    *
    * @implemented
    * @returns {number} Depth in slices.
+   * @carbon
    */
   GetDepth()
   {
@@ -132,6 +154,7 @@ export class Tr2TextureSubresource
    *
    * @implemented
    * @returns {number} Level count.
+   * @carbon
    */
   GetMipCount()
   {
@@ -143,6 +166,7 @@ export class Tr2TextureSubresource
    *
    * @implemented
    * @returns {number} Face count.
+   * @carbon
    */
   GetFaceCount()
   {
@@ -157,6 +181,7 @@ export class Tr2TextureSubresource
    *
    * @implemented
    * @returns {boolean} True when any coordinate was set.
+   * @carbon
    */
   HasBox()
   {
@@ -175,6 +200,7 @@ export class Tr2TextureSubresource
    *
    * @implemented
    * @returns {boolean} True for a single subresource.
+   * @carbon
    */
   IsSingleSubresource()
   {
@@ -187,6 +213,7 @@ export class Tr2TextureSubresource
    * @implemented
    * @param {number[]} ltfrbb The six coordinates, in that order.
    * @returns {Tr2TextureSubresource} This region, for chaining.
+   * @carbon
    */
   SetBox(ltfrbb)
   {
@@ -211,6 +238,7 @@ export class Tr2TextureSubresource
    * @param {number} right One past the right edge.
    * @param {number} bottom One past the bottom edge.
    * @returns {Tr2TextureSubresource} This region, for chaining.
+   * @carbon
    */
   SetRect(left, top, right, bottom)
   {
@@ -222,6 +250,7 @@ export class Tr2TextureSubresource
    *
    * @implemented
    * @param {import("#imageio").BitmapDimensions} texture The texture to clamp against.
+   * @carbon
    */
   ClampToTexture(texture)
   {
@@ -273,6 +302,7 @@ export class Tr2TextureSubresource
    * @implemented
    * @param {import("#imageio").BitmapDimensions} texture The texture to check against.
    * @returns {boolean} True when nothing is left out.
+   * @carbon
    */
   IsSubresourceFull(texture)
   {
@@ -303,6 +333,7 @@ export class Tr2TextureSubresource
    * @implemented
    * @param {import("#imageio").BitmapDimensions} bitmap The texture to check against.
    * @returns {boolean} True when it fits.
+   * @carbon
    */
   IsValidForBitmap(bitmap)
   {
@@ -329,6 +360,7 @@ export class Tr2TextureSubresource
    *
    * @implemented
    * @returns {boolean} True when valid.
+   * @carbon
    */
   IsValid()
   {
@@ -349,6 +381,7 @@ export class Tr2TextureSubresource
    * @renamed operator==
    * @param {Tr2TextureSubresource} other The region to compare with.
    * @returns {boolean} True when they match.
+   * @carbon
    */
   Equals(other)
   {

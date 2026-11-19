@@ -104,6 +104,7 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * @implemented
    * @param {number} time Time in seconds.
    * @returns {void}
+   * @carbon
    */
 
   UpdateValue(time)
@@ -132,6 +133,7 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
 
   Update(time, out)
@@ -148,6 +150,7 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   GetValueAt(time, out)
   {
@@ -169,6 +172,7 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * @param {number} _time Unused time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The unchanged destination.
+   * @carbon
    */
 
   GetValueDotAt(_time, out)
@@ -183,6 +187,7 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * @param {number} _time Unused time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The unchanged destination.
+   * @carbon
    */
 
   GetValueDoubleDotAt(_time, out)
@@ -197,6 +202,7 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * @param {number} _time Unused time in seconds.
    * @param {Float32Array|Float64Array} out Destination position.
    * @returns {Float32Array|Float64Array} The unchanged destination.
+   * @carbon
    */
 
   InterpolatedPosition(_time, out)
@@ -212,6 +218,7 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * @param {Float32Array} out Destination vector.
    * @param {number} time Time in seconds.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
 
   LerpToFirstKey(out, time)
@@ -242,6 +249,7 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    *
    * @notUsed
    * @throws {Error} Always.
+   * @carbon
    */
   @meta.notUsed
   _GetAutoTangent()

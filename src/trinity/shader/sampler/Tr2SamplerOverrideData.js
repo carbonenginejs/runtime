@@ -15,11 +15,19 @@ import { Tr2SamplerStateAL } from "../../../trinityal/Tr2SamplerStateAL/index.js
 export class Tr2SamplerOverrideData
 {
 
-  /** Native uint32 register. Carbon leaves it unset (Shader/Tr2Material.h:32). */
+  /**
+   * Native uint32 register. Carbon leaves it unset (Shader/Tr2Material.h:32).
+   *
+   * @carbon
+   */
   @type.uint32
   registerIndex = 0;
 
-  /** Tr2SamplerStateAL sampler (Shader/Tr2Material.h:33), by value: invalid until created. Not a Blue resource edge. */
+  /**
+   * Tr2SamplerStateAL sampler (Shader/Tr2Material.h:33), by value: invalid until created. Not a Blue resource edge.
+   *
+   * @carbon
+   */
   sampler = new Tr2SamplerStateAL();
 
 }

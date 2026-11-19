@@ -26,14 +26,18 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
 {
 
   // Carbon's structure-list notification drives this regeneration state.
+  /** @carbon */
   _regenerated = false;
 
+  /** @carbon */
   _requestRegeneration = false;
 
+  /** @carbon */
   _locators = null;
 
   _parent = null;
 
+  /** @carbon */
   _locatorSetName = null;
 
   /** m_locatorSetName (BlueSharedString) [READWRITE, PERSIST, NOTIFY] */
@@ -48,6 +52,7 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
    * @adapted
    * @param placements Caller-owned pool array that is appended to.
    * @param trackingID Mutable counter shared across all generators; each placement consumes one unique id from it.
+   * @carbon
    */
 
   GetInitialPlacements(placements, trackingID)
@@ -79,6 +84,7 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
    * pool therefore needs rebuilding.
    *
    * @implemented
+   * @carbon
    */
 
   IsRequestingRegeneration()
@@ -92,6 +98,7 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
    * requests regeneration once locators are found.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateSyncronous(_updateContext, params, _owner)
@@ -123,6 +130,7 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
    * update re-reads it.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -137,6 +145,7 @@ export class EveDistributionPlacementGeneratorParentLocators extends IEveDistrib
    *
    * @adapted JavaScript retains explicit invalidation state in place of native
    *   structure-list notifier ownership.
+   * @carbon
    */
 
   OnStructureListModified(_event, _item, _index, _list)

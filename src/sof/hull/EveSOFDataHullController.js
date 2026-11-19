@@ -54,6 +54,8 @@ export class EveSOFDataHullController extends IRoot
   /**
    * Derives the controller resource's basename without its extension when a
    * forward-slash-qualified path is available.
+   *
+   * @carbon
    */
 
   GetName()

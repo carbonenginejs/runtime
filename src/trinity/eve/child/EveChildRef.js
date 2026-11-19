@@ -126,6 +126,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::GetResPath (cpp:22-25).
    *
    * @implemented
+   * @carbon
    */
 
   GetResPath()
@@ -137,6 +138,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::SetResPath (cpp:27-37): set, then load when automatic.
    *
    * @implemented
+   * @carbon
    */
 
   SetResPath(resPath)
@@ -159,6 +161,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::SetAutoLoadBlocker (cpp:47-50).
    *
    * @implemented
+   * @carbon
    */
 
   SetAutoLoadBlocker(shouldBlockAutoLoad)
@@ -170,6 +173,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::Initialize (cpp:52-60).
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -182,6 +186,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::OnModified (cpp:62-76).
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName = null)
@@ -197,6 +202,7 @@ export class EveChildRef extends EveChildTransform
    *
    * @adapted the load resolves later (see the class note). Returns whether a
    *   load was started; a failure logs as Carbon's does.
+   * @carbon
    */
 
   LoadChild()
@@ -232,6 +238,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::RegisterComponents (cpp:78-87).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -246,6 +253,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::UnRegisterComponents (cpp:89-98).
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -260,6 +268,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::GetEffectChildByName (cpp:100-107).
    *
    * @implemented
+   * @carbon
    */
 
   GetEffectChildByName(name)
@@ -272,6 +281,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::AddToEffectChildrenList (cpp:109-115).
    *
    * @implemented
+   * @carbon
    */
 
   AddToEffectChildrenList(child)
@@ -283,6 +293,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::RemoveFromEffectChildrenList (cpp:117-123).
    *
    * @implemented
+   * @carbon
    */
 
   RemoveFromEffectChildrenList(child)
@@ -294,6 +305,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::SetProceduralContainerVariable (cpp:125-131).
    *
    * @implemented
+   * @carbon
    */
 
   SetProceduralContainerVariable(name, value)
@@ -305,6 +317,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::UpdateVisibility (cpp:133-143).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, parentTransform, parentLod)
@@ -317,6 +330,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::GetRenderables (cpp:145-151).
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(renderables)
@@ -329,6 +343,7 @@ export class EveChildRef extends EveChildTransform
    * bounds, whatever query was asked.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(sphere, _query)
@@ -340,6 +355,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::RegisterWithQuadRenderer (cpp:165-171).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -351,6 +367,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::AddQuadsToQuadRenderer (cpp:173-179).
    *
    * @implemented
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(frustum, quadRenderer)
@@ -362,6 +379,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::UpdateSyncronous (cpp:181-192).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, params)
@@ -374,6 +392,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::UpdateAsyncronous (cpp:194-209): the transform first, then the child.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext, params)
@@ -397,6 +416,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::GetLocalToWorldTransform (cpp:211-214).
    *
    * @implemented
+   * @carbon
    */
 
   GetLocalToWorldTransform(transform)
@@ -409,6 +429,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::PlayCurveSet (cpp:216-222).
    *
    * @implemented
+   * @carbon
    */
 
   PlayCurveSet(name, rangeName = "")
@@ -421,6 +442,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::StopCurveSet (cpp:224-230).
    *
    * @implemented
+   * @carbon
    */
 
   StopCurveSet(name)
@@ -433,6 +455,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::UpdateCurveSet (cpp:232-238).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateCurveSet(name, time)
@@ -447,6 +470,7 @@ export class EveChildRef extends EveChildTransform
    * always 0.
    *
    * @implemented
+   * @carbon
    */
 
   GetCurveSetDuration(name)
@@ -460,6 +484,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::GetRangeDuration (cpp:249-256). Same quirk: always 0.
    *
    * @implemented
+   * @carbon
    */
 
   GetRangeDuration(name, rangeName)
@@ -473,6 +498,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::PlayAllCurveSets (cpp:258-264).
    *
    * @implemented
+   * @carbon
    */
 
   PlayAllCurveSets()
@@ -485,6 +511,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::SetShaderOption (cpp:266-272).
    *
    * @implemented
+   * @carbon
    */
 
   SetShaderOption(name, value)
@@ -496,6 +523,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::ChangeLOD (cpp:279-285).
    *
    * @implemented
+   * @carbon
    */
 
   ChangeLOD(lod)
@@ -527,6 +555,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::SetInheritProperties (cpp:303-312).
    *
    * @implemented
+   * @carbon
    */
 
   SetInheritProperties(colorSet)
@@ -549,6 +578,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::FindSoundEmitter (cpp:362-369).
    *
    * @implemented
+   * @carbon
    */
 
   FindSoundEmitter(name)
@@ -561,6 +591,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::SetOwner (cpp:371-381).
    *
    * @implemented
+   * @carbon
    */
 
   SetOwner(owner)
@@ -574,6 +605,7 @@ export class EveChildRef extends EveChildTransform
    * Carbon EveChildRef::SetPartTag (cpp:383-393).
    *
    * @implemented
+   * @carbon
    */
 
   SetPartTag(tag)

@@ -62,43 +62,76 @@ let nextManagerSerial = 1;
 /** `BlueCallbackMan` - a callback queue run by its own workers or by `Update`. */
 export class BlueCallbackMan extends IBlueCallbackMan
 {
-  /** Base name, used to identify threads. */
+  /**
+   * Base name, used to identify threads.
+   *
+   * @carbon
+   */
   _name = "";
 
-  /** Entries queued or in progress. */
+  /**
+   * Entries queued or in progress.
+   *
+   * @carbon
+   */
   _size = 0;
 
-  /** @type {BlueCallbackEntry[]} */
+  /**
+   * @type {BlueCallbackEntry[]}
+   * @carbon
+   */
   _queue = [];
 
-  /** @type {BlueCallbackEntry[]} */
+  /**
+   * @type {BlueCallbackEntry[]}
+   * @carbon
+   */
   _urgentQueue = [];
 
-  /** @type {BlueCallbackEntry[]} */
+  /**
+   * @type {BlueCallbackEntry[]}
+   * @carbon
+   */
   _fenceQueue = [];
 
-  /** Callback ids wrap as Carbon uint32 values. */
+  /**
+   * Callback ids wrap as Carbon uint32 values.
+   *
+   * @carbon
+   */
   _nextId = 1;
 
+  /** @carbon */
   _threadCount = 1;
 
+  /** @carbon */
   _isRunningOwnThreads = false;
 
-  /** @type {BlueCallbackManThreadData[]} */
+  /**
+   * @type {BlueCallbackManThreadData[]}
+   * @carbon
+   */
   _threads = [];
 
+  /** @carbon */
   _threadPriority = 0;
 
+  /** @carbon */
   _pauseCounter = 0;
 
+  /** @carbon */
   _stop = false;
 
+  /** @carbon */
   _timeInQueueMax = 0n;
 
+  /** @carbon */
   _timeInQueueTotal = 0n;
 
+  /** @carbon */
   _timeInQueueAverage = 0;
 
+  /** @carbon */
   _entriesProcessed = 0;
 
   /** @type {string|URL|null} */
@@ -233,6 +266,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * @param {{value: number}|null} [id=null] Receives the entry id.
    * @returns {boolean} True.
    * @throws {TypeError} When the callback is not a function, or the manager runs its own threads.
+   * @carbon
    */
   Add(callback, context = null, flags = IBlueCallbackMan.BCBF_NONE, id = null)
   {
@@ -265,6 +299,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    *
    * @param {Transferable[]} [transfer=[]] Buffers to move into the worker.
    * @returns {Promise<*>} The callback's result; rejects with an AbortError when cancelled.
+   * @carbon
    */
   Add__Name(name, context = null, flags = IBlueCallbackMan.BCBF_NONE, id = null, transfer = [])
   {
@@ -286,6 +321,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * Queues one entry; the body of Carbon's `Add` (cpp:98-143).
    *
    * @adapted
+   * @carbon
    */
   _AddHelper(callback, name, context, transfer, flags, id, completion)
   {
@@ -332,6 +368,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    *   instead. A worker is also told, and stops the entry at its next yield.
    * @param {number} id Entry id.
    * @returns {Promise<void>} Settles once the entry is no longer running.
+   * @carbon
    */
   Cancel(id)
   {
@@ -374,6 +411,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    *   the error is rethrown. This fixes our own adaptation; Carbon's threads
    *   always start (CallbackMan.cpp:189-206).
    * @throws {Error} When no worker module is set, or a worker cannot be created.
+   * @carbon
    */
   Run()
   {
@@ -456,7 +494,8 @@ export class BlueCallbackMan extends IBlueCallbackMan
   /**
    * Logs a fallback to this thread once per kind, on the `CallbackMan` channel.
    *
-   * @cjs Carbon's threads always start, so it has no such line.
+   * Carbon's threads always start, so it has no such line.
+   *
    * @param {string} kind What fell back: start, load, create, module or crash.
    * @param {number} type LogType: a notice when the platform has no Worker, else a warning.
    * @param {string} format Printf format.
@@ -548,6 +587,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * @adapted Carbon joins each thread; here the promise settles once every
    *   entry in progress has finished, then the workers are terminated.
    * @returns {Promise<void>} Settles once the workers are gone.
+   * @carbon
    */
   async Stop()
   {
@@ -582,6 +622,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * @adapted Carbon asserts the own threads. Here it also holds an `Update`-mode
    *   manager, whose `Update` starts nothing while paused, because resMan's
    *   background queue is not threaded and is paused through this.
+   * @carbon
    */
   Pause()
   {
@@ -595,6 +636,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    *   `Resume` wakes the own threads through the alarm, as Carbon's semaphore
    *   does; in `Update` mode it calls the slot-free callback instead, the
    *   owner's stand-in for that semaphore (see `SetSlotFreeCallback`).
+   * @carbon
    */
   Resume()
   {
@@ -610,6 +652,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * `IsPaused` (CallbackMan.cpp:297-301).
    *
    * @implemented
+   * @carbon
    */
   IsPaused()
   {
@@ -620,6 +663,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * `Throttle` (CallbackMan.h:53) - a no-op; a subclass overrides it.
    *
    * @implemented
+   * @carbon
    */
   Throttle() {}
 
@@ -627,6 +671,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * `Unthrottle` (CallbackMan.h:57) - a no-op; a subclass overrides it.
    *
    * @implemented
+   * @carbon
    */
   Unthrottle() {}
 
@@ -642,6 +687,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    *   set while regular entries keep coming. A paused manager starts nothing
    *   (see `Pause`).
    * @returns {boolean} Whether an entry was started.
+   * @carbon
    */
   Update()
   {
@@ -672,6 +718,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * thread, fences first, then urgent, then regular, and runs it.
    *
    * @adapted
+   * @carbon
    */
   _UpdateThread(td)
   {
@@ -872,7 +919,6 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * module is registered, and nothing was to be transferred, since a
    * transferred buffer may already have left this thread.
    *
-   * @cjs
    * @param {BlueCallbackEntry} entry The entry.
    * @returns {boolean}
    */
@@ -886,7 +932,6 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * it with `error` when it cannot run here either. A cancelled entry is
    * already rejected, and is left alone.
    *
-   * @cjs
    * @param {BlueCallbackManThreadData} td The slot holding the entry.
    * @param {BlueCallbackEntry} entry The entry.
    * @param {Error} error Why the worker could not run it.
@@ -906,7 +951,6 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * falls back to `Update` mode. A manager started with `Run` tries again with
    * the next entry.
    *
-   * @cjs
    * @param {BlueCallbackManThreadData} td The slot given the entry.
    * @param {BlueCallbackEntry} entry The entry.
    * @param {Error} error Why the worker could not be created.
@@ -1083,7 +1127,6 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * Once every own thread is dead, leaves the own threads for `Update` mode,
    * and logs it once.
    *
-   * @cjs
    * @param {string} reason Why the last thread died, for the log line.
    * @returns {void}
    */
@@ -1166,6 +1209,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * `IsEmpty` (CallbackMan.cpp:470-473).
    *
    * @implemented
+   * @carbon
    */
   IsEmpty()
   {
@@ -1176,6 +1220,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * `GetNextId` (CallbackMan.cpp:520-523).
    *
    * @implemented
+   * @carbon
    */
   GetNextId()
   {
@@ -1186,6 +1231,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * `GetSize` (CallbackMan.cpp:515-518).
    *
    * @implemented
+   * @carbon
    */
   GetSize()
   {
@@ -1214,6 +1260,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * `GetTimeInQueueMax` (CallbackMan.cpp:444-451), in seconds.
    *
    * @implemented
+   * @carbon
    */
   GetTimeInQueueMax()
   {
@@ -1224,6 +1271,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * `GetTimeInQueueAverage` (CallbackMan.cpp:453-460), in seconds.
    *
    * @implemented
+   * @carbon
    */
   GetTimeInQueueAverage()
   {
@@ -1234,6 +1282,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * `ResetQueueStats` (CallbackMan.cpp:462-468).
    *
    * @implemented
+   * @carbon
    */
   ResetQueueStats()
   {
@@ -1249,6 +1298,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    *
    * @adapted a browser gives a worker no priority, so the value has no effect.
    * @param {number} priority `CCP_THREAD_PRIORITY_*`, -2 to 2.
+   * @carbon
    */
   SetPriority(priority)
   {
@@ -1260,6 +1310,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    *
    * @implemented
    * @param {number} threadCount Thread count.
+   * @carbon
    */
   SetThreadCount(threadCount)
   {
@@ -1277,6 +1328,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * @adapted a worker's name is fixed when it is created, so a name set after
    *   `Run` names the next run's workers.
    * @param {string} name Name.
+   * @carbon
    */
   SetName(name)
   {
@@ -1327,6 +1379,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    *
    * @adapted returns the removed entry rather than true, so `Cancel` can
    *   reject a named entry's promise.
+   * @carbon
    */
   _RemoveFromQueue(queue, id)
   {
@@ -1343,6 +1396,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
    * entry; fenced entries met first move to the fence queue.
    *
    * @adapted
+   * @carbon
    */
   _ExtractFromQueue(queue, threadIndex)
   {
@@ -1356,7 +1410,11 @@ export class BlueCallbackMan extends IBlueCallbackMan
     return queue.length ? queue.shift() : null;
   }
 
-  /** Carbon BlueCallbackMan::ThreadData (private, CallbackMan.h:124-148). */
+  /**
+   * Carbon BlueCallbackMan::ThreadData (private, CallbackMan.h:124-148).
+   *
+   * @carbon
+   */
   static ThreadData = BlueCallbackManThreadData;
 
   /**

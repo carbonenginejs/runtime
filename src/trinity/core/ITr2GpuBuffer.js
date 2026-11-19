@@ -13,6 +13,7 @@ export class ITr2GpuBuffer extends IRoot
    * @abstract
    * @param {number} _index Buffer index.
    * @returns {object|null} The Tr2BufferAL, or null.
+   * @carbon
    */
   @meta.abstract
   GetGpuBuffer(_index)

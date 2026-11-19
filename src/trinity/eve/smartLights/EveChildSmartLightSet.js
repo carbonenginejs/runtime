@@ -55,7 +55,11 @@ export class EveChildSmartLightSet extends EveChildTransform
   @type.list("IEveSmartLightGroup")
   lightGroups = new BlueList(IEveSmartLightGroup);
 
-  /** m_inheritProperties (EveChildInheritPropertiesPtr) - lazily created, never persisted (EveChildSmartLightSet.h:72). */
+  /**
+   * m_inheritProperties (EveChildInheritPropertiesPtr) - lazily created, never persisted (EveChildSmartLightSet.h:72).
+   *
+   * @carbon
+   */
   _inheritProperties = null;
 
   /**
@@ -122,6 +126,7 @@ export class EveChildSmartLightSet extends EveChildTransform
    * light group (EveChildSmartLightSet.cpp:73-86).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, params)
@@ -143,6 +148,7 @@ export class EveChildSmartLightSet extends EveChildTransform
    * Asynchronous fan-out to the distribution and light groups (EveChildSmartLightSet.cpp:88-99).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext, params)
@@ -162,6 +168,7 @@ export class EveChildSmartLightSet extends EveChildTransform
    * Visibility fan-out, gated on the distribution and display (EveChildSmartLightSet.cpp:101-110).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, parentTransform, parentLod)
@@ -180,6 +187,7 @@ export class EveChildSmartLightSet extends EveChildTransform
    * (EveChildSmartLightSet.cpp:112-119).
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -196,6 +204,7 @@ export class EveChildSmartLightSet extends EveChildTransform
    * EveSpaceScene.ReregisterEntities in this pass).
    *
    * @implemented
+   * @carbon
    */
 
   OnListModified(event, _key, _key2, value, list)
@@ -244,6 +253,7 @@ export class EveChildSmartLightSet extends EveChildTransform
    * forward-only to the light groups. Gate m_distribution && m_display.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -266,6 +276,7 @@ export class EveChildSmartLightSet extends EveChildTransform
    * forwards to the light groups; no distribution/display re-check.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -287,6 +298,7 @@ export class EveChildSmartLightSet extends EveChildTransform
    * Renderable fan-out, gated on the distribution and display (EveChildSmartLightSet.cpp:151-160).
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(renderables)
@@ -307,6 +319,7 @@ export class EveChildSmartLightSet extends EveChildTransform
    * @implemented
    * @param {mat4} out - receives the transform
    * @returns {mat4} out
+   * @carbon
    */
 
   GetLocalToWorldTransform(out)
@@ -318,6 +331,7 @@ export class EveChildSmartLightSet extends EveChildTransform
    * Fans a controller variable to the distribution and light groups (EveChildSmartLightSet.cpp:167-178).
    *
    * @implemented
+   * @carbon
    */
 
   SetControllerVariable(name, value)
@@ -337,6 +351,7 @@ export class EveChildSmartLightSet extends EveChildTransform
    * Carbon debug-render fan-out for every light group at every placement.
    *
    * @implemented
+   * @carbon
    */
 
   RenderDebugInfo(renderer)
@@ -356,6 +371,7 @@ export class EveChildSmartLightSet extends EveChildTransform
    * Advertises the smartLightSets debug option (EveChildSmartLightSet.cpp:210-213).
    *
    * @adapted The caller supplies a JavaScript Set for native debug-option strings.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -368,6 +384,7 @@ export class EveChildSmartLightSet extends EveChildTransform
    * (EveChildSmartLightSet.cpp:191-200).
    *
    * @implemented
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(frustum, quadRenderer)
@@ -387,6 +404,7 @@ export class EveChildSmartLightSet extends EveChildTransform
    * Effect-registration fan-out (EveChildSmartLightSet.cpp:202-208).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -402,6 +420,7 @@ export class EveChildSmartLightSet extends EveChildTransform
    * to every light group (EveChildSmartLightSet.cpp:215-227).
    *
    * @implemented
+   * @carbon
    */
 
   SetInheritProperties(colorSet)

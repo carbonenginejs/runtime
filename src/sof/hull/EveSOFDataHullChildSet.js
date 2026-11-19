@@ -43,7 +43,11 @@ export class EveSOFDataHullChildSet extends IRoot
     return this.GetName();
   }
 
-  /** Uses the child set's visibility group as its externally comparable name. */
+  /**
+   * Uses the child set's visibility group as its externally comparable name.
+   *
+   * @carbon
+   */
 
   GetName()
   {

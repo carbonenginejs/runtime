@@ -19,6 +19,7 @@ export class IRenderCallback
    * @abstract
    * @param {object} _renderContext The `Tr2RenderContext` to draw on.
    * @returns {void}
+   * @carbon
    */
   @meta.abstract
   SubmitGeometry(_renderContext)

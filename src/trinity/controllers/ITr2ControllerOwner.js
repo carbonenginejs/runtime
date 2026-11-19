@@ -39,6 +39,7 @@ export class ITr2ControllerOwner extends IRoot
    * @adapted
    * @param {string} _name The variable's name.
    * @param {number} _value Its new value.
+   * @carbon
    */
   SetControllerVariable(_name, _value)
   {
@@ -50,6 +51,7 @@ export class ITr2ControllerOwner extends IRoot
    * @adapted
    * @param {string} _name The variable's name.
    * @returns {number|null} Its value, or null when no controller exposes it.
+   * @carbon
    */
   GetControllerValueByName(_name)
   {
@@ -61,6 +63,7 @@ export class ITr2ControllerOwner extends IRoot
    *
    * @adapted
    * @param {string} _name The event's name.
+   * @carbon
    */
   HandleControllerEvent(_name)
   {
@@ -70,6 +73,7 @@ export class ITr2ControllerOwner extends IRoot
    * Starts every controller this object owns.
    *
    * @adapted
+   * @carbon
    */
   StartControllers()
   {
@@ -84,6 +88,7 @@ export class ITr2ControllerOwner extends IRoot
    * @adapted
    * @param {object} out Caller-owned map, mutated in place.
    * @returns {object} The same map.
+   * @carbon
    */
   GetBindingRoots(out)
   {
@@ -97,6 +102,7 @@ export class ITr2ControllerOwner extends IRoot
    *
    * @adapted
    * @param {object} _controller An `ITr2Controller`.
+   * @carbon
    */
   AddController(_controller)
   {

@@ -17,6 +17,7 @@ import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
 /** Carbon VideoPlayer using browser-decoded frames and ordinary texture bindings. */
 export class VideoPlayer
 {
+  /** @carbon */
   _bgraTexture = null;
 
   _texture = null;
@@ -25,18 +26,30 @@ export class VideoPlayer
 
   _uploadedSerial = -1;
 
-  /** Carbon's weak texture property; the shared playlist owns the resource. */
+  /**
+   * Carbon's weak texture property; the shared playlist owns the resource.
+   *
+   * @carbon
+   */
   get bgraTexture() { return this.GetBgraTexture(); }
 
-  /** Assign a target and invalidate the last uploaded presentation serial. */
+  /**
+   * Assign a target and invalidate the last uploaded presentation serial.
+   *
+   * @carbon
+   */
   set bgraTexture(texture) { this.SetBgraTexture(texture); }
 
+  /** @carbon */
   onStateChange = null;
 
+  /** @carbon */
   onError = null;
 
+  /** @carbon */
   onCreateTextures = null;
 
+  /** @carbon */
   video = null;
 
   error = null;
@@ -187,6 +200,7 @@ export class VideoPlayer
    * Upload only a new decoded frame; the AL retains storage and ordinary material bindings.
    *
    * @adapted
+   * @carbon
    */
   Update()
   {
@@ -339,6 +353,7 @@ export class VideoPlayer
    * Carbon pause query, independent of buffering and autoplay policy.
    *
    * @adapted
+   * @carbon
    */
   IsPaused() { return this._paused; }
 
@@ -356,6 +371,7 @@ export class VideoPlayer
    * Media playback time in nanoseconds, as Carbon's uint64_t `media_time` (VideoPlayer_Blue.cpp:88-91).
    *
    * @adapted read from the browser's seconds clock and truncated to whole nanoseconds.
+   * @carbon
    */
   GetMediaTime() { return this.video ? VideoPlayer._secondsToNanoseconds(this.video.currentTime) : 0; }
 
@@ -373,6 +389,7 @@ export class VideoPlayer
    * Total media duration in nanoseconds (VideoPlayer_Blue.cpp:92-95).
    *
    * @adapted read from the browser's duration in seconds; 0 while it is unknown.
+   * @carbon
    */
   GetDuration() { return this.video && Number.isFinite(this.video.duration) ? VideoPlayer._secondsToNanoseconds(this.video.duration) : 0; }
   /**
@@ -386,6 +403,7 @@ export class VideoPlayer
    * Carbon state; autoplayBlocked and Validate distinguish browser policy from decode failure.
    *
    * @adapted
+   * @carbon
    */
   GetState() { return this._state; }
 
@@ -403,6 +421,7 @@ export class VideoPlayer
    * Media time downloaded from the input stream, in nanoseconds (VideoPlayer_Blue.cpp:96-99).
    *
    * @adapted the end of the browser's last buffered range, in seconds, truncated to whole nanoseconds.
+   * @carbon
    */
   GetDownloadedMediaTime()
   {
@@ -466,6 +485,7 @@ export class VideoPlayer
    * Carbon modification invalidates presentation deduplication without advancing the media clock.
    *
    * @adapted
+   * @carbon
    */
   OnModified(_value = null) { this._serial++; return true; }
 
@@ -473,6 +493,7 @@ export class VideoPlayer
    * Optional Carbon tick integration; decoded-frame notifications still own presentation timing.
    *
    * @adapted
+   * @carbon
    */
   OnTick(_realTime, _simTime, _cookie) { this.Update(); }
 
@@ -480,6 +501,7 @@ export class VideoPlayer
    * Carbon setter invalidates the upload cache when a target changes.
    *
    * @adapted
+   * @carbon
    */
   SetBgraTexture(texture)
   {
@@ -495,6 +517,7 @@ export class VideoPlayer
    * Return Carbon's assigned texture resource.
    *
    * @implemented
+   * @carbon
    */
   GetBgraTexture() { return this._bgraTexture; }
 

@@ -125,6 +125,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
    * display edits re-register the shared groups (EveSmartLightColorShareGroup.cpp:17-24).
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -139,6 +140,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
    * (EveSmartLightColorShareGroup.cpp:26-82).
    *
    * @implemented
+   * @carbon
    */
 
   OnListModified(event, _key, _key2, value, list)
@@ -186,6 +188,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
    * Registers the shared groups while displayed (EveSmartLightColorShareGroup.cpp:84-97).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -207,6 +210,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
    * Unregisters the shared groups (EveSmartLightColorShareGroup.cpp:99-112).
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -228,6 +232,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
    * Quad fan-out, gated on display (EveSmartLightColorShareGroup.cpp:114-125).
    *
    * @implemented
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(placements, size, frustum, quadRenderer)
@@ -247,6 +252,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
    * Renderable fan-out, gated on display (EveSmartLightColorShareGroup.cpp:127-138).
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(renderables)
@@ -268,6 +274,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
    * full strength (EveSmartLightColorShareGroup.cpp:140-151).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous__Distribution(updateContext, params, distribution)
@@ -290,6 +297,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
    * (EveSmartLightColorShareGroup.cpp:153-168).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous__Distribution(updateContext, params, distribution)
@@ -324,6 +332,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
    * shared groups (EveSmartLightColorShareGroup.cpp:170-178).
    *
    * @implemented
+   * @carbon
    */
 
   SetControllerVariable(name, value)
@@ -345,6 +354,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
    * (EveSmartLightColorShareGroup.cpp:180-190).
    *
    * @implemented
+   * @carbon
    */
 
   SetInheritProperties(colorSet)
@@ -367,6 +377,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
    * Effect-registration fan-out (EveSmartLightColorShareGroup.cpp:192-198).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -381,6 +392,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
    * Carbon debug-render fan-out, gated by this group's display flag.
    *
    * @implemented
+   * @carbon
    */
 
   RenderDebugInfo(renderer, placements, size)
@@ -399,6 +411,7 @@ export class EveSmartLightColorShareGroup extends EveEntity
    * Visibility fan-out (EveSmartLightColorShareGroup.cpp:213-219).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, parentTransform, parentLod)

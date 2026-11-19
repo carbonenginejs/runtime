@@ -22,6 +22,8 @@ export class ITriEffectTextureParameter extends ITriEffectResourceParameter
    * `UV_SET_MAX_COUNT` - the length of the density-scale array
    * `EnableTextureLoding` takes. `static const size_t` in the donor, so a
    * static here; the generated shell had it as an instance field.
+   *
+   * @carbon
    */
   static UV_SET_MAX_COUNT = 8;
 
@@ -30,6 +32,7 @@ export class ITriEffectTextureParameter extends ITriEffectResourceParameter
    * Reports the on-screen size this texture is drawn at, and returns the LOD that demands.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   UsedWithScreenSize(_screenSize, _worldRadius, _uvDensities)
@@ -40,6 +43,7 @@ export class ITriEffectTextureParameter extends ITriEffectResourceParameter
    * Turns mip selection on, against one density scale per UV set.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   EnableTextureLoding(_uvDensityScale)
@@ -50,6 +54,7 @@ export class ITriEffectTextureParameter extends ITriEffectResourceParameter
    * Turns mip selection off.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   DisableTextureLoding()

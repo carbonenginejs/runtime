@@ -25,7 +25,11 @@ import { CjsDistributionRandom } from "../../CjsDistributionRandom.js";
 export class EveDistributionSpawnModifierRandomScale extends IEveDistributionSpawnModifier
 {
 
-  /** `m_timeSeed`: uint32_t( BeOS->GetCurrentFrameTime() ) (EveDistributionSpawnModifierRandomScale.cpp). */
+  /**
+   * `m_timeSeed`: uint32_t( BeOS->GetCurrentFrameTime() ) (EveDistributionSpawnModifierRandomScale.cpp).
+   *
+   * @carbon
+   */
   _timeSeed = blue.os.GetCurrentFrameTime() >>> 0;
 
   /** m_minScale (Vector3) [READWRITE, PERSIST] */
@@ -58,6 +62,7 @@ export class EveDistributionSpawnModifierRandomScale extends IEveDistributionSpa
    * unless consistentRandom pins them to the placement id.
    *
    * @adapted
+   * @carbon
    */
 
   Initialize()
@@ -72,6 +77,7 @@ export class EveDistributionSpawnModifierRandomScale extends IEveDistributionSpa
    * initial scale or multiplies into it.
    *
    * @adapted
+   * @carbon
    */
 
   ProcessSpawnModifier(placement, _numPlacements)

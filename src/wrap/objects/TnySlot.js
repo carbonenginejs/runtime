@@ -17,7 +17,6 @@ const FAMILIES = { turret: "turrets", launcher: "launchers", missile: "launchers
  * number (`locator_turret_1a`, `locator_turret_1b`, ...). Ours, after ccpwgl's
  * TnySlot and Graphene's TrinityFitting (our own code in both). Writing
  * `resPath` mounts or (with "") unmounts; the actions are methods.
- * @cjs
  */
 @meta.define({
   name: "TnySlot",
@@ -38,7 +37,6 @@ export class TnySlot extends ICjsGraphRoot
     /**
      * "turrets", "launchers", "xlTurrets", "atomics", "chains" or "bombs".
      * @type {string|null}
-     * @cjs
      */
     @type.string
     family = "";
@@ -46,7 +44,6 @@ export class TnySlot extends ICjsGraphRoot
     /**
      * The slot number in its family.
      * @type {number|null}
-     * @cjs
      */
     @type.int32
     number = 0;
@@ -54,7 +51,6 @@ export class TnySlot extends ICjsGraphRoot
     /**
      * How many locators (turret mounts) the slot has.
      * @type {number|null}
-     * @cjs
      */
     @type.int32
     mounts = 0;
@@ -62,7 +58,6 @@ export class TnySlot extends ICjsGraphRoot
     /**
      * The locator name prefix the turret set binds to (`locator_turret_`).
      * @type {string|null}
-     * @cjs
      */
     @type.string
     locatorName = "";
@@ -70,7 +65,6 @@ export class TnySlot extends ICjsGraphRoot
     /**
      * The mounted EveTurretSet's resource path; "" when empty. Writing it mounts or unmounts.
      * @type {string|null}
-     * @cjs
      */
     @type.string
     resPath = "";
@@ -78,7 +72,6 @@ export class TnySlot extends ICjsGraphRoot
     /**
      * A SOF faction for the weapon's colours; "" paints it with the ship's DNA.
      * @type {string|null}
-     * @cjs
      */
     @type.string
     faction = "";
@@ -86,35 +79,30 @@ export class TnySlot extends ICjsGraphRoot
     /**
      * The TnyMobile this slot belongs to.
      * @type {TnyMobile|null}
-     * @cjs
      */
     owner = null;
 
     /**
      * Called with a member's name once the slot handled a change; set by a UI.
      * @type {Function|null}
-     * @cjs
      */
     _onModified = null;
 
     /**
      * The slot's EveTurretSet; an empty, hidden one reserves the slot's place.
      * @type {object|null}
-     * @cjs
      */
     _set = null;
 
     /**
      * The path actually mounted.
      * @type {string}
-     * @cjs
      */
     _mounted = "";
 
     /**
      * Increases on each mount or unmount, so a slower earlier mount does not land.
      * @type {number}
-     * @cjs
      */
     _generation = 0;
 
@@ -125,7 +113,6 @@ export class TnySlot extends ICjsGraphRoot
      *
      * @param {string} name The member.
      * @returns {boolean} True.
-     * @cjs
      */
     OnModified(name)
     {
@@ -155,7 +142,6 @@ export class TnySlot extends ICjsGraphRoot
      * @returns {Promise<boolean>} False when a later change superseded this one.
      * @param {string} resPath Resource path to acquire.
      * @param {string|null} faction SOF faction override, or null to use ship DNA.
-     * @cjs
      */
     async _Mount(resPath, faction)
     {
@@ -177,7 +163,6 @@ export class TnySlot extends ICjsGraphRoot
 
     /**
      * Takes the weapon off, leaving the slot reserved.
-     * @cjs
      */
     _Unmount()
     {
@@ -195,7 +180,6 @@ export class TnySlot extends ICjsGraphRoot
      * given (Graphene's preview aims at a point eight radii out).
      *
      * @param {import("./TnySpaceObject.js").TnySpaceObject|null} [target=null] What to aim at.
-     * @cjs
      */
     SetTarget(target = null)
     {
@@ -211,7 +195,6 @@ export class TnySlot extends ICjsGraphRoot
      * targeting a point first if there is none.
      *
      * @returns {boolean} Whether the set entered firing.
-     * @cjs
      */
     Fire()
     {
@@ -222,7 +205,6 @@ export class TnySlot extends ICjsGraphRoot
 
     /**
      * Returns the weapon to idle.
-     * @cjs
      */
     Idle()
     {
@@ -231,7 +213,6 @@ export class TnySlot extends ICjsGraphRoot
 
     /**
      * Plays the reload state.
-     * @cjs
      */
     Reload()
     {
@@ -240,7 +221,6 @@ export class TnySlot extends ICjsGraphRoot
 
     /**
      * Packs the weapon away.
-     * @cjs
      */
     Deactivate()
     {
@@ -252,7 +232,6 @@ export class TnySlot extends ICjsGraphRoot
      * value when empty, the weapon's actions when one is mounted.
      *
      * @returns {object} Method names to signatures.
-     * @cjs
      */
     GetMethods()
     {
@@ -261,7 +240,6 @@ export class TnySlot extends ICjsGraphRoot
 
     /**
      * Detaches the UI.
-     * @cjs
      * @param {object} [options] What Destruct was given.
      * @returns {boolean} What the parent's OnDestruct answers.
      */
@@ -274,7 +252,6 @@ export class TnySlot extends ICjsGraphRoot
     /**
      * The mounted set, or an error when the slot is empty.
      * @returns {EveTurretSet|null}
-     * @cjs
      */
     _Mounted()
     {
@@ -288,7 +265,6 @@ export class TnySlot extends ICjsGraphRoot
      * @param {string} path Resource or collection path.
      * @param {Function|null} [Type] Required native class, or null to accept the loaded type.
      * @returns {Promise<object>}
-     * @cjs
      */
     async _Load(library, path, Type = null)
     {
@@ -302,7 +278,6 @@ export class TnySlot extends ICjsGraphRoot
      * every slot first so clearing one never moves a later weapon (native
      * non-turret mounting assigns slots by order; Graphene's Reserve).
      * @param {EveTurretSet} set Turret set to place in the reserved slot.
-     * @cjs
      */
     _Place(set)
     {
@@ -319,7 +294,6 @@ export class TnySlot extends ICjsGraphRoot
 
     /**
      * Adds an empty, hidden set for this slot.
-     * @cjs
      */
     _Reserve()
     {
@@ -334,7 +308,6 @@ export class TnySlot extends ICjsGraphRoot
     /**
      * A point near the ship to aim at when no target is given.
      * @returns {EveSpaceObject2}
-     * @cjs
      */
     _Point()
     {
@@ -352,7 +325,6 @@ export class TnySlot extends ICjsGraphRoot
      *
      * @param {import("./TnyMobile.js").TnyMobile} owner The wrapper.
      * @returns {TnySlot[]} The slots.
-     * @cjs
      */
     static discover(owner)
     {
@@ -371,7 +343,6 @@ export class TnySlot extends ICjsGraphRoot
     /**
      * Stable identity for diagnostics and registration.
      * @type {string}
-     * @cjs
      */
     static className = "TnySlot";
 

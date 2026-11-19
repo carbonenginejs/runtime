@@ -67,8 +67,10 @@ export class Allign extends IRoot
   framesBetweenUpdates = 61;
 
   // Carbon m_frameCounter/m_lastPullForces runtime state.
+  /** @carbon */
   _frameCounter = 0;
 
+  /** @carbon */
   _lastPullForces = [];
 
   _returnForces = [];
@@ -77,6 +79,7 @@ export class Allign extends IRoot
    * Carbon Allign::GetProcessPriority (cpp:22-25).
    *
    * @implemented
+   * @carbon
    */
 
   GetProcessPriority()
@@ -98,6 +101,7 @@ export class Allign extends IRoot
    * @param {Object} _system - owning EveChildBehaviorSystem
    * @param {Array} dronesInSearchRadius - per-agent neighbour lists
    * @returns {Array} debug force pairs when group.collectForces is on
+   * @carbon
    */
 
   CalculateBehavior(agents, _scratchData, _deltaTime, group, _system, dronesInSearchRadius)
@@ -191,6 +195,7 @@ export class Allign extends IRoot
    * Carbon Allign::GetBehaviorSearchRadius (cpp:104-116).
    *
    * @implemented
+   * @carbon
    */
 
   GetBehaviorSearchRadius()
@@ -209,6 +214,7 @@ export class Allign extends IRoot
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -225,6 +231,7 @@ export class Allign extends IRoot
    * @param {ITr2DebugRenderer2} renderer
    * @param {Array} agents DroneAgent records.
    * @param {mat4} parentWorldLocation Places the agents in world space.
+   * @carbon
    */
 
   RenderDebugInfo(renderer, agents, parentWorldLocation)

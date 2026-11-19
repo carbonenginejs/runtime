@@ -66,8 +66,10 @@ export class StretchAudio extends IStretchAudio
   @type.wstring
   shotMissedEvent = "";
 
+  /** @carbon */
   _shotMissed = false;
 
+  /** @carbon */
   _listener = null;
 
   _front = vec3.fromValues(0, 1, 0);
@@ -78,6 +80,7 @@ export class StretchAudio extends IStretchAudio
    * Carbon method Initialize: create the three named emitters when absent.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -104,6 +107,7 @@ export class StretchAudio extends IStretchAudio
    * Carbon method Start: outburst on source, impact on dest, (shot-missed then) stretch on mid.
    *
    * @implemented
+   * @carbon
    */
 
   Start()
@@ -124,6 +128,7 @@ export class StretchAudio extends IStretchAudio
    * Carbon method Stop: StopAll on each emitter.
    *
    * @implemented
+   * @carbon
    */
 
   Stop()
@@ -137,6 +142,7 @@ export class StretchAudio extends IStretchAudio
    * Carbon method Update: position source/dest, project the listener onto the segment for the mid emitter. Events fire only in Start/Stop.
    *
    * @implemented
+   * @carbon
    */
 
   Update(sourcePosition, destPosition)
@@ -208,6 +214,7 @@ export class StretchAudio extends IStretchAudio
    * Carbon method ProjectListenerOntoSegment.
    *
    * @implemented
+   * @carbon
    */
 
   ProjectListenerOntoSegment(sourcePosition, destPosition)
@@ -251,6 +258,7 @@ export class StretchAudio extends IStretchAudio
    * Carbon method FindEmitterByName: source, then dest, then stretch; first name match or null.
    *
    * @implemented
+   * @carbon
    */
 
   FindEmitterByName(name)
@@ -273,6 +281,7 @@ export class StretchAudio extends IStretchAudio
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
   GetDebugOptions(options)
   {
@@ -290,6 +299,7 @@ export class StretchAudio extends IStretchAudio
    *
    * @implemented
    * @param {object} renderer The ITr2DebugRenderer2 to draw with.
+   * @carbon
    */
   RenderDebugInfo(renderer)
   {

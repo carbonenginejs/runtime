@@ -18,7 +18,11 @@ export class BlueThreadMonitor extends IBlueThreadMonitor
   /** The key `SetThreadStatus` reports this thread under. */
   static MAIN_THREAD = "main";
 
-  /** Each thread's status, by thread name; Carbon's `m_status`. */
+  /**
+   * Each thread's status, by thread name; Carbon's `m_status`.
+   *
+   * @carbon
+   */
   _status = new Map();
 
   /**
@@ -28,6 +32,7 @@ export class BlueThreadMonitor extends IBlueThreadMonitor
    * @adapted the thread is named `MAIN_THREAD` rather than identified by id.
    * @param {number} status `BTS_*` status.
    * @returns {number} The previous status, `BTS_IDLE` for a thread not seen before.
+   * @carbon
    */
   SetThreadStatus(status)
   {
@@ -41,6 +46,7 @@ export class BlueThreadMonitor extends IBlueThreadMonitor
    * @param {string} thread Thread name.
    * @param {number} status `BTS_*` status.
    * @returns {number} The previous status, `BTS_IDLE` for a thread not seen before.
+   * @carbon
    */
   SetThreadStatus__Thread(thread, status)
   {

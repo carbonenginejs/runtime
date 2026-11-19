@@ -15,6 +15,7 @@ export class IStretchAudio extends IRoot
    * Starts playback for the stretch-audio component.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   Start() {}
@@ -23,6 +24,7 @@ export class IStretchAudio extends IRoot
    * Stops playback for the stretch-audio component.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   Stop() {}
@@ -31,6 +33,7 @@ export class IStretchAudio extends IRoot
    * Updates the source and destination positions used by the stretch effect.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   Update(_sourcePosition, _destinationPosition) {}
@@ -39,6 +42,7 @@ export class IStretchAudio extends IRoot
    * Finds an owned audio emitter by name.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   FindEmitterByName(_name) {}

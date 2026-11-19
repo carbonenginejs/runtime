@@ -130,12 +130,14 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
   /**
    * Native scalar fallback returned by GetKeyLeftTangent when the requested key is absent.
    * @type {number}
+   * @carbon
    */
   startTangent = 0;
 
   /**
    * Native scalar fallback returned by GetKeyRightTangent when the requested key is absent.
    * @type {number}
+   * @carbon
    */
   endTangent = 0;
 
@@ -143,6 +145,7 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Re-evaluates expressions in stored key order without sorting.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -155,6 +158,7 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Gets authored duration.
    *
    * @implemented
+   * @carbon
    */
 
   Length()
@@ -170,6 +174,7 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * Updates cached value.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateValue(time)
@@ -444,6 +449,7 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    * predecessor so expressions can reference prevKeyTime and prevKeyValue.
    *
    * @implemented
+   * @carbon
    */
   _ReEvaluateKeys()
   {
@@ -487,6 +493,7 @@ export class Tr2ScalarExprKeyCurve extends ITriFunction
    *
    * @adapted JS Number arithmetic and a scalar return replace native float/out storage;
    *   Hermite uses the existing equivalent scalar helper.
+   * @carbon
    */
   _Interpolate(time, lastKey, nextKey)
   {

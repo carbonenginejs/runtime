@@ -75,6 +75,7 @@ export class Tr2ParticleSystem
    * Carbon declaration: Tr2ParticleSystem::OnListModified (trinity/trinity/Particle/Tr2ParticleSystem.h:61).
    *
    * @implemented
+   * @carbon
    */
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
@@ -105,7 +106,7 @@ export class Tr2ParticleSystem
    * Stamps use, registers with the device and joins s_allSystems, so the list
    * follows the device registration: in on use, out on idle expiry.
    *
-   * @cjs Use-driven membership; Carbon lists a system from construction (cpp:80).
+   * Use-driven membership; Carbon lists a system from construction (cpp:80).
    */
   KeepAlive()
   {
@@ -145,27 +146,39 @@ export class Tr2ParticleSystem
     this.constraints.SetNotify(null);
   }
 
+  /** @carbon */
   _buffers = [null, null];
 
+  /** @carbon */
   _declarationHash = 0;
 
+  /** @carbon */
   _elementMap = new Map();
 
   _runtimeElements = [];
 
+  /** @carbon */
   _semanticElements = [null, null, null, null, null];
 
   _strides = [0, 0];
 
+  /** @carbon */
   _worldTransform = mat4.create();
 
+  /** @carbon */
   _shouldSortVisible = true;
 
+  /** @carbon */
   _updatePeriod = 1;
 
+  /** @carbon */
   _updatePeriodClock = 0;
 
-  /** m_lastUpdate (Be::Time, Blue 100ns ticks): the update-arguments time of the last simulated frame. */
+  /**
+   * m_lastUpdate (Be::Time, Blue 100ns ticks): the update-arguments time of the last simulated frame.
+   *
+   * @carbon
+   */
   _lastUpdate = 0;
 
   _updateArguments = new ITr2GenericEmitterUpdateArguments();
@@ -174,18 +187,25 @@ export class Tr2ParticleSystem
 
   _instanceBounds = { min: vec3.create(), max: vec3.create() };
 
+  /** @carbon */
   _declaration = Tr2EffectStateManager.Unknown;
 
+  /** @carbon */
   _vertexBuffer = null;
 
+  /** @carbon */
   _bufferDirty = true;
 
+  /** @carbon */
   _previousDataOutdated = true;
 
+  /** @carbon */
   _sortingAllowed = true;
 
+  /** @carbon */
   _sortingReferencePoint = vec3.create();
 
+  /** @carbon */
   _indexes = [];
 
   _mappedData = null;
@@ -336,6 +356,7 @@ export class Tr2ParticleSystem
    * JS setter returns the new capacity and clears its cached empty bounds.
    *
    * @adapted
+   * @carbon
    */
   SetMaxParticleCount(value)
   {
@@ -355,6 +376,7 @@ export class Tr2ParticleSystem
    * @adapted Carbon tests `m_buffers[0]`, which it always allocates; here a
    *   buffer with no stride stays null, so either buffer marks a built set.
    *   The CCP_STATS counters have no JavaScript counterpart and are omitted.
+   * @carbon
    */
   _DestroyBuffers()
   {
@@ -387,6 +409,7 @@ export class Tr2ParticleSystem
    *
    * @adapted typed arrays replace aligned allocations, and a buffer with no
    *   stride stays null. The CCP_STATS counter is omitted.
+   * @carbon
    */
   _BuildBuffers()
   {
@@ -442,6 +465,7 @@ export class Tr2ParticleSystem
    *
    * @implemented
    * @returns {number} m_maxParticleCount.
+   * @carbon
    */
   _GetMaxParticleCount()
   {
@@ -452,6 +476,7 @@ export class Tr2ParticleSystem
    * Returns the particle budget captured when the declaration was built.
    *
    * @implemented
+   * @carbon
    */
   GetOriginalMaxParticles()
   {
@@ -463,6 +488,7 @@ export class Tr2ParticleSystem
    * threaded, so the contract is an exact no-op at this layer.
    *
    * @adapted
+   * @carbon
    */
   SetThreadSafeFlag()
   {
@@ -473,6 +499,7 @@ export class Tr2ParticleSystem
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
   GetDebugOptions(options)
   {
@@ -487,6 +514,7 @@ export class Tr2ParticleSystem
    * @implemented
    * @param {ITr2DebugRenderer2} renderer The debug renderer.
    * @param {mat4} worldTransform The owner's world transform.
+   * @carbon
    */
   RenderDebugInfo(renderer, worldTransform)
   {
@@ -510,6 +538,7 @@ export class Tr2ParticleSystem
    * Carbon IsValid (Tr2ParticleSystem.cpp:1339-1342): whether the element layout was built.
    *
    * @implemented
+   * @carbon
    */
   IsValid()
   {
@@ -520,6 +549,7 @@ export class Tr2ParticleSystem
    * Carbon IsDynamic (cpp:1351-1354): a dynamic system runs its simulation, a static one does not.
    *
    * @implemented
+   * @carbon
    */
   IsDynamic()
   {
@@ -533,6 +563,7 @@ export class Tr2ParticleSystem
    *
    * @implemented
    * @returns {number}
+   * @carbon
    */
   GetGpuStride()
   {
@@ -557,6 +588,7 @@ export class Tr2ParticleSystem
    *
    * @implemented
    * @param {Function} constraint - (buffers, strides, count) => void
+   * @carbon
    */
   ApplyConstraint(constraint)
   {
@@ -822,6 +854,7 @@ export class Tr2ParticleSystem
    *
    * @adapted the per-system argument record is a reused member rather than
    *   Carbon's stack copy.
+   * @carbon
    */
   Update(globalArguments)
   {
@@ -873,6 +906,7 @@ export class Tr2ParticleSystem
    * Whether the vertex declaration is initialized (independent of buffer validity).
    *
    * @implemented
+   * @carbon
    */
   IsInstanceDataReady()
   {
@@ -884,6 +918,7 @@ export class Tr2ParticleSystem
    *
    * @adapted JS reuses a mutable record; Carbon returns InstanceData by value
    *   (Tr2ParticleSystem.cpp:306-309). Copy fields before retaining a snapshot.
+   * @carbon
    */
   GetInstanceData(_bufferIndex = 0, _screenSize = 0)
   {
@@ -898,6 +933,7 @@ export class Tr2ParticleSystem
    * Returns Carbon's interned vertex declaration handle.
    *
    * @implemented
+   * @carbon
    */
   GetInstanceBufferVertexDeclaration(_bufferIndex = 0)
   {
@@ -908,6 +944,7 @@ export class Tr2ParticleSystem
    * Returns the borrowed physical particle buffer (the index is unused).
    *
    * @implemented
+   * @carbon
    */
   GetGpuBuffer(_bufferIndex = 0)
   {
@@ -922,6 +959,7 @@ export class Tr2ParticleSystem
    *   Carbon's destructor (cpp:91), which JS does not have. TriDevice.CollectResources
    *   unregisters before it releases, so a stale generation means expiry; a device
    *   reset or a declaration rebuild leaves the registration, and the listing, alone.
+   * @carbon
    */
   ReleaseResources()
   {
@@ -938,6 +976,7 @@ export class Tr2ParticleSystem
    * Recreates the declaration and buffer; Carbon reports true even if allocation fails.
    *
    * @implemented
+   * @carbon
    */
   _OnPrepareResources()
   {
@@ -952,6 +991,7 @@ export class Tr2ParticleSystem
    * null represents the AL's failed/default buffer value.
    *
    * @adapted
+   * @carbon
    */
   CreateVertexBuffer()
   {
@@ -976,6 +1016,7 @@ export class Tr2ParticleSystem
    * than Carbon's type/name key order, and uses the AL's named data types.
    *
    * @adapted
+   * @carbon
    */
   RebuildDeclaration()
   {
@@ -1013,6 +1054,7 @@ export class Tr2ParticleSystem
    * Moves POSITION and VELOCITY to four-float slots at the front of their streams.
    *
    * @implemented
+   * @carbon
    */
   EnsureAligned()
   {
@@ -1039,6 +1081,7 @@ export class Tr2ParticleSystem
    * Shifts offsets at or after start; semantic and map entries share the same JS record.
    *
    * @adapted
+   * @carbon
    */
   ShiftOffsets(bufferType, start, shift)
   {
@@ -1055,6 +1098,7 @@ export class Tr2ParticleSystem
    * Returns the current particle bounds, or Carbon's zero box when empty.
    *
    * @adapted
+   * @carbon
    */
   GetInstanceBufferBoundingBox(_bufferIndex = 0)
   {
@@ -1080,6 +1124,7 @@ export class Tr2ParticleSystem
    *   first use (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
    *   It does not register for sim-time rebases: no TiDi sync reaches the browser
    *   (BlueOS.RegisterForSimTimeRebase).
+   * @carbon
    */
   Initialize()
   {
@@ -1097,6 +1142,7 @@ export class Tr2ParticleSystem
    *
    * @adapted the useSimTimeRebase branch does not register: no TiDi sync reaches
    *   the browser (BlueOS.RegisterForSimTimeRebase).
+   * @carbon
    */
   OnModified(names)
   {
@@ -1114,6 +1160,7 @@ export class Tr2ParticleSystem
    * Carbon OnSimClockRebase (Tr2ParticleSystem.cpp:474-477): moves the last-update tick time by the rebase.
    *
    * @implemented
+   * @carbon
    */
   OnSimClockRebase(oldTime, newTime)
   {
@@ -1124,6 +1171,7 @@ export class Tr2ParticleSystem
    * The map of resolved runtime elements, keyed by semantic or custom name.
    *
    * @implemented
+   * @carbon
    */
   GetElementDeclaration()
   {
@@ -1134,6 +1182,7 @@ export class Tr2ParticleSystem
    * A counter that increments each time the element declaration is rebuilt, so a consumer can detect a stale binding.
    *
    * @implemented
+   * @carbon
    */
   GetElementDeclarationHash()
   {
@@ -1144,6 +1193,7 @@ export class Tr2ParticleSystem
    * Whether an element of the given semantic type or name is present in the current declaration.
    *
    * @implemented
+   * @carbon
    */
   HasElement(type)
   {
@@ -1153,7 +1203,6 @@ export class Tr2ParticleSystem
   /**
    * Resolves the runtime element matching a semantic type index or element name.
    *
-   * @cjs
    * @adapted
    */
   GetElement(type)
@@ -1172,6 +1221,7 @@ export class Tr2ParticleSystem
    * @param {number} type Tr2ParticleElementDeclaration.Type semantic index.
    * @param {{ element: Float32Array|null, stride: number }} out
    * @returns {boolean} Whether the element exists.
+   * @carbon
    */
   GetElementStream(type, out)
   {
@@ -1197,6 +1247,7 @@ export class Tr2ParticleSystem
    *   Unlike BeginSpawnParticle, this does not reject an invalid system - Carbon does not check.
    * @param {Array<Float32Array|null>} particle Filled with one view per Tr2ParticleElementData buffer.
    * @returns {boolean} true if inserted; false if the system is full.
+   * @carbon
    */
   InsertParticle(particle)
   {
@@ -1220,6 +1271,7 @@ export class Tr2ParticleSystem
    * InsertParticle. JS never creates that mutex (see SetThreadSafeFlag), so there is nothing to release.
    *
    * @adapted
+   * @carbon
    */
   DoneInsertingParticle()
   {
@@ -1265,7 +1317,6 @@ export class Tr2ParticleSystem
   /**
    * Reserves a new particle slot and writes each supplied attribute into its matching element buffer.
    *
-   * @cjs
    * @adapted
    */
   SpawnParticle(values = {})
@@ -1294,7 +1345,6 @@ export class Tr2ParticleSystem
    * Writes a scalar or vector into a resolved element. This existing JS
    * script setter marks data dirty like Carbon's constraint-write path.
    *
-   * @cjs
    * @adapted
    */
   SetParticleElement(index, type, value)
@@ -1324,7 +1374,6 @@ export class Tr2ParticleSystem
   /**
    * A view onto one particle's stored values for the resolved element, or null when unresolved or out of range.
    *
-   * @cjs
    * @adapted
    */
   GetParticleElement(index, type)
@@ -1337,6 +1386,7 @@ export class Tr2ParticleSystem
    * Copies the tracked axis-aligned bounds into the caller's vectors, reporting false when no particles are alive.
    *
    * @implemented
+   * @carbon
    */
   GetBoundingBox(outMin, outMax)
   {
@@ -1355,6 +1405,7 @@ export class Tr2ParticleSystem
    * vectors with Carbon-identical single-transform layout.
    *
    * @adapted
+   * @carbon
    */
   UpdateViewDependentData(frustum, worldTransform)
   {
@@ -1409,6 +1460,7 @@ export class Tr2ParticleSystem
    * invalid coordinates instead of reusing a stale inverse.
    *
    * @adapted
+   * @carbon
    */
   SortParticles()
   {
@@ -1469,6 +1521,7 @@ export class Tr2ParticleSystem
    * Compares squared local-space xyz distances, with Carbon's farther-first boolean result.
    *
    * @implemented
+   * @carbon
    */
   CompareParticles(particle1, particle2)
   {
@@ -1486,6 +1539,7 @@ export class Tr2ParticleSystem
    * Copies the owning world transform without evaluating view state.
    *
    * @implemented
+   * @carbon
    */
   UpdateTransform(worldTransform)
   {
@@ -1589,6 +1643,7 @@ export class Tr2ParticleSystem
    *   own the system and JS has no destructor to erase it (cpp:91). A system
    *   joins in KeepAlive and leaves on idle expiry (ReleaseResources) or Destruct.
    * @returns {Set<Tr2ParticleSystem>}
+   * @carbon
    */
 
   static getAllSystems()
@@ -1609,6 +1664,7 @@ export class Tr2ParticleSystem
    *   destructor to end a listing. Nothing in Carbon calls it, and nothing here
    *   does either: owners update their own systems, which idle expiry leaves alone.
    * @param {ITr2GenericEmitterUpdateArguments} updateArguments
+   * @carbon
    */
 
   static updateAllSystems(updateArguments)
@@ -1630,7 +1686,11 @@ export class Tr2ParticleSystem
   /** Carbon UpdateAllSystems' function-local previousUpdateTime (cpp:848); never assigned. */
   static _previousUpdateTime = -1;
 
-  /** Carbon s_totalParticleCount (h:221, cpp:16): capacity held by every system's buffers. */
+  /**
+   * Carbon s_totalParticleCount (h:221, cpp:16): capacity held by every system's buffers.
+   *
+   * @carbon
+   */
   static _totalParticleCount = 0;
 
   /**
@@ -1640,13 +1700,21 @@ export class Tr2ParticleSystem
   @meta.setting("cpuMaxParticleCount", { category: "particles" })
   static cpuMaxParticleCount = 1024 * 512;
 
-  /** Carbon Tr2ParticleSystem::RandCheap (Tr2ParticleSystem.h:145). */
+  /**
+   * Carbon Tr2ParticleSystem::RandCheap (Tr2ParticleSystem.h:145).
+   *
+   * @carbon
+   */
   static randCheap()
   {
     return carbonRandom.particleRandCheap();
   }
 
-  /** Carbon Tr2ParticleSystem::RandFloat (Tr2ParticleSystem.h:170). */
+  /**
+   * Carbon Tr2ParticleSystem::RandFloat (Tr2ParticleSystem.h:170).
+   *
+   * @carbon
+   */
   static randFloat()
   {
     return carbonRandom.particleRandFloat();

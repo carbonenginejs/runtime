@@ -11,19 +11,35 @@ import { meta, type } from "#schema";
 export class Tr2RaytracingPipelineStateManager
 {
 
-  /** m_pipelineDesc (Tr2RtPipelineStateDescriptionAL) */
+  /**
+   * m_pipelineDesc (Tr2RtPipelineStateDescriptionAL)
+   *
+   * @carbon
+   */
   @type.rawStruct("Tr2RtPipelineStateDescriptionAL")
   pipelineDesc = null;
 
-  /** m_pipelineState (Tr2RtPipelineStateAL) */
+  /**
+   * m_pipelineState (Tr2RtPipelineStateAL)
+   *
+   * @carbon
+   */
   @type.rawStruct("Tr2RtPipelineStateAL")
   pipelineState = null;
 
-  /** m_nextName (uint32_t) */
+  /**
+   * m_nextName (uint32_t)
+   *
+   * @carbon
+   */
   @type.uint32
   nextName = 0;
 
-  /** m_isDirty (bool) */
+  /**
+   * m_isDirty (bool)
+   *
+   * @carbon
+   */
   @type.boolean
   isDirty = false;
 

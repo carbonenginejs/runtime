@@ -67,40 +67,88 @@ export class Tr2SamplerDescription
   /** m_minFilter, a `TextureFilter` value. */
   minFilter = TextureFilter.TF_POINT;
 
-  /** m_magFilter, a `TextureFilter` value. */
+  /**
+   * m_magFilter, a `TextureFilter` value.
+   *
+   * @carbon
+   */
   magFilter = TextureFilter.TF_POINT;
 
-  /** m_mipFilter, a `TextureFilter` value. */
+  /**
+   * m_mipFilter, a `TextureFilter` value.
+   *
+   * @carbon
+   */
   mipFilter = TextureFilter.TF_POINT;
 
-  /** m_isComparisonFilter */
+  /**
+   * m_isComparisonFilter
+   *
+   * @carbon
+   */
   isComparisonFilter = false;
 
-  /** m_addressU, a `TextureAddressMode` value. */
+  /**
+   * m_addressU, a `TextureAddressMode` value.
+   *
+   * @carbon
+   */
   addressU = TextureAddressMode.TA_WRAP;
 
-  /** m_addressV, a `TextureAddressMode` value. */
+  /**
+   * m_addressV, a `TextureAddressMode` value.
+   *
+   * @carbon
+   */
   addressV = TextureAddressMode.TA_WRAP;
 
-  /** m_addressW, a `TextureAddressMode` value. */
+  /**
+   * m_addressW, a `TextureAddressMode` value.
+   *
+   * @carbon
+   */
   addressW = TextureAddressMode.TA_WRAP;
 
-  /** m_mipLODBias */
+  /**
+   * m_mipLODBias
+   *
+   * @carbon
+   */
   mipLODBias = 0;
 
-  /** m_maxAnisotropy */
+  /**
+   * m_maxAnisotropy
+   *
+   * @carbon
+   */
   maxAnisotropy = 1;
 
-  /** m_comparisonFunc, a `CompareFunc` value. */
+  /**
+   * m_comparisonFunc, a `CompareFunc` value.
+   *
+   * @carbon
+   */
   comparisonFunc = CompareFunc.CMP_ALWAYS;
 
-  /** m_borderColor: four floats, RGBA. Carbon's constructor zeroes all four. */
+  /**
+   * m_borderColor: four floats, RGBA. Carbon's constructor zeroes all four.
+   *
+   * @carbon
+   */
   borderColor = new Float32Array(4);
 
-  /** m_minLOD */
+  /**
+   * m_minLOD
+   *
+   * @carbon
+   */
   minLOD = 0;
 
-  /** m_maxLOD */
+  /**
+   * m_maxLOD
+   *
+   * @carbon
+   */
   maxLOD = SAMPLER_LOD_UNBOUNDED;
 
   /**
@@ -122,6 +170,7 @@ export class Tr2SamplerDescription
    * @param {number} minLOD Minimum LOD.
    * @param {number} maxLOD Maximum LOD.
    * @returns {Tr2SamplerDescription} The description.
+   * @carbon
    */
   static create__AllFields(minFilter, magFilter, mipFilter, isComparisonFilter, addressU, addressV, addressW,
     mipLODBias, maxAnisotropy, comparisonFunc, borderColor, minLOD, maxLOD)
@@ -160,6 +209,7 @@ export class Tr2SamplerDescription
    * @param {number} [minLOD] Minimum LOD.
    * @param {number} [maxLOD] Maximum LOD; Carbon's `FLT_MAX` by default.
    * @returns {Tr2SamplerDescription} The description.
+   * @carbon
    */
   static create__FilterAddress(filter, address, maxAnisotropy = 1, minLOD = 0, maxLOD = SAMPLER_LOD_UNBOUNDED)
   {

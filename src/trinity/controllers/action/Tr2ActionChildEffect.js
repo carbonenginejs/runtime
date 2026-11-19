@@ -92,7 +92,11 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
   @type.boolean
   removeOnStop = true;
 
-  /** Native m_child: attached or preexisting child until Stop. */
+  /**
+   * Native m_child: attached or preexisting child until Stop.
+   *
+   * @carbon
+   */
   _child = null;
 
   /** Whether this action loaded the current child rather than borrowing it. */
@@ -107,6 +111,7 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
    * @adapted native Link deduplicates paths process-wide, checks local files and
    *   queues an urgent background ResFile open. The JS runtime owns those choices
    *   through its callback; this action neither duplicates them nor claims parity.
+   * @carbon
    */
 
   Link(controller)
@@ -120,6 +125,7 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
    * up a child of childName on it, and load the path when there is none.
    *
    * @adapted the load is asynchronous (see _loadChild).
+   * @carbon
    */
 
   Start(controller)
@@ -192,7 +198,6 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
    * to the owner and start its controllers; then rebind a redirected owner.
    * A failed load adds nothing.
    *
-   * @cjs
    * @adapted the JS resource manager resolves asynchronously, so this runs
    *   when the file arrives, and a Stop or newer load before then discards it.
    */
@@ -239,6 +244,7 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
    *
    * @adapted invalidates a pending asynchronous load, and releases the device
    *   resources of a child this action loaded.
+   * @carbon
    */
 
   Stop(controller)

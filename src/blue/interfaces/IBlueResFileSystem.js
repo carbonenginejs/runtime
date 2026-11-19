@@ -86,6 +86,7 @@ export class IBlueResFileSystem extends IRoot
    * `FileExists` - whether this file system can supply the file.
    *
    * @abstract
+   * @carbon
    */
   FileExists(_path) {}
 
@@ -93,6 +94,7 @@ export class IBlueResFileSystem extends IRoot
    * `IsDirectory` - whether this file system holds a directory at the path.
    *
    * @abstract
+   * @carbon
    */
   IsDirectory(_path) {}
 
@@ -102,6 +104,7 @@ export class IBlueResFileSystem extends IRoot
    * @abstract
    * @param {string} _directory Res path of the directory.
    * @param {Set<string>} _results Entry names, added to.
+   * @carbon
    */
   GetDirectoryContents(_directory, _results) {}
 
@@ -120,6 +123,7 @@ export class IBlueResFileSystem extends IRoot
    * @param {string} _path Res path.
    * @param {BlueResFileSystemRequest} _request The form to answer in, and a signal.
    * @returns {Promise<BlueResFileSystemResult|null>} The file, or `null`.
+   * @carbon
    */
   GetStreamFromPath(_path, _request) {}
 
@@ -132,6 +136,7 @@ export class IBlueResFileSystem extends IRoot
    * @abstract
    * @param {string} _path Res path.
    * @returns {string|null} The resolved path, or `null`.
+   * @carbon
    */
   ResolvePathW(_path) {}
 }

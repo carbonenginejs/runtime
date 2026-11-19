@@ -70,7 +70,11 @@ export class EveSmartLightBaseGroup extends IRoot
   @type.color
   customColor = color.createLinear();
 
-  /** m_parentColorSet (const Color*) - inherited faction color set, never persisted. */
+  /**
+   * m_parentColorSet (const Color*) - inherited faction color set, never persisted.
+   *
+   * @carbon
+   */
   _parentColorSet = null;
 
   /** Caller-owned faction-colour result; never aliases the SOF model. */
@@ -157,6 +161,7 @@ export class EveSmartLightBaseGroup extends IRoot
    * Faction-aware group color (EveSmartLightBaseGroup.cpp:43-53).
    *
    * @implemented
+   * @carbon
    */
 
   GetGroupColor()
@@ -175,6 +180,7 @@ export class EveSmartLightBaseGroup extends IRoot
    * modifiers (EveSmartLightBaseGroup.cpp:30-41).
    *
    * @implemented
+   * @carbon
    */
 
   SetInheritProperties(colorSet)
@@ -194,6 +200,7 @@ export class EveSmartLightBaseGroup extends IRoot
    * Overwrites the custom color (EveSmartLightBaseGroup.cpp:55-58).
    *
    * @implemented
+   * @carbon
    */
 
   SetColor(color)
@@ -205,6 +212,7 @@ export class EveSmartLightBaseGroup extends IRoot
    * Fans a controller variable out to the attribute modifiers (EveSmartLightBaseGroup.cpp:60-66).
    *
    * @implemented
+   * @carbon
    */
 
   SetControllerVariable(name, value)
@@ -220,6 +228,7 @@ export class EveSmartLightBaseGroup extends IRoot
    * (EveSmartLightBaseGroup.cpp:16-28).
    *
    * @implemented
+   * @carbon
    */
 
   OnListModified(event, _key, _key2, value, list)

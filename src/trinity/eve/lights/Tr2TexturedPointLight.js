@@ -68,12 +68,14 @@ export class Tr2TexturedPointLight extends Tr2PointLight
   @type.enum("trinity.Tr2Light.LIGHT_TYPE")
   type = Tr2Light.POINT_LIGHT;
 
+  /** @carbon */
   _saturation = 1;
 
   /**
    * Carbon SetSaturation (cpp:37-40); consumed by Update below.
    *
    * @implemented
+   * @carbon
    */
 
   SetSaturation(saturation)
@@ -87,6 +89,7 @@ export class Tr2TexturedPointLight extends Tr2PointLight
    * manager read at call time, which is what BeResMan is (blue.resMan).
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -104,6 +107,7 @@ export class Tr2TexturedPointLight extends Tr2PointLight
    *
    * @implemented
    * @param {LightData} lightData
+   * @carbon
    */
 
   SetLightData(lightData)
@@ -116,6 +120,7 @@ export class Tr2TexturedPointLight extends Tr2PointLight
    * Carbon OnModified (cpp:42–49): texture changes refetch, then forward base.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -129,6 +134,7 @@ export class Tr2TexturedPointLight extends Tr2PointLight
    *
    * @implemented
    * @param {string} path Texture resource path.
+   * @carbon
    */
 
   SetTexturePath(path)
@@ -144,6 +150,7 @@ export class Tr2TexturedPointLight extends Tr2PointLight
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   Update()

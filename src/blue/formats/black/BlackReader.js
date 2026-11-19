@@ -60,47 +60,92 @@ export class BlackReader extends IRootReaderBase
     /** Registered name; `constructor.name` does not survive minification. */
     static className = "BlackReader";
 
-    /** `m_errorMessage`: the last error. */
+    /**
+     * `m_errorMessage`: the last error.
+     *
+     * @carbon
+     */
     _errorMessage = "";
 
-    /** `m_doInitialize`: whether Initialize is called on objects created. */
+    /**
+     * `m_doInitialize`: whether Initialize is called on objects created.
+     *
+     * @carbon
+     */
     _doInitialize = true;
 
-    /** `m_timeSlice`: kept for SetTimeSlice; there is nothing to yield to. */
+    /**
+     * `m_timeSlice`: kept for SetTimeSlice; there is nothing to yield to.
+     *
+     * @carbon
+     */
     _timeSlice = Math.fround(0.005);
 
-    /** `m_strings`: the string table. @type {string[]} */
+    /**
+     * `m_strings`: the string table. @type {string[]}
+     *
+     * @carbon
+     */
     _strings = [];
 
-    /** `m_stringDataSize`: bytes in the string table. */
+    /**
+     * `m_stringDataSize`: bytes in the string table.
+     *
+     * @carbon
+     */
     _stringDataSize = 0;
 
-    /** `m_wstrings`: the wide string table. @type {string[]} */
+    /**
+     * `m_wstrings`: the wide string table. @type {string[]}
+     *
+     * @carbon
+     */
     _wstrings = [];
 
-    /** `m_wstringDataSize`: bytes in the wide string table. */
+    /**
+     * `m_wstringDataSize`: bytes in the wide string table.
+     *
+     * @carbon
+     */
     _wstringDataSize = 0;
 
     /**
      * `m_data`, as a view of the whole file: nothing needs a copy.
      *
      * @type {DataView|null}
+     * @carbon
      */
     _data = null;
 
-    /** `m_dataSize`: bytes after the string tables. */
+    /**
+     * `m_dataSize`: bytes after the string tables.
+     *
+     * @carbon
+     */
     _dataSize = 0;
 
-    /** Where `m_data` starts in the view. @cjs */
+    /** Where `m_data` starts in the view. */
     _dataStart = 0;
 
-    /** `m_curData`: the cursor, as an offset in the view. */
+    /**
+     * `m_curData`: the cursor, as an offset in the view.
+     *
+     * @carbon
+     */
     _curData = 0;
 
-    /** `m_objectMarkers`: where each buildable object starts. @type {number[]} */
+    /**
+     * `m_objectMarkers`: where each buildable object starts. @type {number[]}
+     *
+     * @carbon
+     */
     _objectMarkers = [];
 
-    /** `m_referenceMap`: objects by reference index, for one build. @type {Map<number, object|null>} */
+    /**
+     * `m_referenceMap`: objects by reference index, for one build. @type {Map<number, object|null>}
+     *
+     * @carbon
+     */
     _referenceMap = new Map();
 
     /**
@@ -109,6 +154,7 @@ export class BlackReader extends IRootReaderBase
      * @adapted a loader already holds the file's bytes, so the cursor stands in for the stream
      * @param {DataView} stream The file.
      * @returns {boolean} Whether this is a Black file of a version we read.
+     * @carbon
      */
     IsHeaderValid(stream)
     {
@@ -135,6 +181,7 @@ export class BlackReader extends IRootReaderBase
      * @adapted takes the file's bytes, which a loader already holds
      * @param {Uint8Array|ArrayBuffer|DataView} stream The file.
      * @returns {object|null} The root object, or null with GetErrorMessage set.
+     * @carbon
      */
     ReadFromStream(stream)
     {
@@ -154,6 +201,7 @@ export class BlackReader extends IRootReaderBase
      * @adapted takes the file's bytes, which a loader already holds
      * @param {Uint8Array|ArrayBuffer|DataView} stream The file.
      * @returns {boolean} Whether the file is readable.
+     * @carbon
      */
     ReadForCachingFromStream(stream)
     {
@@ -204,6 +252,7 @@ export class BlackReader extends IRootReaderBase
      *
      * @implemented
      * @returns {bigint} The value.
+     * @carbon
      */
     ReadValue__Int64()
     {
@@ -217,6 +266,7 @@ export class BlackReader extends IRootReaderBase
      *
      * @implemented
      * @returns {bigint} The value.
+     * @carbon
      */
     ReadValue__UInt64()
     {
@@ -230,6 +280,7 @@ export class BlackReader extends IRootReaderBase
      *
      * @implemented
      * @returns {number} The value.
+     * @carbon
      */
     ReadValue__Int32()
     {
@@ -243,6 +294,7 @@ export class BlackReader extends IRootReaderBase
      *
      * @implemented
      * @returns {number} The value.
+     * @carbon
      */
     ReadValue__UInt32()
     {
@@ -256,6 +308,7 @@ export class BlackReader extends IRootReaderBase
      *
      * @implemented
      * @returns {number} The value.
+     * @carbon
      */
     ReadValue__UInt16()
     {
@@ -267,7 +320,6 @@ export class BlackReader extends IRootReaderBase
     /**
      * Reads the same bits as signed: Carbon's member type gives the sign.
      *
-     * @cjs
      * @returns {number} The value.
      */
     ReadValue__Int16()
@@ -282,6 +334,7 @@ export class BlackReader extends IRootReaderBase
      *
      * @implemented
      * @returns {number} The value.
+     * @carbon
      */
     ReadValue__UInt8()
     {
@@ -293,7 +346,6 @@ export class BlackReader extends IRootReaderBase
     /**
      * Reads the same bits as signed: Carbon's member type gives the sign.
      *
-     * @cjs
      * @returns {number} The value.
      */
     ReadValue__Int8()
@@ -308,6 +360,7 @@ export class BlackReader extends IRootReaderBase
      *
      * @implemented
      * @returns {boolean} The value.
+     * @carbon
      */
     ReadValue__Bool()
     {
@@ -321,6 +374,7 @@ export class BlackReader extends IRootReaderBase
      *
      * @implemented
      * @returns {number} The value.
+     * @carbon
      */
     ReadValue__Float()
     {
@@ -334,6 +388,7 @@ export class BlackReader extends IRootReaderBase
      *
      * @implemented
      * @returns {number} The value.
+     * @carbon
      */
     ReadValue__Double()
     {
@@ -349,6 +404,7 @@ export class BlackReader extends IRootReaderBase
      * @param {number} objectMarker Which object to build.
      * @param {object|null} callingProxy The proxy asking, if any.
      * @returns {object|null} The object, or null with GetErrorMessage set.
+     * @carbon
      */
     CreateObjectWithYield(objectMarker, callingProxy = null)
     {
@@ -362,6 +418,7 @@ export class BlackReader extends IRootReaderBase
      * @param {number} [objectMarker] Which object to build.
      * @param {object|null} [callingProxy] The proxy asking, if any.
      * @returns {object|null} The object, or null with GetErrorMessage set.
+     * @carbon
      */
     CreateObject(objectMarker = 0, callingProxy = null)
     {
@@ -375,6 +432,7 @@ export class BlackReader extends IRootReaderBase
      * @param {number} objectMarker Which object to build.
      * @param {object|null} callingProxy The proxy asking, if any.
      * @returns {object|null} The object, or null with GetErrorMessage set.
+     * @carbon
      */
     CreateObjectHelper(objectMarker, callingProxy)
     {
@@ -411,6 +469,7 @@ export class BlackReader extends IRootReaderBase
      * @adapted a new object comes from the compiled definition, and there is no reference count
      * @returns {object|null} The object.
      * @throws {IRootReaderException} When the class cannot be created, or a proxy's property is not `object`.
+     * @carbon
      */
     ReadIRootClass()
     {
@@ -501,6 +560,7 @@ export class BlackReader extends IRootReaderBase
      * @param {object} instance The object.
      * @param {object} definition Its compiled class.
      * @param {number} streamEnd Where its data ends.
+     * @carbon
      */
     ReadMembers(instance, definition, streamEnd)
     {
@@ -524,6 +584,7 @@ export class BlackReader extends IRootReaderBase
      * @param {Float32Array} dest The array.
      * @param {number} count Number of floats.
      * @throws {IRootReaderException} When the member does not hold a typed array of that length.
+     * @carbon
      */
     ReadFloatArray(dest, count)
     {
@@ -545,6 +606,7 @@ export class BlackReader extends IRootReaderBase
      * @implemented
      * @returns {string} The string.
      * @throws {IRootReaderException} When the index is out of range.
+     * @carbon
      */
     ReadString()
     {
@@ -564,6 +626,7 @@ export class BlackReader extends IRootReaderBase
      * @implemented
      * @returns {string} The string.
      * @throws {IRootReaderException} When the index is out of range.
+     * @carbon
      */
     ReadWString()
     {
@@ -582,6 +645,7 @@ export class BlackReader extends IRootReaderBase
      *
      * @adapted no reference count; GetInfo returns its record in the object it is given
      * @param {object} list The object as IList.
+     * @carbon
      */
     ReadList(list)
     {
@@ -612,7 +676,8 @@ export class BlackReader extends IRootReaderBase
     /**
      * Reads a list member that holds a plain array, for members not yet on BlueList.
      *
-     * @cjs Carbon's list members are all IList; these are the ones still being converted
+     * Carbon's list members are all IList; these are the ones still being converted
+     *
      * @param {object} holder The object holding the member.
      * @param {string|number} key The member's place in the holder.
      * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
@@ -648,7 +713,8 @@ export class BlackReader extends IRootReaderBase
     /**
      * Reads a list member that holds a JavaScript Set.
      *
-     * @cjs Carbon has no set member
+     * Carbon has no set member
+     *
      * @param {object} holder The object holding the member.
      * @param {string|number} key The member's place in the holder.
      * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
@@ -689,6 +755,7 @@ export class BlackReader extends IRootReaderBase
      * @param {string|number} key The member's place in the holder.
      * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
      * @throws {IRootReaderException} When the member holds something else.
+     * @carbon
      */
     ReadDict(holder, key, entry)
     {
@@ -725,6 +792,7 @@ export class BlackReader extends IRootReaderBase
      * @param {string|number} key The member's place in the holder.
      * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
      * @throws {IRootReaderException} When the records do not fit the layout.
+     * @carbon
      */
     ReadStructureList(holder, key, entry)
     {
@@ -776,6 +844,7 @@ export class BlackReader extends IRootReaderBase
      * @adapted the bytes are copied into whichever typed array AllocateReadBuffer returns
      * @param {object} cPersist The object as ICustomPersist.
      * @param {string} propertyName The block's member name.
+     * @carbon
      */
     ReadBinaryBlock(cPersist, propertyName)
     {
@@ -795,7 +864,8 @@ export class BlackReader extends IRootReaderBase
     /**
      * Reads an embedded math object into its member's array.
      *
-     * @cjs Carbon's member is a TriMatrix, TriVector or similar object; ours is its typed array
+     * Carbon's member is a TriMatrix, TriVector or similar object; ours is its typed array
+     *
      * @param {Float32Array} value The member's array.
      * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
      * @throws {IRootReaderException} When the member does not hold an array of the right length.
@@ -814,7 +884,8 @@ export class BlackReader extends IRootReaderBase
     /**
      * Reads an embedded math object's elements into an array.
      *
-     * @cjs Carbon's are the members of a TriMatrix, TriVector or similar object
+     * Carbon's are the members of a TriMatrix, TriVector or similar object
+     *
      * @param {Float32Array|number[]} value The array.
      * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The member's compiled entry.
      * @throws {IRootReaderException} When the file holds another class, or a member it does not have.
@@ -849,6 +920,7 @@ export class BlackReader extends IRootReaderBase
      *
      * @adapted the object's definition stands in for its `ClassType()`
      * @param {object} obj The embedded object.
+     * @carbon
      */
     ReadIRoot(obj)
     {
@@ -875,6 +947,7 @@ export class BlackReader extends IRootReaderBase
      *
      * @implemented
      * @param {boolean} b Whether to call Initialize.
+     * @carbon
      */
     SetDoInitialize(b)
     {
@@ -886,6 +959,7 @@ export class BlackReader extends IRootReaderBase
      *
      * @adapted kept for the interface; nothing reads it
      * @param {number} t Seconds.
+     * @carbon
      */
     SetTimeSlice(t)
     {
@@ -919,6 +993,7 @@ export class BlackReader extends IRootReaderBase
      *
      * @implemented
      * @param {string} name The file name.
+     * @carbon
      */
     SetFileName(name)
     {
@@ -931,6 +1006,7 @@ export class BlackReader extends IRootReaderBase
      * @adapted the table is decoded whole and split on its terminators, which is where Carbon's walk stops
      * @param {DataView} stream The file, with the cursor at the table.
      * @returns {boolean} Whether the table is valid.
+     * @carbon
      */
     FillStringTable(stream)
     {
@@ -965,6 +1041,7 @@ export class BlackReader extends IRootReaderBase
      * @adapted the table is decoded whole and split on its terminators, which is where Carbon's walk stops
      * @param {DataView} stream The file, with the cursor at the table.
      * @returns {boolean} Whether the table is valid.
+     * @carbon
      */
     FillWStringTable(stream)
     {
@@ -997,6 +1074,7 @@ export class BlackReader extends IRootReaderBase
      * Releases everything read.
      *
      * @implemented
+     * @carbon
      */
     Cleanup()
     {
@@ -1020,6 +1098,7 @@ export class BlackReader extends IRootReaderBase
      *
      * @adapted a C++ output reference becomes the return value
      * @returns {string} The message.
+     * @carbon
      */
     GetErrorMessage()
     {

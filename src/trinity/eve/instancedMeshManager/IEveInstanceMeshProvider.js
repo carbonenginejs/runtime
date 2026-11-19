@@ -19,6 +19,7 @@ export class IEveInstanceMeshProvider
    *
    * @abstract
    * @param {EveInstancedMeshManager} _manager The manager collecting this frame.
+   * @carbon
    */
   @meta.abstract
   AddMeshesToManager(_manager)

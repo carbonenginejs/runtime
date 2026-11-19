@@ -62,11 +62,14 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * initialised to (1, 1, 1, 1) (Tr2Vector4Parameter.cpp).
    *
    * @type {Float32Array|null}
+   * @carbon
    */
   linearValue = null;
 
+  /** @carbon */
   _bindings = [];
 
+  /** @carbon */
   _reroutedValue = null;
 
   /** Blue MAP_PROPERTY "x"/"v1" - refreshes from the rerouted value on read. */
@@ -193,6 +196,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * The shader constant name this value binds to; empty until authored.
    *
    * @implemented
+   * @carbon
    */
 
   GetParameterName()
@@ -204,6 +208,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * Content hash: authored value bytes then name.
    *
    * @adapted
+   * @carbon
    */
 
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -224,6 +229,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    *
    * @adapted Carbon returns a const reference to its own value; JavaScript cannot express
    *   that, so this copies rather than exposing internal state.
+   * @carbon
    */
 
   GetValue(out)
@@ -254,6 +260,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * the reroute destination when one is set.
    *
    * @implemented
+   * @carbon
    */
 
   SetValue(value)
@@ -278,6 +285,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * upload.
    *
    * @implemented
+   * @carbon
    */
 
   IsRerouted()
@@ -290,6 +298,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    *
    * @adapted
    * @param size destination capacity in bytes, not components
+   * @carbon
    */
 
   SetDestination(dest, size = 16)
@@ -320,6 +329,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * not copied.
    *
    * @adapted
+   * @carbon
    */
 
   GetDestination()
@@ -335,6 +345,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * duplicates are ignored.
    *
    * @adapted
+   * @carbon
    */
 
   RegisterBinding(binding)
@@ -347,6 +358,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * Stops notifying a binding; unknown bindings are ignored.
    *
    * @adapted
+   * @carbon
    */
 
   UnregisterBinding(binding)
@@ -365,6 +377,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * sRGB. Reads reflection metadata only; no GPU handle is bound.
    *
    * @adapted
+   * @carbon
    */
 
   RebuildEffectHandles(effectRes)
@@ -392,6 +405,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * the linear mirror; always returns true.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -414,6 +428,7 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
    * Carbon declaration: Tr2Vector4Parameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/Tr2Vector4Parameter.h:40).
    *
    * @adapted
+   * @carbon
    */
   CopyValueToEffect(_inputType, out)
   {

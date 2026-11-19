@@ -89,6 +89,7 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
     return this.IsDestinationValid();
   }
 
+  /** @carbon */
   _controller = null;
 
 
@@ -98,6 +99,7 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    * @adapted retains the existing binding-roots adapter. Native checks
    *   ITr2ControllerOwner on the owner, GetRootObject result and selected target;
    *   those nominal owner declarations are incomplete in the current domain.
+   * @carbon
    */
 
   Link(controller)
@@ -110,6 +112,7 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    * Clears the destination owner.
    *
    * @implemented
+   * @carbon
    */
 
   Unlink()
@@ -126,6 +129,7 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    *   source values use the authored constant; nonfinite source values are copied.
    *   Native Start keeps Link's controller rather than replacing it. That existing
    *   no-argument/refresh convenience remains outside this model-base removal.
+   * @carbon
    */
 
   Start(controller = this._controller)
@@ -155,6 +159,7 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    * Relinks the destination on the native destinationOwner notification.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -167,6 +172,7 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    * Checks whether the destination owner resolved.
    *
    * @implemented
+   * @carbon
    */
 
   IsDestinationValid()
@@ -179,6 +185,7 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    * Custom: native declares this method but provides no body or Blue exposure.
    *
    * @adapted
+   * @carbon
    */
 
   IsVariableValid()
@@ -191,6 +198,7 @@ export class Tr2ActionSetExternalControllerVariable extends ITr2ControllerAction
    * against the owner's binding roots.
    *
    * @adapted
+   * @carbon
    */
 
   _LinkToDestinationOwner()

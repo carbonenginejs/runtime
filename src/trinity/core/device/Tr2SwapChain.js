@@ -45,13 +45,19 @@ export class Tr2SwapChain extends IRoot
    * m_swapChain: Carbon's by-value `Tr2SwapChainAL` (`Tr2SwapChain.h`), invalid
    * until `OnPrepareResources` creates it against the context, whose backend
    * supplies the implementation.
+   *
+   * @carbon
    */
   _swapChain = new Tr2SwapChainAL();
 
-  /** m_windowHandle */
+  /**
+   * m_windowHandle
+   *
+   * @carbon
+   */
   _windowHandle = 0;
 
-  /** @cjs Presentation infrastructure lives until explicit teardown, never idle purge. */
+  /** Presentation infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 
   /**
@@ -87,6 +93,7 @@ export class Tr2SwapChain extends IRoot
    *
    * @adapted Omits Carbon's depth-stencil creation and back-buffer attachment.
    * @returns {boolean} Whether the AL chain came up.
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -108,6 +115,7 @@ export class Tr2SwapChain extends IRoot
    * @implemented
    * @param {object} renderContext The context presenting the frame.
    * @returns {boolean} Carbon's `SUCCEEDED( m_swapChain.Present(...) )`.
+   * @carbon
    */
 
   Present(renderContext)
@@ -120,6 +128,7 @@ export class Tr2SwapChain extends IRoot
    *
    * @implemented
    * @returns {number} Width in pixels.
+   * @carbon
    */
 
   GetWidth()
@@ -132,6 +141,7 @@ export class Tr2SwapChain extends IRoot
    *
    * @implemented
    * @returns {number} Height in pixels.
+   * @carbon
    */
 
   GetHeight()
@@ -171,6 +181,7 @@ export class Tr2SwapChain extends IRoot
    * @implemented
    * @param {number} _storage Carbon's `TriStorage` mask; every AL surface here
    *   belongs to video memory, so there is nothing to select between.
+   * @carbon
    */
 
   ReleaseResources(_storage)

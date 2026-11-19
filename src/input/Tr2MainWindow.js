@@ -49,11 +49,15 @@ export class Tr2MainWindow
     _document = null;
     _target = null;
     _screen = null;
+    /** @carbon */
     _state = new Tr2MainWindowState();
+    /** @carbon */
     _storedStates = new Map();
+    /** @carbon */
     _minimumSize = { width: 100, height: 100 };
     _pressed = new Set();
     _toggled = new Set();
+    /** @carbon */
     _cursor = null;
     _cursorPosition = [ 0, 0 ];
     _listeners = [];
@@ -301,6 +305,7 @@ export class Tr2MainWindow
      *
      * @adapted
      * @renamed HasFocus
+     * @carbon
      */
     IsActive()
     {
@@ -333,6 +338,7 @@ export class Tr2MainWindow
      *
      * @adapted
      * @renamed IsMinimized
+     * @carbon
      */
     IsHidden()
     {
@@ -357,6 +363,7 @@ export class Tr2MainWindow
      *
      * @adapted
      * @renamed SetStateScript
+     * @carbon
      */
     SetWindowState(state)
     {
@@ -373,6 +380,7 @@ export class Tr2MainWindow
      *
      * @adapted
      * @renamed GetStateScript
+     * @carbon
      */
     GetWindowState()
     {
@@ -384,6 +392,7 @@ export class Tr2MainWindow
      *
      * @adapted
      * @renamed SanitizeStateScript
+     * @carbon
      */
     SanitizeState(state)
     {
@@ -464,6 +473,7 @@ export class Tr2MainWindow
      * Applies or clears a Tr2MouseCursor on the event target.
      *
      * @adapted
+     * @carbon
      */
     SetMouseCursor(cursor)
     {
@@ -476,6 +486,7 @@ export class Tr2MainWindow
      * Returns the currently configured mouse cursor.
      *
      * @adapted
+     * @carbon
      */
     GetMouseCursor()
     {
@@ -534,6 +545,7 @@ export class Tr2MainWindow
      *
      * @adapted
      * @renamed IsKeyPressed
+     * @carbon
      */
     Key(value)
     {
@@ -559,6 +571,7 @@ export class Tr2MainWindow
      *
      * @adapted
      * @renamed GetKeyName
+     * @carbon
      */
     GetKeyNameText(value)
     {
@@ -581,6 +594,7 @@ export class Tr2MainWindow
      *
      * @adapted
      * @renamed GetHwnd
+     * @carbon
      */
     GetHwndAsLong()
     {

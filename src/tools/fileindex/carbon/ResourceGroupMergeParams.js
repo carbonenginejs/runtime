@@ -9,8 +9,11 @@ import { meta } from "#schema";
  */
 export class ResourceGroupMergeParams
 {
+    /** @carbon */
     resourceGroupToMerge = null;
+    /** @carbon */
     mergedResourceGroup = null;
+    /** @carbon */
     callbackSettings = new CallbackSettings();
 }
 

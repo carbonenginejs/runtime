@@ -108,6 +108,7 @@ export class Tr2MainWindowState extends IRoot
      * Returns the Carbon-style human-readable state description.
      *
      * @renamed ToString
+     * @carbon
      */
     __str__()
     {

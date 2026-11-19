@@ -58,7 +58,7 @@ function copyHash(out, value)
 })
 export class Tr2ImpostorManager
 {
-  /** @cjs Infrastructure lives until explicit teardown, never idle purge. */
+  /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 
 
@@ -106,12 +106,19 @@ export class Tr2ImpostorManager
     return this.GetImpostorCount();
   }
 
+  /** @carbon */
   _itemRt = new Tr2RenderTarget();
+  /** @carbon */
   _ds = new Tr2DepthStencil();
+  /** @carbon */
   _atlas = new ImpostorAtlas();
+  /** @carbon */
   _objects = new Map();
+  /** @carbon */
   _renderQueue = [];
+  /** @carbon */
   _atlasDirty = true;
+  /** @carbon */
   _effectKey = null;
   _quadRenderer = null;
   _itemSize = vec4.create();
@@ -153,6 +160,7 @@ export class Tr2ImpostorManager
    * Native initialization resets slots and prepares resources; creation failures remain on the wrappers.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -166,6 +174,7 @@ export class Tr2ImpostorManager
    * Every native member notification performs one complete initialization.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified()
@@ -178,6 +187,7 @@ export class Tr2ImpostorManager
    * Native ReleaseResources is empty; wrapper owners retain their resources until recreation or destruction.
    *
    * @implemented
+   * @carbon
    */
 
   ReleaseResources()
@@ -198,6 +208,7 @@ export class Tr2ImpostorManager
    * Recreates native atlas/capture surfaces through existing wrappers and an explicit JS context.
    *
    * @adapted
+   * @carbon
    */
 
   _OnPrepareResources(renderContext = Tr2RenderContext_GetMainThreadRenderContext())
@@ -240,6 +251,7 @@ export class Tr2ImpostorManager
    * Reinitializes only when the native billboard dimensions change.
    *
    * @implemented
+   * @carbon
    */
 
   SetItemSize(width, height)
@@ -256,6 +268,7 @@ export class Tr2ImpostorManager
    * Native Reset clears objects and rebuilds slots; the render queue survives until BeginUpdate.
    *
    * @implemented
+   * @carbon
    */
 
   Reset()
@@ -268,6 +281,7 @@ export class Tr2ImpostorManager
    * Registers an object or updates its value-copied hash, respecting new-object capture and atlas capacity.
    *
    * @implemented
+   * @carbon
    */
 
   Add(object, hash)
@@ -297,6 +311,7 @@ export class Tr2ImpostorManager
    * Clears this frame's queue and marks existing objects unused until Add.
    *
    * @implemented
+   * @carbon
    */
 
   BeginUpdate()
@@ -315,6 +330,7 @@ export class Tr2ImpostorManager
    * native unordered-map iteration does not promise an ordering.
    *
    * @adapted
+   * @carbon
    */
 
   EndUpdate()
@@ -358,6 +374,7 @@ export class Tr2ImpostorManager
    * Returns the current native capture queue length.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderQueueLength()
@@ -369,6 +386,7 @@ export class Tr2ImpostorManager
    * Native comparison is descending despite its ascending-order comment.
    *
    * @implemented
+   * @carbon
    */
 
   static compareImpostors(first, second)
@@ -381,6 +399,7 @@ export class Tr2ImpostorManager
    * capture strip. JS context options replace native Clear bit flags.
    *
    * @adapted
+   * @carbon
    */
 
   BeginUpdateAtlas(renderContext)
@@ -408,6 +427,7 @@ export class Tr2ImpostorManager
    * wrapper has null storage, represented by the native empty AL value here.
    *
    * @adapted
+   * @carbon
    */
 
   EndUpdateAtlas(renderContext)
@@ -433,6 +453,7 @@ export class Tr2ImpostorManager
    * Native viewport selection; rejects index equal to length instead of native out-of-bounds access.
    *
    * @adapted
+   * @carbon
    */
 
   BeginImpostorUpdate(index, renderContext)
@@ -446,6 +467,7 @@ export class Tr2ImpostorManager
    * Native EndImpostorUpdate is intentionally empty.
    *
    * @implemented
+   * @carbon
    */
 
   EndImpostorUpdate()
@@ -456,6 +478,7 @@ export class Tr2ImpostorManager
    * Native live count.
    *
    * @implemented
+   * @carbon
    */
 
   GetImpostorCount()
@@ -467,6 +490,7 @@ export class Tr2ImpostorManager
    * Returns the native capture depth owner.
    *
    * @implemented
+   * @carbon
    */
 
   GetItemDepthStencil()
@@ -478,6 +502,7 @@ export class Tr2ImpostorManager
    * Declared without a native definition; billboard draws belong to Tr2QuadRenderer.
    *
    * @notImplemented
+   * @carbon
    */
 
   Render()
@@ -489,7 +514,8 @@ export class Tr2ImpostorManager
    * Unregisters the quad effect record. Global variable bindings persist as in Carbon and may already name
    * another manager.
    *
-   * @cjs CE-241: Carbon never unregisters the record (its UnregisterEffect is declared and never defined), so its quad renderer keeps this manager's effect; ours unregisters it.
+   * CE-241: Carbon never unregisters the record (its UnregisterEffect is declared and never defined), so its quad renderer keeps this manager's effect; ours unregisters it.
+   *
    * @returns {boolean} True: nothing here refuses.
    */
   OnDestruct()
@@ -521,8 +547,13 @@ export class Tr2ImpostorManager
     this.atlas = null;
   }
 
-  /** Native private nested record identities, with separate JS source files. */
+  /**
+   * Native private nested record identities, with separate JS source files.
+   *
+   * @carbon
+   */
   static Impostor = Impostor;
+  /** @carbon */
   static ImpostorAtlas = ImpostorAtlas;
   static _definition = null;
 

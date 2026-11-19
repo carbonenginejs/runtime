@@ -50,16 +50,25 @@ export class Tr2Sprite2d extends Tr2TexturedSpriteObject
   saturation = 1;
 
 
-  /** Shadow, base and glow vertex storage, in native segment order. */
+  /**
+   * Shadow, base and glow vertex storage, in native segment order.
+   *
+   * @carbon
+   */
   _vertices = Array.from({ length: 12 }, () => new Tr2Sprite2dD3DVertex());
 
-  /** First segment submitted after preparation. @type {number} */
+  /**
+   * First segment submitted after preparation. @type {number}
+   *
+   * @carbon
+   */
   _firstVertex = 0;
 
   /**
    * Prepares dirty geometry, then reapplies textures and submits cached quads.
    *
    * @adapted Array slices replace native pointers; indices stay relative to the slice.
+   * @carbon
    */
 
   GatherSprites(renderer)
@@ -120,13 +129,18 @@ export class Tr2Sprite2d extends Tr2TexturedSpriteObject
     renderer.RenderTriangleVerts(this._vertices.slice(this._firstVertex, this._firstVertex + this._vertexCount), this._vertexCount, spriteIndices, this._vertexCount / 4 * 6);
   }
 
-  /** Number of vertices prepared by the most recent gather. @type {number} */
+  /**
+   * Number of vertices prepared by the most recent gather. @type {number}
+   *
+   * @carbon
+   */
   _vertexCount = 0;
 
   /**
    * Tests authored dimensions and the optional mask in the active transform.
    *
    * @implemented
+   * @carbon
    */
 
   PickPoint(x, y, renderer)
@@ -145,6 +159,7 @@ export class Tr2Sprite2d extends Tr2TexturedSpriteObject
    * Budgets a quad plus optional shadow and glow quads before gathering.
    *
    * @implemented
+   * @carbon
    */
 
   GetVertexCount()

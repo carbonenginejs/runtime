@@ -19,6 +19,7 @@ export class ITr2SecondaryLightSource extends IRoot
    *
    * @abstract
    * @param {import("./Tr2ShLightingManager.js").Tr2ShLightingManager} _manager The scene's manager.
+   * @carbon
    */
   @be.abstract
   RegisterSecondaryLightSource(manager)
@@ -30,6 +31,7 @@ export class ITr2SecondaryLightSource extends IRoot
    *
    * @abstract
    * @param {import("./Tr2ShLightingManager.js").Tr2ShLightingManager} _manager The scene's manager.
+   * @carbon
    */
   @be.abstract
   UnregisterSecondaryLightSource(manager)

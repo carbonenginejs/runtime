@@ -22,6 +22,7 @@ import { Tr2ParticleElementDeclaration } from "../element/Tr2ParticleElementDecl
 export class Tr2ElementBlendConstraint extends ITr2GenericParticleConstraint
 {
 
+  /** @carbon */
   _element = null;
 
   /**
@@ -55,6 +56,7 @@ export class Tr2ElementBlendConstraint extends ITr2GenericParticleConstraint
    * Resolves the target element by semantic type or custom name, marking the constraint valid only when it resolves.
    *
    * @implemented
+   * @carbon
    */
 
   Bind(particleSystem)
@@ -70,6 +72,7 @@ export class Tr2ElementBlendConstraint extends ITr2GenericParticleConstraint
    * Rescales and offsets every alive particle's bound element by the configured factor and value.
    *
    * @implemented
+   * @carbon
    */
 
   ApplyConstraint(_arguments, buffers, strides, count, _dt)

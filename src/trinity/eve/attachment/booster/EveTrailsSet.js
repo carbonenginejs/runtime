@@ -73,29 +73,48 @@ export class EveTrailsSet
    * map it; ours exposes it (non-carbon-extensions.md, persisted booster and
    * trail records) so values carry which boosters have trails: SOF writes it,
    * and building a trail set from values reads it back.
+   *
+   * @carbon
    */
   @type.object.embed.array("EveTrailsSet::SingleTrailData")
   trailData = [];
 
-  /** m_trailVertexDecl: the trail mesh's elements plus the instance float4. */
+  /**
+   * m_trailVertexDecl: the trail mesh's elements plus the instance float4.
+   *
+   * @carbon
+   */
   _trailVertexDecl = [];
 
-  /** m_trailVertexDeclElementCount: zero until the mesh has loaded. */
+  /**
+   * m_trailVertexDeclElementCount: zero until the mesh has loaded.
+   *
+   * @carbon
+   */
   _trailVertexDeclElementCount = 0;
 
-  /** m_vertexDeclHandle */
+  /**
+   * m_vertexDeclHandle
+   *
+   * @carbon
+   */
   _vertexDeclHandle = Tr2EffectStateManager.Unknown;
 
-  /** m_instanceBuffer: a shared-buffer allocation, null until built. */
+  /**
+   * m_instanceBuffer: a shared-buffer allocation, null until built.
+   *
+   * @carbon
+   */
   _instanceBuffer = null;
 
-  /** @cjs Explicit destruction prevents later draw-time reacquisition. */
+  /** Explicit destruction prevents later draw-time reacquisition. */
   _destroyed = false;
 
   /**
    * Carbon Initialize (cpp:38-43): load the trail mesh.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -109,6 +128,7 @@ export class EveTrailsSet
    * forget its declaration, request the new one and rebuild when it has loaded.
    *
    * @adapted Manager-owned links replace native resource notify targets.
+   * @carbon
    */
 
   InitializeGeometryResource()
@@ -129,6 +149,7 @@ export class EveTrailsSet
    * Carbon Cleanup (cpp:78-82): the declaration elements are no longer valid.
    *
    * @implemented
+   * @carbon
    */
 
   Cleanup()
@@ -140,6 +161,7 @@ export class EveTrailsSet
    * Sets the effect that draws the trails.
    *
    * @implemented
+   * @carbon
    */
 
   SetEffect(effect)
@@ -151,6 +173,7 @@ export class EveTrailsSet
    * Carbon SetMeshResPath (cpp:96-101): set the path and fire its notification by hand.
    *
    * @implemented
+   * @carbon
    */
 
   SetMeshResPath(path)
@@ -166,6 +189,7 @@ export class EveTrailsSet
    *
    * @adapted the decoded mesh keeps no declaration handle, so its elements
    *   are read directly, as EveSpaceObjectDecal does.
+   * @carbon
    */
 
   RebuildCachedData(resource)
@@ -188,6 +212,7 @@ export class EveTrailsSet
    * Carbon ReleaseCachedData (cpp:144-148).
    *
    * @implemented
+   * @carbon
    */
 
   ReleaseCachedData(_resource)
@@ -197,8 +222,9 @@ export class EveTrailsSet
 
   /**
    * Lets go of an expired mesh: the declaration built from it, then the reference.
-   * @cjs Carbon never expires a resource, so it has no such callback. resMan calls
-   *   this when the link expires, and GetBatches reacquires from geometryResPath.
+   *
+   * Carbon never expires a resource, so it has no such callback. resMan calls this when the link expires, and GetBatches reacquires from geometryResPath.
+   *
    * @param {TriGeometryRes} resource The expired mesh.
    * @returns {void}
    */
@@ -230,6 +256,7 @@ export class EveTrailsSet
    * Carbon OnModified (cpp:175-183): a new mesh path reloads.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -242,6 +269,7 @@ export class EveTrailsSet
    * Carbon Update (cpp:169-171): nothing; the motion lives on the booster renderables' splines.
    *
    * @implemented
+   * @carbon
    */
 
   Update(_time)
@@ -252,6 +280,7 @@ export class EveTrailsSet
    * Carbon Clear (cpp:177-184): drop the trails and the device half.
    *
    * @implemented
+   * @carbon
    */
 
   Clear()
@@ -264,6 +293,7 @@ export class EveTrailsSet
    * Carbon Add (cpp:198-206): one trail at a booster's transform, with its size.
    *
    * @implemented
+   * @carbon
    */
 
   Add(localMatrix, size)
@@ -282,6 +312,7 @@ export class EveTrailsSet
    * Carbon ReleaseResources (EveTrailsSet.cpp:231-235).
    *
    * @adapted Frees through the allocation's parent because shared buffers are per render context.
+   * @carbon
    */
 
   ReleaseResources(_storage)
@@ -300,6 +331,7 @@ export class EveTrailsSet
    * objects (docs internal/decisions/device-resource-registration.md, Revised lifecycle § 2).
    *
    * @implemented
+   * @carbon
    */
 
   _OnPrepareResources()
@@ -318,6 +350,7 @@ export class EveTrailsSet
    * (_41, _42, _43 of its transform) and size as one float4.
    *
    * @implemented
+   * @carbon
    */
 
   InitializeInstanceBuffer()
@@ -345,6 +378,7 @@ export class EveTrailsSet
    *   which is what Carbon's m_primitiveCount holds.
    * @param {object} accumulator The batches.
    * @param {object} perObjectData The booster renderable's per-object data.
+   * @carbon
    */
 
   GetBatches(accumulator, perObjectData)
@@ -386,6 +420,7 @@ export class EveTrailsSet
    * The authored rate at which a trail fades out behind its booster.
    *
    * @implemented
+   * @carbon
    */
 
   GetFadeSpeed()
@@ -399,7 +434,11 @@ export class EveTrailsSet
     return this.trailData.map(trail => ({ transform: mat4.clone(trail.transform), size: trail.size }));
   }
 
-  /** Carbon EveTrailsSet::SingleTrailData (private, EveTrailsSet.h:88-94). */
+  /**
+   * Carbon EveTrailsSet::SingleTrailData (private, EveTrailsSet.h:88-94).
+   *
+   * @carbon
+   */
   static SingleTrailData = EveTrailsSetSingleTrailData;
 
 

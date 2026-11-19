@@ -245,6 +245,7 @@ export class EveChildParticleSystem extends EveChildTransform
    *
    * World-space sphere used for visibility and bounding-sphere queries.
    * @type {vec4}
+   * @carbon
    */
   _boundingSphere = vec4.fromValues(0, 0, 0, -1);
 
@@ -253,6 +254,7 @@ export class EveChildParticleSystem extends EveChildTransform
    *
    * World-space sphere used to estimate projected size for LOD visibility.
    * @type {vec4}
+   * @carbon
    */
   _lodSphere = vec4.fromValues(0, 0, 0, -1);
 
@@ -261,6 +263,7 @@ export class EveChildParticleSystem extends EveChildTransform
    *
    * Previous world matrix supplied to the per-object rendering record.
    * @type {mat4}
+   * @carbon
    */
   _worldTransformLast = mat4.create();
 
@@ -269,6 +272,7 @@ export class EveChildParticleSystem extends EveChildTransform
    *
    * Cached visibility result used when collecting renderables.
    * @type {boolean}
+   * @carbon
    */
   _isVisible = true;
 
@@ -277,6 +281,7 @@ export class EveChildParticleSystem extends EveChildTransform
    *
    * Whether an asynchronous update has completed, permitting visibility.
    * @type {boolean}
+   * @carbon
    */
   _hasUpdated = false;
 
@@ -284,6 +289,7 @@ export class EveChildParticleSystem extends EveChildTransform
    * Rebuilds static local transforms (EveChildParticleSystem.cpp:43-50).
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -300,6 +306,7 @@ export class EveChildParticleSystem extends EveChildTransform
    * m_display change (EveChildParticleSystem.cpp:71-78).
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(value)
@@ -335,6 +342,7 @@ export class EveChildParticleSystem extends EveChildTransform
    * Forwards to the base transform setup (EveChildParticleSystem.cpp:95-98).
    *
    * @implemented
+   * @carbon
    */
 
   Setup(scale = null, rotation = null, translation = null, lowestLodVisible = null)
@@ -348,6 +356,7 @@ export class EveChildParticleSystem extends EveChildTransform
    * (EveChildParticleSystem.cpp:100-121).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, _parentTransform, _parentLod)
@@ -377,6 +386,7 @@ export class EveChildParticleSystem extends EveChildTransform
    * (EveChildParticleSystem.cpp:123-127).
    *
    * @implemented
+   * @carbon
    */
 
   IsVisible(updateContext)
@@ -391,6 +401,7 @@ export class EveChildParticleSystem extends EveChildTransform
    * (EveChildParticleSystem.cpp:130-143).
    *
    * @adapted returns the caller-owned array for JS chaining; Carbon returns void.
+   * @carbon
    */
 
   GetRenderables(renderables)
@@ -411,6 +422,7 @@ export class EveChildParticleSystem extends EveChildTransform
    * Copies the world-space mesh bound when built (EveChildParticleSystem.cpp:145-153).
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(out, _query = 0)
@@ -427,6 +439,7 @@ export class EveChildParticleSystem extends EveChildTransform
    * Whether the assigned mesh has transparent areas, when the child is displayed and a mesh is set.
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -444,6 +457,7 @@ export class EveChildParticleSystem extends EveChildTransform
    *
    * @adapted Returns whether JavaScript mesh delegation committed a batch; Carbon's void
    *   method exposes no result.
+   * @carbon
    */
 
   GetBatches(batches, batchType, perObjectData, reason = Tr2RenderReason.TR2RENDERREASON_NORMAL)
@@ -472,6 +486,7 @@ export class EveChildParticleSystem extends EveChildTransform
    * Distance from the view position to the world translation (EveChildParticleSystem.cpp:173-178).
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -490,6 +505,7 @@ export class EveChildParticleSystem extends EveChildTransform
    *   transposed, worldInverse = Inverse(world). Trinity Allocs the record from the
    *   accumulator's store and Sets logical values by name (the store transposes per the engine
    *   layout).
+   * @carbon
    */
 
   GetPerObjectData(accumulator)
@@ -510,6 +526,7 @@ export class EveChildParticleSystem extends EveChildTransform
    * Carbon's synchronous pass is empty (EveChildParticleSystem.cpp:197-199).
    *
    * @adapted
+   * @carbon
    */
 
   UpdateSyncronous(_updateContext, _params)
@@ -527,6 +544,7 @@ export class EveChildParticleSystem extends EveChildTransform
    *   Convert the raw context ticks only at that boundary; GetTime retains its
    *   native tick contract. Native consumers instead convert the tick difference
    *   (Tr2DynamicEmitter.cpp:119; Tr2ParticleSystem.cpp:527).
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext, params)
@@ -619,6 +637,7 @@ export class EveChildParticleSystem extends EveChildTransform
    * @implemented
    * @param {mat4} out - receives the transform
    * @returns {mat4} out
+   * @carbon
    */
 
   GetLocalToWorldTransform(out)
@@ -631,6 +650,7 @@ export class EveChildParticleSystem extends EveChildTransform
    * (EveChildParticleSystem.cpp:295-318).
    *
    * @implemented
+   * @carbon
    */
 
   ChangeLOD(lod)
@@ -662,6 +682,7 @@ export class EveChildParticleSystem extends EveChildTransform
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -684,6 +705,7 @@ export class EveChildParticleSystem extends EveChildTransform
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer The debug renderer.
+   * @carbon
    */
 
   RenderDebugInfo(renderer)
@@ -702,6 +724,7 @@ export class EveChildParticleSystem extends EveChildTransform
    * Carbon method AddTransformModifier (EveChildParticleSystem.cpp:344-347).
    *
    * @implemented
+   * @carbon
    */
 
   AddTransformModifier(modifier)
@@ -715,6 +738,7 @@ export class EveChildParticleSystem extends EveChildTransform
    * redundantly re-checks m_display inside the outer display gate).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()

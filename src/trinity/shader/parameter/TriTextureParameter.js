@@ -83,31 +83,40 @@ export class TriTextureParameter extends ITriEffectTextureParameter
   @type.float32
   uvDensityScale3 = 0;
 
+  /** @carbon */
   _cachedEffect = null;
 
   /**
    * m_resourceType: what the bound effect declares for this name - 2D, 3D, cube
    * and so on - set by RebuildEffectHandles (TriTextureParameter.cpp:327-349).
    * TEXTURE_TYPELESS until an effect declares it (cpp:13).
+   *
+   * @carbon
    */
   _resourceType = Tr2EffectResource.Type.TEXTURE_TYPELESS;
 
   /**
    * m_bindlessColorSpace: the colour space a bindless handle declares through
    * its Tr2sRGB annotation (cpp:356-362). Linear by default (cpp:17).
+   *
+   * @carbon
    */
   _bindlessColorSpace = Tr2ColorSpace.COLOR_SPACE_LINEAR;
 
+  /** @carbon */
   _lowResResource = null;
 
+  /** @carbon */
   _materials = [];
 
+  /** @carbon */
   _textureLodEnabled = false;
 
   /**
    * The shader resource name this texture binds to.
    *
    * @implemented
+   * @carbon
    */
 
   GetParameterName()
@@ -119,6 +128,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * Content hash: resource path (when set) then name.
    *
    * @adapted
+   * @carbon
    */
 
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -136,6 +146,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    *
    * @implemented
    * @param {string} name The parameter name.
+   * @carbon
    */
 
   SetParameterName(name)
@@ -163,6 +174,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    *
    * @implemented
    * @param {string} resourcePath The authored texture path.
+   * @carbon
    */
 
   SetResourcePath(resourcePath)
@@ -199,6 +211,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * Carbon declaration: TriTextureParameter::AssignTo (trinity/trinity/Shader/Parameter/TriTextureParameter.h:74).
    *
    * @implemented
+   * @carbon
    */
   AssignTo(other, _copier)
   {
@@ -215,6 +228,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * while the stand-in is the one bound, so readiness is asked as IsPrepared.
    *
    * @adapted
+   * @carbon
    */
 
   GetResource()
@@ -340,6 +354,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * Always true - a texture swap must dirty the owning materials' resource sets.
    *
    * @implemented
+   * @carbon
    */
 
   SupportsDirtyNotification()
@@ -352,6 +367,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    *
    * @adapted
    * @param uvDensityScale five scales: the world-position scale first, then the four UV-set scales
+   * @carbon
    */
 
   EnableTextureLoding(uvDensityScale)
@@ -368,6 +384,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * Turns mip selection off, so UsedWithScreenSize then always requests LOD 0.
    *
    * @implemented
+   * @carbon
    */
 
   DisableTextureLoding()
@@ -380,6 +397,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    *
    * @adapted
    * @returns {number} the requested LOD, 0 when LOD is disabled or no density applies
+   * @carbon
    */
 
   UsedWithScreenSize(screenSize, worldRadius, uvDensities = [])
@@ -428,6 +446,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * and rebuilds effect handles.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(_propertyName)
@@ -448,6 +467,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * too and renders until the authored one is ready (see GetResource).
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -498,6 +518,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    *   dummy of the declared view dimension. Carbon asserts in debug builds when a
    *   bindless constant has no BindlessHandleType (cpp:351); release keeps 2D,
    *   and so does this.
+   * @carbon
    */
 
   RebuildEffectHandles(effectRes)
@@ -543,6 +564,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * ignored.
    *
    * @implemented
+   * @carbon
    */
 
   OnAddedToMaterial(material)
@@ -558,6 +580,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * texture.
    *
    * @implemented
+   * @carbon
    */
 
   OnRemovedFromMaterial(material)
@@ -580,7 +603,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * to renew, unless the provider set through SetResource owns device objects
    * (a render target or depth stencil), which is renewed as a Tr2DeviceResource.
    *
-   * @cjs
    * @adapted
    */
   KeepAlive()
@@ -605,6 +627,7 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    * stale.
    *
    * @adapted
+   * @carbon
    */
 
   OnTextureChanged()

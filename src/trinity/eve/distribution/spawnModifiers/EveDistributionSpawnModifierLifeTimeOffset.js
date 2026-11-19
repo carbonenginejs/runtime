@@ -24,9 +24,14 @@ import { CjsDistributionRandom } from "../../CjsDistributionRandom.js";
 export class EveDistributionSpawnModifierLifeTimeOffset extends IEveDistributionSpawnModifier
 {
 
-  /** `m_timeSeed`: uint32_t( BeOS->GetCurrentFrameTime() ) (EveDistributionSpawnModifierLifeTimeOffset.cpp). */
+  /**
+   * `m_timeSeed`: uint32_t( BeOS->GetCurrentFrameTime() ) (EveDistributionSpawnModifierLifeTimeOffset.cpp).
+   *
+   * @carbon
+   */
   _timeSeed = blue.os.GetCurrentFrameTime() >>> 0;
 
+  /** @carbon */
   _currentCascadingOffset = 0;
 
   /** m_minOffset (float) [READWRITE, PERSIST] */
@@ -59,6 +64,7 @@ export class EveDistributionSpawnModifierLifeTimeOffset extends IEveDistribution
    * runs unless consistentRandom pins them to the placement id.
    *
    * @adapted
+   * @carbon
    */
 
   Initialize()
@@ -74,6 +80,7 @@ export class EveDistributionSpawnModifierLifeTimeOffset extends IEveDistribution
    * a per-placement cascade.
    *
    * @adapted
+   * @carbon
    */
 
   ProcessSpawnModifier(placement, numPlacements)

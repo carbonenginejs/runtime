@@ -175,17 +175,26 @@ export class Tr2GrannyAnimation extends IRoot
   /** Last path resolved by Initialize; empty for explicitly attached resources. */
   _resolvedPath = "";
 
+  /** @carbon */
   _additiveMode = false;
 
+  /** @carbon */
   _aimAxis = vec3.fromValues(0, 0, 1);
 
+  /** @carbon */
   _aimBone = "";
 
+  /** @carbon */
   _aimBoneOrientation = vec3.fromValues(0, 0, 1);
 
+  /** @carbon */
   _aimingBone = false;
 
-  /** m_baseLayer( 1.f ) (cpp:85): every bone at weight 1. */
+  /**
+   * m_baseLayer( 1.f ) (cpp:85): every bone at weight 1.
+   *
+   * @carbon
+   */
   _baseLayer = createLayer("", 1, 1);
 
   _curveCache = new WeakMap();
@@ -202,41 +211,57 @@ export class Tr2GrannyAnimation extends IRoot
    */
   _meshBonePalette = null;
 
-  /** Carbon m_useMeshBinding (Tr2GrannyAnimation.cpp:81) - defaults false. */
+  /**
+   * Carbon m_useMeshBinding (Tr2GrannyAnimation.cpp:81) - defaults false.
+   *
+   * @carbon
+   */
   _useMeshBinding = false;
 
   /** Whether grannyRes was borrowed from the mesh rather than resolved here. */
   _sharedGeometry = false;
 
-  /** @cjs Prevents a destroyed controller from reacquiring an expired resource. */
+  /** Prevents a destroyed controller from reacquiring an expired resource. */
   _destroyed = false;
 
   /**
-   * @cjs Path of a resource given to SetGrannyResource, so it can reload after
-   *   expiry. Not resPath_: an attachment does not change the object's values.
+   * Path of a resource given to SetGrannyResource, so it can reload after expiry. Not resPath_: an attachment does not change the object's values.
    */
   _attachedPath = "";
 
-  /** @cjs Factory suffix of the attached resource, so its reload is the same handle. */
+  /** Factory suffix of the attached resource, so its reload is the same handle. */
   _attachedExt = "";
 
-  /** @cjs Factory suffix of each secondary, kept with its path across expiry. */
+  /** Factory suffix of each secondary, kept with its path across expiry. */
   _secondaryExts = new Map();
 
 
+  /** @carbon */
   _morphAnimations = new Map();
 
   _morphCurveCache = new WeakMap();
 
   _morphSample = new Float32Array(1);
 
-  /** Carbon m_paused (Tr2GrannyAnimation.h:238). */
+  /**
+   * Carbon m_paused (Tr2GrannyAnimation.h:238).
+   *
+   * @carbon
+   */
   _paused = false;
 
-  /** Carbon m_pauseTime (h:239): the animation time pausing held, in seconds. */
+  /**
+   * Carbon m_pauseTime (h:239): the animation time pausing held, in seconds.
+   *
+   * @carbon
+   */
   _pauseTime = 0;
 
-  /** Carbon m_totalPauseOffset (h:240): the seconds of renderer animation time spent paused. */
+  /**
+   * Carbon m_totalPauseOffset (h:240): the seconds of renderer animation time spent paused.
+   *
+   * @carbon
+   */
   _totalPauseOffset = 0;
 
   /**
@@ -249,18 +274,28 @@ export class Tr2GrannyAnimation extends IRoot
    * Carbon m_poseModifier (Tr2GrannyAnimation.h:230): a NON-OWNING
    * ITr2PoseModifier registration - the modifier must outlive it or be
    * cleared with SetPoseModifier(null) before it goes away.
+   *
+   * @carbon
    */
   _poseModifier = null;
 
   /** The cached skeleton/pose ducks handed to the pose modifier. */
   _poseModifierView = null;
 
-  /** Carbon m_sampledPose (Tr2GrannyAnimation.h:202): the pose before ModifyPose. */
+  /**
+   * Carbon m_sampledPose (Tr2GrannyAnimation.h:202): the pose before ModifyPose.
+   *
+   * @carbon
+   */
   _sampledPose = null;
 
   _runtimeModel = null;
 
-  /** Carbon m_boneBounds: mesh binding corners retained until the rig changes. */
+  /**
+   * Carbon m_boneBounds: mesh binding corners retained until the rig changes.
+   *
+   * @carbon
+   */
   _boneBounds = [];
 
   /** Retained TransformCoord result for dynamic bounds. */
@@ -311,8 +346,8 @@ export class Tr2GrannyAnimation extends IRoot
   /**
    * m_grannyRes (TriGrannyResPtr) [READ]
    * Carbon: MAP_ATTRIBUTE (trinity/trinity/Tr2GrannyAnimation_Blue.cpp:23).
-   * @cjs Also holds borrowed geometry (Carbon's m_geometryRes, see _sharedGeometry)
-   *   and decoded data given directly, which has no lifetime and is never linked.
+   *
+   * Also holds borrowed geometry (Carbon's m_geometryRes, see _sharedGeometry) and decoded data given directly, which has no lifetime and is never linked.
    */
   @type.object.ref(["TriGrannyRes", "TriGeometryRes"])
   grannyRes = null;
@@ -349,6 +384,7 @@ export class Tr2GrannyAnimation extends IRoot
    *
    * @adapted Explicit SetGrannyResource attachments survive a pathless Initialize;
    *   borrowed geometry remains authoritative until detached, as in Carbon.
+   * @carbon
    */
 
   Initialize()
@@ -364,7 +400,6 @@ export class Tr2GrannyAnimation extends IRoot
   /**
    * Attaches an already decoded TriGrannyRes-compatible resource.
    *
-   * @cjs
    * @adapted
    * @param {TriGrannyRes|null} resource Clip resource to subscribe to, or null to detach.
    */
@@ -389,6 +424,7 @@ export class Tr2GrannyAnimation extends IRoot
    * when the mesh has no geometry yet.
    *
    * @adapted
+   * @carbon
    */
 
   SetSharedGeometryRes(resource)
@@ -416,6 +452,7 @@ export class Tr2GrannyAnimation extends IRoot
    *
    * @implemented
    * @param {object} resource Resource that released its payload.
+   * @carbon
    */
 
   ReleaseCachedData(_resource)
@@ -425,9 +462,9 @@ export class Tr2GrannyAnimation extends IRoot
 
   /**
    * Lets go of an expired resource: the rig built from it, then every slot that holds it.
-   * @cjs Carbon never expires a resource, so it has no such callback. resMan calls
-   *   this when the link expires. A secondary keeps its path with a null value, as
-   *   Carbon's m_secondaryGrannyRes can (cpp:1274), and Update reloads both kinds.
+   *
+   * Carbon never expires a resource, so it has no such callback. resMan calls this when the link expires. A secondary keeps its path with a null value, as Carbon's m_secondaryGrannyRes can (cpp:1274), and Update reloads both kinds.
+   *
    * @param {TriGrannyRes|TriGeometryRes} resource The expired resource.
    * @returns {void}
    */
@@ -507,7 +544,9 @@ export class Tr2GrannyAnimation extends IRoot
 
   /**
    * Whether the primary slot is empty while a path for it stands, as expiry leaves it.
-   * @cjs Borrowed geometry comes back from its mesh, so it never reloads here.
+   *
+   * Borrowed geometry comes back from its mesh, so it never reloads here.
+   *
    * @returns {boolean} Whether Update should reload the primary.
    */
   _NeedsGrannyReload()
@@ -520,6 +559,7 @@ export class Tr2GrannyAnimation extends IRoot
    * Carbon: Tr2GrannyAnimation::Cleanup (Tr2GrannyAnimation.cpp:1868-1934).
    * @adapted JS matrices and decoded references replace Granny allocations;
    *   downstream animation notify targets are not yet ported.
+   * @carbon
    */
   Cleanup()
   {
@@ -547,6 +587,7 @@ export class Tr2GrannyAnimation extends IRoot
    * Tr2AnimationMeshBinding. Defaults false, matching cpp:81.
    *
    * @implemented
+   * @carbon
    */
 
   HasMeshBinding()
@@ -558,6 +599,7 @@ export class Tr2GrannyAnimation extends IRoot
    * Carbon `SetUseMeshBinding` (Tr2GrannyAnimation.h:60).
    *
    * @implemented
+   * @carbon
    */
 
   SetUseMeshBinding(enable)
@@ -568,7 +610,6 @@ export class Tr2GrannyAnimation extends IRoot
   /**
    * Whether the bound geometry was borrowed from the mesh.
    *
-   * @cjs
    * @adapted
    */
   HasSharedGeometryRes()
@@ -583,6 +624,7 @@ export class Tr2GrannyAnimation extends IRoot
    *
    * @adapted
    * @returns {object|null} The TriGeometryRes.
+   * @carbon
    */
 
   GetSharedGeometryRes()
@@ -602,6 +644,7 @@ export class Tr2GrannyAnimation extends IRoot
    *
    * @adapted
    * @returns {object|null} The gr2 read.
+   * @carbon
    */
 
   GetFileInfo()
@@ -621,6 +664,7 @@ export class Tr2GrannyAnimation extends IRoot
    *   (CjsGrannyCurves), so only borrowed geometry can be CMF until a .cmf
    *   animation-file route exists.
    * @returns {boolean} True when animating a CMF file.
+   * @carbon
    */
 
   IsUsingCMF()
@@ -634,6 +678,7 @@ export class Tr2GrannyAnimation extends IRoot
    *
    * @adapted
    * @returns {object|null} The CMF payload.
+   * @carbon
    */
 
   GetCMFData()
@@ -653,6 +698,7 @@ export class Tr2GrannyAnimation extends IRoot
    * cache invalidation (Tr2GrannyAnimation.cpp:1889) when the rig changes.
    *
    * @adapted
+   * @carbon
    */
 
   RebuildCachedData(resource)
@@ -786,6 +832,7 @@ export class Tr2GrannyAnimation extends IRoot
    *   CMF visits the first mesh in skeleton order; GR2 visits every model's
    *   mesh bindings in file order. That order also controls sphere expansion.
    * @returns {boolean} Whether binding information is available.
+   * @carbon
    */
 
   InitializeBoundingInfo()
@@ -852,6 +899,7 @@ export class Tr2GrannyAnimation extends IRoot
    * @param {vec3} aabbMin Destination minimum.
    * @param {vec3} aabbMax Destination maximum.
    * @returns {boolean} False without changing outputs when no binding exists.
+   * @carbon
    */
 
   GetDynamicBounds(boundingSphere, aabbMin, aabbMax)
@@ -913,6 +961,7 @@ export class Tr2GrannyAnimation extends IRoot
    * @param {number} _time Blue time in ticks; Carbon's body reads the animation clock instead.
    * @param {mat4} _modelTransform The owner's world transform.
    * @returns {void}
+   * @carbon
    */
   PrePhysicsAnimation(_time, _modelTransform)
   {
@@ -926,7 +975,8 @@ export class Tr2GrannyAnimation extends IRoot
    * recentre: the difference is handed to the device's own wrap (Tr2Renderer.GetAnimationTimeElapsed) as an
    * elapsed time ending now.
    *
-   * @cjs Our layers advance by differences of the clock; Carbon's players are rebased at the recentre instead.
+   * Our layers advance by differences of the clock; Carbon's players are rebased at the recentre instead.
+   *
    * @param {number} earlier An earlier _GetAnimationTime() reading.
    * @returns {number} Seconds, never negative across one recentre.
    */
@@ -942,6 +992,7 @@ export class Tr2GrannyAnimation extends IRoot
    * @param {number} _time Blue time in ticks.
    * @param {mat4} _modelTransform The owner's world transform.
    * @returns {void}
+   * @carbon
    */
   PostPhysicsAnimation(_time, _modelTransform)
   {
@@ -953,6 +1004,7 @@ export class Tr2GrannyAnimation extends IRoot
    *
    * @implemented
    * @returns {number} Seconds.
+   * @carbon
    */
   _GetAnimationTime()
   {
@@ -980,7 +1032,8 @@ export class Tr2GrannyAnimation extends IRoot
    * writes only bones of active animations (cmf AnimationSequencer::Sample, mesh/src/cmf/animation.cpp:810-819), so
    * a bone nothing animates keeps its last value - an aimed bone keeps its aim after DisableAimBone.
    *
-   * @cjs Shared by PrePhysicsAnimation and Update.
+   * Shared by PrePhysicsAnimation and Update.
+   *
    * @param {number} deltaTime Seconds the layers advance.
    * @returns {boolean} Whether the controller sampled: false until initialized, or while animation is disabled.
    */
@@ -1032,13 +1085,8 @@ export class Tr2GrannyAnimation extends IRoot
    * A secondary given as decoded data rather than a resource carries no
    * lifetime and is passed over.
    *
-   * @cjs Carbon's `m_grannyRes`, `m_geometryRes` and `m_secondaryGrannyRes`
-   *   are BluePtrs, so their reference counts keep the resources alive, and
-   *   Carbon asks `IsGood` only when an animation starts
-   *   (Tr2GrannyAnimation.cpp:1487-1500). Our MotherLode expires a resource no
-   *   use renews (BlueResMan's automatic purge), so a controller renews what it
-   *   reads: without it a character's skeleton was purged 30 s in and dropped
-   *   to its bind pose.
+   * Carbon's `m_grannyRes`, `m_geometryRes` and `m_secondaryGrannyRes` are BluePtrs, so their reference counts keep the resources alive, and Carbon asks `IsGood` only when an animation starts (Tr2GrannyAnimation.cpp:1487-1500). Our MotherLode expires a resource no use renews (BlueResMan's automatic purge), so a controller renews what it reads: without it a character's skeleton was purged 30 s in and dropped to its bind pose.
+   *
    * @returns {boolean} Whether a secondary slot holds a path with no resource.
    */
   _RenewResources()
@@ -1058,7 +1106,6 @@ export class Tr2GrannyAnimation extends IRoot
   /**
    * Reloads the slots expiry emptied, from the paths it kept.
    *
-   * @cjs
    * @adapted Ours: native references never expire, so Carbon reloads nothing at
    *   use. Manager links can drop a resource while updates are stopped. A released
    *   secondary runs Cleanup as Carbon does (cpp:362-365), which drops
@@ -1099,6 +1146,7 @@ export class Tr2GrannyAnimation extends IRoot
    *   ordinary geometry alike.
    * @param {string} path Secondary clip path.
    * @returns {boolean} Whether the slot was set.
+   * @carbon
    */
   _LoadSecondaryResPath(path)
   {
@@ -1145,6 +1193,7 @@ export class Tr2GrannyAnimation extends IRoot
    * The registered pose modifier, or null (Carbon Tr2GrannyAnimation.cpp:2170-2173).
    *
    * @implemented
+   * @carbon
    */
 
   GetPoseModifier()
@@ -1157,6 +1206,7 @@ export class Tr2GrannyAnimation extends IRoot
    * Tr2GrannyAnimation.cpp:2175-2178); pass null to clear it.
    *
    * @implemented
+   * @carbon
    */
 
   SetPoseModifier(poseModifier)
@@ -1244,6 +1294,7 @@ export class Tr2GrannyAnimation extends IRoot
    * @adapted returns the index, or -1, for Carbon's bool and out parameter.
    * @param {string} name Bone name.
    * @returns {number} The bone index, or -1.
+   * @carbon
    */
 
   FindBoneByName(name)
@@ -1268,6 +1319,7 @@ export class Tr2GrannyAnimation extends IRoot
    * @param {string} layerName Layer name.
    * @param {string} trackMask Bone mask name.
    * @returns {void}
+   * @carbon
    */
 
   AddAnimationLayerWithTrackMask(layerName, trackMask)
@@ -1363,7 +1415,6 @@ export class Tr2GrannyAnimation extends IRoot
   /**
    * Attaches a decoded secondary animation resource after async loading.
    *
-   * @cjs
    * @adapted
    */
   SetSecondaryGrannyResource(resPath, resource)
@@ -1422,6 +1473,7 @@ export class Tr2GrannyAnimation extends IRoot
    *   under non-uniform scale. Do not substitute a true inverse.
    * @param {object} skeleton Skeleton view containing ordered bone names.
    * @returns {void}
+   * @carbon
    */
 
   _UpdateAimingBone(skeleton)
@@ -1511,6 +1563,7 @@ export class Tr2GrannyAnimation extends IRoot
    * @implemented
    * @param {?string} name
    * @returns {?Tr2GrannyAnimationLayer}
+   * @carbon
    */
 
   GetAnimationLayer(name = null)
@@ -1589,6 +1642,7 @@ export class Tr2GrannyAnimation extends IRoot
    * Carbon method PlayAnimation -> PlayAnimationOnce (MAP_METHOD_AND_WRAP).
    *
    * @adapted
+   * @carbon
    */
   PlayAnimation(animName, replace = true, loopCount = 1, delay = 0, speed = 1, clearWhenDone = true)
   {
@@ -1751,6 +1805,7 @@ export class Tr2GrannyAnimation extends IRoot
    * Returns whether a model-bearing decoded Granny payload is ready.
    *
    * @implemented
+   * @carbon
    */
 
   IsInitialized()
@@ -1773,6 +1828,7 @@ export class Tr2GrannyAnimation extends IRoot
    * columns of the 4x4 (Utilities/MatrixUtils.cpp:6-20).
    *
    * @adapted
+   * @carbon
    */
 
   GetMeshBoneMatrixList()
@@ -1830,6 +1886,7 @@ export class Tr2GrannyAnimation extends IRoot
    * @adapted one list serves Carbon's m_skeletonBoneIndices (CMF) and the Granny
    *   binding-to-bone indices, as the palette builders fill it.
    * @returns {number[]} The bound bone indices.
+   * @carbon
    */
 
   GetSkeletonBoneIndices()
@@ -1841,6 +1898,7 @@ export class Tr2GrannyAnimation extends IRoot
    * Returns the number of mesh bones in the current palette.
    *
    * @implemented
+   * @carbon
    */
 
   GetMeshBoneCount()
@@ -1852,6 +1910,7 @@ export class Tr2GrannyAnimation extends IRoot
    * Copies a named bone's world transform into an output matrix.
    *
    * @adapted
+   * @carbon
    */
 
   GetBoneWorldTransform(boneName, out)
@@ -1868,7 +1927,6 @@ export class Tr2GrannyAnimation extends IRoot
   /**
    * Copies an indexed bone's world transform into an output matrix.
    *
-   * @cjs
    * @adapted
    */
   GetBoneTransform(index, out)
@@ -1885,7 +1943,6 @@ export class Tr2GrannyAnimation extends IRoot
   /**
    * Resolves a bone name or index to its current world matrix.
    *
-   * @cjs
    * @adapted
    */
   GetBoneMatrix(bone)
@@ -1901,6 +1958,7 @@ export class Tr2GrannyAnimation extends IRoot
    * Returns the current world transforms for every animation bone.
    *
    * @implemented
+   * @carbon
    */
 
   GetAnimationTransforms()
@@ -1912,6 +1970,7 @@ export class Tr2GrannyAnimation extends IRoot
    * Returns the ordered names of the current animation bones.
    *
    * @implemented
+   * @carbon
    */
 
   GetAnimationBoneList()
@@ -1923,6 +1982,7 @@ export class Tr2GrannyAnimation extends IRoot
    * Returns a detached snapshot of morph values sampled during the last update.
    *
    * @implemented
+   * @carbon
    */
 
   GetMorphAnimations()
@@ -1933,7 +1993,6 @@ export class Tr2GrannyAnimation extends IRoot
   /**
    * Exposes retained aim state to an engine-side IK adapter.
    *
-   * @cjs
    * @adapted
    */
   GetAimBoneState()
@@ -2007,7 +2066,11 @@ export class Tr2GrannyAnimation extends IRoot
     }
   }
 
-  /** Applies configured bone offsets to the sampled local pose. */
+  /**
+   * Applies configured bone offsets to the sampled local pose.
+   *
+   * @carbon
+   */
 
   _ApplyBoneOffsets()
   {
@@ -2105,6 +2168,7 @@ export class Tr2GrannyAnimation extends IRoot
    *   FindGrannyAnimationByName; _findAnimation serves both through CjsGrannyCurves.
    * @param {string} name The animation name.
    * @returns {number} Its duration in seconds, or 0.
+   * @carbon
    */
 
   FindAnimationDurationByName(name)
@@ -2174,7 +2238,6 @@ export class Tr2GrannyAnimation extends IRoot
    * Custom: decoded payloads represent native Granny file-info pointers; resource
    * identity selects the required GetPayload method without probing its presence.
    *
-   * @cjs
    * @implemented
    * @param {TriGrannyRes} resource Native resource whose retained Granny graph is inspected.
    */

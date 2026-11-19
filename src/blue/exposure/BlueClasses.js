@@ -187,7 +187,8 @@ export class BlueClasses extends IBlueClasses
   /**
    * The class registered under a name, or null: the graph's class-library interface.
    *
-   * @cjs A thin wrapper over GetClassRegistration.
+   * A thin wrapper over GetClassRegistration.
+   *
    * @param {string} typeName Class name.
    * @returns {Function|null} The class.
    */
@@ -200,7 +201,8 @@ export class BlueClasses extends IBlueClasses
    * The class information of the class registered under a name. Blue throws
    * when it has no such class: a caller asking by name needs the class.
    *
-   * @cjs A thin wrapper over GetClassRegistration and the class's ClassInfo.
+   * A thin wrapper over GetClassRegistration and the class's ClassInfo.
+   *
    * @param {string} typeName Class name.
    * @returns {ClassInfo} The class information.
    * @throws {TypeError} When no class is registered under the name.
@@ -215,7 +217,8 @@ export class BlueClasses extends IBlueClasses
   /**
    * A new instance of a named class: the graph's class-library interface.
    *
-   * @cjs A thin wrapper over CreateInstanceFromName.
+   * A thin wrapper over CreateInstanceFromName.
+   *
    * @param {string} typeName Class name.
    * @returns {object|null} New instance.
    */
@@ -716,6 +719,8 @@ export class BlueClasses extends IBlueClasses
    *
    * Carbon: Find (blueexposure/include/Find.h:67)
    *
+   * The trailing `allowedOrigins`: Carbon's table holds only its own rows.
+   *
    * @adapted as EnumerateChildren, collection items are reported for the
    *   owner's member. onAttribute receives the declaring class where Carbon passes
    *   its ClassInfo, and 0 for Carbon's member offset; onListItem and onDictItem
@@ -734,7 +739,6 @@ export class BlueClasses extends IBlueClasses
    *   without EXPOSURE_CHAINTO walks none of its JavaScript parent's rows; BLUE_IMPOSTER adds our exposed rows to
    *   Carbon's. Origins that include CJS (ClassInfo.typedOrigins) walk every typed member of the JavaScript class
    *   and its parents, exposed or not, for a caller of ours that needs them.
-   * @cjs the trailing `allowedOrigins`: Carbon's table holds only its own rows.
    * @returns {void}
    */
   static enumerateChildren__Filter(obj, onAttribute, onListItem, onDictItem, filter, allowedOrigins = ClassInfo.blueOrigins)
@@ -766,7 +770,8 @@ export class BlueClasses extends IBlueClasses
   /**
    * Reports the objects one member holds, as Find's walk does for one row (Find.h:76-91).
    *
-   * @cjs The body of enumerateChildren__Filter's loop, shared by its two member sets.
+   * The body of enumerateChildren__Filter's loop, shared by its two member sets.
+   *
    * @param {object} obj The object holding the member.
    * @param {object} member The member's declaration.
    * @param {function(object, Function, object, number): void} onAttribute Direct member child.
@@ -1062,7 +1067,6 @@ export class BlueClasses extends IBlueClasses
    *
    * @param {object[]} stack EnumerateRoutes' stack at an arrival.
    * @returns {Array<Array<*>>} Steps from the start object.
-   * @cjs
    * @implemented
    */
   static _routeOf(stack)
@@ -1086,7 +1090,6 @@ export class BlueClasses extends IBlueClasses
    * @param {*} value Owner.
    * @param {string|number} key Storage key or index.
    * @returns {*} The stored value, or undefined.
-   * @cjs
    * @implemented
    */
   static _readStorage(value, key)
@@ -1105,7 +1108,6 @@ export class BlueClasses extends IBlueClasses
    *
    * @param {*} type Declared type, item type or value type.
    * @returns {object|*} The descriptor.
-   * @cjs
    * @implemented
    */
   static _describeType(type)
@@ -1136,7 +1138,6 @@ export class BlueClasses extends IBlueClasses
    * @param {number|string|null} [index=null] Index or key in the enclosing collection.
    * @param {object|null} [collection=null] The enclosing collection.
    * @returns {void}
-   * @cjs
    * @implemented
    */
   static _enumerateValue(value, declaration, visit, kind = "attribute", index = null, collection = null)

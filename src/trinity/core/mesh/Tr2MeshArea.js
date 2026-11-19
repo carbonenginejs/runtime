@@ -32,6 +32,7 @@ import { meta, type } from "#schema";
 export class Tr2MeshArea extends IRoot
 {
   // m_ownerMeshes (std::vector<Tr2MeshBase*>)
+  /** @carbon */
   _ownerMeshes = [];
 
 
@@ -78,6 +79,7 @@ export class Tr2MeshArea extends IRoot
    * m_generateDepthArea - authored depth-area participation (SOF-stamped).
    *
    * @adapted Carbon declares m_generateDepthArea (trinity/trinity/Tr2MeshArea.h:95) but does not expose it; exposed here for the values interface.
+   * @carbon
    */
 
   @type.boolean
@@ -87,6 +89,7 @@ export class Tr2MeshArea extends IRoot
    * m_alphaCutout - decal-style surface whose ray-facing rule is two-sided.
    *
    * @adapted Carbon declares m_alphaCutout (trinity/trinity/Tr2MeshArea.h:99) but does not expose it; exposed here for the values interface.
+   * @carbon
    */
 
   @type.boolean
@@ -96,21 +99,31 @@ export class Tr2MeshArea extends IRoot
    * m_minLod (Tr2Lod) - minimal visible lod; TR2_LOD_UNSPECIFIED = -1.
    *
    * @adapted Carbon declares m_minLod (trinity/trinity/Tr2MeshArea.h:82) but does not expose it; exposed here for the values interface.
+   * @carbon
    */
 
   @type.int32
   minLod = -1;
 
-  /** m_jointCount - skinning joint count, fed by Tr2MeshBase.BindToRig. */
+  /**
+   * m_jointCount - skinning joint count, fed by Tr2MeshBase.BindToRig.
+   *
+   * @carbon
+   */
   _jointCount = 0;
 
-  /** m_jointMappingAnimRig - shared joint mapping owned by the parent mesh. */
+  /**
+   * m_jointMappingAnimRig - shared joint mapping owned by the parent mesh.
+   *
+   * @carbon
+   */
   _jointMappingAnimRig = null;
 
   /**
    * First geometry group of the area's range.
    *
    * @adapted
+   * @carbon
    */
 
   GetIndex()
@@ -123,6 +136,7 @@ export class Tr2MeshArea extends IRoot
    * batches rebuild.
    *
    * @adapted
+   * @carbon
    */
 
   SetIndex(value)
@@ -134,6 +148,7 @@ export class Tr2MeshArea extends IRoot
    * Number of geometry groups in the area's range.
    *
    * @adapted
+   * @carbon
    */
 
   GetCount()
@@ -146,6 +161,7 @@ export class Tr2MeshArea extends IRoot
    * rebuild.
    *
    * @adapted
+   * @carbon
    */
 
   SetCount(value)
@@ -157,6 +173,7 @@ export class Tr2MeshArea extends IRoot
    * Whether the area is drawn; a hidden area emits no batch.
    *
    * @adapted
+   * @carbon
    */
 
   GetDisplay()
@@ -168,6 +185,7 @@ export class Tr2MeshArea extends IRoot
    * Shows or hides the area.
    *
    * @adapted
+   * @carbon
    */
 
   SetDisplay(value)
@@ -179,6 +197,7 @@ export class Tr2MeshArea extends IRoot
    * Whether the area is drawn with reversed winding.
    *
    * @adapted
+   * @carbon
    */
 
   GetReversed()
@@ -190,6 +209,7 @@ export class Tr2MeshArea extends IRoot
    * Carbon's second name for GetReversed.
    *
    * @adapted
+   * @carbon
    */
 
   IsReversed()
@@ -201,6 +221,7 @@ export class Tr2MeshArea extends IRoot
    * Sets the reversed-winding flag; schedules the batches rebuild.
    *
    * @adapted
+   * @carbon
    */
 
   SetReversed(value)
@@ -212,6 +233,7 @@ export class Tr2MeshArea extends IRoot
    * Whether the area is lit with spherical-harmonic lighting.
    *
    * @adapted
+   * @carbon
    */
 
   GetUseSHLighting()
@@ -234,6 +256,7 @@ export class Tr2MeshArea extends IRoot
    * collection; null areas produce no batch.
    *
    * @adapted
+   * @carbon
    */
 
   GetMaterialInterface()
@@ -245,6 +268,7 @@ export class Tr2MeshArea extends IRoot
    * Binds the effect used as this area's material.
    *
    * @adapted
+   * @carbon
    */
 
   SetMaterial(value)
@@ -257,6 +281,7 @@ export class Tr2MeshArea extends IRoot
    * area of the mesh.
    *
    * @implemented
+   * @carbon
    */
 
   GetName()
@@ -268,6 +293,7 @@ export class Tr2MeshArea extends IRoot
    * Sets the area name, coercing null to an empty string.
    *
    * @adapted
+   * @carbon
    */
 
   SetName(value)
@@ -280,6 +306,7 @@ export class Tr2MeshArea extends IRoot
    * stamps this per batch type and it defaults to true.
    *
    * @adapted
+   * @carbon
    */
 
   IsCastingShadows()
@@ -291,6 +318,7 @@ export class Tr2MeshArea extends IRoot
    * Sets shadow participation; schedules the batches rebuild.
    *
    * @adapted
+   * @carbon
    */
 
   SetCastsShadows(value)
@@ -302,6 +330,7 @@ export class Tr2MeshArea extends IRoot
    * Whether ray intersection treats this area as an alpha-cutout surface.
    *
    * @implemented
+   * @carbon
    */
 
   IsAlphaCutout()
@@ -313,6 +342,7 @@ export class Tr2MeshArea extends IRoot
    * Sets alpha-cutout participation; SOF stamps decal areas through this.
    *
    * @implemented
+   * @carbon
    */
 
   SetAlphaCutout(value)
@@ -324,6 +354,7 @@ export class Tr2MeshArea extends IRoot
    * Whether the authored area participates in depth-area generation.
    *
    * @adapted
+   * @carbon
    */
 
   GetGenerateDepthArea()
@@ -335,6 +366,7 @@ export class Tr2MeshArea extends IRoot
    * Sets depth-area participation; schedules the batches rebuild.
    *
    * @adapted
+   * @carbon
    */
 
   SetGenerateDepthArea(value)
@@ -347,6 +379,7 @@ export class Tr2MeshArea extends IRoot
    * unrestricted.
    *
    * @implemented
+   * @carbon
    */
 
   GetMinLod()
@@ -358,6 +391,7 @@ export class Tr2MeshArea extends IRoot
    * Sets the minimum visible LOD, coerced to a signed integer.
    *
    * @implemented
+   * @carbon
    */
 
   SetMinLod(lod)
@@ -369,6 +403,7 @@ export class Tr2MeshArea extends IRoot
    * Skinning joint count, filled in when the parent mesh binds to a rig.
    *
    * @implemented
+   * @carbon
    */
 
   GetJointCount()
@@ -381,6 +416,7 @@ export class Tr2MeshArea extends IRoot
    * new owner.
    *
    * @implemented
+   * @carbon
    */
 
   SetJointCount(value)
@@ -393,6 +429,7 @@ export class Tr2MeshArea extends IRoot
    * area, so it must not be mutated here.
    *
    * @implemented
+   * @carbon
    */
 
   GetJointMappingAnimRig()
@@ -405,6 +442,7 @@ export class Tr2MeshArea extends IRoot
    * parent mesh; each mesh area shares the same array.
    *
    * @implemented
+   * @carbon
    */
 
   SetJointMappingAnimRig(value)
@@ -443,6 +481,7 @@ export class Tr2MeshArea extends IRoot
    * @adapted Carbon holds raw Tr2MeshBase* here, which do not keep the mesh alive; a
    *   JavaScript reference does. With no reader in the donor that retention is the only
    *   observable difference, and it is recorded rather than worked around.
+   * @carbon
    */
 
   AddOwnerMesh(mesh)
@@ -456,6 +495,7 @@ export class Tr2MeshArea extends IRoot
    * @adapted Carbon CCP_ASSERTs when the mesh is absent, which is a debug-build check; here
    *   it throws, since unregistering from an area a mesh never took is a caller defect either
    *   way.
+   * @carbon
    */
 
   RemoveOwnerMesh(mesh)

@@ -134,6 +134,7 @@ export class AudEmitter extends AudGameObjResource
    * (AudEmitter.cpp:23, 40) and red once code scales its attenuation.
    *
    * @implemented
+   * @carbon
    */
   _debugColor = GenerateDebugColor(0.4, 0.9);
 
@@ -141,6 +142,7 @@ export class AudEmitter extends AudGameObjResource
    * m_simulationColor (Color, AudEmitter.h:77): green, `0xff00ff00` (AudEmitter.cpp:24, 41).
    *
    * @implemented
+   * @carbon
    */
   _simulationColor = colorMath.fromARGB(colorMath.create(), 0xff00ff00);
 
@@ -172,6 +174,7 @@ export class AudEmitter extends AudGameObjResource
    * Carbon method HandleEvent (IBlueEventListener): event tracks post directly on this emitter.
    *
    * @implemented
+   * @carbon
    */
 
   HandleEvent(eventName)
@@ -197,6 +200,7 @@ export class AudEmitter extends AudGameObjResource
    *
    * @implemented
    * @renamed SetPosition
+   * @carbon
    */
   SetPlacement(front, top, position)
   {
@@ -207,6 +211,7 @@ export class AudEmitter extends AudGameObjResource
    * Carbon method UpdatePlacement: placement observers forward here.
    *
    * @implemented
+   * @carbon
    */
 
   UpdatePlacement(front, top, position)
@@ -221,6 +226,7 @@ export class AudEmitter extends AudGameObjResource
    * Carbon method SetAttenuationScalingFactor: optional normalization, then base store/push.
    *
    * @implemented
+   * @carbon
    */
 
   SetAttenuationScalingFactor(scalingFactor)
@@ -242,6 +248,7 @@ export class AudEmitter extends AudGameObjResource
    * Carbon method SetName (ITr2AudEmitter).
    *
    * @implemented
+   * @carbon
    */
 
   SetName(name)
@@ -253,6 +260,7 @@ export class AudEmitter extends AudGameObjResource
    * Carbon method GetName (ITr2AudEmitter).
    *
    * @implemented
+   * @carbon
    */
 
   GetName()
@@ -264,6 +272,7 @@ export class AudEmitter extends AudGameObjResource
    * Carbon method SetPrefix (ITr2AudEmitter).
    *
    * @implemented
+   * @carbon
    */
 
   SetPrefix(prefix)
@@ -275,6 +284,7 @@ export class AudEmitter extends AudGameObjResource
    * Carbon method SetVisibility (ITr2AudEmitter).
    *
    * @implemented
+   * @carbon
    */
 
   SetVisibility(isVisible)
@@ -288,6 +298,7 @@ export class AudEmitter extends AudGameObjResource
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
   GetDebugOptions(options)
   {
@@ -302,6 +313,7 @@ export class AudEmitter extends AudGameObjResource
    *
    * @adapted `g_audioManager` is the `AudGameObjResource.manager` seam.
    * @param {ITr2DebugRenderer2} renderer The renderer to draw with.
+   * @carbon
    */
   RenderDebugInfo(renderer)
   {
@@ -331,6 +343,7 @@ export class AudEmitter extends AudGameObjResource
    *   (`GetMaxAttenuationRadius` is its square times the scaling factor) stands in:
    *   `sqrt( radiusSq ) * scalingFactor`.
    * @param {ITr2DebugRenderer2} renderer The renderer to draw with.
+   * @carbon
    */
   _RenderDebugBoundingSphere(renderer)
   {
@@ -369,6 +382,7 @@ export class AudEmitter extends AudGameObjResource
    *
    * @adapted the effective front is `GetFront()`, which is Carbon's `m_effectiveOrientation.front`.
    * @param {ITr2DebugRenderer2} renderer The renderer to draw with.
+   * @carbon
    */
   _RenderDebugDirection(renderer)
   {
@@ -415,6 +429,7 @@ export class AudEmitter extends AudGameObjResource
    *
    * @adapted
    * @param {ITr2DebugRenderer2} renderer The renderer to draw with.
+   * @carbon
    */
   _RenderDebugName(renderer)
   {

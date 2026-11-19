@@ -46,7 +46,11 @@ const nullSampler = {
  */
 export class Tr2SamplerStateAL
 {
-  /** m_sampler: the shared implementation; `nullSampler` until created. */
+  /**
+   * m_sampler: the shared implementation; `nullSampler` until created.
+   *
+   * @carbon
+   */
   _sampler = nullSampler;
 
   /**
@@ -75,6 +79,7 @@ export class Tr2SamplerStateAL
    * @param {object} description A `Tr2SamplerDescription`.
    * @param {object} renderContext The context whose factory answers.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   Create(description, renderContext)
   {
@@ -90,6 +95,7 @@ export class Tr2SamplerStateAL
    *
    * @implemented
    * @returns {number} The index, or Carbon's "no index".
+   * @carbon
    */
   GetIndexInHeap()
   {
@@ -101,6 +107,7 @@ export class Tr2SamplerStateAL
    *
    * @implemented
    * @returns {boolean} True once created.
+   * @carbon
    */
   IsValid()
   {
@@ -112,6 +119,7 @@ export class Tr2SamplerStateAL
    *
    * @implemented
    * @returns {number} A `Tr2ALMemoryType` value.
+   * @carbon
    */
   GetMemoryClass()
   {
@@ -125,6 +133,7 @@ export class Tr2SamplerStateAL
    * @renamed operator==
    * @param {Tr2SamplerStateAL} other The value to compare.
    * @returns {boolean} Whether both share one implementation.
+   * @carbon
    */
   Equals(other)
   {
@@ -137,6 +146,7 @@ export class Tr2SamplerStateAL
    *
    * @implemented
    * @returns {object} The implementation.
+   * @carbon
    */
   TrinityALImpl_GetObject()
   {
@@ -150,6 +160,7 @@ export class Tr2SamplerStateAL
    * @implemented
    * @param {string} name The name.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   SetName(name)
   {

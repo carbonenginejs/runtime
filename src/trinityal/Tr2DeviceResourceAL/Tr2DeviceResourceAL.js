@@ -18,6 +18,7 @@ export class Tr2DeviceResourceAL extends Tr2BaseDeviceResourceAL
   /**
    * @implemented
    * @returns {boolean} Whether the concrete resource is valid.
+   * @carbon
    */
   IsResourceValid()
   {
@@ -27,6 +28,7 @@ export class Tr2DeviceResourceAL extends Tr2BaseDeviceResourceAL
   /**
    * @implemented
    * @returns {number} The concrete resource's Tr2ALMemoryType.
+   * @carbon
    */
   GetResourceMemoryClass()
   {

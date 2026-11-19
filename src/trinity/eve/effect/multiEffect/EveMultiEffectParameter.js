@@ -40,6 +40,7 @@ export class EveMultiEffectParameter extends IRoot
   @type.object.ref.weak("IRoot")
   object = null;
 
+  /** @carbon */
   _owner = null;
 
   /**
@@ -59,6 +60,7 @@ export class EveMultiEffectParameter extends IRoot
    * Binds an object to this slot, or clears it when given nothing.
    *
    * @implemented
+   * @carbon
    */
 
   SetParameterObject(object)
@@ -72,6 +74,7 @@ export class EveMultiEffectParameter extends IRoot
    * (Carbon's BlueCastPtr to the concrete class).
    *
    * @implemented
+   * @carbon
    */
 
   IsValid()
@@ -95,6 +98,7 @@ export class EveMultiEffectParameter extends IRoot
    * detaches the slot.
    *
    * @implemented
+   * @carbon
    */
 
   SetOwner(owner)
@@ -106,6 +110,7 @@ export class EveMultiEffectParameter extends IRoot
    * The object bound to this slot, or null.
    *
    * @implemented
+   * @carbon
    */
 
   GetParameterObject()
@@ -117,6 +122,7 @@ export class EveMultiEffectParameter extends IRoot
    * The name bindings and controllers use to reach this slot.
    *
    * @implemented
+   * @carbon
    */
 
   GetName()
@@ -129,6 +135,7 @@ export class EveMultiEffectParameter extends IRoot
    * the slot's only notifying field.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -137,6 +144,7 @@ export class EveMultiEffectParameter extends IRoot
     return true;
   }
 
+  /** @carbon */
   static ParameterType = ParameterType;
 
 }

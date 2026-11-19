@@ -20,6 +20,7 @@ export class ITr2WorldTransformUpdater extends IRoot
    * Updates the transform for a time.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   UpdateTransform(_time, _transform)

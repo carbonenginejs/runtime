@@ -47,6 +47,7 @@ export class Tr2SkinnedModel extends Tr2Model
    * Carbon GetBatches (h:36, cpp:107-137), preserving authored mesh traversal.
    *
    * @adapted no arena copy of the matrix is needed; the native helper never reads it.
+   * @carbon
    */
   GetBatches(batches, batchType, m, data)
   {
@@ -69,6 +70,7 @@ export class Tr2SkinnedModel extends Tr2Model
    *   Each area's data also copies the skinned data's user data, as Carbon's
    *   objectId picking revision did (92483097^, Tr2SkinnedModel.cpp:75), which our
    *   objectId picking reads (Tr2RenderContext.eveSpacePickingFramework).
+   * @carbon
    */
   _GetBatchesForArea(areas, mesh, batches, _pm, skinnedData)
   {
@@ -114,16 +116,28 @@ export class Tr2SkinnedModel extends Tr2Model
   /** m_pBoneList: the bone list the meshes were last bound to. */
   _boneList = null;
 
-  /** m_numBones */
+  /**
+   * m_numBones
+   *
+   * @carbon
+   */
   _numBones = 0;
 
-  /** m_areAllMeshesBound */
+  /**
+   * m_areAllMeshesBound
+   *
+   * @carbon
+   */
   _areAllMeshesBound = false;
 
-  /** m_skeletonIx: the index of skeletonName in the geometry resource, or NO_SKELETON. */
+  /**
+   * m_skeletonIx: the index of skeletonName in the geometry resource, or NO_SKELETON.
+   *
+   * @carbon
+   */
   _skeletonIx = NO_SKELETON;
 
-  /** @cjs Prevents a destroyed model from reacquiring expired resources. */
+  /** Prevents a destroyed model from reacquiring expired resources. */
   _destroyed = false;
 
   /** m_geometryResPath (std::string) [READWRITE, NOTIFY, PERSIST] */
@@ -152,6 +166,7 @@ export class Tr2SkinnedModel extends Tr2Model
    * Carbon OnModified (Tr2SkinnedModel.cpp:226-238): a new geometry path or skeleton name re-initialises.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -174,6 +189,7 @@ export class Tr2SkinnedModel extends Tr2Model
    * @adapted An expiring manager link replaces Carbon's native resource notify
    *   target, and the held geometry is dropped before the empty-path test.
    * @returns {boolean} true
+   * @carbon
    */
 
   @meta.invalidates("_areAllMeshesBound")
@@ -201,6 +217,7 @@ export class Tr2SkinnedModel extends Tr2Model
    * Carbon declaration: Tr2SkinnedModel::OnListModified (trinity/trinity/Tr2SkinnedModel.h:60).
    *
    * @implemented
+   * @carbon
    */
   @meta.invalidates("_areAllMeshesBound")
   OnListModified(event)
@@ -216,6 +233,7 @@ export class Tr2SkinnedModel extends Tr2Model
    * Carbon ReleaseCachedData (Tr2SkinnedModel.cpp:240-243): forgets the selected skeleton.
    *
    * @implemented
+   * @carbon
    */
 
   ReleaseCachedData(_resource = null)
@@ -225,8 +243,9 @@ export class Tr2SkinnedModel extends Tr2Model
 
   /**
    * Lets go of an expired geometry: the selected skeleton, then the reference.
-   * @cjs Carbon never expires a resource, so it has no such callback. resMan calls
-   *   this when the link expires, and use reinitializes from geometryResPath.
+   *
+   * Carbon never expires a resource, so it has no such callback. resMan calls this when the link expires, and use reinitializes from geometryResPath.
+   *
    * @param {TriGeometryRes} resource The expired geometry.
    * @returns {void}
    */
@@ -258,6 +277,7 @@ export class Tr2SkinnedModel extends Tr2Model
    *
    * @implemented
    * @param {TriGeometryRes|null} [_resource] - the notifying resource; the model reads its own geometryRes
+   * @carbon
    */
 
   RebuildCachedData(_resource = null)
@@ -283,6 +303,7 @@ export class Tr2SkinnedModel extends Tr2Model
    *
    * @implemented
    * @returns {object|null} the selected payload skeleton, or null when none is selected
+   * @carbon
    */
 
   GetSkeleton()
@@ -306,6 +327,7 @@ export class Tr2SkinnedModel extends Tr2Model
    * @param {string[]|null} boneList - the animation rig's bone names; null clears the binding
    * @param {number} numBones
    * @param {boolean} forceRebind
+   * @carbon
    */
 
   BindToRig(boneList, numBones, forceRebind)
@@ -361,6 +383,7 @@ export class Tr2SkinnedModel extends Tr2Model
    *
    * @implemented
    * @renamed ResetBindings
+   * @carbon
    */
   ResetAnimationBindings()
   {
@@ -371,6 +394,7 @@ export class Tr2SkinnedModel extends Tr2Model
    * Carbon SetGeometryResPath (Tr2SkinnedModel.h:72-75): sets the path without re-initialising.
    *
    * @implemented
+   * @carbon
    */
 
   SetGeometryResPath(path)
@@ -382,6 +406,7 @@ export class Tr2SkinnedModel extends Tr2Model
    * Carbon GetGeometryResPath (Tr2SkinnedModel.h:76-79).
    *
    * @implemented
+   * @carbon
    */
 
   GetGeometryResPath()
@@ -393,6 +418,7 @@ export class Tr2SkinnedModel extends Tr2Model
    * Carbon SetSkeletonName (Tr2SkinnedModel.h:80-83): sets the name without re-initialising.
    *
    * @implemented
+   * @carbon
    */
 
   SetSkeletonName(name)
@@ -409,6 +435,7 @@ export class Tr2SkinnedModel extends Tr2Model
    * @param {vec3} minBounds - receives the minimum
    * @param {vec3} maxBounds - receives the maximum
    * @returns {boolean} false when the model has no meshes
+   * @carbon
    */
 
   GetDynamicBoundingBox(boneTransforms, minBounds, maxBounds)

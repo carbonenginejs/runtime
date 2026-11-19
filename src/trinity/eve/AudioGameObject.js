@@ -45,6 +45,7 @@ import { Tr2ExternalParameter } from "../core/binding/Tr2ExternalParameter.js";
 })
 export class AudioGameObject extends IRoot
 {
+  /** @carbon */
   _worldTransform = mat4.create();
 
 
@@ -86,6 +87,8 @@ export class AudioGameObject extends IRoot
    * Creates the emitter from the registered AudEmitter class if there is not one
    * already, places it at the object's current world position, and reports
    * whether the emitter accepted initialization.
+   *
+   * @carbon
    */
 
   Initialize()
@@ -144,7 +147,11 @@ export class AudioGameObject extends IRoot
     return this.audioEmitter.SendEvent(String(eventName)) ?? 0;
   }
 
-  /** Applies a changed mute flag or name to the emitter after a model update. */
+  /**
+   * Applies a changed mute flag or name to the emitter after a model update.
+   *
+   * @carbon
+   */
 
   OnModified(value = null)
   {
@@ -162,6 +169,8 @@ export class AudioGameObject extends IRoot
   /**
    * Re-evaluates the transform curves for the frame and pushes the resulting
    * position and orientation to the emitter, unless the object is muted.
+   *
+   * @carbon
    */
 
   UpdateSyncronous(updateContext = null)
@@ -176,13 +185,19 @@ export class AudioGameObject extends IRoot
   /**
    * IEveSpaceObject2 asynchronous phase; the object does all of its work
    * synchronously.
+   *
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext = null)
   {
   }
 
-  /** IEveSpaceObject2 hook; an audio object has nothing to cull. */
+  /**
+   * IEveSpaceObject2 hook; an audio object has nothing to cull.
+   *
+   * @carbon
+   */
 
   UpdateVisibility(_updateContext, _parentTransform)
   {
@@ -192,6 +207,7 @@ export class AudioGameObject extends IRoot
    * IEveSpaceObject2 hook; an audio object contributes no renderables.
    *
    * @adapted
+   * @carbon
    */
 
   GetRenderables__Impostors(_renderables, _impostors)
@@ -201,6 +217,7 @@ export class AudioGameObject extends IRoot
   /**
    * Reports a unit sphere at the object's world position, so scene traversal has something to place it by.
    * @param {Array} out - caller-owned packed (x, y, z, radius), overwritten
+   * @carbon
    */
 
   GetBoundingSphere(out)
@@ -214,6 +231,7 @@ export class AudioGameObject extends IRoot
    * Copies the transform stamped by the last UpdateWorldTransform.
    * @param {Array} out - caller-owned mat4
    * @returns {Array} out
+   * @carbon
    */
 
   GetLocalToWorldTransform(out)
@@ -225,6 +243,7 @@ export class AudioGameObject extends IRoot
    * Copies the translation of the transform stamped by the last UpdateWorldTransform.
    * @param {Array} out - caller-owned vec3
    * @returns {Array} out
+   * @carbon
    */
 
   GetWorldPosition(out)
@@ -236,6 +255,7 @@ export class AudioGameObject extends IRoot
    * Copies the normalized rotation of the transform stamped by the last UpdateWorldTransform.
    * @param {Array} out - caller-owned quat
    * @returns {Array} out
+   * @carbon
    */
 
   GetWorldRotation(out)
@@ -246,6 +266,8 @@ export class AudioGameObject extends IRoot
   /**
    * Reports a fixed unit cube; the object has no geometry, but scene code
    * expects a box.
+   *
+   * @carbon
    */
 
   GetLocalBoundingBox(outMin, outMax)
@@ -258,6 +280,7 @@ export class AudioGameObject extends IRoot
   /**
    * Rebuilds the world transform from the authored translation and rotation after letting the transform curves overwrite them at the given time.
    * @returns {Array} the object's own matrix, valid only until the next call
+   * @carbon
    */
 
   UpdateWorldTransform(time)
@@ -282,6 +305,7 @@ export class AudioGameObject extends IRoot
    * @param {vec3} position - receives the world-space model centre
    * @param {number} t - the time to update to, in Blue ticks
    * @returns {vec3} position
+   * @carbon
    */
 
   UpdateModelCenterWorldPosition(position, t)
@@ -304,6 +328,7 @@ export class AudioGameObject extends IRoot
    * @implemented
    * @param {vec3} position - receives the world-space model centre
    * @returns {vec3} position
+   * @carbon
    */
 
   GetModelCenterWorldPosition(position)
@@ -322,6 +347,7 @@ export class AudioGameObject extends IRoot
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -346,6 +372,7 @@ export class AudioGameObject extends IRoot
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
 
   RenderDebugInfo(renderer)
@@ -374,6 +401,7 @@ export class AudioGameObject extends IRoot
    * Carbon's body is empty. Present so a child parented to one can call it.
    *
    * @adapted
+   * @carbon
    */
 
   GetPerObjectStructs(_vsData, _psData)

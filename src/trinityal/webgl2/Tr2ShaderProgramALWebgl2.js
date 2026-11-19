@@ -261,7 +261,6 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
    * program is also reset, so it is no longer valid, as one refused at Create
    * is not. Without the extension the link finished in Create.
    *
-   * @cjs
    * @returns {boolean} Whether the program is linked and laid out.
    */
   IsGood()
@@ -283,7 +282,6 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
    * attribute types, the fragment outputs and the bindings
    * (`Tr2ShaderProgramALDx11.cpp:51-73` for what dx11 does at Create).
    *
-   * @cjs
    * @returns {number} An `ALResult` value; a refusal is logged.
    */
   _FinishLink()
@@ -325,8 +323,6 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
   /**
    * Prints why this program was refused. The effect state manager caches a refused
    * program, so each logs once, and its draws are skipped with no GL error to show why.
-   *
-   * @cjs
    */
   _LogRefusal()
   {
@@ -340,7 +336,8 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
    * happens to offer more units. Each program logs this once: the effect state
    * manager remembers a refused program.
    *
-   * @cjs D3D11 has no such limit to enforce here.
+   * D3D11 has no such limit to enforce here.
+   *
    * @param {Map<number, Tr2ShaderALWebgl2>} stages The stages, by `ShaderType`.
    * @returns {boolean} Whether all of them fit.
    */
@@ -366,7 +363,6 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
   /**
    * The bone blocks this program reads.
    *
-   * @cjs
    * @returns {{name: string, bindingPoint: number, byteLength: number}[]} The blocks.
    */
   GetBoneBlocks()

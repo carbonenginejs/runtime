@@ -97,7 +97,8 @@ export class BlueList extends Array
    * Replaces all the contents as ReadList does: Remove(-1), a quiet fill, then LOADFINISHED.
    * Modelled on: DictReader::ReadList (blue/src/DictReader.cpp:428-477).
    *
-   * @cjs The graph's list write. Null items are skipped, as ReadList skips them.
+   * The graph's list write. Null items are skipped, as ReadList skips them.
+   *
    * @param {Array} items The new contents.
    * @returns {void}
    */
@@ -276,6 +277,7 @@ export class BlueList extends Array
    * @param {Function} compare Called as (context, a, b), returning whether a < b.
    * @param {*} context Caller-owned comparison context.
    * @returns {void}
+   * @carbon
    */
   Sort(compare, context)
   {
@@ -389,7 +391,8 @@ export class BlueList extends Array
   /**
    * Array's push: notifies with Append's key, without its type check.
    *
-   * @cjs JavaScript callers change a list through Array's names.
+   * JavaScript callers change a list through Array's names.
+   *
    * @param {...object} items Items to append.
    * @returns {number} The new length.
    */
@@ -406,7 +409,8 @@ export class BlueList extends Array
   /**
    * Array's pop, through Remove.
    *
-   * @cjs JavaScript callers change a list through Array's names.
+   * JavaScript callers change a list through Array's names.
+   *
    * @returns {object|undefined} The removed item, or undefined for an empty list.
    */
   pop()
@@ -420,7 +424,8 @@ export class BlueList extends Array
   /**
    * Array's shift, through Remove.
    *
-   * @cjs JavaScript callers change a list through Array's names.
+   * JavaScript callers change a list through Array's names.
+   *
    * @returns {object|undefined} The removed item, or undefined for an empty list.
    */
   shift()
@@ -434,7 +439,8 @@ export class BlueList extends Array
   /**
    * Array's unshift: notifies as Insert does, without its type check.
    *
-   * @cjs JavaScript callers change a list through Array's names.
+   * JavaScript callers change a list through Array's names.
+   *
    * @param {...object} items Items to insert at the front.
    * @returns {number} The new length.
    */
@@ -449,7 +455,8 @@ export class BlueList extends Array
    * check, one event per item. Written out because native splice on an Array subclass is
    * 27-50 times slower than on an Array, measured at 4 to 1024 items.
    *
-   * @cjs JavaScript callers change a list through Array's names.
+   * JavaScript callers change a list through Array's names.
+   *
    * @param {number} [start] First index; negative counts from the end.
    * @param {number} [deleteCount] Items to remove; omitted means to the end.
    * @param {...object} items Items to insert at start.
@@ -480,7 +487,8 @@ export class BlueList extends Array
    * Array's sort, reaching the order through Swap so an observer hears each step.
    * With no observer, or nothing out of place, it sends nothing.
    *
-   * @cjs JavaScript callers change a list through Array's names.
+   * JavaScript callers change a list through Array's names.
+   *
    * @param {Function} [compare] Array's numeric comparator.
    * @returns {BlueList} This list.
    */
@@ -499,7 +507,8 @@ export class BlueList extends Array
   /**
    * Array's reverse, through Swap.
    *
-   * @cjs JavaScript callers change a list through Array's names.
+   * JavaScript callers change a list through Array's names.
+   *
    * @returns {BlueList} This list.
    */
   reverse()
@@ -511,7 +520,8 @@ export class BlueList extends Array
   }
 
   /**
-   * @cjs An object list has no use for it, and it would fire no event.
+   * An object list has no use for it, and it would fire no event.
+   *
    * @throws {TypeError} Always.
    */
   fill()
@@ -520,7 +530,8 @@ export class BlueList extends Array
   }
 
   /**
-   * @cjs An object list has no use for it, and it would fire no event.
+   * An object list has no use for it, and it would fire no event.
+   *
    * @throws {TypeError} Always.
    */
   copyWithin()

@@ -328,7 +328,8 @@ export class CjsSchema
      * The JS facts about a field (its declaration, type, default and hydration) stay along
      * `extends`, the class's C++ bases.
      *
-     * @cjs Carbon generates one member table per class; ours are read from decorator metadata.
+     * Carbon generates one member table per class; ours are read from decorator metadata.
+     *
      * @param {Function} Constructor The class.
      * @returns {Array<{type: Function, members: object[], properties: object[]}>} The levels, the class first.
      */

@@ -37,6 +37,7 @@ import { vec3 } from "#math/vec3";
 export class TriStepRenderDebug extends TriRenderStep
 {
 
+  /** @carbon */
   @type.object.weak("TriLineSet")
   lineSet = new TriLineSet();
 
@@ -160,6 +161,7 @@ export class TriStepRenderDebug extends TriRenderStep
    * fonts (TriStepRenderDebug.cpp:57-64).
    *
    * @notImplemented
+   * @carbon
    */
 
   Execute(_realTime, _simTime, _renderContext)

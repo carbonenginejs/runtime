@@ -42,7 +42,11 @@ blue.enums.Create("trinity.Tr2Sprite2dPickingMask.Channel_Chooser", Channel, {
 export class Tr2Sprite2dPickingMask extends IRoot
 {
 
-  /** Native path backing storage; the exposed property delegates resource acquisition. @type {string} */
+  /**
+   * Native path backing storage; the exposed property delegates resource acquisition. @type {string}
+   *
+   * @carbon
+   */
   _maskPath = "";
 
   /**
@@ -102,6 +106,7 @@ export class Tr2Sprite2dPickingMask extends IRoot
    * Carbon GetMaskPath (Tr2Sprite2dPickingMask.cpp:18-21). @returns {string}
    *
    * @implemented
+   * @carbon
    */
 
   GetMaskPath()
@@ -117,6 +122,7 @@ export class Tr2Sprite2dPickingMask extends IRoot
    *   empty paths without acquisition.
    * @param {string} path Image resource path.
    * @returns {void}
+   * @carbon
    */
 
   SetMaskPath(path)
@@ -163,6 +169,7 @@ export class Tr2Sprite2dPickingMask extends IRoot
    * @param {number} width The sprite's width.
    * @param {number} height The sprite's height.
    * @returns {boolean} Whether the mask passes at the point.
+   * @carbon
    */
 
   SampleMask(point, topLeft, width, height)

@@ -17,8 +17,7 @@ import { Tr2DeviceResourceState } from "./deviceResourceState.js";
 export class Tr2DeviceResource
 {
   /**
-   * @cjs When set, the idle sweep skips this resource and it lives until explicit teardown. Only shared Trinity
-   * infrastructure sets it, never scene content; everything else expires when idle.
+   * When set, the idle sweep skips this resource and it lives until explicit teardown. Only shared Trinity infrastructure sets it, never scene content; everything else expires when idle.
    */
   _neverPurge = false;
 
@@ -37,7 +36,9 @@ export class Tr2DeviceResource
 
   /**
    * Ends this object, once: its C++ destruction, level by level.
-   * @cjs Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
+   *
+   * Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
+   *
    * @param {*} [options] Handed to an OnDestruct, where a class below this one has one.
    * @returns {boolean} True if it ran; false on a second call.
    */
@@ -117,7 +118,8 @@ export class Tr2DeviceResource
 
   /**
    * Renews use and answers readiness, without preparing device objects.
-   * @cjs Use-driven device residency; Carbon retains resources until destruction.
+   *
+   * Use-driven device residency; Carbon retains resources until destruction.
    */
   IsGood()
   {
@@ -128,7 +130,8 @@ export class Tr2DeviceResource
   /**
    * Stamps use and registers for device-tick preparation; destroyed resources stay dead.
    * Without a loaded device class (CPU-only deep imports) there is no registry to join and no sweep to stamp for.
-   * @cjs Use-driven device residency; Carbon retains resources until destruction.
+   *
+   * Use-driven device residency; Carbon retains resources until destruction.
    */
   KeepAlive()
   {
@@ -145,7 +148,6 @@ export class Tr2DeviceResource
    * classes take it on first use (`@be.inherit` copies methods, not fields), so
    * an undefined state reads as `NONE`.
    *
-   * @cjs
    * @type {number}
    */
   _state = Tr2DeviceResourceState.NONE;
@@ -153,7 +155,6 @@ export class Tr2DeviceResource
   /**
    * Accumulated active-frame time (Blue ticks) of the last use.
    *
-   * @cjs
    * @type {number}
    */
   _stamp = 0;
@@ -162,7 +163,6 @@ export class Tr2DeviceResource
    * Moves on whenever this resource's registration stops being
    * valid (destructed, or released by the sweep), so the old entry is dropped.
    *
-   * @cjs
    * @type {number}
    */
   _generation = 0;
@@ -171,7 +171,6 @@ export class Tr2DeviceResource
    * The generation of its entry in Carbon's registry, so it is registered once
    * per generation.
    *
-   * @cjs
    * @type {number}
    */
   _registeredGeneration = -1;
@@ -179,7 +178,6 @@ export class Tr2DeviceResource
   /**
    * Accumulated active-frame time (Blue ticks) before which a failed prepare is not tried again.
    *
-   * @cjs
    * @type {number}
    */
   _retryAt = 0;
@@ -205,7 +203,6 @@ export class Tr2DeviceResource
    *
    * Runtime-resource stores this value but does not inspect GPU APIs.
    *
-   * @cjs
    * @adapted
    * @param {string} key
    * @param {*} value
@@ -223,7 +220,6 @@ export class Tr2DeviceResource
   /**
    * Get an opaque engine-owned resource object.
    *
-   * @cjs
    * @adapted
    * @param {string} key
    * @returns {*}
@@ -238,7 +234,6 @@ export class Tr2DeviceResource
   /**
    * Returns true when an adapter resource exists for the given key.
    *
-   * @cjs
    * @adapted
    * @param {string} key
    * @returns {boolean}
@@ -253,7 +248,6 @@ export class Tr2DeviceResource
   /**
    * Remove an adapter resource and optionally call its destroy/dispose method.
    *
-   * @cjs
    * @adapted
    * @param {string} key
    * @param {object} options
@@ -287,7 +281,6 @@ export class Tr2DeviceResource
    * Destroy, Dispose, destroy, or dispose member and calls it when callable.
    * Passing destroy: false removes the slots without calling teardown.
    *
-   * @cjs
    * @adapted
    * @param {object} [options={}] Adapter teardown options.
    * @param {boolean} [options.destroy=true] Whether to call registered teardown.

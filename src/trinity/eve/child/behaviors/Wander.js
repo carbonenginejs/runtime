@@ -81,6 +81,7 @@ export class Wander extends IRoot
    * Carbon Wander::GetProcessPriority (cpp:23-26).
    *
    * @implemented
+   * @carbon
    */
 
   GetProcessPriority()
@@ -102,6 +103,7 @@ export class Wander extends IRoot
    * @param {Object} _system - owning EveChildBehaviorSystem
    * @param {Array} _dronesInSearchRadius - unused
    * @returns {Array} debug force pairs when group.collectForces is on
+   * @carbon
    */
 
   CalculateBehavior(agents, _scratchData, _deltaTime, group, _system, _dronesInSearchRadius)

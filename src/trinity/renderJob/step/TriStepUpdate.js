@@ -40,6 +40,7 @@ export class TriStepUpdate extends TriRenderStep
    * @param {number} simTime Raw Blue simulation ticks.
    * @param {Tr2RenderContext} _renderContext Context supplied by the step executor; unused, as in Carbon.
    * @returns {number} Native render-step success result.
+   * @carbon
    */
 
   Execute(realTime, simTime, _renderContext)

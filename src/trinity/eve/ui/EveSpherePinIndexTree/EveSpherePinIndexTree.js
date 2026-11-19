@@ -91,10 +91,15 @@ function AddFaceToTree(node, face, spherical)
 @meta.define("EveSpherePinIndexTree")
 export class EveSpherePinIndexTree
 {
+  /** @carbon */
   granny = null;
+  /** @carbon */
   tree = null;
+  /** @carbon */
   faces = null;
+  /** @carbon */
   initialized = 0;
+  /** @carbon */
   markedFaces = [];
 
   /** Retains the CPU geometry resource supplied by the pin's shared cache. */
@@ -109,6 +114,7 @@ export class EveSpherePinIndexTree
    * channels return failure rather than performing native invalid memory access.
    *
    * @adapted
+   * @carbon
    */
   Initialize()
   {
@@ -171,6 +177,7 @@ export class EveSpherePinIndexTree
    * Native readiness flag.
    *
    * @implemented
+   * @carbon
    */
   IsInitialized()
   {
@@ -181,6 +188,7 @@ export class EveSpherePinIndexTree
    * Marks each matching face once in left-before-right tree traversal order.
    *
    * @implemented
+   * @carbon
    */
   MarkFaces(node, minTheta, maxTheta, minPhi, maxPhi)
   {
@@ -210,6 +218,7 @@ export class EveSpherePinIndexTree
    * unclamped pole tests are preserved (cpp:594-670).
    *
    * @adapted
+   * @carbon
    */
   GetIndices(point, radius, output)
   {
@@ -274,9 +283,17 @@ export class EveSpherePinIndexTree
     return 1;
   }
 
-  /** Carbon EveSpherePinIndexTree::Face (public, declared EveSpherePinIndexTree.h:13, defined cpp:34-46). */
+  /**
+   * Carbon EveSpherePinIndexTree::Face (public, declared EveSpherePinIndexTree.h:13, defined cpp:34-46).
+   *
+   * @carbon
+   */
   static Face = EveSpherePinIndexTreeFace;
 
-  /** Carbon EveSpherePinIndexTree::TreeNode (public, declared EveSpherePinIndexTree.h:14, defined cpp:14-32). */
+  /**
+   * Carbon EveSpherePinIndexTree::TreeNode (public, declared EveSpherePinIndexTree.h:14, defined cpp:14-32).
+   *
+   * @carbon
+   */
   static TreeNode = EveSpherePinIndexTreeTreeNode;
 }

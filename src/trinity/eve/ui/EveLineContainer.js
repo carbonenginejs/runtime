@@ -49,6 +49,7 @@ export class EveLineContainer extends IRoot
    * Rebuilds the complete logical line set from the authored connectors.
    *
    * @implemented
+   * @carbon
    */
 
   Update(context)
@@ -71,6 +72,7 @@ export class EveLineContainer extends IRoot
    * Carbon's synchronous phase owns the connector rebuild.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext)
@@ -82,6 +84,7 @@ export class EveLineContainer extends IRoot
    * Carbon performs no asynchronous work for this container.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext)
@@ -92,6 +95,7 @@ export class EveLineContainer extends IRoot
    * Delegates transformed visibility only while this container is displayed.
    *
    * @implemented
+   * @carbon
    */
 
   @be.contextual(["camera"])
@@ -107,6 +111,7 @@ export class EveLineContainer extends IRoot
    * Collects the concrete line set only while this container is displayed.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables__Impostors(renderables, impostors)
@@ -121,6 +126,7 @@ export class EveLineContainer extends IRoot
    * Delegates the line set's local bound when one is authored.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(sphere, query = 0)
@@ -132,6 +138,7 @@ export class EveLineContainer extends IRoot
    * Delegates Carbon's model-center update hook.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateModelCenterWorldPosition(position, time)
@@ -146,6 +153,7 @@ export class EveLineContainer extends IRoot
    * Delegates Carbon's non-updating model-center query.
    *
    * @implemented
+   * @carbon
    */
 
   GetModelCenterWorldPosition(position)
@@ -160,6 +168,7 @@ export class EveLineContainer extends IRoot
    * Delegates a local AABB query when the line set can supply one.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocalBoundingBox(minBounds, maxBounds)
@@ -171,6 +180,7 @@ export class EveLineContainer extends IRoot
    * Delegates Carbon's local-to-world query without inventing a fallback.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocalToWorldTransform(transform)

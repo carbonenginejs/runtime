@@ -10,10 +10,18 @@ import { CjsSchema, type, meta } from "#schema";
 export class Tr2TexturePipelineParams
 {
 
-  /** maxWidth (uint32_t) */
+  /**
+   * maxWidth (uint32_t)
+   *
+   * @carbon
+   */
   maxWidth = 0;
 
-  /** maxHeight (uint32_t) */
+  /**
+   * maxHeight (uint32_t)
+   *
+   * @carbon
+   */
   maxHeight = 0;
 
 }

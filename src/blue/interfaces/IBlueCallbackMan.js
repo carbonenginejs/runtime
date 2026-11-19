@@ -15,13 +15,25 @@ import { exposure as be } from "#be";
 /** `IBlueCallbackMan` - a callback queue, per blue/include/IBlueCallbackMan.h. */
 export class IBlueCallbackMan extends IRoot
 {
-  /** `BCBF_NONE` - no flags (IBlueCallbackMan.h:16). */
+  /**
+   * `BCBF_NONE` - no flags (IBlueCallbackMan.h:16).
+   *
+   * @carbon
+   */
   static BCBF_NONE = 0;
 
-  /** `BCBF_URGENT` - queue ahead of every regular entry (IBlueCallbackMan.h:17). */
+  /**
+   * `BCBF_URGENT` - queue ahead of every regular entry (IBlueCallbackMan.h:17).
+   *
+   * @carbon
+   */
   static BCBF_URGENT = 1;
 
-  /** `BCBF_FENCE` - run only after every thread has drained what was queued before it (IBlueCallbackMan.h:18). */
+  /**
+   * `BCBF_FENCE` - run only after every thread has drained what was queued before it (IBlueCallbackMan.h:18).
+   *
+   * @carbon
+   */
   static BCBF_FENCE = 2;
 
   /**
@@ -34,6 +46,7 @@ export class IBlueCallbackMan extends IRoot
    * @param {number} _flags `BCBF_*` flags.
    * @param {{value: number}|null} _id Receives the entry's id, for `Cancel`.
    * @returns {boolean} Whether the entry was queued.
+   * @carbon
    */
   Add(_callback, _context, _flags, _id) {}
 
@@ -44,6 +57,7 @@ export class IBlueCallbackMan extends IRoot
    * @abstract
    * @param {number} _id Entry id from `Add`.
    * @returns {Promise<void>} Settles once the entry is no longer running.
+   * @carbon
    */
   Cancel(_id) {}
 
@@ -51,6 +65,7 @@ export class IBlueCallbackMan extends IRoot
    * `Run` - starts the manager's own threads, which process entries until stopped.
    *
    * @abstract
+   * @carbon
    */
   Run() {}
 
@@ -58,6 +73,7 @@ export class IBlueCallbackMan extends IRoot
    * `Pause` - stops the own threads taking new entries until resumed.
    *
    * @abstract
+   * @carbon
    */
   Pause() {}
 
@@ -65,6 +81,7 @@ export class IBlueCallbackMan extends IRoot
    * `Resume` - undoes one `Pause`.
    *
    * @abstract
+   * @carbon
    */
   Resume() {}
 
@@ -72,6 +89,7 @@ export class IBlueCallbackMan extends IRoot
    * `IsPaused` - whether a pause is in effect.
    *
    * @abstract
+   * @carbon
    */
   IsPaused() {}
 
@@ -79,6 +97,7 @@ export class IBlueCallbackMan extends IRoot
    * `Throttle` - called in the run loop; a subclass overrides it to pause when needed.
    *
    * @abstract
+   * @carbon
    */
   Throttle() {}
 
@@ -86,6 +105,7 @@ export class IBlueCallbackMan extends IRoot
    * `Unthrottle` - called regularly to resume a manager paused by `Throttle`.
    *
    * @abstract
+   * @carbon
    */
   Unthrottle() {}
 
@@ -93,6 +113,7 @@ export class IBlueCallbackMan extends IRoot
    * `Stop` - stops the own threads started by `Run`.
    *
    * @abstract
+   * @carbon
    */
   Stop() {}
 
@@ -101,6 +122,7 @@ export class IBlueCallbackMan extends IRoot
    *
    * @abstract
    * @returns {boolean} Whether an entry was processed.
+   * @carbon
    */
   Update() {}
 
@@ -108,6 +130,7 @@ export class IBlueCallbackMan extends IRoot
    * `IsEmpty` - whether no entry is queued or in progress.
    *
    * @abstract
+   * @carbon
    */
   IsEmpty() {}
 
@@ -115,6 +138,7 @@ export class IBlueCallbackMan extends IRoot
    * `GetNextId` - the id the next `Add` will hand out.
    *
    * @abstract
+   * @carbon
    */
   GetNextId() {}
 
@@ -122,6 +146,7 @@ export class IBlueCallbackMan extends IRoot
    * `GetSize` - entries queued or in progress.
    *
    * @abstract
+   * @carbon
    */
   GetSize() {}
 
@@ -129,6 +154,7 @@ export class IBlueCallbackMan extends IRoot
    * `GetTimeInQueueMax` - the longest any entry waited, in seconds, since the last reset.
    *
    * @abstract
+   * @carbon
    */
   GetTimeInQueueMax() {}
 
@@ -136,6 +162,7 @@ export class IBlueCallbackMan extends IRoot
    * `GetTimeInQueueAverage` - the average wait, in seconds, since the last reset.
    *
    * @abstract
+   * @carbon
    */
   GetTimeInQueueAverage() {}
 
@@ -143,6 +170,7 @@ export class IBlueCallbackMan extends IRoot
    * `ResetQueueStats` - resets the wait statistics.
    *
    * @abstract
+   * @carbon
    */
   ResetQueueStats() {}
 
@@ -151,6 +179,7 @@ export class IBlueCallbackMan extends IRoot
    *
    * @abstract
    * @param {number} _priority `CCP_THREAD_PRIORITY_*`, -2 to 2.
+   * @carbon
    */
   SetPriority(_priority) {}
 
@@ -159,6 +188,7 @@ export class IBlueCallbackMan extends IRoot
    *
    * @abstract
    * @param {number} _count Thread count.
+   * @carbon
    */
   SetThreadCount(_count) {}
 
@@ -167,6 +197,7 @@ export class IBlueCallbackMan extends IRoot
    *
    * @abstract
    * @param {string} _name Name.
+   * @carbon
    */
   SetName(_name) {}
 }

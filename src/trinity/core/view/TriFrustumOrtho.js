@@ -22,13 +22,25 @@ const CENTER_SCRATCH = vec3.create();
  */
 export class TriFrustumOrtho
 {
-  /** m_view - identity until DeriveFrustum. */
+  /**
+   * m_view - identity until DeriveFrustum.
+   *
+   * @carbon
+   */
   view = mat4.create();
 
-  /** m_boundsMin (view space) */
+  /**
+   * m_boundsMin (view space)
+   *
+   * @carbon
+   */
   boundsMin = vec3.create();
 
-  /** m_boundsMax (view space) */
+  /**
+   * m_boundsMax (view space)
+   *
+   * @carbon
+   */
   boundsMax = vec3.create();
 
   _eyePos = vec3.create();
@@ -58,6 +70,7 @@ export class TriFrustumOrtho
    * @param {Float32Array} view
    * @param {Float32Array} minBounds
    * @param {Float32Array} maxBounds
+   * @carbon
    */
   DeriveFrustum(view, minBounds, maxBounds)
   {
@@ -73,6 +86,7 @@ export class TriFrustumOrtho
    * @implemented
    * @param {Float32Array} sphere - packed (x, y, z, radius)
    * @returns {Boolean}
+   * @carbon
    */
   IsSphereVisibleAndInsideNearPlane(sphere)
   {
@@ -88,6 +102,7 @@ export class TriFrustumOrtho
    * @param {Float32Array} worldCenter
    * @param {Number} radius
    * @returns {Boolean}
+   * @carbon
    */
   IsSphereVisibleAndInsideNearPlane__CenterRadius(worldCenter, radius)
   {
@@ -125,6 +140,7 @@ export class TriFrustumOrtho
    * @param {Float32Array} sphereOrCenter - packed (x, y, z, radius) or center
    * @param {Number} [radius]
    * @returns {Boolean}
+   * @carbon
    */
   IsSphereVisibleIgnoreFarPlane(sphereOrCenter, radius = undefined)
   {
@@ -159,6 +175,7 @@ export class TriFrustumOrtho
    * @adapted
    * @param {Object|Float32Array} sphere - { center, radius } or packed vec4
    * @returns {Number} TriFrustumTestResult
+   * @carbon
    */
   SphereTestIgnoreFarPlane(sphere)
   {
@@ -201,6 +218,7 @@ export class TriFrustumOrtho
    * @param {Float32Array} sphere - packed (x, y, z, radius)
    * @param {Number} textureSize
    * @returns {Number}
+   * @carbon
    */
   GetPixelSize(sphere, textureSize)
   {
@@ -219,6 +237,7 @@ export class TriFrustumOrtho
    *
    * @implemented
    * @returns {Float32Array}
+   * @carbon
    */
   GetEyePos()
   {

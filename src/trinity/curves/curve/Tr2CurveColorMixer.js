@@ -116,6 +116,7 @@ export class Tr2CurveColorMixer extends ITriColorFunction
    * @implemented
    * @param {number} time Time in seconds.
    * @returns {void}
+   * @carbon
    */
 
   UpdateValue(time)
@@ -133,6 +134,7 @@ export class Tr2CurveColorMixer extends ITriColorFunction
    * @param {Float32Array} input Source colour.
    * @param {Float32Array} out Destination colour; may be `input`.
    * @returns {void}
+   * @carbon
    */
   _InvertLinearColor(input, out)
   {
@@ -149,6 +151,7 @@ export class Tr2CurveColorMixer extends ITriColorFunction
    * @implemented
    * @param {number} x sRGB channel value.
    * @returns {number} Linear channel value.
+   * @carbon
    */
   _InvertLinearValue(x)
   {
@@ -163,6 +166,7 @@ export class Tr2CurveColorMixer extends ITriColorFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
 
   Update(time, out)
@@ -179,6 +183,7 @@ export class Tr2CurveColorMixer extends ITriColorFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array} out Destination value.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   GetValueAt(time, out)
   {
@@ -206,6 +211,7 @@ export class Tr2CurveColorMixer extends ITriColorFunction
    *
    * @implemented
    * @returns {number} Duration in seconds.
+   * @carbon
    */
 
   Length()

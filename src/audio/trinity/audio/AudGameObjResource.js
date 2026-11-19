@@ -201,24 +201,34 @@ export class AudGameObjResource
   rotation = quat.create();
 
   // Runtime bookkeeping (C++ protected members) - rebuildable, never serialized.
+  /** @carbon */
   _culled = true;
 
+  /** @carbon */
   _muted = false;
 
+  /** @carbon */
   _gameObjRegistered = false;
 
+  /** @carbon */
   _hasReceivedPosition = false;
 
+  /** @carbon */
   _maxAttenuationRadiusSq = 0;
 
+  /** @carbon */
   _playingEvents = new Map();
 
+  /** @carbon */
   _eventsOnWake = new Set();
 
+  /** @carbon */
   _pendingStoppedPlayingIDs = new Set();
 
+  /** @carbon */
   _rtpcValues = new Map();
 
+  /** @carbon */
   _switchValues = new Map();
 
   _waitingOneShotTime = 0;
@@ -277,6 +287,7 @@ export class AudGameObjResource
    *
    * @implemented
    * @returns {boolean} True.
+   * @carbon
    */
 
   Initialize()
@@ -300,6 +311,7 @@ export class AudGameObjResource
    * @param {string} name Logical object name.
    * @param {string} prefix Event prefix.
    * @param {ArrayLike<number>} position World position.
+   * @carbon
    */
 
   Initialize__WithParameters(name, prefix, position)
@@ -314,6 +326,7 @@ export class AudGameObjResource
    * Carbon method PostEvent: returns a playing id, or 0 when queued/culled/failed.
    *
    * @implemented
+   * @carbon
    */
 
   PostEvent(eventName, bypassPrefix = false, additionalFlags = 0)
@@ -433,6 +446,7 @@ export class AudGameObjResource
    * Carbon method BreakSound: loops stop, one-shots play out.
    *
    * @implemented
+   * @carbon
    */
 
   BreakSound(playingID, fadeOutDuration = 1000)
@@ -492,6 +506,7 @@ export class AudGameObjResource
    * Carbon method ExecuteActionOnPlayingID: backend stop/break when the id is tracked.
    *
    * @implemented
+   * @carbon
    */
 
   ExecuteActionOnPlayingID(playingID, action, fadeOutDuration = 1000)
@@ -510,6 +525,7 @@ export class AudGameObjResource
    * Carbon method MarkPlayingIDStoppedByRequest: a stopped loop must not resume on wake.
    *
    * @implemented
+   * @carbon
    */
 
   MarkPlayingIDStoppedByRequest(playingID)
@@ -527,6 +543,7 @@ export class AudGameObjResource
    * Carbon method EventFinishedCallback: the only place playing entries are removed (backend end-of-event).
    *
    * @implemented
+   * @carbon
    */
 
   EventFinishedCallback(playingID)
@@ -757,6 +774,7 @@ export class AudGameObjResource
    * preserving the supplied front direction.
    *
    * @implemented
+   * @carbon
    */
 
   static Orthonormalize(outFront, outTop, front, top, normalizedTop, cross)
@@ -773,6 +791,7 @@ export class AudGameObjResource
    *
    * @adapted The RH->LH conversion and Wwise SetPosition happen in the backend seam; the
    *   headless graph stores the position.
+   * @carbon
    */
 
   SetPlacementFromParent(front, top, positionValue)
@@ -788,6 +807,7 @@ export class AudGameObjResource
    *
    * @adapted The RH->LH conversion and Wwise call remain in the backend seam; the runtime
    *   owns the effective orientation buffers.
+   * @carbon
    */
 
   ApplyEffectivePlacement(front, top, positionValue)
@@ -830,6 +850,7 @@ export class AudGameObjResource
    * Carbon method HasAuthoredRotation (cpp:415-418): the authored rotation is not identity.
    *
    * @implemented
+   * @carbon
    */
 
   HasAuthoredRotation()
@@ -845,6 +866,7 @@ export class AudGameObjResource
    *
    * @adapted Carbon returns a value struct; CarbonEngineJS returns a stable object backed by
    *   owned buffers to avoid placement-path allocations.
+   * @carbon
    */
 
   GetEffectiveOrientation()
@@ -866,6 +888,7 @@ export class AudGameObjResource
    * Carbon method RefreshPlacementFromRotation.
    *
    * @implemented
+   * @carbon
    */
 
   RefreshPlacementFromRotation()
@@ -897,6 +920,7 @@ export class AudGameObjResource
    * Carbon method SetEventName: replays the event when the name changes.
    *
    * @implemented
+   * @carbon
    */
 
   SetEventName(eventName)
@@ -913,6 +937,7 @@ export class AudGameObjResource
    * Carbon method GetEventName.
    *
    * @implemented
+   * @carbon
    */
 
   GetEventName()
@@ -925,6 +950,7 @@ export class AudGameObjResource
    *
    * @adapted Carbon relies on Wwise to execute the posted Stop action; the portable backend
    *   executes an installed authored program or falls back to the equivalent metadata stop.
+   * @carbon
    */
 
   ApplyEventStopRelationships(stoppingEventName)
@@ -974,6 +1000,7 @@ export class AudGameObjResource
    * Carbon method RegisterWwiseObject.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWwiseObject()
@@ -989,6 +1016,7 @@ export class AudGameObjResource
    * Carbon method UnregisterWwiseObject (cpp:134-146): any state but uninitialized.
    *
    * @implemented
+   * @carbon
    */
 
   UnregisterWwiseObject()
@@ -1004,6 +1032,7 @@ export class AudGameObjResource
    * Carbon method UpdateMaxAttenuationRadiusForEvent.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateMaxAttenuationRadiusForEvent(eventName)
@@ -1025,6 +1054,7 @@ export class AudGameObjResource
    * kept as shipped.
    *
    * @implemented
+   * @carbon
    */
 
   GetMaxAttenuationRadius()
@@ -1051,6 +1081,7 @@ export class AudGameObjResource
    * and resets to zero only when nothing plays or waits, as in Carbon.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateEventSoundPrioritizationAttributes()
@@ -1088,6 +1119,7 @@ export class AudGameObjResource
    * @adapted Carbon reads complete authored radii and manager property delegates.
    *   CarbonEngineJS reads the manager's SoundPrioritization directly and treats a nonpositive
    *   radius as unknown/unbounded so optional metadata cannot make an event inaudible.
+   * @carbon
    */
 
   CalculateCullingWeight(now = NowMs())
@@ -1132,6 +1164,7 @@ export class AudGameObjResource
    * Carbon method GetCullingWeight.
    *
    * @implemented
+   * @carbon
    */
 
   GetCullingWeight()
@@ -1143,6 +1176,7 @@ export class AudGameObjResource
    * Carbon method GetID.
    *
    * @implemented
+   * @carbon
    */
 
   GetID()
@@ -1154,6 +1188,7 @@ export class AudGameObjResource
    * Carbon method GetPosition.
    *
    * @implemented
+   * @carbon
    */
 
   GetPosition()
@@ -1165,6 +1200,7 @@ export class AudGameObjResource
    * Carbon method GetFront.
    *
    * @implemented
+   * @carbon
    */
 
   GetFront()
@@ -1176,6 +1212,7 @@ export class AudGameObjResource
    * Carbon method GetTop.
    *
    * @implemented
+   * @carbon
    */
 
   GetTop()
@@ -1187,6 +1224,7 @@ export class AudGameObjResource
    * Carbon method SetDistanceSqFromListener.
    *
    * @implemented
+   * @carbon
    */
 
   SetDistanceSqFromListener(distanceSq)
@@ -1253,6 +1291,7 @@ export class AudGameObjResource
    * Values settle hook: refresh notified event-name and rotation consequences.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -1274,6 +1313,7 @@ export class AudGameObjResource
    *
    * @adapted Carbon friendship assigning AudParameter::m_ID uses the class-owned
    *   SetGameObjectID seam.
+   * @carbon
    */
 
   OnListModified(event, _key, _key2, value, list = this.parameters)
@@ -1292,6 +1332,7 @@ export class AudGameObjResource
    * equivalents) can use it without an instance.
    *
    * @implemented
+   * @carbon
    */
 
   PrepareEvent(event, bypassPrefix = false)

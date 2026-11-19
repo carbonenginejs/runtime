@@ -10,10 +10,18 @@ import { CjsSchema, type, meta } from "#schema";
 export class MeshDecalLodData
 {
 
-  /** m_startIndex (uint32_t) */
+  /**
+   * m_startIndex (uint32_t)
+   *
+   * @carbon
+   */
   startIndex = 0;
 
-  /** m_primitiveCount (uint32_t) */
+  /**
+   * m_primitiveCount (uint32_t)
+   *
+   * @carbon
+   */
   primitiveCount = 0;
 
 }

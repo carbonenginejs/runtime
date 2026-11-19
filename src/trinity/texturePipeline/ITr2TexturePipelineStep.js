@@ -12,6 +12,7 @@ export class ITr2TexturePipelineStep extends IRoot
    * @adapted a C++ output reference becomes the return value
    * @param {Set<string>} [resources] Caller-owned; allocated when omitted.
    * @returns {Set<string>} The set.
+   * @carbon
    */
   GetResourceDependencies(resources = new Set())
   {
@@ -26,6 +27,7 @@ export class ITr2TexturePipelineStep extends IRoot
    * @param {Map<string, object>} inputs Input bitmaps.
    * @param {object} params The pipeline's parameters.
    * @returns {boolean} Whether the step succeeded.
+   * @carbon
    */
   Execute(bitmap, inputs, params)
   {

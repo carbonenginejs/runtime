@@ -156,7 +156,6 @@ export class TriGeometryRes extends BlueAsyncRes
    * mesh. The declaration is always the mesh's: a LOD varies which triangles it
    * draws, not what a vertex is.
    *
-   * @cjs
    * @adapted our worker payload is deinterleaved; repack it and align the stride
    *   for WebGPU before the existing allocation path consumes it.
    *   Packs one LOD of a decoded mesh into interleaved vertex bytes and an index
@@ -186,7 +185,8 @@ export class TriGeometryRes extends BlueAsyncRes
   /**
    * Pads a vertex buffer's stride to WebGPU's four-byte alignment (AlignStride).
    *
-   * @cjs shared by the CMF and Granny allocation paths.
+   * Shared by the CMF and Granny allocation paths.
+   *
    * @param {{bytes: Uint8Array, stride: number, count: number}} packed Vertex bytes.
    * @returns {{bytes: Uint8Array, stride: number, count: number}} The input when already aligned.
    */
@@ -198,7 +198,6 @@ export class TriGeometryRes extends BlueAsyncRes
   /**
    * Carbon: TriGeometryRes::CreateLodFromCMFMesh (trinity/trinity/Resources/TriGeometryRes.cpp:2055-2076).
    *
-   * @cjs
    * @adapted our deinterleaved payload needs packing before native-style buffer allocation.
    *   Packs one LOD's index buffer alone, from the same LOD-then-mesh sources
    *   packLodGeometry uses; the wireframe edge build reads it without repacking
@@ -229,7 +228,11 @@ export class TriGeometryRes extends BlueAsyncRes
 
   _raycastPreparationFailed = false;
 
-  /** m_useCMF - which reader loaded this resource; Carbon starts true (cpp:210). */
+  /**
+   * m_useCMF - which reader loaded this resource; Carbon starts true (cpp:210).
+   *
+   * @carbon
+   */
   _useCMF = true;
 
   /** m_pGrannyFile - the gr2 read ReadGrannyFile kept, or null. */
@@ -239,14 +242,24 @@ export class TriGeometryRes extends BlueAsyncRes
   /**
    * m_memoryUse: what `GetMemoryUsage` reports. Each LOD adds its buffers when
    * its allocations are made (CreateLodAllocations).
+   *
+   * @carbon
    */
   _memoryUse = 0;
 
 
-  /** m_meshes: the mesh records SetupMeshes builds, one per mesh (TriGeometryRes.h). */
+  /**
+   * m_meshes: the mesh records SetupMeshes builds, one per mesh (TriGeometryRes.h).
+   *
+   * @carbon
+   */
   _meshes = [];
 
-  /** m_skeletons: the skeleton records SetupSkeletons builds (TriGeometryRes.h). */
+  /**
+   * m_skeletons: the skeleton records SetupSkeletons builds (TriGeometryRes.h).
+   *
+   * @carbon
+   */
   _skeletons = [];
 
   /**
@@ -258,6 +271,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * @param {object} payload Decoded CMF data.
    * @returns {boolean} Whether the mesh records were installed.
    * @throws {Error} For a Granny file info.
+   * @carbon
    */
   SetupMeshes(payload)
   {
@@ -287,6 +301,7 @@ export class TriGeometryRes extends BlueAsyncRes
    *   LOD (cpp:889) is not applied; TriDevice's is always 0 here.
    * @param {object} payload Decoded CMF data.
    * @returns {boolean} Whether the mesh records were installed.
+   * @carbon
    */
   SetupMeshes__CmfData(payload)
   {
@@ -313,7 +328,8 @@ export class TriGeometryRes extends BlueAsyncRes
    * One mesh record from one CMF mesh: the loop body of Carbon SetupMeshes(
    * const cmf::Data& ) (TriGeometryRes.cpp:867-946).
    *
-   * @cjs Split out of SetupMeshes__CmfData so the loop reads as Carbon's.
+   * Split out of SetupMeshes__CmfData so the loop reads as Carbon's.
+   *
    * @param {object} cmfMesh Decoded CMF mesh.
    * @returns {TriGeometryResMeshData} The mesh record.
    */
@@ -400,7 +416,8 @@ export class TriGeometryRes extends BlueAsyncRes
    * (TriGeometryRes.cpp:907) where the payload keeps the buffer view, otherwise
    * the decoded position channel's count.
    *
-   * @cjs our payload may hold decoded channels instead of a buffer view.
+   * Our payload may hold decoded channels instead of a buffer view.
+   *
    * @param {object} cmfMesh Decoded CMF mesh.
    * @param {object} cmfLod Decoded LOD, or the mesh when it is its own LOD.
    * @returns {number} Vertex count; 0 when the payload holds no vertices.
@@ -425,6 +442,7 @@ export class TriGeometryRes extends BlueAsyncRes
    *   applied; TriDevice's is always 0 here.
    * @param {object} gi The granny_file_info.
    * @returns {boolean} False when a mesh has no primary vertex data or topology.
+   * @carbon
    */
   SetupMeshes__GrannyFileInfo(gi)
   {
@@ -610,7 +628,8 @@ export class TriGeometryRes extends BlueAsyncRes
   /**
    * Carbon BoundingBoxUpdate with a box: grows min/max to include another box.
    *
-   * @cjs Carbon's math helper, kept beside its callers.
+   * Carbon's math helper, kept beside its callers.
+   *
    * @param {vec3} min Box minimum, updated.
    * @param {vec3} max Box maximum, updated.
    * @param {ArrayLike<number>} otherMin Other minimum.
@@ -629,7 +648,8 @@ export class TriGeometryRes extends BlueAsyncRes
    * A Granny mesh's index array as Carbon reads it: Indices16 as unsigned 16-bit when present,
    * otherwise the 32-bit Indices.
    *
-   * @cjs the reader reflects Indices16 as Int16 members; Carbon reads the storage as granny_uint16.
+   * The reader reflects Indices16 as Int16 members; Carbon reads the storage as granny_uint16.
+   *
    * @param {object} grannyMesh Granny mesh.
    * @returns {Uint16Array|Int32Array} The index array.
    */
@@ -648,6 +668,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * @param {object} grannyMesh Granny mesh.
    * @param {string} componentName Granny member name.
    * @returns {number} Offset, or -1.
+   * @carbon
    */
   GetVertexComponentOffset(grannyMesh, componentName)
   {
@@ -668,6 +689,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * @param {TriGeometryResAreaData} area Area, updated.
    * @param {object} grannyMesh Granny mesh.
    * @param {number} bytesPerVertex Vertex stride.
+   * @carbon
    */
   DetermineAreaBoundsAndVertCount(area, grannyMesh, bytesPerVertex)
   {
@@ -693,6 +715,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * @param {object} gi The granny_file_info.
    * @param {number} bytesPerVertex Vertex stride.
    * @returns {boolean} Whether the area is skinned.
+   * @carbon
    */
   IsAreaSkinned(area, grannyMesh, gi, bytesPerVertex)
   {
@@ -740,6 +763,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * @param {object} myMesh Granny mesh.
    * @param {object} _gi The granny_file_info (unused, as in Carbon).
    * @returns {boolean} Whether the area is morphed.
+   * @carbon
    */
   IsAreaMorphed(area, myMesh, _gi)
   {
@@ -780,7 +804,8 @@ export class TriGeometryRes extends BlueAsyncRes
    * Carbon InitMorphToBaseData (TriGeometryRes.cpp:146-155): a definition's stride and its POSITION 0
    * item's offset and type.
    *
-   * @cjs Carbon's file-local helper, kept on its caller.
+   * Carbon's file-local helper, kept on its caller.
+   *
    * @param {Tr2VertexDefinition} decl Vertex definition.
    * @returns {{bytesPerVertex: number, positionByteOffset: number, declType: string}} The data.
    */
@@ -797,6 +822,7 @@ export class TriGeometryRes extends BlueAsyncRes
    *
    * @implemented
    * @param {object} gi The granny_file_info.
+   * @carbon
    */
   SetupSkeletons__GrannyFileInfo(gi)
   {
@@ -902,6 +928,7 @@ export class TriGeometryRes extends BlueAsyncRes
    *   still projected to CMF data, because TriGrannyRes keeps no file info.
    * @param {object|ArrayBufferView} bytes The file info read, a shared projection, or the file's bytes.
    * @returns {boolean} Whether meshes and skeletons were installed.
+   * @carbon
    */
   ReadGrannyFile(bytes)
   {
@@ -942,6 +969,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * @adapted
    * @param {object|ArrayBufferView} bytes Decoded CMF data or its bytes.
    * @returns {boolean} Whether meshes and skeletons were installed.
+   * @carbon
    */
   ReadCMFFile(bytes)
   {
@@ -958,6 +986,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * @adapted Carbon `GetGrannyInfo` (cpp:242-252) answers the file info of m_pGrannyFile;
    *   here that is the gr2 reader's output, kept whole.
    * @returns {object|null} The gr2 read.
+   * @carbon
    */
   GetGrannyInfo()
   {
@@ -968,9 +997,8 @@ export class TriGeometryRes extends BlueAsyncRes
    * The shared GR2 projection of the granny file's animations, models and skeletons, with the
    * meshes' bone bindings and none of their vertex data; built once per file.
    *
-   * @cjs our animation sampler and the turret's dynamic bounds read the shared projection's
-   *   shape, not granny_file_info; Carbon reads the file info itself. Vertex data is left out, since
-   *   no such reader needs it and the file keeps it as bytes.
+   * Our animation sampler and the turret's dynamic bounds read the shared projection's shape, not granny_file_info; Carbon reads the file info itself. Vertex data is left out, since no such reader needs it and the file keeps it as bytes.
+   *
    * @returns {object|null} The projection, or null without a granny file.
    */
   GetGrannySharedInfo()
@@ -996,8 +1024,8 @@ export class TriGeometryRes extends BlueAsyncRes
    * One LOD's vertex positions as a flat xyz list, from whichever reader ran: the Granny mesh's
    * vertex bytes (read through GetMeshVertexPosition) or the CMF source's position channel.
    *
-   * @cjs the CPU readers of positions (bounds, spheres, decal selection, ray queries) read
-   *   Carbon's data through this rather than one shape each.
+   * The CPU readers of positions (bounds, spheres, decal selection, ray queries) read Carbon's data through this rather than one shape each.
+   *
    * @param {number} meshIndex Mesh index.
    * @param {TriGeometryResLodData} lod LOD record of that mesh.
    * @returns {ArrayLike<number>|null} Positions, or null when the data is not resident.
@@ -1033,7 +1061,8 @@ export class TriGeometryRes extends BlueAsyncRes
   /**
    * One LOD's triangle indices, from whichever reader ran.
    *
-   * @cjs as GetLodPositions.
+   * As GetLodPositions.
+   *
    * @param {number} meshIndex Mesh index.
    * @param {TriGeometryResLodData} lod LOD record of that mesh.
    * @returns {ArrayLike<number>|null} Indices, or null when the data is not resident.
@@ -1057,7 +1086,8 @@ export class TriGeometryRes extends BlueAsyncRes
    * them (position, normal, tangent, binormal, texcoord0/1, blendIndice, blendWeight), with one
    * index group per area of the record's first LOD.
    *
-   * @cjs Carbon's readers take the vertex bytes; these readers of ours take channels.
+   * Carbon's readers take the vertex bytes; these readers of ours take channels.
+   *
    * @param {number} meshIndex Mesh index.
    * @returns {{vertex: Object<string, Float32Array>, indices: Array<{faces: ArrayLike<number>}>}|null} The mesh, or null.
    */
@@ -1112,7 +1142,6 @@ export class TriGeometryRes extends BlueAsyncRes
   /**
    * Drops the kept granny file; the resource reads as CMF again, Carbon's default.
    *
-   * @cjs
    * @implemented
    */
   _ForgetGrannyFile()
@@ -1139,6 +1168,7 @@ export class TriGeometryRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {number}
+   * @carbon
    */
   GetAnimationCount()
   {
@@ -1150,6 +1180,7 @@ export class TriGeometryRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {number}
+   * @carbon
    */
   GetSkeletonCount()
   {
@@ -1162,6 +1193,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * @adapted
    * @param {number} skeletonIndex
    * @returns {*}
+   * @carbon
    */
   GetSkeletonData(skeletonIndex = 0)
   {
@@ -1195,6 +1227,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * @implemented
    * @param {number} meshIndex Mesh index.
    * @returns {TriGeometryResMeshData|null} Mesh record, or null when absent.
+   * @carbon
    */
   GetMeshData(meshIndex = 0)
   {
@@ -1207,7 +1240,8 @@ export class TriGeometryRes extends BlueAsyncRes
    * through `cmfContents.GetData()->meshes[i].lods[lod->m_originalLodIndex]`
    * (TriGeometryRes.cpp:2326).
    *
-   * @cjs our payload may flatten a single-LOD mesh.
+   * Our payload may flatten a single-LOD mesh.
+   *
    * @param {number} meshIndex Mesh index.
    * @param {TriGeometryResLodData} lod LOD record of that mesh.
    * @returns {object|null} The decoded CMF LOD, or null without CMF data.
@@ -1223,6 +1257,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * Returns the decoded CMF-shaped payload used by Carbon mesh consumers.
    *
    * @adapted
+   * @carbon
    */
   GetCMFData()
   {
@@ -1238,6 +1273,7 @@ export class TriGeometryRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {boolean} True unless ReadGrannyFile loaded it.
+   * @carbon
    */
   IsUsingCMF()
   {
@@ -1258,6 +1294,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * @param {number} meshIndex
    * @param {number} screenSize
    * @returns {number}
+   * @carbon
    */
   GetLodIndexForScreenSize(meshIndex = 0, screenSize = Infinity)
   {
@@ -1296,6 +1333,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * @param {number} meshIndex
    * @param {number} screenSize
    * @returns {object|null}
+   * @carbon
    */
   GetMeshLod__ScreenSize(meshIndex, screenSize)
   {
@@ -1310,6 +1348,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * @param {number} meshIndex
    * @param {number} lodIndex
    * @returns {object|null}
+   * @carbon
    */
   GetMeshLod__LodIndex(meshIndex, lodIndex)
   {
@@ -1432,6 +1471,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * @param {ArrayLike<number>|null} outMin
    * @param {ArrayLike<number>|null} outMax
    * @returns {*|boolean}
+   * @carbon
    */
   GetAreaBoundingBox(meshIndex = 0, areaIndex = 0, outMin = null, outMax = null)
   {
@@ -1449,6 +1489,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * @param {ArrayLike<number>|null} outMin
    * @param {ArrayLike<number>|null} outMax
    * @returns {*|boolean}
+   * @carbon
    */
   GetBoundingBox(meshIndex = 0, outMin = null, outMax = null)
   {
@@ -1466,6 +1507,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * @param {number} meshIndex
    * @param {ArrayLike<number>|null} out
    * @returns {*|boolean}
+   * @carbon
    */
   GetBoundingSphere(meshIndex = 0, out = null)
   {
@@ -1712,6 +1754,7 @@ export class TriGeometryRes extends BlueAsyncRes
    *
    * @adapted
    * @returns {TriGeometryRes} This resource.
+   * @carbon
    */
   DestroyRayCaster()
   {
@@ -1727,6 +1770,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * @adapted
    * @param {number} [storage] Native storage mask.
    * @returns {TriGeometryRes} This resource.
+   * @carbon
    */
   ReleaseResources(storage = TriStorageFlags.TRISTORAGE_ALL)
   {
@@ -1742,6 +1786,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * Public Carbon query; requires a matching active raycast session.
    *
    * @adapted
+   * @carbon
    */
   GetIntersectionPoints(position, direction, result, areaIndex = -1, rayLength = Infinity)
   {
@@ -1803,7 +1848,6 @@ export class TriGeometryRes extends BlueAsyncRes
    * exist a query degrades to bounds or sphere and reports which produced it.
    * What it must never do again is report absence as a miss.
    *
-   * @cjs
    * @implemented
    * @returns {Array<*>} Canonical CPU meshes.
    * @throws {Error} When the CPU geometry is not resident.
@@ -1855,6 +1899,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * Returns IsGood, as Carbon's ITr2InstanceData readiness does (cpp:2769-2772).
    *
    * @implemented
+   * @carbon
    */
   IsInstanceDataReady()
   {
@@ -1869,6 +1914,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * @param {number} bufferIndex Mesh index.
    * @param {number} screenSize Projected size for LOD selection.
    * @returns {object} Buffer, byte offset, byte stride and vertex count.
+   * @carbon
    */
   GetInstanceData(bufferIndex = 0, screenSize = Infinity)
   {
@@ -1887,6 +1933,7 @@ export class TriGeometryRes extends BlueAsyncRes
    *   the resource layer cannot import Tr2EffectStateManager to name the sentinel.
    * @param {number} bufferIndex Mesh index.
    * @returns {number} Vertex declaration handle.
+   * @carbon
    */
   GetInstanceBufferVertexDeclaration(bufferIndex = 0)
   {
@@ -1900,6 +1947,7 @@ export class TriGeometryRes extends BlueAsyncRes
    *   mesh never borrows the whole resource's bounds.
    * @param {number} bufferIndex Mesh index.
    * @returns {object} Detached min/max vectors.
+   * @carbon
    */
   GetInstanceBufferBoundingBox(bufferIndex = 0)
   {
@@ -2529,6 +2577,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * @adapted the Granny overload is not ported yet: a Granny file info throws.
    * @param {object} data Decoded CMF data.
    * @throws {Error} For a Granny file info.
+   * @carbon
    */
   SetupSkeletons(data)
   {
@@ -2548,6 +2597,7 @@ export class TriGeometryRes extends BlueAsyncRes
    *   still read until they move onto the records. A skeleton without
    *   `invBindTransforms` keeps identity joints.
    * @param {object} data Decoded CMF data.
+   * @carbon
    */
   SetupSkeletons__CmfData(data)
   {
@@ -2574,6 +2624,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * Decode the native file, or the existing dynamic single-mesh projection.
    *
    * @adapted
+   * @carbon
    */
   async _DoLoad()
   {
@@ -2618,6 +2669,7 @@ export class TriGeometryRes extends BlueAsyncRes
    * @adapted each LOD's buffers are made at its first draw (CreateLodAllocations), not here; and
    *   the granny file is kept rather than freed when it has no animations or bone bindings
    *   (cpp:650-668), since CPU readers (bounds, picking, decals) read it.
+   * @carbon
    */
   _DoPrepare()
   {
@@ -2634,6 +2686,7 @@ export class TriGeometryRes extends BlueAsyncRes
    *   take the CMF branch (with `false`, the Granny branch found no granny file info and
    *   every draw and the archetype-morph allocation failed).
    * @param {TriGrannyRes} resource Source Granny resource.
+   * @carbon
    */
   PrepareFromGrannyRes(resource)
   {

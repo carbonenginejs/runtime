@@ -212,16 +212,32 @@ export class Tr2Sprite2dArc extends Tr2SpriteObject
   @type.object.ref("ITr2Sprite2dTexture")
   textureSecondary = null;
 
-  /** Carbon m_renderVertices: prepared vertices, or null when cleared. @type {Tr2Sprite2dD3DVertex[]|null} */
+  /**
+   * Carbon m_renderVertices: prepared vertices, or null when cleared. @type {Tr2Sprite2dD3DVertex[]|null}
+   *
+   * @carbon
+   */
   _renderVertices = null;
 
-  /** Carbon m_renderVertexCapacity. @type {number} */
+  /**
+   * Carbon m_renderVertexCapacity. @type {number}
+   *
+   * @carbon
+   */
   _renderVertexCapacity = 0;
 
-  /** Carbon m_renderVertexCount. @type {number} */
+  /**
+   * Carbon m_renderVertexCount. @type {number}
+   *
+   * @carbon
+   */
   _renderVertexCount = 0;
 
-  /** Carbon m_renderIndices (TrackableStdVector<unsigned short>). @type {number[]} */
+  /**
+   * Carbon m_renderIndices (TrackableStdVector<unsigned short>). @type {number[]}
+   *
+   * @carbon
+   */
   _renderIndices = [];
 
   /**
@@ -231,6 +247,7 @@ export class Tr2Sprite2dArc extends Tr2SpriteObject
    *
    * @adapted a negative arc length (negative radius) is clamped to zero steps; see `stepCount`.
    * @returns {number} The vertex capacity the next dirty gather allocates.
+   * @carbon
    */
 
   GetVertexCount()
@@ -276,6 +293,7 @@ export class Tr2Sprite2dArc extends Tr2SpriteObject
    * Required textures are renewed independently before returning for an unavailable slot.
    * @param {Tr2Sprite2dScene} renderer Scene gathering this arc.
    * @returns {void}
+   * @carbon
    */
 
   GatherSprites(renderer)
@@ -448,6 +466,7 @@ export class Tr2Sprite2dArc extends Tr2SpriteObject
    * @param {number} _y Screen y.
    * @param {Tr2Sprite2dScene} _renderer Scene supplying the active transform.
    * @returns {null} Always null.
+   * @carbon
    */
 
   PickPoint(_x, _y, _renderer)
@@ -461,6 +480,7 @@ export class Tr2Sprite2dArc extends Tr2SpriteObject
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   _ClearVertices()

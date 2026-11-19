@@ -41,6 +41,7 @@ export class EveTacticalOverlayTrackObject extends IRoot
   @type.boolean
   showVelocity = true;
 
+  /** @carbon */
   _velocity = vec3.create();
 
   /**
@@ -50,6 +51,7 @@ export class EveTacticalOverlayTrackObject extends IRoot
    *
    * @adapted Carbon vector functions use output pointers; runtime curves use the established
    *   time-first, out-last calling convention.
+   * @carbon
    */
 
   UpdatePosition(updateContext)
@@ -65,6 +67,7 @@ export class EveTacticalOverlayTrackObject extends IRoot
    *
    * @adapted Carbon returns Vector3 by value; JavaScript follows the runtime vector
    *   out-parameter convention.
+   * @carbon
    */
 
   GetVelocity(out)
@@ -77,6 +80,7 @@ export class EveTacticalOverlayTrackObject extends IRoot
    *
    * @adapted Carbon returns Vector3 by value; JavaScript follows the runtime vector
    *   out-parameter convention.
+   * @carbon
    */
 
   GetPosition(out)
@@ -88,6 +92,7 @@ export class EveTacticalOverlayTrackObject extends IRoot
    * Returns the authored radius the overlay sizes this object's marker from.
    *
    * @implemented
+   * @carbon
    */
 
   GetRadius()
@@ -100,6 +105,7 @@ export class EveTacticalOverlayTrackObject extends IRoot
    * to choose its presentation.
    *
    * @implemented
+   * @carbon
    */
 
   IsAggressive()
@@ -111,6 +117,7 @@ export class EveTacticalOverlayTrackObject extends IRoot
    * Reports whether the overlay should draw this object's velocity indicator.
    *
    * @implemented
+   * @carbon
    */
 
   ShowVelocity()

@@ -51,6 +51,7 @@ export class EveCloudVolumeTextureParameter extends IRoot
    *
    * @adapted Carbon hashes the volume pointer's bytes; the parameter library's identity hash
    *   gives the same same-object-same-hash contract.
+   * @carbon
    */
 
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -62,6 +63,7 @@ export class EveCloudVolumeTextureParameter extends IRoot
    * Carbon GetParameterName (cpp:394-397).
    *
    * @implemented
+   * @carbon
    */
 
   GetParameterName()
@@ -78,6 +80,7 @@ export class EveCloudVolumeTextureParameter extends IRoot
    * constants).
    *
    * @implemented
+   * @carbon
    */
 
   RebuildEffectHandles(effectRes)

@@ -53,6 +53,7 @@ export class AudListener extends AudGameObjResource
    * @param {ArrayLike<number>} top Up direction.
    * @param {ArrayLike<number>} position Listener position.
    * @returns {number} The placement result.
+   * @carbon
    */
   SetPosition(front, top, position)
   {

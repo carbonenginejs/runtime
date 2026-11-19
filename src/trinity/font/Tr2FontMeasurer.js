@@ -126,13 +126,21 @@ export class Tr2FontMeasurer extends IRoot
   @type.boolean
   underline = false;
 
+  /** @carbon */
   _renderData = [];
+  /** @carbon */
   _committedRenderData = [];
+  /** @carbon */
   _changeListeners = new Set();
+  /** @carbon */
   _font = "";
+  /** @carbon */
   _fontSize = 12;
+  /** @carbon */
   _color = 0xffffffff;
+  /** @carbon */
   _currentAscender = 0;
+  /** @carbon */
   _currentDescender = 0;
 
   /**
@@ -141,6 +149,7 @@ export class Tr2FontMeasurer extends IRoot
    * 137, 714, 731), so the next AddText resolves it afresh.
    *
    * @type {number}
+   * @carbon
    */
   _currentFace = 0;
 
@@ -188,6 +197,7 @@ export class Tr2FontMeasurer extends IRoot
    * Selects the CSS family for subsequently added text.
    *
    * @adapted
+   * @carbon
    */
 
   SetFont(value)
@@ -202,6 +212,7 @@ export class Tr2FontMeasurer extends IRoot
    * Returns the selected CSS family.
    *
    * @implemented
+   * @carbon
    */
 
   GetFont()
@@ -213,6 +224,7 @@ export class Tr2FontMeasurer extends IRoot
    * Selects the pixel size for subsequently added text.
    *
    * @implemented
+   * @carbon
    */
 
   SetFontSize(value)
@@ -227,6 +239,7 @@ export class Tr2FontMeasurer extends IRoot
    * Returns the selected pixel size.
    *
    * @implemented
+   * @carbon
    */
 
   GetFontSize()
@@ -238,6 +251,7 @@ export class Tr2FontMeasurer extends IRoot
    * Carbon `GetColor` (protected, Tr2FontMeasurer.h:142): the native signed packed color.
    *
    * @implemented
+   * @carbon
    */
 
   _GetColor()
@@ -249,6 +263,7 @@ export class Tr2FontMeasurer extends IRoot
    * Carbon `SetColor` (protected, Tr2FontMeasurer.h:143): the packed color for subsequently added segments.
    *
    * @implemented
+   * @carbon
    */
 
   _SetColor(value)
@@ -261,6 +276,7 @@ export class Tr2FontMeasurer extends IRoot
    * missing character (Tr2FontMeasurer.cpp:290-308). 0 until then.
    *
    * @type {number}
+   * @carbon
    */
   _fallbackFace = 0;
 
@@ -393,7 +409,6 @@ export class Tr2FontMeasurer extends IRoot
    * One glyph's sbit, or null when the lookup fails: Carbon's AddText treats
    * an FTC_SBitCache_Lookup error as no glyph (Tr2FontMeasurer.cpp:279-284).
    *
-   * @cjs
    * @implemented
    * @param {number} face Face ID.
    * @param {number} size Pixel size.
@@ -519,6 +534,7 @@ export class Tr2FontMeasurer extends IRoot
    * Returns the native pre-preparation sprite vertex budget.
    *
    * @implemented
+   * @carbon
    */
 
   GetVertexCount()
@@ -533,6 +549,7 @@ export class Tr2FontMeasurer extends IRoot
    * Registers a text-sprite invalidation listener.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterForChangeNotification(target)
@@ -544,6 +561,7 @@ export class Tr2FontMeasurer extends IRoot
    * Removes a text-sprite invalidation listener.
    *
    * @implemented
+   * @carbon
    */
 
   UnregisterForChangeNotification(target)
@@ -555,6 +573,7 @@ export class Tr2FontMeasurer extends IRoot
    * Notifies each native font-measurer target.
    *
    * @implemented
+   * @carbon
    */
 
   _NotifyListenersOfChange()
@@ -566,6 +585,7 @@ export class Tr2FontMeasurer extends IRoot
    * Renders committed browser coverage with native top-down overwrite semantics.
    *
    * @adapted writable byte views replace raw pointers; only grayscale browser sbits exist.
+   * @carbon
    */
 
   _DrawToBuffer(width, height, buffer, pitch)
@@ -642,6 +662,7 @@ export class Tr2FontMeasurer extends IRoot
     finally { texture.UnlockBuffer(); }
   }
 
+  /** @carbon */
   _fadeLeftStart = -3.4028234663852886e38;
 
   /** Native text fade boundary. */
@@ -660,6 +681,7 @@ export class Tr2FontMeasurer extends IRoot
    * Reads the fade boundary.
    *
    * @implemented
+   * @carbon
    */
 
   GetFadeLeftStart()
@@ -671,6 +693,7 @@ export class Tr2FontMeasurer extends IRoot
    * Changes the fade boundary and invalidates text sprites.
    *
    * @implemented
+   * @carbon
    */
 
   SetFadeLeftStart(value)
@@ -679,6 +702,7 @@ export class Tr2FontMeasurer extends IRoot
     this._NotifyListenersOfChange();
   }
 
+  /** @carbon */
   _fadeLeftEnd = -3.4028234663852886e38;
 
   /** Native text fade boundary. */
@@ -697,6 +721,7 @@ export class Tr2FontMeasurer extends IRoot
    * Reads the fade boundary.
    *
    * @implemented
+   * @carbon
    */
 
   GetFadeLeftEnd()
@@ -708,6 +733,7 @@ export class Tr2FontMeasurer extends IRoot
    * Changes the fade boundary and invalidates text sprites.
    *
    * @implemented
+   * @carbon
    */
 
   SetFadeLeftEnd(value)
@@ -716,6 +742,7 @@ export class Tr2FontMeasurer extends IRoot
     this._NotifyListenersOfChange();
   }
 
+  /** @carbon */
   _fadeRightStart = 3.4028234663852886e38;
 
   /** Native text fade boundary. */
@@ -734,6 +761,7 @@ export class Tr2FontMeasurer extends IRoot
    * Reads the fade boundary.
    *
    * @implemented
+   * @carbon
    */
 
   GetFadeRightStart()
@@ -745,6 +773,7 @@ export class Tr2FontMeasurer extends IRoot
    * Changes the fade boundary and invalidates text sprites.
    *
    * @implemented
+   * @carbon
    */
 
   SetFadeRightStart(value)
@@ -753,6 +782,7 @@ export class Tr2FontMeasurer extends IRoot
     this._NotifyListenersOfChange();
   }
 
+  /** @carbon */
   _fadeRightEnd = 3.4028234663852886e38;
 
   /** Native text fade boundary. */
@@ -771,6 +801,7 @@ export class Tr2FontMeasurer extends IRoot
    * Reads the fade boundary.
    *
    * @implemented
+   * @carbon
    */
 
   GetFadeRightEnd()
@@ -782,6 +813,7 @@ export class Tr2FontMeasurer extends IRoot
    * Changes the fade boundary and invalidates text sprites.
    *
    * @implemented
+   * @carbon
    */
 
   SetFadeRightEnd(value)
@@ -790,6 +822,7 @@ export class Tr2FontMeasurer extends IRoot
     this._NotifyListenersOfChange();
   }
 
+  /** @carbon */
   _fadeTopStart = -3.4028234663852886e38;
 
   /** Native text fade boundary. */
@@ -808,6 +841,7 @@ export class Tr2FontMeasurer extends IRoot
    * Reads the fade boundary.
    *
    * @implemented
+   * @carbon
    */
 
   GetFadeTopStart()
@@ -819,6 +853,7 @@ export class Tr2FontMeasurer extends IRoot
    * Changes the fade boundary and invalidates text sprites.
    *
    * @implemented
+   * @carbon
    */
 
   SetFadeTopStart(value)
@@ -827,6 +862,7 @@ export class Tr2FontMeasurer extends IRoot
     this._NotifyListenersOfChange();
   }
 
+  /** @carbon */
   _fadeTopEnd = -3.4028234663852886e38;
 
   /** Native text fade boundary. */
@@ -845,6 +881,7 @@ export class Tr2FontMeasurer extends IRoot
    * Reads the fade boundary.
    *
    * @implemented
+   * @carbon
    */
 
   GetFadeTopEnd()
@@ -856,6 +893,7 @@ export class Tr2FontMeasurer extends IRoot
    * Changes the fade boundary and invalidates text sprites.
    *
    * @implemented
+   * @carbon
    */
 
   SetFadeTopEnd(value)
@@ -864,6 +902,7 @@ export class Tr2FontMeasurer extends IRoot
     this._NotifyListenersOfChange();
   }
 
+  /** @carbon */
   _fadeBottomStart = 3.4028234663852886e38;
 
   /** Native text fade boundary. */
@@ -882,6 +921,7 @@ export class Tr2FontMeasurer extends IRoot
    * Reads the fade boundary.
    *
    * @implemented
+   * @carbon
    */
 
   GetFadeBottomStart()
@@ -893,6 +933,7 @@ export class Tr2FontMeasurer extends IRoot
    * Changes the fade boundary and invalidates text sprites.
    *
    * @implemented
+   * @carbon
    */
 
   SetFadeBottomStart(value)
@@ -901,6 +942,7 @@ export class Tr2FontMeasurer extends IRoot
     this._NotifyListenersOfChange();
   }
 
+  /** @carbon */
   _fadeBottomEnd = 3.4028234663852886e38;
 
   /** Native text fade boundary. */
@@ -919,6 +961,7 @@ export class Tr2FontMeasurer extends IRoot
    * Reads the fade boundary.
    *
    * @implemented
+   * @carbon
    */
 
   GetFadeBottomEnd()
@@ -930,6 +973,7 @@ export class Tr2FontMeasurer extends IRoot
    * Changes the fade boundary and invalidates text sprites.
    *
    * @implemented
+   * @carbon
    */
 
   SetFadeBottomEnd(value)
@@ -942,6 +986,7 @@ export class Tr2FontMeasurer extends IRoot
    * Computes native horizontal edge fading, including the left-start exception.
    *
    * @implemented
+   * @carbon
    */
 
   _CalcAlphaForHorizontal(x)
@@ -958,6 +1003,7 @@ export class Tr2FontMeasurer extends IRoot
    * Computes native vertical edge fading.
    *
    * @implemented
+   * @carbon
    */
 
   _CalcAlphaForVertical(y)
@@ -969,14 +1015,18 @@ export class Tr2FontMeasurer extends IRoot
     return 1;
   }
 
+  /** @carbon */
   _vertices = null;
+  /** @carbon */
   _indices = null;
+  /** @carbon */
   _drawCalls = [];
 
   /**
    * Releases prepared geometry and each committed glyph's atlas reference.
    *
    * @implemented
+   * @carbon
    */
 
   ClearSprites()
@@ -994,6 +1044,7 @@ export class Tr2FontMeasurer extends IRoot
    *
    * @adapted arrays replace native pointer ranges; uninitialized unused attributes
    *   remain zero. Atlas identity still determines draw-call boundaries.
+   * @carbon
    */
 
   PrepareSprites(renderer, translation, color, sfx, blendMode, target, glowBrightness, dropShadow, shadowOffset, shadowColor, shadowSfx)
@@ -1097,6 +1148,7 @@ export class Tr2FontMeasurer extends IRoot
    *   fit one quad throws instead of looping.
    * @param {object} renderer The Tr2Sprite2dScene.
    * @returns {void}
+   * @carbon
    */
 
   SubmitSprites(renderer)
@@ -1128,6 +1180,7 @@ export class Tr2FontMeasurer extends IRoot
    * @param {number} indexCount Indices in the batch.
    * @param {number} vertexOffset Subtracted from each index.
    * @returns {number[]} The batch's indices.
+   * @carbon
    */
 
   _AdjustIndicesIfNeeded(startSprite, indexCount, vertexOffset)

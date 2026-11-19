@@ -26,6 +26,7 @@ import { IEveVolume } from "../../../volume/IEveVolume.js";
 export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMethod
 {
 
+  /** @carbon */
   _selectedChildModified = false;
 
   /** m_parameters (PEveProceduralMethodAttributeMapParameterVector) [READ, PERSIST] */
@@ -58,6 +59,7 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
    * (field name or field value).
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(value = null)
@@ -77,6 +79,7 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
    * when no name matches.
    *
    * @implemented
+   * @carbon
    */
 
   SelectParameter()
@@ -103,6 +106,7 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
    * (cpp:49-52).
    *
    * @implemented
+   * @carbon
    */
 
   IsSelectedChildModified()
@@ -117,6 +121,7 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
    * path.
    *
    * @implemented
+   * @carbon
    */
 
   GetSelectedChild()
@@ -147,6 +152,7 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
    * on the way.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext, _params)
@@ -170,6 +176,7 @@ export class EveProceduralMethodAttributeMap extends IEveProceduralSelectionMeth
    * Carbon returns the owned volume vector by reference (cpp:93-96).
    *
    * @implemented
+   * @carbon
    */
 
   GetDebugVolumes()

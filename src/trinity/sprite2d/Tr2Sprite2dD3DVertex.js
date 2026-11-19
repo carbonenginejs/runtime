@@ -18,35 +18,67 @@ import { vec4 } from "#math/vec4";
 export class Tr2Sprite2dD3DVertex extends Tr2Sprite2dVertexBase
 {
 
-  /** clipRect (Tr2Sprite2dClipRect) */
+  /**
+   * clipRect (Tr2Sprite2dClipRect)
+   *
+   * @carbon
+   */
   @type.object.embed("Tr2Sprite2dClipRect")
   clipRect = new Tr2Sprite2dClipRect();
 
-  /** glowBrightness (float). Carbon leaves it unset. */
+  /**
+   * glowBrightness (float). Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @type.float32
   glowBrightness = 0;
 
-  /** transformIndex (uint8_t). Carbon leaves it unset. */
+  /**
+   * transformIndex (uint8_t). Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @type.uint8
   transformIndex = 0;
 
-  /** blendMode (uint8_t). Carbon leaves it unset. */
+  /**
+   * blendMode (uint8_t). Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @type.uint8
   blendMode = 0;
 
-  /** spriteEffect (uint8_t). Carbon leaves it unset. */
+  /**
+   * spriteEffect (uint8_t). Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @type.uint8
   spriteEffect = 0;
 
-  /** tileMode (uint8_t). Carbon leaves it unset. */
+  /**
+   * tileMode (uint8_t). Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @type.uint8
   tileMode = 0;
 
-  /** outlineColor (Color) */
+  /**
+   * outlineColor (Color)
+   *
+   * @carbon
+   */
   @type.color
   outlineColor = vec4.create();
 
-  /** outlineThreshold (float). Carbon leaves it unset. */
+  /**
+   * outlineThreshold (float). Carbon leaves it unset.
+   *
+   * @carbon
+   */
   @type.float32
   outlineThreshold = 0;
 

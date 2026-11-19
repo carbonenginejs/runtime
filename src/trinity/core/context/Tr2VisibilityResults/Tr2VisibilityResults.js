@@ -21,6 +21,7 @@ export class Tr2VisibilityResults extends IRoot
 {
 
   // Carbon's m_events is private transient execution state, not Blue data.
+  /** @carbon */
   _events = [];
 
   /**
@@ -36,6 +37,7 @@ export class Tr2VisibilityResults extends IRoot
    * Adds the value-like visibility event emitted by a visibility executor.
    *
    * @adapted
+   * @carbon
    */
 
   AddVisibilityEvent(event)
@@ -47,6 +49,7 @@ export class Tr2VisibilityResults extends IRoot
    * Returns a detached container view of the current visibility events.
    *
    * @adapted
+   * @carbon
    */
 
   GetEvents()

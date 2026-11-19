@@ -23,18 +23,23 @@ import { LightData } from "../../lights/LightData.js";
 })
 export class EveHazeSetLight
 {
+  /** @carbon */
   @type.object.embed("LightData")
   lightData = new LightData();
 
+  /** @carbon */
   @type.object.ref("Tr2LightProfileRes")
   lightProfile = null;
 
+  /** @carbon */
   @type.uint32
   index = 0;
 
+  /** @carbon */
   @type.boolean
   boosterGainInfluence = false;
 
+  /** @carbon */
   @type.mat4
   boneMatrix = mat4.create();
 

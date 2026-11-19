@@ -170,7 +170,9 @@ export class CjsWebgpuConstantArena
 
   /**
    * Ends this object, once: its OnDestruct, then its destructors.
-   * @cjs Thin public entry; this class does not extend the graph root.
+   *
+   * Thin public entry; this class does not extend the graph root.
+   *
    * @param {*} [options] Handed to OnDestruct unchanged.
    * @returns {boolean} True if it ran; false on a second call.
    */
@@ -182,7 +184,8 @@ export class CjsWebgpuConstantArena
   /**
    * Releases every page.
    *
-   * @cjs Preserves this browser/wrapper owner's existing cleanup through graph lifetime dispatch.
+   * Preserves this browser/wrapper owner's existing cleanup through graph lifetime dispatch.
+   *
    * @returns {boolean} True: nothing here refuses.
    */
   OnDestruct()

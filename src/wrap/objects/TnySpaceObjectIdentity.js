@@ -4,7 +4,6 @@ import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
 /**
  * What a space object is, filled in by the library and read-only to a UI:
  * separate from the user's writable `name`. Ours. Null where it is not known.
- * @cjs
  */
 @meta.define({
   name: "TnySpaceObjectIdentity",
@@ -25,7 +24,6 @@ export class TnySpaceObjectIdentity extends ICjsGraphRoot
     /**
      * The DNA the object was built from.
      * @type {string|null}
-     * @cjs
      */
     @type.string
     dna = null;
@@ -33,7 +31,6 @@ export class TnySpaceObjectIdentity extends ICjsGraphRoot
     /**
      * The SDE type ID.
      * @type {number|null}
-     * @cjs
      */
     @type.int32
     typeID = null;
@@ -41,7 +38,6 @@ export class TnySpaceObjectIdentity extends ICjsGraphRoot
     /**
      * The SDE type name.
      * @type {string|null}
-     * @cjs
      */
     @type.string
     typeName = null;
@@ -49,7 +45,6 @@ export class TnySpaceObjectIdentity extends ICjsGraphRoot
     /**
      * The SDE graphic ID.
      * @type {number|null}
-     * @cjs
      */
     @type.int32
     graphicID = null;
@@ -57,7 +52,6 @@ export class TnySpaceObjectIdentity extends ICjsGraphRoot
     /**
      * The SOF hull.
      * @type {string|null}
-     * @cjs
      */
     @type.string
     hull = null;
@@ -65,7 +59,6 @@ export class TnySpaceObjectIdentity extends ICjsGraphRoot
     /**
      * The SOF faction.
      * @type {string|null}
-     * @cjs
      */
     @type.string
     faction = null;
@@ -73,7 +66,6 @@ export class TnySpaceObjectIdentity extends ICjsGraphRoot
     /**
      * The SOF race.
      * @type {string|null}
-     * @cjs
      */
     @type.string
     race = null;
@@ -81,7 +73,6 @@ export class TnySpaceObjectIdentity extends ICjsGraphRoot
     /**
      * Stable identity for diagnostics and registration.
      * @type {string}
-     * @cjs
      */
     static className = "TnySpaceObjectIdentity";
 

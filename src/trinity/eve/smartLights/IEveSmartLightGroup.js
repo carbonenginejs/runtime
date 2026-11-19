@@ -18,6 +18,7 @@ export class IEveSmartLightGroup extends IRoot
    * Carbon's empty default (h:11). @param {Float32Array} _color
    *
    * @adapted
+   * @carbon
    */
   SetColor(_color)
   {
@@ -27,6 +28,7 @@ export class IEveSmartLightGroup extends IRoot
    * Carbon's empty default (h:12).
    *
    * @adapted
+   * @carbon
    */
   AddQuadsToQuadRenderer(_placements, _size, _frustum, _quadRenderer)
   {
@@ -36,6 +38,7 @@ export class IEveSmartLightGroup extends IRoot
    * Carbon's empty default (h:13). @param {Array} _renderables
    *
    * @adapted
+   * @carbon
    */
   GetRenderables(_renderables)
   {
@@ -46,6 +49,7 @@ export class IEveSmartLightGroup extends IRoot
    * UpdateSyncronous, named as the groups split it (rule 11).
    *
    * @adapted
+   * @carbon
    */
   UpdateSyncronous__Distribution(_updateContext, _params, _distribution)
   {
@@ -55,6 +59,7 @@ export class IEveSmartLightGroup extends IRoot
    * Carbon's empty default (h:15); the distribution overload (rule 11).
    *
    * @adapted
+   * @carbon
    */
   UpdateAsyncronous__Distribution(_updateContext, _params, _distribution)
   {
@@ -64,6 +69,7 @@ export class IEveSmartLightGroup extends IRoot
    * Carbon's empty default (h:16).
    *
    * @adapted
+   * @carbon
    */
   SetControllerVariable(_name, _value)
   {
@@ -73,6 +79,7 @@ export class IEveSmartLightGroup extends IRoot
    * Carbon's empty default (h:17).
    *
    * @adapted
+   * @carbon
    */
   SetInheritProperties(_colorSet)
   {
@@ -82,6 +89,7 @@ export class IEveSmartLightGroup extends IRoot
    * Carbon's empty default (h:18).
    *
    * @adapted
+   * @carbon
    */
   UpdateVisibility(_updateContext, _parentTransform, _parentLod)
   {
@@ -91,6 +99,7 @@ export class IEveSmartLightGroup extends IRoot
    * Carbon's empty default (h:19).
    *
    * @adapted
+   * @carbon
    */
   RegisterWithQuadRenderer(_quadRenderer)
   {
@@ -100,6 +109,7 @@ export class IEveSmartLightGroup extends IRoot
    * Carbon's empty default (h:20).
    *
    * @adapted
+   * @carbon
    */
   RenderDebugInfo(_renderer, _placements, _size)
   {

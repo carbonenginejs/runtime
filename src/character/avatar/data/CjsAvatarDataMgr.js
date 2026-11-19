@@ -106,7 +106,6 @@ export class CjsAvatarDataMgr
      * Loads the named part records and everything they need, so a synchronous build can follow. Lazy supply only:
      * eager data is already whole.
      * Layer 1.
-     * @cjs
      * @param {string[]} names Part names.
      * @returns {Promise<void>}
      */

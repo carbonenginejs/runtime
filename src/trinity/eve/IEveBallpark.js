@@ -12,6 +12,7 @@ export class IEveBallpark extends IEveReferencePoint
    * Writes the current and smoothed reference-point deltas for a time.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   Delta(_time, _referencePoint, _smoothedReferencePoint)
@@ -22,6 +23,7 @@ export class IEveBallpark extends IEveReferencePoint
    * Writes the reference-point velocity delta for a time.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   DeltaVel(_time, _velocity)
@@ -32,6 +34,7 @@ export class IEveBallpark extends IEveReferencePoint
    * Returns the ballpark unit scale.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetUnitBase()
@@ -42,6 +45,7 @@ export class IEveBallpark extends IEveReferencePoint
    * Sets the ballpark unit scale.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   SetUnitBase(_unit)

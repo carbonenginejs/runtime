@@ -27,12 +27,20 @@ import { vec4 } from "#math/vec4";
 export class Tr2ConstantEffectParameter
 {
 
-  /** name (BlueSharedString) - persisted via the constParameters structure list. */
+  /**
+   * name (BlueSharedString) - persisted via the constParameters structure list.
+   *
+   * @carbon
+   */
 
   @meta.struct.SHAREDSTRING_1(0)
   name = "";
 
-  /** value (Vector4) - persisted via the constParameters structure list. */
+  /**
+   * value (Vector4) - persisted via the constParameters structure list.
+   *
+   * @carbon
+   */
 
   @meta.struct.FLOAT32_4(8)
   value = vec4.create();

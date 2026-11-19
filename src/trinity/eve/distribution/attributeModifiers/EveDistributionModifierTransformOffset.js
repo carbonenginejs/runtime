@@ -58,6 +58,7 @@ export class EveDistributionModifierTransformOffset extends IEveDistributionModi
    * per-frame reset-and-reaccumulate mode.
    *
    * @implemented
+   * @carbon
    */
 
   AffectsTransform()
@@ -70,6 +71,7 @@ export class EveDistributionModifierTransformOffset extends IEveDistributionModi
    *
    * @adapted
    * @returns {number} Always DO_NOTHING; this modifier never ends an entity's life.
+   * @carbon
    */
 
   ProcessDistributionModifier(placement, _deltaTime, _params)

@@ -17,6 +17,7 @@ export class IPythonMethods extends IRoot
    * `Destroy` - releases the Python-side wrapper.
    *
    * @abstract
+   * @carbon
    */
   Destroy() {}
 
@@ -26,6 +27,7 @@ export class IPythonMethods extends IRoot
    * @abstract
    * @param {string} name The attribute name.
    * @returns {*} The value, or null when not handled.
+   * @carbon
    */
   GetAttr(name) {}
 
@@ -36,6 +38,7 @@ export class IPythonMethods extends IRoot
    * @param {string} name The attribute name.
    * @param {*} value The value.
    * @returns {boolean} True when handled.
+   * @carbon
    */
   SetAttr(name, value) {}
 
@@ -44,6 +47,7 @@ export class IPythonMethods extends IRoot
    *
    * @abstract
    * @returns {string|null} The text, or null when not handled.
+   * @carbon
    */
   Repr() {}
 }

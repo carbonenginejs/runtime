@@ -15,6 +15,7 @@ export class IEveProceduralSelectionMethod extends IRoot
    * Updates the procedural selection method during the asynchronous phase.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   UpdateAsyncronous(_updateContext)
@@ -25,6 +26,7 @@ export class IEveProceduralSelectionMethod extends IRoot
    * Reports whether the selected child changed.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   IsSelectedChildModified()
@@ -35,6 +37,7 @@ export class IEveProceduralSelectionMethod extends IRoot
    * Returns the volumes used to visualize this selection method.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetDebugVolumes(_out)
@@ -45,6 +48,7 @@ export class IEveProceduralSelectionMethod extends IRoot
    * Returns the currently selected child reference.
    *
    * @abstract
+   * @carbon
    */
   @be.abstract
   GetSelectedChild()
@@ -55,6 +59,7 @@ export class IEveProceduralSelectionMethod extends IRoot
    * Accepts an optional procedural-selection variable.
    *
    * @adapted
+   * @carbon
    */
 
   SetProceduralMethodVariable(_name, _value)
@@ -65,6 +70,7 @@ export class IEveProceduralSelectionMethod extends IRoot
    * Returns Carbon's default procedural-selection variable result.
    *
    * @implemented
+   * @carbon
    */
 
   GetProceduralMethodVariable(_name)

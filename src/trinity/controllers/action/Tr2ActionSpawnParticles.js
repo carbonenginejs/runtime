@@ -42,6 +42,7 @@ export class Tr2ActionSpawnParticles extends ITr2ControllerAction
    *
    * @adapted a fresh JavaScript update-arguments object represents the native
    *   temporary value; the emitter owns all particle allocation and algorithms.
+   * @carbon
    */
 
   Start(_controller)

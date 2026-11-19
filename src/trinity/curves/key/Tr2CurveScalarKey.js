@@ -32,6 +32,7 @@ export class Tr2CurveScalarKey
   /**
    * Key position on the curve's local timeline, in seconds.
    * @type {number}
+   * @carbon
    */
   @meta.struct.FLOAT32_1(0)
   time = 0;
@@ -39,6 +40,7 @@ export class Tr2CurveScalarKey
   /**
    * Scalar value at this key, in units chosen by the curve's consumer.
    * @type {number}
+   * @carbon
    */
   @meta.struct.FLOAT32_1(4)
   value = 0;
@@ -46,6 +48,7 @@ export class Tr2CurveScalarKey
   /**
    * Incoming slope in value units per second of local curve time.
    * @type {number}
+   * @carbon
    */
   @meta.struct.FLOAT32_1(8)
   leftTangent = 0;
@@ -53,6 +56,7 @@ export class Tr2CurveScalarKey
   /**
    * Outgoing slope in value units per second of local curve time.
    * @type {number}
+   * @carbon
    */
   @meta.struct.FLOAT32_1(12)
   rightTangent = 0;
@@ -60,6 +64,7 @@ export class Tr2CurveScalarKey
   /**
    * Unsigned 16-bit key identifier used by the editor.
    * @type {number}
+   * @carbon
    */
   @meta.struct.USHORT_1(16)
   id = 0;
@@ -67,6 +72,7 @@ export class Tr2CurveScalarKey
   /**
    * Tr2CurveInterpolation value selecting interpolation for the following segment.
    * @type {number}
+   * @carbon
    */
   @meta.struct.UBYTE_1(18)
   @type.enum("trinity.Tr2CurveInterpolation")
@@ -75,6 +81,7 @@ export class Tr2CurveScalarKey
   /**
    * Tr2CurveTangentType value controlling automatic, joined or independent tangents.
    * @type {number}
+   * @carbon
    */
   @meta.struct.UBYTE_1(19)
   @type.enum("trinity.Tr2CurveTangentType")

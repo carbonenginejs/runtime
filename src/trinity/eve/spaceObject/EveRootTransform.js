@@ -65,12 +65,14 @@ export class EveRootTransform extends EveTransform
   @type.object.ref("ITriVectorFunction")
   translationCurve = null;
 
+  /** @carbon */
   _lastUpdateMatrix = mat4.create();
 
   /**
    * Evaluates the detached ball/model curves, then advances inherited content.
    *
    * @adapted Curve outputs use CarbonEngineJS's time-first, output-second convention.
+   * @carbon
    */
 
   UpdateSyncronous(updateContext = null)
@@ -106,6 +108,7 @@ export class EveRootTransform extends EveTransform
    * Carbon advances inherited async content from UpdateSyncronous for this root.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateAsyncronous(_updateContext)
@@ -116,6 +119,7 @@ export class EveRootTransform extends EveTransform
    * Advances this detached root in Carbon's synchronous/asynchronous order.
    *
    * @implemented
+   * @carbon
    */
 
   Update__UpdateContext(updateContext)
@@ -128,6 +132,7 @@ export class EveRootTransform extends EveTransform
    * Applies the detached root matrix as the inherited transform parent (EveRootTransform.cpp:70-74).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateViewDependentData(frustum, _parentTransform)
@@ -139,6 +144,7 @@ export class EveRootTransform extends EveTransform
    * Root transforms have no damage locators.
    *
    * @adapted
+   * @carbon
    */
 
   GetDamageLocatorCount()
@@ -151,6 +157,7 @@ export class EveRootTransform extends EveTransform
    *
    * @adapted CarbonEngineJS uses output parameters last and returns the targetable validity
    *   flag.
+   * @carbon
    */
 
   GetDamageLocatorPosition(_index, _inWorldSpace, out)
@@ -164,6 +171,7 @@ export class EveRootTransform extends EveTransform
    *
    * @adapted CarbonEngineJS uses output parameters last and returns the targetable validity
    *   flag.
+   * @carbon
    */
 
   GetDamageLocatorDirection(_index, _inWorldSpace, out)
@@ -176,6 +184,7 @@ export class EveRootTransform extends EveTransform
    * Tests whether a projectile has reached the root target point.
    *
    * @adapted CarbonEngineJS uses an out-last signature for output parameters.
+   * @carbon
    */
 
   GetImpactPosition(locator, _posPrev, posNow, epsilon, out)
@@ -188,6 +197,7 @@ export class EveRootTransform extends EveTransform
    * Root transforms never use shield impact geometry.
    *
    * @adapted
+   * @carbon
    */
 
   HasImpactConfigurationShield()
@@ -199,6 +209,7 @@ export class EveRootTransform extends EveTransform
    * Root transforms use their only target point.
    *
    * @adapted
+   * @carbon
    */
 
   GetClosestDamageLocatorIndex(_position)
@@ -210,6 +221,7 @@ export class EveRootTransform extends EveTransform
    * Root transforms use their only target point.
    *
    * @adapted
+   * @carbon
    */
 
   GetGoodDamageLocatorIndex(_position)
@@ -221,6 +233,7 @@ export class EveRootTransform extends EveTransform
    * Returns the authored target radius.
    *
    * @implemented
+   * @carbon
    */
 
   GetRadius()
@@ -232,6 +245,7 @@ export class EveRootTransform extends EveTransform
    * Root transforms do not create attached impact overlays.
    *
    * @adapted
+   * @carbon
    */
 
   CreateImpact(_damageLocatorIndex, _direction, _lifeTime, _size)
@@ -243,6 +257,7 @@ export class EveRootTransform extends EveTransform
    * Root transforms do not update attached impact overlays.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateImpact(_out, _direction, _impactIndex)
@@ -254,6 +269,7 @@ export class EveRootTransform extends EveTransform
    * Computes a miss point just outside the root's spherical silhouette.
    *
    * @implemented
+   * @carbon
    */
 
   GetMissPosition(hit, source, out)
@@ -287,11 +303,13 @@ export class EveRootTransform extends EveTransform
 
   static _zero = vec3.create();
   static _translation = vec3.create();
+  /** @carbon */
   static _modelTranslation = vec3.create();
   static _missOffset = vec3.create();
   static _missDirection = vec3.create();
   static _identityRotation = quat.create();
   static _rotation = quat.create();
+  /** @carbon */
   static _modelRotation = quat.create();
 
 }

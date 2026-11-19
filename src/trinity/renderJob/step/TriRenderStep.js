@@ -46,6 +46,7 @@ export class TriRenderStep extends IRoot
    * skipped without advancing any state.
    *
    * @implemented
+   * @carbon
    */
 
   IsEnabled()
@@ -58,6 +59,7 @@ export class TriRenderStep extends IRoot
    * subclasses use it to set up state that EndExecute tears down.
    *
    * @adapted
+   * @carbon
    */
 
   BeginExecute()
@@ -70,6 +72,7 @@ export class TriRenderStep extends IRoot
    * loudly when executed.
    *
    * @abstract
+   * @carbon
   */
   @meta.abstract
   Execute(_realTime, _simTime, _context)
@@ -85,6 +88,7 @@ export class TriRenderStep extends IRoot
    *
    * @notImplemented
    * @returns {boolean} Never returns.
+   * @carbon
    */
   _GetCaptureGpuTime()
   {
@@ -101,6 +105,7 @@ export class TriRenderStep extends IRoot
    * @notImplemented
    * @param {boolean} _value Whether to capture.
    * @returns {void} Never returns.
+   * @carbon
    */
   _SetCaptureGpuTime(_value)
   {
@@ -116,6 +121,7 @@ export class TriRenderStep extends IRoot
    *
    * @notImplemented
    * @returns {boolean} Never returns.
+   * @carbon
    */
   _GetCaptureCpuTime()
   {
@@ -132,6 +138,7 @@ export class TriRenderStep extends IRoot
    * @notImplemented
    * @param {boolean} _value Whether to capture.
    * @returns {void} Never returns.
+   * @carbon
    */
   _SetCaptureCpuTime(_value)
   {
@@ -147,6 +154,7 @@ export class TriRenderStep extends IRoot
    *
    * @notImplemented
    * @returns {number} Never returns.
+   * @carbon
    */
   _GpuTime()
   {
@@ -162,6 +170,7 @@ export class TriRenderStep extends IRoot
    *
    * @notImplemented
    * @returns {number} Never returns.
+   * @carbon
    */
   _CpuTime()
   {
@@ -177,6 +186,7 @@ export class TriRenderStep extends IRoot
    *
    * @notImplemented
    * @returns {string} Never returns.
+   * @carbon
    */
   _GetStatName()
   {
@@ -193,6 +203,7 @@ export class TriRenderStep extends IRoot
    * @notImplemented
    * @param {string} _value The statistics entry name.
    * @returns {void} Never returns.
+   * @carbon
    */
   _SetStatName(_value)
   {
@@ -204,6 +215,7 @@ export class TriRenderStep extends IRoot
    * base step does nothing.
    *
    * @adapted
+   * @carbon
    */
 
   EndExecute()

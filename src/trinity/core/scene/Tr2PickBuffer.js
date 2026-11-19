@@ -10,7 +10,7 @@ import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
 /** Native picking attachments and their explicit device-resource lifetime. */
 export class Tr2PickBuffer
 {
-  /** @cjs Infrastructure lives until explicit teardown, never idle purge. */
+  /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 
   // Fields in Carbon's member order (Tr2PickBuffer.h:51-57).
@@ -189,7 +189,9 @@ export class Tr2PickBuffer
 
   /**
    * Ends this object, once: its C++ destruction, level by level.
-   * @cjs Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
+   *
+   * Thin public entry. Carbon's class is not an IRoot, so it does not take IRoot's Destruct.
+   *
    * @param {*} [options] Handed to an OnDestruct, where a class below this one has one.
    * @returns {boolean} True if it ran; false on a second call.
    */

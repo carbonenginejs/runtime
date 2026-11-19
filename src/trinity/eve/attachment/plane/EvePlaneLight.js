@@ -36,28 +36,36 @@ export class EvePlaneLight
   static FT_FADEOUT = 3;
   static FT_FADEINOUT = 4;
 
+  /** @carbon */
   @type.object.embed("LightData")
   lightData = new LightData();
 
+  /** @carbon */
   @type.float32
   saturation = 1;
 
+  /** @carbon */
   @type.object.ref("Tr2LightProfileRes")
   lightProfile = null;
 
+  /** @carbon */
   @type.int32
   @type.enum("trinity.FadeType")
   fadeType = EvePlaneLight.FT_NONE;
 
+  /** @carbon */
   @type.float32
   blinkPhase = 0;
 
+  /** @carbon */
   @type.float32
   blinkRate = 0;
 
+  /** @carbon */
   @type.uint32
   index = 0;
 
+  /** @carbon */
   @type.mat4
   boneMatrix = mat4.create();
 

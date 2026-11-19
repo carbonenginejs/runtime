@@ -41,6 +41,7 @@ export class EveSprite2dBracket extends IRoot
    * Copies the bracket translation into caller-provided storage.
    *
    * @adapted
+   * @carbon
    */
 
   GetTranslation(out)
@@ -52,6 +53,7 @@ export class EveSprite2dBracket extends IRoot
    * Replaces the bracket translation while preserving field identity.
    *
    * @adapted
+   * @carbon
    */
 
   SetTranslation(value)
@@ -63,6 +65,7 @@ export class EveSprite2dBracket extends IRoot
    * Gets the authored atlas icon.
    *
    * @implemented
+   * @carbon
    */
 
   GetIcon()
@@ -74,6 +77,7 @@ export class EveSprite2dBracket extends IRoot
    * Gets the mutable authored color container.
    *
    * @implemented
+   * @carbon
    */
 
   GetColor()
@@ -85,6 +89,7 @@ export class EveSprite2dBracket extends IRoot
    * Sets whether the bracket is displayed.
    *
    * @implemented
+   * @carbon
    */
 
   SetDisplay(display)
@@ -96,6 +101,7 @@ export class EveSprite2dBracket extends IRoot
    * Gets whether the bracket is displayed.
    *
    * @implemented
+   * @carbon
    */
 
   IsDisplay()

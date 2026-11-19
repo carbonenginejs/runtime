@@ -74,11 +74,15 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
 
   /**
    * Source runtime state; not exposed by Carbon's Blue schema.
+   *
+   * @carbon
    */
   preRotation = quat.create();
 
   /**
    * Source runtime state; not exposed by Carbon's Blue schema.
+   *
+   * @carbon
    */
   postRotation = quat.create();
 
@@ -102,6 +106,7 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    * @implemented
    * @param {number} time Source time in seconds.
    * @returns {void}
+   * @carbon
    */
 
   UpdateValue(time)
@@ -117,6 +122,7 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    * @param {number} time Source time in seconds.
    * @param {Float32Array|number[]} out Caller-owned quaternion.
    * @returns {Float32Array|number[]} The same output buffer.
+   * @carbon
    */
 
   Update(time, out)
@@ -133,6 +139,7 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    * @param {number} time Source time in seconds.
    * @param {Float32Array|number[]} out Caller-owned quaternion.
    * @returns {Float32Array|number[]} The same output buffer.
+   * @carbon
    */
   GetValueAt(time, out)
   {
@@ -147,6 +154,7 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array|number[]} out Caller-owned quaternion.
    * @returns {Float32Array|number[]} The same output buffer.
+   * @carbon
    */
   Update__Ticks(time, out)
   {
@@ -161,6 +169,7 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array|number[]} out Caller-owned quaternion.
    * @returns {Float32Array|number[]} The same output buffer.
+   * @carbon
    */
   GetValueAt__Ticks(time, out)
   {
@@ -185,6 +194,7 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    * @param {number} _time Unused source time in seconds.
    * @param {Float32Array|number[]} out Caller-owned quaternion.
    * @returns {Float32Array|number[]} The unchanged output buffer.
+   * @carbon
    */
 
   GetValueDotAt(_time, out)
@@ -199,6 +209,7 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    * @param {number} _time Unused source time in seconds.
    * @param {Float32Array|number[]} out Caller-owned quaternion.
    * @returns {Float32Array|number[]} The unchanged output buffer.
+   * @carbon
    */
 
   GetValueDoubleDotAt(_time, out)
@@ -249,6 +260,7 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    *
    * @implemented
    * @returns {boolean} True.
+   * @carbon
    */
 
   Initialize()
@@ -265,6 +277,7 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    *
    * @implemented
    * @returns {number} Unsigned 32-bit seed.
+   * @carbon
    */
 
   GetSeed()
@@ -279,6 +292,7 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    *   event, values settle loop or changed-value return is part of this setter.
    * @param {number} seed Unsigned 32-bit seed.
    * @returns {void}
+   * @carbon
    */
 
   SetSeed(seed)
@@ -294,6 +308,7 @@ export class Tr2CurveRandomAxisRotation extends ITriQuaternionFunction
    *   seed zero uses the Blue actual-time clock, as Carbon does.
    *   Angle samples retain native float intermediates.
    * @returns {void}
+   * @carbon
    */
 
   SeedChanged()

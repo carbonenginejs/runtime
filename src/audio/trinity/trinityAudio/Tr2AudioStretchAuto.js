@@ -41,6 +41,7 @@ export class Tr2AudioStretchAuto extends Tr2AudioStretchBase
    * Carbon method TriggerOutburstEvent.
    *
    * @implemented
+   * @carbon
    */
 
   TriggerOutburstEvent()
@@ -52,6 +53,7 @@ export class Tr2AudioStretchAuto extends Tr2AudioStretchBase
    * Carbon method TriggerImpactEvent.
    *
    * @implemented
+   * @carbon
    */
 
   TriggerImpactEvent()
@@ -63,6 +65,7 @@ export class Tr2AudioStretchAuto extends Tr2AudioStretchBase
    * Carbon method TriggerStretchEvent.
    *
    * @implemented
+   * @carbon
    */
 
   TriggerStretchEvent()

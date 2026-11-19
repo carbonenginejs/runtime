@@ -61,6 +61,7 @@ export class EveSpotlightSetItem extends IRoot
    *
    * @adapted Carbon returns AxisAlignedBox by value; JavaScript fills a caller-supplied
    *   box3.
+   * @carbon
    */
 
   GetBounds(out)
@@ -72,6 +73,7 @@ export class EveSpotlightSetItem extends IRoot
    * The parent bone this spotlight rides.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoneIndex()

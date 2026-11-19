@@ -32,6 +32,7 @@ export class ITr2FontMeasurerNotifyTarget
    * @abstract
    * @param {import("./Tr2FontMeasurer.js").Tr2FontMeasurer} _measurer The measurer that changed.
    * @returns {void}
+   * @carbon
    */
   @meta.abstract
   FontMeasurerChanged(_measurer)

@@ -94,6 +94,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * duplicate registrations identify one listener.
    *
    * @type {Set<ITr2Sprite2dTextureNotifyTarget>}
+   * @carbon
    */
   _changeListeners = new Set();
 
@@ -103,6 +104,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @param {ITr2Sprite2dTextureNotifyTarget} target The listener.
    * @returns {void}
+   * @carbon
    */
 
   RegisterForChangeNotification(target)
@@ -117,6 +119,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * @implemented
    * @param {ITr2Sprite2dTextureNotifyTarget} target The listener.
    * @returns {void}
+   * @carbon
    */
 
   UnregisterForChangeNotification(target)
@@ -128,6 +131,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Every mapped transform edit invalidates listeners, regardless of its name.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(_name)
@@ -140,6 +144,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Forwards the native atlas-change callback through the same invalidation.
    *
    * @implemented
+   * @carbon
    */
 
   AtlasTextureChanged(_texture)
@@ -153,6 +158,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   _SetDirty()
@@ -160,14 +166,23 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
     for (const target of this._changeListeners) target.Sprite2dTextureChanged(this);
   }
 
+  /** @carbon */
   _resPath = "";
+  /** @carbon */
   _atlasTexture = null;
+  /** @carbon */
   _hasTextureWindow = false;
+  /** @carbon */
   _srcX = 0;
+  /** @carbon */
   _srcY = 0;
+  /** @carbon */
   _srcWidth = 0;
+  /** @carbon */
   _srcHeight = 0;
+  /** @carbon */
   _settings = Tr2Sprite2dTextureSettings.S2D_TS_NONE;
+  /** @carbon */
   _transform = mat4.create();
 
   /**
@@ -188,6 +203,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Initializes the authored resource path; directly supplied atlas textures need no load.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -200,6 +216,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Returns the authored resource path, cleared by direct atlas assignment.
    *
    * @implemented
+   * @carbon
    */
 
   GetResPath()
@@ -212,6 +229,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * resource owner. Neither is implemented; a plain texture is not a substitute.
    *
    * @notImplemented
+   * @carbon
    */
 
   SetResPath(_path)
@@ -223,6 +241,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Returns the supplied native atlas texture.
    *
    * @implemented
+   * @carbon
    */
 
   GetAtlasTexture()
@@ -234,6 +253,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Replaces the atlas listener, clears the path, and notifies texture users.
    *
    * @implemented
+   * @carbon
    */
 
   SetAtlasTexture(texture)
@@ -249,6 +269,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Applies native texture, optional window, transform, and tile settings in order.
    *
    * @implemented
+   * @carbon
    */
 
   Apply(renderer, index)
@@ -263,6 +284,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Zero rectangles and exact full-texture rectangles need no texture window.
    *
    * @implemented
+   * @carbon
    */
 
   CheckTextureWindow()
@@ -287,6 +309,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * post-multiplies are reversed here, m7 through m1, without per-call vectors.
    *
    * @implemented
+   * @carbon
    */
 
   GetTransform()
@@ -311,6 +334,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Reads the native repeat bits shifted down by one.
    *
    * @implemented
+   * @carbon
    */
 
   GetTextureRepeatMode()
@@ -323,6 +347,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * although GetTextureRepeatMode shifts its result. Other bits are retained.
    *
    * @implemented
+   * @carbon
    */
 
   SetTextureRepeatMode(value)
@@ -336,6 +361,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Returns the native source-rectangle x value.
    *
    * @implemented
+   * @carbon
    */
 
   GetSrcX()
@@ -347,6 +373,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Updates the native source rectangle and invalidates texture listeners.
    *
    * @implemented
+   * @carbon
    */
 
   SetSrcX(value)
@@ -360,6 +387,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Returns the native source-rectangle y value.
    *
    * @implemented
+   * @carbon
    */
 
   GetSrcY()
@@ -371,6 +399,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Updates the native source rectangle and invalidates texture listeners.
    *
    * @implemented
+   * @carbon
    */
 
   SetSrcY(value)
@@ -384,6 +413,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Returns the native source-rectangle width value.
    *
    * @implemented
+   * @carbon
    */
 
   GetSrcWidth()
@@ -395,6 +425,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Updates the native source rectangle and invalidates texture listeners.
    *
    * @implemented
+   * @carbon
    */
 
   SetSrcWidth(value)
@@ -408,6 +439,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Returns the native source-rectangle height value.
    *
    * @implemented
+   * @carbon
    */
 
   GetSrcHeight()
@@ -419,6 +451,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Updates the native source rectangle and invalidates texture listeners.
    *
    * @implemented
+   * @carbon
    */
 
   SetSrcHeight(value)
@@ -432,6 +465,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Delegates native width to the atlas texture when present.
    *
    * @implemented
+   * @carbon
    */
 
   GetWidth()
@@ -443,6 +477,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Delegates native height to the atlas texture when present.
    *
    * @implemented
+   * @carbon
    */
 
   GetHeight()
@@ -454,6 +489,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Delegates native isloading to the atlas texture when present.
    *
    * @implemented
+   * @carbon
    */
 
   IsLoading()
@@ -465,6 +501,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Delegates native isgood to the atlas texture when present.
    *
    * @implemented
+   * @carbon
    */
 
   IsGood()
@@ -476,6 +513,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Reads the native tile-x bit.
    *
    * @implemented
+   * @carbon
    */
 
   GetTileX()
@@ -487,6 +525,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Changes only the tile-x bit and notifies listeners.
    *
    * @implemented
+   * @carbon
    */
 
   SetTileX(value)
@@ -500,6 +539,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Reads the native tile-y bit.
    *
    * @implemented
+   * @carbon
    */
 
   GetTileY()
@@ -511,6 +551,7 @@ export class Tr2Sprite2dTexture extends ITr2Sprite2dTexture
    * Changes only the tile-y bit and notifies listeners.
    *
    * @implemented
+   * @carbon
    */
 
   SetTileY(value)

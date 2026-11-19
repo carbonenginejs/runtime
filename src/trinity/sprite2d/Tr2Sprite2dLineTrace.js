@@ -80,7 +80,11 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
    */
   static scratch = { vec2_0: vec2.create(), vec2_1: vec2.create(), vec4_0: vec4.create(), vec4_1: vec4.create(), mat4_0: mat4.create() };
 
-  /** Carbon nested enum `Tr2Sprite2dLineTrace::CornerType` (Tr2Sprite2dLineTrace.h:56-61). */
+  /**
+   * Carbon nested enum `Tr2Sprite2dLineTrace::CornerType` (Tr2Sprite2dLineTrace.h:56-61).
+   *
+   * @carbon
+   */
   static CornerType = CornerType;
 
   /**
@@ -94,6 +98,7 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
    * @param {BlueList|null} _theList Changed list.
    * @returns {void}
    * Carbon declaration: Tr2Sprite2dLineTrace::OnListModified (trinity/trinity/Sprite2d/Tr2Sprite2dLineTrace.h:49).
+   * @carbon
    */
   OnListModified(event, _key, _key2, _value, _theList)
   {
@@ -155,22 +160,46 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
   @type.float32
   textureWidth = 1;
 
-  /** m_name (std::wstring): private and unused in Carbon (Tr2Sprite2dLineTrace.h:104). @type {string} */
+  /**
+   * m_name (std::wstring): private and unused in Carbon (Tr2Sprite2dLineTrace.h:104). @type {string}
+   *
+   * @carbon
+   */
   _name = "";
 
-  /** m_textureOffsetAccum: texture distance laid down so far in this build. @type {number} */
+  /**
+   * m_textureOffsetAccum: texture distance laid down so far in this build. @type {number}
+   *
+   * @carbon
+   */
   _textureOffsetAccum = 0;
 
-  /** m_length: total trace length from CalcLength. @type {number} */
+  /**
+   * m_length: total trace length from CalcLength. @type {number}
+   *
+   * @carbon
+   */
   _length = 0;
 
-  /** m_renderIndices (uint16 per element), relative to each draw call's vertexOffset. @type {number[]} */
+  /**
+   * m_renderIndices (uint16 per element), relative to each draw call's vertexOffset. @type {number[]}
+   *
+   * @carbon
+   */
   _renderIndices = [];
 
-  /** m_renderVertices: prepared vertices for every draw call. @type {Tr2Sprite2dD3DVertex[]} */
+  /**
+   * m_renderVertices: prepared vertices for every draw call. @type {Tr2Sprite2dD3DVertex[]}
+   *
+   * @carbon
+   */
   _renderVertices = [];
 
-  /** m_drawCalls. @type {Tr2Sprite2dLineTraceDrawCall[]} */
+  /**
+   * m_drawCalls. @type {Tr2Sprite2dLineTraceDrawCall[]}
+   *
+   * @carbon
+   */
   _drawCalls = [];
 
   /**
@@ -188,6 +217,7 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
    *   `&m_renderVertices[offset]` / `&m_renderIndices[offset]` pointers.
    * @param {Tr2Sprite2dScene} renderer Gathering scene.
    * @returns {void}
+   * @carbon
    */
   GatherSprites(renderer)
   {
@@ -330,6 +360,7 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
    * @param {number} y Screen y.
    * @param {Tr2Sprite2dScene} renderer Picking scene.
    * @returns {Tr2Sprite2dLineTrace|null} This trace when hit.
+   * @carbon
    */
   PickPoint(x, y, renderer)
   {
@@ -369,6 +400,7 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
    *
    * @implemented
    * @returns {number} Total length.
+   * @carbon
    */
   _CalcLength()
   {
@@ -399,6 +431,7 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
    *
    * @implemented
    * @returns {number} Estimated vertex count.
+   * @carbon
    */
   _GetEstimatedVertexCount()
   {
@@ -430,6 +463,7 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
    * @param {number} capAngleTo Joint angle at the end.
    * @returns {void}
    * Carbon declaration: Tr2Sprite2dLineTrace::AddSegment (trinity/trinity/Sprite2d/Tr2Sprite2dLineTrace.h:66).
+   * @carbon
    */
   _AddSegment(renderer, from, fromColor, capAngleFrom, to, toColor, capAngleTo)
   {
@@ -606,6 +640,7 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
    * @param {number} halfWidth Half stroke width.
    * @returns {void}
    * Carbon declaration: Tr2Sprite2dLineTrace::AddRoundJoint (trinity/trinity/Sprite2d/Tr2Sprite2dLineTrace.h:75).
+   * @carbon
    */
   _AddRoundJoint(renderer, capAngleTo, v2, v3, normal, color, isAA, pixelWidthInTexels, halfWidth)
   {
@@ -701,6 +736,7 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
    * @param {number} halfWidth Half stroke width.
    * @returns {void}
    * Carbon declaration: Tr2Sprite2dLineTrace::AddMiterJoint (trinity/trinity/Sprite2d/Tr2Sprite2dLineTrace.h:87).
+   * @carbon
    */
   _AddMiterJoint(renderer, capAngleTo, v2, v3, normal, color, isAA, pixelWidthInTexels, halfWidth)
   {
@@ -773,6 +809,7 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
    * @param {number} endAngle Outgoing normal angle.
    * @param {number} sign Turn side, 1 or -1.
    * @returns {number[]} Miter point.
+   * @carbon
    */
   _GetMiterPoint(halfWidth, basePoint, startAngle, endAngle, sign)
   {
@@ -790,6 +827,7 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
    * @implemented
    * @param {number} angle Angle in radians.
    * @returns {number} Wrapped angle.
+   * @carbon
    */
   _ClampAngle(angle)
   {
@@ -803,6 +841,7 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
   _ClearVertices()
   {
@@ -1015,7 +1054,6 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
    * Builds Carbon's `Matrix transform` from `positionTransform` (Tr2Sprite2dLineTrace_Blue.cpp:66-78, 198-210):
    * an identity Matrix whose `_11.._13`, `_21.._23` and `_41.._43` receive the three tuples (gl indices 0, 4, 12).
    *
-   * @cjs
    * @adapted Python tuples are JS arrays and `None` is `null`.
    * @param {Float32Array} transform Receives the 4x4 transform.
    * @param {Array<number[]>|null} value Three 3-item rows, or null.
@@ -1044,7 +1082,6 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
    * `Vector2( XMVECTOR )` keeps x and y only, so the third input column has no effect here.
    * gl-matrix `vec2.transformMat4` computes exactly x' and y' on the shared layout.
    *
-   * @cjs
    * @implemented
    * @param {Float32Array} out Receives x and y.
    * @param {Float32Array|number[]} position Input x and y.

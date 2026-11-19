@@ -28,6 +28,7 @@ export class EveVirtualCameraBehaviourVector3Damping extends EveVirtualCameraBeh
   @type.float32
   dampingRatio = 1;
 
+  /** @carbon */
   _lastPosition = vec3.create();
 
   /**
@@ -47,6 +48,7 @@ export class EveVirtualCameraBehaviourVector3Damping extends EveVirtualCameraBeh
    * returns zero.
    *
    * @adapted
+   * @carbon
    */
 
   Update(_camera, current, _deltaTime, localElapsedTime, _anchorPosition, _anchorRadius, _anchorForwardDirection, out)

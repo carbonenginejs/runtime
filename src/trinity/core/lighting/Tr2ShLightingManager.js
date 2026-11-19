@@ -125,19 +125,35 @@ export class Tr2ShLightingManager extends IRoot
   @type.float32
   secondaryIntensity = 1;
 
-  /** m_sunDirection - normalized, set through UpdateWithDirectionalLight. */
+  /**
+   * m_sunDirection - normalized, set through UpdateWithDirectionalLight.
+   *
+   * @carbon
+   */
   @type.vec3
   _sunDirection = vec3.fromValues(0, 1, 0);
 
-  /** m_sunColor. */
+  /**
+   * m_sunColor.
+   *
+   * @carbon
+   */
   @type.vec3
   _sunColor = vec3.create();
 
-  /** m_sources - the registered secondary light sources, read live. */
+  /**
+   * m_sources - the registered secondary light sources, read live.
+   *
+   * @carbon
+   */
   @type.array({ kind: "rawStruct", className: "Tr2ShLightingManager::Source" })
   _sources = [];
 
-  /** m_sourceData - the processed run UpdateSourceData rebuilds. */
+  /**
+   * m_sourceData - the processed run UpdateSourceData rebuilds.
+   *
+   * @carbon
+   */
   @type.array({ kind: "rawStruct", className: "Tr2ShLightingManager::SourceData" })
   _sourceData = [];
 
@@ -146,13 +162,19 @@ export class Tr2ShLightingManager extends IRoot
    * LOW/MEDIUM/HIGH/COUNT enum that belongs to a different class of the same
    * enum name; Carbon declares exactly two orders here
    * (Tr2ShLightingManager.h:34-38) and constructs at L2.
+   *
+   * @carbon
    */
   static Quality = {
     L1: 0,
     L2: 1
   };
 
-  /** PACKED_COEFFICIENT_COUNT (h:51) - packed vec4s per receiver. */
+  /**
+   * PACKED_COEFFICIENT_COUNT (h:51) - packed vec4s per receiver.
+   *
+   * @carbon
+   */
   static PACKED_COEFFICIENT_COUNT = 7;
 
   /**
@@ -168,6 +190,7 @@ export class Tr2ShLightingManager extends IRoot
    * @param {Float32Array} emissive - self-emissive colour
    * @returns {Boolean} true once registered
    * Carbon declaration: Tr2ShLightingManager::RegisterSecondaryLightSource (trinity/trinity/Tr2ShLightingManager.h:40).
+   * @carbon
    */
   RegisterSecondaryLightSource(position, radius, albedo, emissive)
   {
@@ -183,6 +206,7 @@ export class Tr2ShLightingManager extends IRoot
    * @implemented
    * @param {Float32Array} position - the vector passed to the register call
    * @returns {Boolean} false when no source holds that vector
+   * @carbon
    */
 
   UnregisterSecondaryLightSource(position)
@@ -205,6 +229,7 @@ export class Tr2ShLightingManager extends IRoot
    * @param {Float32Array} direction - primary light direction, normalized here
    * @param {Float32Array} color - primary light colour
    * @returns {Boolean} true
+   * @carbon
    */
 
   UpdateWithDirectionalLight(direction, color)
@@ -224,6 +249,7 @@ export class Tr2ShLightingManager extends IRoot
    *
    * @implemented
    * @returns {Number} the processed source count
+   * @carbon
    */
 
   UpdateSourceData()
@@ -284,6 +310,7 @@ export class Tr2ShLightingManager extends IRoot
    * @param {Number} cutoffRadius - spheres smaller than this are skipped
    * @param {Float32Array} out - seven packed vec4s, 28 floats
    * @returns {Float32Array} out
+   * @carbon
    */
 
   GetLighting(position, intensity, cutoffRadius, out)
@@ -305,6 +332,7 @@ export class Tr2ShLightingManager extends IRoot
    * @param {Float32Array} out - 28 floats
    * @param {Number} order - 2 for L1, 3 for L2
    * @returns {Float32Array} out
+   * @carbon
    */
 
   _CalculateSecondaryLighting(position, intensity, cutoffRadius, out, order)

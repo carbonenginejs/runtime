@@ -2,10 +2,11 @@
 // Implementation markers are JSDoc tags (decorator-upgrade.md § 00). This lint knows the complete
 // set, so a misspelt marker fails instead of passing as an unknown tag that every reader ignores:
 //
-//   @implemented, @adapted, @noop, @notSupported, @renamed, @cjs, @carbon, @abstract, @notImplemented, @notUsed
+//   @implemented, @adapted, @noop, @notSupported, @renamed, @carbon, @abstract, @notImplemented, @notUsed
 //
 // It fails on a tag that is not in the set but is within two edits of one, or equal to one ignoring case
-// (`@implmented`, `@Adapted`, `@not_supported`), and on `@renamed` without the Carbon name it stands for.
+// (`@implmented`, `@Adapted`, `@not_supported`), on `@renamed` without the Carbon name it stands for, and on the retired
+// `@cjs`: what carries no `@carbon` is ours (graph plan § 2.1).
 //
 // `@adapted` and `@notSupported` tags that carry no reason on their line are counted per file against
 // scripts/marker-tags-baseline.json, which may only shrink (as the decorator audit's states do): a file over its count
@@ -96,6 +97,11 @@ for (const file of (await SourceFiles(path.join(root, "src"))).sort())
       {
         if (tag === "renamed" && !/^[A-Za-z_$][\w$]*/.test(rest)) errors.push(`${where}: @renamed needs the Carbon name it stands for, then the reason.`);
         if (NEEDS_REASON.has(tag) && !rest) unreasoned.push(`${where}: @${tag} has no reason on its line.`);
+        continue;
+      }
+      if (tag === "cjs")
+      {
+        errors.push(`${where}: @cjs is retired; leave ours untagged and give any reason as a sentence.`);
         continue;
       }
       const meant = MeantMarker(tag);

@@ -16,6 +16,7 @@ export class EffectKeyGenerator
    *
    * @adapted JavaScript has no pointer ordering; the existing per-reference ordinal keeps
    *   equal shader identities contiguous.
+   * @carbon
    */
   static Less(batch1, batch2)
   {
@@ -28,11 +29,13 @@ export class EffectKeyGenerator
    * Selects Carbon's regular sort path.
    *
    * @implemented
+   * @carbon
    */
   static GetSortType()
   {
     return RenderBatchSortType.RENDERBATCHSORTTYPE_SORT;
   }
 
+  /** @carbon */
   static ALLOW_GDPR = true;
 }

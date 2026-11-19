@@ -35,7 +35,7 @@ export class BlueOS extends IBlueOS
   _pumpTicks = 0;
 
 
-  /** @cjs Last pump's host milliseconds; null until the first frame. */
+  /** Last pump's host milliseconds; null until the first frame. */
   _activeClockSample = null;
 
 
@@ -150,6 +150,8 @@ export class BlueOS extends IBlueOS
    * (:554-556); both are on the runtime epoch (see GetActualTime) and are what
    * OnTick receives (BlueOS.cpp:2190).
    *
+   * The optional fourth OnTick argument is our accumulated active-frame time in Blue ticks. Its per-realm origin survives OS replacement; only pumping advances it, with deltas clamped to 0–100 ms. Real/sim clocks and the registration cookie keep their existing meaning.
+   *
    * @adapted Carbon also drives scheduler, IO, recycling and statistics work,
    *   and can dilate or rebase simulation time; none of that is ported. Carbon's
    *   clamp of a negative smoothed delta (:537-543) is not ported because only
@@ -161,10 +163,6 @@ export class BlueOS extends IBlueOS
    *   Callback exceptions are caught so delivery continues. The retained failure
    *   is rethrown only if truthy; falsy thrown values may be swallowed. The method
    *   returns this service instead of Carbon's void return.
-   * @cjs The optional fourth OnTick argument is our accumulated active-frame
-   *   time in Blue ticks. Its per-realm origin survives OS replacement; only
-   *   pumping advances it, with deltas clamped to 0–100 ms. Real/sim clocks
-   *   and the registration cookie keep their existing meaning.
    * @returns {BlueOS} This service when no truthy failure remains.
    * @throws {*} The retained callback failure, when truthy.
    */
@@ -219,8 +217,7 @@ export class BlueOS extends IBlueOS
    * the value OnTick received as realTime. Hosts that drive a scene pass this
    * and GetCurrentFrameTime as its real and simulation time.
    *
-   * @cjs Carbon exposes mRealTime to Python but declares no C++ accessor on
-   * IBlueOS.
+   * Carbon exposes mRealTime to Python but declares no C++ accessor on IBlueOS.
    *
    * @returns {number} Blue ticks since the runtime epoch.
    */
@@ -301,8 +298,7 @@ export class BlueOS extends IBlueOS
   /**
    * Checks whether a callback is registered with any cookie.
    *
-   * @cjs Carbon exposes no registration query. This method checks callback
-   * identity without delivering ticks.
+   * Carbon exposes no registration query. This method checks callback identity without delivering ticks.
    *
    * @param {object} cb An IBlueEvents object.
    * @returns {boolean} Whether any registration contains the callback.
@@ -362,7 +358,8 @@ export class BlueOS extends IBlueOS
    * The Date.now fallback follows wallclock adjustments and is not monotonic.
    * The performance global must be defined, even when its now method is absent.
    *
-   * @cjs Browser host-clock adapter for native timing consumers.
+   * Browser host-clock adapter for native timing consumers.
+   *
    * @returns {number} Host milliseconds; the origin depends on the clock used.
    * @throws {ReferenceError} If the performance global is absent.
    */
@@ -374,8 +371,9 @@ export class BlueOS extends IBlueOS
 
   /**
    * Shared active-frame time, in Blue ticks, retained across OS replacements.
-   * @cjs Carbon has no resource-age clock; our lifetime emulation consumes the
-   *   optional fourth tick argument. This is independent of real/sim time.
+   *
+   * Carbon has no resource-age clock; our lifetime emulation consumes the optional fourth tick argument. This is independent of real/sim time.
+   *
    * @type {number}
    */
   static activeTime = 0;

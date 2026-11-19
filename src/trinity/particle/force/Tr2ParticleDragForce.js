@@ -25,6 +25,7 @@ export class Tr2ParticleDragForce extends ITr2ParticleForce
    * Carbon's drag force is proportional and opposite to velocity.
    *
    * @adapted
+   * @carbon
    */
 
   GetForce(_position, velocity, _dt, _mass, out)
@@ -37,6 +38,7 @@ export class Tr2ParticleDragForce extends ITr2ParticleForce
    * velocity.
    *
    * @adapted
+   * @carbon
    */
 
   Update(_dt)

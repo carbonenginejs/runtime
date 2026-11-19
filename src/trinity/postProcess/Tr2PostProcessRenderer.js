@@ -124,19 +124,25 @@ export class Tr2PostProcessRenderer extends IRoot
   @type.object.ref("Tr2Effect")
   tonemappingEffect = effectAt(PostProcessEffectPaths.ToneMapping);
 
+  /** @carbon */
   _reactiveMaskEffect = effectAt(PostProcessEffectPaths.ReactiveMask);
 
+  /** @carbon */
   _transparencyMaskEffect = effectAt(PostProcessEffectPaths.TransparencyMask);
 
   @type.object.ref("Tr2Effect")
   bloomHighPassFilter = effectAt(PostProcessEffectPaths.HighPassFilter);
 
+  /** @carbon */
   _downSamplerLuminancePreserve = effectAt(PostProcessEffectPaths.Downsample, { LUNINANCE_PRESERVE: "LUNINANCE_PRESERVE_ON" });
 
+  /** @carbon */
   _downSampler = effectAt(PostProcessEffectPaths.Downsample, { LUNINANCE_PRESERVE: "LUNINANCE_PRESERVE_OFF" });
 
+  /** @carbon */
   _upsamplerHorizontal = effectAt(PostProcessEffectPaths.Upsample);
 
+  /** @carbon */
   _upsamplerVertical = effectAt(PostProcessEffectPaths.Upsample, { UPSAMPLING_STEP: "UPSAMPLING_STEP_SECOND" });
 
   @type.object.ref("Tr2Effect")
@@ -151,8 +157,10 @@ export class Tr2PostProcessRenderer extends IRoot
   @type.object.ref("Tr2Effect")
   dynamicExposureMeasureExposureShader = effectAt(PostProcessEffectPaths.MeasureExposure);
 
+  /** @carbon */
   _fidelityFxCasShader = effectAt(PostProcessEffectPaths.CAS);
 
+  /** @carbon */
   _downsampleDepthEffect = effectAt(PostProcessEffectPaths.DownsampleDepth);
 
   @type.object.ref("Tr2Effect")
@@ -167,6 +175,7 @@ export class Tr2PostProcessRenderer extends IRoot
   @type.object.ref("Tr2Effect")
   depthOfFieldBokehFillShader = effectAt(PostProcessEffectPaths.Bokeh, { BOKEH_PIXEL_METHOD: "BOKEH_PIXEL_MAX" });
 
+  /** @carbon */
   _depthOfFieldBokehTAAShader = effectAt(PostProcessEffectPaths.BokehTAA);
 
   @type.object.ref("Tr2Effect")
@@ -178,6 +187,7 @@ export class Tr2PostProcessRenderer extends IRoot
   @type.object.ref("Tr2Effect")
   signalLossEffect = effectAt(PostProcessEffectPaths.SignalLoss);
 
+  /** @carbon */
   _grainShader = Tr2PostProcessRenderer._createGrainShader();
 
   @type.object.ref("Tr2Effect")
@@ -189,7 +199,11 @@ export class Tr2PostProcessRenderer extends IRoot
   @type.object.ref("Tr2Effect")
   bloomDebugShader = null;
 
-  /** Created while the exposure debug is on (cpp:1256-1260), dropped when off. */
+  /**
+   * Created while the exposure debug is on (cpp:1256-1260), dropped when off.
+   *
+   * @carbon
+   */
   _dynamicExposureDebugShader = null;
 
   /** m_useNewBloom, from the newBloom setting at construction (cpp:525). */
@@ -204,10 +218,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * v7.0.1's, which this port follows: CAS at a fixed intensity of 0 on the HDR
    * image before tonemapping (cpp:790, 875).
    *
-   * @cjs An option between the two Carbon versions, which carry no switch;
-   *   HEAD's at strength 1 is
-   *   much closer to the in-game crop. On by default, as HEAD's sharpening is,
-   *   at the post process's own strength, Carbon's default 0.5.
+   * An option between the two Carbon versions, which carry no switch; HEAD's at strength 1 is much closer to the in-game crop. On by default, as HEAD's sharpening is, at the post process's own strength, Carbon's default 0.5.
    */
   useSharpeningStrength = true;
 
@@ -217,14 +228,22 @@ export class Tr2PostProcessRenderer extends IRoot
    * its own coverage), or null. Set by SetDepthOfFieldLayers, consumed by
    * RenderDepthOfFieldLayers.
    *
-   * @cjs The separated depth-of-field layers (non-carbon-extensions.md).
+   * The separated depth-of-field layers (non-carbon-extensions.md).
    */
   _depthOfFieldLayers = null;
 
-  /** m_blurEffects: the horizontal/vertical Blur.fx pair per BlurContext hash (cpp:897-931). */
+  /**
+   * m_blurEffects: the horizontal/vertical Blur.fx pair per BlurContext hash (cpp:897-931).
+   *
+   * @carbon
+   */
   _blurEffects = new Map();
 
-  /** m_bloomConstantBuffer (h:166), by value: invalid until FillAndSetConstants sizes it. */
+  /**
+   * m_bloomConstantBuffer (h:166), by value: invalid until FillAndSetConstants sizes it.
+   *
+   * @carbon
+   */
   _bloomConstantBuffer = new Tr2ConstantBufferAL();
 
   /**
@@ -242,14 +261,17 @@ export class Tr2PostProcessRenderer extends IRoot
     this._bloomConstantBuffer.Destroy();
   }
 
+  /** @carbon */
   _taaFrameCounter = 0;
 
+  /** @carbon */
   _bokehFrameCounter = 0;
 
   /**
    * Returns the active Carbon post-process quality.
    *
    * @implemented
+   * @carbon
    */
 
   GetPostProcessingQuality()
@@ -261,6 +283,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * Selects the active Carbon post-process quality.
    *
    * @implemented
+   * @carbon
    */
 
   SetPostProcessingQuality(quality)
@@ -290,6 +313,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * @param {Tr2Renderer} renderer The renderer owning the blitter.
    * @returns {void}
    * Carbon declaration: Tr2PostProcessRenderer::Execute (trinity/trinity/PostProcess/Tr2PostProcessRenderer.h:124).
+   * @carbon
    */
   Execute(destination, sourceBuffer, depthMap, velocity, opaqueColor, scene, upscalingContext, gpuResourcePool, renderContext, renderer)
   {
@@ -538,7 +562,8 @@ export class Tr2PostProcessRenderer extends IRoot
    * Hands over the depth-of-field layers the driver drew this frame, for
    * RenderDepthOfFieldLayers; a previous frame's unconsumed layers are freed.
    *
-   * @cjs The separated depth-of-field layers (non-carbon-extensions.md).
+   * The separated depth-of-field layers (non-carbon-extensions.md).
+   *
    * @param {Array<{colour: GpuResourceHandle, depth: GpuResourceHandle, mask: GpuResourceHandle|null}>|null} layers The layers.
    * @param {Tr2GpuResourcePool} gpuResourcePool The pool they came from.
    * @returns {void}
@@ -553,7 +578,6 @@ export class Tr2PostProcessRenderer extends IRoot
    * Frees layers no post process consumed (depth of field went unavailable,
    * or the chain did not run).
    *
-   * @cjs
    * @param {Tr2GpuResourcePool} gpuResourcePool The pool they came from.
    * @returns {void}
    */
@@ -579,8 +603,8 @@ export class Tr2PostProcessRenderer extends IRoot
    * rotation counter is held, so every layer and the opaque pass share the
    * frame's rotation.
    *
-   * @cjs The separated depth-of-field layers (after ccpwgl 89973207,
-   *   Tw2DofLayerRenderer.RenderLayers); non-carbon-extensions.md.
+   * The separated depth-of-field layers (after ccpwgl 89973207, Tw2DofLayerRenderer.RenderLayers); non-carbon-extensions.md.
+   *
    * @param {object} dest The opaque scene colour, already through DoF.
    * @param {Tr2GpuResourcePool} gpuResourcePool The frame's pool.
    * @param {Tr2RenderContext} renderContext The context to render with.
@@ -642,6 +666,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * @param {boolean} enable Whether exposure conversion runs.
    * @param {number} middleValue The exposure middle value.
    * @returns {void}
+   * @carbon
    */
 
   SetupExposureConversion(enable, middleValue)
@@ -659,6 +684,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * @param {Tr2GpuResourcePool} gpuResourcePool The frame's pool.
    * @param {Tr2RenderContext} renderContext The context to render with.
    * @returns {GpuResourceHandle} The sharpened texture, or `input`.
+   * @carbon
    */
 
   RenderSharpening(enable, input, gpuResourcePool, renderContext)
@@ -688,6 +714,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * @param {object} output The UAV-compatible texture to write.
    * @param {Tr2RenderContext} renderContext The context to render with.
    * @returns {void}
+   * @carbon
    */
   RenderSharpening__Strength(strength, input, output, renderContext)
   {
@@ -726,6 +753,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * @param {Tr2Renderer} renderer The renderer owning the blitter.
    * @returns {void}
    * Carbon declaration: Tr2PostProcessRenderer::RenderTonemapping (trinity/trinity/PostProcess/Tr2PostProcessRenderer.h:228).
+   * @carbon
    */
   RenderTonemapping(dest, postprocess, renderContext, renderer)
   {
@@ -795,6 +823,7 @@ export class Tr2PostProcessRenderer extends IRoot
    *
    * @adapted
    * @returns {void}
+   * @carbon
    */
 
   RenderFilmGrain(dest, renderContext, filmGrain, renderer)
@@ -817,6 +846,7 @@ export class Tr2PostProcessRenderer extends IRoot
    *
    * @adapted
    * @returns {void}
+   * @carbon
    */
 
   RenderSignalLoss(dest, renderContext, signalLoss, renderer)
@@ -831,6 +861,7 @@ export class Tr2PostProcessRenderer extends IRoot
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   RenderDynamicExposureDebug(_gpuResourcePool, _renderContext, dynamicExposure, _histogramBuffer)
@@ -850,6 +881,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * @implemented
    * @param {Tr2GpuResourcePool} gpuResourcePool The pool.
    * @returns {GpuResourceHandle} The buffer.
+   * @carbon
    */
 
   GetExposureBuffer(gpuResourcePool)
@@ -872,6 +904,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * @implemented
    * @param {Tr2GpuResourcePool} gpuResourcePool The pool.
    * @returns {GpuResourceHandle} The texture.
+   * @carbon
    */
 
   GetBlackTexture(gpuResourcePool)
@@ -896,6 +929,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * @param {BlurContext} blurContext The blur variant.
    * @param {Tr2Renderer} renderer The renderer owning the blitter.
    * @returns {GpuResourceHandle} The blurred texture.
+   * @carbon
    */
 
   Blur(src, gpuResourcePool, renderContext, blurContext, renderer)
@@ -987,6 +1021,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * @param {Tr2PPDynamicExposureEffect|null} dynamicExposure The exposure settings, if any.
    * @param {Tr2Renderer} renderer The renderer owning the blitter.
    * @returns {GpuResourceHandle} The bloom texture, owned by the caller.
+   * @carbon
    */
 
   RenderBloom(dest, gpuResourcePool, renderContext, bloom, dynamicExposure, renderer)
@@ -1169,6 +1204,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * @param {Tr2PPGodRaysEffect} godrays The post process's god-ray settings.
    * @param {Tr2Renderer} renderer The renderer owning the blitter.
    * @returns {void}
+   * @carbon
    */
 
   RenderGodRays(dest, depth, gpuResourcePool, renderContext, godrays, renderer)
@@ -1222,6 +1258,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * @param {Tr2RenderContext} renderContext The context to render with.
    * @param {Tr2Renderer} renderer The renderer owning the blitter.
    * @returns {GpuResourceHandle} The down-sampled depth; the caller frees it.
+   * @carbon
    */
 
   DownSampleDepth(depth, gpuResourcePool, renderContext, renderer)
@@ -1259,6 +1296,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * @param {Tr2RenderContext} renderContext The context to render with.
    * @param {Tr2PPDynamicExposureEffect} dynamicExposure The exposure settings.
    * @returns {GpuResourceHandle} The merged histogram, owned by the caller.
+   * @carbon
    */
 
   RenderDynamicExposure(source, gpuResourcePool, renderContext, dynamicExposure)
@@ -1340,6 +1378,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * Carbon declaration: Tr2PostProcessRenderer::RenderUpscaling (trinity/trinity/PostProcess/Tr2PostProcessRenderer.h:213).
    *
    * @notImplemented
+   * @carbon
    */
   RenderUpscaling()
   {
@@ -1358,6 +1397,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * @param {Tr2PPFogEffect} fog The post process's fog settings.
    * @param {Tr2Renderer} renderer The renderer owning the blitter.
    * @returns {void}
+   * @carbon
    */
 
   RenderFog(dest, source, gpuResourcePool, renderContext, fog, renderer)
@@ -1439,6 +1479,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * @param {Tr2PPDynamicExposureEffect|null} dynamicExposure Dynamic exposure, if on.
    * @param {Tr2Renderer} renderer The renderer owning the blitter.
    * @returns {void}
+   * @carbon
    */
 
   RenderTaa(dest, velocity, opaqueColor, gpuResourcePool, renderContext, taa, dynamicExposure, renderer)
@@ -1541,6 +1582,7 @@ export class Tr2PostProcessRenderer extends IRoot
    * @param {number} upscalingAmount The upscaler's ratio, 1 without one.
    * @param {Tr2Renderer} renderer The renderer owning the blitter.
    * @returns {void}
+   * @carbon
    */
 
   RenderDepthOfField(dest, gpuResourcePool, renderContext, depthOfField, temporal, upscalingAmount, renderer)
@@ -2011,6 +2053,7 @@ export class Tr2PostProcessRenderer extends IRoot
     return effect;
   }
 
+  /** @carbon */
   static BloomDebugMode = BloomDebugMode;
 
   static Quality = Quality;

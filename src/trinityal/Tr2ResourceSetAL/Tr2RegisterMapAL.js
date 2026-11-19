@@ -12,13 +12,20 @@ export const MAX_RESOURCES_IN_STAGE = 32;
  */
 export class Tr2RegisterMapAL
 {
+  /** @carbon */
   static MAX_RESOURCES_IN_STAGE = MAX_RESOURCES_IN_STAGE;
 
+  /** @carbon */
   srvCount = 0;
+  /** @carbon */
   uavCount = 0;
+  /** @carbon */
   samplerCount = 0;
+  /** @carbon */
   srvs = Array.from({ length: ShaderType.SHADER_TYPE_COUNT }, () => new Uint8Array(MAX_RESOURCES_IN_STAGE).fill(255));
+  /** @carbon */
   uavs = Array.from({ length: ShaderType.SHADER_TYPE_COUNT }, () => new Uint8Array(MAX_RESOURCES_IN_STAGE).fill(255));
+  /** @carbon */
   samplers = Array.from({ length: ShaderType.SHADER_TYPE_COUNT }, () => new Uint8Array(MAX_RESOURCES_IN_STAGE).fill(255));
 
   /** JS adaptation: named selectors replace C++ constructor overloads. */
@@ -65,6 +72,7 @@ export class Tr2RegisterMapAL
    *
    * @adapted JavaScript spells the C++ equality operator as a method.
    * @renamed operator==
+   * @carbon
    */
   equals(other)
   {

@@ -73,6 +73,7 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    *
    * @implemented
    * @returns {boolean} Whether the sprite is displayed.
+   * @carbon
    */
 
   GetDisplay()
@@ -87,6 +88,7 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    *   propagation.
    * @param {boolean} value Display state.
    * @returns {void}
+   * @carbon
    */
 
   SetDisplay(value)
@@ -104,6 +106,7 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    *
    * @implemented
    * @returns {number} Display x.
+   * @carbon
    */
 
   GetDisplayX()
@@ -118,6 +121,7 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    *   detection.
    * @param {number} value Display x.
    * @returns {void}
+   * @carbon
    */
 
   SetDisplayX(value)
@@ -130,6 +134,7 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    *
    * @implemented
    * @returns {number} Display y.
+   * @carbon
    */
 
   GetDisplayY()
@@ -144,6 +149,7 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    *   detection.
    * @param {number} value Display y.
    * @returns {void}
+   * @carbon
    */
 
   SetDisplayY(value)
@@ -156,6 +162,7 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    *
    * @implemented
    * @returns {number} Display width.
+   * @carbon
    */
 
   GetDisplayWidth()
@@ -170,6 +177,7 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    *   detection.
    * @param {number} value Display width.
    * @returns {void}
+   * @carbon
    */
 
   SetDisplayWidth(value)
@@ -182,6 +190,7 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    *
    * @implemented
    * @returns {number} Display height.
+   * @carbon
    */
 
   GetDisplayHeight()
@@ -196,6 +205,7 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    *   detection.
    * @param {number} value Display height.
    * @returns {void}
+   * @carbon
    */
 
   SetDisplayHeight(value)
@@ -209,6 +219,7 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @implemented
    * @param {ITr2SpriteObject|null} parent New parent.
    * @returns {void}
+   * @carbon
    */
 
   SetParent(parent)
@@ -238,6 +249,7 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @adapted
    * @param {ITr2SpriteObject|null} _child Changed child.
    * @returns {void}
+   * @carbon
    */
 
   SetChildDirty(_child)
@@ -249,6 +261,7 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    *
    * @implemented
    * @returns {boolean} Always false for the base object.
+   * @carbon
    */
 
   IsAuxMouseover()
@@ -262,6 +275,7 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @implemented
    * @param {string|null} _value Changed declaration name.
    * @returns {boolean} Always true.
+   * @carbon
    */
 
   OnModified(_value)
@@ -343,10 +357,18 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
   @type.object.ref("Tr2Sprite2dPickingMask")
   pickingMask = null;
 
-  /** Native display backing state. @type {boolean} */
+  /**
+   * Native display backing state. @type {boolean}
+   *
+   * @carbon
+   */
   _display = true;
 
-  /** Native non-owning parent link; excluded from declared graph traversal. @type {ITr2SpriteObject|null} */
+  /**
+   * Native non-owning parent link; excluded from declared graph traversal. @type {ITr2SpriteObject|null}
+   *
+   * @carbon
+   */
   _parent = null;
 
   /** Existing class-local view of the native chooser vocabulary. @type {object} */

@@ -37,8 +37,10 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
     this.RemoveVolumeCallbacks();
   }
 
+  /** @carbon */
   _isRequestingRegeneration = true;
 
+  /** @carbon */
   _volumeCallbackID = 0;
 
   _subscribedVolume = null;
@@ -103,6 +105,7 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * @adapted
    * @param placements Caller-owned pool array that is appended to.
    * @param trackingID Mutable counter shared across all generators; each placement consumes one unique id from it.
+   * @carbon
    */
 
   GetInitialPlacements(placements, trackingID)
@@ -139,6 +142,7 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * Carbon GetVolume (EveDistributionPlacementGeneratorVolume.cpp:21).
    *
    * @implemented
+   * @carbon
    */
 
   GetVolume()
@@ -151,6 +155,7 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * unsubscribed before the new one subscribes.
    *
    * @implemented
+   * @carbon
    */
 
   SetVolume(volume)
@@ -166,6 +171,7 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * assigned volume and keep the token. Also runs from Initialize (cpp:98).
    *
    * @implemented
+   * @carbon
    */
 
   AddVolumeCallbacks()
@@ -183,6 +189,7 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * token zero it themselves, exactly as SetVolume above does.
    *
    * @implemented
+   * @carbon
    */
 
   RemoveVolumeCallbacks()
@@ -197,6 +204,7 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * Marks the placement pool as stale so the owning distribution rebuilds it.
    *
    * @implemented
+   * @carbon
    */
 
   RequestRegeneration()
@@ -209,6 +217,7 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * this is true, and it clears once new placements are generated.
    *
    * @implemented
+   * @carbon
    */
 
   IsRequestingRegeneration()
@@ -220,6 +229,7 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * Carbon Initialize (cpp:98-102): subscribe to the assigned volume's changes.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -232,6 +242,7 @@ export class EveDistributionPlacementGeneratorVolume extends IEveDistributionPla
    * Carbon OnModified (cpp:106-110): any authored change requests regeneration.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(_value = null)

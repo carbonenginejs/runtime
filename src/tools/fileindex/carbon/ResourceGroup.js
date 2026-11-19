@@ -12,7 +12,9 @@ import { meta } from "#schema";
  */
 export class ResourceGroup
 {
+    /** @carbon */
     static ResourceGroupImpl = ResourceGroupImpl;
+    /** @carbon */
     _impl = null;
 
     /**
@@ -31,6 +33,7 @@ export class ResourceGroup
      * @implemented
      * @param {import('./ResourceGroupMergeParams.js').ResourceGroupMergeParams} params Caller-owned operation parameters.
      * @returns {import('./Result.js').Result} Native success or failure result; output references may be mutated.
+     * @carbon
      */
     Merge(params)
     {
@@ -43,6 +46,7 @@ export class ResourceGroup
      * @implemented
      * @param {import('./ResourceGroupDiffAgainstGroupParams.js').ResourceGroupDiffAgainstGroupParams} params Caller-owned operation parameters.
      * @returns {import('./Result.js').Result} Native success or failure result; output references may be mutated.
+     * @carbon
      */
     DiffAgainstGroup(params)
     {
@@ -55,6 +59,7 @@ export class ResourceGroup
      * @implemented
      * @param {import('./ResourceGroupRemoveResourcesParams.js').ResourceGroupRemoveResourcesParams} params Caller-owned operation parameters.
      * @returns {import('./Result.js').Result} Native success or failure result; output references may be mutated.
+     * @carbon
      */
     RemoveResources(params)
     {
@@ -83,6 +88,7 @@ export class ResourceGroup
      * `CreateBundle` - not ported: it needs chunking and compression.
      *
      * @notImplemented
+     * @carbon
      */
     CreateBundle()
     {
@@ -93,6 +99,7 @@ export class ResourceGroup
      * `CreatePatch` - not ported: it needs binary diffing.
      *
      * @notImplemented
+     * @carbon
      */
     CreatePatch()
     {
@@ -106,6 +113,7 @@ export class ResourceGroup
      * @param {import('./ResourceGroupImportFromFileParams.js').ResourceGroupImportFromFileParams} params Caller-owned operation parameters.
      * @returns {Promise<import('./Result.js').Result>} Native success or failure result; output references may be mutated.
      * @throws {TypeError} If the required reader or writer was not injected.
+     * @carbon
      */
     ImportFromFile(params)
     {
@@ -119,6 +127,7 @@ export class ResourceGroup
      * @param {import('./ResourceGroupExportToFileParams.js').ResourceGroupExportToFileParams} params Caller-owned operation parameters.
      * @returns {Promise<import('./Result.js').Result>} Native success or failure result; output references may be mutated.
      * @throws {TypeError} If the required reader or writer was not injected.
+     * @carbon
      */
     ExportToFile(params)
     {
@@ -146,6 +155,7 @@ export class ResourceGroup
      * `CreateFromDirectory` - not ported: it needs a file system to walk and file hashing.
      *
      * @notImplemented
+     * @carbon
      */
     CreateFromDirectory()
     {
@@ -156,6 +166,7 @@ export class ResourceGroup
      * `CreateFromFilter` - not ported: ResourceFilter is not ported.
      *
      * @notImplemented
+     * @carbon
      */
     static createFromFilter()
     {

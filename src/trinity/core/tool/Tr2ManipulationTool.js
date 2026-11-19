@@ -28,10 +28,16 @@ import { Tr2PrimitiveSet } from "../line/Tr2PrimitiveSet.js";
 })
 export class Tr2ManipulationTool extends IRoot
 {
+  /** @carbon */
   _moved = false;
+  /** @carbon */
   _movement = vec3.create();
 
-  /** Carbon's selected primitive/axis name. */
+  /**
+   * Carbon's selected primitive/axis name.
+   *
+   * @carbon
+   */
   @type.string
   selectedAxis = "";
 
@@ -131,6 +137,7 @@ export class Tr2ManipulationTool extends IRoot
    * @param {Float32Array} outY
    * @param {Float32Array} outZ
    * @returns {[Float32Array, Float32Array, Float32Array]} The three axes.
+   * @carbon
    */
 
   GetBaseVectors(outX, outY, outZ)
@@ -149,6 +156,7 @@ export class Tr2ManipulationTool extends IRoot
    *
    * @abstract
    * @param {object} _context The frame context.
+   * @carbon
    */
   @meta.abstract
   Update(_context)
@@ -159,6 +167,7 @@ export class Tr2ManipulationTool extends IRoot
    * Required guide-geometry construction contract (Tr2ManipulationTool.h:38).
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   GenLineSets()
@@ -169,6 +178,7 @@ export class Tr2ManipulationTool extends IRoot
    * Required primitive-colour reset contract (Tr2ManipulationTool.h:39).
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   ResetPrimitiveColors()
@@ -179,6 +189,7 @@ export class Tr2ManipulationTool extends IRoot
    * Required visible-primitive collection contract (Tr2ManipulationTool.h:40).
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   GetPrimitivesToRender()
@@ -208,6 +219,7 @@ export class Tr2ManipulationTool extends IRoot
    * Invokes Carbon's move veto callback with current and proposed transforms.
    *
    * @adapted
+   * @carbon
    */
   OnMoveCallback(currentTransform, nextTransform)
   {
@@ -222,6 +234,7 @@ export class Tr2ManipulationTool extends IRoot
    * Native axis-compatible plane with the largest ray/normal dot product.
    *
    * @implemented
+   * @carbon
    */
   GetDesiredPlaneNormal(ray, view)
   {
@@ -236,6 +249,7 @@ export class Tr2ManipulationTool extends IRoot
    * Native projected drag between two intersections on the same plane.
    *
    * @adapted
+   * @carbon
    */
   MovePointOnPlane(x1, y1, x2, y2, point, normal, viewport, view, projection)
   {
@@ -250,6 +264,7 @@ export class Tr2ManipulationTool extends IRoot
    * Native parallel-ray behavior returns the start point.
    *
    * @adapted
+   * @carbon
    */
   RayToPlaneIntersection(start, direction, point, normal)
   {
@@ -263,6 +278,7 @@ export class Tr2ManipulationTool extends IRoot
    * Native quadratic intersection, including tangent and behind-camera roots.
    *
    * @adapted
+   * @carbon
    */
   RayToSphereIntersection(center, radius, start, ray, out)
   {
@@ -287,6 +303,7 @@ export class Tr2ManipulationTool extends IRoot
    * Tool pixels divide by width/height; scene picking uses width/height minus one.
    *
    * @adapted
+   * @carbon
    */
   ScreenCoordinatesToRay(x, y, viewport, view, projection)
   {
@@ -326,6 +343,7 @@ export class Tr2ManipulationTool extends IRoot
    * Native projection with viewport offsets, returning its Vector2 output.
    *
    * @adapted
+   * @carbon
    */
   PointToScreenCoordinates(point, viewport, view, projection)
   {
@@ -348,6 +366,7 @@ export class Tr2ManipulationTool extends IRoot
    * Native triangular prism used to make a line pickable.
    *
    * @adapted
+   * @carbon
    */
   static getTrianglesAroundLine(start, end, radius)
   {
@@ -391,6 +410,7 @@ export class Tr2ManipulationTool extends IRoot
    * Native Y-aligned capped cone triangles, retaining winding.
    *
    * @adapted
+   * @carbon
    */
   static getConeTriangles(height, width, subdivisions)
   {
@@ -408,6 +428,7 @@ export class Tr2ManipulationTool extends IRoot
    * Native box vertex order and winding.
    *
    * @adapted
+   * @carbon
    */
   static getBoxTriangles(min, max)
   {
@@ -420,6 +441,7 @@ export class Tr2ManipulationTool extends IRoot
    * Native circle fan anchored on its circumference, including degenerate ends.
    *
    * @adapted
+   * @carbon
    */
   static getCircleTriangles(radius, subdivisions)
   {
@@ -432,6 +454,7 @@ export class Tr2ManipulationTool extends IRoot
    * Native XY-plane circle as endpoint pairs.
    *
    * @adapted
+   * @carbon
    */
   static getCirclePoints(radius, subdivisions)
   {

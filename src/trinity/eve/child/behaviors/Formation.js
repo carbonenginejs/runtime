@@ -94,28 +94,38 @@ export class Formation extends IRoot
 
   // Carbon runtime state: the slot grid (vec3 offsets from the formation
   // centre), its reservation flags, and the frame/consistency counters.
+  /** @carbon */
   _formationGrid = [];
 
+  /** @carbon */
   _formationGridReserver = [];
 
+  /** @carbon */
   _formationPosition = vec3.create();
 
+  /** @carbon */
   _formationSpeed = vec3.create();
 
+  /** @carbon */
   _formationAcceleration = vec3.create();
 
+  /** @carbon */
   _lastFormationAcceleration = vec3.create();
 
+  /** @carbon */
   _isFormalizing = false;
 
+  /** @carbon */
   _frameCounter = 0;
 
+  /** @carbon */
   _stubbornnessCounter = 0;
 
   /**
    * Carbon Formation::GetProcessPriority (cpp:43-46).
    *
    * @implemented
+   * @carbon
    */
 
   GetProcessPriority()
@@ -127,6 +137,7 @@ export class Formation extends IRoot
    * Carbon Formation::GetBehaviorName (cpp:48-51).
    *
    * @implemented
+   * @carbon
    */
 
   GetBehaviorName()
@@ -139,6 +150,7 @@ export class Formation extends IRoot
    *
    * @adapted Carbon returns a byte size; the JS port models scratch as one plain record per
    *   agent, so any non-zero value means 'has scratch'.
+   * @carbon
    */
 
   GetScratchMemorySize()
@@ -151,6 +163,7 @@ export class Formation extends IRoot
    *
    * @adapted Carbon initializes caller-provided raw memory; the JS port returns the fresh
    *   record instead.
+   * @carbon
    */
 
   InitializeScratch()
@@ -164,6 +177,7 @@ export class Formation extends IRoot
    * Carbon Formation::InFormation (cpp:53-56).
    *
    * @implemented
+   * @carbon
    */
 
   InFormation()
@@ -175,6 +189,7 @@ export class Formation extends IRoot
    * Carbon Formation::Reset (cpp:261-264).
    *
    * @implemented
+   * @carbon
    */
 
   Reset()
@@ -196,6 +211,7 @@ export class Formation extends IRoot
    * @param {Object} _system - owning EveChildBehaviorSystem
    * @param {Array} _dronesInSearchRadius - unused
    * @returns {Array} empty (as Carbon)
+   * @carbon
    */
 
   CalculateBehavior(agents, scratchData, deltaTime, group, _system, _dronesInSearchRadius)
@@ -269,6 +285,8 @@ export class Formation extends IRoot
   // cpp:127-170).
   /**
    * Whether the agents' accelerations, or once formed their pull toward their assigned slots, agree on a common direction.
+   *
+   * @carbon
    */
 
   _CheckIfFormalizing(agents, scratchData)
@@ -326,6 +344,8 @@ export class Formation extends IRoot
   // nearest free slot (Carbon InitializeFormation, cpp:172-195).
   /**
    * Computes the group's centre from the agent positions, builds the slot grid, assigns each agent a slot, and marks the group in formation.
+   *
+   * @carbon
    */
 
   _InitializeFormation(agents, scratchData, radius)
@@ -357,6 +377,8 @@ export class Formation extends IRoot
   // formation-creation event, not the per-frame path.
   /**
    * Builds a square grid of slot offsets around the formation centre, oriented to face the group's average pull direction.
+   *
+   * @carbon
    */
 
   _CreateFormationGrid(agents, targetDir, radius)
@@ -389,6 +411,8 @@ export class Formation extends IRoot
   // Nearest-free-slot assignment (Carbon AssignSlots, cpp:227-258).
   /**
    * Assigns each agent to its nearest unreserved formation slot.
+   *
+   * @carbon
    */
 
   _AssignSlots(agents, scratchData)
@@ -427,6 +451,8 @@ export class Formation extends IRoot
   // Carbon BreakFormation (cpp:266-277).
   /**
    * Resets the formation's position, speed and acceleration state and clears the slot grid, taking the group out of formation.
+   *
+   * @carbon
    */
 
   _BreakFormation()
@@ -445,6 +471,8 @@ export class Formation extends IRoot
   // cpp:279-294).
   /**
    * Advances the formation centre each frame as if it were a single ship, applying inertia to its acceleration and clamping its speed.
+   *
+   * @carbon
    */
 
   _UpdateFormation(deltaTime, group)
@@ -465,6 +493,7 @@ export class Formation extends IRoot
    * Limits the formation's turn rate by rotating its acceleration toward the previous frame's direction, rotating the slot grid with it.
    *
    * @adapted
+   * @carbon
    */
   _CalculateFormationInertia(acceleration, deltaTime)
   {
@@ -502,6 +531,8 @@ export class Formation extends IRoot
   // UpdateAgents, cpp:327-347).
   /**
    * Damps each agent's incoming acceleration, pulls it toward its assigned slot, and slows it as it nears that slot.
+   *
+   * @carbon
    */
 
   _UpdateAgents(agents, scratchData, radius)
@@ -541,6 +572,7 @@ export class Formation extends IRoot
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -557,6 +589,7 @@ export class Formation extends IRoot
    * @param {ITr2DebugRenderer2} renderer
    * @param {Array} _agents DroneAgent records (unused, as in Carbon).
    * @param {mat4} parentWorldLocation Places the formation in world space.
+   * @carbon
    */
 
   RenderDebugInfo(renderer, _agents, parentWorldLocation)

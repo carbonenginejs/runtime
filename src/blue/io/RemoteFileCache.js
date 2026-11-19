@@ -84,12 +84,19 @@ export class RemoteFileCache
   /** Verify cached contents against the md5 the first time they are used. */
   verifyContentsOnLoad = true;
 
+  /** @carbon */
   _numSequentialPrimaryServerDownloadErrors = 0;
 
-  /** @type {Map<string, {cachedName: string, checksum: string, size: number, verified: boolean}>} */
+  /**
+   * @type {Map<string, {cachedName: string, checksum: string, size: number, verified: boolean}>}
+   * @carbon
+   */
   _fileIndex = new Map();
 
-  /** @type {Map<string, Set<string>>} */
+  /**
+   * @type {Map<string, Set<string>>}
+   * @carbon
+   */
   _folderIndex = new Map();
 
   _onServerFailedCallback = null;
@@ -161,6 +168,7 @@ export class RemoteFileCache
    * `SetCacheFolder` - sets the folder downloaded files are cached in.
    *
    * @implemented
+   * @carbon
    */
   SetCacheFolder(folderName)
   {
@@ -171,6 +179,7 @@ export class RemoteFileCache
    * `SetServer` - sets the server files are downloaded from.
    *
    * @implemented
+   * @carbon
    */
   SetServer(url)
   {
@@ -181,6 +190,7 @@ export class RemoteFileCache
    * `SetPrefix` - sets the prefix added to file names requested from the server.
    *
    * @implemented
+   * @carbon
    */
   SetPrefix(prefix)
   {
@@ -223,7 +233,6 @@ export class RemoteFileCache
    * never on a success - so with a backup server it counts every failure
    * since start, sequential or not.
    *
-   * @cjs
    * @adapted asynchronous, returning the bytes and rejecting with Carbon's
    *   failure message where Carbon returns a `Be::Result` beside an out-stream.
    * @param {string} resPath Res path.
@@ -323,6 +332,7 @@ export class RemoteFileCache
    *   `BePaths->FileExistsLocally`. The answer is the same: a cache-folder name
    *   is never in an index, so Carbon's paths service falls through to its local
    *   file system.
+   * @carbon
    */
   IsCachedLocally(resPath)
   {
@@ -334,6 +344,7 @@ export class RemoteFileCache
    * itself when the index does not list it (cpp:295-309).
    *
    * @implemented
+   * @carbon
    */
   GetLocallyCachedName(resPath)
   {
@@ -404,6 +415,7 @@ export class RemoteFileCache
    *   a file that exists is complete.
    * @returns {Promise<Uint8Array|null>} The bytes, or `null` when the file cannot be read.
    * @throws {Error} "File is corrupt" when the checksum does not match.
+   * @carbon
    */
   async _CreateFileStreamForCachedFile(cachedName, checksum)
   {
@@ -419,6 +431,7 @@ export class RemoteFileCache
    * `GetFileInfo` - the index entry for a res path, after normalizing it (cpp:311-326).
    *
    * @adapted
+   * @carbon
    */
   _GetFileInfo(resPath)
   {
@@ -437,6 +450,7 @@ export class RemoteFileCache
    * start, because `npos + 1` is 0 - `a,b` reads checksum `a` and size `b`.
    *
    * @adapted
+   * @carbon
    */
   _AddFileIndexImpl(contents)
   {
@@ -470,6 +484,7 @@ export class RemoteFileCache
    * under it; folder entries keep their trailing slash (cpp:389-419).
    *
    * @adapted
+   * @carbon
    */
   _AddResPathToFolderIndex(resPath)
   {
@@ -497,6 +512,7 @@ export class RemoteFileCache
    *
    * @adapted the host's `WriteFile` does Carbon's write-to-`.tmp`-then-rename,
    *   and reports whether it stored the bytes.
+   * @carbon
    */
   async _CacheContentsOfRemoteStream(bytes, cachedName, _resPath)
   {
@@ -512,6 +528,7 @@ export class RemoteFileCache
    * `TryDownload` - the bytes at `server + prefix + filename`, or `null` (cpp:600-607).
    *
    * @adapted
+   * @carbon
    */
   _TryDownload(server, filename, _expectedSize, _resPath)
   {

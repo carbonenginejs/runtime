@@ -48,6 +48,7 @@ export class EveDistributionModifierProcessLifetime extends IEveDistributionModi
    * duration is authored.
    *
    * @implemented
+   * @carbon
    */
 
   ProcessDistributionModifier(placement, _deltaTime, _params)

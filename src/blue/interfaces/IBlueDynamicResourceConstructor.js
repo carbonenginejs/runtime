@@ -22,6 +22,7 @@ export class IBlueDynamicResourceConstructor
    * `GetResource` - construct the resource this query describes.
    *
    * @abstract
+   * @carbon
    */
   GetResource(_query) {}
 

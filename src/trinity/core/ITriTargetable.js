@@ -21,6 +21,7 @@ export class ITriTargetable extends IRoot
    * Number of damage locators. @returns {number}
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   GetDamageLocatorCount()
@@ -31,6 +32,7 @@ export class ITriTargetable extends IRoot
    * Index of the damage locator closest to a world position. @param {Float32Array} _position @returns {number}
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   GetClosestDamageLocatorIndex(_position)
@@ -45,6 +47,7 @@ export class ITriTargetable extends IRoot
    * @param {boolean} _inWorldSpace World rather than object space.
    * @param {Float32Array} _out Output position.
    * @returns {boolean} Whether the index named a locator.
+   * @carbon
    */
   @meta.abstract
   GetDamageLocatorPosition(_index, _inWorldSpace, _out)
@@ -59,6 +62,7 @@ export class ITriTargetable extends IRoot
    * @param {boolean} _inWorldSpace World rather than object space.
    * @param {Float32Array} _out Output direction.
    * @returns {boolean} Whether the index named a locator.
+   * @carbon
    */
   @meta.abstract
   GetDamageLocatorDirection(_index, _inWorldSpace, _out)
@@ -72,6 +76,7 @@ export class ITriTargetable extends IRoot
    * @param {Float32Array} _hit Aimed position.
    * @param {Float32Array} _source Shot origin.
    * @param {Float32Array} _out Output miss position.
+   * @carbon
    */
   @meta.abstract
   GetMissPosition(_hit, _source, _out)
@@ -82,6 +87,7 @@ export class ITriTargetable extends IRoot
    * A randomized well-facing damage locator for a world position. @param {Float32Array} _position @returns {number}
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   GetGoodDamageLocatorIndex(_position)
@@ -92,6 +98,7 @@ export class ITriTargetable extends IRoot
    * Target radius. @returns {number}
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   GetRadius()
@@ -107,6 +114,7 @@ export class ITriTargetable extends IRoot
    * @param {number} _lifeTime Impact lifetime in seconds.
    * @param {number} _size Impact size.
    * @returns {number} Impact index, or -1.
+   * @carbon
    */
   @meta.abstract
   CreateImpact(_damageLocatorIndex, _direction, _lifeTime, _size)
@@ -121,6 +129,7 @@ export class ITriTargetable extends IRoot
    * @param {Float32Array} _direction Impact direction.
    * @param {number} _impactIndex Impact index from CreateImpact.
    * @returns {boolean} Whether the impact is still live.
+   * @carbon
    */
   @meta.abstract
   UpdateImpact(_out, _direction, _impactIndex)
@@ -131,6 +140,7 @@ export class ITriTargetable extends IRoot
    * Carbon's default (ITriTargetable.h:23-26): no impact configuration. @returns {number}
    *
    * @implemented
+   * @carbon
    */
 
   GetImpactConfiguration()
@@ -148,6 +158,7 @@ export class ITriTargetable extends IRoot
    * @param {number} _epsilon Squared hit distance.
    * @param {Float32Array} _out Output impact position.
    * @returns {boolean} Whether the projectile hit.
+   * @carbon
    */
   @meta.abstract
   GetImpactPosition(_locator, _posPrev, _posNow, _epsilon, _out)
@@ -158,6 +169,7 @@ export class ITriTargetable extends IRoot
    * Whether impacts use the shield ellipsoid. @returns {boolean}
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   HasImpactConfigurationShield()
@@ -168,11 +180,13 @@ export class ITriTargetable extends IRoot
    * Carbon's default (ITriTargetable.h:32-34) ignores the locator. @param {number} _locator
    *
    * @implemented
+   * @carbon
    */
 
   SetLastDamageLocatorHit(_locator)
   {
   }
 
+  /** @carbon */
   static ImpactConfiguration = ImpactConfiguration;
 }

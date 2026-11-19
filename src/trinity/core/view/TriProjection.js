@@ -41,33 +41,43 @@ export class TriProjection extends IRoot
 
   static CUSTOM = 4;
 
+  /** @carbon */
   @type.int8
   projectionType = 0;
 
+  /** @carbon */
   @type.float32
   fov = 0;
 
+  /** @carbon */
   @type.float32
   aspect = 0;
 
+  /** @carbon */
   @type.float32
   left = 0;
 
+  /** @carbon */
   @type.float32
   right = 0;
 
+  /** @carbon */
   @type.float32
   bottom = 0;
 
+  /** @carbon */
   @type.float32
   top = 0;
 
+  /** @carbon */
   @type.float32
   zn = 0;
 
+  /** @carbon */
   @type.float32
   zf = 0;
 
+  /** @carbon */
   @type.mat4
   customTransform = mat4.create();
 
@@ -148,6 +158,7 @@ export class TriProjection extends IRoot
    *   stays the identity.
    * @param {Tr2RenderContext} renderContext The context whose viewport is read.
    * @returns {void}
+   * @carbon
    */
 
   SetProjection__RenderContext(renderContext)
@@ -199,6 +210,7 @@ export class TriProjection extends IRoot
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   SetProjection()
@@ -236,6 +248,7 @@ export class TriProjection extends IRoot
    * @adapted
    * @param {mat4} out Caller-owned destination.
    * @returns {mat4} The destination matrix.
+   * @carbon
    */
 
   GetMatrixWithoutViewAdjustment(out)
@@ -260,6 +273,7 @@ export class TriProjection extends IRoot
    * it into out and returns it.
    *
    * @adapted
+   * @carbon
    */
 
   GetTransform(out)
@@ -271,6 +285,8 @@ export class TriProjection extends IRoot
   /**
    * Builds the right-handed field-of-view perspective matrix with a zero-to-one
    * depth range (w takes -z).
+   *
+   * @carbon
    */
   static _perspectiveFov(out, fov, aspect, zn, zf)
   {
@@ -289,6 +305,8 @@ export class TriProjection extends IRoot
    * Builds the right-handed off-centre perspective matrix from the near-plane
    * frustum edges; the vertical terms follow Carbon's top-above-bottom
    * convention and so carry the opposite sign to the usual form.
+   *
+   * @carbon
    */
   static _perspectiveOffCenter(out, left, right, bottom, top, zn, zf)
   {

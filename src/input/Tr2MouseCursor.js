@@ -67,6 +67,7 @@ export class Tr2MouseCursor
      *
      * @adapted
      * @renamed py__init__
+     * @carbon
      */
     __init__(bitmap, hotspotX = 0, hotspotY = 0, representations = [])
     {
@@ -145,6 +146,7 @@ export class Tr2MouseCursor
      * Applies this cursor to a style-bearing browser target.
      *
      * @adapted
+     * @carbon
      */
     Apply(target = globalThis.document?.documentElement)
     {

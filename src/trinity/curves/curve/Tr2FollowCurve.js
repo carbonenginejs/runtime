@@ -114,6 +114,7 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * Updates the cached vector value for the supplied time.
    *
    * @adapted the existing JS vector output buffer replaces native value assignment.
+   * @carbon
    */
 
   UpdateValue(time)
@@ -128,6 +129,7 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * does (cpp:110-115).
    *
    * @adapted JS time-first/output-last arguments, output returned.
+   * @carbon
    */
 
   Update(time, out)
@@ -142,6 +144,7 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * which converts with TimeAsDouble and calls this, as Carbon's does (cpp:124-127).
    *
    * @adapted JS time-first/output-last arguments, output returned.
+   * @carbon
    */
 
   GetValueAt(time, out)
@@ -153,6 +156,7 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * Native first-derivative no-op leaves output untouched; JS keeps time first.
    *
    * @adapted
+   * @carbon
    */
 
   GetValueDotAt(_time, out)
@@ -164,6 +168,7 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * Native second-derivative no-op leaves output untouched; JS keeps time first.
    *
    * @adapted
+   * @carbon
    */
 
   GetValueDoubleDotAt(_time, out)
@@ -177,6 +182,7 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * the bare name takes Blue 100ns ticks.
    *
    * @adapted
+   * @carbon
    */
 
   InterpolatedPosition(_time, out)
@@ -189,6 +195,7 @@ export class Tr2FollowCurve extends ITriVectorFunction
    *
    * @adapted retains JS time-first/output-last arguments, numeric seconds and
    *   caller-owned vectors instead of native overloads/value returns.
+   * @carbon
    */
 
   GetValue(time, out)
@@ -229,6 +236,7 @@ export class Tr2FollowCurve extends ITriVectorFunction
    * Handles a Carbon list-modified notification.
    *
    * @implemented
+   * @carbon
    */
 
   OnListModified(event, _key, _key2, _value, list)
@@ -250,6 +258,7 @@ export class Tr2FollowCurve extends ITriVectorFunction
    *
    * @adapted caller-owned vectors and JS Number arithmetic replace native vector
    *   returns/float temporaries; direct key contract calls remain required.
+   * @carbon
    */
 
   GetSegmentValue(out, time, k0, k1)

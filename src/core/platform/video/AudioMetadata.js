@@ -16,21 +16,33 @@ import { meta } from "#schema";
  */
 export class AudioMetadata
 {
-  /** `AudioMetadata::Codec` (Metadata.h:33-37). */
+  /**
+   * `AudioMetadata::Codec` (Metadata.h:33-37).
+   *
+   * @carbon
+   */
   static Codec = Object.freeze({
     OTHER: 0,
     VORBIS: 1
   });
 
+  /** @carbon */
   codec = AudioMetadata.Codec.OTHER;
 
+  /** @carbon */
   channels = 0;
 
+  /** @carbon */
   bps = 0;
 
+  /** @carbon */
   rate = 0;
 
-  /** `CodecInitializationData`: the codec's setup bytes, or null when it needs none. */
+  /**
+   * `CodecInitializationData`: the codec's setup bytes, or null when it needs none.
+   *
+   * @carbon
+   */
   codecInitializationData = null;
 
   /**

@@ -71,6 +71,7 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
    * Carbon SetEventFilter (cpp:98): the event-type bitfield Execute masks by.
    *
    * @implemented
+   * @carbon
    */
 
   SetEventFilter(eventFilter)
@@ -82,6 +83,7 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
    * Carbon SetFilterType (cpp:112): ONLY_ vs EXCLUDE_OBJECTS_IN_LIST.
    *
    * @implemented
+   * @carbon
    */
 
   SetFilterType(filterType)
@@ -93,6 +95,7 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
    * Carbon SetInputResults (h:49-52): the non-owning source result set.
    *
    * @implemented
+   * @carbon
    */
 
   SetInputResults(results)
@@ -104,6 +107,7 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
    * Carbon SetOutputResults (h:53-56): the non-owning destination set.
    *
    * @implemented
+   * @carbon
    */
 
   SetOutputResults(results)
@@ -115,6 +119,7 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
    * Filters the input visibility results into the output set using the event and object masks.
    *
    * @adapted
+   * @carbon
    */
 
   Execute()
@@ -138,6 +143,7 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
     return TriRenderStep.Result.RS_OK;
   }
 
+  /** @carbon */
   static FilterType = FilterType;
 
 }

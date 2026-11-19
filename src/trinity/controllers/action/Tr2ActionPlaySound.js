@@ -52,6 +52,7 @@ export class Tr2ActionPlaySound extends ITr2ControllerAction
    *   does not invent one. A returned emitter must implement SendEvent. JavaScript
    *   strings replace the native narrow-to-wide conversion, and absent owners
    *   remain silent rather than emitting the native diagnostic.
+   * @carbon
    */
 
   Start(controller)

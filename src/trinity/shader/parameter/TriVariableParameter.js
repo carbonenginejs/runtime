@@ -45,10 +45,12 @@ export class TriVariableParameter extends ITriEffectParameter
   @type.string
   variableName = "";
 
+  /** @carbon */
   variable = null;
 
   variableStore = null;
 
+  /** @carbon */
   cachedEffect = null;
 
   /**
@@ -56,6 +58,7 @@ export class TriVariableParameter extends ITriEffectParameter
    * distinct from variableName, which names the store entry.
    *
    * @implemented
+   * @carbon
    */
 
   GetParameterName()
@@ -67,6 +70,7 @@ export class TriVariableParameter extends ITriEffectParameter
    * Content hash: name only - the variable's value comes from the store.
    *
    * @adapted
+   * @carbon
    */
 
   GetHashValue(startingHash = FNV1_INITIAL)
@@ -79,6 +83,7 @@ export class TriVariableParameter extends ITriEffectParameter
    *
    * @adapted
    * @param variableStore store to bind against; null keeps the store supplied by an earlier call
+   * @carbon
    */
 
   Initialize(variableStore = null)
@@ -103,6 +108,7 @@ export class TriVariableParameter extends ITriEffectParameter
    * `effectHandles` re-resolves usage against the cached shader.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -124,6 +130,7 @@ export class TriVariableParameter extends ITriEffectParameter
    * unbound variable always counts as unused.
    *
    * @adapted
+   * @carbon
    */
 
   RebuildEffectHandles(effectRes)
@@ -150,6 +157,7 @@ export class TriVariableParameter extends ITriEffectParameter
    * Carbon declaration: TriVariableParameter::CopyValueToEffect (trinity/trinity/Shader/Parameter/TriVariableParameter.h:48).
    *
    * @adapted
+   * @carbon
    */
   CopyValueToEffect(inputType, dest, size, renderContext)
   {
@@ -205,6 +213,7 @@ export class TriVariableParameter extends ITriEffectParameter
    * resource or a constant; `invalid` when nothing is bound.
    *
    * @implemented
+   * @carbon
    */
 
   GetVariableType()

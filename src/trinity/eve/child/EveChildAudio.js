@@ -53,6 +53,8 @@ export class EveChildAudio extends EveChildTransform
    * Creates the emitter from the schema registry when none was authored and
    * initializes it at the current world position; returns false when no
    * AudEmitter class is registered, and true when an emitter already exists.
+   *
+   * @carbon
    */
 
   Initialize()
@@ -112,6 +114,8 @@ export class EveChildAudio extends EveChildTransform
    * renaming it (falling back to "audio_object" when the name is empty); the
    * value argument follows the repo's OnModified duck of field name or field
    * value.
+   *
+   * @carbon
    */
 
   OnModified(value = null)
@@ -132,6 +136,8 @@ export class EveChildAudio extends EveChildTransform
    * when both parent references are absent (EveChildAudio.cpp:81-107). The child
    * parent takes precedence. While unmuted, updates the emitter's position and
    * orientation from that transform; the parent's return value is unused.
+   *
+   * @carbon
    */
 
   UpdateSyncronous(_updateContext, params = {})
@@ -193,6 +199,7 @@ export class EveChildAudio extends EveChildTransform
    * Copies the child's world transform, as rebuilt by the last sync update.
    * @param {Float32Array} out - caller-owned
    * @returns {Float32Array} out
+   * @carbon
    */
 
   GetLocalToWorldTransform(out)
@@ -225,6 +232,7 @@ export class EveChildAudio extends EveChildTransform
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -242,6 +250,7 @@ export class EveChildAudio extends EveChildTransform
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
 
   RenderDebugInfo(renderer)

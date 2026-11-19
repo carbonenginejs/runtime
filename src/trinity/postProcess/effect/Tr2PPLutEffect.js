@@ -28,7 +28,11 @@ export class Tr2PPLutEffect extends Tr2PPEffect
   @type.path("TriTextureRes")
   path = "res:/dx9/scene/postprocess/LUTdefault.dds";
 
-  /** Carbon Tr2PPLutEffect::IsActive override. */
+  /**
+   * Carbon Tr2PPLutEffect::IsActive override.
+   *
+   * @carbon
+   */
 
   IsActive()
   {

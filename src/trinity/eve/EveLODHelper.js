@@ -24,6 +24,7 @@ export class EveLODHelper
    * ten times a second, and higher levels every frame.
    *
    * @implemented
+   * @carbon
    */
   static ShouldUpdate(lod, timeSinceUpdate)
   {
@@ -47,6 +48,7 @@ export class EveLODHelper
    * @param {Number} lod0
    * @param {Number} lod1
    * @returns {Number}
+   * @carbon
    */
   static MergeLOD(lod0, lod1)
   {
@@ -69,6 +71,7 @@ export class EveLODHelper
    * @param {Float32Array} sphere - packed (x, y, z, radius)
    * @param {EveUpdateContext} updateContext
    * @returns {Number}
+   * @carbon
    */
   static MergeLOD__SphereUpdateContext(lod0, sphere, updateContext)
   {

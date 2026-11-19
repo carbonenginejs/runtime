@@ -955,6 +955,7 @@ export class Tr2PostProcessAttributes extends IRoot
   /**
    * Reserved runtime LUT-priority scratch set, cleared by Reset. Native stores weight/path pairs; the current JS merge instead uses local records and does not populate this set.
    * @type {Set<unknown>}
+   * @carbon
    */
   prioritizedLuts = new Set();
 
@@ -967,6 +968,7 @@ export class Tr2PostProcessAttributes extends IRoot
   /**
    * Requests foreground depth-of-field blur on the merged effect; selected by contribution weight, not numerically interpolated.
    * @type {boolean}
+   * @carbon
    */
   depthOfFieldForegroundBlurNeeded = false;
 
@@ -991,6 +993,7 @@ export class Tr2PostProcessAttributes extends IRoot
    * volume does not interpolate white balance and grading up from zero.
    *
    * @implemented
+   * @carbon
    */
 
   Reset()
@@ -1025,6 +1028,7 @@ export class Tr2PostProcessAttributes extends IRoot
    * @param {object} postProcess source graph, read through its Get*IfAvailable accessors; null leaves a reset attribute set
    * @param {number} priority the priority band this volume competes in
    * @param {number} intensity this volume's weight within its band
+   * @carbon
    */
 
   FromPostProcess(postProcess, priority, intensity)
@@ -1531,6 +1535,7 @@ export class Tr2PostProcessAttributes extends IRoot
    * @adapted
    * @param {Array} sources attribute sets ordered by priority, as Accumulate requires
    * @returns {object} the same post-process instance that was passed in
+   * @carbon
    */
 
   static MergeInto(postProcess, sources, debugObserver = null)

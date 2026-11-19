@@ -31,6 +31,7 @@ import { Tr2SerializedMorphAnimation } from "./Tr2SerializedMorphAnimation.js";
 })
 export class Tr2Mesh extends Tr2MeshBase
 {
+  /** @carbon */
   _morphAnimations = new Map();
 
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Tr2Mesh_Blue.cpp:64); chooser TriGR2Chooser (trinity/trinity/TriConstants.cpp:87). */
@@ -60,7 +61,7 @@ export class Tr2Mesh extends Tr2MeshBase
   @type.object.ref("TriGeometryRes")
   lowResGeometry = null;
 
-  /** @cjs Prevents a destroyed mesh from reacquiring expired resources. */
+  /** Prevents a destroyed mesh from reacquiring expired resources. */
   _destroyed = false;
 
   /**
@@ -82,6 +83,7 @@ export class Tr2Mesh extends Tr2MeshBase
    *   JavaScript has no queue-wide fence; this owner observes completion of its
    *   selected request, including failure, and retains completion across purges.
    *   Low-detail fallback precedes the native fence; the primary request follows.
+   * @carbon
    */
 
   IsLoading()
@@ -93,6 +95,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * Carbon Initialize (cpp:28-36): load the geometry unless the load is deferred.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -110,6 +113,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * completion substitutes for Carbon's queue-wide load/prepare fence.
    *
    * @adapted
+   * @carbon
    */
 
   InitializeGeometryResource()
@@ -165,7 +169,8 @@ export class Tr2Mesh extends Tr2MeshBase
    * The low-detail sibling of a mesh path, `_lowdetail` inserted before the extension, as SetMeshResPath
    * builds it inline (Tr2Mesh.cpp:115-119).
    *
-   * @cjs Carbon has no method for it; factored out of SetMeshResPath, its one caller.
+   * Carbon has no method for it; factored out of SetMeshResPath, its one caller.
+   *
    * @param {string} path The authored mesh path.
    * @returns {string|null} The sibling path, or null for a path without an extension.
    */
@@ -182,6 +187,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * deferred mesh skipped, and the mesh index rebuilds the morph targets.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -206,6 +212,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * hand - "this will automatically be triggered when set through python".
    *
    * @implemented
+   * @carbon
    */
 
   SetMeshResPath(path)
@@ -220,6 +227,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * when the resource is already prepared.
    *
    * @adapted Expiring manager links replace native per-resource target lists.
+   * @carbon
    */
   SetGeometryRes(resource)
   {
@@ -238,6 +246,7 @@ export class Tr2Mesh extends Tr2MeshBase
    *
    * @adapted Bounds are computed on demand by Tr2MeshBase.GetBounds rather than cached, so
    *   Carbon's CacheBounds call has nothing to refresh.
+   * @carbon
    */
 
   RebuildCachedData(resource)
@@ -259,6 +268,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * authored mesh loads, as SetGeometryRes does.
    *
    * @adapted As SetGeometryRes, notification links belong to the manager.
+   * @carbon
    */
 
   SetLowResGeometryRes(resource)
@@ -275,6 +285,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * Carbon ReleaseCachedData (cpp:198-200): nothing cached to drop.
    *
    * @implemented
+   * @carbon
    */
 
   ReleaseCachedData(_resource)
@@ -283,8 +294,9 @@ export class Tr2Mesh extends Tr2MeshBase
 
   /**
    * Lets go of an expired geometry in every slot that holds it.
-   * @cjs Carbon never expires a resource, so it has no such callback. resMan calls
-   *   this when the link expires, and GetGeometryResource reacquires from geometryResPath.
+   *
+   * Carbon never expires a resource, so it has no such callback. resMan calls this when the link expires, and GetGeometryResource reacquires from geometryResPath.
+   *
    * @param {TriGeometryRes} resource The expired geometry.
    * @returns {void}
    */
@@ -334,6 +346,7 @@ export class Tr2Mesh extends Tr2MeshBase
    *
    * @adapted Both slots renew their manager links independently. An expired
    *   path-owned geometry is reacquired on use unless loading is deferred.
+   * @carbon
    */
 
   GetGeometryResource()
@@ -352,6 +365,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * Returns the authored geometry resource path.
    *
    * @implemented
+   * @carbon
    */
 
   GetMeshResPath()
@@ -386,6 +400,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * Rebuilds indexed morph state from LOD-0 target names while preserving matching serialized weights.
    *
    * @adapted
+   * @carbon
    */
   InitializeMorphTargets()
   {
@@ -436,6 +451,7 @@ export class Tr2Mesh extends Tr2MeshBase
    *
    * @adapted an empty list stands for Carbon's nullptr when there is no geometry or LOD.
    * @returns {string[]} the live list
+   * @carbon
    */
 
   GetMorphTargetNames()
@@ -450,6 +466,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * @implemented
    * @param {number} index
    * @returns {boolean}
+   * @carbon
    */
   IsBakedMorph(index)
   {
@@ -461,6 +478,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * Sets one exact named morph target weight without clamping.
    *
    * @implemented
+   * @carbon
    */
 
   SetMorphTargetWeight(name, value)
@@ -488,6 +506,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * Returns one exact named morph target weight, or the native zero fallback.
    *
    * @implemented
+   * @carbon
    */
 
   GetMorphTargetWeight(name)
@@ -502,6 +521,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * @implemented
    * @param {string} name
    * @param {boolean} isBaked
+   * @carbon
    */
 
   SetBakedMorphTarget(name, isBaked)
@@ -525,6 +545,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * @implemented
    * @param {string} name
    * @returns {boolean}
+   * @carbon
    */
 
   GetBakedMorphTarget(name)
@@ -544,6 +565,7 @@ export class Tr2Mesh extends Tr2MeshBase
    *
    * @implemented
    * @returns {boolean[]|null} the live list, or null without geometry or LOD
+   * @carbon
    */
   GetAllBakedMorphTargetStates()
   {
@@ -555,7 +577,8 @@ export class Tr2Mesh extends Tr2MeshBase
    * LOD 0 of this mesh, which Carbon's morph accessors each read inline (`GetMeshLod( GetMeshIndex(), 0 )`, the
    * lodIndex overload).
    *
-   * @cjs Carbon has no method for it; factored out of the morph accessors that repeat the lookup.
+   * Carbon has no method for it; factored out of the morph accessors that repeat the lookup.
+   *
    * @returns {object|null} The LOD, or null without a geometry resource.
    */
   _GetMorphLod()
@@ -568,6 +591,7 @@ export class Tr2Mesh extends Tr2MeshBase
    * Returns detached indexed morph state in exact target-name order.
    *
    * @adapted
+   * @carbon
    */
   GetMorphAnimations()
   {

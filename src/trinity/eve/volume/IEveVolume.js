@@ -18,6 +18,7 @@ export class IEveVolume extends IRoot
    * @abstract
    * @param {vec3} _position The position.
    * @returns {number} The intensity.
+   * @carbon
    */
   @be.abstract
   GetIntensity(_position)
@@ -31,6 +32,7 @@ export class IEveVolume extends IRoot
    * @abstract
    * @param {Function} _callBack Called when the volume changes.
    * @returns {number} The callback ID.
+   * @carbon
    */
   @be.abstract
   RegisterForChanges(_callBack)
@@ -42,6 +44,7 @@ export class IEveVolume extends IRoot
    *
    * @abstract
    * @param {number} _callbackID An ID `RegisterForChanges` returned.
+   * @carbon
    */
   @be.abstract
   UnregisterForChanges(_callbackID)
@@ -59,6 +62,7 @@ export class IEveVolume extends IRoot
    * @param {number} _howManyToAdd How many points to append.
    * @param {boolean} _excludeInnerVolume Whether to skip the inner volume.
    * @param {number} _fallOffFactor Falloff weighting.
+   * @carbon
    */
   @be.abstract
   GeneratePointsInVolume(_points, _howManyToAdd, _excludeInnerVolume, _fallOffFactor)
@@ -73,6 +77,7 @@ export class IEveVolume extends IRoot
    * @param {ITr2DebugRenderer2} _renderer The debug renderer.
    * @param {mat4} _parentTransform The parent's world transform.
    * @param {vec4} [_baseColor] Base colour, Carbon's `const Color&`; defaults to Color( 0xFFFFFFFF ).
+   * @carbon
    */
   @be.abstract
   RenderDebugInfo(_renderer, _parentTransform, _baseColor)
@@ -85,6 +90,7 @@ export class IEveVolume extends IRoot
    *
    * @abstract
    * @returns {{center: vec3, radius: number}} The volume's bounding sphere.
+   * @carbon
    */
   @be.abstract
   GetBoundingSphere()

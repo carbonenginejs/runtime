@@ -29,6 +29,7 @@ export class IEveInheritPropertiesOwner extends IRoot
    *
    * @abstract
    * @param {Array} _colorSet The inherited colour properties.
+   * @carbon
    */
   SetInheritProperties(_colorSet)
   {

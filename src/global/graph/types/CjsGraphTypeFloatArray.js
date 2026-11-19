@@ -6,14 +6,16 @@ const TOLERANCE = Math.fround(1e-6);
  * FLOATARRAY members: vectors, colours, quaternions and matrices, as data on one handler.
  * Modelled on: Be::FLOATARRAY (blueexposure/BlueVariable.cpp:735-776)
  * Modelled on: IsArrayEqual (blueexposure/BlueVariable.cpp:39-50)
- * @cjs Float32Array storage. The length is on the member, and 0 means any.
+ *
+ * Float32Array storage. The length is on the member, and 0 means any.
  */
 export class CjsGraphTypeFloatArray
 {
 
   /**
    * Returns an independent plain array.
-   * @cjs A sized loop: Array.from cost 38% of get on real files.
+   *
+   * A sized loop: Array.from cost 38% of get on real files.
    */
   Get(holder, key)
   {
@@ -29,7 +31,7 @@ export class CjsGraphTypeFloatArray
     return values;
   }
 
-  /** Writes unless the stored values are unchanged; returns whether it wrote. @cjs */
+  /** Writes unless the stored values are unchanged; returns whether it wrote. */
   Set(holder, key, value, member)
   {
     if (this.IsUnchanged(holder[key], value, member)) return false;
@@ -40,7 +42,8 @@ export class CjsGraphTypeFloatArray
 
   /**
    * Stores a value with no comparison. Fixed storage is kept; only a missing or resized array allocates.
-   * @cjs Native set writes a typed source, which may overlap storage.
+   *
+   * Native set writes a typed source, which may overlap storage.
    */
   Write(holder, key, value, member)
   {
@@ -65,7 +68,6 @@ export class CjsGraphTypeFloatArray
   /**
    * Tests whether two arrays are equal within Carbon's tolerance. NaN passes, as IsArrayEqual's
    * comparison does (CE-202).
-   * @cjs
    */
   IsEqual(a, b)
   {
@@ -82,7 +84,8 @@ export class CjsGraphTypeFloatArray
 
   /**
    * Tests whether Set has nothing to do. Unlike IsEqual, nothing stored as null or NaN is kept.
-   * @cjs Set's rule, not Carbon's comparison.
+   *
+   * Set's rule, not Carbon's comparison.
    */
   IsUnchanged(stored, value)
   {
@@ -102,7 +105,7 @@ export class CjsGraphTypeFloatArray
     return true;
   }
 
-  /** Tests whether two arrays are exactly equal: -0 and 0 are one value. @cjs */
+  /** Tests whether two arrays are exactly equal: -0 and 0 are one value. */
   IsExactEqual(a, b)
   {
     const count = a.length;
@@ -117,7 +120,7 @@ export class CjsGraphTypeFloatArray
     return true;
   }
 
-  /** Tests valid input: a plain or typed array of the member's length, of valid elements. @cjs */
+  /** Tests valid input: a plain or typed array of the member's length, of valid elements. */
   IsValidValue(value, member)
   {
     if (!Array.isArray(value) && !(ArrayBuffer.isView(value) && value.length !== undefined)) return false;

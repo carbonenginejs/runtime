@@ -31,6 +31,7 @@ import { blue } from "#blue";
 export class EveSOFDataPatternLayerProperties extends IRoot
 {
 
+  /** @carbon */
   static ProjectionType = {
     PROJECTION_REPEAT: 0,
     PROJECTION_CLAMP: 1,

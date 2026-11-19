@@ -15,71 +15,139 @@ import { vec3 } from "#math/vec3";
 export class DroneAgent
 {
 
-  /** closestAgentInGroup (DroneAgent*) */
+  /**
+   * closestAgentInGroup (DroneAgent*)
+   *
+   * @carbon
+   */
   @type.object.weak("DroneAgent")
   closestAgentInGroup = null;
 
-  /** rotation (Quaternion) */
+  /**
+   * rotation (Quaternion)
+   *
+   * @carbon
+   */
   @type.quat
   rotation = quat.create();
 
-  /** position (Vector3) */
+  /**
+   * position (Vector3)
+   *
+   * @carbon
+   */
   @type.vec3
   position = vec3.create();
 
-  /** acceleration (Vector3) */
+  /**
+   * acceleration (Vector3)
+   *
+   * @carbon
+   */
   @type.vec3
   acceleration = vec3.create();
 
-  /** velocity (Vector3) */
+  /**
+   * velocity (Vector3)
+   *
+   * @carbon
+   */
   @type.vec3
   velocity = vec3.create();
 
-  /** accelerationLength (float) */
+  /**
+   * accelerationLength (float)
+   *
+   * @carbon
+   */
   @type.float32
   accelerationLength = 0;
 
-  /** velocityLength (float) */
+  /**
+   * velocityLength (float)
+   *
+   * @carbon
+   */
   @type.float32
   velocityLength = 0;
 
-  /** target (Vector3) */
+  /**
+   * target (Vector3)
+   *
+   * @carbon
+   */
   @type.vec3
   target = vec3.create();
 
-  /** targetDirection (Vector3) */
+  /**
+   * targetDirection (Vector3)
+   *
+   * @carbon
+   */
   @type.vec3
   targetDirection = vec3.create();
 
-  /** id (int) */
+  /**
+   * id (int)
+   *
+   * @carbon
+   */
   @type.int32
   id = 0;
 
-  /** lifetime (float) */
+  /**
+   * lifetime (float)
+   *
+   * @carbon
+   */
   @type.float32
   lifetime = 0;
 
-  /** playFX (bool) */
+  /**
+   * playFX (bool)
+   *
+   * @carbon
+   */
   @type.boolean
   playFX = false;
 
-  /** fxStartTime (Be::Time) */
+  /**
+   * fxStartTime (Be::Time)
+   *
+   * @carbon
+   */
   @type.float64
   fxStartTime = 0;
 
-  /** lastTransform (Matrix) */
+  /**
+   * lastTransform (Matrix)
+   *
+   * @carbon
+   */
   @type.mat4
   lastTransform = mat4.create();
 
-  /** xfade (float) */
+  /**
+   * xfade (float)
+   *
+   * @carbon
+   */
   @type.float32
   xfade = 0;
 
-  /** isVisible (bool) */
+  /**
+   * isVisible (bool)
+   *
+   * @carbon
+   */
   @type.boolean
   isVisible = false;
 
-  /** screenSize (float) */
+  /**
+   * screenSize (float)
+   *
+   * @carbon
+   */
   @type.float32
   screenSize = 0;
 

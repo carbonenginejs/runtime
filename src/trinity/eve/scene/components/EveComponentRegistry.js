@@ -25,12 +25,21 @@ import { ITr2PostProcessOwner } from "../../../postProcess/ITr2PostProcessOwner.
 export class EveComponentRegistry extends IRoot
 {
 
+  /** @carbon */
   _componentCollections = [];
 
-  /** m_componentCollectionLoopGuard (mutable std::shared_mutex) */
+  /**
+   * m_componentCollectionLoopGuard (mutable std::shared_mutex)
+   *
+   * @carbon
+   */
   componentCollectionLoopGuard = null;
 
-  /** m_registeredEntities (std::vector<EveEntity*>): Carbon exposes no member of this class. */
+  /**
+   * m_registeredEntities (std::vector<EveEntity*>): Carbon exposes no member of this class.
+   *
+   * @carbon
+   */
   registeredEntities = [];
 
   /**
@@ -38,6 +47,7 @@ export class EveComponentRegistry extends IRoot
    * resetting their registry link and component state.
    *
    * @implemented
+   * @carbon
    */
 
   Clear()
@@ -68,6 +78,7 @@ export class EveComponentRegistry extends IRoot
    *   does, because it has no template specialization. Carbon's collection
    *   loop guard has no counterpart without threads.
    * @param {string} componentName The component type's registered name.
+   * @carbon
    */
 
   Clear__Component(componentName)
@@ -89,6 +100,7 @@ export class EveComponentRegistry extends IRoot
    * of the registration order.
    *
    * @implemented
+   * @carbon
    */
 
   ReRegister(entity)
@@ -102,6 +114,7 @@ export class EveComponentRegistry extends IRoot
    * entity is already registered anywhere.
    *
    * @implemented
+   * @carbon
    */
 
   Register(entity)
@@ -122,6 +135,7 @@ export class EveComponentRegistry extends IRoot
    * registered here.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegister(entity)
@@ -149,6 +163,7 @@ export class EveComponentRegistry extends IRoot
    * in the entity list.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterAllComponents(entity)
@@ -164,6 +179,7 @@ export class EveComponentRegistry extends IRoot
    * been created for it yet.
    *
    * @implemented
+   * @carbon
    */
 
   GetComponentCollection(componentName)
@@ -185,6 +201,7 @@ export class EveComponentRegistry extends IRoot
    *
    * @adapted JavaScript passes Carbon's compile-time component name explicitly because it
    *   has no C++ template specialization.
+   * @carbon
    */
 
   RegisterComponent(componentName, entity)
@@ -249,6 +266,7 @@ export class EveComponentRegistry extends IRoot
    *
    * @adapted JavaScript passes Carbon's compile-time component name explicitly because it
    *   has no C++ template specialization.
+   * @carbon
    */
 
   UnRegisterComponent(componentName, entity)
@@ -263,6 +281,7 @@ export class EveComponentRegistry extends IRoot
    * bits wide.
    *
    * @implemented
+   * @carbon
    */
 
   AddCollection(componentName)
@@ -284,6 +303,7 @@ export class EveComponentRegistry extends IRoot
    * member.
    *
    * @implemented
+   * @carbon
    */
 
   AddToCollection(collection, entity)
@@ -303,6 +323,7 @@ export class EveComponentRegistry extends IRoot
    * was not a member.
    *
    * @implemented
+   * @carbon
    */
 
   RemoveFromCollection(collection, entity)
@@ -328,6 +349,7 @@ export class EveComponentRegistry extends IRoot
    * changes as entities register.
    *
    * @implemented
+   * @carbon
    */
 
   GetComponents(componentName)
@@ -340,6 +362,7 @@ export class EveComponentRegistry extends IRoot
    * the collection does not exist.
    *
    * @implemented
+   * @carbon
    */
 
   ComponentCount(componentName)
@@ -355,6 +378,7 @@ export class EveComponentRegistry extends IRoot
    * takes the name directly and needs no lock.
    *
    * @implemented
+   * @carbon
    */
 
   ProcessComponents(componentName, processor)
@@ -372,6 +396,7 @@ export class EveComponentRegistry extends IRoot
    * except it stops at the first processor call that returns true.
    *
    * @implemented
+   * @carbon
    */
 
   ProcessComponentsUntil(componentName, processor)
@@ -389,6 +414,7 @@ export class EveComponentRegistry extends IRoot
    * clears the collection's bit from the entity's component mask.
    *
    * @implemented
+   * @carbon
    */
 
   RemoveCollectionFromEntityState(collection, entity)

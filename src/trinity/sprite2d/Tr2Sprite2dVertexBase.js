@@ -28,6 +28,7 @@ export class Tr2Sprite2dVertexBase
    * Vertex position in the sprite's local three-component coordinates.
    * Native position (Vector3).
    * @type {Float32Array}
+   * @carbon
    */
 
   @type.vec3
@@ -37,6 +38,7 @@ export class Tr2Sprite2dVertexBase
    * RGBA vertex tint; the JavaScript default is opaque white.
    * Native color (Color).
    * @type {Float32Array}
+   * @carbon
    */
   @type.color
   color = vec4.fromValues(1, 1, 1, 1);
@@ -45,6 +47,7 @@ export class Tr2Sprite2dVertexBase
    * Two UV coordinate pairs, one for each texture input.
    * Native texCoord (Vector2[2]).
    * @type {Float32Array[]}
+   * @carbon
    */
   @type.vec2.array(2)
   texCoord = [vec2.create(), vec2.create()];

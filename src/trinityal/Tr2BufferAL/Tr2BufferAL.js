@@ -15,7 +15,11 @@ const emptyDescription = new Tr2BufferDescriptionAL();
  */
 export class Tr2BufferAL
 {
-  /** Native shared_ptr control block; null represents the uncreated value. */
+  /**
+   * Native shared_ptr control block; null represents the uncreated value.
+   *
+   * @carbon
+   */
   _buffer = null;
 
   /** Explicit copy construction replaces C++ implicit value copies. Plain JS assignment aliases. */
@@ -29,6 +33,7 @@ export class Tr2BufferAL
    * Creates a fresh implementation, preserving existing copies. Context allocation replaces compile-time backend selection.
    *
    * @adapted
+   * @carbon
    */
   Create(description, initialData, renderContext)
   {
@@ -43,6 +48,7 @@ export class Tr2BufferAL
    * Reports whether this value references valid backend storage.
    *
    * @implemented
+   * @carbon
    */
   IsValid()
   {
@@ -53,6 +59,7 @@ export class Tr2BufferAL
    * Returns the backend memory class, or managed for an uncreated value.
    *
    * @implemented
+   * @carbon
    */
   GetMemoryClass()
   {
@@ -63,6 +70,7 @@ export class Tr2BufferAL
    * Returns the native description, including its empty-value defaults.
    *
    * @implemented
+   * @carbon
    */
   GetDesc()
   {
@@ -73,6 +81,7 @@ export class Tr2BufferAL
    * Returns the description size in bytes.
    *
    * @implemented
+   * @carbon
    */
   GetSize()
   {
@@ -84,6 +93,7 @@ export class Tr2BufferAL
    *
    * @adapted
    * @renamed operator==
+   * @carbon
    */
   Equals(other)
   {
@@ -94,6 +104,7 @@ export class Tr2BufferAL
    * Forwards MapForReading to the implementation, preserving the empty-value result.
    *
    * @implemented
+   * @carbon
    */
   MapForReading(renderContext)
   {
@@ -104,6 +115,7 @@ export class Tr2BufferAL
    * Forwards Carbon's offset/size MapForReading to the implementation.
    *
    * @implemented
+   * @carbon
    */
   MapForReading__OffsetSize(renderContext, offset, size)
   {
@@ -114,6 +126,7 @@ export class Tr2BufferAL
    * Forwards UnmapForReading to the implementation, preserving the empty-value result.
    *
    * @implemented
+   * @carbon
    */
   UnmapForReading(renderContext)
   {
@@ -124,6 +137,7 @@ export class Tr2BufferAL
    * Forwards MapForWriting to the implementation, preserving the empty-value result.
    *
    * @implemented
+   * @carbon
    */
   MapForWriting(renderContext)
   {
@@ -134,6 +148,7 @@ export class Tr2BufferAL
    * Forwards UnmapForWriting to the implementation, preserving the empty-value result.
    *
    * @implemented
+   * @carbon
    */
   UnmapForWriting(renderContext)
   {
@@ -144,9 +159,8 @@ export class Tr2BufferAL
    * Forwards UnmapForWriting__WrittenRange to the implementation: closes the
    * map, telling the backend the bytes written.
    *
-   * @cjs A backend that writes mapped memory in place ignores the range; one
-   *   that must copy (WebGPU) copies only it. Registered in
-   *   non-carbon-extensions.md.
+   * A backend that writes mapped memory in place ignores the range; one that must copy (WebGPU) copies only it. Registered in non-carbon-extensions.md.
+   *
    * @param {number} offset Byte offset of the written range.
    * @param {number} size Bytes written.
    * @param {object} renderContext The context the map was made against.
@@ -160,6 +174,7 @@ export class Tr2BufferAL
    * Forwards UpdateBuffer to the implementation, preserving the empty-value result.
    *
    * @implemented
+   * @carbon
    */
   UpdateBuffer(offset, size, data, renderContext)
   {
@@ -170,6 +185,7 @@ export class Tr2BufferAL
    * Forwards GetSrvIndexInHeap to the implementation, preserving the empty-value result.
    *
    * @implemented
+   * @carbon
    */
   GetSrvIndexInHeap()
   {
@@ -180,6 +196,7 @@ export class Tr2BufferAL
    * Forwards GetUavIndexInHeap to the implementation, preserving the empty-value result.
    *
    * @implemented
+   * @carbon
    */
   GetUavIndexInHeap()
   {
@@ -190,6 +207,7 @@ export class Tr2BufferAL
    * Names valid storage; invalid values and absent names retain Carbon’s errors.
    *
    * @implemented
+   * @carbon
    */
   SetName(name)
   {
@@ -202,6 +220,7 @@ export class Tr2BufferAL
    * Returns the borrowed backend implementation for backend-only operations.
    *
    * @implemented
+   * @carbon
    */
   TrinityALImpl_GetObject()
   {

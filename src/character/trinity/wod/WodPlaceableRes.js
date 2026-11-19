@@ -48,7 +48,9 @@ export class WodPlaceableRes
   @type.boolean
   isShadowCaster = true;
 
+  /** @carbon */
   _minBounds = vec3.create();
+  /** @carbon */
   _maxBounds = vec3.create();
   _isReady = false;
 
@@ -56,6 +58,7 @@ export class WodPlaceableRes
    * Returns the squared near fade distance.
    *
    * @implemented
+   * @carbon
    */
 
   GetNearFadeDistance()
@@ -67,6 +70,7 @@ export class WodPlaceableRes
    * Returns the squared far fade distance.
    *
    * @implemented
+   * @carbon
    */
 
   GetFarFadeDistance()
@@ -78,6 +82,7 @@ export class WodPlaceableRes
    * Returns the visual model.
    *
    * @implemented
+   * @carbon
    */
 
   GetVisualModel()
@@ -89,6 +94,7 @@ export class WodPlaceableRes
    * Returns the live curve set collection.
    *
    * @implemented
+   * @carbon
    */
 
   GetCurveSets()
@@ -100,6 +106,7 @@ export class WodPlaceableRes
    * Returns the native shadow-caster flag.
    *
    * @implemented
+   * @carbon
    */
 
   IsShadowCaster()
@@ -112,6 +119,7 @@ export class WodPlaceableRes
    * Carbon declaration: WodPlaceableRes::GetBatches (trinity/trinity/Wod/WodPlaceableRes.h:35).
    *
    * @implemented
+   * @carbon
    */
   GetBatches(batches, batchType, matrix, data)
   {
@@ -122,6 +130,7 @@ export class WodPlaceableRes
    * Reports transparent areas, including hidden meshes as Carbon does.
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparency()
@@ -135,6 +144,7 @@ export class WodPlaceableRes
    * Subsequent calls retain the native cache even if visualModel changes.
    *
    * @implemented
+   * @carbon
    */
 
   IsReady()
@@ -149,6 +159,7 @@ export class WodPlaceableRes
    * Copies cached bounds, attempting readiness first as in the native header.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingBox(min, max)

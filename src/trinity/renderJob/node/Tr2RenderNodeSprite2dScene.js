@@ -46,6 +46,7 @@ export class Tr2RenderNodeSprite2dScene extends IRoot
    *
    * @adapted Carbon asserts before returning false on an empty destination list; the port
    *   returns false without asserting and lets the caller decide.
+   * @carbon
    */
 
   Validate(destinationDimensions, outputs, realTime, simTime)
@@ -72,6 +73,7 @@ export class Tr2RenderNodeSprite2dScene extends IRoot
    * @param {object} rootTimer Profile timer (Tr2ProfileTimer).
    * @param {Tr2RenderContext} renderContext Render context.
    * @throws {Error} Always.
+   * @carbon
    */
   Execute(destinations, outputs, realTime, simTime, rootTimer, renderContext)
   {

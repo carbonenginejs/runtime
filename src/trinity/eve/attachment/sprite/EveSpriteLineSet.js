@@ -80,18 +80,27 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
   @type.string
   name = "";
 
+  /** @carbon */
   @type.object.embed.array("EveSpriteLight")
   lights = [];
 
   _rebuildRevision = 0;
 
-  /** m_buffer - one EveSpriteSet PoolVertex per sprite, packed bytes. */
+  /**
+   * m_buffer - one EveSpriteSet PoolVertex per sprite, packed bytes.
+   *
+   * @carbon
+   */
   _buffer = new Uint8Array(0);
 
   /** A DataView over _buffer. */
   _view = new DataView(this._buffer.buffer);
 
-  /** m_spriteData - { position, boneIndex } per sprite, in parent space. */
+  /**
+   * m_spriteData - { position, boneIndex } per sprite, in parent space.
+   *
+   * @carbon
+   */
   _spriteData = [];
 
   /** m_aabb - the union of every unskinned sprite line (cpp:77). */
@@ -101,6 +110,8 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
   _boneBounds = [];
 
   /** Carbon m_activationStrength (ctor default 0, EveSpriteLineSet.cpp:26 -
+   *
+   * @carbon
    * NOT 1: packed-set lights are BLACK until UpdateLights runs). */
   _activationStrength = 0;
 
@@ -124,6 +135,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @returns {boolean} True.
+   * @carbon
    */
 
   ReallocateResources()
@@ -169,6 +181,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    * Carbon RegisterWithQuadRenderer (cpp:186-190): additive, one quad per sprite.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -182,6 +195,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    * unscaled (unlike EveSpriteSet, no intensity).
    *
    * @implemented
+   * @carbon
    */
 
   AddToQuadRenderer(quadRenderer, parentTransform, activation, _boosterGain, bones, boneCount)
@@ -228,6 +242,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    * test.
    *
    * @adapted
+   * @carbon
    */
 
   Initialize()
@@ -241,6 +256,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    * list forwarded only when the set is skinned.
    *
    * @implemented
+   * @carbon
    */
 
   GetAabb(out, bones = null, boneCount = 0)
@@ -260,6 +276,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    * frustum box test. No LOD and no display gate.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, parentTransform, bones = null, boneCount = 0)
@@ -278,6 +295,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    * Sets the drawing effect and the skinned flag in one call.
    *
    * @implemented
+   * @carbon
    */
 
   Setup(effect, isSkinned)
@@ -291,6 +309,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    * Rebuild.
    *
    * @implemented
+   * @carbon
    */
 
   Add(item)
@@ -302,6 +321,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    * Sets a shader option on the sprite line effect, doing nothing when no effect is attached.
    *
    * @implemented
+   * @carbon
    */
 
   SetShaderOption(name, value)
@@ -317,6 +337,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -342,6 +363,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    * @param {mat4} parentTransform
    * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
    * @param {number} boneCount
+   * @carbon
    */
 
   RenderDebugInfo(renderer, parentTransform, bones, boneCount)
@@ -447,6 +469,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    * it to the set.
    *
    * @adapted
+   * @carbon
    */
 
   AddLightFromSOF(light)
@@ -459,6 +482,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    * when lights are authored.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -481,6 +505,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    *   gets only the parent transform. Binding 0 is a mesh bone binding and can
    *   be animated - the Bowhead (orecs2_t1) moves its MASTER binding through
    *   Normal2Warp - so ours applies bone 0 like any other.
+   * @carbon
    */
 
   UpdateLights(parentTransform, bones, boneCount, activationStrength, _boosterGain = 0)
@@ -513,6 +538,7 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
    * gates.
    *
    * @adapted Profile-index packing is by-reference per lightConversion.js.
+   * @carbon
    */
 
   GetLights(lightManager)

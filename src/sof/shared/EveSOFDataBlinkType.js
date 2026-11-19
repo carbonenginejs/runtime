@@ -36,6 +36,7 @@ const BlinkType = {
 })
 export class EveSOFDataBlinkType extends IRoot
 {
+  /** @carbon */
   static BlinkType = BlinkType;
 
   /** Existing JavaScript aliases for the native TYPE_* enum names.

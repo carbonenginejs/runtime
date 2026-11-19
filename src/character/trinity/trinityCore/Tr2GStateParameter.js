@@ -100,6 +100,7 @@ export class Tr2GStateParameter extends IInitialize
    * record.
    *
    * @implemented
+   * @carbon
    */
   Initialize()
   {

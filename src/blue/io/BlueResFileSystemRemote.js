@@ -44,6 +44,7 @@ export class BlueResFileSystemRemote extends IBlueResFileSystem
    * `FileExists` - whether the cache's index lists the file (cpp:13-16).
    *
    * @implemented
+   * @carbon
    */
   FileExists(filename)
   {
@@ -54,6 +55,7 @@ export class BlueResFileSystemRemote extends IBlueResFileSystem
    * `IsDirectory` - whether the cache's index has anything under the path (cpp:18-21).
    *
    * @implemented
+   * @carbon
    */
   IsDirectory(dir)
   {
@@ -65,6 +67,7 @@ export class BlueResFileSystemRemote extends IBlueResFileSystem
    * as `.red`; a directory the cache does not have adds nothing (cpp:23-36).
    *
    * @implemented
+   * @carbon
    */
   GetDirectoryContents(dir, results)
   {
@@ -91,6 +94,7 @@ export class BlueResFileSystemRemote extends IBlueResFileSystem
    * @param {string} resPath Res path.
    * @param {import("../interfaces/IBlueResFileSystem.js").BlueResFileSystemRequest} _request Always the bytes form.
    * @returns {Promise<import("../interfaces/IBlueResFileSystem.js").BlueResFileSystemResult|null>} The bytes, or `null`.
+   * @carbon
    */
   async GetStreamFromPath(resPath, _request)
   {
@@ -115,6 +119,7 @@ export class BlueResFileSystemRemote extends IBlueResFileSystem
    *
    * @adapted the cache-folder name itself, where Carbon makes it absolute on
    *   the local disk; resolving a folder alias belongs to the host store.
+   * @carbon
    */
   ResolvePathW(path)
   {

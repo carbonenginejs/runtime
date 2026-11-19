@@ -17,6 +17,7 @@ export class ICurveSetDriver extends IRoot
    * @abstract
    * @param {number} _time The caller's time, represented by Carbon as a double.
    * @returns {number} The driven time, represented by Carbon as a double.
+   * @carbon
    */
   GetCurveSetTime(_time)
   {

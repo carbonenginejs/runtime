@@ -12,6 +12,7 @@ export class ITr2RenderNode extends IRoot
    * Validates the node against its requested destinations and named outputs.
    *
    * @abstract
+   * @carbon
    */
   Validate(_destinationDimensions, _outputs, _realTime, _simTime) {}
 
@@ -19,6 +20,7 @@ export class ITr2RenderNode extends IRoot
    * Executes the node into its requested destinations.
    *
    * @abstract
+   * @carbon
    */
   Execute(_destinations, _outputs, _realTime, _simTime, _rootTimer, _renderContext) {}
 }

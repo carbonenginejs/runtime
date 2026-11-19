@@ -34,6 +34,8 @@ export class Tr2PerObjectData
   /**
    * Carbon `uint64_t m_pickingPointer`, init list `m_pickingPointer( 0 )`
    * (Tr2PerObjectData.h:13, :33), held as a BigInt.
+   *
+   * @carbon
    */
   pickingPointer = 0n;
 
@@ -45,20 +47,17 @@ export class Tr2PerObjectData
 
   /**
    * Over-capacity palettes already reported, so a frame loop reports each once.
-   * @cjs
    */
   static reportedBoneOverflows = new Set();
 
   /**
    * The bones a draw of this object reads, on a backend whose `BONE_BLOCK_CAPACITY`
    * carries them in a uniform block; null where the shader reads Carbon's ring.
-   * @cjs
    */
   boneBlock = null;
 
   /**
    * How many bones `boneBlock` holds.
-   * @cjs
    */
   boneBlockCount = 0;
 
@@ -67,7 +66,8 @@ export class Tr2PerObjectData
    * capacity cannot reach the shader, so such an object says so once and does not
    * draw, rather than drawing with some of its bones missing.
    *
-   * @cjs Carbon's shaders read the ring through a structured buffer; see the capability.
+   * Carbon's shaders read the ring through a structured buffer; see the capability.
+   *
    * @param {Float32Array} transforms The palette, twelve floats a bone.
    * @param {number} count How many bones.
    * @param {number} capacity The backend's `BONE_BLOCK_CAPACITY`.
@@ -85,7 +85,6 @@ export class Tr2PerObjectData
   /**
    * Whether a palette fits the bone block, reporting once when it does not.
    *
-   * @cjs
    * @param {number} count How many bones.
    * @param {number} capacity The backend's `BONE_BLOCK_CAPACITY`.
    * @param {string} owner What the bones belong to, for the report.
@@ -129,6 +128,7 @@ export class Tr2PerObjectData
    * Native uint64_t, held exactly as BigInt; callers encode request-local identity.
    *
    * @adapted
+   * @carbon
    */
   SetPickingPointer(pickingPointer)
   {
@@ -140,6 +140,7 @@ export class Tr2PerObjectData
    * Returns all 64 bits without conversion through a JavaScript Number.
    *
    * @adapted
+   * @carbon
    */
   GetPickingPointer()
   {
@@ -180,6 +181,7 @@ export class Tr2PerObjectData
    *
    * @implemented
    * @returns {number} How many payloads were uploaded; none, at this level.
+   * @carbon
    */
   SetPerObjectDataToDevice()
   {
@@ -196,6 +198,7 @@ export class Tr2PerObjectData
    * indirectly; Carbon's base asserts here too.
    *
    * @notImplemented
+   * @carbon
    */
   ApplyConstantBuffers()
   {
@@ -300,6 +303,7 @@ export class Tr2PerObjectData
    * @param {number} constantTypeMask The technique's shader-type mask.
    * @param {object} renderContext The context to upload and bind against.
    * @returns {number} How many payloads were uploaded.
+   * @carbon
    */
   static setPerObjectDataToDevice(objectData, buffers, constantTypeMask, renderContext)
   {

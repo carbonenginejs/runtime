@@ -46,6 +46,7 @@ export class EvePlanet extends EveEffectRoot2
    *   a getter supplies the current value at every source refresh.
    * @param {import("../../../core/lighting/Tr2ShLightingManager.js").Tr2ShLightingManager} manager The scene's manager.
    * @returns {boolean} Whether the manager registered it.
+   * @carbon
    */
 
   RegisterSecondaryLightSource(manager)
@@ -57,8 +58,11 @@ export class EvePlanet extends EveEffectRoot2
   /** Carbon EvePlanet::SCALE (cpp:12), shared by scene and planet placement. */
   static scale = 1000000;
 
+  /** @carbon */
   _renderScale = EvePlanet.scale;
+  /** @carbon */
   _update = true;
+  /** @carbon */
   _estimatedMaxPixelDiameter = 0;
 
   /** m_zOnlyModel (EveChildMeshPtr) [READWRITE, PERSIST] */
@@ -95,6 +99,7 @@ export class EvePlanet extends EveEffectRoot2
    * Stores the world-to-render scale used by Carbon's planet render path.
    *
    * @implemented
+   * @carbon
    */
 
   SetRenderScale(value)
@@ -126,6 +131,7 @@ export class EvePlanet extends EveEffectRoot2
    * Reports whether the planet radius can currently supply a bounding box.
    *
    * @implemented
+   * @carbon
    */
 
   IsBoundingBoxReady()
@@ -144,6 +150,7 @@ export class EvePlanet extends EveEffectRoot2
    * EveSpaceScene.cpp:1458-1460 / EveSpaceScene.js UpdateVisibility.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateZOnlyVisibility(updateContext)
@@ -161,6 +168,7 @@ export class EvePlanet extends EveEffectRoot2
    * the surface children use the opposite order, exactly as Carbon does.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateEffectChildren(updateContext, worldTransform, renderScale)
@@ -187,6 +195,7 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @adapted curve outputs are out-last and the explicit context carries renderer
    *   state to curve sets; JavaScript runs the native work sequentially.
+   * @carbon
    */
 
   UpdatePlanetSyncronous(updateContext, renderScale)
@@ -214,6 +223,7 @@ export class EvePlanet extends EveEffectRoot2
    *
    * @adapted gl-matrix reverses the operands, including the translation scale;
    *   the caller owns the output matrix instead of receiving a C++ value.
+   * @carbon
    */
 
   _CalculatePlanetScaleTransform(worldTransform, renderScale, out)
@@ -231,6 +241,7 @@ export class EvePlanet extends EveEffectRoot2
    * the planet frustum.
    *
    * @implemented
+   * @carbon
    */
 
   UpdatePlanetVisibility(updateContext, renderScale)
@@ -255,6 +266,7 @@ export class EvePlanet extends EveEffectRoot2
    * Distance from the renderer's view, then the pixel estimate (EvePlanet.cpp:184-191).
    *
    * @implemented
+   * @carbon
    */
 
   _EstimatePixelDiameterPos(center, tanFOV, scale)
@@ -266,6 +278,7 @@ export class EvePlanet extends EveEffectRoot2
    * Pixel diameter over the renderer's viewport; preserves both epsilon tests (cpp:202-221).
    *
    * @implemented
+   * @carbon
    */
 
   _EstimatePixelDiameterDist(distance, tanFOV, scale)
@@ -281,6 +294,7 @@ export class EvePlanet extends EveEffectRoot2
    * Surface drawing requires HIGH LOD and strictly more than minScreenSize (cpp:243-263).
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(renderables)
@@ -297,6 +311,7 @@ export class EvePlanet extends EveEffectRoot2
    * The depth proxy has display/HIGH gates but no pixel-size gate (cpp:224-241).
    *
    * @implemented
+   * @carbon
    */
 
   GetZOnlyRenderables(renderables)
@@ -312,6 +327,7 @@ export class EvePlanet extends EveEffectRoot2
    * Returns the last visibility estimate (cpp:265-268).
    *
    * @implemented
+   * @carbon
    */
 
   GetEstimatedPixelDiameter()
@@ -323,6 +339,7 @@ export class EvePlanet extends EveEffectRoot2
    * Returns the ball identity used to recognize the scene sun (cpp:270-273).
    *
    * @implemented
+   * @carbon
    */
 
   GetTranslationCurve()
@@ -334,6 +351,7 @@ export class EvePlanet extends EveEffectRoot2
    * Applies the previous visibility estimate, preserving Carbon's frame ordering (cpp:275-291).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateLOD()
@@ -346,6 +364,7 @@ export class EvePlanet extends EveEffectRoot2
    * Propagates LOD to surface children and the depth proxy (cpp:293-307).
    *
    * @implemented
+   * @carbon
    */
 
   _SetLod(lod)
@@ -359,6 +378,7 @@ export class EvePlanet extends EveEffectRoot2
    * Returns the authored rotation, not the ball-composed root rotation (cpp:147-150).
    *
    * @adapted
+   * @carbon
    */
 
   GetWorldRotation(out) // alloc: optional output is a caller-owned return value.
@@ -371,6 +391,7 @@ export class EvePlanet extends EveEffectRoot2
    * The planet radius is independent of the effect-root bounding sphere (cpp:353-356).
    *
    * @implemented
+   * @carbon
    */
 
   GetRadius()
@@ -382,6 +403,7 @@ export class EvePlanet extends EveEffectRoot2
    * Planets expose one target point (cpp:315-318).
    *
    * @implemented
+   * @carbon
    */
 
   GetDamageLocatorCount()
@@ -393,6 +415,7 @@ export class EvePlanet extends EveEffectRoot2
    * Out-last JS target point: world translation or local zero (cpp:327-331).
    *
    * @adapted
+   * @carbon
    */
 
   GetDamageLocatorPosition(_index, inWorldSpace, out)
@@ -406,6 +429,7 @@ export class EvePlanet extends EveEffectRoot2
    * Out-last JS miss position is always the planet center (cpp:341-344).
    *
    * @adapted
+   * @carbon
    */
 
   GetMissPosition(_hit, _source, out) // alloc: optional output is a caller-owned return value.
@@ -417,6 +441,7 @@ export class EvePlanet extends EveEffectRoot2
    * Native planet impact creation returns zero (cpp:359-362).
    *
    * @implemented
+   * @carbon
    */
 
   CreateImpact(_damageLocatorIndex, _direction, _lifeTime, _size)
@@ -428,6 +453,7 @@ export class EvePlanet extends EveEffectRoot2
    * A planet never supplies an impact position (cpp:371-374).
    *
    * @implemented
+   * @carbon
    */
 
   GetImpactPosition(_locator, _posPrev, _posNow, _epsilon, _out)

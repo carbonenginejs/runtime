@@ -78,7 +78,11 @@ function bytesOf(data)
  */
 export class Tr2DrawUPHelper
 {
-  /** m_nextRingVB. */
+  /**
+   * m_nextRingVB.
+   *
+   * @carbon
+   */
   _nextRingVB = 0;
 
   /** m_nextRingIB16. */
@@ -87,13 +91,25 @@ export class Tr2DrawUPHelper
   /** m_nextRingIB32. */
   _nextRingIB32 = 0;
 
-  /** m_vertexUP. */
+  /**
+   * m_vertexUP.
+   *
+   * @carbon
+   */
   _vertexUP = new Array(RING_SIZE).fill(null);
 
-  /** m_indexUP16. */
+  /**
+   * m_indexUP16.
+   *
+   * @carbon
+   */
   _indexUP16 = new Array(RING_SIZE).fill(null);
 
-  /** m_indexUP32. */
+  /**
+   * m_indexUP32.
+   *
+   * @carbon
+   */
   _indexUP32 = new Array(RING_SIZE).fill(null);
 
   /**
@@ -101,6 +117,7 @@ export class Tr2DrawUPHelper
    *
    * @adapted
    * @returns {void}
+   * @carbon
    */
   Destroy()
   {
@@ -128,6 +145,7 @@ export class Tr2DrawUPHelper
    * @param {number} vertexStreamZeroStride Bytes per vertex.
    * @param {object} renderContext The render context to bind and draw through.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   DrawPrimitiveUP(topology, primitiveCount, vertexStreamZeroData, vertexStreamZeroStride, renderContext)
   {
@@ -163,6 +181,7 @@ export class Tr2DrawUPHelper
    * @param {number} vertexStreamZeroStride Bytes per vertex.
    * @param {object} renderContext The render context to bind and draw through.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   DrawIndexedPrimitiveUP(
     topology,
@@ -247,6 +266,7 @@ export class Tr2DrawUPHelper
    * @param {number} slot Ring slot to fill.
    * @param {object} renderContext The render context.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   _FillVertices(vertexCount, vertexStreamZeroData, vertexStreamZeroStride, slot, renderContext)
   {
@@ -298,6 +318,7 @@ export class Tr2DrawUPHelper
    * @param {number} slot Ring slot to fill.
    * @param {object} renderContext The render context.
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   _FillIndices(indexCount, indices, bytesPerIndex, ring, slot, renderContext)
   {

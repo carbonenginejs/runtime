@@ -17,7 +17,11 @@ import { TriRenderStep } from "./TriRenderStep.js";
 export class TriStepToggleCubemap extends TriRenderStep
 {
 
-  /** Carbon-private Tr2InteriorScene pointer; runtime-only and not serialized. */
+  /**
+   * Carbon-private Tr2InteriorScene pointer; runtime-only and not serialized.
+   *
+   * @carbon
+   */
   _scene = null;
 
   /** m_showCubemap (bool) [READWRITE]; Carbon exposes the member name itself (TriStepToggleCubemap_Blue.cpp:17). */
@@ -40,6 +44,7 @@ export class TriStepToggleCubemap extends TriRenderStep
    * Enables or disables the interior scene's background cubemap.
    *
    * @implemented
+   * @carbon
    */
 
   Execute(_realTime, _simTime, _renderContext)

@@ -90,6 +90,8 @@ export class EveSOFDataHullChild extends IRoot
   /**
    * Extracts the final path component without its extension when the resource
    * path contains a forward slash; otherwise returns empty.
+   *
+   * @carbon
    */
 
   GetName()

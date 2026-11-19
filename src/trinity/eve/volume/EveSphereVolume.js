@@ -68,6 +68,7 @@ export class EveSphereVolume extends IEveVolume
    * Returns a fresh sphere centred on the volume position with its outer radius.
    *
    * @adapted
+   * @carbon
    */
 
   GetBoundingSphere()
@@ -84,6 +85,7 @@ export class EveSphereVolume extends IEveVolume
    * in squared distance between them.
    *
    * @implemented
+   * @carbon
    */
 
   GetIntensity(position)
@@ -109,6 +111,7 @@ export class EveSphereVolume extends IEveVolume
    * @adapted
    * @param points Caller-owned array the new points are pushed onto.
    * @param excludeInnerVolume Keeps every point outside the inner radius.
+   * @carbon
    */
 
   GeneratePointsInVolume(points, howManyToAdd, excludeInnerVolume, fallOffFactor)
@@ -154,6 +157,7 @@ export class EveSphereVolume extends IEveVolume
    * needed to unregister it again.
    *
    * @adapted
+   * @carbon
    */
 
   RegisterForChanges(callback)
@@ -167,6 +171,7 @@ export class EveSphereVolume extends IEveVolume
    * Drops a change callback by the id RegisterForChanges returned.
    *
    * @implemented
+   * @carbon
    */
 
   UnregisterForChanges(callbackId)
@@ -179,6 +184,7 @@ export class EveSphereVolume extends IEveVolume
    * than the inner one, then notifies every registered listener.
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -220,6 +226,7 @@ export class EveSphereVolume extends IEveVolume
    * @param {ITr2DebugRenderer2} renderer The debug renderer.
    * @param {mat4} parentTransform The parent's world transform.
    * @param {vec4} [baseColor] Base colour, Carbon's `const Color&`; defaults to Color( 0xFFFFFFFF ).
+   * @carbon
    */
 
   RenderDebugInfo(renderer, parentTransform, baseColor = DEFAULT_BASE_COLOR)

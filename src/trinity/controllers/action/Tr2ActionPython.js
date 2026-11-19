@@ -153,22 +153,29 @@ export class Tr2ActionPython extends ITr2ControllerAction
   @type.uint8Array
   state = new Uint8Array(0);
 
+  /** @carbon */
   _controller = null;
 
+  /** @carbon */
   _instance = null;
 
   /**
    * Carbon's m_vtable (Tr2ActionPython.h:40-58): the instance's hook
    * callables, each null when the instance has none.
+   *
+   * @carbon
    */
   _vtable = Tr2ActionPython.emptyVTable();
 
   _loadedState = null;
 
+  /** @carbon */
   _isPlaying = false;
 
+  /** @carbon */
   _prevRealTime = 0;
 
+  /** @carbon */
   _prevSimTime = 0;
 
   /**
@@ -177,6 +184,7 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * @adapted lazily invokes the registered JS factory and loads nonempty stored
    *   state. Native Initialize instantiates Python but has no ordinary state field.
    * @returns {boolean} True after successful initialization.
+   * @carbon
    */
 
   Initialize()
@@ -193,6 +201,7 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * @implemented
    * @param {string} propertyName Modified authored member name.
    * @returns {boolean} True after successful notification.
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -228,6 +237,7 @@ export class Tr2ActionPython extends ITr2ControllerAction
    *
    * @adapted first use may create/load the host.
    * @param {ITr2ActionController} controller The linked controller.
+   * @carbon
    */
 
   Link(controller)
@@ -243,6 +253,7 @@ export class Tr2ActionPython extends ITr2ControllerAction
    *
    * @adapted clears linkage before invoking the optional JS hook; host errors
    *   propagate instead of native BlueScriptCallback exception handling.
+   * @carbon
    */
 
   Unlink()
@@ -261,6 +272,7 @@ export class Tr2ActionPython extends ITr2ControllerAction
    *   retained. The queued closure captures the selected hook, not the mutable
    *   callback table. Host errors can abort the queue's current batch.
    * @param {ITr2ActionController} [controller] Invoking or linked controller.
+   * @carbon
    */
 
   Start(controller = this._controller)
@@ -296,6 +308,7 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * @adapted optional linked-controller invocation and captured JS host instance
    *   are retained; host errors propagate from the queue instead of native reporting.
    * @param {ITr2ActionController} [controller] Invoking or linked controller.
+   * @carbon
    */
 
   Stop(controller = this._controller)
@@ -327,6 +340,7 @@ export class Tr2ActionPython extends ITr2ControllerAction
    *   closure captures the selected hook; errors propagate from the queue.
    * @param {number} realTime Actual time in Blue ticks.
    * @param {number} simTime Simulation time in Blue ticks.
+   * @carbon
    */
 
   Update(realTime, simTime)
@@ -367,6 +381,7 @@ export class Tr2ActionPython extends ITr2ControllerAction
    *   conversion accepts the documented JS inputs and errors propagate.
    * @param {string} [_memberName="state"] Ignored native member selector.
    * @returns {Uint8Array|null} Copied host bytes, or null.
+   * @carbon
    */
 
   GetWriteBufferAndSize(_memberName = "state")
@@ -384,6 +399,7 @@ export class Tr2ActionPython extends ITr2ControllerAction
    *
    * @adapted JavaScript owns the returned byte buffer; no delete[] is required.
    * @param {Uint8Array} _buffer Caller-owned buffer.
+   * @carbon
    */
 
   ReleaseWriteBuffer(_buffer)
@@ -397,6 +413,7 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * @param {string} _memberName Ignored native member selector.
    * @param {number} bufferSize Requested byte count.
    * @returns {Uint8Array} New zero-filled read buffer.
+   * @carbon
    */
 
   AllocateReadBuffer(_memberName, bufferSize)
@@ -412,6 +429,7 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * @param {string} _memberName Ignored native member selector.
    * @param {Uint8Array} buffer Input bytes.
    * @param {number} [bufferSize=buffer.byteLength] Number of bytes to copy.
+   * @carbon
    */
 
   SetBufferAndSize(_memberName, buffer, bufferSize = buffer.byteLength)
@@ -451,6 +469,7 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * a BlueScriptCallback carries its instance.
    *
    * @adapted the registered JS factory replaces the Python import.
+   * @carbon
    */
   _InstantiateObject()
   {

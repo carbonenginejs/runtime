@@ -100,7 +100,11 @@ export class Tr2Sprite2dLine extends Tr2TexturedSpriteObject
   @type.color
   colorTo = vec4.fromValues(1, 1, 1, 1);
 
-  /** Carbon m_vertices[4]: the prepared quad. @type {Tr2Sprite2dD3DVertex[]} */
+  /**
+   * Carbon m_vertices[4]: the prepared quad. @type {Tr2Sprite2dD3DVertex[]}
+   *
+   * @carbon
+   */
   _vertices = Array.from({ length: 4 }, () => new Tr2Sprite2dD3DVertex());
 
   /**
@@ -113,6 +117,7 @@ export class Tr2Sprite2dLine extends Tr2TexturedSpriteObject
    * @implemented
    * @param {Tr2Sprite2dScene} renderer Scene gathering this line.
    * @returns {void}
+   * @carbon
    */
 
   GatherSprites(renderer)
@@ -206,6 +211,7 @@ export class Tr2Sprite2dLine extends Tr2TexturedSpriteObject
    * @param {number} _y Screen y.
    * @param {Tr2Sprite2dScene} _renderer Scene supplying the active transform.
    * @returns {null} Always null.
+   * @carbon
    */
 
   PickPoint(_x, _y, _renderer)
@@ -218,6 +224,7 @@ export class Tr2Sprite2dLine extends Tr2TexturedSpriteObject
    *
    * @implemented
    * @returns {number} 4.
+   * @carbon
    */
 
   GetVertexCount()

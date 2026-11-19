@@ -19,6 +19,7 @@ export class IBlueResource extends IRoot
    * @abstract
    * @param {string} name The resource path.
    * @param {string} ext The extension.
+   * @carbon
    */
   Initialize(name, ext) {}
 
@@ -27,6 +28,7 @@ export class IBlueResource extends IRoot
    *
    * @abstract
    * @returns {string}
+   * @carbon
    */
   GetPath() {}
 
@@ -35,6 +37,7 @@ export class IBlueResource extends IRoot
    *
    * @abstract
    * @returns {string}
+   * @carbon
    */
   GetExt() {}
 
@@ -43,6 +46,7 @@ export class IBlueResource extends IRoot
    *
    * @abstract
    * @returns {boolean}
+   * @carbon
    */
   IsLoading() {}
 
@@ -51,6 +55,7 @@ export class IBlueResource extends IRoot
    *
    * @abstract
    * @returns {boolean}
+   * @carbon
    */
   IsPrepared() {}
 
@@ -59,6 +64,7 @@ export class IBlueResource extends IRoot
    *
    * @abstract
    * @returns {boolean}
+   * @carbon
    */
   IsGood() {}
 }

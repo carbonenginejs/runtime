@@ -50,7 +50,9 @@ export class Tr2GpuParticleSystemNoCompute
 {
   /**
    * Releases the fallback's private rendering resources.
-   * @cjs This existing no-compute adaptation owns its textures, buffer values and effect instances; shared effect parameters and the parent system are not destroyed.
+   *
+   * This existing no-compute adaptation owns its textures, buffer values and effect instances; shared effect parameters and the parent system are not destroyed.
+   *
    * @returns {void}
    */
   Destroy()

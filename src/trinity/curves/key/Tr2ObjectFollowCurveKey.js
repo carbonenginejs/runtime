@@ -115,10 +115,18 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
   @type.enum("trinity.Tr2ObjectFollowCurveKey.RotationSetting")
   rotationSetting = RotationSetting.NO_ROTATION;
 
-  /** Cached first locator; owned by the followed object. */
+  /**
+   * Cached first locator; owned by the followed object.
+   *
+   * @carbon
+   */
   _locator = null;
 
-  /** Reusable local offset scratch. */
+  /**
+   * Reusable local offset scratch.
+   *
+   * @carbon
+   */
   _offset = vec3.create();
 
   /** Reusable normalized rotation scratch. */
@@ -128,6 +136,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * Resolves the current locator cache.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -143,6 +152,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * @implemented
    * @param {string|null} propertyName Changed member name.
    * @returns {boolean} True.
+   * @carbon
    */
 
   OnModified(propertyName = null)
@@ -158,6 +168,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * Gets the key time.
    *
    * @implemented
+   * @carbon
    */
 
   GetTime()
@@ -169,6 +180,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * Gets the segment interpolation mode starting at this key.
    *
    * @implemented
+   * @carbon
    */
 
   GetInterpolationType()
@@ -181,6 +193,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * The caller's output buffer replaces the native vector value return.
    *
    * @adapted
+   * @carbon
    */
 
   GetLeftTangent(out)
@@ -193,6 +206,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * The caller's output buffer replaces the native vector value return.
    *
    * @adapted
+   * @carbon
    */
 
   GetRightTangent(out)
@@ -206,6 +220,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * The caller's output buffer replaces the native vector value return.
    *
    * @adapted
+   * @carbon
    */
 
   GetValue(out)
@@ -252,6 +267,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * Mapped constructor identities implement the native BlueCastPtr query.
    *
    * @adapted
+   * @carbon
    */
 
   GetLocator()
@@ -281,6 +297,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * @adapted
    * @param {Float32Array} out Destination matrix.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   _GetLocatorRotation(out)
   {
@@ -300,6 +317,7 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
    * @adapted
    * @param {Float32Array} out Destination matrix.
    * @returns {Float32Array} The destination.
+   * @carbon
    */
   _GetModelRotation(out)
   {
@@ -326,7 +344,11 @@ export class Tr2ObjectFollowCurveKey extends ITr2FollowCurveKey
   /** Named scratch slots; always dirty, used within one method. */
   static scratch = { vec3_0: vec3.create(), mat4_0: mat4.create() };
 
-  /** Existing JavaScript access to the native rotation enum. */
+  /**
+   * Existing JavaScript access to the native rotation enum.
+   *
+   * @carbon
+   */
   static RotationSetting = RotationSetting;
 
   /** Existing JavaScript access to the native interpolation enum. */

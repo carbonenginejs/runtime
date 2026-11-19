@@ -39,6 +39,7 @@ export class EveVirtualCameraBehaviourFloatSet extends EveVirtualCameraBehaviour
    * since the camera accumulates behaviour results additively.
    *
    * @implemented
+   * @carbon
    */
 
   Update(_camera, current)

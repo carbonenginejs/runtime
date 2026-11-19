@@ -306,7 +306,8 @@ export class CjsWebgl2VideoColorSampler
   }
 
   /**
-   * @cjs Thin public entry; this plain helper has no Blue schema or graph value exposure.
+   * Thin public entry; this plain helper has no Blue schema or graph value exposure.
+   *
    * @returns {boolean} True if it ran; false on a second call.
    */
   Destruct()
@@ -317,7 +318,8 @@ export class CjsWebgl2VideoColorSampler
   /**
    * Stops answering; a copy in flight resolves null.
    *
-   * @cjs Preserves browser-owned sampling cancellation through graph lifetime dispatch.
+   * Preserves browser-owned sampling cancellation through graph lifetime dispatch.
+   *
    * @returns {boolean} True: nothing here refuses.
    */
   OnDestruct()

@@ -17,7 +17,6 @@ const MOTION = {
 
 /**
  * Shared viewport interaction policy around Carbon's EveCamera motion and projection.
- * @cjs
  */
 export class TnyCameraControls
 {
@@ -25,21 +24,18 @@ export class TnyCameraControls
   /**
    * The borrowed camera; set by the constructor, which requires one.
    * @type {EveCamera|null}
-   * @cjs
    */
   camera = null;
 
   /**
    * Returns the viewport size for panning and framing, or null.
    * @type {Function|null}
-   * @cjs
    */
   getViewport = null;
 
   /**
    * Returns the world-space bounding sphere for framing, or null.
    * @type {Function|null}
-   * @cjs
    */
   getBounds = null;
 
@@ -47,119 +43,102 @@ export class TnyCameraControls
    * Interaction preferences: the constructor's defaults merged with the
    * caller's overrides.
    * @type {Object<string, *>}
-   * @cjs
    */
   preferences = {};
 
   /**
    * Borrowed input router while installed.
    * @type {TnyInputMan|null}
-   * @cjs
    */
   _input = null;
 
   /**
    * Registration handle owned by this input consumer.
    * @type {object|null}
-   * @cjs
    */
   _consumer = null;
 
   /**
    * Current pointer gesture, or null while idle.
    * @type {string|null}
-   * @cjs
    */
   _gesture = null;
 
   /**
    * Whether the current gesture has moved far enough to capture the pointer.
    * @type {boolean}
-   * @cjs
    */
   _gestureCaptured = false;
 
   /**
    * Pointer travel, in backing pixels, since the gesture's press.
    * @type {number}
-   * @cjs
    */
   _gestureTravel = 0;
 
   /**
    * Held key codes mapped to motion actions.
    * @type {Map<string, string>}
-   * @cjs
    */
   _held = new Map();
 
   /**
    * Validated key bindings for the current interaction policy.
    * @type {object|null}
-   * @cjs
    */
   _keyBindings = null;
 
   /**
    * Owned projection scratch used by panning and framing.
    * @type {Float32Array}
-   * @cjs
    */
   _projection = mat4.create();
 
   /**
    * Pose observers, in registration order.
    * @type {Set<Function>}
-   * @cjs
    */
   _listeners = new Set();
 
   /**
    * Reset pose captured at construction or the first successful frame.
    * @type {object|null}
-   * @cjs
    */
   _initial = null;
 
   /**
    * Whether the first successful framing pose has replaced the initial pose.
    * @type {boolean}
-   * @cjs
    */
   _framedOnce = false;
 
   /**
    * A zero-size fit remains pending only until newer camera input or cancellation.
    * @type {boolean}
-   * @cjs
    */
   _pendingFrame = false;
 
   /**
    * Last accepted viewport width in backing pixels.
    * @type {number}
-   * @cjs
    */
   _viewportWidth = 0;
 
   /**
    * Last accepted viewport height in backing pixels.
    * @type {number}
-   * @cjs
    */
   _viewportHeight = 0;
 
   /**
    * The far clip a zoom never fits below: the camera's own, or a restored pose's.
    * @type {number}
-   * @cjs
    */
   _baseBackClip = 0;
 
   /**
    * An eased flight to a framing pose, advanced by Update, or null.
    * @type {object|null}
-   * @cjs
    */
   _flight = null;
 
@@ -171,7 +150,6 @@ export class TnyCameraControls
    * @param {Function|null} [options.getBounds] Returns centre, radius and optional world-box corners.
    * @param {object} [options.preferences] Overrides interaction defaults.
    * @param {object} [options.keyBindings] Overrides keyboard actions.
-   * @cjs
    */
   constructor({ camera, getViewport = null, getBounds = null, preferences = {}, keyBindings = {} } = {})
   {
@@ -204,7 +182,6 @@ export class TnyCameraControls
    * clip) leaves depth no precision, and SSAO then darkens every hull.
    *
    * @param {number} reach Metres the far clip must reach.
-   * @cjs
    */
   _FitBackClip(reach)
   {
@@ -216,7 +193,6 @@ export class TnyCameraControls
    * @param {TnyInputMan} input Borrowed shared input router.
    * @param {number} [priority] Dispatch priority; larger values run first.
    * @returns {this}
-   * @cjs
    */
   Install(input, priority = 0)
   {
@@ -229,7 +205,6 @@ export class TnyCameraControls
 
   /**
    * Stops routing and held motion without destroying the borrowed camera.
-   * @cjs
    */
   Uninstall()
   {
@@ -242,7 +217,6 @@ export class TnyCameraControls
    * Applies key-code or Shift+key-code overrides; null unbinds, no arguments resets defaults.
    * @param {object} [bindings] Key binding overrides; null values unbind actions.
    * @returns {this}
-   * @cjs
    */
   SetKeyBindings(bindings = {})
   {
@@ -264,7 +238,6 @@ export class TnyCameraControls
   /**
    * Returns detached bindings for the host's settings UI and persistence.
    * @returns {object}
-   * @cjs
    */
   GetKeyBindings()
   {
@@ -275,7 +248,6 @@ export class TnyCameraControls
    * Applies queued pointer gestures or records focused held-key actions.
    * @param {object} event Normalized input event.
    * @returns {number}
-   * @cjs
    */
   HandleInput(event)
   {
@@ -351,7 +323,6 @@ export class TnyCameraControls
   /**
    * Advances held input only; the host calls EveCamera.Update exactly once per frame.
    * @param {number} dt Elapsed time in seconds.
-   * @cjs
    */
   Update(dt)
   {
@@ -374,7 +345,6 @@ export class TnyCameraControls
    * Sends pointer motion to Carbon's existing orbit spring, with configurable inversion.
    * @param {number} dx Horizontal movement in backing pixels.
    * @param {number} dy Vertical movement in backing pixels.
-   * @cjs
    */
   Orbit(dx, dy)
   {
@@ -391,7 +361,6 @@ export class TnyCameraControls
    * @param {number} dx Horizontal movement in backing pixels.
    * @param {number} dy Vertical movement in backing pixels.
    * @returns {boolean}
-   * @cjs
    */
   Pan(dx, dy)
   {
@@ -415,7 +384,6 @@ export class TnyCameraControls
    * a far-away body unreachable. A minDistance override permits close-ups;
    * the camera's own minimumDistance must also allow the requested distance.
    * @param {number} delta Wheel or held-key motion amount.
-   * @cjs
    */
   Dolly(delta)
   {
@@ -438,7 +406,6 @@ export class TnyCameraControls
    * Selects manual FOV in radians; disabling the zoom curve prevents the native update overwriting it.
    * @param {number} radians Field of view in radians.
    * @returns {number}
-   * @cjs
    */
   SetFieldOfView(radians)
   {
@@ -454,7 +421,6 @@ export class TnyCameraControls
    * Converts wheel or key motion to a manual FOV change.
    * @param {number} delta Wheel or held-key motion amount.
    * @returns {number}
-   * @cjs
    */
   AdjustFieldOfView(delta)
   {
@@ -465,7 +431,6 @@ export class TnyCameraControls
    * Captures a detached pose for reset, host persistence and UI updates. Its
    * far clip is the base one; the far clip a zoom or frame fitted is not kept.
    * @returns {object}
-   * @cjs
    */
   GetPose()
   {
@@ -478,7 +443,6 @@ export class TnyCameraControls
   /**
    * Restores an explicit pose through native SetOrbit and complete camera fields.
    * @param {object} pose Detached camera pose with position, orbit and clipping values.
-   * @cjs
    */
   SetPose(pose)
   {
@@ -503,7 +467,6 @@ export class TnyCameraControls
    *
    * @param {number[]} eye The eye's world position.
    * @param {number[]} centre The point looked at.
-   * @cjs
    */
   LookFrom(eye, centre)
   {
@@ -518,7 +481,6 @@ export class TnyCameraControls
   /**
    * Fits optional world box corners, otherwise the provider's sphere, to the projection, at once.
    * @returns {boolean}
-   * @cjs
    */
   Frame()
   {
@@ -540,7 +502,6 @@ export class TnyCameraControls
    * through the target and the far clip set at the start covers it. Orbit,
    * pan, zoom or Cancel stops it where it is.
    * @returns {boolean}
-   * @cjs
    */
   Fly()
   {
@@ -575,7 +536,6 @@ export class TnyCameraControls
   /**
    * The pose Frame fits to the bounds, or null when the bounds or viewport are not ready.
    * @returns {object|null}
-   * @cjs
    */
   _FrameTarget()
   {
@@ -623,7 +583,6 @@ export class TnyCameraControls
    * (Tr2ShadowMap SplitNr*), so a near clip past the first split leaves a
    * cascade with no depth range.
    * @param {object} options Options for this operation.
-   * @cjs
    */
   _ApplyFrame({ distance, radius, centre, view })
   {
@@ -648,7 +607,6 @@ export class TnyCameraControls
   /**
    * Advances a flight by dt seconds, landing exactly on its framing pose.
    * @param {number} dt Elapsed time in seconds.
-   * @cjs
    */
   _Fly(dt)
   {
@@ -695,7 +653,6 @@ export class TnyCameraControls
   /**
    * Records viewport size without changing the pose; completes explicitly deferred zero-size fits.
    * @returns {boolean}
-   * @cjs
    */
   Resize()
   {
@@ -711,7 +668,6 @@ export class TnyCameraControls
 
   /**
    * Restores the initial pose, or the first successful framing pose.
-   * @cjs
    */
   Reset()
   {
@@ -722,7 +678,6 @@ export class TnyCameraControls
   /**
    * Cancels old motion and optionally frames a newly selected target.
    * @param {boolean} [reframe] Whether to frame the new target after cancellation.
-   * @cjs
    */
   TargetChanged(reframe = true)
   {
@@ -734,7 +689,6 @@ export class TnyCameraControls
    * Registers a pose observer and returns its explicit removal callback.
    * @param {Function} listener Pose observer receiving an owned pose snapshot.
    * @returns {Function}
-   * @cjs
    */
   Subscribe(listener)
   {
@@ -744,7 +698,6 @@ export class TnyCameraControls
 
   /**
    * Clears held gestures and resets Carbon's spring target on cancellation.
-   * @cjs
    */
   Cancel()
   {
@@ -758,7 +711,9 @@ export class TnyCameraControls
 
   /**
    * Ends this object, once: its OnDestruct, then its destructors.
-   * @cjs Thin public entry; this class does not extend the graph root.
+   *
+   * Thin public entry; this class does not extend the graph root.
+   *
    * @param {*} [options] Handed to OnDestruct unchanged.
    * @returns {boolean} True if it ran; false on a second call.
    */
@@ -770,8 +725,8 @@ export class TnyCameraControls
   /**
    * Releases routing and observers; the borrowed camera remains host-owned.
    *
-   * @cjs Preserves this browser/wrapper owner's existing cleanup through graph lifetime dispatch.
-   * @cjs
+   * Preserves this browser/wrapper owner's existing cleanup through graph lifetime dispatch.
+   *
    * @returns {boolean} True: nothing here refuses.
    */
   OnDestruct()
@@ -785,7 +740,6 @@ export class TnyCameraControls
    * Resolves unmodified or Shift-modified keyboard actions without mutating browser dispatch.
    * @param {object} event Normalized input event.
    * @returns {string|null}
-   * @cjs
    */
   _KeyAction(event)
   {
@@ -797,7 +751,6 @@ export class TnyCameraControls
   /**
    * Derives the native projection; callers provide viewport dimensions in the same units as pointer deltas.
    * @returns {object|null}
-   * @cjs
    */
   _Project()
   {
@@ -811,7 +764,6 @@ export class TnyCameraControls
 
   /**
    * Publishes pose changes caused by these controls; native camera updates stay host-owned.
-   * @cjs
    */
   _Changed()
   {
@@ -822,14 +774,12 @@ export class TnyCameraControls
   /**
    * How far a press may travel and still be a click (TnyTransformGizmo.clickSlop uses the same 4).
    * @type {number}
-   * @cjs
    */
   static clickSlop = 4;
 
   /**
    * Stable identity for diagnostics and registration.
    * @type {string}
-   * @cjs
    */
   static className = "TnyCameraControls";
 

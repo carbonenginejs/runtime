@@ -76,6 +76,7 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
   /**
    * Cached key-segment index used by the JavaScript lookup adapter.
    * @type {number}
+   * @carbon
    */
   _lastSegment = 0;
 
@@ -85,6 +86,7 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    * @implemented
    * @param {number} time Time in seconds.
    * @returns {void}
+   * @carbon
    */
 
   UpdateValue(time)
@@ -99,6 +101,7 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output storage.
    * @returns {Float32Array|number[]} The caller-owned quaternion output.
+   * @carbon
    */
 
   Update(time, out)
@@ -114,6 +117,7 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    * @param {number} time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output storage.
    * @returns {Float32Array|number[]} The caller-owned quaternion output.
+   * @carbon
    */
   GetValueAt(time, out)
   {
@@ -127,6 +131,7 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    * @param {number} _time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output storage.
    * @returns {Float32Array|number[]} The caller-owned quaternion output.
+   * @carbon
    */
 
   GetValueDotAt(_time, out)
@@ -141,6 +146,7 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    * @param {number} _time Time in seconds.
    * @param {Float32Array|number[]} out Caller-owned output storage.
    * @returns {Float32Array|number[]} The caller-owned quaternion output.
+   * @carbon
    */
 
   GetValueDoubleDotAt(_time, out)
@@ -153,6 +159,7 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    *
    * @implemented
    * @returns {number} The curve result.
+   * @carbon
    */
 
   Length()
@@ -199,6 +206,7 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    *
    * @adapted
    * @returns {Float32Array|number[]} The live cached quaternion storage.
+   * @carbon
    */
 
   GetCurrentValue()
@@ -256,6 +264,7 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    * @adapted
    * @param {number} time Time in seconds.
    * @returns {number} The curve result.
+   * @carbon
    */
 
   GetLocalTime(time)
@@ -394,6 +403,7 @@ export class Tr2CurveQuaternion extends ITriQuaternionFunction
    * @param {Tr2CurveQuaternionKey} k0 Segment start key.
    * @param {Tr2CurveQuaternionKey} k1 Segment end key.
    * @returns {Float32Array|number[]} The caller-owned quaternion output.
+   * @carbon
    */
 
   GetSegmentValue(out, time, k0, k1)

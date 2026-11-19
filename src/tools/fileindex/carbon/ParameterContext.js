@@ -9,12 +9,19 @@ import { CjsSchema, type, meta } from "#schema";
  */
 export class ParameterContext
 {
+    /** @carbon */
     context = "";
 
-    /** @type {import('./VersionInternal.js').VersionInternal|null} */
+    /**
+     * @type {import('./VersionInternal.js').VersionInternal|null}
+     * @carbon
+     */
     introducedInVersion = null;
 
-    /** @type {import('./VersionInternal.js').VersionInternal|null} */
+    /**
+     * @type {import('./VersionInternal.js').VersionInternal|null}
+     * @carbon
+     */
     deprecatedInVersion = null;
 
     /**

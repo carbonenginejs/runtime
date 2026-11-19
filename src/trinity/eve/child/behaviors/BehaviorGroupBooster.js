@@ -79,14 +79,18 @@ const DEBUG_COLOR = color.create();
 export class BehaviorGroupBooster extends IRoot
 {
 
+  /** @carbon */
   _vertexBuffer = MakeBoosterBoxBuffer();
 
+  /** @carbon */
   _vertexDeclarationHandle = Tr2EffectStateManager.Unknown;
 
+  /** @carbon */
   _haloModifier = new EveChildModifierHalo();
 
   // Carbon constructs this Quad value before Initialize (BehaviorGroupBooster.cpp:75-76).
   // Adapted: JS arrays start at zero; allocated storage is not initialized flare data.
+  /** @carbon */
   _haloFlare = {
     parentTransform0: vec4.create(),
     parentTransform1: vec4.create(),
@@ -100,6 +104,7 @@ export class BehaviorGroupBooster extends IRoot
 
   // Carbon constructs this Quad value before Initialize (BehaviorGroupBooster.cpp:75-76).
   // Adapted: JS arrays start at zero; allocated storage is not initialized flare data.
+  /** @carbon */
   _ambientFlare = {
     parentTransform0: vec4.create(),
     parentTransform1: vec4.create(),
@@ -111,16 +116,26 @@ export class BehaviorGroupBooster extends IRoot
     brightness: vec2.create()
   };
 
+  /** @carbon */
   _haloFlares = [];
 
+  /** @carbon */
   _ambientFlares = [];
 
   _quadBytes = new Uint8Array(QUAD_INSTANCE_SIZE);
 
-  /** m_haloFlareHash (h:118): the halo flare's quad-renderer key, 0 until registered (cpp:52). */
+  /**
+   * m_haloFlareHash (h:118): the halo flare's quad-renderer key, 0 until registered (cpp:52).
+   *
+   * @carbon
+   */
   _haloFlareHash = 0;
 
-  /** m_ambientFlareHash (h:131): the ambient flare's quad-renderer key, 0 until registered (cpp:61). */
+  /**
+   * m_ambientFlareHash (h:131): the ambient flare's quad-renderer key, 0 until registered (cpp:61).
+   *
+   * @carbon
+   */
   _ambientFlareHash = 0;
 
   /** m_display (bool) [READWRITE, PERSIST] */
@@ -296,6 +311,7 @@ export class BehaviorGroupBooster extends IRoot
    * effect by its hash and registers it with the global quad renderer.
    *
    * @implemented
+   * @carbon
    */
   _InitializeHaloFlare()
   {
@@ -309,6 +325,7 @@ export class BehaviorGroupBooster extends IRoot
    * flare effect by its hash and registers it with the global quad renderer.
    *
    * @implemented
+   * @carbon
    */
   _InitializeAmbientFlare()
   {
@@ -321,6 +338,7 @@ export class BehaviorGroupBooster extends IRoot
    * Carbon BehaviorGroupBooster::GetDisplay (cpp:254-257).
    *
    * @implemented
+   * @carbon
    */
 
   GetDisplay()
@@ -332,6 +350,7 @@ export class BehaviorGroupBooster extends IRoot
    * Carbon BehaviorGroupBooster::GetLightSize (cpp:259-266).
    *
    * @implemented
+   * @carbon
    */
 
   GetLightSize()
@@ -347,6 +366,7 @@ export class BehaviorGroupBooster extends IRoot
    * Carbon BehaviorGroupBooster::GetOffset (cpp:268-271).
    *
    * @implemented
+   * @carbon
    */
 
   GetOffset()
@@ -358,6 +378,7 @@ export class BehaviorGroupBooster extends IRoot
    * Carbon BehaviorGroupBooster::GetAtlasIndex0 (cpp:273-276).
    *
    * @implemented
+   * @carbon
    */
 
   GetAtlasIndex0()
@@ -369,6 +390,7 @@ export class BehaviorGroupBooster extends IRoot
    * Carbon BehaviorGroupBooster::GetAtlasIndex1 (cpp:278-281).
    *
    * @implemented
+   * @carbon
    */
 
   GetAtlasIndex1()
@@ -380,6 +402,7 @@ export class BehaviorGroupBooster extends IRoot
    * Carbon BehaviorGroupBooster::GetEffect (cpp:365-368).
    *
    * @implemented
+   * @carbon
    */
 
   GetEffect()
@@ -391,6 +414,7 @@ export class BehaviorGroupBooster extends IRoot
    * Resizes the authored flare lists after an agent-count change.
    *
    * @implemented
+   * @carbon
    */
 
   RebuildFlareBuffer(count)
@@ -404,6 +428,7 @@ export class BehaviorGroupBooster extends IRoot
    * records as native vector::resize does. JavaScript stores explicit row fields.
    *
    * @adapted
+   * @carbon
    */
 
   SetupQuads()
@@ -437,6 +462,7 @@ export class BehaviorGroupBooster extends IRoot
    * See BehaviorGroupBooster.cpp:177-215 and BlackReader.cpp:395-406.
    *
    * @adapted
+   * @carbon
    */
 
   AdjustFlareLists()
@@ -471,6 +497,7 @@ export class BehaviorGroupBooster extends IRoot
    * @implemented
    * @param {string} value The modified member.
    * @returns {boolean} True.
+   * @carbon
    */
   OnModified(value)
   {
@@ -517,6 +544,7 @@ export class BehaviorGroupBooster extends IRoot
    * @param {Number} radiusModifier
    * @param {Number} agentIndex - phase-offsets the noise
    * @param {Float32Array} _parentTransform - unused (as Carbon)
+   * @carbon
    */
 
   AddLight(lightManager, position, radiusModifier, agentIndex, _parentTransform)
@@ -538,6 +566,7 @@ export class BehaviorGroupBooster extends IRoot
    * reserves the shared quad indices.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -560,6 +589,7 @@ export class BehaviorGroupBooster extends IRoot
    * seconds for noise. The halo modifier receives the owning render context.
    *
    * @adapted
+   * @carbon
    */
 
   AddFlare(agentTransform, lod, intensity, agentIndex, shipBoundingSphereRadius, groupScale)
@@ -620,6 +650,7 @@ export class BehaviorGroupBooster extends IRoot
    * Carbon GetVertexDeclaration returns the combined box/instance declaration.
    *
    * @implemented
+   * @carbon
    */
 
   GetVertexDeclaration()
@@ -631,6 +662,7 @@ export class BehaviorGroupBooster extends IRoot
    * Carbon GetBatch binds the shared box and the owning system's instance stream.
    *
    * @adapted
+   * @carbon
    */
 
   GetBatch(instanceBuffer, startInstance, instanceDataStride, count)
@@ -656,6 +688,7 @@ export class BehaviorGroupBooster extends IRoot
    * Carbon CreateBuffer selects the shared box for high shader quality.
    *
    * @implemented
+   * @carbon
    */
 
   CreateBuffer()
@@ -669,6 +702,7 @@ export class BehaviorGroupBooster extends IRoot
    * quad renderer.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -701,6 +735,7 @@ export class BehaviorGroupBooster extends IRoot
    * @adapted Carbon copies m_flareCount Quad structs in one AddQuads; ours
    *   packs each Quad record into its instance bytes and adds them one at a
    *   time, which accumulates the same bytes.
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(_frustum, quadRenderer)
@@ -728,6 +763,7 @@ export class BehaviorGroupBooster extends IRoot
    * @param {ITr2DebugRenderer2} renderer
    * @param {Tr2DebugObjectReference} owner
    * @param {mat4} agentTransform The agent's world transform.
+   * @carbon
    */
 
   RenderBoosterDebug(renderer, owner, agentTransform)
@@ -754,6 +790,7 @@ export class BehaviorGroupBooster extends IRoot
    * @param {ITr2DebugRenderer2} renderer
    * @param {Tr2DebugObjectReference} owner
    * @param {mat4} agentTransform The light's world transform.
+   * @carbon
    */
 
   RenderLightDebug(renderer, owner, agentTransform)
@@ -770,6 +807,7 @@ export class BehaviorGroupBooster extends IRoot
    *
    * @implemented
    * @param {Tr2Effect} effect The effect to configure.
+   * @carbon
    */
   _SetupBoosterEffect(effect)
   {
@@ -802,6 +840,7 @@ export class BehaviorGroupBooster extends IRoot
    * @implemented
    * @param {string} lodOption The BOOSTER_LOD option value.
    * @returns {Tr2Effect} The new effect.
+   * @carbon
    */
   _CreateBoosterEffect(lodOption)
   {
@@ -824,6 +863,7 @@ export class BehaviorGroupBooster extends IRoot
    *
    * @implemented
    * @returns {Tr2Effect} The new effect.
+   * @carbon
    */
   _CreateFlareEffect()
   {

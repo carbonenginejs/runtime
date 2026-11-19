@@ -65,20 +65,28 @@ function comparePaths(left, right)
  */
 export class ResourceInfo
 {
+    /** @carbon */
     _relativePath = new DocumentParameter(Parameter.RELATIVE_PATH, ResourceInfo.typeId());
 
+    /** @carbon */
     _location = new DocumentParameter(Parameter.LOCATION, ResourceInfo.typeId());
 
+    /** @carbon */
     _type = new DocumentParameter(Parameter.TYPE, ResourceInfo.typeId());
 
+    /** @carbon */
     _checksum = new DocumentParameter(Parameter.CHECKSUM, ResourceInfo.typeId());
 
+    /** @carbon */
     _compressedSize = new DocumentParameter(Parameter.COMPRESSED_SIZE, ResourceInfo.typeId());
 
+    /** @carbon */
     _uncompressedSize = new DocumentParameter(Parameter.UNCOMPRESSED_SIZE, ResourceInfo.typeId());
 
+    /** @carbon */
     _binaryOperation = new DocumentParameter(Parameter.BINARY_OPERATION, ResourceInfo.typeId());
 
+    /** @carbon */
     _prefix = new DocumentParameter(Parameter.PREFIX, ResourceInfo.typeId());
 
     /**
@@ -108,6 +116,7 @@ export class ResourceInfo
      * `TypeId` - the type name this class reads and writes.
      *
      * @implemented
+     * @carbon
      */
     static typeId()
     {
@@ -118,6 +127,7 @@ export class ResourceInfo
      * `GetRelativePath` - the relative path into `out.value`; RESOURCE_VALUE_NOT_SET when unset.
      *
      * @adapted
+     * @carbon
      */
     GetRelativePath(out)
     {
@@ -128,6 +138,7 @@ export class ResourceInfo
      * `GetType` - the type name into `out.value`.
      *
      * @adapted
+     * @carbon
      */
     GetType(out)
     {
@@ -138,6 +149,7 @@ export class ResourceInfo
      * `GetChecksum` - the checksum into `out.value`.
      *
      * @adapted
+     * @carbon
      */
     GetChecksum(out)
     {
@@ -148,6 +160,7 @@ export class ResourceInfo
      * `GetPrefix` - the prefix into `out.value`.
      *
      * @adapted
+     * @carbon
      */
     GetPrefix(out)
     {
@@ -158,6 +171,7 @@ export class ResourceInfo
      * `GetBinaryOperation` - the binary operation into `out.value`.
      *
      * @adapted
+     * @carbon
      */
     GetBinaryOperation(out)
     {
@@ -168,6 +182,7 @@ export class ResourceInfo
      * `GetCompressedSize` - the compressed size (BigInt) into `out.value`.
      *
      * @adapted
+     * @carbon
      */
     GetCompressedSize(out)
     {
@@ -178,6 +193,7 @@ export class ResourceInfo
      * `GetUncompressedSize` - the uncompressed size (BigInt) into `out.value`.
      *
      * @adapted
+     * @carbon
      */
     GetUncompressedSize(out)
     {
@@ -188,6 +204,7 @@ export class ResourceInfo
      * `GetLocation` - the stored location's text into `out.value`.
      *
      * @adapted
+     * @carbon
      */
     GetLocation(out)
     {
@@ -200,6 +217,7 @@ export class ResourceInfo
      * `SetRelativePath` - sets the path; the location is not recomputed, as in Carbon.
      *
      * @implemented
+     * @carbon
      */
     SetRelativePath(value)
     {
@@ -210,6 +228,7 @@ export class ResourceInfo
      * `SetCompressedSize`.
      *
      * @implemented
+     * @carbon
      */
     SetCompressedSize(value)
     {
@@ -220,6 +239,7 @@ export class ResourceInfo
      * `SetUncompressedSize`.
      *
      * @implemented
+     * @carbon
      */
     SetUncompressedSize(value)
     {
@@ -231,6 +251,7 @@ export class ResourceInfo
      * (ResourceInfo.cpp:1272-1277). Carbon ignores UpdateLocation's result.
      *
      * @implemented
+     * @carbon
      */
     SetDataChecksum(value)
     {
@@ -246,6 +267,7 @@ export class ResourceInfo
      * prefixed resource gets a different location from the one a build writes.
      *
      * @implemented
+     * @carbon
      */
     UpdateLocation()
     {
@@ -265,6 +287,7 @@ export class ResourceInfo
      *
      * @adapted
      * @renamed operator==
+     * @carbon
      */
     Equals(other)
     {
@@ -300,6 +323,7 @@ export class ResourceInfo
      * nothing is skipped today.
      *
      * @implemented
+     * @carbon
      */
     SetParametersFromResource(other, documentVersion)
     {
@@ -361,6 +385,7 @@ export class ResourceInfo
      * path become slashes. The document version is not consulted, as in Carbon.
      *
      * @adapted
+     * @carbon
      */
     ExportToCsv(out, _documentVersion)
     {
@@ -394,6 +419,7 @@ export class ResourceInfo
      * @param {import('./VersionInternal.js').VersionInternal} documentVersion The group's document version, unclamped, as Carbon passes it.
      * @returns {Result} The result.
      * @throws {TypeError} Where yaml-cpp's conversion throws; Carbon does not catch it either.
+     * @carbon
      */
     ImportFromYaml(resource, documentVersion)
     {
@@ -448,6 +474,7 @@ export class ResourceInfo
      * @param {Object<string, unknown>} out Wire tag to value, filled in emit order.
      * @param {import('./VersionInternal.js').VersionInternal} documentVersion Output document version.
      * @returns {Result} The result.
+     * @carbon
      */
     ExportToYaml(out, documentVersion)
     {
@@ -501,6 +528,7 @@ export class ResourceInfo
      * `GetDataStream` - not ported: needs Carbon's streams and CDN access.
      *
      * @notImplemented
+     * @carbon
      */
     GetDataStream()
     {
@@ -511,6 +539,7 @@ export class ResourceInfo
      * `GetData` - not ported: needs Carbon's streams and CDN access.
      *
      * @notImplemented
+     * @carbon
      */
     GetData()
     {
@@ -521,6 +550,7 @@ export class ResourceInfo
      * `PutDataStream` - not ported: needs Carbon's streams and CDN access.
      *
      * @notImplemented
+     * @carbon
      */
     PutDataStream()
     {
@@ -531,6 +561,7 @@ export class ResourceInfo
      * `PutData` - not ported: needs Carbon's streams and CDN access.
      *
      * @notImplemented
+     * @carbon
      */
     PutData()
     {
@@ -541,6 +572,7 @@ export class ResourceInfo
      * `SetParametersFromData` - not ported: needs hashing and compression of file contents.
      *
      * @notImplemented
+     * @carbon
      */
     SetParametersFromData()
     {
@@ -551,6 +583,7 @@ export class ResourceInfo
      * `SetParametersFromSourceStream` - not ported: needs hashing and compression of file contents.
      *
      * @notImplemented
+     * @carbon
      */
     SetParametersFromSourceStream()
     {
@@ -561,6 +594,7 @@ export class ResourceInfo
      * `GetDataLocalRelative` - not ported: it needs Carbon's streams and CDN access.
      *
      * @notImplemented
+     * @carbon
      */
     GetDataLocalRelative()
     {
@@ -571,6 +605,7 @@ export class ResourceInfo
      * `GetDataLocalCdn` - not ported: it needs Carbon's streams and CDN access.
      *
      * @notImplemented
+     * @carbon
      */
     GetDataLocalCdn()
     {
@@ -581,6 +616,7 @@ export class ResourceInfo
      * `GetDataRemoteCdn` - not ported: it needs Carbon's streams and CDN access.
      *
      * @notImplemented
+     * @carbon
      */
     GetDataRemoteCdn()
     {
@@ -591,6 +627,7 @@ export class ResourceInfo
      * `GetDataStreamLocalRelative` - not ported: it needs Carbon's streams and CDN access.
      *
      * @notImplemented
+     * @carbon
      */
     GetDataStreamLocalRelative()
     {
@@ -601,6 +638,7 @@ export class ResourceInfo
      * `GetDataStreamLocalCdn` - not ported: it needs Carbon's streams and CDN access.
      *
      * @notImplemented
+     * @carbon
      */
     GetDataStreamLocalCdn()
     {
@@ -611,6 +649,7 @@ export class ResourceInfo
      * `GetDataStreamRemoteCdn` - not ported: it needs Carbon's streams and CDN access.
      *
      * @notImplemented
+     * @carbon
      */
     GetDataStreamRemoteCdn()
     {
@@ -621,6 +660,7 @@ export class ResourceInfo
      * `PutDataLocalRelative` - not ported: it needs Carbon's streams and CDN access.
      *
      * @notImplemented
+     * @carbon
      */
     PutDataLocalRelative()
     {
@@ -631,6 +671,7 @@ export class ResourceInfo
      * `PutDataLocalCdn` - not ported: it needs Carbon's streams and CDN access.
      *
      * @notImplemented
+     * @carbon
      */
     PutDataLocalCdn()
     {
@@ -641,6 +682,7 @@ export class ResourceInfo
      * `PutDataStreamLocalRelative` - not ported: it needs Carbon's streams and CDN access.
      *
      * @notImplemented
+     * @carbon
      */
     PutDataStreamLocalRelative()
     {
@@ -651,6 +693,7 @@ export class ResourceInfo
      * `PutDataStreamLocalCdn` - not ported: it needs Carbon's streams and CDN access.
      *
      * @notImplemented
+     * @carbon
      */
     PutDataStreamLocalCdn()
     {
@@ -661,6 +704,7 @@ export class ResourceInfo
      * `PutDataStreamRemoteCdn` - not ported: it needs Carbon's streams and CDN access.
      *
      * @notImplemented
+     * @carbon
      */
     PutDataStreamRemoteCdn()
     {
@@ -671,6 +715,7 @@ export class ResourceInfo
      * `PutDataRemoteCdn` - not ported: it needs Carbon's streams and CDN access.
      *
      * @notImplemented
+     * @carbon
      */
     PutDataRemoteCdn()
     {
@@ -681,6 +726,7 @@ export class ResourceInfo
      * `GetDestinationPath` - not ported: needs Carbon's destination settings.
      *
      * @notImplemented
+     * @carbon
      */
     GetDestinationPath()
     {

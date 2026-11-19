@@ -44,7 +44,6 @@ const ENTRIES = [ "docked", "dock", "appear" ];
  *   with the docker;
  * - every other hangar (racial, AIR, the older generic ones): one bay at the
  *   origin; `me_generic_hangar_vfx_01a` animates the ship.
- * @cjs
  */
 @meta.define({
     name: "TnyHangar",
@@ -56,42 +55,36 @@ export class TnyHangar extends TnyScene
     /**
      * The hangar object (TnyStationary).
      * @type {TnyStationary|null}
-     * @cjs
      */
     hangar = null;
 
     /**
      * "layout", "capital" or "origin": how ships are placed, from what the hangar holds.
      * @type {"layout"|"capital"|"origin"|null}
-     * @cjs
      */
     kind = null;
 
     /**
      * The bay the last SetShip filled, the one Undock() leaves; null before.
      * @type {number|null}
-     * @cjs
      */
     active = null;
 
     /**
      * Bay records, by index.
      * @type {Array}
-     * @cjs
      */
     _bays = [];
 
     /**
      * Timers that remove dissolved ships.
      * @type {Set}
-     * @cjs
      */
     _timers = new Set();
 
     /**
      * The controllers view, made on first use.
      * @type {TnyControllers|null}
-     * @cjs
      */
     _controllers = null;
 
@@ -100,7 +93,6 @@ export class TnyHangar extends TnyScene
      *
      * @returns {{index: number, size: string, occupied: boolean, position: number[], camera: number[]|null}[]}
      *   `size` is "small", "medium", "capital" or "any".
-     * @cjs
      */
     GetBays()
     {
@@ -113,7 +105,6 @@ export class TnyHangar extends TnyScene
      *
      * @param {number} [bay=this.active] The bay.
      * @returns {TnyShip|null} The ship, or null.
-     * @cjs
      */
     GetShip(bay = this.active)
     {
@@ -127,7 +118,6 @@ export class TnyHangar extends TnyScene
      *
      * @param {number} [bay=this.active] The bay.
      * @returns {number[]|null} The point, or null when the hangar has none.
-     * @cjs
      */
     GetCameraPoint(bay = this.active)
     {
@@ -146,7 +136,6 @@ export class TnyHangar extends TnyScene
      * @param {"docked"|"dock"|"appear"} [options.entry="docked"] Already there, flying in, or fading in.
      *   A hangar without a docker has no fade; "appear" is "docked" there.
      * @returns {Promise<TnyShip>} The ship, now in this scene.
-     * @cjs
      */
     async SetShip(ship, { bay = undefined, entry = "docked" } = {})
     {
@@ -179,7 +168,6 @@ export class TnyHangar extends TnyScene
      *
      * @param {number} [bay=this.active] The bay.
      * @returns {boolean} Whether a ship was there to undock.
-     * @cjs
      */
     Undock(bay = this.active)
     {
@@ -197,7 +185,6 @@ export class TnyHangar extends TnyScene
     /**
      * Sends the undock to the docker and the hangar's own controllers.
      * @param {object} record Mutable bay record.
-     * @cjs
      */
     _StartUndock(record)
     {
@@ -213,7 +200,6 @@ export class TnyHangar extends TnyScene
     /**
      * The state of the hangar's own Undock machine (Hangar_Controller), or null without one.
      * @returns {string|null}
-     * @cjs
      */
     _HangarUndockState()
     {
@@ -231,7 +217,6 @@ export class TnyHangar extends TnyScene
      * The docker's docking machine state for a bay, or null without one.
      * @param {object} record Mutable bay record.
      * @returns {string|null}
-     * @cjs
      */
     _DockerState(record)
     {
@@ -249,7 +234,6 @@ export class TnyHangar extends TnyScene
      *
      * @param {number} [bay=this.active] The bay.
      * @returns {{phase: string, canUndock: boolean, canCancelUndock: boolean}} The phase.
-     * @cjs
      */
     GetBayState(bay = this.active)
     {
@@ -265,7 +249,6 @@ export class TnyHangar extends TnyScene
      * Each frame: applies an undock that waited for the ship to land, ends an
      * undock once the docker has docked the ship again (Docking_State back to
      * 1), and announces "bays" when any bay's phase changed.
-     * @cjs
      */
     Sync()
     {
@@ -314,7 +297,6 @@ export class TnyHangar extends TnyScene
      *
      * @param {number} [bay=this.active] The bay.
      * @returns {boolean} Whether an undock was cancelled.
-     * @cjs
      */
     CancelUndock(bay = this.active)
     {
@@ -335,7 +317,6 @@ export class TnyHangar extends TnyScene
      *
      * @param {number} [bay=this.active] The bay.
      * @returns {boolean} Whether its undock can still be cancelled.
-     * @cjs
      */
     CanCancelUndock(bay = this.active)
     {
@@ -347,7 +328,6 @@ export class TnyHangar extends TnyScene
     /**
      * The hangar's actions, for the type info: CancelUndock only while it can act.
      * @returns {object[]}
-     * @cjs
      */
     GetTypeInfo()
     {
@@ -362,7 +342,6 @@ export class TnyHangar extends TnyScene
      * driving its ships (the docker; me_generic with `HangarType`).
      *
      * @returns {TnyControllers} The controllers.
-     * @cjs
      */
     get controllers()
     {
@@ -371,7 +350,6 @@ export class TnyHangar extends TnyScene
 
     /**
      * Removes the hangar's effects and timers; the ships and the hangar stay in the scene.
-     * @cjs
      * @param {object} [options] What Destruct was given.
      * @returns {boolean} What the parent's OnDestruct answers.
      */
@@ -385,7 +363,6 @@ export class TnyHangar extends TnyScene
 
     /**
      * Finds the bays from what the built hangar holds.
-     * @cjs
      */
     _FindBays()
     {
@@ -424,7 +401,6 @@ export class TnyHangar extends TnyScene
      * @param {object} container Authored placement container.
      * @param {object} hull Placed hull supplying the bay transform.
      * @returns {object}
-     * @cjs
      */
     _Bay(size, container, hull)
     {
@@ -444,7 +420,6 @@ export class TnyHangar extends TnyScene
      * Moves a bay from hangar space into world space.
      * @param {object} bay Mutable bay record.
      * @returns {object}
-     * @cjs
      */
     _Place(bay)
     {
@@ -465,7 +440,6 @@ export class TnyHangar extends TnyScene
      * its length (TriValueBindings feed them to the undock yaw).
      * @param {object[]} bays Bay records to update.
      * @param {object[]} containers Authored layout containers.
-     * @cjs
      */
     _PairExits(bays, containers)
     {
@@ -504,7 +478,6 @@ export class TnyHangar extends TnyScene
      * hangar's own hull, several locators per set, rather than one on each
      * bay; a bay without its own takes the nearest (DERIVED pairing).
      * @param {object[]} bays Bay records to update.
-     * @cjs
      */
     _PairCameras(bays)
     {
@@ -533,7 +506,6 @@ export class TnyHangar extends TnyScene
      * Ours: a free bay of the ship's size class, else any free bay, else the first of its size.
      * @param {TnyShip} ship Ship wrapper being placed.
      * @returns {number}
-     * @cjs
      */
     _ChooseBay(ship)
     {
@@ -556,7 +528,6 @@ export class TnyHangar extends TnyScene
      * @param {TnyShip} ship Ship wrapper being placed.
      * @param {string} entry Entry animation mode.
      * @returns {Promise<void>} Completion of the operation.
-     * @cjs
      */
     async _Seat(bay, ship, entry)
     {
@@ -631,7 +602,6 @@ export class TnyHangar extends TnyScene
      * @param {object} bay Mutable bay record.
      * @param {boolean} dissolve Whether to remove the ship after its dissolve animation.
      * @returns {void} Completion of the operation.
-     * @cjs
      */
     _Release(bay, dissolve)
     {
@@ -668,7 +638,6 @@ export class TnyHangar extends TnyScene
      * @param {string} [options.scene] A scene path; omitted, the hull's default, else an empty sunless scene.
      * @param {boolean} [options.awaitResources=false] Resolve once the hangar's resources have loaded.
      * @returns {Promise<TnyHangar>} The hangar scene.
-     * @cjs
      */
     static async fetch({ dna, scene, awaitResources = false } = {})
     {
@@ -687,7 +656,6 @@ export class TnyHangar extends TnyScene
     /**
      * An empty space scene with the sun off: the hangar's own lights light it.
      * @returns {EveSpaceScene}
-     * @cjs
      */
     static createSunlessScene()
     {
@@ -701,7 +669,6 @@ export class TnyHangar extends TnyScene
     /**
      * Stable identity for diagnostics and registration.
      * @type {string}
-     * @cjs
      */
     static className = "TnyHangar";
 
@@ -712,7 +679,6 @@ export class TnyHangar extends TnyScene
      * goes with which Upwell hangar, and which Deathless scene with which hull,
      * are client choices (DERIVED here).
      * @type {object}
-     * @cjs
      */
     static defaults = {
         ah1: { name: "Amarr Hangar", graphicID: 24407, dna: "ah1:amarrbase:amarr:layout?hangar_announcements",
@@ -748,14 +714,12 @@ export class TnyHangar extends TnyScene
     /**
      * The docker for a layout-built or capital hangar whose hull lists none.
      * @type {string}
-     * @cjs
      */
     static docker = "res:/dx9/model/hangar/shared/docker/multieffect_docker_01a.black";
 
     /**
      * The effect that animates a ship in a hangar without bays.
      * @type {string}
-     * @cjs
      */
     static hangarEffect = "res:/dx9/model/hangar/shared/fx/me_generic_hangar_vfx_01a.black";
 
@@ -764,14 +728,12 @@ export class TnyHangar extends TnyScene
      * smaller than this takes a small bay, otherwise a medium one. Nothing in
      * Carbon or the content chooses a bay by size; the client does.
      * @type {number}
-     * @cjs
      */
     static smallShipRadius = 100;
 
     /**
      * Reusable synchronous math scratch; callers must not retain its values.
      * @type {object}
-     * @cjs
      */
     static scratch = { vec3_0: vec3.create(), quat_0: quat.create() };
 
@@ -782,7 +744,6 @@ export class TnyHangar extends TnyScene
  * @param {object[]|null} sets Authored locator sets.
  * @param {string} name Member or registration name.
  * @returns {object|null}
- * @cjs
  */
 function FindLocator(sets, name)
 {
@@ -794,7 +755,6 @@ function FindLocator(sets, name)
  * @param {object[]} controllers Native controllers to inspect.
  * @param {string} name Member or registration name.
  * @returns {number|null}
- * @cjs
  */
 function GetVariable(controllers, name)
 {
@@ -816,7 +776,6 @@ function GetVariable(controllers, name)
  * @param {object} effect Multi-effect supplying hangar controller variables.
  * @param {object} identity Explicit identity and provenance for the operation.
  * @returns {number|null}
- * @cjs
  */
 function HangarType(effect, identity)
 {

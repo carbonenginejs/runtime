@@ -65,7 +65,6 @@ export function parseUint64Prefix(value)
  *
  * @param {string} text The authored list.
  * @returns {{name: string, value: number}[]} The choices, in order.
- * @cjs
  */
 export function parseEnumValues(text)
 {
@@ -80,7 +79,6 @@ export function parseEnumValues(text)
  * Whether a string is a number.
  * @param {string} text Text to parse.
  * @returns {boolean}
- * @cjs
  */
 function isEnumNumber(text)
 {
@@ -91,7 +89,6 @@ function isEnumNumber(text)
  * Whether a name lacks the leading underscore used to mark private content.
  * @param {string} name The name to inspect.
  * @returns {boolean} Whether the name is public.
- * @cjs
  */
 export function isPublicName(name)
 {

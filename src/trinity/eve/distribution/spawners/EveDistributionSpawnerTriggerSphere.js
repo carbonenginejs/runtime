@@ -23,10 +23,13 @@ import { vec3 } from "#math/vec3";
 export class EveDistributionSpawnerTriggerSphere extends IEveDistributionSpawner
 {
 
+  /** @carbon */
   _distSortedIndexes = [];
 
+  /** @carbon */
   _currentPlayTime = 0;
 
+  /** @carbon */
   _currentTrigger = 0;
 
   /** m_triggerChance (float) [READWRITE, PERSIST] */
@@ -65,6 +68,7 @@ export class EveDistributionSpawnerTriggerSphere extends IEveDistributionSpawner
    * then restarts.
    *
    * @adapted
+   * @carbon
    */
 
   Reset(placements)
@@ -96,6 +100,7 @@ export class EveDistributionSpawnerTriggerSphere extends IEveDistributionSpawner
    * is reversed, and clears the play time.
    *
    * @implemented
+   * @carbon
    */
 
   Restart()
@@ -110,6 +115,7 @@ export class EveDistributionSpawnerTriggerSphere extends IEveDistributionSpawner
    * exhausted or the play duration elapses.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, _params, owner)

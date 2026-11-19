@@ -55,6 +55,7 @@ export class TriObserverLocal extends ITriObserverLocal
   /**
    * Backing state for the live mute property and native GetMute/SetMute pair (bool m_mute).
    * @type {boolean}
+   * @carbon
    */
   _mute = false;
 
@@ -98,6 +99,7 @@ export class TriObserverLocal extends ITriObserverLocal
    * @adapted
    * @param {Float32Array} worldTransform World matrix.
    * @returns {boolean} Whether an observer was updated.
+   * @carbon
    */
 
   Update(worldTransform)
@@ -138,6 +140,7 @@ export class TriObserverLocal extends ITriObserverLocal
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -155,6 +158,7 @@ export class TriObserverLocal extends ITriObserverLocal
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
 
   RenderDebugInfo(renderer)
@@ -170,6 +174,7 @@ export class TriObserverLocal extends ITriObserverLocal
    * Gets the bound placement observer. @returns {object|null} Observer.
    *
    * @implemented
+   * @carbon
    */
 
   GetObserver()
@@ -184,6 +189,7 @@ export class TriObserverLocal extends ITriObserverLocal
    * @adapted
    * @param {object|null} observer Placement observer.
    * @returns {void}
+   * @carbon
    */
 
   SetObserver(observer)
@@ -198,6 +204,7 @@ export class TriObserverLocal extends ITriObserverLocal
    * @implemented
    * @param {Float32Array|number[]} position Local position.
    * @returns {void}
+   * @carbon
    */
 
   SetPosition(position)
@@ -212,6 +219,7 @@ export class TriObserverLocal extends ITriObserverLocal
    * @implemented
    * @param {Float32Array|number[]} front Local facing vector.
    * @returns {void}
+   * @carbon
    */
 
   SetFront(front)
@@ -223,6 +231,7 @@ export class TriObserverLocal extends ITriObserverLocal
    * Gets mute state. @returns {boolean} Whether the observer is muted.
    *
    * @implemented
+   * @carbon
    */
 
   GetMute()
@@ -239,6 +248,7 @@ export class TriObserverLocal extends ITriObserverLocal
    * @adapted
    * @param {boolean} mute Desired state.
    * @returns {boolean} Whether the stored state changed.
+   * @carbon
    */
 
   SetMute(mute)

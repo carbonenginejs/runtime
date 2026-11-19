@@ -67,9 +67,14 @@ function HalfToFloat(h)
 export class Tr2StaticEmitter extends IRoot
 {
 
+  /** @carbon */
   _isThreadSafe = false;
 
-  /** Carbon's internal one-shot spawn state. */
+  /**
+   * Carbon's internal one-shot spawn state.
+   *
+   * @carbon
+   */
   @type.boolean
   hasSpawnedParticles = false;
 
@@ -186,6 +191,7 @@ export class Tr2StaticEmitter extends IRoot
    *
    * @implemented
    * @returns {boolean} Always true.
+   * @carbon
    */
 
   Initialize()
@@ -205,6 +211,7 @@ export class Tr2StaticEmitter extends IRoot
    * @implemented
    * @param {string|null} [propertyName=null] The modified member, by exposed name.
    * @returns {boolean} Always true.
+   * @carbon
    */
 
   OnModified(propertyName = null)
@@ -226,6 +233,7 @@ export class Tr2StaticEmitter extends IRoot
    *
    * @adapted JavaScript updates are single-threaded; the flag is retained and propagated
    *   only for Carbon contract parity.
+   * @carbon
    */
 
   SetThreadSafeFlag()
@@ -239,6 +247,7 @@ export class Tr2StaticEmitter extends IRoot
    * it only spawns once from Update (Tr2StaticEmitter.cpp:293-308).
    *
    * @adapted
+   * @carbon
    */
   SpawnParticles(_arguments, _position = null, _velocity = null, _rateModifier = 1)
   {
@@ -248,6 +257,7 @@ export class Tr2StaticEmitter extends IRoot
    * Carbon's start/end SpawnParticles overload; empty, as above.
    *
    * @adapted
+   * @carbon
    */
   SpawnParticles__StartEnd(_arguments, _positionStart, _positionEnd, _velocityStart, _velocityEnd, _deltaTime)
   {
@@ -258,6 +268,7 @@ export class Tr2StaticEmitter extends IRoot
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
 
   Update(_updateArguments)
@@ -318,7 +329,8 @@ export class Tr2StaticEmitter extends IRoot
    * this decodes each float element of a Granny mesh's vertices into a channel the mapping reads,
    * with a declaration in the decoded-mesh shape CreateDeclarationMap takes.
    *
-   * @cjs the emitter's mapping reads decoded channels rather than vertex bytes.
+   * The emitter's mapping reads decoded channels rather than vertex bytes.
+   *
    * @param {object|null} grannyMesh Granny mesh from the file info.
    * @param {string} path Geometry path, for messages.
    * @returns {{decl: object[], vertex: Object<string, Float32Array>}|null} The decoded mesh, or null.

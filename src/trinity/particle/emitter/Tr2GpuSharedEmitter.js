@@ -189,30 +189,43 @@ export class Tr2GpuSharedEmitter extends IRoot
   @type.float32
   gravity = 0;
 
+  /** @carbon */
   _id = 0;
 
+  /** @carbon */
   _paramsHash = 0;
 
+  /** @carbon */
   _carryOver = 0;
 
+  /** @carbon */
   _prevPosition = vec3.create();
 
+  /** @carbon */
   _prevVelocity = vec3.create();
 
   // Persistent native value structs; temporary copies use module scratch.
+  /** @carbon */
   _emitter = Tr2GpuSharedEmitter._createEmitter();
 
+  /** @carbon */
   _params = Tr2GpuSharedEmitter._createParams();
 
+  /** @carbon */
   _enabled = true;
 
-  /** m_previousTime (Be::Time, Blue 100ns ticks); -1 until the first Update. */
+  /**
+   * m_previousTime (Be::Time, Blue 100ns ticks); -1 until the first Update.
+   *
+   * @carbon
+   */
   _previousTime = -1;
 
   /**
    * Hashes the native parameter bytes and selects the shared parameter ID.
    *
    * @adapted
+   * @carbon
    */
 
   Initialize()
@@ -229,6 +242,7 @@ export class Tr2GpuSharedEmitter extends IRoot
    *
    * @adapted the Blue members are separate JS fields, so they are first copied
    *   into the packed parameter block Carbon maps them onto directly.
+   * @carbon
    */
 
   OnModified()
@@ -244,6 +258,7 @@ export class Tr2GpuSharedEmitter extends IRoot
    * re-enabling restarts timing instead of catching up on the idle interval.
    *
    * @adapted
+   * @carbon
    */
 
   Enable(value)
@@ -255,7 +270,6 @@ export class Tr2GpuSharedEmitter extends IRoot
   /**
    * Reports whether this emitter is currently emitting.
    *
-   * @cjs
    * @adapted
    */
 
@@ -268,6 +282,7 @@ export class Tr2GpuSharedEmitter extends IRoot
    * Sets the emission cone axis in place, treating a missing value as zero.
    *
    * @adapted
+   * @carbon
    */
 
   SetDirection(value)
@@ -279,6 +294,7 @@ export class Tr2GpuSharedEmitter extends IRoot
    * Sets the emitter origin in place, treating a missing value as zero.
    *
    * @adapted
+   * @carbon
    */
 
   SetPosition(value)
@@ -291,6 +307,7 @@ export class Tr2GpuSharedEmitter extends IRoot
    * delta is TimeAsFloat of the Be::Time tick difference.
    *
    * @adapted authored schema fields are projected onto the native structs at entry.
+   * @carbon
    */
 
   Update(arguments_)
@@ -299,7 +316,11 @@ export class Tr2GpuSharedEmitter extends IRoot
     this._Update(arguments_);
   }
 
-  /** Shared Update body after schema projection or unique-emitter scaling. */
+  /**
+   * Shared Update body after schema projection or unique-emitter scaling.
+   *
+   * @carbon
+   */
   _Update(arguments_)
   {
     if (!arguments_.system)
@@ -341,6 +362,7 @@ export class Tr2GpuSharedEmitter extends IRoot
    * continuous emitter's direction history.
    *
    * @adapted
+   * @carbon
    */
   SpawnParticles(arguments_, position = null, velocity = null, rateModifier = 1)
   {
@@ -354,6 +376,7 @@ export class Tr2GpuSharedEmitter extends IRoot
    * Formerly SpawnParticlesSegment.
    *
    * @adapted
+   * @carbon
    */
   SpawnParticles__StartEnd(arguments_, positionStart, positionEnd, velocityStart, velocityEnd, deltaTime)
   {
@@ -404,6 +427,7 @@ export class Tr2GpuSharedEmitter extends IRoot
    * Carbon's protected SpawnParticles overload, with a distinct JS name.
    *
    * @adapted
+   * @carbon
    */
   _SpawnParticles(emitter, arguments_, positionStart, positionEnd, velocityStart, velocityEnd, carryOverCount, deltaTime)
   {
@@ -431,6 +455,7 @@ export class Tr2GpuSharedEmitter extends IRoot
    * stack value copies; the supplied velocity is already in world coordinates.
    *
    * @adapted
+   * @carbon
    */
 
   SpawnOnce(arguments_, velocity, scale = 1, rateModifier = 1)
@@ -468,6 +493,7 @@ export class Tr2GpuSharedEmitter extends IRoot
    * Selects the parameter-sharing ID from the current native-byte hash.
    *
    * @implemented
+   * @carbon
    */
 
   GenerateID()
@@ -481,6 +507,7 @@ export class Tr2GpuSharedEmitter extends IRoot
    * JS hashes are uint32; the unused high native bits are zero.
    *
    * @adapted
+   * @carbon
    */
 
   GetID(hash)
@@ -492,6 +519,7 @@ export class Tr2GpuSharedEmitter extends IRoot
    * Hashes the current CPU parameters without changing the stable ID.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateHash()
@@ -506,6 +534,7 @@ export class Tr2GpuSharedEmitter extends IRoot
    * All bytes in the module scratch buffer are overwritten before each hash.
    *
    * @adapted
+   * @carbon
    */
 
   GetHash(params)
@@ -582,6 +611,7 @@ export class Tr2GpuSharedEmitter extends IRoot
    * @param {object} emitterData emission shape and speed range; missing members fall back to the current values
    * @param {object} paramsData per-particle parameters; colors may be supplied either as a colors array or as color0..color3
    * attractorStrength is only forwarded on subclasses that declare it.
+   * @carbon
    */
 
   Setup(rate, emitterData, paramsData)
@@ -644,6 +674,7 @@ export class Tr2GpuSharedEmitter extends IRoot
    * Carbon's GPU emitter thread-safety hook is intentionally empty.
    *
    * @adapted
+   * @carbon
    */
 
   SetThreadSafeFlag()

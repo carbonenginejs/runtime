@@ -290,7 +290,7 @@ function CopyToTexture(bitmap, texture, x, y, margin, renderContext)
 })
 export class Tr2TextureAtlas extends ITr2TextureProvider
 {
-  /** @cjs Infrastructure lives until explicit teardown, never idle purge. */
+  /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 
 
@@ -326,7 +326,11 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
   @type.uint32
   margin = 2;
 
-  /** Carbon `AtlasTextureType` (`Tr2TextureAtlas.h:47-51`). */
+  /**
+   * Carbon `AtlasTextureType` (`Tr2TextureAtlas.h:47-51`).
+   *
+   * @carbon
+   */
   static AtlasTextureType = {
     ATT_DEFAULT: 0,
     ATT_VIDEO: 1
@@ -335,19 +339,31 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
   /** The pixel-format vocabulary for `format`. */
   static PixelFormat = PixelFormat;
 
-  /** m_texture */
+  /**
+   * m_texture
+   *
+   * @carbon
+   */
   _texture = new Tr2TextureAL();
 
-  /** m_onTextureChange (OnTextureChangeEvent) */
+  /**
+   * m_onTextureChange (OnTextureChangeEvent)
+   *
+   * @carbon
+   */
   _onTextureChange = new Tr2Event();
 
-  /** @type {Tr2TextureAtlasArea[]} m_freeAreas */
+  /**
+   * @type {Tr2TextureAtlasArea[]} m_freeAreas
+   * @carbon
+   */
   _freeAreas = [];
 
   /**
    * m_pendingFreeAreas: `[area, recordingFrameNumber]` pairs, freed once the
    * device has rendered that frame (`Tr2TextureAtlas.h:155-156`).
    * @type {Array<[Tr2TextureAtlasArea, number]>}
+   * @carbon
    */
   _pendingFreeAreas = [];
 
@@ -358,6 +374,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * `_ReclaimCollectedTextures` can still reach it once the texture is gone.
    * @type {Map<WeakRef<Tr2AtlasTexture>, Tr2TextureAtlasArea|null>}
    * adapted: see above; no decorator because this is not a schema field.
+   * @carbon
    */
   _texturesInAtlas = new Map();
 
@@ -367,34 +384,66 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * can still be destroyed.
    * @type {Map<WeakRef<Tr2AtlasTexture>, Tr2TextureAL>}
    * adapted: see _texturesInAtlas.
+   * @carbon
    */
   _texturesOutsideAtlas = new Map();
 
-  /** m_createOutsiders */
+  /**
+   * m_createOutsiders
+   *
+   * @carbon
+   */
   _createOutsiders = true;
 
-  /** m_maxTextureArea */
+  /**
+   * m_maxTextureArea
+   *
+   * @carbon
+   */
   _maxTextureArea = 512 * 512;
 
-  /** m_freeTexels */
+  /**
+   * m_freeTexels
+   *
+   * @carbon
+   */
   _freeTexels = 0;
 
-  /** m_freeMaxWidth */
+  /**
+   * m_freeMaxWidth
+   *
+   * @carbon
+   */
   _freeMaxWidth = -1;
 
   /** m_freeMaxHeight */
   _freeMaxHeight = -1;
 
-  /** m_optimizationWarranted */
+  /**
+   * m_optimizationWarranted
+   *
+   * @carbon
+   */
   _optimizationWarranted = false;
 
-  /** m_areasFreedSinceLastCollapse */
+  /**
+   * m_areasFreedSinceLastCollapse
+   *
+   * @carbon
+   */
   _areasFreedSinceLastCollapse = 0;
 
-  /** m_hasMipMaps. Carbon has no setter for it, so it is always false there. */
+  /**
+   * m_hasMipMaps. Carbon has no setter for it, so it is always false there.
+   *
+   * @carbon
+   */
   _hasMipMaps = false;
 
-  /** @type {Array<{left: number, top: number, right: number, bottom: number}>} m_dirtyMipRegions */
+  /**
+   * @type {Array<{left: number, top: number, right: number, bottom: number}>} m_dirtyMipRegions
+   * @carbon
+   */
   _dirtyMipRegions = [];
 
   /**
@@ -443,6 +492,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @param {number} width Atlas width.
    * @param {number} height Atlas height.
    * @returns {void}
+   * @carbon
    */
   Initialize(fmt, width, height)
   {
@@ -462,6 +512,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @implemented
    * @param {number} s A `TriStorageFlags` mask.
    * @returns {void}
+   * @carbon
    */
   ReleaseResources(s)
   {
@@ -484,6 +535,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    *
    * @implemented
    * @returns {boolean} False when the atlas shrank to nothing.
+   * @carbon
    */
   _OnPrepareResources()
   {
@@ -533,6 +585,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @implemented
    * @param {Tr2AtlasTexture} tex The texture being prepared.
    * @returns {boolean} False when it does not belong in, or does not fit, the atlas.
+   * @carbon
    */
   _DoPrepare(tex)
   {
@@ -575,6 +628,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @implemented
    * @param {Tr2AtlasTexture} tex The texture.
    * @returns {void}
+   * @carbon
    */
   _RegisterInsider(tex)
   {
@@ -588,6 +642,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @implemented
    * @param {Tr2AtlasTexture} tex The texture.
    * @returns {void}
+   * @carbon
    */
   _RegisterOutsider(tex)
   {
@@ -601,6 +656,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @implemented
    * @param {Tr2AtlasTexture} tex The texture.
    * @returns {void}
+   * @carbon
    */
   _RemoveFromAtlas(tex)
   {
@@ -955,6 +1011,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @param {Tr2TextureAtlasArea} area1 The area that grows.
    * @param {Tr2TextureAtlasArea} area2 The area merged into it.
    * @returns {boolean} True when the areas were adjacent and merged.
+   * @carbon
    */
   _CollapseAreas(area1, area2)
   {
@@ -1011,6 +1068,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @param {number} width Requested width, margins included.
    * @param {number} height Requested height, margins included.
    * @returns {Tr2TextureAtlasArea|null} The allocated area, removed from the free list.
+   * @carbon
    */
   _GetFreeArea(width, height)
   {
@@ -1157,6 +1215,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    *
    * @implemented
    * @returns {number} A `PixelFormat` value.
+   * @carbon
    */
   GetFormat()
   {
@@ -1176,6 +1235,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @implemented
    * @param {Tr2TextureAtlasArea|null} area The area.
    * @returns {void}
+   * @carbon
    */
   _PaintEmptyArea(area)
   {
@@ -1250,6 +1310,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    *
    * @implemented
    * @returns {Tr2TextureAL} The atlas texture.
+   * @carbon
    */
   GetTexture()
   {
@@ -1263,6 +1324,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    *
    * @implemented
    * @returns {Tr2Event} m_onTextureChange.
+   * @carbon
    */
   OnTextureChange()
   {
@@ -1285,6 +1347,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    *
    * @adapted
    * @returns {number} The count.
+   * @carbon
    */
   GetTexturesInAtlasCount()
   {
@@ -1299,6 +1362,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    *
    * @adapted
    * @returns {number} The count.
+   * @carbon
    */
   GetTexturesOutsideAtlasCount()
   {
@@ -1389,6 +1453,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @implemented
    * @param {Tr2AtlasTexture} tex The texture, already holding its area.
    * @returns {boolean} True when the copy succeeded.
+   * @carbon
    */
   _CopyTextureIntoAtlas(tex)
   {
@@ -1525,6 +1590,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    *
    * @adapted
    * @returns {Tr2AtlasTexture[]} The textures.
+   * @carbon
    */
   GetTexturesInAtlas()
   {
@@ -1559,6 +1625,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    *
    * @implemented
    * @returns {number} Margin in pixels.
+   * @carbon
    */
   GetMargin()
   {
@@ -1570,6 +1637,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    *
    * @implemented
    * @returns {number} Width in pixels.
+   * @carbon
    */
   GetWidth()
   {
@@ -1581,6 +1649,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    *
    * @implemented
    * @returns {number} Height in pixels.
+   * @carbon
    */
   GetHeight()
   {
@@ -1593,6 +1662,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @implemented
    * @param {number} margin Margin in pixels.
    * @returns {void}
+   * @carbon
    */
   SetMargin(margin)
   {
@@ -1605,6 +1675,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @implemented
    * @param {boolean} paintEmptyAreas Whether to paint empty areas.
    * @returns {void}
+   * @carbon
    */
   SetPaintEmptyAreas(paintEmptyAreas)
   {
@@ -1618,6 +1689,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @implemented
    * @param {boolean} createOutsiders Whether to create outsiders.
    * @returns {void}
+   * @carbon
    */
   SetCreateOutsiders(createOutsiders)
   {
@@ -1631,6 +1703,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @implemented
    * @param {number} maxTextureArea Area in texels.
    * @returns {void}
+   * @carbon
    */
   SetMaxTextureArea(maxTextureArea)
   {
@@ -1643,6 +1716,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    *
    * @implemented
    * @returns {Array<{left: number, top: number, right: number, bottom: number}>} The rectangles.
+   * @carbon
    */
   GetFreeAreas()
   {
@@ -1658,6 +1732,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    *
    * @implemented
    * @returns {Array<{left: number, top: number, right: number, bottom: number}>} The rectangles.
+   * @carbon
    */
   GetUsedAreas()
   {
@@ -1677,6 +1752,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
   _UpdateFreeMaxima()
   {
@@ -1697,6 +1773,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @implemented
    * @param {Tr2AtlasTexture} tex The texture.
    * @returns {boolean} True when it was ejected.
+   * @carbon
    */
   EjectTexture(tex)
   {
@@ -1725,6 +1802,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @implemented
    * @param {Tr2AtlasTexture} tex The texture.
    * @returns {boolean} True when the copy succeeded.
+   * @carbon
    */
   _EjectTextureHelper(tex)
   {
@@ -1835,6 +1913,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    *
    * @implemented
    * @returns {void}
+   * @carbon
    */
   _ReleasePendingFreeAreas()
   {
@@ -1918,6 +1997,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @implemented
    * @param {Tr2TextureAtlasArea|null} area The area.
    * @returns {void}
+   * @carbon
    */
   _FreeArea(area)
   {
@@ -1943,6 +2023,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @param {number} width Width.
    * @param {number} height Height.
    * @returns {boolean} True above `_maxTextureArea` texels.
+   * @carbon
    */
   _IsLargeTexture(width, height)
   {
@@ -1956,6 +2037,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @implemented
    * @param {object} renderContext The render context.
    * @returns {void}
+   * @carbon
    */
   UpdateMipMaps(renderContext)
   {
@@ -2055,6 +2137,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    * @implemented
    * @param {{left: number, top: number, right: number, bottom: number}} rect The region.
    * @returns {void}
+   * @carbon
    */
   DirtyRegion(rect)
   {
@@ -2087,6 +2170,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    *
    * @implemented
    * @returns {number} 1.
+   * @carbon
    */
   GetMsaaSamples()
   {
@@ -2098,6 +2182,7 @@ export class Tr2TextureAtlas extends ITr2TextureProvider
    *
    * @implemented
    * @returns {number} 0.
+   * @carbon
    */
   GetMsaaQuality()
   {

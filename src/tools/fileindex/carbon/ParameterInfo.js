@@ -42,13 +42,19 @@ export const Parameter = Object.freeze({
  */
 export class ParameterInfo
 {
+    /** @carbon */
     id = 0;
 
+    /** @carbon */
     tag = "";
 
-    /** @type {ParameterContext[]} */
+    /**
+     * @type {ParameterContext[]}
+     * @carbon
+     */
     context = [];
 
+    /** @carbon */
     isOptional = false;
 
     /**

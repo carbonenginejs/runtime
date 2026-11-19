@@ -264,11 +264,17 @@ export class EveEffectRoot2 extends EveEntity
   @type.object.ref("ITriVectorFunction")
   translationCurve = null;
 
+  /** @carbon */
   _changeLOD = true;
+  /** @carbon */
   _controllerVariables = new Map();
+  /** @carbon */
   _lastUpdateMatrix = mat4.create();
+  /** @carbon */
   _localTransform = mat4.create();
+  /** @carbon */
   _secondaryLightingSphereRadiusWorld = 0.5;
+  /** @carbon */
   _worldTransform = mat4.create();
 
   /** The translation view registered with the SH lighting manager (_GetWorldTranslation). */
@@ -278,6 +284,7 @@ export class EveEffectRoot2 extends EveEntity
    * Assigns child owners and links authored controllers after hydration (EveEffectRoot2.cpp:59-72).
    *
    * @adapted Blue root locking is represented by the hydrated JavaScript object identity.
+   * @carbon
    */
 
   Initialize()
@@ -323,6 +330,7 @@ export class EveEffectRoot2 extends EveEntity
    *
    * @adapted Carbon task and lock ownership is omitted; child update parameters retain the
    *   source graph contract.
+   * @carbon
    */
 
   UpdateSyncronous(updateContext = null)
@@ -349,6 +357,7 @@ export class EveEffectRoot2 extends EveEntity
    *
    * @adapted Controller and child work is forwarded synchronously through the GPU-free graph
    *   instead of Carbon task groups.
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext = null)
@@ -384,6 +393,7 @@ export class EveEffectRoot2 extends EveEntity
    *
    * @adapted Frustum and threshold state is supplied by the explicit update context rather
    *   than renderer globals.
+   * @carbon
    */
 
   UpdateVisibility(updateContext = null, parentTransform = EveEffectRoot2._identity)
@@ -419,6 +429,7 @@ export class EveEffectRoot2 extends EveEntity
    * Collects child renderables after applying a pending LOD change.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables__Impostors(out, _impostors)
@@ -437,6 +448,7 @@ export class EveEffectRoot2 extends EveEntity
    * Advances every controller at the selected detail frequency.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateControllers(updateFrequency)
@@ -448,6 +460,7 @@ export class EveEffectRoot2 extends EveEntity
    * Returns the authored local bounding sphere.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(out)
@@ -478,6 +491,7 @@ export class EveEffectRoot2 extends EveEntity
    *
    * @adapted
    * @param {number} time Scene time in Blue 100ns ticks.
+   * @carbon
    */
 
   UpdateWorldTransform(time)
@@ -513,6 +527,7 @@ export class EveEffectRoot2 extends EveEntity
    * @param {vec3} position - receives the world-space centre
    * @param {number} t - Blue ticks
    * @returns {vec3} position
+   * @carbon
    */
 
   UpdateModelCenterWorldPosition(position, t)
@@ -529,6 +544,7 @@ export class EveEffectRoot2 extends EveEntity
    * advancing curves.
    *
    * @adapted out defaults to a new vector and is returned.
+   * @carbon
    */
 
   GetModelCenterWorldPosition(out)
@@ -540,6 +556,7 @@ export class EveEffectRoot2 extends EveEntity
    * Writes the authored sphere's local axis-aligned bounds when its radius is valid.
    *
    * @implemented
+   * @carbon
    */
 
   GetLocalBoundingBox(min, max)
@@ -565,6 +582,7 @@ export class EveEffectRoot2 extends EveEntity
    * Returns the last composed local-to-world transform.
    *
    * @adapted CarbonEngineJS returns the caller-owned output matrix.
+   * @carbon
    */
 
   GetLocalToWorldTransform(out)
@@ -593,6 +611,7 @@ export class EveEffectRoot2 extends EveEntity
    * Reports whether the authored sphere can currently supply a bounding box.
    *
    * @implemented
+   * @carbon
    */
 
   IsBoundingBoxReady()
@@ -619,6 +638,7 @@ export class EveEffectRoot2 extends EveEntity
    * Registers every child with an injected quad renderer.
    *
    * @adapted The quad renderer is an injected engine-owned capability.
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -630,6 +650,7 @@ export class EveEffectRoot2 extends EveEntity
    * Adds visible child quads to an injected renderer.
    *
    * @adapted The quad renderer is an injected engine-owned capability.
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(frustum, quadRenderer)
@@ -643,6 +664,7 @@ export class EveEffectRoot2 extends EveEntity
    * lights are authored, then forwards the effect children. Gate m_display.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -668,6 +690,7 @@ export class EveEffectRoot2 extends EveEntity
    * EveEntity::UnRegister, EveEntity.cpp:90); no display re-check.
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -698,6 +721,7 @@ export class EveEffectRoot2 extends EveEntity
    * RegisterComponents applies at registration time.
    *
    * @implemented
+   * @carbon
    */
 
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
@@ -783,6 +807,7 @@ export class EveEffectRoot2 extends EveEntity
    * Adds authored lights using the effect's composed placement and average scale.
    *
    * @adapted The light manager is an injected engine-owned capability.
+   * @carbon
    */
 
   GetLights(lightManager)
@@ -801,6 +826,7 @@ export class EveEffectRoot2 extends EveEntity
    * Adds an authored light.
    *
    * @implemented
+   * @carbon
    */
 
   AddLight(light)
@@ -813,6 +839,7 @@ export class EveEffectRoot2 extends EveEntity
    * Removes all authored lights.
    *
    * @implemented
+   * @carbon
    */
 
   ClearLights()
@@ -828,6 +855,7 @@ export class EveEffectRoot2 extends EveEntity
    *
    * @implemented
    * @returns {{vs: RawData, ps: RawData}}
+   * @carbon
    */
 
   GetPerObjectStructs(vsData = RawData.create("EveSpaceObjectVSData"), psData = RawData.create("EveSpaceObjectPSData"))
@@ -851,6 +879,7 @@ export class EveEffectRoot2 extends EveEntity
    *   a getter supplies the current value at every source refresh.
    * @param {import("../../core/lighting/Tr2ShLightingManager.js").Tr2ShLightingManager} manager The scene's manager.
    * @returns {boolean} Whether the manager registered it.
+   * @carbon
    */
 
   RegisterSecondaryLightSource(manager)
@@ -870,6 +899,7 @@ export class EveEffectRoot2 extends EveEntity
    * @adapted
    * @param {import("../../core/lighting/Tr2ShLightingManager.js").Tr2ShLightingManager} manager The scene's manager.
    * @returns {boolean} Whether the manager removed it.
+   * @carbon
    */
 
   UnregisterSecondaryLightSource(manager)
@@ -924,6 +954,7 @@ export class EveEffectRoot2 extends EveEntity
    * Effect roots have no damage locators.
    *
    * @adapted
+   * @carbon
    */
 
   GetDamageLocatorCount()
@@ -936,6 +967,7 @@ export class EveEffectRoot2 extends EveEntity
    *
    * @adapted CarbonEngineJS uses output parameters last and returns the targetable validity
    *   flag.
+   * @carbon
    */
 
   GetDamageLocatorPosition(_index, _inWorldSpace, out)
@@ -949,6 +981,7 @@ export class EveEffectRoot2 extends EveEntity
    *
    * @adapted CarbonEngineJS uses output parameters last and returns the targetable validity
    *   flag.
+   * @carbon
    */
 
   GetDamageLocatorDirection(_index, _inWorldSpace, out)
@@ -961,6 +994,7 @@ export class EveEffectRoot2 extends EveEntity
    * Tests whether a projectile has reached the root target point.
    *
    * @adapted CarbonEngineJS uses an out-last signature for output parameters.
+   * @carbon
    */
 
   GetImpactPosition(locator, _posPrev, posNow, epsilon, out)
@@ -973,6 +1007,7 @@ export class EveEffectRoot2 extends EveEntity
    * Effect roots never use shield impact geometry.
    *
    * @adapted
+   * @carbon
    */
 
   HasImpactConfigurationShield()
@@ -984,6 +1019,7 @@ export class EveEffectRoot2 extends EveEntity
    * Effect roots use their only target point.
    *
    * @adapted
+   * @carbon
    */
 
   GetClosestDamageLocatorIndex(_position)
@@ -995,6 +1031,7 @@ export class EveEffectRoot2 extends EveEntity
    * Effect roots use their only target point.
    *
    * @adapted
+   * @carbon
    */
 
   GetGoodDamageLocatorIndex(_position)
@@ -1006,6 +1043,7 @@ export class EveEffectRoot2 extends EveEntity
    * Returns the authored target radius.
    *
    * @implemented
+   * @carbon
    */
 
   GetRadius()
@@ -1017,6 +1055,7 @@ export class EveEffectRoot2 extends EveEntity
    * Effect roots do not create attached impact overlays.
    *
    * @adapted
+   * @carbon
    */
 
   CreateImpact(_damageLocatorIndex, _direction, _lifeTime, _size)
@@ -1028,6 +1067,7 @@ export class EveEffectRoot2 extends EveEntity
    * Effect roots do not update attached impact overlays.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateImpact(_out, _direction, _impactIndex)
@@ -1039,6 +1079,7 @@ export class EveEffectRoot2 extends EveEntity
    * Returns the detached root world position.
    *
    * @adapted CarbonEngineJS returns the caller-owned output vector.
+   * @carbon
    */
 
   GetWorldPosition(out)
@@ -1050,6 +1091,7 @@ export class EveEffectRoot2 extends EveEntity
    * Returns the authored local rotation composed with the detached root rotation.
    *
    * @adapted CarbonEngineJS returns the caller-owned output quaternion.
+   * @carbon
    */
 
   GetWorldRotation(out)
@@ -1064,6 +1106,7 @@ export class EveEffectRoot2 extends EveEntity
    * Computes a miss point just outside the root's spherical silhouette.
    *
    * @implemented
+   * @carbon
    */
 
   GetMissPosition(hit, source, out)
@@ -1089,6 +1132,7 @@ export class EveEffectRoot2 extends EveEntity
    * Returns the owned effect-child list.
    *
    * @implemented
+   * @carbon
    */
 
   GetChildren()
@@ -1100,6 +1144,7 @@ export class EveEffectRoot2 extends EveEntity
    * Decomposes a matrix into the authored local SRT fields.
    *
    * @implemented
+   * @carbon
    */
 
   SetTransform(transform)
@@ -1113,6 +1158,7 @@ export class EveEffectRoot2 extends EveEntity
    * Plays matching root and child curve sets.
    *
    * @implemented
+   * @carbon
    */
 
   PlayCurveSet(name, rangeName = "")
@@ -1139,6 +1185,7 @@ export class EveEffectRoot2 extends EveEntity
    * Stops matching root and child curve sets.
    *
    * @implemented
+   * @carbon
    */
 
   StopCurveSet(name)
@@ -1159,6 +1206,7 @@ export class EveEffectRoot2 extends EveEntity
    * Samples matching root and child curve sets at an explicit time.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateCurveSet(name, time)
@@ -1179,6 +1227,7 @@ export class EveEffectRoot2 extends EveEntity
    * Returns the maximum duration of matching root and child curve sets.
    *
    * @implemented
+   * @carbon
    */
 
   GetCurveSetDuration(name)
@@ -1204,6 +1253,7 @@ export class EveEffectRoot2 extends EveEntity
    * Returns the maximum named range duration in matching root and child sets.
    *
    * @implemented
+   * @carbon
    */
 
   GetRangeDuration(name, rangeName)
@@ -1232,6 +1282,7 @@ export class EveEffectRoot2 extends EveEntity
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -1258,6 +1309,7 @@ export class EveEffectRoot2 extends EveEntity
    *
    * @implemented
    * @param {ITr2DebugRenderer2} renderer
+   * @carbon
    */
 
   RenderDebugInfo(renderer)
@@ -1334,6 +1386,7 @@ export class EveEffectRoot2 extends EveEntity
    * Finds a named direct effect child.
    *
    * @implemented
+   * @carbon
    */
 
   GetEffectChildByName(name)
@@ -1351,6 +1404,7 @@ export class EveEffectRoot2 extends EveEntity
    * does the rest of the set-up.
    *
    * @adapted returns the child.
+   * @carbon
    */
 
   AddToEffectChildrenList(child)
@@ -1369,6 +1423,7 @@ export class EveEffectRoot2 extends EveEntity
    * Carbon EveEffectRoot2::RemoveFromEffectChildrenList (cpp:954-968).
    *
    * @adapted returns whether the child was in the list.
+   * @carbon
    */
 
   RemoveFromEffectChildrenList(child)
@@ -1390,6 +1445,7 @@ export class EveEffectRoot2 extends EveEntity
    * Applies a shader option to every effect child.
    *
    * @implemented
+   * @carbon
    */
 
   SetShaderOption(name, value)
@@ -1401,6 +1457,7 @@ export class EveEffectRoot2 extends EveEntity
    * Finds a named observer or child-owned sound emitter.
    *
    * @implemented
+   * @carbon
    */
 
   FindSoundEmitter(name)
@@ -1429,6 +1486,7 @@ export class EveEffectRoot2 extends EveEntity
    * Adds a placement observer.
    *
    * @implemented
+   * @carbon
    */
 
   AddObserver(observer)
@@ -1447,6 +1505,7 @@ export class EveEffectRoot2 extends EveEntity
    * @implemented
    * @param {*} [value=null] The modified member, by exposed name.
    * @returns {boolean} Always true.
+   * @carbon
    */
 
   OnModified(value = null)
@@ -1466,6 +1525,7 @@ export class EveEffectRoot2 extends EveEntity
    * Applies the mute state to effect children and placement observers.
    *
    * @adapted The explicit setter replaces Carbon's Blue field-notify callback.
+   * @carbon
    */
 
   SetMute(isMute)
@@ -1531,12 +1591,16 @@ export class EveEffectRoot2 extends EveEntity
   static _localSphere = vec4.create();
   static _worldSphere = vec4.create();
   static _zero = vec3.create();
+  /** @carbon */
   static _translation = vec3.create();
+  /** @carbon */
   static _modelTranslation = vec3.create();
   static _missOffset = vec3.create();
   static _missDirection = vec3.create();
   static _identityRotation = quat.create();
+  /** @carbon */
   static _rotation = quat.create();
+  /** @carbon */
   static _modelRotation = quat.create();
   static _worldRotation = quat.create();
   static _noAlbedo = vec4.create();

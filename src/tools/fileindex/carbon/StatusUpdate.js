@@ -9,12 +9,16 @@ import { StatusProgressType } from "./enums.js";
  */
 export class StatusUpdate
 {
+    /** @carbon */
     statusProgressType = StatusProgressType.UNBOUNDED;
 
+    /** @carbon */
     progress = 0;
 
+    /** @carbon */
     percentageSizeOfJob = 0;
 
+    /** @carbon */
     info = "";
 }
 

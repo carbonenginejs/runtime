@@ -48,6 +48,7 @@ export class EveRemotePositionCurve extends ITriVectorFunction
   @type.float32
   sweepTime = 1;
 
+  /** @carbon */
   _startTime = 0;
 
   _startPosition = vec3.create();
@@ -60,6 +61,7 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    *
    * @implemented
    * @param {number} time Seconds.
+   * @carbon
    */
 
   UpdateValue(time)
@@ -75,6 +77,7 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    * @param {number} _time Unused seconds.
    * @param {Float32Array} out Caller-owned vec3, returned unchanged.
    * @returns {Float32Array} out
+   * @carbon
    */
 
   Update(_time, out)
@@ -92,6 +95,7 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    * @param {number} time Scene time in Blue 100ns ticks.
    * @param {Float32Array} out Caller-owned vec3; zeroed when there is no start-position curve.
    * @returns {Float32Array} out
+   * @carbon
    */
 
   Update__Ticks(time, out)
@@ -128,6 +132,7 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    * and nothing is re-evaluated.
    *
    * @implemented
+   * @carbon
    */
 
   GetValueAt(_time, out)
@@ -140,6 +145,7 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    * untouched.
    *
    * @adapted
+   * @carbon
    */
 
   GetValueDotAt(_time, out)
@@ -152,6 +158,7 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    * untouched.
    *
    * @adapted
+   * @carbon
    */
 
   GetValueDoubleDotAt(_time, out)
@@ -164,6 +171,7 @@ export class EveRemotePositionCurve extends ITriVectorFunction
    * and nothing is re-evaluated.
    *
    * @implemented
+   * @carbon
    */
 
   InterpolatedPosition(_time, out)

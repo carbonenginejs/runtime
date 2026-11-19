@@ -47,6 +47,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * `GetDirectoryContents` - adds the entries every search path holds for the directory.
    *
    * @notImplemented
+   * @carbon
    */
   GetDirectoryContents(_dir, _results) { return BlueResFileSystemLocal._noDisk("GetDirectoryContents"); }
 
@@ -55,6 +56,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    *
    * @notImplemented
    * @renamed GetStreamFromPathW
+   * @carbon
    */
   async GetStreamFromPath(_resPath, _request) { return BlueResFileSystemLocal._noDisk("GetStreamFromPath"); }
 
@@ -68,6 +70,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * @notImplemented
    * @param {string} _path Res path.
    * @returns {string|null} The absolute disk path, or `null`.
+   * @carbon
    */
   ResolvePathW(_path) { return BlueResFileSystemLocal._noDisk("ResolvePathW"); }
 
@@ -90,6 +93,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * `Initialize` - records the initial working directory and sets the default search paths.
    *
    * @notImplemented
+   * @carbon
    */
   Initialize(_initialPath) { return BlueResFileSystemLocal._noDisk("Initialize"); }
 
@@ -125,7 +129,6 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   /**
    * `SetSearchPath` - the body of `SetSearchPathW`, under the name Carbon exposes it by; a host overrides this. Ours, not a Carbon method.
    *
-   * @cjs
    * @notSupported
    */
   SetSearchPath(_key, _value) { return BlueResFileSystemLocal._noDisk("SetSearchPath"); }
@@ -153,7 +156,6 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   /**
    * `GetSearchPath` - the body of `GetSearchPathW`, under the name Carbon exposes it by; a host overrides this. Ours, not a Carbon method.
    *
-   * @cjs
    * @notSupported
    */
   GetSearchPath(_key) { return BlueResFileSystemLocal._noDisk("GetSearchPath"); }
@@ -187,7 +189,6 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   /**
    * `ResolvePathForWriting` - the body of `ResolvePathForWritingW`, under the name Carbon exposes it by; a host overrides this. Ours, not a Carbon method.
    *
-   * @cjs
    * @notSupported
    */
   ResolvePathForWriting(_path) { return BlueResFileSystemLocal._noDisk("ResolvePathForWriting"); }
@@ -219,7 +220,6 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   /**
    * `ResolvePathToRoot` - the body of `ResolvePathToRootW`, under the name Carbon exposes it by; a host overrides this. Ours, not a Carbon method.
    *
-   * @cjs
    * @notSupported
    */
   ResolvePathToRoot(_root, _path) { return BlueResFileSystemLocal._noDisk("ResolvePathToRoot"); }
@@ -229,6 +229,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    *
    * @notImplemented
    * @returns {Map<string, string[]>} Expanded folders by lower-case protocol.
+   * @carbon
    */
   GetExpandedSearchPaths() { return BlueResFileSystemLocal._noDisk("GetExpandedSearchPaths"); }
 
@@ -240,6 +241,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * @notImplemented
    * @param {string} _key Protocol, compared lower-case.
    * @returns {string[]} The protocol's expanded folders; empty when it has none.
+   * @carbon
    */
   GetExpandedSearchPaths__Key(_key) { return BlueResFileSystemLocal._noDisk("GetExpandedSearchPaths__Key"); }
 
@@ -247,6 +249,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * `LogPaths` - writes the search paths to the log.
    *
    * @notImplemented
+   * @carbon
    */
   LogPaths() { return BlueResFileSystemLocal._noDisk("LogPaths"); }
 
@@ -254,6 +257,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
    * `GetInitialWorkingDirectory` - the working directory when the file system was initialized.
    *
    * @notImplemented
+   * @carbon
    */
   GetInitialWorkingDirectory() { return BlueResFileSystemLocal._noDisk("GetInitialWorkingDirectory"); }
 

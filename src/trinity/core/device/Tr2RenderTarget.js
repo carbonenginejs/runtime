@@ -97,19 +97,35 @@ export class Tr2RenderTarget extends IRoot
   @type.string
   _name = "";
 
-  /** m_renderTarget (Tr2TextureAL), owned. */
+  /**
+   * m_renderTarget (Tr2TextureAL), owned.
+   *
+   * @carbon
+   */
   _renderTarget = null;
 
-  /** m_attachedRenderTarget (Tr2TextureAL), referenced while attached. */
+  /**
+   * m_attachedRenderTarget (Tr2TextureAL), referenced while attached.
+   *
+   * @carbon
+   */
   _attachedRenderTarget = null;
 
-  /** m_attachedOwner, whose presence is what "attached" means. */
+  /**
+   * m_attachedOwner, whose presence is what "attached" means.
+   *
+   * @carbon
+   */
   _attachedOwner = null;
 
   /** The creation parameters, kept so OnPrepareResources can rebuild. */
   _created = null;
 
-  /** m_onTextureChange (OnTextureChangeEvent) */
+  /**
+   * m_onTextureChange (OnTextureChangeEvent)
+   *
+   * @carbon
+   */
   _onTextureChange = new Tr2Event();
 
   /**
@@ -151,6 +167,7 @@ export class Tr2RenderTarget extends IRoot
    *
    * @implemented
    * @returns {number} An `ALResult` value.
+   * @carbon
    */
   CreateArray(width, height, arraySize, mipLevelCount, format, flags = ExFlag.EX_NONE, type = TextureType.TEX_TYPE_2D, renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
@@ -171,6 +188,7 @@ export class Tr2RenderTarget extends IRoot
    * @implemented
    * @returns {number} An `ALResult` value.
    * Carbon declaration: Tr2RenderTarget::CreateManual (trinity/trinity/Tr2RenderTarget.h:57).
+   * @carbon
    */
   CreateManual(width, height, mipLevelCount, format, msaaType, msaaQuality, flags, type, cpuUsage, gpuUsage, renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
@@ -185,7 +203,6 @@ export class Tr2RenderTarget extends IRoot
    * The shared body of the three Create verbs: create the texture through the
    * context, or destroy on failure (Carbon's `else Destroy()`).
    *
-   * @cjs
    * @adapted Creation is the first use and registers with the device; Carbon registers in the constructor (Tr2DeviceResource.cpp:6-9).
    */
   _Create(dimensions, msaa, gpuUsage, cpuUsage, renderContext, raiseChange)
@@ -212,6 +229,7 @@ export class Tr2RenderTarget extends IRoot
    * sampled.
    *
    * @adapted Sampling renews device residency (through GetRenderTarget); Carbon keeps the texture until destruction.
+   * @carbon
    */
 
   GetTexture()
@@ -227,6 +245,7 @@ export class Tr2RenderTarget extends IRoot
    *
    * @implemented
    * @returns {Tr2Event} m_onTextureChange.
+   * @carbon
    */
 
   OnTextureChange()
@@ -239,6 +258,7 @@ export class Tr2RenderTarget extends IRoot
    * else owns, such as a swap-chain back buffer.
    *
    * @implemented
+   * @carbon
    */
 
   Attach(renderTarget, owner)
@@ -255,6 +275,7 @@ export class Tr2RenderTarget extends IRoot
    * Carbon `Detach` (`cpp:277-285`).
    *
    * @implemented
+   * @carbon
    */
 
   Detach()
@@ -271,6 +292,7 @@ export class Tr2RenderTarget extends IRoot
    * Carbon `IsAttached` (`cpp:294-297`).
    *
    * @implemented
+   * @carbon
    */
 
   IsAttached()
@@ -286,6 +308,7 @@ export class Tr2RenderTarget extends IRoot
    *   It never creates storage: a getter may run with no GPU. A target the idle sweep released answers null
    *   until the device tick prepares it, and its reader skips the draw.
    * @returns {object|null} The `Tr2TextureAL`, or null before Create and between an idle release and the next prepare.
+   * @carbon
    */
 
   GetRenderTarget()
@@ -298,6 +321,7 @@ export class Tr2RenderTarget extends IRoot
    * Carbon `IsValid` (`cpp:328-331`).
    *
    * @implemented
+   * @carbon
    */
 
   IsValid()
@@ -309,6 +333,7 @@ export class Tr2RenderTarget extends IRoot
    * Carbon `Destroy` (`cpp:333-352`): releases the owned texture and resets.
    *
    * @implemented
+   * @carbon
    */
 
   Destroy()
@@ -325,7 +350,6 @@ export class Tr2RenderTarget extends IRoot
   /**
    * Final owner teardown. Call after the owner has stopped using this render target.
    *
-   * @cjs
    * @adapted Forwards to Destruct, which runs _Destructor and the device-resource base's unregistration.
    */
   Dispose()
@@ -350,6 +374,7 @@ export class Tr2RenderTarget extends IRoot
    * Carbon `IsReadable` (`cpp:354-357`).
    *
    * @implemented
+   * @carbon
    */
 
   IsReadable()
@@ -410,6 +435,7 @@ export class Tr2RenderTarget extends IRoot
    * Carbon `GetWidth` (`cpp:411-414`).
    *
    * @implemented
+   * @carbon
    */
 
   GetWidth()
@@ -421,6 +447,7 @@ export class Tr2RenderTarget extends IRoot
    * Carbon `GetHeight` (`cpp:422-425`).
    *
    * @implemented
+   * @carbon
    */
 
   GetHeight()
@@ -432,6 +459,7 @@ export class Tr2RenderTarget extends IRoot
    * Carbon `GetMipCount` (`cpp:433-436`).
    *
    * @implemented
+   * @carbon
    */
 
   GetMipCount()
@@ -443,6 +471,7 @@ export class Tr2RenderTarget extends IRoot
    * Carbon `GetArraySize` (`cpp:444-447`).
    *
    * @implemented
+   * @carbon
    */
 
   GetArraySize()
@@ -454,6 +483,7 @@ export class Tr2RenderTarget extends IRoot
    * Carbon `GetMsaaType` (`cpp:455-458`).
    *
    * @implemented
+   * @carbon
    */
 
   GetMsaaType()
@@ -465,6 +495,7 @@ export class Tr2RenderTarget extends IRoot
    * Carbon `GetMsaaQuality` (`cpp:466-469`).
    *
    * @implemented
+   * @carbon
    */
 
   GetMsaaQuality()
@@ -476,6 +507,7 @@ export class Tr2RenderTarget extends IRoot
    * Carbon `GetFormat` (`cpp:477-480`).
    *
    * @implemented
+   * @carbon
    */
 
   GetFormat()
@@ -487,6 +519,7 @@ export class Tr2RenderTarget extends IRoot
    * Carbon `GetType` (`cpp:482-485`).
    *
    * @implemented
+   * @carbon
    */
 
   GetType()
@@ -498,6 +531,7 @@ export class Tr2RenderTarget extends IRoot
    * Carbon `SetName` (`cpp:44-48`), which names the texture too.
    *
    * @implemented
+   * @carbon
    */
 
   SetName(name)
@@ -510,6 +544,7 @@ export class Tr2RenderTarget extends IRoot
    * Carbon `GetName` (`cpp:50-53`).
    *
    * @implemented
+   * @carbon
    */
 
   GetName()
@@ -663,6 +698,7 @@ export class Tr2RenderTarget extends IRoot
    *
    * @adapted Explicit Destroy replaces assigning an empty Tr2TextureAL over the owned value.
    * @param {number} storage TriStorageFlags being released.
+   * @carbon
    */
 
   ReleaseResources(storage)
@@ -682,6 +718,7 @@ export class Tr2RenderTarget extends IRoot
    *
    * @adapted Recreates from the retained AL dimensions; Carbon rebuilds them from m_type, m_format, m_width, m_height, m_mipCount and m_arraySize.
    * @returns {boolean} Always true, as Carbon's.
+   * @carbon
    */
 
   _OnPrepareResources()

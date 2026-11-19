@@ -14,11 +14,19 @@ import { ITr2TextureProvider } from "../../core/ITr2TextureProvider.js";
 export class Tr2TransientTextureReference extends ITr2TextureProvider
 {
 
-  /** m_texture (Tr2TextureAL*) */
+  /**
+   * m_texture (Tr2TextureAL*)
+   *
+   * @carbon
+   */
   @type.object.weak("Tr2TextureAL")
   texture = null;
 
-  /** m_onTextureChange (OnTextureChangeEvent) */
+  /**
+   * m_onTextureChange (OnTextureChangeEvent)
+   *
+   * @carbon
+   */
   @type.rawStruct("OnTextureChangeEvent")
   onTextureChange = null;
 

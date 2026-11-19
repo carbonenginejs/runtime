@@ -34,23 +34,43 @@ export class Tr2GpuProfiler extends IRoot
   @type.string
   message = "";
 
-  /** m_zones (std::vector<Zone>) */
+  /**
+   * m_zones (std::vector<Zone>)
+   *
+   * @carbon
+   */
   @type.list("Zone")
   zones = [];
 
-  /** m_stack (std::vector<size_t>) */
+  /**
+   * m_stack (std::vector<size_t>)
+   *
+   * @carbon
+   */
   @type.list("size_t")
   stack = [];
 
-  /** m_frameFence (Tr2FenceAL) */
+  /**
+   * m_frameFence (Tr2FenceAL)
+   *
+   * @carbon
+   */
   @type.rawStruct("Tr2FenceAL")
   frameFence = null;
 
-  /** m_pendingCapture (bool) */
+  /**
+   * m_pendingCapture (bool)
+   *
+   * @carbon
+   */
   @type.boolean
   pendingCapture = false;
 
-  /** m_capturing (bool) */
+  /**
+   * m_capturing (bool)
+   *
+   * @carbon
+   */
   @type.boolean
   capturing = false;
 

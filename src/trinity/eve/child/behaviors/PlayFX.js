@@ -41,6 +41,7 @@ export class PlayFX extends EveEntity
    * Carbon declaration: PlayFX::OnListModified (trinity/trinity/Eve/SpaceObject/Children/Behaviors/PlayFX.h:62).
    *
    * @implemented
+   * @carbon
    */
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
@@ -101,14 +102,17 @@ export class PlayFX extends EveEntity
   enabled = true;
 
   // Carbon m_count/m_stop runtime state.
+  /** @carbon */
   _count = 0;
 
+  /** @carbon */
   _stop = false;
 
   /**
    * Carbon PlayFX::GetProcessPriority (cpp:25-28).
    *
    * @implemented
+   * @carbon
    */
 
   GetProcessPriority()
@@ -120,6 +124,7 @@ export class PlayFX extends EveEntity
    * Carbon PlayFX::GetBehaviorName (cpp:30-33).
    *
    * @implemented
+   * @carbon
    */
 
   GetBehaviorName()
@@ -132,6 +137,7 @@ export class PlayFX extends EveEntity
    *
    * @adapted Carbon returns a byte size; the JS port models scratch as one plain record per
    *   agent, so any non-zero value means 'has scratch'.
+   * @carbon
    */
 
   GetScratchMemorySize()
@@ -144,6 +150,7 @@ export class PlayFX extends EveEntity
    *
    * @adapted Carbon initializes caller-provided raw memory; the JS port returns the fresh
    *   record instead.
+   * @carbon
    */
 
   InitializeScratch()
@@ -159,6 +166,7 @@ export class PlayFX extends EveEntity
    * Carbon IBehavior::UpdateState override (h:55-58).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateState(state)
@@ -181,6 +189,7 @@ export class PlayFX extends EveEntity
    * @param {Object} system - owning EveChildBehaviorSystem
    * @param {Array} _dronesInSearchRadius - unused
    * @returns {Array} empty (as Carbon)
+   * @carbon
    */
 
   CalculateBehavior(agents, scratchData, _deltaTime, group, system, _dronesInSearchRadius)
@@ -288,6 +297,7 @@ export class PlayFX extends EveEntity
    * Carbon PlayFX::UpdateAsyncronous (cpp:141-148).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext, parentTransform)
@@ -303,6 +313,7 @@ export class PlayFX extends EveEntity
    * Carbon PlayFX::UpdateSyncronous (cpp:150-156).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateSyncronous(updateContext)
@@ -317,6 +328,7 @@ export class PlayFX extends EveEntity
    * Carbon PlayFX::GetRenderables (cpp:158-164).
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(renderables)
@@ -332,6 +344,7 @@ export class PlayFX extends EveEntity
    * Carbon PlayFX::RegisterComponents (cpp:202-215).
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -351,6 +364,7 @@ export class PlayFX extends EveEntity
    * Carbon PlayFX::UnRegisterComponents (cpp:217-230).
    *
    * @implemented
+   * @carbon
    */
 
   UnRegisterComponents()
@@ -371,6 +385,7 @@ export class PlayFX extends EveEntity
    * registration seam; the firing effect elements own the real quads.
    *
    * @adapted
+   * @carbon
    */
 
   RegisterWithQuadRenderer(_quadRenderer)
@@ -382,6 +397,7 @@ export class PlayFX extends EveEntity
    * submission seam; the firing effect elements own the real quads.
    *
    * @adapted
+   * @carbon
    */
 
   AddQuadsToQuadRenderer(_frustum, _quadRenderer)
@@ -393,6 +409,8 @@ export class PlayFX extends EveEntity
    * BeClasses->CloneTo, represented by blue.classes.CloneTo, rather than a
    * method on the authored effect. A failed clone leaves the count unchanged.
    * Adapted: CloneTo returns the copy or null instead of bool plus an out pointer.
+   *
+   * @carbon
    */
 
   _CheckCount(agentSize)

@@ -157,7 +157,7 @@ export class MotherLode
    * Any non-negative
    * integer is still accepted by `SetCacheSize`.
    *
-   * @cjs Carbon has a single budget and no presets.
+   * Carbon has a single budget and no presets.
    */
   static cacheSizePresets = [ 16 * MEGABYTE, 64 * MEGABYTE, 256 * MEGABYTE, 1024 * MEGABYTE, 4096 * MEGABYTE ];
 
@@ -581,7 +581,6 @@ export class MotherLode
    * canonical and reports a contextual error after all candidates are visited.
    * Successful candidates are still purged when another candidate fails.
    *
-   * @cjs
    * @implemented
    * @param {CjsMotherLodePurgeOptions} [options={}] Explicit sweep point and inactivity limits.
    * @returns {CjsMotherLodePurgeResult} Counts and affected canonical keys.
@@ -1148,7 +1147,6 @@ export class MotherLode
   /**
    * Clean one record, preserving the existing contextual error contract.
    *
-   * @cjs
    * @implemented
    * @param {object} record Removed cache record.
    * @param {string} operation Operation name for contextual cleanup errors.
@@ -1169,7 +1167,6 @@ export class MotherLode
   /**
    * Clean every removed record and report failures without skipping later entries.
    *
-   * @cjs
    * @implemented
    * @param {object[]} records Removed cache records.
    * @param {string} operation Operation name for contextual cleanup errors.

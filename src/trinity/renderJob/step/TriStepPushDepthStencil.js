@@ -49,6 +49,7 @@ export class TriStepPushDepthStencil extends TriRenderStep
    * job or the job's stack guard unwinds it.
    *
    * @adapted Using the surface renews it (IsGood); a set surface that is not prepared (or was released by the idle sweep) fails the step before pushing, instead of binding empty, so the job draws nothing.
+   * @carbon
    */
 
   Execute(_realTime, _simTime, renderContext)

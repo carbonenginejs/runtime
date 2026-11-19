@@ -24,13 +24,25 @@ import { IEveShadowFrustum } from "./IEveShadowFrustum.js";
 export class TriShadowOrthoFrustum
 {
 
-  /** m_shadow (TriFrustumOrtho), by value. */
+  /**
+   * m_shadow (TriFrustumOrtho), by value.
+   *
+   * @carbon
+   */
   shadow = new TriFrustumOrtho();
 
-  /** m_shadowMapSize (uint32_t) */
+  /**
+   * m_shadowMapSize (uint32_t)
+   *
+   * @carbon
+   */
   shadowMapSize = 0;
 
-  /** m_sunDir (Vector3) */
+  /**
+   * m_sunDir (Vector3)
+   *
+   * @carbon
+   */
   sunDir = vec3.create();
 
   /**
@@ -41,6 +53,7 @@ export class TriShadowOrthoFrustum
    * @param {number} shadowMapSize
    * @param {Float32Array} sunDir
    * @returns {TriShadowOrthoFrustum}
+   * @carbon
    */
   static create__AllFields(shadow, shadowMapSize, sunDir)
   {
@@ -62,6 +75,7 @@ export class TriShadowOrthoFrustum
    * @param {Object} camera - TriFrustum duck ({ planes })
    * @param {Float32Array} boundingSphere - packed (x, y, z, radius)
    * @returns {Boolean}
+   * @carbon
    */
   IsVisible(camera, boundingSphere)
   {
@@ -93,6 +107,7 @@ export class TriShadowOrthoFrustum
    * @implemented
    * @param {Float32Array} boundingSphere - packed (x, y, z, radius)
    * @returns {Number}
+   * @carbon
    */
   GetSizeInShadow(boundingSphere)
   {
@@ -104,6 +119,7 @@ export class TriShadowOrthoFrustum
    *
    * @implemented
    * @returns {Float32Array}
+   * @carbon
    */
   GetEyePos()
   {
@@ -119,6 +135,7 @@ export class TriShadowOrthoFrustum
    * @param {Object} camera - TriFrustum duck ({ planes })
    * @param {Object|Float32Array} sphere - { center, radius } or packed vec4
    * @returns {Number} TriFrustumTestResult
+   * @carbon
    */
   SphereTest(camera, sphere)
   {

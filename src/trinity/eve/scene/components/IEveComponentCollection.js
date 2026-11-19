@@ -20,6 +20,7 @@ export class IEveComponentCollection
    * @abstract
    * @param {EveEntity} _entity
    * @returns {number} The index the entity was stored at.
+   * @carbon
    */
   @meta.abstract
   Add(_entity)
@@ -32,6 +33,7 @@ export class IEveComponentCollection
    * @abstract
    * @param {number} _index
    * @returns {EveEntity|null} The entity moved into the slot.
+   * @carbon
    */
   @meta.abstract
   SwapWithBack(_index)
@@ -42,6 +44,7 @@ export class IEveComponentCollection
    * Carbon's `void Clear()`.
    *
    * @abstract
+   * @carbon
    */
   @meta.abstract
   Clear()
@@ -53,6 +56,7 @@ export class IEveComponentCollection
    *
    * @abstract
    * @returns {number}
+   * @carbon
    */
   @meta.abstract
   GetBit()
@@ -64,6 +68,7 @@ export class IEveComponentCollection
    *
    * @abstract
    * @returns {number}
+   * @carbon
    */
   @meta.abstract
   Size()

@@ -605,6 +605,7 @@ export class EveChildInheritProperties extends IRoot
    * many entries as there are properties.
    *
    * @implemented
+   * @carbon
    */
 
   SetProperties(colorSet)
@@ -622,6 +623,7 @@ export class EveChildInheritProperties extends IRoot
    * inherited colours.
    *
    * @implemented
+   * @carbon
    */
 
   GetProperties()

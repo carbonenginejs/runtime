@@ -10,6 +10,7 @@ export class ITriObserverLocal extends IRoot
    * Gets the bound placement observer. @returns {object|null} Observer.
    *
    * @abstract
+   * @carbon
    */
   GetObserver()
   {
@@ -19,6 +20,7 @@ export class ITriObserverLocal extends IRoot
    * Binds a placement observer. @param {object|null} _observer Observer. @returns {void}
    *
    * @abstract
+   * @carbon
    */
   SetObserver(_observer)
   {

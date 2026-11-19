@@ -16,6 +16,7 @@ export class IUnloadable extends IRoot
    *
    * @abstract
    * @returns {void}
+   * @carbon
    */
   UnloadWhenUnreferenced() {}
 
@@ -24,6 +25,7 @@ export class IUnloadable extends IRoot
    *
    * @abstract
    * @returns {void}
+   * @carbon
    */
   ReloadWhenReferenced() {}
 }

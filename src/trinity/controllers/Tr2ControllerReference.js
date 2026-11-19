@@ -39,7 +39,11 @@ export class Tr2ControllerReference extends ITr2Controller
   @type.object.ref("ITr2Controller")
   controller = null;
 
-  /** Owner retained while an asynchronous load is pending. */
+  /**
+   * Owner retained while an asynchronous load is pending.
+   *
+   * @carbon
+   */
   _owner = null;
 
   /** Async load generation; superseded completions cannot replace the controller. */
@@ -57,6 +61,7 @@ export class Tr2ControllerReference extends ITr2Controller
    *
    * @adapted BeResMan is blue.resMan; its LoadObject completes asynchronously.
    * @returns {boolean} True after requesting any authored load.
+   * @carbon
    */
 
   Initialize()
@@ -77,6 +82,7 @@ export class Tr2ControllerReference extends ITr2Controller
    *   when it arrives.
    * @param {string} propertyName Native exposed member name.
    * @returns {boolean} True after handling the notification.
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -97,6 +103,7 @@ export class Tr2ControllerReference extends ITr2Controller
    *   clears them as the loaded controller would unlink before rebinding.
    * @param {object} owner Owner forwarded to the loaded controller.
    * @returns {void}
+   * @carbon
    */
 
   Link(owner)
@@ -117,6 +124,7 @@ export class Tr2ControllerReference extends ITr2Controller
    *   cannot restart an owner that has already detached.
    * @param {number} [reason=UnlinkReason.UNLINKING] Native unlink reason.
    * @returns {void}
+   * @carbon
    */
 
   Unlink(reason = UnlinkReason.UNLINKING)
@@ -132,6 +140,7 @@ export class Tr2ControllerReference extends ITr2Controller
    *
    * @implemented
    * @returns {boolean} Whether an owner is retained.
+   * @carbon
    */
 
   IsLinked()
@@ -169,6 +178,7 @@ export class Tr2ControllerReference extends ITr2Controller
    * @implemented
    * @param {number} [normalizedUpdateFrequency=0] Update frequency forwarded unchanged.
    * @returns {void}
+   * @carbon
    */
 
   Update(normalizedUpdateFrequency = 0)
@@ -184,6 +194,7 @@ export class Tr2ControllerReference extends ITr2Controller
    * @param {string} name Controller variable name.
    * @param {number} value Latest value to forward or replay.
    * @returns {void}
+   * @carbon
    */
 
   SetVariable(name, value)

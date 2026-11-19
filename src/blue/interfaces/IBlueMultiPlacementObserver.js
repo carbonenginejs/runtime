@@ -18,6 +18,7 @@ export class IBlueMultiPlacementObserver extends IRoot
    * @abstract
    * @param {Array<import("./PositionDescription.js").PositionDescription>} _positions The caller's records, adapting std::vector<PositionDescription>.
    * @returns {void}
+   * @carbon
    */
   UpdatePlacements(_positions)
   {

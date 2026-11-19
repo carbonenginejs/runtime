@@ -285,7 +285,8 @@ export class Tr2InteriorStatic extends IRoot
   /**
    * Replaces each area's Tr2ShaderMaterial with the Tr2Effect it becomes.
    *
-   * @cjs the conversion Initialize adds; Carbon has no such step.
+   * The conversion Initialize adds; Carbon has no such step.
+   *
    * @returns {void}
    */
   _ConvertMaterials()
@@ -516,9 +517,8 @@ export class Tr2InteriorStatic extends IRoot
   /**
    * One batch per displayed area with a material, in the mesh's first LOD.
    *
-   * @cjs stands in for Tr2Mesh::GetBatches and the batch building in
-   *   GetTransparentBatches: the LOD's buffers are allocated here, before the
-   *   batches are made, as the other interior objects do.
+   * Stands in for Tr2Mesh::GetBatches and the batch building in GetTransparentBatches: the LOD's buffers are allocated here, before the batches are made, as the other interior objects do.
+   *
    * @param {object} batches The batch accumulator.
    * @param {object} mesh The Tr2Mesh.
    * @param {object[]|null} areas The areas to draw.
@@ -673,7 +673,8 @@ export class Tr2InteriorStatic extends IRoot
   /**
    * The Tr2InteriorCell holding the piece, or null.
    *
-   * @cjs Carbon reads m_parentCell directly; tests and the scene ask through this.
+   * Carbon reads m_parentCell directly; tests and the scene ask through this.
+   *
    * @returns {object|null} The cell.
    */
   GetParentCell()
@@ -797,9 +798,8 @@ export class Tr2InteriorStatic extends IRoot
   /**
    * Lets go of an expired geometry.
    *
-   * @cjs Carbon never expires a resource. The resource manager calls this when
-   *   the link expires; the piece reloads from geometryResPath on its next
-   *   InitializeGeometryResource.
+   * Carbon never expires a resource. The resource manager calls this when the link expires; the piece reloads from geometryResPath on its next InitializeGeometryResource.
+   *
    * @param {object} resource The expired resource.
    * @returns {void}
    */
@@ -896,7 +896,8 @@ export class Tr2InteriorStatic extends IRoot
    * AxisAlignedBoundingBox::Transform and BoundingBoxTransform: the box of the
    * eight corners through a matrix, written back in place.
    *
-   * @cjs Carbon's free helpers have no home of their own here.
+   * Carbon's free helpers have no home of their own here.
+   *
    * @param {vec3} min The minimum corner, transformed in place.
    * @param {vec3} max The maximum corner, transformed in place.
    * @param {mat4} matrix The transform.

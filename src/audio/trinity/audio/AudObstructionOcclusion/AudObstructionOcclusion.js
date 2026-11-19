@@ -29,16 +29,22 @@ function NowSeconds()
 @meta.define("AudObstructionOcclusion")
 export class AudObstructionOcclusion
 {
+  /** @carbon */
   _audioManager = null;
 
+  /** @carbon */
   _emitters = new Map();
 
+  /** @carbon */
   _fadeRate = DEFAULT_FADE_RATE;
 
+  /** @carbon */
   _hasUpdated = false;
 
+  /** @carbon */
   _lastUpdateTime = 0;
 
+  /** @carbon */
   _enabled = true;
 
   _now = null;
@@ -54,6 +60,7 @@ export class AudObstructionOcclusion
    * Advances every fade and sends changed awake-emitter values.
    *
    * @adapted
+   * @carbon
    */
   Update(backend)
   {
@@ -117,6 +124,7 @@ export class AudObstructionOcclusion
    * Sets the obstruction and occlusion targets for a registered emitter.
    *
    * @adapted
+   * @carbon
    */
   SetObstructionOcclusion(emitterID, obstruction, occlusion)
   {
@@ -155,6 +163,7 @@ export class AudObstructionOcclusion
    * Maps caller-supplied blockage to Carbon's acoustics-aware targets.
    *
    * @adapted
+   * @carbon
    */
   SetEmitterLineOfSightBlockage(emitterID, blockage)
   {
@@ -172,6 +181,7 @@ export class AudObstructionOcclusion
    * Returns the live, mid-fade occlusion value for one emitter.
    *
    * @adapted
+   * @carbon
    */
   GetEmitterOcclusion(emitterID)
   {
@@ -182,6 +192,7 @@ export class AudObstructionOcclusion
    * Drops one emitter immediately when its game object is unregistered.
    *
    * @adapted
+   * @carbon
    */
   RemoveEmitter(emitterID)
   {
@@ -192,6 +203,7 @@ export class AudObstructionOcclusion
    * Forgets every emitter and resets the fade clock.
    *
    * @adapted
+   * @carbon
    */
   Reset()
   {
@@ -204,6 +216,7 @@ export class AudObstructionOcclusion
    * Fades every tracked emitter back to clear.
    *
    * @adapted
+   * @carbon
    */
   ClearAll()
   {
@@ -218,6 +231,7 @@ export class AudObstructionOcclusion
    * Returns whether new caller-supplied targets are accepted.
    *
    * @adapted
+   * @carbon
    */
   IsEnabled()
   {
@@ -228,6 +242,7 @@ export class AudObstructionOcclusion
    * Enables target input or fades every existing target to clear.
    *
    * @adapted
+   * @carbon
    */
   SetEnabled(value)
   {
@@ -248,6 +263,7 @@ export class AudObstructionOcclusion
    * Returns the linear fade speed in value units per second.
    *
    * @adapted
+   * @carbon
    */
   GetFadeRate()
   {
@@ -258,6 +274,7 @@ export class AudObstructionOcclusion
    * Stores Carbon's nonnegative linear fade speed.
    *
    * @adapted
+   * @carbon
    */
   SetFadeRate(value)
   {
@@ -269,6 +286,7 @@ export class AudObstructionOcclusion
    *
    * @adapted
    * @renamed SendToWwise
+   * @carbon
    */
   _SendToBackend(backend, emitterID, state)
   {
@@ -287,9 +305,17 @@ export class AudObstructionOcclusion
     ) !== false;
   }
 
-  /** Carbon AudObstructionOcclusion::FadingValue (private, AudObstructionOcclusion.h:90-99). */
+  /**
+   * Carbon AudObstructionOcclusion::FadingValue (private, AudObstructionOcclusion.h:90-99).
+   *
+   * @carbon
+   */
   static FadingValue = FadingValue;
 
-  /** Carbon AudObstructionOcclusion::EmitterState (private, AudObstructionOcclusion.h:102-109). */
+  /**
+   * Carbon AudObstructionOcclusion::EmitterState (private, AudObstructionOcclusion.h:102-109).
+   *
+   * @carbon
+   */
   static EmitterState = AudObstructionOcclusionEmitterState;
 }

@@ -13,6 +13,7 @@ export class IEveSpaceObjectAttachmentOwner extends IRoot
    *
    * @abstract
    * @param {IEveSpaceObjectAttachment} _attachment
+   * @carbon
    */
   AddAttachment(_attachment)
   {
@@ -22,6 +23,7 @@ export class IEveSpaceObjectAttachmentOwner extends IRoot
    * Removes every attachment (h:11).
    *
    * @abstract
+   * @carbon
    */
   ClearAttachments()
   {

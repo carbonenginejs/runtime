@@ -326,6 +326,7 @@ export class EveImpactOverlay extends IRoot
    * Carbon Initialize (cpp:87-90): nothing to set up.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -338,6 +339,7 @@ export class EveImpactOverlay extends IRoot
    * flicker curve and armour damage shader to the damage overlay.
    *
    * @implemented
+   * @carbon
    */
 
   Set(hullDamageFlickerCurve, armorDamageEmitter, hullImpactEmitter, armorDamageShader, shieldImpactMesh, shieldIsEllipsoid)
@@ -355,6 +357,7 @@ export class EveImpactOverlay extends IRoot
    * identical hulls.
    *
    * @implemented
+   * @carbon
    */
 
   SetSeed(seed)
@@ -368,6 +371,7 @@ export class EveImpactOverlay extends IRoot
    * interchange.
    *
    * @implemented
+   * @carbon
    */
 
   SetDamageLocatorCount(count)
@@ -402,6 +406,7 @@ export class EveImpactOverlay extends IRoot
    * while it has no block.
    *
    * @adapted
+   * @carbon
    */
 
   GetDataTextureOffset()
@@ -413,6 +418,7 @@ export class EveImpactOverlay extends IRoot
    * Which ImpactConfiguration this overlay was authored for.
    *
    * @adapted
+   * @carbon
    */
 
   GetImpactConfiguration()
@@ -425,6 +431,7 @@ export class EveImpactOverlay extends IRoot
    * authored shield impact mesh.
    *
    * @adapted
+   * @carbon
    */
 
   HasShieldEllipsoid()
@@ -440,6 +447,7 @@ export class EveImpactOverlay extends IRoot
    * @param {string} name Effect name.
    * @param {boolean} on Fade in or out.
    * @param {number} duration Seconds.
+   * @carbon
    */
 
   ToggleEffect(name, on, duration)
@@ -462,6 +470,7 @@ export class EveImpactOverlay extends IRoot
    * Returns the owned armour and hull damage overlay.
    *
    * @implemented
+   * @carbon
    */
 
   GetDamageOverlay()
@@ -473,6 +482,7 @@ export class EveImpactOverlay extends IRoot
    * Returns the next shared impact index.
    *
    * @implemented
+   * @carbon
    */
 
   GetImpactDataNextIdx()
@@ -484,6 +494,7 @@ export class EveImpactOverlay extends IRoot
    * Returns the deterministic damage seed.
    *
    * @implemented
+   * @carbon
    */
 
   GetSeed()
@@ -495,6 +506,7 @@ export class EveImpactOverlay extends IRoot
    * Returns the target number of live armour impacts.
    *
    * @implemented
+   * @carbon
    */
 
   GetArmorImpactGoalCount()
@@ -506,6 +518,7 @@ export class EveImpactOverlay extends IRoot
    * Returns the parent size used to scale armour impacts.
    *
    * @implemented
+   * @carbon
    */
 
   GetArmorImpactParentSize()
@@ -517,6 +530,7 @@ export class EveImpactOverlay extends IRoot
    * Returns whether debris is forced for every armour impact.
    *
    * @implemented
+   * @carbon
    */
 
   GetDebugForceSpawnDebris()
@@ -528,6 +542,7 @@ export class EveImpactOverlay extends IRoot
    * Sets whether every armour impact requests debris.
    *
    * @implemented
+   * @carbon
    */
 
   SetDebugForceSpawnDebris(value)
@@ -539,6 +554,7 @@ export class EveImpactOverlay extends IRoot
    * Returns the damage overlay render priority.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderPriority()
@@ -550,6 +566,7 @@ export class EveImpactOverlay extends IRoot
    * Returns the shared data-texture block identifier.
    *
    * @implemented
+   * @carbon
    */
 
   GetDataTextureBlockID()
@@ -561,6 +578,7 @@ export class EveImpactOverlay extends IRoot
    * Returns the hull-damage multiplier.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullDamageFactor()
@@ -572,6 +590,7 @@ export class EveImpactOverlay extends IRoot
    * Sets the hull-damage multiplier.
    *
    * @implemented
+   * @carbon
    */
 
   SetHullDamageFactor(value)
@@ -583,6 +602,7 @@ export class EveImpactOverlay extends IRoot
    * Returns the armour-damage material.
    *
    * @implemented
+   * @carbon
    */
 
   GetArmorDamageShaderEffect()
@@ -594,6 +614,7 @@ export class EveImpactOverlay extends IRoot
    * Sets the armour-damage material.
    *
    * @implemented
+   * @carbon
    */
 
   SetArmorDamageShaderEffect(value)
@@ -605,6 +626,7 @@ export class EveImpactOverlay extends IRoot
    * Returns the hull-damage flicker curve.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullDamageFlickerCurve()
@@ -616,6 +638,7 @@ export class EveImpactOverlay extends IRoot
    * Sets the hull-damage flicker curve.
    *
    * @implemented
+   * @carbon
    */
 
   SetHullDamageFlickerCurve(value)
@@ -627,6 +650,7 @@ export class EveImpactOverlay extends IRoot
    * Returns the armour-repair fader.
    *
    * @implemented
+   * @carbon
    */
 
   GetArmorRepairing()
@@ -638,6 +662,7 @@ export class EveImpactOverlay extends IRoot
    * Replaces the armour-repair fader.
    *
    * @implemented
+   * @carbon
    */
 
   SetArmorRepairing(value)
@@ -649,6 +674,7 @@ export class EveImpactOverlay extends IRoot
    * Returns the armour-hardening fader.
    *
    * @implemented
+   * @carbon
    */
 
   GetArmorHardening()
@@ -660,6 +686,7 @@ export class EveImpactOverlay extends IRoot
    * Replaces the armour-hardening fader.
    *
    * @implemented
+   * @carbon
    */
 
   SetArmorHardening(value)
@@ -671,6 +698,7 @@ export class EveImpactOverlay extends IRoot
    * Returns the hull-repair fader.
    *
    * @implemented
+   * @carbon
    */
 
   GetHullRepairing()
@@ -682,6 +710,7 @@ export class EveImpactOverlay extends IRoot
    * Replaces the hull-repair fader.
    *
    * @implemented
+   * @carbon
    */
 
   SetHullRepairing(value)
@@ -694,6 +723,7 @@ export class EveImpactOverlay extends IRoot
    * overlay derives the configuration.
    *
    * @implemented
+   * @carbon
    */
 
   SetDamageState(shield, armor, hull, doCreateArmorImpacts)
@@ -706,6 +736,7 @@ export class EveImpactOverlay extends IRoot
    * Removes every live shield and armour impact.
    *
    * @implemented
+   * @carbon
    */
 
   Clear()
@@ -718,6 +749,7 @@ export class EveImpactOverlay extends IRoot
    * Creates a shield impact or forwards an armour/hull impact.
    *
    * @adapted
+   * @carbon
    */
 
   CreateImpact(damageLocatorIndex, direction, lifeTime, size, intensity = 1, lod = Tr2Lod.TR2_LOD_HIGH, parent = null)
@@ -746,6 +778,8 @@ export class EveImpactOverlay extends IRoot
    * else - at the cap - reuse the closest impact anywhere, else intersect
    * the shield ellipsoid and allocate a new record. Extracted from
    * CreateImpact so the surface matches Carbon's; behaviour unchanged.
+   *
+   * @carbon
    */
 
   _CreateShieldImpact(damageLocatorIndex, direction, lifeTime, size, intensity, parent)
@@ -827,6 +861,8 @@ export class EveImpactOverlay extends IRoot
    * object space; non-ellipsoid shields answer the locator position in
    * object space. Reads shieldIsEllipsoid off the instance exactly as
    * Carbon does; the module-level helper carries the math.
+   *
+   * @carbon
    */
 
   _GetShieldImpactPosition(parentInverseWorldTransform, damageLocatorPositionWorld, impactDirection, ellipsoidCenter, ellipsoidRadii, out)
@@ -840,6 +876,7 @@ export class EveImpactOverlay extends IRoot
    * Resolves a live impact's current position and direction.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateImpact(out, direction, impactIndex)
@@ -852,7 +889,11 @@ export class EveImpactOverlay extends IRoot
     return true;
   }
 
-  /** Reports whether any shield impact or shield fader is active. */
+  /**
+   * Reports whether any shield impact or shield fader is active.
+   *
+   * @carbon
+   */
 
   HasShieldActivity()
   {
@@ -861,21 +902,33 @@ export class EveImpactOverlay extends IRoot
         !this.shieldHardening.IsKickInZero() || !this.shieldBoosting.IsKickInZero());
   }
 
-  /** Reports whether armour damage or its faders are active. */
+  /**
+   * Reports whether armour damage or its faders are active.
+   *
+   * @carbon
+   */
 
   HasArmorActivity()
   {
     return this.damageOverlay.HasArmorActivity();
   }
 
-  /** Reports whether hull damage or its fader is active. */
+  /**
+   * Reports whether hull damage or its fader is active.
+   *
+   * @carbon
+   */
 
   HasHullActivity()
   {
     return this.damageOverlay.HasHullActivity();
   }
 
-  /** Reports whether any shield, armour or hull effect is active. */
+  /**
+   * Reports whether any shield, armour or hull effect is active.
+   *
+   * @carbon
+   */
 
   HasGeneralActivity()
   {
@@ -886,6 +939,7 @@ export class EveImpactOverlay extends IRoot
    * Returns the current hull-flicker activation strength.
    *
    * @implemented
+   * @carbon
    */
 
   GetActivationStrength(updateContext)
@@ -897,6 +951,7 @@ export class EveImpactOverlay extends IRoot
    * Advances shield faders and publishes the shared damage block.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateSyncronous(updateContext, parent)
@@ -919,6 +974,7 @@ export class EveImpactOverlay extends IRoot
    * part overlay; ported as written.
    *
    * @implemented
+   * @carbon
    */
 
   SpawnImpactDebris(updateContext, parent)
@@ -974,6 +1030,7 @@ export class EveImpactOverlay extends IRoot
    * Ages shield impacts and rebuilds the shared damage rows.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateAsyncronous(updateContext, parent)
@@ -1044,6 +1101,7 @@ export class EveImpactOverlay extends IRoot
    * Emits the active shield-impact mesh batches.
    *
    * @adapted
+   * @carbon
    */
 
   GetBatches(accumulator, batchType, perObjectData, screenSize)
@@ -1060,6 +1118,7 @@ export class EveImpactOverlay extends IRoot
    * Returns the active armour-damage material for a batch type.
    *
    * @implemented
+   * @carbon
    */
 
   GetArmorDamageShader(batchType)

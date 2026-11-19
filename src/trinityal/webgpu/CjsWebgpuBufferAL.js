@@ -367,12 +367,8 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
    * range changed. Widened outward to four-byte bounds for `writeBuffer`, as
    * `UpdateBuffer` does; the extra bytes are the retained shadow's own.
    *
-   * @cjs Carbon's AL has no ranged unmap: its backends write mapped memory in
-   *   place, so the range never needs naming. WebGPU's only write is
-   *   `queue.writeBuffer` of named bytes, and a map cannot say which bytes
-   *   were written. The nearest precedent is D3D12's own
-   *   `ID3D12Resource::Unmap(subresource, pWrittenRange)`. Registered in
-   *   non-carbon-extensions.md.
+   * Carbon's AL has no ranged unmap: its backends write mapped memory in place, so the range never needs naming. WebGPU's only write is `queue.writeBuffer` of named bytes, and a map cannot say which bytes were written. The nearest precedent is D3D12's own `ID3D12Resource::Unmap(subresource, pWrittenRange)`. Registered in non-carbon-extensions.md.
+   *
    * @param {number} offset Byte offset of the written range.
    * @param {number} size Bytes written.
    * @param {object} _renderContext Unused; the device came from Create.

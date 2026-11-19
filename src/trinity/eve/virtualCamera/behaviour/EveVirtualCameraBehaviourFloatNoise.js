@@ -61,6 +61,7 @@ export class EveVirtualCameraBehaviourFloatNoise extends EveVirtualCameraBehavio
    * Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraBehaviour.cpp:164-167
    *
    * @implemented
+   * @carbon
    */
 
   SetName(name)
@@ -76,6 +77,7 @@ export class EveVirtualCameraBehaviourFloatNoise extends EveVirtualCameraBehavio
    * Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraBehaviour.cpp:170-181
    *
    * @adapted the existing Perlin implementation and allocated instance phase replace native noise and pointer-derived phase.
+   * @carbon
    */
 
   Update(camera, _current, _deltaTime, localElapsedTime)

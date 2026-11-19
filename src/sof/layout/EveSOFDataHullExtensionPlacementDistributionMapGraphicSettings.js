@@ -31,6 +31,7 @@ export class EveSOFDataHullExtensionPlacementDistributionMapGraphicSettings exte
   @type.string
   name = "";
 
+  /** @carbon */
   static DisplayQualityModifier = {
     ONLY_REFLECTIONS: 6,
     SHADER_ALL: 5,

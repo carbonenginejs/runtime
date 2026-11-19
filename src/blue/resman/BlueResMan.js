@@ -210,11 +210,7 @@ export class BlueResMan
    * Resource monitoring: while true, `_LogResourceEvent` logs each step of
    * every resource's load. Off by default.
    *
-   * @cjs Formatting a line per request, read, decode and prepare costs about
-   *   250 ms of main thread per 24 s scene load once any echo listens at
-   *   `LOGTYPE_INFO`, and a log view always does, so the lines are opt-in. A
-   *   static, as `BlueCallbackMan.CALLBACKMAN_DEBUGGING` is, because the log
-   *   channel it feeds is process-wide.
+   * Formatting a line per request, read, decode and prepare costs about 250 ms of main thread per 24 s scene load once any echo listens at `LOGTYPE_INFO`, and a log view always does, so the lines are opt-in. A static, as `BlueCallbackMan.CALLBACKMAN_DEBUGGING` is, because the log channel it feeds is process-wide.
    */
   static resourceMonitoring = false;
 
@@ -225,17 +221,14 @@ export class BlueResMan
    * purged). CPU payloads are not released by default. `SetAutoPurgePolicy`
    * replaces it, and `false` or `null` turns sweeping off.
    *
-   * @cjs JavaScript cannot see a resource's last reference go, so the
-   *   inactivity sweep stands in for Carbon's `WeakRefNotify`
-   *   (MotherLode.cpp:329-401), which needs no configuration. Off by default,
-   *   nothing was ever released, so it is on, in case no one passes options.
+   * JavaScript cannot see a resource's last reference go, so the inactivity sweep stands in for Carbon's `WeakRefNotify` (MotherLode.cpp:329-401), which needs no configuration. Off by default, nothing was ever released, so it is on, in case no one passes options.
    */
   static defaultAutoPurgePolicy = { intervalMilliseconds: 1000, maxIdleMilliseconds: 30000 };
 
-  /** @cjs Seconds an unrenewed owner link lives; null follows the resource inactivity policy. */
+  /** Seconds an unrenewed owner link lives; null follows the resource inactivity policy. */
   linkExpirySeconds = null;
 
-  /** @cjs Browser owner-link tracking; native resource callbacks remain on BlueAsyncRes. */
+  /** Browser owner-link tracking; native resource callbacks remain on BlueAsyncRes. */
   notify = new CjsBlueResManNotify(this);
 
   // The manager is no longer reachable from itself. Carbon's process-wide
@@ -271,6 +264,8 @@ export class BlueResMan
    * lock, trim, opt-in idle sweep and revival as `motherLode`'s. It reads
    * `motherLode`'s clock, because the manager stamps one activity time on
    * every handle (`activityTime`). Created in the constructor; null before.
+   *
+   * @carbon
    */
   loadObjectCache = null;
 
@@ -314,49 +309,94 @@ export class BlueResMan
    * `m_maxAllowedInPrepareQueue( 256 )` (BlueResMan.cpp:85): `Update` keeps
    * preparing past its time slice while more than this many are waiting
    * (BlueResMan.cpp:464).
+   *
+   * @carbon
    */
   maxAllowedInPrepareQueue = 256;
 
-  /** `m_pendingLoads` (BlueResMan.cpp:80): the background queue's size at the last `Update`. */
+  /**
+   * `m_pendingLoads` (BlueResMan.cpp:80): the background queue's size at the last `Update`.
+   *
+   * @carbon
+   */
   pendingLoads = 0;
 
-  /** `m_pendingPrepares` (BlueResMan.cpp:81): the main queue's size at the last `Update`. */
+  /**
+   * `m_pendingPrepares` (BlueResMan.cpp:81): the main queue's size at the last `Update`.
+   *
+   * @carbon
+   */
   pendingPrepares = 0;
 
-  /** `m_loadQueueTimeAverage` (BlueResMan.cpp:86): seconds, from the background queue at the last `Update`. */
+  /**
+   * `m_loadQueueTimeAverage` (BlueResMan.cpp:86): seconds, from the background queue at the last `Update`.
+   *
+   * @carbon
+   */
   loadQueueTimeAverage = 0;
 
-  /** `m_loadQueueTimeMax` (BlueResMan.cpp:87): seconds, from the background queue at the last `Update`. */
+  /**
+   * `m_loadQueueTimeMax` (BlueResMan.cpp:87): seconds, from the background queue at the last `Update`.
+   *
+   * @carbon
+   */
   loadQueueTimeMax = 0;
 
-  /** `m_prepareQueueTimeAverage` (BlueResMan.cpp:88): seconds, from the main queue at the last `Update`. */
+  /**
+   * `m_prepareQueueTimeAverage` (BlueResMan.cpp:88): seconds, from the main queue at the last `Update`.
+   *
+   * @carbon
+   */
   prepareQueueTimeAverage = 0;
 
-  /** `m_prepareQueueTimeMax` (BlueResMan.cpp:89): seconds, from the main queue at the last `Update`. */
+  /**
+   * `m_prepareQueueTimeMax` (BlueResMan.cpp:89): seconds, from the main queue at the last `Update`.
+   *
+   * @carbon
+   */
   prepareQueueTimeMax = 0;
 
-  /** `m_preparesHandledLastTick` (BlueResMan.cpp:82): prepares the last `Update` ran. */
+  /**
+   * `m_preparesHandledLastTick` (BlueResMan.cpp:82): prepares the last `Update` ran.
+   *
+   * @carbon
+   */
   preparesHandledLastTick = 0;
 
-  /** `m_preparesHandledPerTickMax` (BlueResMan.cpp:83): the most prepares one `Update` has run. */
+  /**
+   * `m_preparesHandledPerTickMax` (BlueResMan.cpp:83): the most prepares one `Update` has run.
+   *
+   * @carbon
+   */
   preparesHandledPerTickMax = 0;
 
-  /** `m_preparesHandledTotal` (BlueResMan.cpp:84): prepares run by every `Update`. */
+  /**
+   * `m_preparesHandledTotal` (BlueResMan.cpp:84): prepares run by every `Update`.
+   *
+   * @carbon
+   */
   preparesHandledTotal = 0;
 
-  /** `m_mainThreadMaxTime` (BlueResMan.cpp:79): the longest prepare loop of one `Update`, in seconds. */
+  /**
+   * `m_mainThreadMaxTime` (BlueResMan.cpp:79): the longest prepare loop of one `Update`, in seconds.
+   *
+   * @carbon
+   */
   mainThreadMaxTime = 0;
 
   /**
    * Seconds every `Update`'s prepare loop has taken, summed: the time partner
    * of `preparesHandledTotal`, so a reader can take per-frame deltas.
    *
-   * @cjs Carbon keeps only the maximum (`m_mainThreadMaxTime`); its
-   *   per-update `timeInUpdate` is a local (BlueResMan.cpp:448).
+   * Carbon keeps only the maximum (`m_mainThreadMaxTime`); its per-update `timeInUpdate` is a local (BlueResMan.cpp:448).
    */
   mainThreadTimeTotal = 0;
 
-  /** `m_urgentResourceLoads( false )` (BlueResMan.h:128, BlueResMan.cpp:74). */
+  /**
+   * `m_urgentResourceLoads( false )` (BlueResMan.h:128, BlueResMan.cpp:74).
+   *
+   * @carbon
+   */
   urgentResourceLoads = false;
 
   _autoPurgePolicy = normalizeAutoPurgePolicy(BlueResMan.defaultAutoPurgePolicy, () => this.motherLode.GetActivityTime());
@@ -371,6 +411,7 @@ export class BlueResMan
   _resourceExtensionRoutes = new WeakMap();
 
   // BlueResMan::m_dynamicConstructors (BlueResMan.h:154-155).
+  /** @carbon */
   _dynamicConstructors = new Map();
   _dynamicResources = new WeakSet();
   /** Objects waiting for every resource they reach to finish (`Watch`). */
@@ -398,7 +439,6 @@ export class BlueResMan
    * `_GetLoadingObject` adds each one, and `_LodeOf` reads this set, so the
    * lifecycle code both caches share finds the right lode for a handle.
    *
-   * @cjs
    * @implemented
    */
   _objectLoads = new WeakSet();
@@ -419,6 +459,8 @@ export class BlueResMan
    * frame, as Carbon's (BlueResMan.cpp:440-465). The background queue refills
    * as soon as a slot frees: its slot-free callback, which `Resume` also
    * calls, stands in for its threads' semaphore.
+   *
+   * @carbon
    */
   _threadQueues = createThreadQueues(
     this.maxConcurrentLoads,
@@ -450,7 +492,6 @@ export class BlueResMan
    * detach ownership underneath asynchronous publication. Normal `Wait()`
    * drains queued roots only; direct callers must await their own promises.
    *
-   * @cjs
    * @implemented
    * @param {object} [options={}] Additive source, registry, queue, format, and extension settings.
    * @param {number} [options.cacheSize] Recorded-byte budget immediately installed on the active MotherLode.
@@ -638,6 +679,7 @@ export class BlueResMan
    * @param {*} [context=null] The callback's argument.
    * @param {number} [flags=IBlueCallbackMan.BCBF_NONE] `IBlueCallbackMan` flags.
    * @returns {number} The entry's id.
+   * @carbon
    */
   AddToQueue(queue, callback, context = null, flags = IBlueCallbackMan.BCBF_NONE) {
     const id = { value: 0 };
@@ -656,6 +698,7 @@ export class BlueResMan
    * @param {number} queue `BlueResManQueue`.
    * @param {number} id The entry's id, as `AddToQueue` returned it.
    * @returns {void}
+   * @carbon
    */
   CancelFromQueue(queue, id) {
     this._threadQueues[queue].Cancel(id);
@@ -670,6 +713,7 @@ export class BlueResMan
    * @implemented
    * @param {number} queue `BlueResManQueue`.
    * @returns {number} The next entry's id.
+   * @carbon
    */
   GetNextIdForQueue(queue) {
     return this._threadQueues[queue].GetNextId();
@@ -681,6 +725,7 @@ export class BlueResMan
    *
    * @implemented
    * @returns {boolean} Whether an entry was started.
+   * @carbon
    */
   PumpMainThreadQueue() {
     return this._threadQueues[BlueResManQueue.BRMQ_MAIN].Update();
@@ -706,6 +751,7 @@ export class BlueResMan
    * `PauseQueue` (BlueResMan.cpp:382-390) - forwards to the queue's `Pause`.
    *
    * @implemented
+   * @carbon
    */
   PauseQueue(queue) {
     this._threadQueues[queue].Pause();
@@ -717,6 +763,7 @@ export class BlueResMan
    * queue runs at the next `Update`.
    *
    * @implemented
+   * @carbon
    */
   ResumeQueue(queue) {
     this._threadQueues[queue].Resume();
@@ -726,6 +773,7 @@ export class BlueResMan
    * `GetPendingLoads` (BlueResMan.cpp:506-509) - the background queue's entries, waiting or running.
    *
    * @implemented
+   * @carbon
    */
   GetPendingLoads() {
     return this._threadQueues[BlueResManQueue.BRMQ_BACKGROUND].GetSize();
@@ -735,6 +783,7 @@ export class BlueResMan
    * `GetPendingPrepares` (BlueResMan.cpp:511-514) - the main queue's entries, waiting or running.
    *
    * @implemented
+   * @carbon
    */
   GetPendingPrepares() {
     return this._threadQueues[BlueResManQueue.BRMQ_MAIN].GetSize();
@@ -777,6 +826,7 @@ export class BlueResMan
    *   count applies to the next loads without a stop, and the queue is pumped
    *   in case the count rose.
    * @param {number} n The count; below 1 becomes 1.
+   * @carbon
    */
   SetLoadingThreadCount(n) {
     if (n < 1) n = 1;
@@ -815,6 +865,7 @@ export class BlueResMan
    * the resource manager.
    *
    * @adapted
+   * @carbon
    */
   SetUrgentResourceLoads(value) {
     this.urgentResourceLoads = Boolean(value);
@@ -826,6 +877,7 @@ export class BlueResMan
    * manager.
    *
    * @adapted
+   * @carbon
    */
   IsUrgentResourceLoads() {
     return this.urgentResourceLoads;
@@ -838,6 +890,7 @@ export class BlueResMan
    * @adapted Carbon compares thread ids. Here the manager lives only on the
    *   page's main thread and workers hold no manager, so any caller is on it.
    * @returns {boolean} True.
+   * @carbon
    */
   IsOnMainThread() {
     return true;
@@ -852,6 +905,7 @@ export class BlueResMan
    * @param {string} path File path.
    * @returns {boolean} As `SaveObjectW`.
    * @throws {Error} Always, from `SaveObjectW`.
+   * @carbon
    */
   SaveObject(object, path) {
     // Carbon (BlueResMan.cpp:886-890): widens the name and calls SaveObjectW; a JS string is both.
@@ -870,6 +924,7 @@ export class BlueResMan
    * @param {string} _path File path.
    * @returns {never}
    * @throws {Error} Always.
+   * @carbon
    */
   SaveObjectW(_object, _path) {
     throw new Error("BlueResMan.SaveObjectW is not implemented.");
@@ -883,6 +938,8 @@ export class BlueResMan
    * converted results), so loads are limited by counts and time instead.
    *
    * Carbon's 256 MB budget (BlueResMan.cpp:76,402-419) is not a browser limit.
+   *
+   * @carbon
    */
   ReserveBackgroundLoadMemory(_size)
   {
@@ -893,6 +950,8 @@ export class BlueResMan
    *
    * Deliberate no-op paired with `ReserveBackgroundLoadMemory`; browser queue
    * concurrency and scheduling remain independent of Carbon's byte budget.
+   *
+   * @carbon
    */
   ReleaseBackgroundLoadMemory(_size)
   {
@@ -918,6 +977,7 @@ export class BlueResMan
    * @returns {boolean} Whether queue work ran or housekeeping released owned state.
    * @throws {TypeError} If queue, cache, purge timing, or MotherLode policy options are invalid.
    * @throws {AggregateError} If cache or inactivity housekeeping cannot clean one or more resources.
+   * @carbon
    */
   Update(options = {}) {
     // One clock read per tick: every plain KeepAlive() until the next update
@@ -967,12 +1027,13 @@ export class BlueResMan
    * inside `Update`, so it ticks through the manager rather than registering
    * separately as Carbon's MotherLode does.
    *
+   * The fourth argument selects retention time without changing native clocks.
+   *
    * @implemented
    * @param {number} _realTime Real time.
    * @param {number} _simTime Simulation time.
    * @param {*} _cookie Registration cookie.
    * @param {number} [activeTime] Our optional active-frame Blue ticks; omitted freezes retention.
-   * @cjs The fourth argument selects retention time without changing native clocks.
    */
   OnTick(_realTime, _simTime, _cookie, activeTime = undefined)
   {
@@ -1001,6 +1062,7 @@ export class BlueResMan
    * @returns {Promise<BlueResMan>} This manager, once both queues are empty.
    * @throws {TypeError} If options, `pump`, or `yield` are invalid.
    * @throws {Error} If a queue pump or custom yield callback itself fails.
+   * @carbon
    */
   async Wait(options = {})
   {
@@ -1042,6 +1104,7 @@ export class BlueResMan
    *   settles, so a marker could pass between them; the urgent operations pending
    *   at the call are awaited instead.
    * @returns {Promise<BlueResMan>} This manager, once those operations have settled.
+   * @carbon
    */
   async WaitUrgent()
   {
@@ -1159,7 +1222,6 @@ export class BlueResMan
    * Re-registration replaces the complete route for future uncached handles.
    * Existing handles retain the route snapshot captured at construction.
    *
-   * @cjs
    * @implemented
    * @param {string} extension Input extension with or without a leading dot.
    * @param {Function} Handler IBlueResource-compatible handler constructor.
@@ -1282,6 +1344,7 @@ export class BlueResMan
    * @param {IBlueDynamicResourceConstructor} constructor Resource constructor.
    * @returns {BlueResMan} This resource manager.
    * @throws {TypeError} If the name is empty.
+   * @carbon
    */
   RegisterResourceConstructor(name, constructor)
   {
@@ -1300,6 +1363,7 @@ export class BlueResMan
    * @adapted
    * @param {string} name Name following `dynamic:/`.
    * @returns {BlueResMan} This resource manager.
+   * @carbon
    */
   UnregisterResourceConstructor(name)
   {
@@ -1355,6 +1419,7 @@ export class BlueResMan
    * @returns {BlueAsyncRes|null} Cached or newly initialized handle, or null for an unsupported factory/interface.
    * @throws {TypeError} If the path, identity settings, or resource constructor are invalid.
    * @throws {Error} If MotherLode is inactive or displaced-resource cleanup fails.
+   * @carbon
    */
   GetResource(path, options = {}, notifications = null) {
     const resource = this._GetResource(path, options, notifications);
@@ -1373,6 +1438,7 @@ export class BlueResMan
    * @param {object} [options={}] As `GetResource`.
    * @param {IBlueResManNotifications|null} [notifications=null] As `GetResource`.
    * @returns {BlueAsyncRes} As `GetResource`.
+   * @carbon
    */
   GetResourceW(path, options = {}, notifications = null) {
     // Carbon (BlueResMan.cpp:131-142): GetResource widens its strings and calls GetResourceW; a JS string is both.
@@ -1383,7 +1449,6 @@ export class BlueResMan
    * Resolve extension plus ex to its Res class, initialize, then insert as
    * Carbon does. Object loads have their own path (`_GetLoadingObject`).
    *
-   * @cjs
    * @implemented
    * @param {string} path
    * @param {object} [options={}]
@@ -1466,6 +1531,7 @@ export class BlueResMan
    * @param {object} [options={}] Identity, source, format, loader, and queue options (ours, after Carbon's).
    * @returns {Promise<*>} In-flight, resident, or reconstructed object outcome.
    * @throws {TypeError|Error} If path, identity, source, format, or conversion configuration is invalid.
+   * @carbon
    */
   LoadObject(path, init = LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE, options = {})
   {
@@ -1489,6 +1555,7 @@ export class BlueResMan
    * @param {number} [init=LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE] As `LoadObject`.
    * @param {object} [options={}] As `LoadObject`.
    * @returns {Promise<*>} As `LoadObject`.
+   * @carbon
    */
   LoadObject__WChars(path, init = LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE, options = {})
   {
@@ -1496,7 +1563,7 @@ export class BlueResMan
     return this.LoadObject(path, init, options);
   }
 
-  /** @cjs The error codes of a file that cannot be read, which LoadObject answers with null. */
+  /** The error codes of a file that cannot be read, which LoadObject answers with null. */
   static _fileReadFailures = new Set([
     "CJS_RESMAN_FILE_NOT_FOUND", "CJS_BEPATHS_NO_FILE_SYSTEM", "CJS_BEPATHS_NO_FORM", "CJS_RESOURCE_FETCH_FAILED"
   ]);
@@ -1505,7 +1572,6 @@ export class BlueResMan
    * Load shared source data, then build a fresh object for this caller only. A file that cannot be read is
    * logged and answers null, as Carbon's LoadObject does (BlueResMan.cpp:754-759).
    *
-   * @cjs
    * @implemented
    * @param {string} path Carbon-style resource path.
    * @param {object} options Source and reader options.
@@ -1637,7 +1703,6 @@ export class BlueResMan
    * Identify class. Plain decoded values are neither a resource nor an object;
    * they are read directly (2026-11-01).
    *
-   * @cjs
    * @implemented
    * @param {string} path The requested path.
    * @returns {never}
@@ -1652,7 +1717,6 @@ export class BlueResMan
    * Whether a resource loads through a registered object builder
    * (RegisterObjectBuilder) rather than a route or a plain loader.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Canonical resource.
    * @returns {boolean} True for a builder-loaded resource.
@@ -1676,7 +1740,6 @@ export class BlueResMan
   /**
    * Reload the internal builder in place and return a fresh graph.
    *
-   * @cjs
    * @implemented
    * @param {string} path Carbon-style resource path.
    * @param {object} [options={}] Extension suffix, source and read options.
@@ -1690,7 +1753,6 @@ export class BlueResMan
   /**
    * Await the same resource handle returned by GetResource.
    *
-   * @cjs
    * @implemented
    * @param {string} path Carbon-style resource path.
    * @param {object} [options={}] Extension suffix, source and read options.
@@ -1707,7 +1769,6 @@ export class BlueResMan
   /**
    * Reload the existing handle in place, as BlueAsyncRes::Reload does.
    *
-   * @cjs
    * @implemented
    * @param {string} path Carbon-style resource path.
    * @param {object} [options={}] Extension suffix, source and read options.
@@ -1723,7 +1784,6 @@ export class BlueResMan
    * through FetchObject) or otherwise its resource (FetchResource), whose
    * payload holds decoded values.
    *
-   * @cjs
    * @implemented
    * @param {string} path Carbon-style resource path.
    * @param {object} [options={}] Extension suffix, source and read options.
@@ -1756,7 +1816,6 @@ export class BlueResMan
   /**
    * Return the configured reader from our resource type table.
    *
-   * @cjs
    * @implemented
    * @param {string} extension Source extension, with or without a leading dot.
    * @param {string} [ex=""] Carbon resource suffix.
@@ -1775,7 +1834,6 @@ export class BlueResMan
    * Our format-instance lookup uses the manager's sole extension/ex table.
    * Managed resources retain their captured route; direct loads use the same table.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose format is required.
    * @returns {CjsFormat} Configured instance.
@@ -1791,7 +1849,6 @@ export class BlueResMan
   /**
    * Decode through the configured reader and reject cancellation before returning to the family.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
    * @param {*} bytes Input accepted by the registered reader.
@@ -1869,7 +1926,6 @@ export class BlueResMan
    * and before payload publication. Worker decoding has settled by this point,
    * so constructors and Identify functions remain on the caller thread.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Route handler receiving the decoded value.
    * @param {*} values Decoded format result.
@@ -2017,7 +2073,6 @@ export class BlueResMan
    * Builds a new object from the resource payload through its registered factory
    * or target hydrator.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
    * @param {number} [init=LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE] This caller's `Be::LOADOBJECT_INIT_FLAG`, applied to a
@@ -2159,7 +2214,6 @@ export class BlueResMan
   /**
    * Look up a path/ex without changing its native state.
    *
-   * @cjs
    * @implemented
    * @param {string} path Carbon-style resource path.
    * @param {object} [options={}] Native ex suffix selecting the cached handle.
@@ -2173,7 +2227,6 @@ export class BlueResMan
   /**
    * Forget the path/ex identity and cancel its pending work through cleanup.
    *
-   * @cjs
    * @implemented
    * @param {string} path Carbon-style resource path.
    * @param {object|null} [options=null] An ex suffix, or null to remove every suffix.
@@ -2239,7 +2292,8 @@ export class BlueResMan
    * automatic policy's idle limit, else the default policy's when sweeping is
    * off and a host runs explicit sweeps.
    *
-   * @cjs JavaScript owner links expire because destructors are not guaranteed.
+   * JavaScript owner links expire because destructors are not guaranteed.
+   *
    * @implemented
    * @returns {number} Expiry in seconds.
    */
@@ -2429,7 +2483,6 @@ export class BlueResMan
   /**
    * Renew reachable resources while observing completion through pure native flags.
    *
-   * @cjs
    * @implemented
    * @param {object} watch Existing graph-watch record.
    * @param {number} time Current manager time in milliseconds.
@@ -2467,7 +2520,6 @@ export class BlueResMan
    * read ledgers. Each load's queue entries go with it (`CancelPendingLoad`);
    * other entries stay queued, as Carbon's queues have no clear.
    *
-   * @cjs
    * @implemented
    */
   Clear()
@@ -2700,7 +2752,6 @@ export class BlueResMan
    * Capture the configured route/request before native Initialize schedules loading.
    * Carbon inserts into MotherLode after Initialize (BlueResMan.cpp:287-289).
    *
-   * @cjs
    * @implemented
    * @param {Function} Constructor
    * @param {string} path
@@ -2729,7 +2780,6 @@ export class BlueResMan
   /**
    * Carbon's cache suffix is ex; it does not encode a semantic output kind.
    *
-   * @cjs
    * @implemented
    * @param {object} [options={}] Request containing Carbon's ex suffix.
    * @returns {string} Validated suffix; other request options do not select identity.
@@ -2843,7 +2893,7 @@ export class BlueResMan
   /** Current MotherLode time, published once per manager tick for fast renewal. */
   activityTime = 0;
 
-  /** @cjs Latest active-frame tick, in milliseconds, for the default retention clock. */
+  /** Latest active-frame tick, in milliseconds, for the default retention clock. */
   _activeTime = BlueOS.activeTime / 10000;
 
   /** Maximum automatic revivals after purge; explicit Reload is never capped. */
@@ -2854,7 +2904,6 @@ export class BlueResMan
    * resource's load lives on the resource itself (BlueAsyncRes `_request`,
    * `_loadAttempt`, `_loadError`, `_isPurged`, `_revivalAttempts`).
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource @returns {{payload: *}} Mutable manager-only record.
    */
@@ -2870,7 +2919,6 @@ export class BlueResMan
   }
 
   /**
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource @returns {object} The current attempt's request, else the retained one.
    */
@@ -2880,7 +2928,6 @@ export class BlueResMan
   }
 
   /**
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource @returns {object|null} The active attempt token.
    */
@@ -2890,7 +2937,6 @@ export class BlueResMan
   }
 
   /**
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource @param {object|null} attempt @returns {boolean}
    */
@@ -2902,7 +2948,6 @@ export class BlueResMan
   /**
    * Reject a cancelled result before a family mutates its owned data.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
    * @param {object|null} attempt Token captured before asynchronous work.
@@ -2922,7 +2967,6 @@ export class BlueResMan
   /**
    * Start one native load attempt and retain its promise only until settlement.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
    * @returns {object} Attempt token holding its promise and temporary cache pin.
@@ -2956,7 +3000,6 @@ export class BlueResMan
   /**
    * Cancel only this handle's current attempt; no replacement generation exists.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
    * @returns {void}
@@ -2979,7 +3022,6 @@ export class BlueResMan
   /**
    * Store a native attempt's failure for its MAIN-queue completion.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
    * @param {Error} error Failure retained for explicit inspection and promise rejection.
@@ -2993,7 +3035,6 @@ export class BlueResMan
   /**
    * Settle promises before native callbacks, which may synchronously Reload.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
    * @returns {void}
@@ -3026,7 +3067,6 @@ export class BlueResMan
   /**
    * Fail a never-started or dynamic resource without adding a string-event state machine.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
    * @param {Error} error Failure retained for explicit inspection and promise rejection.
@@ -3046,7 +3086,6 @@ export class BlueResMan
    * Await the existing same-handle attempt. Failure never retries implicitly.
    * Reconstructing explicitly released plain data is an explicit read request.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource
    * @returns {Promise<*>} Resource handle or the internal handler's plain result.
@@ -3084,7 +3123,6 @@ export class BlueResMan
    * prepared or failed (Carbon's `m_isPrepared`, `m_isGood`); cancelled (the
    * last attempt was cancelled); otherwise empty.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
    * @returns {{phase: string, error: Error|null, purged: boolean, loading: boolean, prepared: boolean, good: boolean, reloadAttempts: number}} Detached inspection snapshot; no renewal or retry.
@@ -3107,7 +3145,6 @@ export class BlueResMan
    * `LoadObject` builds each caller's object from. A resource keeps its data on
    * itself, so it has none.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource A loading object in `loadObjectCache`, or a resource.
    * @returns {*} The builder, or null once released and for a resource.
@@ -3120,7 +3157,6 @@ export class BlueResMan
   /**
    * Whether a loading object's builder is still resident.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource A loading object in `loadObjectCache`, or a resource.
    * @returns {boolean} Whether the builder is retained; false for a resource.
@@ -3135,7 +3171,6 @@ export class BlueResMan
    * `LoadObject` reads and parses again. MotherLode's idle sweep calls it. A
    * resource has none, so nothing happens.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource A loading object in `loadObjectCache`, or a resource.
    * @returns {void}
@@ -3149,7 +3184,6 @@ export class BlueResMan
   /**
    * Renew manager-owned plain/object data, without allocating a resource callback.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
    * @param {object} [options] Existing MotherLode activity frame/time overrides.
@@ -3172,7 +3206,6 @@ export class BlueResMan
    * `LOGTYPE_INFO`, Carbon's lowest severity, and only while
    * `BlueResMan.resourceMonitoring` is on; off, they cost one check.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource The resource or loading object.
    * @param {string} event The step.
@@ -3207,7 +3240,6 @@ export class BlueResMan
   /**
    * Pin one resource against inactivity purge.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
    * @returns {number} Resulting lock count, or zero for an uncached/pathless resource.
@@ -3221,7 +3253,6 @@ export class BlueResMan
   /**
    * Release one balanced inactivity pin.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
    * @returns {number} Resulting lock count, or zero for an uncached/pathless resource.
@@ -3235,7 +3266,6 @@ export class BlueResMan
   /**
    * Read the automatic purge-revival count.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
    * @returns {number} Automatic purge revival count.
@@ -3248,7 +3278,6 @@ export class BlueResMan
   /**
    * Explicitly reset the automatic revival budget.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
    * @returns {void}
@@ -3261,7 +3290,6 @@ export class BlueResMan
   /**
    * Renew the timestamp; only policy purge triggers the native same-handle Reload.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
    * @returns {void}
@@ -3296,7 +3324,6 @@ export class BlueResMan
   /**
    * Record data loss due to manager policy, distinct from a sticky load failure.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
    * @returns {void}
@@ -3315,7 +3342,6 @@ export class BlueResMan
   /**
    * Detach owner slots before releasing native owned data.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Cached resource.
    */
@@ -3331,7 +3357,6 @@ export class BlueResMan
   /**
    * Read one internal object/data handler and retain only its builder or plain values.
    *
-   * @cjs
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
    * @returns {Promise<number>} Native success code after retaining decoded builder/plain data.
@@ -4304,7 +4329,6 @@ export class BlueResMan
    * Whether a handle is the load's result (a resource) rather than the carrier
    * of a LoadObject read, whose result is its retained payload.
    *
-   * @cjs
    * @param {BlueAsyncRes} resource Handle whose class declares its resourceHandlerMode.
    * @returns {boolean} True for a RESOURCE handler.
    */

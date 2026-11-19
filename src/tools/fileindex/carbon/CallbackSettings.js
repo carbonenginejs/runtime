@@ -8,10 +8,17 @@ import { CjsSchema, type, meta } from "#schema";
  */
 export class CallbackSettings
 {
-    /** @type {((type: number, progress: number, overall: number, size: number, level: number, info: string) => void)|null} */
+    /**
+     * @type {((type: number, progress: number, overall: number, size: number, level: number, info: string) => void)|null}
+     * @carbon
+     */
     statusCallback = null;
 
-    /** Deepest nesting level that reports; -1 reports every level. */
+    /**
+     * Deepest nesting level that reports; -1 reports every level.
+     *
+     * @carbon
+     */
     verbosityLevel = -1;
 }
 

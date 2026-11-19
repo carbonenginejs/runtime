@@ -1,18 +1,19 @@
 /**
  * BOOL members.
  * Modelled on: Be::BOOL (blueexposure/BlueVariable.cpp:250-271)
- * @cjs Owner and key replace native pointers.
+ *
+ * Owner and key replace native pointers.
  */
 export class CjsGraphTypeBool
 {
 
-  /** Returns the stored value. @cjs */
+  /** Returns the stored value. */
   Get(holder, key)
   {
     return holder[key];
   }
 
-  /** Writes unless the value is unchanged; returns whether it wrote. @cjs */
+  /** Writes unless the value is unchanged; returns whether it wrote. */
   Set(holder, key, value, member)
   {
     if (this.IsUnchanged(holder[key], value, member)) return false;
@@ -21,13 +22,13 @@ export class CjsGraphTypeBool
     return true;
   }
 
-  /** Stores a value with no comparison. @cjs */
+  /** Stores a value with no comparison. */
   Write(holder, key, value)
   {
     holder[key] = Boolean(value);
   }
 
-  /** Tests whether two values are the same truth. @cjs */
+  /** Tests whether two values are the same truth. */
   IsEqual(a, b)
   {
     return Boolean(a) === Boolean(b);
@@ -35,20 +36,19 @@ export class CjsGraphTypeBool
 
   /**
    * Tests whether Set has nothing to do: IsEqual, except that a stored null is always overwritten.
-   * @cjs
    */
   IsUnchanged(stored, value, member)
   {
     return stored !== null && this.IsEqual(stored, value, member);
   }
 
-  /** Tests whether two values are the same truth. @cjs */
+  /** Tests whether two values are the same truth. */
   IsExactEqual(a, b)
   {
     return Boolean(a) === Boolean(b);
   }
 
-  /** Tests valid input. @cjs */
+  /** Tests valid input. */
   IsValidValue(value)
   {
     return typeof value === "boolean";

@@ -19,6 +19,7 @@ import { TriRenderStep } from "./TriRenderStep.js";
 })
 export class TriStepRemoteSync extends TriRenderStep
 {
+  /** @carbon */
   _id = -1;
 
   /**
@@ -36,6 +37,7 @@ export class TriStepRemoteSync extends TriRenderStep
    * Returns the synchronization event identifier, -1 when none was set (TriStepRemoteSync.h:23-26).
    *
    * @implemented
+   * @carbon
    */
   GetId()
   {
@@ -47,6 +49,7 @@ export class TriStepRemoteSync extends TriRenderStep
    * value that is not an integer is refused with a TypeError.
    *
    * @adapted
+   * @carbon
    */
   SetId(id)
   {
@@ -63,6 +66,7 @@ export class TriStepRemoteSync extends TriRenderStep
    * synchronization happened.
    *
    * @adapted
+   * @carbon
    */
   Execute(_realTime, _simTime, _renderContext)
   {

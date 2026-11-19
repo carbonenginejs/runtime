@@ -117,6 +117,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
   @type.float32
   intensity = 1;
 
+  /** @carbon */
   @type.object.embed.array("EveSpotlightLight")
   lights = [];
 
@@ -129,25 +130,42 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
   _boneBounds = [];
 
   /** Carbon m_activationStrength / m_boosterGain (ctor 0 / 0,
+   *
+   * @carbon
    * EveSpotlightSet.cpp:90-91). Lights are BLACK until UpdateLights runs. */
   _activationStrength = 0;
 
+  /** @carbon */
   _boosterGain = 0;
 
-  /** m_coneEffectHash / m_glowEffectHash: the quad renderer's keys. */
+  /**
+   * m_coneEffectHash / m_glowEffectHash: the quad renderer's keys.
+   *
+   * @carbon
+   */
   _coneEffectHash = 0;
 
+  /** @carbon */
   _glowEffectHash = 0;
 
-  /** m_coneBuffer: one ConePoolVertex per spotlight, packed bytes. */
+  /**
+   * m_coneBuffer: one ConePoolVertex per spotlight, packed bytes.
+   *
+   * @carbon
+   */
   _coneBuffer = new Uint8Array(0);
 
-  /** m_glowBuffer: one GlowPoolVertex per spotlight, packed bytes. */
+  /**
+   * m_glowBuffer: one GlowPoolVertex per spotlight, packed bytes.
+   *
+   * @carbon
+   */
   _glowBuffer = new Uint8Array(0);
 
   /**
    * m_spotlightData: one SpotlightData per spotlight.
    * @type {Array<EveSpotlightSetSpotlightData>}
+   * @carbon
    */
   _spotlightData = [];
 
@@ -201,6 +219,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * Carbon Initialize (cpp:106-122): the effect keys, then the first Rebuild.
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -215,6 +234,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * Carbon RegisterWithQuadRenderer (cpp:194-198): the cone, then the glow.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterWithQuadRenderer(quadRenderer)
@@ -230,6 +250,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * gain influence as halves; the glows, then the cones, go to the renderer.
    *
    * @implemented
+   * @carbon
    */
 
   AddToQuadRenderer(quadRenderer, world, activation, boosterGain, bones, boneCount)
@@ -290,6 +311,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * The effect that draws the light cones.
    *
    * @implemented
+   * @carbon
    */
 
   GetConeEffect()
@@ -301,6 +323,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * Sets the effect that draws the light cones.
    *
    * @implemented
+   * @carbon
    */
 
   SetConeEffect(effect)
@@ -313,6 +336,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * The effect that draws the glow sprite at each cone's source.
    *
    * @implemented
+   * @carbon
    */
 
   GetGlowEffect()
@@ -324,6 +348,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * Sets the effect that draws the glow sprite at each cone's source.
    *
    * @implemented
+   * @carbon
    */
 
   SetGlowEffect(effect)
@@ -339,6 +364,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * effect here, exactly as EveSpriteSet's registration seam does.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterQuadRendererCone(quadRenderer)
@@ -358,6 +384,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * per sprite.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterQuadRendererGlow(quadRenderer)
@@ -389,6 +416,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * list forwarded only when the set is skinned.
    *
    * @implemented
+   * @carbon
    */
 
   GetAabb(out, bones = null, boneCount = 0)
@@ -408,6 +436,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * frustum box test. No LOD and no display gate.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext, parentTransform, bones = null, boneCount = 0)
@@ -427,6 +456,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * GetAabb consults the caller's bone list at all.
    *
    * @implemented
+   * @carbon
    */
 
   SetSkinned(skinned)
@@ -438,6 +468,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * The authored set name, which SOF uses to match this set to its DNA entry.
    *
    * @implemented
+   * @carbon
    */
 
   GetName()
@@ -449,6 +480,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * Sets the authored set name, coercing null or undefined to an empty string.
    *
    * @implemented
+   * @carbon
    */
 
   SetName(name)
@@ -460,6 +492,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * The live spotlight item list, not a copy.
    *
    * @implemented
+   * @carbon
    */
 
   GetSpotlightItems()
@@ -472,6 +505,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * Rebuild.
    *
    * @implemented
+   * @carbon
    */
 
   AddSpotlightItem(item)
@@ -484,6 +518,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * permutation and so its hash, and the set registers again under it.
    *
    * @implemented
+   * @carbon
    */
 
   SetShaderOption(name, value)
@@ -507,6 +542,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *
    * @implemented
    * @param {Set<string>} options The caller-owned option set.
+   * @carbon
    */
 
   GetDebugOptions(options)
@@ -535,6 +571,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * @param {mat4} parentTransform
    * @param {Float32Array|null} bones Packed Float4x3 bone matrices.
    * @param {number} boneCount
+   * @carbon
    */
 
   RenderDebugInfo(renderer, parentTransform, bones, boneCount)
@@ -631,6 +668,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * appends it to the set.
    *
    * @adapted
+   * @carbon
    */
 
   AddLightFromSOF(light)
@@ -643,6 +681,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * when lights are authored.
    *
    * @implemented
+   * @carbon
    */
 
   RegisterComponents()
@@ -665,6 +704,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    *   gets only the parent transform. Binding 0 is a mesh bone binding and can
    *   be animated - the Bowhead (orecs2_t1) moves its MASTER binding through
    *   Normal2Warp - so ours applies bone 0 like any other.
+   * @carbon
    */
 
   UpdateLights(parentTransform, bones, boneCount, activationStrength, boosterGain = 0)
@@ -700,6 +740,7 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    * via the conversion's swapped RotationMatrix * transform composition.
    *
    * @adapted Profile-index packing is by-reference per lightConversion.js conventions.
+   * @carbon
    */
 
   GetLights(lightManager)
@@ -740,7 +781,11 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
    */
   static _lightRecord = CreateLightRecord();
 
-  /** Carbon EveSpotlightSet::SpotlightData (private, EveSpotlightSet.h:143-148). */
+  /**
+   * Carbon EveSpotlightSet::SpotlightData (private, EveSpotlightSet.h:143-148).
+   *
+   * @carbon
+   */
   static SpotlightData = EveSpotlightSetSpotlightData;
 }
 

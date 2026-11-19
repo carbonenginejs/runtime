@@ -94,7 +94,8 @@ export class CjsWebgpuCapsAL
   }
 
   /**
-   * @cjs Not a Carbon capability; see `Tr2CapsALWebgl2`.
+   * Not a Carbon capability; see `Tr2CapsALWebgl2`.
+   *
    * @returns {number} Zero: this backend has vertex-stage structured buffers.
    */
   get BONE_BLOCK_CAPACITY()

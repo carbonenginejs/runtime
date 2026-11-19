@@ -68,6 +68,7 @@ export class Tr2BaseDeviceResourceAL
    *
    * @abstract
    * @returns {boolean} True when live.
+   * @carbon
    */
   @meta.abstract
   IsResourceValid() {}
@@ -78,6 +79,7 @@ export class Tr2BaseDeviceResourceAL
    *
    * @abstract
    * @returns {number} A `Tr2ALMemoryType` value.
+   * @carbon
    */
   @meta.abstract
   GetResourceMemoryClass() {}
@@ -93,6 +95,7 @@ export class Tr2BaseDeviceResourceAL
    * @adapted The empty concrete stub descriptions share this inherited implementation
    *   instead of repeating it on each backend class.
    * @param {object} _description Accumulator, keyed by name.
+   * @carbon
    */
   Describe(_description)
   {
@@ -106,6 +109,7 @@ export class Tr2BaseDeviceResourceAL
    *
    * @adapted JavaScript has no deterministic destructor; the existing registry unregisters
    *   at explicit Destroy. Recreating that object does not re-register it.
+   * @carbon
    */
   Destroy()
   {
@@ -127,6 +131,7 @@ export class Tr2BaseDeviceResourceAL
    *
    * @adapted
    * @param {Function} operation Called with each resource.
+   * @carbon
    */
   static EnumerateResources(operation)
   {

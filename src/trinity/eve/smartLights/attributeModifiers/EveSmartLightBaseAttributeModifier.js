@@ -103,15 +103,27 @@ export class EveSmartLightBaseAttributeModifier extends IRoot
   // subclasses write them (EveSmartLightAttributeModifierBucket::SetActive);
   // the rest is private.
 
-  /** m_isChangingActivation (bool) - crossfade in progress (EveSmartLightBaseAttributeModifier.h:49). */
+  /**
+   * m_isChangingActivation (bool) - crossfade in progress (EveSmartLightBaseAttributeModifier.h:49).
+   *
+   * @carbon
+   */
   _isChangingActivation = false;
 
   /** Last `active` value applied by an edit path (JS-only change detection for the settle hook). */
 
-  /** m_activationValuePreMapped (float) - linear crossfade position before intensity mapping (h:57). */
+  /**
+   * m_activationValuePreMapped (float) - linear crossfade position before intensity mapping (h:57).
+   *
+   * @carbon
+   */
   _activationValuePreMapped = 1;
 
-  /** m_lastActivationTimeStamp (float) - playTime captured on the last (de)activation (h:60). */
+  /**
+   * m_lastActivationTimeStamp (float) - playTime captured on the last (de)activation (h:60).
+   *
+   * @carbon
+   */
   _lastActivationTimeStamp = 0;
 
   /**
@@ -120,6 +132,7 @@ export class EveSmartLightBaseAttributeModifier extends IRoot
    * (EveSmartLightBaseAttributeModifier.cpp:27-33).
    *
    * @implemented
+   * @carbon
    */
 
   Initialize()
@@ -135,6 +148,7 @@ export class EveSmartLightBaseAttributeModifier extends IRoot
    * (unmapped) position (EveSmartLightBaseAttributeModifier.cpp:35-48).
    *
    * @implemented
+   * @carbon
    */
 
   OnModified(propertyName)
@@ -156,6 +170,7 @@ export class EveSmartLightBaseAttributeModifier extends IRoot
    * (EveSmartLightBaseAttributeModifier.cpp:50-63).
    *
    * @implemented
+   * @carbon
    */
 
   ResetPlayTime(active)
@@ -179,6 +194,7 @@ export class EveSmartLightBaseAttributeModifier extends IRoot
    * (EveSmartLightBaseAttributeModifier.cpp:65-70).
    *
    * @implemented
+   * @carbon
    */
 
   MapActivationValue()
@@ -194,6 +210,7 @@ export class EveSmartLightBaseAttributeModifier extends IRoot
    * (EveSmartLightBaseAttributeModifier.cpp:72-125).
    *
    * @implemented
+   * @carbon
    */
 
   UpdateActivationStrength(parentActivationMultiplier, deltaTime)
@@ -254,6 +271,7 @@ export class EveSmartLightBaseAttributeModifier extends IRoot
    * (EveSmartLightBaseAttributeModifier.cpp:127-151).
    *
    * @implemented
+   * @carbon
    */
 
   GetActivationStrength(placement)
@@ -288,12 +306,14 @@ export class EveSmartLightBaseAttributeModifier extends IRoot
    * Carbon declares ResetChildren inline empty on the base (EveSmartLightBaseAttributeModifier.h:41).
    *
    * @adapted
+   * @carbon
    */
 
   ResetChildren(_parentActive)
   {
   }
 
+  /** @carbon */
   static LifeTimeFormulas = LifeTimeFormulas;
 
 }

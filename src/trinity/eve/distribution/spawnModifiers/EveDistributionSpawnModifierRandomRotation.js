@@ -25,7 +25,11 @@ import { CjsDistributionRandom } from "../../CjsDistributionRandom.js";
 export class EveDistributionSpawnModifierRandomRotation extends IEveDistributionSpawnModifier
 {
 
-  /** `m_timeSeed`: uint32_t( BeOS->GetCurrentFrameTime() ) (EveDistributionSpawnModifierRandomRotation.cpp). */
+  /**
+   * `m_timeSeed`: uint32_t( BeOS->GetCurrentFrameTime() ) (EveDistributionSpawnModifierRandomRotation.cpp).
+   *
+   * @carbon
+   */
   _timeSeed = blue.os.GetCurrentFrameTime() >>> 0;
 
   /** m_minRotation (Vector3) [READWRITE, PERSIST] */
@@ -53,6 +57,7 @@ export class EveDistributionSpawnModifierRandomRotation extends IEveDistribution
    * runs unless consistentRandom pins them to the placement id.
    *
    * @adapted
+   * @carbon
    */
 
   Initialize()
@@ -67,6 +72,7 @@ export class EveDistributionSpawnModifierRandomRotation extends IEveDistribution
    * combines it with the authored one.
    *
    * @adapted
+   * @carbon
    */
 
   ProcessSpawnModifier(placement, _numPlacements)

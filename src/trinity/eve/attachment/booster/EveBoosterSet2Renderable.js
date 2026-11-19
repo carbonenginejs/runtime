@@ -105,41 +105,53 @@ export class EveBoosterSet2Renderable
   @type.float32
   parentSpeed = 0;
 
+  /** @carbon */
   _boosterSet = null;
 
+  /** @carbon */
   _lastAccFactor = 0;
 
+  /** @carbon */
   _lastValue = 0;
 
+  /** @carbon */
   _parentTransform = mat4.create();
 
+  /** @carbon */
   _trailsControlPositions = Array.from(
     { length: EveBoosterSet2Renderable._controlPointCount },
     () => vec3.create()
   );
 
+  /** @carbon */
   _trailsControlNormals = Array.from(
     { length: EveBoosterSet2Renderable._controlPointCount },
     () => vec3.fromValues(0, 0, -1)
   );
 
+  /** @carbon */
   _trailsControlNormalsFactor = new Float32Array(
     EveBoosterSet2Renderable._controlPointCount
   ).fill(1);
 
+  /** @carbon */
   _trailsSequenceLength = new Float32Array(
     EveBoosterSet2Renderable._controlPointCount
   );
 
+  /** @carbon */
   _trailsOffsets = Array.from(
     { length: EveBoosterSet2Renderable._positionOffsetCount },
     () => vec3.create()
   );
 
+  /** @carbon */
   _trailsOffsetLatest = 0;
 
+  /** @carbon */
   _trailsOffsetAccu = vec3.create();
 
+  /** @carbon */
   _trailsTimeToNext = 0;
 
   /**
@@ -157,7 +169,6 @@ export class EveBoosterSet2Renderable
    * Binds this instance to the booster set whose booster records, colours
    * and light data it draws.
    *
-   * @cjs
    * @adapted
    */
   SetBoosterSet(boosterSet)
@@ -172,6 +183,7 @@ export class EveBoosterSet2Renderable
    * authored intensity instead.
    *
    * @implemented
+   * @carbon
    */
 
   CalculateIntensity(acceleration)
@@ -206,6 +218,7 @@ export class EveBoosterSet2Renderable
    * recomputes the overall intensity, which it returns.
    *
    * @implemented
+   * @carbon
    */
 
   Update(deltaTime, _time, parentMatrix, parentSpeed, parentAcceleration, parentRotation)
@@ -242,6 +255,7 @@ export class EveBoosterSet2Renderable
    * full intensity.
    *
    * @adapted
+   * @carbon
    */
 
   UpdateTrails(deltaTime, _time = 0)
@@ -297,7 +311,6 @@ export class EveBoosterSet2Renderable
    * their normalized segment lengths, control normals carrying their length
    * factors, plus total length, intensity and world bounds.
    *
-   * @cjs
    * @adapted
    */
   GetTrailSplineData()
@@ -326,6 +339,7 @@ export class EveBoosterSet2Renderable
    * The overall booster intensity computed by the last Update.
    *
    * @implemented
+   * @carbon
    */
 
   GetIntensity()
@@ -338,6 +352,7 @@ export class EveBoosterSet2Renderable
    * (additive batches only, via the instanced geometry provider).
    *
    * @implemented
+   * @carbon
    */
 
   HasTransparentBatches()
@@ -349,6 +364,7 @@ export class EveBoosterSet2Renderable
    * Carbon EveBoosterSet2Renderable::GetSortValue is the constant one.
    *
    * @implemented
+   * @carbon
    */
 
   GetSortValue()
@@ -363,6 +379,7 @@ export class EveBoosterSet2Renderable
    * buffer, 3 * 2 * planes indices per booster instance.
    *
    * @adapted
+   * @carbon
    */
 
   GetBatches(batches, batchType, perObjectData, _reason)
@@ -438,6 +455,7 @@ export class EveBoosterSet2Renderable
    * (Carbon leaves them uninitialized).
    *
    * @implemented
+   * @carbon
    */
 
   GetPerObjectData(accumulator)
@@ -487,6 +505,7 @@ export class EveBoosterSet2Renderable
    * No lodFactor is applied anywhere here; Carbon does not apply one either.
    *
    * @implemented
+   * @carbon
    */
 
   UpdateVisibility(updateContext)
@@ -539,6 +558,7 @@ export class EveBoosterSet2Renderable
    * itself only when UpdateVisibility left it visible.
    *
    * @implemented
+   * @carbon
    */
 
   GetRenderables(out)
@@ -556,7 +576,6 @@ export class EveBoosterSet2Renderable
    * booster light position by it (cpp:1305/1314). Returns the live buffer;
    * read-only by convention.
    *
-   * @cjs
    * @adapted Exposes the stored parent transform through an accessor where Carbon reads the
    *   member directly.
    */
@@ -576,6 +595,7 @@ export class EveBoosterSet2Renderable
    * must not allocate.
    *
    * @implemented
+   * @carbon
    */
 
   GetBoundingSphere(out)
@@ -600,6 +620,8 @@ export class EveBoosterSet2Renderable
    * physics offset ring at the trail time delta, or taken from the set's static
    * offsets rotated into parent space - then recomputes the spline metrics;
    * returns false for a non-positive delta.
+   *
+   * @carbon
    */
 
   CalculateSplineData(deltaTime)

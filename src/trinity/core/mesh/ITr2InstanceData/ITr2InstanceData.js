@@ -12,6 +12,7 @@ export class ITr2InstanceData extends IRoot
    * Whether the provider's instance stream is ready for batch collection.
    *
    * @abstract
+   * @carbon
    */
   IsInstanceDataReady()
   {
@@ -21,6 +22,7 @@ export class ITr2InstanceData extends IRoot
    * Returns one realized instance-buffer slice for a screen-size selection.
    *
    * @abstract
+   * @carbon
    */
   GetInstanceData(_bufferIndex, _screenSize)
   {
@@ -30,6 +32,7 @@ export class ITr2InstanceData extends IRoot
    * Returns the vertex declaration for one instance buffer.
    *
    * @abstract
+   * @carbon
    */
   GetInstanceBufferVertexDeclaration(_bufferIndex)
   {
@@ -39,6 +42,7 @@ export class ITr2InstanceData extends IRoot
    * Returns the local bounding box represented by one instance buffer.
    *
    * @abstract
+   * @carbon
    */
   GetInstanceBufferBoundingBox(_bufferIndex)
   {

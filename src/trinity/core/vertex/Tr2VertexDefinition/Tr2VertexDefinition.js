@@ -34,16 +34,25 @@ const DATA_TYPE_BASE_BYTES = {
  */
 export class Tr2VertexDefinition
 {
-  /** Carbon m_items. */
+  /**
+   * Carbon m_items.
+   *
+   * @carbon
+   */
   items = [];
 
-  /** Carbon m_nextOffset[OFFSET_COUNT] (h:153-159): per-stream offset ledger. */
+  /**
+   * Carbon m_nextOffset[OFFSET_COUNT] (h:153-159): per-stream offset ledger.
+   *
+   * @carbon
+   */
   nextOffset = [ 0, 0, 0, 0 ];
 
   /**
    * Carbon empty() (h:145-148).
    *
    * @implemented
+   * @carbon
    */
   empty()
   {
@@ -63,6 +72,7 @@ export class Tr2VertexDefinition
    * @param {number} [stream]
    * @param {number} [stepRate]
    * @returns {Tr2VertexDefinitionItem} The item just added.
+   * @carbon
    */
   Add(type, usage, usageIndex = 0, stream = 0, stepRate = 0)
   {
@@ -81,7 +91,8 @@ export class Tr2VertexDefinition
   /**
    * Adds a list of items, each as Add does.
    *
-   * @cjs Carbon's callers loop over Add. JS holds these lists as plain records.
+   * Carbon's callers loop over Add. JS holds these lists as plain records.
+   *
    * @param {Array<{type: string, usage: number, usageIndex?: number, stream?: number, stepRate?: number}>} items The items.
    * @returns {void}
    */
@@ -98,6 +109,7 @@ export class Tr2VertexDefinition
    * Carbon Find( usage ) (h:171): the first item with the usage; null when absent.
    *
    * @adapted
+   * @carbon
    */
   Find(usage)
   {
@@ -118,6 +130,7 @@ export class Tr2VertexDefinition
    * usage index; null when absent.
    *
    * @adapted
+   * @carbon
    */
   Find__UsageIndex(usage, usageIndex)
   {
@@ -137,6 +150,7 @@ export class Tr2VertexDefinition
    *
    * @adapted
    * @renamed GetDataTypeSizeInMembers
+   * @carbon
    */
   static getDataTypeSizeInMembers(type)
   {
@@ -149,6 +163,7 @@ export class Tr2VertexDefinition
    *
    * @adapted
    * @renamed GetDataTypeSizeInBytes
+   * @carbon
    */
   static getDataTypeSizeInBytes(type)
   {
@@ -160,7 +175,11 @@ export class Tr2VertexDefinition
   // BLENDINDICES=6 before BLENDWEIGHTS=7; ccpwgl's GLES-v8 lineage has them
   // transposed and translates at its reader boundary.
 
-  /** Carbon's vertex-usage vocabulary, in its declared order. */
+  /**
+   * Carbon's vertex-usage vocabulary, in its declared order.
+   *
+   * @carbon
+   */
   static UsageCode = Tr2VertexUsageCode;
 
   /**
@@ -172,6 +191,8 @@ export class Tr2VertexDefinition
    * Items here carry the member NAME (`item.type = "UINT32_1"`), which is what
    * both backends' vertex-format tables read; this map is the numbering for
    * code that holds Carbon's integer, as Tr2RuntimeInstanceData's does.
+   *
+   * @carbon
    */
   static DataType = Object.freeze({
     DT_INT8: 0,
@@ -267,6 +288,8 @@ export class Tr2VertexDefinition
 
   /** Carbon's nested Item class (h:123-141), reachable as Carbon spells it:
    *  Tr2VertexDefinition::Item. JS cannot nest the declaration, so the class
+   *
+   * @carbon
    *  is declared at module scope and aliased here. */
   static Item = Tr2VertexDefinitionItem;
 
@@ -287,6 +310,7 @@ export class Tr2VertexDefinition
    *
    * @adapted
    * @renamed operator==
+   * @carbon
    */
   static isSameDefinition(firstDefinition, secondDefinition)
   {

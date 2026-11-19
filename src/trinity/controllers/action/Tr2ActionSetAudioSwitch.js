@@ -52,6 +52,7 @@ export class Tr2ActionSetAudioSwitch extends ITr2ControllerAction
    * Sets a Wwise-style switch on a named emitter.
    *
    * @implemented
+   * @carbon
    */
 
   Start(controller)

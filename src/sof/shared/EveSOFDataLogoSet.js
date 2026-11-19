@@ -37,6 +37,7 @@ const LogoType = {
 })
 export class EveSOFDataLogoSet extends IRoot
 {
+  /** @carbon */
   static LogoType = LogoType;
 
   /**
