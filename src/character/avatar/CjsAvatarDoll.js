@@ -1,5 +1,6 @@
 import { meta, type } from "#schema";
 import { blue, GetResources } from "#blue";
+import { PixelFormat } from "#consts/render-context";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import "./CjsAvatarDollSlot.js";
 import { CjsAvatarCompositor } from "./compose/CjsAvatarCompositor.js";
@@ -15,6 +16,15 @@ import { CjsAvatarCompositor } from "./compose/CjsAvatarCompositor.js";
  * @typedef {import("./CjsAvatarDollSlot.js").CjsAvatarDollSlot} CjsAvatarDollSlot
  * @typedef {import("./CjsAvatarDollSlotResource.js").CjsAvatarDollSlotResource} CjsAvatarDollSlotResource
  * @typedef {import("../../trinity/core/mesh/Tr2Mesh.js").Tr2Mesh} Tr2Mesh
+ * @typedef {import("../../trinity/shader/parameter/TriTextureParameter.js").TriTextureParameter} TriTextureParameter
+ * @typedef {import("./data/CjsAvatarDataGeneric.js").CjsAvatarDataGeneric} CjsAvatarDataGeneric
+ */
+
+/**
+ * A texture the doll's built areas sample as full colour (`CjsAvatarDoll.SetMaterialExpansion`): the parameters that
+ * sample it, and the generic its full-colour copy is composed with (the operation table, `materialOperation`, the
+ * encodings).
+ * @typedef {{ parameters: TriTextureParameter[], generic: CjsAvatarDataGeneric }} CjsAvatarDollMaterialExpansion
  */
 
 /**
@@ -111,6 +121,13 @@ export class CjsAvatarDoll
      * reaches another's bake or the shared source. On by default, as today's `CjsPaperDollMorphController._corrected`.
      */
     morphCorrection = true;
+
+    /**
+     * @type {Map<string, CjsAvatarDollMaterialExpansion>} Each texture the built areas sample as full colour, by its res
+     *   path: once it is good, a single- or two-channel one is composed into a full-colour output of its own, which its
+     *   parameters bind (`_ExpandMaterial`).
+     */
+    _materialExpansions = new Map();
 
     /** Reused by `KeepAlive`, which runs each frame on a held doll. */
     static scratch = { resources: [], owned: new Set() };
@@ -222,7 +239,35 @@ export class CjsAvatarDoll
         {
             for (const entry of slot.geometry.values())
             {
-                if (entry.resource !== null && entry.resource.IsGood() && this._IsMorphSource(entry)) this.morphBake(this, entry.resource, this._morphBakes.get(entry.path).morphs);
+                if (entry.resource === null || !entry.resource.IsGood() || !this._IsMorphSource(entry)) continue;
+                this.morphBake(this, entry.resource, this._morphBakes.get(entry.path).morphs);
+                this._MarkBakesDrawing(slot.built[0]);
+            }
+        }
+    }
+
+    /**
+     * Has a texture its built areas sample through `parameter` composed as full colour when it is single- or two-channel
+     * (`_ExpandMaterial`): now, when a slot already holds it good, else when it is good (`RebuildCachedData`). The
+     * texture must be one a slot holds, so the doll hears when it is good.
+     * @param {string} path The texture's res path.
+     * @param {TriTextureParameter} parameter A parameter that samples it.
+     * @param {CjsAvatarDataGeneric} generic The generic its copy is composed with.
+     * @returns {void}
+     */
+    SetMaterialExpansion(path, parameter, generic)
+    {
+        if (!this._materialExpansions.has(path)) this._materialExpansions.set(path, { parameters: [], generic });
+        const expansion = this._materialExpansions.get(path);
+        expansion.parameters.push(parameter);
+
+        for (const slot of this._slots.values())
+        {
+            const entry = slot.textures.get(path);
+            if (entry !== undefined && entry.resource !== null && entry.resource.IsGood())
+            {
+                this._ExpandMaterial(entry.resource, expansion);
+                return;
             }
         }
     }
@@ -361,18 +406,26 @@ export class CjsAvatarDoll
 
     /**
      * Carbon's IBlueAsyncResNotifyTarget (`BlueAsyncRes.h:24-28`): a resource this doll owns is good again. A geometry
-     * with a morph bake keyed by its source path is baked again. Then the composition's layers are scanned: each output
-     * a layer of which reads the resource's path is marked to compose, and so is the output of each tattoo bake that
-     * draws a mesh of this geometry.
+     * with a morph bake keyed by its source path is baked again, and the output of each tattoo bake that draws a mesh of
+     * the geometry baked from it is marked to compose. A texture the built areas sample as full colour is expanded
+     * (`_ExpandMaterial`). Then the composition's layers are scanned: each output a layer of which reads the resource's
+     * path is marked to compose, and so is the output of each tattoo bake that draws a mesh of this geometry.
+     *
+     * The tattoo outputs follow the head geometry's rebuild (layer 7 decision 12): a morphed mesh draws the doll's baked
+     * geometry, not its source, so the bake is the rebuild that changes what a tattoo bake draws.
      * @param {BlueAsyncRes} resource The resource.
      * @returns {void}
      */
     RebuildCachedData(resource)
     {
         if (!resource.IsGood()) return;
-        this._MorphBake(resource);
+        const baked = this._MorphBake(resource);
+        if (baked !== null) this._MarkBakesDrawing(baked);
 
         const path = resource.GetPath();
+        const expansion = this._materialExpansions.get(path);
+        if (expansion !== undefined) this._ExpandMaterial(resource, expansion);
+
         let bake = 0;
         for (const { output, layer } of this.layers)
         {
@@ -386,7 +439,8 @@ export class CjsAvatarDoll
     /**
      * Bakes a source's morphs again, when a slot holds it as a morph source (`_IsMorphSource`).
      * @param {BlueAsyncRes} resource The good resource.
-     * @returns {void}
+     * @returns {BlueAsyncRes|null} The geometry baked from it (the source slot's `built`), or null when it is no morph
+     *   source.
      */
     _MorphBake(resource)
     {
@@ -396,9 +450,46 @@ export class CjsAvatarDoll
             {
                 if (entry.resource !== resource || !this._IsMorphSource(entry)) continue;
                 this.morphBake(this, resource, this._morphBakes.get(entry.path).morphs);
-                return;
+                return slot.built[0];
             }
         }
+        return null;
+    }
+
+    /**
+     * Marks the output of each tattoo bake that draws a mesh of a geometry.
+     * @param {BlueAsyncRes} geometry The geometry.
+     * @returns {void}
+     */
+    _MarkBakesDrawing(geometry)
+    {
+        let bake = 0;
+        for (const { output, layer } of this.layers)
+        {
+            if (layer.bake === null) continue;
+            if (CjsAvatarDoll.drawsGeometry(this.bakes[bake], geometry)) this.MarkOutput(output);
+            bake++;
+        }
+    }
+
+    /**
+     * Composes a good texture the built areas sample as full colour into a full-colour copy, when its format is one of
+     * the generic's single- or two-channel `textureEncodings` (`CjsAvatarCompositor.expand`), and binds the copy to
+     * every parameter that samples it (`TriTextureParameter::SetResource`, `TriTextureParameter.cpp:247-269`). A
+     * full-colour texture stays bound. A copy whose job a composition dropped is composed again.
+     *
+     * Ours: today's `CjsPaperDollCompositor.PrepareMaterialParameters` (`CjsPaperDollCompositor.js:536-547`), run when
+     * the texture is good instead of awaited.
+     * @param {TriTextureRes} texture The good texture.
+     * @param {CjsAvatarDollMaterialExpansion} expansion Its parameters and generic.
+     * @returns {void}
+     */
+    _ExpandMaterial(texture, expansion)
+    {
+        if (!expansion.generic.textureEncodings.some(entry => texture.format === PixelFormat[entry.value])) return;
+        const path = texture.GetPath();
+        const copy = this.jobs.has(path) ? this.targets.get(path) : CjsAvatarCompositor.expand(this, expansion.generic, texture);
+        for (const parameter of expansion.parameters) parameter.SetResource(copy);
     }
 
     /**
@@ -465,6 +556,7 @@ export class CjsAvatarDoll
         }
         this._slots.clear();
         this._morphBakes.clear();
+        this._materialExpansions.clear();
         return true;
     }
 

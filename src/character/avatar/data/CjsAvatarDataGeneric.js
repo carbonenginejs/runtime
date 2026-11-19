@@ -15,6 +15,7 @@ import "../../model/source/CjsCharacterDataNamedValue.js";
 import "../../model/source/CjsCharacterDataParameter.js";
 import "./CjsAvatarDataTarget.js";
 import "./CjsAvatarDataOperation.js";
+import "./CjsAvatarDataBinding.js";
 
 /**
  * @typedef {import("../../model/source/CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
@@ -22,6 +23,7 @@ import "./CjsAvatarDataOperation.js";
  * @typedef {import("./CjsAvatarDataOperation.js").CjsAvatarDataOperation} CjsAvatarDataOperation
  * @typedef {import("./CjsAvatarDataBuildStep.js").CjsAvatarDataBuildStep} CjsAvatarDataBuildStep
  * @typedef {import("./CjsAvatarDataOutput.js").CjsAvatarDataOutput} CjsAvatarDataOutput
+ * @typedef {import("./CjsAvatarDataBinding.js").CjsAvatarDataBinding} CjsAvatarDataBinding
  * @typedef {import("../../model/source/CjsCharacterDataShader.js").CjsCharacterDataShader} CjsCharacterDataShader
  * @typedef {import("../../model/source/CjsCharacterDataMorphCorrection.js").CjsCharacterDataMorphCorrection} CjsCharacterDataMorphCorrection
  * @typedef {import("../../model/source/CjsCharacterDataPartGroup.js").CjsCharacterDataPartGroup} CjsCharacterDataPartGroup
@@ -123,7 +125,13 @@ import "./CjsAvatarDataOperation.js";
         [ meta.ATTR, "meshDependantEffects", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "eyeRegion", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "beardSourceBatches", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "beardAreaName", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "beardAreaName", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "outputBindings", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "eyelashOutput", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "eyelashColors", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "browMaps", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "materialMaps", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "materialOperation", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataGeneric
@@ -551,5 +559,35 @@ export class CjsAvatarDataGeneric
     /** The name each of a beard's fur shell areas takes. */
     @type.string
     beardAreaName = "";
+
+    /**
+     * The consumer binding table: each composed output and the parameter of a group of built areas that samples it.
+     * @type {CjsAvatarDataBinding[]}
+     */
+    @type.list("CjsAvatarDataBinding")
+    outputBindings = [];
+
+    /** The output the sex's eyelash maps compose into, drawn with that output's `baseOperation`. */
+    @type.string
+    eyelashOutput = "";
+
+    /** The eyelashes' colours for areas 1 to 3, for the areas their zone map selects, where their folder takes no palette. */
+    @type.array("vec4")
+    eyelashColors = [];
+
+    /** The channels of the carrier part type's maps (the eyebrows') that its carrier mesh takes, over its support maps. */
+    @type.string.array()
+    browMaps = [];
+
+    /**
+     * The texture parameters a built area samples as full colour: a single- or two-channel texture there (a format of
+     * `textureEncodings`) is drawn into a full-colour copy, which the parameter binds instead.
+     */
+    @type.string.array()
+    materialMaps = [];
+
+    /** The operation a `materialMaps` texture's full-colour copy is drawn with. */
+    @type.string
+    materialOperation = "";
 
 }

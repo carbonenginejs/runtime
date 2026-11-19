@@ -251,11 +251,13 @@ test("the output rows and the operation table are data the catalogue copies out"
     assert.equal(mgr.SetData(CjsAvatarDataMgr.shippedData()), true);
     const generic = mgr.GetGenericData();
     const outputs = Outputs(generic);
-    assert.equal(outputs.size, 12);
+    assert.equal(outputs.size, 14);
+    const partTypes = mgr.ListPartTypeNames();
     for (const output of outputs.values())
     {
         assert.ok(output.size[0] > 0 && output.size[1] > 0, output.name + " has a size");
-        assert.ok(output.base === "foundation" || output.base.includes(":/") || outputs.has(output.base), output.name + " has a base");
+        assert.ok(output.base === "" || output.base === "foundation" || output.base.includes(":/") || outputs.has(output.base) || partTypes.includes(output.base),
+            output.name + " has a base");
         assert.ok(generic.operations.some(row => row.name === output.baseOperation), output.name + " draws its base with a known operation");
     }
     const names = generic.operations.map(row => row.name);
@@ -340,6 +342,9 @@ test("each sex's character composes: one draw per layer, one clear per output, e
         for (const [ name, output ] of outputs)
         {
             const job = doll.jobs.get(name), prepared = Prepared(doll, name);
+            // An output with no base of its own (the lashes) or a part type's base (the brow) takes its layers from the
+            // build (build.test.js, bindings.test.js); this doll is handed none for it.
+            if (prepared.layers.length === 0 && (output.base === "" || !(output.base === "foundation" || output.base.includes(":/") || outputs.has(output.base)))) continue;
             assert.equal(prepared.layers[0].layer.operation, output.baseOperation, name + " starts with its base");
             for (const entry of prepared.layers)
             {

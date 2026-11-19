@@ -7,9 +7,11 @@ import { vec4 } from "#math/vec4";
  * a layer draws into it by, its size, whether it has a full mip chain, the colour it is cleared to, what its base
  * copies, the operation the base draws with, and the layer texture role whose median alpha its base takes.
  *
- * The base is one of three: `foundation`, the foundation's map of the output's region and channel
- * (`CjsAvatarSources.getBaseLayers`); a texture path; or the name of another output this one draws over, which a
- * rebuild of that output rebuilds too.
+ * The base is one of five: `foundation`, the foundation's map of the output's region and channel
+ * (`CjsAvatarSources.getBaseLayers`); a texture path; the name of another output this one draws over, which a
+ * rebuild of that output rebuilds too; a part type's name, whose layer for the output's region and channel is drawn
+ * with the base operation, the later part types' layers in bake order over it (`CjsAvatarSources.getPartBaseLayers`,
+ * the brow); or "", none, the first layer handed to it being drawn first (the lashes).
  *
  * Ours (extensions register): today's composers' `AddOutput` rows (skin, surface, eyes, head and body) and
  * `CjsPaperDollComposition.sizeOf`, moved from code into data. Carbon ships no paper doll; the client's is Python.
@@ -55,7 +57,7 @@ export class CjsAvatarDataOutput
     @type.color
     clearColor = vec4.create();
 
-    /** What its base copies: `foundation`, a texture path, or another output's name. */
+    /** What its base copies: `foundation`, a texture path, another output's name, a part type's name, or "" for none. */
     @type.string
     base = "";
 

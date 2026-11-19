@@ -19,6 +19,8 @@ import { TriStepRenderEffect } from "../../../trinity/renderJob/step/TriStepRend
 import { TriStepGenerateMipMaps } from "../../../trinity/renderJob/step/TriStepGenerateMipMaps.js";
 import { CjsAvatarTattooBake } from "./CjsAvatarTattooBake.js";
 import { CjsAvatarStepComposeInputs } from "./CjsAvatarStepComposeInputs.js";
+import { CjsAvatarSources } from "./CjsAvatarSources.js";
+import { CjsAvatarDataOutput } from "../data/CjsAvatarDataOutput.js";
 
 /**
  * @typedef {import("../CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
@@ -57,8 +59,9 @@ export class CjsAvatarCompositor
     /**
      * Composes a doll's outputs from the layers handed: builds every output's target the doll does not hold yet, an
      * effect for each layer and a bake for each projected layer, and each output's render job, replacing what an
-     * earlier composition built; then marks every output to compose. A layer draws into the output whose target,
-     * region and channel it names; an output's first layer is its base.
+     * earlier composition built; then marks every output to compose. A layer draws into the output it names
+     * (`output`), else into the first output whose target, region and channel it names; an output's first layer is
+     * its base.
      * @param {CjsAvatarDoll} doll The doll that owns the outputs.
      * @param {CjsAvatarDataGeneric} generic The catalogue's generic: the output rows and the operation table.
      * @param {CjsAvatarLayer[]} layers The layers, bases first, then the parts' in bake order.
@@ -82,7 +85,9 @@ export class CjsAvatarCompositor
 
         for (const layer of layers)
         {
-            const entry = outputs.find(value => value.target === layer.target && value.output.region === layer.region && value.output.channel === layer.channel);
+            const entry = layer.output !== ""
+                ? outputs.find(value => value.output.name === layer.output)
+                : outputs.find(value => value.target === layer.target && value.output.region === layer.region && value.output.channel === layer.channel);
             const composed = CjsAvatarCompositor.getLayer(doll, layer, operations.get(layer.operation));
             if (layer.bake !== null) entry.bakes.push(CjsAvatarCompositor.getBake(doll, layer, bakeMeshes, composed));
             entry.layers.push(composed);
@@ -96,6 +101,38 @@ export class CjsAvatarCompositor
             if (waits.length > 0) doll.readers.push({ name: output.name, reads: output.base });
         }
         for (const { output } of outputs) doll.MarkOutput(output.name);
+    }
+
+    /**
+     * Composes a single- or two-channel texture a built area samples as full colour into an output of its own, named by
+     * the texture's path: a target of the texture's size without mips, one layer drawing the texture with the generic's
+     * `materialOperation`, and its render job; then marks it to compose. A target the doll already holds for the path
+     * is kept.
+     *
+     * Ours: today's `CjsPaperDollCompositor.Material` (`CjsPaperDollCompositor.js:519-528`), a target of the
+     * source's size drawn with a copy of it, cleared and written whole, its operation now data.
+     * @param {CjsAvatarDoll} doll The doll that owns the output.
+     * @param {CjsAvatarDataGeneric} generic The generic: the operation table, `materialOperation` and the encodings.
+     * @param {TriTextureRes} texture The good texture.
+     * @returns {TriTextureRes} The composed texture the area binds instead.
+     */
+    static expand(doll, generic, texture)
+    {
+        const path = texture.GetPath(), output = new CjsAvatarDataOutput();
+        output.name = path;
+        output.size[0] = texture.width;
+        output.size[1] = texture.height;
+        output.base = path;
+        output.baseOperation = generic.materialOperation;
+        if (!doll.targets.has(path)) doll.SetTarget(path, CjsAvatarCompositor.createTarget(texture.width, texture.height, false));
+
+        const layer = CjsAvatarSources.layer("", "", "", output.baseOperation, { texture: path }, null, 1);
+        layer.output = path;
+        const composed = CjsAvatarCompositor.getLayer(doll, layer, generic.operations.find(row => row.name === output.baseOperation));
+        doll.layers.push({ output: path, layer });
+        doll.jobs.set(path, CjsAvatarCompositor.getJob(doll, generic, output, [ composed ], [], []));
+        doll.MarkOutput(path);
+        return doll.targets.get(path);
     }
 
     /**

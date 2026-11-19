@@ -98,6 +98,10 @@ import { CjsAvatarBuildLayer } from "./build/CjsAvatarBuildLayer.js";
  * @property {CjsAvatarBuildDependant[]} dependants The mesh dependants, in the generic's order.
  * @property {string} morphTarget The morph target the archetype drives (`GetBloodlineData`).
  * @property {Object<string, object>} morphCorrections The morph corrections, by name (`GetMorphCorrectionData`).
+ * @property {{ maps: Object<string, string>, colors: Array<?Float32Array> }} lashes The sex's eyelash maps by use
+ *   (`GetEyelashData`) and colours (`GetEyelashColorData`).
+ * @property {Map<string, Tr2Effect[]>} consumers Each consumer group's effects, by the group's name, which the build
+ *   steps fill and the binding table binds (`CjsAvatarBuildLayer.bind`).
  */
 
 
@@ -486,7 +490,8 @@ export class CjsAvatarFactory
      * Has the catalogue load every record a definition's parts name, so the build that follows is synchronous: each
      * part type's items for the definition's sex, the folder a part's recipe option names, and the folder the chosen
      * `.type` names where it is not one of the items; then what the paper doll rules read (`_GetRuleFolders`, then
-     * `_GetDependantFolders`); then the foundation's records (`LoadFoundationData`). The models follow (`LoadModels`).
+     * `_GetDependantFolders`); then the foundation's records (`LoadFoundationData`); then the sex's eyelash folder and the
+     * colour areas its zone map selects (`LoadColorAreaData`). The models follow (`LoadModels`).
      * @adapted the catalogue loads through resMan, which answers a promise in the browser.
      * @param {CjsAvatarDefinition} definition The definition.
      * @returns {Promise<boolean>} Whether every record loaded; one that did not is logged by the catalogue.
@@ -522,6 +527,10 @@ export class CjsAvatarFactory
         if (!await this._dataMgr.LoadPartData(this._GetDependantFolders(root, folders))) loaded = false;
 
         if (!await this._dataMgr.LoadFoundationData(definition.sex, this._GetArchetypePath(definition, root))) loaded = false;
+
+        const lashes = this._dataMgr.GetEyelashData(definition.sex);
+        if (!await this._dataMgr.LoadPartData([ lashes.folder.slice(0, -1) ])) loaded = false;
+        if (!await this._dataMgr.LoadColorAreaData([ lashes.maps.zones ])) loaded = false;
         return loaded;
     }
 
@@ -553,7 +562,8 @@ export class CjsAvatarFactory
      * Builds a definition into an empty doll, its records and models loaded (`LoadRecords`, `LoadModels`): runs the paper doll rules
      * without the parts whose models failed (`_GetFailedParts`, until none is left in the outfit), reads what the build
      * steps apply from the catalogue (`ReadBuildData`), then runs each build step of the generic's `buildOrder` through
-     * its registered build class, and hands the parts' bake layers to the compositor (`CjsAvatarBuildLayer.compose`).
+     * its registered build class, hands the parts' bake layers to the compositor (`CjsAvatarBuildLayer.compose`) and
+     * binds the composed outputs to the areas that sample them (`CjsAvatarBuildLayer.bind`).
      * Every resource is named by path on the objects built; the doll and those objects request them through resMan.
      *
      * Modelled on: EveSOF::BuildFromDNA (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:179-308)
@@ -576,6 +586,7 @@ export class CjsAvatarFactory
         const data = this.ReadBuildData(definition, rules, failures);
         for (const step of data.generic.buildOrder) CjsSchema.getConstructor(step.buildClass).setup(data, step, doll);
         CjsAvatarBuildLayer.compose(data, doll);
+        CjsAvatarBuildLayer.bind(data, doll);
     }
 
     /**
@@ -594,7 +605,7 @@ export class CjsAvatarFactory
      * What the build steps apply to one definition, read from the catalogue and made real: the generic, the sex, the
      * rules' result, the foundation and its support maps the fitted parts take (the generic's `garmentSupportMaps`); the
      * body (`_ReadBody`); each part a step builds (`_ReadPart`), the archetype's included, and each part that failed;
-     * and each mesh dependant (`_ReadDependants`).
+     * each mesh dependant (`_ReadDependants`); the sex's eyelash maps and colours; and no consumer group yet.
      *
      * Modelled on: EveSOFDNA (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDNA.h:24-80)
      * The temporary the SOF reads each build's data through (`EveSOF::CreateDna`, `EveSOF.cpp:576-589`). Ours: a
@@ -628,7 +639,9 @@ export class CjsAvatarFactory
             body: this._ReadBody(sex, generic, foundation, rules),
             dependants: this._ReadDependants(sex, foundation, rules),
             morphTarget: this._dataMgr.GetBloodlineData(sex.name, archetypePath).morphTarget,
-            morphCorrections: this._dataMgr.GetMorphCorrectionData()
+            morphCorrections: this._dataMgr.GetMorphCorrectionData(),
+            lashes: { maps: this._dataMgr.GetEyelashData(sex.name).maps, colors: this._dataMgr.GetEyelashColorData(sex.name) },
+            consumers: new Map()
         };
     }
 

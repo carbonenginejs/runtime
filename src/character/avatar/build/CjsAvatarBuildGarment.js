@@ -46,14 +46,15 @@ export class CjsAvatarBuildGarment
 
     /**
      * Builds one part into its slot: its meshes shown and joined to the doll's model, each area taking the support maps
-     * a fitted part takes (`supportMaps`), and its bake layers. A failed part (its model did not load, or it ships none
+     * a fitted part takes (`supportMaps`) and joining its part type's consumer group (`consumer`, where it names one),
+     * and its bake layers. A failed part (its model did not load, or it ships none
      * where its step requires one) is logged and builds nothing: the rules already left it out.
      *
      * Moved from `CjsPaperDollInstance._CreatePart` (`CjsPaperDollInstance.js:2069-2169`).
      * @adapted every area takes the support maps, as Carbon's SOF adds its generic textures to every area it fills
      *   (`EveSOF.cpp:869-878`): today's filter by the shader's reflected resources (`CjsPaperDollInstance.js:2117-2123`)
-     *   needs the loaded shader, which the synchronous build does not wait for. The composed maps a garment's areas take
-     *   are the compositor's (layer 8d), and so are an accessory's own regional outputs.
+     *   needs the loaded shader, which the synchronous build does not wait for; the composed maps bind only where an area
+     *   has the parameter (`CjsAvatarBuildLayer.bind`). An accessory's own regional outputs are not built yet.
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @param {CjsAvatarBuildPart} read The part.
      * @param {CjsAvatarDoll} doll The doll.
@@ -71,7 +72,9 @@ export class CjsAvatarBuildGarment
         const slot = new CjsAvatarDollSlot();
         if (read.model !== null)
         {
-            for (const effect of CjsAvatarBuildBody.effectsOf(read.model.meshes)) slot.SetEffectTextures(effect, data.supportMaps);
+            const effects = CjsAvatarBuildBody.effectsOf(read.model.meshes);
+            for (const effect of effects) slot.SetEffectTextures(effect, data.supportMaps);
+            if (read.partType.consumer !== "") CjsAvatarBuildBody.addConsumers(data, read.partType.consumer, effects);
             for (const mesh of read.model.meshes) mesh.display = true;
             doll.AddMeshes(slot, read.model.meshes);
         }

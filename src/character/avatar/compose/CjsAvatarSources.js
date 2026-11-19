@@ -38,11 +38,12 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
  * its colours for areas 1 to 3 (null for an area it does not set; none for a layer that takes no colours), and its
  * weight. A projected layer also carries its `bake`: its `texture` is the bake's output, which the compositor binds.
  * A patterned layer carries its `pattern` (its texture is also its `pattern` role). A base layer that copies another
- * output names it in `reads`: its `texture` is that output's composed texture, which the compositor binds.
+ * output names it in `reads`: its `texture` is that output's composed texture, which the compositor binds. A layer
+ * for one output of several with the same target, region and channel names it in `output` ("" for the first).
  * The cutout of each texture is read from the loaded texture, by the compositor.
  * @typedef {{ target: string, region: string, channel: string, operation: string, textures: Object<string, string>,
  *   colours: Array<?Float32Array>|null, weight: number, bake: ?CjsAvatarBake, pattern: ?CjsAvatarPattern,
- *   reads: string }} CjsAvatarLayer
+ *   reads: string, output: string }} CjsAvatarLayer
  */
 
 
@@ -193,7 +194,8 @@ export class CjsAvatarSources
      * The base layer of every output of the targets, each drawn first into its output with the output's
      * `baseOperation`: a copy of the foundation's map of the output's region and channel (`base` `foundation`), of
      * another output (`base` naming it: the layer `reads` it), or of a texture path. A foundation base the foundation
-     * has no map for is logged and left out.
+     * has no map for is logged and left out. An output with no base (`base` "") or whose base is a part type has none
+     * here: its first layer is drawn first (`getOutputLayer`, `getPartBaseLayers`).
      *
      * Ours: today's composers' bases, read as data: the skin's copy of the foundation diffuse
      * (`CjsPaperDollSkinComposer.js:110`), the surface's of its normal and specular (`CjsPaperDollSurfaceComposer.js:
@@ -211,6 +213,7 @@ export class CjsAvatarSources
         {
             for (const output of target.outputs)
             {
+                if (!CjsAvatarSources.hasBaseLayer(output, names)) continue;
                 const layer = CjsAvatarSources.layer(target.target, output.region, output.channel, output.baseOperation, {}, null, 1);
                 if (output.base === "foundation")
                 {
@@ -229,6 +232,80 @@ export class CjsAvatarSources
             }
         }
         return layers;
+    }
+
+    /**
+     * Whether an output's base is drawn by `getBaseLayers`: its base is the foundation, another output or a texture
+     * path. "" is none, and any other name is a part type (`getPartBaseLayers`).
+     * @param {import("../data/CjsAvatarDataOutput.js").CjsAvatarDataOutput} output The output's row.
+     * @param {Set<string>} names Every output's name.
+     * @returns {boolean}
+     */
+    static hasBaseLayer(output, names)
+    {
+        return output.base === "foundation" || names.has(output.base) || output.base.includes(":/");
+    }
+
+    /**
+     * The layers of each output whose base is a part type, from the parts' own layers in bake order: that part's first
+     * layer for the output's target, region and channel, drawn with the output's `baseOperation`, then every later
+     * part's layers for the same target, region and channel. Each is a copy of the part's layer naming the output. An
+     * output whose part is not worn has only the later parts' layers.
+     *
+     * Ours: today's brow row (`CjsPaperDollHeadComposer.js:72-74`): its base is the eyebrows' carrier
+     * (`CjsPaperDollColorizedSource.GetCarrier`, `:315-322`) and its layers the head's ready list after the eyebrows
+     * (`CjsPaperDollInstance.js:978-980`), read as data.
+     * @param {CjsAvatarDataTarget[]} targets The composed targets, in binding order.
+     * @param {Array<{ name: string, layers: CjsAvatarLayer[] }>} parts Each worn part type's layers, in bake order.
+     * @returns {CjsAvatarLayer[]}
+     */
+    static getPartBaseLayers(targets, parts)
+    {
+        const names = new Set(targets.flatMap(target => target.outputs.map(output => output.name)));
+        const layers = [];
+        for (const target of targets)
+        {
+            for (const output of target.outputs)
+            {
+                if (output.base === "" || CjsAvatarSources.hasBaseLayer(output, names)) continue;
+                const drawn = layer => layer.target === target.target && layer.region === output.region && layer.channel === output.channel;
+
+                let after = parts.findIndex(part => part.name === output.base);
+                if (after !== -1)
+                {
+                    const base = parts[after].layers.find(drawn);
+                    if (base !== undefined) layers.push({ ...base, operation: output.baseOperation, output: output.name });
+                }
+                else after = parts.length;
+                for (const part of parts.slice(after + 1)) for (const layer of part.layers) if (drawn(layer)) layers.push({ ...layer, output: output.name });
+            }
+        }
+        return layers;
+    }
+
+    /**
+     * The first layer of an output with no base (`base` ""), drawn with its `baseOperation` from the textures and
+     * colours given: the eyelashes' composed map.
+     *
+     * Ours: today's `CjsPaperDollHeadComposer.composeLashes` (`:126-140`), its target an output row.
+     * @param {CjsAvatarDataTarget[]} targets The composed targets, in binding order.
+     * @param {string} name The output's name.
+     * @param {Object<string, string>} textures The textures by role.
+     * @param {Array<?Float32Array>|null} colours The colours of areas 1 to 3.
+     * @returns {CjsAvatarLayer}
+     * @throws {Error} For a name no output row has.
+     */
+    static getOutputLayer(targets, name, textures, colours)
+    {
+        for (const target of targets)
+        {
+            const output = target.outputs.find(value => value.name === name);
+            if (output === undefined) continue;
+            const layer = CjsAvatarSources.layer(target.target, output.region, output.channel, output.baseOperation, textures, colours, 1);
+            layer.output = name;
+            return layer;
+        }
+        throw new Error("No composed output " + name);
     }
 
     /**
@@ -387,7 +464,7 @@ export class CjsAvatarSources
      */
     static layer(target, region, channel, operation, textures, colours, weight)
     {
-        return { target, region, channel, operation, textures, colours, weight, bake: null, pattern: null, reads: "" };
+        return { target, region, channel, operation, textures, colours, weight, bake: null, pattern: null, reads: "", output: "" };
     }
 
 }

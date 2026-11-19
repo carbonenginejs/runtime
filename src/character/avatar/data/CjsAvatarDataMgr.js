@@ -21,6 +21,9 @@ import partCategories from "../../factory/defaults/partCategories.json" with { t
 import defaultFemalePaperDoll from "../../factory/defaults/defaultFemalePaperDoll.json" with { type: "json" };
 import defaultMalePaperDoll from "../../factory/defaults/defaultMalePaperDoll.json" with { type: "json" };
 import { CjsCharacterTextureRoles } from "../../library/CjsCharacterTextureRoles.js";
+import { CjsCharacterTexture } from "../../model/resources/CjsCharacterTexture.js";
+import { HostBitmap, LoadParameters, Metadata } from "#imageio";
+import { ImageIO } from "../../../resource/imageio/ImageIO.js";
 import avatarData from "./avatarData.json" with { type: "json" };
 import { CjsAvatarData } from "./CjsAvatarData.js";
 import { CjsAvatarRules } from "../CjsAvatarRules.js";
@@ -195,6 +198,13 @@ export class CjsAvatarDataMgr
     _modelData = new Map();
 
     /**
+     * The colour areas each zone map the catalogue was asked to read selects, by its `res:` path, ascending; null for
+     * one that could not be read (`LoadColorAreaData`).
+     * @type {Map<string, number[]|null>}
+     */
+    _colorAreaData = new Map();
+
+    /**
      * Loads the whole catalogue from one file through resMan, then `SetData`, as `EveSOFDataMgr::LoadData` does
      * (`EveSOFDataMgr.cpp:592-611`).
      * @adapted resMan's LoadObject answers a promise in the browser, so this does too.
@@ -239,6 +249,7 @@ export class CjsAvatarDataMgr
         this._textureRoles = null;
         this._areaShaderData = null;
         this._modelData.clear();
+        this._colorAreaData.clear();
 
         if (!CjsAvatarDataMgr.indexByName(data.partType, this._partTypeData, "part type"))
         {
@@ -1111,6 +1122,83 @@ export class CjsAvatarDataMgr
     }
 
     /**
+     * A sex's eyelash colours for areas 1 to 3: for each area the eyelashes' zone map selects (`GetColorAreaData`), the
+     * palette the eyelash folder takes (its first palette named as one of the generic's `defaultPalettes`, where that
+     * palette sets the area), else, with no such palette, the generic's `eyelashColors`; null for any other area. The
+     * zone map's areas and the folder's records must be loaded (`LoadColorAreaData`, `LoadPartData`).
+     *
+     * Ours: the colours of today's `CjsCharacterLibraryManager.FetchEyelashes` (`CjsCharacterLibraryManager.js:1662, 1667-1670`),
+     * which `ResolveColors` gives (`:1193-1230`: the named palette, then `default`, then `default_a`, else the category's
+     * `defaultColors`, each for the areas `FetchColorAreas` reads from the zone map's texels by the category's rule
+     * `zone`, `:1131-1166`). Today's category fallback palette is not carried: the eyelash category names none.
+     * @param {string} sex The sex's name.
+     * @returns {Array<?Float32Array>}
+     * @throws {Error} For a zone map whose areas are not loaded or could not be read.
+     */
+    GetEyelashColorData(sex)
+    {
+        const lashes = this.GetEyelashData(sex), areas = this.GetColorAreaData(lashes.maps.zones);
+        if (areas === null) throw new Error("Avatar catalogue: the eyelash zone map " + lashes.maps.zones + " has no colour areas loaded");
+
+        const palettes = this._PalettesIn(lashes.folder.slice(0, -1));
+        let chosen = "";
+        for (const name of this._genericData.defaultPalettes)
+        {
+            const found = palettes.find(path => CjsAvatarDataMgr.paletteName(path) === name);
+            if (found !== undefined && chosen === "") chosen = found;
+        }
+
+        const colors = [ null, null, null ];
+        if (chosen === "")
+        {
+            for (const area of areas) colors[area - 1] = Float32Array.from(this._genericData.eyelashColors[area - 1]);
+            return colors;
+        }
+
+        const record = this._GetColorVariation(chosen);
+        if (record === null)
+        {
+            CcpLog.CCP_LOGERR("Avatar catalogue: the eyelash palette %s is not loaded", chosen);
+            return colors;
+        }
+        const values = [ record.color1, record.color2, record.color3 ], set = this._PaletteAreas(chosen);
+        for (const area of areas) if (set.includes(area)) colors[area - 1] = Float32Array.from(values[area - 1]);
+        return colors;
+    }
+
+    /**
+     * Reads the colour areas each named zone map selects from its texels (`readZoneAreas`), so the build that follows
+     * reads them synchronously (`GetColorAreaData`). A map already asked for is not read again; one that cannot be read
+     * or selects no area is logged and kept as failed.
+     *
+     * Ours: today's `CjsCharacterLibraryManager.FetchMaterialMaskAreas__Zone` (`CjsCharacterLibraryManager.js:2299-2303`),
+     * moved ahead of the synchronous build as `LoadModelData` moves the models (layer 7 decision 8: colour areas from
+     * texels are a catalogue door).
+     * @adapted resMan's ReadResource and ImageIO answer a promise in the browser, so this does too.
+     * @param {string[]} paths The zone maps' `res:` paths.
+     * @returns {Promise<boolean>} Whether every named zone map's areas are known.
+     */
+    async LoadColorAreaData(paths)
+    {
+        const pending = Array.from(new Set(paths)).filter(path => !this._colorAreaData.has(path));
+        const areas = await Promise.all(pending.map(path => CjsAvatarDataMgr.readZoneAreas(path)));
+        for (let i = 0; i < pending.length; i++) this._colorAreaData.set(pending[i], areas[i]);
+        return paths.every(path => this.GetColorAreaData(path) !== null);
+    }
+
+    /**
+     * The colour areas a zone map selects (`LoadColorAreaData`): a new list, ascending; null for one not loaded or not
+     * read.
+     * @param {string} path The zone map's `res:` path.
+     * @returns {number[]|null}
+     */
+    GetColorAreaData(path)
+    {
+        const areas = this._colorAreaData.get(path);
+        return areas === undefined || areas === null ? null : areas.slice();
+    }
+
+    /**
      * A beard style's fur effect: the generic's `beardEffectFile` in the first of its folders that holds it (its
      * variation's, then its part's), or "" for a baked-only style.
      *
@@ -1445,6 +1533,45 @@ export class CjsAvatarDataMgr
         const areas = [];
         for (let i = 0; i < 3; i++) if (mask[i] !== 0) areas.push(i + 1);
         return areas;
+    }
+
+    /**
+     * The colour areas one zone map selects, from its texels: its bytes read through resMan and decoded on the CPU with
+     * their native channels (today's `LoadTexture`, `CjsCharacterLibraryManager.js:3049-3074`), then
+     * `CjsCharacterTexture.areasOfZone`. Null, logged, for a map that cannot be read or selects no area.
+     * @adapted resMan's ReadResource and ImageIO answer a promise in the browser, so this does too.
+     * @param {string} path The zone map's `res:` path.
+     * @returns {Promise<number[]|null>}
+     */
+    static async readZoneAreas(path)
+    {
+        const bitmap = new HostBitmap(), metadata = new Metadata();
+        let result;
+        try
+        {
+            result = await ImageIO.readImageAsync(await blue.resMan.ReadResource(path), new LoadParameters(path), bitmap, metadata);
+        }
+        catch (error)
+        {
+            CcpLog.CCP_LOGERR("Avatar catalogue: the zone map %s could not be read: %s", path, error.message);
+            return null;
+        }
+        if (!result.IsOk())
+        {
+            CcpLog.CCP_LOGERR("Avatar catalogue: the zone map %s could not be decoded: %s", path, result.GetErrorMessage());
+            return null;
+        }
+
+        const texture = { loadedBitmap: bitmap, format: bitmap.GetFormat(), width: bitmap.GetWidth(), height: bitmap.GetHeight() };
+        try
+        {
+            return CjsCharacterTexture.areasOfZone(texture, path);
+        }
+        catch (error)
+        {
+            CcpLog.CCP_LOGERR("Avatar catalogue: %s", error.message);
+            return null;
+        }
     }
 
     /**

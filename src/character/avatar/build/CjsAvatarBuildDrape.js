@@ -25,12 +25,16 @@ import { CjsAvatarBuildBody } from "./CjsAvatarBuildBody.js";
 export class CjsAvatarBuildDrape
 {
 
+    /** The consumer group (`CjsAvatarDataBinding.consumer`) a dependant's areas join. Code vocabulary, as `CjsAvatarBuildBody.consumers`. */
+    static consumer = "meshDependants";
+
     /**
      * Builds each shown mesh dependant into the slot named by its path: its version's meshes, shown, each area drawing
      * with the generic's `meshDependantEffects` replacement of its effect file where it has one (today's Graphene drape
      * swap, a library default by the plan) and taking each support map a fitted part takes that it authors, joined to
-     * the doll's model. A version whose model did not load is logged and not drawn. The composed diffuse its areas take
-     * is the compositor's (layer 8d).
+     * the doll's model, its areas joining the dependants' consumer group (`consumer`), which takes the composed body
+     * surface. A version whose model did not load is logged and not drawn. Its own composed diffuse
+     * (`CjsPaperDollBodyComposer.CreateDependantDiffuse`) is not built yet.
      *
      * Moved from the drape's version load (`CjsPaperDollInstance.js:1257-1315`) and Graphene's effect swap
      * (`TrinityCharacter.js:566-584`).
@@ -50,14 +54,15 @@ export class CjsAvatarBuildDrape
                 continue;
             }
 
-            const slot = new CjsAvatarDollSlot();
-            for (const effect of CjsAvatarBuildBody.effectsOf(model.meshes))
+            const slot = new CjsAvatarDollSlot(), effects = CjsAvatarBuildBody.effectsOf(model.meshes);
+            for (const effect of effects)
             {
                 CjsAvatarBuildDrape.swapEffect(effect, data.generic.meshDependantEffects);
                 const maps = {};
                 for (const name in data.supportMaps) if (effect.GetResourceByName(name) !== null) maps[name] = data.supportMaps[name];
                 slot.SetEffectTextures(effect, maps);
             }
+            CjsAvatarBuildBody.addConsumers(data, CjsAvatarBuildDrape.consumer, effects);
             for (const mesh of model.meshes) mesh.display = true;
             doll.AddMeshes(slot, model.meshes);
             doll.SetSlot(entry.path, slot);

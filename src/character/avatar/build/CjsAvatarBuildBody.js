@@ -17,9 +17,10 @@ import { CjsAvatarSources } from "../compose/CjsAvatarSources.js";
 
 /**
  * Build code for the body the other parts sit on: the foundation's model on its skeleton, the shown body carriers, the
- * generic head with its eye-wet borrow, and the foundation's brow carrier, all joined into the doll's model, and the
- * foundation's base layers. It builds its own kind only, writing into the archetype's slot in the handed doll, with
- * resources held by path. Which part type uses it is data: the build order's step names it.
+ * generic head with its eye-wet borrow and its lashes, and the foundation's brow carrier, all joined into the doll's
+ * model, and the foundation's base layers and the lashes' layer. It builds its own kind only, writing into the
+ * archetype's slot in the handed doll, with resources held by path, and names each group of areas it builds as a
+ * consumer of the binding table (`consumers`). Which part type uses it is data: the build order's step names it.
  *
  * Moved from today's foundation, carrier, head and brow preparation (`CjsPaperDollInstance.js:449-563, 644-673,
  * 797-804, 1552-1600`; Graphene `TrinityCharacter.js:1438-1505`, `bodyCarriers.js`), its waits gone: every map is named
@@ -36,10 +37,21 @@ export class CjsAvatarBuildBody
     static scratch = { vec4_0: vec4.create() };
 
     /**
+     * The consumer groups (`CjsAvatarDataBinding.consumer`) the body's areas join: the shown body carriers', the head's
+     * by the sex's mesh lists it is chosen by (skin, eyes, lashes), the head's other meshes', and the brow carrier's.
+     * Code vocabulary: the names the binding table's rows use for the groups this class builds.
+     */
+    static consumers = {
+        carriers: "bodyCarriers", skin: "headSkinMeshes", eyes: "headEyeMeshes", lashes: "headLashMeshes", head: "headMeshes",
+        brow: "browCarrier"
+    };
+
+    /**
      * Builds the body into the doll: the foundation body's model becomes the doll's, on the foundation's skeleton; then
      * the carriers' (`setupCarrier`), the generic head's (`setupHead`) and the brow carrier's (`setupBrow`) meshes join
      * it; then the foundation's base layers (`CjsAvatarSources.getLayers` for the archetype) over its maps, the eye
-     * meshes' own as the generic's `eyeRegion`. A model that did not load is logged and left out.
+     * meshes' own as the generic's `eyeRegion`, and the lashes' layer (`setupLashes`). A model that did not load is
+     * logged and left out.
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @param {CjsAvatarDataBuildStep} step The body's step.
      * @param {CjsAvatarDoll} doll The doll to write into.
@@ -65,13 +77,44 @@ export class CjsAvatarBuildBody
         const read = data.parts.get(data.archetype);
         const maps = { ...foundation.bindings, [generic.eyeRegion]: eyes };
         slot.AddLayers(CjsAvatarSources.getLayers(read.part, read.partType, { ...read.source, foundation: maps }));
+        CjsAvatarBuildBody.setupLashes(data, slot);
         doll.SetSlot(data.archetype, slot);
+    }
+
+    /**
+     * The lashes' layer: the sex's eyelash detail colourised through its zone map in the eyelash colours, the first
+     * layer of the generic's `eyelashOutput`, drawn with its `baseOperation` (`CjsAvatarSources.getOutputLayer`). The
+     * lash meshes take that output and the eyelash specular map (`setupHead`).
+     *
+     * Moved from `CjsPaperDollHeadComposer.composeLashes` (`CjsPaperDollHeadComposer.js:126-140`).
+     * @param {CjsAvatarBuildData} data What the factory read for the build.
+     * @param {CjsAvatarDollSlot} slot The archetype's slot.
+     * @returns {void}
+     */
+    static setupLashes(data, slot)
+    {
+        const { maps, colors } = data.lashes;
+        slot.AddLayers([ CjsAvatarSources.getOutputLayer(data.generic.targetOrder, data.generic.eyelashOutput, { texture: maps.detail, zone: maps.zones }, colors) ]);
+    }
+
+    /**
+     * Names a group of built areas' effects as a consumer of the binding table, for `CjsAvatarBuildLayer.bind`.
+     * @param {CjsAvatarBuildData} data What the factory read for the build: its `consumers`.
+     * @param {string} consumer The group's name.
+     * @param {Tr2Effect[]} effects The effects.
+     * @returns {void}
+     */
+    static addConsumers(data, consumer, effects)
+    {
+        if (!data.consumers.has(consumer)) data.consumers.set(consumer, []);
+        for (const effect of effects) data.consumers.get(consumer).push(effect);
     }
 
     /**
      * Joins one shown body carrier's meshes to the doll: a nude carrier's cut-mask shells draw only where the generic's
      * `shellsDraw` says (`carrierShells`); every carrier's backing areas lose their cutout weight (`clearBackingCutout`);
-     * every area takes the foundation's body maps and the generic's `bodyMaps` over them; and a nude carrier's areas the
+     * every area takes the foundation's body maps and the generic's `bodyMaps` over them, and joins the body carriers'
+     * consumer group (`consumers`); and a nude carrier's areas the
      * composed cut mask clips take the generic's `cutMaskClipValue` (`cutMaskClipEffects`), the clip today's Graphene
      * switch turned on (`TrinityCharacter.js:601-626`).
      *
@@ -109,6 +152,7 @@ export class CjsAvatarBuildBody
         {
             for (const effect of CjsAvatarBuildBody.cutMaskClipEffects(effects, generic)) effect.SetParameter__Vector4(generic.cutMaskClipParameter, generic.cutMaskClipValue);
         }
+        CjsAvatarBuildBody.addConsumers(data, CjsAvatarBuildBody.consumers.carriers, effects);
         doll.AddMeshes(slot, model.meshes);
     }
 
@@ -116,8 +160,9 @@ export class CjsAvatarBuildBody
      * Joins the generic head's meshes to the doll: its eye-wet area takes the borrowed effect, and every other area its
      * maps: a skin mesh (the sex's `headSkinMeshes`) the foundation's head maps and the support maps a fitted part takes;
      * any other the generic head's support maps of the generic's `headSupportMaps` channels, and then an eye mesh (the
-     * sex's `headEyeMeshes`) the generic's `eyeMaps`, any other the support maps. The lashes' composed maps are the
-     * compositor's (layer 8d).
+     * sex's `headEyeMeshes`) the generic's `eyeMaps`, any other the support maps, a lash mesh (the sex's
+     * `headLashMeshes`) with the eyelash specular map over them. Each mesh's areas join their consumer group
+     * (`consumers`): skin, eyes, lashes, or the head's others.
      *
      * Moved from Graphene's head build (`TrinityCharacter.js:1459-1505`) and `CjsPaperDollInstance.ResolveHeadMeshes`
      * and `PrepareEyeWetMaterial` (`CjsPaperDollInstance.js:553-583`).
@@ -143,7 +188,7 @@ export class CjsAvatarBuildBody
             if (found.length !== 1) throw new Error("Expected one head mesh named " + name + ", found " + found.length);
             return found[0];
         });
-        const skin = named(sex.headSkinMeshes), eyes = named(sex.headEyeMeshes);
+        const skin = named(sex.headSkinMeshes), eyes = named(sex.headEyeMeshes), lashes = named(sex.headLashMeshes);
 
         // The eye-wet area draws the reference's effect, and takes nothing else.
         let wet = null;
@@ -157,15 +202,19 @@ export class CjsAvatarBuildBody
 
         const support = data.supportMaps, head = { ...foundation.bindings.head, ...support }, other = {};
         for (const channel of generic.headSupportMaps) other[channel] = foundation.supportBindings[channel];
-        const eye = { ...other }, rest = { ...other, ...support };
+        const eye = { ...other }, rest = { ...other, ...support }, lash = { ...rest, SpecularMap: data.lashes.maps.specular };
         for (const entry of generic.eyeMaps) eye[entry.name] = entry.value;
 
+        const { consumers } = CjsAvatarBuildBody;
         for (const mesh of model.meshes)
         {
             mesh.display = true;
             if (mesh === wet) continue;
-            const maps = skin.includes(mesh) ? head : eyes.includes(mesh) ? eye : rest;
-            for (const effect of CjsAvatarBuildBody.effectsOf([ mesh ])) slot.SetEffectTextures(effect, maps);
+            const [ maps, consumer ] = skin.includes(mesh) ? [ head, consumers.skin ] : eyes.includes(mesh) ? [ eye, consumers.eyes ]
+                : lashes.includes(mesh) ? [ lash, consumers.lashes ] : [ rest, consumers.head ];
+            const effects = CjsAvatarBuildBody.effectsOf([ mesh ]);
+            for (const effect of effects) slot.SetEffectTextures(effect, maps);
+            CjsAvatarBuildBody.addConsumers(data, consumer, effects);
         }
         doll.AddMeshes(slot, model.meshes);
 
@@ -180,10 +229,12 @@ export class CjsAvatarBuildBody
 
     /**
      * Joins the foundation's brow carrier's meshes to the doll, shown while a worn part type is the carrier's
-     * (`carrier`, the eyebrows): every area takes the brow carrier's support maps. Its composed diffuse and material are
-     * the compositor's (layer 8d).
+     * (`carrier`, the eyebrows): every area takes the brow carrier's support maps, then the worn carrier part's own maps
+     * of the generic's `browMaps` channels, and joins the brow carrier's consumer group, whose diffuse is the composed
+     * brow output.
      *
-     * Moved from `CjsPaperDollInstance.CreateBrowAttachment` (`CjsPaperDollInstance.js:1496, 1552-1600`).
+     * Moved from `CjsPaperDollInstance.CreateBrowAttachment` (`CjsPaperDollInstance.js:1496, 1552-1600`) and the
+     * eyebrows' carrier material (`CjsPaperDollColorizedSource.js:253-259`, bound by Graphene's `headComposition.js:33`).
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @param {CjsAvatarDollSlot} slot The archetype's slot.
      * @param {CjsAvatarDoll} doll The doll.
@@ -197,7 +248,16 @@ export class CjsAvatarBuildBody
             CcpLog.CCP_LOGERR("Avatar build: the brow carrier %s did not load; not drawn", brow.path);
             return;
         }
-        for (const effect of CjsAvatarBuildBody.effectsOf(brow.model.meshes)) slot.SetEffectTextures(effect, brow.supportBindings);
+        const maps = { ...brow.supportBindings };
+        for (const read of data.parts.values())
+        {
+            if (!read.partType.carrier || read.source.maps === null) continue;
+            for (const role of read.source.maps.roles) if (data.generic.browMaps.includes(role.property)) maps[role.property] = role.path;
+        }
+
+        const effects = CjsAvatarBuildBody.effectsOf(brow.model.meshes);
+        for (const effect of effects) slot.SetEffectTextures(effect, maps);
+        CjsAvatarBuildBody.addConsumers(data, CjsAvatarBuildBody.consumers.brow, effects);
         for (const mesh of brow.model.meshes) mesh.display = brow.shown;
         doll.AddMeshes(slot, brow.model.meshes);
     }

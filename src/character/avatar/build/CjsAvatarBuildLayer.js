@@ -1,4 +1,6 @@
 import { meta } from "#schema";
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { TriTextureParameter } from "../../../trinity/shader/parameter/TriTextureParameter.js";
 import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
 import { CjsAvatarSources } from "../compose/CjsAvatarSources.js";
 import { CjsAvatarCompositor } from "../compose/CjsAvatarCompositor.js";
@@ -13,8 +15,9 @@ import { CjsAvatarCompositor } from "../compose/CjsAvatarCompositor.js";
 /**
  * Build code for parts that only bake: makeup, skin, eyes, decals, tattoos and the garments drawn into the body's
  * maps. Each worn part's bake layers (`CjsAvatarSources.getLayers`) go into its part type's slot in the handed doll,
- * their textures held by path; once every step has run, `compose` hands every slot's layers to the compositor. Which
- * part types use it is data: the build order's step names them.
+ * their textures held by path; once every step has run, `compose` hands every slot's layers to the compositor and
+ * `bind` binds the composed outputs to the areas that sample them. Which part types use it is data: the build order's
+ * step names them.
  *
  * Moved from today's sources' wiring (Graphene `TrinityCharacter.js:1520-1573`), whose sources are
  * `CjsAvatarSources` since layer 6.
@@ -49,7 +52,10 @@ export class CjsAvatarBuildLayer
 
     /**
      * Hands the doll's bake layers to the compositor (`CjsAvatarCompositor.compose`): the archetype slot's base layers
-     * first, then each slot's in the generic's `bakeOrder`; a tattoo bake draws the sex's `headSkinMeshes`.
+     * first, then each slot's in the generic's `bakeOrder`, then the layers of each output whose base is a part type
+     * (`CjsAvatarSources.getPartBaseLayers`, the brow), which go into a slot named by that output (output names are not
+     * part type names), so the doll holds every layer it composes in a slot; a tattoo bake draws the sex's
+     * `headSkinMeshes`.
      *
      * Ours: today's composition order (`CjsPaperDollComposition`, bases then parts by rank), read from the slots.
      * @param {CjsAvatarBuildData} data What the factory read for the build.
@@ -58,13 +64,70 @@ export class CjsAvatarBuildLayer
      */
     static compose(data, doll)
     {
-        const bases = doll.GetSlot(data.archetype), layers = bases === null ? [] : Array.from(bases.layers);
+        const bases = doll.GetSlot(data.archetype), layers = bases === null ? [] : Array.from(bases.layers), parts = [];
         for (const name of data.generic.bakeOrder)
         {
             const slot = doll.GetSlot(name);
-            if (slot !== null) for (const layer of slot.layers) layers.push(layer);
+            if (slot === null) continue;
+            for (const layer of slot.layers) layers.push(layer);
+            parts.push({ name, layers: slot.layers });
         }
+        const following = new Map();
+        for (const layer of CjsAvatarSources.getPartBaseLayers(data.generic.targetOrder, parts))
+        {
+            if (!following.has(layer.output)) following.set(layer.output, new CjsAvatarDollSlot());
+            following.get(layer.output).AddLayers([ layer ]);
+            layers.push(layer);
+        }
+        for (const [ name, slot ] of following) doll.SetSlot(name, slot);
         CjsAvatarCompositor.compose(doll, data.generic, layers, data.sex.headSkinMeshes.map(entry => entry.str));
+    }
+
+    /**
+     * Binds the composed outputs to the built areas that sample them, by the generic's binding table
+     * (`outputBindings`): each row's output to its parameter on every effect of its consumer group that has the
+     * parameter (`TriTextureParameter::SetResource`, `TriTextureParameter.cpp:247-269`). Then every other texture a
+     * consumer samples through one of the generic's `materialMaps` is handed to the doll to be sampled as full colour
+     * (`CjsAvatarDoll.SetMaterialExpansion`). The outputs are kept across compositions, so each binds once.
+     *
+     * Ours: today's consumer lists, each handed to its composer in code and bound after each draw (Graphene
+     * `TrinityCharacter.js:1474-1517, 1548-1600, 1659`; `CjsPaperDollSkinComposer.js:120`,
+     * `CjsPaperDollSurfaceComposer.js:81`, `CjsPaperDollEyesComposer.js:95`), and the compact specular expansion over the
+     * body's and head's areas (`TrinityCharacter.js:1508-1514`), now data.
+     * @adapted the outputs bind when the doll is built, before they are first composed, so an area samples its output's
+     *   cleared target until the output composes; today's composers bind each output after its draw.
+     * @param {CjsAvatarBuildData} data What the factory read for the build: its consumer groups.
+     * @param {CjsAvatarDoll} doll The doll, composed.
+     * @returns {void}
+     */
+    static bind(data, doll)
+    {
+        const { generic } = data, bound = new Set();
+        for (const row of generic.outputBindings)
+        {
+            const effects = data.consumers.get(row.consumer);
+            if (effects === undefined) continue;
+            const texture = doll.GetTarget(row.output);
+            for (const effect of effects)
+            {
+                const parameter = CjsGraph.cast(effect.GetResourceByName(row.parameter), TriTextureParameter);
+                if (parameter === null) continue;
+                parameter.SetResource(texture);
+                bound.add(parameter);
+            }
+        }
+
+        for (const effects of data.consumers.values())
+        {
+            for (const effect of effects)
+            {
+                for (const name of generic.materialMaps)
+                {
+                    const parameter = CjsGraph.cast(effect.GetResourceByName(name), TriTextureParameter);
+                    if (parameter !== null && !bound.has(parameter) && parameter.resourcePath !== "") doll.SetMaterialExpansion(parameter.resourcePath, parameter, generic);
+                }
+            }
+        }
     }
 
 }

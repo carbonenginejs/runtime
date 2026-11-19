@@ -68,7 +68,8 @@ import "../../model/source/CjsCharacterDataParameterFloat.js";
         [ meta.ATTR, "bakeClearColor", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "bakeVectors", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "bakeFloats", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "bakeTextures", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "bakeTextures", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "consumer", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataPartType
@@ -284,5 +285,12 @@ export class CjsAvatarDataPartType
      */
     @type.list("CjsCharacterDataNamedValue")
     bakeTextures = [];
+
+    /**
+     * The consumer group (`CjsAvatarDataBinding.consumer`) a part's built areas join, whose composed maps the binding
+     * table binds to them; "" for none.
+     */
+    @type.string
+    consumer = "";
 
 }
