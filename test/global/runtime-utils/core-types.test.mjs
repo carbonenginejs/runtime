@@ -231,15 +231,14 @@ test("registers classes, structs, schema metadata, and enums", () => {
 
     CjsSchema.defineField(DemoNode, "name", "type", { kind: "string" });
     CjsSchema.define(DemoNode, {
-        name: "DemoNode",
-        alias: "LegacyDemoNode"
+        name: "DemoNode"
     });
     CjsSchema.defineEnum(DemoEnum, {
         name: "DemoEnum",
         members: [{ name: "A", value: 1 }]
     });
 
-    assert.equal(CjsSchema.getConstructor("LegacyDemoNode"), DemoNode);
+    assert.equal(CjsSchema.getConstructor("DemoNode"), DemoNode);
     assert.equal(CjsSchema.getField(DemoNode, "name").type.kind, "string");
     assert.equal(CjsSchema.getEnum(DemoEnum).name, "DemoEnum");
 
@@ -588,7 +587,6 @@ test("defines a complete hydratable schema from a manual JSON declaration", () =
 
     CjsSchema.define(ManualSchemaNode, {
         name: "ManualSchemaNode",
-        alias: "LegacyManualSchemaNode",
         fields: [{
             name: "value",
             type: { kind: "float32" },
@@ -599,9 +597,8 @@ test("defines a complete hydratable schema from a manual JSON declaration", () =
     const node = CjsSchema.from(CjsSchema.getClassName(ManualSchemaNode), { value: 1.25 });
     const schema = CjsSchema.getSchema(ManualSchemaNode);
 
-    assert.equal(CjsSchema.getConstructor("LegacyManualSchemaNode"), ManualSchemaNode);
+    assert.equal(CjsSchema.getConstructor("ManualSchemaNode"), ManualSchemaNode);
     assert.equal(schema.className, "ManualSchemaNode");
-    assert.deepEqual(schema.aliases, ["LegacyManualSchemaNode"]);
     assert.deepEqual(schema.fields, [{
         name: "value",
         type: { kind: "float32" },

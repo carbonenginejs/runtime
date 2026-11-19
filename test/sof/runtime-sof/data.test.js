@@ -1078,11 +1078,12 @@ test("SOF extension bucket exposes only Carbon's Blue-mapped fields", () => {
   bucket.locatorSetName = "plain-js-value";
   assert.deepEqual(Object.keys(CjsSchema.getValues(bucket)).sort(), ["depletionCounters", "name", "placements"]);
 
-  // A hidden field is not a member the values reader knows, so naming one
-  // skips it with a warning, as YamlReader does (YamlReader.cpp:1367-1376);
-  // direct JavaScript access to the inherited properties keeps working.
-  CjsSchema.setValues(bucket, { name: "updated", locatorSetName: "skipped" });
-  CjsSchema.setValues(bucket, { enabled: false });
+  // A hidden field is not a member the values reader knows, so naming one fails, as Carbon's
+  // DictReader throws on an unknown attribute (IRootReader.cpp:57-69); direct JavaScript access
+  // to the inherited properties keeps working.
+  assert.throws(() => CjsSchema.setValues(bucket, { locatorSetName: "skipped" }), /Unknown graph member/);
+  assert.throws(() => CjsSchema.setValues(bucket, { enabled: false }), /Unknown graph member/);
+  CjsSchema.setValues(bucket, { name: "updated" });
   assert.equal(bucket.name, "updated");
   assert.equal(bucket.locatorSetName, "plain-js-value");
   assert.equal(bucket.enabled, true);

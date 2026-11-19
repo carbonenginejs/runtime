@@ -477,7 +477,8 @@ test("EveSOF emits and hydrates Carbon swarm behavior on the EveShip2-derived ro
   for (const [key, value] of Object.entries(behavior))
   {
     const fieldName = key === "weightDecelerate" ? "weightDeceleration" : key;
-    assert.equal(hydrated.root[fieldName], value, fieldName);
+    // EveSwarm's behaviour members are C++ floats, so a hydrated value holds float32 precision.
+    assert.equal(hydrated.root[fieldName], typeof value === "number" ? Math.fround(value) : value, fieldName);
   }
 });
 

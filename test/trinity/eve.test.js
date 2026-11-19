@@ -736,11 +736,12 @@ test("Tr2Light subclasses preserve Carbon graph defaults without resource realiz
   assertVec3(hydrated.GetLightData().position, [4, 5, 6]);
   assertEquals(hydrated.brightness, 3);
   assert(hydrated.position !== point.position, "light instances keep independent mutable values");
-  // The pre-flatten nested `lightData` shape left with Tr2Light.SetValues:
-  // lightData is not a Blue member, so it is rejected.
-  // Nested lightData is not a Blue member: a values read skips it with a warning.
-  const nested = CjsSchema.from("Tr2PointLight", { lightData: { position: [7, 8, 9], radius: 5 } });
-  assert(nested.radius !== 5, "nested lightData is not a Blue member");
+  // lightData is not a member, so a values read naming it fails, as Carbon's reader throws on an
+  // unknown attribute (IRootReader.cpp:57-69).
+  let nestedError = null;
+  try { CjsSchema.from("Tr2PointLight", { lightData: { position: [7, 8, 9], radius: 5 } }); }
+  catch (error) { nestedError = error; }
+  assert(/Unknown graph member: Tr2PointLight.lightData/.test(nestedError?.message ?? ""), "nested lightData is not a member");
   const values = CjsSchema.getValues(hydrated);
   assertEquals(Object.hasOwn(values, "lightData"), false, "the Blue rows serialize by name, not as a nested record");
   assertVec3(values.position, [4, 5, 6]);

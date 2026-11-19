@@ -401,12 +401,15 @@ export class CjsGraph
   }
 
   /**
-   * Returns a class's record, which define built.
+   * Returns a class's record, which define built. A class with no definition of its own answers with its nearest
+   * defined ancestor's, as a C++ subclass with no exposure inherits its parent's ExposeToBlue.
    * @cjs Accepts a registered constructor or stable declared name; unknown classes fail.
    */
   static getClassInfo(type)
   {
-    const info = typeof type === "string" ? this._names.get(type) : this._classes.get(type);
+    let info = null;
+    if (typeof type === "string") info = this._names.get(type);
+    else for (let ctor = type; typeof ctor === "function" && ctor !== Function.prototype && !info?.declared; ctor = Object.getPrototypeOf(ctor)) info = this._classes.get(ctor);
     if (!info?.declared) throw new TypeError(typeof type === "string" ? `Unknown graph class: ${type}` : "Unknown graph class.");
     return ClassInfo.ready(info);
   }

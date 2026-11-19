@@ -14,30 +14,37 @@ import { LightData } from "../../lights/LightData.js";
 @meta.carbon("EveSpriteLight")
 export class EveSpriteLight
 {
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.object.embed("LightData")
   lightData = new LightData();
 
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   blinkPhase = 0;
 
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   blinkRate = 0;
 
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   minScale = 0;
 
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   maxScale = 0;
 
   @type.object.ref("Tr2LightProfileRes")
   lightProfile = null;
 
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.uint32
   index = 0;
 
   @type.mat4
   boneMatrix = mat4.create();
 
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.wpath("Tr2LightProfileRes")
   lightProfilePath = "";
 

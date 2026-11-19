@@ -13,6 +13,7 @@ import { LightData } from "../../lights/LightData.js";
 @meta.carbon("EveSpotlightLight")
 export class EveSpotlightLight
 {
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.object.embed("LightData")
   lightData = new LightData();
 
@@ -22,12 +23,15 @@ export class EveSpotlightLight
   @type.object.ref("Tr2LightProfileRes")
   lightProfile = null;
 
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.boolean
   boosterGainInfluence = false;
 
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.uint32
   index = 0;
 
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.wpath("Tr2LightProfileRes")
   lightProfilePath = "";
 

@@ -13,21 +13,25 @@ import { LightData } from "../../lights/LightData.js";
 @meta.carbon("EveHazeSetLight")
 export class EveHazeSetLight
 {
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.object.embed("LightData")
   lightData = new LightData();
 
   @type.object.ref("Tr2LightProfileRes")
   lightProfile = null;
 
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.uint32
   index = 0;
 
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.boolean
   boosterGainInfluence = false;
 
   @type.mat4
   boneMatrix = mat4.create();
 
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.wpath("Tr2LightProfileRes")
   lightProfilePath = "";
 

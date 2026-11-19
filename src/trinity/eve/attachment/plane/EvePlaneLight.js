@@ -23,31 +23,38 @@ export class EvePlaneLight
   static FT_FADEOUT = 3;
   static FT_FADEINOUT = 4;
 
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.object.embed("LightData")
   lightData = new LightData();
 
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   saturation = 1;
 
   @type.object.ref("Tr2LightProfileRes")
   lightProfile = null;
 
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.int32
   @type.enum("trinity.FadeType")
   fadeType = EvePlaneLight.FT_NONE;
 
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   blinkPhase = 0;
 
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   blinkRate = 0;
 
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.uint32
   index = 0;
 
   @type.mat4
   boneMatrix = mat4.create();
 
+  @meta.mapAttribute(meta.PERSISTONLY)
   @type.wpath("Tr2LightProfileRes")
   lightProfilePath = "";
 
