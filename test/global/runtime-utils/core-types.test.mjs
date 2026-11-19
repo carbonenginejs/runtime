@@ -1110,7 +1110,7 @@ test("reference import errors are loud and specific", () => {
 
 });
 
-// Removed: "keyed list maps accept _ref entries..." - keyed lists: the feature has no Blue counterpart and no production caller, and was dropped with the move to Blue's values engine (docs research/blue-values-engine.md).
+// Removed: "keyed list maps accept _ref entries..." - keyed lists: the feature has no Blue counterpart and no production caller, and was dropped with the move to Blue's values engine.
 
 test("list items honor an explicit _type on input", () => {
     class MapChild
@@ -1161,7 +1161,7 @@ test("list items honor an explicit _type on input", () => {
     assert.equal(Array.isArray(host.children), true);
 });
 
-// Removed: "enum-backed fields validate on set and translate on export..." - enum member names on import, enumFormat on export and membership validation: Carbon's readers read enum members as integers (DictReader ReadValue). the feature has no Blue counterpart and no production caller, and was dropped with the move to Blue's values engine (docs research/blue-values-engine.md).
+// Removed: "enum-backed fields validate on set and translate on export..." - enum member names on import, enumFormat on export and membership validation: Carbon's readers read enum members as integers (DictReader ReadValue). the feature has no Blue counterpart and no production caller, and was dropped with the move to Blue's values engine.
 
 test("records carbon.contextual tier provenance", () => {
     class ContextualNode

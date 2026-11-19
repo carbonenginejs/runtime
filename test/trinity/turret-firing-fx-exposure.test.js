@@ -1,6 +1,6 @@
 // EveTurretFiringFX asks its stretch elements Carbon's exposure-table questions (BlueCastPtr / QueryInterface,
 // EveTurretFiringFX.cpp:216-226, 746-831), which read the Blue interface map - not the JavaScript class chain.
-// See the decision page cjsmodel-composition-decorators ("Native exposure queries").
+// See runtime/docs/architecture.md § Native interface exposure.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
