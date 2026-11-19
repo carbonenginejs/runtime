@@ -1,8 +1,11 @@
 import { meta } from "#schema";
+import * as CcpLog from "../../global/logging/ccpLog.js";
 import { Tr2IntSkinnedObject } from "../trinity/interior/Tr2IntSkinnedObject.js";
 
 /**
  * @typedef {import("./CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarAnimationLayer} CjsAvatarAnimationLayer
+ * @typedef {import("../../blue/resman/BlueAsyncRes.js").BlueAsyncRes} BlueAsyncRes
  */
 
 
@@ -19,7 +22,8 @@ import { Tr2IntSkinnedObject } from "../trinity/interior/Tr2IntSkinnedObject.js"
  * model (characters don't use LOD). The dolls and the back-doll hand-off are ours (extensions register).
  *
  * The avatar owns the dolls it holds: they are handed to it, and `RemoveBackDoll` hands one back. It owns its animation
- * updater too, which the avatar factory sets up and hands it (`CjsAvatarFactory.SetupAnimation`).
+ * updater too, which the avatar factory makes and hands it with the animation layer rows it sets up from
+ * (`CjsAvatarFactory.SetupAnimation`, `SetAnimationLayers`).
  */
 @meta.define({
     name: "CjsAvatar",
@@ -35,14 +39,11 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     _back = null;
 
     /**
-     * Each named animation layer's mask bones, which the avatar adds to its updater again after the updater's rig is
-     * built again (`SetAnimationLayerBones`); empty for none.
-     * @type {Array<{ layer: string, bones: string[] }>}
+     * The animation layer rows the avatar's updater is set up from (`SetAnimationLayers`), again after each rig build;
+     * empty for none.
+     * @type {CjsAvatarAnimationLayer[]}
      */
-    _animationLayerBones = [];
-
-    /** Whether the updater's rig was built when the avatar's last update began. */
-    _animationRigBuilt = false;
+    _animationLayers = [];
 
     /**
      * Shows a doll's model: writes it as `visualModel` and poses it the same frame, as `SetLOD` does
@@ -131,33 +132,85 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
-     * Gives the avatar the mask bones of its updater's named animation layers, which the avatar factory has added
-     * (`Tr2GrannyAnimation.AddAnimationLayerBone`). The updater must be a `Tr2GrannyAnimation`, already `animationUpdater`.
-     * Each time the updater's rig is built again (its skeleton reloaded), the rebuild sets every named bone back to
-     * the layer's default weight, 0 (CE-170, `Tr2GrannyAnimationLayer.cpp:112-119`), so the avatar adds the bones
-     * again at its next update, before the updater samples.
-     *
-     * Carbon tells an updater's notify targets after each rig build (`Tr2GrannyAnimation::AddNotifyTarget`,
-     * `Tr2GrannyAnimation.cpp:694-698, 837-841, 2389-2400`), which this port's `Tr2GrannyAnimation` does not have yet;
-     * the avatar compares the rig's built state between its updates instead, as `Tr2SkinnedObject::UpdateBones`
-     * compares its bone count to find a changed rig (`Tr2SkinnedObject.cpp:147-155`).
-     * @param {Array<{ layer: string, bones: string[] }>} layerBones Each named layer's mask bones.
+     * Sets the avatar's animation updater up from the catalogue's layer rows (`CjsAvatarDataMgr.GetAnimationData`), and
+     * again after each build of the updater's rig, as one of its notify targets (`Tr2GrannyAnimation::AddNotifyTarget`,
+     * `Tr2GrannyAnimation.cpp:2389-2395`). `animationUpdater` must be the `Tr2GrannyAnimation` the avatar factory made,
+     * each row's clips and base its secondary resources (`CjsAvatarFactory.SetupAnimation`).
+     * @param {CjsAvatarAnimationLayer[]} layers The rows, the base layer's (`""`) included.
      * @returns {void}
      */
-    SetAnimationLayerBones(layerBones)
+    SetAnimationLayers(layers)
     {
-        this._animationLayerBones = layerBones;
-        this._animationRigBuilt = this.animationUpdater.IsInitialized();
+        this._animationLayers = layers;
+        this.animationUpdater.AddNotifyTarget(this);
+        this._SetupAnimationLayers();
     }
 
     /**
-     * Keeps the back doll alive (`KeepAlive()`, since nothing draws it), hands the frame to each doll, adds the
-     * animation layers' mask bones again when the updater's rig was built since the last update
-     * (`SetAnimationLayerBones`), then runs Carbon's update (`Tr2SkinnedObject.cpp:60-80`).
+     * Carbon's IBlueAsyncResNotifyTarget (`BlueAsyncRes.h:24-28`), told by the updater once its rig is built again
+     * (`Tr2GrannyAnimation.cpp:695-698, 838-841`). The cleanup before the rebuild stopped every clip (the layers'
+     * sequencers are reset, `Tr2GrannyAnimationLayer.cpp:924`) and the rebuild set each named mask bone back to 0
+     * (CE-170, `Tr2GrannyAnimationLayer.cpp:112-119`), so the avatar sets the layers up again as it did at build.
+     * @param {BlueAsyncRes} resource The updater's skeleton.
+     * @returns {void}
+     */
+    RebuildCachedData(resource)
+    {
+        this._SetupAnimationLayers();
+    }
+
+    /**
+     * Carbon's IBlueAsyncResNotifyTarget (`BlueAsyncRes.h:24-28`), told by the updater as it cleans up its rig
+     * (`Tr2GrannyAnimation.cpp:1883-1889`). The avatar derives nothing from the rig; `RebuildCachedData` sets the layers
+     * up again.
+     * @param {BlueAsyncRes} resource The updater's skeleton.
+     * @returns {void}
+     */
+    ReleaseCachedData(resource)
+    {
+    }
+
+    /**
+     * Each row on its layer, through Carbon's doors (`Tr2GrannyAnimation.h:85-95`): the base layer's clip played with
+     * `PlayAnimation`; a named layer added at its weight, its mask bones added (the rig is built, so each takes weight
+     * 1, CE-170), its clip played; then the row's control parameter, and its authored additive base
+     * (`SetLayerBaseAnimation`, ours). A clip or base that cannot be set is logged; the other layers play.
+     * @returns {void}
+     */
+    _SetupAnimationLayers()
+    {
+        const updater = this.animationUpdater;
+        for (const layer of this._animationLayers)
+        {
+            const clip = layer.clips.find(value => value.name === layer.clip);
+            const name = updater.GetSecondaryAnimationName(clip.path, clip.index);
+
+            // "" is the base layer: Carbon plays it with PlayAnimation; its layer doors find no layer of that name (cpp:305-319).
+            let played;
+            if (layer.layer === "") played = updater.PlayAnimation(name, true, layer.loopCount, 0, clip.speed, layer.clearWhenDone);
+            else
+            {
+                updater.AddAnimationLayer(layer.layer, layer.weight);
+                for (const bone of layer.bones) updater.AddAnimationLayerBone(layer.layer, bone);
+                played = updater.PlayLayerAnimation(layer.layer, name, true, layer.loopCount, 0, clip.speed, layer.clearWhenDone);
+            }
+            if (!played) CcpLog.CCP_LOGERR("Avatar animation: layer '%s' could not play %s (%s)", layer.layer, clip.name, clip.path);
+
+            if (layer.controlParamEnabled) updater.SetLayerControlParam(layer.layer, layer.controlParam);
+
+            const base = layer.base;
+            if (base !== null && !updater.SetLayerBaseAnimation(layer.layer, updater.GetSecondaryAnimationName(base.path, base.index), layer.baseControlParam))
+            {
+                CcpLog.CCP_LOGERR("Avatar animation: layer '%s' could not take its base %s (%s)", layer.layer, base.name, base.path);
+            }
+        }
+    }
+
+    /**
+     * Keeps the back doll alive (`KeepAlive()`, since nothing draws it), hands the frame to each doll, then runs
+     * Carbon's update (`Tr2SkinnedObject.cpp:60-80`).
      *
      * @adapted the dolls' work runs first: a building doll has no skeleton, where Carbon returns early (cpp:70-73)
-     * @adapted the mask bones go back on a rebuilt rig here, where Carbon's updater would tell a notify target
-     *   (Tr2GrannyAnimation.cpp:837-841); a rig released and built again between two updates is not seen
      * @param {number} time Blue time in ticks.
      * @returns {void}
      */
@@ -168,33 +221,14 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         if (this._front) this._front.Update(time);
         if (this._back) this._back.Update(time);
 
-        if (this._animationLayerBones.length > 0)
-        {
-            const built = this.animationUpdater.IsInitialized();
-            if (built && !this._animationRigBuilt) this._AddAnimationLayerBones();
-            this._animationRigBuilt = built;
-        }
-
         super.PrePhysicsUpdate(time);
     }
 
     /**
-     * Adds each named animation layer's mask bones to the updater (`Tr2GrannyAnimation.AddAnimationLayerBone`).
-     * @returns {void}
-     */
-    _AddAnimationLayerBones()
-    {
-        for (const { layer, bones } of this._animationLayerBones)
-        {
-            for (const bone of bones) this.animationUpdater.AddAnimationLayerBone(layer, bone);
-        }
-    }
-
-    /**
      * What graph `Destruct` does for the avatar: ends the dolls it holds, which drops their notify links, and its
-     * animation updater, which drops the updater's links to its skeleton and clips. The avatar holds the only
-     * reference to the updater the factory hands it, and Carbon's `m_animationUpdater` is a counted reference whose
-     * last holder ends it (`Tr2SkinnedObject.h:153`). The avatar is ours, so its teardown is `OnDestruct`, not a ported
+     * animation updater, once the avatar is no longer one of its notify targets, which drops the updater's links to its
+     * skeleton and clips. The avatar holds the only reference to the updater the factory hands it, and Carbon's
+     * `m_animationUpdater` is a counted reference whose last holder ends it (`Tr2SkinnedObject.h:153`). The avatar is ours, so its teardown is `OnDestruct`, not a ported
      * `_Destructor` (source-style.md § Teardown hooks).
      * @param {object} [options] The graph's destruct options, handed on.
      * @returns {boolean} The base's answer.
@@ -206,9 +240,13 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         this._back = null;
         this._front = null;
 
-        if (this.animationUpdater) this.animationUpdater.Destruct();
+        if (this.animationUpdater)
+        {
+            this.animationUpdater.RemoveNotifyTarget(this);
+            this.animationUpdater.Destruct();
+        }
         this.animationUpdater = null;
-        this._animationLayerBones = [];
+        this._animationLayers = [];
         return super.OnDestruct(options);
     }
 

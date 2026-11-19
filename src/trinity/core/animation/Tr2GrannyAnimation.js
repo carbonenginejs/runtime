@@ -319,6 +319,14 @@ export class Tr2GrannyAnimation extends IRoot
 
   _secondaryResources = new Map();
 
+  /**
+   * Carbon m_notifyTargets (Tr2GrannyAnimation.h:250): the objects told when the rig is built (RebuildCachedData)
+   * and cleaned up (ReleaseCachedData). Not owned; each removes itself (RemoveNotifyTarget).
+   *
+   * @carbon
+   */
+  _notifyTargets = [];
+
   /** m_resPath (std::string) [PERSISTONLY] */
   @type.string
   resPath_ = "";
@@ -394,9 +402,9 @@ export class Tr2GrannyAnimation extends IRoot
   /**
    * Refreshes an owned resource from its authored path and rebuilds cached bones.
    *
-   * Carbon: Tr2GrannyAnimation::Initialize (Tr2GrannyAnimation.cpp:321-343). The
-   * resource comes from resMan's "raw" route; a resource still loading builds the
-   * rig through RebuildCachedData when its notification arrives.
+   * Carbon: Tr2GrannyAnimation::Initialize (Tr2GrannyAnimation.cpp:321-343). Cleanup
+   * runs first, always. The resource comes from resMan's "raw" route; a resource
+   * still loading builds the rig through RebuildCachedData when its notification arrives.
    *
    * @adapted Explicit SetGrannyResource attachments survive a pathless Initialize;
    *   borrowed geometry remains authoritative until detached, as in Carbon.
@@ -405,6 +413,8 @@ export class Tr2GrannyAnimation extends IRoot
 
   Initialize()
   {
+    // cpp:323.
+    this.Cleanup();
     if (!this._sharedGeometry && (this.resPath_ || this._resolvedPath))
     {
       this._ReplaceGrannyRes(this.resPath_ ? blue.resMan.GetResource(this.resPath_, { ex: "raw" }) : null);
@@ -572,13 +582,18 @@ export class Tr2GrannyAnimation extends IRoot
 
   /**
    * Releases layers, poses, bounds and rig-derived state, retaining resources.
-   * Carbon: Tr2GrannyAnimation::Cleanup (Tr2GrannyAnimation.cpp:1868-1934).
-   * @adapted JS matrices and decoded references replace Granny allocations;
-   *   downstream animation notify targets are not yet ported.
+   * Carbon: Tr2GrannyAnimation::Cleanup (Tr2GrannyAnimation.cpp:1881-1943), its notify targets told first.
+   * @adapted JS matrices and decoded references replace Granny allocations.
    * @carbon
    */
   Cleanup()
   {
+    // cpp:1883-1889: grannyRes also holds Carbon's m_geometryRes.
+    if (this.grannyRes)
+    {
+      for (const notify of this._notifyTargets) notify.ReleaseCachedData(this.grannyRes);
+    }
+
     this._baseLayer.Cleanup();
     for (const layer of this._layers.values()) layer.Cleanup();
     this._runtimeModel = null;
@@ -763,6 +778,9 @@ export class Tr2GrannyAnimation extends IRoot
     this._restTmpPose();
     this._initialized = true;
     this.Update(0);
+
+    // cpp:838-841.
+    for (const notify of this._notifyTargets) notify.RebuildCachedData(this.grannyRes);
     return true;
   }
 
@@ -841,6 +859,9 @@ export class Tr2GrannyAnimation extends IRoot
     this._initialized = true;
     // cpp:668-672: pump once so there is a valid pose before the next update.
     this.Update(0);
+
+    // cpp:695-698.
+    for (const notify of this._notifyTargets) notify.RebuildCachedData(this.grannyRes);
     return true;
   }
 
@@ -1237,6 +1258,34 @@ export class Tr2GrannyAnimation extends IRoot
   SetPoseModifier(poseModifier)
   {
     this._poseModifier = poseModifier ?? null;
+  }
+
+  /**
+   * Carbon AddNotifyTarget (Tr2GrannyAnimation.cpp:2389-2395): an object to tell when the rig is built and cleaned
+   * up, added once.
+   *
+   * @implemented
+   * @param {import("../../../blue/interfaces/IBlueAsyncResNotifyTarget.js").IBlueAsyncResNotifyTarget} p The target.
+   * @returns {void}
+   * @carbon
+   */
+  AddNotifyTarget(p)
+  {
+    if (!this._notifyTargets.includes(p)) this._notifyTargets.push(p);
+  }
+
+  /**
+   * Carbon RemoveNotifyTarget (Tr2GrannyAnimation.cpp:2397-2400).
+   *
+   * @implemented
+   * @param {import("../../../blue/interfaces/IBlueAsyncResNotifyTarget.js").IBlueAsyncResNotifyTarget} p The target.
+   * @returns {void}
+   * @carbon
+   */
+  RemoveNotifyTarget(p)
+  {
+    const index = this._notifyTargets.indexOf(p);
+    if (index >= 0) this._notifyTargets.splice(index, 1);
   }
 
   /**
@@ -1664,13 +1713,15 @@ export class Tr2GrannyAnimation extends IRoot
   }
 
   /**
-   * Carbon method GetLayerWeight (MAP_METHOD_AND_WRAP).
+   * Carbon method GetLayerWeight (MAP_METHOD_AND_WRAP, Tr2GrannyAnimation.cpp:2107-2114): 0 when no layer has the
+   * name; "" names a layer, not the base layer.
    *
    * @implemented
    */
   GetLayerWeight(layerName)
   {
-    return this._getLayer(layerName)?.weight ?? 0;
+    const layer = this.GetAnimationLayer(layerName);
+    return layer ? layer.GetLayerWeight() : 0;
   }
 
   /**
@@ -1694,7 +1745,8 @@ export class Tr2GrannyAnimation extends IRoot
    */
   PlayAnimation(animName, replace = true, loopCount = 1, delay = 0, speed = 1, clearWhenDone = true)
   {
-    return this._playLayer("", animName, replace, loopCount, delay, speed, clearWhenDone);
+    // cpp:1469-1472: the base layer is GetAnimationLayer( nullptr ).
+    return this._playLayer(null, animName, replace, loopCount, delay, speed, clearWhenDone);
   }
 
   /**
@@ -1794,6 +1846,30 @@ export class Tr2GrannyAnimation extends IRoot
   }
 
   /**
+   * Gives a layer an additive base clip, sampled at `baseControlParam` of its loop, in place of Carbon's base, the
+   * playing clip's first frame (Tr2GrannyAnimationLayer.SampleAnimation__CompositePose). The layer is found as
+   * SetLayerControlParam finds it; the clip as a play finds it, now, so it is called once the clip's resource is
+   * loaded and again after a reload.
+   *
+   * Ours: the creator's additive clips are static and their graph authors a separate base, which Carbon has no door
+   * for; registered in non-carbon-extensions.md.
+   * @param {?string} layerName The layer's name; "" or null for the base layer.
+   * @param {string} animName The base clip's animation name.
+   * @param {number} [baseControlParam=0] Where the base clip is sampled, as a fraction of its loop.
+   * @returns {boolean} False when no layer has the name or no loaded resource has the clip.
+   */
+  SetLayerBaseAnimation(layerName, animName, baseControlParam = 0)
+  {
+    const layer = this._getLayer(layerName);
+    const animation = this._findAnimation(animName);
+    if (!layer || !animation) return false;
+
+    layer.baseAnimation = animation;
+    layer.baseControlParam = baseControlParam;
+    return true;
+  }
+
+  /**
    * Carbon method SetLayerControlParamSkewRate (MAP_METHOD_AND_WRAP).
    *
    * @implemented
@@ -1810,13 +1886,14 @@ export class Tr2GrannyAnimation extends IRoot
   }
 
   /**
-   * Carbon method SetLayerWeight (MAP_METHOD_AND_WRAP).
+   * Carbon method SetLayerWeight (MAP_METHOD_AND_WRAP, Tr2GrannyAnimation.cpp:2116-2122): "" names a layer, not the
+   * base layer.
    *
-   * @implemented
+   * @adapted answers whether a layer took the weight, where Carbon returns nothing.
    */
   SetLayerWeight(layerName, layerWeight)
   {
-    const layer = this._getLayer(layerName);
+    const layer = this.GetAnimationLayer(layerName);
     if (!layer)
     {
       return false;
@@ -2265,11 +2342,18 @@ export class Tr2GrannyAnimation extends IRoot
     return Array.isArray(value?.[lowerName]) ? value[lowerName] : Array.isArray(value?.[upperName]) ? value[upperName] : [];
   }
 
-  /** Resolves a named layer or the unnamed base layer. */
+  /**
+   * The layer a bone or control-parameter door acts on: "" is the base layer, as those doors write it inline
+   * (AddAnimationLayerBone cpp:2254, AddAnimationLayerAllBones :2275, RemoveAnimationLayerBone :2296,
+   * SetLayerControlParam :2128, SetLayerControlParamSkewRate :2149); any other name is GetAnimationLayer's.
+   * The play and weight doors call GetAnimationLayer directly (:1476, :2109, :2118), so for them "" names a layer.
+   *
+   * @param {?string} layerName The layer's name; "" or null for the base layer.
+   * @returns {?Tr2GrannyAnimationLayer}
+   */
   _getLayer(layerName)
   {
-    const name = String(layerName ?? "");
-    return name ? this._layers.get(name) ?? null : this._baseLayer;
+    return layerName === "" ? this._baseLayer : this.GetAnimationLayer(layerName);
   }
 
   /** Rebuilds _orderedLayers: the named layers by name, as std::map orders its string keys. */
@@ -2308,10 +2392,13 @@ export class Tr2GrannyAnimation extends IRoot
     return null;
   }
 
-  /** Queues or replaces one animation request on a layer. */
+  /**
+   * Queues or replaces one animation request on a layer: null for the base layer; "" names a layer, as Carbon's
+   * PlayLayerAnimationByName looks it up with GetAnimationLayer (Tr2GrannyAnimation.cpp:1474-1480).
+   */
   _playLayer(layerName, animName, replace, loopCount, delay, speed, clearWhenDone)
   {
-    const layer = this._getLayer(layerName);
+    const layer = this.GetAnimationLayer(layerName);
     const name = String(animName ?? "");
     if (!layer || !name)
     {

@@ -570,7 +570,7 @@ export class CjsAvatarFactory
 
     /**
      * Has the catalogue read the sex's animation layers (`CjsAvatarDataMgr.LoadAnimationData`), then loads through
-     * resMan what `SetupAnimation` plays: the foundation's skeleton and each layer's default clip, on the route the
+     * resMan what `SetupAnimation` plays: the foundation's skeleton, each layer's default clip and its additive base, on the route the
      * updater requests its resources on (`animationRoute`), so the build that follows finds them good and names its
      * clips. The records must be loaded (`LoadRecords`).
      *
@@ -585,7 +585,12 @@ export class CjsAvatarFactory
         if (!await this._dataMgr.LoadAnimationData(definition.sex)) return false;
 
         const data = this._dataMgr.GetAnimationData(definition.sex);
-        const paths = [ this._GetFoundation(definition).skeleton, ...data.layers.map(layer => CjsAvatarFactory._getDefaultClip(layer).path) ];
+        const paths = [ this._GetFoundation(definition).skeleton ];
+        for (const layer of data.layers)
+        {
+            paths.push(CjsAvatarFactory._getDefaultClip(layer).path);
+            if (layer.base !== null && !paths.includes(layer.base.path)) paths.push(layer.base.path);
+        }
         const results = await Promise.allSettled(paths.map(path => blue.resMan.Ready(blue.resMan.GetResource(path, { ex: CjsAvatarFactory.animationRoute }))));
 
         let loaded = true;
@@ -600,12 +605,11 @@ export class CjsAvatarFactory
 
     /**
      * Gives an avatar its animation updater, set up from the catalogue (`GetAnimationData`), its resources loaded
-     * (`LoadAnimation`): a `Tr2GrannyAnimation` on the foundation's skeleton (`resPath`), the sex's additive mode, then
-     * for each layer its default clip as a secondary resource, and on a named layer `AddAnimationLayer` at its weight
-     * and `AddAnimationLayerBone` for each mask bone (the rig is built, so each takes weight 1, CE-170); then the clip
-     * played on its layer, and the layer's control parameter where it has one. The avatar takes the updater as
-     * `animationUpdater` and the mask bones (`CjsAvatar.SetAnimationLayerBones`). A clip that cannot be played is
-     * logged; the other layers play.
+     * (`LoadAnimation`): a `Tr2GrannyAnimation` on the foundation's skeleton (`resPath`), the sex's additive mode, and
+     * each layer's default clip and additive base as secondary resources. The avatar takes the updater as
+     * `animationUpdater` and the layer rows (`CjsAvatar.SetAnimationLayers`), which add the named layers and their
+     * masks, play each clip and set each control parameter and base (`SetLayerBaseAnimation`), now and after every
+     * rebuild of the updater's rig.
      *
      * Ours: what Graphene's `createAuthoredAnimation` sets up (`authoredAnimation.js:117-232`), on one updater with
      * Carbon's layer doors (`Tr2GrannyAnimation.h:85-95`) in place of a sampler per clip and a blending pose modifier.
@@ -622,33 +626,14 @@ export class CjsAvatarFactory
         updater.resPath = this._GetFoundation(definition).skeleton;
         updater.SetAdditiveBlendMode(data.additiveBlendMode);
 
-        const layerBones = [];
         for (const layer of data.layers)
         {
-            const clip = CjsAvatarFactory._getDefaultClip(layer);
-            updater.AddSecondaryResPath(clip.path);
-            const name = updater.GetSecondaryAnimationName(clip.path, clip.index);
-
-            // "" is the base layer: Carbon plays it with PlayAnimation; its layer doors find no layer of that name (cpp:305-319).
-            let played;
-            if (layer.layer === "") played = updater.PlayAnimation(name, true, layer.loopCount, 0, clip.speed, layer.clearWhenDone);
-            else
-            {
-                updater.AddAnimationLayer(layer.layer, layer.weight);
-                for (const bone of layer.bones) updater.AddAnimationLayerBone(layer.layer, bone);
-                layerBones.push({ layer: layer.layer, bones: layer.bones });
-                played = updater.PlayLayerAnimation(layer.layer, name, true, layer.loopCount, 0, clip.speed, layer.clearWhenDone);
-            }
-
-            if (!played)
-            {
-                CcpLog.CCP_LOGERR("Avatar animation: layer '%s' could not play %s (%s)", layer.layer, clip.name, clip.path);
-            }
-            if (layer.controlParamEnabled) updater.SetLayerControlParam(layer.layer, layer.controlParam);
+            updater.AddSecondaryResPath(CjsAvatarFactory._getDefaultClip(layer).path);
+            if (layer.base !== null) updater.AddSecondaryResPath(layer.base.path);
         }
 
         avatar.animationUpdater = updater;
-        avatar.SetAnimationLayerBones(layerBones);
+        avatar.SetAnimationLayers(data.layers);
     }
 
     /**

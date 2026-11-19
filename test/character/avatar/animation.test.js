@@ -1,7 +1,8 @@
-// The avatar's animation from catalogue data (character plan § Animation, layers 9a and 9b): the controller loads a
-// sex's default character, and the factory gives its avatar a `Tr2GrannyAnimation` on the foundation's skeleton, set up
-// with Carbon's doors from the catalogue's animation rows (`CjsAvatarDataMgr.GetAnimationData`): the body clip on the
-// base layer, then the face, breath and mouth layers in name order, each masked by its graph's weight-1 bones.
+// The avatar's animation from catalogue data (character plan § Animation, layers 9a, 9b and 9d): the controller loads
+// a sex's default character, and the factory gives its avatar a `Tr2GrannyAnimation` on the foundation's skeleton, set
+// up with Carbon's doors from the catalogue's animation rows (`CjsAvatarDataMgr.GetAnimationData`): the body clip on the
+// base layer, then the face, breath and mouth layers in name order, each masked by its graph's weight-1 bones and
+// blended against its graph's authored additive base (`SetLayerBaseAnimation`).
 //
 // Driven as Carbon drives it: the device tick advances the animation clock (`TriDevice::OnTick`) and the interior scene's
 // update runs the avatar's update, which runs the updater (`Tr2InteriorScene.cpp:452-472`, `Tr2SkinnedObject.cpp:60-81`).
@@ -15,6 +16,10 @@ import { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsCharacterFa
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { Tr2GrannyAnimation } from "../../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
+import { ITr2PoseModifier } from "../../../npm/dist/trinity/core/animation/ITr2PoseModifier.js";
+import { mat4 } from "../../../npm/dist/global/math/mat4.js";
+import { quat } from "../../../npm/dist/global/math/quat.js";
+import { vec3 } from "../../../npm/dist/global/math/vec3.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
@@ -243,7 +248,7 @@ test("each sex's avatar plays its catalogue's layers on the foundation's skeleto
     assert.deepEqual(errors.filter(line => /^Avatar (animation|catalogue)/u.test(line)), [], "no animation errors");
 });
 
-test("the breath layer moves the pose; with Carbon's frame-0 base the static face clip does not", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+test("the breath and face layers move the pose: the static face clip moves it against its authored base", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
     await Content(t);
     const device = Device(t);
@@ -263,7 +268,7 @@ test("the breath layer moves the pose; with Carbon's frame-0 base the static fac
     const face = Math.max(...built.map((palette, frame) => MaxDifference(palette, noFace[frame])));
     t.diagnostic("largest palette difference: breath off " + breath + ", face off " + face);
     assert.ok(breath > 1e-4, "the breath layer moves the pose");
-    assert.ok(face < 1e-5, "the face layer's static clip is the identity against its own first frame");
+    assert.ok(face > 1e-4, "the face layer's static clip moves the pose against its authored base");
 });
 
 test("the body's default clip is the catalogue's: another row plays another clip and poses the body otherwise", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
@@ -293,7 +298,7 @@ test("the body's default clip is the catalogue's: another row plays another clip
     assert.ok(MaxDifference(a[a.length - 1], b[b.length - 1]) > 1e-3, "the other clip poses the body otherwise");
 });
 
-test("a skeleton reload keeps each layer's mask: the rebuild zeroes them (CE-170) and the avatar adds them again", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+test("a skeleton reload keeps each layer's mask, clip and base: the avatar, a notify target of its updater, sets them up again", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
     await Content(t);
     const device = Device(t);
@@ -304,21 +309,256 @@ test("a skeleton reload keeps each layer's mask: the rebuild zeroes them (CE-170
     t.after(() => scene.Destruct());
     scene.AddDynamic(avatar);
     Drive(device, scene, 1, 3);
+    const playing = name => updater.GetAnimationLayer(name).queue.map(request => request.name);
+    const layers = [ null, ...Object.keys(MASKS.female) ];
+    const clips = layers.map(playing), bases = layers.map(name => updater.GetAnimationLayer(name).baseAnimation);
     for (const [ name, count ] of Object.entries(MASKS.female)) assert.equal(MaskCount(updater, name), count, name);
+    for (let i = 0; i < layers.length; i++) assert.equal(clips[i].length, 1, layers[i] + " plays one clip");
+    assert.deepEqual(bases.map(base => base !== null), [ false, true, true, true ], "each named layer has its authored base");
 
-    // What resMan's link expiry does: the updater lets go of its skeleton and rebuilds it at its next sample.
+    // What resMan's link expiry does: the updater lets go of its skeleton, which stops every clip (Carbon's layer
+    // Cleanup), and builds it again at its next sample, which zeroes each mask (CE-170); the avatar is told and sets up again.
     updater.RemoveCachedData(updater.grannyRes);
     assert.equal(updater.IsInitialized(), false);
-    Drive(device, scene, 4, 4);
-    assert.equal(updater.IsInitialized(), true, "the rig is built again");
-    for (const name of Object.keys(MASKS.female)) assert.equal(MaskCount(updater, name), 0, name + " zeroed by the rebuild");
+    for (const name of layers) assert.equal(updater.GetAnimationLayer(name).queue.length, 0, name + "'s clips stopped");
 
-    Drive(device, scene, 5, 5);
-    for (const [ name, count ] of Object.entries(MASKS.female)) assert.equal(MaskCount(updater, name), count, name + " added again");
+    const [ after ] = Drive(device, scene, 4, 6, [ avatar ]);
+    assert.equal(updater.IsInitialized(), true, "the rig is built again");
+    for (const [ name, count ] of Object.entries(MASKS.female)) assert.equal(MaskCount(updater, name), count, name + "'s mask is back");
+    assert.deepEqual(layers.map(playing), clips, "each layer plays its clip again");
+    for (let i = 1; i < layers.length; i++) assert.ok(updater.GetAnimationLayer(layers[i]).baseAnimation !== null, layers[i] + " has its base again");
+    assert.ok(MaxDifference(after[2], after[1]) > 1e-5, "the bones move after the reload");
 
     // The avatar owns its updater: ending the avatar ends it, which drops its links to the skeleton and clips.
     scene.RemoveDynamic(avatar);
     assert.equal(avatar.Destruct(), true);
     assert.equal(updater.IsDestructed(), true);
     assert.equal(avatar.animationUpdater, null);
+    assert.equal(updater._notifyTargets.length, 0, "the avatar is no longer its updater's notify target");
+});
+
+/**
+ * Graphene's additive blend, restated for the gate: `createAdditiveBlender` in
+ * graphene/src/features/character/runtime/additivePose.js (graphene cfb8087), line for line on the runtime's math, as
+ * Graphene installs it (characterRuntime.js), less its two input guards (shear and a zero base scale throw there). It is the demo's translation of `cmf::BlendAdditivePose`
+ * (mesh/src/cmf/animation.cpp:511-525) with gl-matrix's slerp, so it is the reference the explicit base is measured
+ * against, not the code under test. The prep's measurement (layer 9d) ran Graphene's own module and this restatement
+ * gives the same numbers.
+ * @returns {(into: object, reference: object, additive: object, mask: Float32Array, amount: number) => void}
+ */
+function GrapheneBlender()
+{
+    const make = () => ({ position: vec3.create(), rotation: quat.create(), scale: vec3.fromValues(1, 1, 1) });
+    const base = make(), sample = make(), inverse = make(), delta = make(), weighted = make(), current = make(), result = make();
+    const am = mat4.create(), bm = mat4.create(), combined = mat4.create();
+    const zero = vec3.create(), one = vec3.fromValues(1, 1, 1), identity = quat.create();
+    const read = (out, pose) =>
+    {
+        vec3.copy(out.position, pose.position);
+        quat.copy(out.rotation, pose.rotation);
+        vec3.set(out.scale, pose.scaleShear[0], pose.scaleShear[4], pose.scaleShear[8]);
+    };
+    const multiply = (out, a, b) =>
+    {
+        if (vec3.exactEquals(a.scale, one) && vec3.exactEquals(b.scale, one))
+        {
+            vec3.transformQuat(out.position, a.position, b.rotation);
+            vec3.add(out.position, out.position, b.position);
+            quat.multiply(out.rotation, b.rotation, a.rotation);
+            vec3.copy(out.scale, one);
+        }
+        else
+        {
+            mat4.fromRotationTranslationScale(am, a.rotation, a.position, a.scale);
+            mat4.fromRotationTranslationScale(bm, b.rotation, b.position, b.scale);
+            mat4.multiply(combined, bm, am);
+            mat4.getTranslation(out.position, combined);
+            mat4.getRotation(out.rotation, combined);
+            mat4.getScaling(out.scale, combined);
+        }
+    };
+    return (into, reference, additive, mask, amount) =>
+    {
+        for (let i = 0; i < into.boneTransforms.length; i++)
+        {
+            const weight = Math.fround(mask[i] * amount);
+            if (weight === 0) continue;
+            const target = into.boneTransforms[i];
+            read(base, reference.boneTransforms[i]);
+            read(sample, additive.boneTransforms[i]);
+            read(current, target);
+            quat.conjugate(inverse.rotation, base.rotation);
+            vec3.inverse(inverse.scale, base.scale);
+            vec3.negate(inverse.position, base.position);
+            vec3.transformQuat(inverse.position, inverse.position, inverse.rotation);
+            vec3.multiply(inverse.position, inverse.position, inverse.scale);
+            multiply(delta, inverse, sample);
+            vec3.lerp(weighted.position, zero, delta.position, weight);
+            quat.slerp(weighted.rotation, identity, delta.rotation, weight);
+            vec3.lerp(weighted.scale, one, delta.scale, weight);
+            multiply(result, current, weighted);
+            vec3.copy(target.position, result.position);
+            quat.copy(target.rotation, result.rotation);
+            target.scaleShear.fill(0);
+            target.scaleShear[0] = result.scale[0];
+            target.scaleShear[4] = result.scale[1];
+            target.scaleShear[8] = result.scale[2];
+        }
+    };
+}
+
+/**
+ * Graphene's additive chain as `authoredAnimation.js` builds it (graphene cfb8087, :117-232), on the avatar's own
+ * skeleton and clips: one `Tr2GrannyAnimation` per clip, each playing its clip at speed 1 (looping, or held at a control
+ * parameter), and the body's pose modifier blending face (.5), breath (1) and mouth onto the body clip, face and breath
+ * against the face base at phase 0 and the mouth against the speech base at phase .5. The clips and masks are the
+ * catalogue's rows (the same `.gsf` nodes Graphene walks, checked equal to Graphene's in layer 9b).
+ * @param {Tr2GrannyAnimation} updater The avatar's updater, whose skeleton and clips are loaded.
+ * @param {object} data The sex's animation data (`GetAnimationData`).
+ * @param {number} mouthAmount The mouth's weight.
+ * @returns {{ step: (dt: number) => void, bones: () => object[], destruct: () => void }}
+ */
+function GrapheneChain(updater, data, mouthAmount)
+{
+    const row = name => data.layers.find(layer => layer.layer === name);
+    const clipOf = layer => layer.clips.find(clip => clip.name === layer.clip);
+    const names = updater.GetAnimationBoneList();
+    const mask = layer => Float32Array.from(names, name => layer.bones.includes(name) ? 1 : 0);
+    const samplers = [];
+
+    const sampler = (clip, phase = null, capture = true) =>
+    {
+        const controller = new Tr2GrannyAnimation();
+        assert.equal(controller.SetGrannyResource(updater.grannyRes), true);
+        controller.AddSecondaryResPath(clip.path);
+        const name = controller.GetSecondaryAnimationName(clip.path, clip.index);
+        assert.equal(controller.PlayAnimation(name, true, phase === null ? 0 : 1, 0, 1, false), true, "plays " + name);
+        if (phase !== null) controller.SetLayerControlParam("", phase);
+        const item = { controller, pose: null };
+        if (capture)
+        {
+            const hook = new ITr2PoseModifier();
+            hook.ModifyPose = (_skeleton, pose) => { item.pose = pose; };
+            controller.SetPoseModifier(hook);
+        }
+        controller.Update(0);
+        samplers.push(item);
+        return item;
+    };
+
+    const face = row("1face"), breath = row("2breath"), mouth = row("3mouth");
+    const neutral = sampler(face.base, face.baseControlParam), reference = sampler(mouth.base, mouth.baseControlParam);
+    const faceClip = sampler(clipOf(face)), breathClip = sampler(clipOf(breath)), mouthClip = sampler(clipOf(mouth), mouth.controlParam);
+    const output = sampler(clipOf(row("")), null, false);
+    const masks = { face: mask(face), breath: mask(breath), mouth: mask(mouth) };
+    const blend = GrapheneBlender();
+    const hook = new ITr2PoseModifier();
+    hook.ModifyPose = (_skeleton, pose) =>
+    {
+        blend(pose, neutral.pose, faceClip.pose, masks.face, face.weight);
+        blend(pose, neutral.pose, breathClip.pose, masks.breath, breath.weight);
+        blend(pose, reference.pose, mouthClip.pose, masks.mouth, mouthAmount);
+    };
+    output.controller.SetPoseModifier(hook);
+    output.controller.Update(0);
+
+    return {
+        step(dt)
+        {
+            faceClip.controller.Update(dt);
+            breathClip.controller.Update(dt);
+            output.controller.Update(dt);
+        },
+        bones: () => output.controller._runtimeModel.bones,
+        destruct()
+        {
+            for (const item of samplers) item.controller.Destruct();
+        }
+    };
+}
+
+/**
+ * The largest difference between two local poses over every bone: position (units), rotation (degrees) and any
+ * scale/shear element.
+ * @param {object[]} a A pose's bones.
+ * @param {object[]} b Another's, on the same skeleton.
+ * @returns {{ position: number, rotation: number, scale: number, at: string }}
+ */
+function PoseDifference(a, b)
+{
+    let position = 0, rotation = 0, scale = 0, at = "";
+    for (let i = 0; i < a.length; i++)
+    {
+        position = Math.max(position, vec3.distance(a[i].position, b[i].position));
+        const dot = Math.abs(quat.dot(a[i].orientation, b[i].orientation)) / (quat.length(a[i].orientation) * quat.length(b[i].orientation));
+        const angle = 2 * Math.acos(Math.min(1, dot)) * 180 / Math.PI;
+        if (angle > rotation) { rotation = angle; at = a[i].name; }
+        for (let k = 0; k < 9; k++) scale = Math.max(scale, Math.abs(a[i].scaleShear[k] - b[i].scaleShear[k]));
+    }
+    return { position, rotation, scale, at };
+}
+
+/** A copy of a pose's bones' local transforms. */
+function CopyPose(bones)
+{
+    return bones.map(bone => ({ name: bone.name, position: Float32Array.from(bone.position), orientation: Float32Array.from(bone.orientation), scaleShear: Float32Array.from(bone.scaleShear) }));
+}
+
+test("the face, breath and mouth layers pose the bones as Graphene's additive chain, at fixed phases, and hold still", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const device = Device(t);
+    const errors = CaptureErrors(t);
+
+    for (const sex of [ "female", "male" ])
+    {
+        const { controller, mgr } = Controller();
+        const avatar = await LoadDefault(t, device, controller, sex);
+        const updater = avatar.animationUpdater, data = mgr.GetAnimationData(sex);
+        const breath = data.layers.find(layer => layer.layer === "2breath");
+        const breathClip = breath.clips.find(clip => clip.name === breath.clip);
+        const duration = updater.FindAnimationDurationByName(updater.GetSecondaryAnimationName(breathClip.path, breathClip.index));
+        assert.ok(duration > 0, sex + "'s breath clip has a duration");
+
+        // Each case: the mouth's weight, then the clock advanced to the breath's phase on every clip (prep § 2).
+        const measured = [];
+        for (const [ mouthAmount, phase ] of [ [ 0, 0 ], [ 1, 0 ], [ 0, 0.25 ] ])
+        {
+            updater.SetLayerWeight("3mouth", mouthAmount);
+            const dt = phase === 0 ? 0 : phase * duration;
+            updater.Update(dt);
+
+            const chain = GrapheneChain(updater, data, mouthAmount);
+            chain.step(dt);
+            const difference = PoseDifference(updater._runtimeModel.bones, chain.bones());
+            chain.destruct();
+            measured.push(difference);
+            t.diagnostic(sex + " mouth " + mouthAmount + ", breath phase " + phase + ": position " + difference.position.toExponential(2)
+                + ", rotation " + difference.rotation.toExponential(2) + " deg (" + difference.at + "), scale " + difference.scale.toExponential(2));
+            assert.ok(difference.position <= 1e-5, sex + ": position within 1e-5");
+            assert.ok(difference.rotation <= 0.05, sex + ": rotation within 0.05 degrees");
+            assert.ok(difference.scale <= 1e-3, sex + ": scale within 1e-3");
+        }
+
+        // 100 held updates: the pose does not drift.
+        const held = CopyPose(updater._runtimeModel.bones);
+        for (let i = 0; i < 100; i++) updater.Update(0);
+        const drift = PoseDifference(updater._runtimeModel.bones, held);
+        t.diagnostic(sex + " drift over 100 held updates: position " + drift.position + ", rotation " + drift.rotation + ", scale " + drift.scale);
+        assert.equal(drift.position, 0, sex + ": no position drift");
+        assert.equal(drift.scale, 0, sex + ": no scale drift");
+        assert.ok(drift.rotation < 1e-4, sex + ": no rotation drift");
+
+        // The gate tells the bases apart: on Carbon's frame-0 base the same pose misses Graphene's chain.
+        updater.SetLayerWeight("3mouth", 1);
+        for (const name of [ "1face", "2breath", "3mouth" ]) updater.GetAnimationLayer(name).baseAnimation = null;
+        updater.Update(0);
+        const chain = GrapheneChain(updater, data, 1);
+        chain.step(0.25 * duration);
+        const frame0 = PoseDifference(updater._runtimeModel.bones, chain.bones());
+        chain.destruct();
+        t.diagnostic(sex + " on the frame-0 base: position " + frame0.position.toExponential(2) + ", rotation " + frame0.rotation.toFixed(2) + " deg");
+        assert.ok(frame0.position > 1e-3 && frame0.rotation > 1, sex + ": the frame-0 base misses the chain");
+    }
+    assert.deepEqual(errors.filter(line => /^Avatar (animation|catalogue)/u.test(line)), [], "no animation errors");
 });

@@ -79,6 +79,18 @@ export class Tr2GrannyAnimationLayer
   _cmfBasePose = [];
 
   /**
+   * The additive base clip, or null for Carbon's base, the playing clip's first frame
+   * (Tr2GrannyAnimationLayer.cpp:700-704). Ours: the creator's face, breath and mouth clips are static, so against
+   * their own first frame they add nothing; their graph authors a separate base clip. Set through
+   * Tr2GrannyAnimation.SetLayerBaseAnimation; registered in non-carbon-extensions.md. Cleanup keeps it, as an
+   * authored layer setting.
+   */
+  baseAnimation = null;
+
+  /** Where the base clip is sampled, as a fraction of its loop, as `controlParam` is. Ours, with `baseAnimation`. */
+  baseControlParam = 0;
+
+  /**
    * Carbon m_controlParam.
    *
    * @carbon
@@ -435,15 +447,19 @@ export class Tr2GrannyAnimationLayer
   }
 
   /**
-   * Releases the layer's sampling state (Tr2GrannyAnimationLayer.cpp:901-928).
+   * Releases the layer's sampling state (Tr2GrannyAnimationLayer.cpp:901-928). Once the rig was built the players go
+   * (the CMF sequencer is reset, cpp:924; the Granny controls freed by ClearAnimations, cpp:904-906); before it, the
+   * requests are Carbon's m_animationQueue, which Cleanup keeps for the rebuild to play (ConsumeAnimationQueue,
+   * cpp:152-167).
    *
    * @adapted The JS queue owns decoded animation references in place of
    *   native controls/sequencer players; authored layer settings survive.
+   * @adapted a built rig is told by the layer's mask (InitializeAnimationLayer makes it with the sequencer, cpp:97-110).
    * @carbon
    */
   Cleanup()
   {
-    this.ClearAnimations();
+    if (this.boneMask) this.ClearAnimations();
     this.boneMask = null;
     // cpp:925-926.
     this._cmfBasePose.length = 0;
@@ -487,9 +503,10 @@ export class Tr2GrannyAnimationLayer
    * Carbon SampleAnimation, a named layer's overload (Tr2GrannyAnimationLayer.cpp:682-747).
    *
    * Additive: the first active player (any player, with a control parameter) is sampled at local time 0 over a
-   * rest pose into m_cmfBasePose; the composite pose is the clip at the parameter's fraction (over a rest pose) or
-   * the sequencer at the animation time; cmf::BlendAdditivePose then applies composite relative to base to every
-   * bone by its mask weight times the layer weight.
+   * rest pose into m_cmfBasePose (ours: the layer's baseAnimation at baseControlParam instead, when set); the
+   * composite pose is the clip at the parameter's fraction (over a rest pose) or the sequencer at the animation time;
+   * cmf::BlendAdditivePose then applies composite relative to base to every bone by its mask weight times the layer
+   * weight.
    *
    * Override: the sequencer samples into the composite pose and cmf::BlendPoses moves every bone of the result
    * toward it by its mask weight times the layer weight.
@@ -510,6 +527,7 @@ export class Tr2GrannyAnimationLayer
    * @adapted the owner is passed in place of the sequencer and no animation time is passed (see SampleAnimation);
    *   the listener is unused on the CMF branch. Carbon's Granny branch (cpp:750-800, GrannyMaskedAdditiveBlend and
    *   GrannyModulationCompositeLocalPose) is closed Granny SDK, so gr2 clips take this CMF body too.
+   * @adapted an explicit additive base (baseAnimation, ours, registered) replaces the frame-0 base when set (cpp:702-703).
    * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
    * @param {Array<object>} compositePose The scratch pose a layer samples into (the owner's m_tmpPose).
    * @param {Array<object>} resultPose The pose blended into (the owner's m_pose).
@@ -532,7 +550,15 @@ export class Tr2GrannyAnimationLayer
         // Only the head can be active: the tail starts when it retires.
         if (!this.controlParamEnabled && (index > 0 || !Tr2GrannyAnimationLayer._IsActive(request))) continue;
         restPose(this._cmfBasePose, skeleton);
-        grannyAnimation._sampleAtLocalTime(this._cmfBasePose, request.animation, 0);
+        if (this.baseAnimation)
+        {
+          const duration = grannyAnimation._getAnimationDuration(this.baseAnimation);
+          grannyAnimation._sampleAtLocalTime(this._cmfBasePose, this.baseAnimation, this.baseControlParam * duration);
+        }
+        else
+        {
+          grannyAnimation._sampleAtLocalTime(this._cmfBasePose, request.animation, 0);
+        }
         animation = request;
       }
 

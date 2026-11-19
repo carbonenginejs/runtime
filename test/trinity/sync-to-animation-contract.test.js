@@ -205,11 +205,13 @@ test("a real owner uses the base layer for an empty mask and permits an absent n
   assert.equal(finalizer.CanTransition(controller), false);
   finalizer.mask = "missing-layer";
   assert.equal(finalizer.CanTransition(controller), true);
-  assert.deepEqual(layerCalls.map(call => call.args), [[null], [null], ["missing-layer"]]);
+  // The play looks its layer up too, as Carbon's PlayLayerAnimationByName does (Tr2GrannyAnimation.cpp:1476).
+  assert.deepEqual(layerCalls.map(call => call.args), [[null], [null], [null], ["missing-layer"]]);
   for (const call of layerCalls) assert.equal(call.receiver, animation);
   assert.ok(layerCalls[0].result instanceof Tr2GrannyAnimationLayer);
   assert.equal(layerCalls[1].result, layerCalls[0].result);
-  assert.equal(layerCalls[2].result, null);
+  assert.equal(layerCalls[2].result, layerCalls[0].result);
+  assert.equal(layerCalls[3].result, null);
 });
 
 test("Blue dictionary reads and writes preserve the model-free finalizer and authored mask", () =>
