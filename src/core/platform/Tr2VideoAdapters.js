@@ -252,4 +252,4 @@ CjsSchema.decorateMethod(Tr2VideoAdapters, "GetDisplayMode", be.mapMethodAndWrap
 CjsSchema.decorateMethod(Tr2VideoAdapters, "SupportsBackBufferFormat", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(Tr2VideoAdapters, "SupportsRenderTargetFormat", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(Tr2VideoAdapters, "GetMaxTextureSize", be.mapMethodAndWrap());
-CjsSchema.exposure.define("Tr2VideoAdapters")(Tr2VideoAdapters);
+be.define("Tr2VideoAdapters")(Tr2VideoAdapters);

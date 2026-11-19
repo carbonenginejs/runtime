@@ -1,4 +1,5 @@
 import { CjsSchema } from "#schema/CjsSchema";
+import { meta } from "#schema";
 
 // Source: videoplayer/Metadata.h:223-236
 //
@@ -57,4 +58,4 @@ export class IEncodedFrame
   }
 }
 
-CjsSchema.meta.carbon("IEncodedFrame")(IEncodedFrame);
+meta.carbon("IEncodedFrame")(IEncodedFrame);

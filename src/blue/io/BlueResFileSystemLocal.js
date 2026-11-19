@@ -302,7 +302,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   }
 }
 
-CjsSchema.exposure.mapInterface(IBlueResFileSystem)(BlueResFileSystemLocal);
+be.mapInterface(IBlueResFileSystem)(BlueResFileSystemLocal);
 CjsSchema.decorateMethod(BlueResFileSystemLocal, "FileExists", be.mapMethodAndWrap("exists"));
 CjsSchema.decorateMethod(BlueResFileSystemLocal, "IsDirectory", be.mapMethodAndWrap("isdir"));
 CjsSchema.decorateMethod(BlueResFileSystemLocal, "ResolvePath", be.mapMethodAndWrap());
@@ -316,4 +316,4 @@ CjsSchema.decorateField(BlueResFileSystemLocal, "initialWorkingDirectory", type.
 CjsSchema.decorateMethod(BlueResFileSystemLocal, "GetAllSearchPaths", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(BlueResFileSystemLocal, "GetExpandedSearchPathsAsDict", be.mapMethodAndWrap("GetExpandedSearchPaths"));
 CjsSchema.decorateMethod(BlueResFileSystemLocal, "ListDirFromScript", be.mapMethodAndWrap("listdir"));
-CjsSchema.exposure.define("BlueResFileSystemLocal")(BlueResFileSystemLocal);
+be.define("BlueResFileSystemLocal")(BlueResFileSystemLocal);

@@ -19,7 +19,7 @@
 // for authored overrides and `Tr2RenderContext.TextureAddressMode` for the
 // address vocabulary - so the AL takes the description as given.
 
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { Tr2DeviceResourceAL } from "../Tr2DeviceResourceAL/index.js";
 import { ALResult } from "../ALResult.js";
@@ -152,5 +152,5 @@ export class Tr2SamplerStateALStub extends Tr2DeviceResourceAL
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
 // States against stub/Tr2SamplerStateALStub.cpp:11-39 and .h:23-26. Create and Destroy are adapted: this port keeps the description (GetDescription) where Carbon's stub ignores it.
-CjsSchema.meta.define("Tr2SamplerStateALStub")(Tr2SamplerStateALStub);
-CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2SamplerStateALStub);
+meta.define("Tr2SamplerStateALStub")(Tr2SamplerStateALStub);
+meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2SamplerStateALStub);

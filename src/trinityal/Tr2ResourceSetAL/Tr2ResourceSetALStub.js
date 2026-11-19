@@ -2,7 +2,7 @@ import { Tr2ResourceSetDescriptionAL } from "./Tr2ResourceSetDescriptionAL.js";
 // Source: trinity/trinityal/include/Tr2ResourceSetAL.h
 // Source: trinity/trinityal/stub/Tr2ResourceSetALStub.cpp
 // Source: trinity/trinityal/stub/Tr2ResourceSetALStub.h
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { Tr2DeviceResourceAL } from "../Tr2DeviceResourceAL/index.js";
 import { ALResult } from "../ALResult.js";
@@ -131,5 +131,5 @@ export class Tr2ResourceSetALStub extends Tr2DeviceResourceAL
 // author's to declare, never a checker's to guess.
 // States: Tr2ResourceSetALStub.cpp:21-48. Destroy is adapted: Carbon only clears the valid flag, this also releases the description,
 // the program and the registered base resource, which a garbage-collected port has to drop explicitly.
-CjsSchema.meta.define("Tr2ResourceSetALStub")(Tr2ResourceSetALStub);
-CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ResourceSetALStub);
+meta.define("Tr2ResourceSetALStub")(Tr2ResourceSetALStub);
+meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ResourceSetALStub);

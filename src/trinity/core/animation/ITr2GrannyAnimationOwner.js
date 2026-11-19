@@ -1,6 +1,7 @@
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Tr2GrannyAnimation.h:31-35
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 
 /** Contract for an object that owns a Granny animation controller. */
@@ -19,5 +20,5 @@ export class ITr2GrannyAnimationOwner extends IRoot
 }
 
 CjsSchema.decorateMethod(ITr2GrannyAnimationOwner, "GetAnimationController", meta.abstract);
-CjsSchema.exposure.inherit(IRoot)(ITr2GrannyAnimationOwner);
-CjsSchema.exposure.interface("ITr2GrannyAnimationOwner")(ITr2GrannyAnimationOwner);
+be.inherit(IRoot)(ITr2GrannyAnimationOwner);
+be.interface("ITr2GrannyAnimationOwner")(ITr2GrannyAnimationOwner);

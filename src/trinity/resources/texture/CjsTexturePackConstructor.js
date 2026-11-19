@@ -13,6 +13,7 @@ import { Tr2TexturePackChannel } from "../../texturePipeline/Tr2TexturePackChann
 import { Tr2TexturePipelineStepGenerateMips } from "../../texturePipeline/Tr2TexturePipelineStepGenerateMips.js";
 import { CjsTexturePipelineStepConvert } from "../../texturePipeline/CjsTexturePipelineStepConvert.js";
 import { CjsTexturePipelineStepResize } from "../../texturePipeline/CjsTexturePipelineStepResize.js";
+import { meta } from "#schema";
 
 /** The prefix a pack path starts with. */
 export const TexturePackPrefix = "dynamic:/texturepack/";
@@ -164,6 +165,6 @@ export function RegisterTexturePack(resourceManager)
   return resourceManager;
 }
 
-CjsSchema.meta.define("CjsTexturePackConstructor")(CjsTexturePackConstructor);
-CjsSchema.meta.exposureChainTo(IBlueDynamicResourceConstructor)(CjsTexturePackConstructor);
+meta.define("CjsTexturePackConstructor")(CjsTexturePackConstructor);
+meta.exposureChainTo(IBlueDynamicResourceConstructor)(CjsTexturePackConstructor);
 

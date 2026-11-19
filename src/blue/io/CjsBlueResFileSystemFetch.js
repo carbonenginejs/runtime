@@ -20,7 +20,7 @@
 //
 // Like Carbon's remote file system, a `.red` path is read as its `.black`
 // twin: the client ships red files compiled.
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { normalizePath, normalizeResourcePath } from "#utils/path";
 import { BlueFileUtil } from "../services/BlueFileUtil.js";
 import { BlueResFileSystemForm, IBlueResFileSystem } from "../interfaces/IBlueResFileSystem.js";
@@ -480,7 +480,7 @@ export class CjsBlueResFileSystemFetch extends IBlueResFileSystem
   }
 }
 
-CjsSchema.meta.define(CjsBlueResFileSystemFetch, {
+meta.define(CjsBlueResFileSystemFetch, {
   name: "CjsBlueResFileSystemFetch",
   fields: {},
   methods: {
@@ -497,4 +497,4 @@ CjsSchema.meta.define(CjsBlueResFileSystemFetch, {
     GetStreamFromPath: []
   }
 });
-CjsSchema.meta.exposureChainTo(IBlueResFileSystem)(CjsBlueResFileSystemFetch);
+meta.exposureChainTo(IBlueResFileSystem)(CjsBlueResFileSystemFetch);

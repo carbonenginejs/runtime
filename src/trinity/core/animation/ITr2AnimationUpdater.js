@@ -1,7 +1,7 @@
 import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Include/ITr2AnimationUpdater.h:7-15
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 
 /** Carbon animation pose-provider interface; IRoot has no JavaScript base. */
 export class ITr2AnimationUpdater extends IRoot
@@ -57,6 +57,6 @@ export class ITr2AnimationUpdater extends IRoot
   }
 }
 
-CjsSchema.exposure.interface("ITr2AnimationUpdater")(ITr2AnimationUpdater);
+be.interface("ITr2AnimationUpdater")(ITr2AnimationUpdater);
 
 be.inherit(IRoot)(ITr2AnimationUpdater);

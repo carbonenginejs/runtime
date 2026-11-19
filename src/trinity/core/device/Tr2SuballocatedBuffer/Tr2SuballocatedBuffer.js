@@ -12,7 +12,7 @@ import { Tr2VirtualAllocator } from "../Tr2VirtualAllocator.js";
 import { Tr2BufferDescriptionAL } from "../../../../trinityal/stub/Tr2BufferALStub.js";
 import { Tr2CpuUsage } from "#consts/render-context";
 import { TriStorageFlags } from "#consts/graphics";
-import { CjsSchema } from "#schema";
+import { CjsSchema, meta } from "#schema";
 import * as CcpLog from "../../../../global/logging/ccpLog.js";
 import { Failed } from "../../../../trinityal/ALResult.js";
 import { Tr2DeviceResource } from "../Tr2DeviceResource.js";
@@ -229,7 +229,7 @@ function Lcm(a, b)
   return (a * b) / Gcd(a, b);
 }
 
-CjsSchema.meta.carbon("Tr2SuballocatedBuffer")(Tr2SuballocatedBuffer);
+meta.carbon("Tr2SuballocatedBuffer")(Tr2SuballocatedBuffer);
 
 // Carbon's Tr2DeviceResource base (Tr2SuballocatedBuffer.h); JS has one base class, so it is installed.
 be.inherit(Tr2DeviceResource)(Tr2SuballocatedBuffer, { kind: "class" });

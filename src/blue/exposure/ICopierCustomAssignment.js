@@ -1,6 +1,7 @@
 import { IRoot } from "./IRoot.js";
 // Source: blueexposure/include/ICopier.h
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 /**
  * `ICopierCustomAssignment` - copies data a class holds outside its exposed
@@ -24,4 +25,4 @@ export class ICopierCustomAssignment extends IRoot
 
 CjsSchema.decorateMethod(ICopierCustomAssignment, "AssignTo", meta.abstract);
 
-CjsSchema.exposure.interface("ICopierCustomAssignment")(ICopierCustomAssignment);
+be.interface("ICopierCustomAssignment")(ICopierCustomAssignment);

@@ -1,6 +1,6 @@
 // Source: resources/include/ResourceGroup.h
 import { CallbackSettings } from "./CallbackSettings.js";
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 /** CarbonResources::ResourceGroupMergeParams native parameter aggregate. */
 export class ResourceGroupMergeParams
@@ -10,4 +10,4 @@ export class ResourceGroupMergeParams
     callbackSettings = new CallbackSettings();
 }
 
-CjsSchema.meta.carbon("ResourceGroupMergeParams")(ResourceGroupMergeParams);
+meta.carbon("ResourceGroupMergeParams")(ResourceGroupMergeParams);

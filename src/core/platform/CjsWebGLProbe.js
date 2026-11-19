@@ -15,6 +15,7 @@ import { CjsSchema } from "#schema/CjsSchema";
 // number of live WebGL contexts per page (commonly sixteen) and evict the
 // oldest, so a probe that held its context would cost a real renderer one.
 import { finiteNumber } from "./browserHelpers.js";
+import { meta } from "#schema";
 
 
 /**
@@ -279,4 +280,4 @@ export class CjsWebGLProbe
 }
 
 
-CjsSchema.meta.define("CjsWebGLProbe")(CjsWebGLProbe);
+meta.define("CjsWebGLProbe")(CjsWebGLProbe);

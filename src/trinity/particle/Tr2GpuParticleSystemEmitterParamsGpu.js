@@ -1,4 +1,5 @@
 import { CjsSchema } from "#schema/CjsSchema";
+import { meta } from "#schema";
 
 // Source: trinity/trinity/Particle/Tr2GpuParticleSystem.h (EmitterParamsGpu, :179-201)
 // Source: trinity/trinity/Particle/Tr2GpuParticleSystem.cpp (its constructor, :59-77)
@@ -59,4 +60,4 @@ export class Tr2GpuParticleSystemEmitterParamsGpu
   }
 }
 
-CjsSchema.meta.define(Tr2GpuParticleSystemEmitterParamsGpu, { name: "Tr2GpuParticleSystemEmitterParamsGpu" });
+meta.define(Tr2GpuParticleSystemEmitterParamsGpu, { name: "Tr2GpuParticleSystemEmitterParamsGpu" });

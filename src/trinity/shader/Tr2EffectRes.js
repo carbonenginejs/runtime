@@ -746,12 +746,12 @@ function normalizeShaderOptions(options)
 // would register a static as an instance field.
 
 CjsSchema.decorateMethod(Tr2EffectRes, "GetPermutationDescription", be.mapMethodAndWrap());
-CjsSchema.exposure.mapICacheableMethods()(Tr2EffectRes);
+be.mapICacheableMethods()(Tr2EffectRes);
 be.define("Tr2EffectRes")(Tr2EffectRes);
 be.inherit(ICacheable)(Tr2EffectRes, { kind: "class" });
 // Tr2EffectRes_Blue.cpp:75-76, in Carbon's order.
-CjsSchema.exposure.mapInterface(IBlueResource)(Tr2EffectRes);
-CjsSchema.exposure.mapInterface(ICacheable)(Tr2EffectRes);
+be.mapInterface(IBlueResource)(Tr2EffectRes);
+be.mapInterface(ICacheable)(Tr2EffectRes);
 // Carbon: Tr2EffectRes::ExposeToBlue (trinity/trinity/Resources/Tr2EffectRes_Blue.cpp:87).
 CjsSchema.be.chainTo(BlueAsyncRes)(Tr2EffectRes);
 

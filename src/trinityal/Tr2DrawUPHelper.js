@@ -30,7 +30,7 @@
 
 import { ALResult, Failed } from "./ALResult.js";
 import { Tr2BufferDescriptionAL } from "./stub/Tr2BufferALStub.js";
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Topology, Tr2CpuUsage, Tr2GpuUsage } from "../global/consts/renderContext/index.js";
 
 
@@ -360,4 +360,4 @@ export class Tr2DrawUPHelper
 // States, all adapted against Tr2DrawUPHelper.cpp:28-150 (the file header says why): the device parameter is gone, the two indexed
 // overloads are one that reads the index width, Destroy destroys the ring buffers Carbon releases by assignment, and the fill helpers
 // recreate a buffer through the context.
-CjsSchema.meta.carbon("Tr2DrawUPHelper")(Tr2DrawUPHelper);
+meta.carbon("Tr2DrawUPHelper")(Tr2DrawUPHelper);

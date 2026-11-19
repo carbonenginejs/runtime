@@ -4,7 +4,7 @@ import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionResetClipSphereCenter.h
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionResetClipSphereCenter.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionResetClipSphereCenter_Blue.cpp
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { EveSpaceObject2 } from "../../eve/spaceObject/EveSpaceObject2.js";
 import { ResetBehavior } from "../enums.js";
 import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
@@ -112,4 +112,4 @@ export class Tr2ActionResetClipSphereCenter extends ITr2ControllerAction
 }
 
 // Native exposure ends at this concrete table (Tr2ActionResetClipSphereCenter_Blue.cpp:21-22,26).
-CjsSchema.exposure.mapInterface(ITr2ControllerAction)(Tr2ActionResetClipSphereCenter);
+be.mapInterface(ITr2ControllerAction)(Tr2ActionResetClipSphereCenter);

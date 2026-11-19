@@ -11,8 +11,8 @@
 // interface in this header, ITriEffectTextureParameter, is quarantined in
 // src/trinity/dropped.
 
-import { CjsSchema } from "#schema";
 import { ITriEffectParameter } from "./ITriEffectParameter.js";
+import { exposure as be } from "#be";
 
 
 /** Contract for a parameter holding a resource, notified as it joins or leaves a material. */
@@ -52,4 +52,4 @@ export class ITriEffectResourceParameter extends ITriEffectParameter
 }
 
 
-CjsSchema.exposure.interface("ITriEffectResourceParameter")(ITriEffectResourceParameter);
+be.interface("ITriEffectResourceParameter")(ITriEffectResourceParameter);

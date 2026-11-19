@@ -1,4 +1,5 @@
 import { CjsSchema } from "#schema/CjsSchema";
+import { meta } from "#schema";
 
 // Source: core/include/CcpTime.h:38-46
 // Source: core/CcpTime.cpp:219-246 (TimeAsDouble), :255-264 (TimeFromDouble),
@@ -241,4 +242,4 @@ export class CcpTime
   }
 }
 
-CjsSchema.meta.define("CcpTime")(CcpTime);
+meta.define("CcpTime")(CcpTime);

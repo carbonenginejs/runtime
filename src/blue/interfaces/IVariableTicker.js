@@ -22,4 +22,4 @@ export class IVariableTicker
 
 CjsSchema.decorateMethod(IVariableTicker, "OnTick", meta.abstract);
 
-CjsSchema.meta.carbon("IVariableTicker")(IVariableTicker);
+meta.carbon("IVariableTicker")(IVariableTicker);

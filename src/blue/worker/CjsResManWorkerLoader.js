@@ -4,6 +4,7 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
 import { requireRegisteredClassName } from "../compose/className.js";
 import { Message, Operation, assertResourceSource } from "./protocol.js";
 import { CjsResManMainThreadLoader } from "./CjsResManMainThreadLoader.js";
+import { meta } from "#schema";
 
 const DEFAULT_WORKER_OPTIONS = {
   type: "module",
@@ -634,4 +635,4 @@ export class CjsResManWorkerLoader
   }
 }
 
-CjsSchema.meta.define("CjsResManWorkerLoader")(CjsResManWorkerLoader);
+meta.define("CjsResManWorkerLoader")(CjsResManWorkerLoader);

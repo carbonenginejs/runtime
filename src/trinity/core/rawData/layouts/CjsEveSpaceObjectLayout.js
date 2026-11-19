@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 // Per-object constant-buffer layouts for `EveSpaceObjectVSData` and `EveSpaceObjectPSData`. See README.md.
 
 import { CjsConstantLayout } from "../CjsConstantLayout.js";
@@ -88,4 +88,4 @@ export class CjsEveSpaceObjectLayout
   });
 }
 
-CjsSchema.meta.define(CjsEveSpaceObjectLayout, {"name": "CjsEveSpaceObjectLayout"});
+meta.define(CjsEveSpaceObjectLayout, {"name": "CjsEveSpaceObjectLayout"});

@@ -1,5 +1,5 @@
 // Source: trinity/trinityal/Tr2HalHelperStructures.h:20-25
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 //
 // ONE FOLDER PER DONOR HEADER - see the sibling files for why.
 //
@@ -50,4 +50,4 @@ export class Tr2SubresourceData
   }
 }
 
-CjsSchema.meta.carbon("Tr2SubresourceData")(Tr2SubresourceData);
+meta.carbon("Tr2SubresourceData")(Tr2SubresourceData);

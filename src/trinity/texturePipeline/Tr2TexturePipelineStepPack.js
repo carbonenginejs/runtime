@@ -278,5 +278,5 @@ CjsSchema.decorateField(Tr2TexturePipelineStepPack, "g", be.mapAttribute(be.READ
  * P-prefixed TYPEDEF_BLUECLASS storage is embedded (BlueClass.h:250-254), not a pointer.
  */
 CjsSchema.decorateField(Tr2TexturePipelineStepPack, "r", be.mapAttribute(be.READ | be.PERSIST), type.object.embed("Tr2TexturePackChannel"));
-CjsSchema.exposure.define("Tr2TexturePipelineStepPack")(Tr2TexturePipelineStepPack);
+be.define("Tr2TexturePipelineStepPack")(Tr2TexturePipelineStepPack);
 CjsSchema.be.interface(ITr2TexturePipelineStep)(Tr2TexturePipelineStepPack, { kind: "class" });

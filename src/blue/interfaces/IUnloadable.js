@@ -6,6 +6,7 @@ import { IRoot } from "../exposure/IRoot.js";
 // an unused object (BlueObjectProxy.cpp:84-96) and calls ReloadWhenReferenced
 // on next access (:46-55).
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 /** `IUnloadable` - releases and restores an object's state in place. */
 export class IUnloadable extends IRoot
@@ -30,4 +31,4 @@ export class IUnloadable extends IRoot
 CjsSchema.decorateMethod(IUnloadable, "UnloadWhenUnreferenced", meta.abstract);
 CjsSchema.decorateMethod(IUnloadable, "ReloadWhenReferenced", meta.abstract);
 
-CjsSchema.exposure.interface("IUnloadable")(IUnloadable);
+be.interface("IUnloadable")(IUnloadable);

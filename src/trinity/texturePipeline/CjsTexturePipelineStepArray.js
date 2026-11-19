@@ -72,7 +72,7 @@ export class CjsTexturePipelineStepArray
 
 }
 
-CjsSchema.meta.define(CjsTexturePipelineStepArray, {
+meta.define(CjsTexturePipelineStepArray, {
   name: "CjsTexturePipelineStepArray",
   fields: {
     paths: [ meta.mapAttribute(meta.PERSIST), type.string.array() ]

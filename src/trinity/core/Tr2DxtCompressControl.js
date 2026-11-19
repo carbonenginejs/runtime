@@ -1,5 +1,5 @@
 // Source: trinity/trinity/Tr2DxtCompressor.h:40-67; cpp:926-977.
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 /** Carbon's completion/cancellation control for a single asynchronous encode. */
 export class Tr2DxtCompressControl
@@ -54,4 +54,4 @@ export class Tr2DxtCompressControl
     }
 }
 
-CjsSchema.meta.carbon("Tr2DxtCompressControl")(Tr2DxtCompressControl);
+meta.carbon("Tr2DxtCompressControl")(Tr2DxtCompressControl);

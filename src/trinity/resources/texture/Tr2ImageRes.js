@@ -205,12 +205,12 @@ CjsSchema.decorateField(Tr2ImageRes, "width", type.int32, be.mapPropertyReadOnly
 CjsSchema.decorateField(Tr2ImageRes, "height", type.int32, be.mapPropertyReadOnly__Field());
 CjsSchema.decorateMethod(Tr2ImageRes, "GetPixelColor", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(Tr2ImageRes, "IsPixelOpaque", be.mapMethodAndWrap());
-CjsSchema.exposure.mapICacheableMethods()(Tr2ImageRes);
+be.mapICacheableMethods()(Tr2ImageRes);
 be.define("Tr2ImageRes")(Tr2ImageRes);
 be.inherit(ICacheable)(Tr2ImageRes, { kind: "class" });
 // Tr2ImageRes_Blue.cpp:25-26, in Carbon's order.
-CjsSchema.exposure.mapInterface(IBlueResource)(Tr2ImageRes);
-CjsSchema.exposure.mapInterface(ICacheable)(Tr2ImageRes);
+be.mapInterface(IBlueResource)(Tr2ImageRes);
+be.mapInterface(ICacheable)(Tr2ImageRes);
 // Carbon: Tr2ImageRes::ExposeToBlue (trinity/trinity/Resources/Tr2ImageRes_Blue.cpp:52).
 CjsSchema.be.chainTo(BlueAsyncRes)(Tr2ImageRes);
 

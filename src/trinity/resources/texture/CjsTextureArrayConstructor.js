@@ -9,6 +9,7 @@ import { Tr2TexturePipelineStepGenerateMips } from "../../texturePipeline/Tr2Tex
 import { CjsTexturePipelineStepConvert } from "../../texturePipeline/CjsTexturePipelineStepConvert.js";
 import { CjsTexturePipelineStepResize } from "../../texturePipeline/CjsTexturePipelineStepResize.js";
 import { CjsTexturePipelineStepArray } from "../../texturePipeline/CjsTexturePipelineStepArray.js";
+import { meta } from "#schema";
 
 /** The prefix an array path starts with. */
 export const TextureArrayPrefix = "dynamic:/texturearray/";
@@ -106,6 +107,6 @@ export function RegisterTextureArray(resourceManager)
   return resourceManager;
 }
 
-CjsSchema.meta.define("CjsTextureArrayConstructor")(CjsTextureArrayConstructor);
-CjsSchema.meta.exposureChainTo(IBlueDynamicResourceConstructor)(CjsTextureArrayConstructor);
+meta.define("CjsTextureArrayConstructor")(CjsTextureArrayConstructor);
+meta.exposureChainTo(IBlueDynamicResourceConstructor)(CjsTextureArrayConstructor);
 

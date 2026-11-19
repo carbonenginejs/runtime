@@ -1,5 +1,5 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 
 // Ours: browsers do not expose VpxDecoder's CPU BGRA frame. Reduce the already
 // uploaded rgba8unorm image, then asynchronously map sixteen bytes. The unorm
@@ -146,7 +146,7 @@ export class CjsWebgpuVideoColorSampler
   }
 }
 
-CjsSchema.meta.define(CjsWebgpuVideoColorSampler, {
+meta.define(CjsWebgpuVideoColorSampler, {
   name: "CjsWebgpuVideoColorSampler",
   capabilities: [ "destruct" ],
   methods: {

@@ -1,5 +1,5 @@
 import { random as carbonRandom } from "#math/random";
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { EveSOFDNA } from "./EveSOFDNA.js";
@@ -772,4 +772,4 @@ function identityMatrix()
   ];
 }
 
-CjsSchema.meta.define("SofLayoutRandom")(SofLayoutRandom);
+meta.define("SofLayoutRandom")(SofLayoutRandom);

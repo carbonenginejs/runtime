@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 // Source: audio/src/AudActionLog.h + AudActionLog.cpp
 // Hand-owned behavior port. Verify against audio/AudActionLogCB.json and the
 // AudActionRecord*.json schema documents.
@@ -43,6 +43,6 @@ export class AudActionRecordSetSwitch extends AudActionRecord
 
 }
 
-CjsSchema.meta.carbon("AudActionRecordSetSwitch")(AudActionRecordSetSwitch);
+meta.carbon("AudActionRecordSetSwitch")(AudActionRecordSetSwitch);
 // Carbon gives AudActionRecordSetSwitch no ClassInfo, so this chain is ours.
-CjsSchema.meta.exposureChainTo(AudActionRecord)(AudActionRecordSetSwitch);
+meta.exposureChainTo(AudActionRecord)(AudActionRecordSetSwitch);

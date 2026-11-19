@@ -24,6 +24,7 @@ import { CjsSchema } from "#schema/CjsSchema";
 import { CcpTime } from "#blue";
 import { CjsControllerExpressionParser } from "./CjsControllerExpressionParser.js";
 import { DaysSinceServerTime, EvaluateNode, GetExternalControllerVariable, HasFunction, HasProperty, IsFunctionPure, ToBoolean, ToNumber } from "./expressionRuntime.js";
+import { meta } from "#schema";
 const CONTROLLER_EXPRESSION_TERMS = [
   ["Controller", "StateTime", "time in seconds the current state is running"],
   ["Controller", "AnimationTime", "geometry animation duration for the given name"],
@@ -343,4 +344,4 @@ export class CjsControllerExpressionProgram
  * chain.
  */
 
-CjsSchema.meta.define(CjsControllerExpressionProgram, { name: "CjsControllerExpressionProgram" });
+meta.define(CjsControllerExpressionProgram, { name: "CjsControllerExpressionProgram" });

@@ -1,4 +1,4 @@
-import { CjsSchema, type } from "#schema";
+import { CjsSchema, type, meta } from "#schema";
 // Source: trinity/trinity/UI/Scancodes.h
 // Source: trinity/trinity/UI/Scancodes.cpp
 
@@ -178,4 +178,4 @@ export function GetUIScancode(value)
 CjsSchema.decorateField(UIScancode, "mDIK", type.uint8);
 CjsSchema.decorateField(UIScancode, "mName", type.string);
 CjsSchema.decorateField(UIScancode, "mDescription", type.string);
-CjsSchema.meta.carbon("UIScancode")(UIScancode);
+meta.carbon("UIScancode")(UIScancode);

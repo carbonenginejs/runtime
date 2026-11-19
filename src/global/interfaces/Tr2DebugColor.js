@@ -1,6 +1,6 @@
 // Source: blue/include/ITr2DebugRenderer2.h:37-94
-import { CjsSchema } from "../../blue/schema/index.js";
 import { color as colorMath } from "../math/color.js";
+import { meta } from "#schema";
 
 // Scratch for GetAutoSelectedColor's Color temporary (debug drawing is single-threaded).
 const AUTO_SELECTED_SCRATCH = colorMath.create();
@@ -122,4 +122,4 @@ export class Tr2DebugColor
 
 // Declared as a call, not a decorator: global/interfaces is imported straight
 // from source by tests, and raw Node cannot parse decorator syntax.
-CjsSchema.meta.carbon("Tr2DebugColor")(Tr2DebugColor);
+meta.carbon("Tr2DebugColor")(Tr2DebugColor);

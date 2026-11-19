@@ -38,4 +38,4 @@ export class IBlueDynamicResourceConstructor
 }
 
 CjsSchema.decorateMethod(IBlueDynamicResourceConstructor, "GetResource", meta.abstract);
-CjsSchema.meta.carbon("IBlueDynamicResourceConstructor")(IBlueDynamicResourceConstructor);
+meta.carbon("IBlueDynamicResourceConstructor")(IBlueDynamicResourceConstructor);

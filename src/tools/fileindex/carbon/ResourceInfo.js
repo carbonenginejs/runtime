@@ -12,7 +12,7 @@
 // fill a plain object whose keys are the wire tags, in place of a yaml-cpp
 // node and emitter. Every scalar in it is the source text, as `as<std::string>()`
 // reads it; see ResourceGroupImpl.ImportFromYamlString.
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { DocumentParameter } from "./DocumentParameter.js";
 import { Location } from "./Location.js";
 import { Parameter } from "./ParameterInfo.js";
@@ -684,4 +684,4 @@ export class ResourceInfo
     }
 }
 
-CjsSchema.meta.carbon("ResourceInfo")(ResourceInfo);
+meta.carbon("ResourceInfo")(ResourceInfo);

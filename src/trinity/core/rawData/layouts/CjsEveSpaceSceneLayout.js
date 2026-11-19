@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 // Source: trinity/trinity/Eve/EveSpaceScene.h:336-340 (EvePlanetPerObjData).
 import { CjsConstantLayout } from "../CjsConstantLayout.js";
 
@@ -19,4 +19,4 @@ export class CjsEveSpaceSceneLayout
   });
 }
 
-CjsSchema.meta.define(CjsEveSpaceSceneLayout, {"name": "CjsEveSpaceSceneLayout"});
+meta.define(CjsEveSpaceSceneLayout, {"name": "CjsEveSpaceSceneLayout"});

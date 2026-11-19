@@ -1,6 +1,7 @@
 import { IRoot } from "../exposure/IRoot.js";
 // Source: blue/include/ICurveSetDriver.h:6-8
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 
 /**
@@ -23,4 +24,4 @@ export class ICurveSetDriver extends IRoot
 }
 
 CjsSchema.decorateMethod(ICurveSetDriver, "GetCurveSetTime", meta.abstract);
-CjsSchema.exposure.interface("ICurveSetDriver")(ICurveSetDriver);
+be.interface("ICurveSetDriver")(ICurveSetDriver);

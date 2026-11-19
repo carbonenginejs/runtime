@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 // The shared machinery behind the constant-data catalogs.
 //
 // C++ gets a struct's layout free from the type system, so Carbon never
@@ -234,4 +234,4 @@ export class CjsConstantLayout
     }
 }
 
-CjsSchema.meta.define("CjsConstantLayout")(CjsConstantLayout);
+meta.define("CjsConstantLayout")(CjsConstantLayout);

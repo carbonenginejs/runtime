@@ -13,7 +13,7 @@
 // every scalar kept as its source text, as yaml-cpp's `as<std::string>()` reads
 // it, and written through the `yaml` package, so the formatting is not
 // byte-identical to yaml-cpp.
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { parse, stringify } from "yaml";
 import { CjsResFileIndexFormat } from "../../../resource/formats/resfileindex/CjsResFileIndexFormat.js";
 import { DocumentParameter } from "./DocumentParameter.js";
@@ -729,7 +729,7 @@ export class ResourceGroupImpl
     }
 }
 
-CjsSchema.meta.define(ResourceGroupImpl, {
+meta.define(ResourceGroupImpl, {
   name: "ResourceGroupImpl",
   carbon: "ResourceGroup::ResourceGroupImpl",
   fields: {},

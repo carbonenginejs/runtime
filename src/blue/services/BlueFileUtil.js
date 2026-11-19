@@ -1,4 +1,5 @@
 import { CjsSchema } from "#schema/CjsSchema";
+import { meta } from "#schema";
 
 // Source: blue/include/BlueFileUtil.h, blue/src/BlueFileUtil.cpp
 //
@@ -60,4 +61,4 @@ export class BlueFileUtil
   }
 }
 
-CjsSchema.meta.define("BlueFileUtil")(BlueFileUtil);
+meta.define("BlueFileUtil")(BlueFileUtil);

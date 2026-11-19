@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { ICjsSfxControls } from "../ICjsSfxControls.js";
 
 /**
@@ -158,5 +158,5 @@ export class CjsAudioBackendSfxControls extends ICjsSfxControls
     }
 }
 
-CjsSchema.meta.define("CjsAudioBackendSfxControls")(CjsAudioBackendSfxControls);
-CjsSchema.meta.exposureChainTo(ICjsSfxControls)(CjsAudioBackendSfxControls);
+meta.define("CjsAudioBackendSfxControls")(CjsAudioBackendSfxControls);
+meta.exposureChainTo(ICjsSfxControls)(CjsAudioBackendSfxControls);

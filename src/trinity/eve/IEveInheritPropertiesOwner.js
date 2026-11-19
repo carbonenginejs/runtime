@@ -14,6 +14,7 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 // exactly as BehaviorGroup.SetPlayFXBehavior ports its dynamic_cast.
 
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 
 /** Contract for an object that accepts inherited faction colour properties. */
@@ -37,5 +38,5 @@ export class IEveInheritPropertiesOwner extends IRoot
 
 
 CjsSchema.decorateMethod(IEveInheritPropertiesOwner, "SetInheritProperties", meta.abstract);
-CjsSchema.exposure.inherit(IRoot)(IEveInheritPropertiesOwner);
-CjsSchema.exposure.interface("IEveInheritPropertiesOwner")(IEveInheritPropertiesOwner);
+be.inherit(IRoot)(IEveInheritPropertiesOwner);
+be.interface("IEveInheritPropertiesOwner")(IEveInheritPropertiesOwner);

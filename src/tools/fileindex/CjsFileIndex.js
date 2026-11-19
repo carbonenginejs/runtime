@@ -3,6 +3,7 @@ import { CjsSchema } from "#schema/CjsSchema";
 import { decodeUtf8 } from "#utils/text";
 import { CjsFileIndexSource } from "./CjsFileIndexSource.js";
 import { CjsFileIndexEntry } from "./CjsFileIndexEntry.js";
+import { meta } from "#schema";
 
 /** An immutable file index with deterministic declaration-order lookup. */
 export class CjsFileIndex
@@ -335,4 +336,4 @@ function normalizeSourceURL(value)
     return value.trim();
 }
 
-CjsSchema.meta.define("CjsFileIndex")(CjsFileIndex);
+meta.define("CjsFileIndex")(CjsFileIndex);

@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 // Per-object constant-buffer layout for `EveStretch2PerObjectData`. See README.md.
 
 import { CjsConstantLayout } from "../CjsConstantLayout.js";
@@ -27,4 +27,4 @@ export class CjsEveStretch2Layout
   });
 }
 
-CjsSchema.meta.define(CjsEveStretch2Layout, {"name": "CjsEveStretch2Layout"});
+meta.define(CjsEveStretch2Layout, {"name": "CjsEveStretch2Layout"});

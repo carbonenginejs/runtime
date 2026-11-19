@@ -1,6 +1,6 @@
 // Source: imageio/include/Tr2ImageHandler.h (Cutout)
 
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 /** `ImageIO::Cutout` - the normalized sub-rectangle a PNG can declare. */
 export class Cutout
@@ -20,4 +20,4 @@ export class Cutout
 
 
 // A call, not a decorator: see BitmapDimensions.js.
-CjsSchema.meta.carbon("Cutout")(Cutout);
+meta.carbon("Cutout")(Cutout);

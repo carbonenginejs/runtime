@@ -2,6 +2,7 @@ import { CjsSchema } from "#schema/CjsSchema";
 
 import { CjsError } from "#utils/errors";
 import { BlueAsyncRes, blue } from "#blue";
+import { meta } from "#schema";
 
 /**
  * Physical audio byte-owner resource whose payload may back one complete file or several logical audio files.
@@ -165,8 +166,8 @@ export class CjsAudioBufferRes extends BlueAsyncRes
     }
 }
 
-CjsSchema.meta.define("CjsAudioBufferRes")(CjsAudioBufferRes);
-CjsSchema.meta.exposureChainTo(BlueAsyncRes)(CjsAudioBufferRes);
+meta.define("CjsAudioBufferRes")(CjsAudioBufferRes);
+meta.exposureChainTo(BlueAsyncRes)(CjsAudioBufferRes);
 
 
 

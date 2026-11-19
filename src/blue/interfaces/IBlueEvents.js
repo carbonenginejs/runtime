@@ -35,4 +35,4 @@ export class IBlueEvents
 
 CjsSchema.decorateMethod(IBlueEvents, "OnTick", meta.abstract);
 
-CjsSchema.meta.carbon("IBlueEvents")(IBlueEvents);
+meta.carbon("IBlueEvents")(IBlueEvents);

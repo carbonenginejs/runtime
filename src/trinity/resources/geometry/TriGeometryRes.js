@@ -2699,15 +2699,15 @@ CjsSchema.decorateMethod(TriGeometryRes, "PrepareRayCaster", be.mapMethodAndWrap
 CjsSchema.decorateMethod(TriGeometryRes, "ResetRayCaster", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(TriGeometryRes, "IsRayCasterReady", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(TriGeometryRes, "HasRayCasterPreparationFailed", be.mapMethodAndWrap());
-CjsSchema.exposure.mapICacheableMethods()(TriGeometryRes);
+be.mapICacheableMethods()(TriGeometryRes);
 CjsSchema.decorateMethod(TriGeometryRes, "GetMeshVertexElements", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(TriGeometryRes, "SaveMesh", be.mapMethodAndWrap());
 be.define("TriGeometryRes")(TriGeometryRes);
 // Carbon: BLUE_CLASS( TriGeometryRes ) : BlueAsyncRes, ICacheable, Tr2DeviceResource, ITr2InstanceData
 // (TriGeometryRes.h:261-265); MAP_INTERFACE rows from TriGeometryRes_Blue.cpp:40-43.
 be.inherit(ICacheable, Tr2DeviceResource, ITr2InstanceData)(TriGeometryRes, { kind: "class" });
-CjsSchema.exposure.mapInterface(IBlueResource)(TriGeometryRes);
-CjsSchema.exposure.mapInterface(ICacheable)(TriGeometryRes);
-CjsSchema.exposure.mapInterface(ITr2InstanceData)(TriGeometryRes);
+be.mapInterface(IBlueResource)(TriGeometryRes);
+be.mapInterface(ICacheable)(TriGeometryRes);
+be.mapInterface(ITr2InstanceData)(TriGeometryRes);
 // Carbon: TriGeometryRes::ExposeToBlue (trinity/trinity/Resources/TriGeometryRes_Blue.cpp:175).
 CjsSchema.be.chainTo(BlueAsyncRes)(TriGeometryRes);

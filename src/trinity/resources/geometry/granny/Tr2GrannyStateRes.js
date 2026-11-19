@@ -293,12 +293,12 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
 }
 
 
-CjsSchema.exposure.mapICacheableMethods()(Tr2GrannyStateRes);
-CjsSchema.exposure.define("Tr2GrannyStateRes")(Tr2GrannyStateRes);
+be.mapICacheableMethods()(Tr2GrannyStateRes);
+be.define("Tr2GrannyStateRes")(Tr2GrannyStateRes);
 be.inherit(ICacheable)(Tr2GrannyStateRes, { kind: "class" });
 // Tr2GrannyStateRes_Blue.cpp:25-26, in Carbon's order.
-CjsSchema.exposure.mapInterface(IBlueResource)(Tr2GrannyStateRes);
-CjsSchema.exposure.mapInterface(ICacheable)(Tr2GrannyStateRes);
+be.mapInterface(IBlueResource)(Tr2GrannyStateRes);
+be.mapInterface(ICacheable)(Tr2GrannyStateRes);
 // Carbon: Tr2GrannyStateRes::ExposeToBlue (trinity/trinity/Resources/Tr2GrannyStateRes_Blue.cpp:30).
 CjsSchema.be.chainTo(BlueAsyncRes)(Tr2GrannyStateRes);
 

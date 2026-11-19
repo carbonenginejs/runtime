@@ -475,7 +475,7 @@ export class IRootReaderBase
   }
 }
 
-CjsSchema.meta.carbon("IRootReaderBase")(IRootReaderBase);
+meta.carbon("IRootReaderBase")(IRootReaderBase);
 CjsSchema.decorateMethod(IRootReaderBase, "ReadValue", meta.abstract);
 CjsSchema.decorateMethod(IRootReaderBase, "ReadIRoot", meta.abstract);
 CjsSchema.decorateMethod(IRootReaderBase, "ReadIRootClass", meta.abstract);

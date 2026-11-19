@@ -5,6 +5,7 @@ import { IRoot } from "../../../blue/exposure/IRoot.js";
 // REGISTER_COMPONENT_TYPE); the component registry is a separate mechanism and is not
 // declared here.
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 
 /** Contract for an object that owns lights and hands them to a light manager. */
@@ -44,5 +45,5 @@ export class ITr2LightOwner extends IRoot
 }
 
 CjsSchema.decorateMethod(ITr2LightOwner, "GetLights", meta.abstract);
-CjsSchema.exposure.inherit(IRoot)(ITr2LightOwner);
-CjsSchema.exposure.interface("ITr2LightOwner")(ITr2LightOwner);
+be.inherit(IRoot)(ITr2LightOwner);
+be.interface("ITr2LightOwner")(ITr2LightOwner);

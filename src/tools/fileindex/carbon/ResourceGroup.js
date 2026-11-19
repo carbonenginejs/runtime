@@ -3,7 +3,7 @@
 import { ResourceGroupImpl } from "./ResourceGroupImpl.js";
 import { StatusSettings } from "./StatusSettings.js";
 import { StatusProgressType } from "./enums.js";
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 /** Carbon resource-group facade, preserving its separately owned nested implementation. */
 export class ResourceGroup
@@ -160,4 +160,4 @@ export class ResourceGroup
 }
 
 
-CjsSchema.meta.carbon("ResourceGroup")(ResourceGroup);
+meta.carbon("ResourceGroup")(ResourceGroup);

@@ -326,4 +326,4 @@ CjsSchema.be.define(BlueObjectProxy, {
   name: "BlueObjectProxy",
   members: [ { name: "object", key: "_object", exposure: { macro: "MAP_ATTRIBUTE", flags: 24 }, type: { kind: "rootRef", className: "IRoot" }, edit: { persist: true, persistOnly: true, hidden: true }, carbon: { member: true } } ]
 });
-CjsSchema.exposure.mapInterface(IBlueObjectProxy)(BlueObjectProxy);
+be.mapInterface(IBlueObjectProxy)(BlueObjectProxy);

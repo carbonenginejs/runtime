@@ -1138,7 +1138,7 @@ CjsSchema.decorateMethod(TriTextureRes, "CreateEmptyTexture", be.mapMethodAndWra
 CjsSchema.decorateMethod(TriTextureRes, "SetTextureFromRT", be.mapMethodAndWrap("SetFromRenderTarget"));
 CjsSchema.decorateMethod(TriTextureRes, "CreateAndCopyFromRenderTarget", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(TriTextureRes, "CreateFromHostBitmap", be.mapMethodAndWrap());
-CjsSchema.exposure.mapICacheableMethods()(TriTextureRes);
+be.mapICacheableMethods()(TriTextureRes);
 CjsSchema.decorateMethod(TriTextureRes, "CreateFromTexture", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(TriTextureRes, "HasALObject", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(TriTextureRes, "GetPipeline", be.mapMethodAndWrap());
@@ -1150,10 +1150,10 @@ be.define("TriTextureRes")(TriTextureRes);
 be.inherit(ITr2TextureProvider)(TriTextureRes, { kind: "class" });
 be.inherit(ICacheable)(TriTextureRes, { kind: "class" });
 be.inherit(ITriTextureRes)(TriTextureRes, { kind: "class" });
-CjsSchema.exposure.mapInterface(ITriTextureRes)(TriTextureRes);
-CjsSchema.exposure.mapInterface(ITr2TextureProvider)(TriTextureRes);
-CjsSchema.exposure.mapInterface(IBlueResource)(TriTextureRes);
-CjsSchema.exposure.mapInterface(ICacheable)(TriTextureRes);
+be.mapInterface(ITriTextureRes)(TriTextureRes);
+be.mapInterface(ITr2TextureProvider)(TriTextureRes);
+be.mapInterface(IBlueResource)(TriTextureRes);
+be.mapInterface(ICacheable)(TriTextureRes);
 // Carbon: TriTextureRes::ExposeToBlue (trinity/trinity/Resources/TriTextureRes_Blue.cpp:318).
 CjsSchema.be.chainTo(BlueAsyncRes)(TriTextureRes);
 // Carbon maps these in TriTextureRes_Blue.cpp:227-229 although BlueAsyncRes (BlueAsyncRes) declares them.

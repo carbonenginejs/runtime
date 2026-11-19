@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Resources/TriGeometryRes.h
 // Schema: format-carbon resources/TriRtGeometryConstants.json; maintained by the runtime resource layer.
-import { CjsSchema, type } from "#schema";
+import { CjsSchema, type, meta } from "#schema";
 
 /** Data record mirroring Carbon's ray-tracing geometry constants: index/vertex buffer ids and strides plus attribute offsets and types. */
 export class TriRtGeometryConstants
@@ -88,4 +88,4 @@ CjsSchema.decorateField(TriRtGeometryConstants, "texCoord1Type", type.uint32);
 CjsSchema.decorateField(TriRtGeometryConstants, "texCoord2Offset", type.uint32);
 CjsSchema.decorateField(TriRtGeometryConstants, "texCoord2Type", type.uint32);
 CjsSchema.decorateField(TriRtGeometryConstants, "padding", type.uint32);
-CjsSchema.meta.carbon("TriRtGeometryConstants")(TriRtGeometryConstants);
+meta.carbon("TriRtGeometryConstants")(TriRtGeometryConstants);

@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 // Per-frame constant-data layouts.
 //
 // The twin of CjsPerObjectLayouts, one tier up: these are the buffers bound
@@ -363,4 +363,4 @@ export class CjsPerFrameLayouts
 
 }
 
-CjsSchema.meta.define(CjsPerFrameLayouts, {"name": "CjsPerFrameLayouts"});
+meta.define(CjsPerFrameLayouts, {"name": "CjsPerFrameLayouts"});

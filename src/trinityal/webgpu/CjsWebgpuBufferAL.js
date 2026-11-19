@@ -82,7 +82,7 @@ import { Tr2BufferDescriptionAL } from "../Tr2BufferAL/Tr2BufferDescriptionAL.js
 // declared only by DX11, and PRIVATE there (`Tr2BufferALDx11.h:43`) - it is an
 // implementation detail of that backend's upload path, not part of the
 // contract, and neither dx12, metal nor the stub has it.
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { ALResult } from "#trinityal";
 import { Tr2CpuUsage, Tr2GpuUsage, HasFlag } from "#consts/render-context";
@@ -674,5 +674,5 @@ export class CjsWebgpuBufferAL extends Tr2DeviceResourceAL
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
 // Donor: metal/Tr2BufferALMetal.mm (plain WRITE family, with dx11 as the recorded choices). Create keeps Metal's refusals (zero count, immutable without data, READ with WRITE_OFTEN) and makes a GPUBuffer with a retained shadow copy. MapForWriting/UnmapForWriting/UpdateBuffer work on that shadow and upload the changed range with queue.writeBuffer (the deliberate second family); the map methods return { result, data }, MapForReading answers one frame late, and UnmapForReading frees nothing. The heap-index getters return 0xffffffff (WebGPU has no heap). Describe writes memoryClass and sizeInBytes, and SetName does not store the name.
-CjsSchema.meta.define("CjsWebgpuBufferAL")(CjsWebgpuBufferAL);
-CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(CjsWebgpuBufferAL);
+meta.define("CjsWebgpuBufferAL")(CjsWebgpuBufferAL);
+meta.exposureChainTo(Tr2DeviceResourceAL)(CjsWebgpuBufferAL);

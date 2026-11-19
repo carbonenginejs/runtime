@@ -11,7 +11,7 @@
 // Both have empty bodies in Carbon rather than being pure virtual, so an
 // implementer overrides only the half it cares about, and neither is abstract:
 // doing nothing IS the declared default.
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 /** `IBlueResManNotifications` - optional per-call notice of how GetResource answered. */
 export class IBlueResManNotifications
@@ -38,7 +38,7 @@ export class IBlueResManNotifications
   OnResourceFromCache(_resource) {}
 }
 
-CjsSchema.meta.carbon("IBlueResManNotifications")(IBlueResManNotifications);
+meta.carbon("IBlueResManNotifications")(IBlueResManNotifications);
 
 // BOTH CALLBACKS ARE EMPTY IN THE DONOR, NOT PURE VIRTUAL:
 //

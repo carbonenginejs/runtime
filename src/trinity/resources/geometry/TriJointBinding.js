@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Resources/TriGeometryRes.h
 // Schema: format-carbon resources/TriJointBinding.json; maintained by the runtime resource layer.
-import { CjsSchema, type } from "#schema";
+import { CjsSchema, type, meta } from "#schema";
 import { vec3 } from "#math/vec3";
 
 /** Data record mirroring Carbon's joint binding: a joint name with its oriented-bounding-box minimum and maximum. */
@@ -21,4 +21,4 @@ export class TriJointBinding
 CjsSchema.decorateField(TriJointBinding, "name", type.string);
 CjsSchema.decorateField(TriJointBinding, "obbMin", type.vec3);
 CjsSchema.decorateField(TriJointBinding, "obbMax", type.vec3);
-CjsSchema.meta.carbon("TriJointBinding")(TriJointBinding);
+meta.carbon("TriJointBinding")(TriJointBinding);

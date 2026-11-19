@@ -1,6 +1,7 @@
 import { CjsSchema } from "#schema/CjsSchema";
 
 import { CjsFileIndexEntry } from "./CjsFileIndexEntry.js";
+import { meta } from "#schema";
 
 /** An immutable browser-safe mapping from a compact source ID to an HTTP(S) base URL. */
 export class CjsFileIndexSource
@@ -102,4 +103,4 @@ function normalizeHTTPURL(value)
     return url.href.replace(/\/$/u, "");
 }
 
-CjsSchema.meta.define("CjsFileIndexSource")(CjsFileIndexSource);
+meta.define("CjsFileIndexSource")(CjsFileIndexSource);

@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { BlueOS } from "./BlueOS.js";
 import { IBlueEvents } from "../interfaces/IBlueEvents.js";
 
@@ -63,5 +63,5 @@ export class BlueCallbackManTicker extends IBlueEvents
   }
 }
 
-CjsSchema.meta.define("BlueCallbackManTicker")(BlueCallbackManTicker);
-CjsSchema.meta.exposureChainTo(IBlueEvents)(BlueCallbackManTicker);
+meta.define("BlueCallbackManTicker")(BlueCallbackManTicker);
+meta.exposureChainTo(IBlueEvents)(BlueCallbackManTicker);

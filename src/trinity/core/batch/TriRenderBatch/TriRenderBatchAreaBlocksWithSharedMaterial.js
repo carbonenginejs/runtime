@@ -1,4 +1,4 @@
-import { CjsSchema, type } from "#schema";
+import { CjsSchema, type, meta } from "#schema";
 // Source: trinity/trinity/TriRenderBatch.h
 //   trinity/TriRenderBatch.cpp
 //
@@ -55,6 +55,6 @@ export class TriRenderBatchAreaBlocksWithSharedMaterial extends TriRenderBatchAr
 CjsSchema.decorateField(TriRenderBatchAreaBlocksWithSharedMaterial, "shaderMaterial", type.object.ref("Tr2Effect"));
 CjsSchema.decorateField(TriRenderBatchAreaBlocksWithSharedMaterial, "areaBlockVector", type.object.embed.array(TriRenderBatchAreaBlock));
 // States: TriRenderBatch.cpp:61-73, statement for statement.
-CjsSchema.meta.carbon("TriRenderBatchAreaBlocksWithSharedMaterial")(TriRenderBatchAreaBlocksWithSharedMaterial);
+meta.carbon("TriRenderBatchAreaBlocksWithSharedMaterial")(TriRenderBatchAreaBlocksWithSharedMaterial);
 // Carbon gives TriRenderBatchAreaBlocksWithSharedMaterial no ClassInfo, so this chain is ours.
-CjsSchema.meta.exposureChainTo(TriRenderBatchAreaBlock)(TriRenderBatchAreaBlocksWithSharedMaterial);
+meta.exposureChainTo(TriRenderBatchAreaBlock)(TriRenderBatchAreaBlocksWithSharedMaterial);

@@ -36,6 +36,7 @@ import {
 import {
   CjsResManWorkerLoader
 } from "../worker/CjsResManWorkerLoader.js";
+import { exposure as be } from "#be";
 /** @type {WeakMap<object, CjsResourceReadContext>} */
 const READ_CONTEXTS = new WeakMap();
 
@@ -4539,8 +4540,8 @@ function createThreadQueues(loadingThreadCount, onBackgroundSlotFree)
 // as calls - this folder cannot use decorator syntax (blue/index.js).
 // The Cjs prefix identifies browser adaptations (workers, fetch and routes);
 // carbon metadata identifies the native service whose responsibility it carries.
-CjsSchema.meta.inherit(IBlueResMan, IBlueEvents)(BlueResMan);
-CjsSchema.exposure.mapInterface(IBlueResMan)(BlueResMan);
+meta.inherit(IBlueResMan, IBlueEvents)(BlueResMan);
+be.mapInterface(IBlueResMan)(BlueResMan);
 
 CjsSchema.decorateMethod(BlueResMan, "GetResource", CjsSchema.be.method);
 CjsSchema.decorateMethod(BlueResMan, "GetResourceW", CjsSchema.be.method);
@@ -4556,5 +4557,5 @@ CjsSchema.decorateMethod(BlueResMan, "Wait", CjsSchema.be.method);
 CjsSchema.decorateMethod(BlueResMan, "RegisterResourceConstructor", CjsSchema.be.method);
 CjsSchema.decorateMethod(BlueResMan, "UnregisterResourceConstructor", CjsSchema.be.method);
 CjsSchema.decorateMethod(BlueResMan, "LoadObject", CjsSchema.be.method);
-CjsSchema.exposure.define("BlueResMan")(BlueResMan);
+be.define("BlueResMan")(BlueResMan);
 

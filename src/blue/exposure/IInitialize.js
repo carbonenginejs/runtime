@@ -23,6 +23,7 @@ import { IRoot } from "./IRoot.js";
 // donor's own idiom (EveChildTurret.cpp:59).
 
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 /** `IInitialize` - everything has been written; link it up. */
 export class IInitialize extends IRoot
@@ -40,4 +41,4 @@ export class IInitialize extends IRoot
 
 CjsSchema.decorateMethod(IInitialize, "Initialize", meta.abstract);
 
-CjsSchema.exposure.interface("IInitialize")(IInitialize);
+be.interface("IInitialize")(IInitialize);

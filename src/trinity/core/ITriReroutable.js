@@ -15,7 +15,7 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 // express; ours returns `{ dest, size }`, and every implementation here already
 // did so before the interface existed.
 
-import { CjsSchema } from "#schema";
+import { exposure as be } from "#be";
 
 
 /** A value whose storage can be pointed elsewhere, notifying its bindings. */
@@ -58,4 +58,4 @@ export class ITriReroutable extends IRoot
 }
 
 
-CjsSchema.exposure.interface("ITriReroutable")(ITriReroutable);
+be.interface("ITriReroutable")(ITriReroutable);

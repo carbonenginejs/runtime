@@ -28,9 +28,10 @@
 // `IRoot`, Carbon's base for both, is not ported: it is Blue's reference-counted
 // object root, which a garbage-collected runtime has no use for.
 
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 import { UnlinkReason } from "../enums.js";
+import { exposure as be } from "#be";
 
 export const ITR2_CONTROLLER = Symbol.for("carbonenginejs.interface.ITr2Controller");
 
@@ -134,8 +135,8 @@ export class ITr2Controller extends IRoot
 }
 
 
-CjsSchema.exposure.inherit(IRoot)(ITr2Controller);
-CjsSchema.exposure.interface("ITr2Controller")(ITr2Controller);
+be.inherit(IRoot)(ITr2Controller);
+be.interface("ITr2Controller")(ITr2Controller);
 
 
 /**

@@ -3,7 +3,7 @@
 // switches, RTPCs, states, playing IDs - and makes no sound, the way the
 // trinityal stub keeps AL state without a device. Node hosts and tests use it.
 // The name is provisional.
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { ICjsWwiseSoundEngine } from "./ICjsWwiseSoundEngine.js";
 
 /** A headless `ICjsWwiseSoundEngine`: coherent state, no sound. */
@@ -324,5 +324,5 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
     }
 }
 
-CjsSchema.meta.define("CjsWwiseSoundEngineStub")(CjsWwiseSoundEngineStub);
-CjsSchema.meta.exposureChainTo(ICjsWwiseSoundEngine)(CjsWwiseSoundEngineStub);
+meta.define("CjsWwiseSoundEngineStub")(CjsWwiseSoundEngineStub);
+meta.exposureChainTo(ICjsWwiseSoundEngine)(CjsWwiseSoundEngineStub);

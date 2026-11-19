@@ -1,6 +1,6 @@
 const DEVICE_BUFFERS = new WeakMap();
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { setWgslDeviceFeatures } from "../../resource/formats/webgpu/core/wgsl/wgslDeviceFeatures.js";
 
 function fail(message)
@@ -478,4 +478,4 @@ export class CjsWebgpuDevice
 }
 
 
-CjsSchema.meta.define({ name: "CjsWebgpuDevice", capabilities: [ "destruct" ] })(CjsWebgpuDevice);
+meta.define({ name: "CjsWebgpuDevice", capabilities: [ "destruct" ] })(CjsWebgpuDevice);

@@ -33,7 +33,7 @@
 // A compute stage runs as a fragment pass (see `Tr2ShaderALWebgl2`), so a
 // compute-only program is linked with a full-screen vertex stage of its own.
 
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { Tr2DeviceResourceAL } from "../Tr2DeviceResourceAL/index.js";
 import { ALResult, Failed } from "../ALResult.js";
@@ -672,5 +672,5 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
 }
 
 // States against dx11/Tr2ShaderProgramALDx11.cpp (Destroy, IsValid, GetRegisterMap, Describe, SetName; memory class AL_MEMORY_MANAGED). CreateCommandSignatures is dx12-only (dx12/Tr2ShaderProgramALDx12.cpp:357): WebGL2 has no indirect command signatures, so it returns E_FAIL.
-CjsSchema.meta.define("Tr2ShaderProgramALWebgl2")(Tr2ShaderProgramALWebgl2);
-CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ShaderProgramALWebgl2);
+meta.define("Tr2ShaderProgramALWebgl2")(Tr2ShaderProgramALWebgl2);
+meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ShaderProgramALWebgl2);

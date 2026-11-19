@@ -21,6 +21,7 @@ import { ITr2EffectValue } from "./ITr2EffectValue.js";
 // the one Carbon DEFAULTS rather than leaving pure, so it defaults here too.
 
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 
 /** Contract for a shader parameter: its name, its effect handles and its content hash. */
@@ -69,8 +70,8 @@ export class ITriEffectParameter extends IRoot
 }
 
 
-CjsSchema.exposure.inherit(ITr2EffectValue)(ITriEffectParameter);
+be.inherit(ITr2EffectValue)(ITriEffectParameter);
 CjsSchema.decorateMethod(ITriEffectParameter, "GetParameterName", meta.abstract);
 CjsSchema.decorateMethod(ITriEffectParameter, "RebuildEffectHandles", meta.abstract);
 CjsSchema.decorateMethod(ITriEffectParameter, "GetHashValue", meta.abstract);
-CjsSchema.exposure.interface("ITriEffectParameter")(ITriEffectParameter);
+be.interface("ITriEffectParameter")(ITriEffectParameter);

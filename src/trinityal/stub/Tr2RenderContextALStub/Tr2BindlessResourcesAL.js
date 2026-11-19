@@ -1,5 +1,5 @@
 // Source: trinity/trinityal/stub/Tr2RenderContextStub.h
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 //   Declared top-level beside the render context, as every backend declares it.
 
 
@@ -76,4 +76,4 @@ export class Tr2BindlessResourcesAL
 }
 
 // State: Clear is Tr2RenderContextStub.h:44-45, empty.
-CjsSchema.meta.carbon("Tr2BindlessResourcesAL")(Tr2BindlessResourcesAL);
+meta.carbon("Tr2BindlessResourcesAL")(Tr2BindlessResourcesAL);

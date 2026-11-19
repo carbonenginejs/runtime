@@ -12,7 +12,8 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 // single-overload implementors forward their bare Update to
 // Update__UpdateContext. Children loops call Update__UpdateContext.
 
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
+import { exposure as be } from "#be";
 
 
 /** Contract for a child entry a space object drives and renders. */
@@ -80,5 +81,5 @@ export class IEveTransform extends IRoot
 }
 
 
-CjsSchema.exposure.inherit(IRoot)(IEveTransform);
-CjsSchema.exposure.interface("IEveTransform")(IEveTransform);
+be.inherit(IRoot)(IEveTransform);
+be.interface("IEveTransform")(IEveTransform);

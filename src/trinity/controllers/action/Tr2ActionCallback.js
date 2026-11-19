@@ -1,4 +1,3 @@
-import { CjsSchema } from "#schema";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionCallback.h
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionCallback.cpp
@@ -39,4 +38,4 @@ export class Tr2ActionCallback extends ITr2ControllerAction
 }
 
 // Native exposure ends at this concrete table (Tr2ActionCallback_Blue.cpp:12-13,20).
-CjsSchema.exposure.mapInterface(ITr2ControllerAction)(Tr2ActionCallback);
+be.mapInterface(ITr2ControllerAction)(Tr2ActionCallback);

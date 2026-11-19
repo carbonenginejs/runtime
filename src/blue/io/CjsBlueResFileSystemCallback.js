@@ -8,7 +8,7 @@
 // The function gets the path and returns the bytes, or `null` when it does not
 // have the file; it may be asynchronous, and it may reject for any other
 // failure.
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { BlueResFileSystemForm, IBlueResFileSystem } from "../interfaces/IBlueResFileSystem.js";
 import { normalizeResPath } from "#utils/path";
 
@@ -97,7 +97,7 @@ export class CjsBlueResFileSystemCallback extends IBlueResFileSystem
   }
 }
 
-CjsSchema.meta.define(CjsBlueResFileSystemCallback, {
+meta.define(CjsBlueResFileSystemCallback, {
   name: "CjsBlueResFileSystemCallback",
   fields: {},
   methods: {
@@ -108,4 +108,4 @@ CjsSchema.meta.define(CjsBlueResFileSystemCallback, {
     GetStreamFromPath: []
   }
 });
-CjsSchema.meta.exposureChainTo(IBlueResFileSystem)(CjsBlueResFileSystemCallback);
+meta.exposureChainTo(IBlueResFileSystem)(CjsBlueResFileSystemCallback);

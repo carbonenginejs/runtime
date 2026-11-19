@@ -9,7 +9,7 @@
 // records: WebGPU orders a later `writeBuffer` after every earlier submit, so
 // a region whose frame has been submitted can be rewritten safely. That is
 // what `Tr2DynamicRingBuffer` asks a fence.
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { ALResult } from "#trinityal";
 import { RenderContextALOf } from "../renderContextAL.js";
@@ -162,4 +162,4 @@ export class CjsWebgpuFenceAL
 // Declared as a call for the reason recorded in Tr2BitmapDimensions.js; the
 // backend is on the class name, and `carbon` names the donor.
 // Donor: metal/Tr2FenceALMetal.mm (frame-number fence; Wait is E_FAIL there too). IsReached is adapted: the bool& comes back with the result as { result, isReached }. Describe is adapted: it also returns the description.
-CjsSchema.meta.define("CjsWebgpuFenceAL")(CjsWebgpuFenceAL);
+meta.define("CjsWebgpuFenceAL")(CjsWebgpuFenceAL);

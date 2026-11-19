@@ -1,4 +1,4 @@
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 // Source: trinity/Eve/EveSpaceScene.h  (BatchMap typedef)
 //   trinity/Eve/EveSpaceScene.cpp (GetBatchesFromRenderables / FinalizeBatches / ClearBatches)
 //
@@ -132,4 +132,4 @@ export class TriRenderBatchMap
   }
 }
 
-CjsSchema.meta.define(TriRenderBatchMap, { name: "TriRenderBatchMap" });
+meta.define(TriRenderBatchMap, { name: "TriRenderBatchMap" });

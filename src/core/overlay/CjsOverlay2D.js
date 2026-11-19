@@ -168,9 +168,9 @@ export class CjsOverlay2D extends IBlueEvents
 }
 
 CjsSchema.decorateMethod(CjsOverlay2D, "OnTick", CjsSchema.be.method);
-CjsSchema.meta.define(CjsOverlay2D, {
+meta.define(CjsOverlay2D, {
   name: "CjsOverlay2D",
   capabilities: [ "destruct" ],
   methods: Object.fromEntries([ "Sync", "AddDrawer", "RemoveDrawer", "Render", "OnTick", "Destruct" ].map(name => [ name, [] ]))
 });
-CjsSchema.meta.exposureChainTo(IBlueEvents)(CjsOverlay2D);
+meta.exposureChainTo(IBlueEvents)(CjsOverlay2D);

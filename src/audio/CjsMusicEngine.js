@@ -25,7 +25,7 @@ import {
     indexBusStateCatalog,
 } from "./internal/busState.js";
 import { wwiseFilterPercentToHz } from "./internal/wwiseFilter.js";
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { ICjsMusicEngine } from "./ICjsMusicEngine.js";
 import {
     createBusEffectChain,
@@ -4023,5 +4023,5 @@ export class CjsMusicEngine extends ICjsMusicEngine
     }
 }
 
-CjsSchema.meta.define("CjsMusicEngine")(CjsMusicEngine);
-CjsSchema.meta.exposureChainTo(ICjsMusicEngine)(CjsMusicEngine);
+meta.define("CjsMusicEngine")(CjsMusicEngine);
+meta.exposureChainTo(ICjsMusicEngine)(CjsMusicEngine);

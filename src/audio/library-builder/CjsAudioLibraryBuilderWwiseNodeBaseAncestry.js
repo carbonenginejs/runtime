@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 // CarbonEngineJS original (no Carbon counterpart).
 
@@ -65,4 +65,4 @@ export class CjsAudioLibraryBuilderWwiseNodeBaseAncestry
     }
 }
 
-CjsSchema.meta.define("CjsAudioLibraryBuilderWwiseNodeBaseAncestry")(CjsAudioLibraryBuilderWwiseNodeBaseAncestry);
+meta.define("CjsAudioLibraryBuilderWwiseNodeBaseAncestry")(CjsAudioLibraryBuilderWwiseNodeBaseAncestry);

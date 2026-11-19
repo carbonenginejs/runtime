@@ -6,7 +6,7 @@
 //
 // Adapted: Carbon assigns with `operator=`, which JavaScript cannot overload,
 // so a value is assigned to `_value` (Carbon's protected `m_value`). An unset `std::optional` is `undefined`.
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { VersionedParameter } from "./VersionedParameter.js";
 
 /** `DocumentParameter<T>` - a versioned field holding an optional value. */
@@ -47,6 +47,6 @@ export class DocumentParameter extends VersionedParameter
     }
 }
 
-CjsSchema.meta.carbon("DocumentParameter")(DocumentParameter);
+meta.carbon("DocumentParameter")(DocumentParameter);
 // Carbon gives DocumentParameter no ClassInfo, so this chain is ours.
-CjsSchema.meta.exposureChainTo(VersionedParameter)(DocumentParameter);
+meta.exposureChainTo(VersionedParameter)(DocumentParameter);

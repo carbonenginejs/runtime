@@ -1,6 +1,7 @@
 import { IRoot } from "./IRoot.js";
 // Source: blueexposure/include/IList.h:16-35,69-165
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 
 /** Native IRoot-derived typed object-list contract, represented as a plain JS interface. */
@@ -127,4 +128,4 @@ for (const name of [ "GetSize", "GetInfo", "Insert", "Remove", "Append", "GetAt"
 {
   CjsSchema.decorateMethod(IList, name, meta.abstract);
 }
-CjsSchema.exposure.interface("IList")(IList);
+be.interface("IList")(IList);

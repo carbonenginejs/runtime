@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 // CarbonEngineJS original (no Carbon counterpart).
 import { CjsBnkFormat } from "#resource/formats/bnk";
@@ -394,4 +394,4 @@ function CreateAuthoredAuxRouting(value, label)
     return result;
 }
 
-CjsSchema.meta.define("CjsAudioLibraryBuilderBusGraphConstructionSession")(CjsAudioLibraryBuilderBusGraphConstructionSession);
+meta.define("CjsAudioLibraryBuilderBusGraphConstructionSession")(CjsAudioLibraryBuilderBusGraphConstructionSession);

@@ -1,7 +1,7 @@
 import { exposure as be } from "#be";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Particle/ITr2GenericEmitter.h
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { ITr2GenericEmitterUpdateArguments } from "./ITr2GenericEmitterUpdateArguments.js";
 
 
@@ -54,4 +54,4 @@ export class ITr2GenericEmitter extends IRoot
   static UpdateArguments = ITr2GenericEmitterUpdateArguments;
 }
 
-CjsSchema.exposure.interface("ITr2GenericEmitter")(ITr2GenericEmitter);
+be.interface("ITr2GenericEmitter")(ITr2GenericEmitter);

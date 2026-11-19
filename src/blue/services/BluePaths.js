@@ -40,6 +40,7 @@ import { normalizeResPath } from "#utils/path";
 import { BlueFileUtil } from "./BlueFileUtil.js";
 import { IBluePaths } from "../interfaces/IBluePaths.js";
 import { BlueResFileSystemForm } from "../interfaces/IBlueResFileSystem.js";
+import { exposure as be } from "#be";
 
 const { BYTES, TEXT, STREAM, VALUE } = BlueResFileSystemForm;
 
@@ -530,7 +531,7 @@ export class BluePaths extends IBluePaths
   }
 }
 
-CjsSchema.exposure.mapInterface(IBluePaths)(BluePaths);
+be.mapInterface(IBluePaths)(BluePaths);
 CjsSchema.decorateMethod(BluePaths, "UnregisterFileSystem", CjsSchema.be.method);
 CjsSchema.decorateMethod(BluePaths, "IsFileSystemRegistered", CjsSchema.be.method);
 CjsSchema.decorateMethod(BluePaths, "IsDirectory", CjsSchema.be.method);

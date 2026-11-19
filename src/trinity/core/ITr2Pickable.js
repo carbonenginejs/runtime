@@ -1,6 +1,7 @@
 import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/ITr2Renderable.h
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 /** Native nominal picking contract, independent of the renderable contract. */
 export class ITr2Pickable extends IRoot
@@ -34,4 +35,4 @@ export class ITr2Pickable extends IRoot
 
 CjsSchema.decorateMethod(ITr2Pickable, "GetID", meta.abstract);
 CjsSchema.decorateMethod(ITr2Pickable, "GetPickingBatches", meta.abstract);
-CjsSchema.exposure.interface("ITr2Pickable")(ITr2Pickable);
+be.interface("ITr2Pickable")(ITr2Pickable);

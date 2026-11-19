@@ -1,4 +1,5 @@
 import { CjsSchema } from "#schema/CjsSchema";
+import { meta } from "#schema";
 
 // Source: videoplayer/IVideoContainerParser.h
 //
@@ -79,4 +80,4 @@ export class IVideoContainerParser
   }
 }
 
-CjsSchema.meta.carbon("IVideoContainerParser")(IVideoContainerParser);
+meta.carbon("IVideoContainerParser")(IVideoContainerParser);

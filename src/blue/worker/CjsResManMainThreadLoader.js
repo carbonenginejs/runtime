@@ -1,6 +1,7 @@
 import { CjsSchema } from "#schema/CjsSchema";
 
 import { assertResourceSource } from "./protocol.js";
+import { meta } from "#schema";
 
 /**
  * Direct execution strategy that reads through a structural source and invokes registered format facades on the caller thread.
@@ -105,4 +106,4 @@ export class CjsResManMainThreadLoader
   }
 }
 
-CjsSchema.meta.define("CjsResManMainThreadLoader")(CjsResManMainThreadLoader);
+meta.define("CjsResManMainThreadLoader")(CjsResManMainThreadLoader);

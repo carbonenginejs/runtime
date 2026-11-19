@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 // CarbonEngineJS original (no Carbon counterpart).
 import { PARAMETRIC_EQ_PLUGIN_ID, WWISE_DELAY_PLUGIN_ID, WWISE_COMPRESSOR_PLUGIN_ID, WWISE_PEAK_LIMITER_PLUGIN_ID, WWISE_FLANGER_PLUGIN_ID, WWISE_TREMOLO_PLUGIN_ID, WWISE_GUITAR_DISTORTION_PLUGIN_ID, WWISE_MATRIX_REVERB_PLUGIN_ID, WWISE_ROOMVERB_PLUGIN_ID, WWISE_METER_PLUGIN_ID, parseStaticParametricEqBytes, parseStaticWwiseDelayBytes, parseGraphSharedBusEffect, parseStaticWwiseFlangerBytes, parseStaticWwiseTremoloBytes, parseStaticWwiseGuitarDistortionBytes, parseStaticWwiseMatrixReverbBytes, parseStaticWwiseRoomVerbBytes, parseStaticWwiseMeterBytes } from "../internal/busEffects.js";
@@ -2113,4 +2113,4 @@ function IsSupportedSfxStateValue(value, definitions)
         );
 }
 
-CjsSchema.meta.define("CjsAudioLibraryBuilderSfxNodeLoweringSession")(CjsAudioLibraryBuilderSfxNodeLoweringSession);
+meta.define("CjsAudioLibraryBuilderSfxNodeLoweringSession")(CjsAudioLibraryBuilderSfxNodeLoweringSession);

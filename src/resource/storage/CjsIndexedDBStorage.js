@@ -2,6 +2,7 @@ import { CjsSchema } from "#schema/CjsSchema";
 
 import { CjsStorageBackend } from "./CjsStorageBackend.js";
 import { matchesStorage, storageKey } from "./storageRecord.js";
+import { meta } from "#schema";
 
 /**
  * Our persistent backend over IndexedDB, for windows and workers. The factory is
@@ -242,5 +243,5 @@ export class CjsIndexedDBStorage extends CjsStorageBackend
     }
 }
 
-CjsSchema.meta.define("CjsIndexedDBStorage")(CjsIndexedDBStorage);
-CjsSchema.meta.exposureChainTo(CjsStorageBackend)(CjsIndexedDBStorage);
+meta.define("CjsIndexedDBStorage")(CjsIndexedDBStorage);
+meta.exposureChainTo(CjsStorageBackend)(CjsIndexedDBStorage);

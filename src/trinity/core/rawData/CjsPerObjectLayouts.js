@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 // Per-object constant-data layouts.
 //
 // This catalog has no CarbonEngine counterpart, which is why it is Cjs* rather
@@ -172,4 +172,4 @@ export class CjsPerObjectLayouts
 
 }
 
-CjsSchema.meta.define("CjsPerObjectLayouts")(CjsPerObjectLayouts);
+meta.define("CjsPerObjectLayouts")(CjsPerObjectLayouts);

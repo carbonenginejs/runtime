@@ -13,8 +13,8 @@
 // the concrete actions use to duck-type their OWNERS (which have no common
 // contract yet). They are unrelated to the instance surface.
 
-import { CjsSchema } from "#schema";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { exposure as be } from "#be";
 
 
 
@@ -199,5 +199,5 @@ export class ITr2ControllerAction extends IRoot
 }
 
 
-CjsSchema.exposure.inherit(IRoot)(ITr2ControllerAction);
-CjsSchema.exposure.interface("ITr2ControllerAction")(ITr2ControllerAction);
+be.inherit(IRoot)(ITr2ControllerAction);
+be.interface("ITr2ControllerAction")(ITr2ControllerAction);

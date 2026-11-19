@@ -21,7 +21,7 @@
 //   (`m_alarm`, `m_pauseSemaphore`) become a dispatch on add, on completion
 //   and on resume.
 import { exposure as be } from "#be";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { IBlueCallbackMan } from "../interfaces/IBlueCallbackMan.js";
 import { BlueCallbackManThreadData } from "./BlueCallbackManThreadData.js";
 import { BlueOS } from "./BlueOS.js";
@@ -1380,7 +1380,7 @@ export class BlueCallbackMan extends IBlueCallbackMan
   }
 }
 
-CjsSchema.exposure.mapInterface(IBlueCallbackMan)(BlueCallbackMan);
+be.mapInterface(IBlueCallbackMan)(BlueCallbackMan);
 be.define("BlueCallbackMan")(BlueCallbackMan);
 
 /**

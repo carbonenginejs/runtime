@@ -1,6 +1,7 @@
 import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/ITr2SoundEmitterOwner.h:9-14
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 
 /** Contract for a scene object that finds named sound emitters. */
@@ -32,5 +33,5 @@ export class ITr2SoundEmitterOwner extends IRoot
 }
 
 CjsSchema.decorateMethod(ITr2SoundEmitterOwner, "FindSoundEmitter", meta.abstract);
-CjsSchema.exposure.inherit(IRoot)(ITr2SoundEmitterOwner);
-CjsSchema.exposure.interface("ITr2SoundEmitterOwner")(ITr2SoundEmitterOwner);
+be.inherit(IRoot)(ITr2SoundEmitterOwner);
+be.interface("ITr2SoundEmitterOwner")(ITr2SoundEmitterOwner);

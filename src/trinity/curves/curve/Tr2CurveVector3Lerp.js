@@ -1,4 +1,3 @@
-import { CjsSchema } from "#schema";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Curves/Tr2CurveVector3Lerp.h
 // Source: trinity/trinity/Curves/Tr2CurveVector3Lerp.cpp
@@ -254,5 +253,5 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
 }
 
 // Exact native exposure table; no inherited or implicit entries.
-CjsSchema.exposure.mapInterface(ITriFunction)(Tr2CurveVector3Lerp);
-CjsSchema.exposure.mapInterface(ITriVectorFunction)(Tr2CurveVector3Lerp);
+be.mapInterface(ITriFunction)(Tr2CurveVector3Lerp);
+be.mapInterface(ITriVectorFunction)(Tr2CurveVector3Lerp);

@@ -2,6 +2,7 @@ import { IRoot } from "./IRoot.js";
 // Source: blueexposure/include/ICustomPersist.h:13-20
 // Source: blueexposure/InterfaceDefinitions.cpp:23
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 
 /**
@@ -81,4 +82,4 @@ for (const method of [ "GetWriteBufferAndSize", "ReleaseWriteBuffer", "AllocateR
 }
 // Carbon defines an IID, not a class factory. JavaScript registers the interface
 // constructor so named declarations and nominal composition resolve one identity.
-CjsSchema.exposure.interface("ICustomPersist")(ICustomPersist);
+be.interface("ICustomPersist")(ICustomPersist);

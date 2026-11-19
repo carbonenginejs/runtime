@@ -32,6 +32,7 @@ import { IRoot } from "../exposure/IRoot.js";
 // declared and refused. It is a genuine operating-system service, it has no
 // consumer in this runtime, and guessing at it would be inventing.
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 /** `IBlueOS` - the clock, the pump, error reporting and process control, per blue/include/IBlueOS.h. */
 export class IBlueOS extends IRoot
@@ -228,4 +229,4 @@ for (const method of [
   CjsSchema.decorateMethod(IBlueOS, method, meta.abstract);
 }
 
-CjsSchema.exposure.interface("IBlueOS")(IBlueOS);
+be.interface("IBlueOS")(IBlueOS);

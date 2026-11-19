@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 // Per-object constant-buffer layout for `EveChildSpherePinPerObjectData`. See README.md.
 
 import { CjsConstantLayout } from "../CjsConstantLayout.js";
@@ -29,4 +29,4 @@ export class CjsEveChildSpherePinLayout
   });
 }
 
-CjsSchema.meta.define(CjsEveChildSpherePinLayout, {"name": "CjsEveChildSpherePinLayout"});
+meta.define(CjsEveChildSpherePinLayout, {"name": "CjsEveChildSpherePinLayout"});

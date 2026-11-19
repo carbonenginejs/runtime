@@ -13,7 +13,7 @@
 // (`gl.finish`), which returns once every command, the fence included, has
 // completed, and then records the fence as passed.
 
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { Tr2DeviceResourceAL } from "../Tr2DeviceResourceAL/index.js";
 import { ALResult } from "../ALResult.js";
@@ -203,5 +203,5 @@ export class Tr2FenceALWebgl2 extends Tr2DeviceResourceAL
 }
 
 // States against dx11/Tr2FenceALDx11.cpp:32-105 and .h:26-30. Donor: the dx11 body of the same Carbon class. Destroy/IsValid/GetMemoryClass/Describe are the same contract on GL objects; SetName stores the name but sets no native debug label, which WebGL has no call for.
-CjsSchema.meta.define("Tr2FenceALWebgl2")(Tr2FenceALWebgl2);
-CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2FenceALWebgl2);
+meta.define("Tr2FenceALWebgl2")(Tr2FenceALWebgl2);
+meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2FenceALWebgl2);

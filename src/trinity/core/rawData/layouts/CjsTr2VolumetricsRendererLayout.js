@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 // Per-object constant-buffer layout for `FogPerObjectData`. See README.md.
 
 import { CjsConstantLayout } from "../CjsConstantLayout.js";
@@ -96,4 +96,4 @@ export class CjsTr2VolumetricsRendererLayout
   static SHADOW_FRUSTUM_COUNT = SHADOW_FRUSTUM_COUNT;
 }
 
-CjsSchema.meta.define(CjsTr2VolumetricsRendererLayout, {"name": "CjsTr2VolumetricsRendererLayout"});
+meta.define(CjsTr2VolumetricsRendererLayout, {"name": "CjsTr2VolumetricsRendererLayout"});

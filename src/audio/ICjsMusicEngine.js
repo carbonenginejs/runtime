@@ -146,4 +146,4 @@ for (const method of Object.getOwnPropertyNames(ICjsMusicEngine.prototype))
     if (method !== "constructor") CjsSchema.decorateMethod(ICjsMusicEngine, method, meta.abstract);
 }
 
-CjsSchema.meta.interface("ICjsMusicEngine")(ICjsMusicEngine);
+meta.interface("ICjsMusicEngine")(ICjsMusicEngine);

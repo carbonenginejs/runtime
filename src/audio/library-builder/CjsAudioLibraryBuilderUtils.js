@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 // CarbonEngineJS original (no Carbon counterpart).
 import { parseStaticParametricEqBytes } from "../internal/busEffects.js";
@@ -963,4 +963,4 @@ export class CjsAudioLibraryBuilderUtils
     }
 }
 
-CjsSchema.meta.define("CjsAudioLibraryBuilderUtils")(CjsAudioLibraryBuilderUtils);
+meta.define("CjsAudioLibraryBuilderUtils")(CjsAudioLibraryBuilderUtils);

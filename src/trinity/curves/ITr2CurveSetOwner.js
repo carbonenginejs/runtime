@@ -91,4 +91,4 @@ for (const name of [ "PlayCurveSet", "StopCurveSet", "GetCurveSetDuration", "Get
 {
   CjsSchema.decorateMethod(ITr2CurveSetOwner, name, meta.abstract);
 }
-CjsSchema.exposure.interface("ITr2CurveSetOwner")(ITr2CurveSetOwner);
+be.interface("ITr2CurveSetOwner")(ITr2CurveSetOwner);

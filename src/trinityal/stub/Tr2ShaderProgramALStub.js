@@ -10,7 +10,7 @@
 // and draw with whichever the backend happened to keep.
 //
 // Carbon quirk: Create leaves the stub map empty (stub cpp:23-49; CE-26).
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { Tr2DeviceResourceAL } from "../Tr2DeviceResourceAL/index.js";
 import { ALResult } from "../ALResult.js";
@@ -178,5 +178,5 @@ export class Tr2ShaderProgramALStub extends Tr2DeviceResourceAL
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
 // States against stub/Tr2ShaderProgramALStub.cpp:11-68 and .h:20-26. Create is adapted: it also keeps the shaders (GetShaders), which Carbon's stub does not.
-CjsSchema.meta.define("Tr2ShaderProgramALStub")(Tr2ShaderProgramALStub);
-CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ShaderProgramALStub);
+meta.define("Tr2ShaderProgramALStub")(Tr2ShaderProgramALStub);
+meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ShaderProgramALStub);

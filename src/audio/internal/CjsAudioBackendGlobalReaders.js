@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { ICjsAudioGlobalReaders } from "../ICjsAudioGlobalReaders.js";
 
 /** Reads global RTPC and State values from one `CjsWebAudioSoundEngine`. */
@@ -47,5 +47,5 @@ export class CjsAudioBackendGlobalReaders extends ICjsAudioGlobalReaders
     }
 }
 
-CjsSchema.meta.define("CjsAudioBackendGlobalReaders")(CjsAudioBackendGlobalReaders);
-CjsSchema.meta.exposureChainTo(ICjsAudioGlobalReaders)(CjsAudioBackendGlobalReaders);
+meta.define("CjsAudioBackendGlobalReaders")(CjsAudioBackendGlobalReaders);
+meta.exposureChainTo(ICjsAudioGlobalReaders)(CjsAudioBackendGlobalReaders);

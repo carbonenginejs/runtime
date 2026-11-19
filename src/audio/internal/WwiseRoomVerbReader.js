@@ -1,5 +1,5 @@
 import { random as carbonRandom } from "#math/random";
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 /**
  * Opt-in source-local Wwise RoomVerb approximation, selected by
@@ -871,4 +871,4 @@ function SetParam(parameter, value)
     if (parameter) parameter.value = value;
 }
 
-CjsSchema.meta.define("WwiseRoomVerbReader")(WwiseRoomVerbReader);
+meta.define("WwiseRoomVerbReader")(WwiseRoomVerbReader);

@@ -1,9 +1,9 @@
 // Source: blueexposure/BlueClasses.cpp:72-231 (BlueRttiType)
 // Source: blueexposure/include/IBlueRtti.h:14-35 (BlueRttiValue, IBlueRtti)
-import { CjsSchema } from "#schema";
 import { EDITFLAGS } from "../../global/consts/blue.js";
 import { IBlueRtti } from "./IBlueRtti.js";
 import { BlueRttiValue } from "./BlueRttiValue.js";
+import { exposure as be } from "#be";
 
 /**
  * A class's run-time type information, read from its canonical ClassInfo rows.
@@ -138,4 +138,4 @@ export class BlueRttiType extends IBlueRtti
   static className = "BlueRttiType";
 }
 
-CjsSchema.exposure.mapInterface(IBlueRtti)(BlueRttiType);
+be.mapInterface(IBlueRtti)(BlueRttiType);

@@ -4,7 +4,7 @@
 // the scope ends. Carbon restores it in the destructor; JavaScript has no
 // destructors, so the owner calls `Destruct`, normally in a `finally`.
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { BeThreadMonitor } from "./BlueThreadMonitor.js";
 
 /** `ScopedThreadStatus` - this thread's status for one scope. */
@@ -49,4 +49,4 @@ export class ScopedThreadStatus
   }
 }
 
-CjsSchema.meta.define(ScopedThreadStatus, { name: "ScopedThreadStatus", carbon: "ScopedThreadStatus", capabilities: [ "destruct" ] });
+meta.define(ScopedThreadStatus, { name: "ScopedThreadStatus", carbon: "ScopedThreadStatus", capabilities: [ "destruct" ] });

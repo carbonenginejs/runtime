@@ -430,7 +430,7 @@ export class Tr2TextureLodManager extends IRoot
 
 }
 
-CjsSchema.exposure.inherit(IRoot, IBlueEvents)(Tr2TextureLodManager);
+be.inherit(IRoot, IBlueEvents)(Tr2TextureLodManager);
 
 CjsSchema.decorateField(Tr2TextureLodManager, "gpuMemoryUsed", type.uint64);
 CjsSchema.decorateField(Tr2TextureLodManager, "gpuMemoryAllocated", type.uint64);
@@ -442,5 +442,5 @@ CjsSchema.decorateField(Tr2TextureLodManager, "cpuMemorySize", type.uint32);
 CjsSchema.decorateField(Tr2TextureLodManager, "currentStats", type.rawStruct("Stats"));
 CjsSchema.decorateField(Tr2TextureLodManager, "lowDetailVtaFiles", type.boolean);
 CjsSchema.decorateMethod(Tr2TextureLodManager, "GetManagedTextures", be.mapMethodAndWrap());
-CjsSchema.exposure.abstract(Tr2TextureLodManager);
+be.abstract(Tr2TextureLodManager);
 be.define("Tr2TextureLodManager")(Tr2TextureLodManager);

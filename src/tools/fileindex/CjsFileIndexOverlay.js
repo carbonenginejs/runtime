@@ -2,6 +2,7 @@ import { CjsSchema } from "#schema/CjsSchema";
 
 import { CjsFileIndex } from "./CjsFileIndex.js";
 import { CjsFileIndexSource } from "./CjsFileIndexSource.js";
+import { meta } from "#schema";
 
 /** One caller-supplied manual replacement or fallback resfileindex layer. */
 export class CjsFileIndexOverlay
@@ -113,4 +114,4 @@ export class CjsFileIndexOverlay
 
 }
 
-CjsSchema.meta.define("CjsFileIndexOverlay")(CjsFileIndexOverlay);
+meta.define("CjsFileIndexOverlay")(CjsFileIndexOverlay);

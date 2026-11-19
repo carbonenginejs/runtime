@@ -33,7 +33,7 @@
 // texture contributes nothing to a device inventory. That is transcribed, not
 // overlooked - a backend that reports real names is a real backend.
 
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { Tr2DeviceResourceAL } from "../Tr2DeviceResourceAL/index.js";
 import { ALResult } from "../ALResult.js";
@@ -733,5 +733,5 @@ export function CopyRegion(region)
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
 // States against stub/Tr2TextureALStub.cpp:45-345 (Tr2ReadbackAL 11-44). Create is adapted: it keeps the caller's description and MSAA objects where Carbon copies them by value. MapForReading and MapForWriting are adapted: the pointer and pitch out-parameters come back with the result as { result, data, pitch }. Every validation and return code is Carbon's, in Carbon's order.
-CjsSchema.meta.define("Tr2TextureALStub")(Tr2TextureALStub);
-CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2TextureALStub);
+meta.define("Tr2TextureALStub")(Tr2TextureALStub);
+meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2TextureALStub);

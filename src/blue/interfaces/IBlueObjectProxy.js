@@ -5,6 +5,7 @@ import { IRoot } from "../exposure/IRoot.js";
 // a period of disuse. Every member is pure in Carbon; `BlueObjectProxy` is the
 // one implementation.
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 /** `IBlueObjectProxy` - a lazily built, unloadable holder for one object. */
 export class IBlueObjectProxy extends IRoot
@@ -114,4 +115,4 @@ for (const name of [ "SetBuilder", "GetObject", "IsResident", "Freeze", "ClearOb
   CjsSchema.decorateMethod(IBlueObjectProxy, name, meta.abstract);
 }
 
-CjsSchema.exposure.interface("IBlueObjectProxy")(IBlueObjectProxy);
+be.interface("IBlueObjectProxy")(IBlueObjectProxy);

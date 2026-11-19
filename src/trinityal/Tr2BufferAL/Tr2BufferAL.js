@@ -1,6 +1,6 @@
 // Source: trinity/trinityal/include/Tr2BufferAL.h
 // Source: trinity/trinityal/src/Tr2BufferAL.cpp
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { ALResult, Failed } from "../ALResult.js";
 import { RenderContextALOf } from "../renderContextAL.js";
@@ -213,4 +213,4 @@ export class Tr2BufferAL
   }
 }
 
-CjsSchema.meta.carbon("Tr2BufferAL")(Tr2BufferAL);
+meta.carbon("Tr2BufferAL")(Tr2BufferAL);

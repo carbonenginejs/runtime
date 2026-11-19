@@ -2,7 +2,7 @@
 //
 // Carbon nests this struct privately in `BlueCallbackMan`; it is reachable as
 // `BlueCallbackMan.ThreadData` and is not exported from the folder's index.
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 /** `BlueCallbackMan::ThreadData` (CallbackMan.h:124-148): one thread, here one slot. */
 export class BlueCallbackManThreadData
@@ -42,4 +42,4 @@ export class BlueCallbackManThreadData
   }
 }
 
-CjsSchema.meta.define(BlueCallbackManThreadData, { name: "BlueCallbackManThreadData", carbon: "BlueCallbackMan::ThreadData" });
+meta.define(BlueCallbackManThreadData, { name: "BlueCallbackManThreadData", carbon: "BlueCallbackMan::ThreadData" });

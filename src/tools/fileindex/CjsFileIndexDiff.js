@@ -1,6 +1,7 @@
 import { CjsSchema } from "#schema/CjsSchema";
 
 import { parseResFileAddress } from "#utils/resfile";
+import { meta } from "#schema";
 
 /**
  * Compares two resfileindexes to find what changed between builds.
@@ -155,4 +156,4 @@ export class CjsFileIndexDiff
 
 }
 
-CjsSchema.meta.define("CjsFileIndexDiff")(CjsFileIndexDiff);
+meta.define("CjsFileIndexDiff")(CjsFileIndexDiff);

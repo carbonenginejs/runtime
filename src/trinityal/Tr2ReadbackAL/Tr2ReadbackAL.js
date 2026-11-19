@@ -1,7 +1,7 @@
 // Source: trinity/trinityal/include/Tr2TextureAL.h
 // Source: trinity/trinityal/src/Tr2TextureAL.cpp
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { ALResult } from "../ALResult.js";
 
 /** An owned snapshot of a texture copy, independently retained until consumption. */
@@ -76,4 +76,4 @@ export class Tr2ReadbackAL
   }
 }
 
-CjsSchema.meta.define({ name: "Tr2ReadbackAL", carbon: "Tr2ReadbackAL", capabilities: [ "destruct" ] })(Tr2ReadbackAL);
+meta.define({ name: "Tr2ReadbackAL", carbon: "Tr2ReadbackAL", capabilities: [ "destruct" ] })(Tr2ReadbackAL);

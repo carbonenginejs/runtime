@@ -1,7 +1,8 @@
 import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Include/ITr2MultiPassScene.h:16-44
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { PassType, RenderPassResult } from "../generated/include/enums.js";
+import { exposure as be } from "#be";
 
 /** Native multi-pass scene contract; IRoot has no JavaScript base class. */
 export class ITr2MultiPassScene extends IRoot
@@ -23,4 +24,4 @@ export class ITr2MultiPassScene extends IRoot
   static RenderPassResult = RenderPassResult;
 }
 
-CjsSchema.exposure.interface("ITr2MultiPassScene")(ITr2MultiPassScene);
+be.interface("ITr2MultiPassScene")(ITr2MultiPassScene);

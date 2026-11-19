@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 import { throwIfAborted } from "#utils/errors";
 
@@ -4307,4 +4307,4 @@ function sortedKeys(value)
     return sorted;
 }
 
-CjsSchema.meta.define("CjsAudioLibraryBuilder")(CjsAudioLibraryBuilder);
+meta.define("CjsAudioLibraryBuilder")(CjsAudioLibraryBuilder);

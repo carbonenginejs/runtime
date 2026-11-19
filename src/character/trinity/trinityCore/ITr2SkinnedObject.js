@@ -1,7 +1,7 @@
 import { meta } from "#schema";
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/ITr2SkinnedObject.h:7-13
-import { CjsSchema } from "#schema";
+import { exposure as be } from "#be";
 
 /** Carbon skinned-object transform interface; IRoot has no JavaScript base. */
 export class ITr2SkinnedObject extends IRoot
@@ -34,6 +34,6 @@ export class ITr2SkinnedObject extends IRoot
   GetPosition() {}
 }
 
-CjsSchema.exposure.interface("ITr2SkinnedObject")(ITr2SkinnedObject);
+be.interface("ITr2SkinnedObject")(ITr2SkinnedObject);
 
 meta.inherit(IRoot)(ITr2SkinnedObject);

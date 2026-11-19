@@ -1,4 +1,5 @@
 import { CjsSchema } from "#schema/CjsSchema";
+import { meta } from "#schema";
 
 /**
  * @typedef {object} CjsStorageAddress
@@ -126,4 +127,4 @@ export class CjsStorageBackend
     }
 }
 
-CjsSchema.meta.define("CjsStorageBackend")(CjsStorageBackend);
+meta.define("CjsStorageBackend")(CjsStorageBackend);

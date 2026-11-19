@@ -715,7 +715,7 @@ function AudioIsEnabled(audio)
   return audio.system?.manager?.enabled === true;
 }
 
-CjsSchema.meta.define(CjsLibrary, {
+meta.define(CjsLibrary, {
   name: "CjsLibrary",
   fields: {},
   methods: { Initialize: [], Shutdown: [], Fetch: [], SetConfiguration: [], GetConfiguration: [],

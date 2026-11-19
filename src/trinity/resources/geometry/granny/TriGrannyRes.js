@@ -1436,7 +1436,7 @@ export class TriGrannyRes extends BlueAsyncRes
 }
 
 
-CjsSchema.exposure.mapICacheableMethods()(TriGrannyRes);
+be.mapICacheableMethods()(TriGrannyRes);
 CjsSchema.decorateMethod(TriGrannyRes, "Load", be.mapMethodAndWrap("LoadForTools"));
 CjsSchema.decorateField(TriGrannyRes, "modelCount", be.mapPropertyReadOnly(), type.int32);
 CjsSchema.decorateMethod(TriGrannyRes, "GetModelName", be.mapMethodAndWrap());
@@ -1462,11 +1462,11 @@ CjsSchema.decorateMethod(TriGrannyRes, "GetEventTrackName", be.mapMethodAndWrap(
 CjsSchema.decorateMethod(TriGrannyRes, "RayIntersection", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(TriGrannyRes, "CreateGeometryRes", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(TriGrannyRes, "BakeBlendshapeFromScript", be.mapMethodAndWrap("BakeBlendshape"));
-CjsSchema.exposure.define("TriGrannyRes")(TriGrannyRes);
+be.define("TriGrannyRes")(TriGrannyRes);
 be.inherit(ICacheable)(TriGrannyRes, { kind: "class" });
 // TriGrannyRes_Blue.cpp:32-33, in Carbon's order.
-CjsSchema.exposure.mapInterface(IBlueResource)(TriGrannyRes);
-CjsSchema.exposure.mapInterface(ICacheable)(TriGrannyRes);
+be.mapInterface(IBlueResource)(TriGrannyRes);
+be.mapInterface(ICacheable)(TriGrannyRes);
 // Carbon: TriGrannyRes::ExposeToBlue (trinity/trinity/Resources/TriGrannyRes_Blue.cpp:173).
 CjsSchema.be.chainTo(BlueAsyncRes)(TriGrannyRes);
 

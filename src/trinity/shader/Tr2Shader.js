@@ -4,6 +4,7 @@ import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Shader/Tr2Shader.cpp
 import { CjsSchema, type } from "#schema";
 import { Tr2EffectDescription } from "../../resource/shader/reflection/Tr2EffectDescription.js";
+import { exposure as be } from "#be";
 
 /** GPU-free selected shader and its complete source reflection graph. */
 export class Tr2Shader extends IRoot
@@ -433,9 +434,9 @@ export class Tr2Shader extends IRoot
 // form. Field order is key order, and it drives GetValues() export order.
 // Statics belong in `methods`: the prototype is what carries instance fields.
 
-CjsSchema.exposure.inherit(IRoot)(Tr2Shader);
+be.inherit(IRoot)(Tr2Shader);
 
 CjsSchema.decorateField(Tr2Shader, "sortValue", type.uint32);
 CjsSchema.decorateField(Tr2Shader, "effect", type.rawStruct("Tr2EffectDescription"));
 CjsSchema.decorateField(Tr2Shader, "hasVertexBufferAccessInRtShadow", type.boolean);
-CjsSchema.exposure.define("Tr2Shader")(Tr2Shader);
+be.define("Tr2Shader")(Tr2Shader);

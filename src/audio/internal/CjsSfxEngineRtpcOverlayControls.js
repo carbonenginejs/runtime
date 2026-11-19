@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { ICjsSfxControls } from "../ICjsSfxControls.js";
 
 /**
@@ -135,5 +135,5 @@ export class CjsSfxEngineRtpcOverlayControls extends ICjsSfxControls
     }
 }
 
-CjsSchema.meta.define("CjsSfxEngineRtpcOverlayControls")(CjsSfxEngineRtpcOverlayControls);
-CjsSchema.meta.exposureChainTo(ICjsSfxControls)(CjsSfxEngineRtpcOverlayControls);
+meta.define("CjsSfxEngineRtpcOverlayControls")(CjsSfxEngineRtpcOverlayControls);
+meta.exposureChainTo(ICjsSfxControls)(CjsSfxEngineRtpcOverlayControls);

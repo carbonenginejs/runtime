@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 // Per-object constant-buffer layout for `EveBasicPerObjectData`. See README.md.
 
 import { CjsConstantLayout } from "../CjsConstantLayout.js";
@@ -25,4 +25,4 @@ export class CjsEveBasicLayout
   });
 }
 
-CjsSchema.meta.define(CjsEveBasicLayout, {"name": "CjsEveBasicLayout"});
+meta.define(CjsEveBasicLayout, {"name": "CjsEveBasicLayout"});

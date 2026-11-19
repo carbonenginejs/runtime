@@ -1,6 +1,6 @@
 // Source: trinity/trinityal/include/Tr2RegisterMapAL.h:10
 // Source: trinity/trinityal/src/Tr2RegisterMapAL.cpp:8-125
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { ShaderType } from "#consts/render-context";
 
 export const MAX_RESOURCES_IN_STAGE = 32;
@@ -80,4 +80,4 @@ export class Tr2RegisterMapAL
   }
 }
 
-CjsSchema.meta.carbon("Tr2RegisterMapAL")(Tr2RegisterMapAL);
+meta.carbon("Tr2RegisterMapAL")(Tr2RegisterMapAL);

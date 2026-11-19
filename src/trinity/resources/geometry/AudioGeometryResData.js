@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Resources/TriGeometryRes.h
 // Schema: format-carbon resources/AudioGeometryResData.json; maintained by Trinity geometry.
-import { CjsSchema, type } from "#schema";
+import { CjsSchema, type, meta } from "#schema";
 import { vec3 } from "#math/vec3";
 
 /** Data record mirroring Carbon's per-mesh audio-geometry block: an id plus the vertices, indices, and min/max bounds consumed by audio occlusion. */
@@ -33,4 +33,4 @@ CjsSchema.decorateField(AudioGeometryResData, "indices", type.uint32.array());
 CjsSchema.decorateField(AudioGeometryResData, "minBounds", type.vec3);
 CjsSchema.decorateField(AudioGeometryResData, "maxBounds", type.vec3);
 CjsSchema.decorateField(AudioGeometryResData, "s_nextId", type.rawStruct("static std::atomic<uint64_t>"));
-CjsSchema.meta.carbon("AudioGeometryResData")(AudioGeometryResData);
+meta.carbon("AudioGeometryResData")(AudioGeometryResData);

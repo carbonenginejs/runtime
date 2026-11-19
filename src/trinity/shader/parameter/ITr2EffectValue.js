@@ -13,7 +13,7 @@ import { IRoot } from "../../../blue/exposure/IRoot.js";
 // A COPY IN EACH READER WOULD HAVE WORKED AND THAT IS THE PROBLEM: nothing
 // would have caught the day one of them disagreed.
 
-import { CjsSchema } from "#schema";
+import { exposure as be } from "#be";
 
 /**
  * Flags a resource is bound with, stored by a mapped resource in
@@ -89,5 +89,5 @@ export class ITr2EffectValue extends IRoot
   }
 }
 
-CjsSchema.exposure.inherit(IRoot)(ITr2EffectValue);
-CjsSchema.exposure.interface("ITr2EffectValue")(ITr2EffectValue);
+be.inherit(IRoot)(ITr2EffectValue);
+be.interface("ITr2EffectValue")(ITr2EffectValue);

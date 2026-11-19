@@ -1,6 +1,7 @@
 import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: blue/include/ITr2DebugRenderer2.h:127-187
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 
 /**
@@ -452,4 +453,4 @@ for (const method of [
 }
 // This JavaScript registration supplies one nominal interface identity for named
 // declarations and composition. It does not install a renderer implementation.
-CjsSchema.exposure.interface("ITr2DebugRenderer2")(ITr2DebugRenderer2);
+be.interface("ITr2DebugRenderer2")(ITr2DebugRenderer2);

@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 // CarbonEngineJS original (no Carbon counterpart). Normalizes the optional
 // host-owned frame context while keeping browser audio scheduling on the
@@ -158,4 +158,4 @@ export class CjsAudioUpdateContext
     }
 }
 
-CjsSchema.meta.define("CjsAudioUpdateContext")(CjsAudioUpdateContext);
+meta.define("CjsAudioUpdateContext")(CjsAudioUpdateContext);

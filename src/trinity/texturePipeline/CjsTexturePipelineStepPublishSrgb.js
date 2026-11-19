@@ -1,6 +1,6 @@
 // Not Carbon: WebGL2 has no texture views, so composed encoded bytes need their own sRGB storage.
 import { blue } from "#blue";
-import { CjsSchema } from "#schema";
+import { CjsSchema, meta } from "#schema";
 import { MakeSrgb, PixelFormat, TextureType } from "#consts/render-context";
 import { ITr2TexturePipelineStep } from "./ITr2TexturePipelineStep.js";
 
@@ -62,7 +62,7 @@ export class CjsTexturePipelineStepPublishSrgb
 
 }
 
-CjsSchema.meta.define(CjsTexturePipelineStepPublishSrgb, {
+meta.define(CjsTexturePipelineStepPublishSrgb, {
   name: "CjsTexturePipelineStepPublishSrgb",
   methods: { GetResourceDependencies: [], Execute: [] }
 });

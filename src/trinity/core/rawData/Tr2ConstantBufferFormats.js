@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { mat4 } from "#math/mat4";
 // Source: trinity/trinity/Tr2ConstantBufferFormats.h
 //   trinity/trinity/Tr2ConstantBufferFormats.cpp:40-66
@@ -119,4 +119,4 @@ export class Tr2ConstantBufferFormats
   }
 }
 
-CjsSchema.meta.define("Tr2ConstantBufferFormats")(Tr2ConstantBufferFormats);
+meta.define("Tr2ConstantBufferFormats")(Tr2ConstantBufferFormats);

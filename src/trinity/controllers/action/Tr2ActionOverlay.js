@@ -1,5 +1,4 @@
 import { exposure as be } from "#be";
-import { CjsSchema } from "#schema";
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionOverlay.h
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionOverlay.cpp
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionOverlay_Blue.cpp
@@ -218,4 +217,4 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
 }
 
 // Native exposure ends at this concrete table (Tr2ActionOverlay_Blue.cpp:12-13,37).
-CjsSchema.exposure.mapInterface(ITr2ControllerAction)(Tr2ActionOverlay);
+be.mapInterface(ITr2ControllerAction)(Tr2ActionOverlay);

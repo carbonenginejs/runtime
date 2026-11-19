@@ -16,7 +16,7 @@
 //   - the app wires the resource layer's wem->ogg->decode chain behind this.
 // - isLoop(eventName) - loop flag source (usually the static data repository).
 import * as CcpLog from "../global/logging/ccpLog.js";
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { ICjsWwiseSoundEngine } from "../global/audio/ICjsWwiseSoundEngine.js";
 import { CjsAudioBackendSfxControls } from "./internal/CjsAudioBackendSfxControls.js";
 import { evaluateWwiseInterpolation } from "./internal/wwiseCurve.js";
@@ -9974,5 +9974,5 @@ function EvaluateCrossfadeGain(from, to, progress, mode)
     return from + (to - from) * ratio;
 }
 
-CjsSchema.meta.define("CjsWebAudioSoundEngine")(CjsWebAudioSoundEngine);
-CjsSchema.meta.exposureChainTo(ICjsWwiseSoundEngine)(CjsWebAudioSoundEngine);
+meta.define("CjsWebAudioSoundEngine")(CjsWebAudioSoundEngine);
+meta.exposureChainTo(ICjsWwiseSoundEngine)(CjsWebAudioSoundEngine);

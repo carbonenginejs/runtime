@@ -1,5 +1,5 @@
 import { random as carbonRandom } from "#math/random";
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 // CarbonEngineJS original (no Carbon counterpart). Browser-safe interpreter
 // for the optional authored SFX program installed with one audio library.
@@ -2716,4 +2716,4 @@ function ContainerObjectID(node, gameObjID)
     return node.scope === "global" ? null : gameObjID;
 }
 
-CjsSchema.meta.define("CjsSfxEngine")(CjsSfxEngine);
+meta.define("CjsSfxEngine")(CjsSfxEngine);

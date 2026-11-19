@@ -1,4 +1,5 @@
 import { CjsSchema } from "#schema/CjsSchema";
+import { meta } from "#schema";
 
 // Source: core/include/CcpTime.h:25-36
 //
@@ -52,4 +53,4 @@ export class CcpDateTime
   milliseconds = 0;
 }
 
-CjsSchema.meta.carbon("CcpDateTime")(CcpDateTime);
+meta.carbon("CcpDateTime")(CcpDateTime);

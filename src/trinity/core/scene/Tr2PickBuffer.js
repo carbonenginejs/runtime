@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Tr2PickBuffer.h
 // Source: trinity/trinity/Tr2PickBuffer.cpp
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
-import { CjsSchema, type } from "#schema";
+import { CjsSchema, type, meta } from "#schema";
 import { Tr2TextureAL, Tr2BitmapDimensions, Tr2TextureSubresource, Failed, ALResult } from "#trinityal";
 import { PixelFormat, Tr2GpuUsage, Tr2CpuUsage } from "#consts/render-context";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
@@ -215,7 +215,7 @@ export class Tr2PickBuffer
 CjsSchema.decorateField(Tr2PickBuffer, "_size", type.int32);
 CjsSchema.decorateField(Tr2PickBuffer, "_format", type.uint32);
 CjsSchema.decorateField(Tr2PickBuffer, "_clearColor", type.uint32);
-CjsSchema.meta.define({ name: "Tr2PickBuffer", carbon: "Tr2PickBuffer", capabilities: [ "destruct" ] })(Tr2PickBuffer);
+meta.define({ name: "Tr2PickBuffer", carbon: "Tr2PickBuffer", capabilities: [ "destruct" ] })(Tr2PickBuffer);
 
 // Carbon's Tr2DeviceResource base (Tr2PickBuffer.h); JS has one base class, so it is installed.
 be.inherit(Tr2DeviceResource)(Tr2PickBuffer, { kind: "class" });

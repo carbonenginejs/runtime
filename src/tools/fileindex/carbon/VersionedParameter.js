@@ -2,7 +2,7 @@
 //
 // A document field's tag and the construct it belongs to; it asks
 // ParameterInfo whether a document version carries the field.
-import { CjsSchema, type } from "#schema";
+import { CjsSchema, type, meta } from "#schema";
 import { ParameterInfo, Parameter } from "./ParameterInfo.js";
 
 /** `VersionedParameter` - a field's tag and construct, and whether a document version carries it. */
@@ -49,5 +49,5 @@ export class VersionedParameter
 CjsSchema.decorateField(VersionedParameter, "_tag", type.string);
 CjsSchema.decorateField(VersionedParameter, "_context", type.string);
 CjsSchema.decorateField(VersionedParameter, "_parameter", type.int32, type.enum(Parameter));
-CjsSchema.meta.carbon("VersionedParameter")(VersionedParameter);
+meta.carbon("VersionedParameter")(VersionedParameter);
 

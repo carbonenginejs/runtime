@@ -48,6 +48,7 @@ import { IInitialize } from "./IInitialize.js";
 import { INotify } from "./INotify.js";
 import { ICopierCustomAssignment } from "./ICopierCustomAssignment.js";
 import { hasOwnInterfaceTable, mappedInterfaces } from "../compose/interface.js";
+import { exposure as be } from "#be";
 
 const { OverrideResult } = ICopier;
 
@@ -530,5 +531,5 @@ export class Copier extends ICopier
   }
 }
 
-CjsSchema.exposure.mapInterface(ICopier)(Copier);
-CjsSchema.exposure.define("Copier")(Copier);
+be.mapInterface(ICopier)(Copier);
+be.define("Copier")(Copier);

@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 // Not Carbon: the texture-array bridge is ours, a deliberate extension
 // served at `dynamic:/texturearray`.
 //
@@ -117,5 +117,5 @@ export class CjsTextureArrayBridge
   }
 }
 
-CjsSchema.meta.define("CjsTextureArrayBridge")(CjsTextureArrayBridge);
+meta.define("CjsTextureArrayBridge")(CjsTextureArrayBridge);
 

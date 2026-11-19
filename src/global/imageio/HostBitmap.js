@@ -25,7 +25,7 @@
 // `diverged:` and reported upstream. Behaviour
 // that is Carbon's design rather than a defect is kept and marked `quirk:`.
 import * as CcpLog from "../logging/ccpLog.js";
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import {
   PixelFormat,
   TextureType,
@@ -1502,6 +1502,6 @@ export class HostBitmap extends BitmapDimensions
 // Still stamped, not yet compared line by line: Downsample2x2, RotateFaceClockwise, ConvertCrossmapToCubemap, ConvertToVolume, GenerateMipMaps and
 // _GenerateMipLevel.
 // States against HostBitmap.cpp:645-1175. Adapted (each is a deliberate divergence from Carbon's defect, listed in the docs as a divergence to revisit): Downsample2x2 counts the true mip count (issue 12), RotateFaceClockwise needs exactly one mip (issue 17), ConvertToVolume refuses block-compressed input (issue 16), GenerateMipMaps validates and keeps the mip count on refusal (issue 13). ConvertCrossmapToCubemap (874-953) and the private GenerateMipLevel (1132-1167) are Carbon's.
-CjsSchema.meta.carbon("HostBitmap")(HostBitmap);
+meta.carbon("HostBitmap")(HostBitmap);
 // Carbon gives HostBitmap no ClassInfo, so this chain is ours.
-CjsSchema.meta.exposureChainTo(BitmapDimensions)(HostBitmap);
+meta.exposureChainTo(BitmapDimensions)(HostBitmap);

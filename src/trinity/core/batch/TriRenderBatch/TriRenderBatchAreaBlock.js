@@ -1,4 +1,4 @@
-import { CjsSchema, type } from "#schema";
+import { CjsSchema, type, meta } from "#schema";
 // Source: trinity/trinity/TriRenderBatch.h
 //   trinity/TriRenderBatch.cpp
 //
@@ -79,4 +79,4 @@ export class TriRenderBatchAreaBlock
 CjsSchema.decorateField(TriRenderBatchAreaBlock, "startIndex", type.uint32);
 CjsSchema.decorateField(TriRenderBatchAreaBlock, "count", type.uint32);
 // State: Optimize is TriRenderBatch.cpp:18-60 (merge into sorted unique runs), adapted only in that it also returns the vector.
-CjsSchema.meta.carbon("TriRenderBatchAreaBlock")(TriRenderBatchAreaBlock);
+meta.carbon("TriRenderBatchAreaBlock")(TriRenderBatchAreaBlock);

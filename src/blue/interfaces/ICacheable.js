@@ -5,6 +5,7 @@ import { IRoot } from "../exposure/IRoot.js";
 // a resource stops being used and keeps the resource in its byte-budgeted cache
 // while it fits (MotherLode.cpp:329-401); a class without it is dropped instead.
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 /** `ICacheable` - reports an object's memory use to the cache. */
 export class ICacheable extends IRoot
@@ -31,4 +32,4 @@ export class ICacheable extends IRoot
 CjsSchema.decorateMethod(ICacheable, "IsMemoryUsageKnown", meta.abstract);
 CjsSchema.decorateMethod(ICacheable, "GetMemoryUsage", meta.abstract);
 
-CjsSchema.exposure.interface("ICacheable")(ICacheable);
+be.interface("ICacheable")(ICacheable);

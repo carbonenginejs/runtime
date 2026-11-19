@@ -1,5 +1,5 @@
 // Source: trinity/trinityal/Tr2AdapterStructures.h
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 /**
  * Native display-mode value shape. Carbon declares no initializers
@@ -45,4 +45,4 @@ export class Tr2DisplayModeInfo
   scaling = 0;
 }
 
-CjsSchema.meta.carbon("Tr2DisplayModeInfo")(Tr2DisplayModeInfo);
+meta.carbon("Tr2DisplayModeInfo")(Tr2DisplayModeInfo);

@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 import { assertBusGraphRouteProjection } from "./busGraph.js";
 
@@ -144,4 +144,4 @@ function CanonicalPositiveId(value, label)
     return text;
 }
 
-CjsSchema.meta.define("CjsBusGraphRuntime")(CjsBusGraphRuntime);
+meta.define("CjsBusGraphRuntime")(CjsBusGraphRuntime);

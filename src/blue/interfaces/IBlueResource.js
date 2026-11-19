@@ -4,6 +4,7 @@ import { IRoot } from "../exposure/IRoot.js";
 // The contract of a resource Blue loads: an identity (path and extension) and the
 // three states of its load. Plain JavaScript so a test can import it raw.
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 /**
  * `IBlueResource` - a loadable resource's identity and load state.
@@ -67,5 +68,5 @@ for (const name of [ "Initialize", "GetPath", "GetExt", "IsLoading", "IsPrepared
   CjsSchema.decorateMethod(IBlueResource, name, meta.abstract);
 }
 
-CjsSchema.meta.abstract(IBlueResource);
-CjsSchema.exposure.interface("IBlueResource")(IBlueResource);
+meta.abstract(IBlueResource);
+be.interface("IBlueResource")(IBlueResource);

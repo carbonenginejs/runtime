@@ -2,6 +2,7 @@ import { IRoot } from "./IRoot.js";
 // Source: blueexposure/include/IList.h:57-65
 // BLUELISTEVENT remains shared vocabulary in #consts/blue.
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 /** `IListNotify` - the single observer a Blue list notifies. */
 export class IListNotify extends IRoot
@@ -27,4 +28,4 @@ export class IListNotify extends IRoot
 
 CjsSchema.decorateMethod(IListNotify, "OnListModified", meta.abstract);
 
-CjsSchema.exposure.interface("IListNotify")(IListNotify);
+be.interface("IListNotify")(IListNotify);

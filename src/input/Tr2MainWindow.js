@@ -775,4 +775,4 @@ CjsSchema.decorateMethod(Tr2MainWindow, "GetBackBufferFormat", be.mapMethodAndWr
 CjsSchema.decorateMethod(Tr2MainWindow, "SetWindowsMessageFilter", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(Tr2MainWindow, "GetWindowsMessageFilter", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(Tr2MainWindow, "ProcessMessages", be.mapMethodAndWrap());
-CjsSchema.exposure.define("Tr2MainWindow")(Tr2MainWindow);
+be.define("Tr2MainWindow")(Tr2MainWindow);

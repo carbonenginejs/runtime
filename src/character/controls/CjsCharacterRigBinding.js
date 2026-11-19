@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 import { mat4 } from "#math/mat4";
 
@@ -296,4 +296,4 @@ function MatrixEquals(left, right)
     return true;
 }
 
-CjsSchema.meta.define("CjsCharacterRigBinding")(CjsCharacterRigBinding);
+meta.define("CjsCharacterRigBinding")(CjsCharacterRigBinding);

@@ -586,4 +586,4 @@ CjsSchema.decorateMethod(VideoPlayer, "ClearTextures", be.mapMethodAndWrap("clea
 CjsSchema.decorateMethod(VideoPlayer, "Seek", be.mapMethodAndWrap("seek"));
 CjsSchema.decorateField(VideoPlayer, "state", type.int32, be.mapPropertyReadOnly());
 CjsSchema.decorateMethod(VideoPlayer, "Validate", be.mapMethodAndWrap("validate"));
-CjsSchema.exposure.define("VideoPlayer")(VideoPlayer);
+be.define("VideoPlayer")(VideoPlayer);

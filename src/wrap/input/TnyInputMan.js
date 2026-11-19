@@ -1,5 +1,5 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { Tr2MainWindow } from "#input/Tr2MainWindow";
 
 /**
@@ -379,7 +379,7 @@ export class TnyInputMan
 
 }
 
-CjsSchema.meta.define(TnyInputMan, {
+meta.define(TnyInputMan, {
   name: "TnyInputMan",
   capabilities: [ "destruct" ],
   methods: Object.fromEntries(["Attach", "Detach", "Register", "Unregister", "Enqueue", "Update", "Cancel", "Destruct"].map(name => [name, []]))

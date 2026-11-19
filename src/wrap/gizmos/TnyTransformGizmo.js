@@ -1,5 +1,5 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { TnyInputMan } from "../input/TnyInputMan.js";
@@ -574,7 +574,7 @@ export class TnyTransformGizmo
 
 }
 
-CjsSchema.meta.define(TnyTransformGizmo, {
+meta.define(TnyTransformGizmo, {
   name: "TnyTransformGizmo",
   capabilities: [ "destruct" ],
   methods: Object.fromEntries(["SetKeyBindings", "GetKeyBindings", "SetMode", "SetTarget", "Install", "Uninstall", "Sync", "Render", "HandleInput", "Cancel", "Destruct"].map(name => [name, []]))

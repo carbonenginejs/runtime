@@ -8,6 +8,7 @@ import { BeClasses } from "./classes/registry.js";
 import { IList } from "./IList.js";
 import { IListNotify } from "./IListNotify.js";
 import { ICopierCustomAssignment } from "./ICopierCustomAssignment.js";
+import { exposure as be } from "#be";
 
 /**
  * HERE BE DRAGONS: `list[i] = item` and `list.length = n` cannot be caught. JavaScript
@@ -594,8 +595,8 @@ export class BlueList extends Array
 // Array methods create ordinary arrays, never pass a result length as ItemType.
 Object.defineProperty(BlueList, Symbol.species, { value: Array });
 CjsSchema.be.inherit(IList, ICopierCustomAssignment)(BlueList, { kind: "class" });
-CjsSchema.exposure.mapInterface(IList)(BlueList);
-CjsSchema.exposure.mapInterface(ICopierCustomAssignment)(BlueList);
+be.mapInterface(IList)(BlueList);
+be.mapInterface(ICopierCustomAssignment)(BlueList);
 for (const name of [ "GetSize", "Clear", "Replace" ]) CjsSchema.decorateMethod(BlueList, name, CjsSchema.be.method);
 for (const name of [ "GetInfo", "Insert", "Append", "Remove", "GetAt", "FindKey", "Swap", "Move", "Sort", "SetNotify", "GetAllItems", "AssignFrom", "AssignTo" ])
 {

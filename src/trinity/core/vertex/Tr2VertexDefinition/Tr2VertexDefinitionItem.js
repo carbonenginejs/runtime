@@ -41,4 +41,4 @@ CjsSchema.decorateField(Tr2VertexDefinitionItem, "offset", type.uint32);
 CjsSchema.decorateField(Tr2VertexDefinitionItem, "stream", type.uint32);
 CjsSchema.decorateField(Tr2VertexDefinitionItem, "instanceStepRate", type.uint32);
 CjsSchema.decorateField(Tr2VertexDefinitionItem, "type", type.string);
-CjsSchema.meta.define(Tr2VertexDefinitionItem, { name: "Tr2VertexDefinitionItem", carbon: "Tr2VertexDefinition::Item" });
+meta.define(Tr2VertexDefinitionItem, { name: "Tr2VertexDefinitionItem", carbon: "Tr2VertexDefinition::Item" });

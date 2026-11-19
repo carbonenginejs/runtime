@@ -1,6 +1,7 @@
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Include/ITriMatrix.h:6-24
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 /**
  * Carbon's matrix interface: construction, data access and Identity.
@@ -55,5 +56,5 @@ for (const name of [ "SetPivots", "SetMatrix", "GetMatrix", "CopyMatrix", "Ident
   CjsSchema.decorateMethod(ITriMatrix, name, meta.abstract);
 }
 
-CjsSchema.meta.abstract(ITriMatrix);
-CjsSchema.exposure.interface("ITriMatrix")(ITriMatrix);
+meta.abstract(ITriMatrix);
+be.interface("ITriMatrix")(ITriMatrix);

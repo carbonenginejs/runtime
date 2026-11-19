@@ -12,6 +12,7 @@ import { ICacheable } from "../interfaces/ICacheable.js";
 import { IBlueResource } from "../interfaces/IBlueResource.js";
 import { IRoot } from "../exposure/IRoot.js";
 import { IBlueEvents } from "../interfaces/IBlueEvents.js";
+import { exposure as be } from "#be";
 
 /** Bytes in one megabyte, for the cache sizes below. */
 const MEGABYTE = 1024 * 1024;
@@ -1519,7 +1520,7 @@ CjsSchema.decorateMethod(MotherLode, "GetSize", CjsSchema.be.method);
 // MotherLode.h:50-52: IMotherLode, which is not ported yet, then IBlueEvents.
 CjsSchema.be.inherit(IBlueEvents)(MotherLode);
 // MotherLode_Blue.cpp:16-17: its own table, IRoot and the class, then IMotherLode, which is not ported yet.
-CjsSchema.exposure.mapInterface()(MotherLode);
+be.mapInterface()(MotherLode);
 CjsSchema.be.define(MotherLode, {
   name: "MotherLode"
 });

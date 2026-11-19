@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 import { throwIfAborted } from "#utils/errors";
 
@@ -942,4 +942,4 @@ function SetAudioParam(param, value, context)
     }
 }
 
-CjsSchema.meta.define("CjsJukebox")(CjsJukebox);
+meta.define("CjsJukebox")(CjsJukebox);

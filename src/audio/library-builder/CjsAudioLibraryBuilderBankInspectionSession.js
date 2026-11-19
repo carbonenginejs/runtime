@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 // CarbonEngineJS original (no Carbon counterpart).
 import { throwIfAborted } from "#utils/errors";
@@ -263,4 +263,4 @@ function compactBankInspection(value, source, bank)
     };
 }
 
-CjsSchema.meta.define("CjsAudioLibraryBuilderBankInspectionSession")(CjsAudioLibraryBuilderBankInspectionSession);
+meta.define("CjsAudioLibraryBuilderBankInspectionSession")(CjsAudioLibraryBuilderBankInspectionSession);

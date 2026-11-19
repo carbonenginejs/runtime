@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 // Per-object constant-buffer layouts for `EveBoosterSetVSData` and `EveBoosterSetPSData`. See README.md.
 
 import { CjsConstantLayout } from "../CjsConstantLayout.js";
@@ -44,4 +44,4 @@ export class CjsEveBoosterSetLayout
   });
 }
 
-CjsSchema.meta.define(CjsEveBoosterSetLayout, {"name": "CjsEveBoosterSetLayout"});
+meta.define(CjsEveBoosterSetLayout, {"name": "CjsEveBoosterSetLayout"});

@@ -5,7 +5,7 @@
 // WebGL2 has no pipeline statistics, so this one holds no values, which is what
 // `Tr2PipelineStatsQueryALWebgl2.GetValueCount` reports.
 
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 /**
  * A pipeline statistics record on a WebGL2 device, which holds no values.
@@ -18,4 +18,4 @@ export class Tr2PipelineStatsDataALWebgl2
   data = [];
 }
 
-CjsSchema.meta.define("Tr2PipelineStatsDataALWebgl2")(Tr2PipelineStatsDataALWebgl2);
+meta.define("Tr2PipelineStatsDataALWebgl2")(Tr2PipelineStatsDataALWebgl2);

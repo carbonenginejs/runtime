@@ -1,5 +1,5 @@
 // Source: imageio/include/Tr2ImageHandler.h (Metadata, MetadataStrings)
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Cutout } from "./Cutout.js";
 
 /** `ImageIO::Metadata` - what an image file carries besides its pixels. */
@@ -14,4 +14,4 @@ export class Metadata
 
 
 // A call, not a decorator: see BitmapDimensions.js.
-CjsSchema.meta.carbon("Metadata")(Metadata);
+meta.carbon("Metadata")(Metadata);

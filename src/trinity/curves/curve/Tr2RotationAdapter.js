@@ -1,4 +1,3 @@
-import { CjsSchema } from "#schema";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Curves/Tr2RotationAdapter.h
@@ -263,4 +262,4 @@ export class Tr2RotationAdapter extends ITriQuaternionFunction
 }
 
 // Exact native exposure table; ITriFunction is intentionally not mapped.
-CjsSchema.exposure.mapInterface(ITriQuaternionFunction)(Tr2RotationAdapter);
+be.mapInterface(ITriQuaternionFunction)(Tr2RotationAdapter);

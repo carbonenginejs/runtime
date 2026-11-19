@@ -1,5 +1,5 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { mat4 } from "#math/mat4";
 import { TnyInputMan } from "../input/TnyInputMan.js";
 import { EveCamera } from "../../trinity/eve/camera/EveCamera.js";
@@ -835,7 +835,7 @@ export class TnyCameraControls
 
 }
 
-CjsSchema.meta.define(TnyCameraControls, {
+meta.define(TnyCameraControls, {
   name: "TnyCameraControls",
   capabilities: [ "destruct" ],
   methods: Object.fromEntries(["Install", "Uninstall", "SetKeyBindings", "GetKeyBindings", "HandleInput", "Update",

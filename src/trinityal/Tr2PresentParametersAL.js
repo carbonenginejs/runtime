@@ -1,5 +1,5 @@
 // Source: trinity/trinityal/Tr2AdapterStructures.h
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Tr2DisplayModeInfo } from "./Tr2DisplayModeInfo.js";
 
 /**
@@ -63,4 +63,4 @@ export class Tr2PresentParametersAL
   variableRefreshRateSupported = false;
 }
 
-CjsSchema.meta.carbon("Tr2PresentParametersAL")(Tr2PresentParametersAL);
+meta.carbon("Tr2PresentParametersAL")(Tr2PresentParametersAL);

@@ -103,4 +103,4 @@ CjsSchema.decorateField(Tr2DisplayMode, "refreshRateDenominator", type.uint32, b
 CjsSchema.decorateField(Tr2DisplayMode, "format", type.int32, type.enum("trinity.ImageIO.PixelFormat"), be.mapAttributeWithChooser(be.READ | be.ENUM, "trinity.ImageIO.PixelFormat"));
 CjsSchema.decorateField(Tr2DisplayMode, "scanlineOrdering", type.int32, type.enum("trinity.Tr2RenderContextEnum_ScanlineOrdering_Chooser"), be.mapAttributeWithChooser(be.READ, "trinity.Tr2RenderContextEnum_ScanlineOrdering_Chooser"));
 CjsSchema.decorateField(Tr2DisplayMode, "scaling", type.int32, type.enum("trinity.Tr2RenderContextEnum_DisplayScaling_Chooser"), be.mapAttributeWithChooser(be.READ, "trinity.Tr2RenderContextEnum_DisplayScaling_Chooser"));
-CjsSchema.exposure.define("Tr2DisplayMode")(Tr2DisplayMode);
+be.define("Tr2DisplayMode")(Tr2DisplayMode);

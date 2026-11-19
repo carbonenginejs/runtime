@@ -16,7 +16,7 @@
 // (`TRINITY_AL_PLATFORM_INCLUDE`, `Tr2VertexLayoutAL.cpp:5`): we ship every
 // backend at once, so the context that knows its backend is the factory
 // (`CreateVertexLayout(definition, true)`).
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { ALResult, Failed } from "../ALResult.js";
 import { RenderContextALOf } from "../renderContextAL.js";
@@ -156,4 +156,4 @@ export class Tr2VertexLayoutAL
   }
 }
 
-CjsSchema.meta.carbon("Tr2VertexLayoutAL")(Tr2VertexLayoutAL);
+meta.carbon("Tr2VertexLayoutAL")(Tr2VertexLayoutAL);

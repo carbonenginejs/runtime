@@ -1,4 +1,3 @@
-import { CjsSchema } from "#schema";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionPlaySound.h
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionPlaySound.cpp
@@ -102,4 +101,4 @@ export class Tr2ActionPlaySound extends ITr2ControllerAction
 }
 
 // Native exposure ends at this concrete table (Tr2ActionPlaySound_Blue.cpp:13-14,25).
-CjsSchema.exposure.mapInterface(ITr2ControllerAction)(Tr2ActionPlaySound);
+be.mapInterface(ITr2ControllerAction)(Tr2ActionPlaySound);

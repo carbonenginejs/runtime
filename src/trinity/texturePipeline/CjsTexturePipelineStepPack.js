@@ -1,5 +1,5 @@
 // Not Carbon. A texture-pipeline step of our own.
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { HostBitmap } from "#imageio";
 import { PixelFormat } from "#consts/render-context";
 import { Tr2TexturePipelineStepPack } from "./Tr2TexturePipelineStepPack.js";
@@ -69,10 +69,10 @@ export class CjsTexturePipelineStepPack extends Tr2TexturePipelineStepPack
 
 }
 
-CjsSchema.meta.define(CjsTexturePipelineStepPack, {
+meta.define(CjsTexturePipelineStepPack, {
   name: "CjsTexturePipelineStepPack",
   methods: {
     Execute: []
   }
 });
-CjsSchema.meta.exposureChainTo(Tr2TexturePipelineStepPack)(CjsTexturePipelineStepPack);
+meta.exposureChainTo(Tr2TexturePipelineStepPack)(CjsTexturePipelineStepPack);

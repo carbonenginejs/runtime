@@ -11,7 +11,7 @@
 // NOTE ON DECORATORS: this folder cannot use `@` syntax (see CcpTime.js), so
 // the declarations are made imperatively at the bottom of the file.
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { BluePaths } from "./BluePaths.js";
 import { BlueOS } from "./BlueOS.js";
 import { BlueClasses } from "../exposure/BlueClasses.js";
@@ -182,7 +182,7 @@ export class CjsBlue
   }
 }
 
-CjsSchema.meta.define(CjsBlue, {
+meta.define(CjsBlue, {
   name: "CjsBlue",
   fields: {},
   methods: {

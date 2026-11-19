@@ -3,7 +3,7 @@ import { random as carbonRandom } from "#math/random";
 // Source: videoplayer/python/videoplayer/playlistresource.py:24-165,231-254
 // One host-defined playlist owns one texture, player and colour sampler.
 import { IBlueDynamicResourceConstructor } from "#blue";
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { TriTextureRes } from "../../trinity/resources/texture/TriTextureRes.js";
 import { State } from "./video/enums.js";
 import { ColorPrefix } from "../../trinity/resources/procedural/solidColorTexture.js";
@@ -220,8 +220,8 @@ export class VideoPlaylistController extends IBlueDynamicResourceConstructor
   }
 }
 
-CjsSchema.meta.define({ name: "VideoPlaylistController", capabilities: [ "destruct" ] })(VideoPlaylistController);
-CjsSchema.meta.exposureChainTo(IBlueDynamicResourceConstructor)(VideoPlaylistController);
+meta.define({ name: "VideoPlaylistController", capabilities: [ "destruct" ] })(VideoPlaylistController);
+meta.exposureChainTo(IBlueDynamicResourceConstructor)(VideoPlaylistController);
 
 /**
  * Register host policy for dynamic playlist names. Shuffle once, then loop in

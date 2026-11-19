@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 // CarbonEngineJS original (no Carbon counterpart).
 import { evaluateWwiseInterpolation } from "./wwiseCurve.js";
@@ -78,4 +78,4 @@ export class CjsMusicEngineFade
     }
 }
 
-CjsSchema.meta.define("CjsMusicEngineFade")(CjsMusicEngineFade);
+meta.define("CjsMusicEngineFade")(CjsMusicEngineFade);

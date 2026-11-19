@@ -10,6 +10,7 @@ import { CjsSchema } from "#schema/CjsSchema";
  * lives at #resource/formats/gr2.
  */
 import { num } from "#math/num";
+import { meta } from "#schema";
 
 const fr = Math.fround;
 const CURVE_DECODERS = Object.freeze([Object.freeze({
@@ -1142,4 +1143,4 @@ function decodeD3I1K8uC8u(c)
   return decodeD3I1u(c);
 }
 
-CjsSchema.meta.define("CjsGrannyCurves")(CjsGrannyCurves);
+meta.define("CjsGrannyCurves")(CjsGrannyCurves);

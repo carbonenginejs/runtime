@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Resources/TriGeometryRes.h
 // Schema: format-carbon resources/TriGeometryResMeshData.json; maintained by the runtime resource layer.
-import { CjsSchema, type } from "#schema";
+import { CjsSchema, type, meta } from "#schema";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 
@@ -54,4 +54,4 @@ CjsSchema.decorateField(TriGeometryResMeshData, "audioGeometry", type.object.emb
 CjsSchema.decorateField(TriGeometryResMeshData, "decals", type.array("MeshDecalData"));
 CjsSchema.decorateField(TriGeometryResMeshData, "lodMask", type.uint32);
 CjsSchema.decorateField(TriGeometryResMeshData, "lods", type.array("TriGeometryResLodData"));
-CjsSchema.meta.carbon("TriGeometryResMeshData")(TriGeometryResMeshData);
+meta.carbon("TriGeometryResMeshData")(TriGeometryResMeshData);

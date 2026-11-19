@@ -3,6 +3,7 @@ import { CjsSchema } from "#schema/CjsSchema";
 // Source: parser/include/ccpparser.h (CcpParser::Parse)
 import { CjsControllerExpressionCompileError } from "./CjsControllerExpressionCompileError.js";
 import { BLOCKED_IDENTIFIERS, CONSTANTS, GetFunction, Tokenize } from "./expressionRuntime.js";
+import { meta } from "#schema";
 /**
  * Recursive-descent parser turning expression source into the AST evaluated by
  * CjsControllerExpressionProgram, collecting referenced variable and function
@@ -455,4 +456,4 @@ export class CjsControllerExpressionParser
   }
 }
 
-CjsSchema.meta.define("CjsControllerExpressionParser")(CjsControllerExpressionParser);
+meta.define("CjsControllerExpressionParser")(CjsControllerExpressionParser);

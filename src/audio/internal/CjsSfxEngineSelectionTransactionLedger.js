@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 // CarbonEngineJS original (no Carbon counterpart).
 // Owns the SFX engine's speculative selection state; moved without behavior changes.
@@ -433,4 +433,4 @@ function DeleteKeysWithPrefix(map, prefix)
     }
 }
 
-CjsSchema.meta.define("CjsSfxEngineSelectionTransactionLedger")(CjsSfxEngineSelectionTransactionLedger);
+meta.define("CjsSfxEngineSelectionTransactionLedger")(CjsSfxEngineSelectionTransactionLedger);

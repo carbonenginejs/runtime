@@ -25,8 +25,8 @@
 //   garbage-collected runtime does not have, so the default is `out.Owner =
 //   this` - the same thing once the indirection is gone.
 
-import { CjsSchema } from "#schema";
 import { IRoot } from "../../blue/exposure/IRoot.js";
+import { exposure as be } from "#be";
 
 
 /** Contract for an object that owns controllers and answers their variables. */
@@ -105,5 +105,5 @@ export class ITr2ControllerOwner extends IRoot
 
 
 
-CjsSchema.exposure.inherit(IRoot)(ITr2ControllerOwner);
-CjsSchema.exposure.interface("ITr2ControllerOwner")(ITr2ControllerOwner);
+be.inherit(IRoot)(ITr2ControllerOwner);
+be.interface("ITr2ControllerOwner")(ITr2ControllerOwner);

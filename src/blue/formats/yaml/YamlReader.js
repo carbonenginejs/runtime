@@ -1249,7 +1249,7 @@ CjsSchema.decorateField(YamlReader, "_doInitialize", type.boolean, be.mapAttribu
 CjsSchema.decorateMethod(YamlReader, "CreateObjectFromString", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(YamlReader, "CreateObjectFromStream", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(YamlReader, "CreateObjectFromFile", be.mapMethodAndWrap());
-CjsSchema.exposure.mapICacheableMethods()(YamlReader);
+be.mapICacheableMethods()(YamlReader);
 // YamlReader.h:31-35, in Carbon's order. IRootReaderBase, Carbon's last base, is the extends: it holds the implementation.
 be.inherit(IBlueObjectBuilder, ICacheable, IRootReader)(YamlReader);
 be.define("YamlReader")(YamlReader);

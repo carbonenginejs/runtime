@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 // CarbonEngineJS original (no Carbon counterpart).
 
@@ -384,4 +384,4 @@ export class CjsMusicEngineScheduledClip
     }
 }
 
-CjsSchema.meta.define("CjsMusicEngineScheduledClip")(CjsMusicEngineScheduledClip);
+meta.define("CjsMusicEngineScheduledClip")(CjsMusicEngineScheduledClip);

@@ -2,6 +2,7 @@ import { IRoot } from "../exposure/IRoot.js";
 // Source: blue/include/IBlueEventListener.h:7-10
 // Source: blue/src/IBlueEventListener_Blue.cpp:6
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 
 /**
@@ -26,4 +27,4 @@ export class IBlueEventListener extends IRoot
 CjsSchema.decorateMethod(IBlueEventListener, "HandleEvent", meta.abstract);
 // Carbon defines an IID, not a class factory. JavaScript registers the interface
 // constructor so named declarations and nominal composition resolve one identity.
-CjsSchema.exposure.interface("IBlueEventListener")(IBlueEventListener);
+be.interface("IBlueEventListener")(IBlueEventListener);

@@ -35,6 +35,7 @@ import {
 import {
     normalizeWwiseObstructionOcclusionMode,
 } from "./internal/obstructionOcclusion.js";
+import { meta } from "#schema";
 
 /** Audio system composition root: repository + manager + backend, attached to the graph seams. */
 export class CjsAudioSystem
@@ -702,4 +703,4 @@ export class CjsAudioSystem
     }
 }
 
-CjsSchema.meta.define("CjsAudioSystem")(CjsAudioSystem);
+meta.define("CjsAudioSystem")(CjsAudioSystem);

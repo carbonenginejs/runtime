@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 import {
     createBusEffectChain,
@@ -1113,4 +1113,4 @@ function IsDisabledHdr(value)
         && value?.enabled === false;
 }
 
-CjsSchema.meta.define("CjsSharedBusMixer")(CjsSharedBusMixer);
+meta.define("CjsSharedBusMixer")(CjsSharedBusMixer);

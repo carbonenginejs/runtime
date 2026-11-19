@@ -1,6 +1,7 @@
 import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/ITr2RenderNode.h
 import { CjsSchema, meta } from "../../blue/schema/index.js";
+import { exposure as be } from "#be";
 
 
 /** Dependency-free contract for one node in a Trinity render graph. */
@@ -24,4 +25,4 @@ export class ITr2RenderNode extends IRoot
 
 CjsSchema.decorateMethod(ITr2RenderNode, "Validate", meta.abstract);
 CjsSchema.decorateMethod(ITr2RenderNode, "Execute", meta.abstract);
-CjsSchema.exposure.interface("ITr2RenderNode")(ITr2RenderNode);
+be.interface("ITr2RenderNode")(ITr2RenderNode);

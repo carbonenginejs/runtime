@@ -2,6 +2,7 @@
 import { CjsSchema, meta } from "#schema";
 import { ITriFunction } from "./ITriFunction.js";
 import { CcpTime } from "../CcpTime.js";
+import { exposure as be } from "#be";
 
 
 /**
@@ -150,4 +151,4 @@ for (const method of [ "Update", "GetValueAt", "GetValueDotAt", "GetValueDoubleD
 {
   CjsSchema.decorateMethod(ITriVectorFunction, method, meta.abstract);
 }
-CjsSchema.exposure.interface("ITriVectorFunction")(ITriVectorFunction);
+be.interface("ITriVectorFunction")(ITriVectorFunction);

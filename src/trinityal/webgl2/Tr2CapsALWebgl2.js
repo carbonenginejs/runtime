@@ -10,7 +10,7 @@
 // branch to take. So compute is denied until dispatch works here, even though
 // the plan is to lower it to fragment passes.
 
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 /**
  * The platform capability constants (`Tr2CapsALDx11.h:9-18`), WebGL2's answers.
@@ -160,4 +160,4 @@ export class Tr2CapsALWebgl2
 }
 
 // States against dx11/Tr2CapsALDx11.cpp: true, true, false, false, statement for statement.
-CjsSchema.meta.define("Tr2CapsALWebgl2")(Tr2CapsALWebgl2);
+meta.define("Tr2CapsALWebgl2")(Tr2CapsALWebgl2);

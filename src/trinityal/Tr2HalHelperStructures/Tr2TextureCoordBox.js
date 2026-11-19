@@ -1,5 +1,5 @@
 // Source: trinity/trinityal/Tr2HalHelperStructures.h
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 // Source: trinity/trinityal/Tr2HalHelperStructures.cpp
 //
 // ONE FOLDER PER DONOR HEADER. Carbon declares six types in this header, and a
@@ -108,4 +108,4 @@ export class Tr2TextureCoordBox
 }
 
 // States: Tr2HalHelperStructures.h:58-74. Carbon subtracts unsigned words, so an inverted box wraps; the JavaScript difference goes negative.
-CjsSchema.meta.carbon("Tr2TextureCoordBox")(Tr2TextureCoordBox);
+meta.carbon("Tr2TextureCoordBox")(Tr2TextureCoordBox);

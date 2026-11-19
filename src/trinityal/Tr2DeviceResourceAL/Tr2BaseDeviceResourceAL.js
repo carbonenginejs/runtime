@@ -1,7 +1,7 @@
 // Source: trinity/trinityal/Tr2DeviceResourceAL.h
 // Source: trinity/trinityal/Tr2DeviceResourceAL.cpp
 //
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 
 // The base every abstraction-layer resource extends, and the registry that
@@ -195,4 +195,4 @@ export function DestroyDeviceResources(memoryTypes)
   while (resourcesMutated);
 }
 
-CjsSchema.meta.carbon("Tr2BaseDeviceResourceAL")(Tr2BaseDeviceResourceAL);
+meta.carbon("Tr2BaseDeviceResourceAL")(Tr2BaseDeviceResourceAL);

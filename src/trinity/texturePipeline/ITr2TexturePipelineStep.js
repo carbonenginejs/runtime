@@ -1,6 +1,7 @@
 // Source: trinity/trinity/Resources/TexturePipeline/ITr2TexturePipelineStep.h:17-22
 import { CjsSchema, meta } from "#schema";
 import { IRoot } from "../../blue/exposure/IRoot.js";
+import { exposure as be } from "#be";
 
 /** `ITr2TexturePipelineStep` - one step of a Tr2TexturePipeline. */
 export class ITr2TexturePipelineStep extends IRoot
@@ -32,4 +33,4 @@ export class ITr2TexturePipelineStep extends IRoot
 }
 
 CjsSchema.decorateMethod(ITr2TexturePipelineStep, "Execute", meta.abstract);
-CjsSchema.exposure.interface("ITr2TexturePipelineStep")(ITr2TexturePipelineStep);
+be.interface("ITr2TexturePipelineStep")(ITr2TexturePipelineStep);

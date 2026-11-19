@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Resources/TriGeometryRes.h
 // Schema: format-carbon resources/TriGeometryResLodData.json; maintained by the runtime resource layer.
-import { CjsSchema, type } from "#schema";
+import { CjsSchema, type, meta } from "#schema";
 
 /** Data record mirroring Carbon's per-LOD geometry block: mesh reference, naming and screen-size selection data, vertex/primitive counts, UV densities, areas, and buffer-allocation references. */
 export class TriGeometryResLodData
@@ -95,4 +95,4 @@ CjsSchema.decorateField(TriGeometryResLodData, "morphVertexDeclaration", type.ui
 CjsSchema.decorateField(TriGeometryResLodData, "bytesPerMorphTargetVertex", type.uint32);
 CjsSchema.decorateField(TriGeometryResLodData, "reversedIndicesValid", type.boolean);
 CjsSchema.decorateField(TriGeometryResLodData, "reversedIndexAllocation", type.object.embed("Tr2SuballocatedBufferAllocation"));
-CjsSchema.meta.carbon("TriGeometryResLodData")(TriGeometryResLodData);
+meta.carbon("TriGeometryResLodData")(TriGeometryResLodData);

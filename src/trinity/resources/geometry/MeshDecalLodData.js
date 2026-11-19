@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Resources/TriGeometryRes.h
 // Schema: format-carbon resources/MeshDecalLodData.json; maintained by the runtime resource layer.
-import { CjsSchema, type } from "#schema";
+import { CjsSchema, type, meta } from "#schema";
 
 /** Data record mirroring Carbon's per-LOD decal range, holding the start index and primitive count for one decal LOD. */
 export class MeshDecalLodData
@@ -16,4 +16,4 @@ export class MeshDecalLodData
 
 CjsSchema.decorateField(MeshDecalLodData, "startIndex", type.uint32);
 CjsSchema.decorateField(MeshDecalLodData, "primitiveCount", type.uint32);
-CjsSchema.meta.carbon("MeshDecalLodData")(MeshDecalLodData);
+meta.carbon("MeshDecalLodData")(MeshDecalLodData);

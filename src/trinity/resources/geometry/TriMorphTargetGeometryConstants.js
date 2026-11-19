@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Resources/TriGeometryRes.h
 // Schema: format-carbon resources/TriMorphTargetGeometryConstants.json; maintained by the runtime resource layer.
-import { CjsSchema, type } from "#schema";
+import { CjsSchema, type, meta } from "#schema";
 
 /** Data record mirroring Carbon's morph-target geometry constants: vertex-buffer stride, position/tangent offsets and types, and vertex count. */
 export class TriMorphTargetGeometryConstants
@@ -32,4 +32,4 @@ CjsSchema.decorateField(TriMorphTargetGeometryConstants, "positionType", type.ui
 CjsSchema.decorateField(TriMorphTargetGeometryConstants, "tangentOffset", type.uint32);
 CjsSchema.decorateField(TriMorphTargetGeometryConstants, "tangentType", type.uint32);
 CjsSchema.decorateField(TriMorphTargetGeometryConstants, "vertexCount", type.uint32);
-CjsSchema.meta.carbon("TriMorphTargetGeometryConstants")(TriMorphTargetGeometryConstants);
+meta.carbon("TriMorphTargetGeometryConstants")(TriMorphTargetGeometryConstants);

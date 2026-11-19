@@ -1,6 +1,6 @@
 // Source: trinity/trinityal/include/Tr2ResourceSetAL.h:129
 // Source: trinity/trinityal/src/Tr2ResourceSetAL.cpp:547-607
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { ALResult, Failed } from "../ALResult.js";
 import { Tr2ALMemoryType } from "#consts/graphics";
 
@@ -114,4 +114,4 @@ export class Tr2ResourceSetAL
 }
 
 // States: the wrapper forwards to its implementation as Tr2ResourceSetAL.cpp:584-605 does (SetName refuses an invalid set and a null name).
-CjsSchema.meta.carbon("Tr2ResourceSetAL")(Tr2ResourceSetAL);
+meta.carbon("Tr2ResourceSetAL")(Tr2ResourceSetAL);

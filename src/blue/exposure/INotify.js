@@ -19,6 +19,7 @@ import { IRoot } from "./IRoot.js";
 // "If IInitialize is provided, don't do individual notifications."
 
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 /** `INotify` - a mapped member of this instance was modified from outside. */
 export class INotify extends IRoot
@@ -36,7 +37,7 @@ export class INotify extends IRoot
 
 CjsSchema.decorateMethod(INotify, "OnModified", meta.abstract);
 
-CjsSchema.exposure.interface("INotify")(INotify);
+be.interface("INotify")(INotify);
 
 
 /**

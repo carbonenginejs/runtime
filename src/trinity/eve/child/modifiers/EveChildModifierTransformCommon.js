@@ -23,6 +23,7 @@ import { CjsSchema } from "#schema/CjsSchema";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { Tr2Renderer } from "../../../core/Tr2Renderer.js";
+import { meta } from "#schema";
 
 
 // Allocated once, reused in place - non-reentrant per-frame math (equivalent to
@@ -161,4 +162,4 @@ export class EveChildModifierTransformCommon
   }
 }
 
-CjsSchema.meta.define("EveChildModifierTransformCommon")(EveChildModifierTransformCommon);
+meta.define("EveChildModifierTransformCommon")(EveChildModifierTransformCommon);

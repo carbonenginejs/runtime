@@ -6,6 +6,7 @@ import { CjsError } from "#utils/errors";
 import { BlueAsyncRes, blue } from "#blue";
 
 import { CjsAudioBufferRes } from "./CjsAudioBufferRes.js";
+import { meta } from "#schema";
 
 /**
  * Individually addressable audio resource representing one complete file over either a complete or windowed physical source.
@@ -376,8 +377,8 @@ export class CjsAudioRes extends BlueAsyncRes
 
 }
 
-CjsSchema.meta.define("CjsAudioRes")(CjsAudioRes);
-CjsSchema.meta.exposureChainTo(BlueAsyncRes)(CjsAudioRes);
+meta.define("CjsAudioRes")(CjsAudioRes);
+meta.exposureChainTo(BlueAsyncRes)(CjsAudioRes);
 
 
 

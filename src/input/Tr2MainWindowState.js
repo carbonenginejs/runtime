@@ -179,5 +179,5 @@ CjsSchema.decorateField(Tr2MainWindowState, "presentInterval", type.int32, type.
 CjsSchema.decorateField(Tr2MainWindowState, "left", type.int32, be.mapAttribute(be.READWRITE | be.PERSIST));
 CjsSchema.decorateField(Tr2MainWindowState, "top", type.int32, be.mapAttribute(be.READWRITE | be.PERSIST));
 CjsSchema.decorateField(Tr2MainWindowState, "showState", type.int32, type.enum("trinity.Tr2WindowShowState"), be.mapAttribute(be.READWRITE | be.PERSIST));
-CjsSchema.exposure.define("Tr2MainWindowState")(Tr2MainWindowState);
+be.define("Tr2MainWindowState")(Tr2MainWindowState);
 

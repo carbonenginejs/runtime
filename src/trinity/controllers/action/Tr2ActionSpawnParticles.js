@@ -1,4 +1,3 @@
-import { CjsSchema } from "#schema";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSpawnParticles.h
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSpawnParticles.cpp
@@ -63,4 +62,4 @@ export class Tr2ActionSpawnParticles extends ITr2ControllerAction
 }
 
 // Native exposure ends at this concrete table (Tr2ActionSpawnParticles_Blue.cpp:12-13,17).
-CjsSchema.exposure.mapInterface(ITr2ControllerAction)(Tr2ActionSpawnParticles);
+be.mapInterface(ITr2ControllerAction)(Tr2ActionSpawnParticles);

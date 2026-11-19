@@ -42,7 +42,7 @@ export class Tr2GrannyIntersectionResult
 
 }
 
-CjsSchema.exposure.inherit(IRoot)(Tr2GrannyIntersectionResult);
+be.inherit(IRoot)(Tr2GrannyIntersectionResult);
 CjsSchema.decorateField(Tr2GrannyIntersectionResult, "position", be.mapAttribute(be.READWRITE), type.vec3);
 CjsSchema.decorateField(Tr2GrannyIntersectionResult, "hasPosition", be.mapAttribute(be.READWRITE), type.boolean);
 CjsSchema.decorateField(Tr2GrannyIntersectionResult, "normal", be.mapAttribute(be.READWRITE), type.vec3);
@@ -53,4 +53,4 @@ CjsSchema.decorateField(Tr2GrannyIntersectionResult, "boneIndex", be.mapAttribut
 CjsSchema.decorateField(Tr2GrannyIntersectionResult, "hasBoneIndex", be.mapAttribute(be.READWRITE), type.boolean);
 CjsSchema.decorateField(Tr2GrannyIntersectionResult, "meshIndex", be.mapAttribute(be.READWRITE), type.int32);
 CjsSchema.decorateField(Tr2GrannyIntersectionResult, "areaIndex", be.mapAttribute(be.READWRITE), type.int32);
-CjsSchema.exposure.define("Tr2GrannyIntersectionResult")(Tr2GrannyIntersectionResult);
+be.define("Tr2GrannyIntersectionResult")(Tr2GrannyIntersectionResult);

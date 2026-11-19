@@ -5,7 +5,7 @@
 // (`Tr2TextureALDx11.h:26-52`); it is its own file here because a file holds
 // one class, as `webgpu/Tr2ReadbackALWebgpu.js` and `stub/Tr2ReadbackALStub.js` do.
 
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { Tr2DeviceResourceAL } from "../Tr2DeviceResourceAL/index.js";
 import { ALResult } from "../ALResult.js";
@@ -155,5 +155,5 @@ export class Tr2ReadbackALWebgl2 extends Tr2DeviceResourceAL
 }
 
 // States against dx11/Tr2TextureALDx11.cpp:343-396 (Tr2ReadbackAL): IsReady compares the rendered frame number with the recorded one, Describe is empty, the memory class is AL_MEMORY_MANAGED, and validity is the staging resource's existence.
-CjsSchema.meta.define("Tr2ReadbackALWebgl2")(Tr2ReadbackALWebgl2);
-CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ReadbackALWebgl2);
+meta.define("Tr2ReadbackALWebgl2")(Tr2ReadbackALWebgl2);
+meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ReadbackALWebgl2);

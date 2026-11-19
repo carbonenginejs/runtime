@@ -10,6 +10,7 @@ import { IRoot } from "../exposure/IRoot.js";
 // (workers instead of threads, async entries, a cancel that cannot block) are
 // marked there.
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 /** `IBlueCallbackMan` - a callback queue, per blue/include/IBlueCallbackMan.h. */
 export class IBlueCallbackMan extends IRoot
@@ -179,4 +180,4 @@ for (const method of [
   CjsSchema.decorateMethod(IBlueCallbackMan, method, meta.abstract);
 }
 
-CjsSchema.exposure.interface("IBlueCallbackMan")(IBlueCallbackMan);
+be.interface("IBlueCallbackMan")(IBlueCallbackMan);

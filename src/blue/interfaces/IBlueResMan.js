@@ -16,6 +16,7 @@ import { IRoot } from "../exposure/IRoot.js";
 // overloads) are identical in JavaScript, whose strings carry no encoding;
 // every one exists, and one forwards to the other.
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 /** `BlueResManQueue` - the queues the manager runs work on. */
 export const BlueResManQueue = Object.freeze({
@@ -230,4 +231,4 @@ for (const method of [
   CjsSchema.decorateMethod(IBlueResMan, method, meta.abstract);
 }
 
-CjsSchema.exposure.interface("IBlueResMan")(IBlueResMan);
+be.interface("IBlueResMan")(IBlueResMan);

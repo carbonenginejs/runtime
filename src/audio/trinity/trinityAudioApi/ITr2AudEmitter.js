@@ -156,4 +156,4 @@ export class ITr2AudEmitter extends IRoot
 
 for (const name of EMITTER_METHODS) CjsSchema.decorateMethod(ITr2AudEmitter, name, meta.abstract);
 be.inherit(IRoot)(ITr2AudEmitter);
-CjsSchema.exposure.interface("ITr2AudEmitter")(ITr2AudEmitter);
+be.interface("ITr2AudEmitter")(ITr2AudEmitter);

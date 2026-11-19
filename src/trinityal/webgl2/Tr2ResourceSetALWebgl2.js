@@ -29,7 +29,7 @@ import { Tr2ResourceSetDescriptionAL } from "../Tr2ResourceSetAL/Tr2ResourceSetD
 //   binds (`:139-168`); JavaScript objects have no addresses to hash, and the
 //   render context compares sets by identity instead.
 
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { ShaderType } from "#consts/render-context";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { Tr2DeviceResourceAL } from "../Tr2DeviceResourceAL/index.js";
@@ -461,5 +461,5 @@ export class Tr2ResourceSetALWebgl2 extends Tr2DeviceResourceAL
 }
 
 // States against dx11/Tr2ResourceSetALDx11.cpp (Destroy clears the stages, UAVs and flags; SetName stores the name, with no native object to label).
-CjsSchema.meta.define("Tr2ResourceSetALWebgl2")(Tr2ResourceSetALWebgl2);
-CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ResourceSetALWebgl2);
+meta.define("Tr2ResourceSetALWebgl2")(Tr2ResourceSetALWebgl2);
+meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ResourceSetALWebgl2);

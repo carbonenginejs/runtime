@@ -1,5 +1,5 @@
 // Source: trinity/trinityal/include/Tr2RenderPassAL.h
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 //
 // The two attachment descriptions `RenderPassHint` takes.
 //
@@ -34,4 +34,4 @@ export class Tr2ColorAttachment
   }
 }
 
-CjsSchema.meta.carbon("Tr2ColorAttachment")(Tr2ColorAttachment);
+meta.carbon("Tr2ColorAttachment")(Tr2ColorAttachment);

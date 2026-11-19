@@ -1,4 +1,5 @@
 import { CjsSchema } from "#schema/CjsSchema";
+import { meta } from "#schema";
 
 // Source: videoplayer/Metadata.h:164-185
 //
@@ -34,4 +35,4 @@ export class PcmFrame
   }
 }
 
-CjsSchema.meta.carbon("PcmFrame")(PcmFrame);
+meta.carbon("PcmFrame")(PcmFrame);

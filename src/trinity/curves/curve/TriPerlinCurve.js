@@ -1,4 +1,3 @@
-import { CjsSchema } from "#schema";
 import { exposure as be } from "#be";
 import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/TriSequencer.h
@@ -217,5 +216,5 @@ export class TriPerlinCurve extends ITriScalarFunction
 }
 
 // Source: TriSequencer_Blue.cpp:110-112,178. No ancestor exposure chain.
-CjsSchema.exposure.mapInterface(ITriFunction)(TriPerlinCurve);
-CjsSchema.exposure.mapInterface(ITriScalarFunction)(TriPerlinCurve);
+be.mapInterface(ITriFunction)(TriPerlinCurve);
+be.mapInterface(ITriScalarFunction)(TriPerlinCurve);

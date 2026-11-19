@@ -1,5 +1,5 @@
 // Source: trinity/trinityal/stub/Tr2PipelineStatsQueryALStub.cpp
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { Tr2DeviceResourceAL } from "../../Tr2DeviceResourceAL/index.js";
 import { ALResult } from "../../ALResult.js";
@@ -177,5 +177,5 @@ export class Tr2PipelineStatsQueryALStub extends Tr2DeviceResourceAL
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
 // States against stub/Tr2PipelineStatsQueryALStub.cpp:9-70 and .h:35-38. GetStats is adapted: the Tr2PipelineStatsDataAL& comes back with the result as { result, data }. GetValueCount, GetLabel, GetDescription and GetValue are adapted: they read the data array (empty from the stub), where Carbon's stub returns 0 and empty strings without looking.
-CjsSchema.meta.define("Tr2PipelineStatsQueryALStub")(Tr2PipelineStatsQueryALStub);
-CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2PipelineStatsQueryALStub);
+meta.define("Tr2PipelineStatsQueryALStub")(Tr2PipelineStatsQueryALStub);
+meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2PipelineStatsQueryALStub);

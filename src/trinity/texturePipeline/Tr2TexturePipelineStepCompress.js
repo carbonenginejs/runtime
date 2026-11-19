@@ -100,5 +100,5 @@ CjsSchema.decorateField(Tr2TexturePipelineStepCompress, "format", be.mapAttribut
 CjsSchema.decorateField(Tr2TexturePipelineStepCompress, "b", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32);
 CjsSchema.decorateField(Tr2TexturePipelineStepCompress, "g", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32);
 CjsSchema.decorateField(Tr2TexturePipelineStepCompress, "r", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32);
-CjsSchema.exposure.define("Tr2TexturePipelineStepCompress")(Tr2TexturePipelineStepCompress);
+be.define("Tr2TexturePipelineStepCompress")(Tr2TexturePipelineStepCompress);
 CjsSchema.be.interface(ITr2TexturePipelineStep)(Tr2TexturePipelineStepCompress, { kind: "class" });

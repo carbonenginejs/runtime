@@ -1,6 +1,6 @@
 // Source: trinity/trinityal/include/Tr2TextureAL.h
 // Source: trinity/trinityal/src/Tr2TextureAL.cpp
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { ALResult, Failed } from "../ALResult.js";
 import { RenderContextALOf } from "../renderContextAL.js";
@@ -500,4 +500,4 @@ export class Tr2TextureAL
   }
 }
 
-CjsSchema.meta.carbon("Tr2TextureAL")(Tr2TextureAL);
+meta.carbon("Tr2TextureAL")(Tr2TextureAL);

@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 import { installAudioLibraryDocument } from "./audioLibraryDocument.js";
 import { decompressGzipIfNeeded } from "#utils/compression";
@@ -183,4 +183,4 @@ export class CjsAudioLibrary
 }
 
 
-CjsSchema.meta.define("CjsAudioLibrary")(CjsAudioLibrary);
+meta.define("CjsAudioLibrary")(CjsAudioLibrary);

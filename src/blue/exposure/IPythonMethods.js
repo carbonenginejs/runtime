@@ -4,6 +4,7 @@ import { IRoot } from "./IRoot.js";
 // The Python host's attribute hooks. JavaScript has no Python object protocol, so a class that maps it answers
 // every hook as "not handled", which is what Carbon's own classes do when no Python bridge is present.
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 /**
  * `IPythonMethods` - Python attribute, assignment and repr hooks.
@@ -52,5 +53,5 @@ for (const name of [ "Destroy", "GetAttr", "SetAttr", "Repr" ])
   CjsSchema.decorateMethod(IPythonMethods, name, meta.abstract);
 }
 
-CjsSchema.meta.abstract(IPythonMethods);
-CjsSchema.exposure.interface("IPythonMethods")(IPythonMethods);
+meta.abstract(IPythonMethods);
+be.interface("IPythonMethods")(IPythonMethods);

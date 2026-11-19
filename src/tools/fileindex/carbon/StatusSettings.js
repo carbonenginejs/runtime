@@ -6,7 +6,7 @@
 //
 // Adapted: Carbon ends a scope in its destructor. JavaScript has none, so a
 // caller ends one with `Dispose()`, in a `finally`.
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { CallbackSettings } from "./CallbackSettings.js";
 import { StatusProgressType } from "./enums.js";
 import { StatusReturn } from "./StatusReturn.js";
@@ -115,4 +115,4 @@ export class StatusSettings
     }
 }
 
-CjsSchema.meta.carbon("StatusSettings")(StatusSettings);
+meta.carbon("StatusSettings")(StatusSettings);

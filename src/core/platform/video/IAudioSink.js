@@ -1,4 +1,5 @@
 import { CjsSchema } from "#schema/CjsSchema";
+import { meta } from "#schema";
 
 // Source: videoplayer/IAudioSink.h
 //
@@ -56,4 +57,4 @@ export class IAudioSink
   }
 }
 
-CjsSchema.meta.carbon("IAudioSink")(IAudioSink);
+meta.carbon("IAudioSink")(IAudioSink);

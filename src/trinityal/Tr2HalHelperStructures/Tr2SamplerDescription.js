@@ -1,5 +1,5 @@
 // Source: trinity/trinityal/Tr2HalHelperStructures.h:137-254 (struct Tr2SamplerDescription)
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 //   trinity/trinityal/Tr2HalHelperStructures.h:255-277 (struct hash<Tr2SamplerDescription>)
 //   trinity/trinityal/include/Tr2SamplerStateAL.h (forward declaration, and the factory)
 //
@@ -239,4 +239,4 @@ export function SamplerDescriptionKey(description)
   return normalized ? JSON.stringify(normalized) : null;
 }
 
-CjsSchema.meta.carbon("Tr2SamplerDescription")(Tr2SamplerDescription);
+meta.carbon("Tr2SamplerDescription")(Tr2SamplerDescription);

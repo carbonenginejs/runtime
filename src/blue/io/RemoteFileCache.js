@@ -577,7 +577,7 @@ export class RemoteFileCache
   }
 }
 
-CjsSchema.exposure.inherit(IRoot)(RemoteFileCache);
+be.inherit(IRoot)(RemoteFileCache);
 CjsSchema.decorateField(RemoteFileCache, "server", be.mapAttribute(be.READWRITE), type.string);
 CjsSchema.decorateField(RemoteFileCache, "backupServer", be.mapAttribute(be.READWRITE), type.string);
 CjsSchema.decorateField(RemoteFileCache, "prefix", be.mapAttribute(be.READWRITE), type.string);
@@ -599,5 +599,5 @@ CjsSchema.decorateMethod(RemoteFileCache, "FileExists", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(RemoteFileCache, "IsDirectory", be.mapMethodAndWrap("isdir"));
 CjsSchema.decorateMethod(RemoteFileCache, "ListDir", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(RemoteFileCache, "RegisterOnServerFailedCallback", be.mapMethodAndWrap());
-CjsSchema.exposure.define("RemoteFileCache")(RemoteFileCache);
+be.define("RemoteFileCache")(RemoteFileCache);
 

@@ -1,5 +1,5 @@
 import { ITr2RenderNode } from "#interfaces/ITr2RenderNode";
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 /**
  * Runs one outline helper's retained mask composite after the scene driver.
@@ -69,8 +69,8 @@ export class TnyOutlineCompositeNode extends ITr2RenderNode
 
 }
 
-CjsSchema.meta.define(TnyOutlineCompositeNode, {
+meta.define(TnyOutlineCompositeNode, {
   name: "TnyOutlineCompositeNode",
   methods: { Validate: [], Execute: [] }
 });
-CjsSchema.meta.exposureChainTo(ITr2RenderNode)(TnyOutlineCompositeNode);
+meta.exposureChainTo(ITr2RenderNode)(TnyOutlineCompositeNode);

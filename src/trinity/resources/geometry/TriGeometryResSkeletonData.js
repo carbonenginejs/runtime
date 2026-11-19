@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Resources/TriGeometryRes.h
 // Schema: format-carbon resources/TriGeometryResSkeletonData.json; maintained by the runtime resource layer.
-import { CjsSchema, type } from "#schema";
+import { CjsSchema, type, meta } from "#schema";
 
 /** Data record mirroring Carbon's geometry skeleton block, pairing a skeleton name with its joint list. */
 export class TriGeometryResSkeletonData
@@ -33,4 +33,4 @@ export class TriGeometryResSkeletonData
 
 CjsSchema.decorateField(TriGeometryResSkeletonData, "name", type.string);
 CjsSchema.decorateField(TriGeometryResSkeletonData, "joints", type.object.embed.array("TriGeometryResJointData"));
-CjsSchema.meta.carbon("TriGeometryResSkeletonData")(TriGeometryResSkeletonData);
+meta.carbon("TriGeometryResSkeletonData")(TriGeometryResSkeletonData);

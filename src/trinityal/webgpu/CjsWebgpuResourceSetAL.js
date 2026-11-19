@@ -23,7 +23,7 @@ import { Tr2ResourceSetDescriptionAL } from "../Tr2ResourceSetAL/Tr2ResourceSetD
 // views (`Tr2ResourceSetALDx12.cpp:145-146`). A WebGPU bind group with a hole
 // is a validation error, so the same substitution happens here.
 //
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { ALResult } from "#trinityal";
 import { ShaderType } from "#consts/render-context";
@@ -318,4 +318,4 @@ export class CjsWebgpuResourceSetAL
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
 // Donor: metal/Tr2ResourceSetALMetal.mm (IsValid, Destroy clears the bound resources and validity, memory class AL_MEMORY_MANAGED). Describe writes memoryClass only and SetName does not store the name.
-CjsSchema.meta.define("CjsWebgpuResourceSetAL")(CjsWebgpuResourceSetAL);
+meta.define("CjsWebgpuResourceSetAL")(CjsWebgpuResourceSetAL);

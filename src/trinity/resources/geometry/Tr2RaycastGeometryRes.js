@@ -3,6 +3,7 @@ import { blue as blueService } from "#blue/blue";
 // Source: trinity/trinity/Resources/TriGeometryRes.cpp
 import { CjsSchema, type } from "#schema";
 import { BlueAsyncRes, IBlueResource } from "#blue";
+import { exposure as be } from "#be";
 
 
 /** CPU raycast session resource borrowed from a resident TriGeometryRes. */
@@ -81,9 +82,9 @@ export class Tr2RaycastGeometryRes extends BlueAsyncRes
 
 CjsSchema.decorateField(Tr2RaycastGeometryRes, "lodIndices", type.int32.array());
 CjsSchema.decorateField(Tr2RaycastGeometryRes, "bvh", type.rawStruct("BVH::BoundingVolumeHierarchy"));
-CjsSchema.exposure.define("Tr2RaycastGeometryRes")(Tr2RaycastGeometryRes);
+be.define("Tr2RaycastGeometryRes")(Tr2RaycastGeometryRes);
 // TriGeometryRes_Blue.cpp:31.
-CjsSchema.exposure.mapInterface(IBlueResource)(Tr2RaycastGeometryRes);
+be.mapInterface(IBlueResource)(Tr2RaycastGeometryRes);
 // Carbon: Tr2RaycastGeometryRes::ExposeToBlue (trinity/trinity/Resources/TriGeometryRes_Blue.cpp:33).
 CjsSchema.be.chainTo(BlueAsyncRes)(Tr2RaycastGeometryRes);
 

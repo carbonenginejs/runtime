@@ -1,4 +1,5 @@
 import { CjsSchema } from "#schema/CjsSchema";
+import { meta } from "#schema";
 
 // Source: imageio/include/ImageUtility.h
 // Source: imageio/ImageUtility.cpp
@@ -223,4 +224,4 @@ export class ImageUtility
 
 }
 
-CjsSchema.meta.define("ImageUtility")(ImageUtility);
+meta.define("ImageUtility")(ImageUtility);

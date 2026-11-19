@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Resources/TriGeometryRes.h
 // Schema: format-carbon resources/TriGeometryResJointData.json; maintained by the runtime resource layer.
-import { CjsSchema, type } from "#schema";
+import { CjsSchema, type, meta } from "#schema";
 import { mat4 } from "#math/mat4";
 
 /** Data record mirroring Carbon's geometry joint entry: a joint name, parent-joint index, and inverse world transform. */
@@ -21,4 +21,4 @@ export class TriGeometryResJointData
 CjsSchema.decorateField(TriGeometryResJointData, "name", type.string);
 CjsSchema.decorateField(TriGeometryResJointData, "parentJoint", type.uint32);
 CjsSchema.decorateField(TriGeometryResJointData, "inverseWorldTransform", type.mat4);
-CjsSchema.meta.carbon("TriGeometryResJointData")(TriGeometryResJointData);
+meta.carbon("TriGeometryResJointData")(TriGeometryResJointData);

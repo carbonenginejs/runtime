@@ -1,5 +1,5 @@
 import { CjsBackendCandidate } from "#interfaces";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { CjsWebgpuDevice } from "./CjsWebgpuDevice.js";
 
 
@@ -92,5 +92,5 @@ export class CjsWebgpuBackendCandidate extends CjsBackendCandidate
 }
 
 
-CjsSchema.meta.define("CjsWebgpuBackendCandidate")(CjsWebgpuBackendCandidate);
-CjsSchema.meta.exposureChainTo(CjsBackendCandidate)(CjsWebgpuBackendCandidate);
+meta.define("CjsWebgpuBackendCandidate")(CjsWebgpuBackendCandidate);
+meta.exposureChainTo(CjsBackendCandidate)(CjsWebgpuBackendCandidate);

@@ -10,6 +10,7 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 
 import { CjsSchema, meta } from "#schema";
 import { isVector3 } from "#utils/is";
+import { exposure as be } from "#be";
 
 
 /** Contract for an object that can cast cascaded or point-light shadows. */
@@ -114,5 +115,5 @@ export class IEveShadowCaster extends IRoot
 CjsSchema.decorateMethod(IEveShadowCaster, "IsCastingShadow__ShadowFrustum", meta.abstract);
 CjsSchema.decorateMethod(IEveShadowCaster, "GetShadowBatches", meta.abstract);
 CjsSchema.decorateMethod(IEveShadowCaster, "GetShadowPerObjectData", meta.abstract);
-CjsSchema.exposure.inherit(IRoot)(IEveShadowCaster);
-CjsSchema.exposure.interface("IEveShadowCaster")(IEveShadowCaster);
+be.inherit(IRoot)(IEveShadowCaster);
+be.interface("IEveShadowCaster")(IEveShadowCaster);

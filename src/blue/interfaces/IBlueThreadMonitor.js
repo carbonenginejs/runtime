@@ -8,6 +8,7 @@
 // status itself, in a `finally` or when its asynchronous work settles.
 import { CjsSchema, meta } from "#schema";
 import { IRoot } from "../exposure/IRoot.js";
+import { exposure as be } from "#be";
 
 /** `IBlueThreadMonitor` - per-thread status, per blue/include/IBlueThreadMonitor.h. */
 export class IBlueThreadMonitor extends IRoot
@@ -35,4 +36,4 @@ export class IBlueThreadMonitor extends IRoot
 }
 
 CjsSchema.decorateMethod(IBlueThreadMonitor, "SetThreadStatus", meta.abstract);
-CjsSchema.exposure.interface("IBlueThreadMonitor")(IBlueThreadMonitor);
+be.interface("IBlueThreadMonitor")(IBlueThreadMonitor);

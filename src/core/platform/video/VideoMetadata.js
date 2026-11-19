@@ -1,4 +1,5 @@
 import { CjsSchema } from "#schema/CjsSchema";
+import { meta } from "#schema";
 
 // Source: videoplayer/Metadata.h:11-29
 //
@@ -38,4 +39,4 @@ export class VideoMetadata
   }
 }
 
-CjsSchema.meta.carbon("VideoMetadata")(VideoMetadata);
+meta.carbon("VideoMetadata")(VideoMetadata);

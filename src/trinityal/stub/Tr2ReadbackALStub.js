@@ -1,6 +1,6 @@
 // Source: trinity/trinityal/stub/Tr2TextureALStub.h
 // Source: trinity/trinityal/stub/Tr2TextureALStub.cpp
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Tr2DeviceResourceAL } from "../Tr2DeviceResourceAL/index.js";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { ALResult } from "../ALResult.js";
@@ -83,5 +83,5 @@ export class Tr2ReadbackALStub extends Tr2DeviceResourceAL
   }
 }
 
-CjsSchema.meta.define("Tr2ReadbackALStub")(Tr2ReadbackALStub);
-CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ReadbackALStub);
+meta.define("Tr2ReadbackALStub")(Tr2ReadbackALStub);
+meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ReadbackALStub);

@@ -5,6 +5,7 @@ import { IRoot } from "../exposure/IRoot.js";
 // to string values. `BeObjectMetadata` is the store; DictReader reads a bag's
 // `__bluemetadata__` dictionary into it, and a writer writes it back out.
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 /** `BLUE_OBJECT_METADATA_KEY` (IBlueObjectMetadata.h:5): the reserved key a dictionary carries metadata under. */
 export const BLUE_OBJECT_METADATA_KEY = "__bluemetadata__";
@@ -67,4 +68,4 @@ for (const method of [ "GetMetadata", "Set", "Get", "Delete", "DeleteObject", "C
   CjsSchema.decorateMethod(IBlueObjectMetadata, method, meta.abstract);
 }
 
-CjsSchema.exposure.interface("IBlueObjectMetadata")(IBlueObjectMetadata);
+be.interface("IBlueObjectMetadata")(IBlueObjectMetadata);

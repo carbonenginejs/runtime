@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 // CarbonEngineJS original (no Carbon counterpart).
 import { CjsBnkFormat } from "#resource/formats/bnk";
@@ -540,4 +540,4 @@ function NormalizeGameParameterID(value)
     return number >>> 0;
 }
 
-CjsSchema.meta.define("CjsAudioLibraryBuilderSfxNameCatalogAccumulator")(CjsAudioLibraryBuilderSfxNameCatalogAccumulator);
+meta.define("CjsAudioLibraryBuilderSfxNameCatalogAccumulator")(CjsAudioLibraryBuilderSfxNameCatalogAccumulator);

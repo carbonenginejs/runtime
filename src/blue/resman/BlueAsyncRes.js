@@ -696,9 +696,9 @@ CjsSchema.decorateMethod(BlueAsyncRes, "IsLoading", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(BlueAsyncRes, "IsPrepared", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(BlueAsyncRes, "IsGood", be.mapMethodAndWrap());
 be.inherit(IBlueResource)(BlueAsyncRes, { kind: "class" });
-CjsSchema.exposure.mapInterface(IBlueResource)(BlueAsyncRes);
+be.mapInterface(IBlueResource)(BlueAsyncRes);
 // Carbon: BLUE_DEFINE_ABSTRACT( BlueAsyncRes ) (BlueAsyncRes_Blue.cpp:6).
-CjsSchema.exposure.abstract(BlueAsyncRes);
+be.abstract(BlueAsyncRes);
 be.define("BlueAsyncRes")(BlueAsyncRes);
 
 

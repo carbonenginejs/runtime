@@ -47,7 +47,7 @@
 //   is not a texture, so there is nothing to attach; the swap chain draws to
 //   that framebuffer directly.
 
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { BitmapDimensions as Tr2BitmapDimensions } from "#imageio";
 import { canDecodeBlockSlice, decodeBlockSlice } from "#resource/codecs/bcn";
 import { Tr2ALMemoryType, Webgl2LightAveraging } from "#consts/graphics";
@@ -1581,6 +1581,6 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
 }
 
 // States against dx11/Tr2TextureALDx11.cpp. OpenShared and GetSharedHandle are notSupported: WebGL has no cross-process shared resource handle (dx11 opens and queries an IDXGIResource), so OpenShared returns E_FAIL and GetSharedHandle returns 0, dx11's own failure answers. Destroy, IsValid, the accessors, UnmapForReading and GenerateMipMaps (the dx11 checks, then generateMipmap for GenerateMips) are dx11's on GL objects. SetName stores the name with no native debug label. Describe is adapted: it writes type, width, height, depth, mips, format and name where dx11 writes size, mipLevels, texType, array, cpuUsage, gpuUsage and msaa too.
-CjsSchema.meta.define("Tr2TextureALWebgl2")(Tr2TextureALWebgl2);
-CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2TextureALWebgl2);
+meta.define("Tr2TextureALWebgl2")(Tr2TextureALWebgl2);
+meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2TextureALWebgl2);
 

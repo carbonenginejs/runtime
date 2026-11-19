@@ -1,5 +1,5 @@
 // Source: trinity/trinityal/include/Tr2BufferAL.h
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 // Source: trinity/trinityal/src/Tr2BufferAL.cpp (the description constructors)
 import { GetBytesPerPixel, PixelFormat, Tr2CpuUsage, Tr2GpuUsage } from "../../global/consts/renderContext/index.js";
 
@@ -87,4 +87,4 @@ export class Tr2BufferDescriptionAL
   }
 }
 
-CjsSchema.meta.carbon("Tr2BufferDescriptionAL")(Tr2BufferDescriptionAL);
+meta.carbon("Tr2BufferDescriptionAL")(Tr2BufferDescriptionAL);

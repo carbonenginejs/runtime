@@ -11,6 +11,7 @@ import { IRoot } from "../exposure/IRoot.js";
 // methods keep Carbon's `W` names; `SetSearchPath`, `GetSearchPath` and
 // `GetStreamFromPath` still carry the script spelling, marked `renamed`.
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 /** `IBluePaths` - search paths, resolution, existence and streams, per blue/include/IBluePaths.h. */
 export class IBluePaths extends IRoot
@@ -143,4 +144,4 @@ for (const method of [
 
 // Carbon declares only the wide-character forms; a JS string covers both.
 
-CjsSchema.exposure.interface("IBluePaths")(IBluePaths);
+be.interface("IBluePaths")(IBluePaths);

@@ -1,6 +1,7 @@
 import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/ITr2VisualizationModeRenderer.h:16-27
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
+import { exposure as be } from "#be";
 
 /** Native visualization-mode contract; IRoot has no JavaScript base class. */
 export class ITr2VisualizationModeRenderer extends IRoot
@@ -19,4 +20,4 @@ export class ITr2VisualizationModeRenderer extends IRoot
   }
 }
 
-CjsSchema.exposure.interface("ITr2VisualizationModeRenderer")(ITr2VisualizationModeRenderer);
+be.interface("ITr2VisualizationModeRenderer")(ITr2VisualizationModeRenderer);

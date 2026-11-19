@@ -1,6 +1,7 @@
 import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Include/ITr2GpuBuffer.h:13-25
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
+import { exposure as be } from "#be";
 
 /** Native GPU-buffer contract: a Blue object that wraps one or more Tr2BufferAL. */
 export class ITr2GpuBuffer extends IRoot
@@ -19,4 +20,4 @@ export class ITr2GpuBuffer extends IRoot
   }
 }
 
-CjsSchema.exposure.interface("ITr2GpuBuffer")(ITr2GpuBuffer);
+be.interface("ITr2GpuBuffer")(ITr2GpuBuffer);

@@ -12,9 +12,9 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 // UpdateSyncronous and UpdateAsyncronous spellings; additional English-spelled
 // forwarding methods belong to the concrete classes that define them.
 
-import { CjsSchema } from "#schema";
 import { vec3 } from "#math/vec3";
 import { IEveSpaceObject2ParentData } from "./spaceObject/IEveSpaceObject2ParentData.js";
+import { exposure as be } from "#be";
 
 
 
@@ -232,5 +232,5 @@ export class IEveSpaceObject2 extends IRoot
 }
 
 
-CjsSchema.exposure.inherit(IRoot)(IEveSpaceObject2);
-CjsSchema.exposure.interface("IEveSpaceObject2")(IEveSpaceObject2);
+be.inherit(IRoot)(IEveSpaceObject2);
+be.interface("IEveSpaceObject2")(IEveSpaceObject2);

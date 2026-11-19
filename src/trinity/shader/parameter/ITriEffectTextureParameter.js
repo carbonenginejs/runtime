@@ -10,8 +10,9 @@
 //
 // Carbon's spelling of "Loding" is kept. It is the donor's method name.
 
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { ITriEffectResourceParameter } from "./ITriEffectResourceParameter.js";
+import { exposure as be } from "#be";
 
 
 /** A resource parameter whose texture takes part in screen-size LOD selection. */
@@ -57,4 +58,4 @@ export class ITriEffectTextureParameter extends ITriEffectResourceParameter
 }
 
 
-CjsSchema.exposure.interface("ITriEffectTextureParameter")(ITriEffectTextureParameter);
+be.interface("ITriEffectTextureParameter")(ITriEffectTextureParameter);

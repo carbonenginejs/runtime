@@ -1,4 +1,4 @@
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 // CarbonEngineJS composition class (no Carbon counterpart).
 //
 // Library-level batch orchestrator: one per backend/CjsLibrary. Owns the
@@ -271,4 +271,4 @@ export class CjsBatchManager
 
 }
 
-CjsSchema.meta.define("CjsBatchManager")(CjsBatchManager);
+meta.define("CjsBatchManager")(CjsBatchManager);

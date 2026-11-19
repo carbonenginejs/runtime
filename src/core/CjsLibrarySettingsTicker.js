@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { IBlueEvents } from "../blue/interfaces/IBlueEvents.js";
 
 /**
@@ -25,5 +25,5 @@ export class CjsLibrarySettingsTicker extends IBlueEvents
   }
 }
 
-CjsSchema.meta.define("CjsLibrarySettingsTicker")(CjsLibrarySettingsTicker);
-CjsSchema.meta.exposureChainTo(IBlueEvents)(CjsLibrarySettingsTicker);
+meta.define("CjsLibrarySettingsTicker")(CjsLibrarySettingsTicker);
+meta.exposureChainTo(IBlueEvents)(CjsLibrarySettingsTicker);

@@ -74,4 +74,4 @@ CjsSchema.decorateField(Tr2VideoDriver, "driverVendor", type.string, be.mapAttri
 CjsSchema.decorateField(Tr2VideoDriver, "driverDate", type.string, be.mapAttribute(be.READ));
 CjsSchema.decorateField(Tr2VideoDriver, "isOptimus", type.boolean, be.mapAttribute(be.READ));
 CjsSchema.decorateField(Tr2VideoDriver, "isAmdDynamicSwitchable", type.boolean, be.mapAttribute(be.READ));
-CjsSchema.exposure.define("Tr2VideoDriver")(Tr2VideoDriver);
+be.define("Tr2VideoDriver")(Tr2VideoDriver);

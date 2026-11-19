@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { CjsConstantPayload } from "#interfaces";
 import { CjsPerFrameLayouts } from "./CjsPerFrameLayouts.js";
 import { CjsPerObjectLayouts } from "./CjsPerObjectLayouts.js";
@@ -618,5 +618,5 @@ export class RawData extends CjsConstantPayload
   }
 }
 
-CjsSchema.meta.define("RawData")(RawData);
-CjsSchema.meta.exposureChainTo(CjsConstantPayload)(RawData);
+meta.define("RawData")(RawData);
+meta.exposureChainTo(CjsConstantPayload)(RawData);

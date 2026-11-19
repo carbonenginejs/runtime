@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 // Source: trinity/Tr2PerObjectData.h:42 (Tr2PerObjectDataPSBuffer)
 // Source: trinity/Tr2PerObjectData.cpp:29-37 (the base upload and apply bodies)
 //
@@ -120,6 +120,6 @@ export class Tr2PerObjectDataPSBuffer extends Tr2PerObjectData
   }
 }
 
-CjsSchema.meta.carbon("Tr2PerObjectDataPSBuffer")(Tr2PerObjectDataPSBuffer);
+meta.carbon("Tr2PerObjectDataPSBuffer")(Tr2PerObjectDataPSBuffer);
 // Carbon gives Tr2PerObjectDataPSBuffer no ClassInfo, so this chain is ours.
-CjsSchema.meta.exposureChainTo(Tr2PerObjectData)(Tr2PerObjectDataPSBuffer);
+meta.exposureChainTo(Tr2PerObjectData)(Tr2PerObjectDataPSBuffer);

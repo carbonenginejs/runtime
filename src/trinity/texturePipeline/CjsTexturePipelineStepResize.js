@@ -126,7 +126,7 @@ export class CjsTexturePipelineStepResize
 
 }
 
-CjsSchema.meta.define(CjsTexturePipelineStepResize, {
+meta.define(CjsTexturePipelineStepResize, {
   name: "CjsTexturePipelineStepResize",
   fields: {
     width: [ meta.mapAttribute(meta.PERSIST), type.uint32 ],

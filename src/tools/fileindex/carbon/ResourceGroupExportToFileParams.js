@@ -2,7 +2,7 @@
 import { CallbackSettings } from "./CallbackSettings.js";
 import { S_DOCUMENT_VERSION } from "./enums.js";
 import { VersionInternal } from "./VersionInternal.js";
-import { CjsSchema, type } from "#schema";
+import { CjsSchema, type, meta } from "#schema";
 
 /** Native export parameters plus the host-owned writer adaptation. */
 export class ResourceGroupExportToFileParams
@@ -18,4 +18,4 @@ export class ResourceGroupExportToFileParams
 }
 
 CjsSchema.decorateField(ResourceGroupExportToFileParams, "filename", type.string);
-CjsSchema.meta.carbon("ResourceGroupExportToFileParams")(ResourceGroupExportToFileParams);
+meta.carbon("ResourceGroupExportToFileParams")(ResourceGroupExportToFileParams);

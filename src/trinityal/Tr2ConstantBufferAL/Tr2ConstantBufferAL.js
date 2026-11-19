@@ -11,7 +11,7 @@
 // (`TRINITY_AL_PLATFORM_INCLUDE`, `Tr2ConstantBufferAL.cpp:6`): we ship every backend at
 // once, so the context that knows its backend is the factory
 // (`CreateConstantBuffer(size, usage, initialData, true)`).
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { ALResult, Failed } from "../ALResult.js";
 import { RenderContextALOf } from "../renderContextAL.js";
@@ -238,4 +238,4 @@ export class Tr2ConstantBufferAL
   }
 }
 
-CjsSchema.meta.carbon("Tr2ConstantBufferAL")(Tr2ConstantBufferAL);
+meta.carbon("Tr2ConstantBufferAL")(Tr2ConstantBufferAL);

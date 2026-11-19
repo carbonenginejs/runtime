@@ -18,7 +18,7 @@
 // stands rather than quietly reordered - a caller that ignores the result gets
 // Carbon's behaviour, not a different one.
 
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { Tr2DeviceResourceAL } from "../Tr2DeviceResourceAL/index.js";
 import { ALResult } from "../ALResult.js";
@@ -135,5 +135,5 @@ export class Tr2VertexLayoutALStub extends Tr2DeviceResourceAL
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
 // States against stub/Tr2VertexLayoutALStub.cpp:11-38 and .h:20-32. Create is adapted: it keeps a copy of the definition's items, not a Tr2VertexDefinition copy.
-CjsSchema.meta.define("Tr2VertexLayoutALStub")(Tr2VertexLayoutALStub);
-CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2VertexLayoutALStub);
+meta.define("Tr2VertexLayoutALStub")(Tr2VertexLayoutALStub);
+meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2VertexLayoutALStub);

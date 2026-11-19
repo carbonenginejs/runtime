@@ -4,6 +4,7 @@ import { encodeJson, decodeJson } from "../../global/utils/json.js";
 import { decodeUtf8 } from "../../global/utils/text.js";
 import { CjsStorageBackend } from "./CjsStorageBackend.js";
 import { storageKey, matchesStorage } from "./storageRecord.js";
+import { meta } from "#schema";
 
 /**
  * @typedef {object} CjsLocalStorageItem
@@ -255,5 +256,5 @@ function assertJson(value, seen = new Set())
     }
 }
 
-CjsSchema.meta.define("CjsLocalStorage")(CjsLocalStorage);
-CjsSchema.meta.exposureChainTo(CjsStorageBackend)(CjsLocalStorage);
+meta.define("CjsLocalStorage")(CjsLocalStorage);
+meta.exposureChainTo(CjsStorageBackend)(CjsLocalStorage);

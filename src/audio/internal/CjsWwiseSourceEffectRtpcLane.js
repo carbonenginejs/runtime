@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 // CarbonEngineJS original (no Carbon counterpart). Per-voice Web Audio
 // realization of already-qualified Wwise source-effect RTPC curves.
@@ -300,4 +300,4 @@ function FilteredControlKey(curve)
     return `${curve.scope}\0${curve.rtpc}`;
 }
 
-CjsSchema.meta.define("CjsWwiseSourceEffectRtpcLane")(CjsWwiseSourceEffectRtpcLane);
+meta.define("CjsWwiseSourceEffectRtpcLane")(CjsWwiseSourceEffectRtpcLane);

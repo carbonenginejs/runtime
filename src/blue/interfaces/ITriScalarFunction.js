@@ -2,6 +2,7 @@
 import { CjsSchema, meta } from "#schema";
 import { ITriFunction } from "./ITriFunction.js";
 import { CcpTime } from "../CcpTime.js";
+import { exposure as be } from "#be";
 
 
 /**
@@ -82,4 +83,4 @@ for (const method of [ "Update", "GetValueAt", "ScaleTime" ])
 {
   CjsSchema.decorateMethod(ITriScalarFunction, method, meta.abstract);
 }
-CjsSchema.exposure.interface("ITriScalarFunction")(ITriScalarFunction);
+be.interface("ITriScalarFunction")(ITriScalarFunction);

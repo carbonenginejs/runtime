@@ -48,4 +48,4 @@ export class IBlueAsyncResNotifyTarget
 CjsSchema.decorateMethod(IBlueAsyncResNotifyTarget, "ReleaseCachedData", meta.abstract);
 CjsSchema.decorateMethod(IBlueAsyncResNotifyTarget, "RebuildCachedData", meta.abstract);
 CjsSchema.decorateMethod(IBlueAsyncResNotifyTarget, "RemoveCachedData", meta.abstract);
-CjsSchema.meta.carbon("IBlueAsyncResNotifyTarget")(IBlueAsyncResNotifyTarget);
+meta.carbon("IBlueAsyncResNotifyTarget")(IBlueAsyncResNotifyTarget);

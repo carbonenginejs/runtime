@@ -2,6 +2,7 @@ import { CjsSchema } from "#schema/CjsSchema";
 
 import { asUint8Array } from "../../global/utils/bytes.js";
 import { decompressGzip } from "../../global/utils/compression.js";
+import { meta } from "#schema";
 
 /**
  * Our storage codec around an existing format. The format is injected, so no
@@ -110,4 +111,4 @@ async function transform(bytes, stream)
     return asUint8Array(await response.arrayBuffer());
 }
 
-CjsSchema.meta.define("CjsStorageFormatCodec")(CjsStorageFormatCodec);
+meta.define("CjsStorageFormatCodec")(CjsStorageFormatCodec);

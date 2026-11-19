@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 // Source: trinity/trinity/Tr2RingBuffer.h
 // Source: trinity/trinity/Tr2RingBuffer.cpp
 //
@@ -123,4 +123,4 @@ export class Tr2RingBufferOffsets
 }
 
 // States: Tr2RingBuffer.h:84-99 and Tr2RingBuffer.cpp:156-184 statement for statement; UploadTransforms is the template instantiated for a typed array.
-CjsSchema.meta.carbon("Tr2RingBufferOffsets")(Tr2RingBufferOffsets);
+meta.carbon("Tr2RingBufferOffsets")(Tr2RingBufferOffsets);

@@ -2,6 +2,7 @@ import { CjsSchema } from "#schema/CjsSchema";
 
 import { requireRegisteredClassName } from "../compose/className.js";
 import { normalizeResourceExtension } from "#utils/path";
+import { meta } from "#schema";
 
 /**
  * One registered route: an extension, the format that reads it, the reader to
@@ -407,6 +408,6 @@ function pinRouteOutput(route, output)
 
 export { CjsFormatRoute };
 
-CjsSchema.meta.define("CjsFormatStore")(CjsFormatStore);
+meta.define("CjsFormatStore")(CjsFormatStore);
 
-CjsSchema.meta.define("CjsFormatRoute")(CjsFormatRoute);
+meta.define("CjsFormatRoute")(CjsFormatRoute);

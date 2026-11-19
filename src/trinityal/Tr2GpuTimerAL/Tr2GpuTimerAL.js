@@ -14,7 +14,7 @@
 // with `E_FAIL`, as Metal's `Create` does when the device cannot sample
 // counters (`Tr2GpuTimerALMetal.mm:27-32`, `:48-51`), and the value stays on
 // the null implementation.
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { ALResult, Failed } from "../ALResult.js";
 import { RenderContextALOf } from "../renderContextAL.js";
@@ -199,4 +199,4 @@ export class Tr2GpuTimerAL
   }
 }
 
-CjsSchema.meta.carbon("Tr2GpuTimerAL")(Tr2GpuTimerAL);
+meta.carbon("Tr2GpuTimerAL")(Tr2GpuTimerAL);

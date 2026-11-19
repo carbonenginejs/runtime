@@ -2,6 +2,7 @@ import { CjsSchema } from "#schema/CjsSchema";
 import { blue } from "../blue.js";
 import { BlueAsyncRes } from "./BlueAsyncRes.js";
 import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
+import { meta } from "#schema";
 
 /**
  * Internal asynchronous object reader. JavaScript cannot block on Carbon's
@@ -53,5 +54,5 @@ export class CjsLoadingObject extends BlueAsyncRes
   }
 }
 
-CjsSchema.meta.define("CjsLoadingObject")(CjsLoadingObject);
-CjsSchema.meta.exposureChainTo(BlueAsyncRes)(CjsLoadingObject);
+meta.define("CjsLoadingObject")(CjsLoadingObject);
+meta.exposureChainTo(BlueAsyncRes)(CjsLoadingObject);

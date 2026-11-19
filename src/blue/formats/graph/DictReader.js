@@ -1899,7 +1899,7 @@ export function CreateAnchorTable()
   };
 }
 
-CjsSchema.exposure.inherit(IRoot)(DictReader);
+be.inherit(IRoot)(DictReader);
 
-CjsSchema.exposure.define("DictReader")(DictReader);
+be.define("DictReader")(DictReader);
 CjsSchema.decorateMethod(DictReader, "CreateObject", be.mapMethod());

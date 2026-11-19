@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 import { throwIfAborted } from "#utils/errors";
 
@@ -157,4 +157,4 @@ function AbortReason(signal)
         : new DOMException("Audio media load aborted", "AbortError");
 }
 
-CjsSchema.meta.define("CjsAudioManSharedAcquisition")(CjsAudioManSharedAcquisition);
+meta.define("CjsAudioManSharedAcquisition")(CjsAudioManSharedAcquisition);

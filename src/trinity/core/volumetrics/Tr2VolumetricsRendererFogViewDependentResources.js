@@ -1,4 +1,4 @@
-import { CjsSchema, type } from "#schema";
+import { CjsSchema, type, meta } from "#schema";
 // Source: trinity/trinity/Tr2VolumetricsRenderer.h (FogViewDependentResources, :155-170)
 // Source: trinity/trinity/Tr2VolumetricsRenderer.cpp (its constructor, :21-45)
 // Hand-maintained: Carbon's nested struct, in its own file so it is findable by
@@ -63,4 +63,4 @@ CjsSchema.decorateField(Tr2VolumetricsRendererFogViewDependentResources, "raymar
 /** Carbon: applyFroxels (trinity/trinity/Tr2VolumetricsRenderer.h:163).
  */
 CjsSchema.decorateField(Tr2VolumetricsRendererFogViewDependentResources, "applyFroxels", type.object.ref("Tr2Effect"));
-CjsSchema.meta.define(Tr2VolumetricsRendererFogViewDependentResources, { name: "Tr2VolumetricsRendererFogViewDependentResources", carbon: "Tr2VolumetricsRenderer::FogViewDependentResources" });
+meta.define(Tr2VolumetricsRendererFogViewDependentResources, { name: "Tr2VolumetricsRendererFogViewDependentResources", carbon: "Tr2VolumetricsRenderer::FogViewDependentResources" });

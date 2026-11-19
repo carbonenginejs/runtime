@@ -4,6 +4,7 @@ import { CjsFileIndex } from "./CjsFileIndex.js";
 import { CjsFileIndexEntry } from "./CjsFileIndexEntry.js";
 import { CjsFileIndexOverlay } from "./CjsFileIndexOverlay.js";
 import { CjsFileIndexSource } from "./CjsFileIndexSource.js";
+import { meta } from "#schema";
 
 /** One complete provider/build appfileindex, resfileindexes, and manual overlays. */
 export class CjsFileIndexLibrary
@@ -516,4 +517,4 @@ function joinURL(baseURL, relativePath)
     return `${String(baseURL).replace(/\/+$/u, "")}/${String(relativePath).replace(/^\/+/, "")}`;
 }
 
-CjsSchema.meta.define("CjsFileIndexLibrary")(CjsFileIndexLibrary);
+meta.define("CjsFileIndexLibrary")(CjsFileIndexLibrary);

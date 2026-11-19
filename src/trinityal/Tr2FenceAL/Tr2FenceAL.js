@@ -12,7 +12,7 @@
 // (`TRINITY_AL_PLATFORM_INCLUDE`, `Tr2FenceAL.cpp:5`): we ship every backend at
 // once, so the context that knows its backend is the factory
 // (`CreateFence(true)`).
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { ALResult, Failed } from "../ALResult.js";
 import { RenderContextALOf } from "../renderContextAL.js";
@@ -189,4 +189,4 @@ export class Tr2FenceAL
   }
 }
 
-CjsSchema.meta.carbon("Tr2FenceAL")(Tr2FenceAL);
+meta.carbon("Tr2FenceAL")(Tr2FenceAL);

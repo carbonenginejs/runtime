@@ -23,6 +23,7 @@ import { IRoot } from "../exposure/IRoot.js";
 //   the declaration and never probes: Carbon asks every file system in turn,
 //   which here would cost a network round trip per miss.
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 /**
  * The forms a file system can answer `GetStreamFromPath` in.
@@ -142,4 +143,4 @@ for (const method of [ "FileExists", "IsDirectory", "GetDirectoryContents", "Get
 
 // Carbon declares only the wide-character form; a JS string covers both.
 
-CjsSchema.exposure.interface("IBlueResFileSystem")(IBlueResFileSystem);
+be.interface("IBlueResFileSystem")(IBlueResFileSystem);

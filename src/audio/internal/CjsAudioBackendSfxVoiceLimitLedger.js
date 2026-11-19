@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 // CarbonEngineJS original (no Carbon counterpart). Internal admission-token
 // owner for CjsWebAudioSoundEngine's qualified authored-SFX Sound caps.
@@ -129,4 +129,4 @@ export class CjsAudioBackendSfxVoiceLimitLedger
     }
 }
 
-CjsSchema.meta.define("CjsAudioBackendSfxVoiceLimitLedger")(CjsAudioBackendSfxVoiceLimitLedger);
+meta.define("CjsAudioBackendSfxVoiceLimitLedger")(CjsAudioBackendSfxVoiceLimitLedger);

@@ -26,4 +26,4 @@ export class ISimTimeRebaseNotify
 
 CjsSchema.decorateMethod(ISimTimeRebaseNotify, "OnSimClockRebase", meta.abstract);
 
-CjsSchema.meta.carbon("ISimTimeRebaseNotify")(ISimTimeRebaseNotify);
+meta.carbon("ISimTimeRebaseNotify")(ISimTimeRebaseNotify);

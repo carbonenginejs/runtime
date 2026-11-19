@@ -27,7 +27,7 @@
 //   empty one; its real backends keep it. Dropping caller data is a shortcut
 //   that is harmless only while nothing reads it, and the register map will.
 
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { Tr2DeviceResourceAL } from "../Tr2DeviceResourceAL/index.js";
 import { ALResult } from "../ALResult.js";
@@ -196,5 +196,5 @@ export class Tr2ShaderALStub extends Tr2DeviceResourceAL
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
 // States against stub/Tr2ShaderALStub.cpp:14-70 and .h:32-40. Create is adapted: it keeps the signature, which Carbon's stub ignores. GetBytecode is adapted: the Tr2ShaderBytecodeAL& comes back with the result as { result, bytecode }.
-CjsSchema.meta.define("Tr2ShaderALStub")(Tr2ShaderALStub);
-CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ShaderALStub);
+meta.define("Tr2ShaderALStub")(Tr2ShaderALStub);
+meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ShaderALStub);

@@ -100,7 +100,7 @@ export class CjsTexturePipelineStepConvert
 
 }
 
-CjsSchema.meta.define(CjsTexturePipelineStepConvert, {
+meta.define(CjsTexturePipelineStepConvert, {
   name: "CjsTexturePipelineStepConvert",
   fields: {
     format: [ meta.mapAttribute(meta.PERSIST), type.int32, type.enum("trinity.ImageIO.PixelFormat") ],

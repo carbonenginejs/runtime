@@ -7,7 +7,7 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 // cannot register a non-updateable, which is why the callers that used to
 // write `updateable.Update?.()` never needed the hedge.
 
-import { CjsSchema } from "#schema";
+import { exposure as be } from "#be";
 
 
 /** Contract for an object updated once per controller or render-job tick. */
@@ -30,4 +30,4 @@ export class ITr2Updateable extends IRoot
 }
 
 
-CjsSchema.exposure.interface("ITr2Updateable")(ITr2Updateable);
+be.interface("ITr2Updateable")(ITr2Updateable);

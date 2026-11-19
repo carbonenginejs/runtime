@@ -1,5 +1,5 @@
 // Source: trinity/trinityal/Tr2HalHelperStructures.h:27-48
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 //
 // ONE FOLDER PER DONOR HEADER - see the sibling files for why.
 //
@@ -61,4 +61,4 @@ export class Tr2Viewport
   }
 }
 
-CjsSchema.meta.carbon("Tr2Viewport")(Tr2Viewport);
+meta.carbon("Tr2Viewport")(Tr2Viewport);

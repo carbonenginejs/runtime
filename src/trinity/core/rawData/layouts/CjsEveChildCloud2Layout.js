@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildCloud2.h:125-145
 import { CjsConstantLayout } from "../CjsConstantLayout.js";
 const { Types } = CjsConstantLayout;
@@ -38,4 +38,4 @@ export class CjsEveChildCloud2Layout
   };
 }
 
-CjsSchema.meta.define(CjsEveChildCloud2Layout, {"name": "CjsEveChildCloud2Layout"});
+meta.define(CjsEveChildCloud2Layout, {"name": "CjsEveChildCloud2Layout"});

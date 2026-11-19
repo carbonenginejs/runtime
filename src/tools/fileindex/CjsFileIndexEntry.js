@@ -1,4 +1,5 @@
 import { CjsSchema } from "#schema/CjsSchema";
+import { meta } from "#schema";
 
 /** One immutable row from a CCP-style appfileindex or resfileindex. */
 export class CjsFileIndexEntry
@@ -247,4 +248,4 @@ function normalizeOptionalInteger(value, label, lineNumber)
     return result;
 }
 
-CjsSchema.meta.define("CjsFileIndexEntry")(CjsFileIndexEntry);
+meta.define("CjsFileIndexEntry")(CjsFileIndexEntry);

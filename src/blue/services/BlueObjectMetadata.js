@@ -184,8 +184,8 @@ export class BlueObjectMetadata extends IBlueObjectMetadata
 /** `BeObjectMetadata` - the process-wide object-metadata store. */
 export const BeObjectMetadata = new BlueObjectMetadata();
 
-CjsSchema.exposure.mapInterface(IBlueObjectMetadata)(BlueObjectMetadata);
-CjsSchema.exposure.define("BlueObjectMetadata")(BlueObjectMetadata);
+be.mapInterface(IBlueObjectMetadata)(BlueObjectMetadata);
+be.define("BlueObjectMetadata")(BlueObjectMetadata);
 CjsSchema.decorateMethod(BlueObjectMetadata, "Set", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(BlueObjectMetadata, "GetKeys", be.mapMethodAndWrap());
 CjsSchema.decorateMethod(BlueObjectMetadata, "Delete", be.mapMethodAndWrap());

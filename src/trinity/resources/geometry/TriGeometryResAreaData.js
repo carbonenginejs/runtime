@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Resources/TriGeometryRes.h
 // Schema: format-carbon resources/TriGeometryResAreaData.json; maintained by the runtime resource layer.
-import { CjsSchema, type } from "#schema";
+import { CjsSchema, type, meta } from "#schema";
 import { vec3 } from "#math/vec3";
 
 /** Data record mirroring Carbon's geometry area block: a named draw range with bounds, joint bindings, skinning/morph flags, and ray-tracing structure references. */
@@ -59,4 +59,4 @@ CjsSchema.decorateField(TriGeometryResAreaData, "jointBindings", type.int32.arra
 CjsSchema.decorateField(TriGeometryResAreaData, "staticBlas", type.rawStruct("Tr2RtBottomLevelAccelerationStructureAL"));
 CjsSchema.decorateField(TriGeometryResAreaData, "isSkinned", type.boolean);
 CjsSchema.decorateField(TriGeometryResAreaData, "isMorphed", type.boolean);
-CjsSchema.meta.carbon("TriGeometryResAreaData")(TriGeometryResAreaData);
+meta.carbon("TriGeometryResAreaData")(TriGeometryResAreaData);

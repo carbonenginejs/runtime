@@ -1,7 +1,7 @@
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/ITr2PickableScene.h
 // Source: trinity/trinity/ITr2PickableScene.cpp
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { vec3 } from "#math/vec3";
 import { ITr2Pickable } from "../ITr2Pickable.js";
 import { TriBatchType, RenderingMode } from "#consts/graphics";
@@ -256,5 +256,5 @@ export class ITr2PickableScene
   }
 }
 
-CjsSchema.meta.carbon("ITr2PickableScene")(ITr2PickableScene);
+meta.carbon("ITr2PickableScene")(ITr2PickableScene);
 

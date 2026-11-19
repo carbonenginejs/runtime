@@ -18,7 +18,7 @@
 // context set the constants as plain uniform arrays for a shader emitted with
 // the `array` profile, which has no blocks.
 
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 import { Tr2ALMemoryType } from "#consts/graphics";
 import { Tr2DeviceResourceAL } from "../Tr2DeviceResourceAL/index.js";
 import { ALResult } from "../ALResult.js";
@@ -264,5 +264,5 @@ export class Tr2ConstantBufferALWebgl2 extends Tr2DeviceResourceAL
 }
 
 // States against dx11/Tr2ConstantBufferALDx11.cpp. Donor: the dx11 body of the same Carbon class. Destroy/IsValid/GetMemoryClass/Describe are the same contract on GL objects; SetName stores the name but sets no native debug label, which WebGL has no call for.
-CjsSchema.meta.define("Tr2ConstantBufferALWebgl2")(Tr2ConstantBufferALWebgl2);
-CjsSchema.meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ConstantBufferALWebgl2);
+meta.define("Tr2ConstantBufferALWebgl2")(Tr2ConstantBufferALWebgl2);
+meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ConstantBufferALWebgl2);

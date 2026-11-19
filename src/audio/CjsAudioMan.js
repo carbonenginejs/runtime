@@ -1,5 +1,5 @@
 import { random as carbonRandom } from "#math/random";
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 import { coerceNonNegativeInteger, coercePositiveInteger } from "#utils/validation";
 import { throwIfAborted } from "#utils/errors";
@@ -2194,4 +2194,4 @@ function DecodeAudioData(context, bytes)
     });
 }
 
-CjsSchema.meta.define("CjsAudioMan")(CjsAudioMan);
+meta.define("CjsAudioMan")(CjsAudioMan);

@@ -1,6 +1,6 @@
 // Source: resources/include/ResourceGroup.h
 import { CallbackSettings } from "./CallbackSettings.js";
-import { CjsSchema, type } from "#schema";
+import { CjsSchema, type, meta } from "#schema";
 
 /** Native import parameters plus the host-owned reader adaptation. */
 export class ResourceGroupImportFromFileParams
@@ -15,4 +15,4 @@ export class ResourceGroupImportFromFileParams
 }
 
 CjsSchema.decorateField(ResourceGroupImportFromFileParams, "filename", type.string);
-CjsSchema.meta.carbon("ResourceGroupImportFromFileParams")(ResourceGroupImportFromFileParams);
+meta.carbon("ResourceGroupImportFromFileParams")(ResourceGroupImportFromFileParams);

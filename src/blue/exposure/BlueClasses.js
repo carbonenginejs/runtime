@@ -1204,7 +1204,7 @@ export class BlueClasses extends IBlueClasses
 }
 
 
-CjsSchema.exposure.mapInterface(IBlueClasses)(BlueClasses);
+be.mapInterface(IBlueClasses)(BlueClasses);
 CjsSchema.decorateMethod(BlueClasses, "CreateInstance", CjsSchema.be.method);
 CjsSchema.decorateMethod(BlueClasses, "GetClassTypes", CjsSchema.be.method);
 CjsSchema.decorateMethod(BlueClasses, "LiveCount", CjsSchema.be.method);

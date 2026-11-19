@@ -24,7 +24,7 @@
 //   never ends. A flat copy of a large shared graph can be gigabytes (the
 //   mdeha01 hangar passed 12 GB).
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
-import { CjsSchema } from "#schema";
+import { CjsSchema, meta } from "#schema";
 import { IRootWriter } from "../../format/IRootWriter.js";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 
@@ -287,5 +287,5 @@ export class DictWriter extends IRootWriter
   }
 }
 
-CjsSchema.meta.define(DictWriter, { name: "DictWriter" });
-CjsSchema.meta.exposureChainTo(IRootWriter)(DictWriter);
+meta.define(DictWriter, { name: "DictWriter" });
+meta.exposureChainTo(IRootWriter)(DictWriter);

@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 // Per-object constant-buffer layout for `Tr2PerObjectVSData`. See README.md.
 
 import { CjsConstantLayout } from "../CjsConstantLayout.js";
@@ -65,4 +65,4 @@ export class CjsTr2PerObjectLayout
   });
 }
 
-CjsSchema.meta.define(CjsTr2PerObjectLayout, {"name": "CjsTr2PerObjectLayout"});
+meta.define(CjsTr2PerObjectLayout, {"name": "CjsTr2PerObjectLayout"});

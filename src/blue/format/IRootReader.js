@@ -6,6 +6,7 @@
 // formats (CjsBlackFormat, the yaml format), which do not implement it yet.
 import { CjsSchema, meta } from "#schema";
 import { IRoot } from "../exposure/IRoot.js";
+import { exposure as be } from "#be";
 
 /** `IRootReader` - reads an object tree from a stream, per blue/src/IRootReader.h:15-25. */
 export class IRootReader extends IRoot
@@ -58,5 +59,5 @@ for (const method of [ "ReadFromStream", "ReadForCachingFromStream", "SetFileNam
   CjsSchema.decorateMethod(IRootReader, method, meta.abstract);
 }
 
-CjsSchema.exposure.inherit(IRoot)(IRootReader);
-CjsSchema.exposure.interface("IRootReader")(IRootReader);
+be.inherit(IRoot)(IRootReader);
+be.interface("IRootReader")(IRootReader);

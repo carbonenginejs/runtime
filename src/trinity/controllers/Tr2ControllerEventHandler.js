@@ -1,5 +1,4 @@
 import { exposure as be } from "#be";
-import { CjsSchema } from "#schema";
 // Source: trinity/trinity/Controllers/Tr2ControllerEventHandler.h
 // Source: trinity/trinity/Controllers/Tr2ControllerEventHandler.cpp
 // Source: trinity/trinity/Controllers/Tr2ControllerEventHandler_Blue.cpp
@@ -181,4 +180,4 @@ export class Tr2ControllerEventHandler extends IListNotify
 }
 
 // Native exposure ends at this concrete table (Tr2ControllerEventHandler_Blue.cpp).
-CjsSchema.exposure.mapInterface(IListNotify)(Tr2ControllerEventHandler);
+be.mapInterface(IListNotify)(Tr2ControllerEventHandler);

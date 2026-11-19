@@ -7,8 +7,9 @@
 // virtual, which is why Tr2StateMachineState's calls into its finalizer were
 // hedged: the hedge was emulating the empty bodies one call site at a time.
 
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { IRoot } from "../../../blue/exposure/IRoot.js";
+import { exposure as be } from "#be";
 
 
 /** Contract for an object that holds a state machine in its current state. */
@@ -53,5 +54,5 @@ export class ITr2StateMachineStateFinalizer extends IRoot
 }
 
 
-CjsSchema.exposure.inherit(IRoot)(ITr2StateMachineStateFinalizer);
-CjsSchema.exposure.interface("ITr2StateMachineStateFinalizer")(ITr2StateMachineStateFinalizer);
+be.inherit(IRoot)(ITr2StateMachineStateFinalizer);
+be.interface("ITr2StateMachineStateFinalizer")(ITr2StateMachineStateFinalizer);

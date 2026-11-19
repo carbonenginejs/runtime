@@ -28,8 +28,9 @@
 // `IRoot`, Carbon's base for both, is not ported: it is Blue's reference-counted
 // object root, which a garbage-collected runtime has no use for.
 
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { ITr2Controller } from "./ITr2Controller.js";
+import { exposure as be } from "#be";
 
 /** Contract for a controller that also drives controller actions. */
 export class ITr2ActionController extends ITr2Controller
@@ -163,4 +164,4 @@ export class ITr2ActionController extends ITr2Controller
 
 
 
-CjsSchema.exposure.interface("ITr2ActionController")(ITr2ActionController);
+be.interface("ITr2ActionController")(ITr2ActionController);

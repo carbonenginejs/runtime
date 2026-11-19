@@ -15,7 +15,7 @@
 // because a caller reading this record should see the same shape Carbon hands
 // it, and because the alternative is discovering the omission by getting
 // `undefined`.
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 /** `BeInfo` - Blue's clocks, framerate state and pump counters, per blue/include/IBlueOS.h:55. */
 export class BeInfo
@@ -86,4 +86,4 @@ export class BeInfo
   buildno = 0;
 }
 
-CjsSchema.meta.carbon("BeInfo")(BeInfo);
+meta.carbon("BeInfo")(BeInfo);

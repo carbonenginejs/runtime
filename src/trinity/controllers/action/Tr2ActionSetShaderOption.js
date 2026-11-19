@@ -1,4 +1,3 @@
-import { CjsSchema } from "#schema";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetShaderOption.h
 // Source: trinity/trinity/Controllers/Actions/Tr2ActionSetShaderOption.cpp
@@ -51,4 +50,4 @@ export class Tr2ActionSetShaderOption extends ITr2ControllerAction
 }
 
 // Native exposure ends at this concrete table (Tr2ActionSetShaderOption_Blue.cpp:14-15,18).
-CjsSchema.exposure.mapInterface(ITr2ControllerAction)(Tr2ActionSetShaderOption);
+be.mapInterface(ITr2ControllerAction)(Tr2ActionSetShaderOption);

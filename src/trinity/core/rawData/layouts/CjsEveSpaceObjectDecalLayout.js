@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 // Per-object constant-buffer layouts for `DecalVSPerObjectData` and `DecalPSPerObjectData`. See README.md.
 
 import { CjsConstantLayout } from "../CjsConstantLayout.js";
@@ -45,4 +45,4 @@ export class CjsEveSpaceObjectDecalLayout
   });
 }
 
-CjsSchema.meta.define(CjsEveSpaceObjectDecalLayout, {"name": "CjsEveSpaceObjectDecalLayout"});
+meta.define(CjsEveSpaceObjectDecalLayout, {"name": "CjsEveSpaceObjectDecalLayout"});

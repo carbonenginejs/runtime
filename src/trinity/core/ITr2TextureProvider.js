@@ -1,6 +1,7 @@
 import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/ITr2TextureProvider.h:11-16
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
+import { exposure as be } from "#be";
 
 /** Native texture-provider contract; IRoot has no JavaScript base class. */
 export class ITr2TextureProvider extends IRoot
@@ -29,4 +30,4 @@ export class ITr2TextureProvider extends IRoot
   }
 }
 
-CjsSchema.exposure.interface("ITr2TextureProvider")(ITr2TextureProvider);
+be.interface("ITr2TextureProvider")(ITr2TextureProvider);

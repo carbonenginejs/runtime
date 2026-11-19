@@ -27,8 +27,8 @@ export class Tr2MaterialRes
 // expressions are reused verbatim, so the registered metadata is identical.
 // Statics belong in `methods`: decorateMethod targets the prototype and
 // would register a static as an instance field.
-CjsSchema.exposure.inherit(IRoot)(Tr2MaterialRes);
+be.inherit(IRoot)(Tr2MaterialRes);
 
 CjsSchema.decorateField(Tr2MaterialRes, "meshes", be.mapAttribute(be.READ | be.PERSIST), type.map("Tr2MaterialMesh"));
 CjsSchema.decorateField(Tr2MaterialRes, "name", be.mapAttribute(be.READWRITE | be.PERSIST), type.string);
-CjsSchema.exposure.define("Tr2MaterialRes")(Tr2MaterialRes);
+be.define("Tr2MaterialRes")(Tr2MaterialRes);

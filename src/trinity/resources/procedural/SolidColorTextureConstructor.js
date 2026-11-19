@@ -10,6 +10,7 @@ import { CjsSchema } from "#schema/CjsSchema";
 import { IBlueDynamicResourceConstructor } from "#blue";
 import { TriTextureRes } from "../texture/TriTextureRes.js";
 import { ColorPrefix } from "./solidColorTexture.js";
+import { meta } from "#schema";
 
 /**
  * Carbon's `SolidColorTextureConstructor`: builds the texture a
@@ -55,6 +56,6 @@ export function RegisterSolidColorTexture(resourceManager)
   return resourceManager;
 }
 
-CjsSchema.meta.carbon("SolidColorTextureConstructor")(SolidColorTextureConstructor);
+meta.carbon("SolidColorTextureConstructor")(SolidColorTextureConstructor);
 // Carbon gives SolidColorTextureConstructor no ClassInfo, so this chain is ours.
-CjsSchema.meta.exposureChainTo(IBlueDynamicResourceConstructor)(SolidColorTextureConstructor);
+meta.exposureChainTo(IBlueDynamicResourceConstructor)(SolidColorTextureConstructor);

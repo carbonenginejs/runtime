@@ -1,6 +1,7 @@
 import { IRoot } from "../../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Include/ITr2InstanceData.h
 import { CjsSchema, meta } from "#schema";
+import { exposure as be } from "#be";
 
 
 /** Contract for a provider of instance-stream data and layout metadata. */
@@ -53,4 +54,4 @@ for (const method of [
 {
   CjsSchema.decorateMethod(ITr2InstanceData, method, meta.abstract);
 }
-CjsSchema.exposure.interface("ITr2InstanceData")(ITr2InstanceData);
+be.interface("ITr2InstanceData")(ITr2InstanceData);

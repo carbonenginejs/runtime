@@ -318,4 +318,4 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
 }
 
 // Native exposure ends at this concrete table (Tr2ActionChildEffect_Blue.cpp:12-13,26).
-CjsSchema.exposure.mapInterface(ITr2ControllerAction)(Tr2ActionChildEffect);
+be.mapInterface(ITr2ControllerAction)(Tr2ActionChildEffect);

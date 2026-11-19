@@ -1,4 +1,4 @@
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 // Per-object constant-buffer layout for `EveLensflarePerObjectData`. See README.md.
 
 import { CjsConstantLayout } from "../CjsConstantLayout.js";
@@ -26,4 +26,4 @@ export class CjsEveLensflareLayout
   });
 }
 
-CjsSchema.meta.define(CjsEveLensflareLayout, {"name": "CjsEveLensflareLayout"});
+meta.define(CjsEveLensflareLayout, {"name": "CjsEveLensflareLayout"});

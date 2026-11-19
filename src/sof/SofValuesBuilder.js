@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp
 //
 // Split out of EveSOF.js, where it was a second module-private class.
-import { CjsSchema } from "#schema";
+import { CjsSchema, meta } from "#schema";
 import { IsModelValuesReference, IsModelValuesRoot, VALUES_LITERAL_DOLLAR_REF } from "./sofValues.js";
 
 
@@ -303,4 +303,4 @@ function IsHandle(value)
   return Boolean(value && typeof value === "object" && Object.keys(value).length === 1 && Object.hasOwn(value, "$ref"));
 }
 
-CjsSchema.meta.define("SofValuesBuilder")(SofValuesBuilder);
+meta.define("SofValuesBuilder")(SofValuesBuilder);
