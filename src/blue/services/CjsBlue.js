@@ -81,7 +81,7 @@ export class CjsBlue
    *   Carbon walks `mParentClassInfo`; storage is read without running accessors.
    * @param {object|null} obj Object whose immediate children are enumerated.
    * @param {function(object, object, (number|string|null)): void} onChild
-   *   Receives the child, the member declaration, and the collection index or
+   *   Receives the child, the member's row (a VarEntry), and the collection index or
    *   key (null for a direct member).
    * @param {string[]} [allowedOrigins=ClassInfo.blueOrigins] The rows walked, by origin (see
    *   BlueClasses.enumerateChildren__Filter); ClassInfo.typedOrigins for a caller of ours that needs every typed
@@ -102,7 +102,7 @@ export class CjsBlue
    * @param {function(object, Function, object, number): void} onAttribute Direct member child.
    * @param {function(object, number, object, object): void} onListItem List or set item.
    * @param {function(object, string, object, object): void} onDictItem Map value.
-   * @param {function(object): boolean} filter Member declaration test.
+   * @param {function(object): boolean} filter Row test, given each member's VarEntry.
    * @param {string[]} [allowedOrigins=ClassInfo.blueOrigins] The rows walked, by origin.
    * @returns {void}
    */

@@ -129,7 +129,8 @@ function mapValueClasses(type)
   if (type.kind !== "map") return undefined;
   const value = type.valueType;
   if (value === "rootRef" || (value?.kind === "rootRef" && !value.className)) return [];
-  const name = typeof value === "string" ? value : value?.kind === "rootRef" ? value.className : undefined;
+  // A constructor names its class, as `heldClass` and `declaredTypes` read one.
+  const name = typeof value === "function" ? Schema.getClassName(value) : typeof value === "string" ? value : value?.kind === "rootRef" ? value.className : undefined;
   return name === undefined || Object.hasOwn(GRAPH_TYPES, name) ? undefined : [ name ];
 }
 

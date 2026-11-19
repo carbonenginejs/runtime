@@ -37,14 +37,15 @@ import { exposure as be } from "#be";
 // (FindSingle, PyFindImpl).
 import { createInstance, unregisterClass, getClassRegistration, getClassRegistrations, getRegisteredConstructor, BeClasses, setBeClasses } from "./classes/registry.js";
 import { CjsSchema, meta } from "#schema";
-import { getCarbonTypeDefinition, inferCarbonTypeFromCpp } from "../schema/types/carbonTypes.js";
+import { getCarbonTypeDefinition } from "../schema/types/carbonTypes.js";
 import { exposureChainTo } from "../compose/interface.js";
 import { IBlueClasses } from "./IBlueClasses.js";
 import { BlueRttiType } from "./BlueRttiType.js";
 import { Copier } from "./Copier.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { VarEntry } from "../../global/blueexposure/VarEntry.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { EDITFLAGS } from "../../global/consts/blue.js";
+import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
 import { registerClassInfo } from "../schema/compileClassInfo.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 
@@ -500,7 +501,7 @@ export class BlueClasses extends IBlueClasses
         child => stack.push({ obj: child, level }),
         child => stack.push({ obj: child, level }),
         // Carbon's own PERSIST bit (Find.cpp:243): a Carbon READ row that our values path persists is not followed.
-        member => member.exposure !== undefined && (member.exposure.flags & EDITFLAGS.PERSIST) !== 0
+        row => (row.editFlags & EDITFLAGS.PERSIST) !== 0
       );
     }
     return result;
@@ -511,8 +512,8 @@ export class BlueClasses extends IBlueClasses
    * (BlueClasses_Blue.cpp:266-280, TypeInfo.cpp:66-190): four records, the
    * class, its interfaces, its members and its methods.
    *
-   * @adapted a member's `type` is the schema type kind, not Carbon's numeric
-   *   `Be::VarType`, which the schema does not record. `module` is empty and
+   * @adapted a member's `type` is the row's readable type name (`VarEntry.typeNameOf`), not Carbon's numeric
+   *   `Be::VarType`. `module` is empty and
    *   `autovar` is 0: registrations carry no module, and JavaScript objects
    *   have no IRoot flags. Method documentation and `signatures` are empty: no
    *   docstrings or signatures are kept.
@@ -531,9 +532,9 @@ export class BlueClasses extends IBlueClasses
    * persisted member, sorted by name, listing each persisted member and its type.
    * A float-array member also lists its element count.
    *
-   * @adapted the type is the schema type kind, not Carbon's numeric
+   * @adapted the type is the row's readable type name (`VarEntry.typeNameOf`), not Carbon's numeric
    *   `Be::VarType` (see GetTypeInfo); the element count is the vector or
-   *   matrix length the kind defines. Only Blue-origin rows are listed, and
+   *   matrix length that type defines. Only Blue-origin rows are listed, and
    *   parent rows hidden by a JavaScript declaration are omitted.
    * @returns {string} The report.
    */
@@ -550,7 +551,7 @@ export class BlueClasses extends IBlueClasses
         {
           if (row.origin !== ClassInfo.Origin.BLUE || (row.editFlags & EDITFLAGS.PERSIST) === 0) continue;
           if (level !== ci && ci.hiddenInherited.has(row.key)) continue;
-          members.push(level.declarationOf(row));
+          members.push(row);
         }
       }
       if (members.length) classes.push({ name: registration.name, members });
@@ -561,10 +562,10 @@ export class BlueClasses extends IBlueClasses
     for (const { name, members } of classes)
     {
       result += `${name}:\n`;
-      for (const member of members)
+      for (const row of members)
       {
-        const definition = getCarbonTypeDefinition(member.type);
-        result += `-   ${member.name}:\n`;
+        const definition = getCarbonTypeDefinition(VarEntry.typeNameOf(row));
+        result += `-   ${row.name}:\n`;
         result += `    -   ${definition.kind}\n`;
         if (definition.length !== undefined) result += `    -   ${definition.length}\n`;
       }
@@ -628,7 +629,7 @@ export class BlueClasses extends IBlueClasses
    * `PyGetTypeInfo` (TypeInfo.cpp:66-190) for a class: a projection of its
    * ClassInfo and each one along `mParentClassInfo`.
    *
-   * @adapted the member type is the schema type kind, not Carbon's numeric
+   * @adapted the member type is the row's readable type name, not Carbon's numeric
    *   `Be::VarType` (see GetTypeInfo). A row's name is listed once, the
    *   class's own first, where Carbon's dict keeps the last row written.
    * @param {Function} Constructor The class.
@@ -663,10 +664,9 @@ export class BlueClasses extends IBlueClasses
         if (level !== ci && ci.hiddenInherited.has(row.key)) continue;
         // PyGetTypeInfo lists what Carbon's EXPOSURE table holds; our own rows are not in it.
         if (row.origin !== ClassInfo.Origin.BLUE || completeExposureNames.has(row.name)) continue;
-        const member = level.declarationOf(row);
-        if (member.exposure) completeExposureNames.add(row.name);
+        completeExposureNames.add(row.name);
         members[row.name] = {
-          type: getCarbonTypeDefinition(member.type).kind,
+          type: getCarbonTypeDefinition(VarEntry.typeNameOf(row)).kind,
           iid_name: row.iid ?? "",
           iid_ver: 0,
           description: row.description,
@@ -695,7 +695,7 @@ export class BlueClasses extends IBlueClasses
    * @adapted
    * @param {object|null} obj Object whose immediate children are enumerated.
    * @param {function(object, object, (number|string|null)): void} onChild
-   *   Receives the child, the member declaration, and the collection index or key.
+   *   Receives the child, the member's row, and the collection index or key.
    * @param {string[]} [allowedOrigins=ClassInfo.blueOrigins] The rows walked, by origin; see enumerateChildren__Filter.
    * @returns {void}
    */
@@ -722,18 +722,18 @@ export class BlueClasses extends IBlueClasses
    * The trailing `allowedOrigins`: Carbon's table holds only its own rows.
    *
    * @adapted as EnumerateChildren, collection items are reported for the
-   *   owner's member. onAttribute receives the declaring class where Carbon passes
+   *   owner's member. onAttribute receives the row's class where Carbon passes
    *   its ClassInfo, and 0 for Carbon's member offset; onListItem and onDictItem
-   *   also receive the member and the collection, which Carbon reaches through
+   *   also receive the row and the collection, which Carbon reaches through
    *   the list object itself.
    * @param {object|null} obj Object whose immediate children are enumerated.
    * @param {function(object, Function, object, number): void} onAttribute
-   *   Direct member child: child, declaring class, member, offset.
+   *   Direct member child: child, the row's class, row, offset.
    * @param {function(object, number, object, object): void} onListItem
-   *   List or set item: child, index, member, collection.
+   *   List or set item: child, index, row, collection.
    * @param {function(object, string, object, object): void} onDictItem
-   *   Map value: child, key, member, map.
-   * @param {function(object): boolean} filter Member declaration test.
+   *   Map value: child, key, row, map.
+   * @param {function(object): boolean} filter Row test, given each VarEntry.
    * @param {string[]} [allowedOrigins=ClassInfo.blueOrigins] The rows walked, by origin. Rows are walked as Carbon
    *   walks them: the class's own table, then each exposure parent's (Find.h:72-94), so a class whose exposure ends
    *   without EXPOSURE_CHAINTO walks none of its JavaScript parent's rows; BLUE_IMPOSTER adds our exposed rows to
@@ -747,9 +747,23 @@ export class BlueClasses extends IBlueClasses
 
     if (ClassInfo.allowsUnexposed(allowedOrigins))
     {
-      for (const member of CjsSchema.getSchema(obj.constructor).members)
+      // Ours: every typed row of each record along the JavaScript `extends` chain, the derived class's first; a
+      // member is walked once, by its key and element. A value whose class has no record (a plain object) has none.
+      const walked = new Set();
+      let ci = null;
+      for (let type = obj.constructor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
       {
-        BlueClasses._enumerateMember(obj, member, onAttribute, onListItem, onDictItem, filter);
+        const record = ClassInfo.getData(type);
+        if (record === null) continue;
+        ci ??= record;
+        if (record.declared === null) continue;
+        for (const row of record.declared.members)
+        {
+          const at = `${row.key}\u0000${row.index}`;
+          if (walked.has(at) || (record !== ci && ci.hiddenInherited.has(row.key))) continue;
+          walked.add(at);
+          BlueClasses._enumerateRow(obj, row, onAttribute, onListItem, onDictItem, filter);
+        }
       }
       return;
     }
@@ -762,37 +776,68 @@ export class BlueClasses extends IBlueClasses
         // A Carbon exposure names its macro (a row of origin BLUE); ours does not (BLUE_IMPOSTER). A JavaScript
         // redeclaration hides the inherited row, as the readers' table does.
         if (!allowedOrigins.includes(row.origin) || (type !== ci && ci.hiddenInherited.has(row.key))) continue;
-        BlueClasses._enumerateMember(obj, type.declarationOf(row), onAttribute, onListItem, onDictItem, filter);
+        BlueClasses._enumerateRow(obj, row, onAttribute, onListItem, onDictItem, filter);
       }
     }
   }
 
   /**
-   * Reports the objects one member holds, as Find's walk does for one row (Find.h:76-91).
+   * Reports the objects one row holds, as Find's walk does for one IROOT or IROOTPTR row (Find.h:76-91): the value of
+   * a reference or an embedded object of a declared class, or each object item of a list, set, std::vector or map. A
+   * weak member, a structure list, a value and a property are not walked.
    *
-   * The body of enumerateChildren__Filter's loop, shared by its two member sets.
+   * The body of enumerateChildren__Filter's loop, shared by its two row sets.
    *
+   * @adapted Carbon tests mType; a JavaScript member's object edge is the row's `edgeKind`, and its container the
+   *   row's `collection`, since a plain array cannot be cast to IList.
    * @param {object} obj The object holding the member.
-   * @param {object} member The member's declaration.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} row The member's row.
    * @param {function(object, Function, object, number): void} onAttribute Direct member child.
    * @param {function(object, number, object, object): void} onListItem List or set item.
    * @param {function(object, string, object, object): void} onDictItem Map value.
-   * @param {function(object): boolean} filter Member declaration test.
+   * @param {function(object): boolean} filter Row test.
    * @returns {void}
    */
-  static _enumerateMember(obj, member, onAttribute, onListItem, onDictItem, filter)
+  static _enumerateRow(obj, row, onAttribute, onListItem, onDictItem, filter)
   {
-    if (member.role !== "member" || !filter(member)) return;
+    if (row.role === "property" || !filter(row)) return;
+    const edge = row.edgeKind;
+    // An embedded object of no declared class and a raw struct are opaque storage; a structure list holds records,
+    // not objects.
+    if (edge === null || edge === "weak" || row.type === VARTYPE.RAWSTRUCT || row.iid === "IBlueStructureList" || (edge === "embed" && row.edgeType.length === 0)) return;
 
-    let value = BlueClasses._readStorage(obj, member.key);
-    if (member.index !== undefined) value = BlueClasses._readStorage(value, member.index);
+    let value = BlueClasses._readStorage(obj, row.key);
+    if (row.index >= 0) value = BlueClasses._readStorage(value, row.index);
+    if (value === null || typeof value !== "object") return;
 
-    BlueClasses._enumerateValue(value, member.type, (child, kind, index, container) =>
+    switch (row.collection)
     {
-      if (kind === "list") onListItem(child, index, member, container);
-      else if (kind === "dict") onDictItem(child, index, member, container);
-      else onAttribute(child, member.declaringClass, member, 0);
-    });
+      case null:
+        onAttribute(value, row.owner?.ctor ?? null, row, 0);
+        return;
+
+      case "list":
+      case "array":
+      case "set":
+      {
+        const items = value instanceof Set ? Array.from(value) : value;
+        if (!Array.isArray(items)) return;
+        for (let i = 0; i < items.length; i++)
+        {
+          const entry = Object.getOwnPropertyDescriptor(items, i);
+          if (entry && entry.value !== null && typeof entry.value === "object") onListItem(entry.value, i, row, value);
+        }
+        return;
+      }
+
+      case "map":
+      {
+        const entries = value instanceof Map
+          ? Array.from(value.entries())
+          : Object.keys(value).map(key => [ key, Object.getOwnPropertyDescriptor(value, key).value ]);
+        for (const [ key, item ] of entries) if (item !== null && typeof item === "object") onDictItem(item, key, row, value);
+      }
+    }
   }
 
   /**
@@ -1101,82 +1146,6 @@ export class BlueClasses extends IBlueClasses
       if (descriptor) return descriptor.value;
     }
     return undefined;
-  }
-
-  /**
-   * Resolves a collection's constructor or name shorthand to a type descriptor.
-   *
-   * @param {*} type Declared type, item type or value type.
-   * @returns {object|*} The descriptor.
-   * @implemented
-   */
-  static _describeType(type)
-  {
-    if (typeof type === "function") return { kind: "rootRef", className: type };
-    if (typeof type !== "string") return type;
-    if (type === "rootWeak") return { kind: "rootWeak" };
-    if (getRegisteredConstructor(type)) return { kind: "rootRef", className: type };
-    const declared = getCarbonTypeDefinition(type);
-    if (declared.kind !== "unknown" || type === "unknown") return declared;
-    const native = inferCarbonTypeFromCpp(type);
-    if (native.kind !== "unknown" && native.kind !== "enum") return native;
-    // Unregistered native interface names are still explicit reference types.
-    return { kind: "rootRef", className: type };
-  }
-
-  /**
-   * Reports the object children a declared value holds: the value itself for
-   * a reference, or its items for a declared list, set or map. Weak, opaque,
-   * unknown and value-typed declarations are not edges, as only Carbon's
-   * IROOT/IROOTPTR members are.
-   *
-   * @param {*} value Stored value.
-   * @param {*} declaration Its declared type.
-   * @param {function(object, string, (number|string|null), (object|null)): void} visit
-   *   Receives child, kind ("attribute", "list" or "dict"), index or key, and collection.
-   * @param {string} [kind="attribute"] Kind of the enclosing position.
-   * @param {number|string|null} [index=null] Index or key in the enclosing collection.
-   * @param {object|null} [collection=null] The enclosing collection.
-   * @returns {void}
-   * @implemented
-   */
-  static _enumerateValue(value, declaration, visit, kind = "attribute", index = null, collection = null)
-  {
-    if (value === null || typeof value !== "object") return;
-    const type = BlueClasses._describeType(declaration);
-    switch (type?.kind)
-    {
-      case "rootRef":
-        visit(value, kind, index, collection);
-        return;
-
-      case "root":
-        if (type.className) visit(value, kind, index, collection);
-        return;
-
-      case "array":
-      case "list":
-      case "set":
-      {
-        const items = type.kind === "set" && value instanceof Set ? Array.from(value) : value;
-        if (!Array.isArray(items)) return;
-        for (let i = 0; i < items.length; i++)
-        {
-          const entry = Object.getOwnPropertyDescriptor(items, i);
-          if (entry) BlueClasses._enumerateValue(entry.value, type.itemType, visit, "list", i, value);
-        }
-        return;
-      }
-
-      case "map":
-      {
-        const entries = value instanceof Map
-          ? Array.from(value.entries())
-          : Object.keys(value).map(key => [ key, Object.getOwnPropertyDescriptor(value, key).value ]);
-        for (const [ key, item ] of entries) BlueClasses._enumerateValue(item, type.valueType, visit, "dict", key, value);
-        return;
-      }
-    }
   }
 
   /**

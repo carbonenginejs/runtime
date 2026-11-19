@@ -11,6 +11,7 @@ const { CjsSchema } = await ImportDist("blue/schema/CjsSchema.js");
 const { getClassRegistrations, unregisterClass } = await ImportDist("global/blueexposure/registry.js");
 const { ClassInfo, BlueClasses, BlueRttiValue } = await ImportDist("blue/index.js");
 const { getCarbonTypeDefinition } = await ImportDist("blue/schema/types/carbonTypes.js");
+const { VarEntry } = await ImportDist("global/blueexposure/VarEntry.js");
 const { declaredMemberType, getEditFlags, registerClassInfo } = await ImportDist("blue/schema/compileClassInfo.js");
 
 const classes = new BlueClasses();
@@ -156,7 +157,8 @@ test("the Blue view is PyGetTypeInfo's members and methods", () =>
       if (entry.type !== declaredMemberType(declared).type) problems.push(`${name}.${memberName}: type ${entry.type}, declared ${declaredMemberType(declared).type}`);
       // The count Blue writes alone must be the one the graph writes when it loads.
       if (entry.length !== declaredMemberType(declared).length) problems.push(`${name}.${memberName}: length ${entry.length}, declared ${declaredMemberType(declared).length}`);
-      if (getCarbonTypeDefinition(declared).kind !== info.type) problems.push(`${name}.${memberName}: kind ${getCarbonTypeDefinition(declared).kind}, typeinfo ${info.type}`);
+      // PyGetTypeInfo reports the row's readable type name, derived from its VARTYPE, iid, sign and length.
+      if (getCarbonTypeDefinition(VarEntry.typeNameOf(entry)).kind !== info.type) problems.push(`${name}.${memberName}: row type ${VarEntry.typeNameOf(entry)}, typeinfo ${info.type}`);
       if ((entry.iid ?? "") !== info.iid_name) problems.push(`${name}.${memberName}: iid ${entry.iid}, typeinfo ${info.iid_name}`);
       if (JSON.stringify(entry.chooserTable) !== JSON.stringify(info.choosers)) problems.push(`${name}.${memberName}: chooser differs`);
     }

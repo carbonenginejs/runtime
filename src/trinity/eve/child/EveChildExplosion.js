@@ -4,7 +4,9 @@ import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildExplosion.h
 //   trinity/trinity/Eve/SpaceObject/Children/EveChildExplosion.cpp
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
+import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
+import { EDITFLAGS, VARTYPE } from "../../../global/consts/blue.js";
 import { blue, ICopier } from "#blue";
 import { addChild, removeChild, clearChildren } from "../../../blue/children.js";
 import { EveChildContainer } from "./EveChildContainer.js";
@@ -498,10 +500,13 @@ export class EveChildExplosion extends EveChildContainer
 
   /**
    * Carbon FindSharedObjects (cpp:319-388): collects every object reachable from localExplosionShared through
-   * persisted IROOT/IROOTPTR members, list items and dictionary values. The schema field table stands in for
-   * the Blue member table; Carbon's extra push of the current object (cpp:360) is a no-op on the visited set.
+   * persisted IROOT/IROOTPTR rows of each class's table and its exposure parents' (cpp:341-363), and the items of a
+   * list or dictionary member (cpp:364-386). Carbon's extra push of the current object (cpp:360) is a no-op on the
+   * visited set.
    *
-   * @implemented
+   * @adapted Carbon pushes an embedded list or dictionary and walks its items when it pops it; a JavaScript list is
+   *   no Blue object, so its row's items are pushed in its place. A Blue math wrapper, an untyped embed and a
+   *   structure list hold no Blue object here and are not pushed.
    * @carbon
    */
 
@@ -517,18 +522,25 @@ export class EveChildExplosion extends EveChildContainer
       if (this._sharedObjects.has(node)) continue;
       this._sharedObjects.add(node);
 
-      for (const field of CjsSchema.getSchema(node.constructor).fields)
+      for (let type = ClassInfo.exposeToBlue(node.constructor); type !== null; type = type.parentClassInfo)
       {
-        if (!field.edit?.persist) continue;
-        const kind = field.type?.kind, value = node[field.name];
-        if ((kind === "rootRef" || kind === "root") && value) stack.push(value);
-        else if (kind === "list" && value)
+        for (const row of type.memberTable)
         {
-          for (const item of value) if (item) stack.push(item);
-        }
-        else if (kind === "map" && value instanceof Map)
-        {
-          for (const item of value.values()) if (item) stack.push(item);
+          if (row.origin !== ClassInfo.Origin.BLUE || (row.editFlags & EDITFLAGS.PERSIST) === 0) continue;
+          if (row.type !== VARTYPE.IROOT && row.type !== VARTYPE.IROOTPTR) continue;
+          if (row.edgeKind === null || row.iid === "IBlueStructureList" || (row.edgeKind === "embed" && row.edgeType.length === 0)) continue;
+          // BLUEMAPMEMBEROFFSET (cpp:348): an element row (be.ATTR_INDEX) is that element of its array member.
+          const value = row.index >= 0 ? node[row.key]?.[row.index] : node[row.key];
+          if (!value) continue;
+          if (row.collection === "list")
+          {
+            for (const item of value) if (item) stack.push(item);
+          }
+          else if (row.collection === "map")
+          {
+            if (value instanceof Map) for (const item of value.values()) if (item) stack.push(item);
+          }
+          else stack.push(value);
         }
       }
     }

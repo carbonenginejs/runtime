@@ -172,18 +172,17 @@ test("declared Map/Set and Black record/array representations visit only data va
     assert.deepEqual(names(root), ["root", "record1", "record2", "array-set"]);
 });
 
-test("explicit nested collection descriptors expand but opaque collection values do not", () =>
+// A map whose values are lists of objects has no row form (a row holds one item type), so no class declares one.
+test("opaque collection values do not expand", () =>
 {
     class Nested {}
     CjsSchema.define(Nested, { name: "BlueTraversalNested", members: [
-        { name: "typed", key: "typed", type: { kind: "map", valueType: { kind: "list", itemType: Graph } }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
         { name: "opaque", key: "opaque", type: { kind: "map", valueType: { kind: "rawStruct" } }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
     ] });
     const root = new Nested();
     root.name = "root";
-    root.typed = new Map([["items", [new Graph("nested")]]]);
     root.opaque = { items: [new Graph("hidden")] };
-    assert.deepEqual(names(root), ["root", "nested"]);
+    assert.deepEqual(names(root), ["root"]);
 });
 
 test("Carbon's stack walk handles a deep graph without recursion", () =>
