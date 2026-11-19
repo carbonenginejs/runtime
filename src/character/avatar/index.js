@@ -9,6 +9,7 @@ export { CjsAvatarData } from "./data/CjsAvatarData.js";
 export { CjsAvatarDataGeneric } from "./data/CjsAvatarDataGeneric.js";
 export { CjsAvatarDataMgr } from "./data/CjsAvatarDataMgr.js";
 export { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
+export { CjsAvatarDataTarget } from "./data/CjsAvatarDataTarget.js";
 export { CjsAvatarBuildBeard } from "./build/CjsAvatarBuildBeard.js";
 export { CjsAvatarBuildBody } from "./build/CjsAvatarBuildBody.js";
 export { CjsAvatarBuildDrape } from "./build/CjsAvatarBuildDrape.js";

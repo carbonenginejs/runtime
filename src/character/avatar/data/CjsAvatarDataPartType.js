@@ -5,8 +5,10 @@ import { meta, type } from "#schema";
  * One part type's rules, as data: the paper doll part it serves, where its items are and how the catalogue finds their
  * options, maps, palettes and colour areas, the build class that makes it, and the targets it bakes into. It is
  * `CjsCharacterDataCategory` moved beside the catalogue, with the paper doll part's name and category path
- * (`partCategories.json`), its build class and its targets added. `CjsCharacterDataCategory` stays for the old
- * library until the cutover. An empty rule is no rule.
+ * (`partCategories.json`), its build class and its targets added, and the rules today's paper doll part classes stamp
+ * as statics (blend, palettes, weight, carrier, shape dependence, palette hints) and today's recipe reader holds as
+ * code (the archetype, the recipe option, the bare state). `CjsCharacterDataCategory` stays for the old library until
+ * the cutover. An empty rule is no rule.
  *
  * Modelled on: `EveSOFDataGenericHullCategory` (`EveSOFData.h:2317-2334`), the category rules Carbon holds as data in
  * the generic. Carbon's holds only a category name and a reflection mode, so every other field here is ours.
@@ -31,7 +33,19 @@ import { meta, type } from "#schema";
         [ meta.ATTR, "skipPatternedPalettes", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "buildClass", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "targets", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "suppresses", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "suppresses", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "blend", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "paperDollPalettes", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "weighted", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "carrier", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "shapeDependent", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "optionNamesPalette", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "paletteSpecular", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "secondaryPalettes", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "overridable", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "archetype", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "recipeOption", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "nudeSuffix", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataPartType
@@ -114,5 +128,71 @@ export class CjsAvatarDataPartType
     /** Part types this one leaves out of the build when present. */
     @type.string.array()
     suppresses = [];
+
+    /**
+     * How the part type's look is composed, as a `PaperDollBlend` name: `DECAL`, `COLORIZE`, `MATERIAL`, `PROJECTION`
+     * or `MESH`; empty for a part type that composes nothing (the archetype).
+     */
+    @type.string
+    blend = "";
+
+    /**
+     * Where a colourised part type's palette files live, as a `PaperDollPalettes` name: `OWN` (each option's own) or
+     * `CATALOG` (the category's catalog); empty when the part type states none.
+     */
+    @type.string
+    paperDollPalettes = "";
+
+    /** Whether the part type draws at a weight the recipe sets (blush, eye shadow, eyeliner). */
+    @type.boolean
+    weighted = false;
+
+    /**
+     * Whether its option also dresses a carrier mesh: the option's normal and specular are that mesh's material and its
+     * colourised detail is the carrier's colour (eyebrows, the brow carrier).
+     */
+    @type.boolean
+    carrier = false;
+
+    /** Whether a foundation shape edit rebuilds the part type while it has a selection (tattoos). */
+    @type.boolean
+    shapeDependent = false;
+
+    /** UI hint that selecting an option also selects the palette it names. */
+    @type.boolean
+    optionNamesPalette = false;
+
+    /** Whether a palette also carries specular colours this part type's surface target reads. */
+    @type.boolean
+    paletteSpecular = false;
+
+    /** Whether the part type has a secondary palette (the areas-2-and-3 swatch). */
+    @type.boolean
+    secondaryPalettes = false;
+
+    /**
+     * Whether the user may switch the part off, before a sex's default DNA sets it: a part that is not overridable is
+     * held on while nothing worn occludes it.
+     */
+    @type.boolean
+    overridable = true;
+
+    /** Whether this part type is the archetype: a recipe entry in its category selects the foundation. */
+    @type.boolean
+    archetype = false;
+
+    /**
+     * Whether a recipe entry in this part type's category that no `.type` presets takes a recipe option: the entry's
+     * part folder and variation, named directly.
+     */
+    @type.boolean
+    recipeOption = false;
+
+    /**
+     * The ending of a recipe entry's path that names the part type's bare state (`feet/feet_nude`), which switches the
+     * part off; empty for none.
+     */
+    @type.string
+    nudeSuffix = "";
 
 }

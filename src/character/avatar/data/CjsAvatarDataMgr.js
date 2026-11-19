@@ -10,6 +10,8 @@ import { CjsCharacterObjectBuilder } from "../../formats/CjsCharacterObjectBuild
 import { CjsCharacterLibraryConfiguration } from "../../library/CjsCharacterLibraryConfiguration.js";
 import { genericDefaults } from "../../factory/defaults/generic.js";
 import partCategories from "../../factory/defaults/partCategories.json" with { type: "json" };
+import defaultFemalePaperDoll from "../../factory/defaults/defaultFemalePaperDoll.json" with { type: "json" };
+import defaultMalePaperDoll from "../../factory/defaults/defaultMalePaperDoll.json" with { type: "json" };
 import avatarData from "./avatarData.json" with { type: "json" };
 import { CjsAvatarData } from "./CjsAvatarData.js";
 
@@ -299,25 +301,29 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * The catalogue's shipped data, for `SetData`: the generic's bake order and each part type's build class and
-     * targets (`avatarData.json`), each part type's category path (`partCategories.json`) and category rules, and the
-     * sexes (both from the shipped generic, `factory/defaults/generic.js`), built with the graph. No part is listed:
-     * parts come through `LoadPartData`.
+     * The catalogue's shipped data, for `SetData`: the generic's bake order and target order and each part type's
+     * build class, targets and rules (`avatarData.json`); each part type's category path (its row's own, else
+     * `partCategories.json`'s) and that category's rules, and the sexes (both from the shipped generic,
+     * `factory/defaults/generic.js`); and each sex's default DNA (`factory/defaults/default*PaperDoll.json`, keyed by the
+     * sex it names). Built with the graph. No part is listed: parts come through `LoadPartData`.
      * @returns {CjsAvatarData}
-     * @throws {Error} For a part type `partCategories.json` does not list, or whose category has no single rule row.
+     * @throws {Error} For a part type with no category path, or whose category has no single rule row.
      */
     static shippedData()
     {
         const partType = avatarData.partType.map(row =>
         {
-            const partCategory = partCategories.parts[row.name];
+            const partCategory = row.partCategory ?? partCategories.parts[row.name];
             if (partCategory === undefined) throw new Error("No category path for the part type " + row.name);
             const { name, ...rules } = CjsAvatarDataMgr.categoryRules(genericDefaults.categories, partCategory);
             return { ...rules, ...row, partCategory, category: name };
         });
 
+        const defaults = {};
+        for (const dna of [ defaultFemalePaperDoll, defaultMalePaperDoll ]) defaults[dna.sex] = structuredClone(dna);
+
         return CjsGraph.from(CjsAvatarData, {
-            generic: { ...avatarData.generic, sexes: genericDefaults.sexes },
+            generic: { ...avatarData.generic, sexes: genericDefaults.sexes, defaults },
             partType,
             part: []
         });

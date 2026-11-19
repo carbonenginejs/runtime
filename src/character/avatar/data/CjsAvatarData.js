@@ -28,7 +28,7 @@ import "../../model/catalog/CjsCharacterPart.js";
 export class CjsAvatarData
 {
 
-    /** @type {CjsAvatarDataGeneric|null} Facts that span part types: bake order, the sexes. */
+    /** @type {CjsAvatarDataGeneric|null} Facts that span part types: bake and target order, the sexes and their default DNA. */
     @type.object.ref("CjsAvatarDataGeneric")
     generic = null;
 
