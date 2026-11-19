@@ -6,6 +6,7 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
     name: "CjsCharacterPart",
     members: [
         [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "partType", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "metadata", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "types", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "colorVariations", meta.READWRITE | meta.PERSIST ],
@@ -21,6 +22,13 @@ export class CjsCharacterPart extends CjsCharacterRecord
     /** Canonical part folder identity. */
     @type.string
     name = "";
+
+    /**
+     * The part type it is an item of (a `CjsAvatarDataPartType` name). The avatar catalogue sets it when it indexes the
+     * part under that part type's category; it stays empty for a part no part type lists (a dependant, a body carrier).
+     */
+    @type.string
+    partType = "";
 
     /** Optional source metadata. */
     @type.object.ref("paperDoll.AvatarPartMetaData")

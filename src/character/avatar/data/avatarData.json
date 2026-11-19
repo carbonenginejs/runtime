@@ -1,0 +1,48 @@
+{
+  "description": "The avatar catalogue's shipped data, in CjsAvatarData's own values shape, which CjsAvatarDataMgr.shippedData reads: the generic's bake order (part type names, first drawn first; today's PaperDollLayer ranks, ties in the paper doll's part order, the eyes first as an unranked part), and each part type's build class and targets (today's static layer, targets and blend of each CjsPaperDoll part class, moved). Each part type's category path comes from factory/defaults/partCategories.json and its category rules from the shipped generic (factory/defaults/generic.js), joined by CjsAvatarDataMgr.shippedData. Which build class a part type uses was chosen from today's blend and whether the part ships a mesh; the accessories' class is provisional. Edit freely: the engine reads this file as data.",
+  "generic": {
+    "bakeOrder": [
+      "eyes", "skin", "aging", "tattoo", "eyebrows", "scarring", "freckles", "blush", "eyeshadow", "eyeliner", "lipstick",
+      "augmentations", "hair", "bodyAugmentation", "beard", "armLeft", "armRight", "scars",
+      "glasses", "earsLow", "earsHigh", "ears", "nose", "lips", "chin", "brow", "mask",
+      "bottomUnderwear", "topUnderwear", "bottomMiddle", "topMiddle", "bottomOuter", "feet", "topOuter", "outer"
+    ]
+  },
+  "partType": [
+    { "name": "skin", "buildClass": "CjsAvatarBuildLayer", "targets": [ "SKIN" ] },
+    { "name": "eyes", "buildClass": "CjsAvatarBuildLayer", "targets": [ "EYES" ] },
+    { "name": "eyebrows", "buildClass": "CjsAvatarBuildLayer", "targets": [ "HEAD" ] },
+    { "name": "blush", "buildClass": "CjsAvatarBuildLayer", "targets": [ "HEAD" ] },
+    { "name": "freckles", "buildClass": "CjsAvatarBuildLayer", "targets": [ "HEAD", "BODY" ] },
+    { "name": "aging", "buildClass": "CjsAvatarBuildLayer", "targets": [ "SURFACE" ] },
+    { "name": "scarring", "buildClass": "CjsAvatarBuildLayer", "targets": [ "SURFACE" ] },
+    { "name": "scars", "buildClass": "CjsAvatarBuildLayer", "targets": [ "HEAD", "SURFACE" ] },
+    { "name": "tattoo", "buildClass": "CjsAvatarBuildLayer", "targets": [ "HEAD" ] },
+    { "name": "augmentations", "buildClass": "CjsAvatarBuildLayer", "targets": [ "HEAD", "BODY", "SURFACE" ] },
+    { "name": "bodyAugmentation", "buildClass": "CjsAvatarBuildLayer", "targets": [ "BODY", "SURFACE" ] },
+    { "name": "armLeft", "buildClass": "CjsAvatarBuildLayer", "targets": [ "BODY", "SURFACE" ] },
+    { "name": "armRight", "buildClass": "CjsAvatarBuildLayer", "targets": [ "BODY", "SURFACE" ] },
+    { "name": "eyeshadow", "buildClass": "CjsAvatarBuildLayer", "targets": [ "HEAD" ] },
+    { "name": "eyeliner", "buildClass": "CjsAvatarBuildLayer", "targets": [ "HEAD" ] },
+    { "name": "lipstick", "buildClass": "CjsAvatarBuildLayer", "targets": [ "HEAD", "SURFACE" ] },
+    { "name": "bottomUnderwear", "buildClass": "CjsAvatarBuildLayer", "targets": [ "BODY", "SURFACE" ] },
+    { "name": "topUnderwear", "buildClass": "CjsAvatarBuildLayer", "targets": [ "BODY", "SURFACE" ] },
+    { "name": "bottomMiddle", "buildClass": "CjsAvatarBuildLayer", "targets": [ "BODY", "SURFACE" ] },
+    { "name": "topMiddle", "buildClass": "CjsAvatarBuildLayer", "targets": [ "BODY", "SURFACE" ] },
+    { "name": "bottomOuter", "buildClass": "CjsAvatarBuildGarment", "targets": [ "BODY", "SURFACE" ] },
+    { "name": "feet", "buildClass": "CjsAvatarBuildGarment", "targets": [ "BODY", "SURFACE" ] },
+    { "name": "topOuter", "buildClass": "CjsAvatarBuildGarment", "targets": [ "BODY", "SURFACE" ] },
+    { "name": "outer", "buildClass": "CjsAvatarBuildGarment", "targets": [ "BODY", "SURFACE" ] },
+    { "name": "hair", "buildClass": "CjsAvatarBuildHair", "targets": [ "HEAD", "SURFACE" ] },
+    { "name": "beard", "buildClass": "CjsAvatarBuildBeard", "targets": [ "HEAD", "SURFACE" ] },
+    { "name": "glasses", "buildClass": "CjsAvatarBuildGarment", "targets": [ "HEAD" ] },
+    { "name": "earsLow", "buildClass": "CjsAvatarBuildGarment", "targets": [ "HEAD" ] },
+    { "name": "earsHigh", "buildClass": "CjsAvatarBuildGarment", "targets": [ "HEAD" ] },
+    { "name": "ears", "buildClass": "CjsAvatarBuildGarment", "targets": [ "HEAD" ] },
+    { "name": "nose", "buildClass": "CjsAvatarBuildGarment", "targets": [ "HEAD" ] },
+    { "name": "lips", "buildClass": "CjsAvatarBuildGarment", "targets": [ "HEAD" ] },
+    { "name": "chin", "buildClass": "CjsAvatarBuildGarment", "targets": [ "HEAD" ] },
+    { "name": "brow", "buildClass": "CjsAvatarBuildGarment", "targets": [ "HEAD" ] },
+    { "name": "mask", "buildClass": "CjsAvatarBuildGarment", "targets": [ "HEAD" ] }
+  ]
+}

@@ -1,4 +1,7 @@
-import { meta } from "#schema";
+import { meta, type } from "#schema";
+import "./CjsAvatarDataGeneric.js";
+import "./CjsAvatarDataPartType.js";
+import "../../model/catalog/CjsCharacterPart.js";
 
 /**
  * @typedef {import("../../model/catalog/CjsCharacterPart.js").CjsCharacterPart} CjsCharacterPart
@@ -12,19 +15,29 @@ import { meta } from "#schema";
  * changed by a build. A part's part type is a field on its record, not a vector of its own.
  *
  * Modelled on: `EveSOFData`, one vector per record class (`EveSOFData.h:2398-2420`), with the generic holding the
- * category rules (`:2392`). Which further record classes exist (palettes, metadata, …) is settled in layer 1.
+ * facts that span part types (`:2392`).
  */
-@meta.define("CjsAvatarData")
+@meta.define({
+    name: "CjsAvatarData",
+    members: [
+        [ meta.ATTR, "generic", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "partType", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "part", meta.READWRITE | meta.PERSIST ]
+    ]
+})
 export class CjsAvatarData
 {
 
-    /** @type {CjsAvatarDataGeneric|null} Facts that span part types: build order, bake order, defaults per sex. */
+    /** @type {CjsAvatarDataGeneric|null} Facts that span part types: bake order, the sexes. */
+    @type.object.ref("CjsAvatarDataGeneric")
     generic = null;
 
     /** @type {CjsAvatarDataPartType[]} Every part type's rules. */
+    @type.list("CjsAvatarDataPartType")
     partType = [];
 
-    /** @type {CjsCharacterPart[]} Every item of every part type. */
+    /** @type {CjsCharacterPart[]} Every item of every part type that is loaded. */
+    @type.list("CjsCharacterPart")
     part = [];
 
 }

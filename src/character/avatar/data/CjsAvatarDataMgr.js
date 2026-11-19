@@ -1,12 +1,21 @@
 import { meta } from "#schema";
 import { blue } from "#blue";
+import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import "../../model/index.js";
+import { CjsCharacterPart } from "../../model/catalog/CjsCharacterPart.js";
+import { CjsCharacterPdpType } from "../../formats/characterPdpType.js";
+import { CjsCharacterObjectBuilder } from "../../formats/CjsCharacterObjectBuilder.js";
+import { CjsCharacterLibraryConfiguration } from "../../library/CjsCharacterLibraryConfiguration.js";
+import { genericDefaults } from "../../factory/defaults/generic.js";
+import partCategories from "../../factory/defaults/partCategories.json" with { type: "json" };
+import avatarData from "./avatarData.json" with { type: "json" };
+import { CjsAvatarData } from "./CjsAvatarData.js";
 
 /**
- * @typedef {import("./CjsAvatarData.js").CjsAvatarData} CjsAvatarData
  * @typedef {import("./CjsAvatarDataGeneric.js").CjsAvatarDataGeneric} CjsAvatarDataGeneric
  * @typedef {import("./CjsAvatarDataPartType.js").CjsAvatarDataPartType} CjsAvatarDataPartType
- * @typedef {import("../../model/catalog/CjsCharacterPart.js").CjsCharacterPart} CjsCharacterPart
  */
 
 
@@ -15,10 +24,11 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
  * internally through `blue.paths` and loads only through resMan.
  *
  * `SetData` builds one map by name per record class, as Carbon's does; a lookup answers the caller's own copy, made
- * by Blue's copier, so changing it never changes the catalogue.
+ * by Blue's copier, so changing it never changes the catalogue. Parts are also supplied lazily: `LoadPartData` reads
+ * the named parts' records through resMan into the part map, after which their lookups are synchronous.
  *
- * Doors are added in the layer whose consumer needs them: `LoadData`/`SetData` and the lookups the factory uses in
- * layer 1; `Update<Type>Data`, `Has<Type>Data` and `List<Type>Names` with editing in layer 10.
+ * Doors are added in the layer whose consumer needs them: `LoadData`/`SetData`, `LoadPartData` and the lookups the
+ * factory uses in layer 1; `Update<Type>Data`, `Has<Type>Data` and `List<Type>Names` with editing in layer 10.
  *
  * Modelled on: `EveSOFDataMgr` (`EveSOFDataMgr.h:839-871`; `EveSOFDataMgr.cpp:191-660`). Ours (extensions register).
  */
@@ -26,7 +36,7 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
 export class CjsAvatarDataMgr
 {
 
-    /** @type {Map<string, CjsCharacterPart>} Every part record by name. */
+    /** @type {Map<string, CjsCharacterPart>} Every loaded part record by name. */
     _partData = new Map();
 
     /** @type {Map<string, CjsAvatarDataPartType>} Every part type's rules by name. */
@@ -34,6 +44,13 @@ export class CjsAvatarDataMgr
 
     /** @type {CjsAvatarDataGeneric|null} The facts that span part types. */
     _genericData = null;
+
+    /**
+     * Every indexed character source's configured kind, by its `res:` path; null until the first lazy load indexes them
+     * through `blue.paths` (`_IndexSources`).
+     * @type {Map<string, string>|null}
+     */
+    _sourceKinds = null;
 
     /**
      * Loads the whole catalogue from one file through resMan, then `SetData`, as `EveSOFDataMgr::LoadData` does
@@ -103,14 +120,31 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * Loads the named part records and everything they need, so a synchronous build can follow. Lazy supply only:
-     * eager data is already whole.
-     * Layer 1.
-     * @param {string[]} names Part names.
-     * @returns {Promise<void>}
+     * Loads the named part records and what each names, so a synchronous build can follow: for each part not in the
+     * part map, its folder's own `metadata.yaml` and every `.type`, `.color` and `.proj` below its folder, each read
+     * through resMan and identified by its path (`_pdpID`), joined into one `CjsCharacterPart` whose `partType` is the
+     * part type whose category holds it. A part that has no indexed file, or one of whose records does not load, is
+     * logged and left out; the others still load. Call `SetData` first: the part types and sexes come from its data.
+     *
+     * Ours: the lazy supply today's library makes (`CjsCharacterLibraryManager.GetPart` and `JoinPart`), moved here.
+     * Carbon loads its whole data in `LoadData`; the paper doll's content is thousands of files, read as they are needed.
+     * @param {string[]} names Part names: each part folder's `res:` path, without a trailing slash.
+     * @returns {Promise<boolean>} Whether every named part is in the part map.
      */
     async LoadPartData(names)
     {
+        this._IndexSources();
+
+        const pending = names.filter(name => !this._partData.has(name));
+        const parts = await Promise.all(pending.map(name => this._LoadPart(name)));
+
+        let loaded = true;
+        for (const part of parts)
+        {
+            if (part === null) loaded = false;
+            else this._partData.set(part.name, part);
+        }
+        return loaded;
     }
 
     /**
@@ -146,6 +180,165 @@ export class CjsAvatarDataMgr
     GetGenericData()
     {
         return this._genericData === null ? null : blue.classes.CloneTo(this._genericData, null);
+    }
+
+    /**
+     * Joins one part folder's records. Null, logged, for a folder with no indexed file or a record that does not load.
+     * @param {string} name The part folder's `res:` path.
+     * @returns {Promise<CjsCharacterPart|null>}
+     */
+    async _LoadPart(name)
+    {
+        const files = blue.paths.Filter(name + "/", path => this._sourceKinds.has(path));
+        if (files.length === 0)
+        {
+            CcpLog.CCP_LOGERR("Avatar catalogue: no part data for %s", name);
+            return null;
+        }
+
+        const part = new CjsCharacterPart();
+        part.name = name;
+        part._pdpID = name;
+        part._pdpType = CjsCharacterPdpType.PART;
+        part.partType = this._GetPartTypeName(name);
+
+        // The folder's own metadata, then every type, colour variation and projection below it, in path order.
+        const metadataPath = name + "/metadata.yaml";
+        const listed = files.filter(path => path === metadataPath || CjsAvatarDataMgr.partListKinds.includes(this._sourceKinds.get(path)));
+        const records = await Promise.all(listed.map(path => CjsAvatarDataMgr.loadRecord(path)));
+
+        for (let i = 0; i < listed.length; i++)
+        {
+            const record = records[i];
+            if (record === null)
+            {
+                CcpLog.CCP_LOGERR("Avatar catalogue: part %s left out: %s did not load", name, listed[i]);
+                return null;
+            }
+
+            if (listed[i] === metadataPath)
+            {
+                part.metadata = record;
+                part.dependantModifiers = record.dependantModifiers.map(modifier => blue.classes.CloneTo(modifier, null));
+                part.occludesModifiers = record.occludesModifiers.map(modifier => blue.classes.CloneTo(modifier, null));
+            }
+            else part[this._sourceKinds.get(listed[i])].push(record);
+        }
+        return part;
+    }
+
+    /**
+     * The part type whose category folder holds a part, under either sex's paper doll root; "" when none does.
+     * @param {string} name The part folder's `res:` path.
+     * @returns {string}
+     */
+    _GetPartTypeName(name)
+    {
+        for (const sex of this._genericData.sexes)
+        {
+            for (const partType of this._partTypeData.values())
+            {
+                const folder = sex.root + partType.category;
+                if (name === folder || name.startsWith(folder + "/")) return partType.name;
+            }
+        }
+        return "";
+    }
+
+    /**
+     * Indexes every configured character source's kind through `blue.paths`, once, and registers the character object
+     * builders on Blue's resMan with this index answering each path's kind.
+     *
+     * Ours: today's `CjsCharacterLibraryBuilder.Index` and the registration in `CjsCharacterLibraryManager.Initialize`,
+     * moved here (both go at the cutover). The configuration is still read from `library/` until it moves.
+     */
+    _IndexSources()
+    {
+        if (this._sourceKinds !== null) return;
+        const configuration = CjsCharacterLibraryConfiguration.shipped();
+
+        const excluded = new Set();
+        for (const root of configuration.roots)
+        {
+            for (const pattern of configuration.excludes)
+            {
+                for (const path of blue.paths.Filter(root, pattern)) excluded.add(path);
+            }
+        }
+
+        const sourceKinds = new Map();
+        for (const row of configuration.getRows())
+        {
+            for (const path of blue.paths.Filter(row.match))
+            {
+                if (!excluded.has(path)) sourceKinds.set(path, row.kind);
+            }
+        }
+        this._sourceKinds = sourceKinds;
+
+        CjsCharacterObjectBuilder.registerObjectBuilders(blue.resMan, path =>
+        {
+            const kind = sourceKinds.get(path);
+            return kind === undefined || configuration.kinds[kind].pathOnly ? null : kind;
+        }, configuration);
+    }
+
+    /** The source kinds a part joins below its folder; each is also the part record's list of that name. */
+    static partListKinds = [ "types", "colorVariations", "projectedDecals" ];
+
+    /**
+     * Reads one character source through resMan as its record, identified by its path (`_pdpID`).
+     * @param {string} path The source's `res:` path.
+     * @returns {Promise<object|null>} The record; null, logged by resMan, when it does not load.
+     */
+    static async loadRecord(path)
+    {
+        const record = await blue.resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE, CjsCharacterObjectBuilder.getLoadOptions(path));
+        if (record !== null) record._pdpID = path;
+        return record;
+    }
+
+    /**
+     * The catalogue's shipped data, for `SetData`: the generic's bake order and each part type's build class and
+     * targets (`avatarData.json`), each part type's category path (`partCategories.json`) and category rules, and the
+     * sexes (both from the shipped generic, `factory/defaults/generic.js`), built with the graph. No part is listed:
+     * parts come through `LoadPartData`.
+     * @returns {CjsAvatarData}
+     * @throws {Error} For a part type `partCategories.json` does not list, or whose category has no single rule row.
+     */
+    static shippedData()
+    {
+        const partType = avatarData.partType.map(row =>
+        {
+            const partCategory = partCategories.parts[row.name];
+            if (partCategory === undefined) throw new Error("No category path for the part type " + row.name);
+            const { name, ...rules } = CjsAvatarDataMgr.categoryRules(genericDefaults.categories, partCategory);
+            return { ...rules, ...row, partCategory, category: name };
+        });
+
+        return CjsGraph.from(CjsAvatarData, {
+            generic: { ...avatarData.generic, sexes: genericDefaults.sexes },
+            partType,
+            part: []
+        });
+    }
+
+    /**
+     * The category rule row a part's category path reads: the row of that path, else the one row below it with a maps
+     * rule, as `partCategories.json` states (`tattoo` reads `tattoo/head`; `skintone` reads `skintone/basic`).
+     * @param {Array<{ name: string, maps: string }>} categories The generic's category rows, in values.
+     * @param {string} path The part's category path.
+     * @returns {{ name: string }} The row.
+     * @throws {Error} When no row, or more than one row below the path, matches.
+     */
+    static categoryRules(categories, path)
+    {
+        const own = categories.find(row => row.name === path);
+        if (own !== undefined) return own;
+
+        const below = categories.filter(row => row.name.startsWith(path + "/") && row.maps);
+        if (below.length !== 1) throw new Error("The category " + path + " has " + below.length + " rule rows with maps below it, not one");
+        return below[0];
     }
 
     /**
