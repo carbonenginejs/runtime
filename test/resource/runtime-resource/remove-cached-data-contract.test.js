@@ -58,8 +58,14 @@ test("resource-owner discovery has concrete registered classes", () =>
   }
 });
 
+// Owners that hold their resources in nested records, each covered by its own reviewed fixture.
+const nestedHolderFixtures = new Map([
+  [ "CjsAvatarDoll", "test/character/avatar/doll.test.js (slot records keep the path; expiry empties the slot)" ]
+]);
+
 for (const { name, type: Owner } of owners)
 {
+  if (nestedHolderFixtures.has(name)) continue;
   test(`${name}: RemoveCachedData clears every declared resource slot`, t =>
   {
     const { notify } = manager(t);

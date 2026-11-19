@@ -2,6 +2,8 @@ export { CjsAvatar } from "./CjsAvatar.js";
 export { CjsAvatarController } from "./CjsAvatarController.js";
 export { CjsAvatarDefinition } from "./CjsAvatarDefinition.js";
 export { CjsAvatarDoll } from "./CjsAvatarDoll.js";
+export { CjsAvatarDollSlot } from "./CjsAvatarDollSlot.js";
+export { CjsAvatarDollSlotResource } from "./CjsAvatarDollSlotResource.js";
 export { CjsAvatarFactory } from "./CjsAvatarFactory.js";
 export { CjsAvatarPart } from "./CjsAvatarPart.js";
 export { CjsAvatarRules } from "./CjsAvatarRules.js";
