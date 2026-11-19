@@ -19,21 +19,33 @@ import { vec4 } from "#math/vec4";
 import { ITr2Renderable } from "../../../trinity/core/ITr2Renderable.js";
 
 /** Interior placeable with typed resource loading and native uniqueness notifications. */
-@be.define("Tr2InteriorPlaceable")
+@be.define({
+  name: "Tr2InteriorPlaceable",
+  inherit: [ INotify, IInitialize, ITr2Renderable, ITr2Pickable, ITr2InteriorDynamic, ITr2BoundingBox ],
+  interfaces: [ ITr2Interior, ITr2InteriorDynamic, INotify, IInitialize, ITr2Renderable, ITr2Pickable, ITr2BoundingBox ],
+  members: [
+    [ be.ATTR_CHOOSER, "placeableResPath", be.READWRITE | be.PERSIST | be.NOTIFY, null ],
+    [ be.ATTR, "transform", be.READ | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "placeableRes", be.READ ],
+    [ be.ATTR, "display", be.READWRITE ],
+    [ be.ATTR_INDEX, "boundingSphereRadius", be.READ, 3, "_boundingSphere" ],
+    [ be.PROP_RO, "boundingSphereCenter" ],
+    [ be.ATTR, "depthOffset", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "variableStore", be.READ ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "probeOffset", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "isUnique", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.METHOD, "GetBoundingBoxInLocalSpace", be.WRAP ],
+    [ be.METHOD, "GetBoundingBoxInWorldSpace", be.WRAP ],
+    [ be.METHOD, "BoundingBoxOverride", be.WRAP ],
+    [ be.METHOD, "BoundingBoxReset", be.WRAP ]
+  ]
+})
 // Tr2InteriorPlaceable.h:41-46 and Tr2InteriorPlaceable_Blue.cpp:15-22, in Carbon's order.
-@be.inherit(INotify, IInitialize, ITr2Renderable, ITr2Pickable, ITr2InteriorDynamic, ITr2BoundingBox)
-@be.mapInterface(ITr2Interior)
-@be.mapInterface(ITr2InteriorDynamic)
-@be.mapInterface(INotify)
-@be.mapInterface(IInitialize)
-@be.mapInterface(ITr2Renderable)
-@be.mapInterface(ITr2Pickable)
-@be.mapInterface(ITr2BoundingBox)
 export class Tr2InteriorPlaceable extends IRoot
 {
 
   /** m_placeableResPath (std::string) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.NOTIFY, null)
   @type.path("object")
   placeableResPath = "";
 
@@ -44,19 +56,16 @@ export class Tr2InteriorPlaceable extends IRoot
    * Carbon's row-major Matrix has gl-matrix's byte layout, so no conversion is needed.
    * @type {mat4}
    */
-  @be.mapAttribute(be.READ | be.PERSIST | be.NOTIFY)
 
 
   @type.mat4.wrapped("TriMatrix")
   transform = mat4.create();
 
   /** m_placeableRes (WodPlaceableResPtr) [READ] */
-  @be.mapAttribute(be.READ)
   @type.object.ref("WodPlaceableRes")
   placeableRes = null;
 
   /** m_display (bool) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   display = true;
 
@@ -64,7 +73,6 @@ export class Tr2InteriorPlaceable extends IRoot
    * m_boundingSphere (Vector4, private): the bounding sphere, centre in xyz and radius in w. The radius is exposed as its
    * element 3 (Tr2InteriorPlaceable_Blue.cpp:42); the centre through boundingSphereCenter.
    */
-  @be.mapAttribute__Index(be.READ, "boundingSphereRadius", 3)
   @type.vec4
   _boundingSphere = vec4.create();
 
@@ -78,7 +86,6 @@ export class Tr2InteriorPlaceable extends IRoot
    *   (Tr2InteriorPlaceable_Blue.cpp:39) as a read-only property over the same floats.
    * @returns {Float32Array} The live view.
    */
-  @be.mapPropertyReadOnly()
   @type.vec3
   get boundingSphereCenter()
   {
@@ -86,30 +93,25 @@ export class Tr2InteriorPlaceable extends IRoot
   }
 
   /** m_depthOffset (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   depthOffset = 0;
 
   /** m_variableStore (Tr2VariableStorePtr) [READ] */
-  @be.mapAttribute(be.READ)
   @type.object.ref("Tr2VariableStore")
   variableStore = null;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
 
   /** m_probeOffset (Vector3) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   probeOffset = vec3.create();
 
   /** m_isUniqueInstance (bool) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.boolean
@@ -324,7 +326,6 @@ export class Tr2InteriorPlaceable extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   GetBoundingBoxInLocalSpace(...args)
   {
     throw new Error("Tr2InteriorPlaceable.GetBoundingBoxInLocalSpace is not implemented in CarbonEngineJS.");
@@ -335,7 +336,6 @@ export class Tr2InteriorPlaceable extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   GetBoundingBoxInWorldSpace(...args)
   {
     throw new Error("Tr2InteriorPlaceable.GetBoundingBoxInWorldSpace is not implemented in CarbonEngineJS.");
@@ -346,7 +346,6 @@ export class Tr2InteriorPlaceable extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   BoundingBoxOverride(...args)
   {
     throw new Error("Tr2InteriorPlaceable.BoundingBoxOverride is not implemented in CarbonEngineJS.");
@@ -357,7 +356,6 @@ export class Tr2InteriorPlaceable extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   BoundingBoxReset(...args)
   {
     throw new Error("Tr2InteriorPlaceable.BoundingBoxReset is not implemented in CarbonEngineJS.");

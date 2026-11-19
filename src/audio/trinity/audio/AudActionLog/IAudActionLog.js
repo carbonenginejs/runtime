@@ -3,8 +3,10 @@ import { IRoot } from "#exposure/IRoot";
 // Source: audio/src/AudActionLog.h
 
 /** Required logging contract consumed by AudManager. */
-@be.interface("IAudActionLog")
-@be.inherit(IRoot)
+@be.interface({
+  name: "IAudActionLog",
+  inherit: [ IRoot ]
+})
 export class IAudActionLog extends IRoot
 {
   /**

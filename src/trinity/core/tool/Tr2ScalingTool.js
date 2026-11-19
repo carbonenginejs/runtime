@@ -21,9 +21,15 @@ const AXIS_COLORS = Object.freeze({
 });
 
 /** An interactive scaling manipulator that turns pointer drags along a selected axis into a scale. */
-@be.define("Tr2ScalingTool")
-@be.mapInterface(Tr2ManipulationTool)
-@be.exposureChainTo(Tr2ManipulationTool)
+@be.define({
+  name: "Tr2ScalingTool",
+  interfaces: [ Tr2ManipulationTool ],
+  members: [
+    [ be.ATTR, "scale", be.READ ],
+    [ be.METHOD, "ResetPrimitives", be.WRAP ]
+  ],
+  chainTo: Tr2ManipulationTool
+})
 export class Tr2ScalingTool extends Tr2ManipulationTool
 {
   _initialLength = 1;
@@ -267,7 +273,6 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
   }
 
   /** m_scale (Vector3) [READ] */
-  @be.mapAttribute(be.READ)
   @type.vec3
   scale = vec3.fromValues(1, 1, 1);
 
@@ -276,7 +281,6 @@ export class Tr2ScalingTool extends Tr2ManipulationTool
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   ResetPrimitives()
   {
     for (const primitive of this.primitives)

@@ -56,76 +56,79 @@ const TRI_PI = Math.fround(3.141592654);
  * Geometry is rebuilt in UpdateSyncronous whenever a definition, the list or
  * a notifying member changed.
  */
-@be.define("EveEllipseSet")
-@be.inherit(ITr2Renderable, IListNotify, INotify, Tr2DeviceResource, ITr2Pickable)
-@be.mapInterface(EveSpaceObjectChild)
-@be.mapInterface(IEveSpaceObjectChild)
-@be.mapInterface(ITr2Renderable)
-@be.mapInterface(ITr2Pickable)
-@be.mapInterface(IListNotify)
-@be.mapInterface(INotify)
-@be.mapMethodAndWrap([ "GetParent", "GetOwner" ])
-@be.mapPropertyReadOnly__Field("partTag")
+@be.define({
+  name: "EveEllipseSet",
+  inherit: [ ITr2Renderable, IListNotify, INotify, Tr2DeviceResource, ITr2Pickable ],
+  interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, ITr2Renderable, ITr2Pickable, IListNotify, INotify ],
+  members: [
+    [ be.METHOD, "GetParent", be.WRAP ],
+    [ be.METHOD, "GetOwner", be.WRAP ],
+    [ be.PROP_RO, "partTag" ],
+    [ be.ATTR, "translation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "scaling", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "ribbonSegmentCount", be.READWRITE | be.NOTIFY | be.PERSIST ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "display", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "enablePicking", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "depthOffset", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "ellipses", be.READ | be.PERSIST ],
+    [ be.ATTR, "effect", be.READWRITE | be.PERSIST ],
+    [ be.METHOD, "AddEllipse", be.WRAP ],
+    [ be.METHOD, "__init__", be.WRAP ],
+    [ be.METHOD, "ClearEllipses", be.WRAP ]
+  ]
+})
 export class EveEllipseSet extends EveChildTransform
 {
 
   /** m_translation (Vector3) [READWRITE, PERSIST] - EveEllipseSet_Blue.cpp:22 */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   translation = vec3.create();
 
   /** m_rotation (Quaternion) [READWRITE, PERSIST] - EveEllipseSet_Blue.cpp:23 */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.quat
   rotation = quat.create();
 
   /** m_scaling (Vector3) [READWRITE, PERSIST] - EveEllipseSet_Blue.cpp:24 */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
   /** m_ribbonSegmentCount (unsigned int) [READWRITE, NOTIFY, PERSIST] - EveEllipseSet_Blue.cpp:26, h:75 */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY | be.PERSIST)
 
 
   @type.uint32
   ribbonSegmentCount = 128;
 
   /** m_name (std::string) [READWRITE, PERSIST] - EveEllipseSet_Blue.cpp:19 */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
 
   /** m_display (bool) [READWRITE, PERSIST] - EveEllipseSet_Blue.cpp:20, h:72 */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   display = true;
 
   /** m_enablePicking (bool) [READWRITE, PERSIST] - EveEllipseSet_Blue.cpp:21, h:73 */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   enablePicking = true;
 
   /** m_depthOffset (float) [READWRITE, PERSIST] - EveEllipseSet_Blue.cpp:25, h:74 */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   depthOffset = 0;
 
   /** m_ellipses (PEveEllipseDefinitionVector) [READ, PERSIST] - EveEllipseSet_Blue.cpp:28, h:89 */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("EveEllipseDefinition")
   ellipses = new BlueList(EveEllipseDefinition, { className: "EveEllipseDefinition" });
 
   /** m_effect (Tr2EffectPtr) [READWRITE, PERSIST] - EveEllipseSet_Blue.cpp:27, h:78 */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("Tr2Effect")
   effect = null;
@@ -260,7 +263,6 @@ export class EveEllipseSet extends EveChildTransform
    * @param {number} rotationDegrees In-plane rotation in degrees.
    * @returns {boolean} True after insertion.
    */
-  @be.mapMethodAndWrap()
   AddEllipse(center, semiMajor, semiMinor, planeNormal, rotationDegrees)
   {
     const ellipse = new EveEllipseDefinition();
@@ -284,7 +286,6 @@ export class EveEllipseSet extends EveChildTransform
    * @implemented
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   __init__()
   {
     if (!this.effect && EveEllipseSet.ellipseRibbonEffectPath !== "")
@@ -304,7 +305,6 @@ export class EveEllipseSet extends EveChildTransform
    *   owned definition must provide SetDirtyFlag, as in Carbon.
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   ClearEllipses()
   {
     for (const ellipse of this.ellipses)

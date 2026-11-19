@@ -109,7 +109,10 @@ const ZERO_VEC3 = vec3.create();
     [ be.METHOD, "StartControllers", be.WRAP ],
     [ be.PROP_RO, "partTag" ],
     [ be.METHOD, "GetParent", be.WRAP ],
-    [ be.METHOD, "GetOwner", be.WRAP ]
+    [ be.METHOD, "GetOwner", be.WRAP ],
+    [ meta.ATTR, "animationOwner", meta.PERSIST ],
+    [ meta.ATTR, "origin", meta.PERSIST ],
+    [ meta.ATTR, "isPlacementRoot", meta.PERSIST ]
   ]
 })
 export class EveChildContainer extends EveChildTransform
@@ -215,7 +218,6 @@ export class EveChildContainer extends EveChildTransform
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {ITr2GrannyAnimationOwner|null}
    */
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.ref.weak("ITr2GrannyAnimationOwner")
   animationOwner = null;
 
@@ -226,12 +228,10 @@ export class EveChildContainer extends EveChildTransform
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {number}
    */
-  @meta.mapAttribute(meta.PERSIST)
   @type.int32
   @type.enum("trinity.EveSpaceObjectChild.Origin")
   origin = 0;
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.boolean
   isPlacementRoot = false;
 

@@ -6,8 +6,19 @@ import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
  * separate from the user's writable `name`. Ours. Null where it is not known.
  * @cjs
  */
-@meta.define({ name: "TnySpaceObjectIdentity" })
-@meta.exposureChainTo(ICjsGraphRoot)
+@meta.define({
+  name: "TnySpaceObjectIdentity",
+  members: [
+    [ meta.ATTR, "dna", meta.READ ],
+    [ meta.ATTR, "typeID", meta.READ ],
+    [ meta.ATTR, "typeName", meta.READ ],
+    [ meta.ATTR, "graphicID", meta.READ ],
+    [ meta.ATTR, "hull", meta.READ ],
+    [ meta.ATTR, "faction", meta.READ ],
+    [ meta.ATTR, "race", meta.READ ]
+  ],
+  chainTo: ICjsGraphRoot
+})
 export class TnySpaceObjectIdentity extends ICjsGraphRoot
 {
 
@@ -16,7 +27,6 @@ export class TnySpaceObjectIdentity extends ICjsGraphRoot
      * @type {string|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.string
     dna = null;
 
@@ -25,7 +35,6 @@ export class TnySpaceObjectIdentity extends ICjsGraphRoot
      * @type {number|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.int32
     typeID = null;
 
@@ -34,7 +43,6 @@ export class TnySpaceObjectIdentity extends ICjsGraphRoot
      * @type {string|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.string
     typeName = null;
 
@@ -43,7 +51,6 @@ export class TnySpaceObjectIdentity extends ICjsGraphRoot
      * @type {number|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.int32
     graphicID = null;
 
@@ -52,7 +59,6 @@ export class TnySpaceObjectIdentity extends ICjsGraphRoot
      * @type {string|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.string
     hull = null;
 
@@ -61,7 +67,6 @@ export class TnySpaceObjectIdentity extends ICjsGraphRoot
      * @type {string|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.string
     faction = null;
 
@@ -70,7 +75,6 @@ export class TnySpaceObjectIdentity extends ICjsGraphRoot
      * @type {string|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.string
     race = null;
 

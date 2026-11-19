@@ -17,9 +17,15 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../trinity/core/con
  * `SetValues`, `GetTypeInfo`, and `_onModified(name)` after a change.
  * @cjs
  */
-@meta.define({ name: "TnyScene" })
-@meta.exposureChainTo(ICjsGraphRoot)
-@meta.mapInterface(INotify)
+@meta.define({
+  name: "TnyScene",
+  interfaces: [ INotify ],
+  members: [
+    [ meta.ATTR, "ballpark", meta.READWRITE | meta.NOTIFY ],
+    [ meta.ATTR, "sharpeningStrength", meta.READWRITE | meta.NOTIFY ]
+  ],
+  chainTo: ICjsGraphRoot
+})
 export class TnyScene extends ICjsGraphRoot
 {
 
@@ -31,7 +37,6 @@ export class TnyScene extends ICjsGraphRoot
      * @type {object|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READWRITE | meta.NOTIFY)
     @type.object.ref("IEveBallpark")
     ballpark = null;
 
@@ -44,7 +49,6 @@ export class TnyScene extends ICjsGraphRoot
      * @type {number|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READWRITE | meta.NOTIFY)
     @type.float32
     sharpeningStrength = null;
 

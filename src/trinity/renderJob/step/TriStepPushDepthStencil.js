@@ -10,16 +10,21 @@ import { TriRenderJob } from "../TriRenderJob.js";
  * Step that pushes either a named depth-stencil or the currently bound one onto
  * the render context's depth-stencil stack.
  */
-@be.define("TriStepPushDepthStencil")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepPushDepthStencil",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR, "pushCurrent", be.READWRITE ],
+    [ be.ATTR, "depthStencil", be.READWRITE ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepPushDepthStencil extends TriRenderStep
 {
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   pushCurrent = false;
 
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref.weak("Tr2DepthStencil")
   depthStencil = null;
 
@@ -30,7 +35,6 @@ export class TriStepPushDepthStencil extends TriRenderStep
    *
    * @adapted
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   __init__(depthStencil)
   {
     this.pushCurrent = arguments.length === 0;

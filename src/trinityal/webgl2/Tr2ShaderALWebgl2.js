@@ -306,5 +306,7 @@ export class Tr2ShaderALWebgl2 extends Tr2DeviceResourceAL
 }
 
 // States against dx11/Tr2ShaderALDx11.cpp. ReleaseShader/IsValid/GetType/GetSignature are dx11's with GL shader objects. Destroy is adapted: it also clears the bytecode, signature and stage block, which dx11 keeps. GetBytecode is adapted: the Tr2ShaderBytecodeAL& comes back with the result as { result, bytecode }. Describe is adapted: it writes type and name but not dx11's shader and size keys. SetName stores the name with no native debug label.
-meta.define("Tr2ShaderALWebgl2")(Tr2ShaderALWebgl2);
-meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ShaderALWebgl2);
+meta.define({
+  name: "Tr2ShaderALWebgl2",
+  chainTo: Tr2DeviceResourceAL
+})(Tr2ShaderALWebgl2);

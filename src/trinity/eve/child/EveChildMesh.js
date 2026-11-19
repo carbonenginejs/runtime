@@ -124,7 +124,15 @@ const NO_BONE_TRANSFORMS = { bones: null, boneCount: 0 };
     [ be.METHOD, "GetMorphTargetWeight", be.WRAP ],
     [ be.PROP_RO, "partTag" ],
     [ be.METHOD, "GetParent", be.WRAP ],
-    [ be.METHOD, "GetOwner", be.WRAP ]
+    [ be.METHOD, "GetOwner", be.WRAP ],
+    [ meta.ATTR, "ownedLocatorSets", meta.PERSIST ],
+    [ meta.ATTR, "armorDamageShader", meta.PERSIST ],
+    [ meta.ATTR, "origin", meta.PERSIST ],
+    [ meta.ATTR, "instanceTransforms", meta.PERSIST ],
+    [ meta.ATTR, "sofDna", meta.PERSIST ],
+    [ meta.ATTR, "sofParentHullName", meta.PERSIST ],
+    [ meta.ATTR, "sofLocatorSetName", meta.PERSIST ],
+    [ meta.ATTR, "sofLocatorIndex", meta.PERSIST ]
   ]
 })
 export class EveChildMesh extends EveChildTransform
@@ -186,11 +194,9 @@ export class EveChildMesh extends EveChildTransform
 
   // Carbon sets these two programmatically from SOF (EveSOF.cpp:3971-3972);
   // CarbonEngineJS delivers built objects as documents, so both persist.
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.ref.array("EveLocatorSets")
   ownedLocatorSets = [];
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.ref.weak("Tr2Effect")
   armorDamageShader = null;
 
@@ -336,28 +342,22 @@ export class EveChildMesh extends EveChildTransform
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {number}
    */
-  @meta.mapAttribute(meta.PERSIST)
   @type.int32
   @type.enum("trinity.EveSpaceObjectChild.Origin")
   origin = 0;
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.mat4.array()
   instanceTransforms = [];
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.string
   sofDna = "";
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.string
   sofParentHullName = "";
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.string
   sofLocatorSetName = "";
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.string
   sofLocatorIndex = "";
 

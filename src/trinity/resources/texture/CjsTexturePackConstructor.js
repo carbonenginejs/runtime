@@ -165,6 +165,8 @@ export function RegisterTexturePack(resourceManager)
   return resourceManager;
 }
 
-meta.define("CjsTexturePackConstructor")(CjsTexturePackConstructor);
-meta.exposureChainTo(IBlueDynamicResourceConstructor)(CjsTexturePackConstructor);
+meta.define({
+  name: "CjsTexturePackConstructor",
+  chainTo: IBlueDynamicResourceConstructor
+})(CjsTexturePackConstructor);
 

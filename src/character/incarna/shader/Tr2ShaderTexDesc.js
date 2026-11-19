@@ -16,33 +16,37 @@ import { meta, type } from "#schema";
  *
  * @adapted
  */
-@meta.define("Tr2ShaderTexDesc")
-@meta.exposureChainTo(IRoot)
+@meta.define({
+  name: "Tr2ShaderTexDesc",
+  members: [
+    [ be.ATTR, "defaultTexture", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "parameterName", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "helpText", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "section", be.READWRITE | be.PERSIST ]
+  ],
+  chainTo: IRoot
+})
 export class Tr2ShaderTexDesc extends IRoot
 {
 
   /** The texture used when a material sets none; empty for some. Flags guessed. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.path
   defaultTexture = "";
 
   /** The shader parameter, such as "OverlayMap". Flags guessed. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.string
   parameterName = "";
 
   /** The editor's label. Flags guessed. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.string
   name = "";
 
   /** The editor's help text. Flags guessed. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.string
   helpText = "";
 
   /** The editor's section, such as "Base Maps". Flags guessed. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.string
   section = "";
 

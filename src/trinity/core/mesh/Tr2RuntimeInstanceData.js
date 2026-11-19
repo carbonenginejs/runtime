@@ -30,7 +30,7 @@ import { ITr2GenericEmitter } from "../../particle/ITr2GenericEmitter/ITr2Generi
 @be.define({
   name: "Tr2RuntimeInstanceData",
   inherit: [ ITr2GenericEmitter, Tr2DeviceResource, ITr2GpuBuffer, ICopierCustomAssignment ],
-  interfaces: [ ITr2InstanceData, ITr2GenericEmitter, ITr2GpuBuffer ],
+  interfaces: [ ITr2InstanceData, ITr2GenericEmitter, ITr2GpuBuffer, ICopierCustomAssignment ],
   // Tr2RuntimeInstanceData_Blue.cpp:401-521, in Carbon's order.
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
@@ -49,10 +49,12 @@ import { ITr2GenericEmitter } from "../../particle/ITr2GenericEmitter/ITr2Generi
     [ be.METHOD, "SaveToCMF", be.WRAP ],
     [ be.METHOD, "SaveToGranny", be.WRAP ],
     [ be.ATTR, "aabbMin", be.READ ],
-    [ be.ATTR, "aabbMax", be.READ ]
+    [ be.ATTR, "aabbMax", be.READ ],
+    [ meta.ATTR, "explicitBoundingBox", meta.PERSIST ],
+    [ meta.ATTR, "aabbMin", meta.PERSIST ],
+    [ meta.ATTR, "aabbMax", meta.PERSIST ]
   ]
 })
-@be.mapInterface(ICopierCustomAssignment)
 export class Tr2RuntimeInstanceData extends ITr2InstanceData
 {
   /**
@@ -136,7 +138,6 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
   /**
    * @adapted Carbon declares m_explicitBoundingBox (trinity/trinity/Tr2RuntimeInstanceData.h:109) but does not expose it; exposed here for the values interface.
    */
-  @meta.mapAttribute(meta.PERSIST)
   @type.boolean
   explicitBoundingBox = false;
 
@@ -151,7 +152,6 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * @adapted Persisted by the JavaScript values format; Carbon exposes this field read-only.
    * @type {vec3}
    */
-  @meta.mapAttribute(meta.PERSIST)
   @type.vec3
   aabbMin = vec3.create();
 
@@ -162,7 +162,6 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * @adapted Persisted by the JavaScript values format; Carbon exposes this field read-only.
    * @type {vec3}
    */
-  @meta.mapAttribute(meta.PERSIST)
   @type.vec3
   aabbMax = vec3.create();
 

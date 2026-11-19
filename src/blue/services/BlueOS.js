@@ -381,10 +381,13 @@ export class BlueOS extends IBlueOS
   static activeTime = 0;
 }
 
-be.mapInterface(IBlueOS)(BlueOS);
-meta.inherit(BeInfo)(BlueOS);
-CjsSchema.decorateField(BlueOS, "frameClock", type.pyObject, be.mapAttribute(be.READWRITE));
+CjsSchema.decorateField(BlueOS, "frameClock", type.pyObject);
 CjsSchema.decorateMethod(BlueOS, "PumpOS", CjsSchema.be.method);
 CjsSchema.be.define(BlueOS, {
-  name: "BlueOS"
+  name: "BlueOS",
+  inherit: [ BeInfo ],
+  interfaces: [ IBlueOS ],
+  members: [
+    [ be.ATTR, "frameClock", be.READWRITE ]
+  ]
 });

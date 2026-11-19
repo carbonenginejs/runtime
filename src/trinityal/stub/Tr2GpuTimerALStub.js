@@ -139,5 +139,7 @@ export class Tr2GpuTimerALStub extends Tr2DeviceResourceAL
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
 // States against stub/Tr2GpuTimerALStub.cpp (Create/Destroy/IsValid/Begin/End/GetTime/SetName) and .h (GetMemoryClass = AL_MEMORY_VIDEO). Destroy also runs the base resource's Destroy.
-meta.define("Tr2GpuTimerALStub")(Tr2GpuTimerALStub);
-meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2GpuTimerALStub);
+meta.define({
+  name: "Tr2GpuTimerALStub",
+  chainTo: Tr2DeviceResourceAL
+})(Tr2GpuTimerALStub);

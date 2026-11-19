@@ -7,17 +7,21 @@ import { meta, type } from "#schema";
  *
  * Ours (no Carbon counterpart): the client's paper doll is Python.
  */
-@meta.define("CjsCharacterDataNamedValue")
+@meta.define({
+  name: "CjsCharacterDataNamedValue",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterDataNamedValue
 {
 
     /** The entry's name. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
     /** Its string. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     value = "";
 

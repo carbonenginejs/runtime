@@ -59,5 +59,7 @@ for (const method of [ "ReadFromStream", "ReadForCachingFromStream", "SetFileNam
   CjsSchema.decorateMethod(IRootReader, method, meta.abstract);
 }
 
-be.inherit(IRoot)(IRootReader);
-be.interface("IRootReader")(IRootReader);
+be.interface({
+  name: "IRootReader",
+  inherit: [ IRoot ]
+})(IRootReader);

@@ -56,8 +56,28 @@ function DispatchSize(tileSize, totalSize)
  * in the constructor, `Tr2SSAO.cpp:20`) and the one ported here; CACAO
  * (`PerformPass`, AMD's FidelityFX CACAO) is not.
  */
-@be.define("Tr2SSAO")
-@be.inherit(IRoot)
+@be.define({
+  name: "Tr2SSAO",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR_CHOOSER, "quality", be.READWRITE | be.NOTIFY | be.ENUM, "trinity.SSAOQuality" ],
+    [ be.ATTR, "cortaoBentNormal", be.READWRITE | be.NOTIFY | be.PERSIST ],
+    [ be.ATTR, "zoomLevel", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "shadowClamp", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "shadowPower", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "shadowMultiplier", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "cortaoBlur", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "cortaoEnabled", be.READWRITE | be.NOTIFY | be.PERSIST ],
+    [ be.ATTR, "sharpness", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "enabled", be.READWRITE ],
+    [ be.ATTR, "cortaoMipBias", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "cortaoMaxBlockerSearchRadius", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "cortaoRadius", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "cortaoStrength", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "downsampled", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "radius", be.READWRITE | be.PERSIST ]
+  ]
+})
 export class Tr2SSAO extends IRoot
 {
   /**
@@ -73,83 +93,67 @@ export class Tr2SSAO extends IRoot
 
 
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Tr2SSAO_Blue.cpp:26); chooser SSAOQualityChooser (trinity/trinity/Tr2SSAO_Blue.cpp:8). */
-  @be.mapAttributeWithChooser(be.READWRITE | be.NOTIFY | be.ENUM, "trinity.SSAOQuality")
   @type.int32
   @type.enum("trinity.SSAOQuality")
   quality = SSAOQuality.HIGHEST;
 
-  @be.mapAttribute(be.READWRITE | be.NOTIFY | be.PERSIST)
 
 
   @type.boolean
   cortaoBentNormal = true;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   zoomLevel = 5;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   shadowClamp = 0.98;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   shadowPower = 2.6;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   shadowMultiplier = 1;
 
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.boolean
   cortaoBlur = true;
 
-  @be.mapAttribute(be.READWRITE | be.NOTIFY | be.PERSIST)
 
 
   @type.boolean
   cortaoEnabled = true;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   sharpness = 0.5;
 
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   enabled = true;
 
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.float32
   cortaoMipBias = -4;
 
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.float32
   cortaoMaxBlockerSearchRadius = 0.25;
 
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.float32
   cortaoRadius = 1e10;
 
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.float32
   cortaoStrength = 1;
 
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.boolean
   downsampled = false;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   radius = 6;

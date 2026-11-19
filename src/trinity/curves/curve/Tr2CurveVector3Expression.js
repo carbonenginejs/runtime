@@ -19,22 +19,38 @@ import { CjsControllerExpressionProgram } from "../../controllers/expression/Cjs
  * is claimed. Sampling retains the seconds overloads with time-first output-buffer
  * signatures; Be::Time overloads remain unimplemented. Programs are not resources.
  */
-@be.define("Tr2CurveVector3Expression")
-@be.inherit(ITriVectorFunction, IInitialize)
-@be.mapInterface(ITriColorFunction)
-@be.mapInterface(ITriVectorFunction)
-@be.mapInterface(ITriFunction)
-@be.mapInterface(IInitialize)
+@be.define({
+  name: "Tr2CurveVector3Expression",
+  inherit: [ ITriVectorFunction, IInitialize ],
+  interfaces: [ ITriColorFunction, ITriVectorFunction, ITriFunction, IInitialize ],
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "expressionX", be.PERSISTONLY, "_expressionX" ],
+    [ be.PROP, "expressionX" ],
+    [ be.ATTR, "expressionY", be.PERSISTONLY, "_expressionY" ],
+    [ be.PROP, "expressionY" ],
+    [ be.ATTR, "expressionZ", be.PERSISTONLY, "_expressionZ" ],
+    [ be.PROP, "expressionZ" ],
+    [ be.ATTR, "currentValue", be.READ ],
+    [ be.ATTR, "inputs", be.READ | be.PERSIST ],
+    [ be.ATTR, "input1", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "input2", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "input3", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "input4", be.READWRITE | be.PERSIST ],
+    [ be.METHOD, "GetValueAt", be.WRAP, "GetValue" ],
+    [ be.METHOD, "ResetRandomConstant", be.WRAP ],
+    [ be.METHOD, "GetExpressionTermInfo", be.WRAP ],
+    [ be.METHOD, "EvaluateExpression", be.WRAP ]
+  ]
+})
 export class Tr2CurveVector3Expression extends ITriColorFunction
 {
   /** Authored narrow-string name. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
 
   /** Native PERSISTONLY expression storage; readers bypass the live setter. */
-  @be.mapAttribute(be.PERSISTONLY, "expressionX")
   @type.expression
   _expressionX = "";
 
@@ -43,7 +59,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.expression
   get expressionX()
   {
@@ -60,7 +75,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
   }
 
   /** Native PERSISTONLY expression storage; readers bypass the live setter. */
-  @be.mapAttribute(be.PERSISTONLY, "expressionY")
   @type.expression
   _expressionY = "";
 
@@ -69,7 +83,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.expression
   get expressionY()
   {
@@ -86,7 +99,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
   }
 
   /** Native PERSISTONLY expression storage; readers bypass the live setter. */
-  @be.mapAttribute(be.PERSISTONLY, "expressionZ")
   @type.expression
   _expressionZ = "";
 
@@ -95,7 +107,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.expression
   get expressionZ()
   {
@@ -112,36 +123,30 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
   }
 
   /** Cached value after the last update. */
-  @be.mapAttribute(be.READ)
   @type.vec3
   currentValue = vec3.create();
 
   /** Owned scalar input functions in native declaration order. */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("ITriScalarFunction")
   inputs = new BlueList(ITriScalarFunction);
 
   /** First authored scalar argument. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   input1 = 0;
 
   /** Second authored scalar argument. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   input2 = 0;
 
   /** Third authored scalar argument. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   input3 = 0;
 
   /** Fourth authored scalar argument. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   input4 = 0;
@@ -225,7 +230,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    *
    * @adapted
    */
-  @be.mapMethodAndWrap("GetValueAt")
   GetValue(time, out)
   {
     this.Compile();
@@ -455,7 +459,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   ResetRandomConstant()
   {
     this.randomConstant = carbonRandom.triFloatRandom01();
@@ -466,7 +469,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   GetExpressionTermInfo()
   {
     return CjsControllerExpressionProgram.getCurveTermInfo();
@@ -478,7 +480,6 @@ export class Tr2CurveVector3Expression extends ITriColorFunction
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   EvaluateExpression(expression)
   {
     const program = CjsControllerExpressionProgram.Compile(expression, {

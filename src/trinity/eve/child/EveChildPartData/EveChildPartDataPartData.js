@@ -12,27 +12,32 @@ import { meta, type } from "#schema";
  * Carbon declares this as EveChildPartData::PartData. The JavaScript class is
  * exported under a legal identifier while retaining that nested schema name.
  */
-@meta.define({"name":"EveChildPartData::PartData","carbon":"EveChildPartData::PartData"})
+@meta.define({
+  "name":"EveChildPartData::PartData",
+  "carbon":"EveChildPartData::PartData",
+  members: [
+    [ meta.ATTR, "partId", meta.PERSIST ],
+    [ meta.ATTR, "position", meta.PERSIST ],
+    [ meta.ATTR, "rotation", meta.PERSIST ],
+    [ meta.ATTR, "scale", meta.PERSIST ],
+    [ meta.ATTR, "boundingSphere", meta.PERSIST ]
+  ]
+})
 export class EveChildPartDataPartData
 {
-  @meta.mapAttribute(meta.PERSIST)
   @type.uint32
   partId = 0;
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.vec3
   position = vec3.create();
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.quat
   rotation = quat.create();
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.vec3
   scale = vec3.fromValues(1, 1, 1);
 
   /** Packed CcpMath::Sphere: xyz center and w radius. */
-  @meta.mapAttribute(meta.PERSIST)
   @type.vec4
   boundingSphere = vec4.create();
 }

@@ -24,9 +24,11 @@ import "#consts/renderContext/resources";
  * Describes a texture array's elements, dimensions, resource usage, upload increment, backing texture, and change callback.
  * Carbon: Tr2TextureArray (trinity/trinity/Tr2TextureArray.h:36-38)
  */
-@be.define("Tr2TextureArray")
-@be.inherit(ITr2TextureProvider, Tr2DeviceResource)
-@be.mapInterface(ITr2TextureProvider)
+@be.define({
+  name: "Tr2TextureArray",
+  inherit: [ ITr2TextureProvider, Tr2DeviceResource ],
+  interfaces: [ ITr2TextureProvider ]
+})
 export class Tr2TextureArray extends IRoot
 {
 

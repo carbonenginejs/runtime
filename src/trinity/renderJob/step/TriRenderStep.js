@@ -11,8 +11,14 @@ import { meta, type } from "#schema";
  *
  * @abstract
  */
-@be.define("TriRenderStep")
-@be.inherit(IRoot)
+@be.define({
+  name: "TriRenderStep",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR, "enabled", be.READWRITE ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ]
+  ]
+})
 @be.abstract
 export class TriRenderStep extends IRoot
 {
@@ -28,11 +34,9 @@ export class TriRenderStep extends IRoot
   static RS_IN_PROGRESS = 2;
   static RS_TERMINATE = 3;
 
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   enabled = true;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";

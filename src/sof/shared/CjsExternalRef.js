@@ -12,16 +12,20 @@ import { meta, type } from "#schema";
  * by fetching and decoding the target graph, verifying the root against
  * `expects`, and splicing it into the owning slot.
  */
-@meta.define("CjsExternalRef")
+@meta.define({
+  name: "CjsExternalRef",
+  members: [
+    [ meta.ATTR, "resPath", meta.PERSIST ],
+    [ meta.ATTR, "expects", meta.PERSIST ]
+  ]
+})
 export class CjsExternalRef
 {
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.path
   resPath = "";
 
   /** Carbon interface name the loaded root must implement (load-time gate). */
-  @meta.mapAttribute(meta.PERSIST)
   @type.string
   expects = "";
 

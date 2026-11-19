@@ -158,5 +158,7 @@ export class CjsAudioBackendSfxControls extends ICjsSfxControls
     }
 }
 
-meta.define("CjsAudioBackendSfxControls")(CjsAudioBackendSfxControls);
-meta.exposureChainTo(ICjsSfxControls)(CjsAudioBackendSfxControls);
+meta.define({
+  name: "CjsAudioBackendSfxControls",
+  chainTo: ICjsSfxControls
+})(CjsAudioBackendSfxControls);

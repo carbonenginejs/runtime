@@ -7,12 +7,16 @@ import { meta, type } from "#schema";
  * Female animation settings, retaining the authored female record.
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
-@meta.define("CjsCharacterFemale")
+@meta.define({
+  name: "CjsCharacterFemale",
+  members: [
+    [ meta.ATTR, "BlinkMult", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterFemale
 {
 
     /** Authored numeric value, retained at JavaScript number precision. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.float64
     BlinkMult = 0;
 

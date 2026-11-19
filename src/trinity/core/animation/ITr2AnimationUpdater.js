@@ -57,6 +57,8 @@ export class ITr2AnimationUpdater extends IRoot
   }
 }
 
-be.interface("ITr2AnimationUpdater")(ITr2AnimationUpdater);
+be.interface({
+  name: "ITr2AnimationUpdater",
+  inherit: [ IRoot ]
+})(ITr2AnimationUpdater);
 
-be.inherit(IRoot)(ITr2AnimationUpdater);

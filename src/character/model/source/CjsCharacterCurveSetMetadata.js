@@ -8,63 +8,67 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
  * Authored curve-set metadata, retaining snake_case and the stored type field.
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
-@meta.define("CjsCharacterCurveSetMetadata")
-@meta.exposureChainTo(CjsCharacterRecord)
+@meta.define({
+  name: "CjsCharacterCurveSetMetadata",
+  members: [
+    [ meta.ATTR, "cue_level", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "curveset", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "description", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "object_name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "offset", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "original_name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "parameter_name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "parameter_path", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "path", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "type", meta.READWRITE | meta.PERSIST ]
+  ],
+  chainTo: CjsCharacterRecord
+})
 export class CjsCharacterCurveSetMetadata extends CjsCharacterRecord
 {
 
     /** Authored integer value. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.int32
     cue_level = 0;
 
     /** Authored curve-set name, retained as written. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     curveset = "";
 
     /** Authored string, retained without normalization of spelling. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     description = "";
 
     /** Authored string, retained without normalization of spelling. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
     /** Authored string, retained without normalization of spelling. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     object_name = "";
 
     /** Authored numeric value, retained at JavaScript number precision. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.float64
     offset = 0;
 
     /** Authored string, retained without normalization of spelling. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     original_name = "";
 
     /** Authored string, retained without normalization of spelling. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     parameter_name = "";
 
     /** Authored member path, not a fetched resource. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     parameter_path = "";
 
     /** Authored resource reference; resolution never replaces this string. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.path
     path = "";
 
     /** Authored integer value. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.int32
     type = 0;
 

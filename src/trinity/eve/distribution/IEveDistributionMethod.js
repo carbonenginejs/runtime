@@ -4,8 +4,10 @@ import { IRoot } from "../../../blue/exposure/IRoot.js";
 
 
 /** Required distribution placement contract. */
-@be.interface("IEveDistributionMethod")
-@be.inherit(IRoot)
+@be.interface({
+  name: "IEveDistributionMethod",
+  inherit: [ IRoot ]
+})
 export class IEveDistributionMethod extends IRoot
 {
 

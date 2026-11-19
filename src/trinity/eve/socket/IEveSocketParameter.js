@@ -5,8 +5,10 @@ import { IInitialize } from "../../../blue/exposure/IInitialize.js";
 
 
 /** Carbon socket-parameter contract with its interface defaults. */
-@be.interface("IEveSocketParameter")
-@be.inherit(IInitialize)
+@be.interface({
+  name: "IEveSocketParameter",
+  inherit: [ IInitialize ]
+})
 export class IEveSocketParameter extends IRoot
 {
 

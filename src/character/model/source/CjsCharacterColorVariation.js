@@ -11,78 +11,82 @@ import { vec4 } from "#math/vec4";
  * `patternColors` lists are translated by the reader (`CjsCharacterLibraryConfiguration.sourceLists`). The pattern
  * field names are the former catalog record's (CjsCharacterMaterialProfile: `patternTransform`, `patternRotation`).
  */
-@meta.define("CjsCharacterColorVariation")
-@meta.exposureChainTo(CjsCharacterRecord)
+@meta.define({
+  name: "CjsCharacterColorVariation",
+  members: [
+    [ meta.ATTR, "color1", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "color2", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "color3", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "pattern", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "patternColor1", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "patternColor2", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "patternColor3", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "patternAreaColor2", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "patternAreaColor3", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "patternTransform", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "patternRotation", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "specularColor1", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "specularColor2", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "specularColor3", meta.READWRITE | meta.PERSIST ]
+  ],
+  chainTo: CjsCharacterRecord
+})
 export class CjsCharacterColorVariation extends CjsCharacterRecord
 {
 
     /** Colour area 1's RGBA colour (the file's `colors[0]`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.color
     color1 = vec4.create();
 
     /** Colour area 2's RGBA colour (the file's `colors[1]`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.color
     color2 = vec4.create();
 
     /** Colour area 3's RGBA colour (the file's `colors[2]`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.color
     color3 = vec4.create();
 
     /** Authored pattern name, retained as written. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     pattern = "";
 
     /** The pattern colour the pattern texture's R channel selects (the file's `patternColors[0]`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.color
     patternColor1 = vec4.create();
 
     /** The pattern colour the pattern texture's G channel selects (`patternColors[1]`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.color
     patternColor2 = vec4.create();
 
     /** The pattern colour the pattern texture's B channel selects (`patternColors[2]`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.color
     patternColor3 = vec4.create();
 
     /** Colour area 2's colour under the pattern (`patternColors[3]`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.color
     patternAreaColor2 = vec4.create();
 
     /** Colour area 3's colour under the pattern (`patternColors[4]`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.color
     patternAreaColor3 = vec4.create();
 
     /** The pattern's placement: offset x, y, then repeat x, y (`patternColors[5]`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.vec4
     patternTransform = vec4.create();
 
     /** The pattern's rotation in degrees (`patternColors[6]`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.float64
     patternRotation = 0;
 
     /** Colour area 1's specular colour (the file's `specularColors[0]`); neutral grey when the file has none. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.color
     specularColor1 = vec4.fromValues(.5, .5, .5, 1);
 
     /** Colour area 2's specular colour (the file's `specularColors[1]`); neutral grey when the file has none. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.color
     specularColor2 = vec4.fromValues(.5, .5, .5, 1);
 
     /** Colour area 3's specular colour (the file's `specularColors[2]`); neutral grey when the file has none. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.color
     specularColor3 = vec4.fromValues(.5, .5, .5, 1);
 

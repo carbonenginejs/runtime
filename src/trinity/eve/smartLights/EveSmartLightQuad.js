@@ -36,7 +36,11 @@ import { IEveSmartLightGroupAttributeModifier } from "./attributeModifiers/IEveS
     [ be.ATTR, "brightness", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "softQuad", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "staticOffsetTranslation", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "staticQuadScale", be.READWRITE | be.PERSIST ]
+    [ be.ATTR, "staticQuadScale", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "factionColor", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "useFactionColor", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "attributeModifiers", be.READ | be.PERSIST ],
+    [ be.ATTR, "customColor", be.READWRITE | be.PERSIST ]
   ],
   chainTo: EveSmartLightBaseGroup
 })
@@ -88,22 +92,18 @@ export class EveSmartLightQuad extends EveChildTransform
   // this class carries these fields).
 
   /** m_selectedColor (int32_t) [READWRITE, PERSIST, NOTIFY, ENUM] (EveSmartLightBaseGroup.h:31) */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
   @type.int32
   factionColor = -1;
 
   /** m_useFactionColor (bool) [READWRITE, PERSIST] (EveSmartLightBaseGroup.h:32) */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.boolean
   useFactionColor = false;
 
   /** m_attributeModifiers (PIEveSmartLightGroupAttributeModifierVector) [READ, PERSIST] (EveSmartLightBaseGroup.h:29) */
-  @be.mapAttribute(be.READ | be.PERSIST)
   @type.list("IEveSmartLightGroupAttributeModifier")
   attributeModifiers = new BlueList(IEveSmartLightGroupAttributeModifier);
 
   /** m_color (Color) [READWRITE, PERSIST] (EveSmartLightBaseGroup.h:30) */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.color
   customColor = color.createLinear();
 

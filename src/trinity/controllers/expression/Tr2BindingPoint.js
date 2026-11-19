@@ -25,7 +25,14 @@ const STRING_KINDS = new Set([ CARBON_TYPE.STRING, CARBON_TYPE.PATH, CARBON_TYPE
  * it, and writes or reads it. A plain native helper embedded in the value
  * actions; it has no Blue exposure of its own.
  */
-@meta.carbon("Tr2BindingPoint")
+@meta.carbon({
+  name: "Tr2BindingPoint",
+  members: [
+    [ meta.ATTR, "path", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "object", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "attribute", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class Tr2BindingPoint
 {
   // Carbon gives Tr2BindingPoint no exposure block and no INotify: it is a plain class. Each owner maps these members
@@ -33,17 +40,14 @@ export class Tr2BindingPoint
   // (Tr2ActionSetValue_Blue.cpp:18-20, Tr2ActionAnimateValue_Blue.cpp:19-21). So NOTIFY is not on these.
 
   /** m_path: a reference from one of the roots, or empty to use `object`. */
-  @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
   @type.string
   path = "";
 
   /** m_object: the destination object when `path` is empty. */
-  @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
   @type.object.ref.weak("IRoot")
   object = null;
 
   /** m_attribute: the member name, optionally with a one-letter swizzle (`color.a`). */
-  @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
   @type.string
   attribute = "";
 

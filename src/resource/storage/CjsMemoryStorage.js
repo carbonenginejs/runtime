@@ -155,5 +155,7 @@ export class CjsMemoryStorage extends CjsStorageBackend
     }
 }
 
-meta.define("CjsMemoryStorage")(CjsMemoryStorage);
-meta.exposureChainTo(CjsStorageBackend)(CjsMemoryStorage);
+meta.define({
+  name: "CjsMemoryStorage",
+  chainTo: CjsStorageBackend
+})(CjsMemoryStorage);

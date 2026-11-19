@@ -16,8 +16,10 @@ import { IRoot } from "#exposure/IRoot";
  * Carbon ITr2VolumetricRenderable (ITr2VolumetricRenderable.h:22-53): an
  * object the volumetrics renderer sorts, batches, lights and shadows.
  */
-@be.interface("ITr2VolumetricRenderable")
-@be.inherit(IRoot)
+@be.interface({
+  name: "ITr2VolumetricRenderable",
+  inherit: [ IRoot ]
+})
 export class ITr2VolumetricRenderable extends IRoot
 {
 

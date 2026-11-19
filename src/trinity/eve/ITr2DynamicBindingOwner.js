@@ -20,5 +20,7 @@ export class ITr2DynamicBindingOwner extends IRoot
 }
 
 CjsSchema.decorateMethod(ITr2DynamicBindingOwner, "GetParameterMap", meta.abstract);
-be.inherit(IRoot)(ITr2DynamicBindingOwner);
-be.interface("ITr2DynamicBindingOwner")(ITr2DynamicBindingOwner);
+be.interface({
+  name: "ITr2DynamicBindingOwner",
+  inherit: [ IRoot ]
+})(ITr2DynamicBindingOwner);

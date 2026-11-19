@@ -10,29 +10,35 @@ import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
  * Controller action that fires a one-shot audio event on a named emitter when
  * the action starts; it has no stop behaviour.
  */
-@be.define("Tr2ActionPlaySound")
+@be.define({
+  name: "Tr2ActionPlaySound",
+  interfaces: [ ITr2ControllerAction ],
+  members: [
+    [ be.ATTR, "emitter", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "event", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "target", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "bypassPrefix", be.READWRITE | be.PERSIST ],
+    [ be.METHOD, "StartWithController", be.WRAP ]
+  ]
+})
 export class Tr2ActionPlaySound extends ITr2ControllerAction
 {
   /** m_emitterName: narrow BlueSharedString emitter lookup name. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   emitter = "";
 
   /** m_soundEvent: narrow BlueSharedString, converted to wide text by native SendEvent. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   event = "";
 
   /** m_target: optional parameter or effect-child name. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   target = "";
 
   /** m_bypassPrefix: whether SendEvent bypasses the emitter prefix. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   bypassPrefix = false;
@@ -66,7 +72,6 @@ export class Tr2ActionPlaySound extends ITr2ControllerAction
    *   timeline controllers. Native BluePythonCast accepts Tr2Controller specifically
    *   (Tr2ActionPlaySound.cpp:52-61); narrowing this entry point is deferred.
    */
-  @be.mapMethodAndWrap()
   StartWithController(controller)
   {
     this.Start(ITr2ControllerAction.requireController(controller, "StartWithController"));
@@ -101,4 +106,3 @@ export class Tr2ActionPlaySound extends ITr2ControllerAction
 }
 
 // Native exposure ends at this concrete table (Tr2ActionPlaySound_Blue.cpp:13-14,25).
-be.mapInterface(ITr2ControllerAction)(Tr2ActionPlaySound);

@@ -261,5 +261,7 @@ export class Tr2VertexLayoutALWebgl2 extends Tr2DeviceResourceAL
 }
 
 // States against dx11/Tr2VertexLayoutALDx11.cpp and .h:22-26. Donor: the dx11 body of the same Carbon class. Destroy/IsValid/GetMemoryClass/Describe are the same contract on GL objects; SetName stores the name but sets no native debug label, which WebGL has no call for.
-meta.define("Tr2VertexLayoutALWebgl2")(Tr2VertexLayoutALWebgl2);
-meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2VertexLayoutALWebgl2);
+meta.define({
+  name: "Tr2VertexLayoutALWebgl2",
+  chainTo: Tr2DeviceResourceAL
+})(Tr2VertexLayoutALWebgl2);

@@ -10,12 +10,17 @@ import { TriRenderStep } from "./TriRenderStep.js";
  * Step that binds a render target to slot 0 directly, without touching the
  * render-target stack.
  */
-@be.define("TriStepSetRenderTarget")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepSetRenderTarget",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR, "renderTarget", be.READWRITE | be.PERSIST ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepSetRenderTarget extends TriRenderStep
 {
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("Tr2RenderTarget")
   renderTarget = null;
@@ -25,7 +30,6 @@ export class TriStepSetRenderTarget extends TriRenderStep
    *
    * @adapted
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   __init__(renderTarget = null)
   {
     this.renderTarget = renderTarget ?? null;

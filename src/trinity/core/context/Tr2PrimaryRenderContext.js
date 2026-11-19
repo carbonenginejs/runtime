@@ -4,7 +4,13 @@ import { exposure as be } from "#be";
 // Hand-maintained from Carbon source; the back buffer is backend-private state.
 
 /** Tr2PrimaryRenderContext (trinityCore) - generated from schema shapeHash 92b87061.... */
-@be.define("Tr2PrimaryRenderContext")
+@be.define({
+  name: "Tr2PrimaryRenderContext",
+  members: [
+    [ be.METHOD, "GetDefaultBackBuffer", be.WRAP ],
+    [ be.METHOD, "GetBackBufferFormat", be.WRAP ]
+  ]
+})
 export class Tr2PrimaryRenderContext extends IRoot
 {
 
@@ -13,7 +19,6 @@ export class Tr2PrimaryRenderContext extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   GetDefaultBackBuffer(...args)
   {
     throw new Error("Tr2PrimaryRenderContext.GetDefaultBackBuffer is not implemented in CarbonEngineJS.");
@@ -24,7 +29,6 @@ export class Tr2PrimaryRenderContext extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   GetBackBufferFormat(...args)
   {
     throw new Error("Tr2PrimaryRenderContext.GetBackBufferFormat is not implemented in CarbonEngineJS.");

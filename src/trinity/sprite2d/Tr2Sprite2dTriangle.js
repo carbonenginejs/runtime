@@ -10,26 +10,30 @@ import { type } from "#schema";
  * Adapted storage: Carbon keeps `uint16_t m_index[3]` and exposes its elements as `index0..2`; the schema
  * describes one field per exposed attribute, so the three elements are stored under their exposure names.
  */
-@be.define("Tr2Sprite2dTriangle")
+@be.define({
+  name: "Tr2Sprite2dTriangle",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR, "index0", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "index1", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "index2", be.READWRITE | be.PERSIST ]
+  ]
+})
 
-@be.inherit(IRoot)
 export class Tr2Sprite2dTriangle extends IRoot
 {
 
   /** m_index[0] (uint16_t) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.uint16
   index0 = 0;
 
   /** m_index[1] (uint16_t) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.uint16
   index1 = 0;
 
   /** m_index[2] (uint16_t) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.uint16
   index2 = 0;

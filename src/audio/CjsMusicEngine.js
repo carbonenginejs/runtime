@@ -4023,5 +4023,7 @@ export class CjsMusicEngine extends ICjsMusicEngine
     }
 }
 
-meta.define("CjsMusicEngine")(CjsMusicEngine);
-meta.exposureChainTo(ICjsMusicEngine)(CjsMusicEngine);
+meta.define({
+    name: "CjsMusicEngine",
+    chainTo: ICjsMusicEngine
+})(CjsMusicEngine);

@@ -178,5 +178,7 @@ export class Tr2ShaderProgramALStub extends Tr2DeviceResourceAL
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
 // States against stub/Tr2ShaderProgramALStub.cpp:11-68 and .h:20-26. Create is adapted: it also keeps the shaders (GetShaders), which Carbon's stub does not.
-meta.define("Tr2ShaderProgramALStub")(Tr2ShaderProgramALStub);
-meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ShaderProgramALStub);
+meta.define({
+  name: "Tr2ShaderProgramALStub",
+  chainTo: Tr2DeviceResourceAL
+})(Tr2ShaderProgramALStub);

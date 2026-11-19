@@ -11,12 +11,18 @@ import { Tr2TextureAtlas } from "./Tr2TextureAtlas.js";
 import { BlueList } from "#blue";
 
 /** Holds texture atlases and finds one for a given pixel format. */
-@be.define("Tr2TextureAtlasMan")
+@be.define({
+  name: "Tr2TextureAtlasMan",
+  members: [
+    [ be.ATTR, "atlases", be.READ ],
+    [ be.METHOD, "AddAtlas", be.WRAP ],
+    [ be.METHOD, "RemoveAtlas", be.WRAP ]
+  ]
+})
 export class Tr2TextureAtlasMan extends IRoot
 {
 
   /** m_atlases (PTr2TextureAtlasVectorRO) [READ] */
-  @be.mapAttribute(be.READ)
   @type.list("Tr2TextureAtlas")
   atlases = new BlueList(Tr2TextureAtlas, { className: "Tr2TextureAtlas" });
 
@@ -56,7 +62,6 @@ export class Tr2TextureAtlasMan extends IRoot
    * @param {number} height Atlas height.
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   AddAtlas(fmt, width, height)
   {
     const atlas = new Tr2TextureAtlas();
@@ -76,7 +81,6 @@ export class Tr2TextureAtlasMan extends IRoot
    * @param {number} fmt A `PixelFormat` value.
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   RemoveAtlas(fmt)
   {
     for (let ix = 0; ix < this.atlases.length; ++ix)

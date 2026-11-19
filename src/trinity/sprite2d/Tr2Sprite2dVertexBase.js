@@ -13,7 +13,12 @@ import { vec4 } from "#math/vec4";
  * existing authored-vertex adapter, inherited by the concrete polygon class;
  * the native plain base itself has no Blue exposure or persistence flags.
  */
-@meta.carbon("Tr2Sprite2dVertexBase")
+@meta.carbon({
+  name: "Tr2Sprite2dVertexBase",
+  members: [
+    [ meta.ATTR, "position", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class Tr2Sprite2dVertexBase
 {
 
@@ -22,7 +27,6 @@ export class Tr2Sprite2dVertexBase
    * Native position (Vector3).
    * @type {Float32Array}
    */
-  @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
 
   @type.vec3
   position = vec3.create();

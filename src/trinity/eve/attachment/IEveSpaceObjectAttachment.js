@@ -6,8 +6,10 @@ import { EveEntity } from "../EveEntity.js";
 
 
 /** Carbon space-object attachment contract with its interface defaults. */
-@be.interface("IEveSpaceObjectAttachment")
-@be.inherit(IRoot)
+@be.interface({
+  name: "IEveSpaceObjectAttachment",
+  inherit: [ IRoot ]
+})
 export class IEveSpaceObjectAttachment extends EveEntity
 {
 

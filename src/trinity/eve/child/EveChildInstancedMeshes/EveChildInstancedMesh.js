@@ -15,68 +15,73 @@ import { Tr2EffectStateManager } from "../../../shader/Tr2EffectStateManager.js"
  * manager registration handles.
  * The name stays because it is the SOF-persisted `_type` (EveSOF.js:1511, 2673), and SOF's layout is the sanctioned divergence.
  */
-@meta.define({"name":"EveChildInstancedMeshes::Mesh","carbon":"EveChildInstancedMeshes::Mesh"})
+@meta.define({
+  "name":"EveChildInstancedMeshes::Mesh",
+  "carbon":"EveChildInstancedMeshes::Mesh",
+  members: [
+    [ meta.ATTR, "geometryPath", meta.PERSIST ],
+    [ meta.ATTR, "castsShadow", meta.PERSIST ],
+    [ meta.ATTR, "reflectionMode", meta.PERSIST ],
+    [ meta.ATTR, "meshIndex", meta.PERSIST ],
+    [ meta.ATTR, "areas", meta.PERSIST ],
+    [ meta.ATTR, "instances", meta.PERSIST ],
+    [ meta.ATTR, "partTags", meta.PERSIST ],
+    [ meta.ATTR, "sofHullName", meta.PERSIST ],
+    [ meta.ATTR, "sofLocatorSetName", meta.PERSIST ],
+    [ meta.ATTR, "ownedLocatorSets", meta.PERSIST ],
+    [ meta.ATTR, "armorDamageShader", meta.PERSIST ],
+    [ meta.ATTR, "display", meta.PERSIST ],
+    [ meta.ATTR, "inheritOverlayEffects", meta.PERSIST ],
+    [ meta.ATTR, "ownOverlayEffects", meta.PERSIST ]
+  ]
+})
 export class EveChildInstancedMesh
 {
-  @meta.mapAttribute(meta.PERSIST)
   @type.path("TriGeometryRes")
   geometryPath = "";
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.boolean
   castsShadow = false;
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.int32
   reflectionMode = 3;
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.uint32
   meshIndex = 0;
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.embed.array("EveChildInstancedMeshes::MeshArea")
   areas = [];
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.embed.array("EveInstancedMeshManager::StaticPerInstanceData")
   instances = [];
 
   /** Carbon's one-to-one modular ownership tag array for instances. */
-  @meta.mapAttribute(meta.PERSIST)
   @type.uint32.array()
   partTags = [];
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.string
   sofHullName = "";
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.string
   sofLocatorSetName = "";
 
   // Carbon Mesh::ownedLocatorSets and Mesh::armorDamageShader
   // (EveChildInstancedMeshes.h:163-164), set by SOF BuildChild through AddMesh;
   // CarbonEngineJS delivers built objects as documents, so both persist.
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.ref.array("EveLocatorSets")
   ownedLocatorSets = [];
 
-  @meta.mapAttribute(meta.PERSIST)
   /** Carbon: armorDamageShader (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.h:164).
    */
   @type.object.ref("Tr2Effect")
   armorDamageShader = null;
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.boolean
   display = true;
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.boolean
   inheritOverlayEffects = true;
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.ref.array("EveMeshOverlayEffect")
   ownOverlayEffects = [];
 

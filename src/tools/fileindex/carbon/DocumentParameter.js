@@ -47,6 +47,8 @@ export class DocumentParameter extends VersionedParameter
     }
 }
 
-meta.carbon("DocumentParameter")(DocumentParameter);
+meta.carbon({
+    name: "DocumentParameter",
+    chainTo: VersionedParameter
+})(DocumentParameter);
 // Carbon gives DocumentParameter no ClassInfo, so this chain is ours.
-meta.exposureChainTo(VersionedParameter)(DocumentParameter);

@@ -4,8 +4,10 @@ import { IRoot } from "../../../../blue/exposure/IRoot.js";
 
 
 /** Distribution spawner contract with Carbon's optional no-op hooks. */
-@be.interface("IEveDistributionSpawner")
-@be.inherit(IRoot)
+@be.interface({
+  name: "IEveDistributionSpawner",
+  inherit: [ IRoot ]
+})
 export class IEveDistributionSpawner extends IRoot
 {
 

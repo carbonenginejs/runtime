@@ -406,10 +406,12 @@ export function DeclaredClassName(fieldType)
   return fieldType.className ?? null;
 }
 
-be.inherit(IRoot)(IRootWriter);
 
 be.abstract(IRootWriter);
-be.define("IRootWriter")(IRootWriter);
+be.define({
+  name: "IRootWriter",
+  inherit: [ IRoot ]
+})(IRootWriter);
 CjsSchema.decorateMethod(IRootWriter, "WriteBinaryBlock", meta.abstract);
 CjsSchema.decorateMethod(IRootWriter, "WriteMemberName", meta.abstract);
 CjsSchema.decorateMethod(IRootWriter, "WriteIRoot", meta.abstract);

@@ -8,32 +8,36 @@ import { vec3 } from "#math/vec3";
  *
  * Ours (no Carbon counterpart): Carbon applies shipped morph data as it is.
  */
-@meta.define("CjsCharacterDataMirrorRegion")
+@meta.define({
+  name: "CjsCharacterDataMirrorRegion",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "right", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "center", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "inner", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "outer", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterDataMirrorRegion
 {
 
     /** What the region covers (`right nostril`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
     /** Whether it is the character's right half, measured from the midline; else a sphere around `center`. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.boolean
     right = false;
 
     /** The sphere's centre, in metres; unused for the right half. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.vec3
     center = vec3.create();
 
     /** The distance, in metres, inside which the offset is fully mirrored. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.float32
     inner = 0;
 
     /** The distance, in metres, beyond which the offset stays as shipped. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.float32
     outer = 0;
 

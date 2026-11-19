@@ -9,8 +9,10 @@ import { IRoot } from "#exposure/IRoot";
  *
  * Carbon: ITr2WorldTransformUpdater (trinity/trinity/ITr2WorldTransformUpdater.h:7-11)
  */
-@be.interface("ITr2WorldTransformUpdater")
-@be.inherit(IRoot)
+@be.interface({
+  name: "ITr2WorldTransformUpdater",
+  inherit: [ IRoot ]
+})
 export class ITr2WorldTransformUpdater extends IRoot
 {
 

@@ -4540,8 +4540,6 @@ function createThreadQueues(loadingThreadCount, onBackgroundSlotFree)
 // as calls - this folder cannot use decorator syntax (blue/index.js).
 // The Cjs prefix identifies browser adaptations (workers, fetch and routes);
 // carbon metadata identifies the native service whose responsibility it carries.
-meta.inherit(IBlueResMan, IBlueEvents)(BlueResMan);
-be.mapInterface(IBlueResMan)(BlueResMan);
 
 CjsSchema.decorateMethod(BlueResMan, "GetResource", CjsSchema.be.method);
 CjsSchema.decorateMethod(BlueResMan, "GetResourceW", CjsSchema.be.method);
@@ -4557,5 +4555,9 @@ CjsSchema.decorateMethod(BlueResMan, "Wait", CjsSchema.be.method);
 CjsSchema.decorateMethod(BlueResMan, "RegisterResourceConstructor", CjsSchema.be.method);
 CjsSchema.decorateMethod(BlueResMan, "UnregisterResourceConstructor", CjsSchema.be.method);
 CjsSchema.decorateMethod(BlueResMan, "LoadObject", CjsSchema.be.method);
-be.define("BlueResMan")(BlueResMan);
+be.define({
+  name: "BlueResMan",
+  inherit: [ IBlueResMan, IBlueEvents ],
+  interfaces: [ IBlueResMan ]
+})(BlueResMan);
 

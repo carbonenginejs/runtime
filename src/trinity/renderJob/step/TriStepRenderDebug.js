@@ -14,11 +14,26 @@ import { vec3 } from "#math/vec3";
  * line-set reference and deletes two TriDebugTextRenderers; here the line set is a GC reference and the step
  * makes neither the raw buffer nor the text renderers.
  */
-@be.define("TriStepRenderDebug")
+@be.define({
+  name: "TriStepRenderDebug",
+  inherit: [ IRenderCallback ],
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR, "autoClear", be.READWRITE ],
+    [ be.METHOD, "Clear", be.WRAP ],
+    [ be.METHOD, "DrawBox", be.WRAP ],
+    [ be.METHOD, "DrawCapsule", be.WRAP ],
+    [ be.METHOD, "DrawCone", be.WRAP ],
+    [ be.METHOD, "DrawCylinder", be.WRAP ],
+    [ be.METHOD, "DrawLine", be.WRAP ],
+    [ be.METHOD, "DrawSphere", be.WRAP ],
+    [ be.METHOD, "Print3D", be.WRAP ],
+    [ be.METHOD, "Print2D", be.WRAP ],
+    [ be.METHOD, "Print2Df", be.WRAP ]
+  ],
+  chainTo: TriRenderStep
+})
 // TriStepRenderDebug.h:18-20 after TriRenderStep (the extends); ITr2DebugRenderer is not ported yet, so it is left out.
-@be.inherit(IRenderCallback)
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
 export class TriStepRenderDebug extends TriRenderStep
 {
 
@@ -32,7 +47,6 @@ export class TriStepRenderDebug extends TriRenderStep
   text3d = [];
 
   /** m_autoClear (bool) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   autoClear = true;
 
@@ -41,7 +55,6 @@ export class TriStepRenderDebug extends TriRenderStep
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   Clear()
   {
     this.lineSet.Clear();
@@ -54,7 +67,6 @@ export class TriStepRenderDebug extends TriRenderStep
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   DrawBox(min, max, color = 0xffffffff)
   {
     this.lineSet.AddBox(min, max, color);
@@ -65,7 +77,6 @@ export class TriStepRenderDebug extends TriRenderStep
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   DrawCapsule(start, end, radius, segments, color = 0xffffffff)
   {
     this.lineSet.AddCylinder(start, end, radius, segments, color);
@@ -78,7 +89,6 @@ export class TriStepRenderDebug extends TriRenderStep
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   DrawCone(start, end, radius, segments, color = 0xffffffff)
   {
     this.lineSet.AddCone(start, end, radius, segments, color);
@@ -89,7 +99,6 @@ export class TriStepRenderDebug extends TriRenderStep
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   DrawCylinder(start, end, radius, segments, color = 0xffffffff)
   {
     this.lineSet.AddCylinder(start, end, radius, segments, color);
@@ -100,7 +109,6 @@ export class TriStepRenderDebug extends TriRenderStep
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   DrawLine(from, fromColor, to, toColor)
   {
     this.lineSet.Add(from, fromColor, to, toColor);
@@ -111,7 +119,6 @@ export class TriStepRenderDebug extends TriRenderStep
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   DrawSphere(center, radius, segments, color = 0xffffffff)
   {
     this.lineSet.AddSphere(center, radius, segments, color);
@@ -122,7 +129,6 @@ export class TriStepRenderDebug extends TriRenderStep
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   Print3D(position, color, message)
   {
     this.text3d.push({ position: vec3.clone(position), color: Number(color) >>> 0, message: String(message) });
@@ -133,7 +139,6 @@ export class TriStepRenderDebug extends TriRenderStep
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   Print2D(x, y, color, message)
   {
     this.text2d.push({ x: Number(x) | 0, y: Number(y) | 0, width: 1024, height: 512, format: 0, color: Number(color) >>> 0, message: String(message) });
@@ -144,7 +149,6 @@ export class TriStepRenderDebug extends TriRenderStep
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   Print2Df(x, y, width, height, format, color, message)
   {
     this.text2d.push({ x: Number(x) | 0, y: Number(y) | 0, width: Number(width) | 0, height: Number(height) | 0, format: Number(format) >>> 0, color: Number(color) >>> 0, message: String(message) });

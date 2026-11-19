@@ -7,17 +7,21 @@ import { meta, type } from "#schema";
  *
  * Modelled on: EveSOFDataParameterFloat (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:41-57)
  */
-@meta.define("CjsCharacterDataParameterDouble")
+@meta.define({
+  name: "CjsCharacterDataParameterDouble",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterDataParameterDouble
 {
 
     /** The entry's name. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
     /** Its value, a double (Carbon's DOUBLE). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.float64
     value = 0;
 

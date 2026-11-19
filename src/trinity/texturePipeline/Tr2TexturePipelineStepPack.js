@@ -261,22 +261,31 @@ export class Tr2TexturePipelineStepPack extends ITr2TexturePipelineStep
 }
 
 
-CjsSchema.decorateField(Tr2TexturePipelineStepPack, "format", be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.ENUM, "trinity.ImageIO.PixelFormat"), type.int32, type.enum("trinity.ImageIO.PixelFormat"));
+CjsSchema.decorateField(Tr2TexturePipelineStepPack, "format", type.int32, type.enum("trinity.ImageIO.PixelFormat"));
 /** Carbon: m_a (trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepPack.h:53).
  * P-prefixed TYPEDEF_BLUECLASS storage is embedded (BlueClass.h:250-254), not a pointer.
  */
-CjsSchema.decorateField(Tr2TexturePipelineStepPack, "a", be.mapAttribute(be.READ | be.PERSIST), type.object.embed("Tr2TexturePackChannel"));
+CjsSchema.decorateField(Tr2TexturePipelineStepPack, "a", type.object.embed("Tr2TexturePackChannel"));
 /** Carbon: m_b (trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepPack.h:52).
  * P-prefixed TYPEDEF_BLUECLASS storage is embedded (BlueClass.h:250-254), not a pointer.
  */
-CjsSchema.decorateField(Tr2TexturePipelineStepPack, "b", be.mapAttribute(be.READ | be.PERSIST), type.object.embed("Tr2TexturePackChannel"));
+CjsSchema.decorateField(Tr2TexturePipelineStepPack, "b", type.object.embed("Tr2TexturePackChannel"));
 /** Carbon: m_g (trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepPack.h:51).
  * P-prefixed TYPEDEF_BLUECLASS storage is embedded (BlueClass.h:250-254), not a pointer.
  */
-CjsSchema.decorateField(Tr2TexturePipelineStepPack, "g", be.mapAttribute(be.READ | be.PERSIST), type.object.embed("Tr2TexturePackChannel"));
+CjsSchema.decorateField(Tr2TexturePipelineStepPack, "g", type.object.embed("Tr2TexturePackChannel"));
 /** Carbon: m_r (trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepPack.h:50).
  * P-prefixed TYPEDEF_BLUECLASS storage is embedded (BlueClass.h:250-254), not a pointer.
  */
-CjsSchema.decorateField(Tr2TexturePipelineStepPack, "r", be.mapAttribute(be.READ | be.PERSIST), type.object.embed("Tr2TexturePackChannel"));
-be.define("Tr2TexturePipelineStepPack")(Tr2TexturePipelineStepPack);
+CjsSchema.decorateField(Tr2TexturePipelineStepPack, "r", type.object.embed("Tr2TexturePackChannel"));
+be.define({
+  name: "Tr2TexturePipelineStepPack",
+  members: [
+    [ be.ATTR_CHOOSER, "format", be.READWRITE | be.PERSIST | be.ENUM, "trinity.ImageIO.PixelFormat" ],
+    [ be.ATTR, "a", be.READ | be.PERSIST ],
+    [ be.ATTR, "b", be.READ | be.PERSIST ],
+    [ be.ATTR, "g", be.READ | be.PERSIST ],
+    [ be.ATTR, "r", be.READ | be.PERSIST ]
+  ]
+})(Tr2TexturePipelineStepPack);
 CjsSchema.be.interface(ITr2TexturePipelineStep)(Tr2TexturePipelineStepPack, { kind: "class" });

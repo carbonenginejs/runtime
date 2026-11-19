@@ -461,5 +461,7 @@ export class Tr2ResourceSetALWebgl2 extends Tr2DeviceResourceAL
 }
 
 // States against dx11/Tr2ResourceSetALDx11.cpp (Destroy clears the stages, UAVs and flags; SetName stores the name, with no native object to label).
-meta.define("Tr2ResourceSetALWebgl2")(Tr2ResourceSetALWebgl2);
-meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ResourceSetALWebgl2);
+meta.define({
+  name: "Tr2ResourceSetALWebgl2",
+  chainTo: Tr2DeviceResourceAL
+})(Tr2ResourceSetALWebgl2);

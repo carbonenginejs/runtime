@@ -20,168 +20,170 @@ const MAXIMUM_FRAME_TIME = Math.fround(1 / 15);
  * particle lifetime and speed range, size and colour ramp, and the drag,
  * turbulence and gravity terms the simulation applies.
  */
-@be.define("Tr2GpuSharedEmitter")
-@be.inherit(IInitialize, INotify, ITr2GenericEmitter)
-@be.mapInterface(IInitialize)
-@be.mapInterface(INotify)
-@be.mapInterface(ITr2GenericEmitter)
+@be.define({
+  name: "Tr2GpuSharedEmitter",
+  inherit: [ IInitialize, INotify, ITr2GenericEmitter ],
+  interfaces: [ IInitialize, INotify, ITr2GenericEmitter ],
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "continuousEmitter", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "rate", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "emissionDensity", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "maxEmissionDensity", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "maxDisplacement", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "position", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "direction", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "angle", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "innerAngle", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "radius", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "inheritVelocity", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "minSpeed", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "maxSpeed", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "minLifeTime", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "maxLifeTime", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "sizes", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "sizeVariance", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "color0", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "color1", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "color2", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "color3", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "textureIndex", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "colorMidpoint", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "velocityStretchRotation", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "drag", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "turbulenceAmplitude", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "turbulenceFrequency", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "gravity", be.READWRITE | be.PERSIST | be.NOTIFY ]
+  ]
+})
 export class Tr2GpuSharedEmitter extends IRoot
 {
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   continuousEmitter = true;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   rate = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   emissionDensity = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   maxEmissionDensity = 10000;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   maxDisplacement = 1000;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   position = vec3.create();
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   direction = vec3.fromValues(0, 1, 0);
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   angle = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   innerAngle = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   radius = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   inheritVelocity = 1;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   minSpeed = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   maxSpeed = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
   minLifeTime = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
   maxLifeTime = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.vec3
   sizes = vec3.create();
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
   sizeVariance = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.color
   color0 = color.create();
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.color
   color1 = color.create();
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.color
   color2 = color.create();
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.color
   color3 = color.create();
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.uint32
   textureIndex = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
   colorMidpoint = 0.5;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
   velocityStretchRotation = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
   drag = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
   turbulenceAmplitude = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.uint32
   turbulenceFrequency = 1;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32

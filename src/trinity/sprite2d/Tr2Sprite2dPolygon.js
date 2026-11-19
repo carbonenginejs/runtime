@@ -27,9 +27,18 @@ const VERTEX_BASE_STRIDE = 44;
 const INVALID_INDEX = 0xffff;
 
 /** Stores editable Sprite2D polygon vertices and triangles and validates wrapped append input. */
-@be.define("Tr2Sprite2dPolygon")
-@be.exposureChainTo(Tr2TexturedSpriteObject)
-@be.inherit(IListNotify)
+@be.define({
+  name: "Tr2Sprite2dPolygon",
+  inherit: [ IListNotify ],
+  members: [
+    [ be.ATTR, "triangles", be.READ ],
+    [ be.ATTR, "vertices", be.READ ],
+    [ be.METHOD, "AppendTriangles" ],
+    [ be.METHOD, "AppendVertices" ],
+    [ be.METHOD, "SetVertices" ]
+  ],
+  chainTo: Tr2TexturedSpriteObject
+})
 
 export class Tr2Sprite2dPolygon extends Tr2TexturedSpriteObject
 {
@@ -77,12 +86,10 @@ export class Tr2Sprite2dPolygon extends Tr2TexturedSpriteObject
   static scratch = { vec2_0: vec2.create(), vec2_1: vec2.create(), vec2_2: vec2.create(), vec4_0: vec4.create(), mat4_0: mat4.create() };
 
   /** m_triangles (PTr2Sprite2dTriangleVector) [READ] */
-  @be.mapAttribute(be.READ)
   @type.list("Tr2Sprite2dTriangle")
   triangles = new BlueList(Tr2Sprite2dTriangle, { className: "Tr2Sprite2dTriangle" });
 
   /** m_vertices (PTr2Sprite2dVertexVector) [READ] */
-  @be.mapAttribute(be.READ)
   @type.list("Tr2Sprite2dVertex")
   vertices = new BlueList(Tr2Sprite2dVertex, { className: "Tr2Sprite2dVertex" });
 
@@ -275,7 +282,6 @@ export class Tr2Sprite2dPolygon extends Tr2TexturedSpriteObject
    * @param {Array<number[]>} triangles Sequence of 3-item vertex index arrays.
    * @returns {void}
    */
-  @be.mapMethod()
   AppendTriangles(triangles)
   {
     const message = "triangles parameter must be a sequence of 3-tuples";
@@ -317,7 +323,6 @@ export class Tr2Sprite2dPolygon extends Tr2TexturedSpriteObject
    * @param {number[]|Array<number[]>} [texCoords1] 2-item UV or sequence of them.
    * @returns {void}
    */
-  @be.mapMethod()
   AppendVertices(positions, positionTransform, colors, texCoords0, texCoords1)
   {
     if (positions === undefined || positionTransform === undefined || colors === undefined)
@@ -403,7 +408,6 @@ export class Tr2Sprite2dPolygon extends Tr2TexturedSpriteObject
    * @param {number[]|Array<number[]>|null} [texCoords1] 2-item UV, sequence of them, or null.
    * @returns {void}
    */
-  @be.mapMethod()
   SetVertices(positions, positionTransform, colors, texCoords0, texCoords1)
   {
     if (positions === undefined) throw new TypeError("SetVertices requires positions");

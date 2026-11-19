@@ -23,13 +23,21 @@ import { meta, type } from "#schema";
  *
  * @adapted
  */
-@meta.define("Tr2HighLevelShader")
-@meta.exposureChainTo(IRoot)
+@meta.define({
+  name: "Tr2HighLevelShader",
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "shaderPath", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "permuteTags", be.READ | be.PERSIST ],
+    [ be.ATTR, "renderClass", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "parameterDescriptions", be.READ | be.PERSIST ]
+  ],
+  chainTo: IRoot
+})
 export class Tr2HighLevelShader extends IRoot
 {
 
   /** The name a material gives in `highLevelShaderName`, such as "IncarnaDetailed". Flags guessed. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.string
   name = "";
 
@@ -38,17 +46,14 @@ export class Tr2HighLevelShader extends IRoot
    * always the name's: IncarnaSimple_Shadow's is IncarnaDetailed_Shadow.fx.
    * Flags guessed.
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.path
   shaderPath = "";
 
   /** The permutation tags, in file order. Flags guessed. */
-  @be.mapAttribute(be.READ | be.PERSIST)
   @type.list("Tr2ShaderPermuteTag")
   permuteTags = [];
 
   /** The pass the shader draws in: "opaque", "transparent", "shadow", "normaldepth" and others. Flags guessed. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.string
   renderClass = "";
 
@@ -56,7 +61,6 @@ export class Tr2HighLevelShader extends IRoot
    * The parameters' descriptions: Tr2ShaderTexDesc and the Tr2ShaderFloat*Desc
    * classes, in file order. Flags guessed.
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
   @type.list("IRoot")
   parameterDescriptions = [];
 

@@ -9974,5 +9974,7 @@ function EvaluateCrossfadeGain(from, to, progress, mode)
     return from + (to - from) * ratio;
 }
 
-meta.define("CjsWebAudioSoundEngine")(CjsWebAudioSoundEngine);
-meta.exposureChainTo(ICjsWwiseSoundEngine)(CjsWebAudioSoundEngine);
+meta.define({
+    name: "CjsWebAudioSoundEngine",
+    chainTo: ICjsWwiseSoundEngine
+})(CjsWebAudioSoundEngine);

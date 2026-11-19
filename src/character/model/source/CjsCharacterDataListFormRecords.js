@@ -10,33 +10,37 @@ import "./CjsCharacterDataTupleShape.js";
  *
  * Ours (no Carbon counterpart): the client's paper doll is Python.
  */
-@meta.define("CjsCharacterDataListFormRecords")
-@meta.exposureChainTo(CjsCharacterDataListForm)
+@meta.define({
+  name: "CjsCharacterDataListFormRecords",
+  members: [
+    [ meta.ATTR, "keyed", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "tuple", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "tupleByLength", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "rest", meta.READWRITE | meta.PERSIST ]
+  ],
+  chainTo: CjsCharacterDataListForm
+})
 export class CjsCharacterDataListFormRecords extends CjsCharacterDataListForm
 {
 
     /** The field a mapping's key fills, or "" for a file that holds a list. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     keyed = "";
 
     /** The field a whole value fills, or "" for none. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     value = "";
 
     /** The fields a tuple value fills by position, or none. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string.array()
     tuple = [];
 
     /** The fields a tuple value fills by its length, where the file mixes shapes, or none. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.object.embed.array("CjsCharacterDataTupleShape")
     tupleByLength = [];
 
     /** The field the trailing items of a tuple fill as one list, or "" for none. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     rest = "";
 

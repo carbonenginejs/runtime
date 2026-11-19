@@ -18,8 +18,11 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../../core/context/
  * and nothing constructs this class yet; it is here so the per-thread
  * gather has its donor type when one is ported.
  */
-@meta.define({"name":"EveSpaceScene::PerThreadAccumulator","carbon":"EveSpaceScene::PerThreadAccumulator"})
-@meta.exposureChainTo(TriRenderBatchAccumulator)
+@meta.define({
+  "name":"EveSpaceScene::PerThreadAccumulator",
+  "carbon":"EveSpaceScene::PerThreadAccumulator",
+  chainTo: TriRenderBatchAccumulator
+})
 export class EveSpaceScenePerThreadAccumulator extends TriRenderBatchAccumulator
 {
 

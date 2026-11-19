@@ -6,8 +6,27 @@ import { type } from "#schema";
 import { blue } from "#blue";
 
 /** Stores a pattern layer's projection modes, area types, and material slots. */
-@be.define("EveSOFDataPatternLayerProperties")
-@be.inherit(IRoot)
+@be.define({
+  name: "EveSOFDataPatternLayerProperties",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR_CHOOSER, "projectionTypeU", be.READWRITE | be.PERSIST | be.ENUM, "trinity.EveSOFDataPatternLayerProperties.ProjectionType" ],
+    [ be.ATTR_CHOOSER, "projectionTypeV", be.READWRITE | be.PERSIST | be.ENUM, "trinity.EveSOFDataPatternLayerProperties.ProjectionType" ],
+    [ be.ATTR, "Primary", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "Glass", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "Sails", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "Reactor", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "Darkhull", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "Rock", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "Monument", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "Ornament", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "SimplePrimary", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "isTargetMtl1", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "isTargetMtl2", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "isTargetMtl3", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "isTargetMtl4", be.READWRITE | be.PERSIST ]
+  ]
+})
 
 export class EveSOFDataPatternLayerProperties extends IRoot
 {
@@ -36,7 +55,6 @@ export class EveSOFDataPatternLayerProperties extends IRoot
    * m_projectionTypeU (ProjectionType - enum ProjectionType) [READWRITE, PERSIST, ENUM]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:1167); chooser EveSOFDataPatternLayerProjectionTypeChooser (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:1153).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.ENUM, "trinity.EveSOFDataPatternLayerProperties.ProjectionType")
   @type.int32
   @type.enum("trinity.EveSOFDataPatternLayerProperties.ProjectionType")
   projectionTypeU = 0;
@@ -45,85 +63,71 @@ export class EveSOFDataPatternLayerProperties extends IRoot
    * m_projectionTypeV (ProjectionType - enum ProjectionType) [READWRITE, PERSIST, ENUM]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:1168); chooser EveSOFDataPatternLayerProjectionTypeChooser (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:1153).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.ENUM, "trinity.EveSOFDataPatternLayerProperties.ProjectionType")
   @type.int32
   @type.enum("trinity.EveSOFDataPatternLayerProperties.ProjectionType")
   projectionTypeV = 0;
 
   /** m_applicableAreas[EveSOFDataArea::AreaType::TYPE_PRIMARY] (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   Primary = true;
 
   /** m_applicableAreas[EveSOFDataArea::AreaType::TYPE_GLASS] (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   Glass = true;
 
   /** m_applicableAreas[EveSOFDataArea::AreaType::TYPE_SAILS] (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   Sails = true;
 
   /** m_applicableAreas[EveSOFDataArea::AreaType::TYPE_REACTOR] (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   Reactor = true;
 
   /** m_applicableAreas[EveSOFDataArea::AreaType::TYPE_DARKHULL] (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   Darkhull = true;
 
   /** m_applicableAreas[EveSOFDataArea::AreaType::TYPE_ROCK] (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   Rock = true;
 
   /** m_applicableAreas[EveSOFDataArea::AreaType::TYPE_MONUMENT] (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   Monument = true;
 
   /** m_applicableAreas[EveSOFDataArea::AreaType::TYPE_ORNAMENT] (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   Ornament = true;
 
   /** m_applicableAreas[EveSOFDataArea::AreaType::TYPE_SIMPLEPRIMARY] (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   SimplePrimary = true;
 
   /** m_isTargetMtl1 (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   isTargetMtl1 = true;
 
   /** m_isTargetMtl2 (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   isTargetMtl2 = true;
 
   /** m_isTargetMtl3 (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   isTargetMtl3 = true;
 
   /** m_isTargetMtl4 (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   isTargetMtl4 = true;

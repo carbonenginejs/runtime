@@ -92,5 +92,7 @@ export class CjsWebgpuBackendCandidate extends CjsBackendCandidate
 }
 
 
-meta.define("CjsWebgpuBackendCandidate")(CjsWebgpuBackendCandidate);
-meta.exposureChainTo(CjsBackendCandidate)(CjsWebgpuBackendCandidate);
+meta.define({
+  name: "CjsWebgpuBackendCandidate",
+  chainTo: CjsBackendCandidate
+})(CjsWebgpuBackendCandidate);

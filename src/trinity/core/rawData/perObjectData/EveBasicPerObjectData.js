@@ -19,8 +19,10 @@ import { meta } from "#schema";
 /**
  * The world, previous-world and inverse-world matrices every plain transform uploads.
  */
-@meta.carbon("EveBasicPerObjectData")
-@meta.exposureChainTo(Tr2PerObjectData)
+@meta.carbon({
+  name: "EveBasicPerObjectData",
+  chainTo: Tr2PerObjectData
+})
 export class EveBasicPerObjectData extends Tr2PerObjectData
 {
   /** The vertex payload. */

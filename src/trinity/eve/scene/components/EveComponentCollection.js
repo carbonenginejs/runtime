@@ -4,8 +4,10 @@ import { meta, type } from "#schema";
 import { IEveComponentCollection } from "./IEveComponentCollection.js";
 
 /** Stores entities belonging to one Eve component type. */
-@meta.carbon("EveComponentCollection")
-@meta.inherit(IEveComponentCollection)
+@meta.carbon({
+  name: "EveComponentCollection",
+  inherit: [ IEveComponentCollection ]
+})
 export class EveComponentCollection
 {
 

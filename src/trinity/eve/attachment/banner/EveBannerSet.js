@@ -74,7 +74,9 @@ import { Tr2DeviceResourceState } from "../../../core/device/deviceResourceState
     [ be.ATTR, "isPickable", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "banners", be.READ | be.PERSIST ],
     [ be.METHOD, "Rebuild", be.WRAP ],
-    [ be.METHOD, "GetReference", be.WRAP ]
+    [ be.METHOD, "GetReference", be.WRAP ],
+    [ meta.ATTR, "lights", meta.PERSIST ],
+    [ meta.ATTR, "primaryTextureParameter", meta.PERSIST ]
   ]
 })
 export class EveBannerSet extends IEveSpaceObjectAttachment
@@ -98,13 +100,11 @@ export class EveBannerSet extends IEveSpaceObjectAttachment
   @type.int32
   key = 0;
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.embed.array("EveBannerLight")
   lights = [];
 
   // SOF-authored primary banner texture parameter; persisted so the values
   // interchange reproduces Carbon's hidden banner binding.
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.ref.weak("TriTextureParameter")
   primaryTextureParameter = null;
 

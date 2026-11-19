@@ -11,7 +11,21 @@ import { BlueScriptCallback, BlueList } from "#blue";
 import { Tr2PrimitiveSet } from "../line/Tr2PrimitiveSet.js";
 
 /** The interactive manipulator base: axis selection, drag handling and the callback a move reports through. */
-@be.define("Tr2ManipulationTool")
+@be.define({
+  name: "Tr2ManipulationTool",
+  members: [
+    [ be.ATTR, "captured", be.READWRITE ],
+    [ be.ATTR, "primitives", be.READ ],
+    [ be.ATTR, "_userData", be.READWRITE ],
+    [ be.ATTR, "localTransform", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "pivot", be.READWRITE ],
+    [ be.ATTR, "worldTransform", be.READ ],
+    [ be.METHOD, "SetMoveCallback", be.WRAP ],
+    [ be.METHOD, "SelectAxis", be.WRAP ],
+    [ be.METHOD, "Init", be.WRAP ],
+    [ be.METHOD, "Move", be.WRAP ]
+  ]
+})
 export class Tr2ManipulationTool extends IRoot
 {
   _moved = false;
@@ -26,12 +40,10 @@ export class Tr2ManipulationTool extends IRoot
   moveCallback = null;
 
   /** m_captured (bool) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   captured = false;
 
   /** m_primitives (PTr2PrimitiveSetVector) [READ] */
-  @be.mapAttribute(be.READ)
   @type.list("Tr2PrimitiveSet")
   primitives = new BlueList(Tr2PrimitiveSet, { className: "Tr2PrimitiveSet" });
 
@@ -40,7 +52,6 @@ export class Tr2ManipulationTool extends IRoot
    *
    * @adapted
    */
-  @be.mapAttribute(be.READWRITE)
   /** Carbon: m_pythonUserData (trinity/trinity/Tr2ManipulationTool.h:59).
    * Adapted: Python values use ordinary JavaScript values; they are not IRoot objects.
    */
@@ -48,18 +59,15 @@ export class Tr2ManipulationTool extends IRoot
   _userData = null;
 
   /** m_localTransform (Matrix) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.mat4
   localTransform = mat4.create();
 
   /** m_pivot (Vector3) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.vec3
   pivot = vec3.create();
 
   /** m_worldTransform (Matrix) [READ] */
-  @be.mapAttribute(be.READ)
   @type.mat4
   worldTransform = mat4.create();
 
@@ -68,7 +76,6 @@ export class Tr2ManipulationTool extends IRoot
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   SetMoveCallback(callback)
   {
     this.moveCallback = BlueScriptCallback.from(callback);
@@ -79,7 +86,6 @@ export class Tr2ManipulationTool extends IRoot
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   SelectAxis(axisName)
   {
     const vec4_0 = vec4.alloc();
@@ -110,7 +116,6 @@ export class Tr2ManipulationTool extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   Init(initialTransform)
   {
     mat4.copy(this.localTransform, initialTransform);
@@ -194,7 +199,6 @@ export class Tr2ManipulationTool extends IRoot
    * @param {mat4} _viewMatrix The view matrix.
    * @param {mat4} _projectionMatrix The projection matrix.
    */
-  @be.mapMethodAndWrap()
   @be.abstract
   Move(_mouseX, _mouseY, _mouseXDelta, _mouseYDelta, _viewport, _viewMatrix, _projectionMatrix)
   {

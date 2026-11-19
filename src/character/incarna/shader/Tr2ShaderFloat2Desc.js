@@ -17,33 +17,37 @@ import { meta, type } from "#schema";
  *
  * @adapted
  */
-@meta.define("Tr2ShaderFloat2Desc")
-@meta.exposureChainTo(IRoot)
+@meta.define({
+  name: "Tr2ShaderFloat2Desc",
+  members: [
+    [ be.ATTR, "defaultValue", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "parameterName", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "helpText", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "section", be.READWRITE | be.PERSIST ]
+  ],
+  chainTo: IRoot
+})
 export class Tr2ShaderFloat2Desc extends IRoot
 {
 
   /** The value used when a material sets none. Flags guessed. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.vec2
   defaultValue = vec2.create();
 
   /** The shader parameter, such as "DetailDiffuseTile". Flags guessed. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.string
   parameterName = "";
 
   /** The editor's label. Flags guessed. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.string
   name = "";
 
   /** The editor's help text. Flags guessed. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.string
   helpText = "";
 
   /** The editor's section. Flags guessed. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.string
   section = "";
 

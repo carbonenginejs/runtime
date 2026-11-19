@@ -39,9 +39,23 @@ const XM_EPSILON = 1.192092896e-7;
  * Stores editable Sprite2D line-strip vertices and builds the stroked, jointed line geometry Carbon renders.
  * Carbon declares a private `AddVertex` (Tr2Sprite2dLineTrace.h:74) but never defines or calls it, so it has no port.
  */
-@be.define("Tr2Sprite2dLineTrace")
-@be.exposureChainTo(Tr2TexturedSpriteObject)
-@be.inherit(IListNotify)
+@be.define({
+  name: "Tr2Sprite2dLineTrace",
+  inherit: [ IListNotify ],
+  members: [
+    [ be.ATTR, "cornerType", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "isLoop", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "textureOffset", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "end", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "start", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "vertices", be.READ | be.NOTIFY ],
+    [ be.ATTR, "lineWidth", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "textureWidth", be.READWRITE | be.NOTIFY ],
+    [ be.METHOD, "AppendVertices" ],
+    [ be.METHOD, "SetVertices" ]
+  ],
+  chainTo: Tr2TexturedSpriteObject
+})
 
 export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
 {
@@ -102,49 +116,41 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
 
 
   /** m_cornerType (int) [READWRITE, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.int32
   cornerType = CornerType.CORNERTYPE_MITER;
 
   /** m_isLoop (bool) [READWRITE, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.boolean
   isLoop = false;
 
   /** m_textureOffset (float) [READWRITE, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.float32
   textureOffset = 0;
 
   /** m_end (float) [READWRITE, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.float32
   end = 1;
 
   /** m_start (float) [READWRITE, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.float32
   start = 0;
 
   /** m_vertices (PTr2Sprite2dLineTraceVertexVector) [READ, NOTIFY] */
-  @be.mapAttribute(be.READ | be.NOTIFY)
 
   @type.list("Tr2Sprite2dLineTraceVertex")
   vertices = new BlueList(Tr2Sprite2dLineTraceVertex, { className: "Tr2Sprite2dLineTraceVertex" });
 
   /** m_lineWidth (float) [READWRITE, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.float32
   lineWidth = 1;
 
   /** m_textureWidth (float) [READWRITE, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.float32
   textureWidth = 1;
@@ -827,7 +833,6 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
    * @param {string[]|string} [names] Sequence of names.
    * @returns {void}
    */
-  @be.mapMethod()
   AppendVertices(positions, positionTransform, colors, names)
   {
     if (positions === undefined || positionTransform === undefined || colors === undefined)
@@ -900,7 +905,6 @@ export class Tr2Sprite2dLineTrace extends Tr2TexturedSpriteObject
    * @param {string[]|string|null} [names] Name, sequence of names, or null.
    * @returns {void}
    */
-  @be.mapMethod()
   SetVertices(positions, positionTransform, colors, names)
   {
     if (positions === undefined) throw new TypeError("SetVertices requires positions");

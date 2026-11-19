@@ -3,8 +3,10 @@ import { meta } from "#schema";
 import { Tr2PerObjectData } from "./Tr2PerObjectData.js";
 
 /** Borrows the line-set owner's persistent vertex and pixel constant records. */
-@meta.carbon("EveChildLineSetPerObjectData")
-@meta.exposureChainTo(Tr2PerObjectData)
+@meta.carbon({
+  name: "EveChildLineSetPerObjectData",
+  chainTo: Tr2PerObjectData
+})
 export class EveChildLineSetPerObjectData extends Tr2PerObjectData
 {
   vsData = null;

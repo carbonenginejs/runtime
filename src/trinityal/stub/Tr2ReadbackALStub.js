@@ -83,5 +83,7 @@ export class Tr2ReadbackALStub extends Tr2DeviceResourceAL
   }
 }
 
-meta.define("Tr2ReadbackALStub")(Tr2ReadbackALStub);
-meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ReadbackALStub);
+meta.define({
+  name: "Tr2ReadbackALStub",
+  chainTo: Tr2DeviceResourceAL
+})(Tr2ReadbackALStub);

@@ -11,40 +11,44 @@ import { LightData } from "../../lights/LightData.js";
  * range that modulate its radius, plus its light profile and the bone matrix
  * resolved for it each frame.
  */
-@meta.carbon("EveSpriteLight")
+@meta.carbon({
+  name: "EveSpriteLight",
+  members: [
+    [ meta.ATTR, "lightData", meta.PERSISTONLY ],
+    [ meta.ATTR, "blinkPhase", meta.PERSISTONLY ],
+    [ meta.ATTR, "blinkRate", meta.PERSISTONLY ],
+    [ meta.ATTR, "minScale", meta.PERSISTONLY ],
+    [ meta.ATTR, "maxScale", meta.PERSISTONLY ],
+    [ meta.ATTR, "index", meta.PERSISTONLY ],
+    [ meta.ATTR, "lightProfilePath", meta.PERSISTONLY ]
+  ]
+})
 export class EveSpriteLight
 {
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.object.embed("LightData")
   lightData = new LightData();
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   blinkPhase = 0;
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   blinkRate = 0;
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   minScale = 0;
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   maxScale = 0;
 
   @type.object.ref("Tr2LightProfileRes")
   lightProfile = null;
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.uint32
   index = 0;
 
   @type.mat4
   boneMatrix = mat4.create();
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.wpath("Tr2LightProfileRes")
   lightProfilePath = "";
 

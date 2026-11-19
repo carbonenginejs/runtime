@@ -14,8 +14,43 @@ import { Tr2SpriteObjectEffect } from "../generated/sprite2d/enums.js";
 import { type } from "#schema";
 
 /** Accumulates cursor position, vertical metrics, spacing, limits, and decoration bounds while measuring laid-out text. */
-@be.define("Tr2FontMeasurer")
-@be.inherit(IRoot)
+@be.define({
+  name: "Tr2FontMeasurer",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR, "ascender", be.READWRITE ],
+    [ be.ATTR, "cursorX", be.READWRITE ],
+    [ be.ATTR, "cursorY", be.READWRITE ],
+    [ be.ATTR, "descender", be.READWRITE ],
+    [ be.ATTR, "letterSpace", be.READWRITE ],
+    [ be.ATTR, "limit", be.READWRITE ],
+    [ be.ATTR, "asc", be.READWRITE ],
+    [ be.ATTR, "des", be.READWRITE ],
+    [ be.ATTR, "underline", be.READWRITE ],
+    [ be.PROP, "font" ],
+    [ be.PROP, "fontSize" ],
+    [ be.PROP, "color" ],
+    [ be.METHOD, "AddText", be.WRAP ],
+    [ be.METHOD, "CommitText", be.WRAP ],
+    [ be.METHOD, "CancelLastText", be.WRAP ],
+    [ be.METHOD, "HasCommittedText", be.WRAP ],
+    [ be.METHOD, "HasUncommittedText", be.WRAP ],
+    [ be.METHOD, "Reset", be.WRAP ],
+    [ be.METHOD, "GetIndexAtPos", be.WRAP ],
+    [ be.METHOD, "GetWidthAtIndex", be.WRAP ],
+    [ be.METHOD, "DrawToHostBitmap", be.WRAP ],
+    [ be.METHOD, "DrawToTexture", be.WRAP ],
+    [ be.METHOD, "DrawToAtlasTexture", be.WRAP ],
+    [ be.PROP, "fadeLeftStart" ],
+    [ be.PROP, "fadeLeftEnd" ],
+    [ be.PROP, "fadeRightStart" ],
+    [ be.PROP, "fadeRightEnd" ],
+    [ be.PROP, "fadeTopStart" ],
+    [ be.PROP, "fadeTopEnd" ],
+    [ be.PROP, "fadeBottomStart" ],
+    [ be.PROP, "fadeBottomEnd" ]
+  ]
+})
 export class Tr2FontMeasurer extends IRoot
 {
   /**
@@ -32,32 +67,26 @@ export class Tr2FontMeasurer extends IRoot
 
 
   /** m_ascender (int) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.int32
   ascender = 0;
 
   /** m_cursorX (int) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.int32
   cursorX = 0;
 
   /** m_cursorY (int) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.int32
   cursorY = 0;
 
   /** m_descender (int) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.int32
   descender = 0;
 
   /** m_letterSpace (int) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.int32
   letterSpace = 1;
 
   /** m_limit (int) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.int32
   limit = 0;
 
@@ -66,7 +95,6 @@ export class Tr2FontMeasurer extends IRoot
    * (Tr2FontMeasurer_Blue.cpp:40). One JS key cannot carry two exposed
    * names, so the alias is an attribute over this accessor onto ascender.
    */
-  @be.mapAttribute(be.READWRITE)
   @type.int32
   get asc()
   {
@@ -83,7 +111,6 @@ export class Tr2FontMeasurer extends IRoot
    * (Tr2FontMeasurer_Blue.cpp:52). One JS key cannot carry two exposed
    * names, so the alias is an attribute over this accessor onto descender.
    */
-  @be.mapAttribute(be.READWRITE)
   @type.int32
   get des()
   {
@@ -96,7 +123,6 @@ export class Tr2FontMeasurer extends IRoot
   }
 
   /** m_underline (bool) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   underline = false;
 
@@ -119,7 +145,6 @@ export class Tr2FontMeasurer extends IRoot
   _currentFace = 0;
 
   /** CSS font family used by the browser backend. */
-  @be.mapProperty()
   @type.string
   get font()
   {
@@ -132,7 +157,6 @@ export class Tr2FontMeasurer extends IRoot
   }
 
   /** Requested pixel size. */
-  @be.mapProperty()
   @type.int32
   get fontSize()
   {
@@ -149,7 +173,6 @@ export class Tr2FontMeasurer extends IRoot
    * reads it: alpha in bits 24-31, red 16-23, green 8-15, blue 0-7
    * (math/include/Color_inline.h:15-21).
    */
-  @be.mapProperty()
   @type.int32
   get color()
   {
@@ -282,7 +305,6 @@ export class Tr2FontMeasurer extends IRoot
    * @param {string} text Text to add.
    * @returns {number} Number of characters added.
    */
-  @be.mapMethodAndWrap()
   AddText(text)
   {
     // Carbon's font manager exists from InitializeTrinity on (trinity.cpp:290).
@@ -396,7 +418,6 @@ export class Tr2FontMeasurer extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   CommitText(shiftX, shiftY)
   {
     for (const segment of this._renderData)
@@ -415,7 +436,6 @@ export class Tr2FontMeasurer extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   CancelLastText()
   {
     const segment = this._renderData.pop();
@@ -427,7 +447,6 @@ export class Tr2FontMeasurer extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   HasCommittedText()
   {
     return this._committedRenderData.length !== 0;
@@ -438,7 +457,6 @@ export class Tr2FontMeasurer extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   HasUncommittedText()
   {
     return this._renderData.length !== 0;
@@ -449,7 +467,6 @@ export class Tr2FontMeasurer extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   Reset()
   {
     this.ClearSprites();
@@ -464,7 +481,6 @@ export class Tr2FontMeasurer extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetIndexAtPos(x)
   {
     if (x < 0) return 0;
@@ -485,7 +501,6 @@ export class Tr2FontMeasurer extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetWidthAtIndex(index)
   {
     let current = 0, width = 0;
@@ -590,7 +605,6 @@ export class Tr2FontMeasurer extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   DrawToHostBitmap(bitmap)
   {
     if (!bitmap || !bitmap.IsValid() || GetBytesPerPixel(bitmap.GetFormat()) !== 4) return;
@@ -602,7 +616,6 @@ export class Tr2FontMeasurer extends IRoot
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   DrawToTexture(resource)
   {
     if (!resource) return;
@@ -620,7 +633,6 @@ export class Tr2FontMeasurer extends IRoot
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   DrawToAtlasTexture(texture)
   {
     if (!texture) return;
@@ -633,7 +645,6 @@ export class Tr2FontMeasurer extends IRoot
   _fadeLeftStart = -3.4028234663852886e38;
 
   /** Native text fade boundary. */
-  @be.mapProperty()
   @type.float32
   get fadeLeftStart()
   {
@@ -671,7 +682,6 @@ export class Tr2FontMeasurer extends IRoot
   _fadeLeftEnd = -3.4028234663852886e38;
 
   /** Native text fade boundary. */
-  @be.mapProperty()
   @type.float32
   get fadeLeftEnd()
   {
@@ -709,7 +719,6 @@ export class Tr2FontMeasurer extends IRoot
   _fadeRightStart = 3.4028234663852886e38;
 
   /** Native text fade boundary. */
-  @be.mapProperty()
   @type.float32
   get fadeRightStart()
   {
@@ -747,7 +756,6 @@ export class Tr2FontMeasurer extends IRoot
   _fadeRightEnd = 3.4028234663852886e38;
 
   /** Native text fade boundary. */
-  @be.mapProperty()
   @type.float32
   get fadeRightEnd()
   {
@@ -785,7 +793,6 @@ export class Tr2FontMeasurer extends IRoot
   _fadeTopStart = -3.4028234663852886e38;
 
   /** Native text fade boundary. */
-  @be.mapProperty()
   @type.float32
   get fadeTopStart()
   {
@@ -823,7 +830,6 @@ export class Tr2FontMeasurer extends IRoot
   _fadeTopEnd = -3.4028234663852886e38;
 
   /** Native text fade boundary. */
-  @be.mapProperty()
   @type.float32
   get fadeTopEnd()
   {
@@ -861,7 +867,6 @@ export class Tr2FontMeasurer extends IRoot
   _fadeBottomStart = 3.4028234663852886e38;
 
   /** Native text fade boundary. */
-  @be.mapProperty()
   @type.float32
   get fadeBottomStart()
   {
@@ -899,7 +904,6 @@ export class Tr2FontMeasurer extends IRoot
   _fadeBottomEnd = 3.4028234663852886e38;
 
   /** Native text fade boundary. */
-  @be.mapProperty()
   @type.float32
   get fadeBottomEnd()
   {

@@ -1380,8 +1380,10 @@ export class BlueCallbackMan extends IBlueCallbackMan
   }
 }
 
-be.mapInterface(IBlueCallbackMan)(BlueCallbackMan);
-be.define("BlueCallbackMan")(BlueCallbackMan);
+be.define({
+  name: "BlueCallbackMan",
+  interfaces: [ IBlueCallbackMan ]
+})(BlueCallbackMan);
 
 /**
  * `BeCallbackMan` (ResourceLoading.cpp:24, :81-91) - the global background

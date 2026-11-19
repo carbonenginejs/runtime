@@ -115,5 +115,7 @@ export class IEveShadowCaster extends IRoot
 CjsSchema.decorateMethod(IEveShadowCaster, "IsCastingShadow__ShadowFrustum", meta.abstract);
 CjsSchema.decorateMethod(IEveShadowCaster, "GetShadowBatches", meta.abstract);
 CjsSchema.decorateMethod(IEveShadowCaster, "GetShadowPerObjectData", meta.abstract);
-be.inherit(IRoot)(IEveShadowCaster);
-be.interface("IEveShadowCaster")(IEveShadowCaster);
+be.interface({
+  name: "IEveShadowCaster",
+  inherit: [ IRoot ]
+})(IEveShadowCaster);

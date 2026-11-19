@@ -4,8 +4,10 @@ import { IRoot } from "../../../blue/exposure/IRoot.js";
 
 
 /** Required particle-force contract. */
-@be.inherit(IRoot)
-@be.interface("ITr2ParticleForce")
+@be.interface({
+  name: "ITr2ParticleForce",
+  inherit: [ IRoot ]
+})
 export class ITr2ParticleForce extends IRoot
 {
 

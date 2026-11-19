@@ -5,8 +5,15 @@ import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
  * A CCP skin a ship wears, read-only. Ours. Null where it is not known.
  * @cjs
  */
-@meta.define({ name: "TnySkinIdentity" })
-@meta.exposureChainTo(ICjsGraphRoot)
+@meta.define({
+  name: "TnySkinIdentity",
+  members: [
+    [ meta.ATTR, "skinID", meta.READ ],
+    [ meta.ATTR, "name", meta.READ ],
+    [ meta.ATTR, "material", meta.READ ]
+  ],
+  chainTo: ICjsGraphRoot
+})
 export class TnySkinIdentity extends ICjsGraphRoot
 {
 
@@ -15,7 +22,6 @@ export class TnySkinIdentity extends ICjsGraphRoot
      * @type {number|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.int32
     skinID = null;
 
@@ -24,7 +30,6 @@ export class TnySkinIdentity extends ICjsGraphRoot
      * @type {string|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.string
     name = null;
 
@@ -33,7 +38,6 @@ export class TnySkinIdentity extends ICjsGraphRoot
      * @type {string|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.string
     material = null;
 

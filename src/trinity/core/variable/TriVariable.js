@@ -18,16 +18,20 @@ import { float32FromBits } from "#utils/bytes";
  * Carbon uses BLUE_DEFINE_NONEXPOSED; the existing JavaScript catalog keeps
  * construction available to the variable store and direct consumers.
  */
-@be.define("TriVariable")
+@be.define({
+  name: "TriVariable",
+  members: [
+    [ meta.ATTR, "name", meta.READ ],
+    [ meta.ATTR, "contentType", meta.READ ]
+  ]
+})
 export class TriVariable extends ITr2EffectValue
 {
   /** Existing JavaScript name inspection declaration; not a native Blue member. */
-  @meta.mapAttribute(meta.READ)
   @type.string
   name = "";
 
   /** Existing JavaScript type inspection declaration; native TriVariable exposes no members. */
-  @meta.mapAttribute(meta.READ)
   @type.int32
   contentType = TriVariableContentType.TRIVARIABLE_INVALID;
 

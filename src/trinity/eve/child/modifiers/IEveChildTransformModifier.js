@@ -4,8 +4,10 @@ import { IRoot } from "../../../../blue/exposure/IRoot.js";
 
 
 /** Required child-transform modifier contract (IEveChildTransformModifier.h:8-13). */
-@be.interface("IEveChildTransformModifier")
-@be.inherit(IRoot)
+@be.interface({
+  name: "IEveChildTransformModifier",
+  inherit: [ IRoot ]
+})
 export class IEveChildTransformModifier extends IRoot
 {
 

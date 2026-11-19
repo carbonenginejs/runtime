@@ -745,34 +745,50 @@ function sanitizeDimension(value, maximum, minimum)
 }
 
 
-be.inherit(IRoot, IBlueEvents)(Tr2MainWindow);
 
-CjsSchema.decorateField(Tr2MainWindow, "onKeyDown", type.scriptCallback, be.mapAttribute(be.READWRITE));
-CjsSchema.decorateField(Tr2MainWindow, "onKeyUp", type.scriptCallback, be.mapAttribute(be.READWRITE));
-CjsSchema.decorateField(Tr2MainWindow, "onChar", type.scriptCallback, be.mapAttribute(be.READWRITE));
-CjsSchema.decorateField(Tr2MainWindow, "onMouseDown", type.scriptCallback, be.mapAttribute(be.READWRITE));
-CjsSchema.decorateField(Tr2MainWindow, "onMouseUp", type.scriptCallback, be.mapAttribute(be.READWRITE));
-CjsSchema.decorateField(Tr2MainWindow, "onMouseMove", type.scriptCallback, be.mapAttribute(be.READWRITE));
-CjsSchema.decorateField(Tr2MainWindow, "onMouseWheel", type.scriptCallback, be.mapAttribute(be.READWRITE));
-CjsSchema.decorateField(Tr2MainWindow, "onClose", type.scriptCallback, be.mapAttribute(be.READWRITE));
-CjsSchema.decorateField(Tr2MainWindow, "onFocusChange", type.scriptCallback, be.mapAttribute(be.READWRITE));
-CjsSchema.decorateField(Tr2MainWindow, "onWindowStateChange", type.scriptCallback, be.mapAttribute(be.READWRITE));
-CjsSchema.decorateField(Tr2MainWindow, "imeState_MacOS", type.int32, be.mapAttribute(be.READWRITE));
-CjsSchema.decorateMethod(Tr2MainWindow, "HasFocus", be.mapMethodAndWrap("IsActive"));
-CjsSchema.decorateField(Tr2MainWindow, "active", type.boolean, be.mapPropertyReadOnly());
-CjsSchema.decorateMethod(Tr2MainWindow, "SetMinimumSize", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2MainWindow, "GetDefaultState", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2MainWindow, "StoreStateSettings", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2MainWindow, "GetWindowSizeOptions", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2MainWindow, "SetWindowTitle", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2MainWindow, "GetWindowTitle", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2MainWindow, "ClipCursor", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2MainWindow, "UnclipCursor", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2MainWindow, "GetCursorPos", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2MainWindow, "SetCursorPos", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2MainWindow, "IsKeyToggled", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2MainWindow, "GetBackBufferFormat", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2MainWindow, "SetWindowsMessageFilter", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2MainWindow, "GetWindowsMessageFilter", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2MainWindow, "ProcessMessages", be.mapMethodAndWrap());
-be.define("Tr2MainWindow")(Tr2MainWindow);
+CjsSchema.decorateField(Tr2MainWindow, "onKeyDown", type.scriptCallback);
+CjsSchema.decorateField(Tr2MainWindow, "onKeyUp", type.scriptCallback);
+CjsSchema.decorateField(Tr2MainWindow, "onChar", type.scriptCallback);
+CjsSchema.decorateField(Tr2MainWindow, "onMouseDown", type.scriptCallback);
+CjsSchema.decorateField(Tr2MainWindow, "onMouseUp", type.scriptCallback);
+CjsSchema.decorateField(Tr2MainWindow, "onMouseMove", type.scriptCallback);
+CjsSchema.decorateField(Tr2MainWindow, "onMouseWheel", type.scriptCallback);
+CjsSchema.decorateField(Tr2MainWindow, "onClose", type.scriptCallback);
+CjsSchema.decorateField(Tr2MainWindow, "onFocusChange", type.scriptCallback);
+CjsSchema.decorateField(Tr2MainWindow, "onWindowStateChange", type.scriptCallback);
+CjsSchema.decorateField(Tr2MainWindow, "imeState_MacOS", type.int32);
+CjsSchema.decorateField(Tr2MainWindow, "active", type.boolean);
+be.define({
+    name: "Tr2MainWindow",
+    inherit: [ IRoot, IBlueEvents ],
+    members: [
+        [ be.ATTR, "onKeyDown", be.READWRITE ],
+        [ be.ATTR, "onKeyUp", be.READWRITE ],
+        [ be.ATTR, "onChar", be.READWRITE ],
+        [ be.ATTR, "onMouseDown", be.READWRITE ],
+        [ be.ATTR, "onMouseUp", be.READWRITE ],
+        [ be.ATTR, "onMouseMove", be.READWRITE ],
+        [ be.ATTR, "onMouseWheel", be.READWRITE ],
+        [ be.ATTR, "onClose", be.READWRITE ],
+        [ be.ATTR, "onFocusChange", be.READWRITE ],
+        [ be.ATTR, "onWindowStateChange", be.READWRITE ],
+        [ be.ATTR, "imeState_MacOS", be.READWRITE ],
+        [ be.METHOD, "IsActive", be.WRAP, "HasFocus" ],
+        [ be.PROP_RO, "active" ],
+        [ be.METHOD, "SetMinimumSize", be.WRAP ],
+        [ be.METHOD, "GetDefaultState", be.WRAP ],
+        [ be.METHOD, "StoreStateSettings", be.WRAP ],
+        [ be.METHOD, "GetWindowSizeOptions", be.WRAP ],
+        [ be.METHOD, "SetWindowTitle", be.WRAP ],
+        [ be.METHOD, "GetWindowTitle", be.WRAP ],
+        [ be.METHOD, "ClipCursor", be.WRAP ],
+        [ be.METHOD, "UnclipCursor", be.WRAP ],
+        [ be.METHOD, "GetCursorPos", be.WRAP ],
+        [ be.METHOD, "SetCursorPos", be.WRAP ],
+        [ be.METHOD, "IsKeyToggled", be.WRAP ],
+        [ be.METHOD, "GetBackBufferFormat", be.WRAP ],
+        [ be.METHOD, "SetWindowsMessageFilter", be.WRAP ],
+        [ be.METHOD, "GetWindowsMessageFilter", be.WRAP ],
+        [ be.METHOD, "ProcessMessages", be.WRAP ]
+    ]
+})(Tr2MainWindow);

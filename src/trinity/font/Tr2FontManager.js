@@ -81,8 +81,24 @@ const INT_MAX = 0x7fffffff;
  *
  * @abstract
  */
-@be.define("Tr2FontManager")
-@be.inherit(IRoot, IBlueEvents, Tr2DeviceResource)
+@be.define({
+  name: "Tr2FontManager",
+  inherit: [ IRoot, IBlueEvents, Tr2DeviceResource ],
+  members: [
+    [ be.ATTR, "glyphCacheBudget", be.READWRITE ],
+    [ be.ATTR, "loadFlag", be.READWRITE ],
+    [ be.ATTR, "totalGlyphsCachedSize", be.READ ],
+    [ be.METHOD, "LookupGlyphIndex", be.WRAP, "LookupFaceIDAndGlyphIndex" ],
+    [ be.METHOD, "LookupMetrics", be.WRAP, "LookupMetricsFromScript" ],
+    [ be.METHOD, "LookupKerningXP", be.WRAP ],
+    [ be.METHOD, "LookupSBit", be.WRAP ],
+    [ be.METHOD, "ClearCachedGlyphs", be.WRAP ],
+    [ be.METHOD, "TrimGlyphCache", be.WRAP ],
+    [ be.METHOD, "ClearBuffer" ],
+    [ be.PROP_RO, "numGlyphsInUse" ],
+    [ be.PROP_RO, "numGlyphsCached" ]
+  ]
+})
 @be.abstract
 export class Tr2FontManager extends IRoot
 {
@@ -106,7 +122,6 @@ export class Tr2FontManager extends IRoot
    *
    * @adapted
    */
-  @be.mapAttribute(be.READWRITE)
   @type.uint64
   glyphCacheBudget = 524288;
 
@@ -117,7 +132,6 @@ export class Tr2FontManager extends IRoot
    *
    * @adapted
    */
-  @be.mapAttribute(be.READWRITE)
   @type.int32
   loadFlag = 0;
 
@@ -127,7 +141,6 @@ export class Tr2FontManager extends IRoot
    *
    * @adapted
    */
-  @be.mapAttribute(be.READ)
   @type.uint64
   totalGlyphsCachedSize = 0;
 
@@ -430,7 +443,6 @@ export class Tr2FontManager extends IRoot
    * @param {number} charCode Unicode code point.
    * @returns {[number, number]} The face ID and glyph index that were used.
    */
-  @be.mapMethodAndWrap("LookupGlyphIndex")
   LookupFaceIDAndGlyphIndex(faceName, charCode)
   {
     const faceNameUsed = faceName === "" ? TR2_FONT_FALLBACK : faceName;
@@ -497,7 +509,6 @@ export class Tr2FontManager extends IRoot
    * @param {number} height Pixel height.
    * @returns {[number, number]} Ascender and descender in pixels.
    */
-  @be.mapMethodAndWrap("LookupMetrics")
   LookupMetricsFromScript(faceID, width, height)
   {
     const metrics = this.LookupMetrics(faceID, width, height);
@@ -522,7 +533,6 @@ export class Tr2FontManager extends IRoot
    * @param {number} rightIndex Right glyph index (a code point for a CSS face).
    * @returns {number} Kerning in pixels.
    */
-  @be.mapMethodAndWrap()
   LookupKerningXP(faceID, leftIndex, rightIndex)
   {
     if (!this._IsValidFace(faceID)) return INT_MAX;
@@ -590,7 +600,6 @@ export class Tr2FontManager extends IRoot
    * @returns {Tr2SBitWrapper} The sbit wrapper, at x = y = 0.
    * @throws {RangeError} "FTC_SBitCache_Lookup failed" for an unusable face or glyph.
    */
-  @be.mapMethodAndWrap()
   LookupSBit(faceID, width, height, glyphIndex)
   {
     const size = height || width;
@@ -772,7 +781,6 @@ export class Tr2FontManager extends IRoot
    *   sbit cache. Existing wrappers keep their bitmaps.
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   ClearCachedGlyphs()
   {
     this._glyphs.clear();
@@ -799,7 +807,6 @@ export class Tr2FontManager extends IRoot
    * @param {number} cacheSize Budget in bytes.
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   TrimGlyphCache(cacheSize)
   {
     if (cacheSize >= this.totalGlyphsCachedSize) return;
@@ -854,7 +861,6 @@ export class Tr2FontManager extends IRoot
    * @param {number} [color=0] Packed 32-bit value.
    * @returns {void}
    */
-  @be.mapMethod()
   ClearBuffer(buffer, width, height, pitch, color = 0)
   {
     const bytes = new Uint8Array(buffer.buffer ?? buffer, buffer.byteOffset ?? 0, buffer.byteLength); // alloc: byte view of caller-owned bitmap storage; does not copy pixels
@@ -962,7 +968,6 @@ export class Tr2FontManager extends IRoot
    *
    * @adapted
    */
-  @be.mapPropertyReadOnly()
   @type.int32
   get numGlyphsInUse()
   {
@@ -974,7 +979,6 @@ export class Tr2FontManager extends IRoot
    *
    * @adapted
    */
-  @be.mapPropertyReadOnly()
   @type.int32
   get numGlyphsCached()
   {

@@ -23,6 +23,8 @@ export class ICatchupTicks extends IVariableTicker
 
 CjsSchema.decorateMethod(ICatchupTicks, "OnPostFrameTick", meta.abstract);
 
-meta.carbon("ICatchupTicks")(ICatchupTicks);
+meta.carbon({
+  name: "ICatchupTicks",
+  chainTo: IVariableTicker
+})(ICatchupTicks);
 // Carbon gives ICatchupTicks no ClassInfo, so this chain is ours.
-meta.exposureChainTo(IVariableTicker)(ICatchupTicks);

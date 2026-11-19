@@ -9,8 +9,17 @@ import { EveSOFDataFactionColorSet } from "../faction/EveSOFDataFactionColorSet.
  * Native IRoot-only data with a self-only Blue table. Defaults retain native
  * construction; the empty destructor needs no resource or update lifecycle.
  */
-@be.define("EveSOFDataAreaMaterial")
-@be.inherit(IRoot)
+@be.define({
+  name: "EveSOFDataAreaMaterial",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR, "material1", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "material2", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "material3", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "material4", be.READWRITE | be.PERSIST ],
+    [ be.ATTR_CHOOSER, "colorType", be.READWRITE | be.PERSIST | be.ENUM, "trinity.SOFDataFactionColorChooser.ColorType" ]
+  ]
+})
 
 export class EveSOFDataAreaMaterial extends IRoot
 {
@@ -39,7 +48,6 @@ export class EveSOFDataAreaMaterial extends IRoot
    * (std::string).
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   material1 = "";
@@ -49,7 +57,6 @@ export class EveSOFDataAreaMaterial extends IRoot
    * (std::string).
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   material2 = "";
@@ -59,7 +66,6 @@ export class EveSOFDataAreaMaterial extends IRoot
    * (std::string).
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   material3 = "";
@@ -69,7 +75,6 @@ export class EveSOFDataAreaMaterial extends IRoot
    * (std::string).
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   material4 = "";
@@ -80,7 +85,6 @@ export class EveSOFDataAreaMaterial extends IRoot
    * @type {number}
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:89); chooser EveSOFDataFactionColorSetTypeChooser (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:10).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.ENUM, "trinity.SOFDataFactionColorChooser.ColorType")
   @type.int32
   @type.enum("trinity.SOFDataFactionColorChooser.ColorType")
   colorType = 12;

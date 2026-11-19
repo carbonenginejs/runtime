@@ -12,8 +12,10 @@ import { IRoot } from "#exposure/IRoot";
  * Carbon ITr2PostProcessOwner (ITr2PostProcessOwner.h:8-13): an object that
  * supplies post-process attributes for the scene to blend.
  */
-@be.interface("ITr2PostProcessOwner")
-@be.inherit(IRoot)
+@be.interface({
+  name: "ITr2PostProcessOwner",
+  inherit: [ IRoot ]
+})
 export class ITr2PostProcessOwner extends IRoot
 {
 

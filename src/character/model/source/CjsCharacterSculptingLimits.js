@@ -9,23 +9,27 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
  * Sculpting limits from the authored scultpinglimits filename.
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
-@meta.define("CjsCharacterSculptingLimits")
-@meta.exposureChainTo(CjsCharacterRecord)
+@meta.define({
+  name: "CjsCharacterSculptingLimits",
+  members: [
+    [ meta.ATTR, "gender", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "head", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "limits", meta.READWRITE | meta.PERSIST ]
+  ],
+  chainTo: CjsCharacterRecord
+})
 export class CjsCharacterSculptingLimits extends CjsCharacterRecord
 {
 
     /** Authored string, retained without normalization of spelling. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     gender = "";
 
     /** Authored string, retained without normalization of spelling. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     head = "";
 
     /** The shapes' limits, each named by its shape, the key in the file (a repeated key keeps its last pair). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterSculptingLimit")
     limits = [];
 

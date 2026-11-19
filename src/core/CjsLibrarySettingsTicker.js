@@ -25,5 +25,7 @@ export class CjsLibrarySettingsTicker extends IBlueEvents
   }
 }
 
-meta.define("CjsLibrarySettingsTicker")(CjsLibrarySettingsTicker);
-meta.exposureChainTo(IBlueEvents)(CjsLibrarySettingsTicker);
+meta.define({
+  name: "CjsLibrarySettingsTicker",
+  chainTo: IBlueEvents
+})(CjsLibrarySettingsTicker);

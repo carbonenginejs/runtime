@@ -531,5 +531,7 @@ export class Copier extends ICopier
   }
 }
 
-be.mapInterface(ICopier)(Copier);
-be.define("Copier")(Copier);
+be.define({
+  name: "Copier",
+  interfaces: [ ICopier ]
+})(Copier);

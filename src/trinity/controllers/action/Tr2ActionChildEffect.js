@@ -29,7 +29,17 @@ function CastTo(value, className)
  * Controller action that attaches a child effect loaded from a resource path to
  * its owner on start and detaches it on stop.
  */
-@be.define("Tr2ActionChildEffect")
+@be.define({
+  name: "Tr2ActionChildEffect",
+  interfaces: [ ITr2ControllerAction ],
+  members: [
+    [ be.ATTR, "path", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "childName", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "targetAnotherOwner", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "addOnStart", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "removeOnStop", be.READWRITE | be.PERSIST ]
+  ]
+})
 export class Tr2ActionChildEffect extends ITr2ControllerAction
 {
   static _resourcePrefetcher = null;
@@ -58,31 +68,26 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
   }
 
   /** Native m_path: std::string with file-path editor/transport semantics. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.path("object")
   path = "";
 
   /** Native m_childName. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   childName = "";
 
   /** Native m_targetAnotherOwner: BlueSharedString. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   targetAnotherOwner = "";
 
   /** Native m_addOnStart. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   addOnStart = true;
 
   /** Native m_removeOnStop. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   removeOnStop = true;
@@ -318,4 +323,3 @@ export class Tr2ActionChildEffect extends ITr2ControllerAction
 }
 
 // Native exposure ends at this concrete table (Tr2ActionChildEffect_Blue.cpp:12-13,26).
-be.mapInterface(ITr2ControllerAction)(Tr2ActionChildEffect);

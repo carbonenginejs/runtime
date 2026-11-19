@@ -5,9 +5,15 @@ import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
 
 /** A render step that turns a scene cubemap display on or off. */
-@be.define("TriStepToggleCubemap")
+@be.define({
+  name: "TriStepToggleCubemap",
+  members: [
+    [ be.ATTR, "m_showCubemap", be.READWRITE, "showCubemap" ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
+  ],
+  chainTo: TriRenderStep
+})
 
-@be.exposureChainTo(TriRenderStep)
 export class TriStepToggleCubemap extends TriRenderStep
 {
 
@@ -15,7 +21,6 @@ export class TriStepToggleCubemap extends TriRenderStep
   _scene = null;
 
   /** m_showCubemap (bool) [READWRITE]; Carbon exposes the member name itself (TriStepToggleCubemap_Blue.cpp:17). */
-  @be.mapAttribute(be.READWRITE, "m_showCubemap")
 
   @type.boolean
   showCubemap = true;
@@ -25,7 +30,6 @@ export class TriStepToggleCubemap extends TriRenderStep
    *
    * @implemented
    */
-  @be.mapMethodAndWrapOptionalArgs(2)
   __init__(showCubemap = true, scene = null)
   {
     this.showCubemap = Boolean(showCubemap);

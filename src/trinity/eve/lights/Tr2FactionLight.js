@@ -33,16 +33,36 @@ const DEBUG_SELECTED_OFFSET = color.fromValues(0, 0, 0, 0.2);
 const TRI_2PI = Math.fround(6.283185307);
 
 /** A light whose colour is derived from a faction palette entry blended by a saturation factor, in addition to its own authored light attributes. */
-@be.define("Tr2FactionLight")
-@be.inherit(IEveInheritPropertiesOwner)
-@be.mapInterface(IEveInheritPropertiesOwner)
-@be.mapInterface(Tr2Light)
-@be.mapInterface(IInitialize)
-@be.mapInterface(INotify)
+@be.define({
+  name: "Tr2FactionLight",
+  inherit: [ IEveInheritPropertiesOwner ],
+  interfaces: [ IEveInheritPropertiesOwner, Tr2Light, IInitialize, INotify ],
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "lightProfilePath", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "lightProfile", be.READ ],
+    [ be.ATTR_CHOOSER, "flags", be.READWRITE | be.PERSIST, "trinity.Tr2LightFlags" ],
+    [ be.ATTR, "position", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "boneIndex", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "radius", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "innerRadius", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "brightness", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "innerAngle", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "outerAngle", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "noiseAmplitude", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "noiseFrequency", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "noiseOctaves", be.READWRITE | be.PERSIST ],
+    [ be.ATTR_CHOOSER, "castsShadows", be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.PerLightShadowSetting" ],
+    [ be.ATTR, "isVolumetric", be.READWRITE | be.NOTIFY | be.PERSIST ],
+    [ meta.ATTR, "color", meta.NOTIFY | meta.PERSIST ],
+    [ be.ATTR_CHOOSER, "factionColor", be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.SOFDataFactionColorChooser.ColorType" ],
+    [ be.ATTR, "saturation", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "isSpotlight", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.PROP_RO, "selectedColor" ]
+  ]
+})
 // Tr2Light's members, mapped by the subclass as Carbon does (Tr2FactionLight_Blue.cpp:17, :43, :50).
-@be.mapAttribute(be.READWRITE | be.PERSIST, "name")
-@be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY, "lightProfilePath")
-@be.mapAttribute(be.READ, "lightProfile")
 export class Tr2FactionLight extends Tr2Light
 {
 
@@ -60,7 +80,6 @@ export class Tr2FactionLight extends Tr2Light
    * m_lightData.flags (uint16_t) [READWRITE, PERSIST], with Tr2LightFlagChooser and no ENUM bit (Tr2FactionLight_Blue.cpp:18).
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Lights/Tr2FactionLight_Blue.cpp:18); chooser Tr2LightFlagChooser (trinity/trinity/Lights/Tr2Light_Blue.cpp:16).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST, "trinity.Tr2LightFlags")
   @type.uint16
   get flags()
   {
@@ -74,7 +93,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.position (Vector3) [READWRITE, PERSIST] (Tr2FactionLight_Blue.cpp:19). */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   get position()
@@ -89,7 +107,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.rotation (Quaternion) [READWRITE, PERSIST] (Tr2FactionLight_Blue.cpp:20, again at :32). */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.quat
   get rotation()
@@ -104,7 +121,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.boneIndex (int32_t) [READWRITE, PERSIST, NOTIFY] (Tr2FactionLight_Blue.cpp:21). */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.int32
@@ -120,7 +136,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.radius (float) [READWRITE, PERSIST] (Tr2FactionLight_Blue.cpp:23). */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   get radius()
@@ -135,7 +150,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.innerRadius (float) [READWRITE, PERSIST] (Tr2FactionLight_Blue.cpp:24). */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   get innerRadius()
@@ -150,7 +164,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.brightness (float) [READWRITE, PERSIST] (Tr2FactionLight_Blue.cpp:26). */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   get brightness()
@@ -165,7 +178,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.innerAngle (float) [READWRITE, PERSIST] (Tr2FactionLight_Blue.cpp:33). */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   get innerAngle()
@@ -180,7 +192,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.outerAngle (float) [READWRITE, PERSIST] (Tr2FactionLight_Blue.cpp:34). */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   get outerAngle()
@@ -195,7 +206,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.noiseAmplitude (float) [READWRITE, PERSIST] (Tr2FactionLight_Blue.cpp:36). */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   get noiseAmplitude()
@@ -210,7 +220,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.noiseFrequency (float) [READWRITE, PERSIST] (Tr2FactionLight_Blue.cpp:37). */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   get noiseFrequency()
@@ -225,7 +234,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.noiseOctaves (uint32_t) [READWRITE, PERSIST] (Tr2FactionLight_Blue.cpp:38). */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.uint32
   get noiseOctaves()
@@ -243,7 +251,6 @@ export class Tr2FactionLight extends Tr2Light
    * m_lightData.castsShadows (PerLightShadowSetting) [READWRITE, PERSIST, NOTIFY, ENUM], with PerLightShadowSettingChooser (Tr2FactionLight_Blue.cpp:40).
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Lights/Tr2FactionLight_Blue.cpp:40); chooser PerLightShadowSettingChooser (trinity/trinity/Lights/Tr2Light_Blue.cpp:8).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.PerLightShadowSetting")
   @type.int32
   @type.enum("trinity.PerLightShadowSetting")
   get castsShadows()
@@ -258,7 +265,6 @@ export class Tr2FactionLight extends Tr2Light
   }
 
   /** m_lightData.isVolumetric (bool) [READWRITE, PERSIST, NOTIFY] (Tr2FactionLight_Blue.cpp:41). */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY | be.PERSIST)
 
 
   @type.boolean
@@ -278,7 +284,6 @@ export class Tr2FactionLight extends Tr2Light
    * "color" row (the faction colour drives it, cpp:46), so this carries meta
    * flags, not Carbon's.
    */
-  @meta.mapAttribute(meta.NOTIFY | meta.PERSIST)
 
   @type.color
   get color()
@@ -297,19 +302,16 @@ export class Tr2FactionLight extends Tr2Light
    * m_selectedColor (int) [READWRITE, PERSIST, NOTIFY, ENUM]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Lights/Tr2FactionLight_Blue.cpp:28); chooser EveSOFDataFactionColorSetTypeChooser (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:10).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.SOFDataFactionColorChooser.ColorType")
   @type.int32
   factionColor = -1;
 
   /** m_saturation (float) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
   saturation = 1;
 
   /** m_isSpotlight (bool) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.boolean
@@ -366,7 +368,6 @@ export class Tr2FactionLight extends Tr2Light
    * Light colour helper: Carbon's MAP_PROPERTY_READONLY "selectedColor" over
    * GetSelectedColor (Tr2FactionLight_Blue.cpp:29).
    */
-  @be.mapPropertyReadOnly()
   @type.color
   get selectedColor()
   {

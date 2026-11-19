@@ -9,18 +9,22 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
  * Named blend-shape weights from one source file.
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
-@meta.define("CjsCharacterBlendShapes")
-@meta.exposureChainTo(CjsCharacterRecord)
+@meta.define({
+  name: "CjsCharacterBlendShapes",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
+  ],
+  chainTo: CjsCharacterRecord
+})
 export class CjsCharacterBlendShapes extends CjsCharacterRecord
 {
 
     /** Library identity for this unnamed root; not a key added to the original file. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
     /** The blend shapes' weights, each named by its shape, the key in the file. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterDataParameterDouble")
     value = [];
 

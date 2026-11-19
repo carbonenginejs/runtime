@@ -14,74 +14,79 @@ import { vec4 } from "#math/vec4";
 const NO_FORCES = [];
 
 /** A steering behaviour that populates and repopulates a drone group's agents, either regenerating a jittered spawn grid or spawning agents by count on a schedule or one-shot trigger. */
-@be.define("SpawnDrones")
-@be.inherit(IBehavior)
-@be.mapInterface(IBehavior)
+@be.define({
+  name: "SpawnDrones",
+  inherit: [ IBehavior ],
+  interfaces: [ IBehavior ],
+  members: [
+    [ be.ATTR, "gridSpacing", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "gridFullnessFactor", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "regenerateDrones", be.READWRITE ],
+    [ be.ATTR, "count", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "seconds", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "addOnGrid", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "addByCount", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "enabled", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "time", be.READ | be.PERSIST ],
+    [ be.ATTR, "spawnPosition", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "gridInfo", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.METHOD, "gridToggleReset", be.WRAP ]
+  ]
+})
 export class SpawnDrones extends IRoot
 {
 
   /** m_gridSpacing (Vector3) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   gridSpacing = vec3.create();
 
   /** m_gridFullnessFactor (float) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
   gridFullnessFactor = 1;
 
   /** m_regenerateDrones (bool) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   regenerateDrones = true;
 
   /** m_count (int) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.int32
   count = 1;
 
   /** m_seconds (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   seconds = -1;
 
   /** m_addOnGrid (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   addOnGrid = false;
 
   /** m_addByCount (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   addByCount = false;
 
   /** m_enabled (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   enabled = true;
 
   /** m_time (float) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.float32
   time = 0;
 
   /** m_spawnPosition (Vector3) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   spawnPosition = vec3.create();
 
   /** m_gridInfo (Vector4) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.vec4
@@ -232,7 +237,6 @@ export class SpawnDrones extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   gridToggleReset()
   {
     this.regenerateDrones = true;

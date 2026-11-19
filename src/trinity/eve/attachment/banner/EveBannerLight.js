@@ -10,28 +10,32 @@ import { LightData } from "../../lights/LightData.js";
  * The light one banner contributes, carrying its saturation, light profile and
  * the bone matrix resolved for it each frame.
  */
-@meta.carbon("EveBannerLight")
+@meta.carbon({
+  name: "EveBannerLight",
+  members: [
+    [ meta.ATTR, "lightData", meta.PERSISTONLY ],
+    [ meta.ATTR, "saturation", meta.PERSISTONLY ],
+    [ meta.ATTR, "index", meta.PERSISTONLY ],
+    [ meta.ATTR, "lightProfilePath", meta.PERSISTONLY ]
+  ]
+})
 export class EveBannerLight
 {
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.object.embed("LightData")
   lightData = new LightData();
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   saturation = 1;
 
   @type.object.ref("Tr2LightProfileRes")
   lightProfile = null;
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.uint32
   index = 0;
 
   @type.mat4
   boneMatrix = mat4.create();
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.wpath("Tr2LightProfileRes")
   lightProfilePath = "";
 

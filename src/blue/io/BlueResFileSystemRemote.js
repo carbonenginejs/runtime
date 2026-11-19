@@ -123,5 +123,7 @@ export class BlueResFileSystemRemote extends IBlueResFileSystem
   }
 }
 
-be.mapInterface(IBlueResFileSystem)(BlueResFileSystemRemote);
-be.define("BlueResFileSystemRemote")(BlueResFileSystemRemote);
+be.define({
+  name: "BlueResFileSystemRemote",
+  interfaces: [ IBlueResFileSystem ]
+})(BlueResFileSystemRemote);

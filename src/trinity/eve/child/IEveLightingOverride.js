@@ -19,5 +19,7 @@ export class IEveLightingOverride extends IRoot
 }
 
 CjsSchema.decorateMethod(IEveLightingOverride, "GetOverrides", meta.abstract);
-be.inherit(IRoot)(IEveLightingOverride);
-be.interface("IEveLightingOverride")(IEveLightingOverride);
+be.interface({
+  name: "IEveLightingOverride",
+  inherit: [ IRoot ]
+})(IEveLightingOverride);

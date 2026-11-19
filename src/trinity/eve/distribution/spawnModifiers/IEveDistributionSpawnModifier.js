@@ -4,8 +4,10 @@ import { IRoot } from "../../../../blue/exposure/IRoot.js";
 
 
 /** Required distribution spawn-modifier contract. */
-@be.interface("IEveDistributionSpawnModifier")
-@be.inherit(IRoot)
+@be.interface({
+  name: "IEveDistributionSpawnModifier",
+  inherit: [ IRoot ]
+})
 export class IEveDistributionSpawnModifier extends IRoot
 {
 

@@ -65,7 +65,8 @@ function colorByte(value)
     [ be.ATTR, "display", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "skinned", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "intensity", be.READWRITE | be.PERSIST ],
-    [ be.METHOD, "Rebuild", be.WRAP ]
+    [ be.METHOD, "Rebuild", be.WRAP ],
+    [ meta.ATTR, "lights", meta.PERSIST ]
   ]
 })
 export class EveSpriteSet extends IEveSpaceObjectAttachment
@@ -91,7 +92,6 @@ export class EveSpriteSet extends IEveSpaceObjectAttachment
   @type.boolean
   display = true;
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.embed.array("EveSpriteLight")
   lights = [];
 

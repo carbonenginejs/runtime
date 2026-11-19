@@ -7,29 +7,34 @@ import { vec2 } from "#math/vec2";
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 
 /** A render step that draws a full-screen effect with an optional shader buffer. */
-@be.define("TriStepRenderEffect")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepRenderEffect",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR, "shaderBuffer", be.READWRITE ],
+    [ be.ATTR, "brTexCoord", be.READWRITE ],
+    [ be.ATTR, "effect", be.READWRITE ],
+    [ be.ATTR, "tlTexCoord", be.READWRITE ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepRenderEffect extends TriRenderStep
 {
 
   /** m_shaderBuffer (Tr2ShaderBufferPtr) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref.weak("Tr2ShaderBuffer")
   shaderBuffer = null;
 
   /** m_brTexCoord (Vector2) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.vec2
   brTexCoord = vec2.fromValues(1, 1);
 
   /** m_effect (Tr2EffectPtr) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref.weak("Tr2Effect")
   effect = null;
 
   /** m_tlTexCoord (Vector2) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.vec2
   tlTexCoord = vec2.create();
 
@@ -38,7 +43,6 @@ export class TriStepRenderEffect extends TriRenderStep
    *
    * @implemented
    */
-  @be.mapMethodAndWrapOptionalArgs(2)
   __init__(effect = null, shaderBuffer = null)
   {
     this.effect = effect;

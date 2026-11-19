@@ -30,17 +30,19 @@ const PI_F = Math.fround(3.14159265);
  * Interior skinned-object specialization carrying bounds, depth, and
  * variable-store metadata.
  */
-@be.define("Tr2IntSkinnedObject")
+@be.define({
+  name: "Tr2IntSkinnedObject",
+  inherit: [ ITr2InteriorDynamic, IInitialize, ITr2Pickable, IBluePlacementObserver, ITr2BoundingBox ],
+  interfaces: [ ITr2InteriorDynamic, ITr2Interior, IInitialize, ITr2Pickable, ITr2BoundingBox, INotify, IBluePlacementObserver ],
+  members: [
+    [ be.ATTR_INDEX, "boundingSphereRadius", be.READ, 3, "_boundingSphere" ],
+    [ be.PROP_RO, "boundingSphereCenter" ],
+    [ be.ATTR, "depthOffset", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "variableStore", be.READ ]
+  ],
+  chainTo: Tr2SkinnedObject
+})
 // Tr2IntSkinnedObject.h:25-30 with Tr2SkinnedObject as the extends, and Tr2IntSkinnedObject_Blue.cpp:12-19, in Carbon's order.
-@be.inherit(ITr2InteriorDynamic, IInitialize, ITr2Pickable, IBluePlacementObserver, ITr2BoundingBox)
-@be.mapInterface(ITr2InteriorDynamic)
-@be.mapInterface(ITr2Interior)
-@be.mapInterface(IInitialize)
-@be.mapInterface(ITr2Pickable)
-@be.mapInterface(ITr2BoundingBox)
-@be.mapInterface(INotify)
-@be.mapInterface(IBluePlacementObserver)
-@be.exposureChainTo(Tr2SkinnedObject)
 export class Tr2IntSkinnedObject extends Tr2SkinnedObject
 {
 
@@ -48,7 +50,6 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * m_boundingSphere (Vector4, protected): the bounding sphere, centre in xyz and radius in w. The radius is exposed as its
    * element 3 (Tr2IntSkinnedObject_Blue.cpp:26); the centre through boundingSphereCenter.
    */
-  @be.mapAttribute__Index(be.READ, "boundingSphereRadius", 3)
   @type.vec4
   _boundingSphere = vec4.create();
 
@@ -62,7 +63,6 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    *   (Tr2IntSkinnedObject_Blue.cpp:23) as a read-only property over the same floats.
    * @returns {Float32Array} The live view.
    */
-  @be.mapPropertyReadOnly()
   @type.vec3
   get boundingSphereCenter()
   {
@@ -70,13 +70,11 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
   }
 
   /** m_depthOffset (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   depthOffset = 0;
 
   /** m_variableStore (Tr2VariableStorePtr) [READ] */
-  @be.mapAttribute(be.READ)
   @type.object.ref("Tr2VariableStore")
   variableStore = null;
 

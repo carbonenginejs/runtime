@@ -9,8 +9,10 @@ import { IRoot } from "#exposure/IRoot";
  *
  * Carbon: ITriTextureRes (trinity/trinity/Include/ITriTextureRes.h:6-24)
  */
-@be.interface("ITriTextureRes")
-@be.inherit(IRoot)
+@be.interface({
+  name: "ITriTextureRes",
+  inherit: [ IRoot ]
+})
 export class ITriTextureRes extends IRoot
 {
 

@@ -48,26 +48,41 @@ export const CullResult = Object.freeze({ CULLRES_OK: 0, CULLRES_FAILED: 1, CULL
  *
  * @adapted mesh areas hold Tr2Effects, not Tr2ShaderMaterials
  */
-@be.define("Tr2InteriorStatic")
-@be.inherit(ITr2Interior, ITr2Renderable, IInitialize, INotify, ITr2Pickable)
-@be.mapInterface(IInitialize)
-@be.mapInterface(ITr2Pickable)
-@be.mapInterface(INotify)
+@be.define({
+  name: "Tr2InteriorStatic",
+  inherit: [ ITr2Interior, ITr2Renderable, IInitialize, INotify, ITr2Pickable ],
+  interfaces: [ IInitialize, ITr2Pickable, INotify ],
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "display", be.READWRITE ],
+    [ be.ATTR, "detailMeshes", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "geometryResPath", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "geometry", be.READ ],
+    [ be.ATTR, "worldPosition", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "rotation", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "uvTranslation", be.READ | be.PERSIST ],
+    [ be.ATTR, "uvLinearTransform", be.READ | be.PERSIST ],
+    [ be.ATTR, "curveSets", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "depthOffset", be.READWRITE | be.PERSIST ],
+    [ be.PROP_RO, "worldTransform" ],
+    [ be.METHOD, "SetInstanceData", be.WRAP ],
+    [ be.METHOD, "BindLowLevelShaders", be.WRAP ],
+    [ be.METHOD, "GetBoundingBoxInLocalSpace" ],
+    [ be.METHOD, "GetBoundingBoxInWorldSpace" ]
+  ]
+})
 export class Tr2InteriorStatic extends IRoot
 {
 
   /** m_name (std::string) [READWRITE, PERSIST]: such as "Walkway_04_Cal". */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.string
   name = "";
 
   /** m_display (bool) [READWRITE] = true (cpp:21): whether the piece draws. */
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   display = true;
 
   /** m_detailMeshes (PTr2MeshVector) [READWRITE, PERSIST]: the piece's meshes. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.list("Tr2Mesh")
   detailMeshes = [];
 
@@ -76,12 +91,10 @@ export class Tr2InteriorStatic extends IRoot
    * whose meshes bound the piece. The same file as its meshes' own in every
    * record read.
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
   @type.path
   geometryResPath = "";
 
   /** m_geometryResource (TriGeometryResPtr) [READ], exposed as "geometry". */
-  @be.mapAttribute(be.READ)
   @type.object.ref("TriGeometryRes")
   geometry = null;
 
@@ -90,12 +103,10 @@ export class Tr2InteriorStatic extends IRoot
    * "worldPosition" = (0, 0, 0) (cpp:22): the piece's position in its cell's
    * space.
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
   @type.vec3
   worldPosition = vec3.create();
 
   /** m_rotation (Quaternion) [READWRITE, PERSIST, NOTIFY] = identity (cpp:23). */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
   @type.quat
   rotation = quat.create();
 
@@ -103,7 +114,6 @@ export class Tr2InteriorStatic extends IRoot
    * m_uvTranslation (Vector2) [READ, PERSIST] = (0, 0) (cpp:34-35): where the
    * piece's light-map UVs sit in its cell's light map.
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
   @type.vec2
   uvTranslation = vec2.create();
 
@@ -111,17 +121,14 @@ export class Tr2InteriorStatic extends IRoot
    * m_uvLinearTransform (Vector4) [READ, PERSIST] = (1, 0, 0, 1) (cpp:29-32):
    * the rotation and scale of the piece's light-map UVs into its cell's light map.
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
   @type.vec4
   uvLinearTransform = vec4.fromValues(1, 0, 0, 1);
 
   /** m_curveSets (PTriCurveSetVector) [READWRITE, PERSIST]: curve sets that animate light attributes. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.list("TriCurveSet")
   curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
 
   /** m_depthOffset (float) [READWRITE, PERSIST] = 0 (cpp:26): added to the transparent sort distance. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.float32
   depthOffset = 0;
 
@@ -157,7 +164,6 @@ export class Tr2InteriorStatic extends IRoot
    * @implemented
    * @returns {mat4} The piece's transform.
    */
-  @be.mapPropertyReadOnly()
   @type.mat4
   get worldTransform()
   {
@@ -175,7 +181,6 @@ export class Tr2InteriorStatic extends IRoot
    * @param {number} _instanceInSystemIdx Unused.
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   SetInstanceData(linearTransform, translation, _instanceInSystemIdx)
   {
     vec4.copy(this.uvLinearTransform, linearTransform);
@@ -351,7 +356,6 @@ export class Tr2InteriorStatic extends IRoot
    *   loaded: the store needs none of it.
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   BindLowLevelShaders()
   {
     const variableStore = this._parentCell ? this._parentCell.GetVariableStore() : null;
@@ -866,7 +870,6 @@ export class Tr2InteriorStatic extends IRoot
    * @adapted Python's tuple pair is an array pair, and its NULL return is null.
    * @returns {Array<vec3>|null} [min, max], or null.
    */
-  @be.mapMethod()
   GetBoundingBoxInLocalSpace()
   {
     const min = vec3.create(), max = vec3.create();
@@ -881,7 +884,6 @@ export class Tr2InteriorStatic extends IRoot
    *   Carbon's untouched (0, 0, 0) pair does.
    * @returns {Array<vec3>} [min, max].
    */
-  @be.mapMethod()
   GetBoundingBoxInWorldSpace()
   {
     const min = vec3.create(), max = vec3.create();

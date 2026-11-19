@@ -37,7 +37,13 @@ import { TriCurveSet } from "../../../trinity/curves/TriCurveSet.js";
     [ be.ATTR, "coneDirection", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "primaryLighting", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "curveSets", be.READ | be.PERSIST ],
-    [ be.METHOD, "IsSpotLight", be.WRAP ]
+    [ be.METHOD, "IsSpotLight", be.WRAP ],
+    [ meta.ATTR, "shadowImportance", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "importanceScale", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "importanceBias", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "affectTransparentObjects", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "shadowResolution", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "shadowCasterTypes", meta.READWRITE | meta.PERSIST | meta.NOTIFY ]
   ]
 })
 export class Tr2InteriorLightSource extends IRoot
@@ -123,32 +129,26 @@ export class Tr2InteriorLightSource extends IRoot
   // records still write them (trinity a8dffa1a, Interior/Tr2InteriorLightSource_Blue.cpp).
 
   /** m_shadowImportance (float), retired: read from old records, nothing uses it. */
-  @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
   @type.float32
   shadowImportance = 1;
 
   /** m_importanceScale (float), retired: read from old records, nothing uses it. */
-  @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
   @type.float32
   importanceScale = 1;
 
   /** m_importanceBias (float), retired: read from old records, nothing uses it. */
-  @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
   @type.float32
   importanceBias = 0;
 
   /** m_affectTransparentObjects (bool), retired: read from old records, nothing uses it. */
-  @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
   @type.boolean
   affectTransparentObjects = true;
 
   /** m_shadowResolution (unsigned int), retired: read from old records, nothing uses it. */
-  @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
   @type.uint32
   shadowResolution = 256;
 
   /** m_shadowCasterTypes (enum), retired: read from old records, nothing uses it. ST_ALL (ITr2Interior.h:169 at a8dffa1a). */
-  @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
   @type.int32
   shadowCasterTypes = 3;
 

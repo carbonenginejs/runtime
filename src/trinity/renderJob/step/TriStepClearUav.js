@@ -6,50 +6,55 @@ import { TriRenderStep } from "./TriRenderStep.js";
 import { vec4 } from "#math/vec4";
 
 /** A render step that clears an unordered-access buffer to a fixed value. */
-@be.define("TriStepClearUav")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepClearUav",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR, "buffer", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "clearWithFloat", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "floatValue", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "bitValue0", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "bitValue1", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "bitValue2", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "bitValue3", be.READWRITE | be.PERSIST ],
+    [ be.METHOD, "__init__" ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepClearUav extends TriRenderStep
 {
 
   /** m_buffer (ITr2GpuBufferPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITr2GpuBuffer")
   buffer = null;
 
   /** m_clearWithFloat (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   clearWithFloat = false;
 
   /** m_floatValue (Vector4) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec4
   floatValue = vec4.create();
 
   /** m_uintValue[0] (uint32_t) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.uint32
   bitValue0 = 0;
 
   /** m_uintValue[1] (uint32_t) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.uint32
   bitValue1 = 0;
 
   /** m_uintValue[2] (uint32_t) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.uint32
   bitValue2 = 0;
 
   /** m_uintValue[3] (uint32_t) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.uint32
   bitValue3 = 0;
@@ -59,7 +64,6 @@ export class TriStepClearUav extends TriRenderStep
    *
    * @adapted
    */
-  @be.mapMethod()
   __init__(buffer = null, values = null)
   {
     this.buffer = buffer;

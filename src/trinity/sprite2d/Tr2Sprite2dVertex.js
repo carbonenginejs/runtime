@@ -13,9 +13,16 @@ import { vec4 } from "#math/vec4";
  * Represents one Sprite2D polygon vertex with two texture-coordinate channels
  * (Tr2Sprite2dPolygon.h:21-32; constructor Tr2Sprite2dPolygon.cpp:173-179).
  */
-@be.define("Tr2Sprite2dVertex")
-@be.inherit(IRoot)
-@be.mapAttribute(be.READWRITE | be.PERSIST, "position")
+@be.define({
+  name: "Tr2Sprite2dVertex",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR, "position", be.READWRITE | be.PERSIST ],
+    [ be.PROP, "color" ],
+    [ be.METHOD, "GetTexCoord", be.WRAP ],
+    [ be.METHOD, "SetTexCoord", be.WRAP ]
+  ]
+})
 export class Tr2Sprite2dVertex extends Tr2Sprite2dVertexBase
 {
 
@@ -28,7 +35,6 @@ export class Tr2Sprite2dVertex extends Tr2Sprite2dVertexBase
    * @type {Float32Array}
    * Carbon: MAP_PROPERTY (trinity/trinity/Sprite2d/Tr2Sprite2dPolygon_Blue.cpp:521); getter GetColor, setter SetColor only reads and write color.
    */
-  @be.mapProperty__Field()
   @type.color
   color = vec4.fromValues(1, 1, 1, 1);
 
@@ -40,7 +46,6 @@ export class Tr2Sprite2dVertex extends Tr2Sprite2dVertexBase
    * @param {number} i Texture coordinate index, 0 or 1.
    * @returns {Float32Array} A copy of the coordinate.
    */
-  @be.mapMethodAndWrap()
   GetTexCoord(i)
   {
     return vec2.clone(this.texCoord[Tr2Sprite2dVertex.checkIndex(i)]);
@@ -54,7 +59,6 @@ export class Tr2Sprite2dVertex extends Tr2Sprite2dVertexBase
    * @param {Float32Array|number[]} uv New coordinate.
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   SetTexCoord(i, uv)
   {
     vec2.copy(this.texCoord[Tr2Sprite2dVertex.checkIndex(i)], uv);

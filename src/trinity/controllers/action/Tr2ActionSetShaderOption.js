@@ -10,14 +10,20 @@ import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
  * Controller action that sets a named shader option on its owner when it starts,
  * changing which shader permutation the owner renders with.
  */
-@be.define("Tr2ActionSetShaderOption")
+@be.define({
+  name: "Tr2ActionSetShaderOption",
+  interfaces: [ ITr2ControllerAction ],
+  members: [
+    [ be.ATTR, "key", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
+  ]
+})
 export class Tr2ActionSetShaderOption extends ITr2ControllerAction
 {
   /**
    * Shader-option name forwarded to the controller owner.
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   key = "";
@@ -26,7 +32,6 @@ export class Tr2ActionSetShaderOption extends ITr2ControllerAction
    * Shader-option value selecting the requested permutation on the owner.
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   value = "";
@@ -50,4 +55,3 @@ export class Tr2ActionSetShaderOption extends ITr2ControllerAction
 }
 
 // Native exposure ends at this concrete table (Tr2ActionSetShaderOption_Blue.cpp:14-15,18).
-be.mapInterface(ITr2ControllerAction)(Tr2ActionSetShaderOption);

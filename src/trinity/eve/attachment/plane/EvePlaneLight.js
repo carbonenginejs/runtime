@@ -12,7 +12,18 @@ import { FadeType } from "../EveSpaceObjectAttachmentUtils.js";
  * phase, fade type, light profile and the bone matrix resolved for it each
  * frame.
  */
-@meta.carbon("EvePlaneLight")
+@meta.carbon({
+  name: "EvePlaneLight",
+  members: [
+    [ meta.ATTR, "lightData", meta.PERSISTONLY ],
+    [ meta.ATTR, "saturation", meta.PERSISTONLY ],
+    [ meta.ATTR, "fadeType", meta.PERSISTONLY ],
+    [ meta.ATTR, "blinkPhase", meta.PERSISTONLY ],
+    [ meta.ATTR, "blinkRate", meta.PERSISTONLY ],
+    [ meta.ATTR, "index", meta.PERSISTONLY ],
+    [ meta.ATTR, "lightProfilePath", meta.PERSISTONLY ]
+  ]
+})
 export class EvePlaneLight
 {
   static FadeType = FadeType;
@@ -23,38 +34,31 @@ export class EvePlaneLight
   static FT_FADEOUT = 3;
   static FT_FADEINOUT = 4;
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.object.embed("LightData")
   lightData = new LightData();
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   saturation = 1;
 
   @type.object.ref("Tr2LightProfileRes")
   lightProfile = null;
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.int32
   @type.enum("trinity.FadeType")
   fadeType = EvePlaneLight.FT_NONE;
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   blinkPhase = 0;
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   blinkRate = 0;
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.uint32
   index = 0;
 
   @type.mat4
   boneMatrix = mat4.create();
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.wpath("Tr2LightProfileRes")
   lightProfilePath = "";
 

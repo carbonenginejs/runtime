@@ -39,6 +39,8 @@ export class AudActionRecordSetState extends AudActionRecord
 
 }
 
-meta.carbon("AudActionRecordSetState")(AudActionRecordSetState);
+meta.carbon({
+  name: "AudActionRecordSetState",
+  chainTo: AudActionRecord
+})(AudActionRecordSetState);
 // Carbon gives AudActionRecordSetState no ClassInfo, so this chain is ours.
-meta.exposureChainTo(AudActionRecord)(AudActionRecordSetState);

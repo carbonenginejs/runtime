@@ -469,13 +469,16 @@ export class Tr2LightProfileRes extends BlueAsyncRes
 }
 
 
-be.mapICacheableMethods()(Tr2LightProfileRes);
-CjsSchema.decorateMethod(Tr2LightProfileRes, "GetThumbnail", be.mapMethodAndWrap());
-be.define("Tr2LightProfileRes")(Tr2LightProfileRes);
-be.inherit(ICacheable)(Tr2LightProfileRes, { kind: "class" });
+be.define({
+  name: "Tr2LightProfileRes",
+  interfaces: [ IBlueResource, ICacheable ],
+  members: [
+    [ be.ICACHEABLE_METHODS ],
+    [ be.METHOD, "GetThumbnail", be.WRAP ]
+  ],
+  inherit: [ ICacheable ]
+})(Tr2LightProfileRes);
 // Tr2LightProfileRes_Blue.cpp:33-34, in Carbon's order.
-be.mapInterface(IBlueResource)(Tr2LightProfileRes);
-be.mapInterface(ICacheable)(Tr2LightProfileRes);
 // Carbon: Tr2LightProfileRes::ExposeToBlue (trinity/trinity/Resources/Tr2LightProfileRes_Blue.cpp:44).
 CjsSchema.be.chainTo(BlueAsyncRes)(Tr2LightProfileRes);
 

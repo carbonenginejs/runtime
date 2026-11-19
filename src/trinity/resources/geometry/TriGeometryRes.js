@@ -2680,34 +2680,39 @@ export class TriGeometryRes extends BlueAsyncRes
 // source without a transform. Field order is key order, and GetValues() exports
 // in that order.
 
-CjsSchema.decorateField(TriGeometryRes, "forceLod", type.boolean, be.mapAttribute(be.READWRITE));
-CjsSchema.decorateField(TriGeometryRes, "forcedLodIndex", type.int32, be.mapAttribute(be.READWRITE));
-CjsSchema.decorateField(TriGeometryRes, "name", type.string, be.mapAttribute(be.READWRITE));
-CjsSchema.decorateMethod(TriGeometryRes, "GetMeshCount", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGeometryRes, "GetMeshAreaCount", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGeometryRes, "GetMeshName", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGeometryRes, "GetMeshAreaName", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGeometryRes, "GetAreaBoundingBoxFromScript", be.mapMethodAndWrap("GetAreaBoundingBox"));
-CjsSchema.decorateMethod(TriGeometryRes, "GetBoundingBoxFromScript", be.mapMethodAndWrap("GetBoundingBox"));
-CjsSchema.decorateMethod(TriGeometryRes, "GetBoundingSphereFromScript", be.mapMethodAndWrap("GetBoundingSphere"));
-CjsSchema.decorateMethod(TriGeometryRes, "CalculateBoundingBoxFromTransform", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGeometryRes, "RecalculateBoundingSphere", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGeometryRes, "Reload", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGeometryRes, "GetIntersectionPointNormalBoneFromScript", be.mapMethodAndWrap("GetIntersectionPointNormalBone"));
-CjsSchema.decorateMethod(TriGeometryRes, "GetAreaIntersectionPointNormalBoneFromScript", be.mapMethodAndWrap("GetAreaIntersectionPointNormalBone"));
-CjsSchema.decorateMethod(TriGeometryRes, "PrepareRayCaster", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGeometryRes, "ResetRayCaster", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGeometryRes, "IsRayCasterReady", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGeometryRes, "HasRayCasterPreparationFailed", be.mapMethodAndWrap());
-be.mapICacheableMethods()(TriGeometryRes);
-CjsSchema.decorateMethod(TriGeometryRes, "GetMeshVertexElements", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGeometryRes, "SaveMesh", be.mapMethodAndWrap());
-be.define("TriGeometryRes")(TriGeometryRes);
+CjsSchema.decorateField(TriGeometryRes, "forceLod", type.boolean);
+CjsSchema.decorateField(TriGeometryRes, "forcedLodIndex", type.int32);
+CjsSchema.decorateField(TriGeometryRes, "name", type.string);
+be.define({
+  name: "TriGeometryRes",
+  interfaces: [ IBlueResource, ICacheable, ITr2InstanceData ],
+  members: [
+    [ be.ATTR, "forceLod", be.READWRITE ],
+    [ be.ATTR, "forcedLodIndex", be.READWRITE ],
+    [ be.ATTR, "name", be.READWRITE ],
+    [ be.METHOD, "GetMeshCount", be.WRAP ],
+    [ be.METHOD, "GetMeshAreaCount", be.WRAP ],
+    [ be.METHOD, "GetMeshName", be.WRAP ],
+    [ be.METHOD, "GetMeshAreaName", be.WRAP ],
+    [ be.METHOD, "GetAreaBoundingBox", be.WRAP, "GetAreaBoundingBoxFromScript" ],
+    [ be.METHOD, "GetBoundingBox", be.WRAP, "GetBoundingBoxFromScript" ],
+    [ be.METHOD, "GetBoundingSphere", be.WRAP, "GetBoundingSphereFromScript" ],
+    [ be.METHOD, "CalculateBoundingBoxFromTransform", be.WRAP ],
+    [ be.METHOD, "RecalculateBoundingSphere", be.WRAP ],
+    [ be.METHOD, "Reload", be.WRAP ],
+    [ be.METHOD, "GetIntersectionPointNormalBone", be.WRAP, "GetIntersectionPointNormalBoneFromScript" ],
+    [ be.METHOD, "GetAreaIntersectionPointNormalBone", be.WRAP, "GetAreaIntersectionPointNormalBoneFromScript" ],
+    [ be.METHOD, "PrepareRayCaster", be.WRAP ],
+    [ be.METHOD, "ResetRayCaster", be.WRAP ],
+    [ be.METHOD, "IsRayCasterReady", be.WRAP ],
+    [ be.METHOD, "HasRayCasterPreparationFailed", be.WRAP ],
+    [ be.ICACHEABLE_METHODS ],
+    [ be.METHOD, "GetMeshVertexElements", be.WRAP ],
+    [ be.METHOD, "SaveMesh", be.WRAP ]
+  ],
+  inherit: [ ICacheable, Tr2DeviceResource, ITr2InstanceData ]
+})(TriGeometryRes);
 // Carbon: BLUE_CLASS( TriGeometryRes ) : BlueAsyncRes, ICacheable, Tr2DeviceResource, ITr2InstanceData
 // (TriGeometryRes.h:261-265); MAP_INTERFACE rows from TriGeometryRes_Blue.cpp:40-43.
-be.inherit(ICacheable, Tr2DeviceResource, ITr2InstanceData)(TriGeometryRes, { kind: "class" });
-be.mapInterface(IBlueResource)(TriGeometryRes);
-be.mapInterface(ICacheable)(TriGeometryRes);
-be.mapInterface(ITr2InstanceData)(TriGeometryRes);
 // Carbon: TriGeometryRes::ExposeToBlue (trinity/trinity/Resources/TriGeometryRes_Blue.cpp:175).
 CjsSchema.be.chainTo(BlueAsyncRes)(TriGeometryRes);

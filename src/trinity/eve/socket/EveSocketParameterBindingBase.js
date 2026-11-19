@@ -14,14 +14,15 @@ import { ITr2ValueBinding } from "../../curves/ITr2ValueBinding.js";
 @be.define({
   name: "EveSocketParameterBindingBase",
   // EveSocketParameter_Blue.cpp:12-12, in Carbon's order.
-  members: []
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ]
+  ]
 })
 @be.abstract
 export class EveSocketParameterBindingBase extends IEveSocketParameter
 {
 
   /** name (m_name =) */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.string
   name = "";
 

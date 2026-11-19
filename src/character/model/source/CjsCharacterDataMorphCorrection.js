@@ -8,47 +8,51 @@ import "./CjsCharacterDataMorphCorrectionMesh.js";
  *
  * Ours (no Carbon counterpart): Carbon applies shipped morph data as it is.
  */
-@meta.define("CjsCharacterDataMorphCorrection")
+@meta.define({
+  name: "CjsCharacterDataMorphCorrection",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "model", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "morph", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "meshes", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "mirrorTolerance", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "seamPrecision", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "cell", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "carrySmoothing", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterDataMorphCorrection
 {
 
     /** The correction's id (`male-head-weight-face`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
     /** The model's resource path, compared without case. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     model = "";
 
     /** The morph target, a name pattern (`^fatShape`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     morph = "";
 
     /** The meshes it covers, each by `name`. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterDataMorphCorrectionMesh")
     meshes = [];
 
     /** How far, in metres, a mirror partner may sit from the mirrored position. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.float32
     mirrorTolerance = 0;
 
     /** The position key that joins a vertex's UV-seam copies. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.float32
     seamPrecision = 0;
 
     /** The mirror search grid's cell, in metres. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.float32
     cell = 0;
 
     /** How much skin, in metres, a carried mesh averages its change over. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.float32
     carrySmoothing = 0;
 

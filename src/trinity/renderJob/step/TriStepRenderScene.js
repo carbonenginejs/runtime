@@ -5,14 +5,19 @@ import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
 
 /** A render step that renders one scene at its point in the job order. */
-@be.define("TriStepRenderScene")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepRenderScene",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR, "scene", be.READWRITE | be.PERSIST ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepRenderScene extends TriRenderStep
 {
 
   /** m_scene (ITr2ScenePtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITr2Scene")
   scene = null;
@@ -22,7 +27,6 @@ export class TriStepRenderScene extends TriRenderStep
    *
    * @implemented
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   __init__(scene = null)
   {
     this.scene = scene;

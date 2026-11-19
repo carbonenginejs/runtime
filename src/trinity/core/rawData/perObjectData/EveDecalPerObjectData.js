@@ -20,8 +20,10 @@ import { meta } from "#schema";
 /**
  * A decal's vertex and pixel blocks.
  */
-@meta.carbon("EveDecalPerObjectData")
-@meta.exposureChainTo(Tr2PerObjectData)
+@meta.carbon({
+  name: "EveDecalPerObjectData",
+  chainTo: Tr2PerObjectData
+})
 export class EveDecalPerObjectData extends Tr2PerObjectData
 {
   /** The vertex payload. */

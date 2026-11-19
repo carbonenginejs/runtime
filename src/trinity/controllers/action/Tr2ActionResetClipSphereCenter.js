@@ -15,13 +15,20 @@ import { ITr2ControllerAction } from "./ITr2ControllerAction.js";
  * back to the object center or onto a locator chosen from a named set or from
  * the last damage-locator hit.
  */
-@be.define("Tr2ActionResetClipSphereCenter")
+@be.define({
+  name: "Tr2ActionResetClipSphereCenter",
+  interfaces: [ ITr2ControllerAction ],
+  members: [
+    [ be.ATTR, "locatorSetName", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "locatorIndex", be.READWRITE | be.PERSIST ],
+    [ be.ATTR_CHOOSER, "resetBehavior", be.READWRITE | be.PERSIST | be.ENUM, "trinity.Tr2ActionResetClipSphereCenter.ResetBehavior" ]
+  ]
+})
 export class Tr2ActionResetClipSphereCenter extends ITr2ControllerAction
 {
   /** Named locator set the CUSTOM mode reads.
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   locatorSetName = "";
@@ -29,7 +36,6 @@ export class Tr2ActionResetClipSphereCenter extends ITr2ControllerAction
   /** Locator index the CUSTOM mode reads; negative picks one at random.
    * @type {number}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.int32
   locatorIndex = -1;
@@ -38,7 +44,6 @@ export class Tr2ActionResetClipSphereCenter extends ITr2ControllerAction
    * @type {number}
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Controllers/Actions/Tr2ActionResetClipSphereCenter_Blue.cpp:25); chooser ResetBehaviorChooser (trinity/trinity/Controllers/Actions/Tr2ActionResetClipSphereCenter_Blue.cpp:10).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.ENUM, "trinity.Tr2ActionResetClipSphereCenter.ResetBehavior")
   @type.int32
   @type.enum("trinity.Tr2ActionResetClipSphereCenter.ResetBehavior")
   resetBehavior = ResetBehavior.OBJECT_CENTER;
@@ -112,4 +117,3 @@ export class Tr2ActionResetClipSphereCenter extends ITr2ControllerAction
 }
 
 // Native exposure ends at this concrete table (Tr2ActionResetClipSphereCenter_Blue.cpp:21-22,26).
-be.mapInterface(ITr2ControllerAction)(Tr2ActionResetClipSphereCenter);

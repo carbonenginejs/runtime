@@ -24,61 +24,62 @@ import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
  * A named texture slot on an effect, owning the authored res path, the resolved
  * texture provider and the UV-density scales that drive mip selection.
  */
-@be.define("TriTextureParameter")
-@be.inherit(ITriEffectTextureParameter, IInitialize, INotify, ICopierCustomAssignment)
-@be.mapInterface(ITriEffectParameter)
-@be.mapInterface(ITriEffectResourceParameter)
-@be.mapInterface(ITriEffectTextureParameter)
-@be.mapInterface(IInitialize)
-@be.mapInterface(INotify)
-@be.mapInterface(ICopierCustomAssignment)
+@be.define({
+  name: "TriTextureParameter",
+  inherit: [ ITriEffectTextureParameter, IInitialize, INotify, ICopierCustomAssignment ],
+  interfaces: [ ITriEffectParameter, ITriEffectResourceParameter, ITriEffectTextureParameter, IInitialize, INotify, ICopierCustomAssignment ],
+  members: [
+    [ be.ATTR_CHOOSER, "resourcePath", be.READWRITE | be.NOTIFY | be.PERSIST, null ],
+    [ be.ATTR, "uavMipLevel", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "positionScale", be.READ ],
+    [ be.ATTR, "resource", be.READ ],
+    [ be.ATTR, "usedByCurrentTechnique", be.READ ],
+    [ be.ATTR, "usedByCurrentEffect", be.READ ],
+    [ be.ATTR, "name", be.READWRITE | be.NOTIFY | be.PERSIST ],
+    [ be.ATTR, "uvDensityScale0", be.READ ],
+    [ be.ATTR, "uvDensityScale1", be.READ ],
+    [ be.ATTR, "uvDensityScale2", be.READ ],
+    [ be.ATTR, "uvDensityScale3", be.READ ],
+    [ be.METHOD, "GetResourcePath", be.WRAP ],
+    [ be.METHOD, "SetResource", be.WRAP ]
+  ]
+})
 export class TriTextureParameter extends ITriEffectTextureParameter
 {
 
-  @be.mapAttributeWithChooser(be.READWRITE | be.NOTIFY | be.PERSIST, null)
   @type.path("TriTextureRes")
   resourcePath = "";
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.uint32
   uavMipLevel = 0;
 
-  @be.mapAttribute(be.READ)
   @type.float32
   positionScale = 0;
 
-  @be.mapAttribute(be.READ)
   @type.object.ref.weak("ITr2TextureProvider")
   resource = null;
 
-  @be.mapAttribute(be.READ)
   @type.boolean
   usedByCurrentTechnique = false;
 
-  @be.mapAttribute(be.READ)
   @type.boolean
   usedByCurrentEffect = false;
 
-  @be.mapAttribute(be.READWRITE | be.NOTIFY | be.PERSIST)
 
 
   @type.string
   name = "";
 
-  @be.mapAttribute(be.READ)
   @type.float32
   uvDensityScale0 = 0;
 
-  @be.mapAttribute(be.READ)
   @type.float32
   uvDensityScale1 = 0;
 
-  @be.mapAttribute(be.READ)
   @type.float32
   uvDensityScale2 = 0;
 
-  @be.mapAttribute(be.READ)
   @type.float32
   uvDensityScale3 = 0;
 
@@ -149,7 +150,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetResourcePath()
   {
     const resource = CjsGraph.cast(this.GetResource(), IBlueResource);
@@ -180,7 +180,6 @@ export class TriTextureParameter extends ITriEffectTextureParameter
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   SetResource(resource)
   {
     if (this.resource !== resource)

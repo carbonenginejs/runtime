@@ -105,7 +105,12 @@ const DEBUG_PLANE_ZFAIL_COLOR = vec4.fromValues(0.0, 0.7, 0.9, 0.1);
     [ be.ATTR, "skinned", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "planes", be.READ | be.PERSIST ],
     [ be.ATTR, "effect", be.READWRITE | be.PERSIST ],
-    [ be.METHOD, "Rebuild", be.WRAP ]
+    [ be.METHOD, "Rebuild", be.WRAP ],
+    [ meta.ATTR, "lights", meta.PERSIST ],
+    [ meta.ATTR, "imageMapParameter", meta.PERSIST ],
+    [ meta.ATTR, "layerMap1Parameter", meta.PERSIST ],
+    [ meta.ATTR, "layerMap2Parameter", meta.PERSIST ],
+    [ meta.ATTR, "maskMapParameter", meta.PERSIST ]
   ]
 })
 export class EvePlaneSet extends IEveSpaceObjectAttachment
@@ -144,25 +149,20 @@ export class EvePlaneSet extends IEveSpaceObjectAttachment
   @type.list("EvePlaneSetItem")
   planes = new BlueList(EvePlaneSetItem, { className: "EvePlaneSetItem" });
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.embed.array("EvePlaneLight")
   lights = [];
 
   // SOF-authored shared texture parameters; persisted so the values
   // interchange reproduces Carbon's hidden plane-set bindings.
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.ref.weak("TriTextureParameter")
   imageMapParameter = null;
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.ref.weak("TriTextureParameter")
   layerMap1Parameter = null;
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.ref.weak("TriTextureParameter")
   layerMap2Parameter = null;
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.ref.weak("TriTextureParameter")
   maskMapParameter = null;
   _rebuildRevision = 0;

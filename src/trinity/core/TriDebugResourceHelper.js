@@ -9,7 +9,6 @@ import { Tr2VertexDefinition } from "./vertex/Tr2VertexDefinition/Tr2VertexDefin
 import { TriDebugResourceHelperVertexPos } from "./TriDebugResourceHelperVertexPos.js";
 import { TriDebugResourceHelperVertexPosColor } from "./TriDebugResourceHelperVertexPosColor.js";
 import { Tr2DeviceResource } from "./device/Tr2DeviceResource.js";
-import { exposure as be } from "#be";
 
 
 const DEBUG_EFFECT_PATH = "res:/Graphics/Effect/Managed/Utility/Debug.fx";
@@ -21,7 +20,12 @@ const DEBUG_LINE_EFFECT_PATH = "res:/Graphics/Effect/Managed/Utility/DebugLine.f
  * declarations debug geometry uses, a position-only one and a position-and-colour one. Carbon keeps one global
  * instance, g_debugResourceHelper; it is created here on first use (TriDebugResourceHelper.g_debugResourceHelper()).
  */
-@meta.define({ name: "TriDebugResourceHelper", carbon: "TriDebugResourceHelper", capabilities: [ "destruct" ] })
+@meta.define({
+  name: "TriDebugResourceHelper",
+  carbon: "TriDebugResourceHelper",
+  capabilities: [ "destruct" ],
+  inherit: [ Tr2DeviceResource ]
+})
 export class TriDebugResourceHelper
 {
   /** @cjs Infrastructure lives until explicit teardown, never idle purge. */
@@ -185,4 +189,3 @@ export class TriDebugResourceHelper
 }
 
 // Carbon's Tr2DeviceResource base (TriDebugResourceHelper.h); JS has one base class, so it is installed.
-be.inherit(Tr2DeviceResource)(TriDebugResourceHelper, { kind: "class" });

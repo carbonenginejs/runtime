@@ -13,7 +13,18 @@ import { CcpTime } from "#blue";
  * remapping, falling back to a fixed authored quaternion when no child curve is
  * attached.
  */
-@be.define("Tr2RotationAdapter")
+@be.define({
+  name: "Tr2RotationAdapter",
+  interfaces: [ ITriQuaternionFunction ],
+  members: [
+    [ be.ATTR, "value", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "curve", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "currentValue", be.READ ],
+    [ be.METHOD, "RandomizeStart", be.WRAP_OPTIONAL_ARGS, 1 ],
+    [ be.METHOD, "ScaleTime", be.WRAP ],
+    [ be.METHOD, "ResetStart", be.WRAP ]
+  ]
+})
 export class Tr2RotationAdapter extends ITriQuaternionFunction
 {
   /**
@@ -21,7 +32,6 @@ export class Tr2RotationAdapter extends ITriQuaternionFunction
    * is attached.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.quat
   value = quat.create();
@@ -30,7 +40,6 @@ export class Tr2RotationAdapter extends ITriQuaternionFunction
    * Optional child quaternion function sampled using the adapter's remapped time.
    * @type {ITriQuaternionFunction|null}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITriQuaternionFunction")
   curve = null;
@@ -40,7 +49,6 @@ export class Tr2RotationAdapter extends ITriQuaternionFunction
    * is attached.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READ)
   @type.quat
   currentValue = quat.create();
 
@@ -159,7 +167,6 @@ export class Tr2RotationAdapter extends ITriQuaternionFunction
    * @param {number} range Radius in seconds; zero or omission selects 60.
    * @returns {void}
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   RandomizeStart(range = 60)
   {
     const radius = range || 60;
@@ -174,7 +181,6 @@ export class Tr2RotationAdapter extends ITriQuaternionFunction
    * @param {number} scale Time divisor.
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   ScaleTime(scale)
   {
     this._timeScale = scale;
@@ -186,7 +192,6 @@ export class Tr2RotationAdapter extends ITriQuaternionFunction
    * @implemented
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   ResetStart()
   {
     this._start = 0;
@@ -262,4 +267,3 @@ export class Tr2RotationAdapter extends ITriQuaternionFunction
 }
 
 // Exact native exposure table; ITriFunction is intentionally not mapped.
-be.mapInterface(ITriQuaternionFunction)(Tr2RotationAdapter);

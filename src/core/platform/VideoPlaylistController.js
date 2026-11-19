@@ -220,8 +220,11 @@ export class VideoPlaylistController extends IBlueDynamicResourceConstructor
   }
 }
 
-meta.define({ name: "VideoPlaylistController", capabilities: [ "destruct" ] })(VideoPlaylistController);
-meta.exposureChainTo(IBlueDynamicResourceConstructor)(VideoPlaylistController);
+meta.define({
+  name: "VideoPlaylistController",
+  capabilities: [ "destruct" ],
+  chainTo: IBlueDynamicResourceConstructor
+})(VideoPlaylistController);
 
 /**
  * Register host policy for dynamic playlist names. Shuffle once, then loop in

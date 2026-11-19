@@ -47,6 +47,8 @@ export class AudActionRecordPostEvent extends AudActionRecord
 
 }
 
-meta.carbon("AudActionRecordPostEvent")(AudActionRecordPostEvent);
+meta.carbon({
+  name: "AudActionRecordPostEvent",
+  chainTo: AudActionRecord
+})(AudActionRecordPostEvent);
 // Carbon gives AudActionRecordPostEvent no ClassInfo, so this chain is ours.
-meta.exposureChainTo(AudActionRecord)(AudActionRecordPostEvent);

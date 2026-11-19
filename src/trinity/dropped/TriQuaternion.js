@@ -3,27 +3,31 @@
 import { meta, type } from "#schema";
 
 /** Retains the retired Blue/Python quaternion wrapper identity superseded by runtime quat math. */
-@meta.define({ className: "TriQuaternion" })
+@meta.define({
+  className: "TriQuaternion",
+  members: [
+    [ meta.ATTR, "x", meta.PERSIST ],
+    [ meta.ATTR, "y", meta.PERSIST ],
+    [ meta.ATTR, "z", meta.PERSIST ],
+    [ meta.ATTR, "w", meta.PERSIST ]
+  ]
+})
 export class TriQuaternion
 {
 
   /** x (unknown) [READWRITE, PERSIST] */
-  @meta.mapAttribute(meta.PERSIST)
   @type.unknown
   x = null;
 
   /** y (unknown) [READWRITE, PERSIST] */
-  @meta.mapAttribute(meta.PERSIST)
   @type.unknown
   y = null;
 
   /** z (unknown) [READWRITE, PERSIST] */
-  @meta.mapAttribute(meta.PERSIST)
   @type.unknown
   z = null;
 
   /** w (unknown) [READWRITE, PERSIST] */
-  @meta.mapAttribute(meta.PERSIST)
   @type.unknown
   w = null;
 

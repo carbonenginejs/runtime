@@ -152,5 +152,7 @@ export class Tr2SamplerStateALStub extends Tr2DeviceResourceAL
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
 // States against stub/Tr2SamplerStateALStub.cpp:11-39 and .h:23-26. Create and Destroy are adapted: this port keeps the description (GetDescription) where Carbon's stub ignores it.
-meta.define("Tr2SamplerStateALStub")(Tr2SamplerStateALStub);
-meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2SamplerStateALStub);
+meta.define({
+  name: "Tr2SamplerStateALStub",
+  chainTo: Tr2DeviceResourceAL
+})(Tr2SamplerStateALStub);

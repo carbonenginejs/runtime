@@ -56,6 +56,8 @@ export function RegisterSolidColorTexture(resourceManager)
   return resourceManager;
 }
 
-meta.carbon("SolidColorTextureConstructor")(SolidColorTextureConstructor);
+meta.carbon({
+  name: "SolidColorTextureConstructor",
+  chainTo: IBlueDynamicResourceConstructor
+})(SolidColorTextureConstructor);
 // Carbon gives SolidColorTextureConstructor no ClassInfo, so this chain is ours.
-meta.exposureChainTo(IBlueDynamicResourceConstructor)(SolidColorTextureConstructor);

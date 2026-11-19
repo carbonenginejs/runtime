@@ -67,33 +67,47 @@ function FindDamageLocators(sets)
  * targets and deletes its raytracing meshes; neither is made here (IBlueAsyncResNotifyTarget and the
  * raytracing build are unported). The Tr2DeviceResource hook still unregisters it.
  */
-@be.define("EveChildInstancedMeshes")
+@be.define({
+  name: "EveChildInstancedMeshes",
+  inherit: [ EveEntity, IEveShadowCaster, IEveInstanceMeshProvider, ITr2DebugRenderable, ITr2Renderable, Tr2DeviceResource ],
+  interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, EveEntity, IEveShadowCaster, ITr2Renderable ],
+  members: [
+    [ be.METHOD, "GetParent", be.WRAP ],
+    [ be.METHOD, "GetOwner", be.WRAP ],
+    [ be.PROP_RO, "partTag" ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ meta.ATTR, "worldTransform", meta.READ ],
+    [ meta.ATTR, "hasUpdated", meta.READ ],
+    [ meta.ATTR, "meshes", meta.PERSIST ],
+    [ be.METHOD, "GetInstancesTransforms", be.WRAP ],
+    [ be.METHOD, "GetSofSourceLocator", be.WRAP ],
+    [ be.METHOD, "GetMeshCount", be.WRAP ],
+    [ be.METHOD, "GetMeshInfo", be.WRAP ],
+    [ be.METHOD, "GetAreaInfo", be.WRAP ],
+    [ be.METHOD, "GetMeshDisplay", be.WRAP ],
+    [ be.METHOD, "SetMeshDisplay", be.WRAP ],
+    [ be.METHOD, "GetMeshInheritOverlayEffects", be.WRAP ],
+    [ be.METHOD, "SetMeshInheritOverlayEffects", be.WRAP ],
+    [ be.METHOD, "AddMeshOverlayEffect", be.WRAP ],
+    [ be.METHOD, "RemoveMeshOverlayEffect", be.WRAP ],
+    [ be.METHOD, "ClearMeshOverlayEffects", be.WRAP ],
+    [ be.METHOD, "GetMeshOverlayEffectCount", be.WRAP ]
+  ]
+})
 // EveChildInstancedMeshes.h:16-24 after EveSpaceObjectChild (the extends chain), in Carbon's order. IBlueAsyncResNotifyTarget
 // (h:19) is left out: declaring it installs notify-target throwers this class does not implement.
-@be.inherit(EveEntity, IEveShadowCaster, IEveInstanceMeshProvider, ITr2DebugRenderable, ITr2Renderable, Tr2DeviceResource)
-@be.mapInterface(EveSpaceObjectChild)
-@be.mapInterface(IEveSpaceObjectChild)
-@be.mapInterface(EveEntity)
-@be.mapInterface(IEveShadowCaster)
-@be.mapInterface(ITr2Renderable)
-@be.mapMethodAndWrap([ "GetParent", "GetOwner" ])
-@be.mapPropertyReadOnly__Field("partTag")
 export class EveChildInstancedMeshes extends EveSpaceObjectChild
 {
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
 
-  @meta.mapAttribute(meta.READ)
   @type.mat4
   worldTransform = mat4.create();
 
-  @meta.mapAttribute(meta.READ)
   @type.boolean
   hasUpdated = false;
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.embed.array("EveChildInstancedMeshes::Mesh")
   meshes = [];
 
@@ -1095,7 +1109,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   GetInstancesTransforms(meshId)
   {
     const index = Number(meshId) >>> 0;
@@ -1138,7 +1151,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @param {Number} areaId - mesh ordinal in the high 16 bits, locator index in the low 16 (the pairing AddMeshesToManager registers)
    * @returns {Array|null} [sofHullName, sofLocatorSetName, locatorIndex], or null when the mesh is unknown or carries no SOF hull name
    */
-  @be.mapMethodAndWrap()
   GetSofSourceLocator(areaId)
   {
     const value = Number(areaId) >>> 0;
@@ -1155,7 +1167,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetMeshCount()
   {
     return this.meshes.length;
@@ -1168,7 +1179,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @param {Number} meshId - mesh index; RangeError when out of range
    * @returns {Array} [geometryPath, geometryResource, meshIndex, castsShadow, reflectionMode, areaCount, instanceCount]
    */
-  @be.mapMethodAndWrap()
   GetMeshInfo(meshId)
   {
     const mesh = EveChildInstancedMeshes._GetMesh(this.meshes, meshId);
@@ -1191,7 +1201,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @param {Number} areaId - area index within that mesh; RangeError when out of range
    * @returns {Array} [effect, batchType, areaIndex, areaCount] - the effect is the live reference
    */
-  @be.mapMethodAndWrap()
   GetAreaInfo(meshId, areaId)
   {
     const mesh = EveChildInstancedMeshes._GetMesh(this.meshes, meshId);
@@ -1210,7 +1219,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   GetMeshDisplay(meshId)
   {
     return EveChildInstancedMeshes._GetMesh(this.meshes, meshId).display;
@@ -1225,7 +1233,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    * @adapted Handle invalidation after removal is explicit (Carbon's DataHandle is
    *   invalidated by the manager by reference).
    */
-  @be.mapMethodAndWrap()
   SetMeshDisplay(meshId, display)
   {
     const mesh = EveChildInstancedMeshes._GetMesh(this.meshes, meshId);
@@ -1259,7 +1266,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetMeshInheritOverlayEffects(meshId)
   {
     return EveChildInstancedMeshes._GetMesh(this.meshes, meshId).inheritOverlayEffects;
@@ -1270,7 +1276,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   SetMeshInheritOverlayEffects(meshId, inherit)
   {
     const mesh = EveChildInstancedMeshes._GetMesh(this.meshes, meshId);
@@ -1292,7 +1297,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   AddMeshOverlayEffect(meshId, overlayEffect)
   {
     if (!overlayEffect) throw new TypeError("overlayEffect must not be null");
@@ -1304,7 +1308,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   RemoveMeshOverlayEffect(meshId, overlayEffect)
   {
     const overlays = EveChildInstancedMeshes._GetMesh(this.meshes, meshId).ownOverlayEffects;
@@ -1317,7 +1320,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   ClearMeshOverlayEffects(meshId)
   {
     EveChildInstancedMeshes._GetMesh(this.meshes, meshId).ownOverlayEffects.length = 0;
@@ -1328,7 +1330,6 @@ export class EveChildInstancedMeshes extends EveSpaceObjectChild
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetMeshOverlayEffectCount(meshId)
   {
     return EveChildInstancedMeshes._GetMesh(this.meshes, meshId).ownOverlayEffects.length;

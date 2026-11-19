@@ -17,9 +17,41 @@ import { EveSOFDataGenericVariant } from "./EveSOFDataGenericVariant.js";
 import { EveSOFDataVisibilityGroup } from "./EveSOFDataVisibilityGroup.js";
 
 /** Provides the top-level generic SOF configuration for shaders, material prefixes, decals, material tables, variants, categories, visibility, swarm, and damage data, with their named lookup helpers. */
-@be.define("EveSOFDataGeneric")
+@be.define({
+  name: "EveSOFDataGeneric",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR_CHOOSER, "turretAreaType", be.READ | be.PERSIST | be.ENUM, "trinity.EveSOFDataArea.AreaType" ],
+    [ be.ATTR, "decalMinScreenSizeSTANDARD", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "decalMinScreenSizeKILLCOUNTER", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "decalMinScreenSizeHOLE", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "decalMinScreenSizeCYLINDRICAL", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "decalMinScreenSizeGLOWCYLINDRICAL", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "decalMinScreenSizeGLOWSTANDARD", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "decalMinScreenSizeLOGO", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "shaderPrefix", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "shaderPrefixAnimated", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "variants", be.READ | be.PERSIST ],
+    [ be.ATTR, "hullCategories", be.READ | be.PERSIST ],
+    [ be.ATTR, "visibilityGroups", be.READ | be.PERSIST ],
+    [ be.ATTR, "bannerShader", be.READ | be.PERSIST ],
+    [ be.ATTR, "swarm", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "damage", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "hullDamage", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "genericWreckMaterial", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "areaShaders", be.READ | be.PERSIST ],
+    [ be.ATTR, "decalShaders", be.READ | be.PERSIST ],
+    [ be.ATTR, "materialPrefixes", be.READ | be.PERSIST ],
+    [ be.ATTR, "patternMaterialPrefixes", be.READ | be.PERSIST ],
+    [ be.ATTR, "hullCategoriesData", be.READ | be.PERSIST ],
+    [ be.ATTR, "areaShaderLocation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "decalShaderLocation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "resPathDefaultAlliance", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "resPathDefaultCeo", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "resPathDefaultCorp", be.READWRITE | be.PERSIST ]
+  ]
+})
 
-@be.inherit(IRoot)
 export class EveSOFDataGeneric extends IRoot
 {
   static AreaType = EveSOFDataArea.AreaType;
@@ -29,169 +61,141 @@ export class EveSOFDataGeneric extends IRoot
    * m_turretAreaType (EveSOFDataArea::AreaType - enum AreaType) [READ, PERSIST, ENUM]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:1241); chooser EveSOFDataAreaTypeChooser (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:113).
    */
-  @be.mapAttributeWithChooser(be.READ | be.PERSIST | be.ENUM, "trinity.EveSOFDataArea.AreaType")
   @type.int32
   @type.enum("trinity.EveSOFDataArea.AreaType")
   turretAreaType = 0;
 
   /** m_decalMinScreenSizes[EveSOFDataHullDecalSetItem::USAGE_STANDARD] (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   decalMinScreenSizeSTANDARD = 0;
 
   /** m_decalMinScreenSizes[EveSOFDataHullDecalSetItem::USAGE_KILLCOUNTER] (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   decalMinScreenSizeKILLCOUNTER = 0;
 
   /** m_decalMinScreenSizes[EveSOFDataHullDecalSetItem::USAGE_HOLE] (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   decalMinScreenSizeHOLE = 0;
 
   /** m_decalMinScreenSizes[EveSOFDataHullDecalSetItem::USAGE_CYLINDRICAL] (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   decalMinScreenSizeCYLINDRICAL = 0;
 
   /** m_decalMinScreenSizes[EveSOFDataHullDecalSetItem::USAGE_GLOWCYLINDRICAL] (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   decalMinScreenSizeGLOWCYLINDRICAL = 0;
 
   /** m_decalMinScreenSizes[EveSOFDataHullDecalSetItem::USAGE_GLOWSTANDARD] (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   decalMinScreenSizeGLOWSTANDARD = 0;
 
   /** m_decalMinScreenSizes[EveSOFDataHullDecalSetItem::USAGE_LOGO] (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   decalMinScreenSizeLOGO = 0;
 
   /** m_shaderPrefix (std::string) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   shaderPrefix = "";
 
   /** m_shaderPrefixAnimated (std::string) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   shaderPrefixAnimated = "";
 
   /** m_variants (PEveSOFDataGenericVariantVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("EveSOFDataGenericVariant")
   variants = new BlueList(EveSOFDataGenericVariant, { className: "EveSOFDataGenericVariant" });
 
   /** m_hullCategories (PEveSOFDataGenericStringVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("EveSOFDataGenericString")
   hullCategories = new BlueList(EveSOFDataGenericString, { className: "EveSOFDataGenericString" });
 
   /** m_visibilityGroups (PEveSOFDataVisibilityGroupVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("EveSOFDataVisibilityGroup")
   visibilityGroups = new BlueList(EveSOFDataVisibilityGroup, { className: "EveSOFDataVisibilityGroup" });
 
   /** m_bannerShader (PEveSOFDataGenericShader) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.object.embed("EveSOFDataGenericShader")
   bannerShader = new EveSOFDataGenericShader();
 
   /** m_swarm (EveSOFDataGenericSwarmPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("EveSOFDataGenericSwarm")
   swarm = null;
 
   /** m_damage (EveSOFDataGenericDamagePtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("EveSOFDataGenericDamage")
   damage = null;
 
   /** m_hullDamage (EveSOFDataGenericHullDamagePtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("EveSOFDataGenericHullDamage")
   hullDamage = null;
 
   /** m_genericWreckMaterial (EveSOFDataAreaMaterialPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("EveSOFDataAreaMaterial")
   genericWreckMaterial = null;
 
   /** m_areaShaders (PEveSOFDataGenericShaderVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("EveSOFDataGenericShader")
   areaShaders = new BlueList(EveSOFDataGenericShader, { className: "EveSOFDataGenericShader" });
 
   /** m_decalShaders (PEveSOFDataGenericDecalShaderVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("EveSOFDataGenericDecalShader")
   decalShaders = new BlueList(EveSOFDataGenericDecalShader, { className: "EveSOFDataGenericDecalShader" });
 
   /** m_materialPrefixes (PEveSOFDataGenericStringVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("EveSOFDataGenericString")
   materialPrefixes = new BlueList(EveSOFDataGenericString, { className: "EveSOFDataGenericString" });
 
   /** m_patternMaterialPrefixes (PEveSOFDataGenericStringVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("EveSOFDataGenericString")
   patternMaterialPrefixes = new BlueList(EveSOFDataGenericString, { className: "EveSOFDataGenericString" });
 
   /** m_hullCategoryData (PEveSOFDataGenericHullCategoryVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("EveSOFDataGenericHullCategory")
   hullCategoriesData = new BlueList(EveSOFDataGenericHullCategory, { className: "EveSOFDataGenericHullCategory" });
 
   /** m_areaShaderLocation (std::string) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   areaShaderLocation = "";
 
   /** m_decalShaderLocation (std::string) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   decalShaderLocation = "";
 
   /** m_resPathDefaultAlliance (std::string) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   resPathDefaultAlliance = "";
 
   /** m_resPathDefaultCeo (std::string) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   resPathDefaultCeo = "";
 
   /** m_resPathDefaultCorp (std::string) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   resPathDefaultCorp = "";

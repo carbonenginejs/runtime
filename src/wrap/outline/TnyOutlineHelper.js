@@ -442,7 +442,7 @@ CjsSchema.decorateMethod(TnyOutlineHelper, "Validate", CjsSchema.be.method);
 CjsSchema.decorateMethod(TnyOutlineHelper, "Execute", CjsSchema.be.method);
 meta.define(TnyOutlineHelper, {
   name: "TnyOutlineHelper",
-  methods: Object.fromEntries(["Validate", "Execute", "Destruct", "_LoadEffects", "_Modes", "_EnsureMask", "_Composite"].map(name => [name, []]))
+  methods: Object.fromEntries(["Validate", "Execute", "Destruct", "_LoadEffects", "_Modes", "_EnsureMask", "_Composite"].map(name => [name, []])),
+  chainTo: ITr2RenderNode
 });
-meta.exposureChainTo(ITr2RenderNode)(TnyOutlineHelper);
 

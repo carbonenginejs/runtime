@@ -232,5 +232,7 @@ export class IEveSpaceObject2 extends IRoot
 }
 
 
-be.inherit(IRoot)(IEveSpaceObject2);
-be.interface("IEveSpaceObject2")(IEveSpaceObject2);
+be.interface({
+  name: "IEveSpaceObject2",
+  inherit: [ IRoot ]
+})(IEveSpaceObject2);

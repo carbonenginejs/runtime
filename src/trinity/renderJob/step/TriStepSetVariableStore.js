@@ -12,19 +12,24 @@ import { ITr2GpuBuffer } from "../../core/ITr2GpuBuffer.js";
 import { TriTextureRes } from "#trinity/resources/texture";
 
 /** A render step that writes one named value into the variable store shaders read. */
-@be.define("TriStepSetVariableStore")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepSetVariableStore",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR, "variableName", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "value", be.READWRITE ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepSetVariableStore extends TriRenderStep
 {
 
   /** m_variableName (std::string) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   variableName = "";
 
-  @be.mapAttribute(be.READWRITE)
   @type.rawStruct("TriVariableValue")
   value = null;
 
@@ -33,7 +38,6 @@ export class TriStepSetVariableStore extends TriRenderStep
    *
    * @adapted
    */
-  @be.mapMethodAndWrapOptionalArgs(2)
   __init__(name = undefined, value = undefined)
   {
     if (name !== undefined) this.SetName(name);

@@ -60,9 +60,32 @@ function GetUsage(msaaType, flags)
  * Holds a render-target texture and the parameters it was created with.
  * Carbon: Tr2RenderTarget (trinity/trinity/Tr2RenderTarget.h:18-20)
  */
-@be.define("Tr2RenderTarget")
-@be.inherit(ITr2TextureProvider, Tr2DeviceResource)
-@be.mapInterface(ITr2TextureProvider)
+@be.define({
+  name: "Tr2RenderTarget",
+  inherit: [ ITr2TextureProvider, Tr2DeviceResource ],
+  interfaces: [ ITr2TextureProvider ],
+  members: [
+    [ be.ATTR, "name", be.PERSISTONLY, "_name" ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 8 ],
+    [ be.METHOD, "Create", be.WRAP_OPTIONAL_ARGS, 4 ],
+    [ be.METHOD, "CreateArray", be.WRAP_OPTIONAL_ARGS, 5, "Create" ],
+    [ be.METHOD, "GenerateMipMaps", be.WRAP ],
+    [ be.METHOD, "Resolve", be.WRAP ],
+    [ be.METHOD, "HasALObject", be.WRAP ],
+    [ be.METHOD, "sharedHandle", be.WRAP ],
+    [ be.PROP, "name" ],
+    [ be.PROP_RO, "width" ],
+    [ be.PROP_RO, "height" ],
+    [ be.PROP_RO, "mipCount" ],
+    [ be.PROP_RO, "multiSampleType" ],
+    [ be.PROP_RO, "multiSampleQuality" ],
+    [ be.PROP_RO, "arraySize" ],
+    [ be.PROP_RO, "format" ],
+    [ be.PROP_RO, "type" ],
+    [ be.PROP_RO, "isValid" ],
+    [ be.PROP_RO, "isReadable" ]
+  ]
+})
 export class Tr2RenderTarget extends IRoot
 {
 
@@ -71,7 +94,6 @@ export class Tr2RenderTarget extends IRoot
    *
    * @implemented
    */
-  @be.mapAttribute(be.PERSISTONLY, "name")
   @type.string
   _name = "";
 
@@ -95,7 +117,6 @@ export class Tr2RenderTarget extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrapOptionalArgs(8)
   __init__(width = 0, height = 0, mipCount = 1, format = PixelFormat.PIXEL_FORMAT_UNKNOWN, msaaType = 1, msaaQuality = 0, flags = ExFlag.EX_NONE, type = TextureType.TEX_TYPE_2D)
   {
     if (width && height && format)
@@ -113,8 +134,6 @@ export class Tr2RenderTarget extends IRoot
    */
   // Carbon bug (CE-214): Tr2RenderTarget_Blue.cpp:49-51 binds CreateArray to Create.
   /** @implemented */
-  @be.mapMethodAndWrapOptionalArgs(5, "CreateArray")
-  @be.mapMethodAndWrapOptionalArgs(4)
   Create(width, height, mipLevelCount, format, msaaType = 1, msaaQuality = 0, flags = ExFlag.EX_NONE, type = TextureType.TEX_TYPE_2D, renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
     if (this.IsAttached()) return ALResult.E_INVALIDARG;
@@ -345,7 +364,6 @@ export class Tr2RenderTarget extends IRoot
    * @adapted With no surface (before Create, or released and not yet prepared) this fails, as Carbon's invalid Tr2TextureAL does.
    * @returns {number} An `ALResult` value.
    */
-  @be.mapMethodAndWrap()
   GenerateMipMaps(renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
     const texture = this.GetRenderTarget();
@@ -359,7 +377,6 @@ export class Tr2RenderTarget extends IRoot
    * @param {Tr2RenderTarget} destination The render target to resolve into.
    * @returns {number} An `ALResult` value.
    */
-  @be.mapMethodAndWrap()
   Resolve(destination, renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
     if (!destination) return ALResult.E_FAIL;
@@ -374,7 +391,6 @@ export class Tr2RenderTarget extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   HasALObject(_type, _object)
   {
     return false;
@@ -385,7 +401,6 @@ export class Tr2RenderTarget extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   sharedHandle()
   {
     return this._renderTarget?.GetSharedHandle() ?? null;
@@ -508,7 +523,6 @@ export class Tr2RenderTarget extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.string
   get name()
   {
@@ -527,7 +541,6 @@ export class Tr2RenderTarget extends IRoot
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.uint32
   get width()
   {
@@ -540,7 +553,6 @@ export class Tr2RenderTarget extends IRoot
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.uint32
   get height()
   {
@@ -553,7 +565,6 @@ export class Tr2RenderTarget extends IRoot
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.uint32
   get mipCount()
   {
@@ -566,7 +577,6 @@ export class Tr2RenderTarget extends IRoot
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.uint32
   get multiSampleType()
   {
@@ -579,7 +589,6 @@ export class Tr2RenderTarget extends IRoot
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.uint32
   get multiSampleQuality()
   {
@@ -592,7 +601,6 @@ export class Tr2RenderTarget extends IRoot
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.uint32
   get arraySize()
   {
@@ -605,7 +613,6 @@ export class Tr2RenderTarget extends IRoot
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.int32
   @type.enum("trinity.ImageIO.PixelFormat")
   get format()
@@ -619,7 +626,6 @@ export class Tr2RenderTarget extends IRoot
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.int32
   @type.enum("trinity.ImageIO.TextureType")
   get type()
@@ -633,7 +639,6 @@ export class Tr2RenderTarget extends IRoot
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.boolean
   get isValid()
   {
@@ -646,7 +651,6 @@ export class Tr2RenderTarget extends IRoot
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.boolean
   get isReadable()
   {

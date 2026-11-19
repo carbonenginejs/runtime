@@ -9,27 +9,31 @@ import { vec4 } from "#math/vec4";
  * reader translates it into the colour field (`CjsCharacterLibraryConfiguration.sourceLists`), opaque. `transparency` is read as a colour too,
  * as the file's other RGB attributes are (unverified: it may be a per-channel opacity).
  */
-@meta.define("CjsCharacterAttributes")
+@meta.define({
+  name: "CjsCharacterAttributes",
+  members: [
+    [ meta.ATTR, "ambientColor", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "color", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "incandescence", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "transparency", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterAttributes
 {
 
     /** The `ambientColor` RGB colour, opaque. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.color
     ambientColor = vec4.fromValues(0, 0, 0, 1);
 
     /** The `color` RGB colour, opaque. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.color
     color = vec4.fromValues(0, 0, 0, 1);
 
     /** The `incandescence` RGB colour, opaque. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.color
     incandescence = vec4.fromValues(0, 0, 0, 1);
 
     /** The `transparency` RGB colour, opaque. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.color
     transparency = vec4.fromValues(0, 0, 0, 1);
 

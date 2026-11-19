@@ -14,7 +14,19 @@ import { CcpTime } from "#blue";
  * and rotating the sampled offset by a fixed rotation, falling back to a fixed
  * authored vector when no child curve is attached.
  */
-@be.define("Tr2TranslationAdapter")
+@be.define({
+  name: "Tr2TranslationAdapter",
+  interfaces: [ ITriVectorFunction ],
+  members: [
+    [ be.ATTR, "value", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "curve", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "rotationOffset", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "currentValue", be.READ ],
+    [ be.METHOD, "RandomizeStart", be.WRAP_OPTIONAL_ARGS, 1 ],
+    [ be.METHOD, "ScaleTime", be.WRAP ],
+    [ be.METHOD, "ResetStart", be.WRAP ]
+  ]
+})
 export class Tr2TranslationAdapter extends ITriVectorFunction
 {
   /**
@@ -22,7 +34,6 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * belong to the consuming object.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   value = vec3.create();
@@ -31,7 +42,6 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * Optional child vector function sampled using the adapter's local time.
    * @type {ITriVectorFunction|null}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITriVectorFunction")
   curve = null;
@@ -41,7 +51,6 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * GetValueAt do not apply it.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.quat
   rotationOffset = quat.create();
@@ -50,7 +59,6 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * Cached three-component vector from the latest update, returned by InterpolatedPosition.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READ)
   @type.vec3
   currentValue = vec3.create();
 
@@ -228,7 +236,6 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @param {number} range Radius in seconds; zero or omission selects 60.
    * @returns {void}
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   RandomizeStart(range = 60)
   {
     const radius = range || 60;
@@ -243,7 +250,6 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @param {number} scale Time divisor.
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   ScaleTime(scale)
   {
     this._timeScale = scale;
@@ -255,7 +261,6 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
    * @implemented
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   ResetStart()
   {
     this._start = 0;
@@ -332,4 +337,3 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
 }
 
 // Exact native exposure table; ITriFunction is intentionally not mapped.
-be.mapInterface(ITriVectorFunction)(Tr2TranslationAdapter);

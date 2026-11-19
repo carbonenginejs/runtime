@@ -27,14 +27,23 @@ function CastTo(value, className)
  * Controller action that adds a named overlay effect to its owner when the
  * action starts and removes it again when the action stops.
  */
-@be.define("Tr2ActionOverlay")
+@be.define({
+  name: "Tr2ActionOverlay",
+  interfaces: [ ITr2ControllerAction ],
+  members: [
+    [ be.ATTR, "path", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "overlayName", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "targetAnotherOwner", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "addOnStart", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "removeOnStop", be.READWRITE | be.PERSIST ]
+  ]
+})
 export class Tr2ActionOverlay extends ITr2ControllerAction
 {
   /**
    * Resource path for loading the overlay when no matching overlay exists.
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.path("object")
   path = "";
@@ -43,7 +52,6 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    * Name used to find an existing overlay and assign to a newly loaded one.
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   overlayName = "";
@@ -52,7 +60,6 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    * Named parameter or stretch endpoint used to redirect overlay ownership when the controller owner cannot hold overlays.
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   targetAnotherOwner = "";
@@ -61,7 +68,6 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    * Whether Start may load and attach an overlay when none is already found.
    * @type {boolean}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   addOnStart = true;
@@ -70,7 +76,6 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
    * Whether Stop removes the retained overlay from the resolved owner.
    * @type {boolean}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   removeOnStop = true;
@@ -217,4 +222,3 @@ export class Tr2ActionOverlay extends ITr2ControllerAction
 }
 
 // Native exposure ends at this concrete table (Tr2ActionOverlay_Blue.cpp:12-13,37).
-be.mapInterface(ITr2ControllerAction)(Tr2ActionOverlay);

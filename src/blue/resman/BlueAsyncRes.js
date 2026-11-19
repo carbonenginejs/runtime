@@ -686,20 +686,29 @@ export class BlueAsyncRes
 
 // Declared as data rather than with decorators, so Blue sources import without
 // a transform. Field order follows BlueAsyncRes_Blue.cpp.
-CjsSchema.decorateField(BlueAsyncRes, "_path", type.wstring, be.mapAttribute(be.READ, "path"));
-CjsSchema.decorateField(BlueAsyncRes, "_ext", type.wstring, be.mapAttribute(be.READ, "ext"));
-CjsSchema.decorateField(BlueAsyncRes, "isGood", be.mapPropertyReadOnly(), type.boolean);
-CjsSchema.decorateField(BlueAsyncRes, "isPrepared", be.mapPropertyReadOnly(), type.boolean);
-CjsSchema.decorateField(BlueAsyncRes, "isLoading", be.mapPropertyReadOnly(), type.boolean);
-CjsSchema.decorateMethod(BlueAsyncRes, "Reload", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(BlueAsyncRes, "IsLoading", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(BlueAsyncRes, "IsPrepared", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(BlueAsyncRes, "IsGood", be.mapMethodAndWrap());
-be.inherit(IBlueResource)(BlueAsyncRes, { kind: "class" });
-be.mapInterface(IBlueResource)(BlueAsyncRes);
+CjsSchema.decorateField(BlueAsyncRes, "_path", type.wstring);
+CjsSchema.decorateField(BlueAsyncRes, "_ext", type.wstring);
+CjsSchema.decorateField(BlueAsyncRes, "isGood", type.boolean);
+CjsSchema.decorateField(BlueAsyncRes, "isPrepared", type.boolean);
+CjsSchema.decorateField(BlueAsyncRes, "isLoading", type.boolean);
 // Carbon: BLUE_DEFINE_ABSTRACT( BlueAsyncRes ) (BlueAsyncRes_Blue.cpp:6).
 be.abstract(BlueAsyncRes);
-be.define("BlueAsyncRes")(BlueAsyncRes);
+be.define({
+  name: "BlueAsyncRes",
+  interfaces: [ IBlueResource ],
+  members: [
+    [ be.ATTR, "path", be.READ, "_path" ],
+    [ be.ATTR, "ext", be.READ, "_ext" ],
+    [ be.PROP_RO, "isGood" ],
+    [ be.PROP_RO, "isPrepared" ],
+    [ be.PROP_RO, "isLoading" ],
+    [ be.METHOD, "Reload", be.WRAP ],
+    [ be.METHOD, "IsLoading", be.WRAP ],
+    [ be.METHOD, "IsPrepared", be.WRAP ],
+    [ be.METHOD, "IsGood", be.WRAP ]
+  ],
+  inherit: [ IBlueResource ]
+})(BlueAsyncRes);
 
 
 

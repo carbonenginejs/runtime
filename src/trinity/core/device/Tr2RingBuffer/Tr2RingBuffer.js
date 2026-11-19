@@ -70,7 +70,13 @@ const INVALID_OFFSET = 0xffffffff;
   name: "Tr2RingBuffer",
   inherit: [ ITr2GpuBuffer, Tr2DeviceResource ],
   // Tr2RingBuffer_Blue.cpp:11-12, in Carbon's order.
-  members: []
+  members: [
+    [ meta.ATTR, "name", meta.PERSIST ],
+    [ meta.ATTR, "stride", meta.PERSIST ],
+    [ meta.ATTR, "size", meta.READ ],
+    [ meta.ATTR, "head", meta.READ ],
+    [ meta.ATTR, "tail", meta.READ ]
+  ]
 })
 
 export class Tr2RingBuffer
@@ -82,27 +88,22 @@ export class Tr2RingBuffer
   static _instances = new Map();
 
   /** m_name */
-  @meta.mapAttribute(meta.PERSIST)
   @type.string
   name = "";
 
   /** m_stride - bytes per element; every upload must match it. */
-  @meta.mapAttribute(meta.PERSIST)
   @type.uint32
   stride = 0;
 
   /** m_size - capacity in ELEMENTS, not bytes. */
-  @meta.mapAttribute(meta.READ)
   @type.uint32
   size = 0;
 
   /** m_head - where the next upload lands, in elements. */
-  @meta.mapAttribute(meta.READ)
   @type.uint32
   head = 0;
 
   /** m_tail - the oldest element the GPU may still be reading. */
-  @meta.mapAttribute(meta.READ)
   @type.uint32
   tail = 0;
 

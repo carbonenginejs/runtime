@@ -30,5 +30,7 @@ export class IEveSpaceObjectAttachmentOwner extends IRoot
 
 CjsSchema.decorateMethod(IEveSpaceObjectAttachmentOwner, "AddAttachment", meta.abstract);
 CjsSchema.decorateMethod(IEveSpaceObjectAttachmentOwner, "ClearAttachments", meta.abstract);
-be.inherit(IRoot)(IEveSpaceObjectAttachmentOwner);
-be.interface("IEveSpaceObjectAttachmentOwner")(IEveSpaceObjectAttachmentOwner);
+be.interface({
+  name: "IEveSpaceObjectAttachmentOwner",
+  inherit: [ IRoot ]
+})(IEveSpaceObjectAttachmentOwner);

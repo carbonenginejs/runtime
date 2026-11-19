@@ -48,24 +48,62 @@ const DEBUG_CAP1 = vec3.fromValues(0, 0, -1);
  * flares, trails, set bounding sphere and flickering point lights that its
  * renderable instances draw.
  */
-@be.define("EveBoosterSet2")
-@be.inherit(IInitialize, INotify, Tr2DeviceResource, ITr2LightOwner)
-@be.mapInterface(INotify)
-@be.mapInterface(IInitialize)
-@be.mapInterface(ITr2LightOwner)
-@be.mapInterface(EveEntity)
+@be.define({
+  name: "EveBoosterSet2",
+  inherit: [ IInitialize, INotify, Tr2DeviceResource, ITr2LightOwner ],
+  interfaces: [ INotify, IInitialize, ITr2LightOwner, EveEntity ],
+  members: [
+    [ be.ATTR, "flareLodEnabled", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "staticTrailLength", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR_INDEX, "trailsStaticOffsets0", be.READWRITE | be.PERSIST, 0, "_trailsStaticOffsets" ],
+    [ be.ATTR_INDEX, "trailsStaticOffsets1", be.READWRITE | be.PERSIST, 1, "_trailsStaticOffsets" ],
+    [ be.ATTR_INDEX, "trailsStaticOffsets2", be.READWRITE | be.PERSIST, 2, "_trailsStaticOffsets" ],
+    [ be.ATTR_INDEX, "trailsStaticOffsets3", be.READWRITE | be.PERSIST, 3, "_trailsStaticOffsets" ],
+    [ be.ATTR_INDEX, "trailsStaticOffsets4", be.READWRITE | be.PERSIST, 4, "_trailsStaticOffsets" ],
+    [ be.ATTR, "lightOffset", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "lightFlickerAmplitude", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "lightFlickerFrequency", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "lightRadius", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "lightColor", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "lightWarpRadius", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "lightWarpColor", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "display", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "alwaysOnIntensity", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "warpGlowColor", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "glowColor", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "haloColor", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "warpHaloColor", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "effectFar", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "effect", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "instances", be.READ ],
+    [ be.ATTR, "maxVel", be.READWRITE ],
+    [ be.ATTR, "glowScale", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "symHaloScale", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "haloScaleX", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "haloScaleY", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "trailsSmoothing", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "glows", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "maxSize", be.READ ],
+    [ be.ATTR_INDEX, "boosterBoundingSphereRadius", be.READ, 3, "_boosterBoundingSphere" ],
+    [ be.PROP_RO, "boosterBoundingSphereCenter" ],
+    [ be.ATTR, "warpIntensity", be.READWRITE ],
+    [ be.ATTR, "physicsUpdate", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "destinyUpdate", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "alwaysOn", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "trails", be.READWRITE | be.PERSIST ],
+    [ meta.ATTR, "_singleBoosters", meta.PERSISTONLY ]
+  ]
+})
 export class EveBoosterSet2 extends EveEntity
 {
 
   /** m_flareLodEnabled (bool) [READWRITE, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.boolean
   flareLodEnabled = true;
 
   /** m_staticTrailLength (float) [READWRITE, PERSIST, NOTIFY] */
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
@@ -75,71 +113,56 @@ export class EveBoosterSet2 extends EveEntity
    * m_trailsStaticOffsets[EVE_MAX_CONTROL_POINT_COUNT] (Vector3[5], private, EveBoosterSet2.h:340): the static trail control
    * offsets. Carbon maps each element under its own name (EveBoosterSet2_Blue.cpp:136-140).
    */
-  @be.mapAttribute__Index(be.READWRITE | be.PERSIST, "trailsStaticOffsets0", 0)
-  @be.mapAttribute__Index(be.READWRITE | be.PERSIST, "trailsStaticOffsets1", 1)
-  @be.mapAttribute__Index(be.READWRITE | be.PERSIST, "trailsStaticOffsets2", 2)
-  @be.mapAttribute__Index(be.READWRITE | be.PERSIST, "trailsStaticOffsets3", 3)
-  @be.mapAttribute__Index(be.READWRITE | be.PERSIST, "trailsStaticOffsets4", 4)
   @type.array({ kind: "vec3" })
   _trailsStaticOffsets = [ vec3.create(), vec3.create(), vec3.create(), vec3.create(), vec3.create() ];
 
   /** m_lightOffset (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   lightOffset = 0;
 
   /** m_lightFlickerAmplitude (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   lightFlickerAmplitude = 0;
 
   /** m_lightFlickerFrequency (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   lightFlickerFrequency = 0;
 
   /** m_lightRadius (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   lightRadius = 0;
 
   /** m_lightColor (Color) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.color
   lightColor = vec4.create();
 
   /** m_lightWarpRadius (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   lightWarpRadius = 0;
 
   /** m_lightWarpColor (Color) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.color
   lightWarpColor = vec4.create();
 
   /** m_display (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   display = true;
 
   /** m_alwaysOnIntensity (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   alwaysOnIntensity = 1;
 
   /** m_warpGlowColor (Color) [READWRITE, PERSIST, NOTIFY] */
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.color
@@ -147,7 +170,6 @@ export class EveBoosterSet2 extends EveEntity
 
   /** m_glowColor (Color) [READWRITE, PERSIST, NOTIFY] */
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.color
@@ -155,7 +177,6 @@ export class EveBoosterSet2 extends EveEntity
 
   /** m_haloColor (Color) [READWRITE, PERSIST, NOTIFY] */
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.color
@@ -163,38 +184,32 @@ export class EveBoosterSet2 extends EveEntity
 
   /** m_warpHaloColor (Color) [READWRITE, PERSIST, NOTIFY] */
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.color
   warpHaloColor = vec4.create();
 
   /** m_effectFar (Tr2EffectPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("Tr2Effect")
   effectFar = null;
 
   /** m_effect (Tr2EffectPtr) [READWRITE, PERSIST] */
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("Tr2Effect")
   effect = null;
 
   /** m_boosterRenderables (PEveBoosterSet2RenderableVector) [READ] */
-  @be.mapAttribute(be.READ)
   @type.list("EveBoosterSet2Renderable")
   instances = new BlueList(EveBoosterSet2Renderable, { className: "EveBoosterSet2Renderable" });
 
   /** m_maxVel (float) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   maxVel = 250;
 
   /** m_glowScale (float) [READWRITE, PERSIST, NOTIFY] */
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
@@ -202,7 +217,6 @@ export class EveBoosterSet2 extends EveEntity
 
   /** m_symHaloScale (float) [READWRITE, PERSIST, NOTIFY] */
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
@@ -210,7 +224,6 @@ export class EveBoosterSet2 extends EveEntity
 
   /** m_haloScaleX (float) [READWRITE, PERSIST, NOTIFY] */
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
@@ -218,26 +231,22 @@ export class EveBoosterSet2 extends EveEntity
 
   /** m_haloScaleY (float) [READWRITE, PERSIST, NOTIFY] */
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
   haloScaleY = 1;
 
   /** m_trailsSmoothing (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   trailsSmoothing = 10;
 
   /** m_glows (EveSpriteSetPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("EveSpriteSet")
   glows = null;
 
   /** m_maxSize (float) [READ] */
-  @be.mapAttribute(be.READ)
   @type.float32
   maxSize = 0;
 
@@ -245,7 +254,6 @@ export class EveBoosterSet2 extends EveEntity
    * m_boosterBoundingSphere (Vector4) [READ]: the boosters' minimum bounding sphere, centre in xyz and radius in w. The radius is
    * exposed as its w (EveBoosterSet2_Blue.cpp:53); the centre through boosterBoundingSphereCenter.
    */
-  @be.mapAttribute__Index(be.READ, "boosterBoundingSphereRadius", 3)
   @type.vec4
   _boosterBoundingSphere = vec4.create();
 
@@ -259,7 +267,6 @@ export class EveBoosterSet2 extends EveEntity
    *   (EveBoosterSet2_Blue.cpp:50) as a read-only property over the same floats.
    * @returns {Float32Array} The live view.
    */
-  @be.mapPropertyReadOnly()
   @type.vec3
   get boosterBoundingSphereCenter()
   {
@@ -267,30 +274,25 @@ export class EveBoosterSet2 extends EveEntity
   }
 
   /** m_warpIntensity (float) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   warpIntensity = 0;
 
   /** m_physicsUpdate (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   physicsUpdate = true;
 
   /** m_destinyUpdate (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   destinyUpdate = true;
 
   /** m_alwaysOn (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   alwaysOn = false;
 
   /** m_trails (EveTrailsSetPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("EveTrailsSet")
   trails = null;
@@ -300,7 +302,6 @@ export class EveBoosterSet2 extends EveEntity
    * Carbon does not map it; it persists here so values carry the boosters,
    * and Initialize derives the flares, bounds and max size from it.
    */
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.object.embed.array("EveBoosterSet2::SingleBoosterData")
   _singleBoosters = [];
 

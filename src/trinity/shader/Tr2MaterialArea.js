@@ -26,8 +26,14 @@ export class Tr2MaterialArea
 // expressions are reused verbatim, so the registered metadata is identical.
 // Statics belong in `methods`: decorateMethod targets the prototype and
 // would register a static as an instance field.
-be.inherit(IRoot)(Tr2MaterialArea);
 
-CjsSchema.decorateField(Tr2MaterialArea, "material", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref("Tr2MaterialParameterStore"));
-CjsSchema.decorateField(Tr2MaterialArea, "metatype", be.mapAttribute(be.READWRITE | be.PERSIST), type.string);
-be.define("Tr2MaterialArea")(Tr2MaterialArea);
+CjsSchema.decorateField(Tr2MaterialArea, "material", type.object.ref("Tr2MaterialParameterStore"));
+CjsSchema.decorateField(Tr2MaterialArea, "metatype", type.string);
+be.define({
+  name: "Tr2MaterialArea",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR, "material", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "metatype", be.READWRITE | be.PERSIST ]
+  ]
+})(Tr2MaterialArea);

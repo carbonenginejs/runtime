@@ -122,5 +122,7 @@ CjsSchema.decorateMethod(IBehavior, "CalculateBehavior", meta.abstract);
 
 // States: the defaults are IBehavior.h:29-73 (CalculateBehavior is pure virtual and stays abstract above).
 
-be.inherit(IRoot)(IBehavior);
-be.interface("IBehavior")(IBehavior);
+be.interface({
+  name: "IBehavior",
+  inherit: [ IRoot ]
+})(IBehavior);

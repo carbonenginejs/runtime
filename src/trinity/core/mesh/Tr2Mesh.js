@@ -14,26 +14,32 @@ import { Tr2SerializedMorphAnimation } from "./Tr2SerializedMorphAnimation.js";
  * Carbon: Tr2Mesh (trinity/trinity/Tr2Mesh.h:31-104)
  * Blue maps the inherited area-list query as GetAreas (Tr2MeshBase.GetAreas).
  */
-@be.define("Tr2Mesh")
-@be.inherit(IInitialize, INotify)
-@be.mapInterface(IInitialize)
-@be.mapInterface(INotify)
-@be.exposureChainTo(Tr2MeshBase)
-@be.mapMethod("GetAreas")
+@be.define({
+  name: "Tr2Mesh",
+  inherit: [ IInitialize, INotify ],
+  interfaces: [ IInitialize, INotify ],
+  members: [
+    [ be.METHOD, "GetAreas" ],
+    [ be.ATTR_CHOOSER, "geometryResPath", be.READWRITE | be.NOTIFY | be.PERSIST, "blue.TriGR2Chooser" ],
+    [ be.ATTR, "serializedMorphAnimations", be.PERSISTONLY ],
+    [ be.ATTR, "deferGeometryLoad", be.READWRITE | be.NOTIFY | be.PERSIST ],
+    [ be.ATTR, "geometry", be.READ ],
+    [ be.METHOD, "SetGeometryRes", be.WRAP, "PySetGeometryRes" ],
+    [ be.METHOD, "GetAreasCount", be.WRAP ]
+  ],
+  chainTo: Tr2MeshBase
+})
 export class Tr2Mesh extends Tr2MeshBase
 {
   _morphAnimations = new Map();
 
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Tr2Mesh_Blue.cpp:64); chooser TriGR2Chooser (trinity/trinity/TriConstants.cpp:87). */
-  @be.mapAttributeWithChooser(be.READWRITE | be.NOTIFY | be.PERSIST, "blue.TriGR2Chooser")
   @type.path("TriGeometryRes")
   geometryResPath = "";
 
-  @be.mapAttribute(be.PERSISTONLY)
   @type.list("Tr2SerializedMorphAnimation")
   serializedMorphAnimations = new BlueList(Tr2SerializedMorphAnimation, { className: "Tr2SerializedMorphAnimation" });
 
-  @be.mapAttribute(be.READWRITE | be.NOTIFY | be.PERSIST)
 
 
   @type.boolean
@@ -43,7 +49,6 @@ export class Tr2Mesh extends Tr2MeshBase
    * m_geometryResource (TriGeometryResPtr) [READ]: the primary geometry.
    * Carbon: MAP_ATTRIBUTE (trinity/trinity/Tr2Mesh_Blue.cpp:63).
    */
-  @be.mapAttribute(be.READ)
   @type.object.ref("TriGeometryRes")
   geometry = null;
 
@@ -317,7 +322,6 @@ export class Tr2Mesh extends Tr2MeshBase
    *
    * @implemented
    */
-  @be.mapMethodAndWrap("SetGeometryRes")
   PySetGeometryRes(resource)
   {
     this.SetMeshResPath("");
@@ -373,7 +377,6 @@ export class Tr2Mesh extends Tr2MeshBase
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetAreasCount()
   {
     return 14;

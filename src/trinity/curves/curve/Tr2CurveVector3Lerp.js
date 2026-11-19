@@ -12,7 +12,19 @@ import { Tr2CurveVector3LerpKeyInterpolation } from "../enums.js";
  * blending over the interval ending at curveStartTime with the configured start
  * interpolation.
  */
-@be.define("Tr2CurveVector3Lerp")
+@be.define({
+  name: "Tr2CurveVector3Lerp",
+  interfaces: [ ITriFunction, ITriVectorFunction ],
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "initialValue", be.READWRITE ],
+    [ be.ATTR_CHOOSER, "startInterpolation", be.ENUM | be.READWRITE, "trinity.Tr2CurveVector3LerpKeyInterpolation" ],
+    [ be.ATTR, "curve", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "curveStartTime", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "currentValue", be.READ ],
+    [ be.METHOD, "GetValueAt", be.WRAP, "GetValue" ]
+  ]
+})
 export class Tr2CurveVector3Lerp extends ITriVectorFunction
 {
   /**
@@ -31,7 +43,6 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * Authored curve label stored as native std::string.
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
@@ -40,7 +51,6 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * Starting vector for the blend into the child curve; copied to output when no child exists.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READWRITE)
   @type.vec3
   initialValue = vec3.create();
 
@@ -49,7 +59,6 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * @type {number}
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Curves/Tr2CurveVector3Lerp_Blue.cpp:39); chooser Tr2CurveVector3LerpKeyInterpolationChooser (trinity/trinity/Curves/Tr2CurveVector3Lerp_Blue.cpp:7).
    */
-  @be.mapAttributeWithChooser(be.ENUM | be.READWRITE, "trinity.Tr2CurveVector3LerpKeyInterpolation")
   @type.int32
   @type.enum("trinity.Tr2CurveVector3LerpKeyInterpolation")
   startInterpolation = Tr2CurveVector3LerpKeyInterpolation.HERMITE;
@@ -58,7 +67,6 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * Child vector function sampled at time minus curveStartTime after the initial blend.
    * @type {ITriVectorFunction|null}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITriVectorFunction")
   curve = null;
@@ -67,7 +75,6 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * Seconds subtracted from child sampling time; positive values also define the initial blend duration.
    * @type {number}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   curveStartTime = 1;
@@ -76,7 +83,6 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * Cached vector produced by the most recent update.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READ)
   @type.vec3
   currentValue = vec3.create();
 
@@ -113,7 +119,6 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
    * @param {Float32Array} out Destination vector.
    * @returns {Float32Array} The destination.
    */
-  @be.mapMethodAndWrap("GetValueAt")
   GetValue(time, out)
   {
     return this.GetValueAt(time, out);
@@ -253,5 +258,3 @@ export class Tr2CurveVector3Lerp extends ITriVectorFunction
 }
 
 // Exact native exposure table; no inherited or implicit entries.
-be.mapInterface(ITriFunction)(Tr2CurveVector3Lerp);
-be.mapInterface(ITriVectorFunction)(Tr2CurveVector3Lerp);

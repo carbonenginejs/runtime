@@ -9,17 +9,22 @@ import { meta, type } from "#schema";
  * private and unmapped. They persist here so values carry which boosters
  * have trails (docs: non-carbon-extensions.md).
  */
-@meta.define({"name":"EveTrailsSet::SingleTrailData","carbon":"EveTrailsSet::SingleTrailData"})
+@meta.define({
+  "name":"EveTrailsSet::SingleTrailData",
+  "carbon":"EveTrailsSet::SingleTrailData",
+  members: [
+    [ meta.ATTR, "transform", meta.PERSIST ],
+    [ meta.ATTR, "size", meta.PERSIST ]
+  ]
+})
 export class EveTrailsSetSingleTrailData
 {
 
   /** transform (Matrix): where the trail starts. */
-  @meta.mapAttribute(meta.PERSIST)
   @type.mat4
   transform = mat4.create();
 
   /** size (float) */
-  @meta.mapAttribute(meta.PERSIST)
   @type.float32
   size = 0;
 

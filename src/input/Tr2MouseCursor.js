@@ -203,9 +203,14 @@ export class Tr2MouseCursor
 }
 
 
-be.inherit(IRoot)(Tr2MouseCursor);
 
-CjsSchema.decorateMethod(Tr2MouseCursor, "Create", be.mapMethodAndWrapOptionalArgs(1));
-CjsSchema.decorateMethod(Tr2MouseCursor, "IsValid", be.mapMethodAndWrap());
-CjsSchema.decorateField(Tr2MouseCursor, "isValid", type.boolean, be.mapPropertyReadOnly());
-be.define("Tr2MouseCursor")(Tr2MouseCursor);
+CjsSchema.decorateField(Tr2MouseCursor, "isValid", type.boolean);
+be.define({
+    name: "Tr2MouseCursor",
+    inherit: [ IRoot ],
+    members: [
+        [ be.METHOD, "Create", be.WRAP_OPTIONAL_ARGS, 1 ],
+        [ be.METHOD, "IsValid", be.WRAP ],
+        [ be.PROP_RO, "isValid" ]
+    ]
+})(Tr2MouseCursor);

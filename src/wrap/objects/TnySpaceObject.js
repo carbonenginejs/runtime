@@ -60,9 +60,26 @@ let wrapperCount = 0;
  * are discovered once, after the object is built.
  * @cjs
  */
-@meta.define({ name: "TnySpaceObject" })
-@meta.exposureChainTo(ICjsGraphRoot)
-@meta.mapInterface(INotify)
+@meta.define({
+  name: "TnySpaceObject",
+  interfaces: [ INotify ],
+  members: [
+    [ meta.ATTR, "name", VALUE ],
+    [ meta.ATTR, "identity", meta.READ ],
+    [ meta.ATTR, "age", VALUE ],
+    [ meta.ATTR, "activationStrength", VALUE ],
+    [ meta.ATTR, "shield", VALUE ],
+    [ meta.ATTR, "armor", VALUE ],
+    [ meta.ATTR, "hull", VALUE ],
+    [ meta.ATTR, "shieldboost", VALUE ],
+    [ meta.ATTR, "shieldhardening", VALUE ],
+    [ meta.ATTR, "armorhardening", VALUE ],
+    [ meta.ATTR, "armorrepair", VALUE ],
+    [ meta.ATTR, "hullrepair", VALUE ],
+    [ meta.ATTR, "cloak", VALUE ]
+  ],
+  chainTo: ICjsGraphRoot
+})
 export class TnySpaceObject extends ICjsGraphRoot
 {
 
@@ -71,7 +88,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {string|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.string
     name = null;
 
@@ -80,7 +96,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {TnySpaceObjectIdentity|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.object.ref("TnySpaceObjectIdentity")
     identity = null;
 
@@ -91,7 +106,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {number|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.float32
     age = null;
 
@@ -100,7 +114,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {number|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.float32
     activationStrength = null;
 
@@ -111,7 +124,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {number|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.float32
     shield = null;
 
@@ -120,7 +132,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {number|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.float32
     armor = null;
 
@@ -129,7 +140,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {number|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.float32
     hull = null;
 
@@ -138,7 +148,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {boolean|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.boolean
     shieldboost = null;
 
@@ -147,7 +156,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {boolean|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.boolean
     shieldhardening = null;
 
@@ -156,7 +164,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {boolean|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.boolean
     armorhardening = null;
 
@@ -165,7 +172,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {boolean|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.boolean
     armorrepair = null;
 
@@ -174,7 +180,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {boolean|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.boolean
     hullrepair = null;
 
@@ -183,7 +188,6 @@ export class TnySpaceObject extends ICjsGraphRoot
      * @type {boolean|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.boolean
     cloak = null;
 

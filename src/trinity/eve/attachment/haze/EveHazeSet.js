@@ -90,7 +90,8 @@ const DEBUG_BOX_MAX = vec3.fromValues(0.5, 0.5, 0.5);
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "hazes", be.READ | be.PERSIST ],
     [ be.ATTR, "effect", be.READWRITE | be.PERSIST ],
-    [ be.METHOD, "Rebuild", be.WRAP ]
+    [ be.METHOD, "Rebuild", be.WRAP ],
+    [ meta.ATTR, "lights", meta.PERSIST ]
   ]
 })
 export class EveHazeSet extends IEveSpaceObjectAttachment
@@ -108,7 +109,6 @@ export class EveHazeSet extends IEveSpaceObjectAttachment
   @type.list("EveHazeSetItem")
   hazes = new BlueList(EveHazeSetItem, { className: "EveHazeSetItem" });
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.embed.array("EveHazeSetLight")
   lights = [];
 

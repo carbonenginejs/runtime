@@ -73,6 +73,6 @@ meta.define(CjsTexturePipelineStepPack, {
   name: "CjsTexturePipelineStepPack",
   methods: {
     Execute: []
-  }
+  },
+  chainTo: Tr2TexturePipelineStepPack
 });
-meta.exposureChainTo(Tr2TexturePipelineStepPack)(CjsTexturePipelineStepPack);

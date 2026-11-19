@@ -107,12 +107,29 @@ function findByName(values, name)
  * Owns the mutable effect facade: shader path and options, authored parameters and resources, sampler overrides, variable-store resolution, and rebuild state.
  * Carbon: Tr2Effect (trinity/trinity/Shader/Tr2Effect.h:53-59)
  */
-@be.define("Tr2Effect")
-@be.inherit(IInitialize, INotify, IListNotify, Tr2DeviceResource)
-@be.mapInterface(Tr2Material)
-@be.mapInterface(INotify)
-@be.mapInterface(IInitialize)
-@be.mapInterface(IListNotify)
+@be.define({
+  name: "Tr2Effect",
+  inherit: [ IInitialize, INotify, IListNotify, Tr2DeviceResource ],
+  interfaces: [ Tr2Material, INotify, IInitialize, IListNotify ],
+  members: [
+    [ be.ATTR_CHOOSER, "effectFilePath", be.READWRITE | be.PERSIST | be.NOTIFY, "trinity.EffectFileChooser" ],
+    [ be.ATTR, "options", be.READ | be.PERSIST ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "constParameters", be.READ | be.PERSIST ],
+    [ be.ATTR, "parameters", be.READ | be.PERSIST ],
+    [ be.ATTR, "resources", be.READ | be.PERSIST ],
+    [ be.ATTR, "effectResource", be.READ ],
+    [ be.ATTR, "actualEffectFilePath", be.READ ],
+    [ be.ATTR, "samplerOverrides", be.READ | be.PERSIST ],
+    [ be.METHOD, "GetParameterAnnotations" ],
+    [ be.METHOD, "PopulateParameters", be.WRAP ],
+    [ be.METHOD, "EndUpdate", be.WRAP ],
+    [ be.METHOD, "PruneParameters", be.WRAP ],
+    [ be.METHOD, "IsParameterUsedByTechnique", be.WRAP ],
+    [ be.METHOD, "StartUpdate", be.WRAP ],
+    [ be.METHOD, "RebuildCachedData", be.WRAP, "RebuildCachedDataInternal" ]
+  ]
+})
 export class Tr2Effect extends Tr2Material
 {
   /** Subscribes the two native pointer lists (Tr2Effect.cpp:255-256). */
@@ -130,7 +147,6 @@ export class Tr2Effect extends Tr2Material
    * @type {string}
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Shader/Tr2Effect_Blue.cpp:120); chooser EffectFileChooser (trinity/trinity/Shader/Tr2Effect_Blue.cpp:93).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.NOTIFY, "trinity.EffectFileChooser")
 
   @type.path("Tr2EffectRes")
   effectFilePath = "";
@@ -141,7 +157,6 @@ export class Tr2Effect extends Tr2Material
    * @type {Array<Tr2ShaderOption>}
    */
 
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.structList("Tr2ShaderOption")
   options = [];
@@ -151,7 +166,6 @@ export class Tr2Effect extends Tr2Material
    * Authored name identifying this effect instance.
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
@@ -162,7 +176,6 @@ export class Tr2Effect extends Tr2Material
    * @type {Array<Tr2ConstantEffectParameter>}
    */
 
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.structList("Tr2ConstantEffectParameter")
   constParameters = [];
@@ -173,7 +186,6 @@ export class Tr2Effect extends Tr2Material
    * @type {Array<import("./parameter/ITriEffectParameter.js").ITriEffectParameter>}
    */
 
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("ITriEffectParameter")
   parameters = new BlueList(ITriEffectParameter);
@@ -184,7 +196,6 @@ export class Tr2Effect extends Tr2Material
    * @type {Array<ITriEffectResourceParameter>}
    */
 
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("ITriEffectResourceParameter")
   resources = new BlueList(ITriEffectResourceParameter);
@@ -195,7 +206,6 @@ export class Tr2Effect extends Tr2Material
    * @implemented
    * @type {Tr2EffectRes|null}
    */
-  @be.mapAttribute(be.READ)
   @type.object.ref("Tr2EffectRes")
   effectResource = null;
 
@@ -204,7 +214,6 @@ export class Tr2Effect extends Tr2Material
    * Resolved shader path after applying the effect-path defaults.
    * @type {string}
    */
-  @be.mapAttribute(be.READ)
   @type.path("Tr2EffectRes")
   actualEffectFilePath = "";
 
@@ -214,7 +223,6 @@ export class Tr2Effect extends Tr2Material
    * @type {Array<Tr2SamplerOverride>}
    */
 
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.structList("Tr2SamplerOverride")
   samplerOverrides = [];
@@ -409,7 +417,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @implemented
    */
-  @be.mapMethod()
   GetParameterAnnotations(parameterName)
   {
     // Tr2Effect.cpp:1672
@@ -421,7 +428,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   PopulateParameters()
   {
     if (!this.shader)
@@ -468,7 +474,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   EndUpdate()
   {
     if (this.insideStartUpdate)
@@ -483,7 +488,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   PruneParameters()
   {
     if (!this.shader)
@@ -510,7 +514,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   IsParameterUsedByTechnique(parameterName)
   {
     return this.shader === null ? false : !!requireShader(this.shader).GetConstant(parameterName);
@@ -551,7 +554,6 @@ export class Tr2Effect extends Tr2Material
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   StartUpdate()
   {
     this.insideStartUpdate = true;
@@ -959,7 +961,6 @@ export class Tr2Effect extends Tr2Material
    * the way; a no-op while a StartUpdate batch is open. Resolves shader metadata
    * only - no GPU program is created.
    */
-  @be.mapMethodAndWrap("RebuildCachedData")
   RebuildCachedDataInternal()
   {
     if (this._destroyed) return;

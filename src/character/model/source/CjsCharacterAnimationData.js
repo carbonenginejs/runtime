@@ -8,18 +8,22 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
  * Named animation settings retaining separate male and female values.
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
-@meta.define("CjsCharacterAnimationData")
-@meta.exposureChainTo(CjsCharacterRecord)
+@meta.define({
+  name: "CjsCharacterAnimationData",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
+  ],
+  chainTo: CjsCharacterRecord
+})
 export class CjsCharacterAnimationData extends CjsCharacterRecord
 {
 
     /** Library identity for this unnamed root; not a key added to the original file. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
     /** The file's entries, each named by its key. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterAnimationDataEntry")
     value = [];
 

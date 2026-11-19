@@ -185,5 +185,7 @@ export class Tr2SwapChainALStub extends Tr2DeviceResourceAL
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
 // States against stub/Tr2SwapChainALStub.cpp:11-58 and .h:22-32: a 4x4 B8G8R8X8 render-target back buffer (STUB_BACK_BUFFER_SIZE).
-meta.define("Tr2SwapChainALStub")(Tr2SwapChainALStub);
-meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2SwapChainALStub);
+meta.define({
+  name: "Tr2SwapChainALStub",
+  chainTo: Tr2DeviceResourceAL
+})(Tr2SwapChainALStub);

@@ -242,12 +242,90 @@ function EmptyShadowResources()
 // ---------------------------------------------------------------------------
 
 /** Owns and updates an Eve space scene's entities, component registry, lighting, fog, post-process state, culling, and per-frame shader data. */
-@be.define("EveSpaceScene")
-@be.inherit(ITr2Scene, IInitialize, INotify, Tr2DeviceResource, IListNotify)
-@be.mapInterface(ITr2Scene)
-@be.mapInterface(ITr2Updateable)
-@be.mapInterface(IInitialize)
-@be.mapInterface(INotify)
+@be.define({
+  name: "EveSpaceScene",
+  inherit: [ ITr2Scene, IInitialize, INotify, Tr2DeviceResource, IListNotify ],
+  interfaces: [ ITr2Scene, ITr2Updateable, IInitialize, INotify ],
+  members: [
+    [ be.ATTR_CHOOSER, "visualizeMethod", be.READWRITE | be.ENUM, "trinity.EveSpaceScene.EveVisualizeMethod" ],
+    [ be.ATTR_CHOOSER, "envMap1ResPath", be.READWRITE | be.PERSIST | be.NOTIFY, "blue.TriTextureChooser" ],
+    [ be.ATTR_CHOOSER, "envMap2ResPath", be.READWRITE | be.PERSIST | be.NOTIFY, "blue.TriTextureChooser" ],
+    [ be.ATTR_CHOOSER, "envMap3ResPath", be.READWRITE | be.PERSIST | be.NOTIFY, "blue.TriTextureChooser" ],
+    [ be.ATTR_CHOOSER, "lowQualityNebulaResPath", be.READWRITE | be.PERSIST | be.NOTIFY, "blue.TriTextureChooser" ],
+    [ be.ATTR_CHOOSER, "lowQualityNebulaMixResPath", be.READWRITE | be.PERSIST | be.NOTIFY, "blue.TriTextureChooser" ],
+    [ be.ATTR_CHOOSER, "envMapResPath", be.READWRITE | be.PERSIST | be.NOTIFY, "blue.TriTextureChooser" ],
+    [ be.ATTR, "fogColor", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "sunDirection", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "ambientColor", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "shLightingManager", be.PERSISTONLY, "_shLightingManager" ],
+    [ be.PROP, "shLightingManager" ],
+    [ be.ATTR, "combinedPostProcessAttributes", be.READ ],
+    [ be.ATTR, "dataTextureMgr", be.READ ],
+    [ be.ATTR, "dynamicObjectReflectionEnabled", be.READWRITE ],
+    [ be.ATTR, "componentRegistry", be.READ ],
+    [ be.PROP_RO, "cameraAttachments" ],
+    [ be.ATTR, "curveSets", be.READ | be.PERSIST ],
+    [ be.ATTR, "defaultDiffuseRoughness", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "fogStart", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "fogEnd", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "reflectionIntensity", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "distanceFields", be.READ ],
+    [ be.ATTR, "backgroundEffect", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "backgroundReflectionIntensity", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "nebulaIntensity", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "display", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "backgroundRenderingEnabled", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "update", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "impostorManager", be.READWRITE ],
+    [ be.ATTR, "lensflares", be.READ | be.PERSIST ],
+    [ be.ATTR, "externalParameters", be.READ | be.PERSIST ],
+    [ be.ATTR, "fogMax", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "staticParticles", be.READ ],
+    [ be.ATTR, "debugRenderer", be.READWRITE ],
+    [ be.ATTR, "objects", be.READ | be.PERSIST ],
+    [ be.ATTR, "uiObjects", be.READ | be.PERSIST ],
+    [ be.ATTR, "backgroundObjects", be.READ | be.PERSIST ],
+    [ be.ATTR, "planets", be.READ | be.PERSIST ],
+    [ be.ATTR, "raytracingManager", be.READWRITE ],
+    [ be.ATTR, "reflectionBackLightingColor", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "reflectionBackLightingContrast", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "reflectionProbe", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "volumetricsRenderer", be.READ ],
+    [ be.ATTR, "starfield", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "planetScale", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "planetCameraScale", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "subSurfaceScattering", be.READ ],
+    [ be.ATTR, "shadowQualitySetting", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "sunDiffuseColor", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "sunDiffuseColorWithDynamicLights", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "envMapRotation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "ballpark", be.READWRITE ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "sunBall", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "postprocess", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "virtualCameraSystem", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "warpTunnel", be.READWRITE ],
+    [ be.ATTR, "perFrameDebug", be.READWRITE ],
+    [ be.ATTR, "cascadedShadowMap", be.READWRITE | be.PERSIST ],
+    [ be.PROP, "shadowsInReflections" ],
+    [ be.PROP_RO, "quadRenderer" ],
+    [ be.ATTR, "updateTime", be.READ ],
+    [ be.ATTR, "useSunDiffuseColorWithDynamicLights", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "envMap1", be.READ ],
+    [ be.ATTR, "envMap2", be.READ ],
+    [ be.ATTR, "envMap3", be.READ ],
+    [ be.PROP, "gpuParticleSystem" ],
+    [ be.METHOD, "PickObject", be.WRAP_OPTIONAL_ARGS, 1 ],
+    [ be.METHOD, "PickAsyncObject", be.WRAP_OPTIONAL_ARGS, 1 ],
+    [ be.METHOD, "PickObjectAndAreaID", be.WRAP_OPTIONAL_ARGS, 1 ],
+    [ be.METHOD, "PickObjectAndExtraData", be.WRAP_OPTIONAL_ARGS, 1 ],
+    [ be.METHOD, "PickAsyncObjectAndExtraData", be.WRAP_OPTIONAL_ARGS, 1 ],
+    [ be.METHOD, "PickInfinity", be.WRAP ],
+    [ be.METHOD, "ReregisterEntities", be.WRAP ],
+    [ be.METHOD, "GetPostProcessDebug", be.WRAP ],
+    [ be.METHOD, "UpdateScene", be.WRAP ]
+  ]
+})
 export class EveSpaceScene
 {
   /** @cjs Infrastructure lives until explicit teardown, never idle purge. */
@@ -258,7 +336,6 @@ export class EveSpaceScene
    * m_visualizeMethod (EveVisualizeMethod - enum EveVisualizeMethod) [READWRITE, ENUM]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/EveSpaceScene_Blue.cpp:339); chooser EveVisualizerChooser (trinity/trinity/Eve/EveSpaceScene_Blue.cpp:20).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.ENUM, "trinity.EveSpaceScene.EveVisualizeMethod")
   @type.int32
   @type.enum("trinity.EveSpaceScene.EveVisualizeMethod")
   visualizeMethod = 0;
@@ -279,7 +356,6 @@ export class EveSpaceScene
    * m_envMap1ResPath (std::string) [READWRITE, PERSIST, NOTIFY]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/EveSpaceScene_Blue.cpp:194); chooser TriTextureChooser (trinity/trinity/TriConstants.cpp:79).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.NOTIFY, "blue.TriTextureChooser")
   @type.path("TriTextureRes")
   envMap1ResPath = "";
 
@@ -287,7 +363,6 @@ export class EveSpaceScene
    * m_envMap2ResPath (std::string) [READWRITE, PERSIST, NOTIFY]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/EveSpaceScene_Blue.cpp:221); chooser TriTextureChooser (trinity/trinity/TriConstants.cpp:79).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.NOTIFY, "blue.TriTextureChooser")
   @type.path("TriTextureRes")
   envMap2ResPath = "";
 
@@ -295,7 +370,6 @@ export class EveSpaceScene
    * m_envMap3ResPath (std::string) [READWRITE, PERSIST, NOTIFY]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/EveSpaceScene_Blue.cpp:234); chooser TriTextureChooser (trinity/trinity/TriConstants.cpp:79).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.NOTIFY, "blue.TriTextureChooser")
   @type.path("TriTextureRes")
   envMap3ResPath = "";
 
@@ -303,7 +377,6 @@ export class EveSpaceScene
    * m_lowQualityNebulaResPath (std::string) [READWRITE, PERSIST, NOTIFY]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/EveSpaceScene_Blue.cpp:201); chooser TriTextureChooser (trinity/trinity/TriConstants.cpp:79).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.NOTIFY, "blue.TriTextureChooser")
   @type.path("TriTextureRes")
   lowQualityNebulaResPath = "";
 
@@ -311,7 +384,6 @@ export class EveSpaceScene
    * m_lowQualityNebulaMixResPath (std::string) [READWRITE, PERSIST, NOTIFY]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/EveSpaceScene_Blue.cpp:208); chooser TriTextureChooser (trinity/trinity/TriConstants.cpp:79).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.NOTIFY, "blue.TriTextureChooser")
   @type.path("TriTextureRes")
   lowQualityNebulaMixResPath = "";
 
@@ -319,24 +391,20 @@ export class EveSpaceScene
    * m_envMapResPath (std::string) [READWRITE, PERSIST, NOTIFY]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/EveSpaceScene_Blue.cpp:187); chooser TriTextureChooser (trinity/trinity/TriConstants.cpp:79).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.NOTIFY, "blue.TriTextureChooser")
   @type.path("TriTextureRes")
   envMapResPath = "";
 
   /** m_fogColor (Color) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.color
   fogColor = vec4.fromValues(0.25, 0.25, 0.25, 1);
 
   /** m_sunData.DirWorld (Vector3) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   sunDirection = vec3.fromValues(0, -1, 0);
 
   /** m_ambientColor (Color) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.color
   ambientColor = vec4.fromValues(0.25, 0.25, 0.25, 1);
@@ -349,7 +417,6 @@ export class EveSpaceScene
    * (cpp:3252-3257).
    * Carbon: EveSpaceScene::m_shLightingManager (trinity/trinity/Eve/EveSpaceScene.h:625); MAP_ATTRIBUTE (trinity/trinity/Eve/EveSpaceScene_Blue.cpp:175).
    */
-  @be.mapAttribute(be.PERSISTONLY, "shLightingManager")
 
   /** Carbon: m_shLightingManager (trinity/trinity/Eve/EveSpaceScene.h:625).
    */
@@ -364,7 +431,6 @@ export class EveSpaceScene
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.rootRef("Tr2ShLightingManager")
   get shLightingManager()
   {
@@ -384,22 +450,18 @@ export class EveSpaceScene
   /** m_combinedPostProcessAttributes (Tr2PostProcessAttributesPtr) [READ] -
    * default-constructed like Carbon's ctor CreateInstance (cpp:297); refreshed
    * by UpdatePostProcessAttributes' re-export at MEDIUM_PRIORITY (cpp:407). */
-  @be.mapAttribute(be.READ)
   @type.object.ref("Tr2PostProcessAttributes")
   combinedPostProcessAttributes = new Tr2PostProcessAttributes();
 
   /** m_dataTextureMgr (Tr2DataTextureManagerPtr) [READ] */
-  @be.mapAttribute(be.READ)
   @type.object.ref("Tr2DataTextureManager")
   dataTextureMgr = new Tr2DataTextureManager();
 
   /** m_dynamicObjectReflectionEnabled (bool) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   dynamicObjectReflectionEnabled = true;
 
   /** m_componentRegistry (EveComponentRegistryPtr) [READ] */
-  @be.mapAttribute(be.READ)
   @type.object.ref("EveComponentRegistry")
   componentRegistry = new EveComponentRegistry();
 
@@ -417,7 +479,6 @@ export class EveSpaceScene
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.list("IEveSpaceObjectChild")
   get cameraAttachments()
   {
@@ -429,107 +490,89 @@ export class EveSpaceScene
   postProcessDebug = null;
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("TriCurveSet")
   curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
 
   /** m_defaultDiffuseRoughness (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   defaultDiffuseRoughness = 1;
 
   /** m_fogStart (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   fogStart = 0;
 
   /** m_fogEnd (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   fogEnd = 0;
 
   /** m_reflectionIntensity (float) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
   reflectionIntensity = 1;
 
   /** m_distanceFields (PEveDistanceFieldVector) [READ] */
-  @be.mapAttribute(be.READ)
   @type.list("EveDistanceField")
   distanceFields = new BlueList(EveDistanceField, { className: "EveDistanceField" });
 
   /** m_backgroundEffect (Tr2EffectPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("Tr2Effect")
   backgroundEffect = null;
 
   /** m_backgroundReflectionIntensity (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   backgroundReflectionIntensity = 1;
 
   /** m_nebulaIntensity (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   nebulaIntensity = 1;
 
   /** m_display (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   display = true;
 
   /** m_backgroundRenderingEnabled (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   backgroundRenderingEnabled = false;
 
   /** m_update (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   update = true;
 
   /** m_impostorManager (Tr2ImpostorManagerPtr) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref("Tr2ImpostorManager")
   impostorManager = null;
 
   /** m_lensflares (PEveLensflareVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("EveLensflare")
   lensflares = new BlueList(EveLensflare, { className: "EveLensflare" });
 
   /** m_externalParameters (PTr2ExternalParameterVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("Tr2ExternalParameter")
   externalParameters = new BlueList(Tr2ExternalParameter, { className: "Tr2ExternalParameter" });
 
   /** m_fogMax (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   fogMax = 0;
 
   /** m_staticParticles (PEveSceneStaticParticlesVector) [READ] */
-  @be.mapAttribute(be.READ)
   @type.list("EveSceneStaticParticles")
   staticParticles = new BlueList(EveSceneStaticParticles, { className: "EveSceneStaticParticles" });
 
   /** m_debugRenderer (Tr2DebugRendererPtr) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref.weak("Tr2DebugRenderer")
   debugRenderer = null;
 
@@ -546,148 +589,123 @@ export class EveSpaceScene
   instancedMeshManager = new EveInstancedMeshManager();
 
   /** m_objects (PIEveSpaceObject2Vector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("IEveSpaceObject2")
   objects = new BlueList(IEveSpaceObject2);
 
   /** m_uiObjects (PIEveSpaceObject2Vector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("IEveSpaceObject2")
   uiObjects = new BlueList(IEveSpaceObject2);
 
   /** m_backgroundObjects (PIEveSpaceObject2Vector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("IEveSpaceObject2")
   backgroundObjects = new BlueList(IEveSpaceObject2);
 
   /** m_planets (PEvePlanetVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("EvePlanet")
   planets = new BlueList(EvePlanet, { className: "EvePlanet" });
 
   /** m_rtManager (Tr2RaytracingManagerPtr) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref("Tr2RaytracingManager")
   raytracingManager = null;
 
   /** m_reflectionBackLightingColor (Color) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.color
   reflectionBackLightingColor = vec4.fromValues(2, 2, 2, 2);
 
   /** m_reflectionBackLightingContrast (float) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
   reflectionBackLightingContrast = 8;
 
   /** m_reflectionProbe (Tr2ReflectionProbePtr) [READWRITE, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.object.ref("Tr2ReflectionProbe")
   reflectionProbe = null;
 
   /** m_volumetricsRenderer (Tr2VolumetricsRendererPtr) [READ] */
-  @be.mapAttribute(be.READ)
   @type.object.ref("Tr2VolumetricsRenderer")
   volumetricsRenderer = new Tr2VolumetricsRenderer();
 
   /** m_starfield (EveStarfieldPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("EveStarfield")
   starfield = null;
 
   /** m_planetScale (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   planetScale = EvePlanet.scale;
 
   /** m_planetCameraScale (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   planetCameraScale = EvePlanet.scale;
 
   /** m_sssss (Tr2SSSSSPtr) [READ] */
-  @be.mapAttribute(be.READ)
   @type.object.ref("Tr2SSSSS")
   subSurfaceScattering = null;
 
   /** m_shadowQuality (ShadowQuality - enum ShadowQuality) [READWRITE, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.int32
   @type.enum("trinity.ShadowQuality")
   shadowQualitySetting = 3;
 
   /** m_sunColor (Color) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.color
   sunDiffuseColor = vec4.fromValues(1, 1, 1, 1);
 
   /** m_sunColorWithDynamicLights (Color) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.color
   sunDiffuseColorWithDynamicLights = vec4.fromValues(1, 1, 1, 1);
 
   /** m_envMapRotation (Quaternion) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.quat
   envMapRotation = quat.create();
 
   /** m_ballpark (IEveBallparkPtr) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref("IEveBallpark")
   ballpark = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
 
   /** m_sunBall (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITriVectorFunction")
   sunBall = null;
 
   /** m_sceneDefaultPostProcess (Tr2PostProcess2Ptr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("Tr2PostProcess2")
   postprocess = null;
 
   /** m_virtualCameraSystem (EveVirtualCameraSystemPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("EveVirtualCameraSystem")
   virtualCameraSystem = null;
 
   /** m_warpTunnel (IEveSpaceObject2Ptr) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref("IEveSpaceObject2")
   warpTunnel = null;
 
   /** m_perFrameDebug (float) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   perFrameDebug = 0;
 
   /** m_cascadedShadowMap (Tr2ShadowMapPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("Tr2ShadowMap")
   cascadedShadowMap = null;
@@ -703,7 +721,6 @@ export class EveSpaceScene
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.boolean
   get shadowsInReflections()
   {
@@ -727,7 +744,6 @@ export class EveSpaceScene
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.rootRef("Tr2QuadRenderer")
   get quadRenderer()
   {
@@ -747,28 +763,23 @@ export class EveSpaceScene
   _reflectionJitter = mat4.create();
 
   /** m_updateTime (Be::Time) [READ] */
-  @be.mapAttribute(be.READ)
   @type.float64
   updateTime = 0;
 
   /** m_useSunColorWithDynamicLights (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   useSunDiffuseColorWithDynamicLights = false;
 
   /** m_envMap1 (ITr2TextureProviderPtr) [READ] */
-  @be.mapAttribute(be.READ)
   @type.object.ref("ITr2TextureProvider")
   envMap1 = null;
 
   /** m_envMap2 (ITr2TextureProviderPtr) [READ] */
-  @be.mapAttribute(be.READ)
   @type.object.ref("ITr2TextureProvider")
   envMap2 = null;
 
   /** m_envMap3 (ITr2TextureProviderPtr) [READ] */
-  @be.mapAttribute(be.READ)
   @type.object.ref("ITr2TextureProvider")
   envMap3 = null;
 
@@ -782,7 +793,6 @@ export class EveSpaceScene
    * MAP_PROPERTY "gpuParticleSystem" (EveSpaceScene_Blue.cpp:472): the GPU
    * particle system, held by the update context, which hands it to emitters.
    */
-  @be.mapProperty()
   @type.rootRef("Tr2GpuParticleSystem")
   get gpuParticleSystem()
   {
@@ -1033,7 +1043,6 @@ export class EveSpaceScene
    *
    * @adapted
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   async PickObject(x, y, projection, view, viewport, pickTypes = TR2_PICK_TYPE_DEFAULT)
   {
     const result = await this.PickObjectAndExtraData(x, y, projection, view, viewport, pickTypes);
@@ -1045,7 +1054,6 @@ export class EveSpaceScene
    *
    * @implemented
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   PickAsyncObject(listener, x, y, projection, view, viewport, pickTypes = TR2_PICK_TYPE_DEFAULT)
   {
     if (!listener) return null;
@@ -1057,7 +1065,6 @@ export class EveSpaceScene
    *
    * @adapted
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   async PickObjectAndAreaID(x, y, projection, view, viewport, pickTypes = TR2_PICK_TYPE_DEFAULT)
   {
     const result = await this.PickObjectAndExtraData(x, y, projection, view, viewport, pickTypes);
@@ -1069,7 +1076,6 @@ export class EveSpaceScene
    *
    * @adapted
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   async PickObjectAndExtraData(x, y, projection, view, viewport, pickTypes = TR2_PICK_TYPE_DEFAULT)
   {
     const listener = new EvePickingContext();
@@ -1089,7 +1095,6 @@ export class EveSpaceScene
    *
    * @implemented
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   PickAsyncObjectAndExtraData(listener, x, y, projection, view, viewport, pickTypes = TR2_PICK_TYPE_DEFAULT)
   {
     if (!listener) return null;
@@ -1632,7 +1637,6 @@ export class EveSpaceScene
    * @returns {Float32Array|null} the normalized world direction, or null when
    *   either matrix cannot be inverted
    */
-  @be.mapMethodAndWrap()
   PickInfinity(x, y, projection, view, viewport = null, out)
   {
     // gTriDev->ScreenToProjection reads the device viewport (TriDevice.cpp:1132-1135).
@@ -4843,7 +4847,6 @@ export class EveSpaceScene
    *   Carbon performs that registration in OnListModified (cpp:3471-3475).
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   ReregisterEntities()
   {
     if (!this.componentRegistry)
@@ -4892,7 +4895,6 @@ export class EveSpaceScene
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetPostProcessDebug()
   {
     return this.postProcessDebug;
@@ -4903,7 +4905,6 @@ export class EveSpaceScene
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   UpdateScene(time)
   {
     return this.Update(time, time);

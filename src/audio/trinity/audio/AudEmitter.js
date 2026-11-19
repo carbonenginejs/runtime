@@ -56,25 +56,36 @@ function GenerateDebugColor(minRange, maxRange)
 }
 
 /** Represents the concrete content-facing audio emitter (ITr2AudEmitter) with authored placement and attenuation controls. */
-@be.define("AudEmitter")
-@be.inherit(IBlueEventListener, IBluePlacementObserver, ITr2DebugRenderable, ITr2AudEmitter)
-@be.mapInterface(IBlueEventListener)
-@be.mapInterface(IBluePlacementObserver)
-@be.mapInterface(ITr2AudEmitter)
-@be.mapInterface(ITr2DebugRenderable)
-@be.exposureChainTo(AudGameObjResource)
+@be.define({
+  name: "AudEmitter",
+  inherit: [ IBlueEventListener, IBluePlacementObserver, ITr2DebugRenderable, ITr2AudEmitter ],
+  interfaces: [ IBlueEventListener, IBluePlacementObserver, ITr2AudEmitter, ITr2DebugRenderable ],
+  members: [
+    [ be.ATTR, "rotation", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.PROP_RO, "front" ],
+    [ be.PROP_RO, "top" ],
+    [ be.ATTR, "normalizeAttenuationScaling", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "visualizationRadius", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "maxNormalizedValue", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "maxNormalizedScalingFactor", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "minNormalizedValue", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "minNormalizedScalingFactor", be.READWRITE | be.PERSIST ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ],
+    [ be.METHOD, "SendEvent", be.WRAP_OPTIONAL_ARGS, 2 ],
+    [ be.METHOD, "SetPlacement", be.WRAP, "SetPosition" ]
+  ],
+  chainTo: AudGameObjResource
+})
 export class AudEmitter extends AudGameObjResource
 {
 
   /** m_authoredRotation (Quaternion) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.quat
   rotation = quat.create();
 
   /** Effective front vector sent to Wwise; Carbon's read-only `front` property (GetFront). */
-  @be.mapPropertyReadOnly()
   @type.vec3
   get front()
   {
@@ -82,7 +93,6 @@ export class AudEmitter extends AudGameObjResource
   }
 
   /** Effective top vector sent to Wwise; Carbon's read-only `top` property (GetTop). */
-  @be.mapPropertyReadOnly()
   @type.vec3
   get top()
   {
@@ -90,37 +100,31 @@ export class AudEmitter extends AudGameObjResource
   }
 
   /** m_normalizeAttenuationScaling (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   normalizeAttenuationScaling = false;
 
   /** m_visualizationRadius (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   visualizationRadius = 0;
 
   /** m_maxNormalizedValue (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   maxNormalizedValue = 9000;
 
   /** m_maxNormalizedScalingFactor (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   maxNormalizedScalingFactor = 3.5;
 
   /** m_minNormalizedValue (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   minNormalizedValue = 30;
 
   /** m_minNormalizedScalingFactor (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   minNormalizedScalingFactor = 0.4;
@@ -148,7 +152,6 @@ export class AudEmitter extends AudGameObjResource
    * @renamed Py__init__
    * @param {string} [name] Emitter name; Carbon defaults it to empty.
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   __init__(name = "")
   {
     this.name = name;
@@ -160,7 +163,6 @@ export class AudEmitter extends AudGameObjResource
    *
    * @implemented
    */
-  @be.mapMethodAndWrapOptionalArgs(2)
   SendEvent(name, bypassPrefix = false)
   {
     return this.PostEvent(name, bypassPrefix);
@@ -184,7 +186,6 @@ export class AudEmitter extends AudGameObjResource
    *
    * @implemented
    */
-  @be.mapMethodAndWrap("SetPlacement")
   SetPosition(front, top, position)
   {
     this._hasReceivedPosition = true;

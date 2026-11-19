@@ -6,7 +6,6 @@ import { ITr2GenericEmitterUpdateArguments } from "./ITr2GenericEmitterUpdateArg
 
 
 /** Contract shared by CPU and GPU particle emitters. */
-@be.inherit(IRoot)
 export class ITr2GenericEmitter extends IRoot
 {
 
@@ -54,4 +53,7 @@ export class ITr2GenericEmitter extends IRoot
   static UpdateArguments = ITr2GenericEmitterUpdateArguments;
 }
 
-be.interface("ITr2GenericEmitter")(ITr2GenericEmitter);
+be.interface({
+  name: "ITr2GenericEmitter",
+  inherit: [ IRoot ]
+})(ITr2GenericEmitter);

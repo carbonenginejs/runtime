@@ -3,27 +3,31 @@
 import { meta, type } from "#schema";
 
 /** Retains the retired Blue/Python color wrapper identity superseded by runtime vec4 math. */
-@meta.define({ className: "TriColor" })
+@meta.define({
+  className: "TriColor",
+  members: [
+    [ meta.ATTR, "r", meta.PERSIST ],
+    [ meta.ATTR, "g", meta.PERSIST ],
+    [ meta.ATTR, "b", meta.PERSIST ],
+    [ meta.ATTR, "a", meta.PERSIST ]
+  ]
+})
 export class TriColor
 {
 
   /** r (unknown) [READWRITE, PERSIST] */
-  @meta.mapAttribute(meta.PERSIST)
   @type.unknown
   r = null;
 
   /** g (unknown) [READWRITE, PERSIST] */
-  @meta.mapAttribute(meta.PERSIST)
   @type.unknown
   g = null;
 
   /** b (unknown) [READWRITE, PERSIST] */
-  @meta.mapAttribute(meta.PERSIST)
   @type.unknown
   b = null;
 
   /** a (float) [READWRITE, PERSIST] */
-  @meta.mapAttribute(meta.PERSIST)
   @type.float32
   a = 0;
 

@@ -7,17 +7,21 @@ import { meta, type } from "#schema";
  *
  * Ours (no Carbon counterpart): the client's paper doll is Python.
  */
-@meta.define("CjsCharacterDataSourceRow")
+@meta.define({
+  name: "CjsCharacterDataSourceRow",
+  members: [
+    [ meta.ATTR, "match", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "sourceType", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterDataSourceRow
 {
 
     /** The `res:` pattern (`*` within a folder, `**` across folders). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     match = "";
 
     /** The source type the matched files are (`cameras`, `poses`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     sourceType = "";
 

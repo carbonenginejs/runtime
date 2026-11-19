@@ -5,14 +5,19 @@ import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
 
 /** A render step that draws a scene through its debug representation rather than its normal path. */
-@be.define("TriStepRenderSceneDebug")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepRenderSceneDebug",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR, "scene", be.READWRITE ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepRenderSceneDebug extends TriRenderStep
 {
 
   /** m_scene (ITr2ScenePtr) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref.weak("ITr2Scene")
   scene = null;
 
@@ -21,7 +26,6 @@ export class TriStepRenderSceneDebug extends TriRenderStep
    *
    * @implemented
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   __init__(scene = null)
   {
     this.scene = scene;

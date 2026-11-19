@@ -18,10 +18,24 @@ import { blue, INotify } from "#blue";
  *
  * @abstract
  */
-@be.define("Tr2SpriteObjectBase")
-@be.inherit(INotify)
-@be.mapInterface(ITr2SpriteObject)
-@be.mapInterface(INotify)
+@be.define({
+  name: "Tr2SpriteObjectBase",
+  inherit: [ INotify ],
+  interfaces: [ ITr2SpriteObject, INotify ],
+  members: [
+    [ be.METHOD, "SetDirty", be.WRAP ],
+    [ be.ATTR, "name", be.READWRITE ],
+    [ be.ATTR, "auxMouseover", be.READ ],
+    [ be.PROP, "display" ],
+    [ be.ATTR, "isDirty", be.READWRITE ],
+    [ be.ATTR, "displayX", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "displayY", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "displayWidth", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "displayHeight", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR_CHOOSER, "pickState", be.READWRITE | be.PERSIST | be.ENUM, "trinity.Tr2SpriteObjectPickState" ],
+    [ be.ATTR, "pickingMask", be.READWRITE ]
+  ]
+})
 @be.abstract
 export class Tr2SpriteObjectBase extends ITr2SpriteObject
 {
@@ -209,7 +223,6 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * @implemented
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   SetDirty()
   {
     this.isDirty = true;
@@ -274,17 +287,14 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
   }
 
   /** Sprite label stored as native std::wstring. @type {string} */
-  @be.mapAttribute(be.READWRITE)
   @type.wstring
   name = "";
 
   /** Native non-owning auxiliary mouseover object; READ only. @type {ITr2SpriteObject|null} */
-  @be.mapAttribute(be.READ)
   @type.object.weak("ITr2SpriteObject")
   auxMouseover = null;
 
   /** Native READWRITE display property. @returns {boolean} */
-  @be.mapProperty()
   @type.boolean
   get display()
   {
@@ -298,30 +308,25 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
   }
 
   /** Whether sprite state has changed since the last render. @type {boolean} */
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   isDirty = true;
 
   /** Horizontal translation component, stored separately from native Vector2. @type {number} */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.float32
   displayX = 0;
 
   /** Vertical translation component, stored separately from native Vector2. @type {number} */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.float32
   displayY = 0;
 
   /** Displayed sprite width in pixels; external writes notify. @type {number} */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.float32
   displayWidth = 0;
 
   /** Displayed sprite height in pixels; external writes notify. @type {number} */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.float32
   displayHeight = 0;
@@ -330,13 +335,11 @@ export class Tr2SpriteObjectBase extends ITr2SpriteObject
    * Persistent native pick-state chooser controlling self/child hit testing. @type {number}
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Sprite2d/Tr2SpriteObject_Blue.cpp:113); chooser Tr2SpriteObjectPickStateChooser (trinity/trinity/Sprite2d/Tr2SpriteObject_Blue.cpp:10).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.ENUM, "trinity.Tr2SpriteObjectPickState")
   @type.int32
   @type.enum("trinity.Tr2SpriteObjectPickState")
   pickState = Tr2SpriteObjectPickState.TR2_SPS_ON;
 
   /** Optional owned mask consulted by concrete sprite picking. @type {Tr2Sprite2dPickingMask|null} */
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref("Tr2Sprite2dPickingMask")
   pickingMask = null;
 

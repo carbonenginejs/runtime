@@ -178,5 +178,7 @@ export class Tr2FenceALStub extends Tr2DeviceResourceAL
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
 // States against stub/Tr2FenceALStub.cpp:14-76 and .h:25-31; IsReached is adapted: the bool& comes back with the result as { result, isReached }. Destroy also runs the base resource's Destroy, which is the unregistering Carbon's Tr2DeviceResourceAL template does.
-meta.define("Tr2FenceALStub")(Tr2FenceALStub);
-meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2FenceALStub);
+meta.define({
+  name: "Tr2FenceALStub",
+  chainTo: Tr2DeviceResourceAL
+})(Tr2FenceALStub);

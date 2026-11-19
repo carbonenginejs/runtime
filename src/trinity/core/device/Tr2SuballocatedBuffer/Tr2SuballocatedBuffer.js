@@ -16,7 +16,6 @@ import { CjsSchema, meta } from "#schema";
 import * as CcpLog from "../../../../global/logging/ccpLog.js";
 import { Failed } from "../../../../trinityal/ALResult.js";
 import { Tr2DeviceResource } from "../Tr2DeviceResource.js";
-import { exposure as be } from "#be";
 
 /** `SHARED_BUFFER_BLOCK_SIZE` (`TriGeometryRes.h:15`). */
 export const SHARED_BUFFER_BLOCK_SIZE = 32 * 1024 * 1024;
@@ -229,7 +228,9 @@ function Lcm(a, b)
   return (a * b) / Gcd(a, b);
 }
 
-meta.carbon("Tr2SuballocatedBuffer")(Tr2SuballocatedBuffer);
+meta.carbon({
+  name: "Tr2SuballocatedBuffer",
+  inherit: [ Tr2DeviceResource ]
+})(Tr2SuballocatedBuffer);
 
 // Carbon's Tr2DeviceResource base (Tr2SuballocatedBuffer.h); JS has one base class, so it is installed.
-be.inherit(Tr2DeviceResource)(Tr2SuballocatedBuffer, { kind: "class" });

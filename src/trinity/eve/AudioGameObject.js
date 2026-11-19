@@ -23,58 +23,62 @@ import { Tr2ExternalParameter } from "../core/binding/Tr2ExternalParameter.js";
  * curves, so a sound can sit anywhere in a scene without being attached to an
  * asset.
  */
-@be.define("AudioGameObject")
-@be.inherit(IWorldPosition, IEveSpaceObject2, IInitialize, ITr2DebugRenderable, INotify)
-@be.mapInterface(IEveSpaceObject2)
-@be.mapInterface(IInitialize)
-@be.mapInterface(IWorldPosition)
-@be.mapInterface(ITr2DebugRenderable)
-@be.mapInterface(INotify)
+@be.define({
+  name: "AudioGameObject",
+  inherit: [ IWorldPosition, IEveSpaceObject2, IInitialize, ITr2DebugRenderable, INotify ],
+  interfaces: [ IEveSpaceObject2, IInitialize, IWorldPosition, ITr2DebugRenderable, INotify ],
+  members: [
+    [ be.ATTR, "audioEmitter", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "translationCurve", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "rotationCurve", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "externalParameters", be.READ | be.PERSIST ],
+    [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "translation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "mute", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "display", be.READWRITE ],
+    [ be.METHOD, "__init__", be.WRAP ],
+    [ be.METHOD, "GetAudioEmitter", be.WRAP ],
+    [ be.METHOD, "SetEmitterName", be.WRAP ],
+    [ be.METHOD, "PlayAudioEvent", be.WRAP ]
+  ]
+})
 export class AudioGameObject extends IRoot
 {
   _worldTransform = mat4.create();
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITr2AudEmitter")
   audioEmitter = null;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITriVectorFunction")
   translationCurve = null;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITriQuaternionFunction")
   rotationCurve = null;
 
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("Tr2ExternalParameter")
   externalParameters = new BlueList(Tr2ExternalParameter, { className: "Tr2ExternalParameter" });
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.quat
   rotation = quat.create();
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   translation = vec3.create();
 
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.boolean
   mute = false;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
 
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   display = true;
 
@@ -102,7 +106,6 @@ export class AudioGameObject extends IRoot
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   __init__()
   {
     return this.Initialize();
@@ -113,7 +116,6 @@ export class AudioGameObject extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetAudioEmitter()
   {
     return this.audioEmitter;
@@ -125,7 +127,6 @@ export class AudioGameObject extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   SetEmitterName(name)
   {
     this.audioEmitter?.SetName(String(name));
@@ -137,7 +138,6 @@ export class AudioGameObject extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   PlayAudioEvent(eventName)
   {
     if (!this.audioEmitter || !eventName) return 0;

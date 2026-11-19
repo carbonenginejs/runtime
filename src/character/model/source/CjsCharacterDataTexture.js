@@ -5,17 +5,21 @@ import { meta, type } from "#schema";
  *
  * Modelled on: EveSOFDataTexture (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:94-106)
  */
-@meta.define("CjsCharacterDataTexture")
+@meta.define({
+  name: "CjsCharacterDataTexture",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "resFilePath", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterDataTexture
 {
 
     /** The effect resource's name (`FresnelLookupMap`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
     /** The texture's `res:` path. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     resFilePath = "";
 

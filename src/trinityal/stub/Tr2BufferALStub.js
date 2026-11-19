@@ -346,5 +346,7 @@ export class Tr2BufferALStub extends Tr2DeviceResourceAL
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
 // States against stub/Tr2BufferALStub.cpp:22-171 and .h:21-24. The three Map methods are adapted: the pointer out-parameter comes back with the result as { result, data }, and the ranged read returns the sub-range where Carbon returns the start of the whole buffer.
-meta.define("Tr2BufferALStub")(Tr2BufferALStub);
-meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2BufferALStub);
+meta.define({
+  name: "Tr2BufferALStub",
+  chainTo: Tr2DeviceResourceAL
+})(Tr2BufferALStub);

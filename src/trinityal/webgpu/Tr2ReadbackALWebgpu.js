@@ -110,5 +110,7 @@ export class Tr2ReadbackALWebgpu extends Tr2DeviceResourceAL
   }
 }
 
-meta.define("Tr2ReadbackALWebgpu")(Tr2ReadbackALWebgpu);
-meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ReadbackALWebgpu);
+meta.define({
+  name: "Tr2ReadbackALWebgpu",
+  chainTo: Tr2DeviceResourceAL
+})(Tr2ReadbackALWebgpu);

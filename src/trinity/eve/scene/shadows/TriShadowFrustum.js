@@ -9,8 +9,10 @@ import { TriFrustum } from "../../../core/view/TriFrustum.js";
 import { IEveShadowFrustum } from "./IEveShadowFrustum.js";
 
 /** Carbon's native perspective-shadow frustum adapter. */
-@meta.carbon("TriShadowFrustum")
-@meta.inherit(IEveShadowFrustum)
+@meta.carbon({
+  name: "TriShadowFrustum",
+  inherit: [ IEveShadowFrustum ]
+})
 export class TriShadowFrustum
 {
 

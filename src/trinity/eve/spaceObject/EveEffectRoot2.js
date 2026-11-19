@@ -48,117 +48,124 @@ import { TriObserverLocal } from "../../core/variable/TriObserverLocal.js";
  * lights, controllers, curve sets and observers that make up an effect not
  * attached to a hull.
  */
-@be.define("EveEffectRoot2")
-@be.mapInterface(IEveSpaceObject2)
-@be.mapInterface(IInitialize)
-@be.mapInterface(INotify)
-@be.mapInterface(ITr2SecondaryLightSource)
-@be.mapInterface(ITriTargetable)
-@be.mapInterface(ITr2CurveSetOwner)
-@be.mapInterface(IEveEffectChildrenOwner)
-@be.mapInterface(ITr2ControllerOwner)
-@be.mapInterface(IShaderConfigurer)
-@be.mapInterface(ITr2SoundEmitterOwner)
-@be.mapInterface(ITr2LightOwner)
-@be.mapInterface(ITr2BoundingBox)
-@be.mapInterface(IWorldPosition)
-@be.mapInterface(EveEntity)
-@be.inherit(IWorldPosition, IEveSpaceObject2, IInitialize, ITr2SecondaryLightSource, ITriTargetable, ITr2DebugRenderable, ITr2CurveSetOwner, INotify, IListNotify, IEveEffectChildrenOwner, IShaderConfigurer, ITr2SoundEmitterOwner, ITr2ControllerOwner, ITr2LightOwner, ITr2BoundingBox)
+@be.define({
+  name: "EveEffectRoot2",
+  inherit: [ IWorldPosition, IEveSpaceObject2, IInitialize, ITr2SecondaryLightSource, ITriTargetable, ITr2DebugRenderable, ITr2CurveSetOwner, INotify, IListNotify, IEveEffectChildrenOwner, IShaderConfigurer, ITr2SoundEmitterOwner, ITr2ControllerOwner, ITr2LightOwner, ITr2BoundingBox ],
+  interfaces: [ IEveSpaceObject2, IInitialize, INotify, ITr2SecondaryLightSource, ITriTargetable, ITr2CurveSetOwner, IEveEffectChildrenOwner, ITr2ControllerOwner, IShaderConfigurer, ITr2SoundEmitterOwner, ITr2LightOwner, ITr2BoundingBox, IWorldPosition, EveEntity ],
+  members: [
+    [ be.ATTR, "effectChildren", be.READ | be.PERSIST ],
+    [ be.ATTR, "estimatedSize", be.READ ],
+    [ be.ATTR, "lodLevel", be.READ ],
+    [ be.ATTR, "mute", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "display", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "dynamicLOD", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "scaling", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "translation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "duration", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "secondaryLightingEmissiveColor", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "curveSets", be.READ | be.PERSIST ],
+    [ be.ATTR, "lights", be.READ | be.PERSIST ],
+    [ be.ATTR, "externalParameters", be.READ | be.PERSIST ],
+    [ be.ATTR, "controllers", be.READ | be.PERSIST ],
+    [ be.ATTR, "observers", be.READ | be.PERSIST ],
+    [ be.ATTR, "rotationCurve", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "secondaryLightingSphereRadius", be.READWRITE | be.PERSIST ],
+    [ be.ATTR_INDEX, "boundingSphereRadius", be.READWRITE | be.PERSIST, 3, "_boundingSphere" ],
+    [ be.PROP_PERSISTED, "boundingSphereCenter" ],
+    [ be.ATTR, "modelTranslationCurve", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "modelRotationCurve", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "translationCurve", be.READWRITE | be.PERSIST ],
+    [ be.METHOD, "GetBoundingSphereRadius", be.WRAP ],
+    [ be.METHOD, "Start", be.WRAP ],
+    [ be.METHOD, "Stop", be.WRAP ],
+    [ be.METHOD, "SetControllerVariable", be.WRAP ],
+    [ be.METHOD, "HandleControllerEvent", be.WRAP ],
+    [ be.METHOD, "StartControllers", be.WRAP ],
+    [ be.METHOD, "FreezeHighDetailMesh", be.WRAP ],
+    [ be.METHOD, "SetProceduralContainerVariable", be.WRAP ]
+  ]
+})
 export class EveEffectRoot2 extends EveEntity
 {
 
   /** m_effectChildren (PIEveSpaceObjectChildVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("IEveSpaceObjectChild")
   effectChildren = new BlueList(IEveSpaceObjectChild);
 
   /** m_estimatedSize (float) [READ] */
-  @be.mapAttribute(be.READ)
   @type.float32
   estimatedSize = 0;
 
   /** m_lodLevel (Tr2Lod - enum Tr2Lod) [READ] */
-  @be.mapAttribute(be.READ)
   @type.int32
   @type.enum("trinity.Tr2Lod")
   lodLevel = Tr2Lod.TR2_LOD_HIGH;
 
   /** m_mute (bool) [READWRITE, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.boolean
   mute = false;
 
   /** m_display (bool) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.boolean
   display = true;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
 
   /** m_dynamicLODSelection (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   dynamicLOD = false;
 
   /** m_scaling (Vector3) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
   /** m_rotation (Quaternion) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.quat
   rotation = quat.create();
 
   /** m_translation (Vector3) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   translation = vec3.create();
 
   /** m_effectDuration (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   duration = -1;
 
   /** m_secondaryLightingEmissiveColor (Color) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.color
   secondaryLightingEmissiveColor = vec4.create();
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("TriCurveSet")
   curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
 
   /** m_lights (PTr2LightVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("Tr2Light")
   lights = new BlueList(Tr2Light, { className: "Tr2Light" });
 
   /** m_externalParameters (PTr2ExternalParameterVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("Tr2ExternalParameter")
   externalParameters = new BlueList(Tr2ExternalParameter, { className: "Tr2ExternalParameter" });
 
   /** m_controllers (PITr2ControllerVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("ITr2Controller")
   controllers = new BlueList(ITr2Controller);
@@ -180,19 +187,16 @@ export class EveEffectRoot2 extends EveEntity
   }
 
   /** m_observers (PTriObserverLocalVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("TriObserverLocal")
   observers = new BlueList(TriObserverLocal, { className: "TriObserverLocal" });
 
   /** m_ballRotation (ITriQuaternionFunctionPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITriQuaternionFunction")
   rotationCurve = null;
 
   /** m_secondaryLightingSphereRadiusLocal (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   secondaryLightingSphereRadius = 0.5;
@@ -201,7 +205,6 @@ export class EveEffectRoot2 extends EveEntity
    * m_boundingSphere (Vector4, private, EveEffectRoot2.h:186): the effect's minimum bounding sphere in local coordinates, centre
    * in xyz and radius in w. The radius is exposed as its w (EveEffectRoot2_Blue.cpp:91); the centre through boundingSphereCenter.
    */
-  @be.mapAttribute__Index(be.READWRITE | be.PERSIST, "boundingSphereRadius", 3)
   @type.vec4
   _boundingSphere = vec4.create();
 
@@ -228,7 +231,6 @@ export class EveEffectRoot2 extends EveEntity
    *   (EveEffectRoot2_Blue.cpp:88) as a persisted property over the same floats.
    * @returns {Float32Array} The live view.
    */
-  @be.mapPropertyPersisted()
   @type.vec3
   get boundingSphereCenter()
   {
@@ -248,19 +250,16 @@ export class EveEffectRoot2 extends EveEntity
   }
 
   /** m_modelTranslation (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITriVectorFunction")
   modelTranslationCurve = null;
 
   /** m_modelRotation (ITriQuaternionFunctionPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITriQuaternionFunction")
   modelRotationCurve = null;
 
   /** m_ballPosition (ITriVectorFunctionPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITriVectorFunction")
   translationCurve = null;
@@ -468,7 +467,6 @@ export class EveEffectRoot2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetBoundingSphereRadius()
   {
     return this._boundingSphere[3];
@@ -897,7 +895,6 @@ export class EveEffectRoot2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   Start()
   {
     for (const curveSet of this.curveSets) curveSet.Play();
@@ -913,7 +910,6 @@ export class EveEffectRoot2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   Stop()
   {
     for (const curveSet of this.curveSets) curveSet.Stop();
@@ -1302,7 +1298,6 @@ export class EveEffectRoot2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   SetControllerVariable(name, value)
   {
     const key = String(name ?? "");
@@ -1317,7 +1312,6 @@ export class EveEffectRoot2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   HandleControllerEvent(name)
   {
     const eventName = String(name ?? "");
@@ -1330,7 +1324,6 @@ export class EveEffectRoot2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   StartControllers()
   {
     for (const controller of this.controllers) controller.Start();
@@ -1487,7 +1480,6 @@ export class EveEffectRoot2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   FreezeHighDetailMesh()
   {
     this.lodLevel = Tr2Lod.TR2_LOD_HIGH;
@@ -1500,7 +1492,6 @@ export class EveEffectRoot2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   SetProceduralContainerVariable(name, value)
   {
     for (const child of this.effectChildren) child.SetProceduralContainerVariable(name, value);

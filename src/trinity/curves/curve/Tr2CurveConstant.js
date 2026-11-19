@@ -15,21 +15,23 @@ import { type } from "#schema";
  * (identity for quaternions). JavaScript combines native overloads into time-first
  * calls with an optional output buffer; the mapped interfaces retain their identities.
  */
-@be.define("Tr2CurveConstant")
-@be.inherit(ITriVectorFunction, ITriQuaternionFunction, ITriColorFunction)
-@be.mapInterface(ITriScalarFunction)
-@be.mapInterface(ITriVectorFunction)
-@be.mapInterface(ITriQuaternionFunction)
-@be.mapInterface(ITriColorFunction)
+@be.define({
+  name: "Tr2CurveConstant",
+  inherit: [ ITriVectorFunction, ITriQuaternionFunction, ITriColorFunction ],
+  interfaces: [ ITriScalarFunction, ITriVectorFunction, ITriQuaternionFunction, ITriColorFunction, ITriFunction ],
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "currentValue", be.READ, "value" ],
+    [ be.ATTR, "value", be.READWRITE | be.PERSIST ]
+  ]
+})
 // Carbon adds this entry by hand, through ITriScalarFunction (Tr2CurveConstant_Blue.cpp:16-19).
-@be.mapInterface(ITriFunction)
 export class Tr2CurveConstant extends ITriScalarFunction
 {
   /**
    * Name identifying this constant function across its mapped value interfaces (native std::string m_name).
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.string
   name = "";
 
@@ -38,8 +40,6 @@ export class Tr2CurveConstant extends ITriScalarFunction
    * Carbon maps m_value twice: "value" READWRITE | PERSIST and "currentValue" READ (Tr2CurveConstant_Blue.cpp:27, 33).
    * @type {Float32Array|number[]}
    */
-  @be.mapAttribute(be.READ, "currentValue")
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.vec4
   value = vec4.create();
 

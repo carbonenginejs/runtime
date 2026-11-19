@@ -33,8 +33,10 @@ import { meta } from "#schema";
 /**
  * Per-object data with both a vertex and a pixel payload.
  */
-@meta.carbon("Tr2PerObjectDataStandard")
-@meta.exposureChainTo(Tr2PerObjectDataPSBuffer)
+@meta.carbon({
+  name: "Tr2PerObjectDataStandard",
+  chainTo: Tr2PerObjectDataPSBuffer
+})
 export class Tr2PerObjectDataStandard extends Tr2PerObjectDataPSBuffer
 {
   /** The vertex payload, in the shape this object was leased for. */

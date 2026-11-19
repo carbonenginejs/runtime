@@ -23,13 +23,17 @@ import { ContinueOnMainThread } from "../../core/continueOnMainThread.js";
  * State is Carbon's custom binary block: readers move its bytes through this
  * class's ICustomPersist methods.
  */
-@be.define("Tr2ActionPython")
-@be.inherit(ITr2Updateable, INotify, IInitialize, ICustomPersist)
-@be.mapInterface(ITr2ControllerAction)
-@be.mapInterface(ITr2Updateable)
-@be.mapInterface(INotify)
-@be.mapInterface(IInitialize)
-@be.mapInterface(ICustomPersist)
+@be.define({
+  name: "Tr2ActionPython",
+  inherit: [ ITr2Updateable, INotify, IInitialize, ICustomPersist ],
+  interfaces: [ ITr2ControllerAction, ITr2Updateable, INotify, IInitialize, ICustomPersist ],
+  members: [
+    [ be.ATTR, "module", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "className", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "state", be.PERSISTONLY ],
+    [ be.METHOD, "GetInstance", be.WRAP ]
+  ]
+})
 export class Tr2ActionPython extends ITr2ControllerAction
 {
   static _factory = null;
@@ -122,7 +126,6 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * Native Python module import path, forwarded to the registered JavaScript action factory.
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.string
@@ -132,7 +135,6 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * Implementation class name passed with module to the registered action factory.
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.string
@@ -147,7 +149,6 @@ export class Tr2ActionPython extends ITr2ControllerAction
    *   no Python; a JavaScript host receives the bytes through OnLoad as they are.
    * @type {Uint8Array}
    */
-  @be.mapAttribute(be.PERSISTONLY)
   @type.binary
   @type.uint8Array
   state = new Uint8Array(0);
@@ -353,7 +354,6 @@ export class Tr2ActionPython extends ITr2ControllerAction
    * @adapted returns a JavaScript host object instead of native BluePy.
    * @returns {object|null} The cached host instance.
    */
-  @be.mapMethodAndWrap()
   GetInstance()
   {
     return this._instance;

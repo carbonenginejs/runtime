@@ -74,18 +74,42 @@ const DEBUG_CAP1 = vec3.fromValues(0, 0, -1);
  * GetBatches produces nothing, which is Carbon's own no-draw path for an
  * invalid offset (EveChildBoosterSet.cpp:478).
  */
-@be.define("EveChildBoosterSet")
+@be.define({
+  name: "EveChildBoosterSet",
+  inherit: [ IInitialize, INotify, Tr2DeviceResource, ITr2LightOwner, EveEntity, ITr2Renderable, ITr2ControllerOwner, ITr2DebugRenderable ],
+  interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, INotify, IInitialize, ITr2LightOwner, EveEntity, ITr2Renderable, ITr2ControllerOwner ],
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "display", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "maxSize", be.READ ],
+    [ be.ATTR, "warpIntensity", be.READWRITE ],
+    [ be.ATTR, "thrust", be.READWRITE ],
+    [ be.ATTR, "glowScale", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "glowColor", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "symHaloScale", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "haloScaleX", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "haloScaleY", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "haloColor", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "warpGlowColor", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "warpHaloColor", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "lightOffset", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "lightFlickerAmplitude", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "lightFlickerFrequency", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "lightRadius", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "lightColor", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "lightWarpRadius", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "lightWarpColor", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "driveName", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "flareLodEnabled", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "effect", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "effectFar", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "glows", be.READWRITE | be.PERSIST ],
+    [ meta.ATTR, "_singleBoosters", meta.PERSISTONLY ],
+    [ be.ATTR_INDEX, "boosterBoundingSphereRadius", be.READ, 3, "_boosterBoundingSphere" ],
+    [ be.PROP_RO, "boosterBoundingSphereCenter" ]
+  ]
+})
 // EveChildBoosterSet.h:78-86 after EveSpaceObjectChild (the extends chain), in Carbon's order.
-@be.inherit(IInitialize, INotify, Tr2DeviceResource, ITr2LightOwner, EveEntity, ITr2Renderable, ITr2ControllerOwner, ITr2DebugRenderable)
-@be.mapInterface(EveSpaceObjectChild)
-@be.mapInterface(IEveSpaceObjectChild)
-@be.mapInterface(INotify)
-@be.mapInterface(IInitialize)
-@be.mapInterface(ITr2LightOwner)
-@be.mapInterface(EveEntity)
-@be.mapInterface(ITr2Renderable)
-@be.mapInterface(ITr2ControllerOwner)
-@be.mapAttribute(be.READWRITE | be.PERSIST, "name")
 export class EveChildBoosterSet extends EveSpaceObjectChild
 {
 
@@ -95,133 +119,109 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
 
   static DEFAULT_EFFECT_PATH = "res:/Graphics/Effect/Managed/Space/Booster/ChildBoosterVolumetric.fx";
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   display = true;
 
   /** The biggest booster size of this set; runtime-derived. */
-  @be.mapAttribute(be.READ)
   @type.float32
   maxSize = 0;
 
   /** The warp factor of the ship; runtime toggle, not persisted. */
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   warpIntensity = 0;
 
   /** The thrust of the ship; runtime toggle, not persisted. */
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   thrust = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
   glowScale = 1;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.vec4
   glowColor = vec4.create();
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
   symHaloScale = 1;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
   haloScaleX = 1;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
   haloScaleY = 1;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.vec4
   haloColor = vec4.create();
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.vec4
   warpGlowColor = vec4.create();
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.vec4
   warpHaloColor = vec4.create();
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   lightOffset = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   lightFlickerAmplitude = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   lightFlickerFrequency = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   lightRadius = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec4
   lightColor = vec4.create();
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   lightWarpRadius = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec4
   lightWarpColor = vec4.create();
 
   /** Controller name the booster observes for the thrust value. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   driveName = EveChildBoosterSet.DEFAULT_DRIVE_NAME;
 
   /** When false the flares draw even at booster-LOD distances. */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.boolean
   flareLodEnabled = true;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("Tr2Effect")
   effect = null;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("Tr2Effect")
   effectFar = null;
 
   /** Sprite set rendering the glows on the boosters. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("EveSpriteSet")
   glows = null;
@@ -231,7 +231,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * values carry the boosters, and Initialize derives the flares, bounds and
    * max size from it.
    */
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.object.embed.array("EveChildBoosterSet::SingleBoosterData")
   _singleBoosters = [];
 
@@ -240,7 +239,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * GetBoundingSphere), centre in xyz and radius in w. BoundingSphereInitialize zeroes it, so the origin is always inside
    * (cpp:57,155). The radius is exposed as its w (EveChildBoosterSet_Blue.cpp:36); the centre through boosterBoundingSphereCenter.
    */
-  @be.mapAttribute__Index(be.READ, "boosterBoundingSphereRadius", 3)
   @type.vec4
   _boosterBoundingSphere = vec4.create();
 
@@ -254,7 +252,6 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    *   (EveChildBoosterSet_Blue.cpp:33) as a read-only property over the same floats.
    * @returns {Float32Array} The live view.
    */
-  @be.mapPropertyReadOnly()
   @type.vec3
   get boosterBoundingSphereCenter()
   {

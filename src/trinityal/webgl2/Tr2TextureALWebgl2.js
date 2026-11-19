@@ -1581,6 +1581,8 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
 }
 
 // States against dx11/Tr2TextureALDx11.cpp. OpenShared and GetSharedHandle are notSupported: WebGL has no cross-process shared resource handle (dx11 opens and queries an IDXGIResource), so OpenShared returns E_FAIL and GetSharedHandle returns 0, dx11's own failure answers. Destroy, IsValid, the accessors, UnmapForReading and GenerateMipMaps (the dx11 checks, then generateMipmap for GenerateMips) are dx11's on GL objects. SetName stores the name with no native debug label. Describe is adapted: it writes type, width, height, depth, mips, format and name where dx11 writes size, mipLevels, texType, array, cpuUsage, gpuUsage and msaa too.
-meta.define("Tr2TextureALWebgl2")(Tr2TextureALWebgl2);
-meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2TextureALWebgl2);
+meta.define({
+  name: "Tr2TextureALWebgl2",
+  chainTo: Tr2DeviceResourceAL
+})(Tr2TextureALWebgl2);
 

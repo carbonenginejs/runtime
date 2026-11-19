@@ -168,16 +168,28 @@ function presentIntervalName(value)
 // Tr2MainWindow_Blue.cpp:59-76, in Carbon's order. `input` ships as raw
 // source (package.json "./input"), so the schema is defined here rather than
 // with decorator syntax.
-be.inherit(IRoot)(Tr2MainWindowState);
 
-CjsSchema.decorateMethod(Tr2MainWindowState, "ToString", be.mapMethodAndWrap("__str__"));
-CjsSchema.decorateField(Tr2MainWindowState, "windowMode", type.int32, type.enum("trinity.Tr2WindowMode"), be.mapAttribute(be.READWRITE | be.PERSIST));
-CjsSchema.decorateField(Tr2MainWindowState, "adapter", type.uint32, be.mapAttribute(be.READWRITE | be.PERSIST));
-CjsSchema.decorateField(Tr2MainWindowState, "width", type.uint32, be.mapAttribute(be.READWRITE | be.PERSIST));
-CjsSchema.decorateField(Tr2MainWindowState, "height", type.uint32, be.mapAttribute(be.READWRITE | be.PERSIST));
-CjsSchema.decorateField(Tr2MainWindowState, "presentInterval", type.int32, type.enum("trinity.Tr2RenderContextEnum.PresentInterval"), be.mapAttribute(be.READWRITE | be.PERSIST));
-CjsSchema.decorateField(Tr2MainWindowState, "left", type.int32, be.mapAttribute(be.READWRITE | be.PERSIST));
-CjsSchema.decorateField(Tr2MainWindowState, "top", type.int32, be.mapAttribute(be.READWRITE | be.PERSIST));
-CjsSchema.decorateField(Tr2MainWindowState, "showState", type.int32, type.enum("trinity.Tr2WindowShowState"), be.mapAttribute(be.READWRITE | be.PERSIST));
-be.define("Tr2MainWindowState")(Tr2MainWindowState);
+CjsSchema.decorateField(Tr2MainWindowState, "windowMode", type.int32, type.enum("trinity.Tr2WindowMode"));
+CjsSchema.decorateField(Tr2MainWindowState, "adapter", type.uint32);
+CjsSchema.decorateField(Tr2MainWindowState, "width", type.uint32);
+CjsSchema.decorateField(Tr2MainWindowState, "height", type.uint32);
+CjsSchema.decorateField(Tr2MainWindowState, "presentInterval", type.int32, type.enum("trinity.Tr2RenderContextEnum.PresentInterval"));
+CjsSchema.decorateField(Tr2MainWindowState, "left", type.int32);
+CjsSchema.decorateField(Tr2MainWindowState, "top", type.int32);
+CjsSchema.decorateField(Tr2MainWindowState, "showState", type.int32, type.enum("trinity.Tr2WindowShowState"));
+be.define({
+  name: "Tr2MainWindowState",
+  inherit: [ IRoot ],
+  members: [
+    [ be.METHOD, "__str__", be.WRAP, "ToString" ],
+    [ be.ATTR, "windowMode", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "adapter", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "width", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "height", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "presentInterval", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "left", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "top", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "showState", be.READWRITE | be.PERSIST ]
+  ]
+})(Tr2MainWindowState);
 

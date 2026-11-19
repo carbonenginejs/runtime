@@ -13,8 +13,10 @@ import { TriFrustumTestResult } from "../../../generated/trinityCore/enums.js";
 import { IEveShadowFrustum } from "./IEveShadowFrustum.js";
 
 /** Carbon's native orthographic-shadow frustum adapter. */
-@meta.carbon("TriShadowOrthoFrustum")
-@meta.inherit(IEveShadowFrustum)
+@meta.carbon({
+  name: "TriShadowOrthoFrustum",
+  inherit: [ IEveShadowFrustum ]
+})
 export class TriShadowOrthoFrustum
 {
 

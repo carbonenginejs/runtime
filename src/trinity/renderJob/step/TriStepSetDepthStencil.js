@@ -10,12 +10,17 @@ import { TriRenderStep } from "./TriRenderStep.js";
  * Step that binds a depth-stencil directly, without touching the depth-stencil
  * stack.
  */
-@be.define("TriStepSetDepthStencil")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepSetDepthStencil",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR, "depthStencil", be.READWRITE ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepSetDepthStencil extends TriRenderStep
 {
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref.weak("Tr2DepthStencil")
   depthStencil = null;
 
@@ -24,7 +29,6 @@ export class TriStepSetDepthStencil extends TriRenderStep
    *
    * @adapted
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   __init__(depthStencil = null)
   {
     this.depthStencil = depthStencil ?? null;

@@ -8,22 +8,26 @@ import { meta, type } from "#schema";
  * file writes (`CheeksMiddle_backShape: [0, 0.33]`), read as its lowest and highest weight.
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
-@meta.define("CjsCharacterSculptingLimit")
+@meta.define({
+  name: "CjsCharacterSculptingLimit",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "min", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "max", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterSculptingLimit
 {
 
     /** The shape name, its key in the file. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
     /** The pair's first value, the lowest weight. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.float64
     min = 0;
 
     /** The pair's second value, the highest weight. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.float64
     max = 0;
 

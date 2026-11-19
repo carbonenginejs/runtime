@@ -50,7 +50,8 @@ import { trinity } from "../../../CjsTrinity.js";
     [ be.ATTR, "batchType", be.READ ],
     [ be.PROP_RO, "hasStaticIndexBuffers" ],
     [ be.METHOD, "GetDecalPrimitiveCounts", be.WRAP ],
-    [ be.METHOD, "GetStaticIndexBuffers", be.WRAP ]
+    [ be.METHOD, "GetStaticIndexBuffers", be.WRAP ],
+    [ meta.ATTR, "staticIndexBuffers", meta.PERSIST ]
   ]
 })
 export class EveSpaceObjectDecal
@@ -150,7 +151,6 @@ export class EveSpaceObjectDecal
   // SOF-authored per-LOD triangle indices; persisted so the values
   // interchange reproduces Carbon's hidden decal geometry selection.
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.array({ kind: "array", itemType: "uint32" })
   staticIndexBuffers = [];
 

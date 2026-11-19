@@ -9,32 +9,44 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
  * `dependantModifiers` and `occludesModifiers` hold each modifier as the character format reads it: its path and the
  * weight the file states (`CjsCharacterModifier`).
  */
-@meta.define("paperDoll.AvatarPartMetaData")
-@meta.exposureChainTo(CjsCharacterRecord)
+@meta.define({
+  name: "paperDoll.AvatarPartMetaData",
+  members: [
+    [ meta.ATTR, "sourcePath", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "alternativeTextureSourcePath", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "forcesLooseTop", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "hidesBootShin", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "lod1Replacement", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "lod2Replacement", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "numColorAreas", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "dependantModifiers", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "occludesModifiers", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "soundTag", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "swapTops", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "swapBottom", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "swapSocks", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "wap", meta.READWRITE | meta.PERSIST ]
+  ],
+  chainTo: CjsCharacterRecord
+})
 export class CjsAvatarPartMetaData extends CjsCharacterRecord
 {
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.path
     sourcePath = "";
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     alternativeTextureSourcePath = "";
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.boolean
     forcesLooseTop = false;
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.boolean
     hidesBootShin = false;
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     lod1Replacement = "";
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     lod2Replacement = "";
 
@@ -42,35 +54,27 @@ export class CjsAvatarPartMetaData extends CjsCharacterRecord
      * The part's colour-area count; -1 when the file does not state one, so a
      * reader can fall back to counting the areas its zone map selects.
      */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.int32
     numColorAreas = -1;
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterModifier")
     dependantModifiers = [];
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterModifier")
     occludesModifiers = [];
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.int32.nullable
     soundTag = null;
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.boolean
     swapTops = false;
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.boolean
     swapBottom = false;
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.boolean
     swapSocks = false;
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.boolean.nullable
     wap = null;
 

@@ -10,17 +10,21 @@ import { meta, type } from "#schema";
  *
  * Modelled on: EveSOFDataParameter (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:16-34)
  */
-@meta.define("CjsCharacterDataListForm")
+@meta.define({
+  name: "CjsCharacterDataListForm",
+  members: [
+    [ meta.ATTR, "className", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "key", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterDataListForm
 {
 
     /** The record class whose files the form reads (`CjsCharacterColorVariation`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     className = "";
 
     /** The file key it reads (`colors`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     key = "";
 

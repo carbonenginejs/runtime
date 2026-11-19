@@ -13,12 +13,20 @@ import "./CjsCharacterDataShaderRule.js";
  * Carbon's `m_transparencyTextureName` and `m_doGenerateDepthArea` serve the SOF's depth areas, which the paper doll
  * has none of, so they are not kept. `rules` is ours (`CjsCharacterDataShaderRule`).
  */
-@meta.define("CjsCharacterDataShader")
+@meta.define({
+  name: "CjsCharacterDataShader",
+  members: [
+    [ meta.ATTR, "shader", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "parameters", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "defaultTextures", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "defaultParameters", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "rules", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterDataShader
 {
 
     /** The shader's file name, lowercase (`skinnedavatarbrdflinear.fx`), by which areas find it. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     shader = "";
 
@@ -27,22 +35,18 @@ export class CjsCharacterDataShader
      * (EveSOF.cpp:820-827), which the paper doll has none of, so nothing reads it. Each is one string record, as
      * Carbon holds `EveSOFDataGenericString` records (EveSOFData.h:2241).
      */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterDataString")
     parameters = [];
 
     /** The textures an area starts from, each filling only a slot the area leaves empty. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterDataTexture")
     defaultTextures = [];
 
     /** The parameters an area starts from. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterDataParameter")
     defaultParameters = [];
 
     /** The rules that set more parameters on some of its areas. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterDataShaderRule")
     rules = [];
 

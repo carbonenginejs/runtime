@@ -10,10 +10,17 @@ import { LightData } from "../../lights/LightData.js";
  * The spot light one spotlight item contributes, carrying its booster-gain
  * influence flag, light profile and the bone matrix resolved for it each frame.
  */
-@meta.carbon("EveSpotlightLight")
+@meta.carbon({
+  name: "EveSpotlightLight",
+  members: [
+    [ meta.ATTR, "lightData", meta.PERSISTONLY ],
+    [ meta.ATTR, "boosterGainInfluence", meta.PERSISTONLY ],
+    [ meta.ATTR, "index", meta.PERSISTONLY ],
+    [ meta.ATTR, "lightProfilePath", meta.PERSISTONLY ]
+  ]
+})
 export class EveSpotlightLight
 {
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.object.embed("LightData")
   lightData = new LightData();
 
@@ -23,15 +30,12 @@ export class EveSpotlightLight
   @type.object.ref("Tr2LightProfileRes")
   lightProfile = null;
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.boolean
   boosterGainInfluence = false;
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.uint32
   index = 0;
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.wpath("Tr2LightProfileRes")
   lightProfilePath = "";
 

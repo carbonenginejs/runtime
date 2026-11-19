@@ -9,17 +9,21 @@ import { meta, type } from "#schema";
  * read off the values, as no source names the tuple's slots.
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
-@meta.define("CjsCharacterFieldTriCorner")
+@meta.define({
+  name: "CjsCharacterFieldTriCorner",
+  members: [
+    [ meta.ATTR, "vertex", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "position", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterFieldTriCorner
 {
 
     /** The vertex index (`CjsCharacterField.VertPositions`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.int32
     vertex = 0;
 
     /** The vertex's position in the field's plane, at the authored double precision. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.vec2d
     position = new Float64Array(2); // alloc: field default, one per record
 

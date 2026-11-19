@@ -4,8 +4,10 @@ import { IRoot } from "../../../blue/exposure/IRoot.js";
 
 
 /** Required particle-constraint contract. */
-@be.inherit(IRoot)
-@be.interface("ITr2GenericParticleConstraint")
+@be.interface({
+  name: "ITr2GenericParticleConstraint",
+  inherit: [ IRoot ]
+})
 export class ITr2GenericParticleConstraint extends IRoot
 {
 

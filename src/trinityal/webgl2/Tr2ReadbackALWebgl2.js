@@ -155,5 +155,7 @@ export class Tr2ReadbackALWebgl2 extends Tr2DeviceResourceAL
 }
 
 // States against dx11/Tr2TextureALDx11.cpp:343-396 (Tr2ReadbackAL): IsReady compares the rendered frame number with the recorded one, Describe is empty, the memory class is AL_MEMORY_MANAGED, and validity is the staging resource's existence.
-meta.define("Tr2ReadbackALWebgl2")(Tr2ReadbackALWebgl2);
-meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ReadbackALWebgl2);
+meta.define({
+  name: "Tr2ReadbackALWebgl2",
+  chainTo: Tr2DeviceResourceAL
+})(Tr2ReadbackALWebgl2);

@@ -618,5 +618,7 @@ export class RawData extends CjsConstantPayload
   }
 }
 
-meta.define("RawData")(RawData);
-meta.exposureChainTo(CjsConstantPayload)(RawData);
+meta.define({
+  name: "RawData",
+  chainTo: CjsConstantPayload
+})(RawData);

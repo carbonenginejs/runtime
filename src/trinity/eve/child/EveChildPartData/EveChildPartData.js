@@ -21,20 +21,21 @@ import { EveChildPartDataPartData } from "./EveChildPartDataPartData.js";
   name: "EveChildPartData",
   // EveChildPartData_Blue.cpp:11-14, in Carbon's order.
   interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild ],
-  members: [],
+  members: [
+    [ meta.ATTR, "faction", meta.PERSIST ],
+    [ meta.ATTR, "race", meta.PERSIST ],
+    [ meta.ATTR, "parts", meta.PERSIST ]
+  ],
   chainTo: EveSpaceObjectChild
 })
 export class EveChildPartData extends EveSpaceObjectChild
 {
-  @meta.mapAttribute(meta.PERSIST)
   @type.string
   faction = "";
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.string
   race = "";
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.embed.array("EveChildPartData::PartData")
   parts = [];
 

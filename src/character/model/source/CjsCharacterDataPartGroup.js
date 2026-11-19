@@ -8,12 +8,16 @@ import "./CjsCharacterDataString.js";
  *
  * Ours (no Carbon counterpart): the client's paper doll is Python.
  */
-@meta.define("CjsCharacterDataPartGroup")
+@meta.define({
+  name: "CjsCharacterDataPartGroup",
+  members: [
+    [ meta.ATTR, "members", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterDataPartGroup
 {
 
     /** The group's definition members (`topMiddle`, `topOuter`), in order: with no earlier state, the later one stays. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterDataString")
     members = [];
 

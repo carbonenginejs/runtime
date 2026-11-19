@@ -10,44 +10,49 @@ import { vec2 } from "#math/vec2";
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 
 /** A render step that draws a provided texture into the current target. */
-@be.define("TriStepRenderTexture")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepRenderTexture",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR, "brTexCoord", be.READWRITE ],
+    [ be.ATTR, "failClearColor", be.READWRITE ],
+    [ be.ATTR, "textureSize", be.READ ],
+    [ be.ATTR, "tlTexCoord", be.READWRITE ],
+    [ be.ATTR, "depthStencil", be.READWRITE ],
+    [ be.ATTR, "renderTarget", be.READWRITE ],
+    [ be.ATTR, "texture", be.READWRITE ],
+    [ be.METHOD, "__init__" ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepRenderTexture extends TriRenderStep
 {
 
   /** m_brTexCoord (Vector2) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.vec2
   brTexCoord = vec2.fromValues(1, 1);
 
   /** m_failClearColor (unsigned) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.uint32
   failClearColor = 0;
 
   /** m_textureSize (Vector2) [READ] */
-  @be.mapAttribute(be.READ)
   @type.vec2
   textureSize = vec2.create();
 
   /** m_tlTexCoord (Vector2) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.vec2
   tlTexCoord = vec2.create();
 
   /** m_texture (ITr2TextureProviderPtr) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref.weak("ITr2TextureProvider")
   depthStencil = null;
 
   /** m_texture (ITr2TextureProviderPtr) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref.weak("ITr2TextureProvider")
   renderTarget = null;
 
   /** m_texture (ITr2TextureProviderPtr) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref.weak("ITr2TextureProvider")
   texture = null;
 
@@ -56,7 +61,6 @@ export class TriStepRenderTexture extends TriRenderStep
    *
    * @adapted
    */
-  @be.mapMethod()
   __init__(source = null)
   {
     this.texture = null;

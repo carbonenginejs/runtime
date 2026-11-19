@@ -243,5 +243,7 @@ export class CjsIndexedDBStorage extends CjsStorageBackend
     }
 }
 
-meta.define("CjsIndexedDBStorage")(CjsIndexedDBStorage);
-meta.exposureChainTo(CjsStorageBackend)(CjsIndexedDBStorage);
+meta.define({
+  name: "CjsIndexedDBStorage",
+  chainTo: CjsStorageBackend
+})(CjsIndexedDBStorage);

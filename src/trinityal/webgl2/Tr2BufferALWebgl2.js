@@ -905,5 +905,7 @@ export class Tr2BufferALWebgl2 extends Tr2DeviceResourceAL
 // carries the backend in the file name; we ship backends together, so the
 // backend moves onto the class name (see Tr2BufferALStub.js).
 // States against dx11/Tr2BufferALDx11.cpp (the checks and branches of UpdateBuffer and UnmapForReading are dx11's, with bufferSubData and a dropped staging copy standing for UpdateSubresource and Unmap). GetGpuResource returns the GL buffer where dx11 returns the ID3D11Buffer. Donor: the dx11 body of the same Carbon class. Destroy/IsValid/GetMemoryClass/Describe are the same contract on GL objects; SetName stores the name but sets no native debug label, which WebGL has no call for.
-meta.define("Tr2BufferALWebgl2")(Tr2BufferALWebgl2);
-meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2BufferALWebgl2);
+meta.define({
+  name: "Tr2BufferALWebgl2",
+  chainTo: Tr2DeviceResourceAL
+})(Tr2BufferALWebgl2);

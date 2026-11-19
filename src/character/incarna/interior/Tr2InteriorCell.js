@@ -33,88 +33,94 @@ const FLT_MAX = 3.4028234663852886e38;
  *
  * @adapted SH probes are not loaded
  */
-@be.define("Tr2InteriorCell")
-@be.inherit(IInitialize, INotify, IListNotify)
-@be.mapInterface(IInitialize)
-@be.mapInterface(INotify)
-@be.mapInterface(IListNotify)
+@be.define({
+  name: "Tr2InteriorCell",
+  inherit: [ IInitialize, INotify, IListNotify ],
+  interfaces: [ IInitialize, INotify, IListNotify ],
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "statics", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "reflectionMapPath", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "reflectionMap", be.READ ],
+    [ be.ATTR, "irradianceTexture", be.READ ],
+    [ be.ATTR, "directionalIrradianceTexture", be.READ ],
+    [ be.ATTR, "irradianceTexturePath", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "directionalIrradianceTexturePath", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "minBounds", be.READ ],
+    [ be.ATTR, "maxBounds", be.READ ],
+    [ be.ATTR, "isUnbounded", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "drawBoundingBox", be.READWRITE ],
+    [ be.ATTR, "shProbeResPath", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "shProbeResource", be.READ ],
+    [ be.ATTR, "variableStore", be.READ ],
+    [ be.METHOD, "RebuildInternalData", be.WRAP ],
+    [ be.METHOD, "AddStatic", be.WRAP ],
+    [ be.METHOD, "RemoveStatic", be.WRAP ],
+    [ be.METHOD, "ClearStatics", be.WRAP ]
+  ]
+})
 export class Tr2InteriorCell extends IRoot
 {
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.string
   name = "";
 
   static scratch = { vec3_0: vec3.create(), vec3_1: vec3.create() };
 
   /** m_statics (PTr2InteriorStaticVector) [READWRITE, PERSIST]: the statics, "which receive secondary lighting from cube maps". */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.list("Tr2InteriorStatic")
   statics = new BlueList(Tr2InteriorStatic, { className: "Tr2InteriorStatic" });
 
   /** m_reflectionMapPath (std::string) [READWRITE, PERSIST, NOTIFY]: the cell's reflection map. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
   @type.path
   reflectionMapPath = "";
 
   /** m_reflectionMapRes (TriTextureResPtr) [READ], exposed as "reflectionMap". */
-  @be.mapAttribute(be.READ)
   @type.object.ref("TriTextureRes")
   reflectionMap = null;
 
   /** m_irradianceTexture (TriTextureResPtr) [READ] */
-  @be.mapAttribute(be.READ)
   @type.object.ref("TriTextureRes")
   irradianceTexture = null;
 
   /** m_directionalIrradianceTexture (TriTextureResPtr) [READ] */
-  @be.mapAttribute(be.READ)
   @type.object.ref("TriTextureRes")
   directionalIrradianceTexture = null;
 
   /** m_irradianceTexturePath (std::string) [READWRITE, PERSIST, NOTIFY]: the irradiance light map. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
   @type.path
   irradianceTexturePath = "";
 
   /** m_directionalIrradianceTexturePath (std::string) [READWRITE, PERSIST, NOTIFY]: the directional irradiance light map. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
   @type.path
   directionalIrradianceTexturePath = "";
 
   /** m_minBounds (Vector3) [READ] = (FLT_MAX, FLT_MAX, FLT_MAX) (cpp:25): "DEPRECATED". */
-  @be.mapAttribute(be.READ)
   @type.vec3
   minBounds = vec3.fromValues(FLT_MAX, FLT_MAX, FLT_MAX);
 
   /** m_maxBounds (Vector3) [READ] = (-FLT_MAX, -FLT_MAX, -FLT_MAX) (cpp:26): "DEPRECATED". */
-  @be.mapAttribute(be.READ)
   @type.vec3
   maxBounds = vec3.fromValues(-FLT_MAX, -FLT_MAX, -FLT_MAX);
 
   /** m_isUnbounded (bool) [READWRITE, PERSIST, NOTIFY] = false (cpp:28): a cell with no statics that still holds dynamics and lights. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
   @type.boolean
   isUnbounded = false;
 
   /** m_drawBoundingBox (bool) [READWRITE] = false (cpp:22): "renderDebugInfo must be on!" */
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   drawBoundingBox = false;
 
   /** m_shProbeResPath (std::string) [READWRITE, PERSIST, NOTIFY]: cached spherical-harmonic probe solutions. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
   @type.path
   shProbeResPath = "";
 
   /** m_shProbeResource (Tr2SHProbeResPtr) [READ]: never loaded; see SetSHProbeResource. */
-  @be.mapAttribute(be.READ)
   @type.object.ref("Tr2SHProbeRes")
   shProbeResource = null;
 
   /** m_variableStore (Tr2VariableStorePtr) [READ]: the cell's own store, parented to the global store. */
-  @be.mapAttribute(be.READ)
   @type.object.ref("Tr2VariableStore")
   variableStore = null;
 
@@ -415,7 +421,6 @@ export class Tr2InteriorCell extends IRoot
    * @implemented
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   RebuildInternalData()
   {
     this.RebuildBoundingBox();
@@ -609,7 +614,6 @@ export class Tr2InteriorCell extends IRoot
    * @param {Tr2InteriorStatic|null} interiorStatic The static.
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   AddStatic(interiorStatic)
   {
     if (!interiorStatic)
@@ -627,7 +631,6 @@ export class Tr2InteriorCell extends IRoot
    * @param {Tr2InteriorStatic|null} interiorStatic The static.
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   RemoveStatic(interiorStatic)
   {
     if (!interiorStatic)
@@ -651,7 +654,6 @@ export class Tr2InteriorCell extends IRoot
    * @implemented
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   ClearStatics()
   {
     for (const interiorStatic of this.statics) interiorStatic.RemoveFromCell();

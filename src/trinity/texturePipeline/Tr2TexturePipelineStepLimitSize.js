@@ -122,7 +122,13 @@ export class Tr2TexturePipelineStepLimitSize extends ITr2TexturePipelineStep
 }
 
 
-CjsSchema.decorateField(Tr2TexturePipelineStepLimitSize, "maxHeight", be.mapAttribute(be.READWRITE | be.PERSIST), type.uint32);
-CjsSchema.decorateField(Tr2TexturePipelineStepLimitSize, "maxWidth", be.mapAttribute(be.READWRITE | be.PERSIST), type.uint32);
-be.define("Tr2TexturePipelineStepLimitSize")(Tr2TexturePipelineStepLimitSize);
+CjsSchema.decorateField(Tr2TexturePipelineStepLimitSize, "maxHeight", type.uint32);
+CjsSchema.decorateField(Tr2TexturePipelineStepLimitSize, "maxWidth", type.uint32);
+be.define({
+  name: "Tr2TexturePipelineStepLimitSize",
+  members: [
+    [ be.ATTR, "maxHeight", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "maxWidth", be.READWRITE | be.PERSIST ]
+  ]
+})(Tr2TexturePipelineStepLimitSize);
 CjsSchema.be.interface(ITr2TexturePipelineStep)(Tr2TexturePipelineStepLimitSize, { kind: "class" });

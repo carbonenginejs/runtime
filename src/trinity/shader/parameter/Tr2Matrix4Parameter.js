@@ -12,26 +12,29 @@ import { FNV1_INITIAL, hashFnv1Floats, hashFnv1String } from "#utils/hash";
  * 4x4 matrix value for a named shader constant, with optional rerouting into an
  * external 64-byte destination.
  */
-@be.define("Tr2Matrix4Parameter")
-@be.inherit(ITriReroutable)
-@be.mapInterface(ITriEffectParameter)
-@be.mapInterface(ITriReroutable)
+@be.define({
+  name: "Tr2Matrix4Parameter",
+  inherit: [ ITriReroutable ],
+  interfaces: [ ITriEffectParameter, ITriReroutable ],
+  members: [
+    [ be.ATTR, "value", be.PERSISTONLY ],
+    [ be.ATTR, "usedByCurrentTechnique", be.READ ],
+    [ be.ATTR, "usedByCurrentEffect", be.READ ],
+    [ be.ATTR, "name", be.READWRITE | be.NOTIFY | be.PERSIST ]
+  ]
+})
 export class Tr2Matrix4Parameter extends ITriEffectParameter
 {
-  @be.mapAttribute(be.PERSISTONLY)
 
   @type.mat4
   value = mat4.create();
 
-  @be.mapAttribute(be.READ)
   @type.boolean
   usedByCurrentTechnique = false;
 
-  @be.mapAttribute(be.READ)
   @type.boolean
   usedByCurrentEffect = false;
 
-  @be.mapAttribute(be.READWRITE | be.NOTIFY | be.PERSIST)
 
 
   @type.string

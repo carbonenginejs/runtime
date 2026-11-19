@@ -10,13 +10,19 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
  * (`CjsCharacterFactory.recipeConfiguration`) splits its leading string from its mappings.
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
-@meta.define("CjsCharacterRecipe")
-@meta.exposureChainTo(CjsCharacterRecord)
+@meta.define({
+  name: "CjsCharacterRecipe",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "sex", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "modifiers", meta.READWRITE | meta.PERSIST ]
+  ],
+  chainTo: CjsCharacterRecord
+})
 export class CjsCharacterRecipe extends CjsCharacterRecord
 {
 
     /** Library identity for this unnamed root; not a key added to the original file. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
@@ -25,12 +31,10 @@ export class CjsCharacterRecipe extends CjsCharacterRecord
      * res:/graphics/character carry it (src/character/discovery/prs.yaml:527), all 317 scene recipes do
      * (scenes_prs.yaml:1049).
      */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     sex = "";
 
     /** The file's modifier records, in file order. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterRecipeModifier")
     modifiers = [];
 

@@ -89,7 +89,8 @@ const DEBUG_CONE_OFFSET = vec3.fromValues(0, 0, 0.5);
     [ be.ATTR, "coneEffect", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "glowEffect", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "spotlightItems", be.READ | be.PERSIST ],
-    [ be.METHOD, "Rebuild", be.WRAP ]
+    [ be.METHOD, "Rebuild", be.WRAP ],
+    [ meta.ATTR, "lights", meta.PERSIST ]
   ]
 })
 export class EveSpotlightSet extends IEveSpaceObjectAttachment
@@ -116,7 +117,6 @@ export class EveSpotlightSet extends IEveSpaceObjectAttachment
   @type.float32
   intensity = 1;
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.embed.array("EveSpotlightLight")
   lights = [];
 

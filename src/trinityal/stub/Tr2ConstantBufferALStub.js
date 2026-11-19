@@ -181,5 +181,7 @@ export class Tr2ConstantBufferALStub extends Tr2DeviceResourceAL
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
 // States against stub/Tr2ConstantBufferALStub.cpp:11-74 and .h:22-26. Create is adapted: it copies initialData into the shadow copy where Carbon's stub only sizes it, and does not log the immutable-without-data error. Lock is adapted: the void** comes back with the result as { result, data }.
-meta.define("Tr2ConstantBufferALStub")(Tr2ConstantBufferALStub);
-meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ConstantBufferALStub);
+meta.define({
+  name: "Tr2ConstantBufferALStub",
+  chainTo: Tr2DeviceResourceAL
+})(Tr2ConstantBufferALStub);

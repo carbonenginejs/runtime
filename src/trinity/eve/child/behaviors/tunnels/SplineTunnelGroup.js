@@ -20,9 +20,20 @@ const DEBUG_START = vec3.create();
 const DEBUG_END = vec3.create();
 
 /** SplineTunnelGroup (eve/child/behaviors) - generated from schema shapeHash da595535.... */
-@be.define("SplineTunnelGroup")
-@be.inherit(IListNotify, INotify)
-@be.mapInterface(INotify)
+@be.define({
+  name: "SplineTunnelGroup",
+  inherit: [ IListNotify, INotify ],
+  interfaces: [ INotify ],
+  members: [
+    [ be.ATTR_CHOOSER, "tunnelGroupType", be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.SplineTunnelGroup.TunnelGroupType" ],
+    [ be.ATTR, "curveSets", be.READ | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "breakPoints", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "tunnelWidth", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "entrancePullSize", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "entrySize", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.METHOD, "createSplineTunnels", be.WRAP ]
+  ]
+})
 export class SplineTunnelGroup extends IRoot
 {
   static TunnelGroupType = TunnelGroupType;
@@ -34,41 +45,35 @@ export class SplineTunnelGroup extends IRoot
    * m_tunnelGroupType (TunnelGroupType - enum TunnelGroupType) [READWRITE, PERSIST, NOTIFY, ENUM]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObject/Children/Behaviors/SplineTunnelGroup_Blue.cpp:28); chooser SplineTunnelGroupTypeChooser (trinity/trinity/Eve/SpaceObject/Children/Behaviors/SplineTunnelGroup_Blue.cpp:8).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.SplineTunnelGroup.TunnelGroupType")
   @type.int32
   @type.enum("trinity.SplineTunnelGroup.TunnelGroupType")
   tunnelGroupType = 2;
 
   /** m_curveSets (PTr2CurveVector3Vector) [READ, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READ | be.PERSIST | be.NOTIFY)
 
 
   @type.list("Tr2CurveVector3")
   curveSets = new BlueList(Tr2CurveVector3, { className: "Tr2CurveVector3" });
 
   /** m_numBreakPoints (int32_t) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.int32
   breakPoints = 2;
 
   /** m_tunnelWidth (float) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
   tunnelWidth = 15;
 
   /** m_entrancePullSize (float) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
   entrancePullSize = 50;
 
   /** m_entrySize (float) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.float32
@@ -126,7 +131,6 @@ export class SplineTunnelGroup extends IRoot
    * @adapted the tunnels are returned.
    * @renamed CreateSplineTunnels
    */
-  @be.mapMethodAndWrap()
   createSplineTunnels()
   {
     this.tunnels.length = 0;

@@ -7,7 +7,13 @@ import { meta, type } from "#schema";
  * the library sets `_pdpID` when it stores the item (the character factory also tags a recipe it reads, which the
  * library never stores).
  */
-@meta.define("CjsCharacterRecord")
+@meta.define({
+  name: "CjsCharacterRecord",
+  members: [
+    [ meta.ATTR, "_pdpID", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "_pdpType", meta.READ | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterRecord
 {
 
@@ -17,14 +23,12 @@ export class CjsCharacterRecord
      * folder), or the name a caller stored it under. Were it to become a graphic ID, the library would keep the path
      * in a member of its own.
      */
-    @meta.mapAttribute(meta.READ | meta.PERSIST)
     @type.string
     _pdpID = "";
 
     /**
      * The file shape the reader read the item from (`CjsCharacterPdpType`; `NONE` for an item no reader made).
      */
-    @meta.mapAttribute(meta.READ | meta.PERSIST)
     @type.uint32
     _pdpType = 0;
 

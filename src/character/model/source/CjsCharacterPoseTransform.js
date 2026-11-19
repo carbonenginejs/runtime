@@ -8,17 +8,23 @@ import { meta, type } from "#schema";
  * The pose/bind-pose record: three vec3d values, not quaternion/SOF transform storage.
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
-@meta.define("CjsCharacterPoseTransform")
+@meta.define({
+  name: "CjsCharacterPoseTransform",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "orientation", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "rotation", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "translation", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterPoseTransform
 {
 
     /** The bone name, its key in the file. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
     /** Authored 3-component numeric tuple. Kept at the authored double precision. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.vec3d
     orientation = new Float64Array(3); // alloc: field default, one per record
 
@@ -26,12 +32,10 @@ export class CjsCharacterPoseTransform
      * Authored three-component rotation; not a quaternion. Kept at the authored double
      * precision.
      */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.vec3d
     rotation = new Float64Array(3); // alloc: field default, one per record
 
     /** Authored 3-component numeric tuple. Kept at the authored double precision. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.vec3d
     translation = new Float64Array(3); // alloc: field default, one per record
 

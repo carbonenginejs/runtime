@@ -25,7 +25,11 @@ import { IEveSmartLightGroup } from "./IEveSmartLightGroup.js";
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "display", be.READWRITE | be.PERSIST | be.NOTIFY ],
-    [ be.ATTR, "lightGroups", be.READ | be.PERSIST | be.NOTIFY ]
+    [ be.ATTR, "lightGroups", be.READ | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "factionColor", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "useFactionColor", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "attributeModifiers", be.READ | be.PERSIST ],
+    [ be.ATTR, "customColor", be.READWRITE | be.PERSIST ]
   ],
   chainTo: EveSmartLightBaseGroup
 })
@@ -54,22 +58,18 @@ export class EveSmartLightColorShareGroup extends EveEntity
   // this class carries these fields).
 
   /** m_selectedColor (int32_t) [READWRITE, PERSIST, NOTIFY, ENUM] (EveSmartLightBaseGroup.h:31) */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
   @type.int32
   factionColor = -1;
 
   /** m_useFactionColor (bool) [READWRITE, PERSIST] (EveSmartLightBaseGroup.h:32) */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.boolean
   useFactionColor = false;
 
   /** m_attributeModifiers (PIEveSmartLightGroupAttributeModifierVector) [READ, PERSIST] (EveSmartLightBaseGroup.h:29) */
-  @be.mapAttribute(be.READ | be.PERSIST)
   @type.list("IEveSmartLightGroupAttributeModifier")
   attributeModifiers = new BlueList(IEveSmartLightGroupAttributeModifier);
 
   /** m_color (Color) [READWRITE, PERSIST] (EveSmartLightBaseGroup.h:30) */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.color
   customColor = color.createLinear();
 

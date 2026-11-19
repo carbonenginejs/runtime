@@ -1899,7 +1899,11 @@ export function CreateAnchorTable()
   };
 }
 
-be.inherit(IRoot)(DictReader);
 
-be.define("DictReader")(DictReader);
-CjsSchema.decorateMethod(DictReader, "CreateObject", be.mapMethod());
+be.define({
+  name: "DictReader",
+  inherit: [ IRoot ],
+  members: [
+    [ be.METHOD, "CreateObject" ]
+  ]
+})(DictReader);

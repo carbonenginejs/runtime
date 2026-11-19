@@ -48,13 +48,26 @@ export class Tr2InteriorFlare extends IRoot
 }
 
 // Declared imperatively, so this module stays plain ESM that loads from source without a transform.
-CjsSchema.decorateField(Tr2InteriorFlare, "name", be.mapAttribute(be.READWRITE | be.PERSIST), type.string);
-CjsSchema.decorateField(Tr2InteriorFlare, "transform", be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY), type.mat4);
-CjsSchema.decorateField(Tr2InteriorFlare, "color", be.mapAttribute(be.READWRITE | be.PERSIST), type.color);
-CjsSchema.decorateField(Tr2InteriorFlare, "curveSets", be.mapAttribute(be.READWRITE | be.PERSIST), type.list("TriCurveSet"));
-CjsSchema.decorateField(Tr2InteriorFlare, "occluderSize", be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY), type.float32);
-CjsSchema.decorateField(Tr2InteriorFlare, "transparentFlareMaterial", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref("Tr2ShaderMaterial"));
-CjsSchema.decorateField(Tr2InteriorFlare, "flareMaterial", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref("Tr2ShaderMaterial"));
-CjsSchema.decorateField(Tr2InteriorFlare, "flareData", be.mapAttribute(be.READWRITE | be.PERSIST), type.list("Tr2InteriorFlareData"));
-CjsSchema.decorateField(Tr2InteriorFlare, "transparentFlareData", be.mapAttribute(be.READWRITE | be.PERSIST), type.list("Tr2InteriorFlareData"));
-be.define("Tr2InteriorFlare")(Tr2InteriorFlare);
+CjsSchema.decorateField(Tr2InteriorFlare, "name", type.string);
+CjsSchema.decorateField(Tr2InteriorFlare, "transform", type.mat4);
+CjsSchema.decorateField(Tr2InteriorFlare, "color", type.color);
+CjsSchema.decorateField(Tr2InteriorFlare, "curveSets", type.list("TriCurveSet"));
+CjsSchema.decorateField(Tr2InteriorFlare, "occluderSize", type.float32);
+CjsSchema.decorateField(Tr2InteriorFlare, "transparentFlareMaterial", type.object.ref("Tr2ShaderMaterial"));
+CjsSchema.decorateField(Tr2InteriorFlare, "flareMaterial", type.object.ref("Tr2ShaderMaterial"));
+CjsSchema.decorateField(Tr2InteriorFlare, "flareData", type.list("Tr2InteriorFlareData"));
+CjsSchema.decorateField(Tr2InteriorFlare, "transparentFlareData", type.list("Tr2InteriorFlareData"));
+be.define({
+  name: "Tr2InteriorFlare",
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "transform", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "color", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "curveSets", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "occluderSize", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "transparentFlareMaterial", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "flareMaterial", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "flareData", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "transparentFlareData", be.READWRITE | be.PERSIST ]
+  ]
+})(Tr2InteriorFlare);

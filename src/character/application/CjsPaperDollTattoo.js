@@ -12,42 +12,46 @@ import { PaperDollBlend, PaperDollLayer, PaperDollPalettes, PaperDollTarget } fr
  * 3646012 is zoned to colour area 1, the one qualified shape; other shapes
  * are refused until their zones are qualified.
  */
-@meta.define("CjsPaperDollTattoo")
-@meta.exposureChainTo(CjsPaperDollComponent)
+@meta.define({
+  name: "CjsPaperDollTattoo",
+  members: [
+    [ meta.ATTR, "enabled", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "option", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "palette", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "customColors", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "color1", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "color2", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "color3", meta.READWRITE | meta.PERSIST | meta.NOTIFY ]
+  ],
+  chainTo: CjsPaperDollComponent
+})
 export class CjsPaperDollTattoo extends CjsPaperDollComponent
 {
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.boolean
     @meta.ui.description("Tattoos")
     enabled = true;
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.string
     @meta.ui.description("Tattoo")
     option = "";
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.string
     @meta.ui.description("Tattoo ink")
     palette = "";
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.boolean
     @meta.ui.description("Tattoo custom ink")
     customColors = false;
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.color
     @meta.ui.description("Ink colour")
     color1 = Float32Array.of(.5, .5, .5, 1);
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.color
     @meta.ui.description("Ink colour")
     color2 = Float32Array.of(.5, .5, .5, 1);
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.color
     @meta.ui.description("Ink colour")
     color3 = Float32Array.of(.5, .5, .5, 1);

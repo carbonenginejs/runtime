@@ -1244,15 +1244,19 @@ export class YamlReader extends IRootReaderBase
 }
 
 // Explicit registration keeps the public Blue source importable without a decorator transform (YamlReader_Blue.cpp:11-60).
-CjsSchema.decorateField(YamlReader, "_isStrict", type.boolean, be.mapAttribute(be.READWRITE, "isStrict"));
-CjsSchema.decorateField(YamlReader, "_doInitialize", type.boolean, be.mapAttribute(be.READWRITE, "doInitialize"));
-CjsSchema.decorateMethod(YamlReader, "CreateObjectFromString", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(YamlReader, "CreateObjectFromStream", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(YamlReader, "CreateObjectFromFile", be.mapMethodAndWrap());
-be.mapICacheableMethods()(YamlReader);
+CjsSchema.decorateField(YamlReader, "_isStrict", type.boolean);
+CjsSchema.decorateField(YamlReader, "_doInitialize", type.boolean);
 // YamlReader.h:31-35, in Carbon's order. IRootReaderBase, Carbon's last base, is the extends: it holds the implementation.
-be.inherit(IBlueObjectBuilder, ICacheable, IRootReader)(YamlReader);
-be.define("YamlReader")(YamlReader);
-be.mapInterface(IRootReader)(YamlReader);
-be.mapInterface(IBlueObjectBuilder)(YamlReader);
-be.mapInterface(ICacheable)(YamlReader);
+be.define({
+  name: "YamlReader",
+  inherit: [ IBlueObjectBuilder, ICacheable, IRootReader ],
+  interfaces: [ IRootReader, IBlueObjectBuilder, ICacheable ],
+  members: [
+    [ be.ATTR, "isStrict", be.READWRITE, "_isStrict" ],
+    [ be.ATTR, "doInitialize", be.READWRITE, "_doInitialize" ],
+    [ be.METHOD, "CreateObjectFromString", be.WRAP ],
+    [ be.METHOD, "CreateObjectFromStream", be.WRAP ],
+    [ be.METHOD, "CreateObjectFromFile", be.WRAP ],
+    [ be.ICACHEABLE_METHODS ]
+  ]
+})(YamlReader);

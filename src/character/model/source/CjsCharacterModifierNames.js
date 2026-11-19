@@ -8,18 +8,22 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
  * A scalar modifier-name source. The original value is not split into a list.
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
-@meta.define("CjsCharacterModifierNames")
-@meta.exposureChainTo(CjsCharacterRecord)
+@meta.define({
+  name: "CjsCharacterModifierNames",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
+  ],
+  chainTo: CjsCharacterRecord
+})
 export class CjsCharacterModifierNames extends CjsCharacterRecord
 {
 
     /** Library identity for this unnamed root; not a key added to the original file. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
     /** Complete authored scalar string. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     value = "";
 

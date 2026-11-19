@@ -745,18 +745,20 @@ function normalizeShaderOptions(options)
 // Statics belong in `methods`: decorateMethod targets the prototype and
 // would register a static as an instance field.
 
-CjsSchema.decorateMethod(Tr2EffectRes, "GetPermutationDescription", be.mapMethodAndWrap());
-be.mapICacheableMethods()(Tr2EffectRes);
-be.define("Tr2EffectRes")(Tr2EffectRes);
-be.inherit(ICacheable)(Tr2EffectRes, { kind: "class" });
+be.define({
+  name: "Tr2EffectRes",
+  interfaces: [ IBlueResource, ICacheable ],
+  members: [
+    [ be.METHOD, "GetPermutationDescription", be.WRAP ],
+    [ be.ICACHEABLE_METHODS ]
+  ],
+  inherit: [ ICacheable, Tr2DeviceResource ]
+})(Tr2EffectRes);
 // Tr2EffectRes_Blue.cpp:75-76, in Carbon's order.
-be.mapInterface(IBlueResource)(Tr2EffectRes);
-be.mapInterface(ICacheable)(Tr2EffectRes);
 // Carbon: Tr2EffectRes::ExposeToBlue (trinity/trinity/Resources/Tr2EffectRes_Blue.cpp:87).
 CjsSchema.be.chainTo(BlueAsyncRes)(Tr2EffectRes);
 
 
 
-be.inherit(Tr2DeviceResource)(Tr2EffectRes, { kind: "class" });
 
 

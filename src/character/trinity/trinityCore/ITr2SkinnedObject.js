@@ -34,6 +34,8 @@ export class ITr2SkinnedObject extends IRoot
   GetPosition() {}
 }
 
-be.interface("ITr2SkinnedObject")(ITr2SkinnedObject);
+be.interface({
+  name: "ITr2SkinnedObject",
+  inherit: [ IRoot ]
+})(ITr2SkinnedObject);
 
-meta.inherit(IRoot)(ITr2SkinnedObject);

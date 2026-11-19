@@ -19,28 +19,32 @@ import { ITr2DebugRenderable } from "#interfaces";
  * Space-object child that owns a positional audio emitter and keeps its position
  * and orientation tracking the child's world transform.
  */
-@be.define("EveChildAudio")
-@be.inherit(IInitialize, INotify, ITr2DebugRenderable)
-@be.mapInterface(IEveSpaceObjectChild)
-@be.mapInterface(EveSpaceObjectChild)
-@be.mapInterface(IInitialize)
-@be.mapInterface(INotify)
-@be.mapMethodAndWrap([ "GetParent", "GetOwner" ])
-@be.mapPropertyReadOnly__Field("partTag")
+@be.define({
+  name: "EveChildAudio",
+  inherit: [ IInitialize, INotify, ITr2DebugRenderable ],
+  interfaces: [ IEveSpaceObjectChild, EveSpaceObjectChild, IInitialize, INotify ],
+  members: [
+    [ be.METHOD, "GetParent", be.WRAP ],
+    [ be.METHOD, "GetOwner", be.WRAP ],
+    [ be.PROP_RO, "partTag" ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "mute", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "audioEmitter", be.READ | be.PERSIST ],
+    [ be.METHOD, "__init__", be.WRAP ],
+    [ be.METHOD, "SetEmitterName", be.WRAP ]
+  ]
+})
 export class EveChildAudio extends EveChildTransform
 {
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.string
   name = "EveChildAudio";
 
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.boolean
   mute = false;
 
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.object.ref("ITr2AudEmitter")
   audioEmitter = null;
@@ -67,7 +71,6 @@ export class EveChildAudio extends EveChildTransform
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   __init__()
   {
     return this.Initialize();
@@ -78,7 +81,6 @@ export class EveChildAudio extends EveChildTransform
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   SetEmitterName(name)
   {
     this.audioEmitter?.SetName(String(name));

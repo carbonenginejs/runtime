@@ -18,7 +18,14 @@ import "#consts/renderContext/upscaling";
  * no edit flags, and its readers and writers take every field
  * (blue/src/DictReader.cpp:586-587, YamlWriter::WriteStructureList).
  */
-@meta.carbon("Tr2UpscalingTechniqueInfo")
+@meta.carbon({
+  name: "Tr2UpscalingTechniqueInfo",
+  members: [
+    [ meta.ATTR, "technique", meta.READWRITE ],
+    [ meta.ATTR, "supportedSettings", meta.READWRITE ],
+    [ meta.ATTR, "framegeneration", meta.READWRITE ]
+  ]
+})
 @meta.struct.define({ size: 12 })
 export class Tr2UpscalingTechniqueInfo
 {
@@ -40,7 +47,6 @@ export class Tr2UpscalingTechniqueInfo
    * Upscaling technique identified by this capability record.
    * @type {number}
    */
-  @meta.mapAttribute(meta.READWRITE)
   @meta.struct.UINT32_1(0)
   @type.enum("trinity.Tr2UpscalingAL.Technique")
   technique = 0;
@@ -51,7 +57,6 @@ export class Tr2UpscalingTechniqueInfo
    * Bitmask of quality settings supported by this technique.
    * @type {number}
    */
-  @meta.mapAttribute(meta.READWRITE)
   @meta.struct.UINT32_1(4)
   @type.enum("trinity.Tr2UpscalingAL.Setting")
   supportedSettings = 0;
@@ -62,7 +67,6 @@ export class Tr2UpscalingTechniqueInfo
    * Whether this technique supports frame generation.
    * @type {boolean}
    */
-  @meta.mapAttribute(meta.READWRITE)
   @meta.struct.BOOL8_1(8)
   framegeneration = false;
 }

@@ -8,9 +8,19 @@ import { blue, BlueList, IRoot } from "#blue";
 import "../../core/context/Tr2VisibilityResults/Tr2VisibilityEvent.js";
 
 /** A render step that filters one visibility-result set into another by event and object filter. */
-@be.define("TriStepFilterVisibilityResults")
+@be.define({
+  name: "TriStepFilterVisibilityResults",
+  members: [
+    [ be.ATTR_CHOOSER, "eventFilter", be.READWRITE | be.PERSIST, "trinity.TRIVISIBILITY_EVENT_TYPE" ],
+    [ be.ATTR_CHOOSER, "filterType", be.READWRITE | be.PERSIST | be.ENUM, "trinity.TriStepFilterVisibilityResults.FilterType" ],
+    [ be.ATTR, "inputResults", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "objects", be.READ | be.PERSIST ],
+    [ be.ATTR, "outputResults", be.READWRITE | be.PERSIST ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 4 ]
+  ],
+  chainTo: TriRenderStep
+})
 
-@be.exposureChainTo(TriRenderStep)
 export class TriStepFilterVisibilityResults extends TriRenderStep
 {
 
@@ -18,7 +28,6 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
    * m_eventFilter (uint32_t) [READWRITE, PERSIST]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/RenderJob/TriStepFilterVisibilityResults_Blue.cpp:62); chooser TriVisibilityEventTypeChooser (trinity/trinity/RenderJob/TriStepFilterVisibilityResults_Blue.cpp:7).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST, "trinity.TRIVISIBILITY_EVENT_TYPE")
   @type.uint32
   eventFilter = 0xffffffff;
 
@@ -26,25 +35,21 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
    * m_filterType (FilterType - enum FilterType) [READWRITE, PERSIST, ENUM]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/RenderJob/TriStepFilterVisibilityResults_Blue.cpp:69); chooser TriVisibilityResultsFilterTypeChooser (trinity/trinity/RenderJob/TriStepFilterVisibilityResults_Blue.cpp:44).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.ENUM, "trinity.TriStepFilterVisibilityResults.FilterType")
   @type.int32
   @type.enum("trinity.TriStepFilterVisibilityResults.FilterType")
   filterType = 1;
 
   /** m_inputResults (Tr2VisibilityResultsPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("Tr2VisibilityResults")
   inputResults = null;
 
   /** m_objects (PIRootVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("IRoot")
   objects = new BlueList(IRoot);
 
   /** m_outputResults (Tr2VisibilityResultsPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("Tr2VisibilityResults")
   outputResults = null;
@@ -54,7 +59,6 @@ export class TriStepFilterVisibilityResults extends TriRenderStep
    *
    * @implemented
    */
-  @be.mapMethodAndWrapOptionalArgs(4)
   __init__(input = null, output = null, eventFilter = undefined, filter = undefined)
   {
     this.SetInputResults(input);

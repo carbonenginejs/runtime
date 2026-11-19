@@ -8,13 +8,17 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
  * A source of named sculpt fields, retaining the authored Fields key.
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
-@meta.define("CjsCharacterFieldSet")
-@meta.exposureChainTo(CjsCharacterRecord)
+@meta.define({
+  name: "CjsCharacterFieldSet",
+  members: [
+    [ meta.ATTR, "Fields", meta.READWRITE | meta.PERSIST ]
+  ],
+  chainTo: CjsCharacterRecord
+})
 export class CjsCharacterFieldSet extends CjsCharacterRecord
 {
 
     /** The file's fields, each named by its key. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterField")
     Fields = [];
 

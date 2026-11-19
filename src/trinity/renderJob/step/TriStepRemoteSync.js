@@ -9,9 +9,14 @@ import { TriRenderStep } from "./TriRenderStep.js";
  * no browser equivalent and therefore always fails.
  * @adapted No destructor hook: RenderJob/TriStepRemoteSync.cpp:24-40 closes three Windows event handles; Execute acquires none in the browser.
  */
-@be.define("TriStepRemoteSync")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepRemoteSync",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepRemoteSync extends TriRenderStep
 {
   _id = -1;
@@ -22,7 +27,6 @@ export class TriStepRemoteSync extends TriRenderStep
    *
    * @implemented
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   __init__(id = -1)
   {
     this.SetId(id);

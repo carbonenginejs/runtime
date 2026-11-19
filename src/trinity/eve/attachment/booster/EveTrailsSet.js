@@ -34,7 +34,8 @@ const INSTANCE_VERTEX_SIZE = 16;
     [ be.ATTR, "geometryResPath", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "fadeSpeed", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "effect", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "geometryResource", be.READ ]
+    [ be.ATTR, "geometryResource", be.READ ],
+    [ meta.ATTR, "trailData", meta.PERSISTONLY ]
   ]
 })
 export class EveTrailsSet
@@ -73,7 +74,6 @@ export class EveTrailsSet
    * trail records) so values carry which boosters have trails: SOF writes it,
    * and building a trail set from values reads it back.
    */
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.object.embed.array("EveTrailsSet::SingleTrailData")
   trailData = [];
 

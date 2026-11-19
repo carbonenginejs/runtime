@@ -7,13 +7,17 @@ import { CjsCharacterDataListForm } from "./CjsCharacterDataListForm.js";
  *
  * Ours (no Carbon counterpart): the client's paper doll is Python.
  */
-@meta.define("CjsCharacterDataListFormPositional")
-@meta.exposureChainTo(CjsCharacterDataListForm)
+@meta.define({
+  name: "CjsCharacterDataListFormPositional",
+  members: [
+    [ meta.ATTR, "fields", meta.READWRITE | meta.PERSIST ]
+  ],
+  chainTo: CjsCharacterDataListForm
+})
 export class CjsCharacterDataListFormPositional extends CjsCharacterDataListForm
 {
 
     /** The fields the list's items fill, in order. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string.array()
     fields = [];
 

@@ -573,17 +573,25 @@ export class VideoPlayer
   }
 }
 
-be.inherit(INotify, IBlueEvents)(VideoPlayer);
 
-CjsSchema.decorateMethod(VideoPlayer, "Create", be.mapMethodAndWrapOptionalArgs(3, "__init__"));
-CjsSchema.decorateMethod(VideoPlayer, "Pause", be.mapMethodAndWrap("pause"));
-CjsSchema.decorateMethod(VideoPlayer, "Resume", be.mapMethodAndWrap("resume"));
-CjsSchema.decorateField(VideoPlayer, "is_paused", type.boolean, be.mapPropertyReadOnly());
-CjsSchema.decorateField(VideoPlayer, "media_time", type.uint64, be.mapPropertyReadOnly());
-CjsSchema.decorateField(VideoPlayer, "downloaded_media_time", type.uint64, be.mapPropertyReadOnly());
-CjsSchema.decorateMethod(VideoPlayer, "GetVideoInfo", be.mapMethodAndWrap("get_video_info"));
-CjsSchema.decorateMethod(VideoPlayer, "ClearTextures", be.mapMethodAndWrap("clear_textures"));
-CjsSchema.decorateMethod(VideoPlayer, "Seek", be.mapMethodAndWrap("seek"));
-CjsSchema.decorateField(VideoPlayer, "state", type.int32, be.mapPropertyReadOnly());
-CjsSchema.decorateMethod(VideoPlayer, "Validate", be.mapMethodAndWrap("validate"));
-be.define("VideoPlayer")(VideoPlayer);
+CjsSchema.decorateField(VideoPlayer, "is_paused", type.boolean);
+CjsSchema.decorateField(VideoPlayer, "media_time", type.uint64);
+CjsSchema.decorateField(VideoPlayer, "downloaded_media_time", type.uint64);
+CjsSchema.decorateField(VideoPlayer, "state", type.int32);
+be.define({
+  name: "VideoPlayer",
+  inherit: [ INotify, IBlueEvents ],
+  members: [
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 3, "Create" ],
+    [ be.METHOD, "pause", be.WRAP, "Pause" ],
+    [ be.METHOD, "resume", be.WRAP, "Resume" ],
+    [ be.PROP_RO, "is_paused" ],
+    [ be.PROP_RO, "media_time" ],
+    [ be.PROP_RO, "downloaded_media_time" ],
+    [ be.METHOD, "get_video_info", be.WRAP, "GetVideoInfo" ],
+    [ be.METHOD, "clear_textures", be.WRAP, "ClearTextures" ],
+    [ be.METHOD, "seek", be.WRAP, "Seek" ],
+    [ be.PROP_RO, "state" ],
+    [ be.METHOD, "validate", be.WRAP, "Validate" ]
+  ]
+})(VideoPlayer);

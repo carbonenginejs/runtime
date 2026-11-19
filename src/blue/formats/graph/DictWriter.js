@@ -287,5 +287,7 @@ export class DictWriter extends IRootWriter
   }
 }
 
-meta.define(DictWriter, { name: "DictWriter" });
-meta.exposureChainTo(IRootWriter)(DictWriter);
+meta.define(DictWriter, {
+  name: "DictWriter",
+  chainTo: IRootWriter
+});

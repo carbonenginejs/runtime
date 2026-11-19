@@ -8,13 +8,17 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
  * A scene document containing source character records, without building characters.
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
-@meta.define("CjsCharacterScene")
-@meta.exposureChainTo(CjsCharacterRecord)
+@meta.define({
+  name: "CjsCharacterScene",
+  members: [
+    [ meta.ATTR, "characters", meta.READWRITE | meta.PERSIST ]
+  ],
+  chainTo: CjsCharacterRecord
+})
 export class CjsCharacterScene extends CjsCharacterRecord
 {
 
     /** Ordered authored character records. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterSceneCharacter")
     characters = [];
 

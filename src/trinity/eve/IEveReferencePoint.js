@@ -4,8 +4,10 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 
 
 /** Required time-varying world reference-point contract. */
-@be.interface("IEveReferencePoint")
-@be.inherit(IRoot)
+@be.interface({
+  name: "IEveReferencePoint",
+  inherit: [ IRoot ]
+})
 
 export class IEveReferencePoint extends IRoot
 {

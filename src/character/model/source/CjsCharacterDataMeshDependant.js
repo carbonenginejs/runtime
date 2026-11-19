@@ -9,17 +9,24 @@ import { vec2 } from "#math/vec2";
  *
  * Ours (no Carbon counterpart): the client's paper doll is Python.
  */
-@meta.define("CjsCharacterDataMeshDependant")
+@meta.define({
+  name: "CjsCharacterDataMeshDependant",
+  members: [
+    [ meta.ATTR, "path", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "owner", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "diffuseOwner", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "state", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "diffuseSize", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterDataMeshDependant
 {
 
     /** The dependant's modifier path below the sex's paper doll root (`dependants/drape/standard`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     path = "";
 
     /** The definition member whose worn garment lists it (`topMiddle`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     owner = "";
 
@@ -28,17 +35,14 @@ export class CjsCharacterDataMeshDependant
      * empty. Isolation showed that the top's diffuse fills its waist coverage, while the body diffuse paints skin.
      * Without a worn, unsuppressed supplier the dependant is hidden; no substitute texture is selected.
      */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     diffuseOwner = "";
 
     /** The owner's version field (`tuck`); empty uses version 0. Version n selects the `vN/` folder. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     state = "";
 
     /** The size of the owner's diffuse it draws with, in pixels. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.vec2
     diffuseSize = vec2.create();
 

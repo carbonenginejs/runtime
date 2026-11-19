@@ -9,18 +9,22 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
  * A source of bone-keyed bind-pose records; female and male source identities remain separate.
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
-@meta.define("CjsCharacterBindPose")
-@meta.exposureChainTo(CjsCharacterRecord)
+@meta.define({
+  name: "CjsCharacterBindPose",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
+  ],
+  chainTo: CjsCharacterRecord
+})
 export class CjsCharacterBindPose extends CjsCharacterRecord
 {
 
     /** Library identity for this unnamed root; not a key added to the original file. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
     /** The bind pose's bone records, each named by its bone. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterPoseTransform")
     value = [];
 

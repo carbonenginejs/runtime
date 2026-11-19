@@ -11,20 +11,25 @@ import { Failed } from "#trinityal";
  * Step that resolves one render target into another, optionally regenerating the
  * destination's mip chain afterwards.
  */
-@be.define("TriStepResolve")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepResolve",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR, "generateMipmap", be.READWRITE ],
+    [ be.ATTR, "source", be.READWRITE ],
+    [ be.ATTR, "destination", be.READWRITE ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepResolve extends TriRenderStep
 {
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   generateMipmap = false;
 
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref.weak("Tr2RenderTarget")
   source = null;
 
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref.weak("Tr2RenderTarget")
   destination = null;
 
@@ -33,7 +38,6 @@ export class TriStepResolve extends TriRenderStep
    *
    * @adapted
    */
-  @be.mapMethodAndWrapOptionalArgs(2)
   __init__(destination = null, source = null)
   {
     this.destination = destination ?? null;

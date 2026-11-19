@@ -577,27 +577,45 @@ export class RemoteFileCache
   }
 }
 
-be.inherit(IRoot)(RemoteFileCache);
-CjsSchema.decorateField(RemoteFileCache, "server", be.mapAttribute(be.READWRITE), type.string);
-CjsSchema.decorateField(RemoteFileCache, "backupServer", be.mapAttribute(be.READWRITE), type.string);
-CjsSchema.decorateField(RemoteFileCache, "prefix", be.mapAttribute(be.READWRITE), type.string);
-CjsSchema.decorateField(RemoteFileCache, "cacheFolder", be.mapAttribute(be.READWRITE), type.wstring);
-CjsSchema.decorateField(RemoteFileCache, "registerDownloadErrors", be.mapAttribute(be.READWRITE), type.boolean);
-CjsSchema.decorateField(RemoteFileCache, "primaryServerFailThreshold", be.mapAttribute(be.READWRITE), type.int32);
-CjsSchema.decorateField(RemoteFileCache, "bytesDownloaded", be.mapAttribute(be.READ), type.uint64);
-CjsSchema.decorateField(RemoteFileCache, "filesDownloaded", be.mapAttribute(be.READ), type.uint32);
-CjsSchema.decorateField(RemoteFileCache, "bytesCached", be.mapAttribute(be.READ), type.uint64);
-CjsSchema.decorateField(RemoteFileCache, "filesCached", be.mapAttribute(be.READ), type.uint32);
-CjsSchema.decorateField(RemoteFileCache, "filesUsedFromCache", be.mapAttribute(be.READ), type.uint32);
-CjsSchema.decorateField(RemoteFileCache, "fullHeaderLogging", be.mapAttribute(be.READWRITE), type.boolean);
-CjsSchema.decorateField(RemoteFileCache, "verifyContentsOnSave", be.mapAttribute(be.READWRITE), type.boolean);
-CjsSchema.decorateField(RemoteFileCache, "verifyContentsOnLoad", be.mapAttribute(be.READWRITE), type.boolean);
-CjsSchema.decorateMethod(RemoteFileCache, "DownloadFileIndex", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(RemoteFileCache, "AddFileIndex", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(RemoteFileCache, "GetStreamFromPathW", be.mapMethodAndWrap("GetStreamFromPath"));
-CjsSchema.decorateMethod(RemoteFileCache, "FileExists", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(RemoteFileCache, "IsDirectory", be.mapMethodAndWrap("isdir"));
-CjsSchema.decorateMethod(RemoteFileCache, "ListDir", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(RemoteFileCache, "RegisterOnServerFailedCallback", be.mapMethodAndWrap());
-be.define("RemoteFileCache")(RemoteFileCache);
+CjsSchema.decorateField(RemoteFileCache, "server", type.string);
+CjsSchema.decorateField(RemoteFileCache, "backupServer", type.string);
+CjsSchema.decorateField(RemoteFileCache, "prefix", type.string);
+CjsSchema.decorateField(RemoteFileCache, "cacheFolder", type.wstring);
+CjsSchema.decorateField(RemoteFileCache, "registerDownloadErrors", type.boolean);
+CjsSchema.decorateField(RemoteFileCache, "primaryServerFailThreshold", type.int32);
+CjsSchema.decorateField(RemoteFileCache, "bytesDownloaded", type.uint64);
+CjsSchema.decorateField(RemoteFileCache, "filesDownloaded", type.uint32);
+CjsSchema.decorateField(RemoteFileCache, "bytesCached", type.uint64);
+CjsSchema.decorateField(RemoteFileCache, "filesCached", type.uint32);
+CjsSchema.decorateField(RemoteFileCache, "filesUsedFromCache", type.uint32);
+CjsSchema.decorateField(RemoteFileCache, "fullHeaderLogging", type.boolean);
+CjsSchema.decorateField(RemoteFileCache, "verifyContentsOnSave", type.boolean);
+CjsSchema.decorateField(RemoteFileCache, "verifyContentsOnLoad", type.boolean);
+be.define({
+  name: "RemoteFileCache",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR, "server", be.READWRITE ],
+    [ be.ATTR, "backupServer", be.READWRITE ],
+    [ be.ATTR, "prefix", be.READWRITE ],
+    [ be.ATTR, "cacheFolder", be.READWRITE ],
+    [ be.ATTR, "registerDownloadErrors", be.READWRITE ],
+    [ be.ATTR, "primaryServerFailThreshold", be.READWRITE ],
+    [ be.ATTR, "bytesDownloaded", be.READ ],
+    [ be.ATTR, "filesDownloaded", be.READ ],
+    [ be.ATTR, "bytesCached", be.READ ],
+    [ be.ATTR, "filesCached", be.READ ],
+    [ be.ATTR, "filesUsedFromCache", be.READ ],
+    [ be.ATTR, "fullHeaderLogging", be.READWRITE ],
+    [ be.ATTR, "verifyContentsOnSave", be.READWRITE ],
+    [ be.ATTR, "verifyContentsOnLoad", be.READWRITE ],
+    [ be.METHOD, "DownloadFileIndex", be.WRAP ],
+    [ be.METHOD, "AddFileIndex", be.WRAP ],
+    [ be.METHOD, "GetStreamFromPath", be.WRAP, "GetStreamFromPathW" ],
+    [ be.METHOD, "FileExists", be.WRAP ],
+    [ be.METHOD, "isdir", be.WRAP, "IsDirectory" ],
+    [ be.METHOD, "ListDir", be.WRAP ],
+    [ be.METHOD, "RegisterOnServerFailedCallback", be.WRAP ]
+  ]
+})(RemoteFileCache);
 

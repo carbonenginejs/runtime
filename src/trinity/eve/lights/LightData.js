@@ -33,93 +33,97 @@ const TRI_2PI = Math.fround(6.283185307);
  * structs, e.g. EveBannerSet.h:34) and map their Blue attributes into its
  * members.
  */
-@meta.carbon("LightData")
+@meta.carbon({
+  name: "LightData",
+  members: [
+    [ meta.ATTR, "position", meta.PERSISTONLY ],
+    [ meta.ATTR, "color", meta.PERSISTONLY ],
+    [ meta.ATTR, "brightness", meta.PERSISTONLY ],
+    [ meta.ATTR, "noiseAmplitude", meta.PERSISTONLY ],
+    [ meta.ATTR, "noiseFrequency", meta.PERSISTONLY ],
+    [ meta.ATTR, "noiseOctaves", meta.PERSISTONLY ],
+    [ meta.ATTR, "radius", meta.PERSISTONLY ],
+    [ meta.ATTR, "innerRadius", meta.PERSISTONLY ],
+    [ meta.ATTR, "rotation", meta.PERSISTONLY ],
+    [ meta.ATTR, "outerAngle", meta.PERSISTONLY ],
+    [ meta.ATTR, "innerAngle", meta.PERSISTONLY ],
+    [ meta.ATTR, "texturePath", meta.PERSISTONLY ],
+    [ meta.ATTR, "boneIndex", meta.PERSISTONLY ],
+    [ meta.ATTR, "flags", meta.PERSISTONLY ],
+    [ meta.ATTR, "startTime", meta.PERSISTONLY ],
+    [ meta.ATTR, "castsShadows", meta.PERSISTONLY ],
+    [ meta.ATTR, "isVolumetric", meta.PERSISTONLY ]
+  ]
+})
 export class LightData
 {
 
   /** position (Vector3) = (0, 0, 0) (Tr2Light.cpp:10). */
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.vec3
   position = vec3.create();
 
   /** color (Color) = (0, 0, 0, 1) (Tr2Light.cpp:11). */
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.color
   color = color.fromValues(0, 0, 0, 1);
 
   /** brightness (float) = 1 (Tr2Light.cpp:12). */
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   brightness = 1;
 
   /** noiseAmplitude (float) = 0 (Tr2Light.cpp:13). */
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   noiseAmplitude = 0;
 
   /** noiseFrequency (float) = 1 (Tr2Light.cpp:14). */
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   noiseFrequency = 1;
 
   /** noiseOctaves (uint32_t) = 1 (Tr2Light.cpp:15). */
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.uint32
   noiseOctaves = 1;
 
   /** radius (float) = 0 (Tr2Light.cpp:16). */
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   radius = 0;
 
   /** innerRadius (float) = 0 (Tr2Light.cpp:17). */
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   innerRadius = 0;
 
   /** rotation (Quaternion) = (0, 0, 0, 1) (Tr2Light.cpp:18). */
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.quat
   rotation = quat.create();
 
   /** outerAngle (float) = 0 (Tr2Light.cpp:20). */
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   outerAngle = 0;
 
   /** innerAngle (float) = 0 (Tr2Light.cpp:19). */
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float32
   innerAngle = 0;
 
   /** texturePath (std::wstring) = L"" (Tr2Light.cpp:21). */
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.wpath("TriTextureRes")
   texturePath = "";
 
   /** boneIndex (int32_t) = -1 (Tr2Light.cpp:22). */
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.int32
   boneIndex = -1;
 
   /** flags (uint16_t) = Tr2LightManager::FLAG_DEFAULT (Tr2Light.cpp:23). */
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.uint16
   flags = Tr2LightManager.FLAG_DEFAULT;
 
   /** startTime (Be::Time) = BeOS->GetCurrentFrameTime(), set by the constructor (Tr2Light.cpp:24). */
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.float64
   startTime = 0;
 
   /** castsShadows (PerLightShadowSetting) = DISABLED (Tr2Light.cpp:25). */
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.int32
   @type.enum("trinity.PerLightShadowSetting")
   castsShadows = PerLightShadowSetting.DISABLED;
 
   /** isVolumetric (bool) = false (Tr2Light.cpp:26). */
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.boolean
   isVolumetric = false;
 

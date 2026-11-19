@@ -76,9 +76,28 @@ function setViewBasis(out, inverseView, scale)
 
 
 /** Common transform, curve, mesh, sorting, and camera-modifier behavior. */
-@be.define("Tr2Transform")
-@be.inherit(ITr2Renderable)
-@be.mapInterface(ITr2Renderable)
+@be.define({
+  name: "Tr2Transform",
+  inherit: [ ITr2Renderable ],
+  interfaces: [ ITr2Renderable ],
+  members: [
+    [ be.ATTR_CHOOSER, "modifier", be.READWRITE | be.PERSIST | be.ENUM, "trinity.Tr2TransformModifier" ],
+    [ be.ATTR, "localTransform", be.READ ],
+    [ be.ATTR, "worldTransform", be.READ ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "scaling", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "translation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "distanceBasedScaleArg1", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "distanceBasedScaleArg2", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "mesh", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "curveSets", be.READ | be.PERSIST ],
+    [ be.ATTR, "useDistanceBasedScale", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "display", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "update", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "sortValueMultiplier", be.READWRITE | be.PERSIST ]
+  ]
+})
 export class Tr2Transform extends IRoot
 {
 
@@ -456,18 +475,15 @@ export class Tr2Transform extends IRoot
    * m_modifier (Tr2TransformModifier - enum Tr2TransformModifier) [READWRITE, PERSIST, ENUM]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Tr2Transform_Blue.cpp:49); chooser ModifierChooser (trinity/trinity/Tr2Transform_Blue.cpp:8).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.ENUM, "trinity.Tr2TransformModifier")
   @type.int32
   @type.enum("trinity.Tr2TransformModifier")
   modifier = Tr2TransformModifier.TR2TM_NONE;
 
   /** m_localTransform (Matrix) [READ] */
-  @be.mapAttribute(be.READ)
   @type.mat4
   localTransform = mat4.create();
 
   /** m_worldTransform (Matrix) [READ] */
-  @be.mapAttribute(be.READ)
   @type.mat4
   worldTransform = mat4.create();
 
@@ -475,73 +491,61 @@ export class Tr2Transform extends IRoot
   lastWorldTransform = mat4.create();
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
 
   /** m_scaling (Vector3) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
   /** m_rotation (Quaternion) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.quat
   rotation = quat.create();
 
   /** m_translation (Vector3) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   translation = vec3.create();
 
   /** m_distanceBasedScaleArg1 (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   distanceBasedScaleArg1 = 0.2;
 
   /** m_distanceBasedScaleArg2 (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   distanceBasedScaleArg2 = 0.63;
 
   /** m_mesh (Tr2MeshBasePtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("Tr2MeshBase")
   mesh = null;
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("TriCurveSet")
   curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
 
   /** m_useDistanceBasedScale (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   useDistanceBasedScale = false;
 
   /** m_display (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   display = true;
 
   /** m_update (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   update = true;
 
   /** m_sortValueMultiplier (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   sortValueMultiplier = 1;

@@ -4,8 +4,10 @@ import { IRoot } from "../../../../blue/exposure/IRoot.js";
 
 
 /** Required EVE effect-attribute update contract. */
-@be.interface("IEveFxAttribute")
-@be.inherit(IRoot)
+@be.interface({
+  name: "IEveFxAttribute",
+  inherit: [ IRoot ]
+})
 export class IEveFxAttribute extends IRoot
 {
 

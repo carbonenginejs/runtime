@@ -10,12 +10,17 @@ import { TriRenderJob } from "../TriRenderJob.js";
  * Step that pops one slot off the render context's render-target stack, undoing an
  * earlier push.
  */
-@be.define("TriStepPopRenderTarget")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepPopRenderTarget",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR, "slot", be.READWRITE ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepPopRenderTarget extends TriRenderStep
 {
-  @be.mapAttribute(be.READWRITE)
   @type.uint32
   slot = 0;
 
@@ -24,7 +29,6 @@ export class TriStepPopRenderTarget extends TriRenderStep
    *
    * @adapted
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   __init__(slot = 0)
   {
     this.slot = Number(slot) >>> 0;

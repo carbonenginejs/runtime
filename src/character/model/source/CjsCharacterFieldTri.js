@@ -9,12 +9,16 @@ import "./CjsCharacterFieldTriCorner.js";
  * plane. The file writes it as three `(vertex, (x, y))` tuples.
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
-@meta.define("CjsCharacterFieldTri")
+@meta.define({
+  name: "CjsCharacterFieldTri",
+  members: [
+    [ meta.ATTR, "corners", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterFieldTri
 {
 
     /** Its corners, in file order. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterFieldTriCorner")
     corners = [];
 

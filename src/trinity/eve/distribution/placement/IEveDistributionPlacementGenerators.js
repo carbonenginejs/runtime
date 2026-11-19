@@ -4,8 +4,10 @@ import { IRoot } from "../../../../blue/exposure/IRoot.js";
 
 
 /** Required distribution placement-generator contract. */
-@be.interface("IEveDistributionPlacementGenerators")
-@be.inherit(IRoot)
+@be.interface({
+  name: "IEveDistributionPlacementGenerators",
+  inherit: [ IRoot ]
+})
 export class IEveDistributionPlacementGenerators extends IRoot
 {
 

@@ -302,18 +302,23 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   }
 }
 
-be.mapInterface(IBlueResFileSystem)(BlueResFileSystemLocal);
-CjsSchema.decorateMethod(BlueResFileSystemLocal, "FileExists", be.mapMethodAndWrap("exists"));
-CjsSchema.decorateMethod(BlueResFileSystemLocal, "IsDirectory", be.mapMethodAndWrap("isdir"));
-CjsSchema.decorateMethod(BlueResFileSystemLocal, "ResolvePath", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(BlueResFileSystemLocal, "InitializeStdAppPaths", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(BlueResFileSystemLocal, "SetSearchPathW", be.mapMethodAndWrap("SetSearchPath"));
-CjsSchema.decorateMethod(BlueResFileSystemLocal, "GetSearchPathW", be.mapMethodAndWrap("GetSearchPath"));
-CjsSchema.decorateMethod(BlueResFileSystemLocal, "ClearSearchPaths", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(BlueResFileSystemLocal, "ResolvePathForWritingW", be.mapMethodAndWrap("ResolvePathForWriting"));
-CjsSchema.decorateMethod(BlueResFileSystemLocal, "ResolvePathToRootW", be.mapMethodAndWrap("ResolvePathToRoot"));
-CjsSchema.decorateField(BlueResFileSystemLocal, "initialWorkingDirectory", type.wstring, be.mapPropertyReadOnly());
-CjsSchema.decorateMethod(BlueResFileSystemLocal, "GetAllSearchPaths", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(BlueResFileSystemLocal, "GetExpandedSearchPathsAsDict", be.mapMethodAndWrap("GetExpandedSearchPaths"));
-CjsSchema.decorateMethod(BlueResFileSystemLocal, "ListDirFromScript", be.mapMethodAndWrap("listdir"));
-be.define("BlueResFileSystemLocal")(BlueResFileSystemLocal);
+CjsSchema.decorateField(BlueResFileSystemLocal, "initialWorkingDirectory", type.wstring);
+be.define({
+  name: "BlueResFileSystemLocal",
+  interfaces: [ IBlueResFileSystem ],
+  members: [
+    [ be.METHOD, "exists", be.WRAP, "FileExists" ],
+    [ be.METHOD, "isdir", be.WRAP, "IsDirectory" ],
+    [ be.METHOD, "ResolvePath", be.WRAP ],
+    [ be.METHOD, "InitializeStdAppPaths", be.WRAP ],
+    [ be.METHOD, "SetSearchPath", be.WRAP, "SetSearchPathW" ],
+    [ be.METHOD, "GetSearchPath", be.WRAP, "GetSearchPathW" ],
+    [ be.METHOD, "ClearSearchPaths", be.WRAP ],
+    [ be.METHOD, "ResolvePathForWriting", be.WRAP, "ResolvePathForWritingW" ],
+    [ be.METHOD, "ResolvePathToRoot", be.WRAP, "ResolvePathToRootW" ],
+    [ be.PROP_RO, "initialWorkingDirectory" ],
+    [ be.METHOD, "GetAllSearchPaths", be.WRAP ],
+    [ be.METHOD, "GetExpandedSearchPaths", be.WRAP, "GetExpandedSearchPathsAsDict" ],
+    [ be.METHOD, "listdir", be.WRAP, "ListDirFromScript" ]
+  ]
+})(BlueResFileSystemLocal);

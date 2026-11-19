@@ -54,5 +54,7 @@ export class ITr2StateMachineStateFinalizer extends IRoot
 }
 
 
-be.inherit(IRoot)(ITr2StateMachineStateFinalizer);
-be.interface("ITr2StateMachineStateFinalizer")(ITr2StateMachineStateFinalizer);
+be.interface({
+  name: "ITr2StateMachineStateFinalizer",
+  inherit: [ IRoot ]
+})(ITr2StateMachineStateFinalizer);

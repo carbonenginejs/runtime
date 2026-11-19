@@ -11,27 +11,31 @@ import "./CjsCharacterDataParameter.js";
  * (EveSOF.cpp:875-883); the paper doll's areas need some set only for some parts (character-library-plan § 5,
  * step 8).
  */
-@meta.define("CjsCharacterDataShaderRule")
+@meta.define({
+  name: "CjsCharacterDataShaderRule",
+  members: [
+    [ meta.ATTR, "categories", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "batches", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "regions", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "parameters", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterDataShaderRule
 {
 
     /** The part categories it applies to (`hair`, `topinner`); empty for any. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterDataString")
     categories = [];
 
     /** The batches it applies to, by `TriBatchType` name (`TRIBATCHTYPE_DECAL`); empty for any. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterDataString")
     batches = [];
 
     /** The atlas regions it applies to (the texture atlas, `CjsCharacterLibraryManager.GetTextureRoles`: `body`, `head`, `hair`, `acc`); empty for any. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterDataString")
     regions = [];
 
     /** The parameters it sets. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterDataParameter")
     parameters = [];
 

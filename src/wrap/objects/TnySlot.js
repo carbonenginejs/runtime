@@ -19,9 +19,19 @@ const FAMILIES = { turret: "turrets", launcher: "launchers", missile: "launchers
  * `resPath` mounts or (with "") unmounts; the actions are methods.
  * @cjs
  */
-@meta.define({ name: "TnySlot" })
-@meta.exposureChainTo(ICjsGraphRoot)
-@meta.mapInterface(INotify)
+@meta.define({
+  name: "TnySlot",
+  interfaces: [ INotify ],
+  members: [
+    [ meta.ATTR, "family", meta.READ ],
+    [ meta.ATTR, "number", meta.READ ],
+    [ meta.ATTR, "mounts", meta.READ ],
+    [ meta.ATTR, "locatorName", meta.READ ],
+    [ meta.ATTR, "resPath", meta.READWRITE | meta.NOTIFY ],
+    [ meta.ATTR, "faction", meta.READWRITE | meta.NOTIFY ]
+  ],
+  chainTo: ICjsGraphRoot
+})
 export class TnySlot extends ICjsGraphRoot
 {
 
@@ -30,7 +40,6 @@ export class TnySlot extends ICjsGraphRoot
      * @type {string|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.string
     family = "";
 
@@ -39,7 +48,6 @@ export class TnySlot extends ICjsGraphRoot
      * @type {number|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.int32
     number = 0;
 
@@ -48,7 +56,6 @@ export class TnySlot extends ICjsGraphRoot
      * @type {number|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.int32
     mounts = 0;
 
@@ -57,7 +64,6 @@ export class TnySlot extends ICjsGraphRoot
      * @type {string|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.string
     locatorName = "";
 
@@ -66,7 +72,6 @@ export class TnySlot extends ICjsGraphRoot
      * @type {string|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READWRITE | meta.NOTIFY)
     @type.string
     resPath = "";
 
@@ -75,7 +80,6 @@ export class TnySlot extends ICjsGraphRoot
      * @type {string|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READWRITE | meta.NOTIFY)
     @type.string
     faction = "";
 

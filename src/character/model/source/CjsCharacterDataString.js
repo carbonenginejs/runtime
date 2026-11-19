@@ -6,12 +6,16 @@ import { meta, type } from "#schema";
  *
  * Modelled on: EveSOFDataGenericString (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:63-76)
  */
-@meta.define("CjsCharacterDataString")
+@meta.define({
+  name: "CjsCharacterDataString",
+  members: [
+    [ meta.ATTR, "str", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterDataString
 {
 
     /** The string. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     str = "";
 

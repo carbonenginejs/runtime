@@ -12,37 +12,42 @@ import { TriRenderStep } from "./TriRenderStep.js";
  * Step that clears the bound colour, depth and stencil attachments, each
  * independently enabled with its own clear value.
  */
-@be.define("TriStepClear")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepClear",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR, "color", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "depth", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "stencil", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "isColorCleared", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "isDepthCleared", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "isStencilCleared", be.READWRITE | be.PERSIST ],
+    [ be.METHOD, "__init__" ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepClear extends TriRenderStep
 {
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.color
   color = vec4.fromValues(0, 0, 0, 1);
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   depth = 1;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.uint32
   stencil = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   isColorCleared = true;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   isDepthCleared = true;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   isStencilCleared = false;
@@ -53,7 +58,6 @@ export class TriStepClear extends TriRenderStep
    *
    * @adapted
    */
-  @be.mapMethod()
   __init__(color, depth, stencil)
   {
     this.isColorCleared = arguments.length >= 1 && color != null;

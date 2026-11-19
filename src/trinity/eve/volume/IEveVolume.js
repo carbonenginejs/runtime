@@ -4,8 +4,10 @@ import { IRoot } from "../../../blue/exposure/IRoot.js";
 
 
 /** Required EVE volume contract (IEveVolume.h:10-20). */
-@be.interface("IEveVolume")
-@be.inherit(IRoot)
+@be.interface({
+  name: "IEveVolume",
+  inherit: [ IRoot ]
+})
 export class IEveVolume extends IRoot
 {
 

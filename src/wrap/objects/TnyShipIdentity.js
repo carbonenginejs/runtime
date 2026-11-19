@@ -6,8 +6,14 @@ import { TnySpaceObjectIdentity } from "./TnySpaceObjectIdentity.js";
  * CCP skin or a SKINR design, never both. Ours, read-only.
  * @cjs
  */
-@meta.define({ name: "TnyShipIdentity" })
-@meta.exposureChainTo(TnySpaceObjectIdentity)
+@meta.define({
+  name: "TnyShipIdentity",
+  members: [
+    [ meta.ATTR, "skin", meta.READ ],
+    [ meta.ATTR, "skinr", meta.READ ]
+  ],
+  chainTo: TnySpaceObjectIdentity
+})
 export class TnyShipIdentity extends TnySpaceObjectIdentity
 {
 
@@ -16,7 +22,6 @@ export class TnyShipIdentity extends TnySpaceObjectIdentity
      * @type {TnySkinIdentity|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.object.ref("TnySkinIdentity")
     skin = null;
 
@@ -25,7 +30,6 @@ export class TnyShipIdentity extends TnySpaceObjectIdentity
      * @type {TnySkinrIdentity|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.object.ref("TnySkinrIdentity")
     skinr = null;
 

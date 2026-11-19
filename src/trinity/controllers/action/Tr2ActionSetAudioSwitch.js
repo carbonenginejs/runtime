@@ -12,14 +12,22 @@ import { ITr2SoundEmitterOwner } from "../../eve/ITr2SoundEmitterOwner.js";
  * Controller action that sets a Wwise switch group to a given state on a named
  * audio emitter when it starts.
  */
-@be.define("Tr2ActionSetAudioSwitch")
+@be.define({
+  name: "Tr2ActionSetAudioSwitch",
+  interfaces: [ ITr2ControllerAction ],
+  members: [
+    [ be.ATTR, "emitter", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "switchGroup", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "switchState", be.READWRITE | be.PERSIST ],
+    [ be.METHOD, "StartWithController", be.WRAP ]
+  ]
+})
 export class Tr2ActionSetAudioSwitch extends ITr2ControllerAction
 {
   /**
    * Name of the sound emitter resolved on the controller owner.
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   emitter = "";
@@ -28,7 +36,6 @@ export class Tr2ActionSetAudioSwitch extends ITr2ControllerAction
    * Wwise switch group receiving the selected state; native std::wstring.
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.wstring
   switchGroup = "";
@@ -37,7 +44,6 @@ export class Tr2ActionSetAudioSwitch extends ITr2ControllerAction
    * Wwise state applied to switchGroup on the emitter; native std::wstring.
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.wstring
   switchState = "";
@@ -61,7 +67,6 @@ export class Tr2ActionSetAudioSwitch extends ITr2ControllerAction
    *
    * @adapted TypeError represents the native null-controller Python error.
    */
-  @be.mapMethodAndWrap()
   StartWithController(controller)
   {
     this.Start(ITr2ControllerAction.requireController(controller, "StartWithController"));
@@ -69,4 +74,3 @@ export class Tr2ActionSetAudioSwitch extends ITr2ControllerAction
 }
 
 // Native exposure ends at this concrete table (Tr2ActionSetAudioSwitch_Blue.cpp:14-15,25).
-be.mapInterface(ITr2ControllerAction)(Tr2ActionSetAudioSwitch);

@@ -25,25 +25,31 @@ import { Tr2PrimitiveSet } from "../line/Tr2PrimitiveSet.js";
 import { Tr2PrimitiveText } from "../../generated/trinityCore/Tr2PrimitiveText.js";
 
 /** Native primitive scene and tool handles. Text rendering is a separate port. */
-@be.define("Tr2PrimitiveScene")
-@be.inherit(ITr2Scene, Tr2DeviceResource)
-@be.mapInterface(ITr2Scene)
+@be.define({
+  name: "Tr2PrimitiveScene",
+  inherit: [ ITr2Scene, Tr2DeviceResource ],
+  interfaces: [ ITr2Scene ],
+  members: [
+    [ be.ATTR, "primitives", be.READ | be.PERSIST ],
+    [ be.ATTR, "textLabels", be.READ | be.PERSIST ],
+    [ be.ATTR, "manipulator", be.READWRITE ],
+    [ be.METHOD, "PickObject", be.WRAP_OPTIONAL_ARGS, 1 ],
+    [ be.METHOD, "PickPointAndObject" ]
+  ]
+})
 export class Tr2PrimitiveScene extends ITr2PickableScene
 {
   /** @cjs Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
 
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("Tr2PrimitiveSet")
   primitives = new BlueList(Tr2PrimitiveSet, { className: "Tr2PrimitiveSet" });
 
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("Tr2PrimitiveText")
   textLabels = new BlueList(Tr2PrimitiveText, { className: "Tr2PrimitiveText" });
 
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref.weak("Tr2ManipulationTool")
   manipulator = null;
 
@@ -71,7 +77,6 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
    * @adapted
    * @renamed PickObjectOnly
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   async PickObject(x, y, projection, view, viewport, _flags = 0)
   {
     const result = { components: 1, object: null };
@@ -84,7 +89,6 @@ export class Tr2PrimitiveScene extends ITr2PickableScene
    *
    * @adapted
    */
-  @be.mapMethod()
   async PickPointAndObject(x, y, projection, view, viewport)
   {
     const result = { components: 5, object: null };

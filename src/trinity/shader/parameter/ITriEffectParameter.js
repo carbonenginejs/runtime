@@ -70,8 +70,10 @@ export class ITriEffectParameter extends IRoot
 }
 
 
-be.inherit(ITr2EffectValue)(ITriEffectParameter);
 CjsSchema.decorateMethod(ITriEffectParameter, "GetParameterName", meta.abstract);
 CjsSchema.decorateMethod(ITriEffectParameter, "RebuildEffectHandles", meta.abstract);
 CjsSchema.decorateMethod(ITriEffectParameter, "GetHashValue", meta.abstract);
-be.interface("ITriEffectParameter")(ITriEffectParameter);
+be.interface({
+  name: "ITriEffectParameter",
+  inherit: [ ITr2EffectValue ]
+})(ITriEffectParameter);

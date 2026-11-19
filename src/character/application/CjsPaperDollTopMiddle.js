@@ -15,47 +15,51 @@ import { PaperDollBlend, PaperDollLayer, PaperDollPalettes, PaperDollTarget } fr
  * tuck states (for a top, the versions of the drape dependant it lists), 0
  * being the dependant as authored. The host knows each garment's states.
  */
-@meta.define("CjsPaperDollTopMiddle")
-@meta.exposureChainTo(CjsPaperDollComponent)
+@meta.define({
+  name: "CjsPaperDollTopMiddle",
+  members: [
+    [ meta.ATTR, "enabled", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "option", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "palette", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "customColors", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "color1", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "color2", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "color3", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "tuck", meta.READWRITE | meta.PERSIST | meta.NOTIFY ]
+  ],
+  chainTo: CjsPaperDollComponent
+})
 export class CjsPaperDollTopMiddle extends CjsPaperDollComponent
 {
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.boolean
     @meta.ui.description("Top")
     enabled = true;
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.string
     @meta.ui.description("Style")
     option = "";
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.string
     @meta.ui.description("Palette")
     palette = "";
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.boolean
     @meta.ui.description("Custom colours")
     customColors = false;
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.color
     @meta.ui.description("Colour")
     color1 = Float32Array.of(.5, .5, .5, 1);
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.color
     @meta.ui.description("Secondary colour")
     color2 = Float32Array.of(.5, .5, .5, 1);
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.color
     @meta.ui.description("Third colour")
     color3 = Float32Array.of(.5, .5, .5, 1);
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.int32
     @meta.ui.description("Tucking")
     tuck = 0;

@@ -29,44 +29,49 @@ const RENDERING_MODES = [
  * No own teardown hook: Carbon's destructor (RenderJob/TriStepRenderObject.cpp:35-41) only deletes the
  * m_batches accumulators, which are GC-owned here and cleared after every Run.
  */
-@be.define("TriStepRenderObject")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepRenderObject",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR, "effectOverride", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "renderAdditive", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "renderDecal", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "renderOpaque", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "renderTransparent", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "renderable", be.READWRITE | be.PERSIST ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepRenderObject extends TriRenderStep
 {
 
   /** m_effectOverride (Tr2MaterialPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("Tr2Material")
   effectOverride = null;
 
   /** m_typeEnabled[3] (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   renderAdditive = true;
 
   /** m_typeEnabled[1] (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   renderDecal = true;
 
   /** m_typeEnabled[0] (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   renderOpaque = true;
 
   /** m_typeEnabled[2] (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   renderTransparent = true;
 
   /** m_renderable (ITr2RenderablePtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITr2Renderable")
   renderable = null;
@@ -83,7 +88,6 @@ export class TriStepRenderObject extends TriRenderStep
    *
    * @implemented
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   __init__(renderable = null)
   {
     this.renderable = renderable;

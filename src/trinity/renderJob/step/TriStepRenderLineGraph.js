@@ -7,43 +7,49 @@ import { BlueScriptCallback, BlueList } from "#blue";
 import { Tr2LineGraph } from "../../core/line/Tr2LineGraph.js";
 
 /** A render step that draws a set of line graphs with a shared scale and legend. */
-@be.define("TriStepRenderLineGraph")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepRenderLineGraph",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR, "lineGraphs", be.READ ],
+    [ be.ATTR, "scale", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "legendScale", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "autoScale", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "showLegend", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "maxLegend", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "scaleChangeCallback", be.READWRITE ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 4 ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepRenderLineGraph extends TriRenderStep
 {
 
   /** m_lineGraphs (PTr2LineGraphVector) [READ] */
-  @be.mapAttribute(be.READ)
   @type.list("Tr2LineGraph")
   lineGraphs = new BlueList(Tr2LineGraph, { className: "Tr2LineGraph" });
 
   /** m_scale (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   scale = 1;
 
   /** m_legendScale (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   legendScale = 1;
 
   /** m_autoScale (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   autoScale = true;
 
   /** m_showLegend (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   showLegend = true;
 
   /** m_maxLegend (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   maxLegend = 1000000000000;
@@ -52,7 +58,6 @@ export class TriStepRenderLineGraph extends TriRenderStep
   _scaleChangeCallback = null;
 
   /** m_scaleChangeCallback (BlueScriptCallback) [READWRITE]: the stored script callback, or null. */
-  @be.mapAttribute(be.READWRITE)
   @type.scriptCallback
   get scaleChangeCallback()
   {
@@ -70,7 +75,6 @@ export class TriStepRenderLineGraph extends TriRenderStep
    *
    * @implemented
    */
-  @be.mapMethodAndWrapOptionalArgs(4)
   __init__(graphs = [], legendScale = undefined, scale = undefined, autoScale = undefined)
   {
     this.lineGraphs.push(...graphs);

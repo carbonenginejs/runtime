@@ -8,8 +8,10 @@ import { CjsPaperDollAccessory } from "./CjsPaperDollAccessory.js";
  * cat ears, served from a tools-core overlay (non-carbon-extensions.md
  * § *Custom paperdoll accessory locations*).
  */
-@meta.define("CjsPaperDollEars")
-@meta.exposureChainTo(CjsPaperDollAccessory)
+@meta.define({
+  name: "CjsPaperDollEars",
+  chainTo: CjsPaperDollAccessory
+})
 export class CjsPaperDollEars extends CjsPaperDollAccessory
 {
 

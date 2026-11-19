@@ -42,13 +42,26 @@ export class Tr2InteriorFlareData extends IRoot
 }
 
 // Declared imperatively, so this module stays plain ESM that loads from source without a transform.
-CjsSchema.decorateField(Tr2InteriorFlareData, "positionWeight", be.mapAttribute(be.READWRITE | be.PERSIST), type.vec2);
-CjsSchema.decorateField(Tr2InteriorFlareData, "size", be.mapAttribute(be.READWRITE | be.PERSIST), type.vec2);
-CjsSchema.decorateField(Tr2InteriorFlareData, "textureOffset", be.mapAttribute(be.READWRITE | be.PERSIST), type.vec2);
-CjsSchema.decorateField(Tr2InteriorFlareData, "textureSize", be.mapAttribute(be.READWRITE | be.PERSIST), type.vec2);
-CjsSchema.decorateField(Tr2InteriorFlareData, "rotation", be.mapAttribute(be.READWRITE | be.PERSIST), type.boolean);
-CjsSchema.decorateField(Tr2InteriorFlareData, "directionalStretch", be.mapAttribute(be.READWRITE | be.PERSIST), type.vec2);
-CjsSchema.decorateField(Tr2InteriorFlareData, "edgeFadeDistance", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32);
-CjsSchema.decorateField(Tr2InteriorFlareData, "centerFadeMinRadius", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32);
-CjsSchema.decorateField(Tr2InteriorFlareData, "centerFadeMaxRadius", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32);
-be.define("Tr2InteriorFlareData")(Tr2InteriorFlareData);
+CjsSchema.decorateField(Tr2InteriorFlareData, "positionWeight", type.vec2);
+CjsSchema.decorateField(Tr2InteriorFlareData, "size", type.vec2);
+CjsSchema.decorateField(Tr2InteriorFlareData, "textureOffset", type.vec2);
+CjsSchema.decorateField(Tr2InteriorFlareData, "textureSize", type.vec2);
+CjsSchema.decorateField(Tr2InteriorFlareData, "rotation", type.boolean);
+CjsSchema.decorateField(Tr2InteriorFlareData, "directionalStretch", type.vec2);
+CjsSchema.decorateField(Tr2InteriorFlareData, "edgeFadeDistance", type.float32);
+CjsSchema.decorateField(Tr2InteriorFlareData, "centerFadeMinRadius", type.float32);
+CjsSchema.decorateField(Tr2InteriorFlareData, "centerFadeMaxRadius", type.float32);
+be.define({
+  name: "Tr2InteriorFlareData",
+  members: [
+    [ be.ATTR, "positionWeight", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "size", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "textureOffset", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "textureSize", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "directionalStretch", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "edgeFadeDistance", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "centerFadeMinRadius", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "centerFadeMaxRadius", be.READWRITE | be.PERSIST ]
+  ]
+})(Tr2InteriorFlareData);

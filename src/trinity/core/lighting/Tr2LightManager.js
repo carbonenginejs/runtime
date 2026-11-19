@@ -46,7 +46,6 @@ import { Succeeded, Tr2ConstantBufferAL, Tr2ConstantUsageAL } from "#trinityal";
 import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
 import { trinity } from "../../CjsTrinity.js";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
-import { exposure as be } from "#be";
 
 // Tr2LightManager.cpp:30-48 - copied verbatim; the buffer sizes are the ABI
 // the AL uploads against.
@@ -141,7 +140,12 @@ function calculateShadowMapAtlasSettings(shadowQuality)
 const toHalf = num.toHalfFloatCarbon;
 
 /** Owns the frame's local-light records, their selection, and the packed light-buffer bytes the abstraction layer uploads. */
-@meta.define({ name: "Tr2LightManager", carbon: "Tr2LightManager", capabilities: [ "destruct" ] })
+@meta.define({
+  name: "Tr2LightManager",
+  carbon: "Tr2LightManager",
+  capabilities: [ "destruct" ],
+  inherit: [ Tr2DeviceResource ]
+})
 export class Tr2LightManager
 {
   /** @cjs Infrastructure lives until explicit teardown, never idle purge. */
@@ -1669,4 +1673,3 @@ export class Tr2LightManager
 // "everything fit" assert is dropped.
 
 // Carbon's Tr2DeviceResource base (Tr2LightManager.h); JS has one base class, so it is installed.
-be.inherit(Tr2DeviceResource)(Tr2LightManager, { kind: "class" });

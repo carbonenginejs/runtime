@@ -5,12 +5,17 @@ import { meta, type } from "#schema";
  * its path and the weight the file states. Character library value record; no resource decoding or character
  * construction.
  */
-@meta.define("CjsCharacterModifier")
+@meta.define({
+  name: "CjsCharacterModifier",
+  members: [
+    [ meta.ATTR, "path", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "weight", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterModifier
 {
 
     /** The modifier's path, as written. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     path = "";
 
@@ -19,7 +24,6 @@ export class CjsCharacterModifier
      * `CjsCharacterAppearanceResolver.dependantWeight` (a dependant at 1) and `decodeUtilityOcclusion` (an occlusion
      * that suppresses).
      */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.float64.nullable
     weight = null;
 

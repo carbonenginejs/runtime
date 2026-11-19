@@ -135,5 +135,7 @@ export class Tr2VertexLayoutALStub extends Tr2DeviceResourceAL
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
 // States against stub/Tr2VertexLayoutALStub.cpp:11-38 and .h:20-32. Create is adapted: it keeps a copy of the definition's items, not a Tr2VertexDefinition copy.
-meta.define("Tr2VertexLayoutALStub")(Tr2VertexLayoutALStub);
-meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2VertexLayoutALStub);
+meta.define({
+  name: "Tr2VertexLayoutALStub",
+  chainTo: Tr2DeviceResourceAL
+})(Tr2VertexLayoutALStub);

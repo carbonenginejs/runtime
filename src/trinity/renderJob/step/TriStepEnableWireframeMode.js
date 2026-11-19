@@ -6,12 +6,17 @@ import { TriRenderStep } from "./TriRenderStep.js";
 
 
 /** Step that turns wireframe rasterization on or off for the steps that follow. */
-@be.define("TriStepEnableWireframeMode")
+@be.define({
+  name: "TriStepEnableWireframeMode",
+  members: [
+    [ be.ATTR, "enableWireframe", be.READWRITE ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+  ],
+  chainTo: TriRenderStep
+})
 
-@be.exposureChainTo(TriRenderStep)
 export class TriStepEnableWireframeMode extends TriRenderStep
 {
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   enableWireframe = false;
 
@@ -20,7 +25,6 @@ export class TriStepEnableWireframeMode extends TriRenderStep
    *
    * @adapted
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   __init__(value = false)
   {
     this.enableWireframe = !!value;

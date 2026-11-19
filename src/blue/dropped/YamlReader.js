@@ -1278,15 +1278,19 @@ export class YamlReader extends IRootReaderBase
 }
 
 // Explicit registration keeps the public Blue source importable without a decorator transform.
-CjsSchema.decorateField(YamlReader, "_isStrict", type.boolean, be.mapAttribute(be.READWRITE, "isStrict"));
-CjsSchema.decorateField(YamlReader, "_doInitialize", type.boolean, be.mapAttribute(be.READWRITE, "doInitialize"));
-CjsSchema.decorateMethod(YamlReader, "CreateObjectFromString", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(YamlReader, "CreateObjectFromStream", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(YamlReader, "CreateObjectFromFile", be.mapMethodAndWrap());
+CjsSchema.decorateField(YamlReader, "_isStrict", type.boolean);
+CjsSchema.decorateField(YamlReader, "_doInitialize", type.boolean);
 CjsSchema.exposure.mapICacheableMethods()(YamlReader);
-be.define("YamlReader")(YamlReader);
-be.mapInterface(IRootReader)(YamlReader);
-be.mapInterface(IBlueObjectBuilder)(YamlReader);
-be.mapInterface(ICacheable)(YamlReader);
-be.inherit(IRootReaderBase)(YamlReader);
+be.define({
+  name: "YamlReader",
+  inherit: [ IRootReaderBase ],
+  interfaces: [ IRootReader, IBlueObjectBuilder, ICacheable ],
+  members: [
+    [ be.ATTR, "isStrict", be.READWRITE, "_isStrict" ],
+    [ be.ATTR, "doInitialize", be.READWRITE, "_doInitialize" ],
+    [ be.METHOD, "CreateObjectFromString", be.WRAP ],
+    [ be.METHOD, "CreateObjectFromStream", be.WRAP ],
+    [ be.METHOD, "CreateObjectFromFile", be.WRAP ]
+  ]
+})(YamlReader);
 

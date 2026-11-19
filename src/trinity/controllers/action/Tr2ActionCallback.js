@@ -10,14 +10,19 @@ import { type } from "#schema";
  * Controller action that fires a named callback on its controller when the
  * action starts, letting host code hook a point in a state machine or timeline.
  */
-@be.define("Tr2ActionCallback")
+@be.define({
+  name: "Tr2ActionCallback",
+  interfaces: [ ITr2ControllerAction ],
+  members: [
+    [ be.ATTR, "callbackName", be.READWRITE | be.PERSIST ]
+  ]
+})
 export class Tr2ActionCallback extends ITr2ControllerAction
 {
   /**
    * Name of the controller callback invoked when this action starts.
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   callbackName = "";
@@ -38,4 +43,3 @@ export class Tr2ActionCallback extends ITr2ControllerAction
 }
 
 // Native exposure ends at this concrete table (Tr2ActionCallback_Blue.cpp:12-13,20).
-be.mapInterface(ITr2ControllerAction)(Tr2ActionCallback);

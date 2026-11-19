@@ -223,8 +223,19 @@ export function GetDebugRenderOptions(object)
 }
 
 /** Resolves which debug visualisations an object draws and draws them. */
-@be.define("Tr2DebugRenderer")
-@be.inherit(ITr2DebugRenderer2)
+@be.define({
+  name: "Tr2DebugRenderer",
+  inherit: [ ITr2DebugRenderer2 ],
+  members: [
+    [ be.METHOD, "SetSelectedObjects", be.WRAP ],
+    [ be.METHOD, "SetOptions", be.WRAP ],
+    [ be.METHOD, "GetColorForOption" ],
+    [ be.METHOD, "SetColorForOption", be.WRAP ],
+    [ be.METHOD, "GetOptions", be.WRAP ],
+    [ be.METHOD, "SetDefaultOptions", be.WRAP ],
+    [ be.METHOD, "GetDefaultOptions", be.WRAP ]
+  ]
+})
 
 export class Tr2DebugRenderer
 {
@@ -1335,7 +1346,6 @@ export class Tr2DebugRenderer
    * @implemented
    * @param {Array<[object, number]>} objects
    */
-  @be.mapMethodAndWrap()
   SetSelectedObjects(objects)
   {
     this._selectedObjects.clear();
@@ -1362,7 +1372,6 @@ export class Tr2DebugRenderer
    * @param {object} owner
    * @param {string[]} options
    */
-  @be.mapMethodAndWrap()
   SetOptions(owner, options)
   {
     if (options.length === 0)
@@ -1383,7 +1392,6 @@ export class Tr2DebugRenderer
    * @param {string} option
    * @returns {Float32Array|null} A copy of the colour, or null when none is set.
    */
-  @be.mapMethod()
   GetColorForOption(option)
   {
     const found = this._optionColors.get(option);
@@ -1397,7 +1405,6 @@ export class Tr2DebugRenderer
    * @param {string} option
    * @param {Float32Array} color
    */
-  @be.mapMethodAndWrap()
   SetColorForOption(option, color)
   {
     this._optionColors.set(option, vec4.clone(color));
@@ -1410,7 +1417,6 @@ export class Tr2DebugRenderer
    * @param {object} owner
    * @returns {string[]}
    */
-  @be.mapMethodAndWrap()
   GetOptions(owner)
   {
     const found = this._options.get(owner);
@@ -1423,7 +1429,6 @@ export class Tr2DebugRenderer
    * @implemented
    * @param {string[]} options
    */
-  @be.mapMethodAndWrap()
   SetDefaultOptions(options)
   {
     this._defaultOptions = new Set(options);
@@ -1435,7 +1440,6 @@ export class Tr2DebugRenderer
    * @implemented
    * @returns {string[]}
    */
-  @be.mapMethodAndWrap()
   GetDefaultOptions()
   {
     return Array.from(this._defaultOptions);

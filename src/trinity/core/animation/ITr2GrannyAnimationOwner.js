@@ -20,5 +20,7 @@ export class ITr2GrannyAnimationOwner extends IRoot
 }
 
 CjsSchema.decorateMethod(ITr2GrannyAnimationOwner, "GetAnimationController", meta.abstract);
-be.inherit(IRoot)(ITr2GrannyAnimationOwner);
-be.interface("ITr2GrannyAnimationOwner")(ITr2GrannyAnimationOwner);
+be.interface({
+  name: "ITr2GrannyAnimationOwner",
+  inherit: [ IRoot ]
+})(ITr2GrannyAnimationOwner);

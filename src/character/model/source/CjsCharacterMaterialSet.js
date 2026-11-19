@@ -8,13 +8,17 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
  * A material-info source containing named records, not rendered material instances.
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
-@meta.define("CjsCharacterMaterialSet")
-@meta.exposureChainTo(CjsCharacterRecord)
+@meta.define({
+  name: "CjsCharacterMaterialSet",
+  members: [
+    [ meta.ATTR, "Materials", meta.READWRITE | meta.PERSIST ]
+  ],
+  chainTo: CjsCharacterRecord
+})
 export class CjsCharacterMaterialSet extends CjsCharacterRecord
 {
 
     /** The file's materials, each named by its key. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterMaterial")
     Materials = [];
 

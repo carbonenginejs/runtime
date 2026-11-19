@@ -1146,5 +1146,7 @@ export class CjsWebgpuTextureAL extends Tr2DeviceResourceAL
 // Donor: metal/Tr2TextureALMetal.mm. OpenShared is E_FAIL as in Metal. CopySubresourceRegion and GenerateMipMaps keep Metal's checks and loops over the work queue. IsValid is adapted (also tracks the video generation). UnmapForReading, MapForWriting (out shape, a single staging array) and UnmapForWriting (uploads through UpdateSubresource) are adapted. SetName stores the name and sets the GPUTexture label.
 // Donor: metal/Tr2TextureALMetal.mm (Resolve 1100-1140, GetSharedHandle, heap indices, Describe, memory class). Resolve copies the single-sample case as Metal does and returns E_FAIL for MSAA, which WebGPU resolves through a render-pass resolve target (adapted). GetSharedHandle is notSupported: WebGPU has no shared handle. The heap-index getters return 0xffffffff (WebGPU has no heap). GetMemoryClass is AL_MEMORY_VIDEO where Metal says MANAGED. Describe writes memoryClass only.
 
-meta.define("CjsWebgpuTextureAL")(CjsWebgpuTextureAL);
-meta.exposureChainTo(Tr2DeviceResourceAL)(CjsWebgpuTextureAL);
+meta.define({
+  name: "CjsWebgpuTextureAL",
+  chainTo: Tr2DeviceResourceAL
+})(CjsWebgpuTextureAL);

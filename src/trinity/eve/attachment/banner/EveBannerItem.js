@@ -18,39 +18,43 @@ import { meta, type } from "#schema";
  * Native 64-bit size 56; offsets and storage types: trinity/trinity/
  * Eve/SpaceObject/Attachments/Sets/EveBannerSet.h:16-28; Eve/SpaceObject/Attachments/Sets/EveBannerSet.cpp:22-30 (reference storage is not exposed).
  */
-@meta.carbon("EveBannerItem")
+@meta.carbon({
+  name: "EveBannerItem",
+  members: [
+    [ meta.ATTR, "bone", meta.PERSIST ],
+    [ meta.ATTR, "position", meta.PERSIST ],
+    [ meta.ATTR, "rotation", meta.PERSIST ],
+    [ meta.ATTR, "scaling", meta.PERSIST ],
+    [ meta.ATTR, "angleX", meta.PERSIST ],
+    [ meta.ATTR, "angleY", meta.PERSIST ],
+    [ meta.ATTR, "reference", meta.PERSIST ]
+  ]
+})
 @meta.struct.define({ size: 56 })
 export class EveBannerItem
 {
 
-  @meta.mapAttribute(meta.PERSIST)
   @meta.struct.INT32_1(0)
   bone = -1;
 
-  @meta.mapAttribute(meta.PERSIST)
   @meta.struct.FLOAT32_3(4)
   position = vec3.create();
 
-  @meta.mapAttribute(meta.PERSIST)
   @meta.struct.FLOAT32_4(16)
   @type.quat
   rotation = quat.create();
 
-  @meta.mapAttribute(meta.PERSIST)
   @meta.struct.FLOAT32_3(32)
   scaling = vec3.fromValues(1, 1, 1);
 
-  @meta.mapAttribute(meta.PERSIST)
   @meta.struct.FLOAT32_1(44)
   angleX = 0;
 
-  @meta.mapAttribute(meta.PERSIST)
   @meta.struct.FLOAT32_1(48)
   angleY = 0;
 
   // Carbon keeps this as private structure metadata, but SOF-authored banner
   // identity is part of the editable description in CarbonEngineJS.
-  @meta.mapAttribute(meta.PERSIST)
   @type.int32
   reference = 0;
 

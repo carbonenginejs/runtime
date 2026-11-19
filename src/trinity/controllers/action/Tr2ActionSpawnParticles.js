@@ -11,14 +11,20 @@ import { ITr2GenericEmitterUpdateArguments } from "../../particle/ITr2GenericEmi
  * Controller action that emits a one-shot burst of particles from a dynamic
  * emitter when it starts.
  */
-@be.define("Tr2ActionSpawnParticles")
+@be.define({
+  name: "Tr2ActionSpawnParticles",
+  interfaces: [ ITr2ControllerAction ],
+  members: [
+    [ be.ATTR, "emitter", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "rate", be.READWRITE | be.PERSIST ]
+  ]
+})
 export class Tr2ActionSpawnParticles extends ITr2ControllerAction
 {
   /**
    * Dynamic emitter receiving the one-shot SpawnParticles request.
    * @type {Tr2DynamicEmitter|null}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("Tr2DynamicEmitter")
   emitter = null;
@@ -27,7 +33,6 @@ export class Tr2ActionSpawnParticles extends ITr2ControllerAction
    * Float multiplier applied to the emitter's rate for this Start, with emitCountFactor set to one.
    * @type {number}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   rate = 1;
@@ -62,4 +67,3 @@ export class Tr2ActionSpawnParticles extends ITr2ControllerAction
 }
 
 // Native exposure ends at this concrete table (Tr2ActionSpawnParticles_Blue.cpp:12-13,17).
-be.mapInterface(ITr2ControllerAction)(Tr2ActionSpawnParticles);

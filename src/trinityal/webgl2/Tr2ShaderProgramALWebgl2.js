@@ -672,5 +672,7 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
 }
 
 // States against dx11/Tr2ShaderProgramALDx11.cpp (Destroy, IsValid, GetRegisterMap, Describe, SetName; memory class AL_MEMORY_MANAGED). CreateCommandSignatures is dx12-only (dx12/Tr2ShaderProgramALDx12.cpp:357): WebGL2 has no indirect command signatures, so it returns E_FAIL.
-meta.define("Tr2ShaderProgramALWebgl2")(Tr2ShaderProgramALWebgl2);
-meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ShaderProgramALWebgl2);
+meta.define({
+  name: "Tr2ShaderProgramALWebgl2",
+  chainTo: Tr2DeviceResourceAL
+})(Tr2ShaderProgramALWebgl2);

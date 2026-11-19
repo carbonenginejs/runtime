@@ -369,7 +369,6 @@ export class Tr2TextureLodManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.boolean
   get useLowResVtaFiles()
   {
@@ -430,7 +429,6 @@ export class Tr2TextureLodManager extends IRoot
 
 }
 
-be.inherit(IRoot, IBlueEvents)(Tr2TextureLodManager);
 
 CjsSchema.decorateField(Tr2TextureLodManager, "gpuMemoryUsed", type.uint64);
 CjsSchema.decorateField(Tr2TextureLodManager, "gpuMemoryAllocated", type.uint64);
@@ -441,6 +439,12 @@ CjsSchema.decorateField(Tr2TextureLodManager, "gpuMemorySize", type.uint32);
 CjsSchema.decorateField(Tr2TextureLodManager, "cpuMemorySize", type.uint32);
 CjsSchema.decorateField(Tr2TextureLodManager, "currentStats", type.rawStruct("Stats"));
 CjsSchema.decorateField(Tr2TextureLodManager, "lowDetailVtaFiles", type.boolean);
-CjsSchema.decorateMethod(Tr2TextureLodManager, "GetManagedTextures", be.mapMethodAndWrap());
 be.abstract(Tr2TextureLodManager);
-be.define("Tr2TextureLodManager")(Tr2TextureLodManager);
+be.define({
+  name: "Tr2TextureLodManager",
+  inherit: [ IRoot, IBlueEvents ],
+  members: [
+    [ be.METHOD, "GetManagedTextures", be.WRAP ],
+    [ be.PROP, "useLowResVtaFiles" ]
+  ]
+})(Tr2TextureLodManager);

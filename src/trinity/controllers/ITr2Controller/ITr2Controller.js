@@ -135,8 +135,10 @@ export class ITr2Controller extends IRoot
 }
 
 
-be.inherit(IRoot)(ITr2Controller);
-be.interface("ITr2Controller")(ITr2Controller);
+be.interface({
+  name: "ITr2Controller",
+  inherit: [ IRoot ]
+})(ITr2Controller);
 
 
 /**

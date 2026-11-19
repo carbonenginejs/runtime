@@ -434,9 +434,11 @@ export class Tr2Shader extends IRoot
 // form. Field order is key order, and it drives GetValues() export order.
 // Statics belong in `methods`: the prototype is what carries instance fields.
 
-be.inherit(IRoot)(Tr2Shader);
 
 CjsSchema.decorateField(Tr2Shader, "sortValue", type.uint32);
 CjsSchema.decorateField(Tr2Shader, "effect", type.rawStruct("Tr2EffectDescription"));
 CjsSchema.decorateField(Tr2Shader, "hasVertexBufferAccessInRtShadow", type.boolean);
-be.define("Tr2Shader")(Tr2Shader);
+be.define({
+  name: "Tr2Shader",
+  inherit: [ IRoot ]
+})(Tr2Shader);

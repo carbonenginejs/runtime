@@ -9,8 +9,10 @@ import { Tr2DynamicRingBuffer } from "./Tr2DynamicRingBuffer.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
 
 /** Carbon `Tr2RingVertexBuffer`: the ring as a vertex buffer. */
-@meta.carbon("Tr2RingVertexBuffer")
-@meta.exposureChainTo(Tr2DynamicRingBuffer)
+@meta.carbon({
+  name: "Tr2RingVertexBuffer",
+  chainTo: Tr2DynamicRingBuffer
+})
 export class Tr2RingVertexBuffer extends Tr2DynamicRingBuffer
 {
   /**

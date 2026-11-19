@@ -12,7 +12,40 @@ import "../model/index.js";
  * kind, and that is the library's whole format: a prebuilt or cached library reads into the
  * same record classes the readers make, through Blue's dict reader and writer.
  */
-@meta.define("CjsCharacterLibrary")
+@meta.define({
+  name: "CjsCharacterLibrary",
+  members: [
+    [ meta.ATTR, "generic", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "parts", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "avatarPartMetaData", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "colorVariations", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "baseColors", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "types", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "projectedDecals", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "cameras", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "cameraSequences", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "positions", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "poses", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "lights", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "backgrounds", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "posts", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "scalarPosts", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "characters", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "scenes", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "curveSetMetadata", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "curveCacheLists", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "materialSets", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "clips", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "rigs", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "gstates", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "textures", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "blackResources", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "geometryResources", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "staticResources", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "schema", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "schemaVersion", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterLibrary
 {
 
@@ -20,141 +53,113 @@ export class CjsCharacterLibrary
     _kindIndexes = new Map();
 
     /** Shared original source documents. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.object.ref("CjsCharacterGeneric")
     generic = new CjsCharacterGeneric();
 
     /** Flat parts holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterPart")
     parts = [];
 
     /** Flat avatarPartMetaData holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("paperDoll.AvatarPartMetaData")
     avatarPartMetaData = [];
 
     /** Flat colorVariations holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterColorVariation")
     colorVariations = [];
 
     /** Flat baseColors holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterBaseColor")
     baseColors = [];
 
     /** Flat types holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterType")
     types = [];
 
     /** Flat projectedDecals holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("paperDoll.ProjectedDecal")
     projectedDecals = [];
 
     /** Flat cameras holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterCamera")
     cameras = [];
 
     /** Flat cameraSequences holdings: cameras read from the positional layout. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterCamera")
     cameraSequences = [];
 
     /** Flat positions holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterPosition")
     positions = [];
 
     /** Flat poses holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterPose")
     poses = [];
 
     /** Flat lights holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterLightRig")
     lights = [];
 
     /** Flat backgrounds holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterBackground")
     backgrounds = [];
 
     /** Flat posts holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterPost")
     posts = [];
 
     /** Flat scalarPosts holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterPost")
     scalarPosts = [];
 
     /** Flat characters holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterPreset")
     characters = [];
 
     /** Flat scenes holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterScene")
     scenes = [];
 
     /** Flat curveSetMetadata holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterCurveSetMetadata")
     curveSetMetadata = [];
 
     /** Flat curveCacheLists holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterCurveCacheList")
     curveCacheLists = [];
 
     /** Flat materialSets holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterMaterialSet")
     materialSets = [];
 
     /** Flat clips holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterClip")
     clips = [];
 
     /** Flat rigs holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterRig")
     rigs = [];
 
     /** Flat gstates holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterGState")
     gstates = [];
 
     /** Flat textures holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterTexture")
     textures = [];
 
     /** Flat blackResources holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterNamedValue")
     blackResources = [];
 
     /** Flat geometryResources holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterNamedValue")
     geometryResources = [];
 
     /** Flat staticResources holdings. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterNamedValue")
     staticResources = [];
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     schema = "carbonenginejs.characterLibrary";
 
@@ -162,7 +167,6 @@ export class CjsCharacterLibrary
      * The data format's version: 2 since 2026-11-16, when keyed collections became lists of named records (values hold
      * no maps); 1 from 2026-11-10. Earlier versions are not read, nor migrated: `validateData` refuses them.
      */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.uint32
     schemaVersion = 2;
 

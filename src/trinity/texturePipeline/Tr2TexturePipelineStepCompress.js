@@ -96,9 +96,17 @@ export class Tr2TexturePipelineStepCompress extends ITr2TexturePipelineStep
 }
 
 
-CjsSchema.decorateField(Tr2TexturePipelineStepCompress, "format", be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.ENUM, "trinity.ImageIO.PixelFormat"), type.int32, type.enum("trinity.ImageIO.PixelFormat"));
-CjsSchema.decorateField(Tr2TexturePipelineStepCompress, "b", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32);
-CjsSchema.decorateField(Tr2TexturePipelineStepCompress, "g", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32);
-CjsSchema.decorateField(Tr2TexturePipelineStepCompress, "r", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32);
-be.define("Tr2TexturePipelineStepCompress")(Tr2TexturePipelineStepCompress);
+CjsSchema.decorateField(Tr2TexturePipelineStepCompress, "format", type.int32, type.enum("trinity.ImageIO.PixelFormat"));
+CjsSchema.decorateField(Tr2TexturePipelineStepCompress, "b", type.float32);
+CjsSchema.decorateField(Tr2TexturePipelineStepCompress, "g", type.float32);
+CjsSchema.decorateField(Tr2TexturePipelineStepCompress, "r", type.float32);
+be.define({
+  name: "Tr2TexturePipelineStepCompress",
+  members: [
+    [ be.ATTR_CHOOSER, "format", be.READWRITE | be.PERSIST | be.ENUM, "trinity.ImageIO.PixelFormat" ],
+    [ be.ATTR, "b", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "g", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "r", be.READWRITE | be.PERSIST ]
+  ]
+})(Tr2TexturePipelineStepCompress);
 CjsSchema.be.interface(ITr2TexturePipelineStep)(Tr2TexturePipelineStepCompress, { kind: "class" });

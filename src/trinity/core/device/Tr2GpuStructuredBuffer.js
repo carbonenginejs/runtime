@@ -12,11 +12,19 @@ import { ALResult, Succeeded, Tr2BufferDescriptionAL } from "#trinityal";
 import { ITr2GpuBuffer } from "../ITr2GpuBuffer.js";
 
 /** Carbon: Tr2GpuStructuredBuffer (trinity/trinity/Tr2GpuStructuredBuffer.h:18-22) */
-@be.define("Tr2GpuStructuredBuffer")
-@be.inherit(ITr2GpuBuffer, INotify, IInitialize, Tr2DeviceResource)
-@be.mapInterface(INotify)
-@be.mapInterface(IInitialize)
-@be.mapInterface(ITr2GpuBuffer)
+@be.define({
+  name: "Tr2GpuStructuredBuffer",
+  inherit: [ ITr2GpuBuffer, INotify, IInitialize, Tr2DeviceResource ],
+  interfaces: [ INotify, IInitialize, ITr2GpuBuffer ],
+  members: [
+    [ be.ATTR, "creationFlags", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "count", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "stride", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.PROP_RO, "isValid" ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 3 ],
+    [ be.METHOD, "DebugGetData" ]
+  ]
+})
 export class Tr2GpuStructuredBuffer extends IRoot
 {
 
@@ -47,21 +55,18 @@ export class Tr2GpuStructuredBuffer extends IRoot
   static CreationFlag = Object.freeze({ CPU_WRITABLE: 1, GPU_WRITABLE: 2 });
 
   /** m_creationFlags (CreationFlags) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.uint32
   creationFlags = 0;
 
   /** m_count (uint32_t) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.uint32
   count = 0;
 
   /** m_stride (uint32_t) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.uint32
@@ -203,7 +208,6 @@ export class Tr2GpuStructuredBuffer extends IRoot
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.boolean
   get isValid()
   {
@@ -225,7 +229,6 @@ export class Tr2GpuStructuredBuffer extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrapOptionalArgs(3)
   __init__(...args)
   {
     throw new Error("Tr2GpuStructuredBuffer.__init__ is not implemented in CarbonEngineJS.");
@@ -236,7 +239,6 @@ export class Tr2GpuStructuredBuffer extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethod()
   DebugGetData(...args)
   {
     throw new Error("Tr2GpuStructuredBuffer.DebugGetData is not implemented in CarbonEngineJS.");

@@ -12,43 +12,51 @@ import { meta, type } from "#schema";
  * Carbon destructor: trinity/trinity/Tr2MeshArea.cpp:26-34.
  * @adapted No own hook is needed: SetJointMappingAnimRig(nullptr) only drops a borrowed pointer; its JS array is GC-managed and has no release action.
  */
-@be.define("Tr2MeshArea")
+@be.define({
+  name: "Tr2MeshArea",
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "display", be.READWRITE ],
+    [ be.ATTR, "index", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "count", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "reversed", be.PERSISTONLY ],
+    [ be.ATTR, "useSHLighting", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "effect", be.READWRITE | be.NOTIFY | be.PERSIST ],
+    [ be.ATTR, "castsShadows", be.PERSIST ],
+    [ meta.ATTR, "generateDepthArea", meta.PERSIST ],
+    [ meta.ATTR, "alphaCutout", meta.PERSIST ],
+    [ meta.ATTR, "minLod", meta.PERSIST ]
+  ]
+})
 
 export class Tr2MeshArea extends IRoot
 {
   // m_ownerMeshes (std::vector<Tr2MeshBase*>)
   _ownerMeshes = [];
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
 
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   display = true;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.int32
   index = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.int32
   count = 1;
 
-  @be.mapAttribute(be.PERSISTONLY)
 
   @type.boolean
   reversed = false;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   useSHLighting = false;
 
-  @be.mapAttribute(be.READWRITE | be.NOTIFY | be.PERSIST)
 
 
   // Carbon declares Tr2EffectPtr (Tr2MeshArea.h:77); legacy materials map that interface until converted.
@@ -63,7 +71,6 @@ export class Tr2MeshArea extends IRoot
 
   /** m_castsShadows - per-batch-type shadow participation (SOF-stamped). */
 
-  @be.mapAttribute(be.PERSIST)
   @type.boolean
   castsShadows = true;
 
@@ -73,7 +80,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted Carbon declares m_generateDepthArea (trinity/trinity/Tr2MeshArea.h:95) but does not expose it; exposed here for the values interface.
    */
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.boolean
   generateDepthArea = false;
 
@@ -83,7 +89,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted Carbon declares m_alphaCutout (trinity/trinity/Tr2MeshArea.h:99) but does not expose it; exposed here for the values interface.
    */
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.boolean
   alphaCutout = false;
 
@@ -93,7 +98,6 @@ export class Tr2MeshArea extends IRoot
    * @adapted Carbon declares m_minLod (trinity/trinity/Tr2MeshArea.h:82) but does not expose it; exposed here for the values interface.
    */
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.int32
   minLod = -1;
 

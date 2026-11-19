@@ -11,8 +11,14 @@ import { blue } from "#blue";
  * foundation, so materials stay and shape-dependent parts rebake. The range is
  * the host's to choose (the creator's per-bloodline limits, or free).
  */
-@meta.define("CjsPaperDollArchetype")
-@meta.inherit(INotify)
+@meta.define({
+  name: "CjsPaperDollArchetype",
+  inherit: [ INotify ],
+  members: [
+    [ meta.ATTR, "option", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "strength", meta.READWRITE | meta.PERSIST | meta.NOTIFY ]
+  ]
+})
 export class CjsPaperDollArchetype
 {
 
@@ -38,13 +44,11 @@ export class CjsPaperDollArchetype
     _resolving = new Map();
 
     /** Selected prepared foundation identity. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.string
     @meta.ui.description("Archetype")
     option = "";
 
     /** Shape weight, independent of retained authored dependency weights. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.float32
     @meta.ui.description("Archetype strength")
     strength = 1;

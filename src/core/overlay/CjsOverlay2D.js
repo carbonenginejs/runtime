@@ -171,6 +171,6 @@ CjsSchema.decorateMethod(CjsOverlay2D, "OnTick", CjsSchema.be.method);
 meta.define(CjsOverlay2D, {
   name: "CjsOverlay2D",
   capabilities: [ "destruct" ],
-  methods: Object.fromEntries([ "Sync", "AddDrawer", "RemoveDrawer", "Render", "OnTick", "Destruct" ].map(name => [ name, [] ]))
+  methods: Object.fromEntries([ "Sync", "AddDrawer", "RemoveDrawer", "Render", "OnTick", "Destruct" ].map(name => [ name, [] ])),
+  chainTo: IBlueEvents
 });
-meta.exposureChainTo(IBlueEvents)(CjsOverlay2D);

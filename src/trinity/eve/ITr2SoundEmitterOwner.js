@@ -33,5 +33,7 @@ export class ITr2SoundEmitterOwner extends IRoot
 }
 
 CjsSchema.decorateMethod(ITr2SoundEmitterOwner, "FindSoundEmitter", meta.abstract);
-be.inherit(IRoot)(ITr2SoundEmitterOwner);
-be.interface("ITr2SoundEmitterOwner")(ITr2SoundEmitterOwner);
+be.interface({
+  name: "ITr2SoundEmitterOwner",
+  inherit: [ IRoot ]
+})(ITr2SoundEmitterOwner);

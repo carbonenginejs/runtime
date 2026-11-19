@@ -29,8 +29,10 @@ function Align(offset, alignment)
  *
  * @abstract
  */
-@meta.carbon("Tr2DynamicRingBuffer")
-@meta.inherit(Tr2DeviceResource)
+@meta.carbon({
+  name: "Tr2DynamicRingBuffer",
+  inherit: [ Tr2DeviceResource ]
+})
 @be.abstract
 export class Tr2DynamicRingBuffer
 {

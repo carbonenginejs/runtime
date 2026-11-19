@@ -106,6 +106,6 @@ meta.define(CjsBlueResFileSystemCallback, {
     GetDirectoryContents: [],
     ResolvePathW: [],
     GetStreamFromPath: []
-  }
+  },
+  chainTo: IBlueResFileSystem
 });
-meta.exposureChainTo(IBlueResFileSystem)(CjsBlueResFileSystemCallback);

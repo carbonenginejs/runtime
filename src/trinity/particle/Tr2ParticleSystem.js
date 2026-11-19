@@ -32,12 +32,41 @@ import { Tr2DeviceResourceState } from "../core/device/deviceResourceState.js";
 const DEBUG_AABB = box3.create();
 
 /** Owns a particle system's element declaration, CPU-side attribute buffers, and per-frame simulation of aging, forces, movement, constraints and bounds. */
-@be.define("Tr2ParticleSystem")
-@be.inherit(IInitialize, INotify, IListNotify, Tr2DeviceResource, ITr2InstanceData, ITr2GpuBuffer, ISimTimeRebaseNotify)
-@be.mapInterface(IInitialize)
-@be.mapInterface(INotify)
-@be.mapInterface(ITr2InstanceData)
-@be.mapInterface(ITr2GpuBuffer)
+@be.define({
+  name: "Tr2ParticleSystem",
+  inherit: [ IInitialize, INotify, IListNotify, Tr2DeviceResource, ITr2InstanceData, ITr2GpuBuffer, ISimTimeRebaseNotify ],
+  interfaces: [ IInitialize, INotify, ITr2InstanceData, ITr2GpuBuffer ],
+  members: [
+    [ be.ATTR, "elements", be.READ | be.PERSIST ],
+    [ be.ATTR, "isValid", be.READ ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "constraints", be.READ | be.PERSIST ],
+    [ be.ATTR, "forces", be.READ | be.PERSIST ],
+    [ be.ATTR, "emitParticleOnDeathEmitter", be.READWRITE | be.NOTIFY | be.PERSIST ],
+    [ be.ATTR, "emitParticleDuringLifeEmitter", be.READWRITE | be.NOTIFY | be.PERSIST ],
+    [ be.ATTR, "applyForce", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "applyAging", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "isGlobal", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "updateSimulation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "updateBoundingBox", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "requiresSorting", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "aabbMax", be.READ ],
+    [ be.ATTR, "aabbMin", be.READ ],
+    [ be.ATTR, "peakAliveCount", be.READ ],
+    [ be.ATTR, "useSimTimeRebase", be.READWRITE | be.NOTIFY | be.PERSIST ],
+    [ be.ATTR, "maxParticleCount", be.PERSISTONLY, "_maxParticleCount" ],
+    [ be.PROP, "maxParticleCount" ],
+    [ be.PROP_RO, "gpuStride" ],
+    [ be.ATTR, "aliveCount", be.READ ],
+    [ be.ATTR, "originalMaxParticles", be.READ ],
+    [ be.METHOD, "ClearParticles", be.WRAP ],
+    [ be.METHOD, "RebindConstraints", be.WRAP ],
+    [ be.METHOD, "SaveToCMF", be.WRAP ],
+    [ be.METHOD, "SaveToGranny", be.WRAP ],
+    [ be.METHOD, "UpdateElementDeclaration", be.WRAP ],
+    [ be.METHOD, "UpdateSimulation", be.WRAP ]
+  ]
+})
 export class Tr2ParticleSystem
 {
 
@@ -162,102 +191,85 @@ export class Tr2ParticleSystem
   _mappedData = null;
 
   /** m_elements (PTr2ParticleElementDeclarationVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("Tr2ParticleElementDeclaration")
   elements = new BlueList(Tr2ParticleElementDeclaration, { className: "Tr2ParticleElementDeclaration" });
 
   /** m_isValid (bool) [READ] */
-  @be.mapAttribute(be.READ)
   @type.boolean
   isValid = false;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
 
   /** m_constraints (PITr2GenericParticleConstraintVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("ITr2GenericParticleConstraint")
   constraints = new BlueList(ITr2GenericParticleConstraint);
 
   /** m_forces (PITr2ParticleForceVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("ITr2ParticleForce")
   forces = new BlueList(ITr2ParticleForce);
 
   /** m_emissionOnDeathEmitter (ITr2GenericEmitterPtr) [READWRITE, NOTIFY, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY | be.PERSIST)
 
 
   @type.object.ref("ITr2GenericEmitter")
   emitParticleOnDeathEmitter = null;
 
   /** m_emissionWhileAliveEmitter (ITr2GenericEmitterPtr) [READWRITE, NOTIFY, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY | be.PERSIST)
 
 
   @type.object.ref("ITr2GenericEmitter")
   emitParticleDuringLifeEmitter = null;
 
   /** m_applyForce (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   applyForce = true;
 
   /** m_applyAging (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   applyAging = true;
 
   /** m_isGlobal (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   isGlobal = false;
 
   /** m_updateSimulation (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   updateSimulation = true;
 
   /** m_updateBoundingBox (bool), retired at trinity 01619dd0: old interior records write it; nothing uses it. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   updateBoundingBox = false;
 
   /** m_requiresSorting (bool) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.boolean
   requiresSorting = false;
 
   /** m_AabbMax (Vector3) [READ] */
-  @be.mapAttribute(be.READ)
   @type.vec3
   aabbMax = vec3.create();
 
   /** m_AabbMin (Vector3) [READ] */
-  @be.mapAttribute(be.READ)
   @type.vec3
   aabbMin = vec3.create();
 
   /** m_peakAliveCount (unsigned) [READ] */
-  @be.mapAttribute(be.READ)
   @type.uint32
   peakAliveCount = 0;
 
   /** m_useSimTimeRebase (bool) [READWRITE, NOTIFY, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY | be.PERSIST)
 
 
   @type.boolean
@@ -270,7 +282,6 @@ export class Tr2ParticleSystem
    * the setter; the declaration rebuild then sizes the buffers from it.
    * Carbon: Tr2ParticleSystem::m_maxParticleCount (trinity/trinity/Particle/Tr2ParticleSystem.h:215); MAP_ATTRIBUTE (trinity/trinity/Particle/Tr2ParticleSystem_Blue.cpp:97).
    */
-  @be.mapAttribute(be.PERSISTONLY, "maxParticleCount")
 
   @type.uint32
   _maxParticleCount = 0;
@@ -282,7 +293,6 @@ export class Tr2ParticleSystem
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.uint32
   get maxParticleCount()
   {
@@ -306,7 +316,6 @@ export class Tr2ParticleSystem
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.uint32
   get gpuStride()
   {
@@ -314,12 +323,10 @@ export class Tr2ParticleSystem
   }
 
   /** m_aliveCount (unsigned) [READ] */
-  @be.mapAttribute(be.READ)
   @type.uint32
   aliveCount = 0;
 
   /** m_originalMaxParticles (unsigned) [READ] */
-  @be.mapAttribute(be.READ)
   @type.uint32
   originalMaxParticles = 0;
 
@@ -537,7 +544,6 @@ export class Tr2ParticleSystem
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   ClearParticles()
   {
     this.aliveCount = 0;
@@ -564,7 +570,6 @@ export class Tr2ParticleSystem
    * @adapted JavaScript has no particle-system pointer binding; constraints receive the
    *   owning model directly.
    */
-  @be.mapMethodAndWrap()
   RebindConstraints()
   {
     for (const constraint of this.constraints)
@@ -578,7 +583,6 @@ export class Tr2ParticleSystem
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   SaveToCMF(...args)
   {
     throw new Error("Tr2ParticleSystem.SaveToCMF is not implemented in CarbonEngineJS.");
@@ -589,7 +593,6 @@ export class Tr2ParticleSystem
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   SaveToGranny(...args)
   {
     throw new Error("Tr2ParticleSystem.SaveToGranny is not implemented in CarbonEngineJS.");
@@ -603,7 +606,6 @@ export class Tr2ParticleSystem
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   UpdateElementDeclaration()
   {
     this.isValid = false;
@@ -701,7 +703,6 @@ export class Tr2ParticleSystem
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   UpdateSimulation(dt, updateArguments = Tr2ParticleSystem._defaultUpdateArguments)
   {
     if (!this.isValid)

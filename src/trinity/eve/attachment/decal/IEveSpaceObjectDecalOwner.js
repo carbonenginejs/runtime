@@ -20,5 +20,7 @@ export class IEveSpaceObjectDecalOwner extends IRoot
 }
 
 CjsSchema.decorateMethod(IEveSpaceObjectDecalOwner, "AddDecal", meta.abstract);
-be.inherit(IRoot)(IEveSpaceObjectDecalOwner);
-be.interface("IEveSpaceObjectDecalOwner")(IEveSpaceObjectDecalOwner);
+be.interface({
+  name: "IEveSpaceObjectDecalOwner",
+  inherit: [ IRoot ]
+})(IEveSpaceObjectDecalOwner);

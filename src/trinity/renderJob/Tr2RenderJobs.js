@@ -12,27 +12,31 @@ import { BlueList } from "#blue";
  * The four render-job schedules a frame draws from - recurring, one-off, chained
  * and update-recurring - and the order in which they are run.
  */
-@be.define("Tr2RenderJobs")
+@be.define({
+  name: "Tr2RenderJobs",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR, "recurring", be.READ | be.PERSIST ],
+    [ be.ATTR, "once", be.READ | be.PERSIST ],
+    [ be.ATTR, "chained", be.READ | be.PERSIST ],
+    [ be.ATTR, "updateRecurring", be.READ | be.PERSIST ]
+  ]
+})
 
-@be.inherit(IRoot)
 export class Tr2RenderJobs extends IRoot
 {
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("TriRenderJob")
   recurring = new BlueList(TriRenderJob, { className: "TriRenderJob" });
 
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("TriRenderJob")
   once = new BlueList(TriRenderJob, { className: "TriRenderJob" });
 
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("TriRenderJob")
   chained = new BlueList(TriRenderJob, { className: "TriRenderJob" });
 
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("TriRenderJob")
   updateRecurring = new BlueList(TriRenderJob, { className: "TriRenderJob" });

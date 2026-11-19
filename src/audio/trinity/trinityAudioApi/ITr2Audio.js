@@ -3,8 +3,10 @@ import { IRoot } from "#exposure/IRoot";
 // Source: trinityaudioapi/include/ITr2Audio.h
 
 /** Positions an asset's audio and locates its named emitters. */
-@be.interface("ITr2Audio")
-@be.inherit(IRoot)
+@be.interface({
+  name: "ITr2Audio",
+  inherit: [ IRoot ]
+})
 export class ITr2Audio extends IRoot
 {
   /**

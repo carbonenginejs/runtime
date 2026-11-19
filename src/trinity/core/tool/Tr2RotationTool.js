@@ -26,7 +26,8 @@ const AXIS_COLORS = Object.freeze({
   interfaces: [ Tr2ManipulationTool ],
   members: [
     [ be.ATTR, "rotation", be.READ ],
-    [ be.ATTR, "precision", be.READWRITE ]
+    [ be.ATTR, "precision", be.READWRITE ],
+    [ meta.ATTR, "wwLine", meta.READWRITE ]
   ],
   chainTo: Tr2ManipulationTool
 })
@@ -232,7 +233,6 @@ export class Tr2RotationTool extends Tr2ManipulationTool
    *
    * @adapted Carbon declares m_wwLine (trinity/trinity/Tr2RotationTool.h:33) but does not expose it; exposed here for the values interface.
    */
-  @meta.mapAttribute(meta.READWRITE)
   @type.object.ref("Tr2LineSet")
   wwLine = null;
 

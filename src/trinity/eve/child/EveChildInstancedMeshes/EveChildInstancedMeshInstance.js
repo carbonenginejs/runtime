@@ -23,30 +23,35 @@ import { meta, type } from "#schema";
  * and the mesh and instance indices its picking hits decode to.
  * The name stays because it is the SOF-persisted `_type` (EveSOF.js:1504, 2664), and SOF's layout is the sanctioned divergence.
  */
-@meta.define({"name":"EveInstancedMeshManager::StaticPerInstanceData","carbon":"EveInstancedMeshManager::StaticPerInstanceData"})
+@meta.define({
+  "name":"EveInstancedMeshManager::StaticPerInstanceData",
+  "carbon":"EveInstancedMeshManager::StaticPerInstanceData",
+  members: [
+    [ meta.ATTR, "transform", meta.PERSIST ],
+    [ meta.ATTR, "sphereIndex", meta.PERSIST ],
+    [ meta.ATTR, "mirrored", meta.PERSIST ],
+    [ meta.ATTR, "pickingMeshIndex", meta.PERSIST ],
+    [ meta.ATTR, "pickingInstanceIndex", meta.PERSIST ]
+  ]
+})
 export class EveChildInstancedMeshInstance
 {
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.mat4
   transform = mat4.create();
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.uint32
   sphereIndex = 0;
 
   /** mirrored (bool, h:42): the transform's determinant is negative (IsMirrored), so its winding flips. */
-  @meta.mapAttribute(meta.PERSIST)
   @type.boolean
   mirrored = false;
 
   /** pickingMeshIndex (uint32_t, h:43): the owning mesh's index in EveChildInstancedMeshes.meshes. */
-  @meta.mapAttribute(meta.PERSIST)
   @type.uint32
   pickingMeshIndex = 0;
 
   /** pickingInstanceIndex (uint32_t, h:44): this instance's index in its mesh. */
-  @meta.mapAttribute(meta.PERSIST)
   @type.uint32
   pickingInstanceIndex = 0;
 }

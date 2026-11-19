@@ -9,8 +9,13 @@ import { TnySlot } from "./TnySlot.js";
  * ccpwgl's TnyMobile. Slots are hull facts, found once from its locators.
  * @cjs
  */
-@meta.define({ name: "TnyMobile" })
-@meta.exposureChainTo(TnySpaceObject)
+@meta.define({
+  name: "TnyMobile",
+  members: [
+    [ meta.ATTR, "slots", meta.READ ]
+  ],
+  chainTo: TnySpaceObject
+})
 export class TnyMobile extends TnySpaceObject
 {
 
@@ -19,7 +24,6 @@ export class TnyMobile extends TnySpaceObject
      * @type {BlueList}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.list("TnySlot")
     slots = new BlueList(TnySlot, { className: "TnySlot" });
 

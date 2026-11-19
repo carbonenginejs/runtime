@@ -6,8 +6,16 @@ import { ICjsGraphRoot } from "../../global/graph/ICjsGraphRoot.js";
  * colours) is DNA and values, not identity. Null where it is not known.
  * @cjs
  */
-@meta.define({ name: "TnySkinrIdentity" })
-@meta.exposureChainTo(ICjsGraphRoot)
+@meta.define({
+  name: "TnySkinrIdentity",
+  members: [
+    [ meta.ATTR, "name", meta.READ ],
+    [ meta.ATTR, "author", meta.READ ],
+    [ meta.ATTR, "line", meta.READ ],
+    [ meta.ATTR, "seller", meta.READ ]
+  ],
+  chainTo: ICjsGraphRoot
+})
 export class TnySkinrIdentity extends ICjsGraphRoot
 {
 
@@ -16,7 +24,6 @@ export class TnySkinrIdentity extends ICjsGraphRoot
      * @type {string|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.string
     name = null;
 
@@ -25,7 +32,6 @@ export class TnySkinrIdentity extends ICjsGraphRoot
      * @type {string|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.string
     author = null;
 
@@ -34,7 +40,6 @@ export class TnySkinrIdentity extends ICjsGraphRoot
      * @type {string|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.string
     line = null;
 
@@ -43,7 +48,6 @@ export class TnySkinrIdentity extends ICjsGraphRoot
      * @type {string|null}
      * @cjs
      */
-    @meta.mapAttribute(meta.READ)
     @type.string
     seller = null;
 

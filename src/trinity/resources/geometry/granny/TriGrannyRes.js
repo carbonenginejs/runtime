@@ -1436,37 +1436,43 @@ export class TriGrannyRes extends BlueAsyncRes
 }
 
 
-be.mapICacheableMethods()(TriGrannyRes);
-CjsSchema.decorateMethod(TriGrannyRes, "Load", be.mapMethodAndWrap("LoadForTools"));
-CjsSchema.decorateField(TriGrannyRes, "modelCount", be.mapPropertyReadOnly(), type.int32);
-CjsSchema.decorateMethod(TriGrannyRes, "GetModelName", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGrannyRes, "GetMeshCount", be.mapMethodAndWrap());
-CjsSchema.decorateField(TriGrannyRes, "meshCount", be.mapPropertyReadOnly(), type.int32);
-CjsSchema.decorateMethod(TriGrannyRes, "GetMeshAreaCount", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGrannyRes, "GetMeshName", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGrannyRes, "GetMeshBoneBindings", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGrannyRes, "GetMeshVertexElements", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGrannyRes, "GetMeshTriangleCount", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGrannyRes, "GetMeshMorphCount", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGrannyRes, "GetMeshMorphName", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGrannyRes, "GetAllMeshMorphNamesNoDigits", be.mapMethodAndWrap());
-CjsSchema.decorateField(TriGrannyRes, "animationCount", be.mapPropertyReadOnly(), type.int32);
-CjsSchema.decorateMethod(TriGrannyRes, "GetAnimationName", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGrannyRes, "GetAnimationDuration", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGrannyRes, "GetTrackGroupCount", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGrannyRes, "GetTrackGroupName", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGrannyRes, "GetVectorTrackCount", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGrannyRes, "GetVectorTrackName", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGrannyRes, "GetEventTrackCount", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGrannyRes, "GetEventTrackName", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGrannyRes, "RayIntersection", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGrannyRes, "CreateGeometryRes", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriGrannyRes, "BakeBlendshapeFromScript", be.mapMethodAndWrap("BakeBlendshape"));
-be.define("TriGrannyRes")(TriGrannyRes);
-be.inherit(ICacheable)(TriGrannyRes, { kind: "class" });
+CjsSchema.decorateField(TriGrannyRes, "modelCount", type.int32);
+CjsSchema.decorateField(TriGrannyRes, "meshCount", type.int32);
+CjsSchema.decorateField(TriGrannyRes, "animationCount", type.int32);
+be.define({
+  name: "TriGrannyRes",
+  interfaces: [ IBlueResource, ICacheable ],
+  members: [
+    [ be.ICACHEABLE_METHODS ],
+    [ be.METHOD, "LoadForTools", be.WRAP, "Load" ],
+    [ be.PROP_RO, "modelCount" ],
+    [ be.METHOD, "GetModelName", be.WRAP ],
+    [ be.METHOD, "GetMeshCount", be.WRAP ],
+    [ be.PROP_RO, "meshCount" ],
+    [ be.METHOD, "GetMeshAreaCount", be.WRAP ],
+    [ be.METHOD, "GetMeshName", be.WRAP ],
+    [ be.METHOD, "GetMeshBoneBindings", be.WRAP ],
+    [ be.METHOD, "GetMeshVertexElements", be.WRAP ],
+    [ be.METHOD, "GetMeshTriangleCount", be.WRAP ],
+    [ be.METHOD, "GetMeshMorphCount", be.WRAP ],
+    [ be.METHOD, "GetMeshMorphName", be.WRAP ],
+    [ be.METHOD, "GetAllMeshMorphNamesNoDigits", be.WRAP ],
+    [ be.PROP_RO, "animationCount" ],
+    [ be.METHOD, "GetAnimationName", be.WRAP ],
+    [ be.METHOD, "GetAnimationDuration", be.WRAP ],
+    [ be.METHOD, "GetTrackGroupCount", be.WRAP ],
+    [ be.METHOD, "GetTrackGroupName", be.WRAP ],
+    [ be.METHOD, "GetVectorTrackCount", be.WRAP ],
+    [ be.METHOD, "GetVectorTrackName", be.WRAP ],
+    [ be.METHOD, "GetEventTrackCount", be.WRAP ],
+    [ be.METHOD, "GetEventTrackName", be.WRAP ],
+    [ be.METHOD, "RayIntersection", be.WRAP ],
+    [ be.METHOD, "CreateGeometryRes", be.WRAP ],
+    [ be.METHOD, "BakeBlendshape", be.WRAP, "BakeBlendshapeFromScript" ]
+  ],
+  inherit: [ ICacheable ]
+})(TriGrannyRes);
 // TriGrannyRes_Blue.cpp:32-33, in Carbon's order.
-be.mapInterface(IBlueResource)(TriGrannyRes);
-be.mapInterface(ICacheable)(TriGrannyRes);
 // Carbon: TriGrannyRes::ExposeToBlue (trinity/trinity/Resources/TriGrannyRes_Blue.cpp:173).
 CjsSchema.be.chainTo(BlueAsyncRes)(TriGrannyRes);
 

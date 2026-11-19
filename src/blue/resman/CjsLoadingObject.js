@@ -54,5 +54,7 @@ export class CjsLoadingObject extends BlueAsyncRes
   }
 }
 
-meta.define("CjsLoadingObject")(CjsLoadingObject);
-meta.exposureChainTo(BlueAsyncRes)(CjsLoadingObject);
+meta.define({
+  name: "CjsLoadingObject",
+  chainTo: BlueAsyncRes
+})(CjsLoadingObject);

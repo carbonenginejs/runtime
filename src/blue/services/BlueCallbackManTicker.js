@@ -63,5 +63,7 @@ export class BlueCallbackManTicker extends IBlueEvents
   }
 }
 
-meta.define("BlueCallbackManTicker")(BlueCallbackManTicker);
-meta.exposureChainTo(IBlueEvents)(BlueCallbackManTicker);
+meta.define({
+  name: "BlueCallbackManTicker",
+  chainTo: IBlueEvents
+})(BlueCallbackManTicker);

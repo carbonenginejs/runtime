@@ -324,5 +324,7 @@ export class CjsWwiseSoundEngineStub extends ICjsWwiseSoundEngine
     }
 }
 
-meta.define("CjsWwiseSoundEngineStub")(CjsWwiseSoundEngineStub);
-meta.exposureChainTo(ICjsWwiseSoundEngine)(CjsWwiseSoundEngineStub);
+meta.define({
+    name: "CjsWwiseSoundEngineStub",
+    chainTo: ICjsWwiseSoundEngine
+})(CjsWwiseSoundEngineStub);

@@ -61,8 +61,100 @@ const COLOR_PROPERTIES = Object.freeze([
  */
 // Self-map: EveChildInheritProperties_Blue.cpp:13-14 (EXPOSURE_BEGIN / MAP_INTERFACE).
 
-@be.define("EveChildInheritProperties")
-@be.inherit(IRoot)
+@be.define({
+  name: "EveChildInheritProperties",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR, "Primary", be.READ ],
+    [ meta.ATTR, "Primary", meta.PERSIST ],
+    [ be.ATTR, "Secondary", be.READ ],
+    [ meta.ATTR, "Secondary", meta.PERSIST ],
+    [ be.ATTR, "Tertiary", be.READ ],
+    [ meta.ATTR, "Tertiary", meta.PERSIST ],
+    [ be.ATTR, "Black", be.READ ],
+    [ meta.ATTR, "Black", meta.PERSIST ],
+    [ be.ATTR, "White", be.READ ],
+    [ meta.ATTR, "White", meta.PERSIST ],
+    [ be.ATTR, "Yellow", be.READ ],
+    [ meta.ATTR, "Yellow", meta.PERSIST ],
+    [ be.ATTR, "Orange", be.READ ],
+    [ meta.ATTR, "Orange", meta.PERSIST ],
+    [ be.ATTR, "Red", be.READ ],
+    [ meta.ATTR, "Red", meta.PERSIST ],
+    [ be.ATTR, "Blue", be.READ ],
+    [ meta.ATTR, "Blue", meta.PERSIST ],
+    [ be.ATTR, "Green", be.READ ],
+    [ meta.ATTR, "Green", meta.PERSIST ],
+    [ be.ATTR, "Cyan", be.READ ],
+    [ meta.ATTR, "Cyan", meta.PERSIST ],
+    [ be.ATTR, "Fire", be.READ ],
+    [ meta.ATTR, "Fire", meta.PERSIST ],
+    [ be.ATTR, "Hull", be.READ ],
+    [ meta.ATTR, "Hull", meta.PERSIST ],
+    [ be.ATTR, "Glass", be.READ ],
+    [ meta.ATTR, "Glass", meta.PERSIST ],
+    [ be.ATTR, "Reactor", be.READ ],
+    [ meta.ATTR, "Reactor", meta.PERSIST ],
+    [ be.ATTR, "Darkhull", be.READ ],
+    [ meta.ATTR, "Darkhull", meta.PERSIST ],
+    [ be.ATTR, "Booster", be.READ ],
+    [ meta.ATTR, "Booster", meta.PERSIST ],
+    [ be.ATTR, "Killmark", be.READ ],
+    [ meta.ATTR, "Killmark", meta.PERSIST ],
+    [ be.ATTR, "PrimaryLight", be.READ ],
+    [ meta.ATTR, "PrimaryLight", meta.PERSIST ],
+    [ be.ATTR, "SecondaryLight", be.READ ],
+    [ meta.ATTR, "SecondaryLight", meta.PERSIST ],
+    [ be.ATTR, "TertiaryLight", be.READ ],
+    [ meta.ATTR, "TertiaryLight", meta.PERSIST ],
+    [ be.ATTR, "WhiteLight", be.READ ],
+    [ meta.ATTR, "WhiteLight", meta.PERSIST ],
+    [ be.ATTR, "PrimarySpotlight", be.READ ],
+    [ meta.ATTR, "PrimarySpotlight", meta.PERSIST ],
+    [ be.ATTR, "SecondarySpotlight", be.READ ],
+    [ meta.ATTR, "SecondarySpotlight", meta.PERSIST ],
+    [ be.ATTR, "TertiarySpotlight", be.READ ],
+    [ meta.ATTR, "TertiarySpotlight", meta.PERSIST ],
+    [ be.ATTR, "PrimaryHologram", be.READ ],
+    [ meta.ATTR, "PrimaryHologram", meta.PERSIST ],
+    [ be.ATTR, "SecondaryHologram", be.READ ],
+    [ meta.ATTR, "SecondaryHologram", meta.PERSIST ],
+    [ be.ATTR, "TertiaryHologram", be.READ ],
+    [ meta.ATTR, "TertiaryHologram", meta.PERSIST ],
+    [ be.ATTR, "State0", be.READ ],
+    [ meta.ATTR, "State0", meta.PERSIST ],
+    [ be.ATTR, "State1", be.READ ],
+    [ meta.ATTR, "State1", meta.PERSIST ],
+    [ be.ATTR, "State2", be.READ ],
+    [ meta.ATTR, "State2", meta.PERSIST ],
+    [ be.ATTR, "State3", be.READ ],
+    [ meta.ATTR, "State3", meta.PERSIST ],
+    [ be.ATTR, "StateVulnerable", be.READ ],
+    [ meta.ATTR, "StateVulnerable", meta.PERSIST ],
+    [ be.ATTR, "StateInvulnerable", be.READ ],
+    [ meta.ATTR, "StateInvulnerable", meta.PERSIST ],
+    [ be.ATTR, "PrimaryForcefield", be.READ ],
+    [ meta.ATTR, "PrimaryForcefield", meta.PERSIST ],
+    [ be.ATTR, "SecondaryForcefield", be.READ ],
+    [ meta.ATTR, "SecondaryForcefield", meta.PERSIST ],
+    [ be.ATTR, "PrimaryBanner", be.READ ],
+    [ meta.ATTR, "PrimaryBanner", meta.PERSIST ],
+    [ be.ATTR, "PrimaryBillboard", be.READ ],
+    [ meta.ATTR, "PrimaryBillboard", meta.PERSIST ],
+    [ be.ATTR, "PrimaryFx", be.READ ],
+    [ meta.ATTR, "PrimaryFx", meta.PERSIST ],
+    [ be.ATTR, "SecondaryFx", be.READ ],
+    [ meta.ATTR, "SecondaryFx", meta.PERSIST ],
+    [ be.ATTR, "PrimaryWarpFx", be.READ ],
+    [ meta.ATTR, "PrimaryWarpFx", meta.PERSIST ],
+    [ be.ATTR, "PrimaryAttackFx", be.READ ],
+    [ meta.ATTR, "PrimaryAttackFx", meta.PERSIST ],
+    [ be.ATTR, "PrimarySiegeFx", be.READ ],
+    [ meta.ATTR, "PrimarySiegeFx", meta.PERSIST ],
+    [ be.ATTR, "PrimaryDockedFx", be.READ ],
+    [ meta.ATTR, "PrimaryDockedFx", meta.PERSIST ]
+  ]
+})
 export class EveChildInheritProperties extends IRoot
 {
   /**
@@ -72,8 +164,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   Primary = vec4.create();
 
@@ -84,8 +174,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   Secondary = vec4.create();
 
@@ -96,8 +184,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   Tertiary = vec4.create();
 
@@ -108,8 +194,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   Black = vec4.create();
 
@@ -120,8 +204,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   White = vec4.create();
 
@@ -132,8 +214,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   Yellow = vec4.create();
 
@@ -144,8 +224,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   Orange = vec4.create();
 
@@ -156,8 +234,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   Red = vec4.create();
 
@@ -168,8 +244,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   Blue = vec4.create();
 
@@ -180,8 +254,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   Green = vec4.create();
 
@@ -192,8 +264,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   Cyan = vec4.create();
 
@@ -204,8 +274,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   Fire = vec4.create();
 
@@ -216,8 +284,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   Hull = vec4.create();
 
@@ -228,8 +294,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   Glass = vec4.create();
 
@@ -240,8 +304,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   Reactor = vec4.create();
 
@@ -252,8 +314,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   Darkhull = vec4.create();
 
@@ -264,8 +324,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   Booster = vec4.create();
 
@@ -276,8 +334,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   Killmark = vec4.create();
 
@@ -288,8 +344,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   PrimaryLight = vec4.create();
 
@@ -300,8 +354,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   SecondaryLight = vec4.create();
 
@@ -312,8 +364,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   TertiaryLight = vec4.create();
 
@@ -324,8 +374,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   WhiteLight = vec4.create();
 
@@ -336,8 +384,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   PrimarySpotlight = vec4.create();
 
@@ -348,8 +394,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   SecondarySpotlight = vec4.create();
 
@@ -360,8 +404,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   TertiarySpotlight = vec4.create();
 
@@ -372,8 +414,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   PrimaryHologram = vec4.create();
 
@@ -384,8 +424,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   SecondaryHologram = vec4.create();
 
@@ -396,8 +434,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   TertiaryHologram = vec4.create();
 
@@ -408,8 +444,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   State0 = vec4.create();
 
@@ -420,8 +454,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   State1 = vec4.create();
 
@@ -432,8 +464,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   State2 = vec4.create();
 
@@ -444,8 +474,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   State3 = vec4.create();
 
@@ -456,8 +484,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   StateVulnerable = vec4.create();
 
@@ -468,8 +494,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   StateInvulnerable = vec4.create();
 
@@ -480,8 +504,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   PrimaryForcefield = vec4.create();
 
@@ -492,8 +514,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   SecondaryForcefield = vec4.create();
 
@@ -504,8 +524,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   PrimaryBanner = vec4.create();
 
@@ -516,8 +534,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   PrimaryBillboard = vec4.create();
 
@@ -528,8 +544,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   PrimaryFx = vec4.create();
 
@@ -540,8 +554,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   SecondaryFx = vec4.create();
 
@@ -552,8 +564,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   PrimaryWarpFx = vec4.create();
 
@@ -564,8 +574,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   PrimaryAttackFx = vec4.create();
 
@@ -576,8 +584,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   PrimarySiegeFx = vec4.create();
 
@@ -588,8 +594,6 @@ export class EveChildInheritProperties extends IRoot
    * @adapted Carbon's row is READ; ours persists it only so SOF can populate it through values until the SOF build path returns.
    * @type {vec4}
    */
-  @be.mapAttribute(be.READ)
-  @meta.mapAttribute(meta.PERSIST)
   @type.color
   PrimaryDockedFx = vec4.create();
 

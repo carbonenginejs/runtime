@@ -8,18 +8,22 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
  * An ordered source list of curve-set references.
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
-@meta.define("CjsCharacterCurveCacheList")
-@meta.exposureChainTo(CjsCharacterRecord)
+@meta.define({
+  name: "CjsCharacterCurveCacheList",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
+  ],
+  chainTo: CjsCharacterRecord
+})
 export class CjsCharacterCurveCacheList extends CjsCharacterRecord
 {
 
     /** Library identity for this unnamed root; not a key added to the original file. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
     /** Authored curve-set paths; no .red/.black rewrite is applied. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list({ kind: "path", accepts: ["TriCurveSet"] })
     value = [];
 

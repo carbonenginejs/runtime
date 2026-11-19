@@ -7,8 +7,10 @@ import { IRoot } from "../../../blue/exposure/IRoot.js";
 // scene's objects (EveSpaceScene::OnListModified, cpp:3474-3488).
 
 /** Contract for an object that receives SH lighting from Tr2ShLightingManager. */
-@be.interface("ITr2ShLightingReceiver")
-@be.inherit(IRoot)
+@be.interface({
+  name: "ITr2ShLightingReceiver",
+  inherit: [ IRoot ]
+})
 export class ITr2ShLightingReceiver extends IRoot
 {
   /**

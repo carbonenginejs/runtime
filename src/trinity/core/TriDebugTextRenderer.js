@@ -58,8 +58,10 @@ function FormatTruncated(msg, args)
  * decrements a stats counter; this port is the non-Win32 baked-bitmap path and keeps no counter. The
  * Tr2DeviceResource hook still unregisters it.
  */
-@meta.carbon("TriDebugTextRenderer")
-@meta.inherit(Tr2DeviceResource)
+@meta.carbon({
+  name: "TriDebugTextRenderer",
+  inherit: [ Tr2DeviceResource ]
+})
 export class TriDebugTextRenderer
 {
   /** @cjs Shared debug-renderer infrastructure survives timer eviction, but not explicit device release. */

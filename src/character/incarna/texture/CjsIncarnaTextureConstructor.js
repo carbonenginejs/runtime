@@ -59,8 +59,10 @@ const ROLES = {
  * Kept in the cache after release: rebuilding means downloading and decoding
  * the source again.
  */
-@meta.define("CjsIncarnaTextureConstructor")
-@meta.exposureChainTo(IBlueDynamicResourceConstructor)
+@meta.define({
+  name: "CjsIncarnaTextureConstructor",
+  chainTo: IBlueDynamicResourceConstructor
+})
 export class CjsIncarnaTextureConstructor extends IBlueDynamicResourceConstructor
 {
 

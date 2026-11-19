@@ -199,5 +199,7 @@ export class ITr2ControllerAction extends IRoot
 }
 
 
-be.inherit(IRoot)(ITr2ControllerAction);
-be.interface("ITr2ControllerAction")(ITr2ControllerAction);
+be.interface({
+  name: "ITr2ControllerAction",
+  inherit: [ IRoot ]
+})(ITr2ControllerAction);

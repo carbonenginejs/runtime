@@ -23,5 +23,7 @@ export class ITr2ValueBinding extends IRoot
 }
 
 CjsSchema.decorateMethod(ITr2ValueBinding, "CopyValue", meta.abstract);
-be.inherit(IRoot)(ITr2ValueBinding);
-be.interface("ITr2ValueBinding")(ITr2ValueBinding);
+be.interface({
+  name: "ITr2ValueBinding",
+  inherit: [ IRoot ]
+})(ITr2ValueBinding);

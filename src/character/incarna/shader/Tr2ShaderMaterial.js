@@ -33,18 +33,24 @@ const libraryLoads = new WeakMap();
  *
  * @adapted converted to a Tr2Effect, not bound as a device resource
  */
-@meta.define("Tr2ShaderMaterial")
-@meta.exposureChainTo(IRoot)
+@meta.define({
+  name: "Tr2ShaderMaterial",
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "highLevelShaderName", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "parameters", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "defaultSituation", be.READWRITE | be.PERSIST | be.NOTIFY ]
+  ],
+  chainTo: IRoot
+})
 export class Tr2ShaderMaterial extends IRoot
 {
 
   /** `m_materialName`: the material's name. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.string
   name = "";
 
   /** `m_highLevelShaderName`: the shader library's shader this material uses, such as "IncarnaDetailed". */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
   @type.string
   highLevelShaderName = "";
 
@@ -53,7 +59,6 @@ export class Tr2ShaderMaterial extends IRoot
    * dictionary of the ordinary parameter classes (TriTextureParameter,
    * Tr2FloatParameter, Tr2Vector2/3/4Parameter), each carrying its own name.
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
   @type.map("ITriEffectParameter")
   parameters = new Map();
 
@@ -61,7 +66,6 @@ export class Tr2ShaderMaterial extends IRoot
    * Space-separated situation names, such as "TwoSided SHLighting FlatNormal".
    * Absent from most records.
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
   @type.string
   defaultSituation = "";
 

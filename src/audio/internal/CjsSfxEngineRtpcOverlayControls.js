@@ -135,5 +135,7 @@ export class CjsSfxEngineRtpcOverlayControls extends ICjsSfxControls
     }
 }
 
-meta.define("CjsSfxEngineRtpcOverlayControls")(CjsSfxEngineRtpcOverlayControls);
-meta.exposureChainTo(ICjsSfxControls)(CjsSfxEngineRtpcOverlayControls);
+meta.define({
+  name: "CjsSfxEngineRtpcOverlayControls",
+  chainTo: ICjsSfxControls
+})(CjsSfxEngineRtpcOverlayControls);

@@ -8,17 +8,21 @@ import { meta, type } from "#schema";
  * three-component offset.
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
-@meta.define("CjsCharacterAnimationOffset")
+@meta.define({
+  name: "CjsCharacterAnimationOffset",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterAnimationOffset
 {
 
     /** The bone name, its key in the file. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
     /** The offset, at the authored double precision. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.vec3d
     value = new Float64Array(3); // alloc: field default, one per record
 

@@ -57,7 +57,57 @@ blueEnums.Create("trinity.TriDeviceThrottlingReasonChooser", ThrottlingReason, {
  * because WebGPU creates devices asynchronously. Effects, textures and
  * geometry do not register with this device yet, so they do not survive a loss.
  */
-@be.define("TriDevice")
+@be.define({
+  name: "TriDevice",
+  inherit: [ IBlueEvents, ISimTimeRebaseNotify ],
+  members: [
+    [ be.ATTR_CHOOSER, "presentationInterval", be.READWRITE | be.NOTIFY | be.PERSIST | be.ENUM, "trinity.Tr2RenderContextEnum.PresentInterval" ],
+    [ be.ATTR_CHOOSER, "swapEffect", be.READWRITE | be.NOTIFY | be.PERSIST | be.ENUM, "trinity.Tr2RenderContextEnum.SwapEffect" ],
+    [ be.ATTR_CHOOSER, "throttlingState", be.READ, "trinity.TriDeviceThrottlingReasonChooser" ],
+    [ be.ATTR_CHOOSER, "deviceType", be.READWRITE | be.ENUM, "trinity.TriDevice.DeviceType" ],
+    [ be.ATTR, "allowThrottling", be.READWRITE ],
+    [ be.ATTR, "onDeviceRemoved", be.READWRITE ],
+    [ be.ATTR, "curveSets", be.READ | be.PERSIST ],
+    [ be.ATTR, "supportedUpscalingTechniques", be.READ ],
+    [ be.ATTR, "viewport", be.READ | be.PERSIST ],
+    [ be.ATTR, "adapterWidth", be.READ ],
+    [ be.ATTR, "adapterHeight", be.READ ],
+    [ be.ATTR, "adapterRefreshRate", be.READ ],
+    [ be.ATTR, "adapter", be.READ ],
+    [ be.ATTR, "width", be.READ ],
+    [ be.ATTR, "height", be.READ ],
+    [ be.ATTR, "multiSampleType", be.READWRITE | be.NOTIFY | be.PERSIST ],
+    [ be.ATTR, "multiSampleQuality", be.READWRITE | be.NOTIFY | be.PERSIST ],
+    [ be.ATTR, "scene", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "backBufferCount", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "tickInterval", be.READWRITE ],
+    [ be.ATTR, "mipLevelSkipCount", be.READWRITE ],
+    [ be.ATTR, "animationTimeScale", be.READWRITE ],
+    [ be.ATTR, "animationTime", be.READWRITE ],
+    [ be.ATTR, "upscalingSetting", be.READ ],
+    [ be.ATTR, "upscalingTechnique", be.READ ],
+    [ be.ATTR, "frameGeneration", be.READ ],
+    [ be.PROP, "disableGeometryLoad" ],
+    [ be.PROP, "disableTextureLoad" ],
+    [ be.PROP, "disableAsyncLoad" ],
+    [ be.PROP, "minimumModelLOD" ],
+    [ be.METHOD, "GetPickRayFromViewport", be.AS_METHOD ],
+    [ be.METHOD, "DoesD3DDeviceExist", be.WRAP, "DeviceExists" ],
+    [ be.METHOD, "CreateUpscalingContext", be.WRAP_OPTIONAL_ARGS, 1 ],
+    [ be.METHOD, "DeleteUpscalingContext", be.WRAP ],
+    [ be.METHOD, "GetRenderResolution", be.WRAP ],
+    [ be.METHOD, "RefreshDeviceResources", be.WRAP ],
+    [ be.METHOD, "Render", be.WRAP ],
+    [ be.METHOD, "SetRenderJobs", be.WRAP ],
+    [ be.METHOD, "GetRenderingPlatformID", be.WRAP ],
+    [ be.METHOD, "SupportsRenderTargetFormat", be.WRAP ],
+    [ be.METHOD, "IsVariableRefreshRateSupported", be.WRAP ],
+    [ be.METHOD, "SupportsRaytracing", be.WRAP ],
+    [ be.METHOD, "SetUpscaling", be.WRAP ],
+    [ be.METHOD, "GetRenderContext", be.WRAP ],
+    [ be.METHOD, "UpdateAvailableUpscalingTechniques", be.WRAP ]
+  ]
+})
 // CARBON'S BASE LIST, AND IT HAS THREE ENTRIES (`TriDevice.h:33-36`):
 //
 //     BLUE_CLASS( TriDevice ) : public ITriDevice, public IBlueEvents,
@@ -70,7 +120,6 @@ blueEnums.Create("trinity.TriDeviceThrottlingReasonChooser", ThrottlingReason, {
 // Native inheritance differs from Blue exposure: TriDevice_Blue.cpp maps only
 // ITriDevice. Its declaration remains quarantined in trinity/dropped; this
 // class currently composes the other two native contracts.
-@be.inherit(IBlueEvents, ISimTimeRebaseNotify)
 export class TriDevice extends IRoot
 {
 
@@ -86,7 +135,6 @@ export class TriDevice extends IRoot
    * mPresentParam.presentInterval (Tr2PresentParametersAL - enum Tr2PresentParametersAL) [READWRITE, NOTIFY, PERSIST, ENUM]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/TriDevice_Blue.cpp:214); chooser Tr2RenderContextEnum_PresentInterval_Chooser (trinity/trinity/Tr2RenderContext_Blue.cpp:277).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.NOTIFY | be.PERSIST | be.ENUM, "trinity.Tr2RenderContextEnum.PresentInterval")
   @type.int32
   @type.enum("trinity.Tr2RenderContextEnum.PresentInterval")
   presentationInterval = 1;
@@ -95,7 +143,6 @@ export class TriDevice extends IRoot
    * mSwapEffect (Tr2RenderContextEnum::SwapEffect - enum SwapEffect) [READWRITE, NOTIFY, PERSIST, ENUM]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/TriDevice_Blue.cpp:212); chooser Tr2RenderContextEnum_SwapEffect_Chooser (trinity/trinity/Tr2RenderContext_Blue.cpp:265).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.NOTIFY | be.PERSIST | be.ENUM, "trinity.Tr2RenderContextEnum.SwapEffect")
   @type.int32
   @type.enum("trinity.Tr2RenderContextEnum.SwapEffect")
   swapEffect = 0;
@@ -104,7 +151,6 @@ export class TriDevice extends IRoot
    * m_throttlingState (uint32_t) [READ]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/TriDevice_Blue.cpp:234); chooser TriDeviceThrottlingReasonChooser (trinity/trinity/TriDevice_Blue.cpp:158).
    */
-  @be.mapAttributeWithChooser(be.READ, "trinity.TriDeviceThrottlingReasonChooser")
   @type.uint32
   throttlingState = 0;
 
@@ -112,34 +158,28 @@ export class TriDevice extends IRoot
    * m_deviceType (DeviceType - enum DeviceType) [READWRITE, ENUM]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/TriDevice_Blue.cpp:229); chooser TriDeviceTypeChooser (trinity/trinity/TriDevice_Blue.cpp:151).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.ENUM, "trinity.TriDevice.DeviceType")
   @type.int32
   @type.enum("trinity.TriDevice.DeviceType")
   deviceType = 0;
 
   /** m_allowThrottling (bool) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   allowThrottling = true;
 
   /** m_onDeviceRemoved (BlueScriptCallback) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.scriptCallback
   onDeviceRemoved = null;
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("TriCurveSet")
   curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
 
   /** m_supportedUpscalingTechniques (PTr2UpscalingTechniqueInfoStructureList) [READ] */
-  @be.mapAttribute(be.READ)
   @type.structList("Tr2UpscalingTechniqueInfo")
   supportedUpscalingTechniques = [];
 
   /** mViewport (PTriViewport) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   /** Carbon: mViewport (trinity/trinity/TriDevice.h:63).
    * P-prefixed TYPEDEF_BLUECLASS storage is embedded (BlueClass.h:250-254), not a pointer.
@@ -148,95 +188,78 @@ export class TriDevice extends IRoot
   viewport = new TriViewport();
 
   /** mDisplayMode.width (Tr2DisplayModeInfo) [READ] */
-  @be.mapAttribute(be.READ)
   @type.uint32
   adapterWidth = 0;
 
   /** mDisplayMode.height (Tr2DisplayModeInfo) [READ] */
-  @be.mapAttribute(be.READ)
   @type.uint32
   adapterHeight = 0;
 
   /** mDisplayMode.refreshRateDenominator (Tr2DisplayModeInfo) [READ] */
-  @be.mapAttribute(be.READ)
   @type.uint32
   adapterRefreshRate = 0;
 
   /** mAdapter (int) [READ] */
-  @be.mapAttribute(be.READ)
   @type.int32
   adapter = 0;
 
   /** mWidth (int32_t) [READ] */
-  @be.mapAttribute(be.READ)
   @type.int32
   width = 0;
 
   /** mHeight (int32_t) [READ] */
-  @be.mapAttribute(be.READ)
   @type.int32
   height = 0;
 
   /** mPresentParam.msaaType (Tr2PresentParametersAL) [READWRITE, NOTIFY, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY | be.PERSIST)
 
 
   @type.uint32
   multiSampleType = 0;
 
   /** mPresentParam.msaaQuality (Tr2PresentParametersAL) [READWRITE, NOTIFY, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY | be.PERSIST)
 
 
   @type.uint32
   multiSampleQuality = 0;
 
   /** m_scene (ITr2ScenePtr) [READWRITE, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.object.ref.weak("ITr2Scene")
   scene = null;
 
   /** mBackBufferCount (int) [READWRITE, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.int32
   backBufferCount = 1;
 
   /** mTickInterval (int) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.int32
   tickInterval = 0;
 
   /** m_mipLevelSkipCount (unsigned int) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.uint32
   mipLevelSkipCount = 0;
 
   /** m_animationTimeScale (float) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   animationTimeScale = 1;
 
   /** m_animationTime (float) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   animationTime = 0;
 
   /** m_upscalingSetting (Tr2UpscalingAL::Setting) [READ] */
-  @be.mapAttribute(be.READ)
   @type.uint32
   @type.enum("trinity.Tr2UpscalingAL.Setting")
   upscalingSetting = 1;
 
   /** m_upscalingTechnique (Tr2UpscalingAL::Technique) [READ] */
-  @be.mapAttribute(be.READ)
   @type.uint32
   @type.enum("trinity.Tr2UpscalingAL.Technique")
   upscalingTechnique = 0;
 
   /** m_upscalingWithFrameGeneration (bool) [READ] */
-  @be.mapAttribute(be.READ)
   @type.boolean
   frameGeneration = false;
 
@@ -244,7 +267,6 @@ export class TriDevice extends IRoot
    * Get/SetGeometryLoadDisabled (MAP_PROPERTY) - disables external geometry loads for batch processing.
    * Carbon: MAP_PROPERTY (trinity/trinity/TriDevice_Blue.cpp:237); getter GetGeometryLoadDisabled, setter SetGeometryLoadDisabled only reads and write Tr2Renderer::m_disableGeometryLoad.
    */
-  @be.mapProperty__Field()
   @type.boolean
   disableGeometryLoad = false;
 
@@ -252,7 +274,6 @@ export class TriDevice extends IRoot
    * Get/SetTextureLoadDisabled (MAP_PROPERTY) - disables external texture loads for batch processing.
    * Carbon: MAP_PROPERTY (trinity/trinity/TriDevice_Blue.cpp:242); getter GetTextureLoadDisabled, setter SetTextureLoadDisabled only reads and write Tr2Renderer::m_disableTextureLoad.
    */
-  @be.mapProperty__Field()
   @type.boolean
   disableTextureLoad = false;
 
@@ -260,7 +281,6 @@ export class TriDevice extends IRoot
    * Get/SetAsyncLoadDisabled (MAP_PROPERTY) - makes resource loads synchronous.
    * Carbon: MAP_PROPERTY (trinity/trinity/TriDevice_Blue.cpp:247); getter GetAsyncLoadDisabled, setter SetAsyncLoadDisabled only reads and write Tr2Renderer::m_disableAsyncLoad.
    */
-  @be.mapProperty__Field()
   @type.boolean
   disableAsyncLoad = false;
 
@@ -321,7 +341,6 @@ export class TriDevice extends IRoot
    * @implemented
    * @type {number}
    */
-  @be.mapProperty()
   @type.int32
   get minimumModelLOD()
   {
@@ -377,7 +396,6 @@ export class TriDevice extends IRoot
    *
    * @adapted
    */
-  @be.mapMethodAsMethod()
   GetPickRayFromViewport(x, y, viewport, view, projection)
   {
     const projected = screenToProjection(x, y, viewport);
@@ -605,7 +623,6 @@ export class TriDevice extends IRoot
    * @implemented
    * @returns {boolean} Whether the ambient context has a live backend.
    */
-  @be.mapMethodAndWrap("DoesD3DDeviceExist")
   DeviceExists()
   {
     return Tr2RenderContext_GetMainThreadRenderContext().IsValid();
@@ -1329,7 +1346,6 @@ export class TriDevice extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   CreateUpscalingContext(...args)
   {
     throw new Error("TriDevice.CreateUpscalingContext is not implemented in CarbonEngineJS.");
@@ -1340,7 +1356,6 @@ export class TriDevice extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   DeleteUpscalingContext(...args)
   {
     throw new Error("TriDevice.DeleteUpscalingContext is not implemented in CarbonEngineJS.");
@@ -1351,7 +1366,6 @@ export class TriDevice extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   GetRenderResolution(...args)
   {
     throw new Error("TriDevice.GetRenderResolution is not implemented in CarbonEngineJS.");
@@ -1362,7 +1376,6 @@ export class TriDevice extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   RefreshDeviceResources(...args)
   {
     throw new Error("TriDevice.RefreshDeviceResources is not implemented in CarbonEngineJS.");
@@ -1389,7 +1402,6 @@ export class TriDevice extends IRoot
    *   two calls are absent from the body. Everything else is Carbon's order verbatim.
    * @returns {boolean} True, as Carbon's does.
    */
-  @be.mapMethodAndWrap()
   Render()
   {
     this.Throttle();
@@ -1440,7 +1452,6 @@ export class TriDevice extends IRoot
    * @param {object|null} renderJobs A `Tr2RenderJobs`, or null to detach.
    * @returns {TriDevice} This device.
    */
-  @be.mapMethodAndWrap()
   SetRenderJobs(renderJobs)
   {
     this._renderJobs = renderJobs ?? null;
@@ -1468,7 +1479,6 @@ export class TriDevice extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   GetRenderingPlatformID(...args)
   {
     throw new Error("TriDevice.GetRenderingPlatformID is not implemented in CarbonEngineJS.");
@@ -1479,7 +1489,6 @@ export class TriDevice extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   SupportsRenderTargetFormat(...args)
   {
     throw new Error("TriDevice.SupportsRenderTargetFormat is not implemented in CarbonEngineJS.");
@@ -1495,7 +1504,6 @@ export class TriDevice extends IRoot
    *   that cannot be created is worse than one that reports a capability it does not have.
    * @returns {boolean} False.
    */
-  @be.mapMethodAndWrap()
   IsVariableRefreshRateSupported()
   {
     return false;
@@ -1506,7 +1514,6 @@ export class TriDevice extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   SupportsRaytracing(...args)
   {
     throw new Error("TriDevice.SupportsRaytracing is not implemented in CarbonEngineJS.");
@@ -1517,7 +1524,6 @@ export class TriDevice extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   SetUpscaling(...args)
   {
     throw new Error("TriDevice.SetUpscaling is not implemented in CarbonEngineJS.");
@@ -1528,7 +1534,6 @@ export class TriDevice extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   GetRenderContext(...args)
   {
     throw new Error("TriDevice.GetRenderContext is not implemented in CarbonEngineJS.");
@@ -1546,7 +1551,6 @@ export class TriDevice extends IRoot
    *   asked for.
    * @returns {TriDevice} This device.
    */
-  @be.mapMethodAndWrap()
   UpdateAvailableUpscalingTechniques()
   {
     this.supportedUpscalingTechniques = [];

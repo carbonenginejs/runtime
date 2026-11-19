@@ -8,8 +8,15 @@ import { INotify } from "../../blue/exposure/INotify.js";
  * Schema notifications only mark pending work for the doll's Update. It is Carbon's INotify: Blue's reader tells it of
  * each NOTIFY member it reads (`OnModified`).
  */
-@meta.define("CjsPaperDollComponent")
-@meta.mapInterface(INotify)
+@meta.define({
+  name: "CjsPaperDollComponent",
+  interfaces: [ INotify ],
+  members: [
+    [ meta.ATTR, "overridable", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "recipePath", meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "recipeVariation", meta.PERSIST | meta.NOTIFY ]
+  ]
+})
 export class CjsPaperDollComponent
 {
 
@@ -48,7 +55,6 @@ export class CjsPaperDollComponent
      * default character's data sets it false for the underwear (`CjsCharacterFactory`). The engine only holds the flag
      * and the UI honours it.
      */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.boolean
     overridable = true;
 
@@ -57,12 +63,10 @@ export class CjsPaperDollComponent
      * presets); empty otherwise. The part's source reads it when the `recipe` option resolves.
      * Persisted, not exposed to an editor (no READ): the character factory sets it from a recipe; it is not a choice.
      */
-    @meta.mapAttribute(meta.PERSIST | meta.NOTIFY)
     @type.string
     recipePath = "";
 
     /** The variation a `recipe` option names (`recipePath`); empty for the part folder itself. Not exposed, as `recipePath`. */
-    @meta.mapAttribute(meta.PERSIST | meta.NOTIFY)
     @type.string
     recipeVariation = "";
 

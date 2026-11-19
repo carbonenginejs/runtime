@@ -15,28 +15,33 @@ import { Tr2RenderTarget } from "../../core/device/Tr2RenderTarget.js";
  * Step describing a copy out of one render target into another render target or
  * into a texture resource, including the source and destination sub-rectangles.
  */
-@be.define("TriStepCopyRenderTarget")
+@be.define({
+  name: "TriStepCopyRenderTarget",
+  members: [
+    [ be.ATTR, "Destination", be.READWRITE ],
+    [ be.ATTR, "destinationTexture", be.READWRITE ],
+    [ be.ATTR, "Source", be.READWRITE ],
+    [ be.ATTR, "sourceViewport", be.READWRITE ],
+    [ be.ATTR, "destinationViewport", be.READWRITE ],
+    [ be.METHOD, "__init__" ]
+  ],
+  chainTo: TriRenderStep
+})
 
-@be.exposureChainTo(TriRenderStep)
 export class TriStepCopyRenderTarget extends TriRenderStep
 {
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref("Tr2RenderTarget")
   Destination = null;
 
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref("TriTextureRes")
   destinationTexture = null;
 
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref("Tr2RenderTarget")
   Source = null;
 
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref.weak("TriViewport")
   sourceViewport = null;
 
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref.weak("TriViewport")
   destinationViewport = null;
 
@@ -70,7 +75,6 @@ export class TriStepCopyRenderTarget extends TriRenderStep
    *
    * @implemented
    */
-  @be.mapMethod()
   __init__(destination = null, source = null, destinationViewport = null, sourceViewport = null)
   {
     if (destination)

@@ -7,48 +7,52 @@ import { CjsCharacterPdpType } from "../../formats/characterPdpType.js";
  *
  * Ours (no Carbon counterpart): the client's paper doll is Python.
  */
-@meta.define("CjsCharacterDataSourceType")
+@meta.define({
+  name: "CjsCharacterDataSourceType",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "className", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "pdpType", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "envelope", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "generic", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "slots", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "pathOnly", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "derived", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterDataSourceType
 {
 
     /** The source type's name (`cameras`); the library's list of its records has this name. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
     /** The record class its files read into (`CjsCharacterCamera`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     className = "";
 
     /** The file shape the reader sets on each record. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.enum(CjsCharacterPdpType)
     @type.uint32
     pdpType = 0;
 
     /** Whether the file is the record's `value` (an envelope: the record's `name` is its path). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.boolean
     envelope = false;
 
     /** Whether its records are the generic's, not the library's own lists. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.boolean
     generic = false;
 
     /** For an envelope file that is one tuple: the fields its items fill, in order. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string.array()
     slots = [];
 
     /** Whether its files are only indexed by path, never read. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.boolean
     pathOnly = false;
 
     /** Whether its records are made by the library (a part join), not read from a file. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.boolean
     derived = false;
 

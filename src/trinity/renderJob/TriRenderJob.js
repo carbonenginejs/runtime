@@ -15,9 +15,18 @@ import { blue, BlueList } from "#blue";
  * sequence pause mid-list and resume on a later frame.
  * Carbon: TriRenderJob (trinity/trinity/RenderJob/TriRenderJob.h:22-24)
  */
-@be.define("TriRenderJob")
+@be.define({
+  name: "TriRenderJob",
+  inherit: [ IRoot, Tr2DeviceResource ],
+  members: [
+    [ be.ATTR_CHOOSER, "status", be.READWRITE | be.PERSIST | be.ENUM, "trinity.TriRenderJobStatus" ],
+    [ be.ATTR, "stackGuard", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "enabled", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "steps", be.READ | be.PERSIST ]
+  ]
+})
 
-@be.inherit(IRoot, Tr2DeviceResource)
 export class TriRenderJob extends IRoot
 {
   /** @cjs Scheduled render infrastructure survives idle collection; native device release remains callable. */
@@ -51,27 +60,22 @@ export class TriRenderJob extends IRoot
   static StepResult = TriRenderStep.Result;
 
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/RenderJob/TriRenderJob_Blue.cpp:42); chooser TriRenderJobStatusChooser (trinity/trinity/RenderJob/TriRenderJob_Blue.cpp:8). */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.ENUM, "trinity.TriRenderJobStatus")
   @type.int32
   @type.enum("trinity.TriRenderJobStatus")
   status = TriRenderJob.Status.RJ_INIT;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   stackGuard = true;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   enabled = true;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
 
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("TriRenderStep")
   steps = new BlueList(TriRenderStep, { className: "TriRenderStep" });

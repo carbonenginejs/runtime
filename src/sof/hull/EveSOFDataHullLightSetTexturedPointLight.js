@@ -9,24 +9,28 @@ import { EveSOFDataHullLightSetItem } from "./EveSOFDataHullLightSetItem.js";
 // 1410-1417) and re-maps the base surface WITHOUT lightColor, adding
 // texturePath (EveSOFData_Blue.cpp:1076-1094): a textured point light takes
 // its color from the texture, not the faction color set.
-@be.define("EveSOFDataHullLightSetTexturedPointLight")
-@be.mapInterface(EveSOFDataHullLightSetItem)
+@be.define({
+  name: "EveSOFDataHullLightSetTexturedPointLight",
+  interfaces: [ EveSOFDataHullLightSetItem ],
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR_CHOOSER, "flags", be.READWRITE | be.PERSIST, "trinity.Tr2LightFlags" ],
+    [ be.ATTR, "position", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "boneIndex", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "radius", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "innerRadius", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "brightness", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "noiseAmplitude", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "noiseFrequency", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "noiseOctaves", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "texturePath", be.READWRITE | be.PERSIST ]
+  ]
+})
 @meta.hideInherited(["lightColor"])
-@be.mapAttribute(be.READWRITE | be.PERSIST, "name")
-@be.mapAttributeWithChooser(be.READWRITE | be.PERSIST, "trinity.Tr2LightFlags", "flags")
-@be.mapAttribute(be.READWRITE | be.PERSIST, "position")
-@be.mapAttribute(be.READWRITE | be.PERSIST, "boneIndex")
-@be.mapAttribute(be.READWRITE | be.PERSIST, "radius")
-@be.mapAttribute(be.READWRITE | be.PERSIST, "innerRadius")
-@be.mapAttribute(be.READWRITE | be.PERSIST, "brightness")
-@be.mapAttribute(be.READWRITE | be.PERSIST, "noiseAmplitude")
-@be.mapAttribute(be.READWRITE | be.PERSIST, "noiseFrequency")
-@be.mapAttribute(be.READWRITE | be.PERSIST, "noiseOctaves")
 export class EveSOFDataHullLightSetTexturedPointLight extends EveSOFDataHullLightSetItem
 {
 
   /** m_data.texturePath (std::wstring) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.wpath("TriTextureRes")
   texturePath = "";

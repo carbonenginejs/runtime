@@ -22,7 +22,8 @@ import { blue, EnumRegistrationType } from "#blue";
     [ be.ATTR, "cocScale", be.READWRITE ],
     [ be.ATTR, "foregroundBlurNeeded", be.READWRITE | be.PERSIST ],
     [ be.ATTR_CHOOSER, "bokehShape", be.READWRITE | be.PERSIST | be.ENUM, "trinity.Tr2Bokeh.Shape" ],
-    [ be.ATTR, "useTAAFriendlyBokeh", be.READWRITE ]
+    [ be.ATTR, "useTAAFriendlyBokeh", be.READWRITE ],
+    [ meta.ATTR, "transparentDepth", meta.READWRITE ]
   ],
   chainTo: Tr2PPEffect
 })
@@ -84,7 +85,6 @@ export class Tr2PPDepthOfFieldEffect extends Tr2PPEffect
    *
    * @cjs
    */
-  @meta.mapAttribute(meta.READWRITE)
   @type.boolean
   transparentDepth = false;
 

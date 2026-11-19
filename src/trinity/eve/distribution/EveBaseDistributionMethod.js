@@ -18,11 +18,25 @@ import { DistributionEntityLifeTimeEvent } from "./attributeModifiers/enums.js";
 import { IEveDistributionSpawnModifier } from "./spawnModifiers/IEveDistributionSpawnModifier.js";
 
 /** Manages an authored placement pool and updates its live entities through placement generators, spawners, and lifetime modifiers. */
-@be.define("EveBaseDistributionMethod")
-@be.inherit(IInitialize, IListNotify)
-@be.mapInterface(IEveDistributionMethod)
-@be.mapInterface(IInitialize)
-@be.mapInterface(IListNotify)
+@be.define({
+  name: "EveBaseDistributionMethod",
+  inherit: [ IInitialize, IListNotify ],
+  interfaces: [ IEveDistributionMethod, IInitialize, IListNotify ],
+  members: [
+    [ be.ATTR, "lifetimeModifiers", be.READ | be.PERSIST ],
+    [ be.ATTR, "locationsCanReTrigger", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "timeOutOnTriggering", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "entitiesSpawned", be.READ ],
+    [ be.ATTR, "freePlacements", be.READ ],
+    [ be.ATTR, "playtimeMultiplier", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "placementGenerators", be.READ | be.PERSIST ],
+    [ be.ATTR, "placementData", be.READ ],
+    [ be.ATTR, "spawnModifiers", be.READ | be.PERSIST ],
+    [ be.ATTR, "spawnTriggers", be.READ | be.PERSIST ],
+    [ be.METHOD, "Restart", be.WRAP, "RestartDistribution" ],
+    [ be.METHOD, "AddEntity", be.WRAP, "AddEntities" ]
+  ]
+})
 export class EveBaseDistributionMethod extends IEveDistributionMethod
 {
 
@@ -39,58 +53,48 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
   _resetTransformOnUpdate = false;
 
   /** m_distributionModifiers (PIEveDistributionModifierVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("IEveDistributionModifier")
   lifetimeModifiers = new BlueList(IEveDistributionModifier);
 
   /** m_locationsCanReTrigger (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   locationsCanReTrigger = true;
 
   /** m_timeOutOnTriggering (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   timeOutOnTriggering = 2;
 
   /** m_uniqueIDCounter (uint32_t) [READ] */
-  @be.mapAttribute(be.READ)
   @type.uint32
   entitiesSpawned = 0;
 
   /** m_numFreePlacements (uint32_t) [READ] */
-  @be.mapAttribute(be.READ)
   @type.uint32
   freePlacements = 0;
 
   /** m_playtimeMultiplier (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   playtimeMultiplier = 1;
 
   /** m_placementGenerators (PIEveDistributionPlacementGeneratorsVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("IEveDistributionPlacementGenerators")
   placementGenerators = new BlueList(IEveDistributionPlacementGenerators);
 
   /** m_placementData (PPlacementDataWithIdentifierStructureList) [READ] */
-  @be.mapAttribute(be.READ)
   @type.structList("PlacementDataWithIdentifier")
   placementData = [];
 
   /** m_distributionSpawnModifiers (PIEveDistributionSpawnModifierVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("IEveDistributionSpawnModifier")
   spawnModifiers = new BlueList(IEveDistributionSpawnModifier);
 
   /** m_distributionSpawners (PIEveDistributionSpawnerVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("IEveDistributionSpawner")
   spawnTriggers = new BlueList(IEveDistributionSpawner);
@@ -242,7 +246,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @implemented
    */
-  @be.mapMethodAndWrap("Restart")
   RestartDistribution()
   {
     this.placementData.length = 0;
@@ -359,7 +362,6 @@ export class EveBaseDistributionMethod extends IEveDistributionMethod
    *
    * @implemented
    */
-  @be.mapMethodAndWrap("AddEntity")
   AddEntities(howMany = 1)
   {
     if (this.freePlacements < 1 || this._initialPlacements.length === 0)

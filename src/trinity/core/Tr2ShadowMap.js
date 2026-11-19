@@ -107,105 +107,109 @@ function writeOrthoOffCenter(out, left, right, bottom, top, near, far)
 }
 
 /** Cascaded-shadow split producer. Its GPU operations are not ported yet. */
-@be.define("Tr2ShadowMap")
-@be.inherit(INotify)
-@be.mapInterface(INotify)
+@be.define({
+  name: "Tr2ShadowMap",
+  inherit: [ INotify ],
+  interfaces: [ INotify ],
+  members: [
+    [ be.ATTR_CHOOSER, "shadowSplitMode", be.READWRITE | be.PERSIST | be.ENUM | be.NOTIFY, "trinity.Tr2ShadowMap.ShadowSplitMode" ],
+    [ be.ATTR, "denoiser", be.READWRITE ],
+    [ be.ATTR, "cascadeEffect", be.READWRITE ],
+    [ be.ATTR, "splitCount", be.READ | be.NOTIFY ],
+    [ be.ATTR, "debugColorSplit", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "SplitNr15", be.READWRITE ],
+    [ be.ATTR, "SplitNr8", be.READWRITE ],
+    [ be.ATTR, "SplitNr6", be.READWRITE ],
+    [ be.ATTR, "SplitNr5", be.READWRITE ],
+    [ be.ATTR, "SplitNr14", be.READWRITE ],
+    [ be.ATTR, "SplitNr10", be.READWRITE ],
+    [ be.ATTR, "SplitNr13", be.READWRITE ],
+    [ be.ATTR, "SplitNr4", be.READWRITE ],
+    [ be.ATTR, "SplitNr3", be.READWRITE ],
+    [ be.ATTR, "SplitNr7", be.READWRITE ],
+    [ be.ATTR, "SplitNr1", be.READWRITE ],
+    [ be.ATTR, "SplitNr9", be.READWRITE ],
+    [ be.ATTR, "SplitNr0", be.READWRITE ],
+    [ be.ATTR, "SplitNr11", be.READWRITE ],
+    [ be.ATTR, "SplitNr12", be.READWRITE ],
+    [ be.ATTR, "SplitNr2", be.READWRITE ],
+    [ be.ATTR, "disableShimmer", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "size", be.READWRITE ]
+  ]
+})
 export class Tr2ShadowMap
 {
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Tr2ShadowMap_Blue.cpp:59); chooser ShadowSplitModeChooser (trinity/trinity/Tr2ShadowMap_Blue.cpp:8). */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.ENUM | be.NOTIFY, "trinity.Tr2ShadowMap.ShadowSplitMode")
   @type.int32
   @type.enum("trinity.Tr2ShadowMap.ShadowSplitMode")
   shadowSplitMode = 0;
 
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref("Tr2Denoiser")
   denoiser = new Tr2Denoiser();
 
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref("Tr2Effect")
   cascadeEffect = createShadowEffect();
 
-  @be.mapAttribute(be.READ | be.NOTIFY)
 
   @type.uint32
   splitCount = SHADOW_FRUSTUM_COUNT;
 
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.boolean
   debugColorSplit = false;
 
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   SplitNr15 = STATIC_SPLITS[15];
 
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   SplitNr8 = STATIC_SPLITS[8];
 
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   SplitNr6 = STATIC_SPLITS[6];
 
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   SplitNr5 = STATIC_SPLITS[5];
 
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   SplitNr14 = STATIC_SPLITS[14];
 
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   SplitNr10 = STATIC_SPLITS[10];
 
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   SplitNr13 = STATIC_SPLITS[13];
 
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   SplitNr4 = STATIC_SPLITS[4];
 
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   SplitNr3 = STATIC_SPLITS[3];
 
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   SplitNr7 = STATIC_SPLITS[7];
 
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   SplitNr1 = STATIC_SPLITS[1];
 
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   SplitNr9 = STATIC_SPLITS[9];
 
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   SplitNr0 = STATIC_SPLITS[0];
 
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   SplitNr11 = STATIC_SPLITS[11];
 
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   SplitNr12 = STATIC_SPLITS[12];
 
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   SplitNr2 = STATIC_SPLITS[2];
 
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.boolean
   disableShimmer = true;
 
-  @be.mapAttribute(be.READWRITE)
   @type.uint32
   size = 2048;
 

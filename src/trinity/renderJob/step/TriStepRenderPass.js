@@ -7,9 +7,16 @@ import { PassType } from "../../generated/include/enums.js";
 import { blue } from "#blue";
 
 /** A render step that renders one named pass of a multi-pass scene. */
-@be.define("TriStepRenderPass")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepRenderPass",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR_CHOOSER, "passType", be.READWRITE | be.PERSIST | be.ENUM, "trinity.ITr2MultiPassScene.PassType" ],
+    [ be.ATTR, "scene", be.READWRITE | be.PERSIST ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepRenderPass extends TriRenderStep
 {
 
@@ -17,13 +24,11 @@ export class TriStepRenderPass extends TriRenderStep
    * m_pass (ITr2MultiPassScene::PassType - enum PassType) [READWRITE, PERSIST, ENUM]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/RenderJob/TriStepRenderPass_Blue.cpp:41); chooser TriMultiPassScenePassTypeChooser (trinity/trinity/RenderJob/TriStepRenderPass_Blue.cpp:6).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.ENUM, "trinity.ITr2MultiPassScene.PassType")
   @type.int32
   @type.enum("trinity.ITr2MultiPassScene.PassType")
   passType = 0;
 
   /** m_scene (ITr2MultiPassScenePtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITr2MultiPassScene")
   scene = null;
@@ -33,7 +38,6 @@ export class TriStepRenderPass extends TriRenderStep
    *
    * @implemented
    */
-  @be.mapMethodAndWrapOptionalArgs(2)
   __init__(scene = null, passType = 0)
   {
     this.scene = scene;

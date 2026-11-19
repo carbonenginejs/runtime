@@ -201,16 +201,21 @@ export class Tr2ImageRes extends BlueAsyncRes
 // source without a transform. Field order is key order, and GetValues() exports
 // in that order.
 
-CjsSchema.decorateField(Tr2ImageRes, "width", type.int32, be.mapPropertyReadOnly__Field());
-CjsSchema.decorateField(Tr2ImageRes, "height", type.int32, be.mapPropertyReadOnly__Field());
-CjsSchema.decorateMethod(Tr2ImageRes, "GetPixelColor", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2ImageRes, "IsPixelOpaque", be.mapMethodAndWrap());
-be.mapICacheableMethods()(Tr2ImageRes);
-be.define("Tr2ImageRes")(Tr2ImageRes);
-be.inherit(ICacheable)(Tr2ImageRes, { kind: "class" });
+CjsSchema.decorateField(Tr2ImageRes, "width", type.int32);
+CjsSchema.decorateField(Tr2ImageRes, "height", type.int32);
+be.define({
+  name: "Tr2ImageRes",
+  interfaces: [ IBlueResource, ICacheable ],
+  members: [
+    [ be.PROP_RO, "width" ],
+    [ be.PROP_RO, "height" ],
+    [ be.METHOD, "GetPixelColor", be.WRAP ],
+    [ be.METHOD, "IsPixelOpaque", be.WRAP ],
+    [ be.ICACHEABLE_METHODS ]
+  ],
+  inherit: [ ICacheable ]
+})(Tr2ImageRes);
 // Tr2ImageRes_Blue.cpp:25-26, in Carbon's order.
-be.mapInterface(IBlueResource)(Tr2ImageRes);
-be.mapInterface(ICacheable)(Tr2ImageRes);
 // Carbon: Tr2ImageRes::ExposeToBlue (trinity/trinity/Resources/Tr2ImageRes_Blue.cpp:52).
 CjsSchema.be.chainTo(BlueAsyncRes)(Tr2ImageRes);
 

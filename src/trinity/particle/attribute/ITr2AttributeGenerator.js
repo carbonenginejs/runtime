@@ -4,8 +4,10 @@ import { IRoot } from "../../../blue/exposure/IRoot.js";
 
 
 /** Required particle-attribute generation contract. */
-@be.inherit(IRoot)
-@be.interface("ITr2AttributeGenerator")
+@be.interface({
+  name: "ITr2AttributeGenerator",
+  inherit: [ IRoot ]
+})
 export class ITr2AttributeGenerator extends IRoot
 {
 

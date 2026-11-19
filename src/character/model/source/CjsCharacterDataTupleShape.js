@@ -6,17 +6,21 @@ import { meta, type } from "#schema";
  *
  * Ours (no Carbon counterpart): the client's paper doll is Python.
  */
-@meta.define("CjsCharacterDataTupleShape")
+@meta.define({
+  name: "CjsCharacterDataTupleShape",
+  members: [
+    [ meta.ATTR, "length", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "fields", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterDataTupleShape
 {
 
     /** The tuple's length. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.uint32
     length = 0;
 
     /** The fields its leading items fill, in order. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string.array()
     fields = [];
 

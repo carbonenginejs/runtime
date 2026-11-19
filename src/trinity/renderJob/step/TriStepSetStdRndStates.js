@@ -13,9 +13,15 @@ import "#consts/graphics/trinityEnums";
  * opaque, decal, alpha, additive, depth-only, picking and so on - instead of
  * setting states individually.
  */
-@be.define("TriStepSetStdRndStates")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepSetStdRndStates",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR_CHOOSER, "renderingMode", be.READWRITE | be.PERSIST | be.ENUM, "trinity.Tr2EffectStateManager.RenderingMode" ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepSetStdRndStates extends TriRenderStep
 {
   static RenderingMode = RenderingMode;
@@ -37,7 +43,6 @@ export class TriStepSetStdRndStates extends TriRenderStep
   static RM_COUNT = 14;
 
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/RenderJob/TriStepSetStandardRenderStates_Blue.cpp:31); chooser TriRMChooser (trinity/trinity/RenderJob/TriStepSetStandardRenderStates_Blue.cpp:9). */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.ENUM, "trinity.Tr2EffectStateManager.RenderingMode")
   @type.int32
   @type.enum("trinity.Tr2EffectStateManager.RenderingMode")
   renderingMode = TriStepSetStdRndStates.RM_OPAQUE;
@@ -48,7 +53,6 @@ export class TriStepSetStdRndStates extends TriRenderStep
    *
    * @adapted
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   __init__(state)
   {
     if (arguments.length && state !== undefined) this.SetState(state);

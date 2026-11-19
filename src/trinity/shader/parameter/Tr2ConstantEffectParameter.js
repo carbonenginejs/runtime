@@ -14,20 +14,24 @@ import { vec4 } from "#math/vec4";
  * Native 64-bit size 24; offsets and storage types: trinity/trinity/
  * Shader/Tr2Effect.h:41-45; Shader/Tr2Effect.cpp:33-37.
  */
-@meta.carbon("Tr2ConstantEffectParameter")
+@meta.carbon({
+  name: "Tr2ConstantEffectParameter",
+  members: [
+    [ meta.ATTR, "name", meta.PERSIST ],
+    [ meta.ATTR, "value", meta.PERSIST ]
+  ]
+})
 @meta.struct.define({ size: 24 })
 export class Tr2ConstantEffectParameter
 {
 
   /** name (BlueSharedString) - persisted via the constParameters structure list. */
 
-  @meta.mapAttribute(meta.PERSIST)
   @meta.struct.SHAREDSTRING_1(0)
   name = "";
 
   /** value (Vector4) - persisted via the constParameters structure list. */
 
-  @meta.mapAttribute(meta.PERSIST)
   @meta.struct.FLOAT32_4(8)
   value = vec4.create();
 

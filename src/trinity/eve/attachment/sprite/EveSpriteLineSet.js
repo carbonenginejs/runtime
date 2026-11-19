@@ -55,7 +55,8 @@ const DEBUG_MISSING_BONE_ZFAIL_COLOR = vec4.fromValues(0.9, 0.2, 0.2, 0.1);
     [ be.ATTR, "effect", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "effectHash", be.READ ],
     [ be.ATTR, "spriteLines", be.READ | be.PERSIST ],
-    [ be.METHOD, "Rebuild", be.WRAP ]
+    [ be.METHOD, "Rebuild", be.WRAP ],
+    [ meta.ATTR, "lights", meta.PERSIST ]
   ]
 })
 export class EveSpriteLineSet extends IEveSpaceObjectAttachment
@@ -79,7 +80,6 @@ export class EveSpriteLineSet extends IEveSpaceObjectAttachment
   @type.string
   name = "";
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.embed.array("EveSpriteLight")
   lights = [];
 

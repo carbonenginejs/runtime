@@ -99,29 +99,114 @@ const BOUNDING_CENTER_SCRATCH = vec3.create();
  *
  * @abstract
  */
-@be.define("EveSpaceObject2")
-@be.mapInterface(EveEntity)
-@be.mapInterface(IEveShadowCaster)
-@be.mapInterface(IInitialize)
-@be.mapInterface(ITr2Pickable)
-@be.mapInterface(ITr2BoundingBox)
-@be.mapInterface(ITriTargetable)
-@be.mapInterface(IWorldPosition)
-@be.mapInterface(ITr2ShLightingReceiver)
-@be.mapInterface(INotify)
-@be.mapInterface(ITr2SecondaryLightSource)
-@be.mapInterface(ITr2ImpostorSource)
-@be.mapInterface(ITr2CurveSetOwner)
-@be.mapInterface(IEveEffectChildrenOwner)
-@be.mapInterface(IShaderConfigurer)
-@be.mapInterface(ITr2SoundEmitterOwner)
-@be.mapInterface(ITr2ControllerOwner)
-@be.mapInterface(ITr2GrannyAnimationOwner)
-@be.mapInterface(IEveInheritPropertiesOwner)
-@be.mapInterface(IEveSpaceObjectDecalOwner)
-@be.mapInterface(ITr2LightOwner)
-@be.mapInterface(IEveSpaceObjectAttachmentOwner)
-@be.inherit(IInitialize, ITr2Renderable, IEveSpaceObject2, IEveShadowCaster, ITr2Pickable, ITr2BoundingBox, ITriTargetable, IWorldPosition, ITr2ShLightingReceiver, INotify, ITr2SecondaryLightSource, ITr2ImpostorSource, ITr2DebugRenderable, IListNotify, ITr2CurveSetOwner, IEveEffectChildrenOwner, IShaderConfigurer, ITr2SoundEmitterOwner, ITr2ControllerOwner, ITr2GrannyAnimationOwner, IEveInheritPropertiesOwner, IEveSpaceObjectDecalOwner, IEveSpaceObjectAttachmentOwner, ITr2LightOwner)
+@be.define({
+  name: "EveSpaceObject2",
+  inherit: [ IInitialize, ITr2Renderable, IEveSpaceObject2, IEveShadowCaster, ITr2Pickable, ITr2BoundingBox, ITriTargetable, IWorldPosition, ITr2ShLightingReceiver, INotify, ITr2SecondaryLightSource, ITr2ImpostorSource, ITr2DebugRenderable, IListNotify, ITr2CurveSetOwner, IEveEffectChildrenOwner, IShaderConfigurer, ITr2SoundEmitterOwner, ITr2ControllerOwner, ITr2GrannyAnimationOwner, IEveInheritPropertiesOwner, IEveSpaceObjectDecalOwner, IEveSpaceObjectAttachmentOwner, ITr2LightOwner ],
+  interfaces: [ EveEntity, IEveShadowCaster, IInitialize, ITr2Pickable, ITr2BoundingBox, ITriTargetable, IWorldPosition, ITr2ShLightingReceiver, INotify, ITr2SecondaryLightSource, ITr2ImpostorSource, ITr2CurveSetOwner, IEveEffectChildrenOwner, IShaderConfigurer, ITr2SoundEmitterOwner, ITr2ControllerOwner, ITr2GrannyAnimationOwner, IEveInheritPropertiesOwner, IEveSpaceObjectDecalOwner, ITr2LightOwner, IEveSpaceObjectAttachmentOwner ],
+  members: [
+    [ be.ATTR_CHOOSER, "reflectionMode", be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.EntityComponents.ReflectionMode" ],
+    [ be.ATTR, "effectChildren", be.READ | be.PERSIST ],
+    [ be.ATTR, "children", be.READ | be.PERSIST ],
+    [ be.ATTR, "name", be.READWRITE | be.NOTIFY | be.PERSIST ],
+    [ be.ATTR, "mute", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "inheritProperties", be.READWRITE ],
+    [ be.ATTR, "customMasks", be.READ | be.PERSIST ],
+    [ be.ATTR, "overlayEffects", be.READ | be.PERSIST ],
+    [ be.ATTR, "positionDelta", be.READ ],
+    [ be.ATTR, "lodLevel", be.READ ],
+    [ be.ATTR, "curveSets", be.READ | be.PERSIST ],
+    [ be.ATTR, "isPickable", be.READWRITE ],
+    [ be.ATTR, "estimatedPixelDiameter", be.READ ],
+    [ be.ATTR, "estimatedPixelDiameterWithChildren", be.READ ],
+    [ be.ATTR, "generatedShapeEllipsoidCenter", be.READ ],
+    [ be.ATTR, "generatedShapeEllipsoidRadius", be.READ ],
+    [ be.ATTR, "animationUpdater", be.READ ],
+    [ be.ATTR, "dna", be.READ | be.PERSIST ],
+    [ be.ATTR, "castShadow", be.READWRITE | be.NOTIFY | be.PERSIST ],
+    [ be.ATTR, "isAnimated", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "dynamicBoundingSphereEnabled", be.READ | be.PERSIST ],
+    [ be.ATTR, "attachments", be.READ | be.PERSIST ],
+    [ be.ATTR, "decals", be.READ | be.PERSIST ],
+    [ be.ATTR, "lights", be.READ | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "externalParameters", be.READ | be.PERSIST ],
+    [ be.ATTR, "controllers", be.READ | be.PERSIST ],
+    [ be.ATTR, "locators", be.READ | be.PERSIST ],
+    [ be.ATTR, "mesh", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "meshLod", be.READWRITE | be.PERSIST, "mesh" ],
+    [ be.ATTR, "impactOverlay", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "clipSphereCenter", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "clipSphereFactor2", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "clipSphereFactor", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "observers", be.READ | be.PERSIST ],
+    [ be.ATTR, "worldPosition", be.READ ],
+    [ be.ATTR, "rotationCurve", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "worldRotation", be.READ ],
+    [ be.ATTR, "modelScale", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "locatorSets", be.READ | be.PERSIST ],
+    [ be.ATTR, "activationStrength", be.READWRITE ],
+    [ be.ATTR, "albedoColor", be.READWRITE ],
+    [ be.ATTR, "display", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "update", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "secondaryLightingSphereRadius", be.READ ],
+    [ be.ATTR, "boundingSphereCenter", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "dirtLevel", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "customShaderData", be.READWRITE ],
+    [ meta.ATTR, "spaceObjectShipData", meta.READ ],
+    [ be.ATTR, "lastDamageLocatorHit", be.READ ],
+    [ be.ATTR, "damageLocatorAutoFilterEnabled", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "boundingSphereRadius", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "modelWorldPosition", be.READ ],
+    [ be.ATTR, "modelTranslationCurve", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "modelRotationCurve", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "shapeEllipsoidCenter", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "shapeEllipsoidRadius", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "translationCurve", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "worldTransform", be.READ ],
+    [ be.ATTR, "inverseWorldTransform", be.READ ],
+    [ be.ATTR, "lastWorldTransform", be.READ ],
+    [ meta.ATTR, "worldVelocity", meta.READ ],
+    [ be.PROP, "audioGeometry" ],
+    [ be.METHOD, "PlayAnimationEx", be.WRAP_OPTIONAL_ARGS, 1 ],
+    [ be.METHOD, "CalculateSkinnedBoundingBoxFromTransform", be.WRAP ],
+    [ be.METHOD, "CalculateSkinnedBoundingSphere", be.WRAP ],
+    [ be.METHOD, "RunDamageLocatorFilter", be.WRAP ],
+    [ be.METHOD, "ClearImpactDamage", be.WRAP ],
+    [ be.METHOD, "ClearAnimations", be.WRAP ],
+    [ be.METHOD, "CreateImpactFromPosition", be.WRAP ],
+    [ be.METHOD, "CreateImpact", be.WRAP ],
+    [ be.METHOD, "EndAnimation", be.WRAP ],
+    [ be.METHOD, "FreezeHighDetailMesh", be.WRAP ],
+    [ be.METHOD, "GetDamageLocatorCount", be.WRAP ],
+    [ be.METHOD, "GetLocatorCount", be.WRAP ],
+    [ be.METHOD, "GetGoodLocatorIndex", be.WRAP, "GetCloseLocatorIndex" ],
+    [ be.METHOD, "GetCloseLocatorIndex", be.WRAP ],
+    [ be.METHOD, "GetDamageLocatorDirection", be.WRAP ],
+    [ be.METHOD, "GetDamageLocator", be.WRAP ],
+    [ be.METHOD, "GetTransformedDamageLocator", be.WRAP ],
+    [ be.METHOD, "IsImpostor", be.WRAP ],
+    [ be.METHOD, "GetLocatorPositionFromSet", be.WRAP ],
+    [ be.METHOD, "GetLocatorRotationFromSet", be.WRAP ],
+    [ be.METHOD, "HandleControllerEvent", be.WRAP ],
+    [ be.METHOD, "PlayAnimation", be.WRAP ],
+    [ be.METHOD, "ChainAnimation", be.WRAP ],
+    [ be.METHOD, "ChainAnimationEx", be.WRAP ],
+    [ be.METHOD, "RebuildBoundingSphereInformation", be.WRAP ],
+    [ be.METHOD, "GetControllerVariables", be.WRAP ],
+    [ be.METHOD, "GetLastUsedMeshLod", be.WRAP ],
+    [ be.METHOD, "GetLocatorTransform", be.WRAP ],
+    [ be.METHOD, "GetLocalBoundingBox", be.WRAP ],
+    [ be.METHOD, "GetBoundingSphereCenter", be.WRAP ],
+    [ be.METHOD, "GetBoundingSphereRadius", be.WRAP ],
+    [ be.METHOD, "GetBoneCount", be.WRAP ],
+    [ be.METHOD, "SetImpactDamageState", be.WRAP ],
+    [ be.METHOD, "SetImpactAnimation", be.WRAP ],
+    [ be.METHOD, "SetControllerVariable", be.WRAP ],
+    [ be.METHOD, "SetProceduralContainerVariable", be.WRAP ],
+    [ be.METHOD, "StartControllers", be.WRAP ],
+    [ be.METHOD, "TransformLocators" ],
+    [ be.METHOD, "GetTransformedLocatorsFromSet" ]
+  ]
+})
 @be.abstract
 export class EveSpaceObject2 extends EveEntity
 {
@@ -131,7 +216,6 @@ export class EveSpaceObject2 extends EveEntity
    * @type {number}
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObject/EveSpaceObject2_Blue.cpp:590); chooser ReflectionModeChooser (trinity/trinity/Eve/EveEntity_Blue.cpp:10).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.EntityComponents.ReflectionMode")
   @type.int32
   @type.enum("trinity.EntityComponents.ReflectionMode")
   reflectionMode = 3;
@@ -140,7 +224,6 @@ export class EveSpaceObject2 extends EveEntity
    * Effect children updated and rendered with the hull.
    * @type {Array<IEveSpaceObjectChild>}
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("IEveSpaceObjectChild")
   effectChildren = new BlueList(IEveSpaceObjectChild);
@@ -149,7 +232,6 @@ export class EveSpaceObject2 extends EveEntity
    * Transform children whose visibility and transforms follow the hull.
    * @type {Array<IEveTransform>}
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("IEveTransform")
   children = new BlueList(IEveTransform);
@@ -158,7 +240,6 @@ export class EveSpaceObject2 extends EveEntity
    * Name identifying the space object.
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY | be.PERSIST)
 
 
   @type.string
@@ -168,7 +249,6 @@ export class EveSpaceObject2 extends EveEntity
    * Whether child effects and local audio observers are muted.
    * @type {boolean}
    */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.boolean
   mute = false;
@@ -177,7 +257,6 @@ export class EveSpaceObject2 extends EveEntity
    * Shared inherited properties supplied to child effects.
    * @type {EveChildInheritProperties|null}
    */
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref("EveChildInheritProperties")
   inheritProperties = null;
 
@@ -185,7 +264,6 @@ export class EveSpaceObject2 extends EveEntity
    * Authored custom-material masks copied into per-object shader data.
    * @type {Array<EveCustomMask>}
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("EveCustomMask")
   customMasks = new BlueList(EveCustomMask, { className: "EveCustomMask" });
@@ -194,7 +272,6 @@ export class EveSpaceObject2 extends EveEntity
    * Mesh overlay effects applied to this hull.
    * @type {Array<EveMeshOverlayEffect>}
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("EveMeshOverlayEffect")
   overlayEffects = new BlueList(EveMeshOverlayEffect, { className: "EveMeshOverlayEffect" });
@@ -203,7 +280,6 @@ export class EveSpaceObject2 extends EveEntity
    * Binding target for the object's position delta.
    * @type {Tr2BindingVector3|null}
    */
-  @be.mapAttribute(be.READ)
   @type.object.ref("Tr2BindingVector3")
   positionDelta = null;
 
@@ -211,7 +287,6 @@ export class EveSpaceObject2 extends EveEntity
    * Current detail level selected for the hull mesh.
    * @type {number}
    */
-  @be.mapAttribute(be.READ)
   @type.int32
   @type.enum("trinity.Tr2Lod")
   lodLevel = -1;
@@ -220,7 +295,6 @@ export class EveSpaceObject2 extends EveEntity
    * Curve sets advanced by the object's update schedule.
    * @type {Array<TriCurveSet>}
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("TriCurveSet")
   curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
@@ -229,7 +303,6 @@ export class EveSpaceObject2 extends EveEntity
    * Whether the object participates in picking.
    * @type {boolean}
    */
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   isPickable = true;
 
@@ -237,7 +310,6 @@ export class EveSpaceObject2 extends EveEntity
    * Estimated screen diameter of the hull's own bounds.
    * @type {number}
    */
-  @be.mapAttribute(be.READ)
   @type.float32
   estimatedPixelDiameter = 0;
 
@@ -245,7 +317,6 @@ export class EveSpaceObject2 extends EveEntity
    * Screen diameter of the combined hull and child bounds.
    * @type {number}
    */
-  @be.mapAttribute(be.READ)
   @type.float32
   estimatedPixelDiameterWithChildren = 0;
 
@@ -253,7 +324,6 @@ export class EveSpaceObject2 extends EveEntity
    * Center returned by the latest authored-or-derived shape ellipsoid query.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READ)
   @type.vec3
   generatedShapeEllipsoidCenter = vec3.create();
 
@@ -261,7 +331,6 @@ export class EveSpaceObject2 extends EveEntity
    * Radii returned by the latest authored-or-derived shape ellipsoid query.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READ)
   @type.vec3
   generatedShapeEllipsoidRadius = vec3.fromValues(-1, -1, -1);
 
@@ -269,7 +338,6 @@ export class EveSpaceObject2 extends EveEntity
    * Owned animation updater providing the hull's bone transforms.
    * @type {Tr2GrannyAnimation}
    */
-  @be.mapAttribute(be.READ)
   @type.object.ref("Tr2GrannyAnimation")
   animationUpdater = new Tr2GrannyAnimation();
 
@@ -277,7 +345,6 @@ export class EveSpaceObject2 extends EveEntity
    * SOF DNA string describing the authored hull configuration.
    * @type {string}
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.string
   dna = "";
@@ -286,7 +353,6 @@ export class EveSpaceObject2 extends EveEntity
    * Whether the hull registers as a shadow caster.
    * @type {boolean}
    */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY | be.PERSIST)
 
 
   @type.boolean
@@ -296,7 +362,6 @@ export class EveSpaceObject2 extends EveEntity
    * Whether the hull uses animated mesh data.
    * @type {boolean}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   isAnimated = false;
@@ -305,7 +370,6 @@ export class EveSpaceObject2 extends EveEntity
    * Whether dynamic bounds contribute to the object's bounding sphere.
    * @type {boolean}
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.boolean
   dynamicBoundingSphereEnabled = false;
@@ -314,7 +378,6 @@ export class EveSpaceObject2 extends EveEntity
    * Attachments that contribute updates, bounds and render batches.
    * @type {Array<IEveSpaceObjectAttachment>}
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("IEveSpaceObjectAttachment")
   attachments = new BlueList(IEveSpaceObjectAttachment);
@@ -323,7 +386,6 @@ export class EveSpaceObject2 extends EveEntity
    * Decals rendered against the hull's mesh and parent data.
    * @type {Array<EveSpaceObjectDecal>}
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("EveSpaceObjectDecal")
   decals = new BlueList(EveSpaceObjectDecal, { className: "EveSpaceObjectDecal" });
@@ -332,7 +394,6 @@ export class EveSpaceObject2 extends EveEntity
    * Local lights whose transforms and brightness follow the object.
    * @type {Array<Tr2Light>}
    */
-  @be.mapAttribute(be.READ | be.PERSIST | be.NOTIFY)
 
 
   @type.list("Tr2Light")
@@ -342,7 +403,6 @@ export class EveSpaceObject2 extends EveEntity
    * External parameter bindings attached to this object's graph.
    * @type {Array<Tr2ExternalParameter>}
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("Tr2ExternalParameter")
   externalParameters = new BlueList(Tr2ExternalParameter, { className: "Tr2ExternalParameter" });
@@ -351,7 +411,6 @@ export class EveSpaceObject2 extends EveEntity
    * Controllers linked to this object and supplied with its variables.
    * @type {Array<ITr2Controller>}
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("ITr2Controller")
   controllers = new BlueList(ITr2Controller);
@@ -360,7 +419,6 @@ export class EveSpaceObject2 extends EveEntity
    * Named locators authored directly on the hull.
    * @type {Array<EveLocator2>}
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("EveLocator2")
   locators = new BlueList(EveLocator2, { className: "EveLocator2" });
@@ -370,8 +428,6 @@ export class EveSpaceObject2 extends EveEntity
    * "meshLod" is its second name (EveSpaceObject2_Blue.cpp:250, 256).
    * @type {Tr2MeshBase|null}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
-  @be.mapAttribute(be.READWRITE | be.PERSIST, "meshLod")
   @type.object.ref("Tr2MeshBase")
   mesh = null;
 
@@ -379,7 +435,6 @@ export class EveSpaceObject2 extends EveEntity
    * Overlay receiving hull impact effects and shader-data offsets.
    * @type {EveImpactOverlay|null}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("EveImpactOverlay")
   impactOverlay = null;
@@ -388,7 +443,6 @@ export class EveSpaceObject2 extends EveEntity
    * Authored center of the hull clipping sphere.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   clipSphereCenter = vec3.create();
@@ -397,7 +451,6 @@ export class EveSpaceObject2 extends EveEntity
    * Secondary dissolve factor used to compute the second clipping radius.
    * @type {number}
    */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.float32
   clipSphereFactor2 = 0;
@@ -406,7 +459,6 @@ export class EveSpaceObject2 extends EveEntity
    * Primary dissolve factor used to compute the clipping radius.
    * @type {number}
    */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.float32
   clipSphereFactor = 0;
@@ -415,7 +467,6 @@ export class EveSpaceObject2 extends EveEntity
    * Local observers updated with the hull and its visibility.
    * @type {Array<TriObserverLocal>}
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("TriObserverLocal")
   observers = new BlueList(TriObserverLocal, { className: "TriObserverLocal" });
@@ -424,7 +475,6 @@ export class EveSpaceObject2 extends EveEntity
    * Current world position sampled from the translation curve.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READ)
   @type.vec3
   worldPosition = vec3.create();
 
@@ -432,7 +482,6 @@ export class EveSpaceObject2 extends EveEntity
    * Curve supplying the object's world rotation.
    * @type {ITriQuaternionFunction|null}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITriQuaternionFunction")
   rotationCurve = null;
@@ -441,7 +490,6 @@ export class EveSpaceObject2 extends EveEntity
    * Current world rotation sampled from the rotation curve.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READ)
   @type.quat
   worldRotation = quat.create();
 
@@ -449,7 +497,6 @@ export class EveSpaceObject2 extends EveEntity
    * Uniform scale applied when constructing the model transform.
    * @type {number}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   modelScale = 1;
@@ -458,7 +505,6 @@ export class EveSpaceObject2 extends EveEntity
    * Authored locator groups merged with child locator sets.
    * @type {Array<EveLocatorSets>}
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("EveLocatorSets")
   locatorSets = new BlueList(EveLocatorSets, { className: "EveLocatorSets" });
@@ -467,7 +513,6 @@ export class EveSpaceObject2 extends EveEntity
    * Activation value forwarded to children, lights and shader data.
    * @type {number}
    */
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   activationStrength = 1;
 
@@ -475,7 +520,6 @@ export class EveSpaceObject2 extends EveEntity
    * Hull albedo used when registering secondary lighting.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READWRITE)
   @type.color
   albedoColor = color.createLinear();
 
@@ -483,7 +527,6 @@ export class EveSpaceObject2 extends EveEntity
    * Whether the hull and its render components are displayed.
    * @type {boolean}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.boolean
@@ -493,7 +536,6 @@ export class EveSpaceObject2 extends EveEntity
    * Whether the object's update work is enabled.
    * @type {boolean}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   update = true;
@@ -502,7 +544,6 @@ export class EveSpaceObject2 extends EveEntity
    * Radius supplied to the secondary-lighting manager.
    * @type {number}
    */
-  @be.mapAttribute(be.READ)
   @type.float32
   secondaryLightingSphereRadius = 0;
 
@@ -510,7 +551,6 @@ export class EveSpaceObject2 extends EveEntity
    * Authored local-space center of the hull's bounding sphere.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   boundingSphereCenter = vec3.create();
@@ -519,7 +559,6 @@ export class EveSpaceObject2 extends EveEntity
    * Dirt amount forwarded to controllers and packed shader ship data.
    * @type {number}
    */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.float32
   dirtLevel = 0;
@@ -528,7 +567,6 @@ export class EveSpaceObject2 extends EveEntity
    * Four script-controlled values copied into per-object shader constants.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READWRITE)
   @type.vec4
   customShaderData = vec4.create();
 
@@ -541,7 +579,6 @@ export class EveSpaceObject2 extends EveEntity
    * @adapted Carbon declares m_spaceObjectShipData (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.h:625) but does not expose it; exposed here for the values interface.
    * @type {Float32Array}
    */
-  @meta.mapAttribute(meta.READ)
   @type.vec4
   spaceObjectShipData = vec4.create();
 
@@ -549,7 +586,6 @@ export class EveSpaceObject2 extends EveEntity
    * Index of the last selected damage locator; negative before a hit.
    * @type {number}
    */
-  @be.mapAttribute(be.READ)
   @type.int32
   lastDamageLocatorHit = -1;
 
@@ -557,7 +593,6 @@ export class EveSpaceObject2 extends EveEntity
    * Whether damage locators request automatic occlusion filtering.
    * @type {boolean}
    */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.boolean
   damageLocatorAutoFilterEnabled = false;
@@ -566,7 +601,6 @@ export class EveSpaceObject2 extends EveEntity
    * Local bounding radius; a negative value marks unavailable bounds.
    * @type {number}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   boundingSphereRadius = -1;
@@ -575,7 +609,6 @@ export class EveSpaceObject2 extends EveEntity
    * World-space center of the transformed hull bounding sphere.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READ)
   @type.vec3
   modelWorldPosition = vec3.create();
 
@@ -583,7 +616,6 @@ export class EveSpaceObject2 extends EveEntity
    * Curve supplying the model's local translation offset.
    * @type {ITriVectorFunction|null}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITriVectorFunction")
   modelTranslationCurve = null;
@@ -592,7 +624,6 @@ export class EveSpaceObject2 extends EveEntity
    * Curve supplying the model's local rotation offset.
    * @type {ITriQuaternionFunction|null}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITriQuaternionFunction")
   modelRotationCurve = null;
@@ -601,7 +632,6 @@ export class EveSpaceObject2 extends EveEntity
    * Authored local center used by the shape ellipsoid query.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   shapeEllipsoidCenter = vec3.create();
@@ -610,7 +640,6 @@ export class EveSpaceObject2 extends EveEntity
    * Authored local radii; unavailable radii cause bounds-derived ellipsoid queries.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   shapeEllipsoidRadius = vec3.fromValues(-1, -1, -1);
@@ -619,7 +648,6 @@ export class EveSpaceObject2 extends EveEntity
    * Curve supplying the object's world position and velocity.
    * @type {ITriVectorFunction|null}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITriVectorFunction")
   translationCurve = null;
@@ -628,7 +656,6 @@ export class EveSpaceObject2 extends EveEntity
    * Current model-to-world transform, including model offsets and scale.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READ)
   @type.mat4
   worldTransform = mat4.create();
 
@@ -642,7 +669,6 @@ export class EveSpaceObject2 extends EveEntity
    * Inverse of the current model-to-world transform.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READ)
   @type.mat4
   inverseWorldTransform = mat4.create();
 
@@ -650,7 +676,6 @@ export class EveSpaceObject2 extends EveEntity
    * Previous world transform retained for motion and shader data.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READ)
   @type.mat4
   lastWorldTransform = mat4.create();
 
@@ -660,7 +685,6 @@ export class EveSpaceObject2 extends EveEntity
    * @adapted Carbon declares m_worldVelocity (trinity/trinity/Eve/SpaceObject/EveSpaceObject2.h:615) but does not expose it; exposed here for the values interface.
    * @type {Float32Array}
    */
-  @meta.mapAttribute(meta.READ)
   @type.vec3
   worldVelocity = vec3.create();
 
@@ -694,7 +718,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.rootRef("ITr2AudGeometry")
   get audioGeometry()
   {
@@ -2967,7 +2990,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @adapted
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   PlayAnimationEx(animName, loopCount, start, speed, clearWhenDone = true)
   {
     this._PlayAnimation(animName, true, loopCount, start, speed, clearWhenDone);
@@ -2981,7 +3003,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   CalculateSkinnedBoundingBoxFromTransform(transform)
   {
     const min = vec3.fromValues(Infinity, Infinity, Infinity);
@@ -3013,7 +3034,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   CalculateSkinnedBoundingSphere(out)
   {
     if (this.dynamicBoundingSphereEnabled && this.mesh?.GetGeometryResource()?.IsUsingCMF())
@@ -3314,7 +3334,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   RunDamageLocatorFilter()
   {
     this._damageLocatorFilterRequested = true;
@@ -3326,7 +3345,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   ClearImpactDamage()
   {
     if (this.impactOverlay) this.impactOverlay.Clear();
@@ -3343,7 +3361,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   ClearAnimations()
   {
     this.animationUpdater?.ClearAnimations();
@@ -3354,7 +3371,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   CreateImpactFromPosition(position, direction, lifeTime, size)
   {
     const closestDamageLocator = this.GetClosestLocatorIndex(position, EveSpaceObject2._damageLocatorSetName);
@@ -3366,7 +3382,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   CreateImpact(damageLocatorIndex, direction, lifeTime, size)
   {
     if (this.impactOverlay)
@@ -3413,7 +3428,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   EndAnimation()
   {
     this.animationUpdater?.EndAnimation();
@@ -3425,7 +3439,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   FreezeHighDetailMesh()
   {
     this._allowLodSelection = false;
@@ -3440,7 +3453,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetDamageLocatorCount()
   {
     return this.GetLocatorCount(EveSpaceObject2._damageLocatorSetName);
@@ -3487,7 +3499,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetLocatorCount(locatorSetName)
   {
     return this.GetLocatorsForSet(locatorSetName)?.length ?? 0;
@@ -3564,8 +3575,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap("GetGoodLocatorIndex")
-  @be.mapMethodAndWrap()
   GetCloseLocatorIndex(position, locatorSetName)
   {
     const locators = this.GetLocatorsForSet(locatorSetName);
@@ -3613,7 +3622,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   GetDamageLocatorDirection(index, inWorldSpaceOrOut, out)
   {
     const targetableCall = typeof inWorldSpaceOrOut === "boolean";
@@ -3877,7 +3885,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetDamageLocator(index, out)
   {
     const locators = this.GetLocatorsForSet(EveSpaceObject2._damageLocatorSetName);
@@ -3896,7 +3903,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetTransformedDamageLocator(index, out)
   {
     const locators = this.GetLocatorsForSet(EveSpaceObject2._damageLocatorSetName);
@@ -3915,7 +3921,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   IsImpostor()
   {
     return this._impostorMode;
@@ -3928,7 +3933,6 @@ export class EveSpaceObject2 extends EveEntity
    * @implemented
    * @returns {vec3} a new vector
    */
-  @be.mapMethodAndWrap()
   GetLocatorPositionFromSet(index, inWorldSpace, locatorSetName)
   {
     const out = vec3.create(); // alloc: returned by value to the Blue caller
@@ -3980,7 +3984,6 @@ export class EveSpaceObject2 extends EveEntity
    * @implemented
    * @returns {vec3} a new vector
    */
-  @be.mapMethodAndWrap()
   GetLocatorRotationFromSet(index, inWorldSpace, locatorSetName)
   {
     const out = vec3.create(); // alloc: returned by value to the Blue caller
@@ -4119,7 +4122,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   HandleControllerEvent(name)
   {
     const eventName = String(name ?? "");
@@ -4143,7 +4145,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   PlayAnimation(animName)
   {
     this._PlayAnimation(animName, true, 1, 0, 1, true);
@@ -4154,7 +4155,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   ChainAnimation(animName)
   {
     this._PlayAnimation(animName, false, 1, 0, 1, true);
@@ -4166,7 +4166,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   ChainAnimationEx(animName, loopCount, start, speed)
   {
     this._PlayAnimation(animName, false, loopCount, start, speed, true);
@@ -4191,7 +4190,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   RebuildBoundingSphereInformation()
   {
     const mesh = this.mesh;
@@ -4238,7 +4236,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetControllerVariables()
   {
     return Object.fromEntries(this._controllerVariables);
@@ -4250,7 +4247,6 @@ export class EveSpaceObject2 extends EveEntity
    * @adapted Geometry resources without multi-LOD support expose their sole browser LOD as
    *   index zero.
    */
-  @be.mapMethodAndWrap()
   GetLastUsedMeshLod()
   {
     const geometryResource = this.mesh?.GetGeometryResource();
@@ -4357,7 +4353,6 @@ export class EveSpaceObject2 extends EveEntity
    * @param {mat4} [out] Output matrix for the numeric overload.
    * @returns {mat4|null}
    */
-  @be.mapMethodAndWrap()
   GetLocatorTransform(nameOrType, indexOrOut, out)
   {
     if (typeof nameOrType === "number")
@@ -4407,7 +4402,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   GetLocalBoundingBox(minBounds, maxBounds)
   {
     const min = vec3.create();
@@ -4573,7 +4567,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetBoundingSphereCenter(out)
   {
     if (this._dynamicBoundingSphere[3] !== -1)
@@ -4589,7 +4582,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetBoundingSphereRadius()
   {
     if (this._dynamicBoundingSphere[3] !== -1)
@@ -4650,7 +4642,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   GetBoneCount()
   {
     const updater = this.animationUpdater;
@@ -4682,7 +4673,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   SetImpactDamageState(shield, armor, hull, doCreateArmorImpacts = true)
   {
     if (this.impactOverlay)
@@ -4706,7 +4696,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   SetImpactAnimation(name, enable, duration)
   {
     if (!this.impactOverlay) return;
@@ -4820,7 +4809,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   SetControllerVariable(name, value)
   {
     const key = String(name ?? "");
@@ -4846,7 +4834,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   SetProceduralContainerVariable(name, value)
   {
     for (const child of this.effectChildren)
@@ -4861,7 +4848,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   StartControllers()
   {
     for (const controller of this.controllers)
@@ -4888,7 +4874,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @adapted
    */
-  @be.mapMethod()
   TransformLocators(locators = [])
   {
     const result = [];
@@ -4918,7 +4903,6 @@ export class EveSpaceObject2 extends EveEntity
    *
    * @implemented
    */
-  @be.mapMethod()
   GetTransformedLocatorsFromSet(locatorSetName)
   {
     const result = [];

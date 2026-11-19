@@ -5,8 +5,16 @@ import { exposure as be } from "#be";
 import { type } from "#schema";
 
 /** Carries nested GPU timing zones, frame fences, messages, and capture state for one profiling owner. */
-@be.define("Tr2GpuProfiler")
-@be.inherit(IRoot)
+@be.define({
+  name: "Tr2GpuProfiler",
+  inherit: [ IRoot ],
+  members: [
+    [ be.METHOD, "IsReportReady", be.WRAP ],
+    [ be.METHOD, "ClearData", be.WRAP ],
+    [ be.METHOD, "Capture", be.WRAP ],
+    [ be.METHOD, "GetFrameReport", be.WRAP ]
+  ]
+})
 export class Tr2GpuProfiler extends IRoot
 {
 
@@ -51,7 +59,6 @@ export class Tr2GpuProfiler extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   IsReportReady(...args)
   {
     throw new Error("Tr2GpuProfiler.IsReportReady is not implemented in CarbonEngineJS.");
@@ -62,7 +69,6 @@ export class Tr2GpuProfiler extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   ClearData(...args)
   {
     throw new Error("Tr2GpuProfiler.ClearData is not implemented in CarbonEngineJS.");
@@ -73,7 +79,6 @@ export class Tr2GpuProfiler extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   Capture(...args)
   {
     throw new Error("Tr2GpuProfiler.Capture is not implemented in CarbonEngineJS.");
@@ -84,7 +89,6 @@ export class Tr2GpuProfiler extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   GetFrameReport(...args)
   {
     throw new Error("Tr2GpuProfiler.GetFrameReport is not implemented in CarbonEngineJS.");

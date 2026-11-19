@@ -38,5 +38,7 @@ export class IEveInheritPropertiesOwner extends IRoot
 
 
 CjsSchema.decorateMethod(IEveInheritPropertiesOwner, "SetInheritProperties", meta.abstract);
-be.inherit(IRoot)(IEveInheritPropertiesOwner);
-be.interface("IEveInheritPropertiesOwner")(IEveInheritPropertiesOwner);
+be.interface({
+  name: "IEveInheritPropertiesOwner",
+  inherit: [ IRoot ]
+})(IEveInheritPropertiesOwner);

@@ -89,5 +89,7 @@ export class ITr2EffectValue extends IRoot
   }
 }
 
-be.inherit(IRoot)(ITr2EffectValue);
-be.interface("ITr2EffectValue")(ITr2EffectValue);
+be.interface({
+  name: "ITr2EffectValue",
+  inherit: [ IRoot ]
+})(ITr2EffectValue);

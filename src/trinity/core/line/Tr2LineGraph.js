@@ -7,8 +7,17 @@ import { vec4 } from "#math/vec4";
 import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
 
 /** A rolling sample history with named markers and running statistics, drawn as a line graph. */
-@be.define("Tr2LineGraph")
-@be.inherit(Tr2DeviceResource)
+@be.define({
+  name: "Tr2LineGraph",
+  inherit: [ Tr2DeviceResource ],
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "color", be.READWRITE | be.PERSIST ],
+    [ be.METHOD, "AddMarker", be.WRAP ],
+    [ be.METHOD, "GetStatsHistory", be.WRAP ],
+    [ be.METHOD, "SetSize", be.WRAP ]
+  ]
+})
 
 export class Tr2LineGraph extends IRoot
 {
@@ -20,13 +29,11 @@ export class Tr2LineGraph extends IRoot
   _markers = [];
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
 
   /** m_color (Color) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.color
   color = vec4.fromValues(1, 1, 1, 1);
@@ -123,7 +130,6 @@ export class Tr2LineGraph extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   AddMarker(name)
   {
     const last = this._markers.at(-1);
@@ -144,7 +150,6 @@ export class Tr2LineGraph extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetStatsHistory()
   {
     return this._data.slice(this._currentIndex).concat(this._data.slice(0, this._currentIndex));
@@ -155,7 +160,6 @@ export class Tr2LineGraph extends IRoot
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   SetSize(size)
   {
     const length = Math.max(0, Math.trunc(Number(size)) || 0);

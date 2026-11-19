@@ -17,13 +17,17 @@ import { meta, type } from "#schema";
  *
  * @adapted
  */
-@meta.define("Tr2ShaderManager")
-@meta.exposureChainTo(IRoot)
+@meta.define({
+  name: "Tr2ShaderManager",
+  members: [
+    [ be.ATTR, "shaderLibrary", be.READ | be.PERSIST ]
+  ],
+  chainTo: IRoot
+})
 export class Tr2ShaderManager extends IRoot
 {
 
   /** Every high-level shader, in file order. Flags guessed. */
-  @be.mapAttribute(be.READ | be.PERSIST)
   @type.list("Tr2HighLevelShader")
   shaderLibrary = [];
 

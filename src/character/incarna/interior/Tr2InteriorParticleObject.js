@@ -53,14 +53,28 @@ export class Tr2InteriorParticleObject extends IRoot
 }
 
 // Declared imperatively, so this module stays plain ESM that loads from source without a transform.
-CjsSchema.decorateField(Tr2InteriorParticleObject, "name", be.mapAttribute(be.READWRITE | be.PERSIST), type.string);
-CjsSchema.decorateField(Tr2InteriorParticleObject, "particleSystems", be.mapAttribute(be.READWRITE | be.PERSIST), type.list("Tr2ParticleSystem"));
-CjsSchema.decorateField(Tr2InteriorParticleObject, "emitters", be.mapAttribute(be.READWRITE | be.PERSIST), type.list("ITr2GenericEmitter"));
-CjsSchema.decorateField(Tr2InteriorParticleObject, "meshes", be.mapAttribute(be.READWRITE | be.PERSIST), type.list("Tr2Mesh"));
-CjsSchema.decorateField(Tr2InteriorParticleObject, "transform", be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY), type.mat4);
-CjsSchema.decorateField(Tr2InteriorParticleObject, "maxParticleRadius", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32);
-CjsSchema.decorateField(Tr2InteriorParticleObject, "shBoundsMin", be.mapAttribute(be.READWRITE | be.PERSIST), type.vec3);
-CjsSchema.decorateField(Tr2InteriorParticleObject, "shBoundsMax", be.mapAttribute(be.READWRITE | be.PERSIST), type.vec3);
-CjsSchema.decorateField(Tr2InteriorParticleObject, "depthOffset", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32);
-CjsSchema.decorateField(Tr2InteriorParticleObject, "curveSets", be.mapAttribute(be.READWRITE | be.PERSIST), type.list("TriCurveSet"));
-be.define("Tr2InteriorParticleObject")(Tr2InteriorParticleObject);
+CjsSchema.decorateField(Tr2InteriorParticleObject, "name", type.string);
+CjsSchema.decorateField(Tr2InteriorParticleObject, "particleSystems", type.list("Tr2ParticleSystem"));
+CjsSchema.decorateField(Tr2InteriorParticleObject, "emitters", type.list("ITr2GenericEmitter"));
+CjsSchema.decorateField(Tr2InteriorParticleObject, "meshes", type.list("Tr2Mesh"));
+CjsSchema.decorateField(Tr2InteriorParticleObject, "transform", type.mat4);
+CjsSchema.decorateField(Tr2InteriorParticleObject, "maxParticleRadius", type.float32);
+CjsSchema.decorateField(Tr2InteriorParticleObject, "shBoundsMin", type.vec3);
+CjsSchema.decorateField(Tr2InteriorParticleObject, "shBoundsMax", type.vec3);
+CjsSchema.decorateField(Tr2InteriorParticleObject, "depthOffset", type.float32);
+CjsSchema.decorateField(Tr2InteriorParticleObject, "curveSets", type.list("TriCurveSet"));
+be.define({
+  name: "Tr2InteriorParticleObject",
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "particleSystems", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "emitters", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "meshes", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "transform", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "maxParticleRadius", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "shBoundsMin", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "shBoundsMax", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "depthOffset", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "curveSets", be.READWRITE | be.PERSIST ]
+  ]
+})(Tr2InteriorParticleObject);

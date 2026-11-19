@@ -21,8 +21,21 @@ import { trinity } from "../../CjsTrinity.js";
  * (RegisterVariableInternal / RegisterVariableType); raw AL textures go
  * through RegisterVariable__TextureAL, the native texture-reference overload.
  */
-@be.define("Tr2VariableStore")
-@be.inherit(IRoot)
+@be.define({
+  name: "Tr2VariableStore",
+  inherit: [ IRoot ],
+  members: [
+    [ be.PROP, "parentStore" ],
+    [ be.METHOD, "RegisterVariable" ],
+    [ be.METHOD, "UnregisterVariable", be.WRAP ],
+    [ be.METHOD, "UnregisterLocalVariable", be.WRAP ],
+    [ be.METHOD, "FindVariable" ],
+    [ be.METHOD, "FindLocalVariable" ],
+    [ be.METHOD, "GetVariable" ],
+    [ be.METHOD, "GetLocalVariable" ],
+    [ be.METHOD, "GetLocalNames", be.WRAP ]
+  ]
+})
 export class Tr2VariableStore
 {
   /**
@@ -43,7 +56,6 @@ export class Tr2VariableStore
    * @implemented
    * @returns {Tr2VariableStore|null} Parent searched after local lookup.
    */
-  @be.mapProperty()
   @type.rootRef("Tr2VariableStore")
   get parentStore()
   {
@@ -172,7 +184,6 @@ export class Tr2VariableStore
    *   type) to reserve a name, or RegisterVariable__TextureAL for a raw texture.
    * @throws {TypeError} Always.
    */
-  @be.mapMethod()
   RegisterVariable()
   {
     throw new TypeError("Tr2VariableStore.RegisterVariable cannot infer a type in JavaScript; call RegisterVariableInternal(name, type, value).");
@@ -185,7 +196,6 @@ export class Tr2VariableStore
    * @param {string} name Variable name to remove.
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   UnregisterVariable(name)
   {
     let store = this;
@@ -208,7 +218,6 @@ export class Tr2VariableStore
    * @param {string|null} name Local key to remove.
    * @returns {boolean} Whether an entry was removed.
    */
-  @be.mapMethodAndWrap()
   UnregisterLocalVariable(name)
   {
     const key = String(name ?? "");
@@ -229,7 +238,6 @@ export class Tr2VariableStore
    * @param {string} name Variable name to search.
    * @returns {TriVariable|null} First matching local or ancestor variable.
    */
-  @be.mapMethod()
   FindVariable(name)
   {
     let store = this;
@@ -253,7 +261,6 @@ export class Tr2VariableStore
    * @param {string|null} name Local key to search.
    * @returns {TriVariable|null} Existing local variable.
    */
-  @be.mapMethod()
   FindLocalVariable(name)
   {
     return this._variables.get(String(name ?? "")) ?? null;
@@ -267,7 +274,6 @@ export class Tr2VariableStore
    * @param {string} name Variable name to find or reserve.
    * @returns {TriVariable} Matching variable or a new local reservation.
    */
-  @be.mapMethod()
   GetVariable(name)
   {
     const found = this.FindVariable(name);
@@ -287,7 +293,6 @@ export class Tr2VariableStore
    * @param {string|null} name Local key to find or reserve.
    * @returns {TriVariable} Existing or reserved local variable.
    */
-  @be.mapMethod()
   GetLocalVariable(name)
   {
     return this.FindLocalVariable(name) ?? this._CreateReserved(name);
@@ -300,7 +305,6 @@ export class Tr2VariableStore
    *   native unordered-map iteration order.
    * @returns {string[]} Local names in insertion order.
    */
-  @be.mapMethodAndWrap()
   GetLocalNames()
   {
     return [...this._variables.values()].map(variable => variable.GetName());
@@ -435,8 +439,10 @@ export class Tr2VariableStore
  *
  * Carbon: Tr2GlobalVariableStore (trinity/trinity/Tr2VariableStore.cpp:450)
  */
-@meta.carbon("Tr2GlobalVariableStore")
-@meta.exposureChainTo(Tr2VariableStore)
+@meta.carbon({
+  name: "Tr2GlobalVariableStore",
+  chainTo: Tr2VariableStore
+})
 export class Tr2GlobalVariableStore extends Tr2VariableStore
 {
   /**

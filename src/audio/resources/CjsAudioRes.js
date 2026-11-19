@@ -377,8 +377,10 @@ export class CjsAudioRes extends BlueAsyncRes
 
 }
 
-meta.define("CjsAudioRes")(CjsAudioRes);
-meta.exposureChainTo(BlueAsyncRes)(CjsAudioRes);
+meta.define({
+  name: "CjsAudioRes",
+  chainTo: BlueAsyncRes
+})(CjsAudioRes);
 
 
 

@@ -66,12 +66,22 @@ export class Tr2VideoDriver extends IRoot
 }
 
 
-be.inherit(IRoot)(Tr2VideoDriver);
 
-CjsSchema.decorateField(Tr2VideoDriver, "driverVersion", type.int64, be.mapAttribute(be.READ));
-CjsSchema.decorateField(Tr2VideoDriver, "driverVersionString", type.string, be.mapAttribute(be.READ));
-CjsSchema.decorateField(Tr2VideoDriver, "driverVendor", type.string, be.mapAttribute(be.READ));
-CjsSchema.decorateField(Tr2VideoDriver, "driverDate", type.string, be.mapAttribute(be.READ));
-CjsSchema.decorateField(Tr2VideoDriver, "isOptimus", type.boolean, be.mapAttribute(be.READ));
-CjsSchema.decorateField(Tr2VideoDriver, "isAmdDynamicSwitchable", type.boolean, be.mapAttribute(be.READ));
-be.define("Tr2VideoDriver")(Tr2VideoDriver);
+CjsSchema.decorateField(Tr2VideoDriver, "driverVersion", type.int64);
+CjsSchema.decorateField(Tr2VideoDriver, "driverVersionString", type.string);
+CjsSchema.decorateField(Tr2VideoDriver, "driverVendor", type.string);
+CjsSchema.decorateField(Tr2VideoDriver, "driverDate", type.string);
+CjsSchema.decorateField(Tr2VideoDriver, "isOptimus", type.boolean);
+CjsSchema.decorateField(Tr2VideoDriver, "isAmdDynamicSwitchable", type.boolean);
+be.define({
+  name: "Tr2VideoDriver",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR, "driverVersion", be.READ ],
+    [ be.ATTR, "driverVersionString", be.READ ],
+    [ be.ATTR, "driverVendor", be.READ ],
+    [ be.ATTR, "driverDate", be.READ ],
+    [ be.ATTR, "isOptimus", be.READ ],
+    [ be.ATTR, "isAmdDynamicSwitchable", be.READ ]
+  ]
+})(Tr2VideoDriver);

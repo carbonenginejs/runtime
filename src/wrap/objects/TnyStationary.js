@@ -6,8 +6,10 @@ import { TnySpaceObject } from "./TnySpaceObject.js";
  * A station or structure (EveStation2). Ours, after ccpwgl's TnyStationary.
  * @cjs
  */
-@meta.define({ name: "TnyStationary" })
-@meta.exposureChainTo(TnySpaceObject)
+@meta.define({
+  name: "TnyStationary",
+  chainTo: TnySpaceObject
+})
 export class TnyStationary extends TnySpaceObject
 {
 

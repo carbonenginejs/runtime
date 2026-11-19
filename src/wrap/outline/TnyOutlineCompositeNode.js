@@ -71,6 +71,6 @@ export class TnyOutlineCompositeNode extends ITr2RenderNode
 
 meta.define(TnyOutlineCompositeNode, {
   name: "TnyOutlineCompositeNode",
-  methods: { Validate: [], Execute: [] }
+  methods: { Validate: [], Execute: [] },
+  chainTo: ITr2RenderNode
 });
-meta.exposureChainTo(ITr2RenderNode)(TnyOutlineCompositeNode);

@@ -4,8 +4,10 @@ import { IRoot } from "#exposure/IRoot";
 
 
 /** Required stretch-audio component contract. */
-@be.interface("IStretchAudio")
-@be.inherit(IRoot)
+@be.interface({
+  name: "IStretchAudio",
+  inherit: [ IRoot ]
+})
 export class IStretchAudio extends IRoot
 {
 

@@ -7,29 +7,32 @@ import { ITr2Audio } from "../trinityAudioApi/ITr2Audio.js";
 import { Tr2AudioStretchBase } from "./Tr2AudioStretchBase.js";
 
 /** Adds authored impact, outburst, and stretch event triggers to a three-emitter audio stretch. */
-@be.define("Tr2AudioStretchAuto")
-@be.mapInterface(Tr2AudioStretchBase)
-@be.mapInterface(ITr2Audio)
-@be.mapAttribute(be.READWRITE | be.PERSIST, "sourceEmitter")
-@be.mapAttribute(be.READWRITE | be.PERSIST, "destinationEmitter")
-@be.mapAttribute(be.READWRITE | be.PERSIST, "stretchEmitter")
+@be.define({
+  name: "Tr2AudioStretchAuto",
+  interfaces: [ Tr2AudioStretchBase, ITr2Audio ],
+  members: [
+    [ be.ATTR, "sourceEmitter", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "destinationEmitter", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "stretchEmitter", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "impactEvent", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "outburstEvent", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "stretchEvent", be.READWRITE | be.PERSIST ]
+  ]
+})
 export class Tr2AudioStretchAuto extends Tr2AudioStretchBase
 {
 
   /** m_impactEvent (std::wstring) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.wstring
   impactEvent = "";
 
   /** m_outburstEvent (std::wstring) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.wstring
   outburstEvent = "";
 
   /** m_stretchEvent (std::wstring) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.wstring
   stretchEvent = "";

@@ -14,6 +14,8 @@ export class ITr2InteriorCullable extends IRoot
   IsInFrustum(_frustum, _objectToWorld) {}
 }
 CjsSchema.decorateMethod(ITr2InteriorCullable, "IsInFrustum", meta.abstract);
-be.interface("ITr2InteriorCullable")(ITr2InteriorCullable);
+be.interface({
+  name: "ITr2InteriorCullable",
+  inherit: [ IRoot ]
+})(ITr2InteriorCullable);
 
-be.inherit(IRoot)(ITr2InteriorCullable);

@@ -38,8 +38,24 @@ const BOOSTER_MEMBERS = [ "alwaysOn", "alwaysOnIntensity", "warpIntensity", "sta
  * Ours, after ccpwgl's TnyShip.
  * @cjs
  */
-@meta.define({ name: "TnyShip" })
-@meta.exposureChainTo(TnyMobile)
+@meta.define({
+  name: "TnyShip",
+  members: [
+    [ meta.ATTR, "speed", VALUE ],
+    [ meta.ATTR, "maxSpeed", VALUE ],
+    [ meta.ATTR, "displayKillCounterValue", VALUE ],
+    [ meta.ATTR, "alwaysOn", VALUE ],
+    [ meta.ATTR, "alwaysOnIntensity", VALUE ],
+    [ meta.ATTR, "warpIntensity", VALUE ],
+    [ meta.ATTR, "staticTrailLength", VALUE ],
+    [ meta.ATTR, "warp", VALUE ],
+    [ meta.ATTR, "dock", VALUE ],
+    [ meta.ATTR, "siege", VALUE ],
+    [ meta.ATTR, "attack", VALUE ],
+    [ meta.ATTR, "stance", VALUE ]
+  ],
+  chainTo: TnyMobile
+})
 export class TnyShip extends TnyMobile
 {
 
@@ -50,7 +66,6 @@ export class TnyShip extends TnyMobile
      * @type {number|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.float32
     speed = null;
 
@@ -59,7 +74,6 @@ export class TnyShip extends TnyMobile
      * @type {number|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.float32
     maxSpeed = null;
 
@@ -68,7 +82,6 @@ export class TnyShip extends TnyMobile
      * @type {number|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.uint32
     displayKillCounterValue = null;
 
@@ -77,7 +90,6 @@ export class TnyShip extends TnyMobile
      * @type {boolean|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.boolean
     alwaysOn = null;
 
@@ -86,7 +98,6 @@ export class TnyShip extends TnyMobile
      * @type {number|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.float32
     alwaysOnIntensity = null;
 
@@ -95,7 +106,6 @@ export class TnyShip extends TnyMobile
      * @type {number|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.float32
     warpIntensity = null;
 
@@ -104,7 +114,6 @@ export class TnyShip extends TnyMobile
      * @type {number|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.float32
     staticTrailLength = null;
 
@@ -116,7 +125,6 @@ export class TnyShip extends TnyMobile
      * @type {boolean|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.boolean
     warp = null;
 
@@ -125,7 +133,6 @@ export class TnyShip extends TnyMobile
      * @type {boolean|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.boolean
     dock = null;
 
@@ -134,7 +141,6 @@ export class TnyShip extends TnyMobile
      * @type {boolean|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.boolean
     siege = null;
 
@@ -143,7 +149,6 @@ export class TnyShip extends TnyMobile
      * @type {boolean|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.boolean
     attack = null;
 
@@ -152,7 +157,6 @@ export class TnyShip extends TnyMobile
      * @type {number|null}
      * @cjs
      */
-    @meta.mapAttribute(VALUE)
     @type.int32
     stance = null;
 

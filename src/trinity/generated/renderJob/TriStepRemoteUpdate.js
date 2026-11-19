@@ -5,9 +5,14 @@ import { type } from "#schema";
 import { TriRenderStep } from "../../renderJob/step/TriRenderStep.js";
 
 /** Carries the view, projection, viewport, and shared-memory handles for a render step that publishes remote frame updates. */
-@be.define("TriStepRemoteUpdate")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepRemoteUpdate",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepRemoteUpdate extends TriRenderStep
 {
 
@@ -58,7 +63,6 @@ export class TriStepRemoteUpdate extends TriRenderStep
    * @param {TriViewport} viewport The viewport it publishes.
    * @param {number} [id] The shared-memory instance id; Carbon's default is -1.
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   __init__(view, projection, viewport, id = -1)
   {
     this.SetData(view, projection, viewport, id);

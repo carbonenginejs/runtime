@@ -10,13 +10,19 @@ import { ICustomPersist } from "#blue";
  * this class decodes them through its ICustomPersist methods.
  * Empty native constructor/destructor require no additional lifecycle.
  */
-@be.define("EveSOFDataDecalIndexBuffer")
-@be.mapInterface(ICustomPersist)
+@be.define({
+  name: "EveSOFDataDecalIndexBuffer",
+  interfaces: [ ICustomPersist ],
+  members: [
+    [ be.ATTR, "indexBuffer", be.PERSISTONLY ],
+    [ be.METHOD, "AddIndex", be.WRAP ],
+    [ be.METHOD, "GetIndices", be.WRAP ]
+  ]
+})
 export class EveSOFDataDecalIndexBuffer extends ICustomPersist
 {
 
   /** m_indexBuffer (std::vector<uint32_t>), persisted as the custom binary block "indexBuffer" [PERSISTONLY] */
-  @be.mapAttribute(be.PERSISTONLY)
   @type.binary
   @type.uint32Array
   indexBuffer = new Uint32Array(0);
@@ -28,7 +34,6 @@ export class EveSOFDataDecalIndexBuffer extends ICustomPersist
    * @param {number} index Unsigned 32-bit index.
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   AddIndex(index)
   {
     const source = this.indexBuffer;
@@ -44,7 +49,6 @@ export class EveSOFDataDecalIndexBuffer extends ICustomPersist
    * @implemented
    * @returns {number[]} Copied indices.
    */
-  @be.mapMethodAndWrap()
   GetIndices()
   {
     return Array.from(this.indexBuffer, value => Number(value) >>> 0);

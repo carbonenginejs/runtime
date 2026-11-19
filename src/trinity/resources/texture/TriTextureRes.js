@@ -1107,59 +1107,77 @@ function getPayloadMemoryUsage(payload)
 // source without a transform. Field order is key order, and GetValues() exports
 // in that order.
 
-CjsSchema.decorateField(TriTextureRes, "format", type.int32, type.enum("trinity.ImageIO.PixelFormat"), be.mapAttributeWithChooser(be.READ | be.ENUM, "trinity.ImageIO.PixelFormat"));
-CjsSchema.decorateField(TriTextureRes, "type", type.int32, type.enum("trinity.ImageIO.TextureType"), be.mapAttributeWithChooser(be.READ | be.PERSIST, "trinity.ImageIO.TextureType"));
-CjsSchema.decorateField(TriTextureRes, "averageColor", type.color, be.mapAttribute(be.READ));
-CjsSchema.decorateField(TriTextureRes, "depth", type.uint32, be.mapAttribute(be.READ));
-CjsSchema.decorateField(TriTextureRes, "cutoutHeight", type.float32, be.mapAttribute(be.READWRITE));
-CjsSchema.decorateField(TriTextureRes, "height", type.uint32, be.mapAttribute(be.READ));
-CjsSchema.decorateField(TriTextureRes, "lodEnabled", type.boolean, be.mapAttribute(be.READ));
-CjsSchema.decorateField(TriTextureRes, "hadLodRequests", type.boolean, be.mapPropertyReadOnly__Field());
-CjsSchema.decorateField(TriTextureRes, "cpuMip", type.uint32, be.mapAttribute(be.READ));
-CjsSchema.decorateField(TriTextureRes, "gpuMip", type.uint32, be.mapAttribute(be.READ));
-CjsSchema.decorateField(TriTextureRes, "wrappedRenderTarget", type.object.ref("Tr2RenderTarget"), be.mapAttribute(be.READ));
-CjsSchema.decorateField(TriTextureRes, "originalResolution", type.uint32, be.mapAttribute(be.READ));
+CjsSchema.decorateField(TriTextureRes, "format", type.int32, type.enum("trinity.ImageIO.PixelFormat"));
+CjsSchema.decorateField(TriTextureRes, "type", type.int32, type.enum("trinity.ImageIO.TextureType"));
+CjsSchema.decorateField(TriTextureRes, "averageColor", type.color);
+CjsSchema.decorateField(TriTextureRes, "depth", type.uint32);
+CjsSchema.decorateField(TriTextureRes, "cutoutHeight", type.float32);
+CjsSchema.decorateField(TriTextureRes, "height", type.uint32);
+CjsSchema.decorateField(TriTextureRes, "lodEnabled", type.boolean);
+CjsSchema.decorateField(TriTextureRes, "hadLodRequests", type.boolean);
+CjsSchema.decorateField(TriTextureRes, "cpuMip", type.uint32);
+CjsSchema.decorateField(TriTextureRes, "gpuMip", type.uint32);
+CjsSchema.decorateField(TriTextureRes, "wrappedRenderTarget", type.object.ref("Tr2RenderTarget"));
+CjsSchema.decorateField(TriTextureRes, "originalResolution", type.uint32);
 CjsSchema.decorateField(TriTextureRes, "originalMemoryUsage", type.uint64);
-CjsSchema.decorateField(TriTextureRes, "name", type.string, be.mapAttribute(be.READ | be.WRITE));
-CjsSchema.decorateField(TriTextureRes, "arraySize", type.uint32, be.mapAttribute(be.READ));
-CjsSchema.decorateField(TriTextureRes, "cutoutWidth", type.float32, be.mapAttribute(be.READWRITE));
-CjsSchema.decorateField(TriTextureRes, "width", type.uint32, be.mapAttribute(be.READ));
-CjsSchema.decorateField(TriTextureRes, "cutoutX", type.float32, be.mapAttribute(be.READWRITE));
-CjsSchema.decorateField(TriTextureRes, "cutoutY", type.float32, be.mapAttribute(be.READWRITE));
+CjsSchema.decorateField(TriTextureRes, "name", type.string);
+CjsSchema.decorateField(TriTextureRes, "arraySize", type.uint32);
+CjsSchema.decorateField(TriTextureRes, "cutoutWidth", type.float32);
+CjsSchema.decorateField(TriTextureRes, "width", type.uint32);
+CjsSchema.decorateField(TriTextureRes, "cutoutX", type.float32);
+CjsSchema.decorateField(TriTextureRes, "cutoutY", type.float32);
 CjsSchema.decorateField(TriTextureRes, "loadedBitmap", type.object.embed("HostBitmap"));
 
-CjsSchema.decorateMethod(TriTextureRes, "SaveAsync", be.mapMethod());
-CjsSchema.decorateMethod(TriTextureRes, "Save", be.mapMethod());
-CjsSchema.decorateMethod(TriTextureRes, "IsSaving", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriTextureRes, "IsSaveCompleted", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriTextureRes, "IsSaveSucceeded", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriTextureRes, "WaitForSave", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriTextureRes, "CreateEmptyTexture", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriTextureRes, "SetTextureFromRT", be.mapMethodAndWrap("SetFromRenderTarget"));
-CjsSchema.decorateMethod(TriTextureRes, "CreateAndCopyFromRenderTarget", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriTextureRes, "CreateFromHostBitmap", be.mapMethodAndWrap());
-be.mapICacheableMethods()(TriTextureRes);
-CjsSchema.decorateMethod(TriTextureRes, "CreateFromTexture", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriTextureRes, "HasALObject", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriTextureRes, "GetPipeline", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriTextureRes, "GetOriginalMemoryUsage", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(TriTextureRes, "PrepareResources", be.mapMethodAndWrap());
-be.define("TriTextureRes")(TriTextureRes);
+be.define({
+  name: "TriTextureRes",
+  interfaces: [ ITriTextureRes, ITr2TextureProvider, IBlueResource, ICacheable ],
+  members: [
+    [ be.ATTR_CHOOSER, "format", be.READ | be.ENUM, "trinity.ImageIO.PixelFormat" ],
+    [ be.ATTR_CHOOSER, "type", be.READ | be.PERSIST, "trinity.ImageIO.TextureType" ],
+    [ be.ATTR, "averageColor", be.READ ],
+    [ be.ATTR, "depth", be.READ ],
+    [ be.ATTR, "cutoutHeight", be.READWRITE ],
+    [ be.ATTR, "height", be.READ ],
+    [ be.ATTR, "lodEnabled", be.READ ],
+    [ be.PROP_RO, "hadLodRequests" ],
+    [ be.ATTR, "cpuMip", be.READ ],
+    [ be.ATTR, "gpuMip", be.READ ],
+    [ be.ATTR, "wrappedRenderTarget", be.READ ],
+    [ be.ATTR, "originalResolution", be.READ ],
+    [ be.ATTR, "name", be.READ | be.WRITE ],
+    [ be.ATTR, "arraySize", be.READ ],
+    [ be.ATTR, "cutoutWidth", be.READWRITE ],
+    [ be.ATTR, "width", be.READ ],
+    [ be.ATTR, "cutoutX", be.READWRITE ],
+    [ be.ATTR, "cutoutY", be.READWRITE ],
+    [ be.METHOD, "SaveAsync" ],
+    [ be.METHOD, "Save" ],
+    [ be.METHOD, "IsSaving", be.WRAP ],
+    [ be.METHOD, "IsSaveCompleted", be.WRAP ],
+    [ be.METHOD, "IsSaveSucceeded", be.WRAP ],
+    [ be.METHOD, "WaitForSave", be.WRAP ],
+    [ be.METHOD, "CreateEmptyTexture", be.WRAP ],
+    [ be.METHOD, "SetFromRenderTarget", be.WRAP, "SetTextureFromRT" ],
+    [ be.METHOD, "CreateAndCopyFromRenderTarget", be.WRAP ],
+    [ be.METHOD, "CreateFromHostBitmap", be.WRAP ],
+    [ be.ICACHEABLE_METHODS ],
+    [ be.METHOD, "CreateFromTexture", be.WRAP ],
+    [ be.METHOD, "HasALObject", be.WRAP ],
+    [ be.METHOD, "GetPipeline", be.WRAP ],
+    [ be.METHOD, "GetOriginalMemoryUsage", be.WRAP ],
+    [ be.METHOD, "PrepareResources", be.WRAP ],
+    [ be.METHOD, "IsPrepared", be.WRAP ],
+    [ be.METHOD, "IsLoading", be.WRAP ],
+    [ be.METHOD, "IsGood", be.WRAP ]
+  ],
+  inherit: [ ITr2TextureProvider, ICacheable, ITriTextureRes, Tr2DeviceResource ]
+})(TriTextureRes);
 // Carbon's base list after BlueAsyncRes (TriTextureRes.h:28-31), and its interface map in its order
 // (TriTextureRes_Blue.cpp:138-142; the class's own line is the define above).
-be.inherit(ITr2TextureProvider)(TriTextureRes, { kind: "class" });
-be.inherit(ICacheable)(TriTextureRes, { kind: "class" });
-be.inherit(ITriTextureRes)(TriTextureRes, { kind: "class" });
-be.mapInterface(ITriTextureRes)(TriTextureRes);
-be.mapInterface(ITr2TextureProvider)(TriTextureRes);
-be.mapInterface(IBlueResource)(TriTextureRes);
-be.mapInterface(ICacheable)(TriTextureRes);
 // Carbon: TriTextureRes::ExposeToBlue (trinity/trinity/Resources/TriTextureRes_Blue.cpp:318).
 CjsSchema.be.chainTo(BlueAsyncRes)(TriTextureRes);
 // Carbon maps these in TriTextureRes_Blue.cpp:227-229 although BlueAsyncRes (BlueAsyncRes) declares them.
-be.mapMethodAndWrap([ "IsPrepared", "IsLoading", "IsGood" ])(TriTextureRes);
 
 
-be.inherit(Tr2DeviceResource)(TriTextureRes, { kind: "class" });
 
 

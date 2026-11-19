@@ -8,8 +8,10 @@ import { IRoot } from "../../../blue/exposure/IRoot.js";
 // (EveSpaceScene::OnListModified, cpp:3450-3456).
 
 /** Contract for a secondary light source Tr2ShLightingManager can register. */
-@be.interface("ITr2SecondaryLightSource")
-@be.inherit(IRoot)
+@be.interface({
+  name: "ITr2SecondaryLightSource",
+  inherit: [ IRoot ]
+})
 export class ITr2SecondaryLightSource extends IRoot
 {
   /**

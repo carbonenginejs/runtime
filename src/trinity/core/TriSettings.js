@@ -15,7 +15,14 @@ import { exposure as be } from "#be";
  * `RegisterSetting(name, value)` keeps its own value, for settings that have
  * no engine global (ccpwgl registers its switches this way).
  */
-@be.define("TriSettings")
+@be.define({
+  name: "TriSettings",
+  members: [
+    [ be.METHOD, "GetValue" ],
+    [ be.METHOD, "SetValue" ],
+    [ be.METHOD, "__repr__" ]
+  ]
+})
 export class TriSettings extends IRoot
 {
   /** m_map: name -> { valueType, owner, key }; the value is owner[key]. */
@@ -94,7 +101,6 @@ export class TriSettings extends IRoot
    *
    * @implemented
    */
-  @be.mapMethod()
   GetValue(name)
   {
     const setting = this._Require(name);
@@ -108,7 +114,6 @@ export class TriSettings extends IRoot
    *
    * @implemented
    */
-  @be.mapMethod()
   SetValue(name, value)
   {
     const setting = this._Require(name);
@@ -155,7 +160,6 @@ export class TriSettings extends IRoot
    * @adapted Returns a JavaScript string directly instead of converting it to a Python object.
    * @returns {string} The settings representation.
    */
-  @be.mapMethod()
   __repr__()
   {
     return this.GetReprString();

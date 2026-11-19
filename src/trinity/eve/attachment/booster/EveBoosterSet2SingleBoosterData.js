@@ -11,42 +11,47 @@ import { meta, type } from "#schema";
  * private and unmapped. They persist here so values carry the boosters
  * (docs: non-carbon-extensions.md).
  */
-@meta.define({"name":"EveBoosterSet2::SingleBoosterData","carbon":"EveBoosterSet2::SingleBoosterData"})
+@meta.define({
+  "name":"EveBoosterSet2::SingleBoosterData",
+  "carbon":"EveBoosterSet2::SingleBoosterData",
+  members: [
+    [ meta.ATTR, "transform", meta.PERSIST ],
+    [ meta.ATTR, "functionality", meta.PERSIST ],
+    [ meta.ATTR, "lightPosition", meta.PERSIST ],
+    [ meta.ATTR, "lightRadius", meta.PERSIST ],
+    [ meta.ATTR, "lightPhase", meta.PERSIST ],
+    [ meta.ATTR, "atlasIndex0", meta.PERSIST ],
+    [ meta.ATTR, "atlasIndex1", meta.PERSIST ]
+  ]
+})
 export class EveBoosterSet2SingleBoosterData
 {
 
   /** transform (Matrix): the booster's local matrix. */
-  @meta.mapAttribute(meta.PERSIST)
   @type.mat4
   transform = mat4.create();
 
   /** functionality (Vector4) */
-  @meta.mapAttribute(meta.PERSIST)
   @type.vec4
   functionality = vec4.create();
 
   /** lightPosition (Vector3): (0, 0, -lightOffset) through the transform. */
-  @meta.mapAttribute(meta.PERSIST)
   @type.vec3
   lightPosition = vec3.create();
 
   /** lightRadius (float): the larger X/Y basis length times the light scale. */
-  @meta.mapAttribute(meta.PERSIST)
   @type.float32
   lightRadius = 0;
 
   /** lightPhase (float): GenerateBoosterLightPhase, an offset into the flicker noise table. */
-  @meta.mapAttribute(meta.PERSIST)
   @type.float32
   lightPhase = 0;
 
   /** atlasIndex0 (uint32_t) */
-  @meta.mapAttribute(meta.PERSIST)
   @type.uint32
   atlasIndex0 = 0;
 
   /** atlasIndex1 (uint32_t) */
-  @meta.mapAttribute(meta.PERSIST)
   @type.uint32
   atlasIndex1 = 0;
 

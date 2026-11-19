@@ -6,39 +6,44 @@ import { TriRenderStep } from "./TriRenderStep.js";
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 
 /** A render step that dispatches a compute shader over its configured group dimensions. */
-@be.define("TriStepRunComputeShader")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepRunComputeShader",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR, "groupDimX", be.READWRITE ],
+    [ be.ATTR, "groupDimY", be.READWRITE ],
+    [ be.ATTR, "groupDimZ", be.READWRITE ],
+    [ be.ATTR, "effect", be.READWRITE ],
+    [ be.ATTR, "indirectionBuffer", be.READWRITE ],
+    [ be.ATTR, "offsetForArgs", be.READWRITE ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 4 ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepRunComputeShader extends TriRenderStep
 {
 
   /** m_groupDimX (unsigned) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.uint32
   groupDimX = 1;
 
   /** m_groupDimY (unsigned) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.uint32
   groupDimY = 1;
 
   /** m_groupDimZ (unsigned) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.uint32
   groupDimZ = 1;
 
   /** m_effect (Tr2MaterialPtr) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref.weak("Tr2Material")
   effect = null;
 
   /** m_indirectionBuffer (ITr2GpuBufferPtr) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref("ITr2GpuBuffer")
   indirectionBuffer = null;
 
   /** m_offsetForArgs (uint32_t) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.uint32
   offsetForArgs = 0;
 
@@ -47,7 +52,6 @@ export class TriStepRunComputeShader extends TriRenderStep
    *
    * @implemented
    */
-  @be.mapMethodAndWrapOptionalArgs(4)
   __init__(effect = null, groupDimX = 1, groupDimY = 1, groupDimZ = 1)
   {
     this.effect = effect;

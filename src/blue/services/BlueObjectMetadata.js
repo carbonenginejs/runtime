@@ -184,14 +184,18 @@ export class BlueObjectMetadata extends IBlueObjectMetadata
 /** `BeObjectMetadata` - the process-wide object-metadata store. */
 export const BeObjectMetadata = new BlueObjectMetadata();
 
-be.mapInterface(IBlueObjectMetadata)(BlueObjectMetadata);
-be.define("BlueObjectMetadata")(BlueObjectMetadata);
-CjsSchema.decorateMethod(BlueObjectMetadata, "Set", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(BlueObjectMetadata, "GetKeys", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(BlueObjectMetadata, "Delete", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(BlueObjectMetadata, "DeleteObject", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(BlueObjectMetadata, "CopyDeep", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(BlueObjectMetadata, "Get", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(BlueObjectMetadata, "CopyShallow", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(BlueObjectMetadata, "Index", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(BlueObjectMetadata, "GetItems", be.mapMethodAndWrap());
+be.define({
+  name: "BlueObjectMetadata",
+  interfaces: [ IBlueObjectMetadata ],
+  members: [
+    [ be.METHOD, "Set", be.WRAP ],
+    [ be.METHOD, "GetKeys", be.WRAP ],
+    [ be.METHOD, "Delete", be.WRAP ],
+    [ be.METHOD, "DeleteObject", be.WRAP ],
+    [ be.METHOD, "CopyDeep", be.WRAP ],
+    [ be.METHOD, "Get", be.WRAP ],
+    [ be.METHOD, "CopyShallow", be.WRAP ],
+    [ be.METHOD, "Index", be.WRAP ],
+    [ be.METHOD, "GetItems", be.WRAP ]
+  ]
+})(BlueObjectMetadata);

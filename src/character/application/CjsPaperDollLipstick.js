@@ -12,45 +12,49 @@ import { PaperDollBlend, PaperDollLayer, PaperDollPalettes, PaperDollTarget } fr
  * `GetControls` only as the selected style's zone map uses them. In build
  * 3646012 lipstick_01 to _03 use colour area 1, and _04 and _05 use areas 1 and 2.
  */
-@meta.define("CjsPaperDollLipstick")
-@meta.exposureChainTo(CjsPaperDollComponent)
+@meta.define({
+  name: "CjsPaperDollLipstick",
+  members: [
+    [ meta.ATTR, "enabled", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "option", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "palette", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "customColors", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "color1", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "color2", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "color3", meta.READWRITE | meta.PERSIST | meta.NOTIFY ]
+  ],
+  chainTo: CjsPaperDollComponent
+})
 export class CjsPaperDollLipstick extends CjsPaperDollComponent
 {
 
     /** The applied palette's three specular colours (W is the gloss); empty until a palette is applied. */
     _specularColors = [];
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.boolean
     @meta.ui.description("Lipstick")
     enabled = true;
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.string
     @meta.ui.description("Style")
     option = "";
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.string
     @meta.ui.description("Lipstick colour")
     palette = "";
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.boolean
     @meta.ui.description("Lipstick custom colours")
     customColors = false;
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.color
     @meta.ui.description("Colour")
     color1 = Float32Array.of(.5, .5, .5, 1);
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.color
     @meta.ui.description("Secondary colour")
     color2 = Float32Array.of(.5, .5, .5, 1);
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.color
     @meta.ui.description("Third colour")
     color3 = Float32Array.of(.5, .5, .5, 1);

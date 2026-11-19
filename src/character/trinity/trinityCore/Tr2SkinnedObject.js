@@ -28,11 +28,39 @@ import { TriCurveSet } from "../../../trinity/curves/TriCurveSet.js";
  *
  * @abstract
  */
-@be.define("Tr2SkinnedObject")
-@be.inherit(ITr2Renderable, ITr2SkinnedObject, IWorldPosition, IListNotify, INotify, ITr2DebugRenderable)
-@be.mapInterface(ITr2Renderable)
-@be.mapInterface(IWorldPosition)
-@be.mapInterface(IListNotify)
+@be.define({
+  name: "Tr2SkinnedObject",
+  inherit: [ ITr2Renderable, ITr2SkinnedObject, IWorldPosition, IListNotify, INotify, ITr2DebugRenderable ],
+  interfaces: [ ITr2Renderable, IWorldPosition, IListNotify ],
+  members: [
+    [ be.ATTR, "frameDelay", be.READ ],
+    [ be.ATTR, "curveSets", be.READ | be.PERSIST ],
+    [ be.ATTR, "explicitMaxBounds", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "explicitMinBounds", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "updatePeriod", be.READWRITE ],
+    [ be.ATTR, "transform", be.READ | be.PERSIST ],
+    [ be.ATTR, "visualModel", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "animationUpdater", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "worldTransformUpdater", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "highDetailModel", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "lowDetailModel", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "mediumDetailModel", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.PROP_RO, "currentLod" ],
+    [ be.ATTR, "renderRigBoneCount", be.READ ],
+    [ be.ATTR, "skinningMatrixCount", be.READ ],
+    [ be.ATTR, "useDynamicBounds", be.READWRITE ],
+    [ be.ATTR, "useExplicitBounds", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "estimatedPixelDiameter", be.READ ],
+    [ be.ATTR, "display", be.READWRITE | be.PERSIST ],
+    [ be.METHOD, "GetBoundingBoxInLocalSpace", be.WRAP ],
+    [ be.METHOD, "ResetAnimationBindings", be.WRAP ],
+    [ be.METHOD, "GetSkeletonTag", be.WRAP ],
+    [ be.METHOD, "GetBoneIndex", be.WRAP ],
+    [ be.METHOD, "GetBonePosition", be.WRAP ],
+    [ be.METHOD, "PrintAllBones", be.WRAP ]
+  ]
+})
 @be.abstract
 export class Tr2SkinnedObject extends IRoot
 {
@@ -246,32 +274,27 @@ export class Tr2SkinnedObject extends IRoot
   _rigBinding = new CjsCharacterRigBinding();
 
   /** m_skinningMatrixFrameDelay (unsigned int) [READ] */
-  @be.mapAttribute(be.READ)
   @type.uint32
   frameDelay = 0;
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("TriCurveSet")
   curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
 
   /** m_maxBounds (Vector3) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.vec3
   explicitMaxBounds = vec3.create();
 
   /** m_minBounds (Vector3) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.vec3
   explicitMinBounds = vec3.create();
 
   /** m_updatePeriod (float) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.float32
   updatePeriod = 0;
 
@@ -282,7 +305,6 @@ export class Tr2SkinnedObject extends IRoot
    * Carbon's row-major Matrix has gl-matrix's byte layout, so no conversion is needed.
    * @type {mat4}
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.mat4.wrapped("TriMatrix")
   transform = mat4.create();
@@ -302,26 +324,22 @@ export class Tr2SkinnedObject extends IRoot
   }
 
   /** m_visualModel (Tr2SkinnedModelPtr) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.object.ref("Tr2SkinnedModel")
   visualModel = null;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
 
   /** m_animationUpdater (ITr2AnimationUpdaterPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITr2AnimationUpdater")
   animationUpdater = null;
 
   /** m_worldTransformUpdater (ITr2WorldTransformUpdaterPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("ITr2WorldTransformUpdater")
   worldTransformUpdater = null;
@@ -332,7 +350,6 @@ export class Tr2SkinnedObject extends IRoot
   // only that path; a write is a raw store, and NOTIFY then reaches OnModified.
 
   /** Reads the high-detail proxy stored by the native LOD helper. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.rootRef("IBlueObjectProxy")
@@ -353,7 +370,6 @@ export class Tr2SkinnedObject extends IRoot
   // only that path; a write is a raw store, and NOTIFY then reaches OnModified.
 
   /** Reads the low-detail proxy stored by the native LOD helper. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.rootRef("IBlueObjectProxy")
@@ -374,7 +390,6 @@ export class Tr2SkinnedObject extends IRoot
   // only that path; a write is a raw store, and NOTIFY then reaches OnModified.
 
   /** Reads the medium-detail proxy stored by the native LOD helper. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.rootRef("IBlueObjectProxy")
@@ -390,7 +405,6 @@ export class Tr2SkinnedObject extends IRoot
   }
 
   /** m_lod.GetCurrentLod() (int) [READ] */
-  @be.mapPropertyReadOnly()
   @type.int32
   get currentLod()
   {
@@ -398,34 +412,28 @@ export class Tr2SkinnedObject extends IRoot
   }
 
   /** m_numRenderRigBones (unsigned int) [READ] */
-  @be.mapAttribute(be.READ)
   @type.uint32
   renderRigBoneCount = 0;
 
   /** m_skinningMatrixCount (unsigned int) [READ] */
-  @be.mapAttribute(be.READ)
   @type.uint32
   skinningMatrixCount = 0;
 
   /** m_useDynamicBounds (bool) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   useDynamicBounds = true;
 
   /** m_useExplicitBounds (bool) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.boolean
   useExplicitBounds = false;
 
   /** m_estimatedPixelDiameter (float) [READ] */
-  @be.mapAttribute(be.READ)
   @type.float32
   estimatedPixelDiameter = 0;
 
   /** m_display (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   display = true;
@@ -555,7 +563,6 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   GetBoundingBoxInLocalSpace(...args)
   {
     throw new Error("Tr2SkinnedObject.GetBoundingBoxInLocalSpace is not implemented in CarbonEngineJS.");
@@ -566,7 +573,6 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   ResetAnimationBindings()
   {
     if (this.visualModel)
@@ -580,7 +586,6 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetSkeletonTag()
   {
     return this._skeletonTag;
@@ -727,7 +732,6 @@ export class Tr2SkinnedObject extends IRoot
    * @adapted Consumes the CarbonEngineJS animation updater's bone-name array because
    *   JavaScript has no output-count reference.
    */
-  @be.mapMethodAndWrap()
   GetBoneIndex(boneName)
   {
     const bones = this.animationUpdater?.GetAnimationBoneList();
@@ -748,7 +752,6 @@ export class Tr2SkinnedObject extends IRoot
    * @adapted Reads the CarbonEngineJS animation updater's matrix array and supports
    *   caller-provided vector output.
    */
-  @be.mapMethodAndWrap()
   GetBonePosition(joint, out)
   {
     const transform = this.GetBoneTransform(joint);
@@ -790,7 +793,6 @@ export class Tr2SkinnedObject extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   PrintAllBones(...args)
   {
     throw new Error("Tr2SkinnedObject.PrintAllBones is not implemented in CarbonEngineJS.");

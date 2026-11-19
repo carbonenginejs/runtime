@@ -62,9 +62,12 @@ export class BlueThreadMonitor extends IBlueThreadMonitor
 }
 
 // BlueThreadMonitor_Blue.cpp:10-23: its own table maps no interface beyond IRoot and the class.
-be.mapInterface()(BlueThreadMonitor);
-CjsSchema.decorateMethod(BlueThreadMonitor, "GetStatus", be.mapMethodAndWrap());
-be.define("BlueThreadMonitor")(BlueThreadMonitor);
+be.define({
+  name: "BlueThreadMonitor",
+  members: [
+    [ be.METHOD, "GetStatus", be.WRAP ]
+  ]
+})(BlueThreadMonitor);
 
 /**
  * `BeThreadMonitor` (ResourceLoading.cpp:22, :28) - the global thread monitor,

@@ -55,7 +55,49 @@ import { CjsCharacterTextureRoles } from "../library/CjsCharacterTextureRoles.js
  * An application class; no Carbon
  * donor.
  */
-@meta.define("CjsPaperDollDefinition")
+@meta.define({
+  name: "CjsPaperDollDefinition",
+  members: [
+    [ meta.ATTR, "sex", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "eyes", meta.READ ],
+    [ meta.ATTR, "eyebrows", meta.READ ],
+    [ meta.ATTR, "blush", meta.READ ],
+    [ meta.ATTR, "archetype", meta.READ ],
+    [ meta.ATTR, "skin", meta.READ ],
+    [ meta.ATTR, "freckles", meta.READ ],
+    [ meta.ATTR, "aging", meta.READ ],
+    [ meta.ATTR, "scarring", meta.READ ],
+    [ meta.ATTR, "scars", meta.READ ],
+    [ meta.ATTR, "tattoo", meta.READ ],
+    [ meta.ATTR, "lipstick", meta.READ ],
+    [ meta.ATTR, "augmentations", meta.READ ],
+    [ meta.ATTR, "bodyAugmentation", meta.READ ],
+    [ meta.ATTR, "armLeft", meta.READ ],
+    [ meta.ATTR, "armRight", meta.READ ],
+    [ meta.ATTR, "eyeshadow", meta.READ ],
+    [ meta.ATTR, "eyeliner", meta.READ ],
+    [ meta.ATTR, "bottomUnderwear", meta.READ ],
+    [ meta.ATTR, "topUnderwear", meta.READ ],
+    [ meta.ATTR, "bottomMiddle", meta.READ ],
+    [ meta.ATTR, "topMiddle", meta.READ ],
+    [ meta.ATTR, "bottomOuter", meta.READ ],
+    [ meta.ATTR, "feet", meta.READ ],
+    [ meta.ATTR, "topOuter", meta.READ ],
+    [ meta.ATTR, "outer", meta.READ ],
+    [ meta.ATTR, "hair", meta.READ ],
+    [ meta.ATTR, "beard", meta.READ ],
+    [ meta.ATTR, "glasses", meta.READ ],
+    [ meta.ATTR, "earsLow", meta.READ ],
+    [ meta.ATTR, "earsHigh", meta.READ ],
+    [ meta.ATTR, "ears", meta.READ ],
+    [ meta.ATTR, "nose", meta.READ ],
+    [ meta.ATTR, "lips", meta.READ ],
+    [ meta.ATTR, "chin", meta.READ ],
+    [ meta.ATTR, "brow", meta.READ ],
+    [ meta.ATTR, "mask", meta.READ ]
+  ]
+})
 export class CjsPaperDollDefinition
 {
 
@@ -66,157 +108,119 @@ export class CjsPaperDollDefinition
     _targetDirty = 0;
 
     /** Authored asset family. Changing it requires rebuilding the whole character instance. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     sex = "female";
 
     /** The character's name. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollEyes")
     eyes = new CjsPaperDollEyes();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollEyebrows")
     eyebrows = new CjsPaperDollEyebrows();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollBlush")
     blush = new CjsPaperDollBlush();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollArchetype")
     archetype = new CjsPaperDollArchetype();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollSkin")
     skin = new CjsPaperDollSkin();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollFreckles")
     freckles = new CjsPaperDollFreckles();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollAging")
     aging = new CjsPaperDollAging();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollScarring")
     scarring = new CjsPaperDollScarring();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollScars")
     scars = new CjsPaperDollScars();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollTattoo")
     tattoo = new CjsPaperDollTattoo();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollLipstick")
     lipstick = new CjsPaperDollLipstick();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollAugmentations")
     augmentations = new CjsPaperDollAugmentations();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollBodyAugmentation")
     bodyAugmentation = new CjsPaperDollBodyAugmentation();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollArmLeft")
     armLeft = new CjsPaperDollArmLeft();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollArmRight")
     armRight = new CjsPaperDollArmRight();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollEyeshadow")
     eyeshadow = new CjsPaperDollEyeshadow();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollEyeliner")
     eyeliner = new CjsPaperDollEyeliner();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollBottomUnderwear")
     bottomUnderwear = new CjsPaperDollBottomUnderwear();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollTopUnderwear")
     topUnderwear = new CjsPaperDollTopUnderwear();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollBottomMiddle")
     bottomMiddle = new CjsPaperDollBottomMiddle();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollTopMiddle")
     topMiddle = new CjsPaperDollTopMiddle();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollBottomOuter")
     bottomOuter = new CjsPaperDollBottomOuter();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollFeet")
     feet = new CjsPaperDollFeet();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollTopOuter")
     topOuter = new CjsPaperDollTopOuter();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollOuter")
     outer = new CjsPaperDollOuter();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollHair")
     hair = new CjsPaperDollHair();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollBeard")
     beard = new CjsPaperDollBeard();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollGlasses")
     glasses = new CjsPaperDollGlasses();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollEarsLow")
     earsLow = new CjsPaperDollEarsLow();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollEarsHigh")
     earsHigh = new CjsPaperDollEarsHigh();
 
     // Ours: the game has no ears location (CjsPaperDollEars).
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollEars")
     ears = new CjsPaperDollEars();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollNose")
     nose = new CjsPaperDollNose();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollLips")
     lips = new CjsPaperDollLips();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollChin")
     chin = new CjsPaperDollChin();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollBrow")
     brow = new CjsPaperDollBrow();
 
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollMask")
     mask = new CjsPaperDollMask();
 

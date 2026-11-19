@@ -100,19 +100,42 @@ function TransformNormal(out, v, m)
 }
 
 /** A volumetric cloud entity that renders as a raymarched unit-cube volume with its own lightmap, shadow map and lighting, and can also contribute reflection batches. */
-@be.define("EveChildCloud2")
-@be.inherit(ITr2VolumetricRenderable, Tr2DeviceResource, IInitialize, INotify, IListNotify, ITr2DebugRenderable, ITr2Renderable, ITr2LightOwner)
-@be.mapInterface(ITr2VolumetricRenderable)
-@be.mapInterface(IInitialize)
-@be.mapInterface(INotify)
-@be.mapInterface(IListNotify)
-@be.mapInterface(EveSpaceObjectChild)
-@be.mapInterface(IEveSpaceObjectChild)
-@be.mapInterface(ITr2Renderable)
-@be.mapInterface(ITr2LightOwner)
-@be.mapInterface(EveEntity)
-@be.mapMethodAndWrap([ "GetParent", "GetOwner" ])
-@be.mapPropertyReadOnly__Field("partTag")
+@be.define({
+  name: "EveChildCloud2",
+  inherit: [ ITr2VolumetricRenderable, Tr2DeviceResource, IInitialize, INotify, IListNotify, ITr2DebugRenderable, ITr2Renderable, ITr2LightOwner ],
+  interfaces: [ ITr2VolumetricRenderable, IInitialize, INotify, IListNotify, EveSpaceObjectChild, IEveSpaceObjectChild, ITr2Renderable, ITr2LightOwner, EveEntity ],
+  members: [
+    [ be.METHOD, "GetParent", be.WRAP ],
+    [ be.METHOD, "GetOwner", be.WRAP ],
+    [ be.PROP_RO, "partTag" ],
+    [ be.ATTR_CHOOSER, "reflectionMode", be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.EntityComponents.ReflectionMode" ],
+    [ be.ATTR_CHOOSER, "minVisibleQuality", be.READWRITE | be.PERSIST | be.ENUM, "trinity.Tr2VolumerticQuality" ],
+    [ be.ATTR, "sortingModifier", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "animation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "shadowMapDS", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "lightmap", be.READ ],
+    [ be.ATTR, "lightmapSizeScale", be.READ ],
+    [ be.ATTR, "lights", be.READ | be.PERSIST ],
+    [ be.ATTR, "minScreenSize", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "translation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "scaling", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "reflectionEffect", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "effect", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "noiseTextureSize", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "mapOffset0", be.READ ],
+    [ be.ATTR, "mapOffset1", be.READ ],
+    [ be.ATTR, "mapOffset2", be.READ ],
+    [ be.ATTR, "castShadows", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "receiveShadows", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "detailTiling1", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "detailTiling2", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "textureTiling", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "display", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.PROP, "lightmapDirty" ]
+  ]
+})
 export class EveChildCloud2 extends EveSpaceObjectChild
 {
 
@@ -120,7 +143,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * m_reflectionMode (EntityComponents::ReflectionMode - enum ReflectionMode) [READWRITE, PERSIST, NOTIFY, ENUM]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObject/Children/EveChildCloud2_Blue.cpp:47); chooser ReflectionModeChooser (trinity/trinity/Eve/EveEntity_Blue.cpp:10).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.EntityComponents.ReflectionMode")
   @type.int32
   @type.enum("trinity.EntityComponents.ReflectionMode")
   reflectionMode = ReflectionMode.REFLECT_NEVER;
@@ -129,142 +151,118 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * m_minVisibleQuality (Tr2VolumerticQuality - enum Tr2VolumerticQuality) [READWRITE, PERSIST, ENUM]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObject/Children/EveChildCloud2_Blue.cpp:26); chooser Tr2VolumetricQuality_Chooser (trinity/trinity/Tr2VolumetricsRenderer_Blue.cpp:8).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.ENUM, "trinity.Tr2VolumerticQuality")
   @type.int32
   @type.enum("trinity.Tr2VolumerticQuality")
   minVisibleQuality = 0;
 
   /** m_sortingModifier (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   sortingModifier = 1;
 
   /** m_animation (Tr2TextureAnimationPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("Tr2TextureAnimation")
   animation = null;
 
   /** m_shadowMapDS (Tr2DepthStencilPtr) [READWRITE, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.object.ref("Tr2DepthStencil")
   shadowMapDS = null;
 
   /** m_lightMap (Tr2TextureReferencePtr) [READ] */
-  @be.mapAttribute(be.READ)
   @type.object.ref("Tr2TextureReference")
   lightmap = new Tr2TextureReference();
 
   /** m_lightmapSizeScale (float) [READ] */
-  @be.mapAttribute(be.READ)
   @type.float32
   lightmapSizeScale = 0.5;
 
   /** m_lights (PTr2LightVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("Tr2Light")
   lights = new BlueList(Tr2Light);
 
   /** m_minScreenSize (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   minScreenSize = 0;
 
   /** m_rotation (Quaternion) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.quat
   rotation = quat.create();
 
   /** m_translation (Vector3) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   translation = vec3.create();
 
   /** m_scaling (Vector3) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
   /** m_reflectionEffect (Tr2EffectPtr) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.object.ref("Tr2Effect")
   reflectionEffect = null;
 
   /** m_effect (Tr2EffectPtr) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.object.ref("Tr2Effect")
   effect = null;
 
   /** m_noiseTextureSize (uint32_t) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.uint32
   noiseTextureSize = 32;
 
   /** m_mapOffsets[0] (Vector3) [READ] */
-  @be.mapAttribute(be.READ)
   @type.vec3
   mapOffset0 = vec3.create();
 
   /** m_mapOffsets[1] (Vector3) [READ] */
-  @be.mapAttribute(be.READ)
   @type.vec3
   mapOffset1 = vec3.create();
 
   /** m_mapOffsets[2] (Vector3) [READ] */
-  @be.mapAttribute(be.READ)
   @type.vec3
   mapOffset2 = vec3.create();
 
   /** m_castShadows (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   castShadows = true;
 
   /** m_receiveShadows (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   receiveShadows = true;
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
 
   /** m_mapTiling[1] (Vector3) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   detailTiling1 = vec3.fromValues(1, 1, 1);
 
   /** m_mapTiling[2] (Vector3) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   detailTiling2 = vec3.fromValues(1, 1, 1);
 
   /** m_mapTiling[0] (Vector3) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   textureTiling = vec3.fromValues(1, 1, 1);
 
   /** m_display (bool) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.boolean
@@ -299,7 +297,6 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.boolean
   get lightmapDirty()
   {

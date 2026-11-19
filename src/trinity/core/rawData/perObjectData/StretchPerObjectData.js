@@ -24,8 +24,10 @@ import { meta } from "#schema";
 /**
  * A stretch's endpoint and effect block, bound to both registers.
  */
-@meta.carbon("StretchPerObjectData")
-@meta.exposureChainTo(Tr2PerObjectData)
+@meta.carbon({
+  name: "StretchPerObjectData",
+  chainTo: Tr2PerObjectData
+})
 export class StretchPerObjectData extends Tr2PerObjectData
 {
   /** The payload, bound to both per-object registers. */

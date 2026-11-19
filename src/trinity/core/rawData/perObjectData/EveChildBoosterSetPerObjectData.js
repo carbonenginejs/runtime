@@ -20,8 +20,10 @@ import { meta } from "#schema";
 /**
  * The child booster set's vertex and pixel blocks.
  */
-@meta.carbon("EveChildBoosterSetPerObjectData")
-@meta.exposureChainTo(Tr2PerObjectData)
+@meta.carbon({
+  name: "EveChildBoosterSetPerObjectData",
+  chainTo: Tr2PerObjectData
+})
 export class EveChildBoosterSetPerObjectData extends Tr2PerObjectData
 {
   /** The vertex payload. */

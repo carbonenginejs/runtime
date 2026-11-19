@@ -4,8 +4,10 @@ import { IRoot } from "../../../../../blue/exposure/IRoot.js";
 
 
 /** Required procedural-child selection contract. */
-@be.interface("IEveProceduralSelectionMethod")
-@be.inherit(IRoot)
+@be.interface({
+  name: "IEveProceduralSelectionMethod",
+  inherit: [ IRoot ]
+})
 export class IEveProceduralSelectionMethod extends IRoot
 {
 

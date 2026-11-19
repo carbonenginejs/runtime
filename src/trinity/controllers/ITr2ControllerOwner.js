@@ -105,5 +105,7 @@ export class ITr2ControllerOwner extends IRoot
 
 
 
-be.inherit(IRoot)(ITr2ControllerOwner);
-be.interface("ITr2ControllerOwner")(ITr2ControllerOwner);
+be.interface({
+  name: "ITr2ControllerOwner",
+  inherit: [ IRoot ]
+})(ITr2ControllerOwner);

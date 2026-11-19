@@ -29,11 +29,19 @@ blueEnums.Create("trinity.Tr2GpuBufferFlags", CreationFlags, {
 
 
 /** Carbon: Tr2GpuBuffer (trinity/trinity/Tr2GpuBuffer.h:17-21) */
-@be.define("Tr2GpuBuffer")
-@be.inherit(ITr2GpuBuffer, INotify, IInitialize, Tr2DeviceResource)
-@be.mapInterface(INotify)
-@be.mapInterface(IInitialize)
-@be.mapInterface(ITr2GpuBuffer)
+@be.define({
+  name: "Tr2GpuBuffer",
+  inherit: [ ITr2GpuBuffer, INotify, IInitialize, Tr2DeviceResource ],
+  interfaces: [ INotify, IInitialize, ITr2GpuBuffer ],
+  members: [
+    [ be.ATTR_CHOOSER, "creationFlags", be.READWRITE | be.PERSIST | be.NOTIFY, "trinity.Tr2GpuBufferFlags" ],
+    [ be.ATTR_CHOOSER, "format", be.READWRITE | be.ENUM | be.PERSIST | be.NOTIFY, "trinity.ImageIO.PixelFormat" ],
+    [ be.ATTR, "count", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.PROP_RO, "isValid" ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 3 ],
+    [ be.METHOD, "DebugGetData" ]
+  ]
+})
 export class Tr2GpuBuffer extends IRoot
 {
 
@@ -66,7 +74,6 @@ export class Tr2GpuBuffer extends IRoot
    * m_creationFlags (CreationFlags) [READWRITE, PERSIST, NOTIFY]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Tr2GpuBuffer_Blue.cpp:98); chooser Tr2GpuBufferCreationFlagChooser (trinity/trinity/Tr2GpuBuffer_Blue.cpp:9).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.NOTIFY, "trinity.Tr2GpuBufferFlags")
   @type.uint32
   creationFlags = 0;
 
@@ -74,13 +81,11 @@ export class Tr2GpuBuffer extends IRoot
    * m_format (Tr2RenderContextEnum::PixelFormat - enum PixelFormat) [READWRITE, ENUM, PERSIST, NOTIFY]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Tr2GpuBuffer_Blue.cpp:92); chooser Tr2RenderContextEnum_PixelFormat_Chooser (trinity/trinity/Tr2RenderContext_Blue.cpp:141).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.ENUM | be.PERSIST | be.NOTIFY, "trinity.ImageIO.PixelFormat")
   @type.int32
   @type.enum("trinity.ImageIO.PixelFormat")
   format = 0;
 
   /** m_count (uint32_t) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.uint32
@@ -234,7 +239,6 @@ export class Tr2GpuBuffer extends IRoot
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.boolean
   get isValid()
   {
@@ -256,7 +260,6 @@ export class Tr2GpuBuffer extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrapOptionalArgs(3)
   __init__(...args)
   {
     throw new Error("Tr2GpuBuffer.__init__ is not implemented in CarbonEngineJS.");
@@ -267,7 +270,6 @@ export class Tr2GpuBuffer extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethod()
   DebugGetData(...args)
   {
     throw new Error("Tr2GpuBuffer.DebugGetData is not implemented in CarbonEngineJS.");

@@ -47,6 +47,8 @@ export class AudActionRecordSetRTPC extends AudActionRecord
 
 }
 
-meta.carbon("AudActionRecordSetRTPC")(AudActionRecordSetRTPC);
+meta.carbon({
+  name: "AudActionRecordSetRTPC",
+  chainTo: AudActionRecord
+})(AudActionRecordSetRTPC);
 // Carbon gives AudActionRecordSetRTPC no ClassInfo, so this chain is ours.
-meta.exposureChainTo(AudActionRecord)(AudActionRecordSetRTPC);

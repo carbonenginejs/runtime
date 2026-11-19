@@ -9,8 +9,10 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
  * interface. Vector methods use caller-provided output buffers instead of native
  * value returns, matching the existing concrete follow-key methods.
  */
-@be.interface("ITr2FollowCurveKey")
-@be.inherit(IRoot)
+@be.interface({
+  name: "ITr2FollowCurveKey",
+  inherit: [ IRoot ]
+})
 export class ITr2FollowCurveKey extends IRoot
 {
   /**

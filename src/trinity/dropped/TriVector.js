@@ -4,22 +4,29 @@ import { exposure as be } from "#be";
 import { meta, type } from "#schema";
 
 /** Retains the retired Blue/Python vector wrapper identity superseded by runtime vec3 math. */
-@meta.define({ className: "TriVector" })
+@meta.define({
+  className: "TriVector",
+  members: [
+    [ meta.ATTR, "x", meta.PERSIST ],
+    [ meta.ATTR, "y", meta.PERSIST ],
+    [ meta.ATTR, "z", meta.PERSIST ],
+    [ be.METHOD, "Normalize", be.WRAP ],
+    [ be.METHOD, "Length", be.WRAP ],
+    [ be.METHOD, "LengthSq", be.WRAP ]
+  ]
+})
 export class TriVector
 {
 
   /** x (unknown) [READWRITE, PERSIST] */
-  @meta.mapAttribute(meta.PERSIST)
   @type.unknown
   x = null;
 
   /** y (unknown) [READWRITE, PERSIST] */
-  @meta.mapAttribute(meta.PERSIST)
   @type.unknown
   y = null;
 
   /** z (unknown) [READWRITE, PERSIST] */
-  @meta.mapAttribute(meta.PERSIST)
   @type.unknown
   z = null;
 
@@ -158,7 +165,6 @@ export class TriVector
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   Normalize(...args)
   {
     throw new Error("TriVector.Normalize is not implemented in CarbonEngineJS.");
@@ -169,7 +175,6 @@ export class TriVector
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   Length(...args)
   {
     throw new Error("TriVector.Length is not implemented in CarbonEngineJS.");
@@ -180,7 +185,6 @@ export class TriVector
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   LengthSq(...args)
   {
     throw new Error("TriVector.LengthSq is not implemented in CarbonEngineJS.");

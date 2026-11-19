@@ -7,16 +7,21 @@ import { TriRenderJob } from "../TriRenderJob.js";
 
 
 /** Step that pushes a render target onto the render context's stack for a given slot. */
-@be.define("TriStepPushRenderTarget")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepPushRenderTarget",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR, "slot", be.READWRITE ],
+    [ be.ATTR, "renderTarget", be.READWRITE ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepPushRenderTarget extends TriRenderStep
 {
-  @be.mapAttribute(be.READWRITE)
   @type.uint32
   slot = 0;
 
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref.weak("Tr2RenderTarget")
   renderTarget = null;
 
@@ -25,7 +30,6 @@ export class TriStepPushRenderTarget extends TriRenderStep
    *
    * @adapted
    */
-  @be.mapMethodAndWrapOptionalArgs(2)
   __init__(renderTarget = null, slot = 0)
   {
     this.renderTarget = renderTarget ?? null;

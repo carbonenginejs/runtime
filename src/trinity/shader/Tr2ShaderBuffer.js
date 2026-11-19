@@ -11,8 +11,14 @@ const EMPTY_DATA = new Uint8Array(0); // alloc: shared empty byte payload, never
 
 
 /** Owns a detached byte payload and binds it at the selected stage's per-object register. */
-@be.define("Tr2ShaderBuffer")
-@be.inherit(IRoot)
+@be.define({
+  name: "Tr2ShaderBuffer",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR, "size", be.READ ],
+    [ be.METHOD, "SetData", be.WRAP ]
+  ]
+})
 
 export class Tr2ShaderBuffer extends IRoot
 {
@@ -33,7 +39,6 @@ export class Tr2ShaderBuffer extends IRoot
 
 
   /** m_size (int) [READ] */
-  @be.mapAttribute(be.READ)
   @type.int32
   size = 0;
 
@@ -46,7 +51,6 @@ export class Tr2ShaderBuffer extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   SetData(data, size = data?.byteLength ?? data?.length ?? 0)
   {
     const byteSize = Math.max(0, Number(size) || 0);

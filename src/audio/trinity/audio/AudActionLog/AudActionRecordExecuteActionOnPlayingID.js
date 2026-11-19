@@ -43,6 +43,8 @@ export class AudActionRecordExecuteActionOnPlayingID extends AudActionRecord
 
 }
 
-meta.carbon("AudActionRecordExecuteActionOnPlayingID")(AudActionRecordExecuteActionOnPlayingID);
+meta.carbon({
+  name: "AudActionRecordExecuteActionOnPlayingID",
+  chainTo: AudActionRecord
+})(AudActionRecordExecuteActionOnPlayingID);
 // Carbon gives AudActionRecordExecuteActionOnPlayingID no ClassInfo, so this chain is ours.
-meta.exposureChainTo(AudActionRecord)(AudActionRecordExecuteActionOnPlayingID);

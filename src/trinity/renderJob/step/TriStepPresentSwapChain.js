@@ -10,12 +10,17 @@ import { TriRenderStep } from "./TriRenderStep.js";
  * Step that presents a swap chain, publishing the frame that the preceding steps
  * produced.
  */
-@be.define("TriStepPresentSwapChain")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepPresentSwapChain",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR, "swapChain", be.READWRITE ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepPresentSwapChain extends TriRenderStep
 {
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref.weak("Tr2SwapChain")
   swapChain = null;
 
@@ -24,7 +29,6 @@ export class TriStepPresentSwapChain extends TriRenderStep
    *
    * @adapted
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   __init__(swapChain = null)
   {
     this.swapChain = swapChain ?? null;

@@ -3,17 +3,21 @@ import { CjsPaperDollComponent } from "./CjsPaperDollComponent.js";
 import { PaperDollBlend, PaperDollLayer, PaperDollTarget } from "./paperDollOrder.js";
 
 /** Application-owned freckle settings; edits invalidate the doll's update pass. */
-@meta.define("CjsPaperDollFreckles")
-@meta.exposureChainTo(CjsPaperDollComponent)
+@meta.define({
+    name: "CjsPaperDollFreckles",
+    members: [
+        [ meta.ATTR, "enabled", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+        [ meta.ATTR, "option", meta.READWRITE | meta.PERSIST | meta.NOTIFY ]
+    ],
+    chainTo: CjsPaperDollComponent
+})
 export class CjsPaperDollFreckles extends CjsPaperDollComponent
 {
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.boolean
     @meta.ui.description("Freckles")
     enabled = true;
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.string
     @meta.ui.description("Level")
     option = "";

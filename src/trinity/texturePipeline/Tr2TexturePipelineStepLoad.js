@@ -63,6 +63,11 @@ export class Tr2TexturePipelineStepLoad extends ITr2TexturePipelineStep
 }
 
 
-CjsSchema.decorateField(Tr2TexturePipelineStepLoad, "path", be.mapAttribute(be.READWRITE | be.PERSIST), type.wpath);
-be.define("Tr2TexturePipelineStepLoad")(Tr2TexturePipelineStepLoad);
+CjsSchema.decorateField(Tr2TexturePipelineStepLoad, "path", type.wpath);
+be.define({
+  name: "Tr2TexturePipelineStepLoad",
+  members: [
+    [ be.ATTR, "path", be.READWRITE | be.PERSIST ]
+  ]
+})(Tr2TexturePipelineStepLoad);
 CjsSchema.be.interface(ITr2TexturePipelineStep)(Tr2TexturePipelineStepLoad, { kind: "class" });

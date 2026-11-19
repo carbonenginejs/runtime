@@ -7,8 +7,10 @@ import { IRoot } from "../../../blue/exposure/IRoot.js";
  * (IEveSmartLightGroup.h:8-22). Every method has an empty default body in
  * Carbon, not a pure virtual, so a group implements only what it needs.
  */
-@be.interface("IEveSmartLightGroup")
-@be.inherit(IRoot)
+@be.interface({
+  name: "IEveSmartLightGroup",
+  inherit: [ IRoot ]
+})
 export class IEveSmartLightGroup extends IRoot
 {
 

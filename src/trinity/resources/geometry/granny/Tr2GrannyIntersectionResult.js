@@ -42,15 +42,29 @@ export class Tr2GrannyIntersectionResult
 
 }
 
-be.inherit(IRoot)(Tr2GrannyIntersectionResult);
-CjsSchema.decorateField(Tr2GrannyIntersectionResult, "position", be.mapAttribute(be.READWRITE), type.vec3);
-CjsSchema.decorateField(Tr2GrannyIntersectionResult, "hasPosition", be.mapAttribute(be.READWRITE), type.boolean);
-CjsSchema.decorateField(Tr2GrannyIntersectionResult, "normal", be.mapAttribute(be.READWRITE), type.vec3);
-CjsSchema.decorateField(Tr2GrannyIntersectionResult, "hasNormal", be.mapAttribute(be.READWRITE), type.boolean);
-CjsSchema.decorateField(Tr2GrannyIntersectionResult, "uv", be.mapAttribute(be.READWRITE), type.vec2);
-CjsSchema.decorateField(Tr2GrannyIntersectionResult, "hasUv", be.mapAttribute(be.READWRITE), type.boolean);
-CjsSchema.decorateField(Tr2GrannyIntersectionResult, "boneIndex", be.mapAttribute(be.READWRITE), type.int32);
-CjsSchema.decorateField(Tr2GrannyIntersectionResult, "hasBoneIndex", be.mapAttribute(be.READWRITE), type.boolean);
-CjsSchema.decorateField(Tr2GrannyIntersectionResult, "meshIndex", be.mapAttribute(be.READWRITE), type.int32);
-CjsSchema.decorateField(Tr2GrannyIntersectionResult, "areaIndex", be.mapAttribute(be.READWRITE), type.int32);
-be.define("Tr2GrannyIntersectionResult")(Tr2GrannyIntersectionResult);
+CjsSchema.decorateField(Tr2GrannyIntersectionResult, "position", type.vec3);
+CjsSchema.decorateField(Tr2GrannyIntersectionResult, "hasPosition", type.boolean);
+CjsSchema.decorateField(Tr2GrannyIntersectionResult, "normal", type.vec3);
+CjsSchema.decorateField(Tr2GrannyIntersectionResult, "hasNormal", type.boolean);
+CjsSchema.decorateField(Tr2GrannyIntersectionResult, "uv", type.vec2);
+CjsSchema.decorateField(Tr2GrannyIntersectionResult, "hasUv", type.boolean);
+CjsSchema.decorateField(Tr2GrannyIntersectionResult, "boneIndex", type.int32);
+CjsSchema.decorateField(Tr2GrannyIntersectionResult, "hasBoneIndex", type.boolean);
+CjsSchema.decorateField(Tr2GrannyIntersectionResult, "meshIndex", type.int32);
+CjsSchema.decorateField(Tr2GrannyIntersectionResult, "areaIndex", type.int32);
+be.define({
+  name: "Tr2GrannyIntersectionResult",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR, "position", be.READWRITE ],
+    [ be.ATTR, "hasPosition", be.READWRITE ],
+    [ be.ATTR, "normal", be.READWRITE ],
+    [ be.ATTR, "hasNormal", be.READWRITE ],
+    [ be.ATTR, "uv", be.READWRITE ],
+    [ be.ATTR, "hasUv", be.READWRITE ],
+    [ be.ATTR, "boneIndex", be.READWRITE ],
+    [ be.ATTR, "hasBoneIndex", be.READWRITE ],
+    [ be.ATTR, "meshIndex", be.READWRITE ],
+    [ be.ATTR, "areaIndex", be.READWRITE ]
+  ]
+})(Tr2GrannyIntersectionResult);

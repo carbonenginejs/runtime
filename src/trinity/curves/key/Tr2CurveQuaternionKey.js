@@ -12,7 +12,15 @@ import { Tr2CurveInterpolation } from "../enums.js";
  * Native 64-bit size 24; offsets and storage types: trinity/trinity/
  * Curves/Tr2CurveQuaternion.h:9-19; Curves/Tr2CurveQuaternion.cpp:11-17.
  */
-@meta.carbon("Tr2CurveQuaternionKey")
+@meta.carbon({
+  name: "Tr2CurveQuaternionKey",
+  members: [
+    [ meta.ATTR, "time", meta.PERSIST ],
+    [ meta.ATTR, "value", meta.PERSIST ],
+    [ meta.ATTR, "id", meta.PERSIST ],
+    [ meta.ATTR, "interpolation", meta.PERSIST ]
+  ]
+})
 @meta.struct.define({ size: 24 })
 export class Tr2CurveQuaternionKey
 {
@@ -20,7 +28,6 @@ export class Tr2CurveQuaternionKey
    * Key position on the curve's local timeline, in seconds.
    * @type {number}
    */
-  @meta.mapAttribute(meta.PERSIST)
   @meta.struct.FLOAT32_1(0)
   time = 0;
 
@@ -28,7 +35,6 @@ export class Tr2CurveQuaternionKey
    * Quaternion value in [x, y, z, w] order; initial storage belongs to this key.
    * @type {Float32Array|Float64Array|number[]}
    */
-  @meta.mapAttribute(meta.PERSIST)
   @meta.struct.FLOAT32_4(4)
   @type.quat
   value = quat.create();
@@ -37,7 +43,6 @@ export class Tr2CurveQuaternionKey
    * Unsigned 16-bit key identifier used by the editor.
    * @type {number}
    */
-  @meta.mapAttribute(meta.PERSIST)
   @meta.struct.USHORT_1(20)
   id = 0;
 
@@ -45,7 +50,6 @@ export class Tr2CurveQuaternionKey
    * Tr2CurveInterpolation value selecting interpolation for the following segment.
    * @type {number}
    */
-  @meta.mapAttribute(meta.PERSIST)
   @meta.struct.USHORT_1(22)
   @type.enum("trinity.Tr2CurveInterpolation")
   interpolation = Tr2CurveInterpolation.LINEAR;

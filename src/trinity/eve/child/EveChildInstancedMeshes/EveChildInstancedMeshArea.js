@@ -12,41 +12,46 @@ import { meta, type } from "#schema";
  * registered under.
  * The name stays because it is the SOF-persisted `_type` (EveSOF.js:2884), and SOF's layout is the sanctioned divergence.
  */
-@meta.define({"name":"EveChildInstancedMeshes::MeshArea","carbon":"EveChildInstancedMeshes::MeshArea"})
+@meta.define({
+  "name":"EveChildInstancedMeshes::MeshArea",
+  "carbon":"EveChildInstancedMeshes::MeshArea",
+  members: [
+    [ meta.ATTR, "effect", meta.PERSIST ],
+    [ meta.ATTR, "batchType", meta.PERSIST ],
+    [ meta.ATTR, "areaIndex", meta.PERSIST ],
+    [ meta.ATTR, "areaCount", meta.PERSIST ],
+    [ meta.ATTR, "alphaCutout", meta.PERSIST ],
+    [ meta.ATTR, "reversed", meta.PERSIST ],
+    [ meta.ATTR, "effectHash", meta.READ ]
+  ]
+})
 export class EveChildInstancedMeshArea
 {
 
-  @meta.mapAttribute(meta.PERSIST)
   /** Carbon: effect (trinity/trinity/Eve/SpaceObject/Children/EveChildInstancedMeshes.h:76).
    */
   @type.object.ref("Tr2Effect")
   effect = null;
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.uint32
   batchType = 0;
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.uint32
   areaIndex = 0;
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.uint32
   areaCount = 1;
 
   /** Carbon MeshArea::alphaCutout (h:78) - one-sided cutout areas are ignored
    * for backface classification when raycasting occluders. */
-  @meta.mapAttribute(meta.PERSIST)
   @type.boolean
   alphaCutout = false;
 
   /** Carbon MeshArea::reversed (h:79) - winding-reversed areas flip the
    * backface test during occluder raycasts. */
-  @meta.mapAttribute(meta.PERSIST)
   @type.boolean
   reversed = false;
 
-  @meta.mapAttribute(meta.READ)
   @type.uint64
   effectHash = 0;
 

@@ -6,18 +6,22 @@ import { PixelFormat } from "#consts/render-context";
  * Character library value record: one texture path. The record decodes nothing; its statics are the
  * material-mask decode the library runs on loaded textures (`CjsCharacterLibraryManager.FetchMaterialMaskAreas`).
  */
-@meta.define("CjsCharacterTexture")
-@meta.exposureChainTo(CjsCharacterRecord)
+@meta.define({
+  name: "CjsCharacterTexture",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "resFilePath", meta.READWRITE | meta.PERSIST ]
+  ],
+  chainTo: CjsCharacterRecord
+})
 export class CjsCharacterTexture extends CjsCharacterRecord
 {
 
     /** Lookup name. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
     /** Original texture path; no selection or decoding. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.path
     resFilePath = "";
 

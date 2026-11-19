@@ -10,112 +10,116 @@ import { Tr2PPEffect } from "./Tr2PPEffect.js";
  * size scale, luminance thresholding, and the grime texture overlaid on the
  * result.
  */
-@be.define("Tr2PPBloomEffect")
-@be.exposureChainTo(Tr2PPEffect)
-@be.mapInterface(Tr2PPEffect)
+@be.define({
+  name: "Tr2PPBloomEffect",
+  interfaces: [ Tr2PPEffect ],
+  members: [
+    [ be.ATTR, "directionalWeight", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "steps", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "sizeScale", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "step1Size", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "step1Tint", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "step2Size", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "step2Tint", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "step3Size", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "step3Tint", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "step4Size", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "step4Tint", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "step5Size", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "step5Tint", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "step6Size", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "step6Tint", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "brightness", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "exposureDependency", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "grimePath", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "grimeWeight", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "luminanceScale", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "luminanceThreshold", be.READWRITE | be.PERSIST ]
+  ],
+  chainTo: Tr2PPEffect
+})
 export class Tr2PPBloomEffect extends Tr2PPEffect
 {
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   directionalWeight = 0;
 
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.int32
   steps = 6;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   sizeScale = 4;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   step1Size = 0.3;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.color
   step1Tint = vec4.fromValues(0.3465, 0.3465, 0.3465, 0.3465);
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   step2Size = 1;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.color
   step2Tint = vec4.fromValues(0.138, 0.138, 0.138, 0.138);
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   step3Size = 2;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.color
   step3Tint = vec4.fromValues(0.1176, 0.1176, 0.1176, 0.1176);
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   step4Size = 10;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.color
   step4Tint = vec4.fromValues(0.066, 0.066, 0.066, 0.066);
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   step5Size = 30;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.color
   step5Tint = vec4.fromValues(0.066, 0.066, 0.066, 0.066);
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   step6Size = 64;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.color
   step6Tint = vec4.fromValues(0.061, 0.061, 0.061, 0.061);
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   brightness = 0.2;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   exposureDependency = false;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.path("TriTextureRes")
   grimePath = "res:/texture/global/black.dds";
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   grimeWeight = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   luminanceScale = 0.5;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   luminanceThreshold = -1;

@@ -131,5 +131,7 @@ export class Tr2ResourceSetALStub extends Tr2DeviceResourceAL
 // author's to declare, never a checker's to guess.
 // States: Tr2ResourceSetALStub.cpp:21-48. Destroy is adapted: Carbon only clears the valid flag, this also releases the description,
 // the program and the registered base resource, which a garbage-collected port has to drop explicitly.
-meta.define("Tr2ResourceSetALStub")(Tr2ResourceSetALStub);
-meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2ResourceSetALStub);
+meta.define({
+  name: "Tr2ResourceSetALStub",
+  chainTo: Tr2DeviceResourceAL
+})(Tr2ResourceSetALStub);

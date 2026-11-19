@@ -5,7 +5,6 @@ import { CjsSchema, meta } from "#schema";
 
 
 /** Contract for an object that plays and queries named curve sets. */
-@be.inherit(IRoot)
 export class ITr2CurveSetOwner extends IRoot
 {
   /**
@@ -91,4 +90,7 @@ for (const name of [ "PlayCurveSet", "StopCurveSet", "GetCurveSetDuration", "Get
 {
   CjsSchema.decorateMethod(ITr2CurveSetOwner, name, meta.abstract);
 }
-be.interface("ITr2CurveSetOwner")(ITr2CurveSetOwner);
+be.interface({
+  name: "ITr2CurveSetOwner",
+  inherit: [ IRoot ]
+})(ITr2CurveSetOwner);

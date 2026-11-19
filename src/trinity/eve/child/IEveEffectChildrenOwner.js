@@ -3,8 +3,10 @@ import { IRoot } from "../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/IEveEffectChildrenOwner.h:9-15
 
 /** Contract for an object that keeps a named list of effect children, as EveEffectRoot2 does. */
-@be.interface("IEveEffectChildrenOwner")
-@be.inherit(IRoot)
+@be.interface({
+  name: "IEveEffectChildrenOwner",
+  inherit: [ IRoot ]
+})
 export class IEveEffectChildrenOwner extends IRoot
 {
   /**

@@ -32,8 +32,10 @@ export class Tr2DeviceResourceAL extends Tr2BaseDeviceResourceAL
   }
 }
 
-meta.inherit(Tr2BaseDeviceResourceAL)(Tr2DeviceResourceAL);
 // States: Tr2DeviceResourceAL.h:40-48, which forward to the concrete class's IsValid and GetMemoryClass.
-meta.carbon("Tr2DeviceResourceAL")(Tr2DeviceResourceAL);
+meta.carbon({
+  name: "Tr2DeviceResourceAL",
+  inherit: [ Tr2BaseDeviceResourceAL ],
+  chainTo: Tr2BaseDeviceResourceAL
+})(Tr2DeviceResourceAL);
 // Carbon gives Tr2DeviceResourceAL no ClassInfo, so this chain is ours.
-meta.exposureChainTo(Tr2BaseDeviceResourceAL)(Tr2DeviceResourceAL);

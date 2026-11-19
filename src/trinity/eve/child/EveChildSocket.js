@@ -24,23 +24,35 @@ import { IEveEffectChildrenOwner } from "./IEveEffectChildrenOwner.js";
 import { IEveSocketParameter } from "../socket/IEveSocketParameter.js";
 
 /** A named attachment point on a ship that resolves and hot-reloads a plugged-in child resource, forwarding controller and registration calls to it. */
-@be.define("EveChildSocket")
+@be.define({
+  name: "EveChildSocket",
+  inherit: [ ITr2CurveSetOwner, IInitialize, INotify, IEveEffectChildrenOwner, ITr2DebugRenderable, IShaderConfigurer, ITr2SoundEmitterOwner, EveEntity ],
+  interfaces: [ EveSpaceObjectChild, IEveSpaceObjectChild, ITr2CurveSetOwner, IInitialize, INotify, IEveEffectChildrenOwner, IShaderConfigurer, ITr2SoundEmitterOwner, EveEntity ],
+  members: [
+    [ be.METHOD, "RebuildLocalTransform", be.WRAP ],
+    [ be.METHOD, "GetParent", be.WRAP ],
+    [ be.METHOD, "GetOwner", be.WRAP ],
+    [ be.PROP_RO, "partTag" ],
+    [ be.ATTR, "worldTransform", be.READ ],
+    [ be.ATTR, "useSRT", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "staticTransform", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "translation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "rotation", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "scaling", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "localTransform", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "display", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "parameters", be.READ | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "resPath", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "plug", be.READ ],
+    [ be.METHOD, "HandleControllerEvent", be.WRAP ],
+    [ be.METHOD, "Rebind", be.WRAP, "BindParameters" ],
+    [ be.METHOD, "Reload", be.WRAP ],
+    [ be.METHOD, "SetControllerVariable", be.WRAP ],
+    [ be.METHOD, "StartControllers", be.WRAP ]
+  ]
+})
 // EveChildSocket.h:21-31 after EveSpaceObjectChild and EveChildTransform (the extends chain), in Carbon's order.
-@be.inherit(ITr2CurveSetOwner, IInitialize, INotify, IEveEffectChildrenOwner, ITr2DebugRenderable, IShaderConfigurer, ITr2SoundEmitterOwner, EveEntity)
-@be.mapInterface(EveSpaceObjectChild)
-@be.mapInterface(IEveSpaceObjectChild)
-@be.mapInterface(ITr2CurveSetOwner)
-@be.mapInterface(IInitialize)
-@be.mapInterface(INotify)
-@be.mapInterface(IEveEffectChildrenOwner)
-@be.mapInterface(IShaderConfigurer)
-@be.mapInterface(ITr2SoundEmitterOwner)
-@be.mapInterface(EveEntity)
-@be.mapMethodAndWrap([ "RebuildLocalTransform", "GetParent", "GetOwner" ])
-@be.mapPropertyReadOnly__Field("partTag")
-@be.mapAttribute(be.READ, "worldTransform")
-@be.mapAttribute(be.READWRITE | be.PERSIST, "useSRT")
-@be.mapAttribute(be.READWRITE | be.PERSIST, "staticTransform")
 export class EveChildSocket extends EveChildTransform
 {
   /**
@@ -56,25 +68,21 @@ export class EveChildSocket extends EveChildTransform
 
 
   /** m_translation (Vector3) [READWRITE, PERSIST] - EveChildSocket_Blue.cpp:28 */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   translation = vec3.create();
 
   /** m_rotation (Quaternion) [READWRITE, PERSIST] - EveChildSocket_Blue.cpp:29 */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.quat
   rotation = quat.create();
 
   /** m_scaling (Vector3) [READWRITE, PERSIST] - EveChildSocket_Blue.cpp:30 */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   scaling = vec3.fromValues(1, 1, 1);
 
   /** m_localTransform (Matrix) [READWRITE, PERSIST] (EveChildSocket_Blue.cpp:31) */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.mat4
   localTransform = mat4.create();
@@ -86,34 +94,29 @@ export class EveChildSocket extends EveChildTransform
   _pendingPlugCalls = null;
 
   /** m_display (bool) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.boolean
   display = true;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
 
   /** m_parameters (PIEveSocketParameterVector) [READ, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READ | be.PERSIST | be.NOTIFY)
 
 
   @type.list("IEveSocketParameter")
   parameters = new BlueList(IEveSocketParameter);
 
   /** m_plugResPath (std::string) [READWRITE, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
 
 
   @type.path("object")
   resPath = "";
 
   /** m_plug (EveChildPlugPtr) [READ] */
-  @be.mapAttribute(be.READ)
   @type.object.ref("EveChildPlug")
   plug = null;
 
@@ -123,7 +126,6 @@ export class EveChildSocket extends EveChildTransform
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   HandleControllerEvent(name)
   {
     if (this._pendingPlugCalls) this._pendingPlugCalls.push(plug => plug.HandleControllerEvent(name));
@@ -137,7 +139,6 @@ export class EveChildSocket extends EveChildTransform
    *
    * @adapted
    */
-  @be.mapMethodAndWrap("Rebind")
   BindParameters()
   {
     if (!this.plug) return false;
@@ -242,7 +243,6 @@ export class EveChildSocket extends EveChildTransform
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   Reload()
   {
     this.Initialize();
@@ -335,7 +335,6 @@ export class EveChildSocket extends EveChildTransform
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   SetControllerVariable(name, value)
   {
     if (this._pendingPlugCalls) this._pendingPlugCalls.push(plug => plug.SetControllerVariable(name, value));
@@ -348,7 +347,6 @@ export class EveChildSocket extends EveChildTransform
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   StartControllers()
   {
     if (this._pendingPlugCalls) this._pendingPlugCalls.push(plug => plug.StartControllers());

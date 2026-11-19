@@ -70,14 +70,50 @@ const UV_ADJUST = mat4.fromValues(0.5, 0, 0, 0, 0, -0.5, 0, 0, 0, 0, 1, 0, 0.5, 
  * allocating shadow targets does not implement shadow rendering.
  * Carbon: Tr2InteriorScene (trinity/trinity/Interior/Tr2InteriorScene.h:45-53)
  */
-@be.define("Tr2InteriorScene")
+@be.define({
+  name: "Tr2InteriorScene",
+  inherit: [ IInitialize, INotify, IListNotify, ITr2Scene, ITr2MultiPassScene, Tr2DeviceResource, ITr2VisualizationModeRenderer, ITr2DebugRenderable ],
+  interfaces: [ ITr2Scene, ITr2MultiPassScene, IInitialize, INotify, ITr2Updateable ],
+  members: [
+    [ be.ATTR_CHOOSER, "backgroundCubemapPath", be.READWRITE | be.PERSIST | be.NOTIFY, "blue.TriTextureChooser" ],
+    [ be.ATTR_CHOOSER, "visualizeMethod", be.READWRITE | be.ENUM | be.NOTIFY, "trinity.Tr2InteriorVisualizerMethod" ],
+    [ be.ATTR, "curveSets", be.READ | be.PERSIST ],
+    [ be.ATTR, "renderShadows", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "debugRenderShadowMaps", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "shadowCount", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "minFogDistance", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "maxFogDistance", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "fogColor", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "dynamics", be.READ | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "cells", be.READWRITE | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "lights", be.READ | be.PERSIST | be.NOTIFY ],
+    [ be.ATTR, "maxFogAmount", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "debugRenderer", be.READWRITE ],
+    [ be.ATTR, "visibilityResults", be.READ ],
+    [ be.ATTR, "ambientColor", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "optimizeShadows", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "shadowSize", be.READWRITE | be.NOTIFY ],
+    [ be.ATTR, "lightRenderTargets", be.READ ],
+    [ be.ATTR, "sunDiffuseColor", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "sunDirection", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "sunSpecularColor", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "backgroundCubemapRes", be.READ ],
+    [ be.ATTR, "backgroundEffect", be.READWRITE | be.PERSIST ],
+    [ be.METHOD, "PickObject", be.WRAP_OPTIONAL_ARGS, 1 ],
+    [ be.METHOD, "AddDynamic", be.WRAP ],
+    [ be.METHOD, "AddLightSource", be.WRAP ],
+    [ be.METHOD, "Pick" ],
+    [ be.METHOD, "PickObjectAndArea" ],
+    [ be.METHOD, "PickPointAndObject" ],
+    [ be.METHOD, "PickObjectUV", be.WRAP ],
+    [ be.METHOD, "RebuildSceneData", be.WRAP ],
+    [ be.METHOD, "RemoveDynamic", be.WRAP ],
+    [ be.METHOD, "RemoveLightSource", be.WRAP ],
+    [ be.METHOD, "UpdateScene", be.WRAP, "UpdateSceneFromScript" ],
+    [ be.METHOD, "SetupShadowMaps", be.WRAP ]
+  ]
+})
 // Tr2InteriorScene.h:45-53 after ITr2PickableScene (the extends), in Carbon's order.
-@be.inherit(IInitialize, INotify, IListNotify, ITr2Scene, ITr2MultiPassScene, Tr2DeviceResource, ITr2VisualizationModeRenderer, ITr2DebugRenderable)
-@be.mapInterface(ITr2Scene)
-@be.mapInterface(ITr2MultiPassScene)
-@be.mapInterface(IInitialize)
-@be.mapInterface(INotify)
-@be.mapInterface(ITr2Updateable)
 export class Tr2InteriorScene extends ITr2PickableScene
 {
   /**
@@ -207,7 +243,6 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * m_backgroundCubeMapPath (std::string) [READWRITE, PERSIST, NOTIFY]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Interior/Tr2InteriorScene_Blue.cpp:347); chooser TriTextureChooser (trinity/trinity/TriConstants.cpp:79).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.NOTIFY, "blue.TriTextureChooser")
   @type.path("TriTextureRes")
   backgroundCubemapPath = "";
 
@@ -215,55 +250,46 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * m_visualizeMethod (VisualizeMethod - enum VisualizeMethod) [READWRITE, ENUM, NOTIFY]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Interior/Tr2InteriorScene_Blue.cpp:350); chooser VisualizerChooser (trinity/trinity/Interior/Tr2InteriorScene_Blue.cpp:15).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.ENUM | be.NOTIFY, "trinity.Tr2InteriorVisualizerMethod")
   @type.int32
   @type.enum("trinity.Tr2InteriorVisualizerMethod")
   visualizeMethod = 0;
 
   /** m_curveSets (PTriCurveSetVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("TriCurveSet")
   curveSets = new BlueList(TriCurveSet, { className: "TriCurveSet" });
 
   /** m_renderShadows (bool) [READWRITE, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.boolean
   renderShadows = true;
 
   /** m_debugRenderShadowMaps (bool) [READWRITE, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.boolean
   debugRenderShadowMaps = false;
 
   /** m_shadowCount (int) [READWRITE, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.int32
   shadowCount = 4;
 
   /** m_minFogDistance (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   minFogDistance = 0;
 
   /** m_maxFogDistance (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   maxFogDistance = 1000;
 
   /** m_fogColor (Color) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.color
   fogColor = vec4.fromValues(1, 1, 1, 1);
 
   /** m_dynamics (PITr2InteriorDynamicVector) [READ, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READ | be.PERSIST | be.NOTIFY)
 
 
   @type.list("ITr2InteriorDynamic")
@@ -277,81 +303,67 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * Incarna: retired from current Carbon. Donor: Interior/Tr2InteriorScene_Blue.cpp:410
    * at trinity 24d033fa~1, removed in 24d033fa with Tr2InteriorCell.
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY)
   @type.list("Tr2InteriorCell")
   cells = new BlueList(Tr2InteriorCell, { className: "Tr2InteriorCell" });
 
   /** m_lights (PITr2InteriorLightVector) [READ, PERSIST, NOTIFY] */
-  @be.mapAttribute(be.READ | be.PERSIST | be.NOTIFY)
 
 
   @type.list("ITr2InteriorLight")
   lights = new BlueList(ITr2InteriorLight);
 
   /** m_maxFogAmount (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   maxFogAmount = 0;
 
   /** m_debugRenderer (Tr2DebugRendererPtr) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref("Tr2DebugRenderer")
   debugRenderer = null;
 
   /** m_visibilityResults (Tr2VisibilityResultsPtr) [READ] */
-  @be.mapAttribute(be.READ)
   @type.object.ref("Tr2VisibilityResults")
   visibilityResults = null;
 
   /** m_ambientColor (Color) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.color
   ambientColor = vec4.create();
 
   /** m_optimizeShadows (bool) [READWRITE, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.boolean
   optimizeShadows = true;
 
   /** m_shadowSize (int) [READWRITE, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.int32
   shadowSize = 1024;
 
   /** m_lightRenderTargets (PTr2RenderTargetVector) [READ] */
-  @be.mapAttribute(be.READ)
   @type.list("Tr2RenderTarget")
   lightRenderTargets = new BlueList(Tr2RenderTarget, { className: "Tr2RenderTarget" });
 
   /** m_sunDiffuseColor (Color) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.color
   sunDiffuseColor = color.createLinear();
 
   /** m_sunDirection (Vector3) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.vec3
   sunDirection = vec3.fromValues(0, 0, 1);
 
   /** m_sunSpecularColor (Color) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.color
   sunSpecularColor = vec4.fromValues(0.8, 0.8, 0.8, 1);
 
   /** m_backgroundCubeMapRes (TriTextureResPtr) [READ] */
-  @be.mapAttribute(be.READ)
   @type.object.ref("TriTextureRes")
   backgroundCubemapRes = null;
 
   /** m_backgroundEffect (Tr2EffectPtr) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.object.ref("Tr2Effect")
   backgroundEffect = null;
@@ -373,7 +385,6 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * @param {number} [_pickTypes=0] Carbon's optional Tr2PickTypes, unused by the donor.
    * @returns {Promise<object|null>} The picked object, or null.
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   async PickObject(x, y, projection, view, viewport, _pickTypes = 0)
   {
     const results = { components: ITr2PickableScene.PickComponent.PICK_OBJECT, object: null };
@@ -390,7 +401,6 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * @param {ITr2InteriorDynamic|null} dynamic Dynamic object to attach.
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   AddDynamic(dynamic)
   {
     if (!dynamic)
@@ -420,7 +430,6 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * @param {ITr2InteriorLight|null} lightSource Light to attach.
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   AddLightSource(lightSource)
   {
     if (!lightSource)
@@ -450,7 +459,6 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * @param {number} components The requested ITr2PickableScene.PickComponent bits.
    * @returns {Promise<Map<number, *>>} The picked components.
    */
-  @be.mapMethod()
   async Pick(x, y, projection, view, viewport, components)
   {
     const { PICK_OBJECT, PICK_AREA, PICK_POSITION, PICK_UV } = ITr2PickableScene.PickComponent;
@@ -473,7 +481,6 @@ export class Tr2InteriorScene extends ITr2PickableScene
    *
    * @notImplemented
    */
-  @be.mapMethod()
   PickObjectAndArea(...args)
   {
     throw new Error("Tr2InteriorScene.PickObjectAndArea is not implemented in CarbonEngineJS.");
@@ -484,7 +491,6 @@ export class Tr2InteriorScene extends ITr2PickableScene
    *
    * @notImplemented
    */
-  @be.mapMethod()
   PickPointAndObject(...args)
   {
     throw new Error("Tr2InteriorScene.PickPointAndObject is not implemented in CarbonEngineJS.");
@@ -503,7 +509,6 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * @param {TriViewport} viewport The viewport the pixel is in.
    * @returns {Promise<number[]>} The UV, [0, 0] when nothing was hit (Carbon's default Vector2).
    */
-  @be.mapMethodAndWrap()
   async PickObjectUV(x, y, projection, view, viewport)
   {
     const results = { components: ITr2PickableScene.PickComponent.PICK_UV, object: null, uv: [ 0, 0 ] };
@@ -715,7 +720,6 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * @implemented
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   RebuildSceneData()
   {
     // Incarna's scene rebuilt its cells first (Interior/Tr2InteriorScene.cpp:2339-2346 at trinity 24d033fa~1).
@@ -738,7 +742,6 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * @param {ITr2InteriorDynamic|null} dynamic Dynamic object to remove.
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   RemoveDynamic(dynamic)
   {
     const index = this.dynamics.FindKey(dynamic);
@@ -765,7 +768,6 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * @param {ITr2InteriorLight|null} lightSource Light to detach.
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   RemoveLightSource(lightSource)
   {
     if (!lightSource)
@@ -846,7 +848,6 @@ export class Tr2InteriorScene extends ITr2PickableScene
    * @param {number} time The current time in Blue ticks.
    * @returns {void}
    */
-  @be.mapMethodAndWrap("UpdateScene")
   UpdateSceneFromScript(time)
   {
     this.Update(time, time);
@@ -1380,7 +1381,6 @@ export class Tr2InteriorScene extends ITr2PickableScene
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   SetupShadowMaps(renderContext = Tr2RenderContext_GetMainThreadRenderContext())
   {
     for (const target of this.lightRenderTargets) target.Destroy();

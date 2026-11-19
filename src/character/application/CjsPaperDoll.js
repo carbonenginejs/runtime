@@ -21,12 +21,17 @@ import { CjsPaperDollDefinition } from "./CjsPaperDollDefinition.js";
  * An application class; no Carbon
  * donor.
  */
-@meta.define({ name: "CjsPaperDoll", capabilities: [ "destruct" ] })
+@meta.define({
+  name: "CjsPaperDoll",
+  capabilities: [ "destruct" ],
+  members: [
+    [ meta.ATTR, "definition", meta.READ ]
+  ]
+})
 export class CjsPaperDoll
 {
 
     /** Who and what this character is: identity, foundation and part settings. */
-    @meta.mapAttribute(meta.READ)
     @type.object.embed("CjsPaperDollDefinition")
     definition = new CjsPaperDollDefinition();
 

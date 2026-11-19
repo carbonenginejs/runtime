@@ -4,13 +4,17 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 import { type, meta } from "#schema";
 
 /** Common Carbon interface for hull-extension placement conditions. */
-@be.interface("IEveSOFDataHullExtensionPlacementDistribution")
-@be.inherit(IRoot)
+@be.interface({
+  name: "IEveSOFDataHullExtensionPlacementDistribution",
+  inherit: [ IRoot ],
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class IEveSOFDataHullExtensionPlacementDistribution extends IRoot
 {
 
   /** m_name (std::string); persisted by each concrete Blue class. */
-  @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
 
   @type.string
   name = "";

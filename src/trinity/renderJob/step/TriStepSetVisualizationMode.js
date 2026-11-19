@@ -9,16 +9,21 @@ import { TriRenderStep } from "./TriRenderStep.js";
  * Step that switches a renderer object into a debug visualization mode for the
  * remainder of the frame.
  */
-@be.define("TriStepSetVisualizationMode")
+@be.define({
+  name: "TriStepSetVisualizationMode",
+  members: [
+    [ be.ATTR, "object", be.READWRITE ],
+    [ be.ATTR, "mode", be.READWRITE ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
+  ],
+  chainTo: TriRenderStep
+})
 
-@be.exposureChainTo(TriRenderStep)
 export class TriStepSetVisualizationMode extends TriRenderStep
 {
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref.weak("ITr2VisualizationModeRenderer")
   object = null;
 
-  @be.mapAttribute(be.READWRITE)
   @type.int32
   mode = 0;
 
@@ -27,7 +32,6 @@ export class TriStepSetVisualizationMode extends TriRenderStep
    *
    * @adapted
    */
-  @be.mapMethodAndWrapOptionalArgs(2)
   __init__(object = null, mode = 0)
   {
     this.SetObject(object);

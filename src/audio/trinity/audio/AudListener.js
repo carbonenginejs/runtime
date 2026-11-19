@@ -11,8 +11,13 @@ const FLOAT_MAX = 3.4028234663852886e38;
  *
  * @abstract
  */
-@be.define("AudListener")
-@be.exposureChainTo(AudGameObjResource)
+@be.define({
+  name: "AudListener",
+  members: [
+    [ be.METHOD, "SetPosition", be.WRAP, "SetPlacementFromParent" ]
+  ],
+  chainTo: AudGameObjResource
+})
 @be.abstract
 export class AudListener extends AudGameObjResource
 {
@@ -67,7 +72,6 @@ export class AudListener extends AudGameObjResource
    * @param {ArrayLike<number>} positionValue Listener position.
    * @returns {number} AK_Success (1).
    */
-  @be.mapMethodAndWrap("SetPosition")
   SetPlacementFromParent(front, top, positionValue)
   {
     AudGameObjResource.Orthonormalize(

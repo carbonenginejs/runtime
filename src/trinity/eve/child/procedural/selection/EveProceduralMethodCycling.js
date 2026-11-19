@@ -15,10 +15,19 @@ import { IEveVolume } from "../../../volume/IEveVolume.js";
 const BELIST_LOADING = 0x10;
 
 /** EveProceduralMethodCycling (eve/child/procedural/selection) - generated from schema shapeHash 2014815d.... */
-@be.define("EveProceduralMethodCycling")
-@be.inherit(IListNotify, INotify)
-@be.mapInterface(IEveProceduralSelectionMethod)
-@be.mapInterface(INotify)
+@be.define({
+  name: "EveProceduralMethodCycling",
+  inherit: [ IListNotify, INotify ],
+  interfaces: [ IEveProceduralSelectionMethod, INotify ],
+  members: [
+    [ be.ATTR, "parameters", be.READ | be.PERSIST ],
+    [ be.ATTR, "debugVolumes", be.READ | be.PERSIST ],
+    [ be.ATTR, "startTimeOffset", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "randomizeOrder", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "selectedChild", be.READ ],
+    [ be.METHOD, "restart", be.WRAP ]
+  ]
+})
 export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
 {
 
@@ -28,31 +37,26 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
   _startTime = 0;
 
   /** m_parameters (PEveProceduralMethodCyclingParameterVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("EveProceduralMethodCyclingParameter")
   parameters = new BlueList(EveProceduralMethodCyclingParameter, { className: "EveProceduralMethodCyclingParameter" });
 
   /** m_debugVolumes (PIEveVolumeVector) [READ, PERSIST] */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("IEveVolume")
   debugVolumes = new BlueList(IEveVolume);
 
   /** m_startTimeOffset (float) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   startTimeOffset = 0;
 
   /** m_randomizeOrder (bool) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.boolean
   randomizeOrder = false;
 
   /** m_selectedChildIndex (int) [READ] */
-  @be.mapAttribute(be.READ)
   @type.int32
   selectedChild = -1;
 
@@ -76,7 +80,6 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   restart()
   {
     const count = this.parameters.length;

@@ -29,7 +29,8 @@ import { meta, type } from "#schema";
     [ be.ATTR, "layer1Scroll", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "layer2Scroll", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "boneIndex", be.READWRITE | be.PERSIST ],
-    [ be.ATTR, "maskAtlasID", be.READWRITE | be.PERSIST ]
+    [ be.ATTR, "maskAtlasID", be.READWRITE | be.PERSIST ],
+    [ meta.ATTR, "blinkData", meta.PERSIST ]
   ]
 })
 export class EvePlaneSetItem extends IRoot
@@ -71,7 +72,6 @@ export class EvePlaneSetItem extends IRoot
   // Carbon omits this SOF-authored value from Blue serialization, but it is
   // part of the editable plane description and must survive values exchange.
 
-  @meta.mapAttribute(meta.PERSIST)
   @type.vec4
   blinkData = vec4.fromValues(1, 0, 1, 0);
 

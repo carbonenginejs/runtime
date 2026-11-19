@@ -240,16 +240,21 @@ export class Tr2VideoAdapters
 }
 
 
-be.inherit(IRoot)(Tr2VideoAdapters);
 
-CjsSchema.decorateField(Tr2VideoAdapters, "DEFAULT_ADAPTER", type.uint32, be.mapAttribute(be.READ));
-CjsSchema.decorateMethod(Tr2VideoAdapters, "RefreshData", be.mapMethodAndWrap("Refresh"));
-CjsSchema.decorateMethod(Tr2VideoAdapters, "GetAdapterCount", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2VideoAdapters, "GetAdapterInfo", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2VideoAdapters, "GetCurrentDisplayMode", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2VideoAdapters, "GetDisplayModeCount", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2VideoAdapters, "GetDisplayMode", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2VideoAdapters, "SupportsBackBufferFormat", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2VideoAdapters, "SupportsRenderTargetFormat", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(Tr2VideoAdapters, "GetMaxTextureSize", be.mapMethodAndWrap());
-be.define("Tr2VideoAdapters")(Tr2VideoAdapters);
+CjsSchema.decorateField(Tr2VideoAdapters, "DEFAULT_ADAPTER", type.uint32);
+be.define({
+  name: "Tr2VideoAdapters",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR, "DEFAULT_ADAPTER", be.READ ],
+    [ be.METHOD, "Refresh", be.WRAP, "RefreshData" ],
+    [ be.METHOD, "GetAdapterCount", be.WRAP ],
+    [ be.METHOD, "GetAdapterInfo", be.WRAP ],
+    [ be.METHOD, "GetCurrentDisplayMode", be.WRAP ],
+    [ be.METHOD, "GetDisplayModeCount", be.WRAP ],
+    [ be.METHOD, "GetDisplayMode", be.WRAP ],
+    [ be.METHOD, "SupportsBackBufferFormat", be.WRAP ],
+    [ be.METHOD, "SupportsRenderTargetFormat", be.WRAP ],
+    [ be.METHOD, "GetMaxTextureSize", be.WRAP ]
+  ]
+})(Tr2VideoAdapters);

@@ -6,17 +6,21 @@ import { meta, type } from "#schema";
  *
  * Modelled on: EveSOFDataParameterFloat (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:41-57)
  */
-@meta.define("CjsCharacterDataParameterFloat")
+@meta.define({
+  name: "CjsCharacterDataParameterFloat",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterDataParameterFloat
 {
 
     /** The entry's name. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
     /** Its value, a 32-bit float as Carbon's `m_value` is (exposed as `value`, EveSOFData_Blue2.cpp:20-35). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.float32
     value = 0;
 

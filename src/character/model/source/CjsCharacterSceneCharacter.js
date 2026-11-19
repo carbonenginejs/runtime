@@ -7,52 +7,56 @@ import { meta, type } from "#schema";
  * One scene character record with source references, not a built character.
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
-@meta.define("CjsCharacterSceneCharacter")
+@meta.define({
+  name: "CjsCharacterSceneCharacter",
+  members: [
+    [ meta.ATTR, "animation_lipsync_audio", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "animation_lipsync_audio_delay", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "animation_path", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "curveset", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "gender", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "position_path", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "prs_name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "prs_path", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "custom", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterSceneCharacter
 {
 
     /** Authored audio event name, not a resource path. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     animation_lipsync_audio = "";
 
     /** Authored string or integer; preserve the observed union without coercion. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.unknown
     animation_lipsync_audio_delay = 0;
 
     /** Authored resource reference; resolution never replaces this string. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.path(".gsf")
     animation_path = "";
 
     /** Authored curve-set paths in source order. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list({ kind: "path", accepts: ["TriCurveSet"] })
     curveset = [];
 
     /** Authored string, retained without normalization of spelling. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     gender = "";
 
     /** Authored resource reference; resolution never replaces this string. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.path("CjsCharacterPosition")
     position_path = "";
 
     /** Authored string, retained without normalization of spelling. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     prs_name = "";
 
     /** Authored resource reference; resolution never replaces this string. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.path(".prs")
     prs_path = "";
 
     /** Optional authored custom flag. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.boolean
     custom = false;
 

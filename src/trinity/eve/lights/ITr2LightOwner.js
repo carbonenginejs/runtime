@@ -45,5 +45,7 @@ export class ITr2LightOwner extends IRoot
 }
 
 CjsSchema.decorateMethod(ITr2LightOwner, "GetLights", meta.abstract);
-be.inherit(IRoot)(ITr2LightOwner);
-be.interface("ITr2LightOwner")(ITr2LightOwner);
+be.interface({
+  name: "ITr2LightOwner",
+  inherit: [ IRoot ]
+})(ITr2LightOwner);

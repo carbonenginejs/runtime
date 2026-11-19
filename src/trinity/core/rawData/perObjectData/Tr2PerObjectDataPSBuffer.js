@@ -120,6 +120,8 @@ export class Tr2PerObjectDataPSBuffer extends Tr2PerObjectData
   }
 }
 
-meta.carbon("Tr2PerObjectDataPSBuffer")(Tr2PerObjectDataPSBuffer);
+meta.carbon({
+  name: "Tr2PerObjectDataPSBuffer",
+  chainTo: Tr2PerObjectData
+})(Tr2PerObjectDataPSBuffer);
 // Carbon gives Tr2PerObjectDataPSBuffer no ClassInfo, so this chain is ours.
-meta.exposureChainTo(Tr2PerObjectData)(Tr2PerObjectDataPSBuffer);

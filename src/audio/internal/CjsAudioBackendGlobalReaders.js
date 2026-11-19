@@ -47,5 +47,7 @@ export class CjsAudioBackendGlobalReaders extends ICjsAudioGlobalReaders
     }
 }
 
-meta.define("CjsAudioBackendGlobalReaders")(CjsAudioBackendGlobalReaders);
-meta.exposureChainTo(ICjsAudioGlobalReaders)(CjsAudioBackendGlobalReaders);
+meta.define({
+    name: "CjsAudioBackendGlobalReaders",
+    chainTo: ICjsAudioGlobalReaders
+})(CjsAudioBackendGlobalReaders);

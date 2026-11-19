@@ -16,8 +16,18 @@ import { meta, type } from "#schema";
  *
  * @adapted
  */
-@meta.define("Tr2ShaderPermuteTag")
-@meta.exposureChainTo(IRoot)
+@meta.define({
+  name: "Tr2ShaderPermuteTag",
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "permuteDefineString", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "tagBits", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "unused", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "predicate", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "precompileHint", be.READWRITE | be.PERSIST ]
+  ],
+  chainTo: IRoot
+})
 export class Tr2ShaderPermuteTag extends IRoot
 {
 
@@ -25,32 +35,26 @@ export class Tr2ShaderPermuteTag extends IRoot
    * The tag's name: a situation a material names ("ReflectionGlow"), a vertex
    * input ("TEXCOORD1") or an option ("OPT_INTERIOR_SM_HIGH"). Flags guessed.
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.string
   name = "";
 
   /** The define the tag sets, such as "OPT_REFLECTION_GLOW". Flags guessed. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.string
   permuteDefineString = "";
 
   /** The bit the tag sets in a compiled row's key. Flags guessed. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.uint32
   tagBits = 0;
 
   /** An expression over defines, such as "OPT_GENERATE_ALBEDO or OPT_GENERATE_EMISSIVE". Flags guessed. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.string
   unused = "";
 
   /** An expression over defines that holds wherever the tag is set. Flags guessed. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.string
   predicate = "";
 
   /** 1 or 0xffffffff where present. Flags guessed. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.uint32
   precompileHint = 0;
 

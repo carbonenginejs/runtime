@@ -107,6 +107,8 @@ export function RegisterTextureArray(resourceManager)
   return resourceManager;
 }
 
-meta.define("CjsTextureArrayConstructor")(CjsTextureArrayConstructor);
-meta.exposureChainTo(IBlueDynamicResourceConstructor)(CjsTextureArrayConstructor);
+meta.define({
+  name: "CjsTextureArrayConstructor",
+  chainTo: IBlueDynamicResourceConstructor
+})(CjsTextureArrayConstructor);
 

@@ -10,28 +10,32 @@ import { LightData } from "../../lights/LightData.js";
  * The light one haze item contributes, carrying its booster-gain influence flag,
  * light profile and the bone matrix resolved for it each frame.
  */
-@meta.carbon("EveHazeSetLight")
+@meta.carbon({
+  name: "EveHazeSetLight",
+  members: [
+    [ meta.ATTR, "lightData", meta.PERSISTONLY ],
+    [ meta.ATTR, "index", meta.PERSISTONLY ],
+    [ meta.ATTR, "boosterGainInfluence", meta.PERSISTONLY ],
+    [ meta.ATTR, "lightProfilePath", meta.PERSISTONLY ]
+  ]
+})
 export class EveHazeSetLight
 {
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.object.embed("LightData")
   lightData = new LightData();
 
   @type.object.ref("Tr2LightProfileRes")
   lightProfile = null;
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.uint32
   index = 0;
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.boolean
   boosterGainInfluence = false;
 
   @type.mat4
   boneMatrix = mat4.create();
 
-  @meta.mapAttribute(meta.PERSISTONLY)
   @type.wpath("Tr2LightProfileRes")
   lightProfilePath = "";
 

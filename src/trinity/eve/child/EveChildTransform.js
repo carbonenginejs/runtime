@@ -33,8 +33,17 @@ import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
  * transforms, and the rules by which a child's world transform is derived from
  * its parent's each frame.
  */
-@meta.carbon("EveChildTransform")
-@meta.exposureChainTo(EveSpaceObjectChild)
+@meta.carbon({
+  name: "EveChildTransform",
+  members: [
+    [ meta.ATTR, "worldTransform", meta.READ ],
+    [ meta.ATTR, "staticTransform", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "useSRT", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "useStaticRotation", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "useStaticScale", meta.READWRITE | meta.PERSIST ]
+  ],
+  chainTo: EveSpaceObjectChild
+})
 export class EveChildTransform extends EveSpaceObjectChild
 {
   @type.vec3
@@ -49,23 +58,18 @@ export class EveChildTransform extends EveSpaceObjectChild
   @type.mat4
   localTransform = mat4.create();
 
-  @meta.mapAttribute(meta.READ)
   @type.mat4
   worldTransform = mat4.create();
 
-  @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
   @type.boolean
   staticTransform = false;
 
-  @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
   @type.boolean
   useSRT = true;
 
-  @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
   @type.boolean
   useStaticRotation = false;
 
-  @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
   @type.boolean
   useStaticScale = false;
 

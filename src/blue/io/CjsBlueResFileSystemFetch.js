@@ -495,6 +495,6 @@ meta.define(CjsBlueResFileSystemFetch, {
     GetDirectoryContents: [],
     ResolvePathW: [],
     GetStreamFromPath: []
-  }
+  },
+  chainTo: IBlueResFileSystem
 });
-meta.exposureChainTo(IBlueResFileSystem)(CjsBlueResFileSystemFetch);

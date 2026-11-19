@@ -27,24 +27,83 @@ function BankKey(name)
 }
 
 /** Coordinates audio lifecycle, banks, global controls, culling, and caller-supplied obstruction/occlusion. */
-@be.define("AudManager")
-@be.inherit(IRoot, IBlueEvents)
+@be.define({
+  name: "AudManager",
+  inherit: [ IRoot, IBlueEvents ],
+  members: [
+    [ be.ATTR, "log", be.READWRITE ],
+    [ be.ATTR, "audioCullingEnabled", be.READ ],
+    [ be.ATTR, "spatialAudioEnabled", be.READ ],
+    [ meta.ATTR, "settings", meta.PERSIST ],
+    [ be.METHOD, "GetState", be.WRAP, "GetStateValue" ],
+    [ be.METHOD, "Enable", be.WRAP ],
+    [ be.METHOD, "Disable", be.WRAP ],
+    [ be.METHOD, "LoadBank", be.WRAP ],
+    [ be.METHOD, "UnloadBank", be.WRAP ],
+    [ be.METHOD, "ClearBanks", be.WRAP ],
+    [ be.METHOD, "GetLoadedSoundBanks", be.WRAP ],
+    [ be.METHOD, "SetGlobalRTPC", be.WRAP ],
+    [ be.METHOD, "SetState", be.WRAP ],
+    [ be.METHOD, "SetEmitterLineOfSightBlockage", be.WRAP ],
+    [ be.METHOD, "GetEmitterOcclusion", be.WRAP ],
+    [ be.METHOD, "ClearObstructionOcclusion", be.WRAP ],
+    [ be.PROP, "obstructionOcclusionEnabled" ],
+    [ be.PROP, "obstructionOcclusionFadeRate" ],
+    [ be.PROP, "movementThreshold" ],
+    [ be.PROP, "numberOfPrimaryRays" ],
+    [ be.PROP, "maxReflectionOrder" ],
+    [ be.PROP, "maxDiffractionOrder" ],
+    [ be.PROP, "maxEmitterRoomAuxSends" ],
+    [ be.PROP, "diffractionOnReflectionsOrder" ],
+    [ be.PROP, "maxPathLength" ],
+    [ be.PROP, "cpuLimitPercentage" ],
+    [ be.PROP, "loadBalancingSpread" ],
+    [ be.PROP, "enableDiffractionAndTransmission" ],
+    [ be.PROP, "calcEmitterVirtualPosition" ],
+    [ be.PROP, "transmissionLoss" ],
+    [ be.PROP, "enableDiffraction" ],
+    [ be.PROP, "enableDiffractionOnBoundaryEdges" ],
+    [ be.PROP, "oneShotWindow" ],
+    [ be.PROP, "playing2DWeight" ],
+    [ be.PROP, "activeSoundsWeight" ],
+    [ be.PROP, "rangeWeight" ],
+    [ be.PROP, "usedEmitterWeight" ],
+    [ be.PROP, "visibleWeight" ],
+    [ be.PROP, "waitingOneShotWeight" ],
+    [ be.PROP, "weightMultiplier" ],
+    [ be.PROP, "maxAwakeGameObjects" ],
+    [ be.METHOD, "GetAwakeEmitters", be.WRAP, "GetAwakeAudioEmitters" ],
+    [ be.METHOD, "StopAll", be.WRAP ],
+    [ be.METHOD, "GetAudioEmitter", be.WRAP ],
+    [ be.METHOD, "UpdateSettings", be.WRAP ],
+    [ be.METHOD, "DisableAudioCulling", be.WRAP ],
+    [ be.METHOD, "EnableAudioCulling", be.WRAP ],
+    [ be.METHOD, "EnableDebugDisplayAllEmitters", be.WRAP ],
+    [ be.METHOD, "DisableDebugDisplayAllEmitters", be.WRAP ],
+    [ be.METHOD, "GetDebugDisplayAllEmitters", be.WRAP ],
+    [ be.METHOD, "EnableSpatialAudio", be.WRAP ],
+    [ be.METHOD, "DisableSpatialAudio", be.WRAP ],
+    [ be.METHOD, "SpatialAudioIsSupported", be.WRAP ],
+    [ be.METHOD, "RegisterAudioDeviceChangeCallback", be.WRAP ],
+    [ be.METHOD, "StartProfilerCapture", be.WRAP ],
+    [ be.METHOD, "StopProfilerCapture", be.WRAP ],
+    [ be.METHOD, "IsProfilerCapturing", be.WRAP ],
+    [ be.METHOD, "ResetCullingSettings", be.WRAP ]
+  ]
+})
 
 export class AudManager extends IRoot
 {
 
   /** m_log (IAudActionLogPtr) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref.weak("IAudActionLog")
   log = null;
 
   /** m_audioCullingEnabled (mutable bool) [READ] */
-  @be.mapAttribute(be.READ)
   @type.boolean
   audioCullingEnabled = true;
 
   /** m_spatialAudioEnabled (bool) [READ] */
-  @be.mapAttribute(be.READ)
   @type.boolean
   spatialAudioEnabled = true;
 
@@ -54,7 +113,6 @@ export class AudManager extends IRoot
    * @adapted Carbon supplies this via UpdateSettings() outside Blue serialization; CarbonEngineJS persists it for
    *   values interchange.
    */
-  @meta.mapAttribute(meta.PERSIST)
   @type.object.ref.weak("AudSettings")
   settings = null;
 
@@ -103,7 +161,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap("GetState")
   GetStateValue()
   {
     return this._state === "uninitialized" ? 0 : this._state === "disabled" ? 1 : 2;
@@ -116,7 +173,6 @@ export class AudManager extends IRoot
    *   InitSpatialAudioGeometry with Carbon's populated settings. The state machine, failure gate, bank loads, and wake
    *   pass follow audio/src/AudManager.cpp:148-180 and 848-881.
    */
-  @be.mapMethodAndWrap()
   Enable(soundBanksToLoad = [])
   {
     if (this._state === "enabled")
@@ -169,7 +225,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   Disable()
   {
     if (this._state !== "enabled")
@@ -191,7 +246,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   LoadBank(name)
   {
     if (this._state !== "enabled")
@@ -229,7 +283,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   UnloadBank(name)
   {
     if (this._state !== "enabled")
@@ -261,7 +314,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   ClearBanks()
   {
     if (this._state !== "uninitialized")
@@ -342,7 +394,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetLoadedSoundBanks()
   {
     const names = [];
@@ -361,7 +412,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   SetGlobalRTPC(rtpcName, value)
   {
     if (this._state !== "enabled")
@@ -381,7 +431,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   SetState(stateGroup, stateName)
   {
     if (this._state !== "enabled")
@@ -489,7 +538,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   SetEmitterLineOfSightBlockage(emitterID, blockage)
   {
     return this._obstructionOcclusion.SetEmitterLineOfSightBlockage(
@@ -503,7 +551,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetEmitterOcclusion(emitterID)
   {
     return this._obstructionOcclusion.GetEmitterOcclusion(emitterID);
@@ -514,7 +561,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   ClearObstructionOcclusion()
   {
     this._obstructionOcclusion.ClearAll();
@@ -548,7 +594,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.boolean
   get obstructionOcclusionEnabled()
   {
@@ -590,7 +635,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.float32
   get obstructionOcclusionFadeRate()
   {
@@ -689,7 +733,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.float32
   get movementThreshold()
   {
@@ -729,7 +772,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.int32
   get numberOfPrimaryRays()
   {
@@ -769,7 +811,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.int32
   get maxReflectionOrder()
   {
@@ -809,7 +850,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.int32
   get maxDiffractionOrder()
   {
@@ -849,7 +889,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.int32
   get maxEmitterRoomAuxSends()
   {
@@ -889,7 +928,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.int32
   get diffractionOnReflectionsOrder()
   {
@@ -929,7 +967,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.float32
   get maxPathLength()
   {
@@ -969,7 +1006,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.float32
   get cpuLimitPercentage()
   {
@@ -1009,7 +1045,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.int32
   get loadBalancingSpread()
   {
@@ -1049,7 +1084,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.boolean
   get enableDiffractionAndTransmission()
   {
@@ -1089,7 +1123,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.boolean
   get calcEmitterVirtualPosition()
   {
@@ -1129,7 +1162,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.float32
   get transmissionLoss()
   {
@@ -1169,7 +1201,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.boolean
   get enableDiffraction()
   {
@@ -1209,7 +1240,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.boolean
   get enableDiffractionOnBoundaryEdges()
   {
@@ -1249,7 +1279,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.int64
   get oneShotWindow()
   {
@@ -1289,7 +1318,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.float32
   get playing2DWeight()
   {
@@ -1329,7 +1357,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.float32
   get activeSoundsWeight()
   {
@@ -1389,7 +1416,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.float32
   get rangeWeight()
   {
@@ -1429,7 +1455,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.float32
   get usedEmitterWeight()
   {
@@ -1469,7 +1494,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.float32
   get visibleWeight()
   {
@@ -1509,7 +1533,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.float32
   get waitingOneShotWeight()
   {
@@ -1549,7 +1572,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.float32
   get weightMultiplier()
   {
@@ -1589,7 +1611,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.int32
   get maxAwakeGameObjects()
   {
@@ -1608,7 +1629,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap("GetAwakeEmitters")
   GetAwakeAudioEmitters()
   {
     const result = [];
@@ -1628,7 +1648,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   StopAll()
   {
     if (this._state !== "uninitialized")
@@ -1694,7 +1713,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   GetAudioEmitter(gameObjID)
   {
     return this._callbackGameObjects.get(gameObjID) ?? null;
@@ -1865,7 +1883,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   UpdateSettings(settings)
   {
     this.settings = settings;
@@ -1876,7 +1893,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   DisableAudioCulling()
   {
     for (const object of this.soundPrioritization.GetPrioritizedAudioObjects())
@@ -1895,7 +1911,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   EnableAudioCulling()
   {
     this.soundPrioritization.EnableAudioCulling();
@@ -1920,7 +1935,6 @@ export class AudManager extends IRoot
    * @adapted Carbon's native debug renderer reads a global flag; CarbonEngineJS retains the flag for an injected
    *   renderer.
    */
-  @be.mapMethodAndWrap()
   EnableDebugDisplayAllEmitters()
   {
     this._debugDisplayAllEmitters = true;
@@ -1932,7 +1946,6 @@ export class AudManager extends IRoot
    * @adapted Carbon's native debug renderer reads a global flag; CarbonEngineJS retains the flag for an injected
    *   renderer.
    */
-  @be.mapMethodAndWrap()
   DisableDebugDisplayAllEmitters()
   {
     this._debugDisplayAllEmitters = false;
@@ -1943,7 +1956,6 @@ export class AudManager extends IRoot
    *
    * @adapted The value is available to browser renderers even though the audio layer does not draw debug geometry.
    */
-  @be.mapMethodAndWrap()
   GetDebugDisplayAllEmitters()
   {
     return this._debugDisplayAllEmitters;
@@ -1954,7 +1966,6 @@ export class AudManager extends IRoot
    *
    * @notSupported
    */
-  @be.mapMethodAndWrap()
   EnableSpatialAudio()
   {
     return false;
@@ -1965,7 +1976,6 @@ export class AudManager extends IRoot
    *
    * @notSupported
    */
-  @be.mapMethodAndWrap()
   DisableSpatialAudio()
   {
     return false;
@@ -1976,7 +1986,6 @@ export class AudManager extends IRoot
    *
    * @notSupported
    */
-  @be.mapMethodAndWrap()
   SpatialAudioIsSupported()
   {
     return false;
@@ -1987,7 +1996,6 @@ export class AudManager extends IRoot
    *
    * @notSupported
    */
-  @be.mapMethodAndWrap()
   RegisterAudioDeviceChangeCallback(callback)
   {
     return false;
@@ -1998,7 +2006,6 @@ export class AudManager extends IRoot
    *
    * @notSupported
    */
-  @be.mapMethodAndWrap()
   StartProfilerCapture()
   {
     return false;
@@ -2009,7 +2016,6 @@ export class AudManager extends IRoot
    *
    * @notSupported
    */
-  @be.mapMethodAndWrap()
   StopProfilerCapture()
   {
     return false;
@@ -2020,7 +2026,6 @@ export class AudManager extends IRoot
    *
    * @notSupported
    */
-  @be.mapMethodAndWrap()
   IsProfilerCapturing()
   {
     return false;
@@ -2031,7 +2036,6 @@ export class AudManager extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   ResetCullingSettings()
   {
     this.soundPrioritization.ResetCullingSettings();

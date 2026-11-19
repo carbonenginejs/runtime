@@ -40,9 +40,26 @@ import "#consts/renderContext/formats";
  * Holds the depth-stencil surface a pass renders into, with the parameters it was created with.
  * Carbon: Tr2DepthStencil (trinity/trinity/Tr2DepthStencil.h:19-21)
  */
-@be.define("Tr2DepthStencil")
-@be.inherit(ITr2TextureProvider, Tr2DeviceResource)
-@be.mapInterface(ITr2TextureProvider)
+@be.define({
+  name: "Tr2DepthStencil",
+  inherit: [ ITr2TextureProvider, Tr2DeviceResource ],
+  interfaces: [ ITr2TextureProvider ],
+  members: [
+    [ be.ATTR, "name", be.PERSISTONLY, "_name" ],
+    [ be.PROP_RO, "format" ],
+    [ be.METHOD, "Create", be.WRAP_OPTIONAL_ARGS, 1 ],
+    [ be.PROP, "name" ],
+    [ be.PROP_RO, "width" ],
+    [ be.PROP_RO, "height" ],
+    [ be.PROP_RO, "multiSampleType" ],
+    [ be.PROP_RO, "multiSampleQuality" ],
+    [ be.PROP_RO, "mipCount" ],
+    [ be.PROP_RO, "isValid" ],
+    [ be.PROP_RO, "isReadable" ],
+    [ be.METHOD, "HasALObject", be.WRAP ],
+    [ be.METHOD, "sharedHandle", be.WRAP ]
+  ]
+})
 export class Tr2DepthStencil extends IRoot
 {
 
@@ -51,12 +68,10 @@ export class Tr2DepthStencil extends IRoot
    *
    * @implemented
    */
-  @be.mapAttribute(be.PERSISTONLY, "name")
   @type.string
   _name = "";
 
   /** Carbon: MAP_PROPERTY_READONLY (trinity/trinity/Tr2DepthStencil_Blue.cpp:47); getter GetFormat only reads m_format. */
-  @be.mapPropertyReadOnly__Field()
   @type.int32
   @type.enum("trinity.Tr2RenderContextEnum.DepthStencilFormat")
   format = 7;
@@ -102,7 +117,6 @@ export class Tr2DepthStencil extends IRoot
    * @param {object} [renderContext] The context to create through.
    * @returns {boolean} Whether the surface was created.
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   Create(width, height, format, msaaType = 1, msaaQuality = 0, flags = ExFlag.EX_NONE, renderContext = null)
   {
     let gpuUsage = Tr2GpuUsage.DEPTH_STENCIL | Tr2GpuUsage.SHADER_RESOURCE;
@@ -382,7 +396,6 @@ export class Tr2DepthStencil extends IRoot
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.string
   get name()
   {
@@ -401,7 +414,6 @@ export class Tr2DepthStencil extends IRoot
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.uint32
   get width()
   {
@@ -414,7 +426,6 @@ export class Tr2DepthStencil extends IRoot
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.uint32
   get height()
   {
@@ -427,7 +438,6 @@ export class Tr2DepthStencil extends IRoot
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.uint32
   get multiSampleType()
   {
@@ -440,7 +450,6 @@ export class Tr2DepthStencil extends IRoot
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.uint32
   get multiSampleQuality()
   {
@@ -453,7 +462,6 @@ export class Tr2DepthStencil extends IRoot
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.uint32
   get mipCount()
   {
@@ -466,7 +474,6 @@ export class Tr2DepthStencil extends IRoot
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.boolean
   get isValid()
   {
@@ -479,7 +486,6 @@ export class Tr2DepthStencil extends IRoot
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.boolean
   get isReadable()
   {
@@ -491,7 +497,6 @@ export class Tr2DepthStencil extends IRoot
    *
    * @implemented
    */
-  @be.mapMethodAndWrap()
   HasALObject(_type, _object)
   {
     return false;
@@ -502,7 +507,6 @@ export class Tr2DepthStencil extends IRoot
    *
    * @notImplemented
    */
-  @be.mapMethodAndWrap()
   sharedHandle(...args)
   {
     throw new Error("Tr2DepthStencil.sharedHandle is not implemented in CarbonEngineJS.");

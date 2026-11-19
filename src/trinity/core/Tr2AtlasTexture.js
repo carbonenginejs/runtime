@@ -26,58 +26,66 @@ import { vec4 } from "#math/vec4";
  * not installed over them. A device reset therefore does not call
  * `ReleaseResources` on atlas textures.
  */
-@be.define("Tr2AtlasTexture")
-@be.mapInterface(IBlueResource)
-@be.mapInterface(ICacheable)
-@be.mapICacheableMethods()
-@be.inherit(ICacheable, Tr2DeviceResource)
-@be.exposureChainTo(BlueAsyncRes)
+@be.define({
+  name: "Tr2AtlasTexture",
+  inherit: [ ICacheable, Tr2DeviceResource ],
+  interfaces: [ IBlueResource, ICacheable ],
+  members: [
+    [ be.ICACHEABLE_METHODS ],
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "resPath", be.READ ],
+    [ be.ATTR, "width", be.READ ],
+    [ be.ATTR, "height", be.READ ],
+    [ be.ATTR, "atlasWidth", be.READ ],
+    [ be.ATTR, "atlasHeight", be.READ ],
+    [ be.ATTR, "x", be.READ ],
+    [ be.ATTR, "y", be.READ ],
+    [ be.ATTR, "atlas", be.READ ],
+    [ be.PROP, "isStandAlone" ],
+    [ be.PROP, "textureRes" ],
+    [ be.METHOD, "LockBuffer" ],
+    [ be.METHOD, "LockBufferAndMargin" ],
+    [ be.METHOD, "UnlockBuffer", be.WRAP ]
+  ],
+  chainTo: BlueAsyncRes
+})
 export class Tr2AtlasTexture extends BlueAsyncRes
 {
 
   /** m_name (std::string) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
 
   /** m_resPath (std::string) [READ] */
-  @be.mapAttribute(be.READ)
   @type.path
   resPath = "";
 
   /** m_width (unsigned int) [READ] */
-  @be.mapAttribute(be.READ)
   @type.uint32
   width = 0;
 
   /** m_height (unsigned int) [READ] */
-  @be.mapAttribute(be.READ)
   @type.uint32
   height = 0;
 
   /** m_textureWidth (unsigned int) [READ] */
-  @be.mapAttribute(be.READ)
   @type.uint32
   atlasWidth = 0;
 
   /** m_textureHeight (unsigned int) [READ] */
-  @be.mapAttribute(be.READ)
   @type.uint32
   atlasHeight = 0;
 
   /** m_x (unsigned int) [READ] */
-  @be.mapAttribute(be.READ)
   @type.uint32
   x = 0;
 
   /** m_y (unsigned int) [READ] */
-  @be.mapAttribute(be.READ)
   @type.uint32
   y = 0;
 
   /** m_textureAtlas (Tr2TextureAtlasPtr) [READ] */
-  @be.mapAttribute(be.READ)
   @type.object.ref.weak("Tr2TextureAtlas")
   atlas = null;
 
@@ -138,7 +146,6 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @returns {boolean} Whether it is stand-alone.
    */
-  @be.mapProperty()
   @type.boolean
   get isStandAlone()
   {
@@ -161,7 +168,6 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    *
    * @returns {object|null} The texture resource.
    */
-  @be.mapProperty()
   @type.rootRef("TriTextureRes")
   get textureRes()
   {
@@ -526,7 +532,6 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * @adapted
    * @returns {{result: number, data: Uint8Array, pitch: number}|null} The mapping, or null.
    */
-  @be.mapMethod()
   LockBuffer()
   {
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
@@ -566,7 +571,6 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * @adapted
    * @returns {{result: number, data: Uint8Array, pitch: number, margin: number}|null} The mapping, or null.
    */
-  @be.mapMethod()
   LockBufferAndMargin()
   {
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
@@ -603,7 +607,6 @@ export class Tr2AtlasTexture extends BlueAsyncRes
    * @implemented
    * @returns {void}
    */
-  @be.mapMethodAndWrap()
   UnlockBuffer()
   {
     if (!this._isLocked)

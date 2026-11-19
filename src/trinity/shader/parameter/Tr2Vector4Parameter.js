@@ -14,31 +14,41 @@ import { FNV1_INITIAL, hashFnv1Floats, hashFnv1String } from "#utils/hash";
  * Four-component float value for a named shader constant, with sRGB gamma
  * handling and optional rerouting into an external destination.
  */
-@be.define("Tr2Vector4Parameter")
-@be.inherit(ITriReroutable, IInitialize)
-@be.mapInterface(ITriEffectParameter)
-@be.mapInterface(ITriReroutable)
-@be.mapInterface(IInitialize)
+@be.define({
+  name: "Tr2Vector4Parameter",
+  inherit: [ ITriReroutable, IInitialize ],
+  interfaces: [ ITriEffectParameter, ITriReroutable, IInitialize ],
+  members: [
+    [ be.ATTR, "value", be.PERSISTONLY ],
+    [ be.ATTR, "isSrgb", be.READ ],
+    [ be.ATTR, "usedByCurrentTechnique", be.READ ],
+    [ be.ATTR, "usedByCurrentEffect", be.READ ],
+    [ be.ATTR, "name", be.READWRITE | be.NOTIFY | be.PERSIST ],
+    [ be.PROP, "x" ],
+    [ be.PROP, "y" ],
+    [ be.PROP, "z" ],
+    [ be.PROP, "w" ],
+    [ be.PROP, "v1" ],
+    [ be.PROP, "v2" ],
+    [ be.PROP, "v3" ],
+    [ be.PROP, "v4" ]
+  ]
+})
 export class Tr2Vector4Parameter extends ITriEffectParameter
 {
-  @be.mapAttribute(be.PERSISTONLY)
 
   @type.vec4
   value = vec4.fromValues(1, 1, 1, 1);
 
-  @be.mapAttribute(be.READ)
   @type.boolean
   isSrgb = false;
 
-  @be.mapAttribute(be.READ)
   @type.boolean
   usedByCurrentTechnique = false;
 
-  @be.mapAttribute(be.READ)
   @type.boolean
   usedByCurrentEffect = false;
 
-  @be.mapAttribute(be.READWRITE | be.NOTIFY | be.PERSIST)
   @type.string
   name = "";
 
@@ -60,7 +70,6 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
   _reroutedValue = null;
 
   /** Blue MAP_PROPERTY "x"/"v1" - refreshes from the rerouted value on read. */
-  @be.mapProperty()
   @type.float32
   get x()
   {
@@ -78,7 +87,6 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
   }
 
   /** Blue MAP_PROPERTY "y"/"v2". */
-  @be.mapProperty()
   @type.float32
   get y()
   {
@@ -96,7 +104,6 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
   }
 
   /** Blue MAP_PROPERTY "z"/"v3". */
-  @be.mapProperty()
   @type.float32
   get z()
   {
@@ -114,7 +121,6 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
   }
 
   /** Blue MAP_PROPERTY "w"/"v4". */
-  @be.mapProperty()
   @type.float32
   get w()
   {
@@ -132,7 +138,6 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
   }
 
   /** Blue MAP_PROPERTY alias reading `x`. */
-  @be.mapProperty()
   @type.float32
   get v1()
   {
@@ -146,7 +151,6 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
   }
 
   /** Blue MAP_PROPERTY alias reading `y`. */
-  @be.mapProperty()
   @type.float32
   get v2()
   {
@@ -160,7 +164,6 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
   }
 
   /** Blue MAP_PROPERTY alias reading `z`. */
-  @be.mapProperty()
   @type.float32
   get v3()
   {
@@ -174,7 +177,6 @@ export class Tr2Vector4Parameter extends ITriEffectParameter
   }
 
   /** Blue MAP_PROPERTY alias reading `w`. */
-  @be.mapProperty()
   @type.float32
   get v4()
   {

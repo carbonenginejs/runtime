@@ -12,18 +12,36 @@ import { CjsControllerExpressionProgram } from "../../controllers/expression/Cjs
  * Quaternion curve built from three independently compiled expressions producing
  * yaw, pitch and roll in radians at time divided by timeScale.
  */
-@be.define("Tr2CurveEulerRotationExpression")
-@be.inherit(IInitialize)
-@be.mapInterface(ITriQuaternionFunction)
-@be.mapInterface(ITriFunction)
-@be.mapInterface(IInitialize)
+@be.define({
+  name: "Tr2CurveEulerRotationExpression",
+  inherit: [ IInitialize ],
+  interfaces: [ ITriQuaternionFunction, ITriFunction, IInitialize ],
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "expressionYaw", be.PERSISTONLY, "_expressionYaw" ],
+    [ be.PROP, "expressionYaw" ],
+    [ be.ATTR, "expressionPitch", be.PERSISTONLY, "_expressionPitch" ],
+    [ be.PROP, "expressionPitch" ],
+    [ be.ATTR, "expressionRoll", be.PERSISTONLY, "_expressionRoll" ],
+    [ be.PROP, "expressionRoll" ],
+    [ be.ATTR, "currentValue", be.READ ],
+    [ be.ATTR, "inputs", be.READ | be.PERSIST ],
+    [ be.ATTR, "input1", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "input2", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "input3", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "input4", be.READWRITE | be.PERSIST ],
+    [ be.METHOD, "GetValueAt", be.WRAP, "GetValue" ],
+    [ be.METHOD, "ResetRandomConstant", be.WRAP ],
+    [ be.METHOD, "GetExpressionTermInfo", be.WRAP ],
+    [ be.METHOD, "EvaluateExpression", be.WRAP ]
+  ]
+})
 export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
 {
   /**
    * Authored curve label stored as native std::string.
    * @type {string}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
@@ -32,7 +50,6 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * Persisted yaw source text backing the live expressionYaw property.
    * @type {string}
    */
-  @be.mapAttribute(be.PERSISTONLY, "expressionYaw")
   @type.expression
   _expressionYaw = "";
 
@@ -41,7 +58,6 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.expression
   get expressionYaw()
   {
@@ -62,7 +78,6 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * Persisted pitch source text backing the live expressionPitch property.
    * @type {string}
    */
-  @be.mapAttribute(be.PERSISTONLY, "expressionPitch")
   @type.expression
   _expressionPitch = "";
 
@@ -71,7 +86,6 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.expression
   get expressionPitch()
   {
@@ -92,7 +106,6 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * Persisted roll source text backing the live expressionRoll property.
    * @type {string}
    */
-  @be.mapAttribute(be.PERSISTONLY, "expressionRoll")
   @type.expression
   _expressionRoll = "";
 
@@ -101,7 +114,6 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    *
    * @implemented
    */
-  @be.mapProperty()
   @type.expression
   get expressionRoll()
   {
@@ -122,7 +134,6 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * Cached orientation quaternion produced from yaw, pitch and roll in radians.
    * @type {Float32Array}
    */
-  @be.mapAttribute(be.READ)
   @type.quat
   currentValue = quat.create();
 
@@ -130,7 +141,6 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * Owned native scalar-function input list sampled by expression input lookup.
    * @type {BlueList<ITriScalarFunction>}
    */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("ITriScalarFunction")
   inputs = new BlueList(ITriScalarFunction, { className: null, listOps: 0 });
@@ -139,7 +149,6 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * First authored scalar argument exposed to each rotation expression.
    * @type {number}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   input1 = 0;
@@ -148,7 +157,6 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * Second authored scalar argument exposed to each rotation expression.
    * @type {number}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   input2 = 0;
@@ -157,7 +165,6 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * Third authored scalar argument exposed to each rotation expression.
    * @type {number}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   input3 = 0;
@@ -166,7 +173,6 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * Fourth authored scalar argument exposed to each rotation expression.
    * @type {number}
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   input4 = 0;
@@ -273,7 +279,6 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * @param {Float32Array} out Destination.
    * @returns {Float32Array} The destination.
    */
-  @be.mapMethodAndWrap("GetValueAt")
   GetValue(time, out)
   {
     this.Compile();
@@ -464,7 +469,6 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    *
    * @adapted
    */
-  @be.mapMethodAndWrap()
   ResetRandomConstant()
   {
     this.randomConstant = carbonRandom.triFloatRandom01();
@@ -477,7 +481,6 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * @adapted
    * @returns {Array} Editor term descriptors.
    */
-  @be.mapMethodAndWrap()
   GetExpressionTermInfo()
   {
     return CjsControllerExpressionProgram.getCurveTermInfo({
@@ -493,7 +496,6 @@ export class Tr2CurveEulerRotationExpression extends ITriQuaternionFunction
    * @param {string} expression Source text.
    * @returns {number} Evaluation result or zero.
    */
-  @be.mapMethodAndWrap()
   EvaluateExpression(expression)
   {
     const program = CjsControllerExpressionProgram.Compile(expression, {

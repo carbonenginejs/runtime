@@ -7,13 +7,17 @@ import { blue } from "#blue";
 import { Quality } from "../../generated/postProcess/enums.js";
 
 /** Provides the shared display gate for a post-process effect. */
-@be.define("Tr2PPEffect")
-@be.inherit(IRoot)
+@be.define({
+  name: "Tr2PPEffect",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR, "display", be.READWRITE | be.NOTIFY ]
+  ]
+})
 export class Tr2PPEffect extends IRoot
 {
 
   /** m_display (bool) [READWRITE, NOTIFY] */
-  @be.mapAttribute(be.READWRITE | be.NOTIFY)
 
   @type.boolean
   display = true;

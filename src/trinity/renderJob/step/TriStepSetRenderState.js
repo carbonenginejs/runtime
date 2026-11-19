@@ -11,18 +11,23 @@ import { RenderState } from "#consts/render-context";
  * Step that sets a single render state to a single value for the steps that
  * follow.
  */
-@be.define("TriStepSetRenderState")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepSetRenderState",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR_CHOOSER, "state", be.READWRITE | be.PERSIST | be.ENUM, "blue.TriD3DRenderState" ],
+    [ be.ATTR, "value", be.READWRITE | be.PERSIST ],
+    [ be.METHOD, "__init__" ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepSetRenderState extends TriRenderStep
 {
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/RenderJob/TriStepSetRenderState_Blue.cpp:58); chooser TriD3DRenderState (trinity/trinity/TriConstants.cpp:304). */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.ENUM, "blue.TriD3DRenderState")
   @type.int32
   @type.enum("blue.TriD3DRenderState")
   state = 0;
 
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.uint32
   value = 0;
@@ -33,7 +38,6 @@ export class TriStepSetRenderState extends TriRenderStep
    *
    * @adapted
    */
-  @be.mapMethod()
   __init__(state, value)
   {
     const hasState = arguments.length > 0 && state !== undefined;

@@ -10,17 +10,21 @@ import { vec4 } from "#math/vec4";
  *
  * Modelled on: EveSOFDataParameter (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:16-34)
  */
-@meta.define("CjsCharacterDataParameter")
+@meta.define({
+  name: "CjsCharacterDataParameter",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "value", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterDataParameter
 {
 
     /** The effect parameter's name (`DecalClip`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
     /** The value; a float parameter reads its x. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.vec4
     value = vec4.create();
 

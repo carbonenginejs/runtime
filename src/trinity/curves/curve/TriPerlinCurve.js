@@ -15,7 +15,20 @@ import { perlin1DCarbon } from "#math/noise";
  * [offset, offset + scale] and advancing at `speed` from a per-instance random
  * phase.
  */
-@be.define("TriPerlinCurve")
+@be.define({
+  name: "TriPerlinCurve",
+  interfaces: [ ITriFunction, ITriScalarFunction ],
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "value", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "offset", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "scale", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "alpha", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "speed", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "beta", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "N", be.READWRITE | be.PERSIST, "n" ]
+  ]
+})
 export class TriPerlinCurve extends ITriScalarFunction
 {
   /**
@@ -39,49 +52,41 @@ export class TriPerlinCurve extends ITriScalarFunction
   }
 
   /** Native mName (std::wstring). */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.wstring
   name = "";
 
   /** Native mValue: the externally writable cached result. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   value = 0;
 
   /** Native mOffset. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   offset = 0;
 
   /** Native mScale. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   scale = 1;
 
   /** Native mAlpha. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   alpha = 1.1;
 
   /** Native mSpeed. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   speed = 1;
 
   /** Native mBeta. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.float32
   beta = 2;
 
   /** Native mN exposed as N; n retains the existing JavaScript storage spelling. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST, "N")
 
 
   @type.int32
@@ -216,5 +221,3 @@ export class TriPerlinCurve extends ITriScalarFunction
 }
 
 // Source: TriSequencer_Blue.cpp:110-112,178. No ancestor exposure chain.
-be.mapInterface(ITriFunction)(TriPerlinCurve);
-be.mapInterface(ITriScalarFunction)(TriPerlinCurve);

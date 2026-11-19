@@ -693,10 +693,14 @@ export class YamlWriter extends IRootWriter
 }
 
 // Explicit registration keeps the public Blue source importable without a decorator transform.
-CjsSchema.decorateMethod(YamlWriter, "WriteObjectToStream", be.mapMethodAndWrap());
-CjsSchema.decorateMethod(YamlWriter, "WriteObjectToString", be.mapMethodAndWrap());
-be.define("YamlWriter")(YamlWriter);
-be.inherit(IRootWriter)(YamlWriter);
+be.define({
+  name: "YamlWriter",
+  inherit: [ IRootWriter ],
+  members: [
+    [ be.METHOD, "WriteObjectToStream", be.WRAP ],
+    [ be.METHOD, "WriteObjectToString", be.WRAP ]
+  ]
+})(YamlWriter);
 
 /**
  * Exact binary64 -> fixed decimal, rounding ties to even as modern printf.

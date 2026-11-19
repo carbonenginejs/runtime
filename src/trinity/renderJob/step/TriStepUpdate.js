@@ -5,14 +5,19 @@ import { type } from "#schema";
 import { TriRenderStep } from "./TriRenderStep.js";
 
 /** A render step that ticks one updateable object with the frame times. */
-@be.define("TriStepUpdate")
+@be.define({
+  name: "TriStepUpdate",
+  members: [
+    [ be.ATTR, "object", be.READWRITE ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 1 ]
+  ],
+  chainTo: TriRenderStep
+})
 
-@be.exposureChainTo(TriRenderStep)
 export class TriStepUpdate extends TriRenderStep
 {
 
   /** m_object (ITr2UpdateablePtr) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.object.ref.weak("ITr2Updateable")
   object = null;
 
@@ -21,7 +26,6 @@ export class TriStepUpdate extends TriRenderStep
    *
    * @implemented
    */
-  @be.mapMethodAndWrapOptionalArgs(1)
   __init__(object = null)
   {
     this.object = object;

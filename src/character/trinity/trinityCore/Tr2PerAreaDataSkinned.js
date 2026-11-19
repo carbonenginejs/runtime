@@ -9,8 +9,10 @@ import { PER_OBJECT_VS } from "../../../trinity/core/Tr2Renderer.js";
 import { Tr2PerObjectDataSkinned, TR2_MAX_BONES_PER_MESHAREA } from "./Tr2PerObjectDataSkinned.js";
 
 /** A mesh area's copied joint palette and reference to its object's shared data. */
-@meta.carbon("Tr2PerAreaDataSkinned")
-@meta.exposureChainTo(Tr2PerObjectData)
+@meta.carbon({
+  name: "Tr2PerAreaDataSkinned",
+  chainTo: Tr2PerObjectData
+})
 export class Tr2PerAreaDataSkinned extends Tr2PerObjectData
 {
   /** m_jointCount. */

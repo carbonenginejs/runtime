@@ -162,5 +162,7 @@ export class Tr2OcclusionQueryALStub extends Tr2DeviceResourceAL
 // together, so the backend moves onto the class name. That divergence is the
 // author's to declare, never a checker's to guess.
 // States against stub/Tr2OcclusionQueryALStub.cpp:14-72 and .h:25-28; GetPixelCount is adapted: the uint32& count comes back with the result as { result, count }. Destroy also runs the base resource's Destroy.
-meta.define("Tr2OcclusionQueryALStub")(Tr2OcclusionQueryALStub);
-meta.exposureChainTo(Tr2DeviceResourceAL)(Tr2OcclusionQueryALStub);
+meta.define({
+  name: "Tr2OcclusionQueryALStub",
+  chainTo: Tr2DeviceResourceAL
+})(Tr2OcclusionQueryALStub);

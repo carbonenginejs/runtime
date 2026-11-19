@@ -12,54 +12,59 @@ import { vec4 } from "#math/vec4";
  * No own teardown hook: Carbon's destructor (RenderJob/TriStepRenderAtlas.cpp:20-23) unregisters
  * "simpleOutColour", whose registration in the constructor (cpp:15) is unported.
  */
-@be.define("TriStepRenderAtlas")
-@be.mapInterface(TriRenderStep)
-@be.exposureChainTo(TriRenderStep)
+@be.define({
+  name: "TriStepRenderAtlas",
+  interfaces: [ TriRenderStep ],
+  members: [
+    [ be.ATTR, "focus", be.READWRITE ],
+    [ be.ATTR, "atlas", be.READWRITE ],
+    [ be.ATTR, "focusColour", be.READWRITE ],
+    [ be.ATTR, "borderColour", be.READWRITE ],
+    [ be.ATTR, "freeColour", be.READWRITE ],
+    [ be.ATTR, "brTexCoord", be.READWRITE ],
+    [ be.ATTR, "showFree", be.READWRITE ],
+    [ be.ATTR, "showUsed", be.READWRITE ],
+    [ be.ATTR, "tlTexCoord", be.READWRITE ],
+    [ be.METHOD, "__init__", be.WRAP_OPTIONAL_ARGS, 2 ]
+  ],
+  chainTo: TriRenderStep
+})
 export class TriStepRenderAtlas extends TriRenderStep
 {
 
   /** m_focus (Tr2AtlasTexture*) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.object.weak("Tr2AtlasTexture")
   focus = null;
 
   /** m_atlas (Tr2TextureAtlas*) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.object.weak("Tr2TextureAtlas")
   atlas = null;
 
   /** m_focusColour (Vector4) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.vec4
   focusColour = vec4.fromValues(1, 0, 1, 1);
 
   /** m_borderColour (Vector4) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.vec4
   borderColour = vec4.fromValues(1, 1, 0, 1);
 
   /** m_freeColour (Vector4) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.vec4
   freeColour = vec4.fromValues(0, 0.5, 0, 1);
 
   /** m_brTexCoord (Vector2) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.vec2
   brTexCoord = vec2.fromValues(1, 1);
 
   /** m_showFree (bool) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   showFree = false;
 
   /** m_showUsed (bool) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.boolean
   showUsed = true;
 
   /** m_tlTexCoord (Vector2) [READWRITE] */
-  @be.mapAttribute(be.READWRITE)
   @type.vec2
   tlTexCoord = vec2.create();
 
@@ -69,7 +74,6 @@ export class TriStepRenderAtlas extends TriRenderStep
    *
    * @implemented
    */
-  @be.mapMethodAndWrapOptionalArgs(2)
   __init__(atlas = null, focus = null)
   {
     this.SetAtlas(atlas);

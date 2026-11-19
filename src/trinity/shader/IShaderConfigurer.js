@@ -21,5 +21,7 @@ export class IShaderConfigurer extends IRoot
 }
 
 CjsSchema.decorateMethod(IShaderConfigurer, "SetShaderOption", meta.abstract);
-be.inherit(IRoot)(IShaderConfigurer);
-be.interface("IShaderConfigurer")(IShaderConfigurer);
+be.interface({
+  name: "IShaderConfigurer",
+  inherit: [ IRoot ]
+})(IShaderConfigurer);

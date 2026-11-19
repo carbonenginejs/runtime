@@ -81,5 +81,7 @@ export class IEveTransform extends IRoot
 }
 
 
-be.inherit(IRoot)(IEveTransform);
-be.interface("IEveTransform")(IEveTransform);
+be.interface({
+  name: "IEveTransform",
+  inherit: [ IRoot ]
+})(IEveTransform);

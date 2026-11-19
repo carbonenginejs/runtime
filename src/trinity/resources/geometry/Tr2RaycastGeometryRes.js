@@ -82,9 +82,11 @@ export class Tr2RaycastGeometryRes extends BlueAsyncRes
 
 CjsSchema.decorateField(Tr2RaycastGeometryRes, "lodIndices", type.int32.array());
 CjsSchema.decorateField(Tr2RaycastGeometryRes, "bvh", type.rawStruct("BVH::BoundingVolumeHierarchy"));
-be.define("Tr2RaycastGeometryRes")(Tr2RaycastGeometryRes);
+be.define({
+  name: "Tr2RaycastGeometryRes",
+  interfaces: [ IBlueResource ]
+})(Tr2RaycastGeometryRes);
 // TriGeometryRes_Blue.cpp:31.
-be.mapInterface(IBlueResource)(Tr2RaycastGeometryRes);
 // Carbon: Tr2RaycastGeometryRes::ExposeToBlue (trinity/trinity/Resources/TriGeometryRes_Blue.cpp:33).
 CjsSchema.be.chainTo(BlueAsyncRes)(Tr2RaycastGeometryRes);
 

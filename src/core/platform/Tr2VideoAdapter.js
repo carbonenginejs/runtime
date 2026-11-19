@@ -127,17 +127,31 @@ export class Tr2VideoAdapter extends IRoot
 }
 
 
-be.inherit(IRoot)(Tr2VideoAdapter);
 
-CjsSchema.decorateField(Tr2VideoAdapter, "index", type.uint32, be.mapAttribute(be.READ));
-CjsSchema.decorateField(Tr2VideoAdapter, "driver", type.string, be.mapAttribute(be.READ));
-CjsSchema.decorateField(Tr2VideoAdapter, "description", type.wstring, be.mapAttribute(be.READ));
-CjsSchema.decorateField(Tr2VideoAdapter, "deviceName", type.string, be.mapAttribute(be.READ));
-CjsSchema.decorateField(Tr2VideoAdapter, "driverVersion", type.int64, be.mapAttribute(be.READ));
-CjsSchema.decorateField(Tr2VideoAdapter, "vendorID", type.uint32, be.mapAttribute(be.READ));
-CjsSchema.decorateField(Tr2VideoAdapter, "deviceID", type.uint32, be.mapAttribute(be.READ));
-CjsSchema.decorateField(Tr2VideoAdapter, "subSystemID", type.uint32, be.mapAttribute(be.READ));
-CjsSchema.decorateField(Tr2VideoAdapter, "revision", type.uint32, be.mapAttribute(be.READ));
-CjsSchema.decorateField(Tr2VideoAdapter, "deviceIdentifier", type.string, be.mapPropertyReadOnly__Field());
-CjsSchema.decorateMethod(Tr2VideoAdapter, "GetDriverInfo", be.mapMethodAndWrap());
-be.define("Tr2VideoAdapter")(Tr2VideoAdapter);
+CjsSchema.decorateField(Tr2VideoAdapter, "index", type.uint32);
+CjsSchema.decorateField(Tr2VideoAdapter, "driver", type.string);
+CjsSchema.decorateField(Tr2VideoAdapter, "description", type.wstring);
+CjsSchema.decorateField(Tr2VideoAdapter, "deviceName", type.string);
+CjsSchema.decorateField(Tr2VideoAdapter, "driverVersion", type.int64);
+CjsSchema.decorateField(Tr2VideoAdapter, "vendorID", type.uint32);
+CjsSchema.decorateField(Tr2VideoAdapter, "deviceID", type.uint32);
+CjsSchema.decorateField(Tr2VideoAdapter, "subSystemID", type.uint32);
+CjsSchema.decorateField(Tr2VideoAdapter, "revision", type.uint32);
+CjsSchema.decorateField(Tr2VideoAdapter, "deviceIdentifier", type.string);
+be.define({
+  name: "Tr2VideoAdapter",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR, "index", be.READ ],
+    [ be.ATTR, "driver", be.READ ],
+    [ be.ATTR, "description", be.READ ],
+    [ be.ATTR, "deviceName", be.READ ],
+    [ be.ATTR, "driverVersion", be.READ ],
+    [ be.ATTR, "vendorID", be.READ ],
+    [ be.ATTR, "deviceID", be.READ ],
+    [ be.ATTR, "subSystemID", be.READ ],
+    [ be.ATTR, "revision", be.READ ],
+    [ be.PROP_RO, "deviceIdentifier" ],
+    [ be.METHOD, "GetDriverInfo", be.WRAP ]
+  ]
+})(Tr2VideoAdapter);

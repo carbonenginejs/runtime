@@ -6,8 +6,16 @@ import { type } from "#schema";
 import "./enums.js";
 
 /** Names a controller resource path and its build filter, deriving the controller name from the path. */
-@be.define("EveSOFDataHullController")
-@be.inherit(IRoot)
+@be.define({
+  name: "EveSOFDataHullController",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR_CHOOSER, "buildFilter", be.READWRITE | be.PERSIST, "trinity.EveSOFDataHullBuildFilter" ],
+    [ be.ATTR, "path", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "visibilityGroup", be.READWRITE | be.PERSIST ],
+    [ be.PROP_RO, "name" ]
+  ]
+})
 export class EveSOFDataHullController extends IRoot
 {
 
@@ -15,12 +23,10 @@ export class EveSOFDataHullController extends IRoot
    * m_buildFilter (uint32_t) [READWRITE, PERSIST]
    * Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:910); chooser EveSOFDataHullBuildFilterChooser (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:104).
    */
-  @be.mapAttributeWithChooser(be.READWRITE | be.PERSIST, "trinity.EveSOFDataHullBuildFilter")
   @type.uint32
   buildFilter = 0xffffffff;
 
   /** m_path (std::string) [READWRITE, PERSIST] */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.path("object")
   path = "";
@@ -29,7 +35,6 @@ export class EveSOFDataHullController extends IRoot
    * m_visibilityGroup (BlueSharedString) [READWRITE, PERSIST], `PRIMARY_VISIBILITY_GROUP` by default.
    * Carbon: MAP_ATTRIBUTE (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData_Blue.cpp:911); default EveSOFData.cpp:9, :300-302.
    */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
   @type.string
   visibilityGroup = "primary";
 
@@ -40,7 +45,6 @@ export class EveSOFDataHullController extends IRoot
    *
    * @implemented
    */
-  @be.mapPropertyReadOnly()
   @type.string
   get name()
   {

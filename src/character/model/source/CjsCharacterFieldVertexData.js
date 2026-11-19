@@ -9,17 +9,21 @@ import "./CjsCharacterDataParameterDouble.js";
  * which the file writes as `[name, value]` pairs (`XXX_up 1.0`).
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
-@meta.define("CjsCharacterFieldVertexData")
+@meta.define({
+  name: "CjsCharacterFieldVertexData",
+  members: [
+    [ meta.ATTR, "index", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "parameters", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterFieldVertexData
 {
 
     /** The vertex index, its key in the file. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.int32
     index = 0;
 
     /** Its named values, in file order. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterDataParameterDouble")
     parameters = [];
 

@@ -3,8 +3,10 @@ import { IRoot } from "#exposure/IRoot";
 // Source: trinityaudioapi/include/ITr2AudGeometry.h:23-40
 
 /** Transfers Trinity geometry and placement to the audio implementation. */
-@be.interface("ITr2AudGeometry")
-@be.inherit(IRoot)
+@be.interface({
+  name: "ITr2AudGeometry",
+  inherit: [ IRoot ]
+})
 export class ITr2AudGeometry extends IRoot
 {
   /**

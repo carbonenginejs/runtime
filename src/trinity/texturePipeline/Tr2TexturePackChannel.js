@@ -39,9 +39,16 @@ export class Tr2TexturePackChannel extends IRoot
 
 }
 
-be.inherit(IRoot)(Tr2TexturePackChannel);
 
-CjsSchema.decorateField(Tr2TexturePackChannel, "channel", be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.ENUM, "trinity.ChannelChooser"), type.uint8);
-CjsSchema.decorateField(Tr2TexturePackChannel, "fill", be.mapAttribute(be.READWRITE | be.PERSIST), type.uint8);
-CjsSchema.decorateField(Tr2TexturePackChannel, "path", be.mapAttribute(be.READWRITE | be.PERSIST), type.wpath);
-be.define("Tr2TexturePackChannel")(Tr2TexturePackChannel);
+CjsSchema.decorateField(Tr2TexturePackChannel, "channel", type.uint8);
+CjsSchema.decorateField(Tr2TexturePackChannel, "fill", type.uint8);
+CjsSchema.decorateField(Tr2TexturePackChannel, "path", type.wpath);
+be.define({
+  name: "Tr2TexturePackChannel",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR_CHOOSER, "channel", be.READWRITE | be.PERSIST | be.ENUM, "trinity.ChannelChooser" ],
+    [ be.ATTR, "fill", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "path", be.READWRITE | be.PERSIST ]
+  ]
+})(Tr2TexturePackChannel);

@@ -256,5 +256,7 @@ function assertJson(value, seen = new Set())
     }
 }
 
-meta.define("CjsLocalStorage")(CjsLocalStorage);
-meta.exposureChainTo(CjsStorageBackend)(CjsLocalStorage);
+meta.define({
+  name: "CjsLocalStorage",
+  chainTo: CjsStorageBackend
+})(CjsLocalStorage);

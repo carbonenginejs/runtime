@@ -11,30 +11,35 @@ import { CjsCharacterRecord } from "../CjsCharacterRecord.js";
  * with a recipe entry's `variation` (`CjsCharacterLibraryManager.ResolveRecipeEntry`).
  * Storage defaults initialize empty records; they are not inferred authored defaults.
  */
-@meta.define("CjsCharacterType")
-@meta.exposureChainTo(CjsCharacterRecord)
+@meta.define({
+  name: "CjsCharacterType",
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "partPath", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "variation", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "colorVariant", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "bloodlineIDs", meta.READWRITE | meta.PERSIST ]
+  ],
+  chainTo: CjsCharacterRecord
+})
 export class CjsCharacterType extends CjsCharacterRecord
 {
 
     /** Library identity for this unnamed root; not a key added to the original file. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     name = "";
 
     /**
      * The part folder below the sex's paper doll root (slot 0), as written: seven tattoo types name it in mixed case.
      */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     partPath = "";
 
     /** The variation folder (`v0`, `v1`...; slot 1), or "" for the part's own folder. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     variation = "";
 
     /** The `.color` in the part folder this type presets (slot 2, its file stem as written), or "" for none. */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     colorVariant = "";
 
@@ -43,7 +48,6 @@ export class CjsCharacterType extends CjsCharacterRecord
      * bloodline outside Minmatar (1, 2, 5, 6, 7, 8, 11, 12, 13: ESI /universe/bloodlines). Whether they allow or
      * exclude is not stated.
      */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.int32Array
     bloodlineIDs = new Int32Array(0); // alloc: field default, one per record
 

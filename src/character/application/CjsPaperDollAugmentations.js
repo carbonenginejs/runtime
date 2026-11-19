@@ -8,17 +8,21 @@ import { PaperDollBlend, PaperDollLayer, PaperDollTarget } from "./paperDollOrde
  * skin (head, and a body patch for some) and replace or add normals and
  * specular, so they feed the head, body and surface passes.
  */
-@meta.define("CjsPaperDollAugmentations")
-@meta.exposureChainTo(CjsPaperDollComponent)
+@meta.define({
+  name: "CjsPaperDollAugmentations",
+  members: [
+    [ meta.ATTR, "enabled", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+    [ meta.ATTR, "option", meta.READWRITE | meta.PERSIST | meta.NOTIFY ]
+  ],
+  chainTo: CjsPaperDollComponent
+})
 export class CjsPaperDollAugmentations extends CjsPaperDollComponent
 {
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.boolean
     @meta.ui.description("Augmentations")
     enabled = true;
 
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST | meta.NOTIFY)
     @type.string
     @meta.ui.description("Style")
     option = "";

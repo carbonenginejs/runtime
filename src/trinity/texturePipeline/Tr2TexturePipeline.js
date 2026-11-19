@@ -167,10 +167,16 @@ export class Tr2TexturePipeline extends IRoot
 
 }
 
-be.inherit(IRoot)(Tr2TexturePipeline);
 
-CjsSchema.decorateField(Tr2TexturePipeline, "pipelineType", be.mapAttribute(be.READWRITE | be.PERSIST), type.string);
-CjsSchema.decorateField(Tr2TexturePipeline, "steps", be.mapAttribute(be.READ | be.PERSIST), type.list("ITr2TexturePipelineStep"));
-CjsSchema.decorateMethod(Tr2TexturePipeline, "ExecuteFromScript", be.mapMethodAndWrapOptionalArgs(2, "Execute"));
-CjsSchema.decorateMethod(Tr2TexturePipeline, "GetResourceDependenciesFromScript", be.mapMethodAndWrap("GetResourceDependencies"));
-be.define("Tr2TexturePipeline")(Tr2TexturePipeline);
+CjsSchema.decorateField(Tr2TexturePipeline, "pipelineType", type.string);
+CjsSchema.decorateField(Tr2TexturePipeline, "steps", type.list("ITr2TexturePipelineStep"));
+be.define({
+  name: "Tr2TexturePipeline",
+  inherit: [ IRoot ],
+  members: [
+    [ be.ATTR, "pipelineType", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "steps", be.READ | be.PERSIST ],
+    [ be.METHOD, "Execute", be.WRAP_OPTIONAL_ARGS, 2, "ExecuteFromScript" ],
+    [ be.METHOD, "GetResourceDependencies", be.WRAP, "GetResourceDependenciesFromScript" ]
+  ]
+})(Tr2TexturePipeline);

@@ -108,5 +108,7 @@ for (const method of [ "Start", "SetStartTime", "Sort", "ScaleTime", "Reverse", 
 {
   CjsSchema.decorateMethod(ITriDuration, method, meta.abstract);
 }
-be.inherit(IRoot)(ITriDuration);
-be.interface("ITriDuration")(ITriDuration);
+be.interface({
+  name: "ITriDuration",
+  inherit: [ IRoot ]
+})(ITriDuration);

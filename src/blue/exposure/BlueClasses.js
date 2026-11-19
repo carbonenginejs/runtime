@@ -1204,13 +1204,12 @@ export class BlueClasses extends IBlueClasses
 }
 
 
-be.mapInterface(IBlueClasses)(BlueClasses);
 CjsSchema.decorateMethod(BlueClasses, "CreateInstance", CjsSchema.be.method);
 CjsSchema.decorateMethod(BlueClasses, "GetClassTypes", CjsSchema.be.method);
 CjsSchema.decorateMethod(BlueClasses, "LiveCount", CjsSchema.be.method);
 CjsSchema.decorateMethod(BlueClasses, "LockCount", CjsSchema.be.method);
 CjsSchema.decorateMethod(BlueClasses, "GetWrapperList", CjsSchema.be.method);
-CjsSchema.decorateMethod(BlueClasses, "LiveList", be.mapMethod(), meta.notUsed);
+CjsSchema.decorateMethod(BlueClasses, "LiveList", meta.notUsed);
 CjsSchema.decorateMethod(BlueClasses, "ProcessAllPendingDeletes", CjsSchema.be.method, meta.noop);
 CjsSchema.decorateMethod(BlueClasses, "Copy", CjsSchema.be.method);
 CjsSchema.decorateMethod(BlueClasses, "Find", CjsSchema.be.method);
@@ -1223,6 +1222,10 @@ CjsSchema.be.define(BlueClasses, {
     "ProcessPendingDeletes",
     "SetPendingDeletesEnabled", "IsPendingDeletesEnabled",
     "RegisterThunker"
+  ],
+  interfaces: [ IBlueClasses ],
+  members: [
+    [ be.METHOD, "LiveList" ]
   ]
 });
 

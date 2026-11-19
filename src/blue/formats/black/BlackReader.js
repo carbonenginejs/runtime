@@ -1065,13 +1065,15 @@ export class BlackReader extends IRootReaderBase
 }
 
 // Explicit registration keeps the public Blue source importable without a decorator transform.
-be.mapMethodAndWrap()(BlackReader.prototype, "CreateObjectFromStream");
-be.mapMethodAndWrap()(BlackReader.prototype, "CreateObjectFromFile");
-be.mapMethodAndWrap()(BlackReader.prototype, "GetVersionsSupported");
-be.mapICacheableMethods()(BlackReader);
 // BlackReader.h:17-21, in Carbon's order. IRootReaderBase, Carbon's last base, is the extends: it holds the implementation.
-be.inherit(IBlueObjectBuilder, ICacheable, IRootReader)(BlackReader);
-be.define("BlackReader")(BlackReader);
-be.mapInterface(IRootReader)(BlackReader);
-be.mapInterface(IBlueObjectBuilder)(BlackReader);
-be.mapInterface(ICacheable)(BlackReader);
+be.define({
+  name: "BlackReader",
+  inherit: [ IBlueObjectBuilder, ICacheable, IRootReader ],
+  interfaces: [ IRootReader, IBlueObjectBuilder, ICacheable ],
+  members: [
+    [ be.METHOD, "CreateObjectFromStream", be.WRAP ],
+    [ be.METHOD, "CreateObjectFromFile", be.WRAP ],
+    [ be.METHOD, "GetVersionsSupported", be.WRAP ],
+    [ be.ICACHEABLE_METHODS ]
+  ]
+})(BlackReader);

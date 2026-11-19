@@ -8,17 +8,21 @@ import "./CjsCharacterDataString.js";
  *
  * Ours (no Carbon counterpart): the client's paper doll is Python.
  */
-@meta.define("CjsCharacterDataBodyCarrier")
+@meta.define({
+  name: "CjsCharacterDataBodyCarrier",
+  members: [
+    [ meta.ATTR, "path", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "dependants", meta.READWRITE | meta.PERSIST ]
+  ]
+})
 export class CjsCharacterDataBodyCarrier
 {
 
     /** The part's folder below the sex's paper doll root (`topinner/torso_nude`). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.string
     path = "";
 
     /** The dependant categories whose dependants its metadata names as its own carriers (the torso's sleeves). */
-    @meta.mapAttribute(meta.READWRITE | meta.PERSIST)
     @type.list("CjsCharacterDataString")
     dependants = [];
 

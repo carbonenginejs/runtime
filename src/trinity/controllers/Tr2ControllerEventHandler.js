@@ -23,7 +23,14 @@ import { IListNotify } from "#exposure/IListNotify";
  * does not schedule updates or keep actions active across frames. Blue declarations
  * provide persistence for the authored name and action list.
  */
-@be.define("Tr2ControllerEventHandler")
+@be.define({
+  name: "Tr2ControllerEventHandler",
+  interfaces: [ IListNotify ],
+  members: [
+    [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "actions", be.READ | be.PERSIST ]
+  ]
+})
 export class Tr2ControllerEventHandler extends IListNotify
 {
   /**
@@ -38,13 +45,11 @@ export class Tr2ControllerEventHandler extends IListNotify
   }
 
   /** Authored event name compared by the owning controller. */
-  @be.mapAttribute(be.READWRITE | be.PERSIST)
 
   @type.string
   name = "";
 
   /** Ordered native interface vector, observed by this handler. */
-  @be.mapAttribute(be.READ | be.PERSIST)
 
   @type.list("ITr2ControllerAction")
   actions = new BlueList(ITr2ControllerAction, { className: null, listOps: 0 });
@@ -180,4 +185,3 @@ export class Tr2ControllerEventHandler extends IListNotify
 }
 
 // Native exposure ends at this concrete table (Tr2ControllerEventHandler_Blue.cpp).
-be.mapInterface(IListNotify)(Tr2ControllerEventHandler);

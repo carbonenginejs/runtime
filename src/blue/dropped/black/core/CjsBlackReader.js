@@ -1148,7 +1148,9 @@ export class CjsBlackReader extends CjsBlueReader
 // OnSelected bodies (IBlueObjectBuilder.h:19-22). CreateObjectWithYield and
 // GetErrorMessage are not implemented here and stay the interface's throwing
 // obligations: this reader throws from CreateObject rather than returning null.
-meta.inherit(IBlueObjectBuilder)(CjsBlackReader, { kind: "class" });
 
-CjsSchema.meta.define("CjsBlackReader")(CjsBlackReader);
-CjsSchema.meta.exposureChainTo(CjsBlueReader)(CjsBlackReader);
+CjsSchema.meta.define({
+    name: "CjsBlackReader",
+    inherit: [ IBlueObjectBuilder ],
+    chainTo: CjsBlueReader
+})(CjsBlackReader);
