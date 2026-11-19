@@ -16,6 +16,7 @@ import "../../model/source/CjsCharacterDataParameter.js";
 import "./CjsAvatarDataTarget.js";
 import "./CjsAvatarDataOperation.js";
 import "./CjsAvatarDataBinding.js";
+import "./CjsAvatarDataAnimationLayer.js";
 
 /**
  * @typedef {import("../../model/source/CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
@@ -24,6 +25,7 @@ import "./CjsAvatarDataBinding.js";
  * @typedef {import("./CjsAvatarDataBuildStep.js").CjsAvatarDataBuildStep} CjsAvatarDataBuildStep
  * @typedef {import("./CjsAvatarDataOutput.js").CjsAvatarDataOutput} CjsAvatarDataOutput
  * @typedef {import("./CjsAvatarDataBinding.js").CjsAvatarDataBinding} CjsAvatarDataBinding
+ * @typedef {import("./CjsAvatarDataAnimationLayer.js").CjsAvatarDataAnimationLayer} CjsAvatarDataAnimationLayer
  * @typedef {import("../../model/source/CjsCharacterDataShader.js").CjsCharacterDataShader} CjsCharacterDataShader
  * @typedef {import("../../model/source/CjsCharacterDataMorphCorrection.js").CjsCharacterDataMorphCorrection} CjsCharacterDataMorphCorrection
  * @typedef {import("../../model/source/CjsCharacterDataPartGroup.js").CjsCharacterDataPartGroup} CjsCharacterDataPartGroup
@@ -137,7 +139,9 @@ import "./CjsAvatarDataBinding.js";
         [ meta.ATTR, "browMaps", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "materialMaps", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "materialOperation", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "utilityShapeFolder", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "utilityShapeFolder", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "additiveBlendMode", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "animationLayers", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataGeneric
@@ -629,5 +633,20 @@ export class CjsAvatarDataGeneric
      */
     @type.string
     utilityShapeFolder = "";
+
+    /**
+     * Whether a character's named animation layers blend additively over the base layer (`SetAdditiveBlendMode`):
+     * one value, as Carbon has one `m_additiveMode` per `Tr2GrannyAnimation` (`Tr2GrannyAnimation.h:235`).
+     */
+    @type.boolean
+    additiveBlendMode = false;
+
+    /**
+     * Each sex's animation layers, the base layer's included: the graph each is read from and the values it is played
+     * with (`CjsAvatarDataMgr.GetAnimationData`).
+     * @type {CjsAvatarDataAnimationLayer[]}
+     */
+    @type.list("CjsAvatarDataAnimationLayer")
+    animationLayers = [];
 
 }

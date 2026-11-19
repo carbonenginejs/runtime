@@ -168,8 +168,9 @@ test("each catalogue door answers as today's library door, both sexes, on real c
         {
             const today = await library.FetchFoundation(sex.name, option.id, quality), resolved = CjsPaperDollArchetype.resolve(today);
             const foundation = mgr.GetFoundationData(sex.name, root + option.id);
-            const { bindings, origins, supportBindings, models, dependencies, ...fetched } = foundation;
+            const { bindings, origins, supportBindings, models, dependencies, genericHeadCategory, ...fetched } = foundation;
             assert.deepEqual(fetched, today, option.id);
+            assert.equal(genericHeadCategory, CjsAvatarDataMgr.partPathCategory(today.genericHead), option.id + ": the generic head's category");
             assert.deepEqual({ bindings, origins, supportBindings, models, dependencies }, {
                 bindings: resolved.bindings, origins: resolved.origins, supportBindings: resolved.supportBindings,
                 models: resolved.models, dependencies: resolved.dependencies

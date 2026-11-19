@@ -1,12 +1,13 @@
 import { meta } from "#schema";
+import { blue } from "#blue";
 import { TriBatchType } from "#consts/graphics";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
 import { Tr2Vector4Parameter } from "../../trinity/shader/parameter/Tr2Vector4Parameter.js";
+import { Tr2GrannyAnimation } from "../../trinity/core/animation/Tr2GrannyAnimation.js";
 import { CjsCharacterFactory } from "../factory/CjsCharacterFactory.js";
-import { CjsAvatarDataMgr } from "./data/CjsAvatarDataMgr.js";
 import { CjsAvatarDefinition } from "./CjsAvatarDefinition.js";
 import { CjsAvatarPart } from "./CjsAvatarPart.js";
 import { CjsAvatarRules } from "./CjsAvatarRules.js";
@@ -14,6 +15,9 @@ import { CjsAvatarBuildLayer } from "./build/CjsAvatarBuildLayer.js";
 
 /**
  * @typedef {import("./CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
+ * @typedef {import("./CjsAvatar.js").CjsAvatar} CjsAvatar
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarDataMgr} CjsAvatarDataMgr
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarAnimationData} CjsAvatarAnimationData
  * @typedef {import("./data/CjsAvatarDataPartType.js").CjsAvatarDataPartType} CjsAvatarDataPartType
  * @typedef {import("./data/CjsAvatarDataGeneric.js").CjsAvatarDataGeneric} CjsAvatarDataGeneric
  * @typedef {import("../model/source/CjsCharacterRecipeModifier.js").CjsCharacterRecipeModifier} CjsCharacterRecipeModifier
@@ -565,6 +569,110 @@ export class CjsAvatarFactory
     }
 
     /**
+     * Has the catalogue read the sex's animation layers (`CjsAvatarDataMgr.LoadAnimationData`), then loads through
+     * resMan what `SetupAnimation` plays: the foundation's skeleton and each layer's default clip, on the route the
+     * updater requests its resources on (`animationRoute`), so the build that follows finds them good and names its
+     * clips. The records must be loaded (`LoadRecords`).
+     *
+     * Ours: Graphene's clip and skeleton waits (`authoredAnimation.js:107-123`), moved ahead of the synchronous build as
+     * `LoadModels` moves the models.
+     * @adapted resMan answers a promise in the browser, so this does too.
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @returns {Promise<boolean>} Whether the layers were read and each resource loaded; one that did not is logged.
+     */
+    async LoadAnimation(definition)
+    {
+        if (!await this._dataMgr.LoadAnimationData(definition.sex)) return false;
+
+        const data = this._dataMgr.GetAnimationData(definition.sex);
+        const paths = [ this._GetFoundation(definition).skeleton, ...data.layers.map(layer => CjsAvatarFactory._getDefaultClip(layer).path) ];
+        const results = await Promise.allSettled(paths.map(path => blue.resMan.Ready(blue.resMan.GetResource(path, { ex: CjsAvatarFactory.animationRoute }))));
+
+        let loaded = true;
+        for (let i = 0; i < paths.length; i++)
+        {
+            if (results[i].status === "fulfilled") continue;
+            CcpLog.CCP_LOGERR("Avatar animation: %s could not be loaded: %s", paths[i], results[i].reason.message);
+            loaded = false;
+        }
+        return loaded;
+    }
+
+    /**
+     * Gives an avatar its animation updater, set up from the catalogue (`GetAnimationData`), its resources loaded
+     * (`LoadAnimation`): a `Tr2GrannyAnimation` on the foundation's skeleton (`resPath`), the sex's additive mode, then
+     * for each layer its default clip as a secondary resource, and on a named layer `AddAnimationLayer` at its weight
+     * and `AddAnimationLayerBone` for each mask bone (the rig is built, so each takes weight 1, CE-170); then the clip
+     * played on its layer, and the layer's control parameter where it has one. The avatar takes the updater as
+     * `animationUpdater` and the mask bones (`CjsAvatar.SetAnimationLayerBones`). A clip that cannot be played is
+     * logged; the other layers play.
+     *
+     * Ours: what Graphene's `createAuthoredAnimation` sets up (`authoredAnimation.js:117-232`), on one updater with
+     * Carbon's layer doors (`Tr2GrannyAnimation.h:85-95`) in place of a sampler per clip and a blending pose modifier.
+     * Carbon's own factory creates an updater for an animated hull the same way, with no clips
+     * (`EveSOF.cpp:403-405`).
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @param {CjsAvatar} avatar The avatar, before it shows a doll (`SetFrontDoll`), so the doll is posed by it.
+     * @returns {void}
+     */
+    SetupAnimation(definition, avatar)
+    {
+        const data = this._dataMgr.GetAnimationData(definition.sex);
+        const updater = new Tr2GrannyAnimation();
+        updater.resPath = this._GetFoundation(definition).skeleton;
+        updater.SetAdditiveBlendMode(data.additiveBlendMode);
+
+        const layerBones = [];
+        for (const layer of data.layers)
+        {
+            const clip = CjsAvatarFactory._getDefaultClip(layer);
+            updater.AddSecondaryResPath(clip.path);
+            const name = updater.GetSecondaryAnimationName(clip.path, clip.index);
+
+            // "" is the base layer: Carbon plays it with PlayAnimation; its layer doors find no layer of that name (cpp:305-319).
+            let played;
+            if (layer.layer === "") played = updater.PlayAnimation(name, true, layer.loopCount, 0, clip.speed, layer.clearWhenDone);
+            else
+            {
+                updater.AddAnimationLayer(layer.layer, layer.weight);
+                for (const bone of layer.bones) updater.AddAnimationLayerBone(layer.layer, bone);
+                layerBones.push({ layer: layer.layer, bones: layer.bones });
+                played = updater.PlayLayerAnimation(layer.layer, name, true, layer.loopCount, 0, clip.speed, layer.clearWhenDone);
+            }
+
+            if (!played)
+            {
+                CcpLog.CCP_LOGERR("Avatar animation: layer '%s' could not play %s (%s)", layer.layer, clip.name, clip.path);
+            }
+            if (layer.controlParamEnabled) updater.SetLayerControlParam(layer.layer, layer.controlParam);
+        }
+
+        avatar.animationUpdater = updater;
+        avatar.SetAnimationLayerBones(layerBones);
+    }
+
+    /**
+     * A layer's default clip among its choices.
+     * @param {import("./data/CjsAvatarDataMgr.js").CjsAvatarAnimationLayer} layer The layer (`GetAnimationData`).
+     * @returns {import("./data/CjsAvatarDataMgr.js").CjsAvatarAnimationClip}
+     */
+    static _getDefaultClip(layer)
+    {
+        return layer.clips.find(clip => clip.name === layer.clip);
+    }
+
+    /**
+     * A definition's foundation (`GetFoundationData`), its records loaded.
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @returns {CjsAvatarFoundation}
+     */
+    _GetFoundation(definition)
+    {
+        const root = this._dataMgr.GetGenericData().sexes.find(value => value.name === definition.sex).root;
+        return this._dataMgr.GetFoundationData(definition.sex, this._GetArchetypePath(definition, root));
+    }
+
+    /**
      * Rebuilds the named part types' slots in a doll in place.
      * Layer 10.
      * @param {CjsAvatarDefinition} definition The character's definition.
@@ -668,7 +776,7 @@ export class CjsAvatarFactory
         const brow = this._dataMgr.GetBrowCarrierData(foundation);
         return {
             skeleton, path: bodyPath, model, carriers,
-            head: { path: headPath, model: this._CreateModel(headPath, CjsAvatarDataMgr.partPathCategory(foundation.genericHead)) },
+            head: { path: headPath, model: this._CreateModel(headPath, foundation.genericHeadCategory) },
             eyeWet,
             brow: {
                 path: brow.modelPath, model: this._CreateModel(brow.modelPath, brow.category), supportBindings: brow.supportBindings,
@@ -895,6 +1003,9 @@ export class CjsAvatarFactory
     {
         return root + definition.GetPart(this._GetArchetypeName()).option;
     }
+
+    /** The resMan route a `Tr2GrannyAnimation` requests its skeleton and clips on (`Tr2GrannyAnimation.cpp:333, 354`). */
+    static animationRoute = "raw";
 
     /**
      * A mesh's areas paired with the catalogue's records of them (`GetModelAreaData`): each record is the next area of

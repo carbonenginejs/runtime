@@ -93,19 +93,21 @@ export class CjsAvatarController
     }
 
     /**
-     * Has the catalogue load every record the definition names, then every model its build draws, through the avatar
-     * factory, so the build that follows is synchronous.
-     * @returns {Promise<boolean>} Whether every record and model loaded; one that did not is logged.
+     * Has the catalogue load every record the definition names, then every model its build draws, then the animation
+     * it plays, through the avatar factory, so the build that follows is synchronous.
+     * @returns {Promise<boolean>} Whether every record, model and animation resource loaded; one that did not is logged.
      */
     async _LoadRecords()
     {
         const records = await this._factory.LoadRecords(this._definition);
-        return await this._factory.LoadModels(this._definition) && records;
+        const models = await this._factory.LoadModels(this._definition);
+        return await this._factory.LoadAnimation(this._definition) && models && records;
     }
 
     /**
-     * Has the avatar factory build the definition into a new doll, and shows it on a new avatar
-     * (`CjsAvatar.SetFrontDoll`). The controller builds nothing itself.
+     * Has the avatar factory build the definition into a new doll and set up a new avatar's animation
+     * (`CjsAvatarFactory.SetupAnimation`), then shows the doll on the avatar (`CjsAvatar.SetFrontDoll`), posed by its
+     * updater. The controller builds nothing itself.
      * @returns {CjsAvatar}
      */
     _Build()
@@ -113,6 +115,7 @@ export class CjsAvatarController
         const doll = new CjsAvatarDoll();
         this._factory.BuildFromDefinition(this._definition, doll);
         const avatar = new CjsAvatar();
+        this._factory.SetupAnimation(this._definition, avatar);
         avatar.SetFrontDoll(doll);
         return avatar;
     }

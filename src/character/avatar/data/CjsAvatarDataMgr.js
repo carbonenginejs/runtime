@@ -2,7 +2,7 @@ import { meta } from "#schema";
 import { blue } from "#blue";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { TriBatchType } from "#consts/graphics";
-import { normalizeResourcePath } from "#utils/path";
+import { normalizeResourcePath, normalizeResPath } from "#utils/path";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { Tr2Effect } from "../../../trinity/shader/Tr2Effect.js";
 import { TriTextureParameter } from "../../../trinity/shader/parameter/TriTextureParameter.js";
@@ -24,6 +24,7 @@ import { CjsCharacterTextureRoles } from "../../library/CjsCharacterTextureRoles
 import { CjsCharacterTexture } from "../../model/resources/CjsCharacterTexture.js";
 import { HostBitmap, LoadParameters, Metadata } from "#imageio";
 import { ImageIO } from "../../../resource/imageio/ImageIO.js";
+import { CjsGr2Format } from "#resource/formats/gr2";
 import avatarData from "./avatarData.json" with { type: "json" };
 import { CjsAvatarData } from "./CjsAvatarData.js";
 import { CjsAvatarRules } from "../CjsAvatarRules.js";
@@ -36,6 +37,7 @@ import { CjsAvatarRules } from "../CjsAvatarRules.js";
  * @typedef {import("../../library/CjsCharacterTextureRoles.js").CjsCharacterTextureRoleSet} CjsCharacterTextureRoleSet
  * @typedef {import("../../model/source/CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
  * @typedef {import("../../model/source/CjsCharacterType.js").CjsCharacterType} CjsCharacterType
+ * @typedef {import("./CjsAvatarDataAnimationLayer.js").CjsAvatarDataAnimationLayer} CjsAvatarDataAnimationLayer
  */
 
 /**
@@ -73,6 +75,28 @@ import { CjsAvatarRules } from "../CjsAvatarRules.js";
  *   rotation: number }} CjsAvatarPattern
  */
 
+
+/**
+ * One clip choice of an animation layer (`GetAnimationData`): its animation source's name in the graph, its clip's `res:`
+ * path, the index of its animation in that file (`GetSecondaryAnimationName`) and the speed the graph plays it at.
+ * @typedef {{ name: string, path: string, index: number, speed: number }} CjsAvatarAnimationClip
+ */
+
+/**
+ * One animation layer of a sex's character, decoded from its graph (`GetAnimationData`): its Carbon layer name ("" for
+ * the base layer); its clip choices and the default's name; the bones its mask weighs 1, in the graph's order; its
+ * weight and the range the graph gives it (1, 1 and 1 for no weight); its control parameter, loop count and
+ * `clearWhenDone`; and its authored additive base and the control parameter it is sampled at (null for none).
+ * @typedef {{ layer: string, clips: CjsAvatarAnimationClip[], clip: string, bones: string[], weight: number,
+ *   weightMin: number, weightMax: number, controlParamEnabled: boolean, controlParam: number, loopCount: number,
+ *   clearWhenDone: boolean, base: ?CjsAvatarAnimationClip, baseControlParam: number }} CjsAvatarAnimationLayer
+ */
+
+/**
+ * A sex's animation (`GetAnimationData`): whether its named layers blend additively, and its layers in the
+ * generic's order.
+ * @typedef {{ additiveBlendMode: boolean, layers: CjsAvatarAnimationLayer[] }} CjsAvatarAnimationData
+ */
 
 /**
  * An area's shader values by name: textures as `res:` paths, parameters as four floats (a float parameter reads x).
@@ -153,11 +177,11 @@ import { CjsAvatarRules } from "../CjsAvatarRules.js";
 
 /**
  * A character's foundation (`GetFoundationData`): the archetype (below the root), its `.type` (or null), its head,
- * the generic head, the body, the skeleton, every part it reads and the body fallbacks; and resolved: its maps by region
- * and channel with where each came from, the generic head's support maps, the parts with a model, and the dependency
- * edges walked from the archetype, the head, the generic head and the body.
- * @typedef {{ id: string, definition: ?string, head: string, genericHead: string, body: string, skeleton: string,
- *   parts: CjsAvatarFoundationPart[], fallbacks: Object<string, string>,
+ * the generic head and the category it sits in, the body, the skeleton, every part it reads and the body fallbacks; and
+ * resolved: its maps by region and channel with where each came from, the generic head's support maps, the parts with a
+ * model, and the dependency edges walked from the archetype, the head, the generic head and the body.
+ * @typedef {{ id: string, definition: ?string, head: string, genericHead: string, genericHeadCategory: string, body: string,
+ *   skeleton: string, parts: CjsAvatarFoundationPart[], fallbacks: Object<string, string>,
  *   bindings: Object<string, Object<string, string>>,
  *   origins: Object<string, Object<string, { part: string, fallback: boolean }>>,
  *   supportBindings: Object<string, string>, models: Array<{ part: string, path: string }>,
@@ -187,8 +211,9 @@ import { CjsAvatarRules } from "../CjsAvatarRules.js";
  * Doors are added in the layer whose consumer needs them: `LoadData`/`SetData`, `LoadPartData` and the lookups the
  * factory uses in layer 1; the build's in layer 8 (the foundation and bloodline with `LoadFoundationData`, the area
  * shader setup and model areas, mesh dependants, brow carrier, eye-wet borrow, eyelashes, beard effect and morph
- * corrections; the models a build draws, with `LoadModelData` and `GetPartModelData`); `Update<Type>Data`, `Has<Type>Data` and `List<Type>Names` with editing in layer 10. A door that reads a
- * model takes it as the caller read it through resMan.
+ * corrections; the models a build draws, with `LoadModelData` and `GetPartModelData`); the animation layers, read from
+ * their graphs, in layer 9 (`LoadAnimationData`, `GetAnimationData`); `Update<Type>Data`, `Has<Type>Data` and
+ * `List<Type>Names` with editing in layer 10. A door that reads a model takes it as the caller read it through resMan.
  *
  * Modelled on: EveSOFDataMgr (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.h:839-871)
  * Lookups as `EveSOFDataMgr.cpp:191-660`. Ours (extensions register).
@@ -242,6 +267,13 @@ export class CjsAvatarDataMgr
     _colorAreaData = new Map();
 
     /**
+     * Each sex's animation layers, decoded once from their graphs (`LoadAnimationData`), by the sex's name. The graphs
+     * are not kept.
+     * @type {Map<string, CjsAvatarAnimationLayer[]>}
+     */
+    _animationData = new Map();
+
+    /**
      * Loads the whole catalogue from one file through resMan, then `SetData`, as `EveSOFDataMgr::LoadData` does
      * (`EveSOFDataMgr.cpp:592-611`).
      * @adapted resMan's LoadObject answers a promise in the browser, so this does too.
@@ -287,6 +319,7 @@ export class CjsAvatarDataMgr
         this._areaShaderData = null;
         this._modelData.clear();
         this._colorAreaData.clear();
+        this._animationData.clear();
 
         if (!CjsAvatarDataMgr.indexByName(data.partType, this._partTypeData, "part type"))
         {
@@ -1151,7 +1184,8 @@ export class CjsAvatarDataMgr
         for (const part of [ id, bloodline.head, facts.genericHead, facts.body, ...facts.bodyFallbacks.map(entry => entry.value) ]) collect(part);
 
         const foundation = {
-            id, definition: typePath, head: bloodline.head, genericHead: facts.genericHead, body: facts.body, skeleton: facts.skeleton,
+            id, definition: typePath, head: bloodline.head, genericHead: facts.genericHead,
+            genericHeadCategory: CjsAvatarDataMgr.partPathCategory(facts.genericHead), body: facts.body, skeleton: facts.skeleton,
             parts: Array.from(parts.values()), fallbacks: Object.fromEntries(facts.bodyFallbacks.map(entry => [ entry.name, entry.value ]))
         };
         return Object.assign(foundation, this._ResolveFoundation(foundation));
@@ -1532,6 +1566,47 @@ export class CjsAvatarDataMgr
     }
 
     /**
+     * Reads the graphs a sex's animation layers name (the generic's `animationLayers`), each once, through resMan, and
+     * decodes each layer (`decodeAnimationLayer`), so `GetAnimationData` is synchronous. A sex already read is not read
+     * again. A graph that cannot be read is logged (`readGraph`), and the sex's layers stay unread.
+     *
+     * Ours: the graph reads Graphene's `createAuthoredAnimation` makes (`authoredAnimation.js:86-96`), moved ahead of
+     * the synchronous build as `LoadModelData` moves the models.
+     * @adapted resMan's ReadResource answers a promise in the browser, so this does too.
+     * @param {string} sex The sex's name.
+     * @returns {Promise<boolean>} Whether the sex's layers are known.
+     * @throws {Error} For a layer whose graph lacks a node it names, or whose mask weighs a bone other than 0 or 1.
+     */
+    async LoadAnimationData(sex)
+    {
+        if (this._animationData.has(sex)) return true;
+
+        const rows = this._genericData.animationLayers.filter(row => row.sex === sex);
+        const paths = Array.from(new Set(rows.map(row => row.graph)));
+        const graphs = await Promise.all(paths.map(path => CjsAvatarDataMgr.readGraph(path)));
+        if (graphs.includes(null)) return false;
+
+        const read = new Map();
+        for (let i = 0; i < paths.length; i++) read.set(paths[i], { graph: graphs[i], nodes: CjsAvatarDataMgr.graphNodes(graphs[i]) });
+        this._animationData.set(sex, rows.map(row => CjsAvatarDataMgr.decodeAnimationLayer(row, read.get(row.graph).graph, read.get(row.graph).nodes)));
+        return true;
+    }
+
+    /**
+     * A sex's animation, read (`LoadAnimationData`): the generic's `additiveBlendMode` and the sex's layers, in the
+     * generic's order. Paths, names and values only; the caller loads the clips through resMan. A new object.
+     * @param {string} sex The sex's name.
+     * @returns {CjsAvatarAnimationData}
+     * @throws {Error} For a sex whose layers are not read.
+     */
+    GetAnimationData(sex)
+    {
+        const layers = this._animationData.get(sex);
+        if (layers === undefined) throw new Error("Avatar catalogue: the animation of " + sex + " is not loaded");
+        return { additiveBlendMode: this._genericData.additiveBlendMode, layers: structuredClone(layers) };
+    }
+
+    /**
      * A sex's record in the generic.
      * @param {string} sex The sex's name.
      * @returns {CjsCharacterDataSex} The catalogue's own record; not handed out.
@@ -1809,6 +1884,158 @@ export class CjsAvatarDataMgr
             CcpLog.CCP_LOGERR("Avatar catalogue: %s", error.message);
             return null;
         }
+    }
+
+    /**
+     * One Granny State graph (`.gsf`): its bytes read through resMan, decoded by the Granny reader's graph projection
+     * (`CjsGr2Format.readGsf`). Null, logged, for a graph that cannot be read or decoded.
+     * @adapted resMan's ReadResource answers a promise in the browser, so this does too.
+     * @param {string} path The graph's `res:` path.
+     * @returns {Promise<object|null>}
+     */
+    static async readGraph(path)
+    {
+        try
+        {
+            return CjsGr2Format.readGsf(await blue.resMan.ReadResource(path));
+        }
+        catch (error)
+        {
+            CcpLog.CCP_LOGERR("Avatar catalogue: the animation graph %s could not be read: %s", path, error.message);
+            return null;
+        }
+    }
+
+    /**
+     * A graph's nodes by `Parent/Name` (the root's parent name is ""), each once: the graph's objects reference each
+     * other both ways, so the walk keeps the objects it has seen.
+     * @param {object} graph The decoded graph (`readGraph`).
+     * @returns {Map<string, object[]>} Every node of each name, in walk order.
+     */
+    static graphNodes(graph)
+    {
+        const nodes = new Map(), seen = new Set(), queue = [ graph.stateMachine ];
+        while (queue.length > 0)
+        {
+            const value = queue.pop();
+            if (value === null || typeof value !== "object" || seen.has(value)) continue;
+            seen.add(value);
+
+            if (value.nodeToken)
+            {
+                const parent = value.nodeToken.ParentToken;
+                const key = (parent ? parent.nodeToken.Name : "") + "/" + value.nodeToken.Name;
+                if (!nodes.has(key)) nodes.set(key, []);
+                nodes.get(key).push(value);
+            }
+            for (const child of Object.values(value)) if (child !== null && typeof child === "object") queue.push(child);
+        }
+        return nodes;
+    }
+
+    /**
+     * One graph node by `Parent/Name`.
+     * @param {Map<string, object[]>} nodes The graph's nodes (`graphNodes`).
+     * @param {string} name The node's `Parent/Name`.
+     * @param {string} graph The graph's `res:` path, for the error.
+     * @returns {object}
+     * @throws {Error} For a name no node or several nodes have.
+     */
+    static graphNode(nodes, name, graph)
+    {
+        const found = nodes.get(name);
+        if (found === undefined) throw new Error("Animation graph " + graph + " has no node " + name);
+        if (found.length > 1) throw new Error("Animation graph " + graph + " has " + found.length + " nodes " + name);
+        return found[0];
+    }
+
+    /**
+     * An animation source's clip: its clip file, from the spec of its slot in the graph's one animation set, resolved
+     * against the graph's folder as Carbon resolves a res path (`normalizeResPath`); the spec's animation index; the
+     * source's speed.
+     * @param {object} graph The decoded graph.
+     * @param {string} path The graph's `res:` path.
+     * @param {object} source The animation source node.
+     * @returns {CjsAvatarAnimationClip}
+     * @throws {Error} For a graph with other than one animation set.
+     */
+    static graphClip(graph, path, source)
+    {
+        if (graph.animationSets.length !== 1) throw new Error("Animation graph " + path + " has " + graph.animationSets.length + " animation sets, not one");
+        const spec = graph.animationSets[0].raw.AnimationSpecs[source.anim_sourceToken.AnimationSlot.SlotIndex];
+        return {
+            name: source.nodeToken.Name,
+            path: normalizeResPath(path.slice(0, path.lastIndexOf("/") + 1) + spec.SourceReference.SourceFilename),
+            index: spec.AnimationIndex,
+            speed: source.anim_sourceToken.Speed
+        };
+    }
+
+    /**
+     * One animation layer row decoded from its graph: the animation sources of its `clips` containers, less its
+     * `exclude`, as clips; its `clip`, or the first container's `StartState`; the bones its `mask` weighs 1; the
+     * `DefaultValue`, `MinValue` and `MaxValue` of its `parameters` node's `amount` output; and its `base` as a clip.
+     * Masks are 0 or 1: Carbon's layer takes a bone at weight 1 (`AddAnimationLayerBone`,
+     * `Tr2GrannyAnimationLayer.cpp:929-950`) and has no door for another weight.
+     *
+     * Ours: Graphene's graph walk (`authoredAnimation.js:11-58, 150-191`), its node names now the row's.
+     * @param {CjsAvatarDataAnimationLayer} row The row.
+     * @param {object} graph Its decoded graph.
+     * @param {Map<string, object[]>} nodes The graph's nodes (`graphNodes`).
+     * @returns {CjsAvatarAnimationLayer}
+     * @throws {Error} For a node the graph lacks, a default clip that is not a choice, or a mask weight other than 0 or 1.
+     */
+    static decodeAnimationLayer(row, graph, nodes)
+    {
+        const node = name => CjsAvatarDataMgr.graphNode(nodes, name, row.graph);
+
+        // The choices: each container's animation sources, less the excluded.
+        const excluded = new Set(row.exclude.map(node)), clips = [];
+        for (const name of row.clips)
+        {
+            for (const child of node(name).containerToken.ChildTokens)
+            {
+                if (child.Variant.anim_sourceToken && !excluded.has(child.Variant)) clips.push(CjsAvatarDataMgr.graphClip(graph, row.graph, child.Variant));
+            }
+        }
+
+        let clip = row.clip;
+        if (clip === "")
+        {
+            const machine = node(row.clips[0]);
+            clip = machine.containerToken.ChildTokens[machine.state_machineToken.StartState].Variant.nodeToken.Name;
+        }
+        if (!clips.some(value => value.name === clip)) throw new Error("Animation layer " + row.sex + " '" + row.layer + "': " + clip + " is not one of its clips");
+
+        // The mask's weight-1 bones; its default weighs every bone it does not list.
+        const bones = [];
+        if (row.mask !== "")
+        {
+            const mask = node(row.mask).mask_sourceToken.Mask;
+            if (mask.DefaultWeight !== 0) throw new Error("Animation mask " + row.mask + " weighs its unlisted bones " + mask.DefaultWeight + ", not 0");
+            for (const weight of mask.Weights)
+            {
+                if (weight.Weight !== 0 && weight.Weight !== 1) throw new Error("Animation mask " + row.mask + " weighs " + weight.Name + " " + weight.Weight + ", not 0 or 1");
+                if (weight.Weight === 1) bones.push(weight.Name);
+            }
+        }
+
+        // The weight: the parameter's default, and its range.
+        let parameter = { DefaultValue: 1, MinValue: 1, MaxValue: 1 };
+        if (row.parameters !== "")
+        {
+            const parameters = node(row.parameters), output = parameters.nodeToken.OutputEdges.findIndex(edge => edge.EdgeName === row.amount);
+            if (output < 0) throw new Error("Animation graph " + row.graph + ": " + row.parameters + " has no output " + row.amount);
+            parameter = parameters.parametersToken.Parameters[output];
+        }
+
+        return {
+            layer: row.layer, clips, clip, bones,
+            weight: parameter.DefaultValue, weightMin: parameter.MinValue, weightMax: parameter.MaxValue,
+            controlParamEnabled: row.controlParamEnabled, controlParam: row.controlParam, loopCount: row.loopCount,
+            clearWhenDone: row.clearWhenDone,
+            base: row.base === "" ? null : CjsAvatarDataMgr.graphClip(graph, row.graph, node(row.base)), baseControlParam: row.baseControlParam
+        };
     }
 
     /**
