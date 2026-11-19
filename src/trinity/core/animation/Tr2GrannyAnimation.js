@@ -1426,10 +1426,11 @@ export class Tr2GrannyAnimation extends IRoot
     }
     const previous = this._secondaryResources.get(path);
     const oldResource = CjsGraph.cast(previous, TriGeometryRes) ?? CjsGraph.cast(previous, TriGrannyRes);
+    // Carbon LoadSecondaryResPath (Tr2GrannyAnimation.cpp:345-359) only drops the old resource's notify target;
+    // releasing cached data here cleaned up the whole rig, so re-setting a clip left the palette empty.
     if (oldResource)
     {
       blue.resMan.notify.Remove(this, oldResource);
-      this.ReleaseCachedData(oldResource);
     }
     this._secondaryResources.set(path, resource ?? null);
     // notify.Remove dropped the pair's one link; add it again while another slot still holds the resource.
