@@ -42,7 +42,9 @@ import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { getRegisteredClassName } from "../compose/className.js";
 import { createInstance, getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { cloneCarbonValue, coerceCarbonMathInto, coerceCarbonTypedArrayInto, coerceCarbonValuesInto } from "../schema/types/index.js";
+import { carbonTypeOfEntry, cloneCarbonValue, coerceCarbonMathInto, coerceCarbonTypedArrayInto, coerceCarbonValuesInto } from "../schema/types/index.js";
+import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
+import { GraphMemberFlags } from "../../global/graph/graphTypes.js";
 import { ICopier } from "./ICopier.js";
 import { IInitialize } from "./IInitialize.js";
 import { INotify } from "./INotify.js";
@@ -228,8 +230,9 @@ export class Copier extends ICopier
    * Source ICopierCustomAssignment runs after members, and Initialize runs last.
    *
    * @adapted native member offsets select explicit JavaScript backing keys and
-   *   optional indexes. Canonical members retain derived-to-base declaration order;
-   *   live properties are not storage, and their accessors are never invoked.
+   *   optional indexes. PERSIST is read from the row's merged flags, so a READ row
+   *   our values path persists is copied too; a runtime-only row claims its name.
+   *   Live properties are not storage, and their accessors are never invoked.
    * @carbon
    */
   _CopyToInternal(source, dest)
@@ -238,41 +241,44 @@ export class Copier extends ICopier
     const notify = !initialize && Copier._mapsInterface(dest.constructor, "INotify", INotify);
 
     // Runtime-only resources stay owned by the destination. A derived stored
-    // declaration also blocks an inherited persisted route with the same name.
-    // An attribute over an accessor path (flags, no property declaration) is a
+    // row also blocks an inherited persisted route with the same name.
+    // An attribute over an accessor path (Carbon's MAP_ATTRIBUTE, no mGetProperty) is a
     // member with a non-zero size in Carbon and is copied; a property's size is
-    // 0, so Copier.cpp:163-177 compares no bytes and never copies it.
+    // 0, so Copier.cpp:173-176 compares no bytes and never copies it.
     const runtimeNames = new Set();
-    // Carbon copies the member tables along the exposure chain, in member-table order (Copier.cpp:140-209).
-    const fields = [];
+    // Carbon copies the member tables along the exposure chain, in member-table order (Copier.cpp:151-193).
+    const entries = [];
     const ci = ClassInfo.exposeToBlue(dest.constructor);
     for (let level = ci; level; level = level.parentClassInfo)
     {
-      for (const row of level.memberTable)
+      for (const entry of level.memberTable)
       {
-        if (level !== ci && ci.hiddenInherited.has(row.key)) continue;
-        const declaration = level.declarationOf(row);
-        if (declaration.role === "property" && declaration.property) continue;
-        fields.push(declaration);
+        if (level !== ci && ci.hiddenInherited.has(entry.key)) continue;
+        // Only Carbon's MAP_PROPERTY* writes mGetProperty; our own rows (BLUE_IMPOSTER) carry the accessors of an
+        // attribute over an accessor path too, and are copied through their key.
+        if (entry.origin === ClassInfo.Origin.BLUE && entry.isProperty) continue;
+        entries.push(entry);
       }
     }
-    for (const field of fields)
+    for (const entry of entries)
     {
-      if (runtimeNames.has(field.name)) continue;
-      if (field.type?.runtimeOnly === true)
+      if (runtimeNames.has(entry.name)) continue;
+      if ((entry.flags & GraphMemberFlags.RUNTIMEONLY) !== 0)
       {
-        runtimeNames.add(field.name);
+        runtimeNames.add(entry.name);
         continue;
       }
-      if (!(field.edit?.persist || field.edit?.persistOnly)) continue;
+      if ((entry.flags & EDITFLAGS.PERSIST) === 0) continue;
       // MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK gives a size of 0
       // (BlueExposureMacros.h:157-161), so Copier.cpp:173-176 compares no
       // bytes and skips the member.
-      if (field.type?.binary === true) continue;
+      if (entry.type === VARTYPE.BINARYBLOCK) continue;
 
-      const kind = field.type?.kind;
-      const from = Copier._memberStorage(source, field).value;
-      const storage = Copier._memberStorage(dest, field);
+      // Bridge B2: the coerce calls take the row's descriptor until step 7/8b (carbonTypeOfEntry).
+      const type = carbonTypeOfEntry(entry);
+      const kind = type.kind;
+      const from = Copier._memberStorage(source, entry).value;
+      const storage = Copier._memberStorage(dest, entry);
       const to = storage.value;
 
       // Template configuration is type identity even when both lists are empty.
@@ -283,17 +289,17 @@ export class Copier extends ICopier
 
       // Buffers: SetValues' in-place writers copy AND report a change, or
       // answer null when the member is not a buffer of the declared shape.
-      const written = coerceCarbonMathInto(to, from, field.type)
-        ?? coerceCarbonTypedArrayInto(to, from, field.type)
-        ?? coerceCarbonValuesInto(to, from, field.type);
+      const written = coerceCarbonMathInto(to, from, type)
+        ?? coerceCarbonTypedArrayInto(to, from, type)
+        ?? coerceCarbonValuesInto(to, from, type);
       if (written === false) continue;
       if (written === null)
       {
         if (Copier._IsUnchanged(kind, from, to)) continue;
-        if (!this._CopyMember(field, kind, from, to, storage)) return false;
+        if (!this._CopyMember(entry, type, from, to, storage)) return false;
       }
 
-      if (notify && dest.OnModified(field.name) === false) return false;
+      if (notify && dest.OnModified(entry.name) === false) return false;
     }
 
     if (Copier._mapsInterface(source.constructor, "ICopierCustomAssignment", ICopierCustomAssignment)
@@ -302,9 +308,19 @@ export class Copier extends ICopier
     return initialize ? dest.Initialize() !== false : true;
   }
 
-  /** One member, by kind - the BlueVariable.cpp `Copy<VarType>` arms. */
-  _CopyMember(field, kind, from, to, storage)
+  /**
+   * One member, by its row's type - the BlueVariable.cpp `Copy<VarType>` arms.
+   *
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The member's row.
+   * @param {object} type Its descriptor (`carbonTypeOfEntry`).
+   * @param {*} from The source value.
+   * @param {*} to The destination's current value.
+   * @param {{target: object, key: (string|number), value: *}} storage The destination slot.
+   * @returns {boolean} Whether the member copied.
+   */
+  _CopyMember(entry, type, from, to, storage)
   {
+    const kind = type.kind;
     // Nominal IList dispatch precedes the content heuristic, including an
     // empty source whose element interface has no registered constructor.
     if ((kind === "list" || kind === "array") && Copier._isList(from))
@@ -328,7 +344,7 @@ export class Copier extends ICopier
 
     if (kind === "structList")
     {
-      return this._AssignStructureList(storage, from, to, field.type.className);
+      return this._AssignStructureList(storage, from, to, entry.structClass);
     }
 
     if (kind === "root")
@@ -342,7 +358,7 @@ export class Copier extends ICopier
       return true;
     }
 
-    if (CONTAINER_KINDS.has(kind) && Copier._HoldsObjects(field.type, from))
+    if (CONTAINER_KINDS.has(kind) && Copier._HoldsObjects(type, from))
     {
       return kind === "map"
         ? this._AssignMap(storage, from)
@@ -467,12 +483,17 @@ export class Copier extends ICopier
   }
 
   /**
-   * Resolves a stored member's JavaScript equivalent of its native offset. An
-   * attribute over an accessor path resolves to that accessor.
+   * Resolves a stored member's JavaScript equivalent of its native offset (`BLUEMAPMEMBEROFFSET`): the row's key,
+   * and its element when the row names one (`index` 0 or more). A row read through an accessor (`role` "property":
+   * an attribute over an accessor path; `_CopyToInternal` leaves Carbon's properties out) resolves to that accessor.
+   *
+   * @param {object} instance The source or destination.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} member The member's row.
+   * @returns {{target: object, key: (string|number), value: *}} The slot and its value.
    */
   static _memberStorage(instance, member)
   {
-    if (member.role === "property" && !member.property && typeof member.key === "string" && member.key)
+    if (member.role === "property" && typeof member.key === "string" && member.key)
     {
       return { target: instance, key: member.key, value: instance[member.key] };
     }
@@ -483,9 +504,9 @@ export class Copier extends ICopier
     let target = instance;
     let key = member.key;
     let value = Copier._dataValue(target, key);
-    if (member.index !== undefined)
+    if (member.index >= 0)
     {
-      if (!Number.isInteger(member.index) || member.index < 0)
+      if (!Number.isInteger(member.index))
       {
         throw new TypeError(`Copier member ${member.name} has an invalid storage index.`);
       }
