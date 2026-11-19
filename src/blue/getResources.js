@@ -6,11 +6,12 @@ import { ResourceHandlerMode } from "../global/consts/resourceHandlerMode.js";
  * that keeps its target alive (graph plan § 2.5). That is embed, ref and refWeak: refWeak is Carbon's IROOTPTR, a
  * strong reference that Destruct does not end, and it is how a texture parameter holds its texture. A weak member
  * (Carbon's IROOTWEAKREF) is never followed, and a structure list is never entered: its items are records, not
- * objects.
+ * objects. `CjsResManBudgetedWalk` reads its predicate, edges and member filter, so both walks enter the same
+ * members.
  *
  * @type {object}
  */
-const resourceSelection = CjsGraph.compileSelection({
+export const resourceSelection = CjsGraph.compileSelection({
   matchClass: info => info.ctor.resourceHandlerMode === ResourceHandlerMode.RESOURCE,
   edges: [ "embed", "ref", "refWeak" ],
   acceptMember: member => member.iid !== "IBlueStructureList"
