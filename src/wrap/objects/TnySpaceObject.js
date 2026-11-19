@@ -382,7 +382,7 @@ export class TnySpaceObject extends ICjsGraphRoot
         const change = on ? (this.overlays.Has(path) ? Promise.resolve() : this.overlays.Add(path)) : Promise.resolve(this.overlays.Remove(path));
         change.catch(error =>
         {
-            console.error(`${CjsSchema.getClassName(this.constructor)} cloak failed`, error);
+            console.error(`${ClassInfo.exposeToBlue(this.constructor).classId} cloak failed`, error);
             this.cloak = false;
             if (this._onModified) this._onModified("cloak");
         });
@@ -433,7 +433,7 @@ export class TnySpaceObject extends ICjsGraphRoot
      */
     GetTypeInfo()
     {
-        const className = CjsSchema.getClassName(this.constructor);
+        const className = ClassInfo.exposeToBlue(this.constructor).classId;
         const classInfo = { module: "tny", classname: `${className}_${this.id}`, description: this._Description(), autovar: 0, signatures: {} };
         const interfaces = {};
         for (const name of this._Interfaces()) interfaces[name] = 0;
@@ -552,9 +552,9 @@ export class TnySpaceObject extends ICjsGraphRoot
      */
     static fromWrapped(object, { name = null, dna = null } = {})
     {
-        const className = CjsSchema.getClassName(this);
+        const className = ClassInfo.exposeToBlue(this).classId;
         if (!CjsGraph.cast(object, this.wrappedClass))
-            throw new TypeError(`${className} requires a live ${CjsSchema.getClassName(this.wrappedClass)}.`);
+            throw new TypeError(`${className} requires a live ${ClassInfo.exposeToBlue(this.wrappedClass).classId}.`);
         const wrapper = new this();
         wrapper.wrapped = object;
         object.StartControllers();
@@ -575,7 +575,7 @@ export class TnySpaceObject extends ICjsGraphRoot
      */
     static async acquire({ dna = null, resPath = null, awaitResources = false, name = null, ...unknown } = {})
     {
-        const className = CjsSchema.getClassName(this);
+        const className = ClassInfo.exposeToBlue(this).classId;
         const library = CjsLibrary.instance;
         if (!library) throw new Error(`${className} requires an initialized CjsLibrary.`);
         const extra = Object.keys(unknown);

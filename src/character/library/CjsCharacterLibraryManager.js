@@ -19,6 +19,7 @@ import { CjsCharacterMorphCorrections } from "../model/morph/CjsCharacterMorphCo
 import { CjsCharacterAppearanceResolver } from "../model/resolution/CjsCharacterAppearanceResolver.js";
 import { PaperDollPaletteKind } from "./characterPalettes.js";
 import { CjsSchema } from "#schema";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { TriBatchType } from "#consts/graphics";
 import { HostBitmap, LoadParameters, Metadata } from "#imageio";
@@ -1286,7 +1287,7 @@ export class CjsCharacterLibraryManager
         return this._Query("model|" + category + "|" + path, async () =>
         {
             const values = await this._FetchModelValues(path);
-            const root = CjsGraph.from(null, values, { initialize: false }), className = CjsSchema.getClassName(root.constructor);
+            const root = CjsGraph.from(null, values, { initialize: false }), className = ClassInfo.exposeToBlue(root.constructor).classId;
             // A beard's model is a bare effect, with no meshes.
             if (className === "Tr2Effect") return { model: path, meshes: [] };
             if (className !== "Tr2SkinnedModel") throw new Error("Unsupported character model " + className + ": " + path);
@@ -1334,11 +1335,11 @@ export class CjsCharacterLibraryManager
         const authored = { textures: {}, parameters: {} }, floats = new Set(), others = new Set();
         for (const resource of effect.resources)
         {
-            if (CjsSchema.getClassName(resource.constructor) === "TriTextureParameter") authored.textures[resource.name] = resource.resourcePath;
+            if (CjsGraph._findTypeInfo(resource.constructor)?.classId === "TriTextureParameter") authored.textures[resource.name] = resource.resourcePath;
         }
         for (const parameter of effect.parameters)
         {
-            const className = CjsSchema.getClassName(parameter.constructor);
+            const className = CjsGraph._findTypeInfo(parameter.constructor)?.classId ?? null;
             if (className === "Tr2Vector4Parameter") authored.parameters[parameter.name] = Array.from(parameter.value);
             else if (className === "Tr2FloatParameter") { const x = parameter.GetValue(); authored.parameters[parameter.name] = [ x, x, x, x ]; floats.add(parameter.name); }
             else others.add(parameter.name);
@@ -1393,7 +1394,7 @@ export class CjsCharacterLibraryManager
 
             // The reference's one mesh of that index on the same geometry, with an effect on its first transparent area.
             const reference = await blue.resMan.LoadObject(eyeWetReference, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE);
-            const className = CjsSchema.getClassName(reference.constructor);
+            const className = CjsGraph._findTypeInfo(reference.constructor)?.classId ?? null;
             if (className !== "Tr2IntSkinnedObject") throw new Error("The eye-wet reference " + eyeWetReference + " is a " + className + ", not a Tr2IntSkinnedObject");
             const geometry = normalizeResourcePath(wet.geometry);
             const matching = reference.visualModel.meshes.filter(mesh => mesh.meshIndex === wet.meshIndex && normalizeResourcePath(mesh.geometryResPath) === geometry);
@@ -2163,7 +2164,7 @@ export class CjsCharacterLibraryManager
         if (ArrayBuffer.isView(value)) return value.slice();
         if (Array.isArray(value)) return value.map(CjsCharacterLibraryManager.copy);
         if (value instanceof Map) return new Map(Array.from(value, ([ key, item ]) => [ key, CjsCharacterLibraryManager.copy(item) ]));
-        if (CjsSchema.getClassName(value.constructor) !== null)
+        if (CjsGraph._findTypeInfo(value.constructor) !== null)
         {
             const result = new value.constructor();
             for (const field of CjsSchema.getSchema(value.constructor).fields) result[field.name] = CjsCharacterLibraryManager.copy(value[field.name]);

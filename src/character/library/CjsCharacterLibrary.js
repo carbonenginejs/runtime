@@ -1,6 +1,7 @@
 import { CjsCharacterLibraryConfiguration } from "./CjsCharacterLibraryConfiguration.js";
 import { CjsCharacterGeneric } from "../model/source/CjsCharacterGeneric.js";
 import { CjsSchema, meta, type } from "#schema";
+import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 // The record classes the kinds name (by class name) register themselves on import.
 import "../model/index.js";
@@ -240,7 +241,7 @@ export class CjsCharacterLibrary
     {
         const records = this.GetKind(kind);
         const declaration = CjsCharacterLibraryConfiguration.kinds[kind];
-        const Constructor = CjsSchema.getConstructor(declaration.className);
+        const Constructor = getRegisteredConstructor(declaration.className);
         if (!CjsGraph.cast(record, Constructor)) throw new TypeError(`Invalid record for ${kind}`);
         if (typeof name !== "string" || !name.trim()) throw new TypeError("Character source name must be nonempty.");
         if (this.GetKindRecord(kind, name)) throw new TypeError(`Duplicate ${kind} name ${name}`);
@@ -358,7 +359,7 @@ function ValidateFieldValue(value, fieldType, label)
             return;
         }
 
-        const Constructor = CjsSchema.getConstructor(fieldType.className);
+        const Constructor = getRegisteredConstructor(fieldType.className);
 
         if (!Constructor)
         {
@@ -376,7 +377,7 @@ function ValidateFieldValue(value, fieldType, label)
             throw new TypeError(`${label} must be an array`);
         }
 
-        const Constructor = CjsSchema.getConstructor(fieldType.itemType);
+        const Constructor = getRegisteredConstructor(fieldType.itemType);
 
         if (Constructor)
         {

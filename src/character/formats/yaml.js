@@ -1,4 +1,6 @@
 import { CjsSchema } from "../../blue/schema/CjsSchema.js";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { getClassRegistrations } from "../../blue/exposure/classes/registry.js";
 
@@ -46,7 +48,7 @@ export function readCharacterYamlObject(values, context, sourceLists, tagNames)
     }
     const tagged = tag.slice(PYTHON_OBJECT.length);
     const name = Object.hasOwn(tagNames, tagged) ? tagNames[tagged] : tagged;
-    const Constructor = CjsSchema.getConstructor(name);
+    const Constructor = getRegisteredConstructor(name);
     if (!Constructor)
     {
         throw new TypeError(`${context.sourceName || "YAML input"}: unregistered Python object ${name}.`);
@@ -97,7 +99,7 @@ export function readCharacterYamlObject(values, context, sourceLists, tagNames)
  */
 export function normalizeCharacterYamlValues(Constructor, values, sourceLists)
 {
-    const className = CjsSchema.getClassName(Constructor);
+    const className = ClassInfo.exposeToBlue(Constructor).classId;
     const lists = sourceLists[className] ?? {};
     const fields = new Map(CjsSchema.getSchema(Constructor).fields.map(field => [ field.name, field.type ]));
 
@@ -179,7 +181,7 @@ export function normalizeCharacterYamlValues(Constructor, values, sourceLists)
 function RecordClass(type)
 {
     const name = typeof type === "string" ? type : type?.className;
-    return name ? CjsSchema.getConstructor(name) ?? null : null;
+    return name ? getRegisteredConstructor(name) ?? null : null;
 }
 
 /**

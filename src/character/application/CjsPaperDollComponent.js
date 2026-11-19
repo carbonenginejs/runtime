@@ -1,4 +1,5 @@
 import { CjsSchema, meta, type } from "#schema";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { PaperDollTarget } from "./paperDollOrder.js";
 import { INotify } from "../../blue/exposure/INotify.js";
 
@@ -116,7 +117,7 @@ export class CjsPaperDollComponent
      */
     ResolveOption(id)
     {
-        if (id === "recipe" && this.recipePath === "") return Promise.reject(new Error("The " + CjsSchema.getClassName(this.constructor) + " recipe option names no part folder: no recipe set recipePath"));
+        if (id === "recipe" && this.recipePath === "") return Promise.reject(new Error("The " + ClassInfo.exposeToBlue(this.constructor).classId + " recipe option names no part folder: no recipe set recipePath"));
         const record = this._options.get(id) ?? null;
         if (!record || !this._resolve) return Promise.resolve(record);
         if (!this._resolving.has(id))

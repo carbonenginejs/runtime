@@ -118,7 +118,7 @@ export class TnyScene extends ICjsGraphRoot
      */
     GetTypeInfo()
     {
-        const className = CjsSchema.getClassName(this.constructor);
+        const className = ClassInfo.exposeToBlue(this.constructor).classId;
         const classInfo = { module: "tny", classname: className, description: "", autovar: 0, signatures: {} };
         // The class id of every class on the prototype chain with its own record, root first.
         const interfaces = {};

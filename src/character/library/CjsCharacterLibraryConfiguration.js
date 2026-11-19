@@ -1,5 +1,6 @@
 import { CjsCharacterPdpType } from "../formats/characterPdpType.js";
-import { CjsSchema } from "#schema";
+import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
+import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { CjsCharacterGeneric } from "../model/source/CjsCharacterGeneric.js";
 import { genericDefaults } from "../factory/defaults/generic.js";
@@ -67,7 +68,7 @@ export class CjsCharacterLibraryConfiguration
             if (!PDP_TYPES.has(type.pdpType) || type.pdpType === CjsCharacterPdpType.NONE) throw new Error(`Character source type ${type.name} names no file shape: ${type.pdpType}`);
             const shared = Object.keys(this.kinds).find(name => this.kinds[name].pdpType === type.pdpType);
             if (shared) throw new Error(`Character source types ${shared} and ${type.name} name one file shape ${type.pdpType}`);
-            if (!CjsSchema.getConstructor(type.className)) throw new Error(`Character source type ${type.name} names an unregistered class ${type.className}`);
+            if (!getRegisteredConstructor(type.className)) throw new Error(`Character source type ${type.name} names an unregistered class ${type.className}`);
             const kind = { className: type.className, pdpType: type.pdpType };
             for (const flag of [ "envelope", "generic", "pathOnly", "derived" ]) if (type[flag]) kind[flag] = true;
             if (type.slots.length) kind.slots = Array.from(type.slots);
@@ -82,14 +83,14 @@ export class CjsCharacterLibraryConfiguration
 
         for (const { name, value } of generic.sourceTagNames)
         {
-            if (!CjsSchema.getConstructor(value)) throw new Error(`Character tag ${name} names an unregistered class ${value}`);
+            if (!getRegisteredConstructor(value)) throw new Error(`Character tag ${name} names an unregistered class ${value}`);
             if (Object.hasOwn(this.tagNames, name)) throw new Error("Repeated character tag " + name);
             this.tagNames[name] = value;
         }
 
         for (const form of generic.sourceListForms)
         {
-            if (!CjsSchema.getConstructor(form.className)) throw new Error(`Character list form ${form.className}.${form.key} names an unregistered class`);
+            if (!getRegisteredConstructor(form.className)) throw new Error(`Character list form ${form.className}.${form.key} names an unregistered class`);
             const forms = this.sourceLists[form.className] ??= {};
             if (Object.hasOwn(forms, form.key)) throw new Error(`Repeated character list form ${form.className}.${form.key}`);
             forms[form.key] = CjsCharacterLibraryConfiguration._ReadListForm(form);
@@ -134,7 +135,7 @@ export class CjsCharacterLibraryConfiguration
      */
     static _ReadListForm(form)
     {
-        const className = CjsSchema.getClassName(form.constructor);
+        const className = ClassInfo.exposeToBlue(form.constructor).classId;
         if (className === "CjsCharacterDataListFormPositional") return Array.from(form.fields);
         if (className !== "CjsCharacterDataListFormRecords") throw new Error(`Character list form ${form.className}.${form.key} names no form (${className})`);
         const result = {};

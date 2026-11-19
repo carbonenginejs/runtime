@@ -107,6 +107,13 @@ const STRUCT_TYPES = {
  * Decorators are namespace-scoped so consumers can export only the parts they
  * understand. The functions support stage-3 field decorators and direct tool
  * registration through decorateField().
+ *
+ * The read-only view (graph plan step 5d, bridge B4) is the fixed set of reads
+ * callers outside the schema may still make: `getSchema`, `getField`,
+ * `getMethod`, `getClassName`, `getConstructor`, `getDefaults`,
+ * `applyDefaults` and `getCapabilities`. A new reader reads ClassInfo and its
+ * rows, or the registry, instead. The other statics are the writers and the
+ * schema's own machinery, which step 5d moves out. Step 8b removes the view.
  */
 export class CjsSchema
 {
@@ -231,13 +238,6 @@ export class CjsSchema
     static defineField(Constructor, fieldName, namespace, value)
     {
         defineFieldMetadata(Constructor, fieldName, namespace, value);
-        return this;
-    }
-
-    /** Registers one method definition on a constructor's schema. */
-    static defineMethod(Constructor, methodName, namespace, value)
-    {
-        defineMethodMetadata(Constructor, methodName, namespace, value);
         return this;
     }
 

@@ -1,9 +1,10 @@
 import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { DictReader } from "../blue/formats/graph/DictReader.js";
 import { NotifyModified } from "../blue/compose/modified.js";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { getRegisteredClassName } from "../blue/compose/className.js";
-import { normalizeCarbonValue } from "../blue/schema/types/index.js";
+import { carbonTypeOfEntry, normalizeCarbonValue } from "../blue/schema/types/index.js";
+import { getRegisteredConstructor } from "../global/blueexposure/registry.js";
 import { IRootReaderBase } from "../blue/format/IRootReaderBase.js";
 import { EveSOF } from "./EveSOF.js";
 import { EveSOFDNA } from "./EveSOFDNA.js";
@@ -264,9 +265,9 @@ export class CjsSOFUpdater
     const color = (live, key, value) =>
     {
       if (!live || !value || value.length !== 4 || live[key]?.length !== 4 || !Array.from(value).every(Number.isFinite)) return false;
-      const field = CjsSchema.getField(live.constructor, key);
+      const field = FindEntry(live.constructor, key);
       if (!field) return false;
-      const next = normalizeCarbonValue(value, field.type);
+      const next = normalizeCarbonValue(value, carbonTypeOfEntry(field));
       let fields = targets.get(live);
       if (!fields) { fields = new Map(); targets.set(live, fields); }
       if (fields.has(key) && !IRootReaderBase.areEquivalent(fields.get(key), next)) return false;
@@ -278,8 +279,8 @@ export class CjsSOFUpdater
       ...placementKeys.map(key =>
       {
         if (!Object.hasOwn(value, key) || !live) return null;
-        const field = CjsSchema.getField(live.constructor, key);
-        const normalized = field ? normalizeCarbonValue(value[key], field.type) : value[key];
+        const field = FindEntry(live.constructor, key);
+        const normalized = field ? normalizeCarbonValue(value[key], carbonTypeOfEntry(field)) : value[key];
         return ArrayBuffer.isView(normalized) ? Array.from(normalized) : normalized;
       })]);
     const matches = (live, value) =>
@@ -288,8 +289,8 @@ export class CjsSOFUpdater
       for (const key of placementKeys)
       {
         if (!Object.hasOwn(value, key)) continue;
-        const field = CjsSchema.getField(live.constructor, key);
-        if (!field || !IRootReaderBase.areEquivalent(live[key], normalizeCarbonValue(value[key], field.type))) return false;
+        const field = FindEntry(live.constructor, key);
+        if (!field || !IRootReaderBase.areEquivalent(live[key], normalizeCarbonValue(value[key], carbonTypeOfEntry(field)))) return false;
       }
       return true;
     };
@@ -487,8 +488,8 @@ export class CjsSOFUpdater
         "haloColor", "warpHaloColor", "lightFlickerAmplitude", "lightFlickerFrequency", "lightRadius", "lightColor",
         "lightWarpRadius", "lightWarpColor"])
       {
-        const field = CjsSchema.getField(live.constructor, name);
-        const next = normalizeCarbonValue(boosters[name], field.type);
+        const field = FindEntry(live.constructor, name);
+        const next = normalizeCarbonValue(boosters[name], carbonTypeOfEntry(field));
         if (!IRootReaderBase.areEquivalent(live[name], next)) values[name] = next;
       }
       if (!collect(live.effect, boosters.effect) || !collect(live.effectFar, boosters.effectFar)) return null;
@@ -1026,9 +1027,9 @@ export class CjsSOFUpdater
       }
       if (type === "EveCustomMask")
       {
-        const field = CjsSchema.getField(live.constructor, key);
-        if (!field || !["boolean", "uint8", "vec3", "vec4", "quat"].includes(field.type?.kind)) return false;
-        const next = normalizeCarbonValue(value, field.type);
+        const field = FindEntry(live.constructor, key);
+        if (!field || !["boolean", "uint8", "vec3", "vec4", "quat"].includes(carbonTypeOfEntry(field).kind)) return false;
+        const next = normalizeCarbonValue(value, carbonTypeOfEntry(field));
         if (!IRootReaderBase.areEquivalent(live[key], next)) patch[key] = next;
         continue;
       }
@@ -1045,10 +1046,10 @@ export class CjsSOFUpdater
         if (!this._CollectConstants(live.constParameters, value, anchors, patch)) return false;
         continue;
       }
-      const field = type && CjsSchema.getField(live.constructor, key);
-      if (field?.type?.kind === "structList")
+      const field = type ? FindEntry(live.constructor, key) : null;
+      if (field !== null && carbonTypeOfEntry(field).kind === "structList")
       {
-        if (!this._CollectStructureList(live[key], value, field.type.className, anchors, changes)) return false;
+        if (!this._CollectStructureList(live[key], value, carbonTypeOfEntry(field).className, anchors, changes)) return false;
         continue;
       }
       // Both booster classes clear and generate their glow sprites during
@@ -1107,7 +1108,7 @@ export class CjsSOFUpdater
    */
   _CollectMasks(root, desired, anchors, visited, owners, changes)
   {
-    const live = root.customMasks, Mask = CjsSchema.getConstructor("EveCustomMask");
+    const live = root.customMasks, Mask = getRegisteredConstructor("EveCustomMask");
     if (!Array.isArray(live) || !Array.isArray(desired)
       || live.length > Mask.CUSTOM_MASK_COUNT || desired.length > Mask.CUSTOM_MASK_COUNT
       || new Set(live).size !== live.length || live.some(mask => !CjsGraph.isType(mask, "EveCustomMask"))) return false;
@@ -1121,9 +1122,9 @@ export class CjsSOFUpdater
       for (const [key, incoming] of Object.entries(value))
       {
         if (key === "_type" || key === "_id") continue;
-        const field = CjsSchema.getField(Mask, key);
-        if (!field || !["boolean", "uint8", "vec3", "vec4", "quat"].includes(field.type?.kind)) return false;
-        fields[key] = normalizeCarbonValue(incoming, field.type);
+        const field = FindEntry(Mask, key);
+        if (!field || !["boolean", "uint8", "vec3", "vec4", "quat"].includes(carbonTypeOfEntry(field).kind)) return false;
+        fields[key] = normalizeCarbonValue(incoming, carbonTypeOfEntry(field));
       }
       if (index < live.length)
       {
@@ -1200,13 +1201,13 @@ export class CjsSOFUpdater
       }
       else
       {
-        const fields = {}, Type = CjsSchema.getConstructor(className);
+        const fields = {}, Type = getRegisteredConstructor(className);
         for (const [field, scalar] of Object.entries(value))
         {
           if (field === "_type" || field === "_id" || field === "name") continue;
           if (!["addressU", "addressV", "addressW", "filter", "mipFilter", "lodBias", "maxMipLevel", "maxAnisotropy"].includes(field)
             || typeof scalar !== "number" || !Number.isFinite(scalar)) return false;
-          fields[field] = normalizeCarbonValue(scalar, CjsSchema.getField(Type, field).type);
+          fields[field] = normalizeCarbonValue(scalar, carbonTypeOfEntry(FindEntry(Type, field)));
         }
         edits[value.name] = fields;
       }
@@ -1311,9 +1312,9 @@ export class CjsSOFUpdater
       for (const [key, incoming] of Object.entries(value))
       {
         if (key === "_id" || key === "_type" || key === "name") continue;
-        const field = CjsSchema.getField(current.constructor, key);
+        const field = FindEntry(current.constructor, key);
         if (!field || (incoming !== null && typeof incoming === "object")) return null;
-        const next = normalizeCarbonValue(incoming, field.type);
+        const next = normalizeCarbonValue(incoming, carbonTypeOfEntry(field));
         if (!Object.is(current[key], next)) fields[key] = next;
       }
       if (Object.keys(fields).length)
@@ -1399,4 +1400,19 @@ export class CjsSOFUpdater
       if (ownBatch) object.EndUpdate();
     }
   }
+}
+
+/**
+ * The row the values reader finds for a name (`FindEntry`, IRootReader.cpp:304-321): the class's rows along its
+ * exposure chain, the nearest row of a name first (`IRootReaderBase.getEntries`). The patch is written through that
+ * reader, so a name it would refuse has no row here. The row's type descriptor for the coerce functions is
+ * `carbonTypeOfEntry`, bridge B2 of graph plan step 5d.
+ *
+ * @param {Function} Constructor The live object's class.
+ * @param {string} name The member's name.
+ * @returns {import("../global/blueexposure/VarEntry.js").VarEntry|null} The row, or null.
+ */
+function FindEntry(Constructor, name)
+{
+  return IRootReaderBase.getEntries(Constructor).byName.get(name) ?? null;
 }

@@ -1,32 +1,30 @@
 import { IList } from "./exposure/IList.js";
 import { blue } from "./blue.js";
 import { BlueClasses } from "./exposure/BlueClasses.js";
-import { CjsSchema } from "./schema/index.js";
+import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
 import { ensureRuntimeState } from "./compose/runtimeState.js";
 import { NotifyModified } from "./compose/modified.js";
 import { BLUELISTEVENT } from "../global/consts/blue.js";
-
-const CHILD_COLLECTION_KINDS = new Set([ "array", "list" ]);
 
 /** Appends a child and applies the explicit mutation callbacks. */
 export function addChild(target, property, child, options = {})
 {
     const { field, collection } = getChildCollection(target, property);
 
-    assertChildObject(child, field.name);
+    assertChildObject(child, field.key);
     assertChildCallback(options.onAdded, "onAdded");
 
     const index = collection.length;
     const nativeList = blue.classes.QueryThisInterface(collection, IList, collection.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) !== null;
     if (nativeList)
     {
-        if (!collection.Append(child)) throw new TypeError(`Child is not admitted by ${field.name}.`);
+        if (!collection.Append(child)) throw new TypeError(`Child is not admitted by ${field.key}.`);
     }
     else collection.push(child);
     recordChildMutation(target, field, options);
     if (!nativeList) notifyListModified(target, BLUELISTEVENT.BELIST_INSERTED, index, 0, child, collection, options);
 
-    const payload = createChildEventPayload(target, field.name, child, index, options);
+    const payload = createChildEventPayload(target, field.key, child, index, options);
     invokeChildCallback(options.onAdded, target, payload, "onAdded");
     settleChildMutation(target, field, options);
     return child;
@@ -47,7 +45,7 @@ export function removeChild(target, property, child, options = {})
     recordChildMutation(target, field, options);
     if (!nativeList) notifyListModified(target, BLUELISTEVENT.BELIST_REMOVED, index, 0, child, collection, options);
 
-    const payload = createChildEventPayload(target, field.name, child, index, options);
+    const payload = createChildEventPayload(target, field.key, child, index, options);
     invokeChildCallback(options.onRemoved, target, payload, "onRemoved");
     settleChildMutation(target, field, options);
     return true;
@@ -67,14 +65,14 @@ export function deleteChild(target, property, child, options = {})
     }
     assertChildCallback(options.onDeleted, "onDeleted");
 
-    removeChild(target, field.name, child, { ...options, skipUpdate: true });
+    removeChild(target, field.key, child, { ...options, skipUpdate: true });
 
     if (typeof options.delete === "function")
     {
         options.delete.call(target, child, options);
     }
 
-    const payload = createChildEventPayload(target, field.name, child, index, options);
+    const payload = createChildEventPayload(target, field.key, child, index, options);
     invokeChildCallback(options.onDeleted, target, payload, "onDeleted");
     settleChildMutation(target, field, options);
     return true;
@@ -98,7 +96,7 @@ export function clearChildren(target, property, options = {})
     }
 
     const payload = {
-        property: field.name,
+        property: field.key,
         count,
         source: options.source ?? target
     };
@@ -109,7 +107,8 @@ export function clearChildren(target, property, options = {})
 
 function getChildCollection(target, property)
 {
-    if (!target || !CjsSchema.getClassName(target.constructor))
+    const ci = target ? findRecord(target.constructor) : null;
+    if (ci === null)
     {
         throw new TypeError("Child collection target must be a registered schema instance.");
     }
@@ -119,25 +118,65 @@ function getChildCollection(target, property)
         throw new TypeError("Schema child collection property must be a non-empty string.");
     }
 
-    const field = CjsSchema.getField(target.constructor, property);
-    if (!field)
+    const field = findMemberRow(target.constructor, ci, property);
+    if (field === null)
     {
-        throw new TypeError(`${CjsSchema.getClassName(target.constructor)} has no schema field named ${JSON.stringify(property)}.`);
+        throw new TypeError(`${ci.classId} has no schema field named ${JSON.stringify(property)}.`);
     }
 
-    const fieldType = field.type || field.jsType;
-    if (!CHILD_COLLECTION_KINDS.has(fieldType?.kind))
+    // A list or std::vector of objects; a list of values or a structure list's records holds no child.
+    if (field.edgeKind === null || (field.collection !== "list" && field.collection !== "array"))
     {
-        throw new TypeError(`${field.name} must be a schema array or list child collection.`);
+        throw new TypeError(`${field.key} must be a schema array or list child collection.`);
     }
 
-    const collection = target[field.name];
+    const collection = target[field.key];
     if (!Array.isArray(collection))
     {
-        throw new TypeError(`${field.name} must contain an ordinary JavaScript Array.`);
+        throw new TypeError(`${field.key} must contain an ordinary JavaScript Array.`);
     }
 
     return { field, collection };
+}
+
+/**
+ * The nearest class record along a constructor's `extends` chain, compiled, or null for a class with none.
+ *
+ * @param {Function} Constructor The class.
+ * @returns {ClassInfo|null} The record.
+ */
+function findRecord(Constructor)
+{
+    for (let type = Constructor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
+    {
+        const info = ClassInfo.getData(type);
+        if (info !== null) return ClassInfo.ready(info);
+    }
+    return null;
+}
+
+/**
+ * The row of the member a JavaScript key names: each record along the class's `extends` chain, derived first, read
+ * through its typed rows (`declared.members`: Carbon's, ours and unexposed ones), less a key the class hides. These
+ * helpers add to and remove from the member the object holds, not a Blue exposure: EveChildExplosion holds
+ * EveChildContainer's `objects` without chaining to its exposure. It is the typed walk of
+ * `BlueClasses.enumerateChildren__Filter`, stopped at the first row of the key.
+ *
+ * @param {Function} Constructor The object's class.
+ * @param {ClassInfo} ci The class's nearest record.
+ * @param {string} key The member's JavaScript key.
+ * @returns {import("../global/blueexposure/VarEntry.js").VarEntry|null} The whole member's row, or null.
+ */
+function findMemberRow(Constructor, ci, key)
+{
+    for (let type = Constructor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
+    {
+        const record = ClassInfo.getData(type);
+        if (record === null || record.declared === null) continue;
+        if (record !== ci && ci.hiddenInherited.has(key)) return null;
+        for (const row of record.declared.members) if (row.key === key && row.index === -1) return row;
+    }
+    return null;
 }
 
 function assertChildObject(child, property)
@@ -189,6 +228,6 @@ function settleChildMutation(target, field, options)
     if (options.skipUpdate === true) return;
 
     if (options.markDirty === false) return;
-    NotifyModified(target, field.name, { ...options, notify: options.notify !== false && !!field.edit?.notify });
+    NotifyModified(target, field.key, { ...options, notify: options.notify !== false && field.notify });
 }
 

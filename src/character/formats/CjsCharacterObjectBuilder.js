@@ -1,5 +1,5 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { CjsSchema } from "../../blue/schema/CjsSchema.js";
+import { getRegisteredConstructor } from "../../global/blueexposure/registry.js";
 import { DictReader } from "../../blue/formats/graph/DictReader.js";
 import { getResourceExtension, normalizeResourcePath } from "#utils/path";
 import { CjsLoadingObject } from "../../blue/resman/CjsLoadingObject.js";
@@ -74,7 +74,7 @@ export class CjsCharacterObjectBuilder
         let raw = this._format.DecodeValues(this._reader.ReadRaw());
         const { sourceLists } = this._configuration;
         const identified = CjsCharacterObjectBuilder.inspect(raw, this._kind, this._configuration.kinds);
-        const Constructor = CjsSchema.getConstructor(identified.className);
+        const Constructor = getRegisteredConstructor(identified.className);
         if (!Constructor) throw new TypeError(`Character kind ${identified.kind} requires registered ${identified.className}.`);
         if (identified.kind === "lights") raw = ReadLightRig(raw, this._path, sourceLists);
         if (identified.kind === "scalarPosts") raw = ReadScalarPost(raw, this._path);
@@ -83,7 +83,7 @@ export class CjsCharacterObjectBuilder
         {
             // An envelope list whose mappings are records of its declared class (a recipe's modifiers); its other
             // entries (a recipe's leading sex) stay as written.
-            const Item = CjsSchema.getConstructor(identified.items);
+            const Item = getRegisteredConstructor(identified.items);
             if (!Item) throw new TypeError(`Character kind ${identified.kind} requires registered ${identified.items}.`);
             raw = raw.map(entry =>
             {
@@ -342,7 +342,7 @@ function ReadTypeRecords(value, sourceLists, memo = new Map())
         return result;
     }
     const name = typeof value.type === "string" ? value.type : "";
-    const Constructor = name ? CjsSchema.getConstructor(name) : null;
+    const Constructor = name ? getRegisteredConstructor(name) : null;
     if (name && !Constructor) throw new TypeError(`Unregistered light YAML type ${name}.`);
     const result = Constructor ? new Constructor() : Object.create(null);
     memo.set(value, result);
