@@ -1,11 +1,11 @@
 // Imports every module of the built runtime (npm/dist), so every class that registers itself is registered.
 // Used where a check must cover every registered class: the decorator metadata dump and the class-info store test.
 import { readdirSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join, dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-/** The built runtime's root. */
-export const DIST = join(dirname(fileURLToPath(import.meta.url)), "../../npm/dist");
+/** The built runtime's root: npm/dist, or the private build CJS_DIST names (a CJS_NPM_STAGING build's dist). */
+export const DIST = process.env.CJS_DIST ? resolve(process.env.CJS_DIST) : join(dirname(fileURLToPath(import.meta.url)), "../../npm/dist");
 
 /**
  * Every importable module under `dir`: workers and bundled or minified files are left out, as they start threads or
