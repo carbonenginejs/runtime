@@ -5,7 +5,6 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
-import { CjsGraphFormat } from "../../npm/dist/blue/formats/graph/CjsGraphFormat.js";
 import { EveVirtualCameraBehaviourVector3Damping } from "../../npm/dist/trinity/index.js";
 import { TriStepToggleCubemap } from "../../npm/dist/trinity/renderJob/index.js";
 
@@ -95,17 +94,17 @@ test("the graph writer emits m_dampingRatio, not the JS key, and reads it back i
 {
     const source = new EveVirtualCameraBehaviourVector3Damping();
     source.dampingRatio = 0.5;
-    const text = new TextDecoder().decode(CjsGraphFormat.write(source));
+    const values = CjsGraph.get(source, { forceTypeTags: true }), text = JSON.stringify(values);
     assert.match(text, /"m_dampingRatio"/u);
     assert.doesNotMatch(text, /"dampingRatio"/u);
-    const read = CjsGraphFormat.read(text, { emit: "runtime" }).root;
+    const read = CjsGraph.from(null, values);
     assert.ok(read instanceof EveVirtualCameraBehaviourVector3Damping);
     assert.equal(read.dampingRatio, 0.5);
 
     // READWRITE without PERSIST is not written (Carbon's PERSIST gate).
     const toggle = new TriStepToggleCubemap();
     toggle.showCubemap = false;
-    const toggleText = new TextDecoder().decode(CjsGraphFormat.write(toggle));
+    const toggleText = JSON.stringify(CjsGraph.get(toggle));
     assert.doesNotMatch(toggleText, /showCubemap/u);
 });
 

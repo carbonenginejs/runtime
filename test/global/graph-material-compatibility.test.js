@@ -38,7 +38,6 @@ async function importDecoratedSource(path)
 const { CjsSchema, type } = await import("../../src/blue/schema/index.js");
 const { exposure: be } = await import("../../src/blue/exposure/be.js");
 const { CjsGraph } = await import("../../src/global/graph/CjsGraph.js");
-const { CjsBlueGraph } = await import("../../src/blue/formats/graph/CjsBlueGraph.js");
 const { blue } = await import("../../src/blue/index.js");
 const { ClassInfo } = await import("../../src/global/blueexposure/ClassInfo.js");
 const { BlueClasses } = await import("../../src/blue/exposure/BlueClasses.js");
@@ -47,7 +46,6 @@ const { IInitialize } = await import("../../src/blue/exposure/IInitialize.js");
 const { INotify } = await import("../../src/blue/exposure/INotify.js");
 const { Tr2MeshArea } = await importDecoratedSource("trinity/core/mesh/Tr2MeshArea.js");
 const { Tr2Effect } = await importDecoratedSource("trinity/shader/Tr2Effect.js");
-CjsBlueGraph.register(blue.classes);
 
 /** A synthetic area with one effect object and no resource paths. */
 function areaBytes(effectType)

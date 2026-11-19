@@ -9,7 +9,6 @@ const { exposure: be } = await ImportDist("blue/exposure/be.js");
 const { ClassInfo } = await ImportDist("blue/index.js");
 const { VARTYPE } = await ImportDist("global/consts/blue.js");
 const { CjsGraph, GraphMemberFlags } = await ImportDist("global/graph/index.js");
-await ImportDist("blue/formats/graph/index.js");
 
 /** The graph's row for a member of a defined class. */
 const graphRow = (Class, name) => CjsGraph.getClassInfo(Class).declared.members.find(row => row.name === name);

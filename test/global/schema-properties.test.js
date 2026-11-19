@@ -19,7 +19,7 @@ function readBlack(bytes)
   if (root === null) throw new Error(reader.GetErrorMessage());
   return root;
 }
-import { CjsGraphFormat } from "../../src/blue/formats/graph/index.js";
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
 
 /** Carbon exposure rows (#be). */
@@ -143,14 +143,12 @@ test("graph round-trips only the persisted property, through its accessors", () 
   probe._target = new PropertyLeaf();
   probe._target.value = 6;
   probe._scale = 3;
-  const bytes = CjsGraphFormat.write(probe);
-  const wire = JSON.parse(new TextDecoder().decode(bytes)).root;
+  const wire = CjsGraph.get(probe, { forceTypeTags: true });
   assert.deepEqual(Object.keys(wire).sort(), [ "_type", "target" ]);
-  const result = CjsGraphFormat.read(bytes, { emit: "runtime" });
-  assert.deepEqual(result.reports, []);
-  assert.equal(result.root._target.value, 6);
-  assert.equal(result.root._scale, 1);
-  assert.ok(result.root.calls.includes("SetTarget"));
+  const root = CjsGraph.from(null, wire);
+  assert.equal(root._target.value, 6);
+  assert.equal(root._scale, 1);
+  assert.ok(root.calls.includes("SetTarget"));
 });
 
 test("a property row needs a getter, and a persisted one a setter", () =>
@@ -230,9 +228,8 @@ test("an attribute over an accessor path keeps its flags and is read and written
   assert.equal(red.lod.highDetailProxy.value, 5);
 
   // Graph round trip.
-  const result = CjsGraphFormat.read(CjsGraphFormat.write(owner), { emit: "runtime" });
-  assert.deepEqual(result.reports, []);
-  assert.equal(result.root.lod.highDetailProxy.value, 2);
+  const result = CjsGraph.from(null, CjsGraph.get(owner, { forceTypeTags: true }));
+  assert.equal(result.lod.highDetailProxy.value, 2);
 
   // Copier: a member of non-zero size in Carbon, so it is copied (Copier.cpp:163-187).
   const copy = new AttributeOwner();

@@ -84,59 +84,6 @@ test("lifetime-only and standalone graph records retain their own publication pa
     assert.equal(CjsGraph.from(Standalone, { value: 6 }, { allowedOrigins: ClassInfo.typedOrigins }).value, 6);
 });
 
-test("the compatibility graph publisher leaves the Blue exposure views in place", async () =>
-{
-    const { CjsBlueGraph } = await import("../../src/blue/formats/graph/CjsBlueGraph.js");
-    const { BlueClasses } = await import("../../src/blue/exposure/BlueClasses.js");
-    class Host { value = 0; }
-    const name = "GraphPublishedCompatibilityHost";
-    CjsSchema.be.define(Host, { name, fields: {
-        value: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.uint32 ]
-    } });
-    const classes = new BlueClasses(), info = ClassInfo.exposeToBlue(Host);
-    const table = info.memberTable, rtti = classes.GetRtti(info);
-    assert.equal(CjsBlueGraph.define(Host, name), info);
-    assert.equal(info.memberTable, table);
-    assert.equal(classes.GetRtti(info), rtti);
-    assert.equal(info.declared.members[0], table[0]);
-});
-
-
-test("explicit standalone values survive schema refresh after the compatibility bridge loads", async () =>
-{
-    const { CjsBlueGraph } = await import("../../src/blue/formats/graph/CjsBlueGraph.js");
-    const { INotify } = await import("../../src/blue/exposure/INotify.js");
-    class Host
-    {
-        original = 0;
-        value = 0;
-        events = [];
-        OnModified(name) { this.events.push(name); return true; }
-    }
-    const name = "GraphPublishedExplicitOwner";
-    CjsSchema.be.define(Host, { name, fields: {
-        original: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.uint32 ]
-    } });
-    CjsGraph.define(Host, { name, members: [
-        { name: "value", type: "uint32", flags: be.READWRITE | be.PERSIST | be.NOTIFY }
-    ] });
-    const info = CjsGraph.getClassInfo(Host), explicit = info.declared;
-    CjsSchema.be.interface(INotify)(Host);
-    assert.equal(info.declared, explicit);
-    const host = new Host();
-    CjsGraph.set(host, { value: 2 }, { allowedOrigins: ClassInfo.typedOrigins });
-    assert.deepEqual(host.events, [ "value" ]);
-    assert.deepEqual(CjsGraph.get(host, { allowedOrigins: ClassInfo.typedOrigins }), { value: 2 });
-
-    CjsBlueGraph.define(Host, name);
-    assert.notEqual(info.declared, explicit, "the explicit compatibility call still force-publishes schema values");
-    assert.deepEqual(info.declared.members.map(row => row.name), [ "original" ]);
-    const published = info.declared;
-    CjsSchema.be.interface(INotify)(Host);
-    assert.notEqual(info.declared, published, "automatic refresh resumes for the schema-owned projection");
-    assert.equal(info.declared.members[0], info.memberTable[0]);
-});
-
 test("operational errors have no class records or Blue registrations", () =>
 {
     const schema = new URL("../../src/blue/schema/CjsSchema.js", import.meta.url).href;

@@ -229,8 +229,8 @@ The resource-index CSV, ResourceGroup YAML and their JSON persistence are specif
 
 ## Blue object formats
 
-Black, Red, Graph and GraphBinary belong to Blue. Import their individual
-`@carbonenginejs/runtime/blue/formats/black`, `/red`, `/graph` or `/graphbinary`
+Black and Red belong to Blue. Import their individual
+`@carbonenginejs/runtime/blue/formats/black` or `/red`
 subpaths. Their former `resource/formats` exports are removed. These readers
 do not import Trinity; callers supply the class registrations needed for
 object hydration. Plain-data output remains available where the format supports it.

@@ -4,7 +4,6 @@ import { transformSync } from "@babel/core";
 import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 
 import { blue } from "../../src/blue/index.js";
-import { CjsBlueGraph } from "../../src/blue/formats/graph/index.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { CjsSchema, type } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
@@ -15,8 +14,6 @@ import { exposure as be } from "#be";
 
 // A ported std::vector of objects says how it holds each item, as the C++ element type does:
 // `std::vector<X>` is `type.object.embed.array("X")`, a vector of counted pointers `ref`, of raw pointers `weak`.
-
-CjsBlueGraph.register(blue.classes);
 
 class ObjectArrayItem
 {

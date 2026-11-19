@@ -5,7 +5,6 @@ import { blue } from "../../npm/dist/blue/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
-import { CjsBlueGraph } from "../../npm/dist/blue/formats/graph/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/index.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 
@@ -119,7 +118,6 @@ test("graph operations match the old path on a sample of real content", {
 }, async context =>
 {
   await ImportAllDistModules();
-  CjsBlueGraph.register(blue.classes);
 
   const reading = { persistOnly: true, typeTags: true };
   const events = { skipEvents: true };

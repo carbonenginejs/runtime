@@ -115,9 +115,8 @@ test("an exact alias uses its own factory, including refusal and failure", () =>
   }
 });
 
-test("the Blue graph adapter installs metadata support for graph values", async () =>
+test("Blue's metadata store keeps graph values' metadata", async () =>
 {
-  const { CjsBlueGraph } = await import("../../src/blue/formats/graph/CjsBlueGraph.js");
   const { BeObjectMetadata } = await import("../../src/blue/services/BlueObjectMetadata.js");
   const previous = CjsGraph._metadata;
   class Record {}
@@ -126,7 +125,7 @@ test("the Blue graph adapter installs metadata support for graph values", async 
 
   try
   {
-    CjsBlueGraph.register();
+    CjsGraph.setMetadataStore(BeObjectMetadata);
     const record = CjsGraph.from(Record, { __bluemetadata__: metadata });
     assert.equal(BeObjectMetadata.GetMetadata(record)?.note, metadata.note);
     assert.deepEqual(CjsGraph.get(record, { metadata: true, full: true }), { __bluemetadata__: metadata });

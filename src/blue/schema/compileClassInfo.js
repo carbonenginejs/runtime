@@ -538,30 +538,6 @@ export function compileClassInfo(Constructor)
 }
 
 /**
- * Republishes only the graph view for the compatibility adapter, including an explicit alias.
- * Normal declarations publish while compiling their rows and never enter this path.
- *
- * Preserves the adapter's graph-only operation without rebuilding Blue tables or reader caches.
- *
- * @param {Function} Constructor The class.
- * @param {string} name The explicit graph name.
- * @returns {ClassInfo} The shared record.
- */
-export function defineGraphClass(Constructor, name)
-{
-  const schema = Schema.getDeclaredSchema(Constructor);
-  const ci = ClassInfo.getData(Constructor), rows = new Map();
-  for (const field of [ ...schema.members, ...schema.properties ])
-  {
-    const key = field.key ?? field.name, index = field.index ?? -1;
-    const row = ci.memberTable.find(each => each.name === field.name && each.key === key && each.index === index
-      && ci.declarationOf(each).declaringClass === field.declaringClass);
-    if (row !== undefined) rows.set(field, row);
-  }
-  return publishGraphDefinition(Constructor, name, schema, ci, rows);
-}
-
-/**
  * Publishes the graph's view of this compile's declarations and actual rows.
  *
  * Temporary selection and row associations are discarded; ClassInfo owns the resulting rows.

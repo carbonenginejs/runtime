@@ -4,7 +4,6 @@ import { test } from "node:test";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
-import "../../src/blue/formats/graph/CjsBlueGraph.js";
 
 for (const late of [ false, true ])
 {

@@ -3,7 +3,6 @@ import { test } from "node:test";
 import { CjsGraph } from "../../npm/dist/global/graph/index.js";
 import { getClassRegistrations } from "../../npm/dist/global/blueexposure/registry.js";
 import { IRootReaderBase } from "../../npm/dist/blue/format/IRootReaderBase.js";
-import { CjsBlueGraph } from "../../npm/dist/blue/formats/graph/index.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 
 await ImportAllDistModules();
@@ -25,22 +24,4 @@ test("every registered class is defined when its module loads, with every row it
 
   assert.deepEqual(missing, []);
   assert.deepEqual(differences, []);
-});
-
-test("a class's definition made when it was declared is the one a second define makes after every module has loaded", () =>
-{
-  const differences = [];
-  const describe = info => JSON.stringify({
-    chainTo: info.declared.chainTo, bases: info.declared.bases, interfaces: info.declared.interfaces,
-    members: info.declared.members.map(row => [ row.name, row.key, row.index, row.type, row.length, row.handler?.constructor.className ?? null, row.flags, row.edgeKind, row.edgeType, row.collection ])
-  });
-
-  for (const { name, type } of getClassRegistrations())
-  {
-    const declared = describe(CjsGraph.getClassInfo(type));
-    const again = describe(CjsBlueGraph.define(type, name));
-    if (declared !== again) differences.push(`${name}: ${declared} / ${again}`);
-  }
-
-  assert.deepEqual(differences.slice(0, 5), []);
 });

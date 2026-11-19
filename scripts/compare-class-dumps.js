@@ -56,6 +56,14 @@ const NORMALISATIONS = [
         if (dump.classes[className]) dump.classes[className] = withoutMember(dump.classes[className], "boneMatrix");
       }
     }
+  },
+  {
+    name: "the count of dist modules imported",
+    clause: "C4b: the old graph formats (CjsGraphFormat, graph/core, CjsBlueGraph, graphbinary) are deleted; they held no class records",
+    apply(dump)
+    {
+      delete dump.modules;
+    }
   }
 ];
 

@@ -3,7 +3,6 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/index.js";
-import { CjsBlueGraph } from "../../npm/dist/blue/formats/graph/index.js";
 
 test("Blue declares own destructors with the class's definition, without copying a second base's", () =>
 {
@@ -20,8 +19,6 @@ test("Blue declares own destructors with the class's definition, without copying
   const object = new Owner();
   CjsGraph.destruct(object, argument);
   assert.deepEqual(calls, [ [ "owner", 0 ], [ "secondary", 0 ], [ "primary", 0 ] ], "a destructor takes no arguments");
-  // Defined again, the class keeps the lifetime it declared.
-  CjsBlueGraph.define(Owner, "LifetimeBridgeOwner");
   calls.length = 0;
   assert.equal(CjsGraph.destruct(object, argument), false, "once only");
   CjsGraph.destruct(new Owner(), argument);

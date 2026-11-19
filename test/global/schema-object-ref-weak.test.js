@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { blue } from "../../src/blue/index.js";
-import { CjsBlueGraph } from "../../src/blue/formats/graph/index.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../src/blue/formats/graph/DictWriter.js";
 import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
@@ -122,10 +121,6 @@ test("Find reaches the target, as ref does", () =>
 
 test("the graph holds the member on its own edge, which only a walk that asks for it follows", () =>
 {
-  CjsBlueGraph.define(RefWeakLeaf, "RefWeakLeaf");
-  CjsBlueGraph.define(OwnedHolder, "RefWeakOwnedHolder");
-  CjsBlueGraph.define(UnownedHolder, "RefWeakUnownedHolder");
-
   const member = Holder => CjsGraph._FindEntry(CjsGraph.getClassInfo(Holder), "target");
   assert.equal(member(OwnedHolder).edgeKind, "ref");
   assert.equal(member(UnownedHolder).edgeKind, "refWeak");

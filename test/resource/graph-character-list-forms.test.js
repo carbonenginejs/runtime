@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
-import "../../npm/dist/blue/formats/graph/CjsBlueGraph.js";
 import { CjsCharacterDataListForm } from "../../npm/dist/character/model/source/CjsCharacterDataListForm.js";
 import { CjsCharacterDataListFormPositional } from "../../npm/dist/character/model/source/CjsCharacterDataListFormPositional.js";
 import { CjsCharacterDataListFormRecords } from "../../npm/dist/character/model/source/CjsCharacterDataListFormRecords.js";

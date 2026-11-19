@@ -3,7 +3,6 @@ import test from "node:test";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { DictReader, DictWriter } from "../../npm/dist/blue/index.js";
-import { CjsGraphFormat } from "../../npm/dist/blue/formats/graph/index.js";
 import { EveSOFDataArea } from "../../npm/dist/sof/shared/EveSOFDataArea.js";
 import { EveSOFDataAreaMaterial } from "../../npm/dist/sof/shared/EveSOFDataAreaMaterial.js";
 import { EveSOFDataLogoSet } from "../../npm/dist/sof/shared/EveSOFDataLogoSet.js";
@@ -50,11 +49,11 @@ const CASES = [
 /** Member keys of an exported record, without type, id and metadata tags. */
 const memberKeys = record => Object.keys(record).filter(key => !key.startsWith("_")).sort();
 
-/** The three exports: values, persisted Blue dictionary and graph wire. */
+/** The three exports: values, persisted Blue dictionary and persisted graph values. */
 const exports = instance => ({
   values: CjsGraph.get(instance, { full: true, persistOnly: false }),
   dict: new DictWriter().WriteObject(instance, {}, { persistOnly: true }),
-  graph: JSON.parse(new TextDecoder().decode(CjsGraphFormat.write(instance))).root
+  graph: CjsGraph.get(instance)
 });
 
 test("colour slot names are the 44 chooser names, one per ColorType", () =>
@@ -104,7 +103,7 @@ test(`${CjsSchema.getClassName(Class)} reads each slot name back to its index`, 
       if (Class !== EveSOFDataFactionColorSet)
         assert.equal(instance[key].filter(slot => slot !== null).length, 1, name);
     }
-    const round = CjsGraphFormat.read(CjsGraphFormat.write(viaReader), { emit: "runtime" }).root;
+    const round = CjsGraph.clone(viaReader);
     assert.notEqual(round[key][index], null, name);
   }
 });
