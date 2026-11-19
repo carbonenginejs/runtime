@@ -36,35 +36,52 @@ export class CjsAvatarController
     _pendingSlots = [];
 
     /**
-     * The door: reads a recipe, waits for the catalogue records it names, builds the first doll synchronously and
-     * returns the avatar. It waits for records only; the avatar is ready to show when it `IsGood`.
-     * Layers 2 and 8.
-     * @param {string} path The recipe's `res:` path, read through resMan.
-     * @returns {Promise<CjsAvatar>}
+     * Hands the controller the avatar factory it asks.
+     * @param {CjsAvatarFactory} factory The factory, its catalogue set.
+     * @returns {void}
      */
-    async Load(path)
+    SetFactory(factory)
     {
-        return null;
+        this._factory = factory;
     }
 
     /**
-     * Reads a recipe into a new definition. The sex picks the rule set; its defaults fill what the recipe leaves out.
-     * Layer 2.
+     * The door: reads a recipe, waits for the catalogue records it names, builds the first doll synchronously and
+     * returns the avatar. It waits for records only; the avatar is ready to show when it `IsGood`. The definition is
+     * the controller's from the moment it is read (`GetDefinition`); the avatar is null until `_Build` builds (layer 8).
      * @param {string} path The recipe's `res:` path, read through resMan.
+     * @param {string} [sex=""] The sex, for a recipe that names none.
+     * @returns {Promise<CjsAvatar|null>}
+     * @throws {Error} For a recipe and a call that name no sex the catalogue knows.
+     */
+    async Load(path, sex = "")
+    {
+        this._definition = await this._ReadRecipe(path, sex);
+        await this._LoadRecords();
+        this._avatar = this._Build();
+        return this._avatar;
+    }
+
+    /**
+     * Reads a recipe into a new definition, through the avatar factory, which reads the catalogue. The sex picks the
+     * rule set; its defaults fill what the recipe leaves out.
+     * @param {string} path The recipe's `res:` path, read through resMan.
+     * @param {string} sex The sex, for a recipe that names none.
      * @returns {Promise<CjsAvatarDefinition>}
      */
-    async _ReadRecipe(path)
+    async _ReadRecipe(path, sex)
     {
-        return null;
+        return this._factory.ReadRecipe(path, sex);
     }
 
     /**
-     * Has the catalogue load every record the definition names, so the build that follows is synchronous.
-     * Layer 2.
-     * @returns {Promise<void>}
+     * Has the catalogue load every record the definition names, through the avatar factory, so the build that follows
+     * is synchronous.
+     * @returns {Promise<boolean>} Whether every record loaded; one that did not is logged.
      */
     async _LoadRecords()
     {
+        return this._factory.LoadRecords(this._definition);
     }
 
     /**

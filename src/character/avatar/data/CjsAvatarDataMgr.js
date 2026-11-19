@@ -185,6 +185,33 @@ export class CjsAvatarDataMgr
     }
 
     /**
+     * The names of one part type's items for one sex, sorted, listed through `blue.paths` by its options rule: the
+     * category folder itself (`self`); each first-level folder below it (`folder`); or each folder holding a `types/`
+     * folder (`type`). Lists only indexed character sources, as `LoadPartData` loads them. Call `SetData` first.
+     *
+     * Ours: the listing today's library makes for its options (`CjsCharacterLibraryManager.FetchOptions`), moved here.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @returns {string[]} Part folders' `res:` paths, without a trailing slash.
+     */
+    ListPartNames(sex, partTypeName)
+    {
+        this._IndexSources();
+        const partType = this._partTypeData.get(partTypeName);
+        const folder = this._genericData.sexes.find(value => value.name === sex).root + partType.category;
+        if (partType.options === "self") return [ folder ];
+
+        const names = new Set();
+        for (const path of blue.paths.Filter(folder + "/", path => this._sourceKinds.has(path)))
+        {
+            // A file directly in the category folder is in no item.
+            const end = partType.options === "folder" ? path.indexOf("/", folder.length + 1) : path.lastIndexOf("/types/");
+            if (end > 0 && (partType.options === "folder" || this._sourceKinds.get(path) === CjsAvatarDataMgr.typeKind)) names.add(path.slice(0, end));
+        }
+        return Array.from(names).sort();
+    }
+
+    /**
      * Joins one part folder's records. Null, logged, for a folder with no indexed file or a record that does not load.
      * @param {string} name The part folder's `res:` path.
      * @returns {Promise<CjsCharacterPart|null>}
@@ -202,7 +229,7 @@ export class CjsAvatarDataMgr
         part.name = name;
         part._pdpID = name;
         part._pdpType = CjsCharacterPdpType.PART;
-        part.partType = this._GetPartTypeName(name);
+        part.partType = this.GetPartTypeName(name);
 
         // The folder's own metadata, then every type, colour variation and projection below it, in path order.
         const metadataPath = name + "/metadata.yaml";
@@ -230,11 +257,12 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * The part type whose category folder holds a part, under either sex's paper doll root; "" when none does.
+     * The part type whose category folder holds a part, under either sex's paper doll root; "" when none does. The
+     * avatar factory asks it of a recipe entry's folder, which need not exist (`feet/feet_nude`).
      * @param {string} name The part folder's `res:` path.
      * @returns {string}
      */
-    _GetPartTypeName(name)
+    GetPartTypeName(name)
     {
         for (const sex of this._genericData.sexes)
         {
@@ -287,6 +315,23 @@ export class CjsAvatarDataMgr
 
     /** The source kinds a part joins below its folder; each is also the part record's list of that name. */
     static partListKinds = [ "types", "colorVariations", "projectedDecals" ];
+
+    /** The source kind of a `.type`, whose folder's parent is the item that offers it (`ListPartNames`). */
+    static typeKind = "types";
+
+    /**
+     * An option's name, as today's library and the default DNA name options: the last segment of its source's path,
+     * without the extension (`.../types/eyes_01.type` is `eyes_01`; the folder `.../skintone/basic` is `basic`;
+     * `CjsCharacterLibraryManager.js:735, 748, 759`).
+     * @param {string} path A `.type`'s or an item folder's `res:` path.
+     * @returns {string}
+     */
+    static optionName(path)
+    {
+        const name = path.slice(path.lastIndexOf("/") + 1);
+        const extension = name.lastIndexOf(".");
+        return extension < 0 ? name : name.slice(0, extension);
+    }
 
     /**
      * Reads one character source through resMan as its record, identified by its path (`_pdpID`).

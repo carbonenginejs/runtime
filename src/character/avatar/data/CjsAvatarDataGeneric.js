@@ -27,7 +27,8 @@ import "./CjsAvatarDataTarget.js";
         [ meta.ATTR, "bakeOrder", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "targetOrder", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sexes", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "defaults", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "defaults", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "defaultVariation", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataGeneric
@@ -64,5 +65,12 @@ export class CjsAvatarDataGeneric
      */
     @type.pyObject
     defaults = {};
+
+    /**
+     * The variation a recipe entry or a `.type` means when it names none: the two match when their variations, this
+     * one standing for an empty one, are equal without case (`CjsCharacterLibraryManager.js:1741`).
+     */
+    @type.string
+    defaultVariation = "";
 
 }

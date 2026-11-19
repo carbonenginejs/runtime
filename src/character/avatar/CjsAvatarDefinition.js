@@ -1,7 +1,9 @@
-import { meta } from "#schema";
+import { meta, type } from "#schema";
+import "../model/source/CjsCharacterRecipeModifier.js";
 
 /**
  * @typedef {import("./CjsAvatarPart.js").CjsAvatarPart} CjsAvatarPart
+ * @typedef {import("../model/source/CjsCharacterRecipeModifier.js").CjsCharacterRecipeModifier} CjsCharacterRecipeModifier
  */
 
 
@@ -13,12 +15,28 @@ import { meta } from "#schema";
  * its container (`Tr2Sprite2dContainerBase::SetChildDirty`, `Tr2Sprite2dContainer.cpp:35-42`). The controller reads
  * the bit and each part's own flag. Ours (extensions register).
  */
-@meta.define("CjsAvatarDefinition")
+@meta.define({
+    name: "CjsAvatarDefinition",
+    members: [
+        [ meta.ATTR, "sex", meta.READ | meta.PERSIST ],
+        [ meta.ATTR, "modifiers", meta.READ | meta.PERSIST ]
+    ]
+})
 export class CjsAvatarDefinition
 {
 
-    /** @type {string} The sex the character was made with; it picks the rule set. */
+    /** The sex the character was made with; it picks the rule set and its default DNA. */
+    @type.string
     sex = "";
+
+    /**
+     * The recipe's entries that no part applies, as read: an entry whose path is in no part type's category, one no
+     * option of its part type presets, one a later entry for the same part type replaces, and one over a part that is
+     * not overridable. Each is logged when read; none is dropped.
+     * @type {CjsCharacterRecipeModifier[]}
+     */
+    @type.list("CjsCharacterRecipeModifier")
+    modifiers = [];
 
     /** @type {Map<string, CjsAvatarPart>} The parts, by part type name. */
     _parts = new Map();
@@ -27,25 +45,34 @@ export class CjsAvatarDefinition
     _dirty = false;
 
     /**
-     * The part for one part type.
-     * Layer 2.
+     * The part for one part type, or null when it has none.
      * @param {string} partType The part type's name.
      * @returns {CjsAvatarPart|null}
      */
     GetPart(partType)
     {
-        return null;
+        return this._parts.get(partType) ?? null;
     }
 
     /**
      * Sets the part for one part type and gives it its back-reference.
-     * Layer 2.
      * @param {string} partType The part type's name.
      * @param {CjsAvatarPart} part The part.
      * @returns {void}
      */
     SetPart(partType, part)
     {
+        part._definition = this;
+        this._parts.set(partType, part);
+    }
+
+    /**
+     * The part types that have a part, in the order they were set.
+     * @returns {string[]}
+     */
+    GetPartTypeNames()
+    {
+        return Array.from(this._parts.keys());
     }
 
     /**
