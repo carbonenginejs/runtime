@@ -5,12 +5,16 @@ import { CjsCharacterFactory } from "../factory/CjsCharacterFactory.js";
 import { CjsAvatarDataMgr } from "./data/CjsAvatarDataMgr.js";
 import { CjsAvatarDefinition } from "./CjsAvatarDefinition.js";
 import { CjsAvatarPart } from "./CjsAvatarPart.js";
+import { CjsAvatarRules } from "./CjsAvatarRules.js";
 
 /**
  * @typedef {import("./CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
  * @typedef {import("./data/CjsAvatarDataPartType.js").CjsAvatarDataPartType} CjsAvatarDataPartType
+ * @typedef {import("./data/CjsAvatarDataGeneric.js").CjsAvatarDataGeneric} CjsAvatarDataGeneric
  * @typedef {import("../model/source/CjsCharacterRecipeModifier.js").CjsCharacterRecipeModifier} CjsCharacterRecipeModifier
  * @typedef {import("../model/source/CjsCharacterType.js").CjsCharacterType} CjsCharacterType
+ * @typedef {import("./CjsAvatarRules.js").CjsAvatarRulesData} CjsAvatarRulesData
+ * @typedef {import("./CjsAvatarRules.js").CjsAvatarRulesResult} CjsAvatarRulesResult
  */
 
 /**
@@ -218,24 +222,169 @@ export class CjsAvatarFactory
         {
             const names = this._dataMgr.ListPartNames(sex, partTypeName);
             await this._dataMgr.LoadPartData(names);
-
-            // An item's records hold every type below its folder, so a nested item's appear twice.
-            const byPath = new Map();
-            for (const name of names)
-            {
-                const part = this._dataMgr.GetPartData(name);
-                if (part === null) continue;
-                for (const type of part.types) byPath.set(type._pdpID, type);
-            }
-            types.set(partTypeName, Array.from(byPath.values()).sort((a, b) => a._pdpID < b._pdpID ? -1 : a._pdpID > b._pdpID ? 1 : 0));
+            types.set(partTypeName, this._CollectTypes(names));
         }
         return types.get(partTypeName);
     }
 
     /**
+     * Every `.type` of the named items the catalogue holds, sorted by path, each once.
+     * @param {string[]} names The items' names.
+     * @returns {CjsCharacterType[]}
+     */
+    _CollectTypes(names)
+    {
+        // An item's records hold every type below its folder, so a nested item's appear twice.
+        const byPath = new Map();
+        for (const name of names)
+        {
+            const part = this._dataMgr.GetPartData(name);
+            if (part === null) continue;
+            for (const type of part.types) byPath.set(type._pdpID, type);
+        }
+        return Array.from(byPath.values()).sort((a, b) => a._pdpID < b._pdpID ? -1 : a._pdpID > b._pdpID ? 1 : 0);
+    }
+
+    /**
+     * The `.type` each part's option names, for the part types whose options are `.type`s: the first, by path, of its
+     * part type's items' types whose name is the option, as `ReadRecipe` chose it. The items must be loaded.
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @returns {Map<string, CjsCharacterType>} By part type name; a part whose option no `.type` names has none.
+     */
+    _GetOptionTypes(definition)
+    {
+        const types = new Map();
+        for (const partTypeName of definition.GetPartTypeNames())
+        {
+            const part = definition.GetPart(partTypeName);
+            if (part.option === "" || this._dataMgr.GetPartTypeData(partTypeName).options !== "type") continue;
+            const found = this._CollectTypes(this._dataMgr.ListPartNames(definition.sex, partTypeName))
+                .find(type => CjsAvatarDataMgr.optionName(type._pdpID) === part.option);
+            if (found !== undefined) types.set(partTypeName, found);
+        }
+        return types;
+    }
+
+    /**
+     * The records the paper doll rules read beyond a definition's items, each with the variation its dependants are
+     * read for: each part's option folder and, where it has one, its variation's folder (`CjsAvatarRules.optionFolder`);
+     * each nude body carrier's folder; and each body piece's folder.
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @param {string} root The sex's paper doll root.
+     * @param {Map<string, CjsCharacterType>} types The `.type` each part's option names (`_GetOptionTypes`).
+     * @returns {Array<{ name: string, variation: string }>}
+     */
+    _GetRuleFolders(definition, root, types)
+    {
+        const folders = [];
+        for (const partTypeName of definition.GetPartTypeNames())
+        {
+            const partType = this._dataMgr.GetPartTypeData(partTypeName), part = definition.GetPart(partTypeName);
+            if (partType.archetype || !CjsAvatarRules.hasOption(part)) continue;
+            const where = CjsAvatarRules.optionFolder(root, partType, part, types.get(partTypeName));
+            if (where === null) continue;
+            folders.push({ name: where.base, variation: where.variation });
+            const own = where.base + "/" + where.variation;
+            if (where.variation !== "" && this._IsFolder(own)) folders.push({ name: own, variation: where.variation });
+        }
+
+        const generic = this._dataMgr.GetGenericData();
+        for (const carrier of generic.bodyCarriers) folders.push({ name: root + carrier.path, variation: "" });
+        for (const name of this._GetBodyPieces(generic, root)) folders.push({ name, variation: "" });
+        return folders;
+    }
+
+    /**
+     * The dependant folders the records of `_GetRuleFolders` name in their metadata (`dependantModifiers`), and each
+     * one's folder for the owner's variation, where the catalogue lists them. The rule folders must be loaded.
+     * @param {string} root The sex's paper doll root.
+     * @param {Array<{ name: string, variation: string }>} folders The rule folders.
+     * @returns {string[]} The dependant folders' names.
+     */
+    _GetDependantFolders(root, folders)
+    {
+        const names = new Set();
+        for (const { name, variation } of folders)
+        {
+            const record = this._dataMgr.GetPartData(name);
+            if (record === null || record.metadata === null) continue;
+            for (const modifier of record.metadata.dependantModifiers)
+            {
+                const folder = root + modifier.path.toLowerCase();
+                if (!this._IsFolder(folder)) continue;
+                names.add(folder);
+                if (variation !== "" && this._IsFolder(folder + "/" + variation)) names.add(folder + "/" + variation);
+            }
+        }
+        return Array.from(names);
+    }
+
+    /**
+     * The body pieces a garment can ask for: the model folders of each of the generic's garment dependant categories,
+     * in category order (`CjsCharacterLibraryManager.FetchBodyCarriers`, `CjsCharacterLibraryManager.js:413-421`).
+     * @param {CjsAvatarDataGeneric} generic The generic.
+     * @param {string} root The sex's paper doll root.
+     * @returns {string[]} The folders' names.
+     */
+    _GetBodyPieces(generic, root)
+    {
+        return generic.bodyCarrierGarmentDependants.flatMap(category => this._dataMgr.ListModelFolderNames(root + category.str));
+    }
+
+    /**
+     * Whether the catalogue lists a folder: an indexed source lies below it.
+     * @param {string} name The folder's `res:` path.
+     * @returns {boolean}
+     */
+    _IsFolder(name)
+    {
+        return this._dataMgr.ListFolderNames(name.slice(0, name.lastIndexOf("/"))).includes(name);
+    }
+
+    /**
+     * Reads what the paper doll rules apply to a definition from the catalogue, its records loaded (`LoadRecords`):
+     * the generic, every part type's rules in the catalogue's order, the `.type` each option names, every record the
+     * rules read, and the body pieces. Each is the rules' own copy.
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @returns {CjsAvatarRulesData}
+     */
+    ReadRulesData(definition)
+    {
+        const generic = this._dataMgr.GetGenericData();
+        const root = generic.sexes.find(value => value.name === definition.sex).root;
+
+        const partTypes = new Map();
+        for (const name of this._dataMgr.ListPartTypeNames()) partTypes.set(name, this._dataMgr.GetPartTypeData(name));
+
+        const types = this._GetOptionTypes(definition);
+        const folders = this._GetRuleFolders(definition, root, types);
+        const parts = new Map();
+        for (const name of [ ...folders.map(folder => folder.name), ...this._GetDependantFolders(root, folders) ])
+        {
+            const record = this._dataMgr.GetPartData(name);
+            if (record !== null) parts.set(name, record);
+        }
+        return { generic, partTypes, types, parts, bodyPieces: this._GetBodyPieces(generic, root) };
+    }
+
+    /**
+     * Runs the paper doll rules over a definition whose records are loaded: reads what they apply from the catalogue
+     * (`ReadRulesData`), then `CjsAvatarRules.apply`. The definition is not changed. The build runs it first (layer 8).
+     *
+     * Modelled on: `EveSOF::BuildFromDNA` reading its data manager before its `Setup*` sections (`EveSOF.cpp:576-589`).
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @returns {CjsAvatarRulesResult}
+     */
+    ApplyRules(definition)
+    {
+        return CjsAvatarRules.apply(definition, this.ReadRulesData(definition));
+    }
+
+    /**
      * Has the catalogue load every record a definition's parts name, so the build that follows is synchronous: each
      * part type's items for the definition's sex, the folder a part's recipe option names, and the folder the chosen
-     * `.type` names where it is not one of the items.
+     * `.type` names where it is not one of the items; then what the paper doll rules read (`_GetRuleFolders`, then
+     * `_GetDependantFolders`).
      * @adapted the catalogue loads through resMan, which answers a promise in the browser.
      * @param {CjsAvatarDefinition} definition The definition.
      * @returns {Promise<boolean>} Whether every record loaded; one that did not is logged by the catalogue.
@@ -264,6 +413,11 @@ export class CjsAvatarFactory
             if (found !== undefined) named.push(root + found.partPath.toLowerCase());
         }
         if (!await this._dataMgr.LoadPartData(named)) loaded = false;
+
+        // What the paper doll rules read: the option and carrier folders, then the dependants their metadata names.
+        const folders = this._GetRuleFolders(definition, root, this._GetOptionTypes(definition));
+        if (!await this._dataMgr.LoadPartData(folders.map(folder => folder.name))) loaded = false;
+        if (!await this._dataMgr.LoadPartData(this._GetDependantFolders(root, folders))) loaded = false;
         return loaded;
     }
 

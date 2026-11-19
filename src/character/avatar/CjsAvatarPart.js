@@ -39,6 +39,7 @@ import { vec4 } from "#math/vec4";
         [ meta.ATTR, "specularColor2", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
         [ meta.ATTR, "specularColor3", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
         [ meta.ATTR, "overridable", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+        [ meta.ATTR, "tuck", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
         [ meta.ATTR, "recipePath", meta.PERSIST | meta.NOTIFY ],
         [ meta.ATTR, "recipeVariation", meta.PERSIST | meta.NOTIFY ]
     ]
@@ -123,6 +124,15 @@ export class CjsAvatarPart
     overridable = true;
 
     /**
+     * The tuck state: an index into the versions of the dependant mesh a garment lists, 0 being the dependant as
+     * authored (`CjsPaperDollTopMiddle.js:13-16, 62-65`). The generic's mesh dependants name it as their owner's state
+     * member (`CjsAvatarRules.meshDependantStates`). A recipe entry's tuck flag is not carried, as today's reader does not.
+     */
+    @type.int32
+    @meta.ui.description("Tucking")
+    tuck = 0;
+
+    /**
      * The part folder below the sex's root that a recipe names when no `.type` presets its entry, or empty
      * (`CjsPaperDollComponent.js:61-67`). Persisted, not exposed to an editor: a recipe sets it; it is not a choice.
      */
@@ -134,19 +144,33 @@ export class CjsAvatarPart
     recipeVariation = "";
 
     /**
-     * Blue's notify: a `NOTIFY` member changed. Sets this part's flag and its definition's bit.
-     * Layer 3.
-     * @param {*} value The member that changed.
-     * @returns {boolean} True when the change is this part's.
+     * Blue's notify: a `NOTIFY` member changed, set through the attribute set. Marks the part dirty
+     * (`Tr2SpriteObjectBase::OnModified`, `Tr2SpriteObject.cpp:124-128`).
+     * @param {string} value The member that changed.
+     * @returns {boolean} True: the change is taken.
      */
     OnModified(value)
     {
-        return false;
+        this.SetDirty();
+        return true;
+    }
+
+    /**
+     * Sets this part's flag and tells its definition, which sets its bit (`Tr2SpriteObjectBase::SetDirty`,
+     * `Tr2SpriteObject.cpp:45-52`).
+     * @returns {void}
+     */
+    SetDirty()
+    {
+        this._dirty = true;
+        if (this._definition)
+        {
+            this._definition.SetChildDirty(this);
+        }
     }
 
     /**
      * Whether this part changed since the controller last read it.
-     * Layer 3.
      * @returns {boolean}
      */
     IsDirty()
@@ -155,12 +179,13 @@ export class CjsAvatarPart
     }
 
     /**
-     * Clears the flag once the controller has asked for the rebuild.
-     * Layer 3.
+     * Clears the flag once the controller has asked for the rebuild, as a sprite clears its own after it rebuilds
+     * (`Tr2Sprite2d.cpp:135`).
      * @returns {void}
      */
     ClearDirty()
     {
+        this._dirty = false;
     }
 
 }

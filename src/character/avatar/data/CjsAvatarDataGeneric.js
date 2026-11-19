@@ -1,10 +1,18 @@
 import { meta, type } from "#schema";
 import "../../model/source/CjsCharacterDataSex.js";
+import "../../model/source/CjsCharacterDataPartGroup.js";
+import "../../model/source/CjsCharacterDataMeshDependant.js";
+import "../../model/source/CjsCharacterDataBodyCarrier.js";
+import "../../model/source/CjsCharacterDataString.js";
 import "./CjsAvatarDataTarget.js";
 
 /**
  * @typedef {import("../../model/source/CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
  * @typedef {import("./CjsAvatarDataTarget.js").CjsAvatarDataTarget} CjsAvatarDataTarget
+ * @typedef {import("../../model/source/CjsCharacterDataPartGroup.js").CjsCharacterDataPartGroup} CjsCharacterDataPartGroup
+ * @typedef {import("../../model/source/CjsCharacterDataMeshDependant.js").CjsCharacterDataMeshDependant} CjsCharacterDataMeshDependant
+ * @typedef {import("../../model/source/CjsCharacterDataBodyCarrier.js").CjsCharacterDataBodyCarrier} CjsCharacterDataBodyCarrier
+ * @typedef {import("../../model/source/CjsCharacterDataString.js").CjsCharacterDataString} CjsCharacterDataString
  */
 
 /**
@@ -28,7 +36,11 @@ import "./CjsAvatarDataTarget.js";
         [ meta.ATTR, "targetOrder", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sexes", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "defaults", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "defaultVariation", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "defaultVariation", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "exclusiveParts", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "meshDependants", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "bodyCarriers", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "bodyCarrierGarmentDependants", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataGeneric
@@ -72,5 +84,37 @@ export class CjsAvatarDataGeneric
      */
     @type.string
     defaultVariation = "";
+
+    /**
+     * The part types that cannot be worn together: each group's members are part type names, of which the paper doll
+     * rules let one be worn (`CjsAvatarRules.exclusiveParts`). Today's generic's (`CjsCharacterGeneric.exclusiveParts`).
+     * @type {CjsCharacterDataPartGroup[]}
+     */
+    @type.list("CjsCharacterDataPartGroup")
+    exclusiveParts = [];
+
+    /**
+     * The dependant meshes drawn with an owner's diffuse, each its owner and the owner's state member by part type
+     * (`CjsAvatarRules.meshDependantStates`). Today's generic's (`CjsCharacterGeneric.meshDependants`).
+     * @type {CjsCharacterDataMeshDependant[]}
+     */
+    @type.list("CjsCharacterDataMeshDependant")
+    meshDependants = [];
+
+    /**
+     * The nude body carriers, each its folder below the sex's root and the dependant categories its metadata names as
+     * its own carriers (`CjsAvatarRules.bodyCarriers`). Today's generic's (`CjsCharacterGeneric.bodyCarriers`).
+     * @type {CjsCharacterDataBodyCarrier[]}
+     */
+    @type.list("CjsCharacterDataBodyCarrier")
+    bodyCarriers = [];
+
+    /**
+     * The dependant categories whose model folders are body pieces a garment can ask for (sleeves, collar, hood).
+     * Today's generic's (`CjsCharacterGeneric.bodyCarrierGarmentDependants`).
+     * @type {CjsCharacterDataString[]}
+     */
+    @type.list("CjsCharacterDataString")
+    bodyCarrierGarmentDependants = [];
 
 }

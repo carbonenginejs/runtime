@@ -212,6 +212,57 @@ export class CjsAvatarDataMgr
     }
 
     /**
+     * Every part type's name, in the catalogue's order (the order its data lists them).
+     * @returns {string[]}
+     */
+    ListPartTypeNames()
+    {
+        return Array.from(this._partTypeData.keys());
+    }
+
+    /**
+     * The folders directly below a folder that hold an indexed character source anywhere below them, sorted: the
+     * variation folders of a part, the version folders of a dependant. Lists through `blue.paths`, as `ListPartNames`.
+     *
+     * Ours: the folder test today's library makes on its file list (`CjsCharacterLibraryManager.FetchOptionPart` and
+     * `FetchDependantPart`, a folder that lists any file), moved here.
+     * @param {string} folder A folder's `res:` path, without a trailing slash.
+     * @returns {string[]} The folders' `res:` paths, without a trailing slash.
+     */
+    ListFolderNames(folder)
+    {
+        this._IndexSources();
+        const names = new Set();
+        for (const path of blue.paths.Filter(folder + "/", path => this._sourceKinds.has(path)))
+        {
+            const end = path.indexOf("/", folder.length + 1);
+            if (end > 0) names.add(path.slice(0, end));
+        }
+        return Array.from(names).sort();
+    }
+
+    /**
+     * The folders directly below a folder that hold a model directly in them (a model source that is not a lower LOD),
+     * sorted: the body pieces a garment can ask for, in one of the generic's garment dependant categories.
+     *
+     * Ours: the listing today's library makes for the body carriers (`CjsCharacterLibraryManager.FetchBodyCarriers`,
+     * `CjsCharacterLibraryManager.js:405, 413-421`), moved here.
+     * @param {string} folder A folder's `res:` path, without a trailing slash.
+     * @returns {string[]} The folders' `res:` paths, without a trailing slash.
+     */
+    ListModelFolderNames(folder)
+    {
+        this._IndexSources();
+        const names = new Set();
+        for (const path of blue.paths.Filter(folder + "/", path => this._sourceKinds.get(path) === CjsAvatarDataMgr.modelKind))
+        {
+            const rest = path.slice(folder.length + 1).split("/");
+            if (rest.length === 2 && !CjsAvatarDataMgr.lowerLodModel.test(rest[1])) names.add(folder + "/" + rest[0]);
+        }
+        return Array.from(names).sort();
+    }
+
+    /**
      * Joins one part folder's records. Null, logged, for a folder with no indexed file or a record that does not load.
      * @param {string} name The part folder's `res:` path.
      * @returns {Promise<CjsCharacterPart|null>}
@@ -319,6 +370,12 @@ export class CjsAvatarDataMgr
     /** The source kind of a `.type`, whose folder's parent is the item that offers it (`ListPartNames`). */
     static typeKind = "types";
 
+    /** The source kind of a model (`.black`, listed as `.red`), as the shipped configuration names it (`getRows`). */
+    static modelKind = "blackResources";
+
+    /** A lower LOD's model file name, which is not a folder's model (`CjsCharacterLibraryManager.js:405`). */
+    static lowerLodModel = /_lod\d+\.(black|red)$/u;
+
     /**
      * An option's name, as today's library and the default DNA name options: the last segment of its source's path,
      * without the extension (`.../types/eyes_01.type` is `eyes_01`; the folder `.../skintone/basic` is `basic`;
@@ -348,7 +405,8 @@ export class CjsAvatarDataMgr
     /**
      * The catalogue's shipped data, for `SetData`: the generic's bake order and target order and each part type's
      * build class, targets and rules (`avatarData.json`); each part type's category path (its row's own, else
-     * `partCategories.json`'s) and that category's rules, and the sexes (both from the shipped generic,
+     * `partCategories.json`'s) and that category's rules, the sexes, the exclusive part groups, the mesh dependants and
+     * the body carriers (all from the shipped generic,
      * `factory/defaults/generic.js`); and each sex's default DNA (`factory/defaults/default*PaperDoll.json`, keyed by the
      * sex it names). Built with the graph. No part is listed: parts come through `LoadPartData`.
      * @returns {CjsAvatarData}
@@ -368,7 +426,11 @@ export class CjsAvatarDataMgr
         for (const dna of [ defaultFemalePaperDoll, defaultMalePaperDoll ]) defaults[dna.sex] = structuredClone(dna);
 
         return CjsGraph.from(CjsAvatarData, {
-            generic: { ...avatarData.generic, sexes: genericDefaults.sexes, defaults },
+            generic: {
+                ...avatarData.generic, sexes: genericDefaults.sexes, defaults,
+                exclusiveParts: genericDefaults.exclusiveParts, meshDependants: genericDefaults.meshDependants,
+                bodyCarriers: genericDefaults.bodyCarriers, bodyCarrierGarmentDependants: genericDefaults.bodyCarrierGarmentDependants
+            },
             partType,
             part: []
         });

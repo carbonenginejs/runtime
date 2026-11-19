@@ -76,18 +76,19 @@ export class CjsAvatarDefinition
     }
 
     /**
-     * Called by a part when one of its `NOTIFY` members changes: sets this definition's bit.
-     * Layer 3.
+     * Called by a part when one of its `NOTIFY` members changes: sets this definition's bit, as a container marks
+     * itself (`Tr2Sprite2dContainerBase::SetChildDirty`, `Tr2Sprite2dContainer.cpp:35-42`). A definition has no parent
+     * to tell.
      * @param {CjsAvatarPart} part The part that changed.
      * @returns {void}
      */
     SetChildDirty(part)
     {
+        this._dirty = true;
     }
 
     /**
      * Whether any part changed since the controller last read the bit.
-     * Layer 3.
      * @returns {boolean}
      */
     IsDirty()
@@ -96,12 +97,13 @@ export class CjsAvatarDefinition
     }
 
     /**
-     * Clears the bit once the controller has read the parts' flags.
-     * Layer 3.
+     * Clears the bit once the controller has read the parts' flags, as a container clears its own after it rebuilds
+     * (`Tr2Sprite2dContainer.cpp:202`). The parts' flags are each part's own.
      * @returns {void}
      */
     ClearDirty()
     {
+        this._dirty = false;
     }
 
 }
