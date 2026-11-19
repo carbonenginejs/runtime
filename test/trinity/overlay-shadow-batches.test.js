@@ -120,7 +120,7 @@ test("shadow batches bind skinned mesh inputs from their own vertex declaration"
   ];
   const object = new EveSpaceObject2();
   object.mesh = new Tr2Mesh();
-  object.mesh.geometry = geometry();
+  object.mesh.SetGeometryRes(geometry());
   object.mesh.geometry.GetMeshVertexElements = () => elements;
   object.mesh.AddArea(OPAQUE, area({ id: "skinned-hull" }));
   object.mesh.AddArea(OPAQUE, area({ id: "skinned-booster" }, { index: 1 }));
@@ -150,7 +150,7 @@ test("overlay effects route per batch type with the display gate; DECAL damage d
 
   const object = new EveSpaceObject2();
   object.mesh = new Tr2Mesh();
-  object.mesh.geometry = geometry();
+  object.mesh.SetGeometryRes(geometry());
   object.mesh.AddArea(OPAQUE, area(hullFx, { index: 0 }));
 
   const overlay = new EveMeshOverlayEffect();
@@ -199,7 +199,7 @@ test("overlay blocks with no realized primitives do not commit a batch", () =>
 {
   const object = new EveSpaceObject2();
   object.mesh = new Tr2Mesh();
-  object.mesh.geometry = geometry(0);
+  object.mesh.SetGeometryRes(geometry(0));
   object.mesh.AddArea(OPAQUE, area({ id: "hull" }, { index: 1 }));
   const overlay = new EveMeshOverlayEffect();
   overlay.opaqueEffects.push(FixtureEffect({ id: "overlay" }));
@@ -244,7 +244,7 @@ test("an overlay block batch carries the mesh's vertex declaration", () =>
 
   const object = new EveSpaceObject2();
   object.mesh = new Tr2Mesh();
-  object.mesh.geometry = geometry(1);
+  object.mesh.SetGeometryRes(geometry(1));
   object.mesh.geometry.GetMeshVertexElements = () => [
     { usage: "Position", usageIndex: 0, type: "Float32", elementCount: 3, offset: 99 }
   ];
@@ -279,7 +279,7 @@ test("an overlay walk with no resolvable LOD commits nothing", () =>
   // rather than testing per block.
   const object = new EveSpaceObject2();
   object.mesh = new Tr2Mesh();
-  object.mesh.geometry = geometry(1);
+  object.mesh.SetGeometryRes(geometry(1));
   object.mesh.geometry.GetMeshLod__ScreenSize = () => null;
   object.mesh.AddArea(OPAQUE, area({ id: "hull" }, { index: 0 }));
 

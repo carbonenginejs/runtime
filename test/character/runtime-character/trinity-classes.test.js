@@ -338,6 +338,7 @@ test("Tr2SkinnedModel selects exact resource skeletons and resets bindings", () 
   // What Initialize's acquisition sets; the resource then notifies RebuildCachedData.
   model.geometryRes = geometryRes;
   model.skeletonName = "Hero";
+  blue.resMan.notify.Add(model, geometryRes);
   model.RebuildCachedData(geometryRes);
   assert.equal(model.GetSkeleton(), geometryRes.GetSkeletonData(1));
   assert.equal(model.GetSkeleton().name, "Hero");
@@ -417,6 +418,7 @@ test("Tr2SkinnedObject rebuilds immediate CPU rig mappings and skinning palettes
   model.geometryRes = geometryRes;
   model.skeletonName = "Hero";
   model.meshes.push(RecordingMesh(geometryRes, meshBinds));
+  blue.resMan.notify.Add(model, geometryRes);
   model.RebuildCachedData(geometryRes);
 
   const object = new Tr2SkinnedObject();
@@ -473,6 +475,7 @@ test("whole-model LOD swaps rebuild valid rig mappings but ignore missing skelet
   const model = new Tr2SkinnedModel();
   model.geometryRes = SkeletonGeometry([ skeleton ]);
   model.skeletonName = "Hero";
+  blue.resMan.notify.Add(model, model.geometryRes);
   model.RebuildCachedData(model.geometryRes);
 
   const object = new Tr2SkinnedObject();

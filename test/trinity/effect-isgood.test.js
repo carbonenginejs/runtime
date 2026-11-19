@@ -58,6 +58,7 @@ function makeGood(effect)
   const resource = prepareResourceFixture(new Tr2EffectRes());
   resource.GetShader = () => shader;
   effect.effectResource = resource;
+  blue.resMan.notify.Add(effect, resource);
   effect.shader = shader;
   return effect;
 }
@@ -185,6 +186,7 @@ test("a failed effect resource is not re-registered, so it is not rebuilt every 
   const resource = new Tr2EffectRes();
   failResourceFixture(resource, new Error("missing effect"));
   effect.effectResource = resource;
+  blue.resMan.notify.Add(effect, resource);
 
   let rebuilds = 0;
   effect.RebuildCachedDataInternal = () => { rebuilds += 1; };

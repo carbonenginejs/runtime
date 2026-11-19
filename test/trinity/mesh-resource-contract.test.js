@@ -9,9 +9,9 @@ test("mesh isLoading reads its fence even when resource loading disagrees", () =
   const mesh = new Tr2Mesh();
   const geometry = new TriGeometryRes();
   pendingResourceFixture(geometry);
-  mesh.geometry = geometry;
+  mesh.SetGeometryRes(geometry);
   assert.equal(mesh.isLoading, false);
-  mesh.geometry = null;
+  mesh.SetGeometryRes(null);
   mesh._loadFenceReached = false;
   assert.equal(mesh.isLoading, true, "Tr2Mesh.cpp:222-225");
 });
@@ -33,8 +33,8 @@ test("geometry path follows low-detail selection and has no authored-path fallba
   pendingResourceFixture(primary);
   const low = new TriGeometryRes();
   low.Initialize("res:/low.gr2");
-  mesh.geometry = primary;
-  mesh.lowResGeometry = low;
+  mesh.SetGeometryRes(primary);
+  mesh.SetLowResGeometryRes(low);
   assert.equal(mesh.GetGeometryResPath(), "res:/low.gr2");
 });
 
@@ -42,7 +42,7 @@ test("selected geometry path does not replace the resource getter result", () =>
 {
   const mesh = new Tr2Mesh();
   mesh.geometryResPath = "res:/authored.gr2";
-  mesh.geometry = new TriGeometryRes();
+  mesh.SetGeometryRes(new TriGeometryRes());
   mesh.geometry.GetPath = () => undefined;
   assert.equal(mesh.GetGeometryResPath(), undefined);
   mesh.geometry.GetPath = undefined;

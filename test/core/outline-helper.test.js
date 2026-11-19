@@ -97,7 +97,7 @@ async function fixture(t, options = {})
   compositeStep.clearTargetOnFailure = false;
   const job = new TriRenderJob();
   job.steps.push(driverStep, compositeStep);
-  t.after(() => { outline.Destruct(); driver.Destruct(); target.Destroy(); resMan.restore(); SetEffectPathDefaults(null); });
+  t.after(() => { outline.Destruct(); driver.Destruct(); target.Destroy(); Tr2Renderer.shutdown(); resMan.restore(); SetEffectPathDefaults(null); });
   return { outline, context, al, driver, target, job, resMan };
 }
 

@@ -181,8 +181,9 @@ test("real object manager caches a builder while repeated placeable loads constr
 
 test("strict model bounds require all meshes, while the public local-space query returns available bounds", async t =>
 {
-  const model = new Tr2Model(), ready = mesh(4), pending = new Tr2Mesh(), resource = geometry(-10);
+  const resource = geometry(-10);
   const { manager } = setup(t, () => resource);
+  const model = new Tr2Model(), ready = mesh(4), pending = new Tr2Mesh();
   pendingResourceFixture(resource); pending.SetMeshResPath("res:/pending.gr2");
   model.AddMesh(ready); model.AddMesh(pending);
   const min = new Float32Array([9, 9, 9]), max = new Float32Array([8, 8, 8]);

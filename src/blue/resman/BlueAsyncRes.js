@@ -5,6 +5,7 @@ import { exposure as be } from "#be";
 import { CjsSchema, type } from "#schema";
 import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { blue } from "../blue.js";
+import { getRegisteredClassName } from "../compose/className.js";
 import { IBlueCallbackMan } from "../interfaces/IBlueCallbackMan.js";
 import { BlueResManQueue } from "../interfaces/IBlueResMan.js";
 import { IBlueResource } from "../interfaces/IBlueResource.js";
@@ -278,18 +279,24 @@ export class BlueAsyncRes
   /**
    * Carbon: BlueAsyncRes::IsGood (blue/include/BlueAsyncRes.h:92-95)
    *
-   * Renews this resource and the calling owner's registered links before
-   * answering. A failed load stays failed until an explicit Reload.
+   * Renews this resource and the calling owner's link before answering. A failed
+   * load stays failed until an explicit Reload.
    *
    * @adapted Native references guarantee lifetime; manager links expire without use
    *   to renew both the resource and its owner links in JavaScript.
    * @param {object} [owner] Registered owner using derived resource data.
    * @returns {boolean}
+   * @throws {Error} When the owner holds this resource without a notify link: it never registered, or kept the
+   *   resource after RemoveCachedData.
    */
   IsGood(owner)
   {
     this.KeepAlive();
-    if (owner !== undefined) blue.resMan.notify.KeepAlive(owner, this);
+    if (owner !== undefined && !blue.resMan.notify.KeepAlive(owner, this))
+    {
+      const name = getRegisteredClassName(owner.constructor) ?? "<unregistered>";
+      throw new Error(`${name} holds ${this.GetPath()} without a notify link: it never registered, or kept it after RemoveCachedData.`);
+    }
     return this._isGood;
   }
 
