@@ -2,10 +2,8 @@
 // Source: blue/src/YamlWriter.cpp
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
-import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 import { Alias, Document, Pair, Scalar, YAMLMap, YAMLSeq, isSeq } from "yaml";
-import { CjsSchema } from "#schema";
 import { IRootWriter } from "../../format/IRootWriter.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../../interfaces/IBlueObjectMetadata.js";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
@@ -142,7 +140,7 @@ export class YamlWriter extends IRootWriter
    *
    * @carbon
    */
-  WriteStructureList(value, type) { this._WriteStructureList(value, type); }
+  WriteStructureList(value, entry) { this._WriteStructureList(value, entry); }
   /** Plain records are an existing schema adaptation of native embedded data. */
   WriteRecordBegin() { this._AddMappingStartEvent(); }
   /** Ends a plain record. */
@@ -499,20 +497,22 @@ export class YamlWriter extends IRootWriter
   }
 
   /**
-   * Emits BlueStructureDefinition and rows. Adapted: schema layouts and record
+   * Emits BlueStructureDefinition and rows. Adapted: the row's structure (the
+   * record class's `meta.struct` definition, `VarEntry.structure`) and record
    * fields replace native byte offsets; offsets/type codes remain on the wire.
    * Only layouts supported by the runtime's meta.struct can be instantiated.
    *
    * @adapted
+   * @param {Array} list The records.
+   * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The struct-list row.
    * @carbon
    */
 
-  _WriteStructureList(list, type)
+  _WriteStructureList(list, entry)
   {
-    const itemType = type.itemType;
-    const name = type.className ?? (typeof itemType === "string" ? itemType : itemType?.className);
-    const Constructor = typeof name === "function" ? name : getRegisteredConstructor(name);
-    const definition = CjsSchema.getSchema(Constructor).structureDefinition;
+    // `declared.layout` holds each field's kind where the definition holds its Be::BlueStructureDataType, which
+    // the wire needs, so the row's structure supplies the definition.
+    const definition = entry.structure?.definition ?? null;
     if (!definition) throw new Error("YamlWriter: struct list has no declared BlueStructureDefinition.");
     this._AddMappingStartEvent();
     this._WriteMemberName("structure");

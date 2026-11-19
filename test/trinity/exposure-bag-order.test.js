@@ -12,7 +12,7 @@ import { IRootReaderBase } from "../../npm/dist/blue/format/IRootReaderBase.js";
 /** The class's own transported members, in the order the writers visit them. */
 function ownOrder(Class)
 {
-    return IRootReaderBase.getDictionaryDeclarations(Class).fields.filter(field => field.declaringClass === Class).map(field => field.name);
+    return IRootReaderBase.getEntries(Class).entries.filter(entry => entry.owner?.ctor === Class).map(entry => entry.name);
 }
 
 test("EveShip2 writes its members in EveShip2_Blue.cpp's order", () =>

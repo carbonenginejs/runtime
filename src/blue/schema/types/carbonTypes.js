@@ -1,5 +1,7 @@
 import { getArrayBufferViewName } from "#utils/bytes";
 import { isTag } from "#utils/is";
+import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
+import { VarEntry } from "../../../global/blueexposure/VarEntry.js";
 
 /**
  * The raw-struct brand: each branded plain value record mapped to its declared
@@ -690,6 +692,73 @@ export function carbonValueToJsExpression(value)
 export function typedArrayConstructor(name)
 {
     return TYPED_ARRAY_CTORS[name] || null;
+}
+
+
+/**
+ * Bridge B2 (graph plan step 5d, removed in step 7/8b): the type descriptor this module's coerce, normalize and
+ * clone functions take, derived from a compiled row. The row stores no type name (graph plan § 2.2); its readable
+ * name comes from `VarEntry.typeNameOf`, and the row's own facts fill in what a descriptor names beside it: the
+ * typed array a typed-array name stores, the item row of a container of values, the count, and the class an object
+ * member holds (`edgeType`, or a structure list's `structClass`). A row with no VARTYPE is `unknown`.
+ *
+ * Carbon's readers and its copier switch on the row's mType and need no descriptor.
+ *
+ * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry A compiled row.
+ * @returns {object} The descriptor, shared per row until the class records recompile; it must not be written to.
+ */
+export function carbonTypeOfEntry(entry)
+{
+    const cached = ENTRY_TYPES.get(entry);
+    if (cached !== undefined && cached.revision === ClassInfo._revision) return cached.type;
+    const type = describeEntry(entry);
+    ENTRY_TYPES.set(entry, { revision: ClassInfo._revision, type });
+    return type;
+}
+
+/** Each row's descriptor, with the record revision it was made at. */
+const ENTRY_TYPES = new WeakMap();
+
+/**
+ * The descriptor `carbonTypeOfEntry` caches.
+ *
+ * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry A compiled row.
+ * @returns {object} The descriptor.
+ */
+function describeEntry(entry)
+{
+    const name = VarEntry.typeNameOf(entry);
+    const length = entry.length ? { length: entry.length } : {};
+    // A set of objects has no VARTYPE (Carbon has no set); the row's collection says it is one.
+    if (entry.collection === "set" && entry.edgeKind !== null) return { kind: CARBON_TYPE.SET, ...length, itemType: entry.edgeType?.[0] ?? undefined };
+    if (name === "invalid") return { kind: CARBON_TYPE.UNKNOWN };
+    // vec3i is three int32s, the typed array a `typedArray("Int32Array")` of three declares.
+    if (name === "vec3i") return { kind: CARBON_TYPE.TYPED_ARRAY, arrayType: "Int32Array", length: 3 };
+    const arrayType = name.charAt(0).toUpperCase() + name.slice(1);
+    if (TYPED_ARRAY_CTORS[arrayType]) return { kind: CARBON_TYPE.TYPED_ARRAY, arrayType, ...length };
+    if ((name === "values" || name === "array") && entry.item) return { kind: entry.collection ?? "list", ...length, itemType: describeItem(entry.item) };
+    if (name === "valuesMap") return { kind: CARBON_TYPE.MAP, valueType: entry.item ? describeItem(entry.item) : undefined };
+    const className = entry.structClass ?? entry.edgeType?.[0] ?? null;
+    switch (name)
+    {
+        case "map": return { kind: CARBON_TYPE.MAP, valueType: className ?? undefined };
+        case "list": case "array": return { kind: entry.collection ?? "list", ...length, itemType: className ?? undefined };
+        case "structList": case "root": case "rootRef": case "rootWeak": case "rawStruct": return { kind: name, className };
+        default: return { kind: name };
+    }
+}
+
+/**
+ * A container's item: a value item by its type name alone, as `type.float32.list()` declares it, or the item's
+ * descriptor when it says more (an object item's class, a typed array's storage).
+ *
+ * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} item The item row.
+ * @returns {string|object} The item type.
+ */
+function describeItem(item)
+{
+    const type = carbonTypeOfEntry(item);
+    return Object.keys(type).length === 1 && type.kind !== "list" && type.kind !== CARBON_TYPE.ARRAY ? type.kind : type;
 }
 
 

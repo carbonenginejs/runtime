@@ -180,8 +180,10 @@ for (const kind of ["list", "array"]) {
     assert.deepEqual(exported.items, [{ authored: 2 }]);
     assert.deepEqual(exported.pointer, {}, "plain rootRef retains existing fieldless-object writer behavior");
     new DictReader().ReadInto(target, { items: [plain] });
+    // The row names the item class (VarEntry.edgeType), so each plain item builds a Child; its resource is never read.
+    assert.ok(target.items[0] instanceof Child);
     assert.equal(target.items[0].authored, 2);
-    assert.equal(Object.hasOwn(target.items[0], "cache"), false);
+    assert.equal(target.items[0].cache, null);
     const child = new Child();
     target.items = [child, child];
     const shared = write(target, { refs: true });

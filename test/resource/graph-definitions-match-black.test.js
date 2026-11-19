@@ -78,7 +78,7 @@ test("a class defines its own rows only, and the chain walk gives the readers' f
 
     // Each name once, the nearest class first: what the readers' own selection gives, in its order.
     const names = [ ...new Set(info.compiled.members.map(member => member.name)) ];
-    const want = IRootReaderBase.getDictionaryDeclarations(type).fields.map(field => field.name);
+    const want = CjsSchema.getDictionaryDeclarations(type).fields.map(field => field.name);
     inherited += names.length - new Set(info.declared.members.map(row => row.name)).size;
     if (names.join() !== want.join()) differences.push(`${name}: ${names.join()} / ${want.join()}`);
   }

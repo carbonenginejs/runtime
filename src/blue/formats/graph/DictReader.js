@@ -46,7 +46,8 @@ import { exposure as be } from "#be";
 // roots, embedded storage and supplied live objects remain borrowed.
 import { CjsSchema } from "#schema";
 import { omitRuntimeValues } from "../../schema/CjsSchema.js";
-import { CARBON_TYPE, coerceCarbonValuesInto, normalizeCarbonTypeDescriptor, normalizeCarbonValue } from "../../schema/types/index.js";
+import { CARBON_TYPE, carbonTypeOfEntry, coerceCarbonValuesInto, normalizeCarbonTypeDescriptor, normalizeCarbonValue } from "../../schema/types/index.js";
+import { GraphMemberFlags } from "../../../global/graph/graphTypes.js";
 import { IRoot } from "../../exposure/IRoot.js";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
@@ -353,7 +354,7 @@ export class DictReader extends IRootReaderBase
    * fails the read with Carbon's message.
    * @implemented
    * @param {object} instance Destination object.
-   * @param {object} field Selected declaration.
+   * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} field The member's row.
    * @param {object|null} [notification=null] Declared-read notification retained with a deferred assignment.
    * @returns {boolean} Whether the member changed.
    */
@@ -361,7 +362,7 @@ export class DictReader extends IRootReaderBase
   {
     if (!this.IsReferenceSource() && !this.IsTypedSource() && !this.IsObjectSource())
     {
-      const mismatch = DictReader._TypeMismatch(this._currentSource, field.type);
+      const mismatch = DictReader._TypeMismatch(this._currentSource, carbonTypeOfEntry(field));
       if (mismatch !== null) this._ThrowError(mismatch);
     }
     return super._ReadMember(instance, field, notification);
@@ -456,22 +457,22 @@ export class DictReader extends IRootReaderBase
       // An attribute the class does not expose fails the read: HandleAttribute throws Carbon's
       // InvalidAttributeException for the missing entry (IRootReader.cpp:57-69).
       if (!field) this.HandleAttribute(name, instance, notify);
-      if (field.type?.runtimeOnly === true) continue;
+      if ((field.flags & GraphMemberFlags.RUNTIMEONLY) !== 0) continue;
 
       this._currentSource = source[name];
       this._contextStack.push(name);
       const recordWrite = didChange =>
       {
         if (didChange) changed.add(name);
-        if (onWrite && field && CjsSchema.isFieldWritable(field)) onWrite(field, didChange);
+        if (onWrite && field && IRootReaderBase.isWritableEntry(field)) onWrite(field, didChange);
       };
       // Structure aliases copy by value after their source records are filled.
       // Report the settled comparison, not a guessed change for a forward ref.
-      if (field?.type?.kind === "structList" && CjsSchema.isFieldWritable(field))
+      if (field && carbonTypeOfEntry(field).kind === "structList" && IRootReaderBase.isWritableEntry(field))
         this.ReadStructureList(instance, field, notify, recordWrite);
       else recordWrite(this.HandleAttribute(name, instance, notify));
-      if (field && CjsSchema.isFieldWritable(field)) this._anchors.recordRead(instance, field);
-      if (this._options.declarations === true && field && CjsSchema.isFieldWritable(field))
+      if (field && IRootReaderBase.isWritableEntry(field)) this._anchors.recordRead(instance, field);
+      if (this._options.declarations === true && field && IRootReaderBase.isWritableEntry(field))
       {
         let fields = this._readFields.get(instance);
         if (!fields) this._readFields.set(instance, fields = new Set());
@@ -491,7 +492,7 @@ export class DictReader extends IRootReaderBase
    *   Resolve those fields before initialization, copying into distinct retained
    *   slots rather than turning BlueStructureList storage into object pointers.
    * @param {object} instance List owner.
-   * @param {object} field Structure-list declaration.
+   * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} field The struct-list row.
    * @param {object|null} [notify=null] Native member notification target.
    * @param {Function|null} [onRead=null] Receives the settled changed result.
    * @returns {boolean} Immediate changes; deferred changes reach onRead at finalization.
@@ -504,13 +505,13 @@ export class DictReader extends IRootReaderBase
     if (current) this._anchors.cancelListRead(current);
     if (source === current)
     {
-      if (notify && field.edit?.notify) notify.OnModified(field.name);
+      if (notify && field.notify) notify.OnModified(field.name);
       if (onRead) onRead(false);
       return false;
     }
     const records = source ?? [];
     if (!Array.isArray(records)) this._ThrowError(`Struct list ${field.name} requires an array`);
-    const className = field.type.className;
+    const className = field.structClass;
     const Item = CjsSchema.getConstructor(className);
     if (!Item) this._ThrowError(`Struct list ${field.name}: class ${className} is not registered`);
     const list = Array.isArray(current) ? current : [];
@@ -557,7 +558,7 @@ export class DictReader extends IRootReaderBase
     if (list !== current) IRootReaderBase.writeDictionaryValue(instance, field, list);
     const complete = () =>
     {
-      if (notify && field.edit?.notify) notify.OnModified(field.name);
+      if (notify && field.notify) notify.OnModified(field.name);
       if (onRead) onRead(changed);
     };
     if (!aliases.length) complete();
@@ -714,7 +715,7 @@ export class DictReader extends IRootReaderBase
    *
    * @adapted
    * @param {object} instance Destination object.
-   * @param {object} field Selected reference declaration.
+   * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} field The reference member's row.
    * @param {object|null} [notification=null] Mapped declared-read notification to send after a deferred write.
    * @returns {boolean} Whether the member changed.
    */
@@ -793,17 +794,17 @@ export class DictReader extends IRootReaderBase
     {
       if (typeof source !== "object" || Array.isArray(source) || ArrayBuffer.isView(source))
       {
-        this._ThrowError(`${field.name} requires an object value for struct ${field.type.className ?? ""}`);
+        this._ThrowError(`${field.name} requires an object value for struct ${carbonTypeOfEntry(field).className ?? ""}`);
       }
       if (this._options.declarations === true)
       {
         const values = {};
         const metadata = BeObjectMetadata.GetMetadata(source);
         if (metadata) values[BLUE_OBJECT_METADATA_KEY] = { ...metadata };
-        for (const declaration of IRootReaderBase.getDictionaryDeclarations(source.constructor).fields)
+        for (const entry of IRootReaderBase.getEntries(source.constructor).entries)
         {
-          if (!CjsSchema.isFieldExported(declaration)) continue;
-          values[declaration.name] = IRootReaderBase.readDictionaryValue(source, declaration);
+          if (!IRootReaderBase.isExportedEntry(entry)) continue;
+          values[entry.name] = IRootReaderBase.readDictionaryValue(source, entry);
         }
         source = values;
       }
@@ -847,7 +848,7 @@ export class DictReader extends IRootReaderBase
    */
   ReadIRootClass(field, itemClassName = null)
   {
-    const declared = itemClassName ?? field?.type?.className ?? null;
+    const declared = itemClassName ?? (field ? carbonTypeOfEntry(field).className ?? null : null);
     if (this._options.declarations === true) return this._CreateObjectInternal(declared);
     const Declared = declared ? CjsSchema.getConstructor(declared) : null;
     return this._CreateObjectInternal(Declared);
@@ -885,15 +886,15 @@ export class DictReader extends IRootReaderBase
         && !(this._options.declarations === true ? this._created.has(instance) : this._anchors.isCreated(instance));
       if (!live) return this._ReadIList(current, field, source);
 
-      const type = field.type.itemType;
+      const type = carbonTypeOfEntry(field).itemType;
       return this._ReadLiveList(instance, field, current, source, typeof type === "string" || typeof type === "function" ? type : type?.className ?? null);
     }
 
     if (source === null || source === undefined)
     {
-      const next = normalizeCarbonValue(source, field.type);
+      const next = normalizeCarbonValue(source, carbonTypeOfEntry(field));
       const created = this._options.declarations === true ? this._created.has(instance) : this._anchors.isCreated(instance);
-      const itemType = field.type.itemType;
+      const itemType = carbonTypeOfEntry(field).itemType;
       const itemClassName = typeof itemType === "string" || typeof itemType === "function" ? itemType : itemType?.className ?? null;
       const holdsObjects = (itemClassName && CjsSchema.getConstructor(itemClassName))
         || (Array.isArray(current) && current.some(DictReader._IsObjectItem));
@@ -907,7 +908,8 @@ export class DictReader extends IRootReaderBase
     }
     if (!Array.isArray(source)) this._ThrowError("Expected a list");
 
-    const itemType = field.type.itemType;
+    const type = carbonTypeOfEntry(field);
+    const itemType = type.itemType;
     const itemClassName = typeof itemType === "string" || typeof itemType === "function" ? itemType : itemType?.className ?? null;
     // A list typed by an interface nothing registers (`ITr2ValueBinding`) still
     // holds objects when its items say so: an alias, a `_type` bag, or a live
@@ -918,12 +920,12 @@ export class DictReader extends IRootReaderBase
 
     if (!holdsObjects)
     {
-      const values = omitRuntimeValues(source, field.type);
+      const values = omitRuntimeValues(source, type);
       // Each element into the storage the member holds, as Carbon fills each FLOATARRAY row (DictReader.cpp:370-393);
       // a property takes its value through its setter.
-      const filled = field.role === "member" ? coerceCarbonValuesInto(current, values, field.type) : null;
+      const filled = field.role === "member" ? coerceCarbonValuesInto(current, values, type) : null;
       if (filled !== null) return filled;
-      const next = normalizeCarbonValue(values, field.type);
+      const next = normalizeCarbonValue(values, type);
       IRootReaderBase.writeDictionaryValue(instance, field, next);
       return !IRootReaderBase.areEquivalent(current, next);
     }
@@ -976,7 +978,7 @@ export class DictReader extends IRootReaderBase
   {
     const source = this._currentSource;
     if (this._options.declarations === true || !(source instanceof Map || DictReader._IsPlainObject(source))) return undefined;
-    const valueType = field.type.valueType;
+    const valueType = carbonTypeOfEntry(field).valueType;
     const valueClassName = typeof valueType === "string" || typeof valueType === "function" ? valueType : valueType?.className ?? null;
     const Declared = typeof valueClassName === "function" ? valueClassName : valueClassName ? CjsSchema.getConstructor(valueClassName) : null;
     if (!Declared) return undefined;
@@ -1042,7 +1044,7 @@ export class DictReader extends IRootReaderBase
       if (!Object.hasOwn(source, name)) continue;
       const field = this.FindEntry(name, instance.constructor);
       const current = field && IRootReaderBase.readDictionaryValue(instance, field);
-      const itemType = field?.type?.itemType;
+      const itemType = field ? carbonTypeOfEntry(field).itemType : undefined;
       const itemClass = typeof itemType === "string" ? itemType : itemType?.className;
       const desired = source[name];
       if (!Array.isArray(current) || !Array.isArray(desired)) throw new TypeError(`Patch '${name}' requires arrays.`);
@@ -1098,7 +1100,7 @@ export class DictReader extends IRootReaderBase
     {
       const staged = current.slice();
       for (const values of additions) staged.push(values);
-      const itemType = field.type.itemType;
+      const itemType = carbonTypeOfEntry(field).itemType;
       const itemClassName = typeof itemType === "string" ? itemType : itemType?.className ?? null;
       const options = this._options;
       this._options = { ...options, lists: "replace", listPatchKeys: undefined, useClassSetter: true };
@@ -1211,7 +1213,7 @@ export class DictReader extends IRootReaderBase
     list.GetInfo(info);
     list.SetNotify(null);
 
-    const itemType = field.type.itemType;
+    const itemType = carbonTypeOfEntry(field).itemType;
     const itemClassName = typeof itemType === "string" ? itemType : itemType?.className ?? null;
     const slots = new Array(input.length);
     const ready = new Array(input.length).fill(false);
@@ -1325,12 +1327,12 @@ export class DictReader extends IRootReaderBase
   /**
    * Nested declared reference collections share this operation's factories and anchors.
    * @param {object} instance Destination object.
-   * @param {object} field Selected collection declaration.
+   * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} field The collection member's row.
    * @returns {boolean|undefined} Changed result, or undefined for a value collection.
    */
   _ReadDeclaredCollection(instance, field)
   {
-    const type = field.type;
+    const type = carbonTypeOfEntry(field);
     if (!this._HasDeclaredReferences(type)) return undefined;
     // Keep direct object lists on their established in-place ReadList path.
     if (["list", "array"].includes(type.kind) && !["list", "array", "map", "set"].includes(type.itemType?.kind)) return undefined;
@@ -1469,9 +1471,9 @@ export class DictReader extends IRootReaderBase
         {
           if (!instance || typeof instance !== "object" || visited.has(instance)) return;
           visited.add(instance);
-          for (const field of IRootReaderBase.getDictionaryDeclarations(instance.constructor).fields)
+          for (const field of IRootReaderBase.getEntries(instance.constructor).entries)
           {
-            if (field.type?.runtimeOnly === true) continue;
+            if ((field.flags & GraphMemberFlags.RUNTIMEONLY) !== 0) continue;
             if (field.role === "property" && !this._WasRead(instance, field)) continue;
             // Values input accepts typed objects even in scalar-declared slots.
             // Actual stored values determine dependencies; primitive/buffer values
@@ -1577,15 +1579,10 @@ export class DictReader extends IRootReaderBase
     if (initialize) initialize.Initialize();
   }
 
-  /** Schema cache revisions do not change the populated declaration's identity. */
+  /** Whether this operation read a member's row into the instance; a row is the one object every table lists. */
   _WasRead(instance, field)
   {
-    for (const read of this._readFields.get(instance) || [])
-    {
-      if (read.declaringClass === field.declaringClass && read.role === field.role
-        && read.key === field.key && read.name === field.name && read.index === field.index) return true;
-    }
-    return false;
+    return this._readFields.get(instance)?.has(field) === true;
   }
 
   /**
@@ -1656,7 +1653,7 @@ export class DictReader extends IRootReaderBase
     if (CjsSchema.getClassName(current.constructor))
     {
       if (source._type !== undefined && !CjsGraph.isType(current, source._type)) return false;
-      const declarations = IRootReaderBase.getDictionaryDeclarations(current.constructor);
+      const declarations = IRootReaderBase.getEntries(current.constructor);
       for (const name of Object.keys(source))
       {
         if (name === "_type") continue;
@@ -1667,14 +1664,15 @@ export class DictReader extends IRootReaderBase
         }
         const field = declarations.byName.get(name);
         if (!field) return false;
-        if (!CjsSchema.isFieldWritable(field) || field.type?.runtimeOnly === true) continue;
+        if (!IRootReaderBase.isWritableEntry(field)) continue;
         const value = IRootReaderBase.readDictionaryValue(current, field);
-        const kind = field.type?.kind;
+        const type = carbonTypeOfEntry(field);
+        const kind = type.kind;
         if (["rootRef", "root", "list", "array", "structList"].includes(kind))
         {
           if (!DictReader._MatchesObjectValues(value, source[name])) return false;
         }
-        else if (!DictReader._MatchesObjectValues(value, normalizeCarbonValue(source[name], field.type))) return false;
+        else if (!DictReader._MatchesObjectValues(value, normalizeCarbonValue(source[name], type))) return false;
       }
       return true;
     }
@@ -1862,11 +1860,11 @@ export function CreateAnchorTable()
       {
         if (visited.has(instance)) return;
         visited.add(instance);
-        const fields = IRootReaderBase.getDictionaryDeclarations(instance.constructor).fields;
+        const fields = IRootReaderBase.getEntries(instance.constructor).entries;
         for (let index = fields.length - 1; index >= 0; index--)
         {
           const field = fields[index];
-          if (field.type?.runtimeOnly === true) continue;
+          if ((field.flags & GraphMemberFlags.RUNTIMEONLY) !== 0) continue;
           if (field.role === "property" && !readProperties.get(instance)?.has(field.name)) continue;
           visitValue(IRootReaderBase.readDictionaryValue(instance, field));
         }

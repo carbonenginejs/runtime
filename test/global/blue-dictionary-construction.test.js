@@ -61,7 +61,7 @@ test("explicit constructor uses only its matching canonical record and propagate
 
 test("declared embedded population preserves storage and bypasses SetValues", () => {
   class Child { buffer = new Float32Array([1, 2]); count = 0; Initialize() { this.count++; } SetValues() { assert.fail("SetValues"); } }
-  const childName = define(Child, { buffer: { type: { kind: "vector2" } } }, [IInitialize]);
+  const childName = define(Child, { buffer: { type: { kind: "vec2" } } }, [IInitialize]);
   class Parent { child = new Child(); count = 0; Initialize() { this.count++; } }
   define(Parent, { child: { type: { kind: "root", className: childName } } }, [IInitialize]);
   const target = new Parent();
@@ -126,38 +126,8 @@ test("declared reference Map and Set entries share factories and forward anchors
   assert.equal([...plain.set][0].value, 5);
 });
 
-test("nested declared collections construct nodes and preserve borrowed identities and anchors", () => {
-  class Child {
-    value = 0; initialized = 0;
-    get cache() { assert.fail("borrowed resource getter"); }
-    static from() { assert.fail("legacy factory"); }
-    Initialize() { this.initialized++; }
-  }
-  const childName = define(Child, { value: type.int32, cache: [meta.mapPropertyReadOnly(), type.resource("Unused")] }, [IInitialize]);
-  const childType = { kind: "rootRef", className: childName };
-  const list = { kind: "list", itemType: childType };
-  const cases = [
-    { type: { kind: "map", valueType: list }, wrap: items => new Map([["items", items]]), read: value => value.get("items") },
-    { type: { kind: "list", itemType: { kind: "map", valueType: childType } }, wrap: items => [new Map(items.map((item, index) => [index, item]))], read: value => [...value[0].values()] },
-    { type: { kind: "set", itemType: list }, wrap: items => new Set([items]), read: value => [...value][0] },
-    { type: { kind: "array", itemType: { kind: "set", itemType: childType } }, wrap: items => [new Set(items)], read: value => [...value[0]] }
-  ];
-  for (const spec of cases) {
-    class Parent { items = []; later = null; }
-    define(Parent, { items: { type: spec.type }, later: ref(childName) });
-    const borrowed = new Child(); borrowed.initialized = 1;
-    Object.defineProperty(borrowed, "cache", { enumerable: true, get() { assert.fail("enumerable borrowed resource"); } });
-    const authored = Object.defineProperty({ _type: childName, value: 7 }, "cache", { enumerable: true, get() { assert.fail("incoming resource"); } });
-    const target = reader().CreateObject({ items: spec.wrap([authored, borrowed, { _ref: "later" }]), later: { _id: "later", value: 8 } }, Parent);
-    const items = spec.read(target.items);
-    assert.ok(items[0] instanceof Child);
-    assert.equal(items[0].value, 7);
-    assert.equal(items[0].initialized, 1);
-    assert.equal(items[1], borrowed);
-    assert.equal(borrowed.initialized, 1);
-    assert.equal(items[2], target.later);
-    assert.equal(target.later.initialized, 1);
-  }
+// A map whose values are lists of objects has no row form (a row holds one item type), so no class declares one.
+test("a declared map of values keeps ordinary value coercion", () => {
   class Primitive { values = null; }
   define(Primitive, { values: { type: { kind: "map", valueType: "int32" } } });
   const primitive = reader().CreateObject({ values: new Map([["key", "4"]]) }, Primitive);

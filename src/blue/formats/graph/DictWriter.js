@@ -192,9 +192,9 @@ export class DictWriter extends IRootWriter
     const options = this._options;
     Object.assign(out, this._ObjectHeader(instance, declaredClassName, options, "_type"));
 
-    // Fieldless custom formats retain their explicit GetValues contract.
-    const fields = IRootReaderBase.getDictionaryDeclarations(instance.constructor).fields;
-    if (!fields.length && typeof instance.GetValues === "function")
+    // A class with no rows that writes its own values (a custom format) is asked for them.
+    const { entries } = IRootReaderBase.getEntries(instance.constructor);
+    if (!entries.length && typeof instance.GetValues === "function")
     {
       Object.assign(out, instance.GetValues(options), out);
       return;

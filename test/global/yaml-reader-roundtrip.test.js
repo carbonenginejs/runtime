@@ -59,9 +59,9 @@ function compareGraphs(before, after)
     {
       ++result.objects;
       if (className !== CjsSchema.getClassName(right.constructor)) changed(path, "class");
-      for (const field of IRootReaderBase.getDictionaryDeclarations(left.constructor).fields)
+      for (const field of IRootReaderBase.getEntries(left.constructor).entries)
       {
-        if (!CjsSchema.isFieldExported(field, { persistOnly: true })) continue;
+        if (!IRootReaderBase.isExportedEntry(field, { persistOnly: true })) continue;
         visit(IRootReaderBase.readDictionaryValue(left, field), IRootReaderBase.readDictionaryValue(right, field), className + "." + field.name);
       }
       return;

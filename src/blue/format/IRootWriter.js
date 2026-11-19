@@ -9,24 +9,24 @@
 // WHICH MEMBERS ARE WRITTEN. Carbon writes PERSIST members through
 // `BlueMemberIterator` and, with `m_skipDefaults` (on by default), leaves out
 // any member equal to a freshly constructed instance's (IRootWriter.cpp:25-37).
-// Ours writes every declared field, or the persisted ones when
-// `options.persistOnly` asks, and only Blue's own (a Carbon exposure, as the
-// row's origin BLUE says) when `options.allowedOrigins` leaves out BLUE_IMPOSTER. DictWriter retains
-// the full shape: graph values keep our rows. YamlWriter opts into Carbon's
-// persisted-only traversal, its own rows only, and default comparison.
+// Ours writes the rows of every member, or the persisted ones when
+// `options.persistOnly` asks, and only Blue's own (origin BLUE with Carbon's
+// PERSIST bit, ClassInfo's `entries`) when `options.allowedOrigins` leaves out
+// BLUE_IMPOSTER. DictWriter retains the full shape: graph values keep our rows.
+// YamlWriter opts into Carbon's persisted-only traversal, its own rows only, and
+// default comparison.
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { IRootReaderBase } from "./IRootReaderBase.js";
-import { EDITFLAGS } from "../../global/consts/blue.js";
+import { VARTYPE } from "../../global/consts/blue.js";
 import { exposure as be } from "#be";
 import { CjsSchema, meta } from "#schema";
 import { IRoot } from "../exposure/IRoot.js";
 import { omitRuntimeValues } from "../schema/CjsSchema.js";
-import { exportCarbonValue } from "../schema/types/index.js";
+import { carbonTypeOfEntry, exportCarbonValue } from "../schema/types/index.js";
 import { ICustomPersist } from "../exposure/ICustomPersist.js";
 import { BeClasses, createInstance } from "../../global/blueexposure/registry.js";
 import { BlueClasses } from "../exposure/BlueClasses.js";
-import { isWritableField } from "../compose/fieldFlags.js";
 import { BeObjectMetadata } from "../services/BlueObjectMetadata.js";
 import { BLUE_OBJECT_METADATA_KEY } from "../interfaces/IBlueObjectMetadata.js";
 
@@ -57,11 +57,15 @@ export class IRootWriter extends IRoot
   _skipDefaults = false;
 
   /**
-   * Writes each member of an object (`WriteMembers`, IRootWriter.cpp:9-157).
+   * Writes each member of an object (`WriteMembers`, IRootWriter.cpp:14-157): its rows along the exposure chain,
+   * switched on each row's type.
    *
-   * @adapted JavaScript fields replace native member storage.
+   * @adapted JavaScript fields replace native member storage. Blue's own rows only (Carbon's walk, PERSIST rows of
+   *   origin BLUE as BlueMemberIterator::IsInteresting takes them, BlueMemberIterator.cpp:151-175) when
+   *   `options.allowedOrigins` leaves out BLUE_IMPOSTER; otherwise the values rows (`IRootReaderBase.getEntries`),
+   *   less what `IRootReaderBase.isExportedEntry` leaves out. A name is written once, from its nearest row.
    * @param {object} instance The object.
-   * @param {object} options `persistOnly`, and what the writer reads.
+   * @param {object} options `persistOnly`, `allowedOrigins`, and what the writer reads.
    * @carbon
    */
   WriteMembers(instance, options = {})
@@ -73,33 +77,34 @@ export class IRootWriter extends IRoot
       // (IRootWriter.cpp:23-30); an unexposed subclass's ClassType() is its nearest exposed ancestor's.
       defaults = createInstance(ClassInfo.exposeToBlue(instance.constructor).classId);
     }
-    for (const field of IRootReaderBase.getDictionaryDeclarations(instance.constructor).fields)
+    // Carbon's own rows with PERSIST (BlueMemberIterator.cpp:169) are ClassInfo's `entries`, walked as FindEntry
+    // walks them; ours (`meta.mapAttribute`, BLUE_IMPOSTER) and a READ row our values path persists are not.
+    const entries = options.allowedOrigins !== undefined && !ClassInfo.allowsImposters(options.allowedOrigins)
+      ? CjsGraph._findTypeInfo(instance.constructor)?.entries.values() ?? []
+      : IRootReaderBase.getEntries(instance.constructor).entries;
+    for (const entry of entries)
     {
-      if (!CjsSchema.isFieldExported(field, options)) continue;
-      // Carbon's writer emits its own rows with PERSIST (BlueMemberIterator.cpp:169). A Carbon exposure names its
-      // macro, which is how compileClassInfo sets a row's origin; ours (`meta.mapAttribute`) does not, and a READ row
-      // our values path persists lacks Carbon's PERSIST bit.
-      if (options.allowedOrigins !== undefined && !ClassInfo.allowsImposters(options.allowedOrigins)
-        && (typeof field.exposure?.macro !== "string" || (field.exposure.flags & EDITFLAGS.PERSIST) === 0)) continue;
+      if (!IRootReaderBase.isExportedEntry(entry, options)) continue;
 
-      if (field.type?.binary === true)
+      if (entry.type === VARTYPE.BINARYBLOCK)
       {
         // BINARYBLOCK (IRootWriter.cpp:56-67): the instance supplies the bytes,
         // and the writer writes the member name itself.
         const persist = BeClasses.QueryThisInterface(instance, ICustomPersist, instance.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
-        if (persist) this.WriteBinaryBlock(persist, field.name);
+        if (persist) this.WriteBinaryBlock(persist, entry.name);
         continue;
       }
 
-      const kind = field.type?.kind;
-      const value = IRootReaderBase.readDictionaryValue(instance, field);
-      if (defaults && IRootWriter._EqualDefault(value, IRootReaderBase.readDictionaryValue(defaults, field), field.type)) continue;
+      const type = carbonTypeOfEntry(entry);
+      const kind = type.kind;
+      const value = IRootReaderBase.readDictionaryValue(instance, entry);
+      if (defaults && IRootWriter._EqualDefault(value, IRootReaderBase.readDictionaryValue(defaults, entry), type)) continue;
       // An empty slot of a type-indexed array (an area's m_materials[type]) is
       // not written; reading leaves it null. The slot names stay the only keys.
-      if (field.index !== undefined && value === null) continue;
-      this.WriteMemberName(field.name);
+      if (entry.index >= 0 && value === null) continue;
+      this.WriteMemberName(entry.name);
 
-      const readOnly = !isWritableField(field);
+      const readOnly = !IRootReaderBase.isWritableEntry(entry);
       if (readOnly) this.BeginReadOnlyMember();
       try
       {
@@ -107,23 +112,23 @@ export class IRootWriter extends IRoot
         // member declares: our interchange lets any member hold one.
         if (kind === "structList")
         {
-          this.WriteStructureList(value, field.type);
+          this.WriteStructureList(value, entry);
         }
         else if (kind === "root")
         {
-          this.WriteIRoot__Reference(value, defaults ? IRootReaderBase.readDictionaryValue(defaults, field) : null, DeclaredClassName(field.type));
+          this.WriteIRoot__Reference(value, defaults ? IRootReaderBase.readDictionaryValue(defaults, entry) : null, DeclaredClassName(entry));
         }
         else if (OBJECT_KINDS.has(kind) || kind === "rootWeak" || IRootWriter._IsObject(value))
         {
-          this.WriteIRoot(value, DeclaredClassName(field.type));
+          this.WriteIRoot(value, DeclaredClassName(entry));
         }
         else if (Array.isArray(value) && (LIST_KINDS.has(kind) || value.some(IRootWriter._IsObject)))
         {
-          this.WriteList(value, DeclaredClassName(field.type), field.type?.itemType);
+          this.WriteList(value, DeclaredClassName(entry), type.itemType);
         }
         else
         {
-          this.WriteNestedValue(value, field.type);
+          this.WriteNestedValue(value, type);
         }
       }
       finally
@@ -194,12 +199,16 @@ export class IRootWriter extends IRoot
    * The values writer's existing struct-list representation. A textual writer
    * overrides this to emit Carbon's structure definition and packed rows.
    *
+   * @adapted Carbon's takes the IBlueStructureList; ours takes the member's records and its row.
+   * @param {Array|null} value The records.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The struct-list row.
    * @carbon
    */
-  WriteStructureList(value, type)
+  WriteStructureList(value, entry)
   {
+    const type = carbonTypeOfEntry(entry);
     if (value === null || value === undefined) return this.WriteNestedValue(value, type);
-    if (value.some(IRootWriter._IsObject)) this.WriteList(value, DeclaredClassName(type), type?.itemType);
+    if (value.some(IRootWriter._IsObject)) this.WriteList(value, DeclaredClassName(entry), type.itemType);
     else this.WriteNestedValue(value, type);
   }
 
@@ -243,7 +252,7 @@ export class IRootWriter extends IRoot
       for (const [key, item] of value)
       {
         this.WriteMemberName(String(key));
-        if (IRootWriter._IsObject(item)) this.WriteIRoot(item, DeclaredClassName(type?.valueType));
+        if (IRootWriter._IsObject(item)) this.WriteIRoot(item, ItemClassName(type?.valueType));
         else this.WriteNestedValue(item, type?.valueType);
       }
       this.WriteRecordEnd();
@@ -251,7 +260,7 @@ export class IRootWriter extends IRoot
     }
     if (value instanceof Set)
     {
-      this.WriteList(Array.from(value), DeclaredClassName(type?.itemType), type?.itemType);
+      this.WriteList(Array.from(value), ItemClassName(type?.itemType), type?.itemType);
       return;
     }
     if (!IRootWriter._HasNestedObject(value))
@@ -409,17 +418,35 @@ export class IRootWriter extends IRoot
   }
 }
 
-/** The class a field declares for the objects it holds, or null. */
-export function DeclaredClassName(fieldType)
+/**
+ * The class a member's row declares for the objects it holds, or null: its edge type, the declared class first
+ * (`VarEntry.edgeType`).
+ *
+ * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The member's row.
+ * @returns {string|null} The registered class name.
+ */
+export function DeclaredClassName(entry)
 {
-  if (!fieldType) return null;
-  if (typeof fieldType === "string") return fieldType;
-  if (LIST_KINDS.has(fieldType.kind))
+  return entry.edgeType?.[0] ?? null;
+}
+
+/**
+ * The class a nested value's type descriptor (a map's value type, a set's item type) names for the objects it
+ * holds, or null.
+ *
+ * @param {*} type The descriptor, a class name, or nothing.
+ * @returns {string|Function|null} The class.
+ */
+function ItemClassName(type)
+{
+  if (!type) return null;
+  if (typeof type === "string") return type;
+  if (LIST_KINDS.has(type.kind))
   {
-    const item = fieldType.itemType ?? null;
+    const item = type.itemType ?? null;
     return typeof item === "string" ? item : item?.className ?? null;
   }
-  return fieldType.className ?? null;
+  return type.className ?? null;
 }
 
 

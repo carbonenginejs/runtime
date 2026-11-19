@@ -100,7 +100,7 @@ test("a refusal factory does not construct comparison defaults or omit values", 
 test("native float precision, ties, negative zero, decimal integers and bool", () => {
   class Root { f = 1; d = 1; n = 1; i = 0; u = 0; big = 0n; ubig = 0n; yes = false; flags = 0; }
   register(Root, { f: "float32", d: "float64", n: "float32", i: "int32", u: "uint32",
-    big: "int64", ubig: "uint64", yes: "boolean", flags: "enum" });
+    big: "int64", ubig: "uint64", yes: "boolean", flags: "int32" });
   const root = Object.assign(new Root(), {
     f: 0.00390625, d: 1.12345678901234, n: -0, i: -2147483648, u: 4294967295,
     big: -9223372036854775808n, ubig: 18446744073709551615n, yes: true, flags: 13
@@ -367,7 +367,7 @@ test("native matrix and percent-g helpers retain their distinct sequence shapes"
 
 test("native NaN-array default and short-stream-write quirks remain observable", () => {
   class Root { value = new Float32Array(2); }
-  register(Root, { value: { kind: "vector2", scalar: "float32", length: 2 } });
+  register(Root, { value: { kind: "vec2", scalar: "float32", length: 2 } });
   const root = new Root();
   root.value[0] = NaN;
   assert.equal(parse(write(root)).value, undefined, "BlueVariable's >= test treats a NaN difference as equal");

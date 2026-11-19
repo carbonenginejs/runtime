@@ -7,12 +7,14 @@ import { getRegisteredConstructor } from "../../global/blueexposure/registry.js"
 // The half of Blue's persistence every reader shares: given a member name and
 // an instance, find the member and read one value into it by the member's
 // type, then tell the instance, if the member is NOTIFY. DictReader supplies
-// the value source; this decides what a value becomes.
+// the value source; this decides what a value becomes. A member is its class's
+// compiled row (`VarEntry`), found along the exposure chain as FindEntry finds it.
 //
-// HOW A MEMBER IS READ, by schema kind, following HandleAttribute's table
+// HOW A MEMBER IS READ, by the row's type name (`VarEntry.typeNameOf`, through
+// the B2 descriptor `carbonTypeOfEntry`), following HandleAttribute's table
 // (IRootReader.cpp:14-45, 57-214):
 //
-// | kind | Carbon VarType | read |
+// | type | Carbon VarType | read |
 // |---|---|---|
 // | scalars, strings, enum, path, expression | LONG, FLOAT, CSTRING, ... | `ReadValue` |
 // | vectors, matrices, color, typedArray | FLOATARRAY | into the existing buffer (`ReadFloatArray`), a new one only when the member has none of that shape |
@@ -24,15 +26,19 @@ import { getRegisteredConstructor } from "../../global/blueexposure/registry.js"
 // | structList | IROOT BlueStructureList | `ReadStructureList`: records by value, into instances of the item class |
 // | binary | BINARYBLOCK | `ReadBinaryBlock`: the reader hands the bytes to the instance's ICustomPersist |
 //
-// WHICH MEMBERS A KEY MAY NAME. Carbon's base finds PERSIST members only, and
-// an unknown name throws `InvalidAttributeException` (:99-106). Ours finds any
-// selected dictionary declaration, and skips one that is read-only: our `GetValues`
-// exports every field, read-only ones included, so a round trip must read
-// back what it wrote. Selection is owner-first, stored-before-live within
-// an owner, with no flag merging or filter fallback. Selected aliases name it too.
+// WHICH MEMBERS A KEY MAY NAME. Carbon's base finds PERSIST rows only
+// (IRootReader.cpp:304-321), its DictReader also WRITE rows without a getter
+// (DictReader.cpp:687-717), and an unknown name throws `InvalidAttributeException`
+// (:64-69). Ours finds any row by name along the chain, ours included, the
+// nearest first (`getEntries`), and skips one that is not writable: our values
+// export every member, read-only ones included, so a round trip must read back
+// what it wrote. ClassInfo's `entries` and `entriesWithOurs` hold only PERSIST
+// rows, which is fewer than the values path reads.
 import { CjsSchema, meta } from "#schema";
 import { omitRuntimeValues } from "../schema/CjsSchema.js";
-import { coerceCarbonMathInto, coerceCarbonTypedArrayInto, normalizeCarbonValue } from "../schema/types/index.js";
+import { carbonTypeOfEntry, coerceCarbonMathInto, coerceCarbonTypedArrayInto, normalizeCarbonValue } from "../schema/types/index.js";
+import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
+import { GraphMemberFlags } from "../../global/graph/graphTypes.js";
 import { mappedInterfaces } from "../compose/interface.js";
 import { ICustomPersist } from "../exposure/ICustomPersist.js";
 import { IRootReaderException } from "./IRootReaderException.js";
@@ -47,6 +53,12 @@ const CONTAINER_KINDS = new Set([ "list", "array", "map", "set" ]);
 
 /** Kinds read as a list of objects or values (BlueList). */
 const LIST_KINDS = new Set([ "list", "array" ]);
+
+/** `getEntries` for a class with no compiled rows. */
+const NO_ENTRIES = { entries: [], byName: new Map() };
+
+/** `getEntries` per compile: a recompile replaces `ClassInfo.compiled`, so the table goes with it. */
+const VALUES_ENTRIES = new WeakMap();
 
 /**
  * `IRootReaderBase` - reads one member of an instance by the member's type.
@@ -76,22 +88,22 @@ export class IRootReaderBase
    */
   HandleAttribute(attributeName, instance, notify)
   {
-    const field = this.FindEntry(attributeName, instance.constructor);
-    if (!field)
+    const entry = this.FindEntry(attributeName, instance.constructor);
+    if (!entry)
     {
       throw new InvalidAttributeException(`Invalid attribute: ${attributeName} on ${ClassInfo.exposeToBlue(instance.constructor).classId}`);
     }
     // Native persistence writes PERSIST storage independently of script WRITE flags.
-    if (!this._nativePersistence && !CjsSchema.isFieldWritable(field)) return false;
+    if (!this._nativePersistence && !IRootReaderBase.isWritableEntry(entry)) return false;
 
     // Declared reads may defer a direct reference assignment until anchors
     // resolve. Keep its mapped notification with that write, not its parsing.
-    const notification = this._options?.declarations === true && notify && field.edit?.notify
+    const notification = this._options?.declarations === true && notify && entry.notify
       ? { target: notify, deferred: false } : null;
     let changed;
     try
     {
-      if (field.type?.binary === true)
+      if (entry.type === VARTYPE.BINARYBLOCK)
       {
         // BINARYBLOCK (IRootReader.cpp:78-89): the instance decodes the bytes,
         // and one that does not map ICustomPersist is not given them.
@@ -101,7 +113,7 @@ export class IRootReaderBase
         if (persist) this.ReadBinaryBlock(persist, attributeName);
         changed = persist !== null;
       }
-      else changed = this._ReadMember(instance, field, notification);
+      else changed = this._ReadMember(instance, entry, notification);
     }
     catch (error)
     {
@@ -109,39 +121,40 @@ export class IRootReaderBase
       throw error;
     }
 
-    if (notify && field.edit?.notify && !notification?.deferred) notify.OnModified(field.name);
+    if (notify && entry.notify && !notification?.deferred) notify.OnModified(entry.name);
     return changed;
   }
 
   /**
-   * Reads the current source value into one member by the member's kind; the
+   * Reads the current source value into one member by the member's type; the
    * property handler table (IRootReader.cpp:14-45).
    *
    * @param {object} instance Destination object.
-   * @param {object} field Selected declaration.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The member's row.
    * @param {object|null} [notification=null] Declared-read notification retained with a deferred assignment.
    * @returns {boolean} Whether the member changed.
    */
-  _ReadMember(instance, field, notification = null)
+  _ReadMember(instance, entry, notification = null)
   {
-    const kind = field.type?.kind;
-    const current = IRootReaderBase.readDictionaryValue(instance, field);
+    const type = carbonTypeOfEntry(entry);
+    const kind = type.kind;
+    const current = IRootReaderBase.readDictionaryValue(instance, entry);
 
     // A BlueStructureList holds records by value; it is never a list of objects.
     if (kind === "structList")
     {
-      return this.ReadStructureList(instance, field);
+      return this.ReadStructureList(instance, entry);
     }
 
     // A declared embedded slot owns its existing storage even when a values
     // bag also carries _type. Generic typed-bag pointer dispatch comes later.
     if (this._options?.declarations === true && kind === "root")
     {
-      return this.HandlePropertyIRoot(instance, field);
+      return this.HandlePropertyIRoot(instance, entry);
     }
     if (this._options?.declarations === true && CONTAINER_KINDS.has(kind))
     {
-      const changed = this._ReadDeclaredCollection(instance, field);
+      const changed = this._ReadDeclaredCollection(instance, entry);
       if (changed !== undefined) return changed;
     }
 
@@ -153,41 +166,41 @@ export class IRootReaderBase
     if (OBJECT_KINDS.has(kind) || this.IsReferenceSource() || (!CONTAINER_KINDS.has(kind) && this.IsTypedSource())
       || (kind !== "root" && this.IsObjectSource()))
     {
-      return this.ReadIRootPtr(instance, field, notification);
+      return this.ReadIRootPtr(instance, entry, notification);
     }
     if (kind === "root")
     {
-      return this.HandlePropertyIRoot(instance, field);
+      return this.HandlePropertyIRoot(instance, entry);
     }
     if (LIST_KINDS.has(kind))
     {
-      return this.ReadList(instance, field);
+      return this.ReadList(instance, entry);
     }
     // An IBlueDict member (IRootReader.cpp:170-173).
     if (kind === "map")
     {
-      const changed = this.ReadDict(instance, field);
+      const changed = this.ReadDict(instance, entry);
       if (changed !== undefined) return changed;
     }
 
-    const source = omitRuntimeValues(this.ReadValue(), field.type);
+    const source = omitRuntimeValues(this.ReadValue(), type);
 
     // Objects nested inside a value (a raw struct's records): resolved in
     // place and assigned as read, since normalizing would copy the records a
     // pending `{ _ref }` still has to fill.
     if (this.HasNestedObjects(source))
     {
-      IRootReaderBase.writeDictionaryValue(instance, field, this.ReadNestedObjects(source));
+      IRootReaderBase.writeDictionaryValue(instance, entry, this.ReadNestedObjects(source));
       return true;
     }
 
     // FLOATARRAY: into the existing buffer, so anything holding it keeps
     // seeing live values.
-    const inPlace = coerceCarbonMathInto(current, source, field.type) ?? coerceCarbonTypedArrayInto(current, source, field.type);
+    const inPlace = coerceCarbonMathInto(current, source, type) ?? coerceCarbonTypedArrayInto(current, source, type);
     if (inPlace !== null) return inPlace;
 
-    const next = normalizeCarbonValue(source, field.type);
-    IRootReaderBase.writeDictionaryValue(instance, field, next);
+    const next = normalizeCarbonValue(source, type);
+    IRootReaderBase.writeDictionaryValue(instance, entry, next);
     return !IRootReaderBase.areEquivalent(current, next);
   }
 
@@ -202,21 +215,23 @@ export class IRootReaderBase
    * Tr2SuballocatedBuffer::Allocation) stays so.
    *
    * @adapted a JavaScript member holds its object by reference, so an empty one is null and a read creates it
+   * @param {object} instance The owner.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The member's row.
    * @returns {boolean} Whether the member changed.
    * @carbon
    */
-  HandlePropertyIRoot(instance, field)
+  HandlePropertyIRoot(instance, entry)
   {
-    const current = IRootReaderBase.readDictionaryValue(instance, field);
+    const current = IRootReaderBase.readDictionaryValue(instance, entry);
     if (current && typeof current === "object")
     {
-      return this.ReadIRoot(current, field);
+      return this.ReadIRoot(current, entry);
     }
     const source = this._currentSource;
     if ((source === null || source === undefined) && (current === null || current === undefined)) return false;
 
-    const created = this.ReadIRootClass(field);
-    IRootReaderBase.writeDictionaryValue(instance, field, created);
+    const created = this.ReadIRootClass(entry);
+    IRootReaderBase.writeDictionaryValue(instance, entry, created);
     return created !== current;
   }
 
@@ -232,20 +247,20 @@ export class IRootReaderBase
    *   holds one instance of the item class per record instead of packed memory,
    *   and reads our values format, one record per item.
    * @param {object} instance The owner.
-   * @param {object} field The struct-list declaration.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The struct-list row; `structClass` names its records' class.
    * @returns {boolean} Whether the member changed.
    * @carbon
    */
-  ReadStructureList(instance, field)
+  ReadStructureList(instance, entry)
   {
     const source = this.ReadValue();
-    const current = IRootReaderBase.readDictionaryValue(instance, field);
+    const current = IRootReaderBase.readDictionaryValue(instance, entry);
     if (source === current) return false;
-    const className = field.type.className;
+    const className = entry.structClass;
     const Item = getRegisteredConstructor(className);
-    if (!Item) throw new TypeError(`Struct list ${field.name}: class ${className} is not registered`);
+    if (!Item) throw new TypeError(`Struct list ${entry.name}: class ${className} is not registered`);
     const records = source ?? [];
-    if (!Array.isArray(records)) throw new TypeError(`Struct list ${field.name} requires an array`);
+    if (!Array.isArray(records)) throw new TypeError(`Struct list ${entry.name} requires an array`);
 
     const list = Array.isArray(current) ? current : [];
     let changed = list !== current || list.length !== records.length;
@@ -253,7 +268,7 @@ export class IRootReaderBase
     for (let i = 0; i < records.length; i++)
     {
       const record = records[i];
-      if (record === null || typeof record !== "object") throw new TypeError(`Struct list ${field.name}[${i}] requires a record`);
+      if (record === null || typeof record !== "object") throw new TypeError(`Struct list ${entry.name}[${i}] requires a record`);
       const reuse = CjsGraph.isType(list[i], className);
       const item = reuse ? list[i] : new Item();
       if (!reuse) changed = true;
@@ -268,25 +283,24 @@ export class IRootReaderBase
       list.length = 0;
       for (const item of next) list.push(item);
     }
-    else IRootReaderBase.writeDictionaryValue(instance, field, next);
+    else IRootReaderBase.writeDictionaryValue(instance, entry, next);
     return changed;
   }
 
   /**
-   * Finds an exposed dictionary declaration or its selected alias. Adapted:
-   * IRootReaderBase.getDictionaryDeclarations owns the JS values-view precedence; native
-   * DictReader::FindEntry instead selects by persistence/write eligibility.
+   * Finds the row a name names (`FindEntry`, IRootReader.cpp:304-321): the
+   * class's table, then each parent's along the exposure chain.
    *
-   * @adapted
+   * @adapted any row of the name, ours included, where Carbon's base takes PERSIST rows only; HandleAttribute
+   *   then skips one that is not writable. A name is the nearest row's (`getEntries`).
    * @param {string} name The key.
    * @param {Function} Constructor The instance's class.
-   * @returns {object|null} The field record.
+   * @returns {import("../../global/blueexposure/VarEntry.js").VarEntry|null} The row.
    * @carbon
    */
   FindEntry(name, Constructor)
   {
-    const declarations = IRootReaderBase.getDictionaryDeclarations(Constructor);
-    return declarations.byName.get(name) ?? null;
+    return IRootReaderBase.getEntries(Constructor).byName.get(name) ?? null;
   }
 
   /** Whether the current source is a live object of a registered class; a subclass provides it. */
@@ -334,7 +348,7 @@ export class IRootReaderBase
    * @renamed HandlePropertyIRootPtr
    * @carbon
    */
-  ReadIRootPtr(_instance, _field)
+  ReadIRootPtr(_instance, _entry)
   {
     throw new Error("IRootReaderBase.ReadIRootPtr is provided by a reader.");
   }
@@ -345,7 +359,7 @@ export class IRootReaderBase
    * @abstract
    * @carbon
    */
-  ReadIRoot(_instance, _field) {}
+  ReadIRoot(_instance, _entry) {}
 
   /**
    * Reads a new object (`ReadIRootClass`); a subclass provides it.
@@ -353,7 +367,7 @@ export class IRootReaderBase
    * @abstract
    * @carbon
    */
-  ReadIRootClass(_field) {}
+  ReadIRootClass(_entry) {}
 
   /**
    * Reads a list member (`ReadList`); a subclass provides it.
@@ -361,7 +375,7 @@ export class IRootReaderBase
    * @abstract
    * @carbon
    */
-  ReadList(_instance, _field) {}
+  ReadList(_instance, _entry) {}
 
   /**
    * Reads a dictionary member (`ReadDict`, IRootReader.h:118); a subclass provides it.
@@ -370,7 +384,7 @@ export class IRootReaderBase
    * @returns {boolean|undefined} Whether the member changed, or undefined to read it by value.
    * @carbon
    */
-  ReadDict(_instance, _field)
+  ReadDict(_instance, _entry)
   {
     return undefined;
   }
@@ -412,65 +426,116 @@ export class IRootReaderBase
   }
 
   /**
-   * Returns the schema-owned dictionary selection used by readers, writers and graph presentation.
+   * The rows the values path reads and writes, by name: the class's compiled rows along its exposure chain
+   * (`ClassInfo.compiled.members`, Carbon's, ours and the unexposed ones the graph holds), the nearest row of a
+   * name first, less a row the class hides with `hideInherited`. The walk FindEntry makes (IRootReader.cpp:309-318),
+   * kept once per compile.
    *
-   * Retains the reader entry point without owning another declaration view.
+   * Carbon walks the member tables on every lookup and keeps no table by name.
    *
-   * @param {Function} Constructor Declared class.
-   * @returns {object} Selected fields and exact-name lookup.
+   * @param {Function} Constructor The instance's class; one with no record of its own reads its nearest ancestor's.
+   * @returns {{entries: import("../../global/blueexposure/VarEntry.js").VarEntry[], byName: Map<string, import("../../global/blueexposure/VarEntry.js").VarEntry>}} The rows in order, and by name.
    */
-  static getDictionaryDeclarations(Constructor)
+  static getEntries(Constructor)
   {
-    return CjsSchema.getDictionaryDeclarations(Constructor);
+    const info = CjsGraph._findTypeInfo(Constructor);
+    const compiled = info?.compiled ?? null;
+    if (compiled === null) return NO_ENTRIES;
+    let view = VALUES_ENTRIES.get(compiled);
+    if (view !== undefined) return view;
+
+    const entries = [], byName = new Map();
+    const own = info.declared?.members ?? info.memberTable;
+    for (const entry of compiled.members)
+    {
+      if (byName.has(entry.name) || (info.hiddenInherited.has(entry.key) && !own.includes(entry))) continue;
+      byName.set(entry.name, entry);
+      entries.push(entry);
+    }
+    view = { entries, byName };
+    VALUES_ENTRIES.set(compiled, view);
+    return view;
   }
 
   /**
-   * Reads stored key/index data, or invokes an explicitly live property.
+   * Whether a row accepts an incoming value: `isWritableField`'s rule (compose/fieldFlags.js), read from the row's
+   * merged flags (`VarEntry.flags`, Carbon's EDITFLAGS with ours). A runtime-only row takes nothing.
+   *
+   * Carbon: DictReader::FindEntry takes PERSIST, or WRITE without a getter (blue/src/DictReader.cpp:707).
+   *
+   * @adapted RPERSIST and a row with no access flags also take a value, as `isWritableField` has it.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
+   * @returns {boolean} True when writable.
+   */
+  static isWritableEntry(entry)
+  {
+    const flags = entry.flags;
+    if ((flags & GraphMemberFlags.RUNTIMEONLY) !== 0) return false;
+    return (flags & (EDITFLAGS.WRITE | EDITFLAGS.PERSIST | EDITFLAGS.RPERSIST)) !== 0 || (flags & EDITFLAGS.READ) === 0;
+  }
+
+  /**
+   * Whether an export writes a row under the given options: `isExportableField`'s rule, read from the row's merged
+   * flags. PERSIST selects persisted output (`persistOnly`), and a round trip leaves out what a read skips.
+   *
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The row.
+   * @param {object} [options] Export options: `persistOnly`, `roundTrip`.
+   * @returns {boolean} Whether the row belongs in the exported values.
+   */
+  static isExportedEntry(entry, options = {})
+  {
+    if ((entry.flags & GraphMemberFlags.RUNTIMEONLY) !== 0) return false;
+    if (options.roundTrip && !IRootReaderBase.isWritableEntry(entry)) return false;
+    return !options.persistOnly || (entry.flags & EDITFLAGS.PERSIST) !== 0;
+  }
+
+  /**
+   * Reads a member's stored key/index data, or runs the accessor of a member read through one (`role` "property").
    * @param {object} instance Dictionary target.
-   * @param {object} field Selected canonical declaration.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The member's row.
    * @returns {*} Current value.
    */
-  static readDictionaryValue(instance, field)
+  static readDictionaryValue(instance, entry)
   {
-      const { target, key } = IRootReaderBase._dictionaryTarget(instance, field);
-      return field.role === "property" ? target[key] : IRootReaderBase._dataValue(target, key);
+      const { target, key } = IRootReaderBase._dictionaryTarget(instance, entry);
+      return entry.role === "property" ? target[key] : IRootReaderBase._dataValue(target, key);
   }
 
   /**
    * Writes the same key/index addressed by dictionary export.
    * @param {object} instance Dictionary target.
-   * @param {object} field Selected canonical declaration.
+   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} entry The member's row.
    * @param {*} value Decoded value.
    */
-  static writeDictionaryValue(instance, field, value)
+  static writeDictionaryValue(instance, entry, value)
   {
-      const { target, key } = IRootReaderBase._dictionaryTarget(instance, field);
-      if (field.role === "member") IRootReaderBase._dataValue(target, key);
+      const { target, key } = IRootReaderBase._dictionaryTarget(instance, entry);
+      if (entry.role === "member") IRootReaderBase._dataValue(target, key);
       target[key] = value;
   }
 
-  /** Resolves an existing indexed slot without inventing storage or invoking stored accessors. */
-  static _dictionaryTarget(instance, field)
+  /** Resolves an existing indexed slot (a row's `index`, -1 for the whole member) without inventing storage or invoking stored accessors. */
+  static _dictionaryTarget(instance, entry)
   {
       let target = instance;
-      let key = field.key;
-      if (field.index !== undefined)
+      let key = entry.key;
+      if (entry.index >= 0)
       {
-          const value = field.role === "property" ? target[key] : IRootReaderBase._dataValue(target, key);
-          if (!Number.isInteger(field.index) || field.index < 0)
+          const value = entry.role === "property" ? target[key] : IRootReaderBase._dataValue(target, key);
+          if (!Number.isInteger(entry.index))
           {
-              throw new TypeError(`Dictionary member ${field.name} has an invalid storage index.`);
+              throw new TypeError(`Dictionary member ${entry.name} has an invalid storage index.`);
           }
           if (!Array.isArray(value) && !(ArrayBuffer.isView(value) && !(value instanceof DataView)))
           {
-              throw new TypeError(`Dictionary member ${field.name} requires existing indexed storage.`);
+              throw new TypeError(`Dictionary member ${entry.name} requires existing indexed storage.`);
           }
-          if (field.index >= value.length)
+          if (entry.index >= value.length)
           {
-              throw new RangeError(`Dictionary member ${field.name} exceeds its indexed storage length.`);
+              throw new RangeError(`Dictionary member ${entry.name} exceeds its indexed storage length.`);
           }
           target = value;
-          key = field.index;
+          key = entry.index;
       }
       return { target, key };
   }

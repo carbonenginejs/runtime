@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Controllers/Tr2BindingPoint.cpp
 import { IRootReaderBase } from "../../../blue/format/IRootReaderBase.js";
 import { blue, BlueClasses, IList, INotify } from "#blue";
-import { meta, CARBON_TYPE, getCarbonTypeDefinition, normalizeCarbonTypeDescriptor, type } from "#schema";
+import { meta, CARBON_TYPE, carbonTypeOfEntry, getCarbonTypeDefinition, normalizeCarbonTypeDescriptor, type } from "#schema";
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 
 
@@ -330,20 +330,21 @@ export class Tr2BindingPoint
    * Carbon FindEntry (cpp:9-29): the stored member of that name; live
    * properties are skipped.
    *
-   * Adapted: the schema's members follow our class inheritance, where
-   * Carbon walks the exposure chain.
+   * Adapted: the values path's rows (`IRootReaderBase.getEntries`), ours
+   * included, and a member read through an accessor (`role` "property") is
+   * skipped, where Carbon takes any row without mGetProperty along the chain.
    */
   static _FindEntry(object, name)
   {
     if (!object || typeof object !== "object" || CjsGraph._findTypeInfo(object.constructor) === null) return null;
-    const entry = IRootReaderBase.getDictionaryDeclarations(object.constructor).byName.get(name);
+    const entry = IRootReaderBase.getEntries(object.constructor).byName.get(name);
     return entry && entry.role === "member" ? entry : null;
   }
 
-  /** The member's normalized type kind. */
+  /** The member's normalized type kind, from its row (bridge B2, `carbonTypeOfEntry`). */
   static _Kind(entry)
   {
-    return normalizeCarbonTypeDescriptor(entry.type ?? { kind: CARBON_TYPE.UNKNOWN }).kind;
+    return normalizeCarbonTypeDescriptor(carbonTypeOfEntry(entry)).kind;
   }
 
   /** Carbon GetIRootAttribute (cpp:31-50): an IROOT or IROOTPTR member's object. */

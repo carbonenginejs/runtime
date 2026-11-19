@@ -1342,7 +1342,7 @@ export class CjsSOFUpdater
     const notified = [];
     new DictReader({ liveLists: true }).ReadInto(object, values, null, (field, didChange) =>
     {
-      if (didChange && field.edit && field.edit.notify) notified.push(field.name);
+      if (didChange && field.notify) notified.push(field.name);
     });
     if (notified.length) NotifyModified(object, notified);
   }
