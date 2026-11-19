@@ -34,7 +34,6 @@ function BankKey(name)
     [ be.ATTR, "log", be.READWRITE ],
     [ be.ATTR, "audioCullingEnabled", be.READ ],
     [ be.ATTR, "spatialAudioEnabled", be.READ ],
-    [ meta.ATTR, "settings", meta.PERSIST ],
     [ be.METHOD, "GetState", be.WRAP, "GetStateValue" ],
     [ be.METHOD, "Enable", be.WRAP ],
     [ be.METHOD, "Disable", be.WRAP ],
@@ -88,7 +87,8 @@ function BankKey(name)
     [ be.METHOD, "StartProfilerCapture", be.WRAP ],
     [ be.METHOD, "StopProfilerCapture", be.WRAP ],
     [ be.METHOD, "IsProfilerCapturing", be.WRAP ],
-    [ be.METHOD, "ResetCullingSettings", be.WRAP ]
+    [ be.METHOD, "ResetCullingSettings", be.WRAP ],
+    [ meta.ATTR, "settings", meta.PERSIST ]
   ]
 })
 

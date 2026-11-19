@@ -76,9 +76,6 @@ function FindDamageLocators(sets)
     [ be.METHOD, "GetOwner", be.WRAP ],
     [ be.PROP_RO, "partTag" ],
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
-    [ meta.ATTR, "worldTransform", meta.READ ],
-    [ meta.ATTR, "hasUpdated", meta.READ ],
-    [ meta.ATTR, "meshes", meta.PERSIST ],
     [ be.METHOD, "GetInstancesTransforms", be.WRAP ],
     [ be.METHOD, "GetSofSourceLocator", be.WRAP ],
     [ be.METHOD, "GetMeshCount", be.WRAP ],
@@ -91,7 +88,10 @@ function FindDamageLocators(sets)
     [ be.METHOD, "AddMeshOverlayEffect", be.WRAP ],
     [ be.METHOD, "RemoveMeshOverlayEffect", be.WRAP ],
     [ be.METHOD, "ClearMeshOverlayEffects", be.WRAP ],
-    [ be.METHOD, "GetMeshOverlayEffectCount", be.WRAP ]
+    [ be.METHOD, "GetMeshOverlayEffectCount", be.WRAP ],
+    [ meta.ATTR, "worldTransform", meta.READ ],
+    [ meta.ATTR, "hasUpdated", meta.READ ],
+    [ meta.ATTR, "meshes", meta.PERSIST ]
   ]
 })
 // EveChildInstancedMeshes.h:16-24 after EveSpaceObjectChild (the extends chain), in Carbon's order. IBlueAsyncResNotifyTarget

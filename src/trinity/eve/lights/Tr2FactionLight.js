@@ -55,11 +55,11 @@ const TRI_2PI = Math.fround(6.283185307);
     [ be.ATTR, "noiseOctaves", be.READWRITE | be.PERSIST ],
     [ be.ATTR_CHOOSER, "castsShadows", be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.PerLightShadowSetting" ],
     [ be.ATTR, "isVolumetric", be.READWRITE | be.NOTIFY | be.PERSIST ],
-    [ meta.ATTR, "color", meta.NOTIFY | meta.PERSIST ],
     [ be.ATTR_CHOOSER, "factionColor", be.READWRITE | be.PERSIST | be.NOTIFY | be.ENUM, "trinity.SOFDataFactionColorChooser.ColorType" ],
     [ be.ATTR, "saturation", be.READWRITE | be.PERSIST | be.NOTIFY ],
     [ be.ATTR, "isSpotlight", be.READWRITE | be.PERSIST | be.NOTIFY ],
-    [ be.PROP_RO, "selectedColor" ]
+    [ be.PROP_RO, "selectedColor" ],
+    [ meta.ATTR, "color", meta.NOTIFY | meta.PERSIST ]
   ]
 })
 // Tr2Light's members, mapped by the subclass as Carbon does (Tr2FactionLight_Blue.cpp:17, :43, :50).

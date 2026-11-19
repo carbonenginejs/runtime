@@ -7,12 +7,12 @@ import { meta, type } from "#schema";
 @meta.define({
   className: "TriVector",
   members: [
-    [ meta.ATTR, "x", meta.PERSIST ],
-    [ meta.ATTR, "y", meta.PERSIST ],
-    [ meta.ATTR, "z", meta.PERSIST ],
     [ be.METHOD, "Normalize", be.WRAP ],
     [ be.METHOD, "Length", be.WRAP ],
-    [ be.METHOD, "LengthSq", be.WRAP ]
+    [ be.METHOD, "LengthSq", be.WRAP ],
+    [ meta.ATTR, "x", meta.PERSIST ],
+    [ meta.ATTR, "y", meta.PERSIST ],
+    [ meta.ATTR, "z", meta.PERSIST ]
   ]
 })
 export class TriVector

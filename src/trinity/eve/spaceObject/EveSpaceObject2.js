@@ -151,7 +151,6 @@ const BOUNDING_CENTER_SCRATCH = vec3.create();
     [ be.ATTR, "boundingSphereCenter", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "dirtLevel", be.READWRITE | be.NOTIFY ],
     [ be.ATTR, "customShaderData", be.READWRITE ],
-    [ meta.ATTR, "spaceObjectShipData", meta.READ ],
     [ be.ATTR, "lastDamageLocatorHit", be.READ ],
     [ be.ATTR, "damageLocatorAutoFilterEnabled", be.READWRITE | be.NOTIFY ],
     [ be.ATTR, "boundingSphereRadius", be.READWRITE | be.PERSIST ],
@@ -164,7 +163,6 @@ const BOUNDING_CENTER_SCRATCH = vec3.create();
     [ be.ATTR, "worldTransform", be.READ ],
     [ be.ATTR, "inverseWorldTransform", be.READ ],
     [ be.ATTR, "lastWorldTransform", be.READ ],
-    [ meta.ATTR, "worldVelocity", meta.READ ],
     [ be.PROP, "audioGeometry" ],
     [ be.METHOD, "PlayAnimationEx", be.WRAP_OPTIONAL_ARGS, 1 ],
     [ be.METHOD, "CalculateSkinnedBoundingBoxFromTransform", be.WRAP ],
@@ -204,7 +202,9 @@ const BOUNDING_CENTER_SCRATCH = vec3.create();
     [ be.METHOD, "SetProceduralContainerVariable", be.WRAP ],
     [ be.METHOD, "StartControllers", be.WRAP ],
     [ be.METHOD, "TransformLocators" ],
-    [ be.METHOD, "GetTransformedLocatorsFromSet" ]
+    [ be.METHOD, "GetTransformedLocatorsFromSet" ],
+    [ meta.ATTR, "spaceObjectShipData", meta.READ ],
+    [ meta.ATTR, "worldVelocity", meta.READ ]
   ]
 })
 @be.abstract

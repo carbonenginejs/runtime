@@ -104,9 +104,9 @@ const DEBUG_CAP1 = vec3.fromValues(0, 0, -1);
     [ be.ATTR, "effect", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "effectFar", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "glows", be.READWRITE | be.PERSIST ],
-    [ meta.ATTR, "_singleBoosters", meta.PERSISTONLY ],
     [ be.ATTR_INDEX, "boosterBoundingSphereRadius", be.READ, 3, "_boosterBoundingSphere" ],
-    [ be.PROP_RO, "boosterBoundingSphereCenter" ]
+    [ be.PROP_RO, "boosterBoundingSphereCenter" ],
+    [ meta.ATTR, "_singleBoosters", meta.PERSISTONLY ]
   ]
 })
 // EveChildBoosterSet.h:78-86 after EveSpaceObjectChild (the extends chain), in Carbon's order.
