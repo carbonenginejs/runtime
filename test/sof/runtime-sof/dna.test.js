@@ -5220,8 +5220,9 @@ test("SOF emits and hydrates Carbon instanced attachments with public CPU instan
   assert.equal(hydratedRuntimeData.GetItemElement(0, 6), 9);
   assert.deepEqual(Array.from(hydratedRuntimeData.aabbMin), [-1, 6, 2]);
   assert.deepEqual(Array.from(hydratedRuntimeData.aabbMax), [5, 8, 7]);
-  assert.equal(hydratedRuntimeData.dirty, false);
-  assert.equal(hydratedRuntimeData.dataRevision, 1);
+  // Carbon's class has no Initialize: rows set from values stay dirty until UpdateData publishes them.
+  assert.equal(hydratedRuntimeData.dirty, true);
+  assert.equal(hydratedRuntimeData.dataRevision, 0);
   assert.equal(hydratedChild.GetInstanceTransforms().length, 2);
 });
 
