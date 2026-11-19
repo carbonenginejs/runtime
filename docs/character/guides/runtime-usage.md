@@ -6,6 +6,11 @@ Scope: `@carbonenginejs/runtime/character`
 Audience: Runtime and application integrators
 Summary: Reads character files into typed records, keeps them by kind, and hands every caller its own copy.
 
+This page describes the character API in use today. It is being replaced by the avatar in `src/character/avatar/`
+(`CjsAvatar`, `CjsAvatarController`, `CjsAvatarFactory` and the catalogue in `avatar/data/`), built from catalogue
+data the way the SOF builds ships. The library, paper doll, compositor and part-builder calls below go once the
+avatar loads and edits a character.
+
 ## The shared library
 
 `CjsLibrary` installs one `CjsCharacterLibraryManager` at `blue.characterLibrary`. With nothing installed, its first
