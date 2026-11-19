@@ -3,7 +3,10 @@ import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/TriValueBinding.cpp
 // Source: trinity/trinity/TriValueBinding_Blue.cpp
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
+import { VARTYPE } from "#consts/blue";
+import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
+import { VarEntry } from "../../../global/blueexposure/VarEntry.js";
 import { INotify } from "#exposure/INotify";
 import { ITriReroutable } from "../ITriReroutable.js";
 import { ITr2ValueBinding } from "../../curves/ITr2ValueBinding.js";
@@ -231,7 +234,7 @@ export class TriValueBinding extends INotify
    * Source: trinity/trinity/TriValueBinding.cpp:406-432
    *
    * @adapted GetDestination returns the native pointer and size as a JavaScript record.
-   *   Adapted: Resolves Blue field metadata through JavaScript properties and supports the portable runtime's numeric, vector, boolean, and callback value families.
+   *   Adapted: a found row's JavaScript key stands in for BLUEMAPMEMBEROFFSET, and the copy plan covers the portable runtime's numeric, vector, boolean, and callback value families.
    * @returns {void} No return value.
    * @carbon
    */
@@ -261,26 +264,29 @@ export class TriValueBinding extends INotify
 
     const source = TriValueBinding._parseAttribute(this.sourceAttribute);
     const destination = TriValueBinding._parseAttribute(this.destinationAttribute);
-    if (!source || !destination || !(source.name in sourceObject) || !(destination.name in destinationObject)) return;
-    const sourceValue = sourceObject[source.name];
-    const destinationValue = destinationObject[destination.name];
+    if (!source || !destination) return;
+    // TriValueBinding.cpp:386-387: each endpoint's row, by Carbon's FindEntry.
+    const srcEntry = TriValueBinding.findEntry(source.name, TriValueBinding._classTypeOf(sourceObject));
+    const dstEntry = TriValueBinding.findEntry(destination.name, TriValueBinding._classTypeOf(destinationObject));
+    if (!srcEntry || !dstEntry) return;
+    const sourceValue = sourceObject[srcEntry.key];
+    const destinationValue = destinationObject[dstEntry.key];
     if (!TriValueBinding._canUseOffset(sourceValue, source.offset) || !TriValueBinding._canUseOffset(destinationValue, destination.offset)) return;
-    const sourceField = CjsSchema.getField(sourceObject.constructor, source.name);
-    const destinationField = CjsSchema.getField(destinationObject.constructor, destination.name);
     const copyPlan = TriValueBinding._createCopyPlan(
-      TriValueBinding._describeValue(sourceValue, sourceField),
+      TriValueBinding._describeValue(srcEntry),
       source.offset,
-      TriValueBinding._describeValue(destinationValue, destinationField),
+      TriValueBinding._describeValue(dstEntry),
       destination.offset
     );
     if (!copyPlan) return;
 
-    this._source = { name: source.name };
-    this._destination = { name: destination.name };
+    this._source = { name: srcEntry.key };
+    this._destination = { name: dstEntry.key };
     this._sourceOffset = source.offset;
     this._destinationOffset = destination.offset;
     this._copyPlan = copyPlan;
-    this._notifyDestination = destinationField?.edit?.notify === true;
+    // TriValueBinding.cpp:406-409.
+    this._notifyDestination = dstEntry.notify;
     this._isValid = true;
 
     const reroutable = CjsGraph.cast(destinationObject, ITriReroutable);
@@ -620,6 +626,49 @@ export class TriValueBinding extends INotify
   }
 
   /**
+   * Finds the attribute row of a name along the class's exposure chain: its
+   * own table, then each parent's, the first row with no getter and the name.
+   * Carbon: TriValueBinding::FindEntry (trinity/trinity/TriValueBinding.cpp:280-296)
+   *
+   * @adapted No byte offset is accumulated: the row's JavaScript key locates the member. Only Carbon's rows (origin BLUE) are searched, as Carbon's table holds only its own.
+   * @param {string} name The exposed member name.
+   * @param {ClassInfo|null} type The class information to search from, or null.
+   * @returns {VarEntry|null} The row, or null.
+   */
+  static findEntry(name, type)
+  {
+    // Loop over all entries - this double loop covers chaining
+    for (; type; type = type.parentClassInfo)
+    {
+      for (const entry of type.memberTable)
+      {
+        if (entry.origin === ClassInfo.Origin.BLUE && !entry.getProperty && entry.name === name)
+        {
+          return entry;
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
+   * The class information of an endpoint, or null for a JavaScript object with
+   * no class record, which has no rows.
+   * Custom: Carbon's endpoint is an IRoot, whose ClassType() always answers.
+   * @param {object} object An endpoint.
+   * @returns {ClassInfo|null} Its class information, or null.
+   */
+  static _classTypeOf(object)
+  {
+    for (let type = object.constructor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
+    {
+      const info = ClassInfo.getData(type);
+      if (info !== null) return info;
+    }
+    return null;
+  }
+
+  /**
    * Splits `field` or `field.x` into a name plus a component index (x/r zero
    * through w/a three); null for an empty name or an unrecognized suffix.
    * Custom: implements the existing portable value, path or endpoint adapter.
@@ -650,48 +699,31 @@ export class TriValueBinding extends INotify
   }
 
   /**
-   * Classifies a value as a scalar or a fixed-length float array from its schema
-   * field kind, falling back to the runtime value's shape when the field is
-   * unknown; null when neither applies.
+   * Classifies a row as a scalar or a fixed-length float array from its type
+   * name, VARTYPE and float count; null when neither applies.
    * Custom: implements the existing portable value, path or endpoint adapter.
-   * @param {*} value Incoming value.
-   * @param {object|null} field Schema field metadata.
+   * @param {VarEntry} entry The member's row.
    * @returns {object|null} Binding result.
    */
-  static _describeValue(value, field)
+  static _describeValue(entry)
   {
-    const kind = field?.type?.kind ?? null;
-    if (kind === "boolean" || typeof value === "boolean")
+    const kind = VarEntry.typeNameOf(entry);
+    if (kind === "boolean" || TriValueBinding._scalarKinds.has(kind))
     {
-      return { category: "scalar", kind: "boolean" };
+      return { category: "scalar", kind };
     }
-
-    const scalarKinds = new Set([
-      "int8", "uint8", "int16", "uint16", "int32", "uint32",
-      "int64", "uint64", "float32", "float64"
-    ]);
-    if (scalarKinds.has(kind) || (kind === null && typeof value === "number"))
+    if (entry.type === VARTYPE.FLOATARRAY && entry.length)
     {
-      return { category: "scalar", kind: kind ?? "float32" };
-    }
-
-    const floatArrayLengths = {
-      vec2: 2,
-      vec3: 3,
-      vec4: 4,
-      quat: 4,
-      color: 4,
-      mat4: 16
-    };
-    const length = floatArrayLengths[kind] ?? (
-      kind === null && TriValueBinding._isArrayLike(value) ? Number(value.length) : 0
-    );
-    if (length)
-    {
-      return { category: "floatArray", kind: kind ?? "floatArray", length };
+      return { category: "floatArray", kind, length: entry.length };
     }
     return null;
   }
+
+  /** The numeric type names a binding copies as a scalar. */
+  static _scalarKinds = new Set([
+    "int8", "uint8", "int16", "uint16", "int32", "uint32",
+    "int64", "uint64", "float32", "float64"
+  ]);
 
   /**
    * Chooses the copy strategy for a source/destination category pair, or null

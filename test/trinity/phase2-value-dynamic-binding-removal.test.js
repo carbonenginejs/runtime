@@ -144,7 +144,7 @@ test("dynamic installed binding must implement required destination cleanup", ()
 test("retained reroutable destination must implement required unregister", () =>
 {
   const binding = new TriValueBinding();
-  binding.SetSource("value", { value: 3 });
+  binding.SetSource("value", Object.assign(new Tr2FloatParameter(), { value: 3 }));
   const destination = new Tr2FloatParameter();
   binding.SetDestination("value", destination);
   binding.Initialize();
@@ -159,7 +159,7 @@ test("real reroutable parameter detaches when replacing a value-binding destinat
   const register = parameter.RegisterBinding, unregister = parameter.UnregisterBinding;
   parameter.RegisterBinding = function(value) { registered++; return register.call(this, value); };
   parameter.UnregisterBinding = function(value) { unregistered++; return unregister.call(this, value); };
-  binding.SetSource("value", { value: 7 });
+  binding.SetSource("value", Object.assign(new Tr2FloatParameter(), { value: 7 }));
   binding.SetDestination("value", parameter);
   binding.Initialize();
   assert.equal(registered, 1);

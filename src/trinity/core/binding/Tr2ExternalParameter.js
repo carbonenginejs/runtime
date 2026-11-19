@@ -3,7 +3,10 @@ import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Tr2ExternalParameter.cpp
 // Source: trinity/trinity/Tr2ExternalParameter_Blue.cpp
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
+import { VARTYPE } from "#consts/blue";
+import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
+import { VarEntry } from "../../../global/blueexposure/VarEntry.js";
 import { IInitialize } from "#exposure/IInitialize";
 import { INotify } from "#exposure/INotify";
 import { TriValueBinding } from "./TriValueBinding.js";
@@ -36,7 +39,7 @@ export class Tr2ExternalParameter extends IInitialize
   _destinationOffset = -1;
 
   /**
-   * Cached schema field or portable plain-object entry.
+   * m_destinationEntry: the destination's row, or null.
    *
    * @carbon
    */
@@ -128,7 +131,7 @@ export class Tr2ExternalParameter extends IInitialize
    * schema field, component offset and value category; an unresolvable attribute
    * leaves valid false and still returns true.
    *
-   * @adapted Resolves Carbon Blue entries through CjsSchema with a narrow plain-object fallback for portable graph adapters.
+   * @adapted The row's JavaScript key stands in for BLUEMAPMEMBEROFFSET, and the value category the conversion needs is cached beside the row.
    * @returns {boolean} True, including when the destination is invalid.
    * @carbon
    */
@@ -142,10 +145,11 @@ export class Tr2ExternalParameter extends IInitialize
     this._destinationType = null;
     if (!this.destinationObject || !this.destinationAttribute) return true;
     const parsed = Tr2ExternalParameter._parseAttribute(this.destinationAttribute);
-    if (!parsed || !(parsed.name in this.destinationObject)) return true;
-    const value = this.destinationObject[parsed.name];
-    const field = CjsSchema.getField(this.destinationObject.constructor, parsed.name);
-    const valueType = Tr2ExternalParameter._describeValue(value, field);
+    if (!parsed) return true;
+    // Tr2ExternalParameter.cpp:88-94: the destination's row, by Carbon's FindEntry.
+    const entry = Tr2ExternalParameter.findEntry(parsed.name, TriValueBinding._classTypeOf(this.destinationObject));
+    if (!entry) return true;
+    const valueType = Tr2ExternalParameter._describeValue(entry);
     if (!valueType) return true;
     if (
       parsed.offset !== -1 &&
@@ -154,12 +158,9 @@ export class Tr2ExternalParameter extends IInitialize
     {
       return true;
     }
-    this._destinationName = parsed.name;
+    this._destinationName = entry.key;
     this._destinationOffset = parsed.offset;
-    this._destinationEntry = field ?? {
-      name: parsed.name,
-      type: { kind: valueType.kind }
-    };
+    this._destinationEntry = entry;
     this._destinationType = valueType;
     this.valid = true;
     return true;
@@ -270,17 +271,16 @@ export class Tr2ExternalParameter extends IInitialize
   }
 
   /**
-   * The cached schema field metadata plus the component offset, or null while
-   * invalid; stands in for Carbon's Be::VarEntry pointer.
+   * The destination's row, or null while invalid.
    *
-   * @adapted Returns CjsSchema field metadata plus the component offset instead of Carbon's Be::VarEntry pointer.
-   * @returns {object|null} Portable field metadata and component offset.
+   * @implemented
+   * @returns {VarEntry|null} The row.
    * @carbon
    */
 
   GetDestinationEntry()
   {
-    return this.valid ? { ...this._destinationEntry, offset: this._destinationOffset } : null;
+    return this.valid ? this._destinationEntry : null;
   }
 
   /**
@@ -300,60 +300,72 @@ export class Tr2ExternalParameter extends IInitialize
   }
 
   /**
-   * Classifies the destination value as boolean, string, number, fixed-length
-   * float array or object reference, preferring the schema field kind over the
-   * runtime value's shape.
+   * Finds the attribute row of a name along the class's exposure chain: its
+   * own table, then each parent's, the first row with no getter and the name.
+   * Carbon: FindEntry (trinity/trinity/Tr2ExternalParameter.cpp:11-26), a free
+   * function of the file's anonymous namespace.
+   *
+   * @adapted No byte offset is accumulated: the row's JavaScript key locates the member. Only Carbon's rows (origin BLUE) are searched, as Carbon's table holds only its own.
+   * @param {string} name The exposed member name.
+   * @param {ClassInfo|null} type The class information to search from, or null.
+   * @returns {VarEntry|null} The row, or null.
+   */
+  static findEntry(name, type)
+  {
+    for (; type; type = type.parentClassInfo)
+    {
+      for (const entry of type.memberTable)
+      {
+        if (entry.origin === ClassInfo.Origin.BLUE && !entry.getProperty && entry.name === name)
+        {
+          return entry;
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Classifies the destination row as boolean, string, number, fixed-length
+   * float array or object reference, from its type name, VARTYPE and float count.
    * Custom: classifies the existing JavaScript value adapter.
-   * @param {*} value Current member value.
-   * @param {object|null} field Declared schema field.
+   * @param {VarEntry} entry The destination's row.
    * @returns {object|null} Portable value category.
    */
-  static _describeValue(value, field)
+  static _describeValue(entry)
   {
-    const kind = field?.type?.kind ?? null;
-    if (kind === "boolean" || (kind === null && typeof value === "boolean"))
+    const kind = VarEntry.typeNameOf(entry);
+    if (kind === "boolean")
     {
-      return { category: "boolean", kind: "boolean" };
+      return { category: "boolean", kind };
     }
     // Carbon binds any member (Tr2ExternalParameter.cpp:88-108); path and
     // expression fields are strings too. SOF's banner parameters bind a
     // TriTextureParameter's path-typed resourcePath.
-    if (kind === "string" || kind === "wstring" || kind === "path" || kind === "wpath" || kind === "expression" || (kind === null && typeof value === "string"))
+    if (kind === "string" || kind === "wstring" || kind === "path" || kind === "wpath" || kind === "expression")
     {
       return { category: "string", kind: "string" };
     }
-    const numericKinds = new Set([
-      "int8", "uint8", "int16", "uint16", "int32", "uint32",
-      "int64", "uint64", "float32", "float64"
-    ]);
-    if (numericKinds.has(kind) || (kind === null && typeof value === "number"))
+    if (Tr2ExternalParameter._numericKinds.has(kind))
     {
-      return { category: "number", kind: kind ?? "float32" };
+      return { category: "number", kind };
     }
-    const floatArrayLengths = {
-      vec2: 2,
-      vec3: 3,
-      vec4: 4,
-      quat: 4,
-      color: 4,
-      mat4: 16
-    };
-    const length = floatArrayLengths[kind] ?? (
-      kind === null && Tr2ExternalParameter._isArrayLike(value) ? Number(value.length) : 0
-    );
-    if (length)
+    if (entry.type === VARTYPE.FLOATARRAY && entry.length)
     {
-      return { category: "floatArray", kind: kind ?? "floatArray", length };
+      return { category: "floatArray", kind, length: entry.length };
     }
-    if (
-      kind === "rootRef" ||
-      (kind === null && (value === null || typeof value === "object"))
-    )
+    if (kind === "rootRef")
     {
-      return { category: "object", kind: kind ?? "rootRef" };
+      return { category: "object", kind };
     }
     return null;
   }
+
+  /** The numeric type names SetValue converts. */
+  static _numericKinds = new Set([
+    "int8", "uint8", "int16", "uint16", "int32", "uint32",
+    "int64", "uint64", "float32", "float64"
+  ]);
 
   /**
    * Validates an incoming value against the destination category and converts

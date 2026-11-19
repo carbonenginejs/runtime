@@ -12,22 +12,29 @@ import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { DictReader, blue } from "../../npm/dist/blue/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
+import { VarEntry } from "../../npm/dist/global/blueexposure/VarEntry.js";
 import {
   EveChildContainer,
+  EveSocketParameterBool,
+  EveSocketParameterString,
   EveMultiEffect,
   EveMultiEffectParameter,
   EveStretch3,
   EveUpdateContext,
   Tr2Controller,
-  Tr2ControllerExpression,
+  Tr2BindingVector3,
+  Tr2CurveConstant,
   Tr2DynamicBinding,
   Tr2ExternalParameter,
   Tr2FloatParameter,
+  Tr2Matrix4Parameter,
   Tr2PyValueBinding,
+  Tr2Vector2Parameter,
   Tr2Vector3Parameter,
   TriCurveSet,
   TriTextureParameter,
-  TriValueBinding
+  TriValueBinding,
+  TriVectorSequencer
 } from "../../npm/dist/trinity/index.js";
 import { UpdateContext } from "../support/eveUpdateContext.js";
 import { MarkerTag } from "../support/markerTags.js";
@@ -48,13 +55,14 @@ test("Tr2DynamicBinding resolves Carbon path forms and delay boundaries", t =>
   // Link reads BeOS->GetCurrentFrameTime() and adds TimeFromMS(bindingDelay); Update compares
   // Be::Time ticks (Tr2DynamicBinding.cpp:221-251). 10 s is 100_000_000 ticks; 100 ms is 1_000_000.
   t.mock.method(blue.os, "GetCurrentFrameTime", () => 100_000_000);
+  const named = (name, value) => { const parameter = withValue(Tr2FloatParameter, value); parameter.name = name; return parameter; };
   const source = {
     children: [
-      { name: "first", value: 2 },
-      { name: "flare", value: 3 }
+      named("first", 2),
+      named("flare", 3)
     ]
   };
-  const destination = { value: 0 };
+  const destination = withValue(Tr2FloatParameter, 0);
   const owner = {
     GetParameterMap()
     {
@@ -115,8 +123,8 @@ test("Tr2DynamicBinding relinks from Blue's frame time at the relink", t =>
 {
   let frameTime = 200_000_000;
   t.mock.method(blue.os, "GetCurrentFrameTime", () => frameTime);
-  const source = { value: 2 };
-  const destination = { value: 0 };
+  const source = withValue(Tr2FloatParameter, 2);
+  const destination = withValue(Tr2FloatParameter, 0);
   const binding = new Tr2DynamicBinding();
   binding.sourceObjectPath = "Source";
   binding.sourceObjectAttribute = "value";
@@ -153,20 +161,31 @@ test("Tr2DynamicBinding rejects primitive path endpoints", () =>
 });
 
 
+/** A registered class instance with its Blue `value` member set, as a binding endpoint. */
+function withValue(Class, value)
+{
+  const object = new Class();
+  if (ArrayBuffer.isView(object.value)) object.value.set(value);
+  else object.value = value;
+  return object;
+}
+
+
 test("TriValueBinding enforces Carbon copy plans", () =>
 {
+  // Carbon's FindEntry reads the endpoints' rows (TriValueBinding.cpp:280-296), so each endpoint is a registered class.
   const invalid = new TriValueBinding();
-  invalid.SetSource("value", { value: "source" });
-  invalid.SetDestination("value", { value: "destination" });
+  invalid.SetSource("value", withValue(EveSocketParameterString, "source"));
+  invalid.SetDestination("value", withValue(EveSocketParameterString, "destination"));
   assert.equal(invalid.IsValid(), false);
 
   const matrix = mat4.create();
   matrix[12] = 4;
   matrix[13] = 5;
   matrix[14] = 6;
-  const translated = { value: new Float32Array(3) };
+  const translated = new Tr2BindingVector3();
   const matrixBinding = new TriValueBinding();
-  matrixBinding.SetSource("value", { value: matrix });
+  matrixBinding.SetSource("value", withValue(Tr2Matrix4Parameter, matrix));
   matrixBinding.SetDestination("value", translated);
   matrixBinding.scale = 2;
   matrixBinding.offset.set([1, 2, 3, 4]);
@@ -174,8 +193,8 @@ test("TriValueBinding enforces Carbon copy plans", () =>
   assert.equal(matrixBinding.CopyValue(), true);
   closeArray(translated.value, [9, 12, 15]);
 
-  const source2 = { value: new Float32Array([2, 3]) };
-  const destination4 = { value: new Float32Array([9, 9, 9, 9]) };
+  const source2 = withValue(Tr2Vector2Parameter, [2, 3]);
+  const destination4 = withValue(Tr2CurveConstant, [9, 9, 9, 9]);
   const vectorBinding = new TriValueBinding();
   vectorBinding.SetSource("value", source2);
   vectorBinding.SetDestination("value", destination4);
@@ -183,9 +202,9 @@ test("TriValueBinding enforces Carbon copy plans", () =>
   vectorBinding.CopyValue();
   closeArray(destination4.value, [2, 3, 9, 9]);
 
-  const broadcast = { value: new Float32Array(3) };
+  const broadcast = new Tr2BindingVector3();
   const broadcastBinding = new TriValueBinding();
-  broadcastBinding.SetSource("value", { value: 2 });
+  broadcastBinding.SetSource("value", withValue(Tr2FloatParameter, 2));
   broadcastBinding.SetDestination("value", broadcast);
   broadcastBinding.scale = 3;
   broadcastBinding.offset.set([1, 2, 3, 0]);
@@ -193,9 +212,9 @@ test("TriValueBinding enforces Carbon copy plans", () =>
   broadcastBinding.CopyValue();
   closeArray(broadcast.value, [7, 8, 9]);
 
-  const matrixDestination = { value: mat4.create() };
+  const matrixDestination = new Tr2Matrix4Parameter();
   const matrixCopy = new TriValueBinding();
-  matrixCopy.SetSource("value", { value: matrix });
+  matrixCopy.SetSource("value", withValue(Tr2Matrix4Parameter, matrix));
   matrixCopy.SetDestination("value", matrixDestination);
   matrixCopy.scale = 99;
   matrixCopy.offset.set([99, 99, 99, 99]);
@@ -203,9 +222,9 @@ test("TriValueBinding enforces Carbon copy plans", () =>
   matrixCopy.CopyValue();
   closeArray(matrixDestination.value, matrix);
 
-  const booleanDestination = { value: false };
+  const booleanDestination = withValue(EveSocketParameterBool, false);
   const booleanCopy = new TriValueBinding();
-  booleanCopy.SetSource("value", { value: -2 });
+  booleanCopy.SetSource("value", withValue(Tr2FloatParameter, -2));
   booleanCopy.SetDestination("value", booleanDestination);
   booleanCopy.scale = 0;
   booleanCopy.offset[0] = 0;
@@ -213,17 +232,18 @@ test("TriValueBinding enforces Carbon copy plans", () =>
   booleanCopy.CopyValue();
   assert.equal(booleanDestination.value, true);
 
-  const int64Source = new Tr2ControllerExpression();
-  const int64Destination = new Tr2ControllerExpression();
-  int64Source.variableMask = 5n;
-  int64Destination.variableMask = 1n;
+  // Tr2ControllerExpression exposes no variableMask to Blue; TriVectorSequencer's start is an exposed int64.
+  const int64Source = new TriVectorSequencer();
+  const int64Destination = new TriVectorSequencer();
+  int64Source.start = 5n;
+  int64Destination.start = 1n;
   const int64Binding = new TriValueBinding();
-  int64Binding.SetSource("variableMask", int64Source);
-  int64Binding.SetDestination("variableMask", int64Destination);
+  int64Binding.SetSource("start", int64Source);
+  int64Binding.SetDestination("start", int64Destination);
   int64Binding.scale = 2;
   int64Binding.offset[0] = 1;
   assert.equal(int64Binding.CopyValue(), true);
-  assert.equal(int64Destination.variableMask, 5n);
+  assert.equal(int64Destination.start, 5n);
 });
 
 
@@ -265,7 +285,7 @@ test("Tr2PyValueBinding copies named portable object attributes", () =>
 
 test("TriValueBinding follows real vector and scalar shader reroutes", () =>
 {
-  const vectorSource = { value: new Float32Array([1, 2, 3]) };
+  const vectorSource = withValue(Tr2BindingVector3, [1, 2, 3]);
   const vectorParameter = new Tr2Vector3Parameter();
   const vectorBinding = new TriValueBinding();
   vectorBinding.SetSource("value", vectorSource);
@@ -280,7 +300,7 @@ test("TriValueBinding follows real vector and scalar shader reroutes", () =>
   closeArray(vectorStorage, [4, 5, 6]);
   closeArray(vectorParameter.GetValue(new Float32Array(3)), [4, 5, 6]);
 
-  const scalarSource = { value: 7 };
+  const scalarSource = withValue(Tr2FloatParameter, 7);
   const scalarParameter = new Tr2FloatParameter();
   const scalarBinding = new TriValueBinding();
   scalarBinding.SetSource("value", scalarSource);
@@ -305,7 +325,7 @@ test("Tr2ExternalParameter validates types and exposes schema entries", () =>
   external.SetDestinationObject(target);
   external.SetDestinationAttribute("value");
   assert.equal(external.IsValid(), true);
-  assert.equal(external.GetDestinationEntry()?.type?.kind, "vec3");
+  assert.equal(VarEntry.typeNameOf(external.GetDestinationEntry()), "vec3");
   external.SetValue([1, 2, 3]);
   closeArray(target.value, [1, 2, 3]);
   assert.throws(() => external.SetValue([4, 5]), /incompatible type/);
@@ -510,8 +530,8 @@ test("Tr2DynamicBinding does not register for sim-time rebases, and a rebase sti
   binding.destinationObjectPath = "Destination";
   binding.destinationObjectAttribute = "value";
   binding.bindingDelay = 100;
-  const destination = { value: 0 };
-  binding.SetOwner({ GetParameterMap: () => ({ Source: { value: 7 }, Destination: destination }) });
+  const destination = withValue(Tr2FloatParameter, 0);
+  binding.SetOwner({ GetParameterMap: () => ({ Source: withValue(Tr2FloatParameter, 7), Destination: destination }) });
   assert.equal(binding.Link(), true);
   binding.OnSimClockRebase(100_000_000, 150_000_000);
   assert.equal(binding.Update(101_000_000), false, "the due time moved with the rebase");

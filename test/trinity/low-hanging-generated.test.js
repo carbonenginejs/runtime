@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { quat } from "../../npm/dist/global/math/quat.js";
-import { EveChildEffectPropagator, EveBoosterSet2, EveLensflare, EveLocator2, EveLocatorSets, EveSpaceObject2, EveMultiEffectParameter, EveSceneStaticParticles, EveSocketParameterString, EveTurretFiringFX, EveUiObject, Tr2MaterialParameterStore, Tr2ExternalParameter, Tr2DynamicBinding, Tr2Vector3Parameter, Tr2CurveVector3, Tr2InstancedMesh, Tr2Mesh, Tr2MeshArea, Tr2RuntimeInstanceData, Tr2Sprite2dContainerBase, Tr2Sprite2dLineTrace, Tr2Sprite2dPolygon, Tr2Sprite2dTransform, Tr2Sprite2dVertex, Tr2SpriteObjectBase, TriValueBinding } from "../../npm/dist/trinity/index.js";
+import { EveChildEffectPropagator, EveBoosterSet2, EveLensflare, EveLocator2, EveLocatorSets, EveSpaceObject2, EveMultiEffectParameter, EveSceneStaticParticles, EveSocketParameterString, EveTurretFiringFX, EveUiObject, Tr2MaterialParameterStore, Tr2ExternalParameter, Tr2DynamicBinding, Tr2BindingVector3, Tr2PointLight, Tr2Vector3Parameter, Tr2CurveVector3, Tr2InstancedMesh, Tr2Mesh, Tr2MeshArea, Tr2RuntimeInstanceData, Tr2Sprite2dContainerBase, Tr2Sprite2dLineTrace, Tr2Sprite2dPolygon, Tr2Sprite2dTransform, Tr2Sprite2dVertex, Tr2SpriteObjectBase, TriValueBinding } from "../../npm/dist/trinity/index.js";
 import { Tr2ParticleDirectForce } from "../../npm/dist/trinity/particle/force/Tr2ParticleDirectForce.js";
 import { makePerObjectStore } from "./helpers/perObjectStore.js";
 import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
@@ -161,10 +161,12 @@ test("Tr2MaterialParameterStore resolves local overrides before parent values", 
 
 test("external parameters and value bindings copy Carbon graph values", () =>
 {
+  // The bindings find their endpoints' rows (Tr2ExternalParameter.cpp:11-26, TriValueBinding.cpp:280-296), so every
+  // endpoint is a registered class: Tr2PointLight is an INotify with a color row and a string name row.
   const notifications = [];
-  const target = Object.assign(new Tr2DynamicBinding(), {
+  const target = Object.assign(new Tr2PointLight(), {
     color: new Float32Array([1, 2, 3, 4]),
-    label: "old",
+    name: "old",
     OnModified: value => notifications.push(value)
   });
   const external = new Tr2ExternalParameter();
@@ -177,7 +179,8 @@ test("external parameters and value bindings copy Carbon graph values", () =>
   assert.equal(target.color[1], 9);
   assert.equal(notifications.length, 1);
 
-  const source = { value: new Float32Array([2, 3, 4]) };
+  const source = new Tr2BindingVector3();
+  source.value.set([2, 3, 4]);
   const destination = new Tr2Vector3Parameter();
   destination.value = new Float32Array(3);
   const binding = new TriValueBinding();
@@ -193,14 +196,14 @@ test("external parameters and value bindings copy Carbon graph values", () =>
   const label = new Tr2ExternalParameter();
   label.SetName("label");
   label.SetDestinationObject(target);
-  label.SetDestinationAttribute("label");
+  label.SetDestinationAttribute("name");
   const socket = new EveSocketParameterString();
   socket.SetName("label");
   assert.equal(socket.BindToExternalParameter(label), true);
   assert.equal(socket.defaults[0], "old");
   socket.value = "new";
   socket.Propagate();
-  assert.equal(target.label, "new");
+  assert.equal(target.name, "new");
 });
 
 test("Sprite2D value helpers preserve Carbon vertices, transforms, and dirty state", () =>
@@ -491,11 +494,11 @@ test("generated child wrappers propagate Carbon controller and socket calls", as
   ref.StartControllers();
   assert.deepEqual(calls[0], ["start"]);
 
-  const target = { label: "default" };
+  const target = Object.assign(new Tr2PointLight(), { name: "default" });
   const external = new Tr2ExternalParameter();
   external.SetName("label");
   external.SetDestinationObject(target);
-  external.SetDestinationAttribute("label");
+  external.SetDestinationAttribute("name");
   const socketPlug = new EveChildPlug();
   socketPlug.externalParameters.push(external);
   const socket = new EveChildSocket();
@@ -510,7 +513,7 @@ test("generated child wrappers propagate Carbon controller and socket calls", as
   assert.equal(socket.parameters.length, 1);
   socket.parameters[0].value = "updated";
   socket.parameters[0].Propagate();
-  assert.equal(target.label, "updated");
+  assert.equal(target.name, "updated");
 });
 
 test("Eve effects propagate controllers, bindings, and named parameters", () =>

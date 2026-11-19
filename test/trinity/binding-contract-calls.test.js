@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BlueList } from "../../npm/dist/blue/exposure/BlueList.js";
-import { Tr2DynamicBinding, Tr2ExternalParameter, Tr2FloatParameter, TriValueBinding } from "../../npm/dist/trinity/index.js";
+import { EveSocketParameterFloat, Tr2DynamicBinding, Tr2ExternalParameter, Tr2FloatParameter, TriValueBinding } from "../../npm/dist/trinity/index.js";
 
 function externalTo(destination, attribute = "scale")
 {
@@ -47,24 +47,28 @@ for (const [name, create, copy] of [
 
   test(`${name} does not notify an object merely because it has similarly named methods`, () =>
   {
-    const destination = { scale: 1, OnModified() { assert.fail("No INotify identity"); } };
-    assert.doesNotThrow(() => copy(create(destination)));
-    assert.equal(destination.scale, 3);
+    // A registered class that is not INotify: the bindings find its row (TriValueBinding.cpp:280-296), never its methods.
+    const destination = Object.assign(new EveSocketParameterFloat(), { value: 1, OnModified() { assert.fail("No INotify identity"); } });
+    assert.doesNotThrow(() => copy(create(destination, "value")));
+    assert.equal(destination.value, 3);
   });
 }
 
 test("value bindings require a declared NOTIFY destination field", () =>
 {
-  for (const field of ["scale", "undeclared"])
-  {
-    const destination = new TriValueBinding();
-    destination[field] = 0;
-    destination.OnModified = () => assert.fail("TriValueBinding.cpp:406-409 requires Be::NOTIFY");
-    const binding = valueTo(destination, field);
-    assert.equal(binding.IsValid(), true);
-    assert.equal(binding.CopyValue(), true);
-    assert.equal(destination[field], 3);
-  }
+  const destination = new TriValueBinding();
+  destination.scale = 0;
+  destination.OnModified = () => assert.fail("TriValueBinding.cpp:406-409 requires Be::NOTIFY");
+  const binding = valueTo(destination, "scale");
+  assert.equal(binding.IsValid(), true);
+  assert.equal(binding.CopyValue(), true);
+  assert.equal(destination.scale, 3);
+
+  // A member with no row is not found, so the binding is invalid (TriValueBinding.cpp:386-404).
+  const undeclared = new TriValueBinding();
+  undeclared.undeclared = 0;
+  undeclared.OnModified = () => assert.fail("TriValueBinding.cpp:406-409 requires Be::NOTIFY");
+  assert.equal(valueTo(undeclared, "undeclared").IsValid(), false);
 });
 
 for (const method of ["GetSize", "GetAt"])
@@ -106,11 +110,11 @@ for (const method of ["RegisterBinding", "GetDestination"])
 
 test("value rerouting does not accept structural receiver imitations", () =>
 {
-  const destination = {
+  const destination = Object.assign(new EveSocketParameterFloat(), {
     value: 1,
     RegisterBinding() { assert.fail("No ITriReroutable identity"); },
     GetDestination() { assert.fail("No ITriReroutable identity"); }
-  };
+  });
   assert.doesNotThrow(() => valueTo(destination, "value").CopyValue());
   assert.equal(destination.value, 3);
 });
