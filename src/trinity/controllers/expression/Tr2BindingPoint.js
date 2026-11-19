@@ -4,6 +4,7 @@ import { IRootReaderBase } from "../../../blue/format/IRootReaderBase.js";
 import { blue, BlueClasses, IList, INotify } from "#blue";
 import { meta, CARBON_TYPE, carbonTypeOfEntry, getCarbonTypeDefinition, normalizeCarbonTypeDescriptor, type } from "#schema";
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
+import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 
 
 
@@ -327,18 +328,33 @@ export class Tr2BindingPoint
   }
 
   /**
-   * Carbon FindEntry (cpp:9-29): the stored member of that name; live
-   * properties are skipped.
+   * Finds the row of a name along the object's exposure chain: its class's
+   * own table, then each parent's, the first row with no getter and the name.
+   * Carbon: FindEntry (trinity/trinity/Controllers/Tr2BindingPoint.cpp:9-29)
    *
-   * Adapted: the values path's rows (`IRootReaderBase.getEntries`), ours
-   * included, and a member read through an accessor (`role` "property") is
-   * skipped, where Carbon takes any row without mGetProperty along the chain.
+   * @adapted No byte offset is accumulated: the row's JavaScript key locates the member. Only Carbon's rows (origin BLUE) are searched, as Carbon's table holds only its own.
+   * @param {object|null} object The object whose class is searched.
+   * @param {string} name The exposed member name.
+   * @returns {import("../../../global/blueexposure/VarEntry.js").VarEntry|null} The row, or null.
    */
   static _FindEntry(object, name)
   {
-    if (!object || typeof object !== "object" || CjsGraph._findTypeInfo(object.constructor) === null) return null;
-    const entry = IRootReaderBase.getEntries(object.constructor).byName.get(name);
-    return entry && entry.role === "member" ? entry : null;
+    if (!object)
+    {
+      return null;
+    }
+    // Loop over all entries - this double loop covers chaining
+    for (let type = CjsGraph._findTypeInfo(object.constructor); type; type = type.parentClassInfo)
+    {
+      for (const entry of type.memberTable)
+      {
+        if (entry.origin === ClassInfo.Origin.BLUE && !entry.getProperty && entry.name === name)
+        {
+          return entry;
+        }
+      }
+    }
+    return null;
   }
 
   /** The member's normalized type kind, from its row (bridge B2, `carbonTypeOfEntry`). */

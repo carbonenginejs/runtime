@@ -1,6 +1,7 @@
 import { ITr2CurveSetOwner } from "../../npm/dist/trinity/curves/ITr2CurveSetOwner.js";
 import test from "node:test";
-import { type } from "../../npm/dist/blue/schema/index.js";
+import { Tr2CameraFollowCurveKey } from "../../npm/dist/trinity/curves/key/Tr2CameraFollowCurveKey.js";
+import { EveTransform } from "../../npm/dist/trinity/eve/spaceObject/EveTransform.js";
 import { CjsControllerExpressionProgram, ExecuteMainThreadActions, EveChildUpdateParams, ITr2ControllerAction, ITr2GenericEmitterUpdateArguments, ITr2StateMachineStateFinalizer, Tr2ActionAnimateCurveSet, Tr2ActionAnimateValue, Tr2ActionBindRTPC, Tr2ActionCallback, Tr2ActionChildEffect, Tr2ActionOverlay, Tr2ActionPlayCurveSet, Tr2ActionPlayMeshAnimation, Tr2ActionPlaySound, Tr2ActionPython, Tr2ActionResetClipSphereCenter, Tr2ActionSetAttenuationScaling, Tr2ActionSetAudioEmitterPrefix, Tr2ActionSetAudioSwitch, Tr2ActionSetExternalControllerVariable, Tr2ActionSetShaderOption, Tr2ActionSetValue, Tr2ActionSpawnParticles, Tr2BindingPoint, Tr2Controller, Tr2ControllerEventHandler, Tr2ControllerExpression, Tr2ControllerFloatVariable, Tr2ControllerReference, Tr2StateMachine, Tr2StateMachineState, Tr2StateMachineTransition, Tr2SyncToAnimation, Tr2TimelineController, PlayAction, ResetBehavior, StopAction, Type } from "../../npm/dist/trinity/index.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
@@ -170,34 +171,33 @@ test("Tr2ControllerFloatVariable writes destinations and dirty masks", () =>
   assertEquals(CjsSchema.getField(Tr2ControllerFloatVariable, "value")?.type.kind, "float32");
 });
 
-/** A registered class with each member kind Tr2BindingPoint meets; it maps INotify and records OnModified. */
-class BindingTestTarget
+/**
+ * A destination whose members are Carbon rows, which Carbon's FindEntry finds (Tr2BindingPoint.cpp:9-29):
+ * Tr2CameraFollowCurveKey's time (FLOAT), enabled (BOOL), offset (a float array of 3) and interpolation (an int32).
+ * It is an INotify; its own OnModified records each member name.
+ */
+function BindingTestTarget()
 {
-  name = "";
-  value = 1;
-  flag = false;
-  vector = new Float32Array([ 1, 2, 3 ]);
-  count = 7;
-  child = null;
-  children = [];
-  modified = [];
-
-  OnModified(name)
+  const target = new Tr2CameraFollowCurveKey();
+  target.time = 1;
+  target.enabled = false;
+  target.offset.set([ 1, 2, 3 ]);
+  target.modified = [];
+  target.OnModified = function(name)
   {
     this.modified.push(name);
     return true;
-  }
+  };
+  return target;
 }
-CjsSchema.define(BindingTestTarget, { name: "BindingTestTarget", fields: {
-  name: type.string,
-  value: type.float32,
-  flag: type.boolean,
-  vector: type.vec3,
-  count: type.int32,
-  child: type.rootRef("BindingTestTarget"),
-  children: type.list("BindingTestTarget")
-} });
-CjsSchema.be.interface(INotify)(BindingTestTarget);
+
+/** A path node whose members are Carbon rows: EveTransform's name, mesh (an IROOT), children (a list) and a float. */
+function PathTestNode(name)
+{
+  const node = new EveTransform();
+  node.name = name;
+  return node;
+}
 
 test("Tr2BindingPoint writes Carbon's admitted members and notifies through INotify", () =>
 {
@@ -213,30 +213,30 @@ test("Tr2BindingPoint writes Carbon's admitted members and notifies through INot
   };
 
   // Tr2BindingPoint.cpp:310-360: a float write, then OnModified on the INotify.
-  const scalar = bind(target, "value");
+  const scalar = bind(target, "time");
   assert(scalar.IsValid());
   scalar.SetValue(0.1);
-  assertEquals(target.value, Math.fround(0.1));
-  assertEquals(target.modified.join(","), "value");
+  assertEquals(target.time, Math.fround(0.1));
+  assertEquals(target.modified.join(","), "time");
 
-  const flag = bind(target, "flag");
+  const flag = bind(target, "enabled");
   assert(flag.IsValid());
   flag.SetValue(2);
-  assertEquals(target.flag, true);
+  assertEquals(target.enabled, true);
 
   // A swizzle writes one component; no swizzle writes every component.
-  const swizzle = bind(target, "vector.y");
+  const swizzle = bind(target, "offset.y");
   assert(swizzle.IsValid());
   swizzle.SetValue(8);
-  assertEquals(Array.from(target.vector).join(","), "1,8,3");
-  const vector = bind(target, "vector");
+  assertEquals(Array.from(target.offset).join(","), "1,8,3");
+  const vector = bind(target, "offset");
   assert(vector.IsValid());
   vector.SetValue(5);
-  assertEquals(Array.from(target.vector).join(","), "5,5,5");
+  assertEquals(Array.from(target.offset).join(","), "5,5,5");
   assertEquals(vector.GetValue(), 5);
 
   // cpp:403-470: only FLOAT, DOUBLE, BOOL and float arrays, a swizzle only inside an array.
-  for (const attribute of [ "count", "value.x", "vector.w", "vector.q", "missing" ])
+  for (const attribute of [ "interpolation", "time.x", "offset.w", "offset.q", "missing" ])
   {
     assert(!bind(target, attribute).IsValid());
   }
@@ -263,19 +263,18 @@ test("Tr2BindingPoint writes Carbon's admitted members and notifies through INot
 });
 test("Tr2BindingPoint resolves Carbon root, property, index, and name paths", () =>
 {
-  const first = new BindingTestTarget();
-  first.name = "first";
-  const target = new BindingTestTarget();
-  target.name = "target";
-  target.value = 2;
-  const root = new BindingTestTarget();
-  root.child = target;
-  root.children = [first, target];
+  const first = PathTestNode("first");
+  const target = PathTestNode("target");
+  target.sortValueMultiplier = 2;
+  const root = PathTestNode("root");
+  root.mesh = target;
+  root.children.Append(first);
+  root.children.Append(target);
   const roots = [["Root", root]];
 
   // Tr2BindingPoint.cpp:213-267.
   assertEquals(Tr2BindingPoint.ResolvePath("Root", roots), root);
-  assertEquals(Tr2BindingPoint.ResolvePath("Root.child", roots), target);
+  assertEquals(Tr2BindingPoint.ResolvePath("Root.mesh", roots), target);
   assertEquals(Tr2BindingPoint.ResolvePath("Root.children[1]", roots), target);
   assertEquals(Tr2BindingPoint.ResolvePath("Root.children[-1]", roots), target);
   assertEquals(Tr2BindingPoint.ResolvePath('Root.children["target"]', roots), target);
@@ -284,14 +283,14 @@ test("Tr2BindingPoint resolves Carbon root, property, index, and name paths", ()
   // A name index applies only to a list; Root is not one.
   assertEquals(Tr2BindingPoint.ResolvePath('Root["target"]', roots), null);
   // A path step passes only through object members.
-  assertEquals(Tr2BindingPoint.ResolvePath("Root.value", roots), null);
+  assertEquals(Tr2BindingPoint.ResolvePath("Root.sortValueMultiplier", roots), null);
   assertEquals(Tr2BindingPoint.ResolvePath("Root.children[4]", roots), null);
   assertEquals(Tr2BindingPoint.ResolvePath("Root.children[target]", roots), null);
   assertEquals(Tr2BindingPoint.ResolvePath("Missing", roots), null);
 
   const binding = new Tr2BindingPoint();
   binding.path = 'Root.children["target"]';
-  binding.attribute = "value";
+  binding.attribute = "sortValueMultiplier";
   binding.Link(roots);
   assert(binding.IsValid());
   assertEquals(binding.GetBoundObject(), target);
@@ -300,7 +299,7 @@ test("Tr2BindingPoint resolves Carbon root, property, index, and name paths", ()
   // An empty path binds the authored object.
   const direct = new Tr2BindingPoint();
   direct.object = first;
-  direct.attribute = "value";
+  direct.attribute = "sortValueMultiplier";
   direct.Link([]);
   assert(direct.IsValid());
   assertEquals(direct.GetBoundObject(), first);
@@ -1361,7 +1360,7 @@ test("Tr2ActionPlaySound follows Carbon emitter dispatch", () =>
 test("Tr2ActionSetValue leaves destination unchanged on failed eval", () =>
 {
   const destination = new BindingTestTarget();
-  destination.value = 5;
+  destination.time = 5;
   const controller = {
     GetOwner()
     {
@@ -1374,14 +1373,14 @@ test("Tr2ActionSetValue leaves destination unchanged on failed eval", () =>
   };
   const action = new Tr2ActionSetValue();
   action.destination = destination;
-  action.attribute = "value";
+  action.attribute = "time";
   action.value = "eval(1)";
   action.Link(controller);
   action.Start(controller);
-  assertEquals(destination.value, 5);
+  assertEquals(destination.time, 5);
   new DictReader().ReadInto(action, { value: "0" }, action);
   action.Start(controller);
-  assertEquals(destination.value, 0);
+  assertEquals(destination.time, 0);
   action.Unlink();
   assert(!action.IsBindingValid());
 });

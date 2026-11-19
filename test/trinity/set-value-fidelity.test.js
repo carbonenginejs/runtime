@@ -3,23 +3,24 @@ import assert from "node:assert/strict";
 import { Tr2ActionSetValue } from "../../npm/dist/trinity/controllers/action/Tr2ActionSetValue.js";
 import { CjsControllerExpressionCompileError } from "../../npm/dist/trinity/controllers/expression/CjsControllerExpressionCompileError.js";
 import { CjsControllerExpressionEvaluateError } from "../../npm/dist/trinity/controllers/expression/CjsControllerExpressionEvaluateError.js";
-import { CjsSchema, type } from "../../npm/dist/blue/schema/index.js";
-import { INotify } from "../../npm/dist/blue/index.js";
+import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
 
-/** A registered float destination; OnModified follows each write (Tr2BindingPoint.cpp:356-358). */
-class SetValueTarget
+/**
+ * A float destination with a Carbon row (Tr2ControllerFloatVariable.value, an INotify), which Carbon's FindEntry finds
+ * (Tr2BindingPoint.cpp:9-29); its own OnModified follows each write (Tr2BindingPoint.cpp:356-358).
+ */
+function SetValueTarget()
 {
-  value = 99;
-  _failure = null;
-
-  OnModified()
+  const target = new Tr2ControllerFloatVariable();
+  target.value = 99;
+  target._failure = null;
+  target.OnModified = function()
   {
     if (this._failure) throw this._failure;
     return true;
-  }
+  };
+  return target;
 }
-CjsSchema.define(SetValueTarget, { name: "SetValueFidelityTarget", fields: { value: type.float32 } });
-CjsSchema.be.interface(INotify)(SetValueTarget);
 
 function fixture(source = "0", variable = 1)
 {

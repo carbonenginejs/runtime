@@ -2,7 +2,8 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema, type } from "../../npm/dist/blue/schema/index.js";
+import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/expression/Tr2ControllerFloatVariable.js";
 import { blue, DictReader, DictWriter, Copier, BlueList, INotify } from "../../npm/dist/blue/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
@@ -44,20 +45,22 @@ for (const [Type, values, extra] of cases)
   });
 }
 
-/** A registered float destination; Carbon notifies after each write, so OnModified records the value. */
-class AnimatedTarget
+/**
+ * A float destination with a Carbon row (Tr2ControllerFloatVariable.value, an INotify), which Carbon's FindEntry finds
+ * (Tr2BindingPoint.cpp:9-29); Carbon notifies after each write, so its own OnModified records the value.
+ */
+function AnimatedTarget()
 {
-  value = 0;
-  _onWrite = null;
-
-  OnModified()
+  const target = new Tr2ControllerFloatVariable();
+  target.value = 0;
+  target._onWrite = null;
+  target.OnModified = function()
   {
     this._onWrite(this.value);
     return true;
-  }
+  };
+  return target;
 }
-CjsSchema.define(AnimatedTarget, { name: "Phase2AnimatedTarget", fields: { value: type.float32 } });
-CjsSchema.be.interface(INotify)(AnimatedTarget);
 
 function AnimationFixture(Type)
 {
