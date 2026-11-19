@@ -28,8 +28,7 @@ const VALUES_OPTIONS = Object.freeze({ refs: true, forceTypeTags: true, persistO
  * The payload and json outputs are those objects' values (GetValues), for callers
  * that want plain data; `inspect` reports the header and string tables.
  *
- * The older reader that decoded plain data without building objects is in
- * blue/dropped.
+ * The older reader that decoded plain data without building objects is deleted.
  */
 export class CjsBlackFormat extends CjsFormat
 {
@@ -283,7 +282,7 @@ export class CjsBlackFormat extends CjsFormat
         if (typeof options !== "object") throw new TypeError("CjsBlackFormat options must be an object.");
         for (const key of Object.keys(options))
         {
-            if (key !== "emit") throw new TypeError(`CjsBlackFormat: option "${key}" belonged to the dropped plain-data reader; BlackReader reads the registered classes (blue/dropped/README.md).`);
+            if (key !== "emit") throw new TypeError(`CjsBlackFormat: option "${key}" belonged to the dropped plain-data reader; BlackReader reads the registered classes.`);
         }
         const value = options.emit ?? emit;
         if (!OUTPUTS.has(value)) throw new TypeError(`CjsBlackFormat: unknown output "${value}".`);

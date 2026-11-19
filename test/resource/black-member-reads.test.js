@@ -1,5 +1,5 @@
 // How BlackReader reads members into a class's instances, on synthetic classes and hand-written files: the facts
-// the retired plain-data reader's tests pinned that Carbon's reader owes too (blue/dropped/black/test).
+// the retired plain-data reader's tests pinned that Carbon's reader owes too.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";

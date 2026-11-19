@@ -1,6 +1,6 @@
 // What BlackReader reads each member as, from the class's compiled ClassInfo (ClassInfo.meta): the VARTYPE,
 // the interface and storage of an IROOT member, and a structure list's layout, as Carbon's BlueStructureDefinitions give it.
-// The facts the retired plain-data reader pinned for its own registry (blue/dropped/black/test).
+// The facts the retired plain-data reader pinned for its own registry.
 import assert from "node:assert/strict";
 import test from "node:test";
 

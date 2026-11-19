@@ -3,7 +3,7 @@
 // Source: blue/src/BlackReader_Blue.cpp
 //
 // The port of Carbon's BlackReader, and the live one: CjsBlackFormat reads every .black file through it. Our
-// CjsBlackReader is retired (src/blue/dropped/black).
+// CjsBlackReader is retired and deleted.
 //
 // A declared class is read because its definition exists: nothing here names a
 // class, and no class supplies reader code. It asks the injected Blue for each

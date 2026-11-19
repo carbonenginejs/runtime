@@ -4,7 +4,7 @@
 //
 // Carbon's YamlReader on Carbon's stream base (IRootReaderBase), step 7 of the Blue
 // plan: members are read by the base's handlers, so a type reads as it does in Black.
-// The reader it replaced is in blue/dropped.
+// The reader it replaced is deleted.
 import { exposure as be } from "#be";
 import { parseAllDocuments, isMap, isSeq, isScalar, isAlias } from "yaml";
 import { CjsSchema, type } from "#schema";
