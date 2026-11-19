@@ -1,5 +1,6 @@
 import { meta, type } from "#schema";
 import { vec2 } from "#math/vec2";
+import { vec4 } from "#math/vec4";
 import "../../model/source/CjsCharacterDataSex.js";
 import "../../model/source/CjsCharacterDataShader.js";
 import "../../model/source/CjsCharacterDataMorphCorrection.js";
@@ -117,7 +118,12 @@ import "./CjsAvatarDataOperation.js";
         [ meta.ATTR, "meshCopyPositionScale", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "shellsDraw", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backingCutoutParameter", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "backingCutoutAlpha", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "backingCutoutAlpha", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "cutMaskClipValue", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "meshDependantEffects", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "eyeRegion", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "beardSourceBatches", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "beardAreaName", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataGeneric
@@ -498,7 +504,7 @@ export class CjsAvatarDataGeneric
     @type.float32
     cutMaskClipAbove = 0;
 
-    /** The parameter a clipped area has set to 1. Today's generic's. */
+    /** The parameter a clipped area has set (to `cutMaskClipValue`). Today's generic's. */
     @type.string
     cutMaskClipParameter = "";
 
@@ -521,5 +527,29 @@ export class CjsAvatarDataGeneric
     /** The cutout weight those areas are set to, when theirs is above it. Today's generic's. */
     @type.float32
     backingCutoutAlpha = 0;
+
+    /** The value the `cutMaskClipParameter` of a nude carrier area the composed cut mask clips is set to. */
+    @type.vec4
+    cutMaskClipValue = vec4.create();
+
+    /**
+     * The effect file a mesh dependant's area draws with (`value`) in place of the one it authors (`name`), compared by
+     * file name without case.
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    meshDependantEffects = [];
+
+    /** The output region whose foundation maps are the eye meshes' own: the base of the composed eyes. */
+    @type.string
+    eyeRegion = "";
+
+    /** The face mesh area lists (`TriBatchType` names) a beard's fur shells copy their index ranges from. */
+    @type.string.array()
+    beardSourceBatches = [];
+
+    /** The name each of a beard's fur shell areas takes. */
+    @type.string
+    beardAreaName = "";
 
 }

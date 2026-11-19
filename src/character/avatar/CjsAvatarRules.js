@@ -89,11 +89,15 @@ export class CjsAvatarRules
      * Runs the rules over a definition once: the effective outfit (exclusive groups, then held parts), the suppression
      * walk, the body carriers shown, the dependant meshes drawn and the fitting weights. The worn parts are the fitting
      * items, then the shown carriers, as the host fed them (`bodyComposition.js:156-189`, `bodyCarriers.js:85-88`).
+     * A failed part (`excluded`) is left out of the effective outfit, as today's failed optional parts are
+     * (`CjsPaperDollInstance.ready`, `CjsPaperDollInstance.js:972-976`): it is suppressed, occludes nothing and fits
+     * nothing.
      * @param {CjsAvatarDefinition} definition The definition; not changed.
      * @param {CjsAvatarRulesData} data What the avatar factory read from the catalogue for it.
+     * @param {string[]} [excluded] The part types whose parts failed to build.
      * @returns {CjsAvatarRulesResult}
      */
-    static apply(definition, data)
+    static apply(definition, data, excluded = [])
     {
         const { generic } = data;
         const root = generic.sexes.find(sex => sex.name === definition.sex).root;
@@ -101,11 +105,11 @@ export class CjsAvatarRules
 
         // The effective outfit; the definition keeps its own switches.
         const groups = generic.exclusiveParts.map(group => group.members.map(member => member.str));
-        for (const name of CjsAvatarRules.exclusiveParts(state, groups)) state.enabled.set(name, false);
-        for (const name of CjsAvatarRules.heldParts(state)) state.enabled.set(name, true);
+        for (const name of CjsAvatarRules.exclusiveParts(state, groups, excluded)) state.enabled.set(name, false);
+        for (const name of CjsAvatarRules.heldParts(state, excluded)) state.enabled.set(name, true);
 
-        const { suppressed, cyclic } = CjsAvatarRules.suppress(state);
-        const worn = CjsAvatarRules._Worn(state).map(item => item.name);
+        const { suppressed, cyclic } = CjsAvatarRules.suppress(state, excluded);
+        const worn = CjsAvatarRules._Worn(state, excluded).map(item => item.name);
         const parts = worn.filter(name => !suppressed.includes(name));
 
         // The worn parts as fitting items, each with the shapes of the dependants that are there.

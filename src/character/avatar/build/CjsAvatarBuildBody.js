@@ -1,34 +1,280 @@
 import { meta } from "#schema";
+import * as CcpLog from "../../../global/logging/ccpLog.js";
+import { vec4 } from "#math/vec4";
+import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
+import { CjsAvatarSources } from "../compose/CjsAvatarSources.js";
 
 /**
- * @typedef {import("../../model/catalog/CjsCharacterPart.js").CjsCharacterPart} CjsCharacterPart
- * @typedef {import("../CjsAvatarPart.js").CjsAvatarPart} CjsAvatarPart
  * @typedef {import("../CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
+ * @typedef {import("../CjsAvatarFactory.js").CjsAvatarBuildData} CjsAvatarBuildData
+ * @typedef {import("../CjsAvatarFactory.js").CjsAvatarBuildModel} CjsAvatarBuildModel
+ * @typedef {import("../data/CjsAvatarDataBuildStep.js").CjsAvatarDataBuildStep} CjsAvatarDataBuildStep
+ * @typedef {import("../data/CjsAvatarDataGeneric.js").CjsAvatarDataGeneric} CjsAvatarDataGeneric
+ * @typedef {import("../../../trinity/core/mesh/Tr2Mesh.js").Tr2Mesh} Tr2Mesh
+ * @typedef {import("../../../trinity/shader/Tr2Effect.js").Tr2Effect} Tr2Effect
  */
 
 
 /**
- * Build code for body carriers: the base head and body meshes the other parts sit on. It builds its own kind only, writing into the part type's slot in the
- * handed doll, with resources held by path. Which part types use it is data: the part type's rules name it.
+ * Build code for the body the other parts sit on: the foundation's model on its skeleton, the shown body carriers, the
+ * generic head with its eye-wet borrow, and the foundation's brow carrier, all joined into the doll's model, and the
+ * foundation's base layers. It builds its own kind only, writing into the archetype's slot in the handed doll, with
+ * resources held by path. Which part type uses it is data: the build order's step names it.
  *
- * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
- * One `Setup*` section, split into its own class (extensions
- * register).
+ * Moved from today's foundation, carrier, head and brow preparation (`CjsPaperDollInstance.js:449-563, 644-673,
+ * 797-804, 1552-1600`; Graphene `TrinityCharacter.js:1438-1505`, `bodyCarriers.js`), its waits gone: every map is named
+ * by path, and resMan loads it.
+ *
+ * Modelled on: EveSOF::SetupMesh (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:698-737)
+ * One `Setup*` section, split into its own class (extensions register).
  */
 @meta.define("CjsAvatarBuildBody")
 export class CjsAvatarBuildBody
 {
 
+    /** Reused while the body is built. */
+    static scratch = { vec4_0: vec4.create() };
+
     /**
-     * Builds one part into the doll's slot for its part type, or updates that slot in place.
-     * Layer 8.
-     * @param {CjsCharacterPart} partData The part's record.
-     * @param {CjsAvatarPart} part The part's settings.
+     * Builds the body into the doll: the foundation body's model becomes the doll's, on the foundation's skeleton; then
+     * the carriers' (`setupCarrier`), the generic head's (`setupHead`) and the brow carrier's (`setupBrow`) meshes join
+     * it; then the foundation's base layers (`CjsAvatarSources.getLayers` for the archetype) over its maps, the eye
+     * meshes' own as the generic's `eyeRegion`. A model that did not load is logged and left out.
+     * @param {CjsAvatarBuildData} data What the factory read for the build.
+     * @param {CjsAvatarDataBuildStep} step The body's step.
      * @param {CjsAvatarDoll} doll The doll to write into.
      * @returns {void}
      */
-    static setup(partData, part, doll)
+    static setup(data, step, doll)
     {
+        const { body, foundation, generic } = data;
+        if (body.model === null)
+        {
+            CcpLog.CCP_LOGERR("Avatar build: the body model %s did not load; the character is not drawn", body.path);
+            return;
+        }
+
+        const slot = new CjsAvatarDollSlot();
+        doll.model = body.model;
+        slot.SetGeometry(body.skeleton, body.skeleton);
+
+        for (const { carrier, path, model } of body.carriers) CjsAvatarBuildBody.setupCarrier(data, carrier, path, model, slot, doll);
+        const eyes = CjsAvatarBuildBody.setupHead(data, slot, doll);
+        CjsAvatarBuildBody.setupBrow(data, slot, doll);
+
+        const read = data.parts.get(data.archetype);
+        const maps = { ...foundation.bindings, [generic.eyeRegion]: eyes };
+        slot.AddLayers(CjsAvatarSources.getLayers(read.part, read.partType, { ...read.source, foundation: maps }));
+        doll.SetSlot(data.archetype, slot);
+    }
+
+    /**
+     * Joins one shown body carrier's meshes to the doll: a nude carrier's cut-mask shells draw only where the generic's
+     * `shellsDraw` says (`carrierShells`); every carrier's backing areas lose their cutout weight (`clearBackingCutout`);
+     * every area takes the foundation's body maps and the generic's `bodyMaps` over them; and a nude carrier's areas the
+     * composed cut mask clips take the generic's `cutMaskClipValue` (`cutMaskClipEffects`), the clip today's Graphene
+     * switch turned on (`TrinityCharacter.js:601-626`).
+     *
+     * Moved from `CjsPaperDollInstance.PrepareBodyCarrierAssembly` (`CjsPaperDollInstance.js:485-507`) and Graphene's
+     * body bindings (`TrinityCharacter.js:1443-1454`).
+     * @adapted a garment's body piece that replaces a nude carrier whole, and a nude carrier's mesh a shown garment carries
+     *   its own copy of, are compared by vertex positions (`CjsPaperDollInstance.js:729-738, 769-784`), which the
+     *   synchronous build cannot read; both draw here.
+     * @param {CjsAvatarBuildData} data What the factory read for the build.
+     * @param {import("../CjsAvatarRules.js").CjsAvatarCarrier} carrier The carrier.
+     * @param {string} path Its model's path, or "" for none.
+     * @param {?CjsAvatarBuildModel} model Its meshes, or null when its model did not load.
+     * @param {CjsAvatarDollSlot} slot The archetype's slot.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @returns {void}
+     */
+    static setupCarrier(data, carrier, path, model, slot, doll)
+    {
+        if (model === null)
+        {
+            CcpLog.CCP_LOGERR("Avatar build: body carrier %s's model '%s' did not load; not drawn", carrier.path, path);
+            return;
+        }
+        const generic = data.generic;
+
+        const shells = carrier.garment ? [] : CjsAvatarBuildBody.carrierShells(model.meshes, generic);
+        for (const mesh of model.meshes) mesh.display = generic.shellsDraw || !shells.includes(mesh);
+        CjsAvatarBuildBody.clearBackingCutout(model.meshes, generic);
+
+        const maps = { ...data.foundation.bindings.body };
+        for (const entry of generic.bodyMaps) maps[entry.name] = entry.value;
+        const effects = CjsAvatarBuildBody.effectsOf(model.meshes);
+        for (const effect of effects) slot.SetEffectTextures(effect, maps);
+        if (!carrier.garment)
+        {
+            for (const effect of CjsAvatarBuildBody.cutMaskClipEffects(effects, generic)) effect.SetParameter__Vector4(generic.cutMaskClipParameter, generic.cutMaskClipValue);
+        }
+        doll.AddMeshes(slot, model.meshes);
+    }
+
+    /**
+     * Joins the generic head's meshes to the doll: its eye-wet area takes the borrowed effect, and every other area its
+     * maps: a skin mesh (the sex's `headSkinMeshes`) the foundation's head maps and the support maps a fitted part takes;
+     * any other the generic head's support maps of the generic's `headSupportMaps` channels, and then an eye mesh (the
+     * sex's `headEyeMeshes`) the generic's `eyeMaps`, any other the support maps. The lashes' composed maps are the
+     * compositor's (layer 8d).
+     *
+     * Moved from Graphene's head build (`TrinityCharacter.js:1459-1505`) and `CjsPaperDollInstance.ResolveHeadMeshes`
+     * and `PrepareEyeWetMaterial` (`CjsPaperDollInstance.js:553-583`).
+     * @param {CjsAvatarBuildData} data What the factory read for the build.
+     * @param {CjsAvatarDollSlot} slot The archetype's slot.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @returns {Object<string, string>} The eye meshes' own maps by channel, for each channel of the generic's
+     *   `eyeRegion` outputs: the base of the composed eyes. Empty when the head did not load.
+     * @throws {Error} For a head without exactly one mesh of each of the sex's skin and eye mesh names.
+     */
+    static setupHead(data, slot, doll)
+    {
+        const { body, generic, sex, foundation } = data, model = body.head.model;
+        if (model === null)
+        {
+            CcpLog.CCP_LOGERR("Avatar build: the generic head %s did not load; not drawn", body.head.path);
+            return {};
+        }
+
+        const named = names => names.map(({ str: name }) =>
+        {
+            const found = model.meshes.filter(mesh => mesh.name === name);
+            if (found.length !== 1) throw new Error("Expected one head mesh named " + name + ", found " + found.length);
+            return found[0];
+        });
+        const skin = named(sex.headSkinMeshes), eyes = named(sex.headEyeMeshes);
+
+        // The eye-wet area draws the reference's effect, and takes nothing else.
+        let wet = null;
+        if (body.eyeWet === null) CcpLog.CCP_LOGERR("Avatar build: the eye-wet reference %s did not load; the eye-wet area keeps its own effect", sex.eyeWetReference);
+        else
+        {
+            const borrow = body.eyeWet.borrow.head;
+            wet = model.meshes.find(mesh => mesh.name === borrow.mesh);
+            wet.GetAreas(borrow.batchType)[borrow.area].effect = body.eyeWet.effect;
+        }
+
+        const support = data.supportMaps, head = { ...foundation.bindings.head, ...support }, other = {};
+        for (const channel of generic.headSupportMaps) other[channel] = foundation.supportBindings[channel];
+        const eye = { ...other }, rest = { ...other, ...support };
+        for (const entry of generic.eyeMaps) eye[entry.name] = entry.value;
+
+        for (const mesh of model.meshes)
+        {
+            mesh.display = true;
+            if (mesh === wet) continue;
+            const maps = skin.includes(mesh) ? head : eyes.includes(mesh) ? eye : rest;
+            for (const effect of CjsAvatarBuildBody.effectsOf([ mesh ])) slot.SetEffectTextures(effect, maps);
+        }
+        doll.AddMeshes(slot, model.meshes);
+
+        // The eyes compose over their own maps (`CjsPaperDollEyesComposer.js:83-96`).
+        const own = {}, effect = CjsAvatarBuildBody.effectsOf(eyes)[0];
+        for (const target of generic.targetOrder)
+        {
+            for (const output of target.outputs) if (output.region === generic.eyeRegion) own[output.channel] = effect.GetResourceByName(output.channel).resourcePath;
+        }
+        return own;
+    }
+
+    /**
+     * Joins the foundation's brow carrier's meshes to the doll, shown while a worn part type is the carrier's
+     * (`carrier`, the eyebrows): every area takes the brow carrier's support maps. Its composed diffuse and material are
+     * the compositor's (layer 8d).
+     *
+     * Moved from `CjsPaperDollInstance.CreateBrowAttachment` (`CjsPaperDollInstance.js:1496, 1552-1600`).
+     * @param {CjsAvatarBuildData} data What the factory read for the build.
+     * @param {CjsAvatarDollSlot} slot The archetype's slot.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @returns {void}
+     */
+    static setupBrow(data, slot, doll)
+    {
+        const brow = data.body.brow;
+        if (brow.model === null)
+        {
+            CcpLog.CCP_LOGERR("Avatar build: the brow carrier %s did not load; not drawn", brow.path);
+            return;
+        }
+        for (const effect of CjsAvatarBuildBody.effectsOf(brow.model.meshes)) slot.SetEffectTextures(effect, brow.supportBindings);
+        for (const mesh of brow.model.meshes) mesh.display = brow.shown;
+        doll.AddMeshes(slot, brow.model.meshes);
+    }
+
+    /**
+     * The effects of meshes' areas, each once, in mesh and batch type order; an area without one has none.
+     * @param {Tr2Mesh[]} meshes The meshes.
+     * @returns {Tr2Effect[]}
+     */
+    static effectsOf(meshes)
+    {
+        const effects = [];
+        for (const mesh of meshes)
+        {
+            for (const area of mesh.GetAllAreas()) if (area.effect !== null && !effects.includes(area.effect)) effects.push(area.effect);
+        }
+        return effects;
+    }
+
+    /**
+     * A nude carrier's cut-mask shells, by the generic's cut clip rule: the meshes whose every area is transparent with
+     * the rule's influence parameter (`cutMaskClipInfluence`) above its threshold (`cutMaskClipAbove`).
+     *
+     * Moved from `CjsPaperDollInstance.carrierShells` (`CjsPaperDollInstance.js:644-652`).
+     * @param {Tr2Mesh[]} meshes The carrier's meshes.
+     * @param {CjsAvatarDataGeneric} generic The generic.
+     * @returns {Tr2Mesh[]}
+     */
+    static carrierShells(meshes, generic)
+    {
+        return meshes.filter(mesh => mesh.opaqueAreas.length === 0 && mesh.decalAreas.length === 0 && mesh.transparentAreas.length > 0
+            && mesh.transparentAreas.every(area =>
+            {
+                const influence = area.effect.FindParameterByName(generic.cutMaskClipInfluence);
+                return influence !== null && influence.GetValue() > generic.cutMaskClipAbove;
+            }));
+    }
+
+    /**
+     * Sets the backing areas' cutout weight by the generic's rule: each opaque and decal area whose cutout colour
+     * parameter (`backingCutoutParameter`) has a weight above `backingCutoutAlpha` keeps its colour with that weight.
+     *
+     * Moved from `CjsPaperDollInstance.clearBackingCutout` (`CjsPaperDollInstance.js:664-673`).
+     * @param {Tr2Mesh[]} meshes A carrier's meshes.
+     * @param {CjsAvatarDataGeneric} generic The generic.
+     * @returns {void}
+     */
+    static clearBackingCutout(meshes, generic)
+    {
+        const { vec4_0 } = CjsAvatarBuildBody.scratch;
+        for (const mesh of meshes)
+        {
+            for (const area of [ ...mesh.opaqueAreas, ...mesh.decalAreas ])
+            {
+                const cutout = area.effect.FindParameterByName(generic.backingCutoutParameter);
+                if (cutout === null || cutout.value[3] <= generic.backingCutoutAlpha) continue;
+                cutout.SetValue(vec4.set(vec4_0, cutout.value[0], cutout.value[1], cutout.value[2], generic.backingCutoutAlpha));
+            }
+        }
+    }
+
+    /**
+     * The nude carrier effects the composed cut mask clips, by the generic's rule: those holding its mask resource
+     * (`cutMaskClipResource`) whose influence parameter is above its threshold.
+     *
+     * Moved from `CjsPaperDollInstance.cutMaskClipEffects` (`CjsPaperDollInstance.js:797-804`).
+     * @param {Tr2Effect[]} effects A nude carrier's effects.
+     * @param {CjsAvatarDataGeneric} generic The generic.
+     * @returns {Tr2Effect[]}
+     */
+    static cutMaskClipEffects(effects, generic)
+    {
+        return effects.filter(effect =>
+        {
+            const influence = effect.FindParameterByName(generic.cutMaskClipInfluence);
+            return effect.GetResourceByName(generic.cutMaskClipResource) !== null && influence !== null && influence.GetValue() > generic.cutMaskClipAbove;
+        });
     }
 
 }

@@ -1,7 +1,8 @@
 import { meta } from "#schema";
+import { CjsAvatar } from "./CjsAvatar.js";
+import { CjsAvatarDoll } from "./CjsAvatarDoll.js";
 
 /**
- * @typedef {import("./CjsAvatar.js").CjsAvatar} CjsAvatar
  * @typedef {import("./CjsAvatarDefinition.js").CjsAvatarDefinition} CjsAvatarDefinition
  * @typedef {import("./CjsAvatarFactory.js").CjsAvatarFactory} CjsAvatarFactory
  */
@@ -46,17 +47,34 @@ export class CjsAvatarController
     }
 
     /**
-     * The door: reads a recipe, waits for the catalogue records it names, builds the first doll synchronously and
-     * returns the avatar. It waits for records only; the avatar is ready to show when it `IsGood`. The definition is
-     * the controller's from the moment it is read (`GetDefinition`); the avatar is null until `_Build` builds (layer 8).
+     * The door: reads a recipe, waits for the catalogue records and models it names, builds the first doll
+     * synchronously and returns the avatar showing it. It waits for records only; the avatar is ready to show when its
+     * doll `IsGood`. The definition is the controller's from the moment it is read (`GetDefinition`).
      * @param {string} path The recipe's `res:` path, read through resMan.
      * @param {string} [sex=""] The sex, for a recipe that names none.
-     * @returns {Promise<CjsAvatar|null>}
+     * @returns {Promise<CjsAvatar>}
      * @throws {Error} For a recipe and a call that name no sex the catalogue knows.
      */
     async Load(path, sex = "")
     {
         this._definition = await this._ReadRecipe(path, sex);
+        await this._LoadRecords();
+        this._avatar = this._Build();
+        return this._avatar;
+    }
+
+    /**
+     * The door for a sex's default character: a definition of the sex's default DNA (`CjsAvatarFactory.ReadDefault`),
+     * then as `Load`.
+     *
+     * Modelled on: `EveSOF::Build` (`EveSOF.cpp:596-603`), which builds from a DNA it makes of names, with no DNA file.
+     * @param {string} sex The sex.
+     * @returns {Promise<CjsAvatar>}
+     * @throws {Error} For a sex the catalogue has no default DNA for.
+     */
+    async LoadDefault(sex)
+    {
+        this._definition = this._factory.ReadDefault(sex);
         await this._LoadRecords();
         this._avatar = this._Build();
         return this._avatar;
@@ -75,23 +93,28 @@ export class CjsAvatarController
     }
 
     /**
-     * Has the catalogue load every record the definition names, through the avatar factory, so the build that follows
-     * is synchronous.
-     * @returns {Promise<boolean>} Whether every record loaded; one that did not is logged.
+     * Has the catalogue load every record the definition names, then every model its build draws, through the avatar
+     * factory, so the build that follows is synchronous.
+     * @returns {Promise<boolean>} Whether every record and model loaded; one that did not is logged.
      */
     async _LoadRecords()
     {
-        return this._factory.LoadRecords(this._definition);
+        const records = await this._factory.LoadRecords(this._definition);
+        return await this._factory.LoadModels(this._definition) && records;
     }
 
     /**
-     * Builds the avatar's first doll from the definition and shows it.
-     * Layer 8.
+     * Has the avatar factory build the definition into a new doll, and shows it on a new avatar
+     * (`CjsAvatar.SetFrontDoll`). The controller builds nothing itself.
      * @returns {CjsAvatar}
      */
     _Build()
     {
-        return null;
+        const doll = new CjsAvatarDoll();
+        this._factory.BuildFromDefinition(this._definition, doll);
+        const avatar = new CjsAvatar();
+        avatar.SetFrontDoll(doll);
+        return avatar;
     }
 
     /**

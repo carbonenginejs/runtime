@@ -14,6 +14,7 @@ import { CjsAvatarCompositor } from "./compose/CjsAvatarCompositor.js";
  * @typedef {import("../../blue/resman/BlueAsyncRes.js").BlueAsyncRes} BlueAsyncRes
  * @typedef {import("./CjsAvatarDollSlot.js").CjsAvatarDollSlot} CjsAvatarDollSlot
  * @typedef {import("./CjsAvatarDollSlotResource.js").CjsAvatarDollSlotResource} CjsAvatarDollSlotResource
+ * @typedef {import("../../trinity/core/mesh/Tr2Mesh.js").Tr2Mesh} Tr2Mesh
  */
 
 /**
@@ -133,6 +134,30 @@ export class CjsAvatarDoll
         {
             this._UnlinkEntries(old.textures);
             this._UnlinkEntries(old.geometry);
+        }
+    }
+
+    /**
+     * Joins a part's meshes to this doll's model, through Carbon's `Tr2Model::AddMesh` (`Tr2Model.cpp:200-203`), and
+     * keeps them in the part's slot with each one's geometry by its path. Each mesh's geometry is requested now
+     * (`Tr2Mesh::InitializeGeometryResource`, `Tr2Mesh.cpp:107-138`): the paper doll's models author
+     * `deferGeometryLoad`, and a joined mesh draws, as today's builder requests it (`CjsPaperDollInstance.js:2089-2094`).
+     * Called while the doll is built, before its
+     * model is first bound to a rig, so every mesh binds then: Carbon's model hears of no inserted mesh, since nothing
+     * sets its mesh list's notify (`Tr2SkinnedModel::OnListModified`, `Tr2SkinnedModel.cpp:274-281`, is never reached
+     * through `m_meshes`).
+     * @param {CjsAvatarDollSlot} slot The part's slot, not set yet.
+     * @param {Tr2Mesh[]} meshes The meshes.
+     * @returns {void}
+     */
+    AddMeshes(slot, meshes)
+    {
+        for (const mesh of meshes)
+        {
+            this.model.AddMesh(mesh);
+            mesh.InitializeGeometryResource();
+            slot.built.push(mesh);
+            slot.SetGeometry(mesh.geometryResPath, mesh.geometryResPath);
         }
     }
 

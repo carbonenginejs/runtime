@@ -1,6 +1,11 @@
 import { meta, type } from "#schema";
 import { CjsAvatarDollSlotResource } from "./CjsAvatarDollSlotResource.js";
 
+/**
+ * @typedef {import("./compose/CjsAvatarSources.js").CjsAvatarLayer} CjsAvatarLayer
+ * @typedef {import("../../trinity/shader/Tr2Effect.js").Tr2Effect} Tr2Effect
+ */
+
 
 /**
  * One part type's slot in a doll: the textures and geometry it holds, each by name with its res path, and what the
@@ -25,6 +30,9 @@ export class CjsAvatarDollSlot
     @type.list("IRoot")
     built = [];
 
+    /** @type {CjsAvatarLayer[]} The bake layers its part draws, in drawing order, each holding its textures by path. */
+    layers = [];
+
     /**
      * Names a texture by its res path; the doll requests it when the slot is set.
      * @param {string} name The texture's name.
@@ -36,6 +44,39 @@ export class CjsAvatarDollSlot
         const entry = new CjsAvatarDollSlotResource();
         entry.path = path;
         this.textures.set(name, entry);
+    }
+
+    /**
+     * Names textures on an effect by path, between Carbon's `StartUpdate` and `EndUpdate` as the SOF fills a new effect
+     * (`EveSOF.cpp:796-885`), and keeps each path, by itself, as a texture the doll requests.
+     * @param {Tr2Effect} effect The effect.
+     * @param {Object<string, string>} textures Each texture parameter's res path, by parameter name.
+     * @returns {void}
+     */
+    SetEffectTextures(effect, textures)
+    {
+        effect.StartUpdate();
+        for (const name in textures)
+        {
+            effect.SetResourceTexture2D(name, textures[name]);
+            this.SetTexture(textures[name], textures[name]);
+        }
+        effect.EndUpdate();
+    }
+
+    /**
+     * Keeps a part's bake layers, and every texture they read, by its path, as a texture the doll requests.
+     * @param {CjsAvatarLayer[]} layers The layers, in drawing order.
+     * @returns {void}
+     */
+    AddLayers(layers)
+    {
+        for (const layer of layers)
+        {
+            this.layers.push(layer);
+            for (const role in layer.textures) this.SetTexture(layer.textures[role], layer.textures[role]);
+            if (layer.bake !== null) for (const name in layer.bake.textures) this.SetTexture(layer.bake.textures[name], layer.bake.textures[name]);
+        }
     }
 
     /**

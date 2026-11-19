@@ -1,11 +1,15 @@
-import { meta } from "#schema";
+import { meta, CjsSchema } from "#schema";
+import { TriBatchType } from "#consts/graphics";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
+import { Tr2Vector4Parameter } from "../../trinity/shader/parameter/Tr2Vector4Parameter.js";
 import { CjsCharacterFactory } from "../factory/CjsCharacterFactory.js";
 import { CjsAvatarDataMgr } from "./data/CjsAvatarDataMgr.js";
 import { CjsAvatarDefinition } from "./CjsAvatarDefinition.js";
 import { CjsAvatarPart } from "./CjsAvatarPart.js";
 import { CjsAvatarRules } from "./CjsAvatarRules.js";
+import { CjsAvatarBuildLayer } from "./build/CjsAvatarBuildLayer.js";
 
 /**
  * @typedef {import("./CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
@@ -15,11 +19,83 @@ import { CjsAvatarRules } from "./CjsAvatarRules.js";
  * @typedef {import("../model/source/CjsCharacterType.js").CjsCharacterType} CjsCharacterType
  * @typedef {import("./CjsAvatarRules.js").CjsAvatarRulesData} CjsAvatarRulesData
  * @typedef {import("./CjsAvatarRules.js").CjsAvatarRulesResult} CjsAvatarRulesResult
+ * @typedef {import("./CjsAvatarPart.js").CjsAvatarPart} CjsAvatarPartSettings
+ * @typedef {import("./data/CjsAvatarDataBuildStep.js").CjsAvatarDataBuildStep} CjsAvatarDataBuildStep
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarFoundation} CjsAvatarFoundation
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarMeshDependant} CjsAvatarMeshDependant
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarModelArea} CjsAvatarModelArea
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarModelMesh} CjsAvatarModelMesh
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarAreaValues} CjsAvatarAreaValues
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarEyeWetArea} CjsAvatarEyeWetArea
+ * @typedef {import("./compose/CjsAvatarSources.js").CjsAvatarSourceData} CjsAvatarSourceData
+ * @typedef {import("../model/source/CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
+ * @typedef {import("../../trinity/core/mesh/Tr2Mesh.js").Tr2Mesh} Tr2Mesh
+ * @typedef {import("../../trinity/core/mesh/Tr2MeshArea.js").Tr2MeshArea} Tr2MeshArea
+ * @typedef {import("../../trinity/shader/Tr2Effect.js").Tr2Effect} Tr2Effect
+ * @typedef {import("../trinity/trinityCore/Tr2SkinnedModel.js").Tr2SkinnedModel} Tr2SkinnedModel
  */
 
 /**
  * A recipe entry read over its part type: the part type's name and the part values the entry sets.
  * @typedef {{ partType: string, values: Object<string, *> }} CjsAvatarRecipeEdit
+ */
+
+/**
+ * A part left out of a build because its model or effect did not load (`path`), or because it has no model where its
+ * step requires one (`path` "").
+ * @typedef {{ name: string, path: string }} CjsAvatarBuildFailure
+ */
+
+/**
+ * A model's meshes, made real for a build (`CjsAvatarFactory._CreateModel`): its path, its meshes, and each area with
+ * the catalogue's record of it (its region, its setup).
+ * @typedef {{ path: string, meshes: Tr2Mesh[], areas: Array<{ mesh: Tr2Mesh, area: Tr2MeshArea, record: CjsAvatarModelArea }> }}
+ *   CjsAvatarBuildModel
+ */
+
+/**
+ * One part a build step builds (`CjsAvatarFactory._ReadPart`): its part type's name, rules and settings; its part
+ * folder, item folder and variation; what the sources read for it; its model and effect where its step draws them
+ * (null otherwise, and for an item with none); and its failure, or null.
+ * @typedef {{ name: string, partType: CjsAvatarDataPartType, part: CjsAvatarPartSettings, partName: string, option: string,
+ *   variation: string, source: CjsAvatarSourceData, model: ?CjsAvatarBuildModel, effect: ?Tr2Effect,
+ *   failure: ?CjsAvatarBuildFailure }} CjsAvatarBuildPart
+ */
+
+/**
+ * The body a build draws (`CjsAvatarFactory._ReadBody`): the foundation's skeleton; the body's model, with no meshes
+ * (null when it did not load); each shown body carrier with its model's path and meshes; the generic head's; the
+ * eye-wet borrow and the borrowed effect (null when a model did not load); and the brow carrier's, with its support maps
+ * and whether it is shown.
+ * @typedef {{ skeleton: string, path: string, model: ?Tr2SkinnedModel,
+ *   carriers: Array<{ carrier: import("./CjsAvatarRules.js").CjsAvatarCarrier, path: string, model: ?CjsAvatarBuildModel }>,
+ *   head: { path: string, model: ?CjsAvatarBuildModel },
+ *   eyeWet: ?{ borrow: { head: CjsAvatarEyeWetArea, reference: CjsAvatarEyeWetArea }, effect: Tr2Effect },
+ *   brow: { path: string, model: ?CjsAvatarBuildModel, supportBindings: Object<string, string>, shown: boolean } }}
+ *   CjsAvatarBuildBodyData
+ */
+
+/**
+ * One mesh dependant a build draws (`CjsAvatarFactory._ReadDependants`): its entry, whether it is shown, and the shown
+ * version's path and meshes ("" and null when hidden; null too when it did not load).
+ * @typedef {{ entry: CjsAvatarMeshDependant, shown: boolean, path: string, model: ?CjsAvatarBuildModel }} CjsAvatarBuildDependant
+ */
+
+/**
+ * What the build steps apply to one definition (`CjsAvatarFactory.ReadBuildData`): the catalogue's copies and the real
+ * objects made from them. No build class reads the catalogue.
+ * @typedef {Object} CjsAvatarBuildData
+ * @property {CjsAvatarDataGeneric} generic The generic.
+ * @property {CjsCharacterDataSex} sex The sex's facts.
+ * @property {CjsAvatarRulesResult} rules The rules' result, failed parts left out.
+ * @property {string} archetype The archetype part type's name.
+ * @property {CjsAvatarFoundation} foundation The foundation.
+ * @property {Object<string, string>} supportMaps The foundation's support maps a fitted part takes, by parameter name.
+ * @property {Map<string, CjsAvatarBuildPart>} parts Each part a step builds, by part type name: the archetype, the
+ *   rules' parts and the failed parts.
+ * @property {CjsAvatarBuildFailure[]} failures The failed parts.
+ * @property {CjsAvatarBuildBodyData} body The body.
+ * @property {CjsAvatarBuildDependant[]} dependants The mesh dependants, in the generic's order.
  */
 
 
@@ -367,25 +443,48 @@ export class CjsAvatarFactory
         }
         return { generic, partTypes, types, parts, bodyPieces: this._GetBodyPieces(generic, root) };
     }
-
     /**
      * Runs the paper doll rules over a definition whose records are loaded: reads what they apply from the catalogue
-     * (`ReadRulesData`), then `CjsAvatarRules.apply`. The definition is not changed. The build runs it first (layer 8).
+     * (`ReadRulesData`), then `CjsAvatarRules.apply`, leaving out the parts that failed to build. The definition is not
+     * changed. The build runs it first.
      *
      * Modelled on: `EveSOF::BuildFromDNA` reading its data manager before its `Setup*` sections (`EveSOF.cpp:576-589`).
      * @param {CjsAvatarDefinition} definition The definition.
+     * @param {string[]} [excluded] The part types whose parts failed to build (`_GetFailedParts`).
      * @returns {CjsAvatarRulesResult}
      */
-    ApplyRules(definition)
+    ApplyRules(definition, excluded = [])
     {
-        return CjsAvatarRules.apply(definition, this.ReadRulesData(definition));
+        return CjsAvatarRules.apply(definition, this.ReadRulesData(definition), excluded);
+    }
+
+    /**
+     * A new definition of a sex's default DNA: each part type its defaults name, with their values. A character built
+     * from it is the sex's default character, as `ReadRecipe` lays a recipe over the same defaults.
+     *
+     * Modelled on: `EveSOF::Build` (`EveSOF.cpp:596-603`), which makes a DNA from a hull's, faction's and race's names
+     * and builds from it.
+     * @param {string} sex The sex's name.
+     * @returns {CjsAvatarDefinition}
+     * @throws {Error} For a sex the catalogue has no default DNA for.
+     */
+    ReadDefault(sex)
+    {
+        const generic = this._dataMgr.GetGenericData();
+        if (!Object.hasOwn(generic.defaults, sex)) throw new Error("The catalogue has no default DNA for the sex " + sex);
+
+        const definition = new CjsAvatarDefinition();
+        definition.sex = sex;
+        const defaults = generic.defaults[sex].parts;
+        for (const name of Object.keys(defaults)) definition.SetPart(name, CjsGraph.from(CjsAvatarPart, defaults[name]));
+        return definition;
     }
 
     /**
      * Has the catalogue load every record a definition's parts name, so the build that follows is synchronous: each
      * part type's items for the definition's sex, the folder a part's recipe option names, and the folder the chosen
      * `.type` names where it is not one of the items; then what the paper doll rules read (`_GetRuleFolders`, then
-     * `_GetDependantFolders`).
+     * `_GetDependantFolders`); then the foundation's records (`LoadFoundationData`). The models follow (`LoadModels`).
      * @adapted the catalogue loads through resMan, which answers a promise in the browser.
      * @param {CjsAvatarDefinition} definition The definition.
      * @returns {Promise<boolean>} Whether every record loaded; one that did not is logged by the catalogue.
@@ -419,18 +518,62 @@ export class CjsAvatarFactory
         const folders = this._GetRuleFolders(definition, root, this._GetOptionTypes(definition));
         if (!await this._dataMgr.LoadPartData(folders.map(folder => folder.name))) loaded = false;
         if (!await this._dataMgr.LoadPartData(this._GetDependantFolders(root, folders))) loaded = false;
+
+        if (!await this._dataMgr.LoadFoundationData(definition.sex, this._GetArchetypePath(definition, root))) loaded = false;
         return loaded;
     }
 
     /**
-     * Builds every part type of the definition into an empty doll. The records must already be loaded.
-     * Layer 8.
+     * Has the catalogue load every model a build of a definition draws (`_GetModelPaths`), its records loaded
+     * (`LoadRecords`), so the build is synchronous. A part whose model fails is left out of the rules' outfit, which can
+     * show what it occluded, so the models are read again for the outfit without it, until no worn part fails.
+     * @adapted the catalogue loads through resMan, which answers a promise in the browser.
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @returns {Promise<boolean>} Whether every model loaded; one that did not is logged by resMan.
+     * @throws {Error} For an archetype the catalogue does not offer (`GetFoundationData`).
+     */
+    async LoadModels(definition)
+    {
+        let loaded = true;
+        const excluded = [];
+        for (;;)
+        {
+            const rules = this.ApplyRules(definition, excluded);
+            if (!await this._dataMgr.LoadModelData(this._GetModelPaths(definition, rules))) loaded = false;
+            const failed = this._GetFailedParts(definition, rules);
+            if (failed.length === 0) break;
+            for (const failure of failed) excluded.push(failure.name);
+        }
+        return loaded;
+    }
+
+    /**
+     * Builds a definition into an empty doll, its records and models loaded (`LoadRecords`, `LoadModels`): runs the paper doll rules
+     * without the parts whose models failed (`_GetFailedParts`, until none is left in the outfit), reads what the build
+     * steps apply from the catalogue (`ReadBuildData`), then runs each build step of the generic's `buildOrder` through
+     * its registered build class, and hands the parts' bake layers to the compositor (`CjsAvatarBuildLayer.compose`).
+     * Every resource is named by path on the objects built; the doll and those objects request them through resMan.
+     *
+     * Modelled on: EveSOF::BuildFromDNA (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:179-308)
+     * Its data read, its object's class chosen by the hull's `buildClass` (`EveSOF.cpp:639-680`) and its `Setup*`
+     * sections in order. Ours: the steps and the class of each are data (`CjsAvatarDataBuildStep`).
      * @param {CjsAvatarDefinition} definition The character's definition.
      * @param {CjsAvatarDoll} doll The doll to fill.
      * @returns {void}
      */
     BuildFromDefinition(definition, doll)
     {
+        const failures = [];
+        let rules = this.ApplyRules(definition);
+        for (let failed = this._GetFailedParts(definition, rules); failed.length > 0; failed = this._GetFailedParts(definition, rules))
+        {
+            for (const failure of failed) failures.push(failure);
+            rules = this.ApplyRules(definition, failures.map(failure => failure.name));
+        }
+
+        const data = this.ReadBuildData(definition, rules, failures);
+        for (const step of data.generic.buildOrder) CjsSchema.getConstructor(step.buildClass).setup(data, step, doll);
+        CjsAvatarBuildLayer.compose(data, doll);
     }
 
     /**
@@ -443,6 +586,382 @@ export class CjsAvatarFactory
      */
     UpdateSlots(definition, doll, partTypes)
     {
+    }
+
+    /**
+     * What the build steps apply to one definition, read from the catalogue and made real: the generic, the sex, the
+     * rules' result, the foundation and its support maps the fitted parts take (the generic's `garmentSupportMaps`); the
+     * body (`_ReadBody`); each part a step builds (`_ReadPart`), the archetype's included, and each part that failed;
+     * and each mesh dependant (`_ReadDependants`).
+     *
+     * Modelled on: EveSOFDNA (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDNA.h:24-80)
+     * The temporary the SOF reads each build's data through (`EveSOF::CreateDna`, `EveSOF.cpp:576-589`). Ours: a
+     * plain record the factory fills, so no build class reads the catalogue.
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @param {CjsAvatarRulesResult} rules The rules' result, failed parts left out.
+     * @param {CjsAvatarBuildFailure[]} failures The parts left out because their models failed.
+     * @returns {CjsAvatarBuildData}
+     */
+    ReadBuildData(definition, rules, failures)
+    {
+        const generic = this._dataMgr.GetGenericData();
+        const sex = generic.sexes.find(value => value.name === definition.sex), root = sex.root;
+        const archetype = this._GetArchetypeName();
+        const foundation = this._dataMgr.GetFoundationData(sex.name, this._GetArchetypePath(definition, root));
+        const supportMaps = Object.fromEntries(generic.garmentSupportMaps.map(name => [ name, foundation.supportBindings[name] ]));
+
+        const types = this._GetOptionTypes(definition), parts = new Map();
+        for (const step of generic.buildOrder)
+        {
+            for (const name of step.partTypes)
+            {
+                const failure = failures.find(value => value.name === name);
+                if (name === archetype || rules.parts.includes(name) || failure !== undefined) parts.set(name, this._ReadPart(definition, name, step, generic, types, failure));
+            }
+        }
+
+        return {
+            generic, sex, rules, archetype, foundation, supportMaps, parts, failures,
+            body: this._ReadBody(sex, generic, foundation, rules),
+            dependants: this._ReadDependants(sex, foundation, rules)
+        };
+    }
+
+    /**
+     * The body a build draws, made real: the foundation body's model with no meshes, on the foundation's skeleton; each
+     * shown body carrier's meshes (`_CreateModel`, set up for its category); the generic head's, and the eye-wet borrow
+     * (`GetEyeWetData`) with the reference area's effect; the foundation's brow carrier's (`GetBrowCarrierData`), shown while a
+     * worn part type is the carrier's (`carrier`).
+     *
+     * Ours: what today's foundation, carriers, head and brow preparation load (`CjsPaperDollInstance.js:464-563,
+     * 614-627, 1552-1600`; Graphene `TrinityCharacter.js:1438-1466`), read from the catalogue.
+     * @param {CjsCharacterDataSex} sex The sex's facts.
+     * @param {CjsAvatarDataGeneric} generic The generic.
+     * @param {CjsAvatarFoundation} foundation The foundation.
+     * @param {CjsAvatarRulesResult} rules The rules' result.
+     * @returns {CjsAvatarBuildBody}
+     */
+    _ReadBody(sex, generic, foundation, rules)
+    {
+        const modelPath = part => foundation.models.find(value => value.part === part).path;
+        const skeleton = foundation.skeleton, headPath = modelPath(foundation.genericHead);
+
+        // The body's own model takes the skeleton; its meshes give way to the carriers'.
+        const bodyPath = modelPath(foundation.body), source = this._dataMgr.GetModelData(bodyPath);
+        let model = null;
+        if (source !== null)
+        {
+            source.geometryResPath = skeleton;
+            source.meshes.Remove(-1);
+            model = CjsGraph.clone(source);
+        }
+
+        const carriers = rules.carriers.filter(carrier => carrier.shown).map(carrier =>
+        {
+            const path = this._dataMgr.GetPartModelData(sex.root + carrier.path, "");
+            return { carrier, path, model: this._CreateModel(path, carrier.category) };
+        });
+
+        // The eye-wet borrow: the reference's area's effect, made real on its own.
+        const headSource = this._dataMgr.GetModelData(headPath), reference = this._dataMgr.GetModelData(sex.eyeWetReference);
+        let eyeWet = null;
+        if (headSource !== null && reference !== null)
+        {
+            const borrow = this._dataMgr.GetEyeWetData(sex.name, headSource, reference), from = borrow.reference;
+            const area = reference.visualModel.meshes.find(mesh => mesh.name === from.mesh).GetAreas(from.batchType)[from.area];
+            eyeWet = { borrow, effect: CjsGraph.clone(area.effect) };
+        }
+
+        const brow = this._dataMgr.GetBrowCarrierData(foundation);
+        return {
+            skeleton, path: bodyPath, model, carriers,
+            head: { path: headPath, model: this._CreateModel(headPath, CjsAvatarDataMgr.partPathCategory(foundation.genericHead)) },
+            eyeWet,
+            brow: {
+                path: brow.modelPath, model: this._CreateModel(brow.modelPath, brow.category), supportBindings: brow.supportBindings,
+                shown: rules.parts.some(name => this._dataMgr.GetPartTypeData(name).carrier)
+            }
+        };
+    }
+
+    /**
+     * One part a build step builds, read from the catalogue: its rules, its settings, where its item is
+     * (`CjsAvatarRules.optionFolder`), what the sources read for it (its maps, its palettes, the generic's targets and
+     * coverage clears), and, where its step says so, its model (`GetPartModelData`, made real by `_CreateModel` for its
+     * part type's category) and its effect (`GetBeardEffectData`, set up as the generic's `beardEffectBatch`). The
+     * archetype's is its settings and the targets: the body build adds the foundation's maps. A failed part's is where
+     * its item is and its failure.
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @param {string} name The part type's name.
+     * @param {CjsAvatarDataBuildStep} step The step that builds it.
+     * @param {CjsAvatarDataGeneric} generic The generic.
+     * @param {Map<string, CjsCharacterType>} types The `.type` each part's option names (`_GetOptionTypes`).
+     * @param {CjsAvatarBuildFailure|undefined} failure Its failure, where its model failed.
+     * @returns {CjsAvatarBuildPart}
+     */
+    _ReadPart(definition, name, step, generic, types, failure)
+    {
+        const root = generic.sexes.find(value => value.name === definition.sex).root;
+        const partType = this._dataMgr.GetPartTypeData(name), part = definition.GetPart(name);
+        const read = {
+            name, partType, part, partName: "", option: "", variation: "", model: null, effect: null,
+            source: { maps: null, palettes: null, targets: generic.targetOrder, coverageClears: generic.coverageClears, foundation: null },
+            failure: failure === undefined ? null : failure
+        };
+        if (partType.archetype) return read;
+
+        const type = types.get(name), where = CjsAvatarRules.optionFolder(root, partType, part, type);
+        read.partName = where.base;
+        read.option = root + where.path;
+        read.variation = where.variation;
+        if (read.failure !== null) return read;
+
+        read.source.maps = this._dataMgr.GetPartMapData(read.partName, read.option, read.variation);
+        read.source.palettes = this._dataMgr.GetPartPaletteData(read.partName, read.option, read.variation, part.palette, part.colorVariation,
+            type === undefined ? "" : type.colorVariant);
+        if (step.partModels) read.model = this._CreateModel(this._dataMgr.GetPartModelData(read.partName, read.variation), partType.category);
+        if (step.partEffects) read.effect = this._CreateEffect(this._dataMgr.GetBeardEffectData(read.partName, read.variation), partType.category,
+            TriBatchType[generic.beardEffectBatch]);
+        return read;
+    }
+
+    /**
+     * Each mesh dependant the build draws, in the generic's order: its entry (`GetMeshDependantData`), whether the
+     * rules show it, and the shown one's version for its state, made real for its category (`_CreateModel`).
+     *
+     * Ours: what today's drape loads per tuck state (`CjsPaperDollInstance.js:1257-1310`), read from the catalogue.
+     * @param {CjsCharacterDataSex} sex The sex's facts.
+     * @param {CjsAvatarFoundation} foundation The foundation.
+     * @param {CjsAvatarRulesResult} rules The rules' result.
+     * @returns {CjsAvatarBuildDependant[]}
+     */
+    _ReadDependants(sex, foundation, rules)
+    {
+        return this._GetDependants(sex.name, rules).map(({ entry, shown, version }) => ({
+            entry, shown, path: version === null ? "" : version.model, model: version === null ? null : this._CreateModel(version.model, entry.category)
+        }));
+    }
+
+    /**
+     * Each mesh dependant with whether the rules show it and the version its state picks: the dependants
+     * (`GetMeshDependantData`) and the rules' states are both in the generic's `meshDependants` order.
+     * @param {string} sex The sex's name.
+     * @param {CjsAvatarRulesResult} rules The rules' result.
+     * @returns {Array<{ entry: CjsAvatarMeshDependant, shown: boolean, version: ?{ index: number, name: string, model: string } }>}
+     */
+    _GetDependants(sex, rules)
+    {
+        return this._dataMgr.GetMeshDependantData(sex).map((entry, index) =>
+        {
+            const state = rules.dependants[index];
+            return { entry, shown: state.shown, version: state.shown ? entry.versions[state.state] : null };
+        });
+    }
+
+    /**
+     * Every model a build of a definition's outfit draws, by `res:` path: the foundation's body and generic head, the
+     * eye-wet reference, the brow carrier, each shown body carrier's, each shown mesh dependant's version, and each
+     * part's model and effect a step draws (`_GetPartPaths`).
+     * @param {CjsAvatarDefinition} definition The definition, its records and foundation loaded.
+     * @param {CjsAvatarRulesResult} rules The rules' result.
+     * @returns {string[]}
+     */
+    _GetModelPaths(definition, rules)
+    {
+        const sex = this._dataMgr.GetGenericData().sexes.find(value => value.name === definition.sex), root = sex.root;
+        const foundation = this._dataMgr.GetFoundationData(sex.name, this._GetArchetypePath(definition, root));
+
+        const paths = foundation.models.filter(value => value.part === foundation.body || value.part === foundation.genericHead).map(value => value.path);
+        paths.push(sex.eyeWetReference, this._dataMgr.GetBrowCarrierData(foundation).modelPath);
+        for (const carrier of rules.carriers) if (carrier.shown) paths.push(this._dataMgr.GetPartModelData(root + carrier.path, ""));
+        for (const { version } of this._GetDependants(sex.name, rules)) if (version !== null) paths.push(version.model);
+        for (const read of this._GetPartPaths(definition, rules)) paths.push(read.model, read.effect);
+        return paths.filter(path => path !== "");
+    }
+
+    /**
+     * The model and effect paths of each part in the rules' outfit whose step draws its models (`partModels`) or its
+     * effect (`partEffects`); "" for none.
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @param {CjsAvatarRulesResult} rules The rules' result.
+     * @returns {Array<{ name: string, step: CjsAvatarDataBuildStep, model: string, effect: string }>}
+     */
+    _GetPartPaths(definition, rules)
+    {
+        const generic = this._dataMgr.GetGenericData(), root = generic.sexes.find(value => value.name === definition.sex).root;
+        const types = this._GetOptionTypes(definition), reads = [];
+        for (const step of generic.buildOrder)
+        {
+            if (!step.partModels && !step.partEffects) continue;
+            for (const name of step.partTypes)
+            {
+                if (!rules.parts.includes(name)) continue;
+                const { base, variation } = CjsAvatarRules.optionFolder(root, this._dataMgr.GetPartTypeData(name), definition.GetPart(name), types.get(name));
+                reads.push({
+                    name, step,
+                    model: step.partModels ? this._dataMgr.GetPartModelData(base, variation) : "",
+                    effect: step.partEffects ? this._dataMgr.GetBeardEffectData(base, variation) : ""
+                });
+            }
+        }
+        return reads;
+    }
+
+    /**
+     * The parts in the rules' outfit that cannot build, with what failed: a model or effect the catalogue could not
+     * load, or no model for a part whose step requires one (`partModelRequired`; its path "").
+     *
+     * Ours: today's failed optional part (`CjsPaperDollInstance._CreatePart`, `CjsPaperDollInstance.js:2077-2081`), found
+     * before the build, as the build is synchronous.
+     * @param {CjsAvatarDefinition} definition The definition, its models loaded.
+     * @param {CjsAvatarRulesResult} rules The rules' result.
+     * @returns {CjsAvatarBuildFailure[]}
+     */
+    _GetFailedParts(definition, rules)
+    {
+        const failed = [];
+        for (const { name, step, model, effect } of this._GetPartPaths(definition, rules))
+        {
+            if (model === "" && step.partModels && step.partModelRequired) failed.push({ name, path: "" });
+            else if (model !== "" && !this._dataMgr.HasModelData(model)) failed.push({ name, path: model });
+            else if (effect !== "" && !this._dataMgr.HasModelData(effect)) failed.push({ name, path: effect });
+        }
+        return failed;
+    }
+
+    /**
+     * A loaded model's meshes, made real: each area with a shader gets the setup the catalogue resolves for the part
+     * category (`GetModelAreaData`), written into the model's authored fields (`setupEffect`), then each mesh is
+     * copied, which initializes it, its areas and their effects, so each requests what it names through resMan. The
+     * model itself stays the catalogue's copy: its meshes join a doll's. Null for a path "" or a model that did not load.
+     *
+     * Ours: today's `CjsCharacterPartBuilder.Build` and the copy that makes its model real
+     * (`CjsCharacterPartBuilder.js:25-47`; `CjsPaperDollInstance.js:2084-2086`), and the pairing of the catalogue's
+     * area records with a model's areas (`CjsPaperDollInstance.ResolveModelAreas`, `CjsPaperDollInstance.js:594-611`).
+     * @param {string} path The model's `res:` path, or "".
+     * @param {string} category The category path of the part it belongs to.
+     * @returns {?CjsAvatarBuildModel}
+     */
+    _CreateModel(path, category)
+    {
+        const source = this._dataMgr.GetModelData(path);
+        if (source === null) return null;
+
+        const records = this._dataMgr.GetModelAreaData(path, source, category).meshes;
+        for (let i = 0; i < records.length; i++)
+        {
+            for (const { area, record } of CjsAvatarFactory.pairAreas(source.meshes[i], records[i])) if (record.shader !== "") CjsAvatarFactory.setupEffect(area.effect, record.setup);
+        }
+
+        const meshes = Array.from(source.meshes, mesh => CjsGraph.clone(mesh)), areas = [];
+        for (let i = 0; i < records.length; i++) for (const pair of CjsAvatarFactory.pairAreas(meshes[i], records[i])) areas.push({ mesh: meshes[i], ...pair });
+        return { path, meshes, areas };
+    }
+
+    /**
+     * A loaded bare effect, made real: the setup the catalogue resolves for its part category and batch type
+     * (`GetEffectSetup`) written into its fields, then copied, which initializes it. Null for a path "" or an effect that
+     * did not load.
+     *
+     * Ours: today's beard effect preparation (`CjsPaperDollBeardSource.PrepareEffect`, `CjsPaperDollBeardSource.js:85-102`),
+     * its loads left to resMan.
+     * @param {string} path The effect's `res:` path, or "".
+     * @param {string} category The category path of the part it belongs to.
+     * @param {number} batchType The `TriBatchType` it draws in.
+     * @returns {?Tr2Effect}
+     */
+    _CreateEffect(path, category, batchType)
+    {
+        const source = this._dataMgr.GetModelData(path);
+        if (source === null) return null;
+        CjsAvatarFactory.setupEffect(source, this._dataMgr.GetEffectSetup(source, category, batchType).setup);
+        return CjsGraph.clone(source);
+    }
+
+    /**
+     * The name of the part type that is the archetype (`archetype`): the foundation's.
+     * @returns {string}
+     */
+    _GetArchetypeName()
+    {
+        return this._dataMgr.ListPartTypeNames().find(name => this._dataMgr.GetPartTypeData(name).archetype);
+    }
+
+    /**
+     * The `res:` path of a definition's archetype: its part's option, a folder below the sex's root.
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @param {string} root The sex's paper doll root.
+     * @returns {string}
+     */
+    _GetArchetypePath(definition, root)
+    {
+        return root + definition.GetPart(this._GetArchetypeName()).option;
+    }
+
+    /**
+     * A mesh's areas paired with the catalogue's records of them (`GetModelAreaData`): each record is the next area of
+     * its batch type.
+     * @param {Tr2Mesh} mesh The mesh.
+     * @param {CjsAvatarModelMesh} records The mesh's records.
+     * @returns {Array<{ area: Tr2MeshArea, record: CjsAvatarModelArea }>}
+     */
+    static pairAreas(mesh, records)
+    {
+        const counts = new Map(), pairs = [];
+        for (const record of records.areas)
+        {
+            const ordinal = counts.has(record.batchType) ? counts.get(record.batchType) : 0;
+            counts.set(record.batchType, ordinal + 1);
+            pairs.push({ area: mesh.GetAreas(record.batchType)[ordinal], record });
+        }
+        return pairs;
+    }
+
+    /**
+     * Writes an area's setup into an effect not yet initialized: each texture's path on its `TriTextureParameter`, and
+     * each parameter's value on its `Tr2Vector4Parameter`, adding either where the effect has none. Nothing is requested:
+     * the copy that makes the effect real does that.
+     *
+     * Modelled on: the per-area half of EveSOF::FillMeshAreaVector (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:816-883)
+     * Moved from `CjsCharacterPartBuilder._ApplyAreaSetup` (`CjsCharacterPartBuilder.js:69-99`).
+     * @adapted a parameter is a dynamic Vector4 that replaces the authored one: Carbon adds a constant parameter
+     *   (`AddParameterVector4`, Tr2Effect.cpp:484-497) beside an authored dynamic one, and a paper doll area's `.black`
+     *   authors its `TransformUV0`, which must take the area's placement.
+     * @param {Tr2Effect} effect The effect, built without initializing.
+     * @param {CjsAvatarAreaValues} setup Its textures and parameters.
+     * @returns {void}
+     * @throws {TypeError} For a texture or parameter the effect authors as another type.
+     */
+    static setupEffect(effect, setup)
+    {
+        const resources = Array.from(effect.resources), parameters = Array.from(effect.parameters);
+        for (const [ name, path ] of Object.entries(setup.textures))
+        {
+            const existing = resources.find(parameter => parameter.name === name);
+            let parameter = existing === undefined ? null : CjsGraph.cast(existing, TriTextureParameter);
+            if (existing !== undefined && parameter === null) throw new TypeError("Character area texture is not a TriTextureParameter: " + name);
+            if (parameter === null)
+            {
+                parameter = new TriTextureParameter();
+                parameter.name = name;
+                resources.push(parameter);
+            }
+            parameter.resourcePath = path;
+        }
+        for (const [ name, value ] of Object.entries(setup.parameters))
+        {
+            const existing = parameters.find(parameter => parameter.name === name);
+            let parameter = existing === undefined ? null : CjsGraph.cast(existing, Tr2Vector4Parameter);
+            if (existing !== undefined && parameter === null) throw new TypeError("Character area parameter is not a Tr2Vector4Parameter: " + name);
+            if (parameter === null)
+            {
+                parameter = new Tr2Vector4Parameter();
+                parameter.name = name;
+                parameters.push(parameter);
+            }
+            parameter.value.set(value);
+        }
+        CjsGraph.set(effect, { resources, parameters }, { initialize: false, skipEvents: true });
     }
 
 }

@@ -1,34 +1,101 @@
 import { meta } from "#schema";
+import { TriBatchType } from "#consts/graphics";
+import * as CcpLog from "../../../global/logging/ccpLog.js";
+import { Tr2MeshArea } from "../../../trinity/core/mesh/Tr2MeshArea.js";
+import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
+import { CjsAvatarSources } from "../compose/CjsAvatarSources.js";
 
 /**
- * @typedef {import("../../model/catalog/CjsCharacterPart.js").CjsCharacterPart} CjsCharacterPart
- * @typedef {import("../CjsAvatarPart.js").CjsAvatarPart} CjsAvatarPart
  * @typedef {import("../CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
+ * @typedef {import("../CjsAvatarFactory.js").CjsAvatarBuildData} CjsAvatarBuildData
+ * @typedef {import("../CjsAvatarFactory.js").CjsAvatarBuildPart} CjsAvatarBuildPart
+ * @typedef {import("../data/CjsAvatarDataBuildStep.js").CjsAvatarDataBuildStep} CjsAvatarDataBuildStep
  */
 
 
 /**
- * Build code for beards. It builds its own kind only, writing into the part type's slot in the
- * handed doll, with resources held by path. Which part types use it is data: the part type's rules name it.
+ * Build code for beards: a style's head layers and, where it ships a fur effect, its fur shells on the face. Which part
+ * types use it is data: the build order's step names them.
+ *
+ * Moved from `CjsPaperDollInstance.CreateBeardAttachment` (`CjsPaperDollInstance.js:996-1137`) and
+ * `CjsPaperDollBeardSource.PrepareEffect` (`CjsPaperDollBeardSource.js:85-102`), their waits and rollback gone.
  *
  * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
- * One `Setup*` section, split into its own class (extensions
- * register).
+ * One `Setup*` section, split into its own class (extensions register).
  */
 @meta.define("CjsAvatarBuildBeard")
 export class CjsAvatarBuildBeard
 {
 
     /**
-     * Builds one part into the doll's slot for its part type, or updates that slot in place.
-     * Layer 8.
-     * @param {CjsCharacterPart} partData The part's record.
-     * @param {CjsAvatarPart} part The part's settings.
+     * Builds each of the step's part types the rules wear into its slot: its bake layers and its fur (`setupFur`). A
+     * failed part (its fur effect did not load) is logged and builds nothing.
+     * @param {CjsAvatarBuildData} data What the factory read for the build.
+     * @param {CjsAvatarDataBuildStep} step The step: its part types.
      * @param {CjsAvatarDoll} doll The doll to write into.
      * @returns {void}
      */
-    static setup(partData, part, doll)
+    static setup(data, step, doll)
     {
+        for (const name of step.partTypes)
+        {
+            const read = data.parts.get(name);
+            if (read === undefined) continue;
+            if (read.failure !== null)
+            {
+                CcpLog.CCP_LOGERR("Avatar build: %s's option %s did not build: its effect '%s' did not load; not drawn", read.name, read.partName, read.failure.path);
+                continue;
+            }
+
+            const slot = new CjsAvatarDollSlot();
+            if (read.effect !== null) CjsAvatarBuildBeard.setupFur(data, read, slot);
+            slot.AddLayers(CjsAvatarSources.getLayers(read.part, read.partType, read.source));
+            doll.SetSlot(name, slot);
+        }
+    }
+
+    /**
+     * Adds a style's fur shells to the generic head's skin meshes (the sex's `headSkinMeshes`): for each area of the
+     * generic's `beardSourceBatches` lists of each, taken before any shell is added, one new area of the fur effect's
+     * batch (`beardEffectBatch`) over the same index range, named the generic's `beardAreaName`, shown. An effect whose
+     * shader the generic's `beardEffectPattern` does not match is logged and adds none. The shells and the effect are
+     * kept in the slot's `built`. The composed length map the effect reads is the compositor's (layer 8d).
+     * @param {CjsAvatarBuildData} data What the factory read for the build.
+     * @param {CjsAvatarBuildPart} read The style.
+     * @param {CjsAvatarDollSlot} slot Its slot.
+     * @returns {void}
+     */
+    static setupFur(data, read, slot)
+    {
+        const { generic, sex } = data, effect = read.effect;
+        if (!new RegExp(generic.beardEffectPattern, "iu").test(effect.effectFilePath))
+        {
+            CcpLog.CCP_LOGERR("Avatar build: %s's fur effect %s is not a fur shader; no fur drawn", read.partName, effect.effectFilePath);
+            return;
+        }
+        if (data.body.head.model === null) return;
+
+        // The ranges first: a shell never becomes a source range.
+        const ranges = [];
+        for (const mesh of data.body.head.model.meshes)
+        {
+            if (!sex.headSkinMeshes.some(entry => entry.str === mesh.name)) continue;
+            for (const batch of generic.beardSourceBatches) for (const area of mesh.GetAreas(TriBatchType[batch])) ranges.push({ mesh, index: area.index, count: area.count });
+        }
+
+        const batchType = TriBatchType[generic.beardEffectBatch];
+        for (const { mesh, index, count } of ranges)
+        {
+            const area = new Tr2MeshArea();
+            area.name = generic.beardAreaName;
+            area.index = index;
+            area.count = count;
+            area.effect = effect;
+            area.display = true;
+            mesh.AddArea(batchType, area);
+            slot.built.push(area);
+        }
+        slot.built.push(effect);
     }
 
 }

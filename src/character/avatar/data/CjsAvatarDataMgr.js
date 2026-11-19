@@ -147,7 +147,7 @@ import { CjsAvatarRules } from "../CjsAvatarRules.js";
  * Doors are added in the layer whose consumer needs them: `LoadData`/`SetData`, `LoadPartData` and the lookups the
  * factory uses in layer 1; the build's in layer 8 (the foundation and bloodline with `LoadFoundationData`, the area
  * shader setup and model areas, mesh dependants, brow carrier, eye-wet borrow, eyelashes, beard effect and morph
- * corrections); `Update<Type>Data`, `Has<Type>Data` and `List<Type>Names` with editing in layer 10. A door that reads a
+ * corrections; the models a build draws, with `LoadModelData` and `GetPartModelData`); `Update<Type>Data`, `Has<Type>Data` and `List<Type>Names` with editing in layer 10. A door that reads a
  * model takes it as the caller read it through resMan.
  *
  * Modelled on: EveSOFDataMgr (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.h:839-871)
@@ -186,6 +186,13 @@ export class CjsAvatarDataMgr
      * @type {Map<string, CjsAvatarAreaShaderData>|null}
      */
     _areaShaderData = null;
+
+    /**
+     * Every model the catalogue was asked to load, by its `res:` path: its authored values, as resMan built it without
+     * initializing, or null for a model resMan could not read (`LoadModelData`).
+     * @type {Map<string, object|null>}
+     */
+    _modelData = new Map();
 
     /**
      * Loads the whole catalogue from one file through resMan, then `SetData`, as `EveSOFDataMgr::LoadData` does
@@ -231,6 +238,7 @@ export class CjsAvatarDataMgr
         this._genericData = null;
         this._textureRoles = null;
         this._areaShaderData = null;
+        this._modelData.clear();
 
         if (!CjsAvatarDataMgr.indexByName(data.partType, this._partTypeData, "part type"))
         {
@@ -1155,6 +1163,79 @@ export class CjsAvatarDataMgr
             corrections[correction.name] = { model: correction.model, morph: correction.morph, meshes, parameters: { mirrorTolerance, seamPrecision, cell, carrySmoothing } };
         }
         return corrections;
+    }
+
+    /**
+     * The model an item draws: in the first of its folders (its variation's, then its part's) that holds a model directly
+     * in it that is not a lower LOD, the one named as that folder, else the first by path; "" for an item with none (a
+     * baked-only hair style).
+     *
+     * Ours: the model pick of today's `CjsCharacterLibraryManager.FetchOptionAreas` (`CjsCharacterLibraryManager.js:
+     * 1425-1434`), moved here over the catalogue's own listing.
+     * @param {string} partName The part folder's `res:` path, without a trailing slash.
+     * @param {string} variation The variation its `.type` or recipe names, or "".
+     * @returns {string} The model's `res:` path, or "".
+     */
+    GetPartModelData(partName, variation)
+    {
+        this._IndexSources();
+        for (const folder of this._PartFolders(partName, variation))
+        {
+            const models = this._ListModels(folder).filter(path => path.lastIndexOf("/") === folder.length - 1 && !CjsAvatarDataMgr.lowerLodModel.test(path));
+            if (models.length === 0) continue;
+            const own = folder.slice(0, -1);
+            const named = folder + own.slice(own.lastIndexOf("/") + 1) + CjsAvatarDataMgr.modelExtension;
+            return models.includes(named) ? named : models[0];
+        }
+        return "";
+    }
+
+    /**
+     * Loads the named models through resMan, each built without initializing (`LoadObject` with
+     * `LDOBJ_DONT_INITIALIZE`, `BlueResMan.cpp:777-781`), and keeps each one's authored values, so the build that
+     * follows reads them synchronously (`GetModelData`). A model already asked for is not read again; one resMan cannot
+     * read is logged by resMan and kept as failed (`HasModelData` is false).
+     *
+     * Ours: the model read today's library makes (`CjsCharacterLibraryManager._FetchModelValues`,
+     * `CjsCharacterLibraryManager.js:1249-1257`), moved ahead of the synchronous build as `LoadPartData` moves the records.
+     * @adapted resMan's LoadObject answers a promise in the browser, so this does too.
+     * @param {string[]} paths The models' `res:` paths: skinned models, objects and effects.
+     * @returns {Promise<boolean>} Whether every named model loaded.
+     */
+    async LoadModelData(paths)
+    {
+        const pending = Array.from(new Set(paths)).filter(path => !this._modelData.has(path));
+        const models = await Promise.all(pending.map(path => blue.resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE)));
+        for (let i = 0; i < pending.length; i++)
+        {
+            const model = models[i];
+            this._modelData.set(pending[i], model === null ? null : CjsGraph.get(model, { roundTrip: true, typeTags: true, full: true, persistOnly: false }));
+        }
+        return paths.every(path => this.HasModelData(path));
+    }
+
+    /**
+     * Whether a model loaded (`LoadModelData`).
+     * @param {string} path The model's `res:` path.
+     * @returns {boolean}
+     */
+    HasModelData(path)
+    {
+        const values = this._modelData.get(path);
+        return values !== undefined && values !== null;
+    }
+
+    /**
+     * A loaded model, for the avatar factory: a new object built from its authored values without initializing, so
+     * nothing it names is requested until the factory makes it real. Null for a model that did not load.
+     * @adapted Carbon answers a const pointer into its map (`EveSOFDataMgr.cpp:201-209`); JavaScript has no const, so
+     *   the answer is a new object.
+     * @param {string} path The model's `res:` path.
+     * @returns {object|null} The `Tr2SkinnedModel`, `Tr2IntSkinnedObject` or `Tr2Effect`.
+     */
+    GetModelData(path)
+    {
+        return this.HasModelData(path) ? CjsGraph.from(null, this._modelData.get(path), { initialize: false }) : null;
     }
 
     /**

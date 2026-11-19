@@ -17,7 +17,10 @@ import { meta, type } from "#schema";
     members: [
         [ meta.ATTR, "buildClass", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "partTypes", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "sources", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "sources", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "partModels", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "partModelRequired", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "partEffects", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataBuildStep
@@ -34,5 +37,17 @@ export class CjsAvatarDataBuildStep
     /** The generic members the step reads besides its part types' records (`meshDependants`); empty for none. */
     @type.string.array()
     sources = [];
+
+    /** Whether the step draws its parts' models (`CjsAvatarDataMgr.GetPartModelData`), which the factory loads first. */
+    @type.boolean
+    partModels = false;
+
+    /** Whether a part of the step whose item ships no model fails (with `partModels`). */
+    @type.boolean
+    partModelRequired = false;
+
+    /** Whether the step draws a part's effect (`CjsAvatarDataMgr.GetBeardEffectData`), which the factory loads first. */
+    @type.boolean
+    partEffects = false;
 
 }

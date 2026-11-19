@@ -166,13 +166,13 @@ test("every shipped recipe reads into a definition, and Load resolves with every
             + " unapplied, " + today.length + " outside notAppliedYet");
     }
 
-    // Load: the controller's door resolves once every record the definition names is in the catalogue.
+    // Records: once the factory has read a recipe and loaded its records, every record the definition names is in the
+    // catalogue. (Building the avatar from them is build.test.js.)
     for (const { path, sex, given } of runs)
     {
-        const controller = new CjsAvatarController();
-        controller.SetFactory(factory);
-        assert.equal(await controller.Load(path, given), null, "no avatar until layer 8 builds");
-        const definition = controller.GetDefinition(), root = roots[sex], label = path + " (" + sex + ")";
+        const definition = await factory.ReadRecipe(path, given);
+        await factory.LoadRecords(definition);
+        const root = roots[sex], label = path + " (" + sex + ")";
         for (const partType of definition.GetPartTypeNames())
         {
             const part = definition.GetPart(partType), rules = mgr.GetPartTypeData(partType);
