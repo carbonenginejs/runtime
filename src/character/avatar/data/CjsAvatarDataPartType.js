@@ -21,7 +21,8 @@ import "../../model/source/CjsCharacterDataParameterFloat.js";
  * code (the archetype, the recipe option, the bare state). `CjsCharacterDataCategory` stays for the old library until
  * the cutover. An empty rule is no rule.
  *
- * Modelled on: `EveSOFDataGenericHullCategory` (`EveSOFData.h:2317-2334`), the category rules Carbon holds as data in
+ * Modelled on: EveSOFDataGenericHullCategory (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:2317-2334)
+ * The category rules Carbon holds as data in
  * the generic. Carbon's holds only a category name and a reflection mode, so every other field here is ours.
  */
 @meta.define({

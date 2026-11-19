@@ -11,7 +11,8 @@ import { meta } from "#schema";
  * Build code for body carriers: the base head and body meshes the other parts sit on. It builds its own kind only, writing into the part type's slot in the
  * handed doll, with resources held by path. Which part types use it is data: the part type's rules name it.
  *
- * Modelled on: one `EveSOF::Setup*` section (`EveSOF.cpp:524-4326`), split into its own class (extensions
+ * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
+ * One `Setup*` section, split into its own class (extensions
  * register).
  */
 @meta.define("CjsAvatarBuildBody")

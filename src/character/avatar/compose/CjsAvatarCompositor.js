@@ -44,7 +44,8 @@ import { CjsAvatarStepComposeInputs } from "./CjsAvatarStepComposeInputs.js";
  * `schedule` hands the jobs of the outputs marked to compose to the device's one-off render jobs, which run them in
  * the render phase.
  *
- * Modelled on: `Tr2Blitter::Draw` (`Tr2Blitter.h:36-42`) driven by `TriStepRenderEffect` (`TriStepRenderEffect.cpp:
+ * Modelled on: Tr2Blitter::Draw (trinity/trinity/Tr2Blitter.h:36-42)
+ * Driven by `TriStepRenderEffect` (`TriStepRenderEffect.cpp:
  * 28-41`) in a `TriRenderJob` (`TriRenderJob.cpp:18-125`) that `Tr2RenderJobs::Run` keeps while it is in progress
  * (`Tr2RenderJobs.cpp:50-69`). Ours (extensions register): Carbon ships no paper doll compositor; the client's is
  * Python. Today's `CjsPaperDollCompositor` moved here, its tables now the generic's data.

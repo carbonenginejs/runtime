@@ -29,7 +29,8 @@ import { CjsAvatarRules } from "./CjsAvatarRules.js";
  * builds real objects with resources held by path, keeps nothing it creates, and is the only reader of catalogue
  * data. It also reads a recipe into a definition, since resolving an entry reads the catalogue.
  *
- * Modelled on: `EveSOF::BuildFromDNA` calling its `Setup*` sections; `BuildChild` and
+ * Modelled on: EveSOF::BuildFromDNA (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:179-308)
+ * It calls its `Setup*` sections; `BuildChild` and
  * `SetupTurretMaterialFrom*` write into a handed object (`EveSOF.h:56, 62-64`); `EveSOF` holds its data manager
  * (`EveSOF.h:165`) and reads its own DNA against it (`EveSOF::CreateDna`, `EveSOF.cpp:576-589`). The sections are
  * split into build classes, found by the name in each part type's rules.

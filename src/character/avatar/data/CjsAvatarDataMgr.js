@@ -150,7 +150,8 @@ import { CjsAvatarRules } from "../CjsAvatarRules.js";
  * corrections); `Update<Type>Data`, `Has<Type>Data` and `List<Type>Names` with editing in layer 10. A door that reads a
  * model takes it as the caller read it through resMan.
  *
- * Modelled on: `EveSOFDataMgr` (`EveSOFDataMgr.h:839-871`; `EveSOFDataMgr.cpp:191-660`). Ours (extensions register).
+ * Modelled on: EveSOFDataMgr (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.h:839-871)
+ * Lookups as `EveSOFDataMgr.cpp:191-660`. Ours (extensions register).
  */
 @meta.define("CjsAvatarDataMgr")
 export class CjsAvatarDataMgr

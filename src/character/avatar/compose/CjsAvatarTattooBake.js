@@ -40,7 +40,8 @@ const UNBOUND_JOINT = 0xffffffff;
  * the bake target, its viewport and its clear before it, as a render job's steps do for `TriStepRenderObject`; the
  * job then draws the layer over the result (`CjsAvatarCompositor`).
  *
- * Modelled on: `TriStepRenderObject` (`TriStepRenderObject.h:16-39`, `.cpp:43-72`), which renders one renderable's
+ * Modelled on: TriStepRenderObject (trinity/trinity/RenderJob/TriStepRenderObject.h:16-39)
+ * Its `.cpp:43-72` renders one renderable's
  * batches of each type under its standard states through an override effect. Two things it lacks are ours (extensions
  * register, docs ae05d84): only the meshes named by the data (the sex's `headSkinMeshes`) are drawn, and they are drawn
  * in bind pose (identity skinning and an identity world), so the bake does not depend on the pose or on where the

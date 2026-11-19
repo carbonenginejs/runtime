@@ -43,7 +43,7 @@ import "./CjsAvatarDataOperation.js";
  * Catalogue facts that span part types. The engine reads these and trusts them; changing an order means editing
  * this data.
  *
- * Modelled on: `EveSOFDataGeneric` (`EveSOFData.h:2392`).
+ * Modelled on: EveSOFDataGeneric (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:2392)
  */
 @meta.define({
     name: "CjsAvatarDataGeneric",

@@ -42,8 +42,8 @@ import { CjsAvatarCompositor } from "./compose/CjsAvatarCompositor.js";
  * Every member that holds a resource is typed, so `GetResources(doll)` reaches each resource it holds, its model's
  * included.
  *
- * Modelled on: several `Tr2SkinnedModel`s on one skinned object, one shown as `visualModel` (`Tr2SkinnedObjectLod`,
- * `Tr2SkinnedObjectLOD.h:15-77`). Ours (extensions register).
+ * Modelled on: Tr2SkinnedObjectLod (trinity/trinity/Tr2SkinnedObjectLOD.h:15-77)
+ * Several `Tr2SkinnedModel`s on one skinned object, one shown as `visualModel`. Ours (extensions register).
  */
 @meta.define({
     name: "CjsAvatarDoll",

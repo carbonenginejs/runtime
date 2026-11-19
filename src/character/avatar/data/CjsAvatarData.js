@@ -14,7 +14,8 @@ import "../../model/catalog/CjsCharacterPart.js";
  * The character catalogue's data: one vector per record class, of every item that exists, read from data and never
  * changed by a build. A part's part type is a field on its record, not a vector of its own.
  *
- * Modelled on: `EveSOFData`, one vector per record class (`EveSOFData.h:2398-2420`), with the generic holding the
+ * Modelled on: EveSOFData (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:2398-2420)
+ * One vector per record class, with the generic holding the
  * facts that span part types (`:2392`).
  */
 @meta.define({
