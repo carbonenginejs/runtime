@@ -3,7 +3,7 @@ import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { CjsCharacterLibraryConfiguration } from "./CjsCharacterLibraryConfiguration.js";
 import { CjsCharacterObjectBuilder } from "../formats/CjsCharacterObjectBuilder.js";
 import { CjsSchema } from "#schema";
-import { DictReader } from "../../blue/formats/graph/DictReader.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { CjsCharacterLibrary } from "./CjsCharacterLibrary.js";
 
 /**
@@ -232,7 +232,7 @@ export class CjsCharacterLibraryBuilder
             record = new Constructor();
             const value = declaration.className === "CjsCharacterNamedValue" ? { name: path, value: path } : { name: path, resFilePath: path };
             value._pdpType = declaration.pdpType;
-            new DictReader({ liveLists: true }).ReadInto(record, value, null);
+            CjsGraph.set(record, value);
         }
         else
         {

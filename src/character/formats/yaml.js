@@ -1,5 +1,5 @@
 import { CjsSchema } from "../../blue/schema/CjsSchema.js";
-import { DictReader } from "../../blue/formats/graph/DictReader.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { getClassRegistrations } from "../../blue/exposure/classes/registry.js";
 
 const PYTHON_OBJECT = "tag:yaml.org,2002:python/object:";
@@ -57,7 +57,7 @@ export function readCharacterYamlObject(values, context, sourceLists, tagNames)
         throw new TypeError(`Python object ${name} requires a mapping.`);
     }
     const object = new Constructor();
-    new DictReader({ liveLists: true }).ReadInto(object, normalizeCharacterYamlValues(Constructor, values, sourceLists), null);
+    CjsGraph.set(object, normalizeCharacterYamlValues(Constructor, values, sourceLists));
     return object;
 }
 

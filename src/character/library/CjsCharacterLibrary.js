@@ -2,7 +2,6 @@ import { CjsCharacterLibraryConfiguration } from "./CjsCharacterLibraryConfigura
 import { CjsCharacterGeneric } from "../model/source/CjsCharacterGeneric.js";
 import { CjsSchema, meta, type } from "#schema";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { DictReader } from "../../blue/formats/graph/DictReader.js";
 // The record classes the kinds name (by class name) register themselves on import.
 import "../model/index.js";
 
@@ -181,15 +180,15 @@ export class CjsCharacterLibrary
     }
 
     /**
-     * Reads the library's data (`GetData`'s document, checked by `validateData`) into this library through Blue's
-     * dict reader. Every item carries its library ID (`validateData`).
+     * Reads the library's data (`GetData`'s document, checked by `validateData`) into this library through the
+     * graph's set. Every item carries its library ID (`validateData`).
      * @param {object} data The library's data.
      * @returns {CjsCharacterLibrary} This library.
      * @throws {TypeError} For data `validateData` refuses.
      */
     SetData(data)
     {
-        new DictReader({ liveLists: true }).ReadInto(this, CjsCharacterLibrary.validateData(data), null);
+        CjsGraph.set(this, CjsCharacterLibrary.validateData(data));
         this._kindIndexes.clear();
         return this;
     }

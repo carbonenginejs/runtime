@@ -89,7 +89,7 @@ export class CjsCharacterObjectBuilder
             {
                 if (entry === null || typeof entry !== "object" || Array.isArray(entry)) return entry;
                 const item = new Item();
-                new DictReader({ liveLists: true }).ReadInto(item, normalizeCharacterYamlValues(Item, entry, sourceLists), null);
+                CjsGraph.set(item, normalizeCharacterYamlValues(Item, entry, sourceLists));
                 return item;
             });
         }
