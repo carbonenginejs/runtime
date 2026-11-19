@@ -122,7 +122,7 @@ export class EveTrailsSet
     if (this._destroyed) return;
     if (this.geometryResPath) this.geometryResource = blue.resMan.GetResource(this.geometryResPath);
     // Rebuilds at once when the mesh is already prepared.
-    if (this.geometryResource) blue.resMan.notify.Add(this, this.geometryResource, this, "geometryResource");
+    if (this.geometryResource) blue.resMan.notify.Add(this, this.geometryResource);
   }
 
   /**

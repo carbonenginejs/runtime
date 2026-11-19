@@ -227,8 +227,8 @@ export class Tr2Mesh extends Tr2MeshBase
     if (previous) blue.resMan.notify.Remove(this, previous);
     this.geometry = resource ?? null;
     if (previous && this.lowResGeometry === previous)
-      blue.resMan.notify.Add(this, previous, this, "lowResGeometry");
-    if (this.geometry) blue.resMan.notify.Add(this, this.geometry, this, "geometry");
+      blue.resMan.notify.Add(this, previous);
+    if (this.geometry) blue.resMan.notify.Add(this, this.geometry);
   }
 
   /**
@@ -267,8 +267,8 @@ export class Tr2Mesh extends Tr2MeshBase
     if (previous) blue.resMan.notify.Remove(this, previous);
     this.lowResGeometry = resource ?? null;
     if (previous && this.geometry === previous)
-      blue.resMan.notify.Add(this, previous, this, "geometry");
-    if (this.lowResGeometry) blue.resMan.notify.Add(this, this.lowResGeometry, this, "lowResGeometry");
+      blue.resMan.notify.Add(this, previous);
+    if (this.lowResGeometry) blue.resMan.notify.Add(this, this.lowResGeometry);
   }
 
   /**

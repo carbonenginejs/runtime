@@ -46,8 +46,8 @@ test("manager notification tracking is isolated and remains usable after Clear",
   const second = fixture();
   const resource = first.resource;
   second.owner.resource = resource;
-  first.manager.notify.Add(first.owner, resource, first.owner, "resource");
-  second.manager.notify.Add(second.owner, resource, second.owner, "resource");
+  first.manager.notify.Add(first.owner, resource);
+  second.manager.notify.Add(second.owner, resource);
 
   first.manager.Clear();
   first.manager.Clear();
@@ -59,7 +59,7 @@ test("manager notification tracking is isolated and remains usable after Clear",
   assert.deepEqual(second.calls, []);
 
   first.owner.resource = resource;
-  first.manager.notify.Add(first.owner, resource, first.owner, "resource");
+  first.manager.notify.Add(first.owner, resource);
   first.manager.notify.RebuildCachedData(resource);
   assert.deepEqual(first.calls, [["remove", resource], ["rebuild", resource]]);
   assert.deepEqual(second.calls, []);
@@ -70,7 +70,7 @@ test("manager notification tracking is isolated and remains usable after Clear",
 test("notify.Update reads its owner's current clock and link expiry", () =>
 {
   const { manager, resource, owner, advance } = fixture();
-  manager.notify.Add(owner, resource, owner, "resource");
+  manager.notify.Add(owner, resource);
   advance(1100);
   manager.linkExpirySeconds = 2;
   manager.notify.Update();
@@ -88,8 +88,8 @@ test("manager registration rebuilds prepared resources immediately and remains r
   const { manager, resource, owner, calls } = fixture();
   resource._SetPrepared(true);
   resource._SetGood(true);
-  manager.notify.Add(owner, resource, owner, "resource");
-  manager.notify.Add(owner, resource, owner, "resource");
+  manager.notify.Add(owner, resource);
+  manager.notify.Add(owner, resource);
   assert.deepEqual(calls, [["rebuild", resource]], "Carbon BlueAsyncRes.cpp:275-278 immediate prepared callback; repeated link registration is idempotent");
   manager.notify.ReleaseCachedData(resource);
   manager.notify.RebuildCachedData(resource);
@@ -104,7 +104,7 @@ test("manager registration rebuilds prepared resources immediately and remains r
 test("waiting owners rebuild on completion and notification tolerates link removal", () =>
 {
   const { manager, resource, owner, calls } = fixture();
-  manager.notify.Add(owner, resource, owner, "resource");
+  manager.notify.Add(owner, resource);
   assert.equal(calls.length, 0);
   owner.RebuildCachedData = value =>
   {
@@ -123,8 +123,8 @@ test("link renewal is per owner; expiry has the owner let go and preserves a bus
   const { manager, resource, owner, calls } = state;
   const peer = holder([], { resource });
   peer.RemoveCachedData = () => { throw new Error("renewed peer expired"); };
-  manager.notify.Add(owner, resource, owner, "resource");
-  manager.notify.Add(peer, resource, peer, "resource");
+  manager.notify.Add(owner, resource);
+  manager.notify.Add(peer, resource);
   state.advance(900);
   assert.equal(manager.notify.KeepAlive(peer, resource), true);
   state.advance(1100);
@@ -141,7 +141,7 @@ test("expiry never touches a replacement, including one the owner installs while
   const state = fixture();
   const { manager, resource, owner, calls } = state;
   const replacement = new BlueAsyncRes();
-  manager.notify.Add(owner, resource, owner, "resource");
+  manager.notify.Add(owner, resource);
   owner.resource = replacement;
   state.advance(1100);
   manager.PurgeInactive({ time: 1100 });
@@ -151,7 +151,7 @@ test("expiry never touches a replacement, including one the owner installs while
 
   owner.resource = resource;
   owner.RemoveCachedData = () => { owner.resource = replacement; };
-  manager.notify.Add(owner, resource, owner, "resource");
+  manager.notify.Add(owner, resource);
   state.advance(2200);
   manager.PurgeInactive({ time: 2200 });
   assert.equal(owner.resource, replacement);
@@ -160,12 +160,12 @@ test("expiry never touches a replacement, including one the owner installs while
 test("explicit resource eviction clears every owner before data purge and permits re-registration", () =>
 {
   const { manager, resource, owner, calls } = fixture();
-  manager.notify.Add(owner, resource, owner, "resource");
+  manager.notify.Add(owner, resource);
   manager.notify.Clear(resource);
   assert.equal(owner.resource, null);
   assert.deepEqual(calls, [["remove", resource]]);
   owner.resource = resource;
-  manager.notify.Add(owner, resource, owner, "resource");
+  manager.notify.Add(owner, resource);
   manager.notify.RebuildCachedData(resource);
   assert.deepEqual(calls.map(call => call[0]), ["remove", "rebuild"]);
   manager.Clear();
@@ -178,10 +178,10 @@ test("one owner can hold two resources and diagnostic snapshots cannot mutate li
   const { manager, resource, owner, calls } = fixture();
   const other = new BlueAsyncRes();
   owner.other = other;
-  manager.notify.Add(owner, resource, owner, "resource");
-  manager.notify.Add(owner, other, owner, "other");
+  manager.notify.Add(owner, resource);
+  manager.notify.Add(owner, other);
   const snapshot = manager.notify.GetByOwner(owner);
-  snapshot[0].key = "other";
+  snapshot[0].resource = other;
   manager.notify.Clear(resource);
   assert.equal(owner.resource, null);
   assert.equal(owner.other, other);
@@ -193,8 +193,8 @@ test("two owner fields sharing one resource are let go once, and both clear", ()
 {
   const { manager, resource, owner, calls } = fixture();
   owner.other = resource;
-  manager.notify.Add(owner, resource, owner, "resource");
-  manager.notify.Add(owner, resource, owner, "other");
+  manager.notify.Add(owner, resource);
+  manager.notify.Add(owner, resource);
   manager.notify.Clear(resource);
   assert.equal(owner.resource, null);
   assert.equal(owner.other, null);
@@ -214,7 +214,7 @@ function loadingFixture(t)
   const resource = manager.GetResource("res:/owner-links.json");
   const calls = [];
   const owner = holder(calls, { resource });
-  manager.notify.Add(owner, resource, owner, "resource");
+  manager.notify.Add(owner, resource);
   return { manager, resource, owner, calls, setInput(value) { input = value; } };
 }
 
@@ -274,8 +274,8 @@ test("IsGood renews each owner dependency even when an earlier dependency is bad
   const other = new BlueAsyncRes();
   owner.other = other;
   other._SetGood(true);
-  manager.notify.Add(owner, resource, owner, "resource");
-  manager.notify.Add(owner, other, owner, "other");
+  manager.notify.Add(owner, resource);
+  manager.notify.Add(owner, other);
   advance(900);
   let good = true;
   if (!resource.IsGood(owner)) good = false;
@@ -288,15 +288,15 @@ test("IsGood renews each owner dependency even when an earlier dependency is bad
   assert.equal(owner.other, other);
 });
 
-test("map links expire by key and preserve replacements installed before or while letting go", () =>
+test("a map holder keeps replacements installed before or while letting go", () =>
 {
   const { manager, resource, advance } = fixture();
   const calls = [];
   const replacement = new BlueAsyncRes();
   const map = new Map([["first", resource], ["second", resource]]);
   const owner = holder(calls, {}, [ map ]);
-  manager.notify.Add(owner, resource, map, "first");
-  manager.notify.Add(owner, resource, map, "second");
+  manager.notify.Add(owner, resource);
+  manager.notify.Add(owner, resource);
   map.set("first", replacement);
   owner.RemoveCachedData = value => { calls.push(["remove", value]); map.set("second", replacement); };
   advance(1100);
@@ -308,7 +308,7 @@ test("map links expire by key and preserve replacements installed before or whil
 
   const third = holder([], {}, [ map ]);
   map.set("third", resource);
-  manager.notify.Add(third, resource, map, "third");
+  manager.notify.Add(third, resource);
   advance(2200);
   manager.PurgeInactive({ time: 2200 });
   assert.equal(map.has("third"), true, "expiry never drops a path");
@@ -324,9 +324,9 @@ test("expiry removes the failing owner's link and propagates its error immediate
   const last = holder([], { resource: third });
   const failure = new Error("first failed");
   owner.RemoveCachedData = () => { throw failure; };
-  manager.notify.Add(owner, resource, owner, "resource");
-  manager.notify.Add(other, second, other, "resource");
-  manager.notify.Add(last, third, last, "resource");
+  manager.notify.Add(owner, resource);
+  manager.notify.Add(other, second);
+  manager.notify.Add(last, third);
   advance(1100);
 
   assert.throws(() => manager.notify.Update(1100), error => error === failure);
@@ -347,8 +347,8 @@ test("Clear propagates a callback failure directly after removing its link", () 
   const other = holder([], { resource });
   const failure = new Error("failed");
   owner.RemoveCachedData = () => { throw failure; };
-  manager.notify.Add(owner, resource, owner, "resource");
-  manager.notify.Add(other, resource, other, "resource");
+  manager.notify.Add(owner, resource);
+  manager.notify.Add(other, resource);
 
   assert.throws(() => manager.notify.Clear(resource), error => error === failure);
   assert.equal(other.resource, resource);
@@ -368,8 +368,8 @@ test("the resource index follows Add and Remove, and dispatch reaches only that 
     ReleaseCachedData() { throw new Error("wrong resource"); },
     RemoveCachedData() { throw new Error("wrong resource"); }
   };
-  manager.notify.Add(owner, resource, owner, "resource");
-  manager.notify.Add(bystander, unrelated, bystander, "resource");
+  manager.notify.Add(owner, resource);
+  manager.notify.Add(bystander, unrelated);
   assert.equal(manager.notify._targetsByResource.get(resource).length, 1);
 
   manager.notify.RebuildCachedData(resource);
@@ -397,7 +397,7 @@ test("notify.Remove for a link that does not exist is a harmless no-op", () =>
 {
   const { manager, resource, owner } = fixture();
   const stranger = new BlueAsyncRes();
-  manager.notify.Add(owner, resource, owner, "resource");
+  manager.notify.Add(owner, resource);
   manager.notify.Remove(owner, stranger);
   manager.notify.Remove({}, resource);
   manager.notify.Remove(owner, null);
@@ -420,7 +420,7 @@ test("a holder's RemoveCachedData does the whole release: data, slots and link; 
   assert.equal(notify.GetByOwner(mesh).length, 2);
   mesh.RemoveCachedData(geometry);
   assert.equal(mesh.geometry, null);
-  assert.deepEqual(notify.GetByOwner(mesh).map(link => link.key), [ "lowResGeometry" ], "only the released resource is unlinked");
+  assert.deepEqual(notify.GetByOwner(mesh).map(link => link.resource), [ lowRes ], "only the released resource is unlinked");
   mesh.Destruct();
   assert.equal(mesh.lowResGeometry, null);
   assert.equal(notify.GetByOwner(mesh).length, 0, "Destruct releases what is left through RemoveCachedData");
@@ -428,7 +428,7 @@ test("a holder's RemoveCachedData does the whole release: data, slots and link; 
   let released = 0;
   track.ReleaseCachedData = () => { released++; };
   track.grannyRes = geometry;
-  notify.Add(track, geometry, track, "grannyRes");
+  notify.Add(track, geometry);
   track.Destruct();
   assert.equal(released, 1, "Destruct releases through RemoveCachedData");
   assert.equal(notify.GetByOwner(track).length, 0);

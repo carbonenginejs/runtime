@@ -192,7 +192,7 @@ export class Tr2SkinnedModel extends Tr2Model
     }
     this.geometryRes = blue.resMan.GetResource(this.geometryResPath);
     // Rebuilds at once when the geometry is already prepared.
-    if (this.geometryRes) blue.resMan.notify.Add(this, this.geometryRes, this, "geometryRes");
+    if (this.geometryRes) blue.resMan.notify.Add(this, this.geometryRes);
     return true;
   }
 

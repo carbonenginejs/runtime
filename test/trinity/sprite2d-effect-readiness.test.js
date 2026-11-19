@@ -19,7 +19,7 @@ for (const is2dRender of [true, false])
       ReleaseCachedData() { this.shader = null; }
     });
     effect.effectResource = resource;
-    blue.resMan.notify.Add(effect, resource, effect, "effectResource");
+    blue.resMan.notify.Add(effect, resource);
     t.after(() => effect.Destruct());
     const scene = Object.assign(Object.create(Tr2Sprite2dScene.prototype), {
       is2dRender, ubershader2d: is2dRender ? effect : null,

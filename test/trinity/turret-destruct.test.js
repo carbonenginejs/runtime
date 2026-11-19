@@ -25,7 +25,7 @@ test("turret teardown stops firing, detaches animation and registry, and frees o
     peer.Register(registry);
     assert.ok(registry.registeredEntities.includes(firing));
     owner.geometryResource = geometry;
-    manager.notify.Add(owner, geometry, owner, "geometryResource");
+    manager.notify.Add(owner, geometry);
     const allocation = buffer.Allocate(16, 1, null, context);
     const peerAllocation = buffer.Allocate(16, 1, null, context);
     owner._instanceBuffer = allocation;

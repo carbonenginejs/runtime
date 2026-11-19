@@ -12,7 +12,7 @@ function lateEffect(t)
   const effect = new Tr2Effect();
   effect.RebuildCachedData = () => { effect.shader = {}; };
   effect.effectResource = resource;
-  blue.resMan.notify.Add(effect, resource, effect, "effectResource");
+  blue.resMan.notify.Add(effect, resource);
   resource._SetPrepared(true);
   resource._SetGood(true);
   resource._NotifyRebuildCachedData();

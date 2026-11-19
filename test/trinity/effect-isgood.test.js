@@ -80,7 +80,7 @@ test("KeepAlive renews the effect's own link to its effect resource, and only th
 {
   const effect = makeGood(new Tr2Effect());
   const resource = effect.effectResource;
-  blue.resMan.notify.Add(effect, resource, effect, "effectResource");
+  blue.resMan.notify.Add(effect, resource);
   let resourceRenewals = 0;
   resource.KeepAlive = () => { resourceRenewals += 1; };
   const links = [];
@@ -163,7 +163,7 @@ test("a pending effect resource is not good; preparation rebuilds without waitin
   const resource = new Tr2EffectRes();
   pendingResourceFixture(resource);
   effect.effectResource = resource;
-  blue.resMan.notify.Add(effect, resource, effect, "effectResource");
+  blue.resMan.notify.Add(effect, resource);
   effect.shader = new Tr2Shader();      // stale: from before a purge, say
 
   assert.equal(effect.IsGood(), false, "the resource answers, not a leftover shader");

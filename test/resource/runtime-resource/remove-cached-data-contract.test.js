@@ -19,12 +19,19 @@ function manager(t)
   return current;
 }
 
-function assertRemoved(notify, owner, resource)
+/**
+ * Has the owner let go of a resource and checks the slots that held it. A link is only owner and resource, so the
+ * test names the slots; clearing them is the owner's job.
+ * @param {object} notify The manager's notify registry.
+ * @param {object} owner The owner.
+ * @param {object} resource The resource it lets go of.
+ * @param {Array<[object|Map, *]>} slots Each holder and key that held the resource.
+ */
+function assertRemoved(notify, owner, resource, slots)
 {
-  const links = notify.GetByOwner(owner).filter(link => link.resource === resource);
-  assert.ok(links.length > 0, "exercise registered links, never an empty owner");
+  assert.equal(notify.GetByOwner(owner).filter(link => link.resource === resource).length, 1, "exercise a registered link");
   owner.RemoveCachedData(resource);
-  for (const { holder, key } of links)
+  for (const [ holder, key ] of slots)
   {
     assert.equal(holder instanceof Map ? holder.get(key) : holder[key], null, `released slot ${String(key)}`);
   }
@@ -70,27 +77,30 @@ for (const { name, type: Owner } of owners)
     {
       const resource = new Resource();
       owner[key] = resource;
-      notify.Add(owner, resource, owner, key);
+      notify.Add(owner, resource);
       return resource;
     });
     assert.equal(notify.GetByOwner(owner).length, slots.length);
     distinct.forEach((resource, index) =>
     {
-      assertRemoved(notify, owner, resource);
+      assertRemoved(notify, owner, resource, [[ owner, slots[index].key ]]);
       assert.equal(notify.GetByOwner(owner).length, slots.length - index - 1);
     });
 
-    // A shared resource in multiple slots must clear all aliases in one callback.
+    // A shared resource in multiple slots is one link, and must clear all aliases in one callback.
     const shared = new Map();
     for (const { key, Resource } of slots)
     {
       if (!shared.has(Resource)) shared.set(Resource, new Resource());
       const resource = shared.get(Resource);
       owner[key] = resource;
-      notify.Add(owner, resource, owner, key);
+      notify.Add(owner, resource);
     }
-    assert.equal(notify.GetByOwner(owner).length, slots.length);
-    for (const resource of shared.values()) assertRemoved(notify, owner, resource);
+    assert.equal(notify.GetByOwner(owner).length, shared.size);
+    for (const [ Resource, resource ] of shared)
+    {
+      assertRemoved(notify, owner, resource, slots.filter(slot => slot.Resource === Resource).map(slot => [ owner, slot.key ]));
+    }
     assert.deepEqual(notify.GetByOwner(owner), []);
   });
 }
@@ -103,15 +113,16 @@ test("Granny animation clears primary and secondary map aliases without deleting
   owner.SetSecondaryGrannyResource("res:/first.gr2", resource);
   owner.SetSecondaryGrannyResource("res:/second.gr2", resource);
   owner.SetSecondaryGrannyResource("res:/other.gr2", other);
-  assert.equal(notify.GetByOwner(owner).length, 4);
-  assertRemoved(notify, owner, resource);
+  assert.equal(notify.GetByOwner(owner).length, 2, "one link per resource, however many slots hold it");
+  const map = owner._secondaryResources;
+  assertRemoved(notify, owner, resource, [[ owner, "grannyRes" ], [ map, "res:/first.gr2" ], [ map, "res:/second.gr2" ]]);
   assert.equal(owner.grannyRes, null);
   assert.equal(owner._secondaryResources.get("res:/first.gr2"), null);
   assert.equal(owner._secondaryResources.get("res:/second.gr2"), null);
   assert.equal(owner._secondaryResources.get("res:/other.gr2"), other);
   assert.equal(owner._secondaryResources.size, 3);
   assert.equal(notify.GetByOwner(owner).length, 1);
-  assertRemoved(notify, owner, other);
+  assertRemoved(notify, owner, other, [[ map, "res:/other.gr2" ]]);
   assert.deepEqual(notify.GetByOwner(owner), []);
 });
 
@@ -119,6 +130,6 @@ test("contract assertion rejects an owner that unregisters but retains its slot"
 {
   const { notify } = manager(t), resource = new BlueAsyncRes();
   const owner = { resource, RemoveCachedData(value) { notify.Remove(this, value); } };
-  notify.Add(owner, resource, owner, "resource");
-  assert.throws(() => assertRemoved(notify, owner, resource), /released slot resource/);
+  notify.Add(owner, resource);
+  assert.throws(() => assertRemoved(notify, owner, resource, [[ owner, "resource" ]]), /released slot resource/);
 });

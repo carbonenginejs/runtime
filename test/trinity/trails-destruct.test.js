@@ -23,7 +23,7 @@ test("trails teardown frees its shared allocation while preserving peer storage 
     trails._trailVertexDeclElementCount = 4;
     trails.geometryResource = geometry;
     trails.trailData.push({ size: 1 });
-    manager.notify.Add(trails, geometry, trails, "geometryResource");
+    manager.notify.Add(trails, geometry);
     trails.Destruct();
     trails.Destruct();
     assert.equal(allocation.IsValid(), false);

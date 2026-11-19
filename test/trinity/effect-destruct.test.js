@@ -22,8 +22,8 @@ test("effect teardown detaches shared material resources and cached handles whil
     texture.OnAddedToMaterial(peer);
     effect.parameters.Append(parameter);
     effect.effectResource = peer.effectResource = resource;
-    manager.notify.Add(effect, resource, effect, "effectResource");
-    manager.notify.Add(peer, resource, peer, "effectResource");
+    manager.notify.Add(effect, resource);
+    manager.notify.Add(peer, resource);
     effect.shader = {};
     texture._cachedEffect = effect.shader;
     texture.usedByCurrentEffect = parameter.usedByCurrentEffect = true;

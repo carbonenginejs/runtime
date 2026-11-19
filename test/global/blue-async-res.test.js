@@ -134,7 +134,7 @@ test("a successful load opens the file without its query, prepares and notifies"
   paths.files.set("res:/a.bin", { form: "bytes", data: new Uint8Array(12) });
   const res = new TestRes(), target = new Target();
   target.resource = res;
-  resMan.notify.Add(target, res, target, "resource");
+  resMan.notify.Add(target, res);
   res.Initialize("res:/a.bin?q=1", "");
 
   await resMan.Run(resMan.queued[0]);
@@ -235,7 +235,7 @@ test("owners register directly with resMan.notify without manager forwarding met
   const { resMan } = setup(t);
   const res = new TestRes(), target = new Target();
   target.resource = res;
-  resMan.notify.Add(target, res, target, "resource");
+  resMan.notify.Add(target, res);
   res._NotifyRebuildCachedData();
   assert.deepEqual(target.calls, [["rebuild", res]]);
   resMan.notify.Remove(target, res);

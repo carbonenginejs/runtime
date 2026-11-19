@@ -14,8 +14,8 @@ test("interior static teardown detaches the cell back pointer and only its own n
     const geometry = new TriGeometryRes(), cell = {};
     owner._parentCell = peer._parentCell = cell;
     owner.geometry = peer.geometry = geometry;
-    manager.notify.Add(owner, geometry, owner, "geometry");
-    manager.notify.Add(peer, geometry, peer, "geometry");
+    manager.notify.Add(owner, geometry);
+    manager.notify.Add(peer, geometry);
     owner.Destruct();
     owner.Destruct();
     assert.equal(owner._parentCell, null);

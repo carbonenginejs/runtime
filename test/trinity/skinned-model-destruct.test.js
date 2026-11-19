@@ -16,7 +16,7 @@ for (const hasGeometry of [false, true])
       const geometry = hasGeometry ? new TriGeometryRes() : null;
       model.geometryRes = geometry;
       model._skeletonIx = 7;
-      if (geometry) manager.notify.Add(model, geometry, model, "geometryRes");
+      if (geometry) manager.notify.Add(model, geometry);
       model.Destruct();
       model.Destruct();
       assert.equal(model._skeletonIx, 0xffffffff);

@@ -1256,7 +1256,7 @@ export class EveTurretSet extends EveEntity
     if (this.lodLevel !== EveTurretSet.LOD.LOD_DISABLED && this.lodLevel !== EveTurretSet.LOD.LOD_HIGHEST) return;
     if (!this.geometryResPath) return;
     this.geometryResource = blue.resMan.GetResource(this.geometryResPath);
-    if (this.geometryResource) blue.resMan.notify.Add(this, this.geometryResource, this, "geometryResource");
+    if (this.geometryResource) blue.resMan.notify.Add(this, this.geometryResource);
   }
 
   /**

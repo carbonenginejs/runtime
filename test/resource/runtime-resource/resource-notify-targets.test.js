@@ -157,7 +157,7 @@ test("an effect receives manager callbacks without a readiness poll and unregist
 {
   const effect = new Tr2Effect(), resource = new BlueAsyncRes(), seen = recordCachedData(effect);
   effect.effectResource = resource;
-  blue.resMan.notify.Add(effect, resource, effect, "effectResource");
+  blue.resMan.notify.Add(effect, resource);
   assert.equal(blue.resMan.notify.GetByOwner(effect).length, 1);
   assert.equal(effect.IsGood(), false);
   assert.deepEqual(seen, []);

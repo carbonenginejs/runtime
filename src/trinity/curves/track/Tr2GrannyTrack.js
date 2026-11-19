@@ -180,7 +180,7 @@ export class Tr2GrannyTrack extends IRoot
     if (this.grannyResPath) this.grannyRes = blue.resMan.GetResource(this.grannyResPath, { ex: "raw" });
     else this.ReleaseCachedData(this.grannyRes);
 
-    if (this.grannyRes) blue.resMan.notify.Add(this, this.grannyRes, this, "grannyRes");
+    if (this.grannyRes) blue.resMan.notify.Add(this, this.grannyRes);
   }
 
   /**

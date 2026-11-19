@@ -98,7 +98,7 @@ test("hidden doll renewal updates the real skinned-model owner lease", t =>
   t.after(() => model.Destruct());
   model.geometryRes = geometry;
   // A plain member, so the test makes the link Initialize would.
-  manager.notify.Add(model, geometry, model, "geometryRes");
+  manager.notify.Add(model, geometry);
   const doll = new CjsPaperDoll();
   doll.front = { objects: [{ visualModel: model }] };
   manager.activityTime = 12345;

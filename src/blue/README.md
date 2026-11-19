@@ -48,15 +48,15 @@ later dependencies from renewing. This timestamp renewal stands in for Carbon's
 reference lifetime; it does not imply success. The former `EnsureGood()` alias
 is removed; callers use `IsGood()`.
 
-`resMan.notify` provides `Add(owner, resource, holder, key)` and
-`Remove(owner, resource)`. Registration immediately rebuilds prepared
-resources. Load/reload dispatches `RebuildCachedData(resource)`; reload and failure
+`resMan.notify` provides `Add(owner, resource)` and `Remove(owner, resource)`.
+A link is an owner and a resource; where the owner holds it is the owner's
+business. Registration immediately rebuilds prepared resources; a repeated `Add`
+renews the link. Load/reload dispatches `RebuildCachedData(resource)`; reload and failure
 dispatch `ReleaseCachedData(resource)`. Unrenewed links expire in `PurgeInactive`:
-remove the owner/resource links, then call the owner's `RemoveCachedData(resource)`
-to release derived data and clear matching slots. Expiry drops resources, never
-paths: a Map slot keeps its key, and the owner reloads at use. Registered-owner
-contract tests verify slot clearing and replacement preservation; expiry does not
-recheck or repair slots. Callback errors propagate immediately, so later callbacks
+remove the link, then call the owner's `RemoveCachedData(resource)`, trusting it to
+release derived data and clear every slot holding the resource. Expiry drops
+resources, never paths: a Map slot keeps its key, and the owner reloads at use.
+Registered-owner contract tests verify slot clearing. Callback errors propagate immediately, so later callbacks
 wait for another invocation. Explicit teardown must still remove links.
 `GetByOwner` and `GetByResource` return diagnostic snapshots. Resource owners now
 have link-only `OnDestruct` hooks; the full destructor port and generic caller are
@@ -68,9 +68,9 @@ reliably unregister targets.
 `Tr2Effect` registers through its resource property setter, removes links on
 replacement/destruction, and checks readiness before rendering. Expired internal
 acquisitions are reacquired on use. `Tr2Mesh` and `Tr2SkinnedModel` likewise register
-their geometry properties, receive completion callbacks, and reacquire cleared
+for their geometry, receive completion callbacks, and reacquire cleared
 path-owned resources on use. Destroyed owners do not reacquire. `Tr2GrannyAnimation`
-registers its primary resource property and secondary-resource map entries.
+registers for its primary and secondary resources.
 Its release callback cleans layer sampling references and pose data while
 retaining resource slots for reload; expiry then removes those slots. Layer
 configuration survives cleanup. After secondary release, explicit initialization

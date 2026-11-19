@@ -476,9 +476,9 @@ export class Tr2GrannyAnimation extends IRoot
    * (Tr2GrannyAnimation.cpp:323-339), SetSharedGeometryRes (cpp:283-293) and the
    * destructor (cpp:99-117).
    *
-   * @adapted The links live on resMan. notify.Remove drops every link between this
-   *   controller and the resource, so a secondary slot holding the same one is
-   *   linked again. Cleanup runs only when the resource changes, and decoded data
+   * @adapted The links live on resMan. notify.Remove drops this controller's one
+   *   link to the resource, so it is added again while a secondary slot still
+   *   holds it. Cleanup runs only when the resource changes, and decoded data
    *   is held without a link.
    * @param {TriGrannyRes|TriGeometryRes|object|null} resource The new primary.
    * @returns {void}
@@ -492,11 +492,17 @@ export class Tr2GrannyAnimation extends IRoot
     this.grannyRes = resource;
     if (previous)
     {
-      for (const [ path, secondary ] of this._secondaryResources)
-        if (secondary === previous) blue.resMan.notify.Add(this, previous, this._secondaryResources, path);
+      for (const secondary of this._secondaryResources.values())
+      {
+        if (secondary === previous)
+        {
+          blue.resMan.notify.Add(this, previous);
+          break;
+        }
+      }
     }
     const current = CjsGraph.cast(resource, TriGeometryRes) ?? CjsGraph.cast(resource, TriGrannyRes);
-    if (current) blue.resMan.notify.Add(this, current, this, "grannyRes");
+    if (current) blue.resMan.notify.Add(this, current);
   }
 
   /**
@@ -1373,19 +1379,19 @@ export class Tr2GrannyAnimation extends IRoot
       this.ReleaseCachedData(oldResource);
     }
     this._secondaryResources.set(path, resource ?? null);
-    // notify.Remove removes a pair's links, including aliases in other slots.
+    // notify.Remove dropped the pair's one link; add it again while another slot still holds the resource.
     if (oldResource)
     {
-      if (this.grannyRes === oldResource) blue.resMan.notify.Add(this, oldResource, this, "grannyRes");
+      let held = this.grannyRes === oldResource;
       for (const [otherPath, other] of this._secondaryResources)
-        if (other === oldResource && otherPath !== path)
-          blue.resMan.notify.Add(this, oldResource, this._secondaryResources, otherPath);
+        if (other === oldResource && otherPath !== path) held = true;
+      if (held) blue.resMan.notify.Add(this, oldResource);
     }
     const current = CjsGraph.cast(resource, TriGeometryRes) ?? CjsGraph.cast(resource, TriGrannyRes);
     if (current)
     {
       this._secondaryExts.set(path, current.GetExt());
-      blue.resMan.notify.Add(this, current, this._secondaryResources, path);
+      blue.resMan.notify.Add(this, current);
     }
     return true;
   }

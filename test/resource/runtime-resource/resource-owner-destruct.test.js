@@ -38,8 +38,8 @@ function checkOwner(name)
           for (const { key, resource } of slots)
           {
             owner[key] = peer[key] = resource;
-            manager.notify.Add(owner, resource, owner, key);
-            manager.notify.Add(peer, resource, peer, key);
+            manager.notify.Add(owner, resource);
+            manager.notify.Add(peer, resource);
           }
           assert.equal(manager.notify.GetByOwner(owner).length, slots.length);
           owner.Destruct(); owner.Destruct();
@@ -94,7 +94,7 @@ for (const primaryType of ["TriGrannyRes", "TriGeometryRes"])
       owner.SetSecondaryGrannyResource("res:/secondary.gr2", secondary);
       owner.SetSecondaryGrannyResource("res:/pending.gr2", null);
       const map = owner._secondaryResources;
-      assert.equal(manager.notify.GetByOwner(owner).length, 4);
+      assert.equal(manager.notify.GetByOwner(owner).length, 2, "one link per resource, however many slots hold it");
       owner.Destruct(); owner.Destruct();
       assert.deepEqual(manager.notify.GetByOwner(owner), []);
       assert.deepEqual(manager.notify.GetByResource(primary), []);

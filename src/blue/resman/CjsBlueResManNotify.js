@@ -1,12 +1,16 @@
 import { assertNonNegativeNumber } from "#utils/validation";
 
 /**
- * Tracks JavaScript resource-owner slots and dispatches their cached-data callbacks.
+ * Tracks which owners listen to which resources, and dispatches their cached-data callbacks.
  *
  * @cjs JavaScript has no deterministic destructor or last-reference notification.
  *   One helper belongs to each BlueResMan; the helper reads activity time and
  *   link expiry from its owning manager. It owns links, not resource loading or
  *   eviction. Explicit owner teardown still unregisters immediately.
+ *
+ *   A link is an owner and a resource, as Carbon's AddNotifyTarget takes only the
+ *   owner. Where the owner holds the resource is its own business: expiry calls
+ *   RemoveCachedData and trusts the owner to clear its slots and derived data.
  *
  *   Expiry drops resources, never paths: a path is part of an object's values.
  *   The owner clears its own reference through RemoveCachedData, beside Carbon's
@@ -17,7 +21,7 @@ import { assertNonNegativeNumber } from "#utils/validation";
  *
  * Native review: BlueAsyncRes.h:23-56 and BlueAsyncRes.cpp:261-368 provide
  * per-resource callbacks; MotherLode.cpp:329-401 handles native last-reference
- * lifetime. BlueResMan.h and IBlueResMan.h have no owner/property link registry.
+ * lifetime. BlueResMan.h and IBlueResMan.h have no owner/resource link registry.
  * Native notification methods stay on BlueAsyncRes; this is the browser tracking
  * mechanism exposed as resMan.notify, not another native type.
  */
@@ -27,10 +31,10 @@ export class CjsBlueResManNotify
   /** Owning manager supplies the activity clock and link expiry. */
   _resMan = null;
 
-  /** @cjs Persistent owner/resource/holder/key links, compacted during Update. */
+  /** @cjs Persistent owner/resource links, compacted during Update. */
   _targets = [];
 
-  /** @cjs Owner and resource index for allocation-free per-use link renewal. */
+  /** @cjs Owner, then resource, to its one link, for allocation-free per-use renewal. */
   _targetsByOwner = new Map();
 
   /** @cjs Resource index, so dispatch and Clear(resource) never scan every link. */
@@ -47,26 +51,20 @@ export class CjsBlueResManNotify
   }
 
   /**
-   * Registers an owner's resource property and rebuilds immediately if prepared.
+   * Registers an owner for a resource's cached-data callbacks and rebuilds at once if prepared.
+   * Registering an owner that is already registered renews its link.
    *
    * Carbon: BlueAsyncRes::AddNotifyTarget (blue/src/BlueAsyncRes.cpp:261-290).
    * @adapted Links live on the manager and expire because JavaScript cannot
    *   guarantee native destructor unregistration. Explicit teardown must still
-   *   remove them. Revisit manager ownership once OnDestruct is guaranteed.
+   *   remove them. Revisit manager ownership once OnDestruct is guaranteed. A
+   *   repeated Add renews the link; Carbon asserts on it (cpp:265-273).
    * @param {object} owner Owner implementing Carbon's two cached-data handlers and RemoveCachedData.
-   * @param {BlueAsyncRes} resource Resource held by the owner.
-   * @param {object|Map} holder Object or map holding the resource.
-   * @param {*} key Property name or map key; expiry clears only a matching value.
+   * @param {BlueAsyncRes} resource Resource the owner holds.
    * @returns {void}
    */
-  Add(owner, resource, holder, key)
+  Add(owner, resource)
   {
-    const isMap = holder instanceof Map;
-    if (!holder || (isMap ? holder.get(key) : holder[key]) !== resource)
-    {
-      throw new TypeError("notify.Add requires the holder and key holding the resource.");
-    }
-
     let resources = this._targetsByOwner.get(owner);
     if (!resources)
     {
@@ -74,30 +72,16 @@ export class CjsBlueResManNotify
       this._targetsByOwner.set(owner, resources);
     }
 
-    let entries = resources.get(resource);
-    if (!entries)
-    {
-      entries = [];
-      resources.set(resource, entries);
-    }
-
     const now = this._Now();
-    for (let i = 0; i < entries.length; i++)
+    const existing = resources.get(resource);
+    if (existing)
     {
-      if (entries[i].holder === holder && entries[i].key === key)
-      {
-        entries[i].lastUsed = now;
-        return;
-      }
-    }
-    for (let i = 0; i < entries.length; i++)
-    {
-      entries[i].lastUsed = now;
+      existing.lastUsed = now;
+      return;
     }
 
-    const firstLink = entries.length === 0;
-    const entry = { owner, resource, holder, key, isMap, lastUsed: now, active: true };
-    entries.push(entry);
+    const entry = { owner, resource, lastUsed: now, active: true };
+    resources.set(resource, entry);
     this._targets.push(entry);
 
     const byResource = this._targetsByResource.get(resource);
@@ -110,14 +94,14 @@ export class CjsBlueResManNotify
       this._targetsByResource.set(resource, [ entry ]);
     }
 
-    if (firstLink && resource.IsPrepared())
+    if (resource.IsPrepared())
     {
       owner.RebuildCachedData(resource);
     }
   }
 
   /**
-   * Removes every property link between an owner and resource.
+   * Removes the link between an owner and a resource.
    *
    * Carbon: BlueAsyncRes::RemoveNotifyTarget (blue/src/BlueAsyncRes.cpp:292-347).
    * @adapted Manager ownership replaces the native per-resource target list.
@@ -127,21 +111,15 @@ export class CjsBlueResManNotify
    */
   Remove(owner, resource)
   {
-    const resources = this._targetsByOwner.get(owner);
-    const entries = resources?.get(resource);
-    if (!entries)
+    const entry = this._targetsByOwner.get(owner)?.get(resource);
+    if (entry)
     {
-      return;
-    }
-
-    while (entries.length)
-    {
-      this._RemoveLink(entries[entries.length - 1]);
+      this._RemoveLink(entry);
     }
   }
 
   /**
-   * Renews all of an owner's links to a resource without allocating.
+   * Renews an owner's link to a resource without allocating.
    * @cjs Per-target activity replaces native destructor certainty.
    * @implemented
    * @param {object} owner Resource user.
@@ -150,27 +128,14 @@ export class CjsBlueResManNotify
    */
   KeepAlive(owner, resource)
   {
-    const entries = this._targetsByOwner.get(owner)?.get(resource);
-    if (!entries)
+    const entry = this._targetsByOwner.get(owner)?.get(resource);
+    if (!entry)
     {
       return false;
     }
 
-    const now = this._Now();
-    let renewed = false;
-    for (let i = 0; i < entries.length; i++)
-    {
-      const entry = entries[i];
-      if ((entry.isMap ? entry.holder.get(entry.key) : entry.holder[entry.key]) !== resource)
-      {
-        continue;
-      }
-
-      entry.lastUsed = now;
-      renewed = true;
-    }
-
-    return renewed;
+    entry.lastUsed = this._Now();
+    return true;
   }
 
   /**
@@ -178,12 +143,12 @@ export class CjsBlueResManNotify
    * @cjs Debugging manager-owned retention without exposing mutable link records.
    * @implemented
    * @param {object} owner Owner to inspect.
-   * @returns {object[]} Its active resource/property links.
+   * @returns {object[]} Its active resource links.
    */
   GetByOwner(owner)
   {
     return this._targets.filter(entry => entry.active && entry.owner === owner)
-      .map(entry => ({ owner: entry.owner, resource: entry.resource, holder: entry.holder, key: entry.key, lastUsed: entry.lastUsed }));
+      .map(entry => ({ owner: entry.owner, resource: entry.resource, lastUsed: entry.lastUsed }));
   }
 
   /**
@@ -191,12 +156,12 @@ export class CjsBlueResManNotify
    * @cjs Debugging manager-owned retention without exposing mutable link records.
    * @implemented
    * @param {BlueAsyncRes} resource Resource to inspect.
-   * @returns {object[]} Its active owner/property links.
+   * @returns {object[]} Its active owner links.
    */
   GetByResource(resource)
   {
     return (this._targetsByResource.get(resource) ?? [])
-      .map(entry => ({ owner: entry.owner, resource: entry.resource, holder: entry.holder, key: entry.key, lastUsed: entry.lastUsed }));
+      .map(entry => ({ owner: entry.owner, resource: entry.resource, lastUsed: entry.lastUsed }));
   }
 
   /**
@@ -214,12 +179,7 @@ export class CjsBlueResManNotify
     }
 
     const resources = this._targetsByOwner.get(entry.owner);
-    const entries = resources.get(entry.resource);
-    entries.splice(entries.indexOf(entry), 1);
-    if (!entries.length)
-    {
-      resources.delete(entry.resource);
-    }
+    resources.delete(entry.resource);
 
     if (!resources.size)
     {
@@ -234,7 +194,7 @@ export class CjsBlueResManNotify
     }
 
     entry.active = false;
-    entry.owner = entry.resource = entry.holder = entry.key = null;
+    entry.owner = entry.resource = null;
   }
 
   /**
@@ -320,7 +280,7 @@ export class CjsBlueResManNotify
   }
 
   /**
-   * Dispatches a stable notification walk, once per owner/resource pair.
+   * Dispatches a stable notification walk, once per owner of the resource.
    * @cjs Revisit aliveness checks once Destruct exists. Until explicit teardown
    *   removes a dead owner's links, the manager retains it until the link expires.
    * @implemented
@@ -338,7 +298,6 @@ export class CjsBlueResManNotify
     }
 
     const entries = indexed.slice();
-    const notified = new Set();
     for (let i = 0; i < entries.length; i++)
     {
       const entry = entries[i];
@@ -348,17 +307,6 @@ export class CjsBlueResManNotify
       }
 
       const owner = entry.owner;
-      if ((entry.isMap ? entry.holder.get(entry.key) : entry.holder[entry.key]) !== resource)
-      {
-        this._ExpireLink(entry);
-        continue;
-      }
-      if (notified.has(owner))
-      {
-        continue;
-      }
-
-      notified.add(owner);
       if (prepared)
       {
         owner.RebuildCachedData(resource);
@@ -371,7 +319,7 @@ export class CjsBlueResManNotify
   }
 
   /**
-   * Releases matching owner slots for one resource, or all slots during manager teardown.
+   * Has every owner of one resource let go of it, or every owner during manager teardown.
    * @implemented
    * @param {BlueAsyncRes|null} [resource=null] Resource to detach; null clears every link.
    * @returns {void}

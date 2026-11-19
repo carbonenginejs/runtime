@@ -130,7 +130,7 @@ test("a released effect's resource link expires and its bindings clear", () =>
   {
     manager.activityTime = 1000;
     effect.effectResource = resource;
-    manager.notify.Add(effect, resource, effect, "effectResource");
+    manager.notify.Add(effect, resource);
     pin.Destruct();
     assert.equal(effect.effectResource, resource, "release leaves the effect's own resource alone");
 

@@ -125,7 +125,7 @@ export class Tr2GrannyPrimitiveSet extends Tr2PrimitiveSet
     else this.ReleaseCachedData(this.grannyRes);
 
     // Rebuilds at once when the resource is already prepared.
-    if (this.grannyRes) blue.resMan.notify.Add(this, this.grannyRes, this, "grannyRes");
+    if (this.grannyRes) blue.resMan.notify.Add(this, this.grannyRes);
   }
 
   /**

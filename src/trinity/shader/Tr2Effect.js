@@ -911,7 +911,7 @@ export class Tr2Effect extends Tr2Material
     // Carbon asks the manager for a Tr2EffectRes (BlueInterfaceIID<Tr2EffectRes>, cpp:397): anything else, or
     // nothing, leaves m_effectResource null.
     this.effectResource = CjsGraph.cast(blue.resMan.GetResource(this.actualEffectFilePath), Tr2EffectRes);
-    if (this.effectResource) blue.resMan.notify.Add(this, this.effectResource, this, "effectResource");
+    if (this.effectResource) blue.resMan.notify.Add(this, this.effectResource);
   }
 
   /** Re-runs Initialize after notified fields change; always returns true. */

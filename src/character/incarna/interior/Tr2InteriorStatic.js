@@ -758,7 +758,7 @@ export class Tr2InteriorStatic extends IRoot
     if (this.geometryResPath)
     {
       this.geometry = blue.resMan.GetResource(this.geometryResPath);
-      if (this.geometry) blue.resMan.notify.Add(this, this.geometry, this, "geometry");
+      if (this.geometry) blue.resMan.notify.Add(this, this.geometry);
     }
   }
 

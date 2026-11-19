@@ -16,8 +16,8 @@ test("space-object teardown closes only its raycast session and detaches control
     const owner = new EveShip2(), peer = new EveShip2();
     const child = new EveChildTransform(), peerChild = new EveChildTransform();
     owner._geometryResFromMesh = peer._geometryResFromMesh = geometry;
-    manager.notify.Add(owner, geometry, owner, "_geometryResFromMesh");
-    manager.notify.Add(peer, geometry, peer, "_geometryResFromMesh");
+    manager.notify.Add(owner, geometry);
+    manager.notify.Add(peer, geometry);
     owner._damageFilterState = 2;
     owner._damageFilterOccluders.push({ geometry });
     owner._damageFilterAreas.push(0);
