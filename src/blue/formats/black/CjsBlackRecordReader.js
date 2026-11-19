@@ -13,7 +13,7 @@ import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { BlackReader } from "./BlackReader.js";
 import { BeClasses } from "../../exposure/classes/registry.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { BLUE_MATH_WRAPPERS, getWrapperLayout } from "../../../global/graph/blueMathWrappers.js";
+import { BLUE_MATH_WRAPPERS, getWrapperLayout } from "../../../global/blueexposure/blueMathWrappers.js";
 import { IRootReaderBase } from "./IRootReaderBase.js";
 
 /** The record field that names the class. */

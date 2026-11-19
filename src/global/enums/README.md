@@ -1,9 +1,12 @@
 # Enum definitions and Blue
 
-The dependency-free enum registry is shared by Blue and schema. A constant
-definition calls `blueEnums.Create` at its definition site; higher layers reach
-the same registry through `blue.enums`. Constant modules import this leaf directly
-because importing the Blue holder would cycle through schema and service setup.
+The dependency-free enum registry is shared by Blue, schema and the `type`
+vocabulary (global/blueexposure/type.js), so it sits below all three.
+`blue/enums/CjsBlueEnumRegistry.js` re-exports it for existing importers. A
+constant definition calls `blueEnums.Create` at its definition site; higher
+layers reach the same registry through `blue.enums`. Constant modules import
+this leaf directly because importing the Blue holder would cycle through schema
+and service setup.
 
 `Create` validates the values and chooser metadata, gives the supplied flat object
 a non-enumerable name symbol, freezes it and registers that identity. `Register`

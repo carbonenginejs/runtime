@@ -227,9 +227,18 @@
       ]
     },
     "blue/enums": {
+      "mayImport": [
+        "global/enums"
+      ],
+      "why": [
+        "Compatibility re-export of the shared enum registry in global/enums. Constants may not import the Blue holder or services."
+      ]
+    },
+    "global/enums": {
       "mayImport": [],
       "why": [
-        "Dependency-free enum identity and registration shared by constant definition sites, schema and Blue. Constants may not import the Blue holder or services."
+        "Dependency-free enum identity and registration shared by constant definition sites, schema, Blue and the",
+        "type vocabulary in global/blueexposure, which records an enum's registered name when it is declared."
       ]
     },
     "blue": {
@@ -442,10 +451,12 @@
     "global/blueexposure": {
       "mayImport": [
         "global/consts",
-        "global/logging"
+        "global/logging",
+        "global/enums"
       ],
       "why": [
-        "Carbon's ClassInfo, VarEntry and class registry, shared by Blue and the graph; registry diagnostics use CcpLog."
+        "Carbon's ClassInfo, VarEntry and class registry, shared by Blue and the graph; registry diagnostics use CcpLog.",
+        "The type vocabulary (type.js) resolves enum names through the shared registry in global/enums."
       ]
     }
   }

@@ -12,9 +12,10 @@ import { IRootReader } from "../../format/IRootReader.js";
 import { IBlueObjectBuilder } from "../../interfaces/IBlueObjectBuilder.js";
 import { ICacheable } from "../../interfaces/ICacheable.js";
 import { IRootReaderBase } from "../black/IRootReaderBase.js";
-import { getWrapperLayout } from "../../../global/graph/blueMathWrappers.js";
+import { getWrapperLayout } from "../../../global/blueexposure/blueMathWrappers.js";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
+import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { IBlueObjectProxy } from "../../interfaces/IBlueObjectProxy.js";
 import { INotify } from "../../exposure/INotify.js";
@@ -1127,8 +1128,8 @@ export class YamlReader extends IRootReaderBase
   {
     const list = holder[key];
     const Constructor = entry.structure.Item;
-    const definition = entry.structure.definition;
-    if (!definition) this._ReportError("Structure list has no declared BlueStructureDefinition");
+    const layout = entry.structClass ? CjsGraph.getClassInfo(entry.structClass).declared.layout?.fields ?? null : null;
+    if (!layout) this._ReportError("Structure list has no declared BlueStructureDefinition");
     this._GetNextEvent();
     this._VerifyEvent("MAPPING_START");
     if (this._ReadMemberName() !== "structure") this._ReportError("Expected 'structure'");
@@ -1150,10 +1151,10 @@ export class YamlReader extends IRootReaderBase
     this._ReadVectorEnd();
     if (this._ReadMemberName() !== "items") this._ReportError("Expected 'items'");
     if (!this._ReadVectorBegin()) this._ReportError("Error reading structure list");
-    const matches = wire.length === definition.members.length && wire.every((member, index) =>
+    const matches = wire.length === layout.length && wire.every((member, index) =>
     {
-      const native = definition.members[index];
-      return member.name === native.name && member.offset === native.offset && member.dataType === YamlReader._StructureDataType(native.dataType);
+      const native = layout[index];
+      return member.name === native.name && member.offset === native.offset && member.dataType === native.dataType;
     });
     if (!matches) CcpLog.CCP_LOGWARN("Structure list definition in the .red file does not match run-time definition. Skipping structure list.");
     while (this._ReadVectorNext())
@@ -1280,14 +1281,6 @@ export class YamlReader extends IRootReaderBase
     if (character === "=") return 99;
     const index = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".indexOf(character);
     return index < 0 ? 0 : index;
-  }
-
-  /** Schema-supported subset of IBlueStructureList.h's numeric type codes. */
-  static _StructureDataType(name)
-  {
-    const split = name.lastIndexOf("_");
-    const base = { BYTE: 0, SHORT: 1, INT32: 2, FLOAT16: 3, FLOAT32: 4, SHAREDSTRING: 5, BOOL8: 7, UBYTE: 8, USHORT: 9, UINT32: 10 }[name.slice(0, split)];
-    return base === undefined ? -1 : base | ((Number(name.slice(split + 1)) - 1) << 5);
   }
 
   /** Buffers a host synchronous stream without exposing a second Red decoding path. */

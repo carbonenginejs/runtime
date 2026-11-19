@@ -22,7 +22,7 @@ import { ICacheable } from "../../interfaces/ICacheable.js";
 import { BLUELISTEVENT } from "#consts/blue";
 import { BeClasses } from "../../exposure/classes/registry.js";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
-import { getWrapperLayout } from "../../../global/graph/blueMathWrappers.js";
+import { getWrapperLayout } from "../../../global/blueexposure/blueMathWrappers.js";
 import { IRootReaderBase } from "./IRootReaderBase.js";
 
 /** The file's magic value (BlackReader.cpp:54). */

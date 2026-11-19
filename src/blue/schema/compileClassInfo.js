@@ -10,7 +10,7 @@
 //
 // CjsSchema imports this file and hands itself over (installClassInfoCompile)
 // before it defines its own classes, so the two never import each other.
-import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
+import { BlueStructureDataType, EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
 import { CJS_CLASS_NAME } from "../compose/className.js";
 import { baseList, exposureChainTo, mappedInterfaces, ownMappedInterfaces, registerGraphType, setExposureChangeListener } from "../compose/interface.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
@@ -77,38 +77,6 @@ const OBJECT_STORAGE = new Set([ VARTYPE.IROOT, VARTYPE.IROOTPTR, VARTYPE.IROOTW
  * casts the member to (IRootReader.cpp:161-188). A std::vector or std::set member has no Blue interface.
  */
 const CONTAINER_IIDS = Object.freeze({ list: "IList", set: null, map: "IBlueDict" });
-
-/** Be::BlueStructureDataType bits (blueexposure/include/IBlueStructureList.h:17-31). */
-const DT_INT8 = 0, DT_INT16 = 1, DT_INT32 = 2, DT_FLOAT16 = 3, DT_FLOAT32 = 4, DT_SHAREDSTRING = 5, DT_FLOAT32x4 = 6,
-  DT_BOOL8 = 7, DT_UNSIGNED_BIT = 1 << 3, DT_SIZE_OFFSET = 5;
-const DT_SIZE_1 = 0 << DT_SIZE_OFFSET, DT_SIZE_2 = 1 << DT_SIZE_OFFSET, DT_SIZE_3 = 2 << DT_SIZE_OFFSET, DT_SIZE_4 = 3 << DT_SIZE_OFFSET;
-
-/**
- * Be::BlueStructureDataType (blueexposure/include/IBlueStructureList.h:49-110): the code a structure member's
- * BlueStructureDefinition::m_dataType holds (IBlueStructureList.h:119), which the YAML struct list writes
- * (blue/src/YamlWriter.cpp:465), keyed by its enumerator name as `meta.struct` declares it.
- */
-export const BlueStructureDataType = {
-  BYTE_1: DT_INT8 | DT_SIZE_1, BYTE_2: DT_INT8 | DT_SIZE_2, BYTE_3: DT_INT8 | DT_SIZE_3, BYTE_4: DT_INT8 | DT_SIZE_4,
-  UBYTE_1: DT_INT8 | DT_SIZE_1 | DT_UNSIGNED_BIT, UBYTE_2: DT_INT8 | DT_SIZE_2 | DT_UNSIGNED_BIT,
-  UBYTE_3: DT_INT8 | DT_SIZE_3 | DT_UNSIGNED_BIT, UBYTE_4: DT_INT8 | DT_SIZE_4 | DT_UNSIGNED_BIT,
-  SHORT_1: DT_INT16 | DT_SIZE_1, SHORT_2: DT_INT16 | DT_SIZE_2, SHORT_3: DT_INT16 | DT_SIZE_3, SHORT_4: DT_INT16 | DT_SIZE_4,
-  USHORT_1: DT_INT16 | DT_SIZE_1 | DT_UNSIGNED_BIT, USHORT_2: DT_INT16 | DT_SIZE_2 | DT_UNSIGNED_BIT,
-  USHORT_3: DT_INT16 | DT_SIZE_3 | DT_UNSIGNED_BIT, USHORT_4: DT_INT16 | DT_SIZE_4 | DT_UNSIGNED_BIT,
-  INT32_1: DT_INT32 | DT_SIZE_1, INT32_2: DT_INT32 | DT_SIZE_2, INT32_3: DT_INT32 | DT_SIZE_3, INT32_4: DT_INT32 | DT_SIZE_4,
-  UINT32_1: DT_INT32 | DT_SIZE_1 | DT_UNSIGNED_BIT, UINT32_2: DT_INT32 | DT_SIZE_2 | DT_UNSIGNED_BIT,
-  UINT32_3: DT_INT32 | DT_SIZE_3 | DT_UNSIGNED_BIT, UINT32_4: DT_INT32 | DT_SIZE_4 | DT_UNSIGNED_BIT,
-  FLOAT16_1: DT_FLOAT16 | DT_SIZE_1, FLOAT16_2: DT_FLOAT16 | DT_SIZE_2, FLOAT16_3: DT_FLOAT16 | DT_SIZE_3, FLOAT16_4: DT_FLOAT16 | DT_SIZE_4,
-  UFLOAT16_1: DT_FLOAT16 | DT_SIZE_1 | DT_UNSIGNED_BIT, UFLOAT16_2: DT_FLOAT16 | DT_SIZE_2 | DT_UNSIGNED_BIT,
-  UFLOAT16_3: DT_FLOAT16 | DT_SIZE_3 | DT_UNSIGNED_BIT, UFLOAT16_4: DT_FLOAT16 | DT_SIZE_4 | DT_UNSIGNED_BIT,
-  FLOAT32_1: DT_FLOAT32 | DT_SIZE_1, FLOAT32_2: DT_FLOAT32 | DT_SIZE_2, FLOAT32_3: DT_FLOAT32 | DT_SIZE_3, FLOAT32_4: DT_FLOAT32 | DT_SIZE_4,
-  UFLOAT32_1: DT_FLOAT32 | DT_SIZE_1 | DT_UNSIGNED_BIT, UFLOAT32_2: DT_FLOAT32 | DT_SIZE_2 | DT_UNSIGNED_BIT,
-  UFLOAT32_3: DT_FLOAT32 | DT_SIZE_3 | DT_UNSIGNED_BIT, UFLOAT32_4: DT_FLOAT32 | DT_SIZE_4 | DT_UNSIGNED_BIT,
-  BOOL8_1: DT_BOOL8 | DT_SIZE_1, BOOL8_2: DT_BOOL8 | DT_SIZE_2, BOOL8_3: DT_BOOL8 | DT_SIZE_3, BOOL8_4: DT_BOOL8 | DT_SIZE_4,
-  SHAREDSTRING_1: DT_SHAREDSTRING | DT_SIZE_1, SHAREDSTRING_2: DT_SHAREDSTRING | DT_SIZE_2,
-  SHAREDSTRING_3: DT_SHAREDSTRING | DT_SIZE_3, SHAREDSTRING_4: DT_SHAREDSTRING | DT_SIZE_4,
-  MATRIX32_4x4: DT_FLOAT32x4 | DT_SIZE_4
-};
 
 /** The graph type of a std::vector's item row, by the edge that holds its objects. */
 const VECTOR_ITEM_TYPES = Object.freeze({ embed: "root", ref: "rootRef", refWeak: "rootRef", weak: "rootWeak" });

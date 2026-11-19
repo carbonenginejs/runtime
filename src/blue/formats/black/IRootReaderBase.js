@@ -29,7 +29,7 @@ import { BlueClasses } from "../../exposure/BlueClasses.js";
 import { BeClasses } from "../../exposure/classes/registry.js";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
-import { BLUE_MATH_WRAPPERS, getWrapperLayout } from "../../../global/graph/blueMathWrappers.js";
+import { BLUE_MATH_WRAPPERS, getWrapperLayout } from "../../../global/blueexposure/blueMathWrappers.js";
 
 const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
 
