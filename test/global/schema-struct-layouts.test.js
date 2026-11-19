@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
+import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 
 let serial = 0;
 function register(fields, size)
@@ -52,6 +53,23 @@ test("all donor storage names imply their schema types without redundant decorat
         assert.equal(info.fields[0].type.kind, kind);
         assert.equal(info.structureDefinition.members[0].dataType, native);
         assert.deepEqual(info.structureDefinition.boundaries, [size]);
+    }
+});
+
+test("declared.layout fields hold Carbon's Be::BlueStructureDataType code and the schema type name", () =>
+{
+    // blueexposure/include/IBlueStructureList.h:49-110.
+    const codes = [
+        ["UINT32_1", "uint32", 4, 10], ["FLOAT32_1", "float32", 4, 4], ["FLOAT32_3", "vec3", 12, 68],
+        ["FLOAT32_4", "vec4", 16, 100], ["INT32_1", "int32", 4, 2], ["SHAREDSTRING_1", "string", 8, 5],
+        ["USHORT_1", "uint16", 2, 9], ["UBYTE_1", "uint8", 1, 8], ["BOOL8_1", "boolean", 1, 7],
+        ["SHORT_1", "int16", 2, 1], ["BYTE_1", "int8", 1, 0]
+    ];
+    for (const [native, typeName, size, code] of codes)
+    {
+        const info = register({ value: meta.struct[native](0) }, size);
+        const [field] = CjsGraph.getClassInfo(info.className).declared.layout.fields;
+        assert.deepEqual([field.name, field.offset, field.dataType, field.typeName], ["value", 0, code, typeName], native);
     }
 });
 

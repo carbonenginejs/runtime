@@ -148,6 +148,22 @@ const NORMALISATIONS = [
     }
   },
   {
+    name: "declared.layout fields hold Carbon's m_dataType code in dataType and the schema type name in typeName; the name is moved back to dataType",
+    clause: "5d layout: BlueStructureDefinition::m_dataType is a Be::BlueStructureDataType (blueexposure/include/IBlueStructureList.h:119, codes at :49-110), which YamlWriter writes (blue/src/YamlWriter.cpp:465)",
+    apply(dump)
+    {
+      for (const record of Object.values(dump.classes ?? {}))
+      {
+        for (const field of record?.layout?.fields ?? [])
+        {
+          if (!Object.hasOwn(field, "typeName")) continue;
+          field.dataType = field.typeName;
+          delete field.typeName;
+        }
+      }
+    }
+  },
+  {
     name: "the count of dist modules imported",
     clause: "C4b: the old graph formats (CjsGraphFormat, graph/core, CjsBlueGraph, graphbinary) are deleted; they held no class records",
     apply(dump)

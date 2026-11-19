@@ -497,12 +497,13 @@ export class YamlWriter extends IRootWriter
   }
 
   /**
-   * Emits BlueStructureDefinition and rows. Adapted: the row's structure (the
-   * record class's `meta.struct` definition, `VarEntry.structure`) and record
-   * fields replace native byte offsets; offsets/type codes remain on the wire.
+   * Emits BlueStructureDefinition and rows. Adapted: the item class's
+   * `declared.layout` (its `meta.struct` record as BlueStructureDefinition
+   * holds it) and record fields replace native byte offsets; each item member
+   * is written by its schema type name, not by a switch on m_dataType.
    * Only layouts supported by the runtime's meta.struct can be instantiated.
    *
-   * @adapted
+   * @adapted record fields and the schema type name replace item byte storage and the m_dataType switch.
    * @param {Array} list The records.
    * @param {import("../../../global/blueexposure/VarEntry.js").VarEntry} entry The struct-list row.
    * @carbon
@@ -510,32 +511,30 @@ export class YamlWriter extends IRootWriter
 
   _WriteStructureList(list, entry)
   {
-    // `declared.layout` holds each field's kind where the definition holds its Be::BlueStructureDataType, which
-    // the wire needs, so the row's structure supplies the definition.
-    const definition = entry.structure?.definition ?? null;
-    if (!definition) throw new Error("YamlWriter: struct list has no declared BlueStructureDefinition.");
+    const fields = entry.structClass ? CjsGraph.getClassInfo(entry.structClass).declared.layout?.fields ?? null : null;
+    if (!fields) throw new Error("YamlWriter: struct list has no declared BlueStructureDefinition.");
     this._AddMappingStartEvent();
     this._WriteMemberName("structure");
-    this._WriteVectorBegin(definition.members.length);
+    this._WriteVectorBegin(fields.length);
     this._events.at(-1).node.flow = true;
-    for (const member of definition.members)
+    for (const field of fields)
     {
       this._WriteVectorBegin(3);
       this._events.at(-1).node.flow = true;
-      this._WriteChar(member.name);
-      this._WriteInt32(YamlWriter._StructureDataType(member.dataType));
-      this._WriteInt32(member.offset);
+      this._WriteChar(field.name);
+      this._WriteInt32(field.dataType);
+      this._WriteInt32(field.offset);
       this._WriteVectorEnd(3);
     }
-    this._WriteVectorEnd(definition.members.length);
+    this._WriteVectorEnd(fields.length);
     this._WriteMemberName("items");
     this._WriteVectorBegin(list.length);
     for (const item of list)
     {
-      this._WriteVectorBegin(definition.members.length);
+      this._WriteVectorBegin(fields.length);
       this._events.at(-1).node.flow = true;
-      for (const member of definition.members) this.WriteNestedValue(item[member.name], { kind: member.type });
-      this._WriteVectorEnd(definition.members.length);
+      for (const field of fields) this.WriteNestedValue(item[field.name], { kind: field.typeName });
+      this._WriteVectorEnd(fields.length);
     }
     this._WriteVectorEnd(list.length);
     this._AddMappingEndEvent();
@@ -739,18 +738,6 @@ export class YamlWriter extends IRootWriter
       case "[object Uint32Array]": return "uint32";
       default: return "int32";
     }
-  }
-
-  /** Numeric Be::BlueStructureDataType codes for the schema's supported layouts. */
-  static _StructureDataType(name)
-  {
-    // blueexposure/include/IBlueStructureList.h:17-110.
-    const split = name.lastIndexOf("_");
-    const size = Number(name.slice(split + 1));
-    const base = { BYTE: 0, SHORT: 1, INT32: 2, FLOAT16: 3, FLOAT32: 4,
-      SHAREDSTRING: 5, BOOL8: 7, UBYTE: 8, USHORT: 9, UINT32: 10 }[name.slice(0, split)];
-    if (base === undefined || !Number.isInteger(size)) throw new Error("YamlWriter: unsupported structure data type.");
-    return base | ((size - 1) << 5);
   }
 }
 
