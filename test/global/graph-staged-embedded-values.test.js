@@ -12,6 +12,19 @@ class List extends Array
     this.length = 0;
     this.push(...items);
   }
+
+  // A live set empties and refills through IList (non-carbon-extensions.md, Live list edits through Values).
+  Remove(index)
+  {
+    this.calls.push(Array.from(this, item => item.value));
+    if (index === -1) this.length = 0;
+  }
+
+  Append(item)
+  {
+    this.push(item);
+    return true;
+  }
 }
 class Bag { items = new List(new Leaf()); }
 class Root { copy = new Bag(); middle = new Bag(); source = null; leaf = null; }

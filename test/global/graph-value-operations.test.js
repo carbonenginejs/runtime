@@ -1431,6 +1431,19 @@ class MappedList extends Array
     this.length = 0;
     for (const item of items) this.push(item);
   }
+
+  // A live set empties and refills through IList (non-carbon-extensions.md, Live list edits through Values).
+  Remove(index)
+  {
+    this.calls.push(this.length);
+    if (index === -1) this.length = 0;
+  }
+
+  Append(item)
+  {
+    this.push(item);
+    return true;
+  }
 }
 
 class Listed
@@ -1451,7 +1464,7 @@ CjsGraph.define(Listed, { name: "GraphListed", listNotify: true, members: [
 
 const UNLOADSTART = 0x100000, INSERTED = 0x2;
 
-test("a mapped list goes through its own ReplaceItems with the old items in place, once references resolve", () =>
+test("a live set empties a mapped list through its own Remove with the old items in place, then refills it, once references resolve", () =>
 {
   const object = new Listed(), mapped = object.mapped, old = leaf("old");
   mapped.push(old);
