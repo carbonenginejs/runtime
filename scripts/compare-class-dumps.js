@@ -107,6 +107,47 @@ const NORMALISATIONS = [
     }
   },
   {
+    name: "getProperty and setProperty on the 103 BLUE MAP_ATTRIBUTE rows over a JavaScript accessor read as null (C8a0)",
+    clause: "Carbon's MAP_ATTRIBUTE writes its row through MAP_MEMBER, whose getter and setter are nullptr (BlueExposureMacros.h:142-155); only MAP_PROPERTY* rows hold accessors",
+    apply(dump)
+    {
+      const rows = {
+        AudUIPlayer: "eventSenderCallback",
+        Tr2FloatParameter: "value",
+        Tr2SkinnedObject: "highDetailModel lowDetailModel mediumDetailModel",
+        TriMatrix: "_11 _12 _13 _14 _21 _22 _23 _24 _31 _32 _33 _34 _41 _42 _43 _44",
+        EveChildExplosion: "generatedLocalExplosions",
+        Tr2PointLight: "flags position rotation boneIndex radius innerRadius color brightness noiseAmplitude noiseFrequency noiseOctaves castsShadows isVolumetric",
+        Tr2SpotLight: "flags position rotation boneIndex radius innerRadius innerAngle outerAngle color brightness noiseAmplitude noiseFrequency noiseOctaves castsShadows isVolumetric",
+        Tr2TexturedPointLight: "flags position rotation boneIndex radius innerRadius color brightness noiseAmplitude noiseFrequency noiseOctaves texturePath castsShadows isVolumetric",
+        Tr2FactionLight: "flags position rotation boneIndex radius innerRadius brightness innerAngle outerAngle noiseAmplitude noiseFrequency noiseOctaves castsShadows isVolumetric",
+        EveSmartLightAttributeModifierExpressionBucket: "currentValue",
+        EveSmartLightPointLight: "flags radius innerRadius brightness",
+        EveSmartLightSpotLight: "innerAngle outerAngle",
+        EveSmartLightMesh: "castShadows",
+        Tr2DynamicBinding: "destination source",
+        TriStepRenderLineGraph: "scaleChangeCallback",
+        Tr2PresentParameters: "backBufferWidth backBufferHeight",
+        Tr2FontMeasurer: "asc des",
+        Tr2MainWindow: "onKeyDown onKeyUp onChar onMouseDown onMouseUp onMouseMove onMouseWheel onClose onFocusChange onWindowStateChange"
+      };
+      // A row is printed wherever a table lists it; the row's owner names its class.
+      const visit = value =>
+      {
+        if (value === null || typeof value !== "object") return;
+        if (Array.isArray(value)) { value.forEach(visit); return; }
+        const owner = typeof value.owner === "string" ? value.owner.replace(/^<ClassInfo (.*)>$/u, "$1") : null;
+        if (value.origin === "BLUE" && owner && rows[owner]?.split(" ").includes(value.name) && "getProperty" in value)
+        {
+          value.getProperty = null;
+          value.setProperty = null;
+        }
+        for (const item of Object.values(value)) visit(item);
+      };
+      visit(dump.classes ?? {});
+    }
+  },
+  {
     name: "the count of dist modules imported",
     clause: "C4b: the old graph formats (CjsGraphFormat, graph/core, CjsBlueGraph, graphbinary) are deleted; they held no class records",
     apply(dump)

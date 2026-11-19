@@ -439,7 +439,11 @@ function varEntryOf(Constructor, member, entry)
   else if (!member.exposure && member.enum?.enumType?.includes(".")) entry.setChooserSource(null, member.enum.enumType, false);
   // Every type.enum member keeps the enum it names; the chooser table stays the chooser declaration's.
   entry.enumType = member.enum?.enumType ?? null;
-  if (member.role === "property" || member.property)
+  // Only a MAP_PROPERTY* macro writes accessors into Carbon's row; MAP_ATTRIBUTE writes it through MAP_MEMBER, whose
+  // getter and setter are nullptr (BlueExposureMacros.h:142-155). An attribute over a JavaScript accessor is still
+  // reached through `key`. Our own rows have no macro and follow their declared role.
+  const macro = member.exposure?.macro;
+  if (typeof macro === "string" ? macro.startsWith("MAP_PROPERTY") : member.role === "property" || member.property)
   {
     const descriptor = findDescriptor(Constructor.prototype, entry.key);
     entry.getProperty = descriptor?.get ?? null;
