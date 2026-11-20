@@ -36,6 +36,10 @@ const ENTRIES = [ "docked", "dock", "appear" ];
  * content: the hangar's SOF build, the docker multi-effect and
  * `me_generic_hangar_vfx_01a`.
  *
+ * `fetch` builds a hangar in a scene of its own; `fetchInto` builds one into
+ * a scene the caller already draws. Either way Destruct takes out of the
+ * scene only what the hangar put in.
+ *
  * Three kinds of hangar, told apart by what the built hangar holds:
  * - layout-built (Upwell, Deathless): one bay per SOF layout placement named
  *   `small_dock_ships` or `medium_dock_ships`; a docker per ship flies it in
@@ -77,10 +81,10 @@ export class TnyHangar extends TnyScene
     _bays = [];
 
     /**
-     * Timers that remove dissolved ships.
-     * @type {Set}
+     * Timers that remove dissolved ships, each with the release it finishes.
+     * @type {Map}
      */
-    _timers = new Set();
+    _timers = new Map();
 
     /**
      * The controllers view, made on first use.
@@ -128,7 +132,12 @@ export class TnyHangar extends TnyScene
     /**
      * Puts a ship in a bay. A ship already in that bay dissolves out
      * (`materialize` 0) while the new one comes in, and leaves the scene once
-     * its dissolve has run.
+     * its dissolve has run, if this hangar added it; a ship that was in the
+     * scene before stays there, with its own curves back.
+     *
+     * A ship built elsewhere enters through its wrapper:
+     * `SetShip(TnyShip.fromWrapped(ship, { dna }), { entry: "docked" })`.
+     * `fromWrapped` starts its controllers again.
      *
      * @param {TnyShip|string} ship A ship, or DNA to fetch one.
      * @param {object} [options]
@@ -349,15 +358,23 @@ export class TnyHangar extends TnyScene
     }
 
     /**
-     * Removes the hangar's effects and timers; the ships and the hangar stay in the scene.
+     * Takes out of the scene what this hangar put there: the effects driving
+     * its ships, ships still dissolving, the hangar object, and the ships it
+     * added. Every ship it seated gets its own curves back. The scene itself,
+     * and whatever was in it before, stays.
      * @param {object} [options] What Destruct was given.
      * @returns {boolean} What the parent's OnDestruct answers.
      */
     OnDestruct(options)
     {
-        for (const timer of this._timers) clearTimeout(timer);
+        for (const [ timer, finish ] of this._timers)
+        {
+            clearTimeout(timer);
+            finish();
+        }
         this._timers.clear();
         for (const bay of this._bays) if (bay.ship) this._Release(bay, false);
+        for (const object of this.GetObjects()) this.RemoveObject(object);
         return super.OnDestruct(options);
     }
 
@@ -596,9 +613,9 @@ export class TnyHangar extends TnyScene
 
     /**
      * Takes a ship out of its bay. Dissolving, the docker runs `materialize` 0
-     * and the ship leaves the scene after the docker's
-     * `dematerializationDuration`; otherwise it leaves the bay at once and
-     * stays in the scene with its own curves back.
+     * and, after the docker's `dematerializationDuration`, the ship leaves the
+     * scene if this hangar added it; otherwise it leaves the bay at once. A
+     * ship that stays has its own curves back.
      * @param {object} bay Mutable bay record.
      * @param {boolean} dissolve Whether to remove the ship after its dissolve animation.
      * @returns {void} Completion of the operation.
@@ -617,7 +634,7 @@ export class TnyHangar extends TnyScene
                 if (index !== -1) objects.Remove(index);
             }
             Object.assign(ship.wrapped, saved);
-            if (dissolve) this.RemoveObject(ship);
+            if (dissolve && this._objects.includes(ship)) this.RemoveObject(ship);
         };
         const seconds = dissolve && effect ? GetVariable(effect.controllers, "dematerializationDuration") : null;
         if (seconds === null || this.kind === "origin") return finish();
@@ -627,7 +644,7 @@ export class TnyHangar extends TnyScene
             this._timers.delete(timer);
             finish();
         }, seconds * 1000);
-        this._timers.add(timer);
+        this._timers.set(timer, finish);
     }
 
     /**
@@ -643,14 +660,44 @@ export class TnyHangar extends TnyScene
     {
         const library = CjsLibrary.instance;
         if (!library) throw new Error("TnyHangar requires an initialized CjsLibrary.");
-        const object = await TnySpaceObject.acquire({ dna, awaitResources });
-        const hangar = TnyStationary.fromWrapped(object, { dna });
+        const hangar = await FetchHangar(dna, awaitResources);
         const path = scene ?? TnyHangar.defaults[hangar.identity.hull]?.scene ?? null;
         const result = TnyHangar.fromWrapped(path ? await library.Fetch(path) : TnyHangar.createSunlessScene());
-        result.hangar = hangar;
-        result.AddObject(hangar);
-        result._FindBays();
+        result._AddHangar(hangar);
         return result;
+    }
+
+    /**
+     * Builds a hangar from its DNA into a space scene the caller already
+     * draws, and finds its bays: fetch's work without a scene of its own. The
+     * scene's values (sun, ambient, environment maps, post process) stay as
+     * the caller set them; `TnyHangar.defaults[hull].scene` names the
+     * hangar's own. Destruct takes out only what the hangar added.
+     *
+     * @param {EveSpaceScene} scene The caller's live scene.
+     * @param {object} options
+     * @param {string} options.dna The hangar's DNA (hangars have graphicIDs, no typeIDs).
+     * @param {boolean} [options.awaitResources=false] Resolve once the hangar's resources have loaded.
+     * @returns {Promise<TnyHangar>} The hangar, over the caller's scene.
+     * @throws {TypeError} When the scene is no live EveSpaceScene.
+     */
+    static async fetchInto(scene, { dna, awaitResources = false } = {})
+    {
+        if (!CjsLibrary.instance) throw new Error("TnyHangar requires an initialized CjsLibrary.");
+        const result = TnyHangar.fromWrapped(scene);
+        result._AddHangar(await FetchHangar(dna, awaitResources));
+        return result;
+    }
+
+    /**
+     * Adds the hangar object to the scene and finds its bays.
+     * @param {TnyStationary} hangar The hangar object.
+     */
+    _AddHangar(hangar)
+    {
+        this.hangar = hangar;
+        this.AddObject(hangar);
+        this._FindBays();
     }
 
     /**
@@ -737,6 +784,17 @@ export class TnyHangar extends TnyScene
      */
     static scratch = { vec3_0: vec3.create(), quat_0: quat.create() };
 
+}
+
+/**
+ * Acquires a hangar object from its DNA and wraps it.
+ * @param {string} dna The hangar's DNA.
+ * @param {boolean} awaitResources Resolve once its resources have loaded.
+ * @returns {Promise<TnyStationary>} The hangar object.
+ */
+async function FetchHangar(dna, awaitResources)
+{
+    return TnyStationary.fromWrapped(await TnySpaceObject.acquire({ dna, awaitResources }), { dna });
 }
 
 /**

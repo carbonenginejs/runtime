@@ -217,7 +217,9 @@ export class TnyScene extends ICjsGraphRoot
         const index = objects.indexOf(object.wrapped);
         // BlueList.Remove(-1) clears the list, so absence must never reach it.
         if (index === -1 || !objects.Remove(index)) return false;
-        this._objects.splice(this._objects.indexOf(object), 1);
+        // An object put in the scene some other way was never one of this wrapper's.
+        const own = this._objects.indexOf(object);
+        if (own !== -1) this._objects.splice(own, 1);
         return true;
     }
 

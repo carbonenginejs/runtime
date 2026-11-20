@@ -37,7 +37,12 @@ owners expose.
 lists the known ones) and its bays: layout placements, a capital
 `ship_placement`, or the origin. `SetShip(ship, { bay, entry })` hands the ship
 to the content's docker (or `me_generic_hangar_vfx_01a`); `Undock`, `GetShip`,
-`GetBays`, `GetCameraPoint`, `controllers`.
+`GetBays`, `GetCameraPoint`, `controllers`. `TnyHangar.fetchInto(scene, { dna })`
+builds the same hangar into a scene the caller already draws, leaving its
+values alone. A ship built elsewhere enters with
+`SetShip(TnyShip.fromWrapped(ship, { dna }), { entry: "docked" })`. `Destruct()`
+takes out only what the hangar added (its object, effects and the ships it
+brought in) and gives each seated ship its own curves back.
 
 **Weapons.** `slots` lists `TnySlot`s from the hull's weapon locators; writing
 a slot's `resPath` mounts or unmounts, and `SetTarget`, `Fire`, `Idle`,
