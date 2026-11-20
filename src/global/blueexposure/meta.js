@@ -656,23 +656,6 @@ export function carbonSettingDecorator(bag)
     return settingDecorator(bag, true);
 }
 
-// Old positional form, kept only for CjsAvatarController.js until its conversion; removed in that commit.
-/**
- * `meta.setting(name, { applies, enum, values, category })`, as the bag: a "webgpu" or "webgl2" category entry is
- * the backend, the other entry the category.
- *
- * @adapted Old positional form, kept only for CjsAvatarController.js until its conversion; removed in that commit.
- * @param {string} name The setting's name.
- * @param {{applies?: string, enum?: object, values?: Array<*>, category?: string|string[]}} [options] Its facts.
- * @returns {Function} The static field decorator.
- */
-function positionalSettingDecorator(name, { category, ...facts } = {})
-{
-    const bag = { name, ...facts };
-    for (const entry of [ category ].flat()) bag[Object.values(SettingBackend).includes(entry) ? "backend" : "category"] = entry;
-    return settingDecorator(bag, CARBON_SETTING_NAMES.has(name));
-}
-
 // ---------------------------------------------------------------------------------------------------------------
 // Editor facts (`meta.ui`) and structure layouts (`meta.struct`).
 // ---------------------------------------------------------------------------------------------------------------
@@ -900,12 +883,8 @@ export const meta = {
      * An `enum` (the values a setting takes) must be registered with `blueEnums`, as Carbon's are with
      * BLUE_REGISTER_ENUM. `SettingCategory`, `SettingBackend` and `SettingApplies` describe a setting rather than
      * hold its value; they have string values, which the registry does not take, so they are plain frozen objects.
-     *
-     * @adapted Old positional form, kept only for CjsAvatarController.js until its conversion; removed in that commit.
      */
-    // Old positional form, kept only for CjsAvatarController.js until its conversion; removed in that commit: a name
-    // first, and ALWAYS/CREATE/LOAD as aliases of SettingApplies.
-    setting: Object.assign((bag, options) => typeof bag === "string" ? positionalSettingDecorator(bag, options) : settingDecorator(bag, false), SettingApplies),
+    setting: bag => settingDecorator(bag, false),
     struct: createStructNamespace(),
     define: (definitionOrConstructor, definition) => bridge.define(definitionOrConstructor, definition),
     decorateField,

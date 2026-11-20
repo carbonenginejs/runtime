@@ -1,4 +1,4 @@
-import { meta } from "#schema";
+import { meta, SettingCategory } from "#schema";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { CjsAvatar } from "./CjsAvatar.js";
 import { CjsAvatarDoll } from "./CjsAvatarDoll.js";
@@ -55,7 +55,10 @@ export class CjsAvatarController
      * (extensions register): the client's creator is Python.
      * @type {boolean}
      */
-    @meta.setting("characterSculptRestricted", { applies: meta.setting.ALWAYS, category: "characters" })
+    @meta.setting({
+      name: "characterSculptRestricted",
+      category: SettingCategory.CHARACTERS
+    })
     static characterSculptRestricted = false;
 
     /** @type {CjsAvatarFactory|null} The avatar factory this controller asks to build. */
