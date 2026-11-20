@@ -112,6 +112,8 @@ export * from "./exposure/IBlueClasses.js";
 export * from "./exposure/BlueClasses.js";
 export { ClassInfo } from "../global/blueexposure/ClassInfo.js";
 export { VarEntry } from "../global/blueexposure/VarEntry.js";
+export { BlueWeakHelper } from "../global/blueexposure/BlueWeakHelper.js";
+export { BlueWeakRef } from "./exposure/BlueWeakRef.js";
 export { IBlueRtti } from "./exposure/IBlueRtti.js";
 export { BlueRttiValue } from "./exposure/BlueRttiValue.js";
 export { BlueRttiType } from "./exposure/BlueRttiType.js";

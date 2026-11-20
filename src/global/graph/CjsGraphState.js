@@ -1,3 +1,5 @@
+/** @typedef {import("../blueexposure/BlueWeakHelper.js").BlueWeakHelper} BlueWeakHelper */
+
 /**
  * A graph object's runtime state, held in its `__cjs` field and created only when something needs
  * it (CjsGraph.getState). An object with none has never been asked and is alive.
@@ -24,6 +26,14 @@ export class CjsGraphState
    * @type {number}
    */
   guid = 0;
+
+  /**
+   * The weak references registered with the object, null until the first one: Carbon's `BlueWeakAdapter::mWeak`
+   * (blueexposure/include/BlueWeakRef.h:86), which every weak-capable object holds. Kept here so no object gains a
+   * field.
+   * @type {?BlueWeakHelper}
+   */
+  weak = null;
 
   /**
    * The values of `state`.
