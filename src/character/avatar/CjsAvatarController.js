@@ -325,17 +325,20 @@ export class CjsAvatarController
      * (`CjsAvatarDataPartType.OptionPalette`): a chosen palette stays under `keep`, and under `listed` while the new
      * option offers it (`GetPaletteListData`); otherwise it gives way, with the recipe's colour variation, so the part
      * type's rule picks the new option's (`CjsAvatarDataMgr.GetPartPaletteData`). A part with none chosen takes the
-     * new option's. A chosen secondary palette gives way where the new option offers secondary palettes and not it.
-     * The new option's records must be loaded (`LoadRecords`).
+     * new option's. A secondary palette the new option does not offer, where it offers any, gives way; a part left with
+     * none takes its part type's `secondaryPaletteFallback` (`CjsAvatarDataPartType.SecondaryPaletteFallback`) of the
+     * new option's secondary palettes, else none. The new option's records must be loaded (`LoadRecords`).
      *
-     * Ours: Graphene's option-change rule (`characterComponentEditing.js:115-135`), its switches now part type data.
+     * Ours: Graphene's option-change rule (`characterComponentEditing.js:115-135`), its switches now part type data;
+     * its default secondary palette (`paletteMenus.js:139-143`, the hair source's `defaultSecondaryPalette`,
+     * `CjsPaperDollHairSource.js:76-85`) is the `secondaryPaletteFallback` rule.
      * @param {string} partTypeName The part type's name.
      * @returns {void}
      */
     _ApplyOptionPalettes(partTypeName)
     {
         const part = this._definition.GetPart(partTypeName), Rule = CjsAvatarDataPartType.OptionPalette;
-        const { optionPalette, secondaryPalettes } = this._factory.GetOptionPaletteData(partTypeName), values = {};
+        const { optionPalette, secondaryPalettes, secondaryPaletteFallback } = this._factory.GetOptionPaletteData(partTypeName), values = {};
         const offered = list => list.flatMap(entry => entry.paths);
 
         const kept = part.palette !== "" && optionPalette !== Rule.reset
@@ -346,8 +349,11 @@ export class CjsAvatarController
             values.colorVariation = "";
         }
 
-        const secondaries = secondaryPalettes ? offered(this.GetSecondaryPaletteListData(partTypeName, part.option)) : [];
-        if (part.secondaryPalette !== "" && secondaries.length > 0 && !secondaries.includes(part.secondaryPalette)) values.secondaryPalette = "";
+        const menu = secondaryPalettes ? this.GetSecondaryPaletteListData(partTypeName, part.option) : [], secondaries = offered(menu);
+        let secondary = part.secondaryPalette;
+        if (secondary !== "" && secondaries.length > 0 && !secondaries.includes(secondary)) secondary = "";
+        if (secondary === "" && secondaryPaletteFallback === CjsAvatarDataPartType.SecondaryPaletteFallback.first && menu.length > 0) secondary = menu[0].path;
+        if (secondary !== part.secondaryPalette) values.secondaryPalette = secondary;
         if (Object.keys(values).length > 0) CjsGraph.set(part, values);
     }
 

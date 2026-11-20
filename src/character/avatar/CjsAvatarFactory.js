@@ -604,15 +604,16 @@ export class CjsAvatarFactory
     }
 
     /**
-     * What a part's chosen palettes do when its option changes (`CjsAvatarDataPartType.optionPalette`) and whether its
-     * part type has a secondary palette, for the controller's option edit.
+     * What a part's chosen palettes do when its option changes (`CjsAvatarDataPartType.optionPalette`), whether its
+     * part type has a secondary palette, and the secondary palette it takes then (`secondaryPaletteFallback`), for the
+     * controller's option edit.
      * @param {string} partTypeName The part type's name.
-     * @returns {{ optionPalette: string, secondaryPalettes: boolean }}
+     * @returns {{ optionPalette: string, secondaryPalettes: boolean, secondaryPaletteFallback: string }}
      */
     GetOptionPaletteData(partTypeName)
     {
         const partType = this._dataMgr.GetPartTypeData(partTypeName);
-        return { optionPalette: partType.optionPalette, secondaryPalettes: partType.secondaryPalettes };
+        return { optionPalette: partType.optionPalette, secondaryPalettes: partType.secondaryPalettes, secondaryPaletteFallback: partType.secondaryPaletteFallback };
     }
 
     /**

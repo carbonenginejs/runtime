@@ -3491,7 +3491,8 @@ export class CjsAvatarDataMgr
 
     /**
      * Checks the rule vocabulary of catalogue data against the values each row class lists: each part type's `options`,
-     * `maps`, `palettes`, `areas`, `paletteFallback`, `optionPalette`, `paletteMenu` and `paletteLabel` (`CjsAvatarDataPartType`;
+     * `maps`, `palettes`, `areas`, `paletteFallback`, `optionPalette`, `secondaryPaletteFallback`, `paletteMenu` and
+     * `paletteLabel` (`CjsAvatarDataPartType`;
      * empty is no rule), each target
      * output's `baseType` (`CjsAvatarDataOutput.BaseType`) and each operation texture's `valueType`
      * (`CjsAvatarDataOperationTexture.ValueType`). The doors switch on these, so a misspelt one would read as no rule.
@@ -3517,6 +3518,7 @@ export class CjsAvatarDataMgr
             known(owner, "areas", partType.areas, CjsAvatarDataPartType.Areas, true);
             known(owner, "paletteFallback", partType.paletteFallback, CjsAvatarDataPartType.PaletteFallback, true);
             known(owner, "optionPalette", partType.optionPalette, CjsAvatarDataPartType.OptionPalette, true);
+            known(owner, "secondaryPaletteFallback", partType.secondaryPaletteFallback, CjsAvatarDataPartType.SecondaryPaletteFallback, true);
             known(owner, "paletteMenu", partType.paletteMenu, CjsAvatarDataPartType.PaletteMenu, true);
             known(owner, "paletteLabel", partType.paletteLabel, CjsAvatarDataPartType.PaletteLabel, true);
         }

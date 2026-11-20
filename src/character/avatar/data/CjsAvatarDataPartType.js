@@ -80,6 +80,7 @@ import "./CjsAvatarDataAreaConsumer.js";
         [ meta.ATTR, "consumer", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "areaConsumers", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "optionPalette", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "secondaryPaletteFallback", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "paletteMenu", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "paletteLabel", meta.READWRITE | meta.PERSIST ]
     ]
@@ -120,6 +121,13 @@ export class CjsAvatarDataPartType
      * (none chosen); `reset`, they give way.
      */
     static OptionPalette = { keep: "keep", listed: "listed", reset: "reset" };
+
+    /**
+     * The secondary palette a part takes when its option changes and it has none, or one the new option does not offer
+     * (`secondaryPaletteFallback`; `CjsAvatarController.SetOption`): `first`, the option's first secondary palette
+     * (`CjsAvatarDataMgr.GetSecondaryPaletteListData`).
+     */
+    static SecondaryPaletteFallback = { first: "first" };
 
     /**
      * Which of an option's palettes an editor offers, and in what order (`paletteMenu`;
@@ -411,6 +419,16 @@ export class CjsAvatarDataPartType
     @type.enum("OptionPalette")
     @type.string
     optionPalette = "";
+
+    /**
+     * The secondary palette the part takes when its option changes and it has none, or one the new option does not
+     * offer (`SecondaryPaletteFallback`); empty for none. Ours: today's hair default secondary palette, the style's first
+     * palette that does not set area 1 (`CjsPaperDollHairSource.js:76-85`), which Graphene's option change applies
+     * (`characterComponentEditing.js:124-130`, `paletteMenus.js:139-143`), moved into data.
+     */
+    @type.enum("SecondaryPaletteFallback")
+    @type.string
+    secondaryPaletteFallback = "";
 
     /**
      * Which of an option's palettes an editor offers (`PaletteMenu`); empty for none. Ours: Graphene's palette menus

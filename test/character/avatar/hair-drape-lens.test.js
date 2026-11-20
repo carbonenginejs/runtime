@@ -21,7 +21,11 @@
 //   `bodyComposition.js:78-81, 179-180`): its areas take a target of the dependant's `diffuseSize` drawing its diffuse
 //   owner's diffuse alone (`CjsPaperDollMaterialSource.GetDiffuse`, `:391-396`), and the body surface;
 // - a beard (`CjsPaperDollBeardSource.PrepareEffect` and `DrawLength`, `:62-73, 100`): its fur effect's `LengthTexture`
-//   takes a target of the library's beard size drawing the style's own diffuse alone.
+//   takes a target of the library's beard size drawing the style's own diffuse alone;
+// - a hair option set by the panel (`characterComponentEditing.js:115-145`): its default palette (the style's,
+//   `ResolveColors`) and its default secondary palette (the style's first palette that does not set area 1, where it
+//   paints more than one colour area, `CjsPaperDollHairSource.js:76-85`; `paletteMenus.js:139-143`), the secondary's
+//   colours over areas 2 and 3 (`PaletteColors`, `:34-51`).
 // Each such target is written whole per draw (`writeRGBA`), so each output draws under RM_OPAQUE.
 //
 // Headless on Carbon's stub AL. Game files are never committed (org rule): the test reads through tools-core's service
@@ -30,7 +34,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart, CjsCharacterFactory, CjsCharacterLibraryManager
+    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart, CjsCharacterFactory, CjsCharacterLibraryManager
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
@@ -491,4 +495,52 @@ test("glasses worn and taken off in place compose their outputs and then release
     assert.equal(doll.layers.some(entry => composed.includes(entry.output)), false, "their layers left the composition");
     assert.equal(doll.IsComposed(), true);
     t.diagnostic("composed then released: " + composed.join(", "));
+});
+
+test("a hair option set on the default doll is colourised in today's default palettes, both sexes", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const gpu = Device(t);
+    const errors = CaptureErrors(t);
+
+    for (const sex of [ "female", "male" ])
+    {
+        // The gate's step 5: the default doll, then the controller's option edit and wear, as Graphene's glue calls them.
+        const { factory, mgr } = Factory();
+        const controller = new CjsAvatarController();
+        controller.SetFactory(factory);
+        const avatar = await controller.LoadDefault(sex);
+        t.after(() => avatar.Destruct());
+        await controller.LoadOptionData("hair");
+        assert.equal(await controller.SetOption("hair", GATE[sex].hair), null);
+        await controller.SetEnabled("hair", true);
+        const doll = avatar.GetBackDoll();
+        await UntilGood(gpu.device, doll);
+        await ComposeUntilDone(doll, gpu.context, gpu.jobs);
+
+        // Today's colours for the option the panel sets: the default palette's, its default secondary's over areas 2-3.
+        const entry = await TodayEntry(sex, "hair", GATE[sex].hair);
+        const [ resolved, records, areas ] = await Promise.all([ library.ResolveColors(entry), library.FetchPalettes(entry), library.FetchColorAreas(entry) ]);
+        const secondaries = records.filter(record => !record.areas.includes(1));
+        assert.ok(resolved.palette && areas.length > 1 && secondaries.length > 0, sex + ": today's style has a default palette and secondary");
+        const primary = await library.FetchPalette(resolved.palette, {}), secondary = await library.FetchPalette(secondaries[0].path, {});
+        const today = [ primary.colors[0], secondary.colors[1], secondary.colors[2] ].map(color => Array.from(Float32Array.from(color)));
+
+        // Every hair-region area's composed diffuse draws the colourised detail in those colours.
+        const group = mgr.GetPartTypeData("hair").areaConsumers.find(row => row.region === "hair").consumer;
+        const effects = doll.consumers.get(group);
+        assert.ok(effects.length > 0, sex + ": the hair has hair-region areas");
+        for (const effect of effects)
+        {
+            const output = Output(doll, effect.GetResourceByName("DiffuseMap").GetResource());
+            assert.ok(output !== null && output.done, sex + ": the hair diffuse is composed");
+            assert.equal(output.layers.length, 1);
+            const [ layer ] = output.layers;
+            assert.equal(layer.operation, "Colorized", sex + ": the hair diffuse is colourised");
+            assert.ok(layer.textures.zone, sex + ": through the style's zone map");
+            assert.deepEqual(layer.colours.map(color => color === null ? null : Array.from(color)), today, sex + ": today's palette and secondary colours");
+        }
+        t.diagnostic(sex + " " + GATE[sex].hair + ": " + resolved.palette + " + " + secondaries[0].path);
+    }
+    assert.deepEqual(errors.filter(line => /^Avatar/u.test(line)), [], "no avatar errors");
 });
