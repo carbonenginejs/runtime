@@ -108,6 +108,14 @@ export class Tr2GrannyAnimationLayer
   queue = [];
 
   /**
+   * The request Tr2GrannyAnimation._advanceLayer retired at its pinned stop this advance, while its morph tracks
+   * are still registered, or null. Carbon keeps that player's m_morphTracks entry until FreeCompletedControls
+   * (Tr2GrannyAnimationLayer.cpp:801-828) runs after the morph tracks are sampled, so _SampleMorphTracks samples it
+   * once more and _FreeCompletedControls drops it.
+   */
+  _stoppedRequest = null;
+
+  /**
    * Carbon m_cmfBasePose (Tr2GrannyAnimationLayer.h:157): an additive layer's base, its clip at local time 0.
    *
    * @carbon
@@ -768,12 +776,20 @@ export class Tr2GrannyAnimationLayer
    * @adapted a request queued by name measures its startDelay at the play, not when ConsumeAnimationQueue (cpp:152-167) makes its player, so a chain queued before its predecessors' clips are found counts no wait.
    * @adapted the Granny branch is _advanceLayer retiring complete requests, which takes their tracks with them.
    * @adapted EndAnimation's call (cpp:440) is not made: the layer holds no clock to test activity between samples, so the next sample's call decides, which differs only for a delay ending between the two.
+   * @adapted a request retired at its pinned stop this advance (_stoppedRequest) loses its tracks on both branches: on CMF it is not active, on Granny its control is complete (GrannyCompleteControlAt, cpp:484).
    * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
    * @returns {void}
    * @carbon
    */
   _FreeCompletedControls(grannyAnimation)
   {
+    // cpp:806-808 (CMF), :820-824 (Granny): the stopped player's tracks go after their last sample.
+    if (this._stoppedRequest)
+    {
+      this._ClearMorphTracks(this._stoppedRequest);
+      this._stoppedRequest = null;
+    }
+
     if (!grannyAnimation.IsUsingCMF()) return;
 
     for (let index = 0; index < this.queue.length; index++)
@@ -918,7 +934,13 @@ export class Tr2GrannyAnimationLayer
    * whose local time lies in [0, duration), each registered track's value times the layer weight replaces the map's
    * value or, additive, adds to it; a name not yet in the map is set.
    *
-   * @adapted only the playing request is sampled, as only the queue's head can be active (the tail starts when it retires).
+   * Quirk (cpp:604-661 with :801-828): nothing here tests IsActive, and FreeCompletedControls runs after this. A
+   * player stopped by StopAnimations(delay > 0) partway through a loop is sampled once more, on the first sample
+   * past its stop, before its tracks are cleared; its local time is still inside the loop. Its bones are not
+   * (cmf AnimationPlayer::Sample, mesh/src/cmf/animation.cpp:734-746).
+   *
+   * @adapted only the playing request and the one retired at its pinned stop this advance (_stoppedRequest) are sampled, as only the queue's head can be active (the tail starts when it retires).
+   * @adapted the retired request is sampled before the playing one, so the playing one's value wins a shared name; Carbon's order is its unordered_map's, which is unspecified.
    * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
    * @param {boolean} [additive=false] Whether values add to the map.
    * @returns {void}
@@ -926,8 +948,25 @@ export class Tr2GrannyAnimationLayer
    */
   _SampleMorphTracks(grannyAnimation, additive = false)
   {
+    if (this._stoppedRequest) this._sampleRequestMorphTracks(grannyAnimation, this._stoppedRequest, additive);
+
     const request = this.queue[0];
-    if (!request || !request.morphTracks || !Tr2GrannyAnimationLayer._IsActive(request)) return;
+    if (request) this._sampleRequestMorphTracks(grannyAnimation, request, additive);
+  }
+
+  /**
+   * Ours: the body of _SampleMorphTracks's loop for one request, Carbon's per-player step (cpp:608-630), shared by
+   * the playing request and the one retired at its pinned stop. A request whose local time lies outside
+   * [0, duration) is skipped.
+   *
+   * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
+   * @param {object} request A queue request.
+   * @param {boolean} additive Whether values add to the map.
+   * @returns {void}
+   */
+  _sampleRequestMorphTracks(grannyAnimation, request, additive)
+  {
+    if (!request.morphTracks) return;
 
     const duration = grannyAnimation._getAnimationDuration(request.animation);
     const time = Tr2GrannyAnimationLayer._GetLocalTime(request, duration);

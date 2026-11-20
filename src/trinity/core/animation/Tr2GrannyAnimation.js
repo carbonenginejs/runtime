@@ -2170,11 +2170,14 @@ export class Tr2GrannyAnimation extends IRoot
       layer._RegisterMorphTracks(this, request);
     }
     request.elapsed += dt;
-    // Carbon cmf::AnimationSequencer::RemoveFinishedAnimations erases a
-    // player once its pinned stop time is reached (animation.cpp:821-827).
+    // Past its pinned stop a Carbon player samples no bones (cmf AnimationPlayer::Sample, animation.cpp:734-746),
+    // so the request retires.
     if (request.stopAt !== undefined && request.elapsed >= request.stopAt)
     {
       layer.queue.shift();
+      // Quirk (Tr2GrannyAnimationLayer.cpp:604-661 with :801-828): its morph tracks are sampled once more, at this
+      // advance's sample, before FreeCompletedControls drops them.
+      if (request.morphTracks) layer._stoppedRequest = request;
       return;
     }
     const duration = this._getAnimationDuration(request.animation);

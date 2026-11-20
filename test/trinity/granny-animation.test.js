@@ -340,6 +340,47 @@ test("quirk: a delayed or chained CMF play never samples its morph tracks (Tr2Gr
 });
 
 
+test("quirk: a play stopped mid-loop with a delay samples its morph tracks once past its stop (Tr2GrannyAnimationLayer.cpp:604-661 with :801-828)", () =>
+{
+  // CMF: the stopped player is not active, but SampleMorphTracks does not ask, and FreeCompletedControls runs after it.
+  const cmf = cmfRig([ cmfMorphClip("A", "Brow", 0.5) ]);
+  const cmfLayer = cmf.GetAnimationLayer(null);
+  cmf.PlayAnimation("A", true, 0, 0, 1, false);
+  cmf.Update(0.5);
+  cmf.StopAnimations(0.3);
+  cmf.Update(0.2);
+  assert.ok(Math.abs(cmf.GetMorphAnimations().get("Brow") - 0.5) < 1e-6, "before the stop");
+  cmf.Update(0.2);
+  assert.equal(cmfLayer.queue.length, 0, "retired at its stop");
+  assert.ok(Math.abs(cmf.GetMorphAnimations().get("Brow") - 0.5) < 1e-6, "sampled once more past its stop");
+  assert.equal(cmfLayer._stoppedRequest, null, "then its tracks go");
+  cmf.Update(0.1);
+  assert.equal(cmf.GetMorphAnimations().has("Brow"), false);
+
+  // Granny: the control completes at the stop and is freed after the same sample.
+  const granny = new Tr2GrannyAnimation();
+  granny.model_ = "Ship";
+  granny.SetGrannyResource(createResource());
+  assert.equal(granny.IsUsingCMF(), false);
+  granny.PlayAnimation("Move", true, 0, 0, 1, false);
+  granny.Update(0.5);
+  granny.StopAnimations(0.5);
+  granny.Update(0.6);
+  assert.equal(granny.GetAnimationLayer(null).queue.length, 0);
+  assert.ok(Math.abs(granny.GetMorphAnimations().get("Smile") - 0.55) < 1e-6, "sampled at local time 1.1");
+  granny.Update(0.1);
+  assert.equal(granny.GetMorphAnimations().has("Smile"), false);
+
+  // Stopped past its last loop: local time is the loop duration, so nothing is sampled (cmf animation.cpp:717-731).
+  cmf.PlayAnimation("A", true, 1, 0, 1, false);
+  cmf.Update(1.5);
+  cmf.StopAnimations(0.4);
+  cmf.Update(0.6);
+  assert.equal(cmfLayer.queue.length, 0);
+  assert.equal(cmf.GetMorphAnimations().has("Brow"), false);
+});
+
+
 test("AddAnimationLayer makes a layer named \"\", and null finds the base layer (Tr2GrannyAnimation.cpp:2066-2075)", () =>
 {
   const animation = new Tr2GrannyAnimation();
