@@ -46,35 +46,19 @@ export class BlueWeakHelper
    * Each entry is popped before it is told, so a callback that unregisters, or registers, changes only what is still
    * to come: one already popped is not found, one not yet popped is never told, and a new one is reached.
    *
-   * @adapted A callback that throws does not stop the loop: the rest are still told and the first error is rethrown
-   *   once the list is empty. A C++ exception would leave them untold; Carbon's own `BlueWeakRefBase::WeakRefNotify`
-   *   cannot throw, and an object is notified once, so an untold reference would hold the object for ever.
+   * @implemented
    * @param {object} obj The object that is going.
    * @returns {void}
    */
   NotifyWeakRefs(obj)
   {
     const refs = this._refs;
-    let failed = false, error;
 
     while (refs.length !== 0)
     {
       const wr = refs.pop();
-      try
-      {
-        wr.WeakRefNotify(obj);
-      }
-      catch (e)
-      {
-        if (!failed)
-        {
-          failed = true;
-          error = e;
-        }
-      }
+      wr.WeakRefNotify(obj);
     }
-
-    if (failed) throw error;
   }
 
   /**

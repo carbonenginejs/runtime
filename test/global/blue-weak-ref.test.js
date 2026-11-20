@@ -115,15 +115,18 @@ test("Notify pops before it calls, so a callback changes only what is still to c
   assert.equal(helper.HaveWeakRefs(), false);
 });
 
-test("A notify that throws: the rest are still told, the list is emptied, and the first error is rethrown", () =>
+test("A notify that throws stops the loop as in Carbon: the thrower is already popped, the rest stay listed", () =>
 {
   const helper = new BlueWeakHelper(), told = [];
   const a = BlueWeakRef.create__IRoot(new Target());
   helper.WeakRefRegister({ WeakRefNotify() { told.push("first"); } });
   helper.WeakRefRegister(a);
-  helper.WeakRefRegister({ WeakRefNotify() { throw new Error("second"); } });
-  helper.WeakRefRegister({ WeakRefNotify() { throw new Error("first thrown"); } });
-  assert.throws(() => helper.NotifyWeakRefs("gone"), /first thrown/);
+  helper.WeakRefRegister({ WeakRefNotify() { throw new Error("thrown"); } });
+  assert.throws(() => helper.NotifyWeakRefs("gone"), /thrown/);
+  assert.notEqual(a.Get(), null, "not reached");
+  assert.deepEqual(told, []);
+  assert.equal(helper.HaveWeakRefs(), true);
+  helper.NotifyWeakRefs("gone");
   assert.equal(a.Get(), null);
   assert.deepEqual(told, [ "first" ]);
   assert.equal(helper.HaveWeakRefs(), false);
