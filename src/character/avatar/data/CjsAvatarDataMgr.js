@@ -87,16 +87,29 @@ import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.j
  * One animation layer of a sex's character, decoded from its graph (`GetAnimationData`): its Carbon layer name ("" for
  * the base layer); its clip choices and the default's name; the bones its mask weighs 1, in the graph's order; its
  * weight and the range the graph gives it (1, 1 and 1 for no weight); its control parameter, loop count and
- * `clearWhenDone`; and its authored additive base and the control parameter it is sampled at (null for none).
+ * `clearWhenDone`; and its authored additive base and the control parameter it is sampled at (null for none). The
+ * parameter that gives its weight: its graph's `res:` path, the name of the graph's root-level parameters node and the
+ * output's name (`parameters` and `amount` "" for none), the names its graph's parameter objects carry
+ * (`Tr2GStateParameter` `nodename` and `name`).
  * @typedef {{ layer: string, clips: CjsAvatarAnimationClip[], clip: string, bones: string[], weight: number,
  *   weightMin: number, weightMax: number, controlParamEnabled: boolean, controlParam: number, loopCount: number,
- *   clearWhenDone: boolean, base: ?CjsAvatarAnimationClip, baseControlParam: number }} CjsAvatarAnimationLayer
+ *   clearWhenDone: boolean, base: ?CjsAvatarAnimationClip, baseControlParam: number, graph: string,
+ *   parameters: string, amount: string }} CjsAvatarAnimationLayer
  */
 
 /**
- * A sex's animation (`GetAnimationData`): whether its named layers blend additively, and its layers in the
- * generic's order.
- * @typedef {{ additiveBlendMode: boolean, layers: CjsAvatarAnimationLayer[] }} CjsAvatarAnimationData
+ * One Granny State graph a sex's layers are read from (`GetAnimationData`): its `res:` path and its root-level
+ * parameters nodes, in child order, as `Tr2GStateAnimation.InstantiateCharacter` takes them.
+ * @typedef {{ path: string,
+ *   parameterNodes: import("../../trinity/trinityCore/Tr2GStateAnimation.js").CjsGStateParameterNodeData[] }}
+ *   CjsAvatarAnimationGraph
+ */
+
+/**
+ * A sex's animation (`GetAnimationData`): whether its named layers blend additively, its graphs in the order its
+ * layers first name them, and its layers in the generic's order.
+ * @typedef {{ additiveBlendMode: boolean, graphs: CjsAvatarAnimationGraph[], layers: CjsAvatarAnimationLayer[] }}
+ *   CjsAvatarAnimationData
  */
 
 /**
@@ -342,9 +355,9 @@ export class CjsAvatarDataMgr
     _sculptZoneData = new Map();
 
     /**
-     * Each sex's animation layers, decoded once from their graphs (`LoadAnimationData`), by the sex's name. The graphs
-     * are not kept.
-     * @type {Map<string, CjsAvatarAnimationLayer[]>}
+     * Each sex's graphs' parameters nodes and its animation layers, decoded once from the graphs (`LoadAnimationData`),
+     * by the sex's name. The graphs are not kept.
+     * @type {Map<string, { graphs: CjsAvatarAnimationGraph[], layers: CjsAvatarAnimationLayer[] }>}
      */
     _animationData = new Map();
 
@@ -2259,15 +2272,17 @@ export class CjsAvatarDataMgr
 
     /**
      * Reads the graphs a sex's animation layers name (the generic's `animationLayers`), each once, through resMan, and
-     * decodes each layer (`decodeAnimationLayer`), so `GetAnimationData` is synchronous. A sex already read is not read
-     * again. A graph that cannot be read is logged (`readGraph`), and the sex's layers stay unread.
+     * decodes each graph's root-level parameters nodes (`decodeParameterNodes`) and each layer (`decodeAnimationLayer`),
+     * so `GetAnimationData` is synchronous. A sex already read is not read again. A graph that cannot be read is logged
+     * (`readGraph`), and the sex's layers stay unread.
      *
      * Ours: the graph reads Graphene's `createAuthoredAnimation` makes (`authoredAnimation.js:86-96`), moved ahead of
      * the synchronous build as `LoadModelData` moves the models.
      * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
      * @param {string} sex The sex's name.
      * @returns {Promise<boolean>} Whether the sex's layers are known.
-     * @throws {Error} For a layer whose graph lacks a node it names, or whose mask weighs a bone other than 0 or 1.
+     * @throws {Error} For a layer whose graph lacks a node it names, whose parameters node is not one of the graph's
+     *   root-level parameters nodes, or whose mask weighs a bone other than 0 or 1.
      */
     async LoadAnimationData(sex)
     {
@@ -2278,25 +2293,32 @@ export class CjsAvatarDataMgr
         const graphs = await Promise.all(paths.map(path => CjsAvatarDataMgr.readGraph(path)));
         if (graphs.includes(null)) return false;
 
-        const read = new Map();
-        for (let i = 0; i < paths.length; i++) read.set(paths[i], { graph: graphs[i], nodes: CjsAvatarDataMgr.graphNodes(graphs[i]) });
-        this._animationData.set(sex, rows.map(row => CjsAvatarDataMgr.decodeAnimationLayer(row, read.get(row.graph).graph, read.get(row.graph).nodes)));
+        const read = new Map(), decoded = [];
+        for (let i = 0; i < paths.length; i++)
+        {
+            read.set(paths[i], { graph: graphs[i], nodes: CjsAvatarDataMgr.graphNodes(graphs[i]) });
+            decoded.push({ path: paths[i], parameterNodes: CjsAvatarDataMgr.decodeParameterNodes(graphs[i]) });
+        }
+
+        const layers = rows.map(row => CjsAvatarDataMgr.decodeAnimationLayer(row, read.get(row.graph).graph, read.get(row.graph).nodes));
+        this._animationData.set(sex, { graphs: decoded, layers });
         return true;
     }
 
     /**
-     * A sex's animation, read (`LoadAnimationData`): the generic's `additiveBlendMode` and the sex's layers, in the
-     * generic's order. Paths, names and values only; the caller loads the clips through resMan. A new object over the
-     * catalogue's own layers, which the caller must not change.
+     * A sex's animation, read (`LoadAnimationData`): the generic's `additiveBlendMode`, the sex's graphs with their
+     * root-level parameters nodes, and the sex's layers, in the generic's order. Paths, names and values only; the
+     * caller loads the clips through resMan. A new object over the catalogue's own graphs and layers, which the caller
+     * must not change.
      * @param {string} sex The sex's name.
      * @returns {CjsAvatarAnimationData}
      * @throws {Error} For a sex whose layers are not read.
      */
     GetAnimationData(sex)
     {
-        const layers = this._animationData.get(sex);
-        if (layers === undefined) throw new Error("Avatar catalogue: the animation of " + sex + " is not loaded");
-        return { additiveBlendMode: this._genericData.additiveBlendMode, layers };
+        const data = this._animationData.get(sex);
+        if (data === undefined) throw new Error("Avatar catalogue: the animation of " + sex + " is not loaded");
+        return { additiveBlendMode: this._genericData.additiveBlendMode, graphs: data.graphs, layers: data.layers };
     }
 
     /**
@@ -3034,6 +3056,38 @@ export class CjsAvatarDataMgr
     }
 
     /**
+     * A graph's root-level parameters nodes, as values: each child of the root state machine that has a parameters
+     * token, in child order, with each output's edge name and its parameter's `DefaultValue`, `MinValue`, `MaxValue`,
+     * `MaxSpeed`, `Accel` and `Type`, in output order. These are the nodes and outputs Carbon makes its parameter
+     * objects from (`GetTopLevelParameterNodeNames`, `GetParameters`, `GetParameterRange`,
+     * `Tr2GStateAnimation.cpp:151-193, 482-561`), in the shape `Tr2GStateAnimation.InstantiateCharacter` takes.
+     * @param {Tr2GrannyStateRes} graph The graph (`readGraph`).
+     * @returns {import("../../trinity/trinityCore/Tr2GStateAnimation.js").CjsGStateParameterNodeData[]}
+     */
+    static decodeParameterNodes(graph)
+    {
+        const parameterNodes = [];
+        for (const child of graph.GetStateMachine().containerToken.ChildTokens)
+        {
+            const node = child.Variant;
+            if (!node.parametersToken) continue;
+
+            const edges = node.nodeToken.OutputEdges, parameters = [];
+            for (let i = 0; i < node.parametersToken.Parameters.length; i++)
+            {
+                const parameter = node.parametersToken.Parameters[i];
+                parameters.push({
+                    name: edges[i].EdgeName,
+                    value: parameter.DefaultValue, min: parameter.MinValue, max: parameter.MaxValue,
+                    maxSpeed: parameter.MaxSpeed, accel: parameter.Accel, type: parameter.Type
+                });
+            }
+            parameterNodes.push({ name: node.nodeToken.Name, parameters });
+        }
+        return parameterNodes;
+    }
+
+    /**
      * An animation source's clip: its clip file, from the spec of its slot in the graph's one animation set, resolved
      * against the graph's folder as Carbon resolves a res path (`normalizeResPath`); the spec's animation index; the
      * source's speed.
@@ -3059,7 +3113,8 @@ export class CjsAvatarDataMgr
     /**
      * One animation layer row decoded from its graph: the animation sources of its `clips` containers, less its
      * `exclude`, as clips; its `clip`, or the first container's `StartState`; the bones its `mask` weighs 1; the
-     * `DefaultValue`, `MinValue` and `MaxValue` of its `parameters` node's `amount` output; and its `base` as a clip.
+     * `DefaultValue`, `MinValue` and `MaxValue` of its `parameters` node's `amount` output; its `base` as a clip; and
+     * its `graph`, its `parameters` node's own name ("" for none) and its `amount`, which name the parameter object.
      * Masks are 0 or 1: Carbon's layer takes a bone at weight 1 (`AddAnimationLayerBone`,
      * `Tr2GrannyAnimationLayer.cpp:929-950`) and has no door for another weight.
      *
@@ -3068,7 +3123,8 @@ export class CjsAvatarDataMgr
      * @param {Tr2GrannyStateRes} graph Its graph.
      * @param {Map<string, object[]>} nodes The graph's nodes (`graphNodes`).
      * @returns {CjsAvatarAnimationLayer}
-     * @throws {Error} For a node the graph lacks, a default clip that is not a choice, or a mask weight other than 0 or 1.
+     * @throws {Error} For a node the graph lacks, a default clip that is not a choice, a parameters node that is not a
+     *   child of the graph's root state machine, or a mask weight other than 0 or 1.
      */
     static decodeAnimationLayer(row, graph, nodes)
     {
@@ -3105,13 +3161,18 @@ export class CjsAvatarDataMgr
             }
         }
 
-        // The weight: the parameter's default, and its range.
-        let parameter = { DefaultValue: 1, MinValue: 1, MaxValue: 1 };
+        // The weight: the parameter's default, and its range; the parameter object's node name, a root-level node's.
+        let parameter = { DefaultValue: 1, MinValue: 1, MaxValue: 1 }, parametersName = "";
         if (row.parameters !== "")
         {
             const parameters = node(row.parameters), output = parameters.nodeToken.OutputEdges.findIndex(edge => edge.EdgeName === row.amount);
             if (output < 0) throw new Error("Animation graph " + row.graph + ": " + row.parameters + " has no output " + row.amount);
+            if (!graph.GetStateMachine().containerToken.ChildTokens.some(child => child.Variant === parameters))
+            {
+                throw new Error("Animation graph " + row.graph + ": " + row.parameters + " is not a child of its root state machine");
+            }
             parameter = parameters.parametersToken.Parameters[output];
+            parametersName = parameters.nodeToken.Name;
         }
 
         return {
@@ -3119,7 +3180,8 @@ export class CjsAvatarDataMgr
             weight: parameter.DefaultValue, weightMin: parameter.MinValue, weightMax: parameter.MaxValue,
             controlParamEnabled: row.controlParamEnabled, controlParam: row.controlParam, loopCount: row.loopCount,
             clearWhenDone: row.clearWhenDone,
-            base: row.base === "" ? null : CjsAvatarDataMgr.graphClip(graph, row.graph, node(row.base)), baseControlParam: row.baseControlParam
+            base: row.base === "" ? null : CjsAvatarDataMgr.graphClip(graph, row.graph, node(row.base)), baseControlParam: row.baseControlParam,
+            graph: row.graph, parameters: parametersName, amount: row.amount
         };
     }
 
