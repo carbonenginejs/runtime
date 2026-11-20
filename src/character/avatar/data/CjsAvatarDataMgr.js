@@ -45,7 +45,7 @@ import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.j
 /**
  * One backdrop of the character creator (`GetBackdropData`): its name (the first group of the generic's
  * `backdropPattern` in its file's name), its texture's `res:` path and its thumbnail's (null for none).
- * @typedef {{ name: string, path: string, thumbnail: ?string }} CjsAvatarBackdrop
+ * @typedef {{ name: string, path: string, thumbnail: ?string }} CjsAvatarBackdropData
  */
 
 /**
@@ -251,7 +251,7 @@ import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.j
  * corrections; the models a build draws, with `LoadModelData` and `GetPartModelData`); the animation layers, read from
  * their graphs, in layer 9 (`LoadAnimationData`, `GetAnimationData`); the edit doors in layer 10 (`Has<Type>Data`
  * for the controller's edit check, and what the panel lists: tuck states, option colour areas, sculpt limits and
- * zones; the zone under a sculpt pick, `LoadSculptZoneData` and `GetSculptZoneData`, and a location's morph names); the stage's at the cutover (`ListLightNames`, `LoadLightData`, `GetLightData`, `ListBackdropNames`, `GetBackdropData`). Carbon's `Update<Type>` waits for a consumer. A door that reads a model takes it as the caller read it
+ * zones; the zone under a sculpt pick, `LoadSculptZoneData` and `GetSculptZoneData`, and a location's morph names); the stage's at the cutover (`ListLightNames`, `GetLightListData`, `LoadLightData`, `GetLightData`, `ListBackdropNames`, `GetBackdropListData`, `GetBackdropData`; `GetAnimationListData`). Carbon's `Update<Type>` waits for a consumer. A door that reads a model takes it as the caller read it
  * through resMan.
  *
  * Modelled on: EveSOFDataMgr (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.h:839-871)
@@ -386,7 +386,7 @@ export class CjsAvatarDataMgr
 
     /**
      * The backdrops, by name, in listing order (`_GetBackdrops`); null until first listed after `SetData`.
-     * @type {Map<string, CjsAvatarBackdrop>|null}
+     * @type {Map<string, CjsAvatarBackdropData>|null}
      */
     _backdropData = null;
 
@@ -2671,12 +2671,34 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * The backdrops' names, in listing order: those whose name is a number first, in number order, then the others by
-     * name (`_GetBackdrops`).
+     * The light rigs of a light set, for a stage's rig menu, each its `res:` path (`name`, which `LoadLightData` and
+     * `GetLightData` take) and its label, the first group of the generic's `lightLabelPattern` in its path. In
+     * `ListLightNames` order. Lists from the index; reads no rig.
+     *
+     * Ours: Graphene's rig menu (graphene 73257b5, `TrinityCharacter.BuildStage` and `DescribeEnvironment`), which cut
+     * each path to its file name, moved here over the generic's pattern.
+     * @param {string} set The light set's name (`lightSets`; the generic's `defaultLightSet` for a stage's).
+     * @returns {Array<{ name: string, label: string }>} New objects.
+     * @throws {Error} For a set the generic does not name, or a rig whose path the pattern does not match.
+     */
+    GetLightListData(set)
+    {
+        const pattern = new RegExp(this._genericData.lightLabelPattern, "u");
+        return this.ListLightNames(set).map(name =>
+        {
+            const match = pattern.exec(name);
+            if (match === null) throw new Error("Avatar catalogue: the light rig " + name + " does not match the generic's lightLabelPattern");
+            return { name, label: match[1] };
+        });
+    }
+
+    /**
+     * The backdrops' names, in listing order: those whose name is a number (the generic's `backdropNumberPattern`)
+     * first, in number order, then the others by name (`_GetBackdrops`).
      *
      * Ours: today's `CjsCharacterBackdrops.list` (`application/CjsCharacterBackdrops.js:35-51`), read by Graphene's
-     * background control (`TrinityCharacter.js:766`), moved here over the catalogue's index and the generic's
-     * `backdropFolder`, `backdropPattern` and `backdropThumbnailSuffix`.
+     * background control (graphene 73257b5, `TrinityCharacter.BackdropOptions`), moved here over the catalogue's index
+     * and the generic's `backdropFolder`, `backdropPattern`, `backdropThumbnailSuffix` and `backdropNumberPattern`.
      * @returns {string[]} A new list.
      */
     ListBackdropNames()
@@ -2688,7 +2710,7 @@ export class CjsAvatarDataMgr
      * One backdrop (`ListBackdropNames`): its name, its texture's path and its thumbnail's. A copy; null for a name the
      * catalogue does not list.
      * @param {string} name The backdrop's name.
-     * @returns {CjsAvatarBackdrop|null}
+     * @returns {CjsAvatarBackdropData|null}
      */
     GetBackdropData(name)
     {
@@ -2697,17 +2719,80 @@ export class CjsAvatarDataMgr
     }
 
     /**
+     * The backdrops, for a background menu, in `ListBackdropNames` order, each its name (`name`, which `GetBackdropData`
+     * and `CjsAvatarController.SetBackdrop` take) and its label: for a name the generic's `backdropNumberPattern`
+     * matches, its `backdropNumberedLabel` with the name for `{name}`; else the name's words, split at its
+     * `backdropLabelSeparator` and joined by its `backdropLabelJoin`, the first letter capital where
+     * `backdropLabelCapitalized` says so.
+     *
+     * Ours: Graphene's `BackdropOptions` labels (graphene 73257b5, `TrinityCharacter.BackdropOptions`), moved here over
+     * the generic's values.
+     * @returns {Array<{ name: string, label: string }>} New objects.
+     */
+    GetBackdropListData()
+    {
+        const { backdropNumberedLabel, backdropLabelSeparator, backdropLabelJoin, backdropLabelCapitalized } = this._genericData;
+        const numbered = new RegExp(this._genericData.backdropNumberPattern, "u");
+        return Array.from(this._GetBackdrops().keys(), name =>
+        {
+            if (numbered.test(name)) return { name, label: backdropNumberedLabel.replaceAll("{name}", name) };
+
+            const words = name.split(backdropLabelSeparator).join(backdropLabelJoin);
+            return { name, label: backdropLabelCapitalized ? CjsAvatarDataMgr.capitalize(words) : words };
+        });
+    }
+
+    /**
+     * A sex's animation layers, read (`LoadAnimationData`), for an animation panel: each layer's name (`layer`, "" for
+     * the base), its default clip's name (`clip`), the graph parameter its weight is (`parameters`, the parameters
+     * node, and `amount`, the output; "" for none) and its clip choices, each its name and its label. A clip's label is
+     * the first group of the generic's `animationClipLabelPattern` in its name, its words split at
+     * `animationClipLabelSeparator` and joined by `animationClipLabelJoin`; a name the pattern does not match is its
+     * own label.
+     *
+     * Ours: Graphene's animation section choices and labels (graphene 73257b5, `TrinityCharacter.Describe` over
+     * `authoredAnimation.js`), moved here over the catalogue's layer rows and the generic's values.
+     * @param {string} sex The sex's name.
+     * @returns {Array<{ layer: string, clip: string, parameters: string, amount: string, clips: Array<{ name: string, label: string }> }>}
+     *   New objects.
+     * @throws {Error} For a sex whose layers are not read.
+     */
+    GetAnimationListData(sex)
+    {
+        const data = this._animationData.get(sex);
+        if (data === undefined) throw new Error("Avatar catalogue: the animation of " + sex + " is not loaded");
+
+        const { animationClipLabelPattern, animationClipLabelSeparator, animationClipLabelJoin } = this._genericData;
+        const pattern = new RegExp(animationClipLabelPattern, "u");
+        const label = name =>
+        {
+            const match = pattern.exec(name);
+            return match === null ? name : match[1].split(animationClipLabelSeparator).join(animationClipLabelJoin);
+        };
+
+        return data.layers.map(layer => ({
+            layer: layer.layer,
+            clip: layer.clip,
+            parameters: layer.parameters,
+            amount: layer.amount,
+            clips: layer.clips.map(clip => ({ name: clip.name, label: label(clip.name) }))
+        }));
+    }
+
+    /**
      * The backdrops, derived once from the index after `SetData`: each indexed file directly in the generic's
      * `backdropFolder` whose name matches `backdropPattern`, named by the pattern's first group; a name that ends in
-     * `backdropThumbnailSuffix` is a thumbnail, listed as the thumbnail of the backdrop named without it.
-     * @returns {Map<string, CjsAvatarBackdrop>} The catalogue's own map, by name in listing order; not handed out.
+     * `backdropThumbnailSuffix` is a thumbnail, listed as the thumbnail of the backdrop named without it. Names the
+     * generic's `backdropNumberPattern` matches come first, in number order, then the others by name.
+     * @returns {Map<string, CjsAvatarBackdropData>} The catalogue's own map, by name in listing order; not handed out.
      */
     _GetBackdrops()
     {
         if (this._backdropData !== null) return this._backdropData;
 
         const { backdropFolder, backdropPattern, backdropThumbnailSuffix } = this._genericData;
-        const pattern = new RegExp(backdropPattern, "u"), files = new Map();
+        const pattern = new RegExp(backdropPattern, "u");
+        const files = new Map();
         for (const path of this._ListDirect(backdropFolder))
         {
             const match = pattern.exec(path.slice(backdropFolder.length));
@@ -2715,7 +2800,8 @@ export class CjsAvatarDataMgr
         }
 
         const names = Array.from(files.keys()).filter(name => !name.endsWith(backdropThumbnailSuffix));
-        const number = name => /^\d+$/u.test(name) ? Number(name) : Infinity;
+        const numbered = new RegExp(this._genericData.backdropNumberPattern, "u");
+        const number = name => numbered.test(name) ? Number(name) : Infinity;
         names.sort((a, b) => number(a) - number(b) || a.localeCompare(b));
 
         this._backdropData = new Map();

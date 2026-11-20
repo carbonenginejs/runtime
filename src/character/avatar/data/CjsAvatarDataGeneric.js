@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { vec2 } from "#math/vec2";
 import { vec4 } from "#math/vec4";
 import "./CjsCharacterDataSex.js";
 import "./CjsCharacterDataShader.js";
@@ -12,6 +13,7 @@ import "./CjsCharacterDataString.js";
 import "./CjsCharacterDataTextureRole.js";
 import "../../model/source/CjsCharacterDataNamedValue.js";
 import "./CjsCharacterDataParameter.js";
+import "./CjsCharacterDataParameterFloat.js";
 import "./CjsAvatarDataTarget.js";
 import "./CjsAvatarDataOperation.js";
 import "./CjsAvatarDataBinding.js";
@@ -48,6 +50,7 @@ import "./CjsAvatarDataOutfitPart.js";
  * @typedef {import("./CjsAvatarDataSection.js").CjsAvatarDataSection} CjsAvatarDataSection
  * @typedef {import("./CjsAvatarDataOutfitPart.js").CjsAvatarDataOutfitPart} CjsAvatarDataOutfitPart
  * @typedef {import("./CjsCharacterDataParameter.js").CjsCharacterDataParameter} CjsCharacterDataParameter
+ * @typedef {import("./CjsCharacterDataParameterFloat.js").CjsCharacterDataParameterFloat} CjsCharacterDataParameterFloat
  */
 
 /**
@@ -179,7 +182,31 @@ import "./CjsAvatarDataOutfitPart.js";
         [ meta.ATTR, "lightSets", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropFolder", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "backdropPattern", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "backdropThumbnailSuffix", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "backdropThumbnailSuffix", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "defaultLightSet", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "defaultLightRig", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "lightLabelPattern", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropNumberedLabel", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropNumberPattern", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropLabelSeparator", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropLabelJoin", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropLabelCapitalized", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "animationClipLabelPattern", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "animationClipLabelSeparator", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "animationClipLabelJoin", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropEffect", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropParameters", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropMapParameter", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropPlacementParameter", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropSettingsParameter", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropColorParameter", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropFits", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropWraps", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropFit", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropWrap", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropOffset", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropScale", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropColor", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataGeneric
@@ -854,5 +881,149 @@ export class CjsAvatarDataGeneric
     /** What ends a thumbnail's name: the thumbnail of the backdrop named without it, never listed as a backdrop. */
     @type.string
     backdropThumbnailSuffix = "";
+
+    /**
+     * The light set a stage lists its rigs from (`lightSets`; `CjsAvatarDataMgr.GetLightListData`). Ours: the set
+     * Graphene's stage names (graphene 73257b5, `TrinityCharacter.BuildStage`), moved into data.
+     */
+    @type.string
+    defaultLightSet = "";
+
+    /**
+     * The rig a stage starts with and its reset puts back, by `res:` path (`CjsAvatarDataMgr.GetLightData`). Ours: the
+     * rig Graphene's stage picks (graphene 73257b5, `TrinityCharacter.BuildStage` and `ResetSection`), moved into data.
+     */
+    @type.path
+    defaultLightRig = "";
+
+    /**
+     * The pattern a light rig's `res:` path matches; its first group is the rig's label
+     * (`CjsAvatarDataMgr.GetLightListData`). Ours: Graphene's rig names, the path cut to its file name without its
+     * extension (graphene 73257b5, `TrinityCharacter.BuildStage`), moved into data.
+     */
+    @type.string
+    lightLabelPattern = "";
+
+    /**
+     * The pattern a backdrop's name matches when it is a number: such names list first, in number order, and take
+     * `backdropNumberedLabel` (`CjsAvatarDataMgr.ListBackdropNames`, `GetBackdropListData`). Ours: today's
+     * `CjsCharacterBackdrops.list` order and Graphene's backdrop labels (graphene 73257b5,
+     * `TrinityCharacter.BackdropOptions`), moved into data.
+     */
+    @type.string
+    backdropNumberPattern = "";
+
+    /**
+     * The label of a backdrop whose name is a number (`backdropNumberPattern`), `{name}` standing for the name
+     * (`CjsAvatarDataMgr.GetBackdropListData`). Ours: Graphene's backdrop labels (graphene 73257b5,
+     * `TrinityCharacter.BackdropOptions`), moved into data.
+     */
+    @type.string
+    backdropNumberedLabel = "";
+
+    /**
+     * What separates the words of any other backdrop's name; its label is the words joined by `backdropLabelJoin`
+     * (`CjsAvatarDataMgr.GetBackdropListData`). Ours: Graphene's backdrop labels (graphene 73257b5,
+     * `TrinityCharacter.BackdropOptions`), moved into data.
+     */
+    @type.string
+    backdropLabelSeparator = "";
+
+    /** What joins the words of a backdrop's label (`backdropLabelSeparator`). */
+    @type.string
+    backdropLabelJoin = "";
+
+    /** Whether a backdrop's label from its words starts with a capital letter. */
+    @type.boolean
+    backdropLabelCapitalized = false;
+
+    /**
+     * The pattern an animation clip's name matches; its first group, its words split at `animationClipLabelSeparator`
+     * and joined by `animationClipLabelJoin`, is the clip's label; a name the pattern does not match is its own label
+     * (`CjsAvatarDataMgr.GetAnimationListData`). It cuts the sex and the additive, face and viseme prefixes, so a
+     * mouth layer is labelled by its clip (`_Viseme_I` is "I"), not its parameter (`l`). Ours: Graphene's animation
+     * labels (graphene 73257b5, `TrinityCharacter.Describe`, and `authoredAnimation.js` for the visemes), moved into
+     * data.
+     */
+    @type.string
+    animationClipLabelPattern = "";
+
+    /** What separates the words of an animation clip's label (`animationClipLabelPattern`). */
+    @type.string
+    animationClipLabelSeparator = "";
+
+    /** What joins the words of an animation clip's label (`animationClipLabelPattern`). */
+    @type.string
+    animationClipLabelJoin = "";
+
+    /**
+     * The effect a backdrop draws with, as the interior scene's `backgroundEffect` (`CjsAvatarBackdrop`): a `res:` path.
+     * Ours: today's `CjsCharacterBackdrops.effectPath` (`application/CjsCharacterBackdrops.js:22`), moved into data.
+     */
+    @type.path
+    backdropEffect = "";
+
+    /**
+     * The Vector4 parameters a backdrop's effect is given as it is made, in order (`BackgroundTint`, white). Ours:
+     * today's `CjsCharacterBackdrops.apply` (`application/CjsCharacterBackdrops.js:80`), moved into data.
+     * @type {CjsCharacterDataParameter[]}
+     */
+    @type.list("CjsCharacterDataParameter")
+    backdropParameters = [];
+
+    /** The backdrop effect's texture parameter that takes the backdrop's texture. */
+    @type.string
+    backdropMapParameter = "";
+
+    /** The backdrop effect's Vector4 parameter that takes the placement's offset in x and y and its scale in z and w. */
+    @type.string
+    backdropPlacementParameter = "";
+
+    /** The backdrop effect's Vector4 parameter that takes the fit's value in x and the wrap's in y. */
+    @type.string
+    backdropSettingsParameter = "";
+
+    /** The backdrop effect's Vector4 parameter that takes the colour shown outside the image. */
+    @type.string
+    backdropColorParameter = "";
+
+    /**
+     * The fit modes a backdrop's placement names, each with the value the effect takes for it. Ours: today's
+     * `CjsCharacterBackdrops.fits` (`application/CjsCharacterBackdrops.js:25`), moved into data.
+     * @type {CjsCharacterDataParameterFloat[]}
+     */
+    @type.list("CjsCharacterDataParameterFloat")
+    backdropFits = [];
+
+    /**
+     * The wrap modes outside the image a backdrop's placement names, each with the value the effect takes for it.
+     * Ours: today's `CjsCharacterBackdrops.wraps` (`application/CjsCharacterBackdrops.js:28`), moved into data.
+     * @type {CjsCharacterDataParameterFloat[]}
+     */
+    @type.list("CjsCharacterDataParameterFloat")
+    backdropWraps = [];
+
+    /**
+     * The fit a placement that names none takes (`backdropFits`). Ours: today's `CjsCharacterBackdrops._check`
+     * defaults (`application/CjsCharacterBackdrops.js:121`), as are the four below, moved into data.
+     */
+    @type.string
+    backdropFit = "";
+
+    /** The wrap a placement that names none takes (`backdropWraps`). */
+    @type.string
+    backdropWrap = "";
+
+    /** The image centre's offset, in screen widths and heights, of a placement that names none. */
+    @type.vec2
+    backdropOffset = vec2.create();
+
+    /** The image's scale after fitting, of a placement that names none. */
+    @type.vec2
+    backdropScale = vec2.create();
+
+    /** The colour, RGBA, shown outside the image in border mode, of a placement that names none. */
+    @type.vec4
+    backdropColor = vec4.create();
 
 }

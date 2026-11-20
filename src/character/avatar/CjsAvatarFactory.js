@@ -10,6 +10,7 @@ import { Tr2GrannyAnimation } from "../../trinity/core/animation/Tr2GrannyAnimat
 import { Tr2GStateAnimation } from "../trinity/trinityCore/Tr2GStateAnimation.js";
 import { CjsCharacterObjectBuilder } from "../formats/CjsCharacterObjectBuilder.js";
 import { CjsCharacterPdpType } from "../formats/characterPdpType.js";
+import { CjsAvatarBackdrop } from "./CjsAvatarBackdrop.js";
 import { CjsAvatarDefinition } from "./CjsAvatarDefinition.js";
 import { CjsAvatarPart } from "./CjsAvatarPart.js";
 import { CjsAvatarRules } from "./CjsAvatarRules.js";
@@ -26,6 +27,7 @@ import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
  * @typedef {import("./CjsAvatar.js").CjsAvatar} CjsAvatar
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarDataMgr} CjsAvatarDataMgr
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarAnimationData} CjsAvatarAnimationData
+ * @typedef {import("../model/source/CjsCharacterLightRig.js").CjsCharacterLightRig} CjsCharacterLightRig
  * @typedef {import("./data/CjsAvatarDataPartType.js").CjsAvatarDataPartType} CjsAvatarDataPartType
  * @typedef {import("./data/CjsAvatarDataGeneric.js").CjsAvatarDataGeneric} CjsAvatarDataGeneric
  * @typedef {import("../model/source/CjsCharacterRecipeModifier.js").CjsCharacterRecipeModifier} CjsCharacterRecipeModifier
@@ -694,6 +696,116 @@ export class CjsAvatarFactory
     GetOutfitData()
     {
         return this._dataMgr.GetGenericData().outfitParts.map(part => ({ name: part.name, chance: part.chance }));
+    }
+
+    /**
+     * The light set a stage lists its rigs from and the rig it starts with and its reset puts back (the generic's
+     * `defaultLightSet` and `defaultLightRig`). A new object.
+     * @returns {{ set: string, rig: string }} The set's name and the rig's `res:` path.
+     */
+    GetDefaultLightData()
+    {
+        const generic = this._dataMgr.GetGenericData();
+        return { set: generic.defaultLightSet, rig: generic.defaultLightRig };
+    }
+
+    /**
+     * A light set's rigs, each its `res:` path and label, asked of the catalogue (`CjsAvatarDataMgr.GetLightListData`).
+     * @param {string} set The light set's name.
+     * @returns {Array<{ name: string, label: string }>}
+     * @throws {Error} For a set the generic does not name, or a rig whose path its `lightLabelPattern` does not match.
+     */
+    GetLightListData(set)
+    {
+        return this._dataMgr.GetLightListData(set);
+    }
+
+    /**
+     * Has the catalogue read the named light rigs (`CjsAvatarDataMgr.LoadLightData`).
+     * @adapted the catalogue reads through resMan, which answers a promise in the browser.
+     * @param {string[]} names The rigs' `res:` paths.
+     * @returns {Promise<boolean>} Whether every named rig loaded.
+     */
+    async LoadLightData(names)
+    {
+        return this._dataMgr.LoadLightData(names);
+    }
+
+    /**
+     * A light rig, read, asked of the catalogue (`CjsAvatarDataMgr.GetLightData`): a new rig whose `lights` the caller
+     * adds to its scene.
+     * @param {string} name The rig's `res:` path.
+     * @returns {CjsCharacterLightRig}
+     * @throws {Error} For a rig not read (`LoadLightData`).
+     */
+    GetLightData(name)
+    {
+        return this._dataMgr.GetLightData(name);
+    }
+
+    /**
+     * The backdrops, each its name and label, asked of the catalogue (`CjsAvatarDataMgr.GetBackdropListData`).
+     * @returns {Array<{ name: string, label: string }>}
+     */
+    GetBackdropListData()
+    {
+        return this._dataMgr.GetBackdropListData();
+    }
+
+    /**
+     * One backdrop, asked of the catalogue (`CjsAvatarDataMgr.GetBackdropData`): its name, texture and thumbnail paths.
+     * @param {string} name The backdrop's name.
+     * @returns {?{ name: string, path: string, thumbnail: ?string }} A copy; null for a name the catalogue does not list.
+     */
+    GetBackdropData(name)
+    {
+        return this._dataMgr.GetBackdropData(name);
+    }
+
+    /**
+     * The placement a backdrop takes where a call names none, and the fit and wrap names a placement may give, for a
+     * background panel (the generic's `backdropFit`, `backdropWrap`, `backdropOffset`, `backdropScale`,
+     * `backdropColor`, `backdropFits` and `backdropWraps`). New arrays.
+     * @returns {{ fit: string, wrap: string, offset: number[], scale: number[], color: number[], fits: string[], wraps: string[] }}
+     */
+    GetBackdropPlacementData()
+    {
+        const generic = this._dataMgr.GetGenericData();
+        return {
+            fit: generic.backdropFit,
+            wrap: generic.backdropWrap,
+            offset: Array.from(generic.backdropOffset),
+            scale: Array.from(generic.backdropScale),
+            color: Array.from(generic.backdropColor),
+            fits: generic.backdropFits.map(entry => entry.name),
+            wraps: generic.backdropWraps.map(entry => entry.name)
+        };
+    }
+
+    /**
+     * A new backdrop that applies the generic's backdrop values (`CjsAvatarBackdrop.Setup`). The controller holds one
+     * (`CjsAvatarController.SetBackdrop`).
+     * @returns {CjsAvatarBackdrop}
+     */
+    CreateBackdrop()
+    {
+        const backdrop = new CjsAvatarBackdrop();
+        backdrop.Setup(this._dataMgr.GetGenericData());
+        return backdrop;
+    }
+
+    /**
+     * A sex's animation layers, read (`LoadAnimation`), for an animation panel, asked of the catalogue
+     * (`CjsAvatarDataMgr.GetAnimationListData`): each layer's default clip, the graph parameter its weight is, and its
+     * clip choices with their labels.
+     * @param {string} sex The sex's name.
+     * @returns {Array<{ layer: string, clip: string, parameters: string, amount: string, clips: Array<{ name: string, label: string }> }>}
+     *   New objects.
+     * @throws {Error} For a sex whose layers are not read.
+     */
+    GetAnimationListData(sex)
+    {
+        return this._dataMgr.GetAnimationListData(sex);
     }
 
     /**

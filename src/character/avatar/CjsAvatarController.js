@@ -8,6 +8,11 @@ import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
 /**
  * @typedef {import("./CjsAvatarDefinition.js").CjsAvatarDefinition} CjsAvatarDefinition
  * @typedef {import("./CjsAvatarFactory.js").CjsAvatarFactory} CjsAvatarFactory
+ * @typedef {import("./CjsAvatarBackdrop.js").CjsAvatarBackdrop} CjsAvatarBackdrop
+ * @typedef {import("./CjsAvatarBackdrop.js").CjsAvatarBackdropPlacement} CjsAvatarBackdropPlacement
+ * @typedef {import("../trinity/interior/Tr2InteriorScene.js").Tr2InteriorScene} Tr2InteriorScene
+ * @typedef {import("../model/source/CjsCharacterLightRig.js").CjsCharacterLightRig} CjsCharacterLightRig
+ * @typedef {import("../../trinity/shader/Tr2Effect.js").Tr2Effect} Tr2Effect
  */
 
 
@@ -29,7 +34,8 @@ import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
  *   `SetOption` or `ResetPart`), since a doll is updated only on the foundation it was built on
  *   (`CjsAvatarFactory.UpdateSlots`): the door returns the new avatar for the host to swap in.
  * The panel's lists (options, palettes, morphs, sections) are asked through the controller, which asks the avatar
- * factory; only the factory reads the catalogue.
+ * factory; only the factory reads the catalogue. So are the stage's (light rigs, backdrops), which need no avatar, and
+ * the backdrop is drawn through the controller (`SetBackdrop`), so the host names only a backdrop and its scene.
  * One door at a time: the caller awaits a door before it calls the next. It does not build anything itself.
  *
  * No Carbon pattern: `EveSOFDNA` is a temporary the SOF makes per build (`EveSOF.cpp:578`). Ours (extensions
@@ -60,6 +66,9 @@ export class CjsAvatarController
 
     /** @type {CjsAvatar|null} The avatar built from the definition. */
     _avatar = null;
+
+    /** @type {CjsAvatarBackdrop|null} The backdrop `SetBackdrop` draws, made at its first call; null before. */
+    _backdrop = null;
 
     /**
      * Hands the controller the avatar factory it asks.
@@ -925,6 +934,186 @@ export class CjsAvatarController
     GetSectionData()
     {
         return this._factory.GetSectionData();
+    }
+
+    /**
+     * The avatar's animation layers, for the panel's animation section, asked of the avatar factory
+     * (`CjsAvatarFactory.GetAnimationListData`): each layer's name (`layer`, "" for the base), its default clip
+     * (`clip`), the parameters node and parameter its weight is (`parameters`, `amount`; "" for none), which
+     * `SetParameterObjectValue` and `GetParameterObjectValue` take, and its clip choices, each its name and label.
+     * Choosing a clip has no door yet; the panel sets weights and pauses through this controller.
+     * @returns {Array<{ layer: string, clip: string, parameters: string, amount: string, clips: Array<{ name: string, label: string }> }>}
+     *   New objects.
+     * @throws {Error} With no avatar loaded (`Load`, `LoadDefault`).
+     */
+    GetAnimationListData()
+    {
+        return this._factory.GetAnimationListData(this._GetLoadedDefinition().sex);
+    }
+
+    /**
+     * Sets the value of the graph parameter a layer's weight is, by its parameters node and name, as
+     * `GetAnimationListData` lists them (`Controls`/`EmotionsAmount`, `Controls`/`BreathingAmount`, `Visemes`/`AA`), on
+     * the avatar (`CjsAvatar.SetParameterObjectValue`). Each weight is its own: setting one leaves the others.
+     * @param {string} nodeName The parameters node's name.
+     * @param {string} name The parameter's name.
+     * @param {number} value The value.
+     * @returns {void}
+     * @throws {Error} With no avatar loaded, or for a node and name no layer's weight is.
+     */
+    SetParameterObjectValue(nodeName, name, value)
+    {
+        this._GetLoadedAvatar().SetParameterObjectValue(nodeName, name, value);
+    }
+
+    /**
+     * The value of the graph parameter a layer's weight is, by its parameters node and name, on the avatar
+     * (`CjsAvatar.GetParameterObjectValue`), for the panel's amounts.
+     * @param {string} nodeName The parameters node's name.
+     * @param {string} name The parameter's name.
+     * @returns {number}
+     * @throws {Error} With no avatar loaded, or for a node and name no layer's weight is.
+     */
+    GetParameterObjectValue(nodeName, name)
+    {
+        return this._GetLoadedAvatar().GetParameterObjectValue(nodeName, name);
+    }
+
+    /**
+     * Pauses or resumes the avatar's animation: Carbon's door on its animation updater
+     * (`Tr2GrannyAnimation::TogglePauseAnimations`, `Tr2GrannyAnimation.cpp:2029-2046`).
+     * @param {boolean} pause Whether to pause.
+     * @returns {void}
+     * @throws {Error} With no avatar loaded.
+     */
+    TogglePauseAnimations(pause)
+    {
+        this._GetLoadedAvatar().animationUpdater.TogglePauseAnimations(pause);
+    }
+
+    /**
+     * The definition, for a door that reads it.
+     * @returns {CjsAvatarDefinition}
+     * @throws {Error} With no avatar loaded (`Load`, `LoadDefault`).
+     */
+    _GetLoadedDefinition()
+    {
+        if (this._definition === null) throw new Error("Avatar controller: no avatar is loaded");
+        return this._definition;
+    }
+
+    /**
+     * The avatar, for a door that acts on it.
+     * @returns {CjsAvatar}
+     * @throws {Error} With no avatar loaded (`Load`, `LoadDefault`).
+     */
+    _GetLoadedAvatar()
+    {
+        if (this._avatar === null) throw new Error("Avatar controller: no avatar is loaded");
+        return this._avatar;
+    }
+
+    /**
+     * The light set a stage lists its rigs from and the rig it starts with and its reset puts back, asked of the avatar
+     * factory (`CjsAvatarFactory.GetDefaultLightData`). Needs no avatar.
+     * @returns {{ set: string, rig: string }} The set's name and the rig's `res:` path.
+     */
+    GetDefaultLightData()
+    {
+        return this._factory.GetDefaultLightData();
+    }
+
+    /**
+     * A light set's rigs for the stage's rig menu, each its `res:` path (`name`) and label, asked of the avatar factory
+     * (`CjsAvatarFactory.GetLightListData`). Needs no avatar.
+     * @param {string} set The light set's name (`GetDefaultLightData`).
+     * @returns {Array<{ name: string, label: string }>}
+     * @throws {Error} For a set the generic does not name, or a rig whose path its `lightLabelPattern` does not match.
+     */
+    GetLightListData(set)
+    {
+        return this._factory.GetLightListData(set);
+    }
+
+    /**
+     * Has the avatar factory read the named light rigs (`CjsAvatarFactory.LoadLightData`): call it before `GetLightData`.
+     * @adapted the catalogue reads through resMan, which answers a promise in the browser.
+     * @param {string[]} names The rigs' `res:` paths.
+     * @returns {Promise<boolean>} Whether every named rig loaded.
+     */
+    async LoadLightData(names)
+    {
+        return this._factory.LoadLightData(names);
+    }
+
+    /**
+     * A light rig, read (`LoadLightData`), asked of the avatar factory (`CjsAvatarFactory.GetLightData`): a new rig whose
+     * `lights` the host adds to its stage's scene.
+     * @param {string} name The rig's `res:` path.
+     * @returns {CjsCharacterLightRig}
+     * @throws {Error} For a rig not read (`LoadLightData`).
+     */
+    GetLightData(name)
+    {
+        return this._factory.GetLightData(name);
+    }
+
+    /**
+     * The backdrops for the background menu, each its name and label, asked of the avatar factory
+     * (`CjsAvatarFactory.GetBackdropListData`). Needs no avatar.
+     * @returns {Array<{ name: string, label: string }>}
+     */
+    GetBackdropListData()
+    {
+        return this._factory.GetBackdropListData();
+    }
+
+    /**
+     * The placement a backdrop takes where a call names none, and the fit and wrap names, for the background panel,
+     * asked of the avatar factory (`CjsAvatarFactory.GetBackdropPlacementData`).
+     * @returns {{ fit: string, wrap: string, offset: number[], scale: number[], color: number[], fits: string[], wraps: string[] }}
+     */
+    GetBackdropPlacementData()
+    {
+        return this._factory.GetBackdropPlacementData();
+    }
+
+    /**
+     * Draws a backdrop behind a scene by its name, or none for "" (`CjsAvatarBackdrop.Show`): the backdrop this set
+     * before ends; a background effect the scene had from elsewhere is replaced but not ended. The controller's
+     * backdrop is made at the first call (`CjsAvatarFactory.CreateBackdrop`). Needs no avatar.
+     * @param {Tr2InteriorScene} scene The scene the backdrop draws behind.
+     * @param {string} name The backdrop's name (`GetBackdropListData`), or "".
+     * @param {Partial<CjsAvatarBackdropPlacement>} [placement={}] The placement (`SetBackdropPlacement`).
+     * @returns {?Tr2Effect} The scene's backdrop effect, or null for none.
+     * @throws {Error} For a name the catalogue does not list, or a fit or wrap the generic does not name.
+     */
+    SetBackdrop(scene, name, placement = {})
+    {
+        let path = "";
+        if (name !== "")
+        {
+            const backdrop = this._factory.GetBackdropData(name);
+            if (backdrop === null) throw new Error("Avatar stage: the catalogue lists no backdrop " + name);
+            path = backdrop.path;
+        }
+
+        this._backdrop ??= this._factory.CreateBackdrop();
+        return this._backdrop.Show(scene, path, placement);
+    }
+
+    /**
+     * Places the backdrop `SetBackdrop` drew (`CjsAvatarBackdrop.SetPlacement`); nothing while none is drawn. A value
+     * the placement leaves out takes the default (`GetBackdropPlacementData`).
+     * @param {Partial<CjsAvatarBackdropPlacement>} [placement={}] The fit and wrap names, the offset in screen widths
+     *   and heights, the scale after fitting, and the RGBA colour outside the image in border mode.
+     * @returns {?Tr2Effect} The backdrop effect, or null.
+     * @throws {TypeError} For a fit or wrap the generic does not name.
+     */
+    SetBackdropPlacement(placement = {})
+    {
+        this._backdrop ??= this._factory.CreateBackdrop();
+        return this._backdrop.SetPlacement(placement);
     }
 
     /**

@@ -436,6 +436,59 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
+     * Sets the value of the graph parameter a layer's weight is, by its parameters node and name (`Controls`,
+     * `EmotionsAmount`): the `value` of that `Tr2GStateParameter` (`SetValue`), which `PrePhysicsUpdate` gives the layer
+     * as its weight. Each layer's parameter is its own, so setting one leaves the others as they are. It does not write
+     * the graph's own parameter set (`Tr2GStateAnimation.SetParameter`, `RequestParameterByName`), the other of
+     * Carbon's two stores, which moves no layer weight here.
+     *
+     * Ours (extensions register: graph parameters give layer weights): Carbon finds a parameter object by its node and
+     * name (`Tr2GStateAnimation::GetParameterObjectByName`, `Tr2GStateAnimation.cpp:118-128`, private) and sets it
+     * (`Tr2GStateParameter::SetValue`, `Tr2GStateParameter.cpp:69-72`); this finds it among the parameters the layer
+     * rows were paired with (`SetAnimationLayers`), so a node name two graphs share finds the layer's own.
+     * @param {string} nodeName The parameters node's name.
+     * @param {string} name The parameter's name.
+     * @param {number} value The value.
+     * @returns {void}
+     * @throws {Error} For a node and name no layer's weight is.
+     */
+    SetParameterObjectValue(nodeName, name, value)
+    {
+        this._GetLayerParameter(nodeName, name).SetValue(value);
+    }
+
+    /**
+     * The value of the graph parameter a layer's weight is, by its parameters node and name
+     * (`SetParameterObjectValue`; `Tr2GStateParameter::GetValue`, `Tr2GStateParameter.cpp:34-37`).
+     * @param {string} nodeName The parameters node's name.
+     * @param {string} name The parameter's name.
+     * @returns {number}
+     * @throws {Error} For a node and name no layer's weight is.
+     */
+    GetParameterObjectValue(nodeName, name)
+    {
+        return this._GetLayerParameter(nodeName, name).GetValue();
+    }
+
+    /**
+     * The parameter object paired with a layer (`_layerParameters`) by its parameters node and name: the first, in the
+     * layer rows' order, as Carbon's lookup returns the first in its list (`Tr2GStateAnimation.cpp:118-128`).
+     * @param {string} nodeName The parameters node's name.
+     * @param {string} name The parameter's name.
+     * @returns {Tr2GStateParameter}
+     * @throws {Error} For a node and name no layer's weight is.
+     */
+    _GetLayerParameter(nodeName, name)
+    {
+        for (let i = 0; i < this._layerParameters.length; i++)
+        {
+            const parameter = this._layerParameters[i].parameter;
+            if (parameter.GetNodeName() === nodeName && parameter.GetName() === name) return parameter;
+        }
+        throw new Error("Avatar animation: no layer's weight is the parameter " + nodeName + "/" + name);
+    }
+
+    /**
      * Keeps the back doll and the sculpt zone highlight alive (`KeepAlive()`, since nothing may draw them), hands the
      * frame to each doll, steps each registered updateable (`Update(realTime, simTime)`: the wall clock, as
      * `Tr2Controller.cpp:244` reads it, and the scene's time), so a parameter value one writes is a layer
