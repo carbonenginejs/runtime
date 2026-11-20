@@ -1,4 +1,3 @@
-import { meta } from "#schema";
 import { vec4 } from "#math/vec4";
 import { RenderingMode } from "#consts/graphics";
 import { PixelFormat } from "#consts/render-context";
@@ -52,9 +51,11 @@ import { CjsAvatarDollLayer } from "../CjsAvatarDollLayer.js";
  * (`Tr2RenderJobs.cpp:50-69`). Ours (extensions register): Carbon ships no paper doll compositor; the client's is
  * Python. Today's `CjsPaperDollCompositor` moved here, its tables now the generic's data.
  */
-@meta.define("CjsAvatarCompositor")
 export class CjsAvatarCompositor
 {
+
+    /** The class's registered name; never `Function.name`. The compositor is statics, not on the graph. */
+    static className = "CjsAvatarCompositor";
 
     /**
      * Composes a doll's outputs from the layers handed, each output something samples (`sampled`, and each output a
@@ -82,7 +83,10 @@ export class CjsAvatarCompositor
     {
         const operations = new Map(generic.operations.map(row => [ row.name, row ]));
         const outputs = [], composed = new Set(sampled);
-        for (const target of generic.targetOrder) for (const output of target.outputs) outputs.push({ target: target.target, output, layers: [] });
+        for (const target of generic.targetOrder)
+        {
+            for (const output of target.outputs) outputs.push({ target: target.target, output, layers: [] });
+        }
 
         // The outputs a sampled one draws over, from the last row back: an output's base comes before it.
         for (let i = outputs.length - 1; i >= 0; i--)

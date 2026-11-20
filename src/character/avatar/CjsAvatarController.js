@@ -35,9 +35,11 @@ import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
  * No Carbon pattern: `EveSOFDNA` is a temporary the SOF makes per build (`EveSOF.cpp:578`). Ours (extensions
  * register).
  */
-@meta.define("CjsAvatarController")
 export class CjsAvatarController
 {
+
+    /** The class's registered name; never `Function.name`. The controller is a runtime door, not on the graph. */
+    static className = "CjsAvatarController";
 
     /**
      * Whether a sculpt edit holds each morph to the archetype's sculpt limits (`GetSculptLimitData`) where they name it.

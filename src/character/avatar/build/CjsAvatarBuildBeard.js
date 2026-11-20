@@ -100,7 +100,10 @@ export class CjsAvatarBuildBeard
         for (const mesh of data.body.head.model.meshes)
         {
             if (!sex.headSkinMeshes.some(entry => entry.str === mesh.name)) continue;
-            for (const batch of generic.beardSourceBatches) for (const area of mesh.GetAreas(TriBatchType[batch])) ranges.push({ mesh, index: area.index, count: area.count });
+            for (const batch of generic.beardSourceBatches)
+            {
+                for (const area of mesh.GetAreas(TriBatchType[batch])) ranges.push({ mesh, index: area.index, count: area.count });
+            }
         }
 
         const batchType = TriBatchType[generic.beardEffectBatch];

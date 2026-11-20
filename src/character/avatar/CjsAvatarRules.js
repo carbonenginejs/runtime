@@ -403,11 +403,14 @@ export class CjsAvatarRules
     {
         const worn = CjsAvatarRules._Worn(state, excluded);
         const edges = new Map();
-        for (const target of worn) for (const by of worn)
+        for (const target of worn)
         {
-            if (by === target || !CjsAvatarRules._Occludes(by, target)) continue;
-            if (!edges.has(target)) edges.set(target, []);
-            edges.get(target).push({ owner: by, rules: new Set([ "occludesModifiers" ]) });
+            for (const by of worn)
+            {
+                if (by === target || !CjsAvatarRules._Occludes(by, target)) continue;
+                if (!edges.has(target)) edges.set(target, []);
+                edges.get(target).push({ owner: by, rules: new Set([ "occludesModifiers" ]) });
+            }
         }
         const { cyclic, applied } = CjsAvatarRules.resolveSuppressions(worn, edges);
         return { suppressed: [ ...new Set([ ...excluded, ...[ ...applied.keys() ].map(item => item.name) ]) ].sort(), cyclic: cyclic.map(item => item.name) };
@@ -618,7 +621,11 @@ export class CjsAvatarRules
         const layer = owner => bakeOrder.includes(owner) ? bakeOrder.indexOf(owner) : null;
         const groups = CjsAvatarRules.resolveUtilityShapes(active.flatMap(item => item.requests), active.flatMap(item => item.occlusions), layer);
         const weights = {};
-        for (const group of groups) if (!group.conflict) for (const request of group.retained) weights[request.targetName] = request.weight;
+        for (const group of groups)
+        {
+            if (group.conflict) continue;
+            for (const request of group.retained) weights[request.targetName] = request.weight;
+        }
         return {
             weights,
             suppressed: groups.filter(group => group.suppressed.length).map(group => group.modifierPath),

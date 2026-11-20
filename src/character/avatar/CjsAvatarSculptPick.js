@@ -1,4 +1,3 @@
-import { meta } from "#schema";
 import { TriBatchType } from "#consts/graphics";
 import { CjsAvatarBuildBody } from "./build/CjsAvatarBuildBody.js";
 
@@ -36,9 +35,11 @@ import { CjsAvatarBuildBody } from "./build/CjsAvatarBuildBody.js";
  * (`Tr2SkinnedModel.cpp:100-101`) without the mesh and area `Tr2MeshBase::GetBatches` gives each (`Tr2MeshBase.cpp:414`). Graphene's pick-time swaps (`sculptPicking.js:230-258`; `TrinityCharacter.js:
  * 1886-1897`), moved.
  */
-@meta.define("CjsAvatarSculptPick")
 export class CjsAvatarSculptPick
 {
+
+    /** The class's registered name; never `Function.name`. The factory's helper, not on the graph. */
+    static className = "CjsAvatarSculptPick";
 
     /** @type {Array<[Tr2Mesh, boolean]>} Each mesh of the picked doll and its `display` before `BeginPick`. */
     _displays = [];

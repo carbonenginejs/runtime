@@ -622,8 +622,18 @@ export class CjsAvatarDoll
         const { owned, resources } = CjsAvatarDoll.scratch;
         for (const slot of this._slots.values())
         {
-            for (const entry of slot.textures.values()) if (entry.resource) { entry.resource.IsGood(this); owned.add(entry.resource); }
-            for (const entry of slot.geometry.values()) if (entry.resource) { entry.resource.IsGood(this); owned.add(entry.resource); }
+            for (const entry of slot.textures.values())
+            {
+                if (!entry.resource) continue;
+                entry.resource.IsGood(this);
+                owned.add(entry.resource);
+            }
+            for (const entry of slot.geometry.values())
+            {
+                if (!entry.resource) continue;
+                entry.resource.IsGood(this);
+                owned.add(entry.resource);
+            }
         }
         // IsGood already renewed what the slots own; the rest of what the members reach is renewed once each.
         GetResources(this, resources);

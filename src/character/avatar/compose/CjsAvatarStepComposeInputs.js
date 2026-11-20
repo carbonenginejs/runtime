@@ -142,11 +142,13 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
      * @param {CjsAvatarDollLayer} base The output's base.
      * @param {CjsAvatarDollLayer} over The layer drawn over it.
      * @returns {void}
+     * @throws {Error} For a layer over the base whose operation takes no `alphaFrom` texture.
      */
     _PrepareAlpha(base, over)
     {
+        if (CjsAvatarStepComposeInputs.getFailed(over) !== "") return;
         const input = over.inputs.find(value => value.role === this.output.alphaFrom);
-        if (input === undefined || CjsAvatarStepComposeInputs.getFailed(over) !== "") return;
+        if (input === undefined) throw new Error("The " + over.layer.operation + " layer over the " + this.output.name + " output takes no " + this.output.alphaFrom + " texture");
         const texture = CjsAvatarStepComposeInputs.getTexture(over, input);
         base.effect.SetParameter(base.operation.alpha, CjsAvatarStepComposeInputs.medianAlpha(texture, this.generic.medianAlphaStride));
     }
@@ -240,7 +242,10 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
     static medianAlpha(texture, stride)
     {
         const bitmap = texture.loadedBitmap, data = bitmap.GetMipRawData(0), pitch = bitmap.GetPitch(), values = [];
-        for (let y = 0; y < texture.height; y += stride) for (let x = 0; x < texture.width; x += stride) values.push(data[y * pitch + x * 4 + 3]);
+        for (let y = 0; y < texture.height; y += stride)
+        {
+            for (let x = 0; x < texture.width; x += stride) values.push(data[y * pitch + x * 4 + 3]);
+        }
         values.sort((a, b) => a - b);
         return values[values.length >> 1] / 255;
     }

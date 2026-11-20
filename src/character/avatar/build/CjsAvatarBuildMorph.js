@@ -525,12 +525,22 @@ export class CjsAvatarBuildMorph
         {
             const x = -base[i * 3], y = base[i * 3 + 1], z = base[i * 3 + 2];
             let best = mirrorTolerance;
-            for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++)
+            for (let a = -1; a <= 1; a++)
             {
-                for (const other of grid.get(`${cell(x) + a},${cell(y) + b},${cell(z) + c}`) ?? [])
+                for (let b = -1; b <= 1; b++)
                 {
-                    const distance = Math.hypot(base[other * 3] - x, base[other * 3 + 1] - y, base[other * 3 + 2] - z);
-                    if (distance < best) { best = distance; partners[i] = other; }
+                    for (let c = -1; c <= 1; c++)
+                    {
+                        for (const other of grid.get(`${cell(x) + a},${cell(y) + b},${cell(z) + c}`) ?? [])
+                        {
+                            const distance = Math.hypot(base[other * 3] - x, base[other * 3 + 1] - y, base[other * 3 + 2] - z);
+                            if (distance < best)
+                            {
+                                best = distance;
+                                partners[i] = other;
+                            }
+                        }
+                    }
                 }
             }
         }

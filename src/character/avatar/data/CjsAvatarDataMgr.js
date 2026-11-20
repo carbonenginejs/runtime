@@ -740,7 +740,10 @@ export class CjsAvatarDataMgr
 
         // The garments' own body pieces.
         const paths = new Set(own);
-        for (const category of garmentDependants) for (const name of this.ListModelFolderNames(root + category)) paths.add(name.slice(root.length));
+        for (const category of garmentDependants)
+        {
+            for (const name of this.ListModelFolderNames(root + category)) paths.add(name.slice(root.length));
+        }
 
         const carriers = [];
         for (const path of paths)
@@ -919,7 +922,7 @@ export class CjsAvatarDataMgr
             if (partType.requiresModel)
             {
                 const where = this.GetOptionFolderData(sex, partTypeName, option.name, "", "");
-                if (where === null || this.GetPartModelData(where.base, where.variation) === "") continue;
+                if (this.GetPartModelData(where.base, where.variation) === "") continue;
             }
             names.push(CjsAvatarDataMgr._OptionValue(partType, option));
         }
@@ -1344,7 +1347,10 @@ export class CjsAvatarDataMgr
             case Palettes.folders:
             {
                 const found = new Set();
-                for (const folder of this._GetAccessoryFolders(partName, option, variation)) for (const path of this._PalettesIn(folder)) found.add(path);
+                for (const folder of this._GetAccessoryFolders(partName, option, variation))
+                {
+                    for (const path of this._PalettesIn(folder)) found.add(path);
+                }
                 paths = Array.from(found);
                 if (partType.skipPatternedPalettes) paths = paths.filter(path => this._IsPlainPalette(path));
                 break;

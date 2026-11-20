@@ -1,4 +1,3 @@
-import { meta, type } from "#schema";
 import "../model/source/CjsCharacterRecipeModifier.js";
 
 /**
@@ -15,18 +14,13 @@ import "../model/source/CjsCharacterRecipeModifier.js";
  * its container (`Tr2Sprite2dContainerBase::SetChildDirty`, `Tr2Sprite2dContainer.cpp:35-42`). The controller reads
  * the bit and each part's own flag. Ours (extensions register).
  */
-@meta.define({
-    name: "CjsAvatarDefinition",
-    members: [
-        [ meta.ATTR, "sex", meta.READ | meta.PERSIST ],
-        [ meta.ATTR, "modifiers", meta.READ | meta.PERSIST ]
-    ]
-})
 export class CjsAvatarDefinition
 {
 
-    /** The sex the character was made with; it picks the rule set and its default DNA. */
-    @type.string
+    /** The class's registered name; never `Function.name`. A controller's recipe, not on the graph. */
+    static className = "CjsAvatarDefinition";
+
+    /** @type {string} The sex the character was made with; it picks the rule set and its default DNA. */
     sex = "";
 
     /**
@@ -35,7 +29,6 @@ export class CjsAvatarDefinition
      * not overridable. Each is logged when read; none is dropped.
      * @type {CjsCharacterRecipeModifier[]}
      */
-    @type.list("CjsCharacterRecipeModifier")
     modifiers = [];
 
     /** @type {Map<string, CjsAvatarPart>} The parts, by part type name. */

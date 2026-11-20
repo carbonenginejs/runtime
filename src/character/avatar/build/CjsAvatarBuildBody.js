@@ -361,12 +361,15 @@ export class CjsAvatarBuildBody
         const { vec4_0 } = CjsAvatarBuildBody.scratch;
         for (const mesh of meshes)
         {
-            for (const areas of [ mesh.opaqueAreas, mesh.decalAreas ]) for (const area of areas)
+            for (const areas of [ mesh.opaqueAreas, mesh.decalAreas ])
             {
-                if (area.effect === null) continue;
-                const cutout = area.effect.FindParameterByName(generic.backingCutoutParameter);
-                if (cutout === null || cutout.value[3] <= generic.backingCutoutAlpha) continue;
-                cutout.SetValue(vec4.set(vec4_0, cutout.value[0], cutout.value[1], cutout.value[2], generic.backingCutoutAlpha));
+                for (const area of areas)
+                {
+                    if (area.effect === null) continue;
+                    const cutout = area.effect.FindParameterByName(generic.backingCutoutParameter);
+                    if (cutout === null || cutout.value[3] <= generic.backingCutoutAlpha) continue;
+                    cutout.SetValue(vec4.set(vec4_0, cutout.value[0], cutout.value[1], cutout.value[2], generic.backingCutoutAlpha));
+                }
             }
         }
     }

@@ -55,7 +55,6 @@ const TEXTURE_TIERS = [ [ "4k", "_4k" ], [ "2k", "" ], [ "512", "_512" ], [ "256
  *
  * Ours (no Carbon counterpart): Carbon ships no paper doll; the client's is Python. The name is a working name.
  */
-@meta.define("CjsCharacterTextureRoles")
 export class CjsCharacterTextureRoles
 {
 
@@ -202,10 +201,20 @@ export class CjsCharacterTextureRoles
         {
             const stems = names.map(name => name.replace("<part>", part));
             maps[key] = null;
-            search: for (const folder of folders) for (const tier of tiers) for (const stem of stems)
+            search: for (const folder of folders)
             {
-                const path = find(folder, tier, stem);
-                if (path !== null) { maps[key] = path; break search; }
+                for (const tier of tiers)
+                {
+                    for (const stem of stems)
+                    {
+                        const path = find(folder, tier, stem);
+                        if (path !== null)
+                        {
+                            maps[key] = path;
+                            break search;
+                        }
+                    }
+                }
             }
         }
         return maps;
@@ -279,7 +288,11 @@ export class CjsCharacterTextureRoles
     {
         const all = folders.flatMap(dir => list(dir).filter(file => file.lastIndexOf("/") === dir.length - 1 && file.endsWith(".png")));
         const tiers = CjsCharacterTextureRoles.tierOrder();
-        const stem = file => { const [ name ] = CjsCharacterTextureRoles.splitTier(file); return name.slice(name.lastIndexOf("/") + 1); };
+        const stem = file =>
+        {
+            const [ name ] = CjsCharacterTextureRoles.splitTier(file);
+            return name.slice(name.lastIndexOf("/") + 1);
+        };
         const pick = test => tiers.map(tier => all.find(file => CjsCharacterTextureRoles.splitTier(file)[1] === tier && test(stem(file)))).find(Boolean) ?? null;
         const qualified = new RegExp("^(colorize|comp)_(" + roles.regions.join("|") + ")_", "u");
         const result = {};

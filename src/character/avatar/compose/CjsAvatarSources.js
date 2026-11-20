@@ -1,4 +1,3 @@
-import { meta } from "#schema";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { CjsAvatarDataOutput } from "../data/CjsAvatarDataOutput.js";
 import { CjsAvatarDataPartType } from "../data/CjsAvatarDataPartType.js";
@@ -64,9 +63,11 @@ import { CjsCharacterDataTextureRole } from "../data/CjsCharacterDataTextureRole
  * and `CjsPaperDollBeardSource`, and `CjsPaperDollProjectionSource` with Graphene's `tattoos.js` parameter packing
  * (projected parts). Today's sources build effects; here the compositor builds them from the layers (layer 7).
  */
-@meta.define("CjsAvatarSources")
 export class CjsAvatarSources
 {
+
+    /** The class's registered name; never `Function.name`. The sources are statics, not on the graph. */
+    static className = "CjsAvatarSources";
 
     /**
      * The bake layers one part produces, in drawing order: for the foundation (the archetype part type), the base layer
@@ -290,7 +291,10 @@ export class CjsAvatarSources
                 }
                 else after = parts.length;
                 if (!output.laterParts) continue;
-                for (const part of parts.slice(after + 1)) for (const layer of part.layers) if (drawn(layer)) layers.push({ ...layer, output: output.name });
+                for (const part of parts.slice(after + 1))
+                {
+                    for (const layer of part.layers) if (drawn(layer)) layers.push({ ...layer, output: output.name });
+                }
             }
         }
         return layers;
@@ -382,7 +386,8 @@ export class CjsAvatarSources
      * The layer of a projected part: its zone map (the item's map whose role draws into a channel without an operation of
      * its own) colourised over the bake of its projection, drawn with the operation its channel takes (the part type's
      * `channelOperations`) into the part type's target for its region. None, logged, for an item with no projection, no
-     * zone map, or a projection that is not of the part type's `projectionMode` or not enabled for the head. The bake
+     * zone map, or a projection that is not of the part type's `projectionMode` or not enabled for the head, and for a
+     * part type with no target for its region and the zone map's channel. The bake
      * carries the bake effect, the target's size and clear colour from the part type, the projection's textures and the
      * part type's own (`bakeTextures`), and its parameters: the part type's `bakeVectors` and `bakeFloats`, then the
      * projection's values packed as the part type's rows say (`getBake`).
@@ -410,7 +415,11 @@ export class CjsAvatarSources
         }
 
         const target = CjsAvatarSources.getTarget(partType, mapData.targets, region.name, zone.property);
-        if (target === "") return [];
+        if (target === "")
+        {
+            CcpLog.CCP_LOGERR("Avatar sources: the %s part type has no target with a %s %s output", partType.name, region.name, zone.property);
+            return [];
+        }
         const colours = CjsAvatarSources.getColours(partData, partType, mapData.palettes);
         const operation = partType.channelOperations.find(entry => entry.name === zone.property).value;
         const layer = CjsAvatarSources.layer(target, region.name, zone.property, operation, { zone: zone.path }, colours === null ? null : colours.colors, 1);

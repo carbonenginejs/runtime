@@ -370,7 +370,6 @@ export class CjsAvatarFactory
         for (const option of options)
         {
             const where = this._dataMgr.GetOptionFolderData(sex, partTypeName, option.name, "", "");
-            if (where === null) continue;
             places.push(where);
             folders.add(where.base);
             if (where.variation !== "" && this._dataMgr.HasFolderData(where.base + "/" + where.variation)) folders.add(where.base + "/" + where.variation);
@@ -1794,7 +1793,10 @@ export class CjsAvatarFactory
         }
 
         const meshes = Array.from(source.meshes, mesh => CjsGraph.clone(mesh)), areas = [];
-        for (let i = 0; i < records.length; i++) for (const pair of CjsAvatarFactory.pairAreas(meshes[i], records[i])) areas.push({ mesh: meshes[i], ...pair });
+        for (let i = 0; i < records.length; i++)
+        {
+            for (const pair of CjsAvatarFactory.pairAreas(meshes[i], records[i])) areas.push({ mesh: meshes[i], ...pair });
+        }
         return { path, meshes, areas };
     }
 
