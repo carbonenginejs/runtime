@@ -149,6 +149,85 @@ export class CjsAvatarController
     }
 
     /**
+     * Whether the catalogue holds a part type, asked of the avatar factory (`CjsAvatarDataMgr.HasPartTypeData`): an
+     * edit's check, as `EveSOFDNA::ValidateContent` checks a DNA's names (`EveSOFDNA.cpp:130-199`).
+     * @param {string} partTypeName The part type's name.
+     * @returns {boolean}
+     */
+    HasPartTypeData(partTypeName)
+    {
+        return this._factory.HasPartTypeData(partTypeName);
+    }
+
+    /**
+     * Whether the definition's sex is offered an option of a part type, asked of the avatar factory
+     * (`CjsAvatarDataMgr.HasOptionData`): an edit's check.
+     * @param {string} partTypeName The part type's name.
+     * @param {string} option The option's name.
+     * @returns {boolean}
+     */
+    HasOptionData(partTypeName, option)
+    {
+        return this._factory.HasOptionData(this._definition.sex, partTypeName, option);
+    }
+
+    /**
+     * Whether the catalogue holds a palette, asked of the avatar factory (`CjsAvatarDataMgr.HasPaletteData`): an edit's
+     * check.
+     * @param {string} path The palette's `res:` path.
+     * @returns {boolean}
+     */
+    HasPaletteData(path)
+    {
+        return this._factory.HasPaletteData(path);
+    }
+
+    /**
+     * A garment option's tuck state names for the definition's sex, for the panel's Tucking stepper, asked of the avatar
+     * factory (`CjsAvatarDataMgr.ListTuckStateNames`).
+     * @param {string} partTypeName The part type's name.
+     * @param {string} option The option's name.
+     * @returns {string[]}
+     */
+    ListTuckStateNames(partTypeName, option)
+    {
+        return this._factory.ListTuckStateNames(this._definition.sex, partTypeName, option);
+    }
+
+    /**
+     * The colour areas an option paints for the definition's sex, for the panel's colour slots, asked of the avatar
+     * factory (`CjsAvatarDataMgr.GetOptionColorAreaData`).
+     * @param {string} partTypeName The part type's name.
+     * @param {string} option The option's name.
+     * @returns {number[]}
+     */
+    GetOptionColorAreaData(partTypeName, option)
+    {
+        return this._factory.GetOptionColorAreaData(this._definition.sex, partTypeName, option);
+    }
+
+    /**
+     * The definition's archetype's sculpt limits, for the panel's Morphs section, asked of the avatar factory
+     * (`CjsAvatarDataMgr.GetSculptLimitData`), which knows where the archetype is.
+     * @returns {Array<{ name: string, min: number, max: number }>}
+     */
+    GetSculptLimitData()
+    {
+        return this._factory.GetSculptLimitData(this._definition);
+    }
+
+    /**
+     * The sculpt zones and the highlight's pattern, for sculpt picking, asked of the avatar factory
+     * (`CjsAvatarDataMgr.GetSculptData`).
+     * @returns {{ pattern: string, regions: Array<{ name: string, zoneMap: string,
+     *   zones: Array<{ value: number, location: string }> }> }}
+     */
+    GetSculptData()
+    {
+        return this._factory.GetSculptData();
+    }
+
+    /**
      * The definition.
      * @returns {CjsAvatarDefinition|null}
      */

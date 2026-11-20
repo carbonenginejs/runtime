@@ -17,6 +17,7 @@ import "./CjsAvatarDataTarget.js";
 import "./CjsAvatarDataOperation.js";
 import "./CjsAvatarDataBinding.js";
 import "./CjsAvatarDataAnimationLayer.js";
+import "./CjsAvatarDataSculptZone.js";
 
 /**
  * @typedef {import("../../model/source/CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
@@ -26,6 +27,7 @@ import "./CjsAvatarDataAnimationLayer.js";
  * @typedef {import("./CjsAvatarDataOutput.js").CjsAvatarDataOutput} CjsAvatarDataOutput
  * @typedef {import("./CjsAvatarDataBinding.js").CjsAvatarDataBinding} CjsAvatarDataBinding
  * @typedef {import("./CjsAvatarDataAnimationLayer.js").CjsAvatarDataAnimationLayer} CjsAvatarDataAnimationLayer
+ * @typedef {import("./CjsAvatarDataSculptZone.js").CjsAvatarDataSculptZone} CjsAvatarDataSculptZone
  * @typedef {import("../../model/source/CjsCharacterDataShader.js").CjsCharacterDataShader} CjsCharacterDataShader
  * @typedef {import("../../model/source/CjsCharacterDataMorphCorrection.js").CjsCharacterDataMorphCorrection} CjsCharacterDataMorphCorrection
  * @typedef {import("../../model/source/CjsCharacterDataPartGroup.js").CjsCharacterDataPartGroup} CjsCharacterDataPartGroup
@@ -141,7 +143,13 @@ import "./CjsAvatarDataAnimationLayer.js";
         [ meta.ATTR, "materialOperation", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "utilityShapeFolder", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "additiveBlendMode", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "animationLayers", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "animationLayers", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "defaultTuckStates", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptingLimitsPattern", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptingLimitsDefault", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptZoneMaps", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptZones", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptPattern", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataGeneric
@@ -648,5 +656,42 @@ export class CjsAvatarDataGeneric
      */
     @type.list("CjsAvatarDataAnimationLayer")
     animationLayers = [];
+
+    /**
+     * The tuck state names of a garment that owns no mesh dependant: its one untucked state
+     * (`CjsAvatarDataMgr.ListTuckStateNames`).
+     */
+    @type.string.array()
+    defaultTuckStates = [];
+
+    /**
+     * A bloodline's sculpt limits file, with `{head}` standing for its head folder's name and `{sex}` for the sex.
+     * Today's generic's.
+     */
+    @type.string
+    sculptingLimitsPattern = "";
+
+    /** The sculpt limits file of a bloodline that ships none. Today's generic's. */
+    @type.string
+    sculptingLimitsDefault = "";
+
+    /**
+     * Each sculpt region's zone map, by region name (`head`, `body`): the map whose texels name the zone under the
+     * pointer (`CjsAvatarDataMgr.GetSculptData`).
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    sculptZoneMaps = [];
+
+    /**
+     * Every sculpt zone of every region: its value in its region's zone map and the sculpt location it selects.
+     * @type {CjsAvatarDataSculptZone[]}
+     */
+    @type.list("CjsAvatarDataSculptZone")
+    sculptZones = [];
+
+    /** The pattern the sculpt zone highlight draws over the zone under the pointer: a `res:` path. */
+    @type.path
+    sculptPattern = "";
 
 }

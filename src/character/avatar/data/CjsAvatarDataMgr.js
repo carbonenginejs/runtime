@@ -212,8 +212,10 @@ import { CjsAvatarRules } from "../CjsAvatarRules.js";
  * factory uses in layer 1; the build's in layer 8 (the foundation and bloodline with `LoadFoundationData`, the area
  * shader setup and model areas, mesh dependants, brow carrier, eye-wet borrow, eyelashes, beard effect and morph
  * corrections; the models a build draws, with `LoadModelData` and `GetPartModelData`); the animation layers, read from
- * their graphs, in layer 9 (`LoadAnimationData`, `GetAnimationData`); `Update<Type>Data`, `Has<Type>Data` and
- * `List<Type>Names` with editing in layer 10. A door that reads a model takes it as the caller read it through resMan.
+ * their graphs, in layer 9 (`LoadAnimationData`, `GetAnimationData`); the edit doors in layer 10 (`Has<Type>Data`
+ * for the controller's edit check, and what the panel lists: tuck states, option colour areas, sculpt limits and
+ * zones). Carbon's `Update<Type>` waits for a consumer. A door that reads a model takes it as the caller read it
+ * through resMan.
  *
  * Modelled on: EveSOFDataMgr (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.h:839-871)
  * Lookups as `EveSOFDataMgr.cpp:191-660`. Ours (extensions register).
@@ -265,6 +267,20 @@ export class CjsAvatarDataMgr
      * @type {Map<string, number[]|null>}
      */
     _colorAreaData = new Map();
+
+    /**
+     * The colour areas each colourise detail the catalogue was asked to read paints through its zone map, by the pair's
+     * key (`maskAreaKey`), ascending; null for a pair that could not be read (`LoadColorAreaData__Detail`).
+     * @type {Map<string, number[]|null>}
+     */
+    _maskAreaData = new Map();
+
+    /**
+     * Each sculpt limits file the catalogue was asked to read, by its `res:` path: its limits as the file states them,
+     * or null for one that could not be read (`LoadSculptLimitData`).
+     * @type {Map<string, Array<{ name: string, min: number, max: number }>|null>}
+     */
+    _sculptLimitData = new Map();
 
     /**
      * Each sex's animation layers, decoded once from their graphs (`LoadAnimationData`), by the sex's name. The graphs
@@ -319,6 +335,8 @@ export class CjsAvatarDataMgr
         this._areaShaderData = null;
         this._modelData.clear();
         this._colorAreaData.clear();
+        this._maskAreaData.clear();
+        this._sculptLimitData.clear();
         this._animationData.clear();
 
         if (!CjsAvatarDataMgr.indexByName(data.partType, this._partTypeData, "part type"))
@@ -410,6 +428,49 @@ export class CjsAvatarDataMgr
     HasPartData(name)
     {
         return this._partData.has(name);
+    }
+
+    /**
+     * Whether the catalogue holds a part type's rules. The controller checks an edit's part type with it, as
+     * `EveSOFDNA::ValidateContent` checks each name a DNA gives against the data manager (`EveSOFDNA.cpp:130-199`).
+     *
+     * Modelled on: `EveSOFDataMgr::HasHullData` (`EveSOFDataMgr.h:854`, `EveSOFDataMgr.cpp:191-195`).
+     * @param {string} name The part type's name.
+     * @returns {boolean}
+     */
+    HasPartTypeData(name)
+    {
+        return this._partTypeData.has(name);
+    }
+
+    /**
+     * Whether a part type offers an option for a sex: `GetOptionData` lists it by name. The controller checks an edit's
+     * option with it, as `EveSOFDNA::ValidateContent` checks a material name (`EveSOFDNA.cpp:124-133`). A `.type` part
+     * type's items must be loaded (`LoadPartData`); the part type must be known (`HasPartTypeData`).
+     *
+     * Modelled on: `EveSOFDataMgr::HasMaterialData` (`EveSOFDataMgr.h:863`, `EveSOFDataMgr.cpp:263-267`).
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @param {string} option The option's name.
+     * @returns {boolean}
+     */
+    HasOptionData(sex, partTypeName, option)
+    {
+        return this.GetOptionData(sex, partTypeName).some(value => value.name === option);
+    }
+
+    /**
+     * Whether the catalogue holds a palette record: a `.color` file a loaded part folder holds (`LoadPartData`). The
+     * controller checks an edit's palette with it, as `EveSOFDNA::ValidateContent` checks a pattern name
+     * (`EveSOFDNA.cpp:172-190`).
+     *
+     * Modelled on: `EveSOFDataMgr::HasPatternData` (`EveSOFDataMgr.h:866`, `EveSOFDataMgr.cpp:287-291`).
+     * @param {string} path The palette's `res:` path.
+     * @returns {boolean}
+     */
+    HasPaletteData(path)
+    {
+        return this._GetColorVariation(path) !== null;
     }
 
     /**
@@ -653,6 +714,35 @@ export class CjsAvatarDataMgr
             if (rest.length === 2 && !CjsAvatarDataMgr.lowerLodModel.test(rest[1])) names.add(folder + "/" + rest[0]);
         }
         return Array.from(names).sort();
+    }
+
+    /**
+     * The tuck state names of one garment option, in the order its `tuck` member indexes them: the versions of the mesh
+     * dependant its part type owns and its metadata lists among its dependants (`GetMeshDependantData`; the drape's
+     * `standard`, `tuck`, `bunchedup`), else the generic's `defaultTuckStates`. The option's folders must be loaded
+     * (`LoadPartData`).
+     *
+     * Ours: Graphene's `tuckStates` (`TrinityCharacter.js:1849-1853`, read by the panel's Tucking stepper at :1986-1989),
+     * over the drape states today's library lists (`FetchMeshDependants`, `CjsPaperDollInstance.js:1153, 1328`) and the
+     * garment's dependants (`bodyComposition.js:153-155`), moved here.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @param {string} option The option's name.
+     * @returns {string[]} A new list.
+     * @throws {Error} For a mesh dependant whose versions are not 0 to N (`GetMeshDependantData`), or a metadata entry no
+     *   rule reads.
+     */
+    ListTuckStateNames(sex, partTypeName, option)
+    {
+        const where = this.GetOptionFolderData(sex, partTypeName, option, "", "");
+        const metadata = where === null ? null : this._FirstMetadata(this._PartFolders(where.base, where.variation));
+        if (metadata !== null)
+        {
+            const dependants = CjsAvatarRules.decodeModifiers(CjsAvatarDataMgr.decodePartMetadata(metadata, this._genericData.utilityShapeFolder)).dependants;
+            const entry = this.GetMeshDependantData(sex).find(value => value.owner === partTypeName && dependants.includes(value.path));
+            if (entry !== undefined) return entry.versions.map(version => version.name);
+        }
+        return Array.from(this._genericData.defaultTuckStates);
     }
 
     /**
@@ -1438,6 +1528,156 @@ export class CjsAvatarDataMgr
     }
 
     /**
+     * Reads the colour areas a colourise detail paints through its zone map, from both maps' texels
+     * (`readMaskAreas`), so `GetColorAreaData__Detail` answers synchronously. A pair already asked for is not read
+     * again; one that cannot be read is logged and kept as failed.
+     *
+     * Ours: today's `CjsCharacterLibraryManager.FetchMaterialMaskAreas` (`CjsCharacterLibraryManager.js:2277-2285`), moved
+     * ahead of the synchronous door as `LoadColorAreaData` moves its zone-only form.
+     * @adapted resMan's ReadResource and ImageIO answer a promise in the browser, so this does too.
+     * @param {Array<{ detail: string, zone: string }>} pairs Each detail map's and its zone map's `res:` paths.
+     * @returns {Promise<boolean>} Whether every named pair's areas are known.
+     */
+    async LoadColorAreaData__Detail(pairs)
+    {
+        const pending = new Map();
+        for (const { detail, zone } of pairs)
+        {
+            const key = CjsAvatarDataMgr.maskAreaKey(detail, zone);
+            if (!this._maskAreaData.has(key)) pending.set(key, { detail, zone });
+        }
+        const keys = Array.from(pending.keys());
+        const areas = await Promise.all(keys.map(key => CjsAvatarDataMgr.readMaskAreas(pending.get(key).detail, pending.get(key).zone)));
+        for (let i = 0; i < keys.length; i++) this._maskAreaData.set(keys[i], areas[i]);
+        return pairs.every(({ detail, zone }) => this.GetColorAreaData__Detail(detail, zone) !== null);
+    }
+
+    /**
+     * The colour areas a colourise detail paints through its zone map (`LoadColorAreaData__Detail`): a new list,
+     * ascending; null for a pair not loaded or not read.
+     * @param {string} detail The detail map's `res:` path.
+     * @param {string} zone The zone map's `res:` path.
+     * @returns {number[]|null}
+     */
+    GetColorAreaData__Detail(detail, zone)
+    {
+        const areas = this._maskAreaData.get(CjsAvatarDataMgr.maskAreaKey(detail, zone));
+        return areas === undefined || areas === null ? null : areas.slice();
+    }
+
+    /**
+     * Reads the texels the named options' colour areas come from (`_ColorAreaSources`): each zone map read alone
+     * (`LoadColorAreaData`) and each colourise detail with its zone map (`LoadColorAreaData__Detail`), so
+     * `GetOptionColorAreaData` answers synchronously. The options' folders, their palettes and, for a `.type` part type,
+     * its items must be loaded (`LoadPartData`).
+     * @adapted resMan's ReadResource and ImageIO answer a promise in the browser, so this does too.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @param {string[]} options The options' names.
+     * @returns {Promise<boolean>} Whether every named option's colour areas are known.
+     */
+    async LoadOptionColorAreaData(sex, partTypeName, options)
+    {
+        const zones = [], pairs = [];
+        for (const option of options)
+        {
+            const sources = this._ColorAreaSources(sex, partTypeName, option);
+            zones.push(...sources.zones);
+            pairs.push(...sources.details);
+        }
+        const [ zoned, detailed ] = await Promise.all([ this.LoadColorAreaData(zones), this.LoadColorAreaData__Detail(pairs) ]);
+        return zoned && detailed;
+    }
+
+    /**
+     * The colour areas an option paints, by its part type's `areas` rule (`_ColorAreaSources`), ascending: the areas its
+     * metadata states, else those its maps' texels select, each region's joined. The texels must be read
+     * (`LoadOptionColorAreaData`).
+     *
+     * Ours: today's `CjsCharacterLibraryManager.FetchColorAreas` (`CjsCharacterLibraryManager.js:1132-1170`), read by
+     * Graphene's panel for an item's colour slots (`TrinityCharacter.js:2015-2017`, the options' `colorAreas` and
+     * `GetColorAreas`), moved here over the catalogue's own doors.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @param {string} option The option's name.
+     * @returns {number[]} A new list.
+     * @throws {Error} For a map whose texels are not read (`LoadOptionColorAreaData`) or could not be.
+     */
+    GetOptionColorAreaData(sex, partTypeName, option)
+    {
+        const sources = this._ColorAreaSources(sex, partTypeName, option);
+        if (sources.stated !== null) return sources.stated;
+
+        const areas = new Set(), read = (found, path) =>
+        {
+            if (found === null) throw new Error("Avatar catalogue: the colour areas of " + path + " are not read");
+            for (const area of found) areas.add(area);
+        };
+        for (const zone of sources.zones) read(this.GetColorAreaData(zone), zone);
+        for (const { detail, zone } of sources.details) read(this.GetColorAreaData__Detail(detail, zone), detail);
+        return Array.from(areas).sort();
+    }
+
+    /**
+     * What an option's colour areas come from, by its part type's `areas` rule: `none`, none; `stated`, its part folder's
+     * metadata's `numColorAreas` where it states one and the item has a palette (`GetPartPaletteData`), else none;
+     * `count`, its metadata's `numColorAreas` where stated, else as below. Otherwise a garment (maps rule `garment`)
+     * takes its metadata's count where stated, else its picked detail through its zone (none without both); any other
+     * item, for each region of its maps (`GetPartMapData`) holding a colourised map or a zone map, the zone alone (rule
+     * `zone`) or the colourised map through the zone (a region missing what it needs adds nothing). An option the
+     * catalogue holds no `.type` for has none.
+     *
+     * Ours: the rule walk of today's `FetchColorAreas` (`CjsCharacterLibraryManager.js:1132-1170`), its option facts
+     * (`FetchOptionPart`, :795-826) now the catalogue's folders and metadata.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @param {string} option The option's name.
+     * @returns {{ stated: ?number[], zones: string[], details: Array<{ detail: string, zone: string }> }} The stated areas
+     *   (null where texels decide), or the zone maps and detail pairs whose texels select them.
+     * @throws {Error} For ambiguous maps.
+     */
+    _ColorAreaSources(sex, partTypeName, option)
+    {
+        const partType = this._partTypeData.get(partTypeName), none = { stated: [], zones: [], details: [] };
+        const counted = count => ({ stated: Array.from({ length: count }, (_, index) => index + 1), zones: [], details: [] });
+        if (partType.areas === "none") return none;
+
+        const where = this.GetOptionFolderData(sex, partTypeName, option, "", "");
+        if (where === null) return none;
+        const item = this._GetSex(sex).root + where.path, folders = this._PartFolders(where.base, where.variation);
+
+        if (partType.areas === "stated")
+        {
+            const own = this._FirstMetadata([ where.base + "/" ]), count = own === null ? -1 : own.numColorAreas;
+            const palettes = this.GetPartPaletteData(where.base, item, where.variation, "", "", where.colorVariant).palettes;
+            return count > 0 && palettes.length > 0 ? counted(count) : none;
+        }
+
+        const metadata = this._FirstMetadata(folders), count = metadata === null ? -1 : metadata.numColorAreas;
+        if (partType.areas === "count" && count >= 0) return counted(count);
+
+        if (partType.maps === "garment")
+        {
+            const maps = CjsCharacterTextureRoles.pickGarmentMaps(this._textureRoles, folders, this._ListFiles(where.base));
+            if (maps.detail === null || maps.zone === null) return none;
+            return count >= 0 ? counted(count) : { stated: null, zones: [], details: [ { detail: maps.detail, zone: maps.zone } ] };
+        }
+
+        // Each region's colourised map and its zone map (the role that is another's input).
+        const roles = this.GetPartMapData(where.base, item, where.variation).roles, colorized = this._genericData.colorizedOperation;
+        const sources = { stated: null, zones: [], details: [] };
+        for (const region of new Set(roles.filter(role => role.operation === colorized || role.inputOf !== "").map(role => role.region)))
+        {
+            const detail = CjsCharacterTextureRoles.one(roles, role => role.region === region && role.operation === colorized);
+            const zone = CjsCharacterTextureRoles.one(roles, role => role.region === region && role.inputOf !== "");
+            if (zone === null || partType.areas !== "zone" && detail === null) continue;
+            if (partType.areas === "zone") sources.zones.push(zone.path);
+            else sources.details.push({ detail: detail.path, zone: zone.path });
+        }
+        return sources;
+    }
+
+    /**
      * A beard style's fur effect: the generic's `beardEffectFile` in the first of its folders that holds it (its
      * variation's, then its part's), or "" for a baked-only style.
      *
@@ -1604,6 +1844,95 @@ export class CjsAvatarDataMgr
         const layers = this._animationData.get(sex);
         if (layers === undefined) throw new Error("Avatar catalogue: the animation of " + sex + " is not loaded");
         return { additiveBlendMode: this._genericData.additiveBlendMode, layers: structuredClone(layers) };
+    }
+
+    /**
+     * Reads the sculpt limits file of an archetype's bloodline (`_GetSculptLimitPath`) through resMan, so
+     * `GetSculptLimitData` answers synchronously; first the records its bloodline is found by (the heads and the
+     * archetype, as `LoadFoundationData` loads them). A file already asked for is not read again; one that does not load
+     * is logged by resMan and kept as failed.
+     *
+     * Ours: the read today's `CjsCharacterLibraryManager.FetchSculptingLimits` makes (`CjsCharacterLibraryManager.js:
+     * 2801-2815`), moved ahead of the synchronous door as `LoadModelData` moves the models.
+     * @adapted the catalogue loads through resMan, which answers a promise in the browser.
+     * @param {string} sex The sex's name.
+     * @param {string} archetype The archetype's part folder `res:` path.
+     * @returns {Promise<boolean>} Whether the limits are known.
+     */
+    async LoadSculptLimitData(sex, archetype)
+    {
+        this._IndexSources();
+        const loaded = await this.LoadPartData([ ...this.ListFolderNames(this._GetSex(sex).root + this._genericData.bloodlineHeadFolder), archetype ]);
+
+        const path = this._GetSculptLimitPath(sex, archetype);
+        if (!this._sculptLimitData.has(path))
+        {
+            const record = await CjsAvatarDataMgr.loadRecord(path);
+            this._sculptLimitData.set(path, record === null ? null : record.limits.map(limit => ({ name: limit.name, min: limit.min, max: limit.max })));
+        }
+        return loaded && this._sculptLimitData.get(path) !== null;
+    }
+
+    /**
+     * An archetype's sculpt limits, as its bloodline's limits file states them (`LoadSculptLimitData`): each morph's name
+     * as the file writes it, and its least and greatest weight. A new list.
+     *
+     * Ours: today's `CjsCharacterLibraryManager.FetchSculptingLimits` (`CjsCharacterLibraryManager.js:2801-2815`), read
+     * by Graphene's Morphs section to bound and clamp each sculpt (`TrinityCharacter.js:2491-2506`, used at :2521 and
+     * :2580), moved here over the catalogue's bloodline (`GetBloodlineData`).
+     * @param {string} sex The sex's name.
+     * @param {string} archetype The archetype's part folder `res:` path.
+     * @returns {Array<{ name: string, min: number, max: number }>}
+     * @throws {Error} For limits not read (`LoadSculptLimitData`), or a file that did not load.
+     */
+    GetSculptLimitData(sex, archetype)
+    {
+        const path = this._GetSculptLimitPath(sex, archetype), limits = this._sculptLimitData.get(path);
+        if (limits === undefined || limits === null) throw new Error("Avatar catalogue: the sculpt limits " + path + " are not loaded");
+        return limits.map(limit => ({ ...limit }));
+    }
+
+    /**
+     * The sculpt limits file of an archetype's bloodline: the generic's `sculptingLimitsPattern` with its head folder's
+     * name and the sex, where the catalogue indexes that file; else the generic's `sculptingLimitsDefault`. The heads
+     * must be loaded (`GetBloodlineData`).
+     * @param {string} sex The sex's name.
+     * @param {string} archetype The archetype's part folder `res:` path.
+     * @returns {string}
+     */
+    _GetSculptLimitPath(sex, archetype)
+    {
+        const generic = this._genericData, bloodline = this.GetBloodlineData(sex, archetype);
+        if (bloodline !== null)
+        {
+            const head = bloodline.head.slice(bloodline.head.lastIndexOf("/") + 1);
+            const path = generic.sculptingLimitsPattern.replaceAll("{head}", head).replaceAll("{sex}", sex);
+            if (this._sourceKinds.has(path)) return path;
+        }
+        return generic.sculptingLimitsDefault;
+    }
+
+    /**
+     * The sculpt zones, for picking a sculpt location and drawing its highlight: the generic's `sculptPattern`, and each
+     * region of `sculptZoneMaps` with its zone map and its zones (`sculptZones`), each zone's value in that map and the
+     * sculpt location it selects. A new object.
+     *
+     * Ours: Graphene's zone tables and maps (`sculptPicking.js:18-33`, read by its pick at :104-121 and the overlay at
+     * :173-181 and :282-343), moved into data; the pattern is the shipped `sculptgrid.png` in place of Graphene's guessed
+     * `OVERLAY_GRIDS` (:39-49).
+     * @returns {{ pattern: string, regions: Array<{ name: string, zoneMap: string,
+     *   zones: Array<{ value: number, location: string }> }> }}
+     */
+    GetSculptData()
+    {
+        const generic = this._genericData;
+        return {
+            pattern: generic.sculptPattern,
+            regions: generic.sculptZoneMaps.map(map => ({
+                name: map.name, zoneMap: map.value,
+                zones: generic.sculptZones.filter(zone => zone.region === map.name).map(zone => ({ value: zone.value, location: zone.location }))
+            }))
+        };
     }
 
     /**
@@ -1848,33 +2177,16 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * The colour areas one zone map selects, from its texels: its bytes read through resMan and decoded on the CPU with
-     * their native channels (today's `LoadTexture`, `CjsCharacterLibraryManager.js:3049-3074`), then
-     * `CjsCharacterTexture.areasOfZone`. Null, logged, for a map that cannot be read or selects no area.
+     * The colour areas one zone map selects, from its texels (`readTexels`), as `CjsCharacterTexture.areasOfZone` decodes
+     * them. Null, logged, for a map that cannot be read or selects no area.
      * @adapted resMan's ReadResource and ImageIO answer a promise in the browser, so this does too.
      * @param {string} path The zone map's `res:` path.
      * @returns {Promise<number[]|null>}
      */
     static async readZoneAreas(path)
     {
-        const bitmap = new HostBitmap(), metadata = new Metadata();
-        let result;
-        try
-        {
-            result = await ImageIO.readImageAsync(await blue.resMan.ReadResource(path), new LoadParameters(path), bitmap, metadata);
-        }
-        catch (error)
-        {
-            CcpLog.CCP_LOGERR("Avatar catalogue: the zone map %s could not be read: %s", path, error.message);
-            return null;
-        }
-        if (!result.IsOk())
-        {
-            CcpLog.CCP_LOGERR("Avatar catalogue: the zone map %s could not be decoded: %s", path, result.GetErrorMessage());
-            return null;
-        }
-
-        const texture = { loadedBitmap: bitmap, format: bitmap.GetFormat(), width: bitmap.GetWidth(), height: bitmap.GetHeight() };
+        const texture = await CjsAvatarDataMgr.readTexels(path);
+        if (texture === null) return null;
         try
         {
             return CjsCharacterTexture.areasOfZone(texture, path);
@@ -1884,6 +2196,76 @@ export class CjsAvatarDataMgr
             CcpLog.CCP_LOGERR("Avatar catalogue: %s", error.message);
             return null;
         }
+    }
+
+    /**
+     * The colour areas a colourise detail paints through its zone map, from both maps' texels (`readTexels`), as
+     * `CjsCharacterTexture.usedColourAreas` decodes them. Null, logged, for a map that cannot be read or an encoding it
+     * does not read.
+     *
+     * Ours: today's `CjsCharacterLibraryManager.FetchMaterialMaskAreas` (`CjsCharacterLibraryManager.js:2277-2285`).
+     * @adapted resMan's ReadResource and ImageIO answer a promise in the browser, so this does too.
+     * @param {string} detailPath The detail map's `res:` path.
+     * @param {string} zonePath The zone map's `res:` path.
+     * @returns {Promise<number[]|null>}
+     */
+    static async readMaskAreas(detailPath, zonePath)
+    {
+        const [ detail, zone ] = await Promise.all([ CjsAvatarDataMgr.readTexels(detailPath), CjsAvatarDataMgr.readTexels(zonePath) ]);
+        if (detail === null || zone === null) return null;
+        try
+        {
+            return CjsCharacterTexture.usedColourAreas(detail, zone, CjsCharacterTexture.encodingOf(detail), CjsCharacterTexture.encodingOf(zone));
+        }
+        catch (error)
+        {
+            CcpLog.CCP_LOGERR("Avatar catalogue: %s through %s: %s", detailPath, zonePath, error.message);
+            return null;
+        }
+    }
+
+    /**
+     * One map's texels: its bytes read through resMan and decoded on the CPU with their native channels (today's
+     * `LoadTexture`, `CjsCharacterLibraryManager.js:3050-3072`), as the texture `CjsCharacterTexture` reads. Null, logged,
+     * for a map that cannot be read or decoded.
+     * @adapted resMan's ReadResource and ImageIO answer a promise in the browser, so this does too.
+     * @param {string} path The map's `res:` path.
+     * @returns {Promise<{ loadedBitmap: HostBitmap, format: number, width: number, height: number, cutoutX: number,
+     *   cutoutY: number, cutoutWidth: number, cutoutHeight: number }|null>} Its bitmap and its cutout (`Metadata.cutout`).
+     */
+    static async readTexels(path)
+    {
+        const bitmap = new HostBitmap(), metadata = new Metadata();
+        let result;
+        try
+        {
+            result = await ImageIO.readImageAsync(await blue.resMan.ReadResource(path), new LoadParameters(path), bitmap, metadata);
+        }
+        catch (error)
+        {
+            CcpLog.CCP_LOGERR("Avatar catalogue: the map %s could not be read: %s", path, error.message);
+            return null;
+        }
+        if (!result.IsOk())
+        {
+            CcpLog.CCP_LOGERR("Avatar catalogue: the map %s could not be decoded: %s", path, result.GetErrorMessage());
+            return null;
+        }
+        return {
+            loadedBitmap: bitmap, format: bitmap.GetFormat(), width: bitmap.GetWidth(), height: bitmap.GetHeight(),
+            cutoutX: metadata.cutout.x, cutoutY: metadata.cutout.y, cutoutWidth: metadata.cutout.width, cutoutHeight: metadata.cutout.height
+        };
+    }
+
+    /**
+     * The key a colourise detail and its zone map's areas are kept by.
+     * @param {string} detail The detail map's `res:` path.
+     * @param {string} zone The zone map's `res:` path.
+     * @returns {string}
+     */
+    static maskAreaKey(detail, zone)
+    {
+        return detail + "|" + zone;
     }
 
     /**
@@ -2442,7 +2824,7 @@ export class CjsAvatarDataMgr
      * The catalogue's shipped data, for `SetData`: the generic's bake order, target order and palette and garment
      * rules, and each part type's build class, targets and rules (`avatarData.json`); each part type's category path
      * (its row's own, else `partCategories.json`'s) and that category's rules, the sexes, the exclusive part groups, the
-     * mesh dependants, the body carriers and the texture tables (all from the shipped generic,
+     * mesh dependants, the body carriers, the texture tables and the sculpt limits files (all from the shipped generic,
      * `factory/defaults/generic.js`); and each sex's default DNA (`factory/defaults/default*PaperDoll.json`, keyed by the
      * sex it names). Built with the graph. No part is listed: parts come through `LoadPartData`.
      * @returns {CjsAvatarData}
@@ -2480,7 +2862,8 @@ export class CjsAvatarDataMgr
                 cutMaskClipAbove: genericDefaults.cutMaskClipAbove, cutMaskClipParameter: genericDefaults.cutMaskClipParameter,
                 meshCopyShare: genericDefaults.meshCopyShare, meshCopyPositionScale: genericDefaults.meshCopyPositionScale,
                 shellsDraw: genericDefaults.shellsDraw,
-                backingCutoutParameter: genericDefaults.backingCutoutParameter, backingCutoutAlpha: genericDefaults.backingCutoutAlpha
+                backingCutoutParameter: genericDefaults.backingCutoutParameter, backingCutoutAlpha: genericDefaults.backingCutoutAlpha,
+                sculptingLimitsPattern: genericDefaults.sculptingLimitsPattern, sculptingLimitsDefault: genericDefaults.sculptingLimitsDefault
             },
             partType,
             part: []

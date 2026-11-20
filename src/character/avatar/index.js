@@ -18,6 +18,7 @@ export { CjsAvatarDataOperationTexture } from "./data/CjsAvatarDataOperationText
 export { CjsAvatarDataBuildStep } from "./data/CjsAvatarDataBuildStep.js";
 export { CjsAvatarDataBinding } from "./data/CjsAvatarDataBinding.js";
 export { CjsAvatarDataAnimationLayer } from "./data/CjsAvatarDataAnimationLayer.js";
+export { CjsAvatarDataSculptZone } from "./data/CjsAvatarDataSculptZone.js";
 export { CjsAvatarBuildBeard } from "./build/CjsAvatarBuildBeard.js";
 export { CjsAvatarBuildBody } from "./build/CjsAvatarBuildBody.js";
 export { CjsAvatarBuildDrape } from "./build/CjsAvatarBuildDrape.js";

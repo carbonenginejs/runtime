@@ -40,6 +40,7 @@ import { vec4 } from "#math/vec4";
         [ meta.ATTR, "specularColor3", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
         [ meta.ATTR, "overridable", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
         [ meta.ATTR, "tuck", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
+        [ meta.ATTR, "sculpt", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
         [ meta.ATTR, "recipePath", meta.PERSIST | meta.NOTIFY ],
         [ meta.ATTR, "recipeVariation", meta.PERSIST | meta.NOTIFY ]
     ]
@@ -131,6 +132,16 @@ export class CjsAvatarPart
     @type.int32
     @meta.ui.description("Tucking")
     tuck = 0;
+
+    /**
+     * The archetype's sculpt: a weight per morph, by its name as the meshes spell it (`CheeksUpper_rightShape`), laid
+     * over the sex's default morphs. Only the weights set on this character, as today's save keeps them
+     * (`CjsPaperDollArchetype._sculpt` and `GetSculptEdits`, `CjsPaperDollArchetype.js:35, 152-158`; Graphene
+     * `TrinityCharacter.js:2632` saves them as `values.sculpt.weights` and :2689-2695 restores them).
+     * @type {Map<string, number>}
+     */
+    @type.map("float32")
+    sculpt = new Map();
 
     /**
      * The part folder below the sex's root that a recipe names when no `.type` presets its entry, or empty
