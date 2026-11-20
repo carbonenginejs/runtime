@@ -69,7 +69,10 @@ import "../../model/source/CjsCharacterDataParameterFloat.js";
         [ meta.ATTR, "bakeVectors", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "bakeFloats", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "bakeTextures", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "consumer", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "consumer", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "optionPalette", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "paletteMenu", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "paletteLabel", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataPartType
@@ -101,6 +104,32 @@ export class CjsAvatarDataPartType
      * first palette, or its first palette that sets area 1 alone.
      */
     static PaletteFallback = { first: "first", firstArea1: "firstArea1" };
+
+    /**
+     * What a part's chosen palettes do when its option changes (`optionPalette`; `CjsAvatarController.SetOption`):
+     * `keep`, they stay; `listed`, each stays while the new option lists it, else gives way to the part type's rule
+     * (none chosen); `reset`, they give way.
+     */
+    static OptionPalette = { keep: "keep", listed: "listed", reset: "reset" };
+
+    /**
+     * Which of an option's palettes an editor offers, and in what order (`paletteMenu`;
+     * `CjsAvatarDataMgr.GetPaletteListData`): `listed`, each as the palettes rule lists it; `swatches`, its area-1
+     * swatches where it has any, else every one, by label; `merged`, every option's of the part type, in option order,
+     * each palette whose colours equal an earlier one's standing in it.
+     */
+    static PaletteMenu = { listed: "listed", swatches: "swatches", merged: "merged" };
+
+    /**
+     * How an editor labels a palette (`paletteLabel`; `CjsAvatarDataMgr.GetPaletteListData`): `name`, its name;
+     * `suffixless`, its name without the area ending its `paletteAreas` entry names; `capitalized`, that with its first
+     * letter capital; `words`, its name's words, split at `_`, each capitalised and joined by a space; `folder`, its
+     * folder's name and its name, joined by the generic's `paletteLabelSeparator`; `shade`, a `<bloodline>_<shade>`
+     * name's bloodline capitalised and the shade's label (`paletteShadeLabels`), so joined, or the label the generic's
+     * `paletteNameLabels` give its whole name (`default` is "Neutral"); `selection`, its path below the sex's root and
+     * the part type's `selectionRoot`, its extension cut.
+     */
+    static PaletteLabel = { name: "name", suffixless: "suffixless", capitalized: "capitalized", words: "words", folder: "folder", shade: "shade", selection: "selection" };
 
     /** The part type's name: the paper doll part it serves (`hair`, `topMiddle`), as part records name it. */
     @type.string
@@ -324,5 +353,30 @@ export class CjsAvatarDataPartType
      */
     @type.string
     consumer = "";
+
+    /**
+     * What the part's chosen palettes do when its option changes (`OptionPalette`); empty for no rule, as `keep`.
+     * Ours: Graphene's option-change rule (`characterComponentEditing.js:115-135`), its switches the paper doll
+     * part's `optionNamesPalette` and `palettes` statics, moved into data.
+     */
+    @type.enum("OptionPalette")
+    @type.string
+    optionPalette = "";
+
+    /**
+     * Which of an option's palettes an editor offers (`PaletteMenu`); empty for none. Ours: Graphene's palette menus
+     * (`paletteMenus.js:36-89, 108-113`), their per-class branches moved into data.
+     */
+    @type.enum("PaletteMenu")
+    @type.string
+    paletteMenu = "";
+
+    /**
+     * How an editor labels the part type's palettes (`PaletteLabel`); empty for `name`. Ours: Graphene's palette labels
+     * (`paletteMenus.js:21, 52, 79, 83, 91-98, 112`; `hairSupport.js:20`; `CjsPaperDollInstance.js:1770`), moved into data.
+     */
+    @type.enum("PaletteLabel")
+    @type.string
+    paletteLabel = "";
 
 }

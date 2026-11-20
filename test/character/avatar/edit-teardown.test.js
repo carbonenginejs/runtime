@@ -154,6 +154,7 @@ function StandIn(definition, answers)
         GetArchetypeName: () => "archetype",
         GetSculptLimitData: () => [ { name: "fatshape", min: -1, max: 1 } ],
         GetDefaultMorphData: () => [ { name: "thinshape", value: 0.25 } ],
+        GetSculptRangeData: () => 2,
         LoadRecords: async () => { calls.push([ "LoadRecords" ]); return true; },
         UpdateSlots: (...args) => { calls.push([ "UpdateSlots", args[1], args[2] ]); return answers.UpdateSlots(); },
         UpdateValues: (...args) => { calls.push([ "UpdateValues", args[1], args[2] ]); }
@@ -177,8 +178,11 @@ function Definition()
     return definition;
 }
 
-test("SetSculpt keys each morph in lower case, folds the part's other spellings, and updates values without loading records", () =>
+test("SetSculpt keys each morph in lower case, folds the part's other spellings, and updates values without loading records", t =>
 {
+    // Held to the limits, so a limit spelt otherwise clamps (panel-doors.test.js covers the free default).
+    CjsAvatarController.characterSculptRestricted = true;
+    t.after(() => { CjsAvatarController.characterSculptRestricted = false; });
     const definition = Definition(), archetype = definition.GetPart("archetype");
     const { controller, calls, doll } = StandIn(definition, { UpdateSlots: () => assert.fail("a sculpt edit reads no rule") });
 

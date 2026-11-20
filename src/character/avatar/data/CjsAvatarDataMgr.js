@@ -549,9 +549,10 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * Whether a part type offers an option for a sex: `GetOptionData` lists it by name. The controller checks an edit's
-     * option with it, as `EveSOFDNA::ValidateContent` checks a material name (`EveSOFDNA.cpp:124-133`). A `.type` part
-     * type's items must be loaded (`LoadPartData`); the part type must be known (`HasPartTypeData`).
+     * Whether a part type offers an option for a sex: `GetOptionData` lists it by name, the archetype's by its part
+     * folder below the sex's root (`_OptionValue`), the value its part takes. The controller checks an edit's option with
+     * it, as `EveSOFDNA::ValidateContent` checks a material name (`EveSOFDNA.cpp:124-133`). A `.type` part type's items
+     * must be loaded (`LoadPartData`); the part type must be known (`HasPartTypeData`).
      *
      * Modelled on: `EveSOFDataMgr::HasMaterialData` (`EveSOFDataMgr.h:863`, `EveSOFDataMgr.cpp:263-267`).
      * @param {string} sex The sex's name.
@@ -561,7 +562,8 @@ export class CjsAvatarDataMgr
      */
     HasOptionData(sex, partTypeName, option)
     {
-        return this.GetOptionData(sex, partTypeName).some(value => value.name === option);
+        const partType = this._partTypeData.get(partTypeName);
+        return this.GetOptionData(sex, partTypeName).some(value => CjsAvatarDataMgr._OptionValue(partType, value) === option);
     }
 
     /**
@@ -847,6 +849,225 @@ export class CjsAvatarDataMgr
     }
 
     /**
+     * The options a part type offers a sex, as an editor lists them, in `GetOptionData`'s order: each option's name
+     * (`_GetOptionIds`), for the archetype its part folder below the sex's root, which its part takes as its option
+     * (`CjsAvatarFactory.ReadRecipe`); a part type that offers an option only where its part ships a mesh
+     * (`requiresModel`) leaves out each whose part folder holds no model (`GetPartModelData`). A `.type` part type's items
+     * and each option's part folder must be loaded (`LoadPartData`).
+     *
+     * Ours: the option dropdown Graphene's panel fills from today's components (`TrinityCharacter.js:1991-1994`, from
+     * `CjsCharacterLibraryManager.FetchOptions`, `CjsCharacterLibraryManager.js:697-768`, its `requiresModel` filter
+     * at :740-746), moved here.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @returns {string[]} A new list.
+     */
+    ListOptionNames(sex, partTypeName)
+    {
+        const partType = this._partTypeData.get(partTypeName), names = [];
+        for (const option of this.GetOptionData(sex, partTypeName))
+        {
+            if (partType.requiresModel)
+            {
+                const where = this.GetOptionFolderData(sex, partTypeName, option.name, "", "");
+                if (where === null || this.GetPartModelData(where.base, where.variation) === "") continue;
+            }
+            names.push(CjsAvatarDataMgr._OptionValue(partType, option));
+        }
+        return names;
+    }
+
+    /**
+     * The value a part takes as its option for one of its part type's options: for the archetype its part folder below
+     * the sex's root, as a recipe sets it (`CjsAvatarFactory._ReadRecipeEntry`); otherwise its name.
+     * @param {CjsAvatarDataPartType} partType The part type's rules.
+     * @param {CjsAvatarOption} option The option (`GetOptionData`).
+     * @returns {string}
+     */
+    static _OptionValue(partType, option)
+    {
+        return partType.archetype ? option.part : option.name;
+    }
+
+    /**
+     * The palettes an editor offers for one option of a part type, by the part type's `paletteMenu` rule, each with its
+     * label (`paletteLabel`) and the palettes it stands for: `listed`, each palette the item lists
+     * (`GetPartPaletteData`) as listed; `swatches`, its area-1 swatches (a palette setting area 1 alone) where it lists
+     * any, else every one, ordered by label; `merged`, every option's of the part type (`GetOptionData`), in option order,
+     * each once, a palette whose colours equal an earlier one's standing in that one (its `paths`), and labels two
+     * entries share told apart by each one's folder. Where the part type has a secondary palette (`secondaryPalettes`),
+     * only the palettes that set area 1 are offered (`GetSecondaryPaletteListData` lists the rest). No rule offers none.
+     * The option's palettes and their records must be loaded (`LoadPartPaletteData`); for `merged`, every option's.
+     *
+     * Ours: Graphene's palette menus (`paletteMenus.js:36-89`, `PaletteMenu`, `preparePaletteMenus`; `SkinMenu`
+     * :91-99), from today's palette records (`CjsCharacterLibraryManager.paletteRecord`), moved here with their
+     * per-class branches as part type data.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @param {string} option The option's name.
+     * @returns {Array<{ path: string, label: string, paths: string[] }>} New objects.
+     */
+    GetPaletteListData(sex, partTypeName, option)
+    {
+        const partType = this._partTypeData.get(partTypeName), Menu = CjsAvatarDataPartType.PaletteMenu;
+        const primary = palettes => partType.secondaryPalettes ? palettes.filter(palette => palette.areas.includes(1)) : palettes;
+
+        if (partType.paletteMenu === Menu.merged)
+        {
+            const entries = [], byColors = new Map(), seen = new Set();
+            for (const value of this.GetOptionData(sex, partTypeName))
+            {
+                for (const palette of primary(this._ListOptionPalettes(sex, partTypeName, value.name)))
+                {
+                    if (seen.has(palette.path)) continue;
+                    seen.add(palette.path);
+                    const record = this._GetColorVariation(palette.path);
+                    const key = record === null ? palette.path : JSON.stringify([ record.color1, record.color2, record.color3 ].map(color => Array.from(color)));
+                    const found = byColors.get(key);
+                    if (found !== undefined)
+                    {
+                        found.paths.push(palette.path);
+                        continue;
+                    }
+                    const entry = { path: palette.path, label: this._PaletteLabel(sex, partType, palette), paths: [ palette.path ] };
+                    byColors.set(key, entry);
+                    entries.push(entry);
+                }
+            }
+            return CjsAvatarDataMgr._DistinctLabels(entries);
+        }
+
+        const palettes = primary(this._ListOptionPalettes(sex, partTypeName, option));
+        if (partType.paletteMenu === Menu.listed) return palettes.map(palette => ({ path: palette.path, label: this._PaletteLabel(sex, partType, palette), paths: [ palette.path ] }));
+        if (partType.paletteMenu !== Menu.swatches) return [];
+
+        const swatches = palettes.filter(palette => palette.areas.length === 1 && palette.areas[0] === 1);
+        return CjsAvatarDataMgr._ByLabel((swatches.length > 0 ? swatches : palettes).map(palette => ({ path: palette.path, label: this._PaletteLabel(sex, partType, palette), paths: [ palette.path ] })));
+    }
+
+    /**
+     * The secondary palettes an editor offers for one option of a part type that has them (`secondaryPalettes`): the
+     * palettes the item lists that do not set area 1 (eye shadow's and hair's areas-2-and-3 swatches), each labelled
+     * (`paletteLabel`), ordered by label where the part type's menu is `swatches`, else as listed. None for a part type
+     * without. Loaded as `GetPaletteListData`.
+     *
+     * Ours: Graphene's `SecondaryPaletteMenu` (`paletteMenus.js:108-113`) and the hair source's secondary list
+     * (`CjsPaperDollHairSource.js:76-85`), moved here.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @param {string} option The option's name.
+     * @returns {Array<{ path: string, label: string, paths: string[] }>} New objects.
+     */
+    GetSecondaryPaletteListData(sex, partTypeName, option)
+    {
+        const partType = this._partTypeData.get(partTypeName);
+        if (!partType.secondaryPalettes) return [];
+
+        const entries = this._ListOptionPalettes(sex, partTypeName, option).filter(palette => !palette.areas.includes(1))
+            .map(palette => ({ path: palette.path, label: this._PaletteLabel(sex, partType, palette), paths: [ palette.path ] }));
+        return partType.paletteMenu === CjsAvatarDataPartType.PaletteMenu.swatches ? CjsAvatarDataMgr._ByLabel(entries) : entries;
+    }
+
+    /**
+     * The palettes one option's item lists (`GetPartPaletteData`); none for an option the catalogue holds no `.type` for.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @param {string} option The option's name.
+     * @returns {CjsAvatarPalette[]}
+     */
+    _ListOptionPalettes(sex, partTypeName, option)
+    {
+        const where = this.GetOptionFolderData(sex, partTypeName, option, "", "");
+        if (where === null) return [];
+        return this.GetPartPaletteData(where.base, this._GetSex(sex).root + where.path, where.variation, "", "", where.colorVariant).palettes;
+    }
+
+    /**
+     * A palette's label by its part type's `paletteLabel` rule (`CjsAvatarDataPartType.PaletteLabel`).
+     * @param {string} sex The sex's name.
+     * @param {CjsAvatarDataPartType} partType The part type's rules.
+     * @param {CjsAvatarPalette} palette The palette.
+     * @returns {string}
+     */
+    _PaletteLabel(sex, partType, palette)
+    {
+        const generic = this._genericData, Label = CjsAvatarDataPartType.PaletteLabel, { path, name } = palette;
+        const ending = generic.paletteAreas.find(entry => name.endsWith(entry.name)).name, bare = name.slice(0, name.length - ending.length);
+        const separator = generic.paletteLabelSeparator;
+
+        switch (partType.paletteLabel)
+        {
+            case Label.suffixless:
+                return bare;
+
+            case Label.capitalized:
+                return CjsAvatarDataMgr.capitalize(bare);
+
+            case Label.words:
+                return name.split("_").map(CjsAvatarDataMgr.capitalize).join(" ");
+
+            case Label.folder:
+                return path.split("/").at(-2) + separator + name;
+
+            case Label.shade:
+            {
+                const whole = generic.paletteNameLabels.find(entry => entry.name === name);
+                if (whole !== undefined) return whole.value;
+                const [ bloodline, shade ] = name.split("_"), label = generic.paletteShadeLabels.find(entry => entry.name === shade);
+                return CjsAvatarDataMgr.capitalize(bloodline) + separator + (label === undefined ? shade : label.value);
+            }
+
+            case Label.selection:
+                return path.slice((this._GetSex(sex).root + partType.selectionRoot).length, path.lastIndexOf("."));
+        }
+        return name;
+    }
+
+    /**
+     * A text with its first letter capital.
+     * @param {string} text The text.
+     * @returns {string}
+     */
+    static capitalize(text)
+    {
+        return text.length === 0 ? text : text[0].toUpperCase() + text.slice(1);
+    }
+
+    /**
+     * Palette entries ordered by label, as `String.prototype.localeCompare` orders them.
+     * @param {Array<{ label: string }>} entries The entries, sorted in place.
+     * @returns {Array<{ label: string }>} The same list.
+     */
+    static _ByLabel(entries)
+    {
+        return entries.sort((a, b) => a.label.localeCompare(b.label));
+    }
+
+    /**
+     * Palette entries with each label two of them share told apart by the entry's folder (`blonde (colors)`).
+     * @param {Array<{ path: string, label: string }>} entries The entries, changed in place.
+     * @returns {Array<{ path: string, label: string }>} The same list.
+     */
+    static _DistinctLabels(entries)
+    {
+        const counts = new Map();
+        for (const entry of entries) counts.set(entry.label, (counts.get(entry.label) ?? 0) + 1);
+        for (const entry of entries) if (counts.get(entry.label) > 1) entry.label += " (" + entry.path.split("/").at(-2) + ")";
+        return entries;
+    }
+
+    /**
+     * The sexes the catalogue holds, in the generic's order.
+     *
+     * Ours: Graphene's sex field (`TrinityCharacter.js:1938`, the literal `['female', 'male']`), moved here.
+     * @returns {string[]} A new list.
+     */
+    ListSexNames()
+    {
+        return this._genericData.sexes.map(sex => sex.name);
+    }
+
+    /**
      * One item's maps by role, at the character texture quality (`CjsCharacterTextureRoles.characterTextureQuality`),
      * for the avatar factory to hand to the sources. The part type is the one whose category holds the item, and its
      * maps rule says where the maps are and how each is read:
@@ -1014,8 +1235,8 @@ export class CjsAvatarDataMgr
      * - `own`: the `.color` files directly in the item folder;
      * - `shared`: those, then those in the category's shared palette folder (the generic's `sharedPaletteFolder`);
      * - `variant`: its own where one is named as its `.type`'s colour variant, else the shared ones;
-     * - `styles`: the palette named as its `.type`'s colour variant, else the generic's first default, in its variation's
-     *   folder or its part folder;
+     * - `styles`: its style's palette, then each other style's of its part type, in option order, each once
+     *   (`_StylePalettes`): any style may wear any style's palette;
      * - `folders`: the `.color` files directly in each of an accessory's folders (`_GetAccessoryFolders`), each once; where
      *   the part type says so (`skipPatternedPalettes`), a patterned one is left out, as nothing composes its pattern
      *   yet, which reads each one's record (unloaded: logged and left out);
@@ -1025,7 +1246,10 @@ export class CjsAvatarDataMgr
      * path; else the one named as the recipe's colour variation, then as the `.type`'s colour variant, then each of the
      * generic's `defaultPalettes`; else the part type's `paletteFallback`; else none. Its colours are read from its record,
      * which must be loaded (`LoadPartData` of a folder holding it); an unloaded one is logged and gives none. A patterned
-     * one also gives its pattern (`_GetPattern`).
+     * one also gives its pattern (`_GetPattern`). A secondary palette, where the part type has one (`secondaryPalettes`)
+     * and the item lists a palette that does not set area 1, then gives the colours of the areas it sets (eye shadow's
+     * and hair's areas 2 and 3), the specular colours staying the first's; one that is not loaded is logged and gives
+     * none.
      *
      * Ours: today's `CjsCharacterLibraryManager.FetchPalettes`, `ResolveColors` and `_FallbackPalette`
      * (`CjsCharacterLibraryManager.js:1074-1129, 1193-1247, 1797-1802`) and `paletteRecord` (:671-676), moved here; the
@@ -1038,9 +1262,10 @@ export class CjsAvatarDataMgr
      * @param {string} palette The chosen palette's `res:` path, or "".
      * @param {string} colorVariation The palette name a recipe names, or "".
      * @param {string} colorVariant The palette name the item's `.type` names, or "".
+     * @param {string} [secondaryPalette=""] The chosen secondary palette's `res:` path, or "" for none.
      * @returns {CjsAvatarPaletteData}
      */
-    GetPartPaletteData(partName, option, variation, palette, colorVariation, colorVariant)
+    GetPartPaletteData(partName, option, variation, palette, colorVariation, colorVariant, secondaryPalette = "")
     {
         this._IndexSources();
         const partType = this._partTypeData.get(this.GetPartTypeName(option)), generic = this._genericData, Palettes = CjsAvatarDataPartType.Palettes;
@@ -1064,19 +1289,8 @@ export class CjsAvatarDataMgr
                 break;
 
             case Palettes.styles:
-            {
-                const name = typeName !== "" ? typeName : generic.defaultPalettes[0];
-                for (const folder of this._PartFolders(partName, variation))
-                {
-                    const found = this._PalettesIn(folder.slice(0, -1)).find(path => CjsAvatarDataMgr.paletteName(path) === name);
-                    if (found !== undefined)
-                    {
-                        paths = [ found ];
-                        break;
-                    }
-                }
+                paths = this._StylePalettes(partName, option, variation, typeName);
                 break;
-            }
 
             case Palettes.folders:
             {
@@ -1091,21 +1305,29 @@ export class CjsAvatarDataMgr
         const palettes = paths.map(path => ({ path, name: CjsAvatarDataMgr.paletteName(path), areas: this._PaletteAreas(path) }));
         const taken = this._ChoosePalette(palettes, partType, chosen, recipeName, typeName);
         const result = { palettes, palette: taken === null ? "" : taken.path, colors: [ null, null, null ], specularColors: [ null, null, null ], pattern: null };
-        if (taken === null) return result;
-
-        const record = this._GetColorVariation(taken.path);
-        if (record === null)
+        const record = taken === null ? null : this._GetColorVariation(taken.path);
+        if (taken !== null && record === null) CcpLog.CCP_LOGERR("Avatar catalogue: the palette %s is not loaded", taken.path);
+        if (record !== null)
         {
-            CcpLog.CCP_LOGERR("Avatar catalogue: the palette %s is not loaded", taken.path);
+            const colors = [ record.color1, record.color2, record.color3 ], specular = [ record.specularColor1, record.specularColor2, record.specularColor3 ];
+            for (const area of taken.areas)
+            {
+                result.colors[area - 1] = Float32Array.from(colors[area - 1]);
+                result.specularColors[area - 1] = Float32Array.from(specular[area - 1]);
+            }
+            if (record.pattern !== "") result.pattern = this._GetPattern(record);
+        }
+
+        // The secondary palette's areas over the first's, where the item lists any palette that does not set area 1.
+        if (secondaryPalette === "" || !partType.secondaryPalettes || !palettes.some(entry => !entry.areas.includes(1))) return result;
+        const path = secondaryPalette.toLowerCase(), secondary = this._GetColorVariation(path);
+        if (secondary === null)
+        {
+            CcpLog.CCP_LOGERR("Avatar catalogue: the secondary palette %s is not loaded", path);
             return result;
         }
-        const colors = [ record.color1, record.color2, record.color3 ], specular = [ record.specularColor1, record.specularColor2, record.specularColor3 ];
-        for (const area of taken.areas)
-        {
-            result.colors[area - 1] = Float32Array.from(colors[area - 1]);
-            result.specularColors[area - 1] = Float32Array.from(specular[area - 1]);
-        }
-        if (record.pattern !== "") result.pattern = this._GetPattern(record);
+        const colors = [ secondary.color1, secondary.color2, secondary.color3 ];
+        for (const area of this._PaletteAreas(path)) result.colors[area - 1] = Float32Array.from(colors[area - 1]);
         return result;
     }
 
@@ -1358,6 +1580,28 @@ export class CjsAvatarDataMgr
         }
         this._bloodlineData.set(key, bloodline);
         return bloodline;
+    }
+
+    /**
+     * The morph target each of a sex's archetypes drives, in lower case, the spelling the morph bake keys by: the
+     * generic's `morphTargetPattern` in its folder's name, in capitals where `morphTargetUpperCase` says, then
+     * `morphTargetSuffix`, as `GetBloodlineData` names it; an archetype whose name the pattern misses drives none. They
+     * are the archetypes' own morphs, not sculpt morphs. Lists from the index (`ListPartNames`).
+     *
+     * Ours: the archetype targets today's morph controller leaves out of its sculpt names
+     * (`CjsPaperDollMorphController.js:103`, from Graphene's `morphNames`), from the catalogue's archetypes.
+     * @param {string} sex The sex's name.
+     * @returns {string[]} A new list.
+     */
+    ListArchetypeMorphNames(sex)
+    {
+        const generic = this._genericData, pattern = new RegExp(generic.morphTargetPattern, "u"), names = [];
+        for (const path of this.ListPartNames(sex, this._archetypeName))
+        {
+            const code = pattern.exec(path.slice(path.lastIndexOf("/") + 1));
+            if (code !== null) names.push(((generic.morphTargetUpperCase ? code[1].toUpperCase() : code[1]) + generic.morphTargetSuffix).toLowerCase());
+        }
+        return names;
     }
 
     /**
@@ -2475,9 +2719,73 @@ export class CjsAvatarDataMgr
     }
 
     /**
+     * The palettes a `styles` item lists: its own style's palette (`_StylePalette`), then each other style's of its part
+     * type for its sex, in option order (`GetOptionData`), each once. The part type's items must be loaded.
+     *
+     * Ours: today's `FetchPalettes` `styles` rule (`CjsCharacterLibraryManager.js:1083-1094`, derived from Graphene's
+     * beards: any style may wear any style's default palette, its own first).
+     * @param {string} partName The item's part folder's `res:` path.
+     * @param {string} option The item folder's `res:` path.
+     * @param {string} variation Its variation, or "".
+     * @param {string} colorVariant Its `.type`'s colour variant, lower-case, or "".
+     * @returns {string[]} The palettes' `res:` paths.
+     */
+    _StylePalettes(partName, option, variation, colorVariant)
+    {
+        const own = this._StylePalette(partName, variation, colorVariant), paths = own === null ? [] : [ own ];
+        const root = this._GetSexRoot(option), sex = this._genericData.sexes.find(value => value.root === root).name, partTypeName = this.GetPartTypeName(option);
+        for (const value of this.GetOptionData(sex, partTypeName))
+        {
+            const where = this.GetOptionFolderData(sex, partTypeName, value.name, "", "");
+            const path = where === null ? null : this._StylePalette(where.base, where.variation, where.colorVariant);
+            if (path !== null && !paths.includes(path)) paths.push(path);
+        }
+        return paths;
+    }
+
+    /**
+     * One style's palette: the one named as its `.type`'s colour variant, else the generic's first default palette, in
+     * its variation's folder or its part folder, the first found; null for none.
+     * @param {string} partName The style's part folder's `res:` path.
+     * @param {string} variation Its variation, or "".
+     * @param {string} colorVariant Its `.type`'s colour variant, lower-case, or "".
+     * @returns {?string}
+     */
+    _StylePalette(partName, variation, colorVariant)
+    {
+        const name = colorVariant !== "" ? colorVariant : this._genericData.defaultPalettes[0];
+        for (const folder of this._PartFolders(partName, variation))
+        {
+            const found = this._PalettesIn(folder.slice(0, -1)).find(path => CjsAvatarDataMgr.paletteName(path) === name);
+            if (found !== undefined) return found;
+        }
+        return null;
+    }
+
+    /**
+     * The folders a `styles` item's palettes are read from: its own part folders, then each other style's
+     * (`_PartFolders`), each once. The part type's items must be loaded.
+     * @param {string} partName The item's part folder's `res:` path.
+     * @param {string} option The item folder's `res:` path.
+     * @param {string} variation Its variation, or "".
+     * @returns {string[]} The folders, each ending in "/".
+     */
+    _StyleFolders(partName, option, variation)
+    {
+        const folders = this._PartFolders(partName, variation);
+        const root = this._GetSexRoot(option), sex = this._genericData.sexes.find(value => value.root === root).name, partTypeName = this.GetPartTypeName(option);
+        for (const value of this.GetOptionData(sex, partTypeName))
+        {
+            const where = this.GetOptionFolderData(sex, partTypeName, value.name, "", "");
+            if (where !== null) for (const folder of this._PartFolders(where.base, where.variation)) if (!folders.includes(folder)) folders.push(folder);
+        }
+        return folders;
+    }
+
+    /**
      * The folders an item's palettes rule (`GetPartPaletteData`) reads, each once, among those the catalogue lists a
      * source in: `own`, the item folder; `shared` and `variant`, it and the category's shared palette folder; `styles`,
-     * its variation's folder and its part folder (`_PartFolders`); `folders`, the accessory's folders
+     * every style's variation folder and part folder (`_StyleFolders`); `folders`, the accessory's folders
      * (`_GetAccessoryFolders`); any other rule, none.
      * @param {string} partName The part folder's `res:` path, without a trailing slash.
      * @param {string} option The item folder's `res:` path, without a trailing slash.
@@ -2500,7 +2808,7 @@ export class CjsAvatarDataMgr
                 break;
 
             case Palettes.styles:
-                folders = this._PartFolders(partName, variation).map(folder => folder.slice(0, -1));
+                folders = this._StyleFolders(partName, option, variation).map(folder => folder.slice(0, -1));
                 break;
 
             case Palettes.folders:
@@ -3183,7 +3491,8 @@ export class CjsAvatarDataMgr
 
     /**
      * Checks the rule vocabulary of catalogue data against the values each row class lists: each part type's `options`,
-     * `maps`, `palettes`, `areas` and `paletteFallback` (`CjsAvatarDataPartType`; empty is no rule), each target
+     * `maps`, `palettes`, `areas`, `paletteFallback`, `optionPalette`, `paletteMenu` and `paletteLabel` (`CjsAvatarDataPartType`;
+     * empty is no rule), each target
      * output's `baseType` (`CjsAvatarDataOutput.BaseType`) and each operation texture's `valueType`
      * (`CjsAvatarDataOperationTexture.ValueType`). The doors switch on these, so a misspelt one would read as no rule.
      * @param {CjsAvatarDataPartType[]} partTypes The part types.
@@ -3207,6 +3516,9 @@ export class CjsAvatarDataMgr
             known(owner, "palettes", partType.palettes, CjsAvatarDataPartType.Palettes, true);
             known(owner, "areas", partType.areas, CjsAvatarDataPartType.Areas, true);
             known(owner, "paletteFallback", partType.paletteFallback, CjsAvatarDataPartType.PaletteFallback, true);
+            known(owner, "optionPalette", partType.optionPalette, CjsAvatarDataPartType.OptionPalette, true);
+            known(owner, "paletteMenu", partType.paletteMenu, CjsAvatarDataPartType.PaletteMenu, true);
+            known(owner, "paletteLabel", partType.paletteLabel, CjsAvatarDataPartType.PaletteLabel, true);
         }
         for (const target of generic.targetOrder)
         {

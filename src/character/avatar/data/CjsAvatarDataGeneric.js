@@ -19,6 +19,11 @@ import "./CjsAvatarDataBinding.js";
 import "./CjsAvatarDataAnimationLayer.js";
 import "./CjsAvatarDataSculptZone.js";
 import "./CjsAvatarDataSculptZoneMap.js";
+import "./CjsAvatarDataSculptControl.js";
+import "./CjsAvatarDataSculptGroup.js";
+import "./CjsAvatarDataValueRange.js";
+import "./CjsAvatarDataSection.js";
+import "./CjsAvatarDataOutfitPart.js";
 
 /**
  * @typedef {import("../../model/source/CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
@@ -38,6 +43,11 @@ import "./CjsAvatarDataSculptZoneMap.js";
  * @typedef {import("../../model/source/CjsCharacterDataString.js").CjsCharacterDataString} CjsCharacterDataString
  * @typedef {import("../../model/source/CjsCharacterDataTextureRole.js").CjsCharacterDataTextureRole} CjsCharacterDataTextureRole
  * @typedef {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue} CjsCharacterDataNamedValue
+ * @typedef {import("./CjsAvatarDataSculptControl.js").CjsAvatarDataSculptControl} CjsAvatarDataSculptControl
+ * @typedef {import("./CjsAvatarDataSculptGroup.js").CjsAvatarDataSculptGroup} CjsAvatarDataSculptGroup
+ * @typedef {import("./CjsAvatarDataValueRange.js").CjsAvatarDataValueRange} CjsAvatarDataValueRange
+ * @typedef {import("./CjsAvatarDataSection.js").CjsAvatarDataSection} CjsAvatarDataSection
+ * @typedef {import("./CjsAvatarDataOutfitPart.js").CjsAvatarDataOutfitPart} CjsAvatarDataOutfitPart
  * @typedef {import("../../model/source/CjsCharacterDataParameter.js").CjsCharacterDataParameter} CjsCharacterDataParameter
  */
 
@@ -158,7 +168,17 @@ import "./CjsAvatarDataSculptZoneMap.js";
         [ meta.ATTR, "sculptPositionParameter", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sculptOverlayParameters", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sculptMorphPattern", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "sculptMorphDirections", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "sculptMorphDirections", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptRange", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptControls", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptGroups", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptFittingGroup", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "partValueRanges", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sections", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "outfitParts", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "paletteLabelSeparator", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "paletteShadeLabels", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "paletteNameLabels", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataGeneric
@@ -743,5 +763,74 @@ export class CjsAvatarDataGeneric
     /** The drag directions a sculpt location's morphs are named for (`sculptMorphPattern`), in order. */
     @type.string.array()
     sculptMorphDirections = [];
+
+    /**
+     * How far a sculpt weight may go either way while the sculpt is not held to the sculpt limits
+     * (`CjsAvatarController.characterSculptRestricted`): every morph's weight lies in -range to range. The shipped data
+     * says 1 (operator, 2026-11-20); it is configured by changing the data. Graphene's `SCULPT_RANGE`
+     * (`TrinityCharacter.js:196`) is 2, which was for testing.
+     */
+    @type.float32
+    sculptRange = 0;
+
+    /**
+     * The whole-body sculpt controls (the creator's Shape step: Weight, Muscularity), each the morphs it drives
+     * (`CjsAvatarController.SetSculptControl`).
+     * @type {CjsAvatarDataSculptControl[]}
+     */
+    @type.list("CjsAvatarDataSculptControl")
+    sculptControls = [];
+
+    /**
+     * The groups the body's other sculpt morphs are listed in, in order (`CjsAvatarFactory.ListMorphNames`).
+     * @type {CjsAvatarDataSculptGroup[]}
+     */
+    @type.list("CjsAvatarDataSculptGroup")
+    sculptGroups = [];
+
+    /** The name of the group of the morphs only fitted meshes carry (garments, hair), which the worn items weight. */
+    @type.string
+    sculptFittingGroup = "";
+
+    /**
+     * The range an editor offers each part value in (`weight`, `strength`).
+     * @type {CjsAvatarDataValueRange[]}
+     */
+    @type.list("CjsAvatarDataValueRange")
+    partValueRanges = [];
+
+    /**
+     * The editor's sections, in the order the game's character creator shows them.
+     * @type {CjsAvatarDataSection[]}
+     */
+    @type.list("CjsAvatarDataSection")
+    sections = [];
+
+    /**
+     * The part types a random outfit dresses, in the order they are picked, each with the chance it is worn
+     * (`CjsAvatarController.RandomizeOutfit`).
+     * @type {CjsAvatarDataOutfitPart[]}
+     */
+    @type.list("CjsAvatarDataOutfitPart")
+    outfitParts = [];
+
+    /** What joins the two halves of a palette's label where its rule labels it by two names (`folder`, `shade`). */
+    @type.string
+    paletteLabelSeparator = "";
+
+    /**
+     * The label of each skin shade a palette's name ends in (`<bloodline>_<shade>`), by the shade (`CjsAvatarDataPartType`
+     * `paletteLabel` `shade`).
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    paletteShadeLabels = [];
+
+    /**
+     * The label of a skin palette by its whole name, which wins over its shade's (`default` is "Neutral").
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    paletteNameLabels = [];
 
 }

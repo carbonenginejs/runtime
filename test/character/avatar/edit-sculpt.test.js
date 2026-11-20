@@ -1,5 +1,6 @@
 // Sculpt edits (character plan, layer 10d; layer 10 brief decision 6): a sculpt edit applies in place on the shown doll.
-// The controller's `SetSculpt` writes the archetype part's sculpt, clamped to the archetype's sculpt limits (data), and
+// The controller's `SetSculpt` writes the archetype part's sculpt, clamped to the archetype's sculpt limits (data) while
+// the `characterSculptRestricted` setting is on, as these tests set it (panel-doors.test.js covers its free default), and
 // the avatar factory bakes the doll's morphs again (`CjsAvatarFactory.UpdateValues`, `CjsAvatarBuildMorph.update`): only
 // the sources whose meshes carry a changed weight bake, into the geometry the doll already baked them into. The doll,
 // its slots, meshes and geometry stay the same objects; the vertices equal a fresh build's of the same definition, byte
@@ -228,6 +229,8 @@ function CountBakes(doll)
 
 test("a sculpt edit bakes the shown doll's affected morphs again, in place, equal to a fresh build", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
+    CjsAvatarController.characterSculptRestricted = true;
+    t.after(() => { CjsAvatarController.characterSculptRestricted = false; });
     await Content(t);
     const { device } = Device(t);
     const written = Uploads(t);
@@ -295,10 +298,10 @@ test("a sculpt edit bakes the shown doll's affected morphs again, in place, equa
         const least = Math.fround(limit.min);
         assert.equal(archetype.sculpt.get(key), least === 0 && !defaults.has(key) ? undefined : least, sex + ": below the limit clamps to its min");
 
-        // A morph no limit names keeps its weight, and no source carries it: nothing bakes.
+        // A morph no limit names keeps its weight within the generic's sculpt range, and no source carries it: nothing bakes.
         const count = bakes.length;
-        await controller.SetSculpt({ noSuchMorphShape: 3 });
-        assert.equal(archetype.sculpt.get("nosuchmorphshape"), 3, sex + ": a morph no limit names keeps its weight");
+        await controller.SetSculpt({ noSuchMorphShape: 0.75 });
+        assert.equal(archetype.sculpt.get("nosuchmorphshape"), 0.75, sex + ": a morph no limit names keeps its weight");
         assert.equal(bakes.length, count, sex + ": a weight no mesh carries bakes nothing");
 
         // Back to where they were: the sculpt is empty and every mesh has its original bytes.

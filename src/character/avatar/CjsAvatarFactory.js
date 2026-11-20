@@ -11,6 +11,7 @@ import { CjsAvatarDefinition } from "./CjsAvatarDefinition.js";
 import { CjsAvatarPart } from "./CjsAvatarPart.js";
 import { CjsAvatarRules } from "./CjsAvatarRules.js";
 import { CjsAvatarBuildLayer } from "./build/CjsAvatarBuildLayer.js";
+import { CjsAvatarSources } from "./compose/CjsAvatarSources.js";
 import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
 
 /**
@@ -236,6 +237,283 @@ export class CjsAvatarFactory
     GetSculptData()
     {
         return this._dataMgr.GetSculptData();
+    }
+
+    /**
+     * Has the catalogue load what an editor lists for one part type's options for a sex, so the list doors that follow
+     * answer synchronously: the part type's items (`ListPartNames`), each option's part folder and its variation's
+     * folder (`GetOptionFolderData`), the folders each option's palettes are read from (`LoadPartPaletteData`), and,
+     * for a part type with a colour areas rule, the areas each option paints (`LoadOptionColorAreaData`).
+     *
+     * Ours: what Graphene's panel has today's components resolve per option (`characterComponentEditing.js:107-112`,
+     * `ResolveOption`), loaded per part type ahead of the synchronous doors, as `LoadRecords` loads a definition's.
+     * @adapted the catalogue loads through resMan, which answers a promise in the browser.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @returns {Promise<boolean>} Whether every record loaded; one that did not is logged by the catalogue.
+     */
+    async LoadOptionData(sex, partTypeName)
+    {
+        const root = this._dataMgr.GetGenericData().sexes.find(value => value.name === sex).root, partType = this._dataMgr.GetPartTypeData(partTypeName);
+        let loaded = await this._dataMgr.LoadPartData(this._dataMgr.ListPartNames(sex, partTypeName));
+
+        // Each option's part folder, which a `.type` may name outside its items, and its variation's.
+        const options = this._dataMgr.GetOptionData(sex, partTypeName), folders = new Set(), places = [];
+        for (const option of options)
+        {
+            const where = this._dataMgr.GetOptionFolderData(sex, partTypeName, option.name, "", "");
+            if (where === null) continue;
+            places.push(where);
+            folders.add(where.base);
+            if (where.variation !== "" && this._dataMgr.HasFolderData(where.base + "/" + where.variation)) folders.add(where.base + "/" + where.variation);
+        }
+        if (!await this._dataMgr.LoadPartData(Array.from(folders))) loaded = false;
+
+        for (const where of places) if (!await this._dataMgr.LoadPartPaletteData(where.base, root + where.path, where.variation)) loaded = false;
+        if (partType.areas !== "" && !await this._dataMgr.LoadOptionColorAreaData(sex, partTypeName, options.map(option => option.name))) loaded = false;
+        return loaded;
+    }
+
+    /**
+     * The options a part type offers a sex, as an editor lists them (`CjsAvatarDataMgr.ListOptionNames`); loaded by
+     * `LoadOptionData`.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @returns {string[]}
+     */
+    ListOptionNames(sex, partTypeName)
+    {
+        return this._dataMgr.ListOptionNames(sex, partTypeName);
+    }
+
+    /**
+     * The palettes an editor offers for one option (`CjsAvatarDataMgr.GetPaletteListData`); loaded by `LoadOptionData`.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @param {string} option The option's name.
+     * @returns {Array<{ path: string, label: string, paths: string[] }>}
+     */
+    GetPaletteListData(sex, partTypeName, option)
+    {
+        return this._dataMgr.GetPaletteListData(sex, partTypeName, option);
+    }
+
+    /**
+     * The secondary palettes an editor offers for one option (`CjsAvatarDataMgr.GetSecondaryPaletteListData`); loaded by
+     * `LoadOptionData`.
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @param {string} option The option's name.
+     * @returns {Array<{ path: string, label: string, paths: string[] }>}
+     */
+    GetSecondaryPaletteListData(sex, partTypeName, option)
+    {
+        return this._dataMgr.GetSecondaryPaletteListData(sex, partTypeName, option);
+    }
+
+    /**
+     * The sexes the catalogue holds (`CjsAvatarDataMgr.ListSexNames`).
+     * @returns {string[]}
+     */
+    ListSexNames()
+    {
+        return this._dataMgr.ListSexNames();
+    }
+
+    /**
+     * The colours and specular colours one part of a definition draws with, as its layers take them
+     * (`CjsAvatarSources.getColours`): its own where it gives them, else its palettes' (`GetPartPaletteData`, the
+     * secondary over the first), its part type's default colours standing for the areas they do not set; null for a
+     * part type with neither. A part with no option has no palettes. The records must be loaded (`LoadRecords`).
+     *
+     * Ours: the colours Graphene's panel shows and starts custom colours from (`TrinityCharacter.js:2046`;
+     * `characterComponentEditing.js:91, 102, 146`), today's component values after its palette edit wrote them.
+     * @param {CjsAvatarDefinition} definition The definition.
+     * @param {string} partTypeName The part type's name.
+     * @returns {?{ colors: Array<?Float32Array>, specularColors: Array<?Float32Array> }} New arrays.
+     */
+    GetPartColorData(definition, partTypeName)
+    {
+        const partType = this._dataMgr.GetPartTypeData(partTypeName), part = definition.GetPart(partTypeName);
+        const where = partType.archetype || !CjsAvatarRules.hasOption(part) ? null : this._GetOptionFolders(definition).get(partTypeName) ?? null;
+        const root = this._dataMgr.GetGenericData().sexes.find(value => value.name === definition.sex).root;
+        const palettes = where === null
+            ? { palettes: [], palette: "", colors: [ null, null, null ], specularColors: [ null, null, null ], pattern: null }
+            : this._dataMgr.GetPartPaletteData(where.base, root + where.path, where.variation, part.palette, part.colorVariation, where.colorVariant, part.secondaryPalette);
+        return CjsAvatarSources.getColours(part, partType, palettes);
+    }
+
+    /**
+     * The sculpt morphs a doll's body carries, or the fitting morphs, by group: each target of each mesh its morph step
+     * bakes (`CjsAvatarDoll.GetMorphBake`), once baked, named as the mesh spells it with the generic's
+     * `morphNameSuffix` cut; the archetypes' own targets left out (`CjsAvatarDataMgr.ListArchetypeMorphNames`). A morph
+     * any body mesh carries (one the archetype's slot or the brow carrier's slot built) is the body's; one only fitted
+     * meshes carry (garments, hair) is in the generic's `sculptFittingGroup`. Each body morph not a sculpt control's
+     * (`GetSculptControlData`) is in the first of the generic's `sculptGroups` whose pattern its name matches and whose
+     * exclusion it does not. Names are in the bake's spelling, lower case (`CjsAvatarBuildMorph.namedWeights`), in the
+     * order of their names as the meshes spell them.
+     *
+     * Ours: Graphene's `morphs.names('body' | 'fitting')` (`archetypeMorphs.js:41-46`, over
+     * `CjsPaperDollMorphController.GetCatalogue`, `CjsPaperDollMorphController.js:98-109, 282`) and its grouping
+     * (`TrinityCharacter.js:2527-2558`, `SCULPT_GROUPS` :203-208), moved here over the doll's own bake.
+     * @param {CjsAvatarDefinition} definition The definition the doll was built from.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @param {string} group The group's name: one of `sculptGroups`, or `sculptFittingGroup`.
+     * @returns {string[]} A new list.
+     */
+    ListMorphNames(definition, doll, group)
+    {
+        const generic = this._dataMgr.GetGenericData(), morphs = this._GetMorphNames(definition, doll);
+        if (group === generic.sculptFittingGroup) return Array.from(morphs.values()).filter(entry => !entry.body).map(entry => entry.key);
+
+        const controlled = new Set(this.GetSculptControlData(definition, doll).flatMap(control => [ control.morph, control.negativeMorph ]));
+        const groups = generic.sculptGroups.map(row => ({
+            name: row.name, pattern: row.pattern === "" ? null : new RegExp(row.pattern, "u"), exclude: row.exclude === "" ? null : new RegExp(row.exclude, "u")
+        }));
+        const names = [];
+        for (const { key, name, body } of morphs.values())
+        {
+            if (!body || controlled.has(key)) continue;
+            const found = groups.find(row => (row.pattern === null || row.pattern.test(name)) && (row.exclude === null || !row.exclude.test(name)));
+            if (found !== undefined && found.name === group) names.push(key);
+        }
+        return names;
+    }
+
+    /**
+     * The whole-body sculpt controls a doll offers (the generic's `sculptControls`): each whose morphs its body carries
+     * (`ListMorphNames`), as data rows. New objects.
+     *
+     * Ours: Graphene's Shape controls, offered while the body carries all their morphs (`ShapeMorphs`,
+     * `TrinityCharacter.js:2609-2616`).
+     * @param {CjsAvatarDefinition} definition The definition the doll was built from.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @returns {Array<{ name: string, morph: string, negativeMorph: string }>}
+     */
+    GetSculptControlData(definition, doll)
+    {
+        const morphs = this._GetMorphNames(definition, doll), carried = name => name === "" || (morphs.has(name) && morphs.get(name).body);
+        return this._dataMgr.GetGenericData().sculptControls.filter(control => carried(control.morph) && carried(control.negativeMorph))
+            .map(control => ({ name: control.name, morph: control.morph, negativeMorph: control.negativeMorph }));
+    }
+
+    /**
+     * Every morph target a doll's morph step has baked, by its name in the bake's spelling (`ListMorphNames`), sorted
+     * by its name as the meshes spell it (the first mesh's spelling): whether a body mesh carries it.
+     * @param {CjsAvatarDefinition} definition The definition the doll was built from.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @returns {Map<string, { key: string, name: string, body: boolean }>}
+     */
+    _GetMorphNames(definition, doll)
+    {
+        const generic = this._dataMgr.GetGenericData(), suffix = new RegExp(generic.morphNameSuffix, "u");
+        const archetypes = new Set(this._dataMgr.ListArchetypeMorphNames(definition.sex));
+
+        // The body's meshes: those its step built into the archetype's slot and the brow carrier's.
+        const body = new Set();
+        for (const name of [ this.GetArchetypeName(), this._dataMgr.GetBrowCarrierData(this._GetFoundation(definition)).modelPath ])
+        {
+            const slot = doll.GetSlot(name);
+            if (slot !== null) for (const value of slot.built) body.add(value);
+        }
+
+        const found = new Map();
+        for (const path of doll.GetMorphBakePaths())
+        {
+            const morphs = doll.GetMorphBake(path);
+            if (morphs.slot.built.length === 0) continue;
+            const geometry = morphs.slot.built[0];
+            for (const mesh of morphs.meshes)
+            {
+                if (geometry.GetMeshData(mesh.meshIndex) === null) continue;
+                for (const target of geometry.GetCMFData().meshes[mesh.meshIndex].morphTargets.targets)
+                {
+                    const name = target.name.replace(suffix, ""), key = name.toLowerCase();
+                    if (archetypes.has(key)) continue;
+                    if (!found.has(key)) found.set(key, { key, name, body: false });
+                    if (body.has(mesh)) found.get(key).body = true;
+                }
+            }
+        }
+        return new Map(Array.from(found).sort((a, b) => (a[1].name < b[1].name ? -1 : a[1].name > b[1].name ? 1 : 0)));
+    }
+
+    /**
+     * The fitting weights a doll was built or last updated with (`CjsAvatarDoll.build`, the rules' fitting): each fitting
+     * morph the worn items weight, by its name in the bake's spelling, and its weight. New objects.
+     *
+     * Ours: Graphene's `morphs.fitting(name)` (`archetypeMorphs.js:47`, `CjsPaperDollMorphController.GetFitting`), shown as
+     * a fitting slider's value where the sculpt names none (`TrinityCharacter.js:2562`).
+     * @param {CjsAvatarDoll} doll The doll, built.
+     * @returns {Array<{ name: string, weight: number }>}
+     */
+    GetFittingWeightData(doll)
+    {
+        const weights = doll.build.rules.fitting.weights;
+        return Object.keys(weights).map(name => ({ name, weight: weights[name] }));
+    }
+
+    /**
+     * The shipped recipes for a sex, by `res:` path, sorted (`CjsCharacterFactory.listRecipes`).
+     *
+     * Ours: Graphene's `ListRecipes` (`TrinityCharacter.js:2734-2738`), asked of the avatar factory, which reads recipes.
+     * @adapted the recipes are read through resMan, which answers a promise in the browser.
+     * @param {string} sex The sex's name.
+     * @returns {Promise<string[]>}
+     */
+    async ListRecipeNames(sex)
+    {
+        return CjsCharacterFactory.listRecipes(sex);
+    }
+
+    /**
+     * How far a free sculpt weight goes either way (the generic's `sculptRange`).
+     * @returns {number}
+     */
+    GetSculptRangeData()
+    {
+        return this._dataMgr.GetGenericData().sculptRange;
+    }
+
+    /**
+     * The range an editor offers each part value in (the generic's `partValueRanges`). New objects.
+     * @returns {Array<{ name: string, min: number, max: number, step: number }>}
+     */
+    GetValueRangeData()
+    {
+        return this._dataMgr.GetGenericData().partValueRanges.map(range => ({ name: range.name, min: range.min, max: range.max, step: range.step }));
+    }
+
+    /**
+     * The editor's sections, in the creator's order (the generic's `sections`). New objects.
+     * @returns {Array<{ name: string, title: string, neutral: boolean, availableOnly: boolean, colors: boolean }>}
+     */
+    GetSectionData()
+    {
+        return this._dataMgr.GetGenericData().sections.map(section => ({
+            name: section.name, title: section.title, neutral: section.neutral, availableOnly: section.availableOnly, colors: section.colors
+        }));
+    }
+
+    /**
+     * The part types a random outfit dresses, with the chance each is worn (the generic's `outfitParts`). New objects.
+     * @returns {Array<{ name: string, chance: number }>}
+     */
+    GetOutfitData()
+    {
+        return this._dataMgr.GetGenericData().outfitParts.map(part => ({ name: part.name, chance: part.chance }));
+    }
+
+    /**
+     * What a part's chosen palettes do when its option changes (`CjsAvatarDataPartType.optionPalette`) and whether its
+     * part type has a secondary palette, for the controller's option edit.
+     * @param {string} partTypeName The part type's name.
+     * @returns {{ optionPalette: string, secondaryPalettes: boolean }}
+     */
+    GetOptionPaletteData(partTypeName)
+    {
+        const partType = this._dataMgr.GetPartTypeData(partTypeName);
+        return { optionPalette: partType.optionPalette, secondaryPalettes: partType.secondaryPalettes };
     }
 
     /**
@@ -1157,7 +1435,7 @@ export class CjsAvatarFactory
 
         read.source.maps = this._dataMgr.GetPartMapData(read.partName, read.option, read.variation);
         read.source.palettes = this._dataMgr.GetPartPaletteData(read.partName, read.option, read.variation, part.palette, part.colorVariation,
-            where.colorVariant);
+            where.colorVariant, part.secondaryPalette);
         return read;
     }
 
