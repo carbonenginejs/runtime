@@ -2359,9 +2359,10 @@ export class CjsAvatarDataMgr
 
     /**
      * Reads the graphs a sex's animation layers name (the generic's `animationLayers`), each once, through resMan, and
-     * decodes each graph's root-level parameters nodes (`decodeParameterNodes`) and each layer (`decodeAnimationLayer`),
-     * so `GetAnimationData` is synchronous. A sex already read is not read again. A graph that cannot be read is logged
-     * (`readGraph`), and the sex's layers stay unread.
+     * decodes each graph's root-level parameters nodes (`decodeParameterNodes`) and each row, as one layer
+     * (`decodeAnimationLayer`) or, for a row that names a container of blends, one layer per blend
+     * (`decodeBlendLayers`), so `GetAnimationData` is synchronous. A sex already read is not read again. A graph that
+     * cannot be read is logged (`readGraph`), and the sex's layers stay unread.
      *
      * Ours: the graph reads Graphene's `createAuthoredAnimation` makes (`authoredAnimation.js:86-96`), moved ahead of
      * the synchronous build as `LoadModelData` moves the models.
@@ -2369,7 +2370,8 @@ export class CjsAvatarDataMgr
      * @param {string} sex The sex's name.
      * @returns {Promise<boolean>} Whether the sex's layers are known.
      * @throws {Error} For a layer whose graph lacks a node it names, whose parameters node is not one of the graph's
-     *   root-level parameters nodes, or whose mask weighs a bone other than 0 or 1.
+     *   root-level parameters nodes, whose mask weighs a bone other than 0 or 1, or whose container's blends do not chain
+     *   from the container's input.
      */
     async LoadAnimationData(sex)
     {
@@ -2387,7 +2389,13 @@ export class CjsAvatarDataMgr
             decoded.push({ path: paths[i], parameterNodes: CjsAvatarDataMgr.decodeParameterNodes(graphs[i]) });
         }
 
-        const layers = rows.map(row => CjsAvatarDataMgr.decodeAnimationLayer(row, read.get(row.graph).graph, read.get(row.graph).nodes));
+        const layers = [];
+        for (const row of rows)
+        {
+            const { graph, nodes } = read.get(row.graph);
+            if (row.blends === "") layers.push(CjsAvatarDataMgr.decodeAnimationLayer(row, graph, nodes));
+            else layers.push(...CjsAvatarDataMgr.decodeBlendLayers(row, graph, nodes));
+        }
         this._animationData.set(sex, { graphs: decoded, layers });
         return true;
     }
@@ -3115,14 +3123,43 @@ export class CjsAvatarDataMgr
 
             if (value.nodeToken)
             {
-                const parent = value.nodeToken.ParentToken;
-                const key = (parent ? parent.nodeToken.Name : "") + "/" + value.nodeToken.Name;
+                const key = CjsAvatarDataMgr.graphNodeName(value);
                 if (!nodes.has(key)) nodes.set(key, []);
                 nodes.get(key).push(value);
             }
             for (const child of Object.values(value)) if (child !== null && typeof child === "object") queue.push(child);
         }
         return nodes;
+    }
+
+    /**
+     * A graph node's `Parent/Name`; the root's parent name is "".
+     * @param {object} node The node.
+     * @returns {string}
+     */
+    static graphNodeName(node)
+    {
+        const parent = node.nodeToken.ParentToken;
+        return (parent ? parent.nodeToken.Name : "") + "/" + node.nodeToken.Name;
+    }
+
+    /**
+     * The node and output an input edge reads. A container hands its children each of its inputs as its internal
+     * output of the same index, so where the edge reads a container's internal output, this follows that container's
+     * input of the same index, until an output that is not internal.
+     * @param {object} edge An input edge of a node (`InputEdges`).
+     * @returns {{ node: object, output: number }}
+     */
+    static graphSource(edge)
+    {
+        let node = edge.OtherNode, output = edge.OtherNodeEdge;
+        while (node.nodeToken.OutputEdges[output].IsInternal)
+        {
+            const input = node.nodeToken.InputEdges[output];
+            node = input.OtherNode;
+            output = input.OtherNodeEdge;
+        }
+        return { node, output };
     }
 
     /**
@@ -3234,18 +3271,7 @@ export class CjsAvatarDataMgr
         }
         if (!clips.some(value => value.name === clip)) throw new Error("Animation layer " + row.sex + " '" + row.layer + "': " + clip + " is not one of its clips");
 
-        // The mask's weight-1 bones; its default weighs every bone it does not list.
-        const bones = [];
-        if (row.mask !== "")
-        {
-            const mask = node(row.mask).mask_sourceToken.Mask;
-            if (mask.DefaultWeight !== 0) throw new Error("Animation mask " + row.mask + " weighs its unlisted bones " + mask.DefaultWeight + ", not 0");
-            for (const weight of mask.Weights)
-            {
-                if (weight.Weight !== 0 && weight.Weight !== 1) throw new Error("Animation mask " + row.mask + " weighs " + weight.Name + " " + weight.Weight + ", not 0 or 1");
-                if (weight.Weight === 1) bones.push(weight.Name);
-            }
-        }
+        const bones = row.mask === "" ? [] : CjsAvatarDataMgr.maskBones(node(row.mask));
 
         // The weight: the parameter's default, and its range; the parameter object's node name, a root-level node's.
         let parameter = { DefaultValue: 1, MinValue: 1, MaxValue: 1 }, parametersName = "";
@@ -3253,11 +3279,7 @@ export class CjsAvatarDataMgr
         {
             const parameters = node(row.parameters), output = parameters.nodeToken.OutputEdges.findIndex(edge => edge.EdgeName === row.amount);
             if (output < 0) throw new Error("Animation graph " + row.graph + ": " + row.parameters + " has no output " + row.amount);
-            if (!graph.GetStateMachine().containerToken.ChildTokens.some(child => child.Variant === parameters))
-            {
-                throw new Error("Animation graph " + row.graph + ": " + row.parameters + " is not a child of its root state machine");
-            }
-            parameter = parameters.parametersToken.Parameters[output];
+            parameter = CjsAvatarDataMgr.rootParameter(graph, row.graph, parameters, output);
             parametersName = parameters.nodeToken.Name;
         }
 
@@ -3269,6 +3291,106 @@ export class CjsAvatarDataMgr
             base: row.base === "" ? null : CjsAvatarDataMgr.graphClip(graph, row.graph, node(row.base)), baseControlParam: row.baseControlParam,
             graph: row.graph, parameters: parametersName, amount: row.amount
         };
+    }
+
+    /**
+     * A row that names a container of additive blends (`blends`), decoded as one layer per blend, in the order the
+     * blends chain through their `Into` input from the container's input to its output. Each blend's inputs are
+     * followed through containers to what they read (`graphSource`): its `Delta` clip is the layer's one clip choice,
+     * its `Mask`'s weight-1 bones its bones, its `Base` clip its authored additive base, and the root-level parameter
+     * its `Amount` reads gives its weight, named by that parameters node's own name and the output's name. The layer's
+     * name is the row's `layer` formatted with the blend's index in that order (`CcpLog.formatMessage`); its play
+     * values are the row's. A blend whose `Delta` or `Base` is not an animation source has no layer form: it is left
+     * out and logged.
+     *
+     * Ours (extensions register: animation layer rows); Carbon plays the blends in its closed gstate runtime.
+     * @param {CjsAvatarDataAnimationLayer} row The row.
+     * @param {Tr2GrannyStateRes} graph Its graph.
+     * @param {Map<string, object[]>} nodes The graph's nodes (`graphNodes`).
+     * @returns {CjsAvatarAnimationLayer[]}
+     * @throws {Error} For a container the graph lacks, blends that do not chain from the container's input, an
+     *   `Amount` that does not read a root-level parameters node, or a mask weight other than 0 or 1.
+     */
+    static decodeBlendLayers(row, graph, nodes)
+    {
+        const container = CjsAvatarDataMgr.graphNode(nodes, row.blends, row.graph);
+        const input = (blend, name) => blend.nodeToken.InputEdges.find(edge => edge.EdgeName === name);
+
+        // From the node the container's output reads, back along each blend's `Into`, to the container's input.
+        const blends = [];
+        let node = container.nodeToken.InputEdges.find(edge => edge.IsInternal).OtherNode;
+        while (node.additive_blendToken)
+        {
+            blends.push(node);
+            node = input(node, "Into").OtherNode;
+        }
+        if (node !== container) throw new Error("Animation graph " + row.graph + ": the blends of " + row.blends + " do not chain from its input");
+        blends.reverse();
+
+        const layers = [];
+        for (let i = 0; i < blends.length; i++)
+        {
+            const blend = blends[i];
+            const delta = CjsAvatarDataMgr.graphSource(input(blend, "Delta")).node, base = CjsAvatarDataMgr.graphSource(input(blend, "Base")).node;
+            if (!delta.anim_sourceToken || !base.anim_sourceToken)
+            {
+                CcpLog.CCP_LOGWARN("Avatar catalogue: animation layer %s '%s' leaves out %s: its Delta or Base is not an animation source",
+                    row.sex, row.layer, CjsAvatarDataMgr.graphNodeName(blend));
+                continue;
+            }
+
+            const amount = CjsAvatarDataMgr.graphSource(input(blend, "Amount")), clip = CjsAvatarDataMgr.graphClip(graph, row.graph, delta);
+            const parameter = CjsAvatarDataMgr.rootParameter(graph, row.graph, amount.node, amount.output);
+            layers.push({
+                layer: CcpLog.formatMessage(row.layer, [ i ]), clips: [ clip ], clip: clip.name,
+                bones: CjsAvatarDataMgr.maskBones(CjsAvatarDataMgr.graphSource(input(blend, "Mask")).node),
+                weight: parameter.DefaultValue, weightMin: parameter.MinValue, weightMax: parameter.MaxValue,
+                controlParamEnabled: row.controlParamEnabled, controlParam: row.controlParam, loopCount: row.loopCount,
+                clearWhenDone: row.clearWhenDone,
+                base: CjsAvatarDataMgr.graphClip(graph, row.graph, base), baseControlParam: row.baseControlParam,
+                graph: row.graph, parameters: amount.node.nodeToken.Name, amount: amount.node.nodeToken.OutputEdges[amount.output].EdgeName
+            });
+        }
+        return layers;
+    }
+
+    /**
+     * A mask source's weight-1 bones, in its order; its default weighs every bone it does not list. Masks are 0 or 1:
+     * Carbon's layer takes a bone at weight 1 (`AddAnimationLayerBone`, `Tr2GrannyAnimationLayer.cpp:929-950`) and
+     * has no door for another weight.
+     * @param {object} source The mask source node.
+     * @returns {string[]}
+     * @throws {Error} For a default weight other than 0, or a bone weight other than 0 or 1.
+     */
+    static maskBones(source)
+    {
+        const mask = source.mask_sourceToken.Mask, name = CjsAvatarDataMgr.graphNodeName(source), bones = [];
+        if (mask.DefaultWeight !== 0) throw new Error("Animation mask " + name + " weighs its unlisted bones " + mask.DefaultWeight + ", not 0");
+        for (const weight of mask.Weights)
+        {
+            if (weight.Weight !== 0 && weight.Weight !== 1) throw new Error("Animation mask " + name + " weighs " + weight.Name + " " + weight.Weight + ", not 0 or 1");
+            if (weight.Weight === 1) bones.push(weight.Name);
+        }
+        return bones;
+    }
+
+    /**
+     * The graph's parameter at one output of a parameters node that is a child of its root state machine, the nodes
+     * Carbon makes its parameter objects from (`decodeParameterNodes`).
+     * @param {Tr2GrannyStateRes} graph The graph.
+     * @param {string} path The graph's `res:` path, for the error.
+     * @param {object} parameters The parameters node.
+     * @param {number} output The output's index.
+     * @returns {{ DefaultValue: number, MinValue: number, MaxValue: number }}
+     * @throws {Error} For a node that is not a child of the root state machine.
+     */
+    static rootParameter(graph, path, parameters, output)
+    {
+        if (!graph.GetStateMachine().containerToken.ChildTokens.some(child => child.Variant === parameters))
+        {
+            throw new Error("Animation graph " + path + ": " + CjsAvatarDataMgr.graphNodeName(parameters) + " is not a child of its root state machine");
+        }
+        return parameters.parametersToken.Parameters[output];
     }
 
     /**

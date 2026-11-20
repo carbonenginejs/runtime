@@ -137,7 +137,9 @@ for (const sex of Object.keys(GRAPHS))
         }
 
         const named = data.layers.filter(layer => layer.layer !== "").map(layer => [ layer.layer, layer.parameters, layer.amount ]);
-        assert.deepEqual(named, [ [ "1face", "Controls", "EmotionsAmount" ], [ "2breath", "Controls", "BreathingAmount" ], [ "3mouth", "Visemes", "AA" ] ]);
+        // One mouth layer per viseme blend, in the container's `Into` order, which is the outputs' order; `x` has none (S4).
+        const mouth = VISEMES.filter(name => name !== "x").map((name, i) => [ "3mouth" + String(i).padStart(2, "0"), "Visemes", name ]);
+        assert.deepEqual(named, [ [ "1face", "Controls", "EmotionsAmount" ], [ "2breath", "Controls", "BreathingAmount" ], ...mouth ]);
     });
 
     test(`${sex}: a Tr2GStateAnimation instantiated over each graph has one parameter object per output`, { skip }, async t =>

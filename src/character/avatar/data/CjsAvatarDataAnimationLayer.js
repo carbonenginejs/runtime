@@ -12,6 +12,11 @@ import { meta, type } from "#schema";
  * a graph. Carbon samples named layers in name order (`std::map`, `Tr2GrannyAnimation.h:206`), so the `layer` names
  * are chosen to sort in the graph's own order.
  *
+ * A row that names a container of additive blends (`blends`) is one layer per blend, in the order the blends chain
+ * through their `Into` input: each blend's `Delta` clip, `Amount` parameter, `Mask` and `Base` clip stand for the row's
+ * `clips`, `clip`, `parameters`, `amount`, `mask` and `base`, and its `layer` is a printf format given the blend's index
+ * in that order, so the names sort in it.
+ *
  * Ours (extensions register): Graphene's authored-animation literals (`authoredAnimation.js:95-201`), moved into data.
  * Carbon has no catalogue for a character's animation; its gstate runtime is closed Granny SDK (`StdAfx.h:126-130`).
  */
@@ -21,6 +26,7 @@ import { meta, type } from "#schema";
         [ meta.ATTR, "sex", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "layer", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "graph", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "blends", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "clips", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "exclude", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "clip", meta.READWRITE | meta.PERSIST ],
@@ -42,13 +48,23 @@ export class CjsAvatarDataAnimationLayer
     @type.string
     sex = "";
 
-    /** Carbon's layer name; "" is the base layer (`Tr2GrannyAnimation.cpp:2254`). */
+    /**
+     * Carbon's layer name; "" is the base layer (`Tr2GrannyAnimation.cpp:2254`). For a `blends` row, a printf format
+     * (`CcpLog.formatMessage`) given each blend's index in `Into` order, from 0 (`3mouth%02u`).
+     */
     @type.string
     layer = "";
 
     /** The `.gsf` graph's `res:` path. Its clips' paths are read relative to its folder. */
     @type.string
     graph = "";
+
+    /**
+     * The container of additive blends that gives one layer per blend, as `Parent/Name`; "" for a row that is one
+     * layer. A `blends` row's `clips`, `exclude`, `clip`, `mask`, `parameters`, `amount` and `base` are not read.
+     */
+    @type.string
+    blends = "";
 
     /** The containers whose animation sources are the layer's clip choices, as `Parent/Name`. */
     @type.string.array()

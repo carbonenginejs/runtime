@@ -1,8 +1,8 @@
 // The avatar's animation from catalogue data (character plan § Animation, layers 9a, 9b and 9d): the controller loads
 // a sex's default character, and the factory gives its avatar a `Tr2GrannyAnimation` on the foundation's skeleton, set
 // up with Carbon's doors from the catalogue's animation rows (`CjsAvatarDataMgr.GetAnimationData`): the body clip on the
-// base layer, then the face, breath and mouth layers in name order, each masked by its graph's weight-1 bones and
-// blended against its graph's authored additive base (`SetLayerBaseAnimation`).
+// base layer, then the face and breath layers and one mouth layer per viseme, in name order, each masked by its graph's
+// weight-1 bones and blended against its graph's authored additive base (`SetLayerBaseAnimation`).
 //
 // Driven as Carbon drives it: the device tick advances the animation clock (`TriDevice::OnTick`) and the interior scene's
 // update runs the avatar's update, which runs the updater (`Tr2InteriorScene.cpp:452-472`, `Tr2SkinnedObject.cpp:60-81`).
@@ -36,10 +36,13 @@ const TICKS = 10000000;
 /** Blue ticks per frame, at 30 frames a second. */
 const FRAME = TICKS / 30;
 
+/** The mouth layers, one per viseme blend of the graph's `Visemes` container, in its `Into` order (S4); `x` has none. */
+const MOUTH = Array.from({ length: 16 }, (_, i) => "3mouth" + String(i).padStart(2, "0"));
+
 /** Each sex's named layers, in name order, and the bones each one's mask weighs 1 (layer9b-prep.md § 4). */
 const MASKS = {
-    female: { "1face": 45, "2breath": 110, "3mouth": 28 },
-    male: { "1face": 45, "2breath": 129, "3mouth": 28 }
+    female: { "1face": 45, "2breath": 110, ...Object.fromEntries(MOUTH.map(name => [ name, 28 ])) },
+    male: { "1face": 45, "2breath": 129, ...Object.fromEntries(MOUTH.map(name => [ name, 28 ])) }
 };
 
 let index = null;
@@ -215,7 +218,7 @@ test("each sex's avatar plays its catalogue's layers on the foundation's skeleto
         assert.equal(updater.resPath, generic.sexes.find(value => value.name === sex).skeleton, "on the foundation's skeleton");
         assert.equal(updater.GetAdditiveBlendMode(), data.additiveBlendMode);
         assert.equal(data.additiveBlendMode, true);
-        assert.deepEqual(data.layers.map(layer => layer.layer), [ "", "1face", "2breath", "3mouth" ]);
+        assert.deepEqual(data.layers.map(layer => layer.layer), [ "", ...Object.keys(MASKS[sex]) ]);
         for (const layer of data.layers)
         {
             const clip = layer.clips.find(value => value.name === layer.clip);
@@ -231,9 +234,13 @@ test("each sex's avatar plays its catalogue's layers on the foundation's skeleto
 
         // Graphene's values, now the graphs' and the rows'.
         const byName = Object.fromEntries(data.layers.map(layer => [ layer.layer, layer ]));
-        assert.deepEqual([ byName["1face"].weight, byName["2breath"].weight, byName["3mouth"].weight ], [ 0.5, 1, 0 ]);
-        assert.equal(updater.GetAnimationLayer("3mouth").controlParamEnabled, true);
-        assert.equal(updater.GetAnimationLayer("3mouth").controlParamTarget, 0.5);
+        assert.deepEqual([ byName["1face"].weight, byName["2breath"].weight ], [ 0.5, 1 ]);
+        for (const name of MOUTH)
+        {
+            assert.equal(byName[name].weight, 0, name);
+            assert.equal(updater.GetAnimationLayer(name).controlParamEnabled, true, name);
+            assert.equal(updater.GetAnimationLayer(name).controlParamTarget, 0.5, name);
+        }
 
         // Carbon's drive moves the bones: the body idle and the breath.
         const scene = new Tr2InteriorScene();
@@ -316,7 +323,7 @@ test("a skeleton reload keeps each layer's mask, clip and base: the avatar, a no
     const clips = layers.map(playing), bases = layers.map(name => updater.GetAnimationLayer(name).baseAnimation);
     for (const [ name, count ] of Object.entries(MASKS.female)) assert.equal(MaskCount(updater, name), count, name);
     for (let i = 0; i < layers.length; i++) assert.equal(clips[i].length, 1, layers[i] + " plays one clip");
-    assert.deepEqual(bases.map(base => base !== null), [ false, true, true, true ], "each named layer has its authored base");
+    assert.deepEqual(bases.map(base => base !== null), layers.map(name => name !== null), "each named layer has its authored base");
 
     // What resMan's link expiry does: the updater lets go of its skeleton, which stops every clip (Carbon's layer
     // Cleanup), and builds it again at its next sample, which zeroes each mask (CE-170); the avatar is told and sets up again.
@@ -361,7 +368,7 @@ test("a secondary reload keeps each layer's clip and base: the avatar plays the 
     });
     const clips = playing(), named = bases();
     assert.ok(clips.every(names => names.length === 1 && names[0] !== ""), "each layer plays a named clip");
-    assert.deepEqual(named.map(name => name !== ""), [ false, true, true, true ], "each named layer has its authored base");
+    assert.deepEqual(named.map(name => name !== ""), layers.map(name => name !== null), "each named layer has its authored base");
 
     // What resMan's link expiry does to every clip and base: the updater lets go of each, which stops every clip, and
     // resMan forgets it, so the updater's next update requests it again and builds its rig while the clips load.
@@ -507,7 +514,7 @@ function GrapheneChain(updater, data, mouthAmount)
         return item;
     };
 
-    const face = row("1face"), breath = row("2breath"), mouth = row("3mouth");
+    const face = row("1face"), breath = row("2breath"), mouth = data.layers.find(layer => layer.amount === "AA");
     const neutral = sampler(face.base, face.baseControlParam), reference = sampler(mouth.base, mouth.baseControlParam);
     const faceClip = sampler(clipOf(face)), breathClip = sampler(clipOf(breath)), mouthClip = sampler(clipOf(mouth), mouth.controlParam);
     const output = sampler(clipOf(row("")), null, false);
@@ -576,7 +583,7 @@ test("the face, breath and mouth layers pose the bones as Graphene's additive ch
         const { controller, mgr } = Controller();
         const avatar = await LoadDefault(t, device, controller, sex);
         const updater = avatar.animationUpdater, data = mgr.GetAnimationData(sex);
-        const breath = data.layers.find(layer => layer.layer === "2breath");
+        const breath = data.layers.find(layer => layer.layer === "2breath"), mouth = data.layers.find(layer => layer.amount === "AA").layer;
         const breathClip = breath.clips.find(clip => clip.name === breath.clip);
         const duration = updater.FindAnimationDurationByName(updater.GetSecondaryAnimationName(breathClip.path, breathClip.index));
         assert.ok(duration > 0, sex + "'s breath clip has a duration");
@@ -585,7 +592,7 @@ test("the face, breath and mouth layers pose the bones as Graphene's additive ch
         const measured = [];
         for (const [ mouthAmount, phase ] of [ [ 0, 0 ], [ 1, 0 ], [ 0, 0.25 ] ])
         {
-            updater.SetLayerWeight("3mouth", mouthAmount);
+            updater.SetLayerWeight(mouth, mouthAmount);
             const dt = phase === 0 ? 0 : phase * duration;
             updater.Update(dt);
 
@@ -611,8 +618,8 @@ test("the face, breath and mouth layers pose the bones as Graphene's additive ch
         assert.ok(drift.rotation < 1e-4, sex + ": no rotation drift");
 
         // The gate tells the bases apart: on Carbon's frame-0 base the same pose misses Graphene's chain.
-        updater.SetLayerWeight("3mouth", 1);
-        for (const name of [ "1face", "2breath", "3mouth" ]) updater.SetLayerBaseAnimation(name, "");
+        updater.SetLayerWeight(mouth, 1);
+        for (const name of [ "1face", "2breath", mouth ]) updater.SetLayerBaseAnimation(name, "");
         updater.Update(0);
         const chain = GrapheneChain(updater, data, 1);
         chain.step(0.25 * duration);
