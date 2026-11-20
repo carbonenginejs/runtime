@@ -87,6 +87,8 @@ import "./CjsAvatarDataOutfitPart.js";
         [ meta.ATTR, "sharedPaletteFolder", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "coverageClears", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "coverageClearOperation", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "neutralLayers", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "neutralOperation", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "coverageChannel", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "colorizedOperation", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "colorizedPlainOperation", meta.READWRITE | meta.PERSIST ],
@@ -328,6 +330,19 @@ export class CjsAvatarDataGeneric
     /** The operation a coverage clear (`coverageClears`) draws with. */
     @type.string
     coverageClearOperation = "";
+
+    /**
+     * What an output marked `neutral` draws, over the whole output, when no layer draws into it: the texture by channel
+     * name (today's `CjsPaperDollCompositor.NeutralLayers`, `CjsPaperDollCompositor.js:723-730`: transparent diffuse and
+     * specular, and a flat normal).
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    neutralLayers = [];
+
+    /** The operation a neutral layer (`neutralLayers`) draws with (today's `Simple` of the colour, `:727`). */
+    @type.string
+    neutralOperation = "";
 
     /**
      * The channel (a map role's property) whose map, in each region of an item, is its coverage: the map whose alpha a

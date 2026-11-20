@@ -71,11 +71,16 @@ test("the build order's rows name registered build classes, every part type once
     }
     assert.deepEqual([ ...seen.keys() ].sort(), [ ...partTypes ].sort(), "every part type is built by one step");
 
-    // Seven build classes, one step each; the body takes the archetype and the garment the accessories (decision 9).
-    assert.deepEqual(generic.buildOrder.map(step => step.buildClass).sort(), [
-        "CjsAvatarBuildBeard", "CjsAvatarBuildBody", "CjsAvatarBuildDrape", "CjsAvatarBuildGarment", "CjsAvatarBuildHair",
-        "CjsAvatarBuildLayer", "CjsAvatarBuildMorph"
+    // Seven build classes; the body takes the archetype and the garment the accessories (decision 9), in a step of
+    // their own after hair, so the model's meshes, which are draw order within the character
+    // (`Tr2IntSkinnedObject::GetBatches`, `Tr2IntSkinnedObject.cpp:195-230`), have the garments, hair, then accessories.
+    assert.deepEqual(generic.buildOrder.map(step => step.buildClass), [
+        "CjsAvatarBuildBody", "CjsAvatarBuildLayer", "CjsAvatarBuildDrape", "CjsAvatarBuildGarment", "CjsAvatarBuildHair",
+        "CjsAvatarBuildGarment", "CjsAvatarBuildBeard", "CjsAvatarBuildMorph"
     ]);
+    const stepOf = name => generic.buildOrder.findIndex(step => step.partTypes.includes(name));
+    for (const name of partTypes.filter(value => mgr.GetPartTypeData(value).blend === "MESH")) assert.ok(stepOf(name) > stepOf("hair"), name + " builds after hair");
+    for (const name of generic.buildOrder[3].partTypes) assert.notEqual(mgr.GetPartTypeData(name).blend, "MESH", name + " is a garment, built before hair");
     assert.equal(seen.get("archetype"), "CjsAvatarBuildBody");
     for (const name of partTypes.filter(value => mgr.GetPartTypeData(value).blend === "MESH")) assert.equal(seen.get(name), "CjsAvatarBuildGarment", name);
 });
@@ -101,6 +106,32 @@ test("the literals moved into data equal their old sources", () =>
     assert.deepEqual(Array.from(new Set(Catalogue().GetPartTypeData("hair").areaConsumers.map(row => row.region))).sort(),
         JSON.parse(SourceValue(hair, /if \(!(\[[^\]]+\])\.includes\(region\)\) return null;/u)).sort());
     assert.equal(generic.hairPrimaryArea, Number(SourceValue(hair, /const primary = records\.filter\(record => record\.areas\.includes\((\d+)\)\)/u)));
+
+    // The neutral layers: today's `NeutralLayers` colours by channel, each drawn as today's `Simple` of the colour over the
+    // whole target, which is cleared to today's clear (transparent black): the hair maps, the scalp and every accessory
+    // output, the outputs a hair or accessory area takes that are not the face's (CjsPaperDollHairSource.js:319-332,
+    // CjsPaperDollInstance.js:2316-2331).
+    const compositor = "application/compositor/CjsPaperDollCompositor.js";
+    const neutral = JSON.parse(SourceValue(compositor, /for \(const \[ key, color \] of (\[ \[.+\] \])\)/u));
+    assert.deepEqual(generic.neutralLayers.map(entry => [ entry.name, entry.value ]), neutral.map(([ key, color ]) => [ key, "dynamic:/color/" + color ]));
+    assert.equal(SourceValue(compositor, /layers\[key\] = \{ effect: await this\.(\w+)\(await this\.Texture\("dynamic:\/color\/" \+ color\), CjsPaperDollCompositor\.full\)/u), generic.neutralOperation);
+    assert.equal(SourceValue(compositor, /static clear = (vec4\.create\(\));/u), "vec4.create()", "today's clear is transparent black");
+    const mgr = Catalogue(), routed = new Set();
+    for (const name of mgr.ListPartTypeNames())
+    {
+        const partType = mgr.GetPartTypeData(name);
+        if (name === "hair" || partType.blend === "MESH") for (const row of partType.areaConsumers) routed.add(row.consumer);
+    }
+    const own = new Set(generic.outputBindings.filter(row => routed.has(row.consumer)).map(row => row.output));
+    let neutrals = 0;
+    for (const target of generic.targetOrder) for (const output of target.outputs)
+    {
+        const owned = own.has(output.name) && (output.baseType === "none" || output.baseType === "partType");
+        assert.equal(output.neutral, owned, output.name + (owned ? " draws today's neutral" : " has no neutral"));
+        if (owned) assert.deepEqual(Array.from(output.clearColor), [ 0, 0, 0, 0 ], output.name + " clears to today's clear");
+        if (owned) neutrals++;
+    }
+    assert.equal(neutrals, 3 + 1 + 108, "the hair maps, the scalp and the 9 accessories' 4 regions by 3 channels");
 
     // The archetype morph pattern and the digits a morph name loses.
     const morph = "application/CjsPaperDollMorphController.js";

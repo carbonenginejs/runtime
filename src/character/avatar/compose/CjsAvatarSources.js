@@ -295,6 +295,63 @@ export class CjsAvatarSources
     }
 
     /**
+     * The neutral layer of each output marked `neutral` that an area samples and that no layer handed draws into (its
+     * part has no map for its channel): the generic's `neutralLayers` texture for the output's channel, drawn with
+     * `neutralOperation` over the whole output (the operation's region is the texture's, a flat colour's whole), naming
+     * the output. An output a layer draws into takes that layer over its clear, and no neutral.
+     *
+     * Ours: today's hair maps, scalp and private accessory targets, which draw the part's layer for the channel, else
+     * the neutral one (`hair?.[key] || this._neutral[key]` and `head ? head.DiffuseMap : this._neutral.DiffuseMap`,
+     * `CjsPaperDollHairSource.js:326, 329`; `layer?.[channel] || next.material.neutral[channel]`,
+     * `CjsPaperDollInstance.js:2327`), each over today's clear (`CjsPaperDollCompositor.clear`, `:844`), the neutral
+     * layers being `CjsPaperDollCompositor.NeutralLayers` (`CjsPaperDollCompositor.js:723-730`), read as data.
+     * @param {CjsAvatarDataTarget[]} targets The composed targets, in binding order.
+     * @param {Array<{ name: string, value: string }>} neutralLayers The neutral texture by channel.
+     * @param {string} operation The operation a neutral layer draws with.
+     * @param {CjsAvatarLayer[]} layers Every layer handed to the compositor.
+     * @param {Set<string>} sampled The names of the outputs a built area samples.
+     * @returns {CjsAvatarLayer[]}
+     */
+    static getNeutralLayers(targets, neutralLayers, operation, layers, sampled)
+    {
+        const drawn = new Set();
+        for (const layer of layers) drawn.add(CjsAvatarSources.getOutputName(targets, layer));
+
+        const neutral = [];
+        for (const target of targets)
+        {
+            for (const output of target.outputs)
+            {
+                if (!output.neutral || !sampled.has(output.name) || drawn.has(output.name)) continue;
+                const texture = neutralLayers.find(entry => entry.name === output.channel).value;
+                const layer = CjsAvatarSources.layer(target.target, output.region, output.channel, operation, { texture }, null, 1);
+                layer.output = output.name;
+                neutral.push(layer);
+            }
+        }
+        return neutral;
+    }
+
+    /**
+     * The name of the output a layer draws into, as the compositor places it (`CjsAvatarCompositor.compose`): the one it
+     * names, else the first, in binding order, whose target, region and channel it names; "" for none.
+     * @param {CjsAvatarDataTarget[]} targets The composed targets, in binding order.
+     * @param {CjsAvatarLayer} layer The layer.
+     * @returns {string}
+     */
+    static getOutputName(targets, layer)
+    {
+        if (layer.output !== "") return layer.output;
+        for (const target of targets)
+        {
+            if (target.target !== layer.target) continue;
+            const output = target.outputs.find(value => value.region === layer.region && value.channel === layer.channel);
+            if (output !== undefined) return output.name;
+        }
+        return "";
+    }
+
+    /**
      * The first layer of an output with no base (`baseType` `none`), drawn with its `baseOperation` from the textures and
      * colours given: the eyelashes' composed map.
      *

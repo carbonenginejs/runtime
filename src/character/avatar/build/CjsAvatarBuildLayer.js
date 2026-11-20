@@ -168,12 +168,13 @@ export class CjsAvatarBuildLayer
     /**
      * Hands the doll's bake layers to the compositor (`CjsAvatarCompositor.compose`): the archetype slot's base layers
      * first, then each slot's in the generic's `bakeOrder`, then the layers of each output whose base is a part type
-     * (`CjsAvatarSources.getPartBaseLayers`, the brow), which go into a slot named by that output (output names are not
-     * part type names), so the doll holds every layer it composes in a slot; a tattoo bake draws the sex's
-     * `headSkinMeshes`. An output's slot the doll already holds takes the new layers (`SetSlotLayers`); one whose output
-     * has none now is taken out. The compositor composes the outputs an area of the doll samples (each output a binding
-     * row names for a consumer group the doll holds an effect of, `CjsAvatarDoll.consumers`), and of those only the ones
-     * whose layers changed.
+     * (`CjsAvatarSources.getPartBaseLayers`, the brow), then the neutral layer of each sampled output marked `neutral`
+     * that no layer draws into (`CjsAvatarSources.getNeutralLayers`: a hair or accessory map its part has none for);
+     * these last two go into a slot named by their output (output names are not part type names), so the doll holds
+     * every layer it composes in a slot; a tattoo bake draws the sex's `headSkinMeshes`. An output's slot the doll
+     * already holds takes the new layers (`SetSlotLayers`); one whose output has none now is taken out. The compositor
+     * composes the outputs an area of the doll samples (each output a binding row names for a consumer group the doll
+     * holds an effect of, `CjsAvatarDoll.consumers`), and of those only the ones whose layers changed.
      *
      * Ours: today's composition order (`CjsPaperDollComposition`, bases then parts by rank), read from the slots.
      * @param {CjsAvatarBuildData} data What the factory read for the build.
@@ -182,6 +183,13 @@ export class CjsAvatarBuildLayer
      */
     static compose(data, doll)
     {
+        const sampled = new Set();
+        for (const row of data.generic.outputBindings)
+        {
+            const group = doll.consumers.get(row.consumer);
+            if (group !== undefined && group.length > 0) sampled.add(row.output);
+        }
+
         const bases = doll.GetSlot(data.archetype), layers = bases === null ? [] : Array.from(bases.layers), parts = [];
         for (const name of data.generic.bakeOrder)
         {
@@ -190,12 +198,15 @@ export class CjsAvatarBuildLayer
             for (const layer of slot.layers) layers.push(layer);
             parts.push({ name, layers: slot.layers });
         }
-        const following = new Map();
-        for (const layer of CjsAvatarSources.getPartBaseLayers(data.generic.targetOrder, parts))
+        const following = new Map(), { targetOrder, neutralLayers, neutralOperation } = data.generic;
+        const partBases = CjsAvatarSources.getPartBaseLayers(targetOrder, parts);
+        for (const layer of partBases) layers.push(layer);
+        const neutral = CjsAvatarSources.getNeutralLayers(targetOrder, neutralLayers, neutralOperation, layers, sampled);
+        for (const layer of neutral) layers.push(layer);
+        for (const layer of [ ...partBases, ...neutral ])
         {
             if (!following.has(layer.output)) following.set(layer.output, []);
             following.get(layer.output).push(layer);
-            layers.push(layer);
         }
         for (const target of data.generic.targetOrder)
         {
@@ -212,12 +223,6 @@ export class CjsAvatarBuildLayer
             }
         }
 
-        const sampled = new Set();
-        for (const row of data.generic.outputBindings)
-        {
-            const group = doll.consumers.get(row.consumer);
-            if (group !== undefined && group.length > 0) sampled.add(row.output);
-        }
         CjsAvatarCompositor.compose(doll, data.generic, layers, data.sex.headSkinMeshes.map(entry => entry.str), sampled);
     }
 

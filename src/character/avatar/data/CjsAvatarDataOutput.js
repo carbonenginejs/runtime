@@ -5,8 +5,8 @@ import { vec4 } from "#math/vec4";
 /**
  * One composed map of a target, as data: its name (the doll keys its composed texture by it), the region and channel
  * a layer draws into it by, its size, whether it has a full mip chain, the colour it is cleared to, what its base
- * copies and which of five that is, the operation the base draws with, and the layer texture role whose median alpha
- * its base takes.
+ * copies and which of five that is, the operation the base draws with, the layer texture role whose median alpha
+ * its base takes, and whether it draws the generic's neutral layer for its channel when no layer draws into it.
  *
  * The base is one of five, as its `baseType` says, and code switches on the type, never on the `base` value:
  * `foundation`, the foundation's map of the output's region and channel (`CjsAvatarSources.getBaseLayers`; `base` is
@@ -34,7 +34,8 @@ import { vec4 } from "#math/vec4";
         [ meta.ATTR, "baseOperation", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "alphaFrom", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "laterParts", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "renderingMode", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "renderingMode", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "neutral", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataOutput
@@ -102,5 +103,15 @@ export class CjsAvatarDataOutput
      */
     @type.string
     renderingMode = "";
+
+    /**
+     * Whether, when no layer handed draws into it (its part has no map for its channel), it draws the generic's
+     * `neutralLayers` texture for its channel over the whole output instead, with `neutralOperation`
+     * (`CjsAvatarSources.getNeutralLayers`). The outputs that were today's hair maps, scalp and private accessory
+     * targets do, as those drew `CjsPaperDollCompositor.NeutralLayers` (`CjsPaperDollCompositor.js:723-730`) where the
+     * part's layer had no map (`CjsPaperDollHairSource.js:326, 329`, `CjsPaperDollInstance.js:2327`).
+     */
+    @type.boolean
+    neutral = false;
 
 }

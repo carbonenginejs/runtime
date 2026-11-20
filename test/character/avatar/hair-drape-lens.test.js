@@ -26,7 +26,13 @@
 //   `ResolveColors`) and its default secondary palette (the style's first palette that does not set area 1, where it
 //   paints more than one colour area, `CjsPaperDollHairSource.js:76-85`; `paletteMenus.js:139-143`), the secondary's
 //   colours over areas 2 and 3 (`PaletteColors`, `:34-51`).
-// Each such target is written whole per draw (`writeRGBA`), so each output draws under RM_OPAQUE.
+// Each such target is written whole per draw (`writeRGBA`), so each output draws under RM_OPAQUE; each is cleared to
+// today's clear (`CjsPaperDollCompositor.clear`, transparent black), and a channel whose map the region has none of
+// draws today's neutral layer over the whole target instead (`NeutralLayers`, `CjsPaperDollCompositor.js:723-730`:
+// a `Simple` of a flat colour; `CjsPaperDollHairSource.js:326, 329`, `CjsPaperDollInstance.js:2327`).
+// The hair's mesh comes before the accessories' in the model, as Carbon draws one skinned object's meshes in model
+// order (`Tr2IntSkinnedObject::GetBatches`, `Tr2IntSkinnedObject.cpp:195-230`); no shipped hair style lacks a hair
+// normal map, so the neutral normal is checked on the gate's style with its normal row taken out.
 //
 // Headless on Carbon's stub AL. Game files are never committed (org rule): the test reads through tools-core's service
 // and skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service
@@ -34,7 +40,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart, CjsCharacterFactory, CjsCharacterLibraryManager
+    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart, CjsCharacterFactory, CjsCharacterLibraryManager,
+    CjsPaperDollCompositor
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
@@ -61,6 +68,18 @@ const GATE = {
 
 /** Today's channels, in its material layer's order (`CjsPaperDollCompositor.NeutralLayers`, `:726`). */
 const CHANNELS = [ "DiffuseMap", "NormalMap", "SpecularMap" ];
+
+/**
+ * Today's neutral layer colours by channel, each drawn as a `Simple` of the colour over the whole target
+ * (`CjsPaperDollCompositor.NeutralLayers`, `:726-727`).
+ */
+const TODAY_NEUTRAL = { DiffuseMap: "0,0,0,0", NormalMap: "0.5,0.5,0,1", SpecularMap: "0,0,0,0" };
+
+/** Today's neutral layer for a channel, as the comparison reads a layer: its operation and textures. */
+function TodayNeutral(channel)
+{
+    return { operation: "Simple", textures: { texture: "dynamic:/color/" + TODAY_NEUTRAL[channel] } };
+}
 
 /** Today's hair binding regions (`CjsPaperDollHairSource.js:263`). */
 const HAIR_REGIONS = [ "hair", "body", "acc", "head" ];
@@ -316,7 +335,12 @@ test("the gate's tank top drape, hair and glasses bind today's maps, both sexes"
         const { factory, mgr } = Factory(), generic = mgr.GetGenericData();
         const definition = await Wearing(factory, sex, GATE[sex]);
         const doll = await Built(t, gpu, factory, definition);
-        const opaque = output => assert.ok(generic.targetOrder.some(target => target.outputs.some(row => row.name === output.name && row.renderingMode === "RM_OPAQUE")), output.name + " is written whole");
+        const opaque = output =>
+        {
+            const row = generic.targetOrder.flatMap(target => target.outputs).find(value => value.name === output.name);
+            assert.equal(row.renderingMode, "RM_OPAQUE", output.name + " is written whole");
+            assert.deepEqual(Array.from(row.clearColor), Array.from(CjsPaperDollCompositor.clear), output.name + " is cleared to today's clear");
+        };
         const report = [];
 
         // The face's own bound maps: today's composed head diffuse and head surface, which a head-region hair area takes.
@@ -412,11 +436,17 @@ test("the gate's tank top drape, hair and glasses bind today's maps, both sexes"
                         layer = TodayLayer(RegionMaps(todayRoles, "hair"), channel, coloured, true);
                     }
                     assert.deepEqual(output.size, Array.from(size), where + " " + channel + ": today's target size");
-                    assert.deepEqual(Drawn(output), layer, where + " " + channel + ": today's map");
+                    assert.deepEqual(Drawn(output), layer ?? TodayNeutral(channel), where + " " + channel + (layer === null ? ": today's neutral" : ": today's map"));
                     report.push(name + " " + record.region + " " + channel + " " + output.name + " " + output.size.join("x") + " " + (layer === null ? "neutral" : layer.operation));
                 }
             }
         }
+
+        // The hair's meshes come before the glasses' in the model; the garments' (the tank top's drape) before the hair's.
+        const meshes = Array.from(doll.model.GetMeshes()), at = name => doll.GetSlot(name).built.filter(item => typeof item.GetAreas === "function").map(mesh => meshes.indexOf(mesh));
+        const hairAt = at("hair"), glassesAt = at("glasses");
+        assert.ok(hairAt.length > 0 && glassesAt.length > 0 && Math.max(...hairAt) < Math.min(...glassesAt), sex + ": hair " + hairAt + " before glasses " + glassesAt);
+        report.push("meshes " + meshes.slice(Math.min(...hairAt, ...glassesAt)).map(mesh => mesh.name).join(", "));
 
         // Only what an area samples is composed: the glasses' regions with no area have no output.
         const glassesRegions = new Set(TodayAreas(doll.GetSlot("glasses"), await library.FetchPartBuildInput(await TodayEntry(sex, "glasses", GATE[sex].glasses), {})).map(pair => pair.record.region));
@@ -429,6 +459,47 @@ test("the gate's tank top drape, hair and glasses bind today's maps, both sexes"
             }
         }
         t.diagnostic(sex + ": " + report.join("; "));
+    }
+    assert.deepEqual(errors.filter(line => /^Avatar/u.test(line)), [], "no avatar errors");
+});
+
+test("a hair style with no hair normal map draws today's neutral normal over today's clear, both sexes", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const gpu = Device(t);
+    const errors = CaptureErrors(t);
+
+    for (const sex of [ "female", "male" ])
+    {
+        // The gate's style, its hair-region normal row taken out of the catalogue's answer: no shipped style lacks one.
+        const { factory, mgr } = Factory(), generic = mgr.GetGenericData();
+        const original = mgr.GetPartMapData;
+        t.mock.method(mgr, "GetPartMapData", function (partName, option, variation)
+        {
+            const data = original.call(this, partName, option, variation);
+            if (!option.endsWith("/" + GATE[sex].hair)) return data;
+            const roles = data.roles.filter(role => !(role.region === "hair" && role.property === "NormalMap"));
+            assert.equal(roles.length, data.roles.length - 1, sex + " " + GATE[sex].hair + " ships one hair normal map");
+            return { ...data, roles };
+        });
+        const definition = await Wearing(factory, sex, { hair: GATE[sex].hair });
+        const doll = await Built(t, gpu, factory, definition);
+
+        const effects = doll.consumers.get(mgr.GetPartTypeData("hair").areaConsumers.find(row => row.region === "hair").consumer);
+        assert.ok(effects.length > 0, sex + ": the hair has hair-region areas");
+        const rows = generic.targetOrder.flatMap(target => target.outputs);
+        for (const channel of CHANNELS)
+        {
+            const output = Output(doll, effects[0].GetResourceByName(channel).GetResource());
+            assert.ok(output !== null && output.done, sex + " hair " + channel + " is composed");
+            assert.deepEqual(Array.from(rows.find(row => row.name === output.name).clearColor), Array.from(CjsPaperDollCompositor.clear), output.name + ": today's clear");
+            const drawn = Drawn(output);
+            if (channel === "NormalMap") assert.deepEqual(drawn, TodayNeutral(channel), output.name + ": today's neutral normal, over the whole target");
+            else assert.notDeepEqual(drawn, TodayNeutral(channel), output.name + ": the style's own map, no neutral");
+            if (channel === "NormalMap") assert.equal(output.layers[0].output, output.name, "the neutral layer names its output");
+        }
+        assert.ok(doll.GetSlot("hairNormal") !== null, sex + ": the doll holds the neutral layer in a slot of its output");
+        t.diagnostic(sex + " " + GATE[sex].hair + " without its normal: hairNormal draws " + JSON.stringify(TodayNeutral("NormalMap")));
     }
     assert.deepEqual(errors.filter(line => /^Avatar/u.test(line)), [], "no avatar errors");
 });
