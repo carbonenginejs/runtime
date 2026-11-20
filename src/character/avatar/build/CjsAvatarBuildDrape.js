@@ -70,6 +70,20 @@ export class CjsAvatarBuildDrape
     }
 
     /**
+     * Updates the mesh dependants in a built doll (`CjsAvatarFactory.UpdateSlots`): the factory reads only the dependants
+     * whose shown state or version changed, and takes out the slot of each one hidden; each shown one is built again
+     * (`setup`), its new slot ending the old version's meshes.
+     * @param {CjsAvatarBuildData} data What the factory read for the update: the changed dependants.
+     * @param {CjsAvatarDataBuildStep} step The step.
+     * @param {CjsAvatarDoll} doll The doll to update.
+     * @returns {void}
+     */
+    static update(data, step, doll)
+    {
+        CjsAvatarBuildDrape.setup(data, step, doll);
+    }
+
+    /**
      * Points an effect at the file a replacement row names for its own, by file name without case, in the same folder.
      * @param {import("../../../trinity/shader/Tr2Effect.js").Tr2Effect} effect The effect.
      * @param {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue[]} replacements

@@ -4,6 +4,7 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { Tr2MeshArea } from "../../../trinity/core/mesh/Tr2MeshArea.js";
 import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
 import { CjsAvatarSources } from "../compose/CjsAvatarSources.js";
+import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
 
 /**
  * @typedef {import("../CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
@@ -52,6 +53,21 @@ export class CjsAvatarBuildBeard
             slot.AddLayers(CjsAvatarSources.getLayers(read.part, read.partType, read.source));
             doll.SetSlot(name, slot);
         }
+    }
+
+    /**
+     * Updates the step's part types in a built doll (`CjsAvatarFactory.UpdateSlots`): each style read again is built
+     * again (`setup`), on the doll's head meshes, its new slot ending the old one's shells; each whose item stayed takes
+     * its new layers, its shells staying (`CjsAvatarBuildLayer.updateLayers`).
+     * @param {CjsAvatarBuildData} data What the factory read for the update: the doll's head meshes among it.
+     * @param {CjsAvatarDataBuildStep} step The step: its part types.
+     * @param {CjsAvatarDoll} doll The doll to update.
+     * @returns {void}
+     */
+    static update(data, step, doll)
+    {
+        CjsAvatarBuildBeard.setup(data, step, doll);
+        CjsAvatarBuildLayer.updateLayers(data, step, doll);
     }
 
     /**

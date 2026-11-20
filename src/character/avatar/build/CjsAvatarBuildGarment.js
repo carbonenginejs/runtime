@@ -3,6 +3,7 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
 import { CjsAvatarSources } from "../compose/CjsAvatarSources.js";
 import { CjsAvatarBuildBody } from "./CjsAvatarBuildBody.js";
+import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
 
 /**
  * @typedef {import("../CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
@@ -42,6 +43,21 @@ export class CjsAvatarBuildGarment
             const read = data.parts.get(name);
             if (read !== undefined) CjsAvatarBuildGarment.setupPart(data, read, doll);
         }
+    }
+
+    /**
+     * Updates the step's part types in a built doll (`CjsAvatarFactory.UpdateSlots`): each part read again is built
+     * again (`setup`), its new slot ending the old one's meshes; each whose item stayed takes its new layers, its meshes
+     * staying (`CjsAvatarBuildLayer.updateLayers`).
+     * @param {CjsAvatarBuildData} data What the factory read for the update.
+     * @param {CjsAvatarDataBuildStep} step The step: its part types.
+     * @param {CjsAvatarDoll} doll The doll to update.
+     * @returns {void}
+     */
+    static update(data, step, doll)
+    {
+        CjsAvatarBuildGarment.setup(data, step, doll);
+        CjsAvatarBuildLayer.updateLayers(data, step, doll);
     }
 
     /**

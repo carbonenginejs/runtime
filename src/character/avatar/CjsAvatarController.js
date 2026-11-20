@@ -1,4 +1,5 @@
 import { meta } from "#schema";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { CjsAvatar } from "./CjsAvatar.js";
 import { CjsAvatarDoll } from "./CjsAvatarDoll.js";
 
@@ -13,9 +14,10 @@ import { CjsAvatarDoll } from "./CjsAvatarDoll.js";
  * runtime door for a character, so no host writes its own.
  *
  * It reads a recipe into a definition, has the catalogue load the records it names, then asks the avatar factory to
- * build. While editing it reads the definition's bit in its own update, collects the changed parts, and asks the
- * avatar factory to update those slots on the back doll; after the avatar swaps, it applies the same slots to the old
- * front. It does not build anything itself.
+ * build. A colour edit (`SetPalette`, `SetColorVariation`, `SetColors`) applies at once, in place on the shown doll,
+ * once the records it names have loaded: the avatar factory updates the slots of the parts it flagged
+ * (`CjsAvatarFactory.UpdateSlots`). A part change will build on a back doll, which the avatar swaps in once good, the
+ * same slots then applied to the old front (`BeginEdit`). It does not build anything itself.
  *
  * No Carbon pattern: `EveSOFDNA` is a temporary the SOF makes per build (`EveSOF.cpp:578`). Ours (extensions
  * register).
@@ -114,10 +116,106 @@ export class CjsAvatarController
     {
         const doll = new CjsAvatarDoll();
         this._factory.BuildFromDefinition(this._definition, doll);
+        this._TakeChangedParts();
         const avatar = new CjsAvatar();
         this._factory.SetupAnimation(this._definition, avatar);
         avatar.SetFrontDoll(doll);
         return avatar;
+    }
+
+    /**
+     * Sets a part's palette, in place on the shown doll: a colour edit. The palette's record must be one the catalogue
+     * holds once the definition's records are loaded (`HasPaletteData`); "" chooses none, so the part type's rule picks
+     * one. The part's own colours give way to the palette (`customColors` off), as today's palette edit resets them
+     * (Graphene `characterComponentEditing.js:100-106`).
+     * @adapted the records load through resMan, which answers a promise in the browser; the edit applies once they have
+     *   loaded, and the shown doll draws meanwhile.
+     * @param {string} partTypeName The part type's name.
+     * @param {string} palette The palette's `res:` path, or "".
+     * @returns {Promise<void>}
+     * @throws {Error} For a part type the definition has no part for, or a palette the catalogue does not hold.
+     */
+    async SetPalette(partTypeName, palette)
+    {
+        await this._factory.LoadRecords(this._definition);
+        if (palette !== "" && !this._factory.HasPaletteData(palette)) throw new Error("Avatar edit: the catalogue holds no palette " + palette);
+        this._SetPartValues(partTypeName, { palette, customColors: false });
+    }
+
+    /**
+     * Sets a part's colour variation, in place on the shown doll: a colour edit. The part type's palette rule resolves
+     * the name (`CjsAvatarDataMgr.GetPartPaletteData`); the part's own colours give way to it (`customColors` off).
+     * @adapted the records load through resMan, which answers a promise in the browser; the edit applies once they have
+     *   loaded, and the shown doll draws meanwhile.
+     * @param {string} partTypeName The part type's name.
+     * @param {string} colorVariation The palette's name, or "".
+     * @returns {Promise<void>}
+     * @throws {Error} For a part type the definition has no part for.
+     */
+    async SetColorVariation(partTypeName, colorVariation)
+    {
+        await this._factory.LoadRecords(this._definition);
+        this._SetPartValues(partTypeName, { colorVariation, customColors: false });
+    }
+
+    /**
+     * Sets a part's own colours for its three areas and their specular colours, in place on the shown doll: a colour
+     * edit. They win over the palette (`customColors` on), as a recipe entry's own colours do.
+     * @adapted the records load through resMan, which answers a promise in the browser; the edit applies once they have
+     *   loaded, and the shown doll draws meanwhile.
+     * @param {string} partTypeName The part type's name.
+     * @param {ArrayLike<number>[]} colors The three areas' colours, each RGBA.
+     * @param {ArrayLike<number>[]} specularColors The three areas' specular colours, each RGB and the gloss.
+     * @returns {Promise<void>}
+     * @throws {Error} For a part type the definition has no part for.
+     */
+    async SetColors(partTypeName, colors, specularColors)
+    {
+        await this._factory.LoadRecords(this._definition);
+        this._SetPartValues(partTypeName, {
+            customColors: true,
+            color1: Array.from(colors[0]), color2: Array.from(colors[1]), color3: Array.from(colors[2]),
+            specularColor1: Array.from(specularColors[0]), specularColor2: Array.from(specularColors[1]), specularColor3: Array.from(specularColors[2])
+        });
+    }
+
+    /**
+     * Sets values on one part through the attribute set, which flags it (`CjsAvatarPart.OnModified`), then has the
+     * avatar factory update the shown doll in place for the parts flagged (`CjsAvatarFactory.UpdateSlots`); an avatar
+     * whose doll gained or lost a mesh resets its rig bindings (`Tr2SkinnedObject::ResetAnimationBindings`,
+     * `Tr2SkinnedObject.cpp:475-481`).
+     * @param {string} partTypeName The part type's name.
+     * @param {Object<string, *>} values The part's values to set.
+     * @returns {void}
+     * @throws {Error} For a part type the definition has no part for.
+     */
+    _SetPartValues(partTypeName, values)
+    {
+        const part = this._definition.GetPart(partTypeName);
+        if (part === null) throw new Error("Avatar edit: the definition has no " + partTypeName + " part");
+        CjsGraph.set(part, values);
+
+        if (this._factory.UpdateSlots(this._definition, this._avatar.GetFrontDoll(), this._TakeChangedParts())) this._avatar.ResetAnimationBindings();
+    }
+
+    /**
+     * The part types whose parts changed since the last build or update, read from each part's flag; the flags and the
+     * definition's bit are cleared (`CjsAvatarPart.ClearDirty`, `CjsAvatarDefinition.ClearDirty`). A part starts flagged,
+     * so the first build clears every part.
+     * @returns {string[]}
+     */
+    _TakeChangedParts()
+    {
+        const definition = this._definition, changed = [];
+        for (const name of definition.GetPartTypeNames())
+        {
+            const part = definition.GetPart(name);
+            if (!part.IsDirty()) continue;
+            changed.push(name);
+            part.ClearDirty();
+        }
+        definition.ClearDirty();
+        return changed;
     }
 
     /**

@@ -319,7 +319,8 @@ test("a part whose model fails is left out of the rules, logged by its build cla
     const key = mesh => mesh.geometryResPath + "#" + mesh.meshIndex;
     const bareKeys = new Set(Array.from(failingMgr.GetModelData(failingMgr.GetPartModelData(root + bare.path, "")).meshes, key));
     assert.ok(doll.model.GetMeshes().some(mesh => bareKeys.has(key(mesh)) && mesh.display), "the bare feet carrier is drawn");
-    assert.ok(!worn.model.GetMeshes().some(mesh => bareKeys.has(key(mesh))), "and was not while the feet were worn");
+    // Every carrier is built (layer 10 decision 5): the bare feet were joined but not displayed while the feet were worn.
+    assert.ok(!worn.model.GetMeshes().some(mesh => bareKeys.has(key(mesh)) && mesh.display), "and was not while the feet were worn");
     t.diagnostic("worn feet: " + feetMeshes.size + " meshes of " + bareMeshes + "; failed feet: " + doll.model.GetMeshes().length + " meshes, the bare carrier among them");
     await UntilGood(device, doll);
 });

@@ -51,11 +51,45 @@ export class CjsAvatarBuildLayer
     }
 
     /**
+     * Updates the step's part types in a built doll, the avatar factory's update having read what changed
+     * (`CjsAvatarFactory.UpdateSlots`): each part read again is built again (`setup`), and each whose item stayed takes
+     * its new layers in its slot (`updateLayers`).
+     * @param {CjsAvatarBuildData} data What the factory read for the update.
+     * @param {CjsAvatarDataBuildStep} step The step: its part types.
+     * @param {CjsAvatarDoll} doll The doll to update.
+     * @returns {void}
+     */
+    static update(data, step, doll)
+    {
+        CjsAvatarBuildLayer.setup(data, step, doll);
+        CjsAvatarBuildLayer.updateLayers(data, step, doll);
+    }
+
+    /**
+     * Gives each of the step's part types whose item stayed (the factory's `layered` reads: a colour, palette or weight
+     * edit) its new bake layers, in the slot it has, so what the slot built stays (`CjsAvatarDoll.SetSlotLayers`).
+     * Shared by every build class whose parts compose layers.
+     * @param {CjsAvatarBuildData} data What the factory read for the update: its `layered` reads.
+     * @param {CjsAvatarDataBuildStep} step The step: its part types.
+     * @param {CjsAvatarDoll} doll The doll to update.
+     * @returns {void}
+     */
+    static updateLayers(data, step, doll)
+    {
+        for (const name of step.partTypes)
+        {
+            const read = data.layered.get(name);
+            if (read !== undefined) doll.SetSlotLayers(name, CjsAvatarSources.getLayers(read.part, read.partType, read.source));
+        }
+    }
+
+    /**
      * Hands the doll's bake layers to the compositor (`CjsAvatarCompositor.compose`): the archetype slot's base layers
      * first, then each slot's in the generic's `bakeOrder`, then the layers of each output whose base is a part type
      * (`CjsAvatarSources.getPartBaseLayers`, the brow), which go into a slot named by that output (output names are not
      * part type names), so the doll holds every layer it composes in a slot; a tattoo bake draws the sex's
-     * `headSkinMeshes`.
+     * `headSkinMeshes`. An output's slot the doll already holds takes the new layers (`SetSlotLayers`); one whose output
+     * has none now is taken out. The compositor composes only the outputs whose layers changed.
      *
      * Ours: today's composition order (`CjsPaperDollComposition`, bases then parts by rank), read from the slots.
      * @param {CjsAvatarBuildData} data What the factory read for the build.
@@ -75,11 +109,24 @@ export class CjsAvatarBuildLayer
         const following = new Map();
         for (const layer of CjsAvatarSources.getPartBaseLayers(data.generic.targetOrder, parts))
         {
-            if (!following.has(layer.output)) following.set(layer.output, new CjsAvatarDollSlot());
-            following.get(layer.output).AddLayers([ layer ]);
+            if (!following.has(layer.output)) following.set(layer.output, []);
+            following.get(layer.output).push(layer);
             layers.push(layer);
         }
-        for (const [ name, slot ] of following) doll.SetSlot(name, slot);
+        for (const target of data.generic.targetOrder)
+        {
+            for (const { name } of target.outputs) if (!following.has(name) && doll.GetSlot(name) !== null) doll.RemoveSlot(name);
+        }
+        for (const [ name, drawn ] of following)
+        {
+            if (doll.GetSlot(name) !== null) doll.SetSlotLayers(name, drawn);
+            else
+            {
+                const slot = new CjsAvatarDollSlot();
+                slot.AddLayers(drawn);
+                doll.SetSlot(name, slot);
+            }
+        }
         CjsAvatarCompositor.compose(doll, data.generic, layers, data.sex.headSkinMeshes.map(entry => entry.str));
     }
 
@@ -88,7 +135,8 @@ export class CjsAvatarBuildLayer
      * (`outputBindings`): each row's output to its parameter on every effect of its consumer group that has the
      * parameter (`TriTextureParameter::SetResource`, `TriTextureParameter.cpp:247-269`). Then every other texture a
      * consumer samples through one of the generic's `materialMaps` is handed to the doll to be sampled as full colour
-     * (`CjsAvatarDoll.SetMaterialExpansion`). The outputs are kept across compositions, so each binds once.
+     * (`CjsAvatarDoll.SetMaterialExpansion`). The outputs and the full-colour copies are kept across compositions, so
+     * each area binds once: an update binds only the areas it built, its consumer groups holding only theirs.
      *
      * Ours: today's consumer lists, each handed to its composer in code and bound after each draw (Graphene
      * `TrinityCharacter.js:1474-1517, 1548-1600, 1659`; `CjsPaperDollSkinComposer.js:120`,

@@ -73,8 +73,56 @@ export class CjsAvatarBuildMorph
     static setup(data, step, doll)
     {
         if (doll.model === null) return;
+        const weights = CjsAvatarBuildMorph.getWeights(data);
+
+        // The hook and the keys first: a source already good bakes as soon as its slot is set.
+        doll.morphBake = CjsAvatarBuildMorph.bake;
+        for (const [ path, meshes ] of CjsAvatarBuildMorph.getSources(doll)) CjsAvatarBuildMorph.setupSource(doll, path, meshes, weights);
+    }
+
+    /**
+     * Updates the doll's morph step after its meshes changed (`CjsAvatarFactory.UpdateSlots`): a source no mesh of the
+     * model draws any more is taken out, its slot ending the geometry the doll baked from it (`CjsAvatarDoll.RemoveSlot`);
+     * a source whose meshes changed, or that is new, gets a new slot and what the doll bakes from it, with the doll's
+     * shared weights, so it bakes once good, its old slot's geometry ending. A source whose meshes stayed keeps its slot
+     * and its baked geometry. The weights stay as the doll's are: a change of them is a re-bake (`CjsAvatarFactory`'s
+     * morph seam, layer 10d).
+     * @param {CjsAvatarBuildData} data What the factory read for the update.
+     * @param {CjsAvatarDataBuildStep} step The morph step.
+     * @param {CjsAvatarDoll} doll The doll to update.
+     * @returns {void}
+     */
+    static update(data, step, doll)
+    {
+        if (doll.model === null) return;
+        const sources = CjsAvatarBuildMorph.getSources(doll), paths = doll.GetMorphBakePaths();
+        const weights = paths.length > 0 ? doll.GetMorphBake(paths[0]).weights : CjsAvatarBuildMorph.getWeights(data);
+
+        for (const path of paths)
+        {
+            if (sources.has(path)) continue;
+            doll.RemoveSlot(path);
+            doll.SetMorphBake(path, null);
+        }
+        for (const [ path, meshes ] of sources)
+        {
+            const bake = doll.GetMorphBake(path);
+            if (bake !== null && bake.meshes.length === meshes.length && meshes.every(mesh => bake.meshes.includes(mesh))) continue;
+            CjsAvatarBuildMorph.setupSource(doll, path, meshes, weights);
+        }
+    }
+
+    /**
+     * The weights a doll's sources bake with (`CjsAvatarMorphWeights`): the archetype's strength on its morph target,
+     * and the sex's default morphs with the rules' fitting over them, as today's bake orders them
+     * (`CjsPaperDollMorphController.js:159-165`).
+     * @param {CjsAvatarBuildData} data What the factory read.
+     * @returns {CjsAvatarMorphWeights}
+     */
+    static getWeights(data)
+    {
         const { generic } = data;
-        const weights = {
+        return {
             archetype: data.morphTarget,
             strength: data.parts.get(data.archetype).part.strength,
             named: CjsAvatarBuildMorph.namedWeights(data.sex.defaultMorphs, data.rules.fitting.weights),
@@ -82,23 +130,45 @@ export class CjsAvatarBuildMorph
             nameSuffix: generic.morphNameSuffix,
             corrections: data.morphCorrections
         };
+    }
 
+    /**
+     * The model's meshes by the Granny file each draws, its sources' paths.
+     * @param {CjsAvatarDoll} doll The doll, with a model.
+     * @returns {Map<string, Tr2Mesh[]>}
+     */
+    static getSources(doll)
+    {
         const sources = new Map();
         for (const mesh of doll.model.GetMeshes())
         {
             if (!sources.has(mesh.geometryResPath)) sources.set(mesh.geometryResPath, []);
             sources.get(mesh.geometryResPath).push(mesh);
         }
+        return sources;
+    }
 
-        // The hook and the keys first: a source already good bakes as soon as its slot is set.
-        doll.morphBake = CjsAvatarBuildMorph.bake;
-        for (const [ path, meshes ] of sources)
-        {
-            const slot = new CjsAvatarDollSlot();
-            slot.SetGeometry(path, path, CjsAvatarBuildMorph.sourceEx);
-            doll.SetMorphBake(path, { slot, meshes, weights, corrections: new Map() }, CjsAvatarBuildMorph.sourceEx);
-            doll.SetSlot(path, slot);
-        }
+    /**
+     * Sets one source up: a slot named by its path holding it raw, and what the doll bakes from it, keyed by that path.
+     * The key is set first, so a source already good bakes as soon as its slot is set. A slot the doll held for the path
+     * ends, with the geometry baked into it; the doll's link to the source stays, so it hears nothing new, and a good
+     * source is baked into the new slot at once, as hearing it is good again would (`CjsAvatarDoll.RebuildCachedData`).
+     * @param {CjsAvatarDoll} doll The doll.
+     * @param {string} path The source's path.
+     * @param {Tr2Mesh[]} meshes The model's meshes that draw it.
+     * @param {CjsAvatarMorphWeights} weights The doll's shared weights.
+     * @returns {void}
+     */
+    static setupSource(doll, path, meshes, weights)
+    {
+        const replaced = doll.GetMorphBake(path) !== null;
+        const slot = new CjsAvatarDollSlot();
+        slot.SetGeometry(path, path, CjsAvatarBuildMorph.sourceEx);
+        doll.SetMorphBake(path, { slot, meshes, weights, corrections: new Map() }, CjsAvatarBuildMorph.sourceEx);
+        doll.SetSlot(path, slot);
+
+        const source = slot.geometry.get(path).resource;
+        if (replaced && source !== null && source.IsGood()) doll.RebuildCachedData(source);
     }
 
     /**

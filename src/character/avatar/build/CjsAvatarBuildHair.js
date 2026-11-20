@@ -1,5 +1,6 @@
 import { meta } from "#schema";
 import { CjsAvatarBuildGarment } from "./CjsAvatarBuildGarment.js";
+import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
 
 /**
  * @typedef {import("../CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
@@ -40,6 +41,21 @@ export class CjsAvatarBuildHair
             if (read === undefined || CjsAvatarBuildGarment.setupPart(data, read, doll) === null || read.model === null) continue;
             for (const { area, record } of read.model.areas) if (!data.generic.hairBindingRegions.includes(record.region)) area.display = false;
         }
+    }
+
+    /**
+     * Updates the step's part types in a built doll (`CjsAvatarFactory.UpdateSlots`): each style read again is built
+     * again (`setup`); each whose item stayed takes its new layers, its meshes staying
+     * (`CjsAvatarBuildLayer.updateLayers`).
+     * @param {CjsAvatarBuildData} data What the factory read for the update.
+     * @param {CjsAvatarDataBuildStep} step The step: its part types.
+     * @param {CjsAvatarDoll} doll The doll to update.
+     * @returns {void}
+     */
+    static update(data, step, doll)
+    {
+        CjsAvatarBuildHair.setup(data, step, doll);
+        CjsAvatarBuildLayer.updateLayers(data, step, doll);
     }
 
 }

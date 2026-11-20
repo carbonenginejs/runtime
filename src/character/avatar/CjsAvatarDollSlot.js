@@ -36,14 +36,21 @@ export class CjsAvatarDollSlot
     /** @type {CjsAvatarLayer[]} The bake layers its part draws, in drawing order, each holding its textures by path. */
     layers = [];
 
+    /** @type {Set<string>} The paths its built effects sample (`SetEffectTextures`), which a change of its layers keeps. */
+    _effectTextures = new Set();
+
     /**
-     * Names a texture by its res path; the doll requests it when the slot is set.
+     * Names a texture by its res path; the doll requests it when the slot is set. A name it already holds for the same
+     * path keeps its entry, and the resource requested for it.
      * @param {string} name The texture's name.
      * @param {string} path Its res path.
      * @returns {void}
      */
     SetTexture(name, path)
     {
+        const existing = this.textures.get(name);
+        if (existing !== undefined && existing.path === path) return;
+
         const entry = new CjsAvatarDollSlotResource();
         entry.path = path;
         this.textures.set(name, entry);
@@ -63,6 +70,7 @@ export class CjsAvatarDollSlot
         {
             effect.SetResourceTexture2D(name, textures[name]);
             this.SetTexture(textures[name], textures[name]);
+            this._effectTextures.add(textures[name]);
         }
         effect.EndUpdate();
     }
@@ -77,9 +85,34 @@ export class CjsAvatarDollSlot
         for (const layer of layers)
         {
             this.layers.push(layer);
-            for (const role in layer.textures) this.SetTexture(layer.textures[role], layer.textures[role]);
-            if (layer.bake !== null) for (const name in layer.bake.textures) this.SetTexture(layer.bake.textures[name], layer.bake.textures[name]);
+            for (const path of CjsAvatarDollSlot.layerTextures(layer)) this.SetTexture(path, path);
         }
+    }
+
+    /**
+     * Puts new bake layers in place of its own, keeping what it built: their textures are kept by path as `AddLayers`
+     * keeps them, and the entry of each texture only the old layers read, and no built effect samples, is taken out.
+     * The doll requests the new entries and drops its link to those taken out (`CjsAvatarDoll.SetSlotLayers`).
+     * @param {CjsAvatarLayer[]} layers The new layers, in drawing order.
+     * @returns {CjsAvatarDollSlotResource[]} The entries taken out.
+     */
+    ReplaceLayers(layers)
+    {
+        const old = this.layers;
+        this.layers = [];
+        this.AddLayers(layers);
+
+        const read = new Set(layers.flatMap(layer => CjsAvatarDollSlot.layerTextures(layer))), removed = [];
+        for (const layer of old)
+        {
+            for (const path of CjsAvatarDollSlot.layerTextures(layer))
+            {
+                if (read.has(path) || this._effectTextures.has(path) || !this.textures.has(path)) continue;
+                removed.push(this.textures.get(path));
+                this.textures.delete(path);
+            }
+        }
+        return removed;
     }
 
     /**
@@ -95,6 +128,18 @@ export class CjsAvatarDollSlot
         entry.path = path;
         entry.ex = ex;
         this.geometry.set(name, entry);
+    }
+
+    /**
+     * The res paths a layer reads: its textures by role, then its bake's.
+     * @param {CjsAvatarLayer} layer The layer.
+     * @returns {string[]}
+     */
+    static layerTextures(layer)
+    {
+        const paths = Object.values(layer.textures);
+        if (layer.bake !== null) for (const name in layer.bake.textures) paths.push(layer.bake.textures[name]);
+        return paths;
     }
 
 }

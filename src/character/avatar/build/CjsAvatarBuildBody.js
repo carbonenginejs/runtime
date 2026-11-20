@@ -16,7 +16,8 @@ import { CjsAvatarSources } from "../compose/CjsAvatarSources.js";
 
 
 /**
- * Build code for the body the other parts sit on: the foundation's model on its skeleton, the shown body carriers, the
+ * Build code for the body the other parts sit on: the foundation's model on its skeleton, every body carrier (shown or
+ * hidden by `display`, so a garment's change flips a flag, `update`), the
  * generic head with its eye-wet borrow and its lashes, and the foundation's brow carrier, all joined into the doll's
  * model, and the foundation's base layers and the lashes' layer. It builds its own kind only, writing into the
  * archetype's slot in the handed doll, with resources held by path, and names each group of areas it builds as a
@@ -37,7 +38,7 @@ export class CjsAvatarBuildBody
     static scratch = { vec4_0: vec4.create() };
 
     /**
-     * The consumer groups (`CjsAvatarDataBinding.consumer`) the body's areas join: the shown body carriers', the head's
+     * The consumer groups (`CjsAvatarDataBinding.consumer`) the body's areas join: the body carriers', the head's
      * by the sex's mesh lists it is chosen by (skin, eyes, lashes), the head's other meshes', and the brow carrier's.
      * Code vocabulary: the names the binding table's rows use for the groups this class builds.
      */
@@ -82,6 +83,51 @@ export class CjsAvatarBuildBody
     }
 
     /**
+     * Updates the body in a built doll in place, the avatar factory's update having read what changed
+     * (`CjsAvatarFactory.UpdateSlots`): each body carrier whose shown state changed is shown or hidden (`showCarrier`),
+     * its meshes staying joined; and the brow carrier, where it was read again, takes its maps again from the worn carrier
+     * part when that part was built again (`browMaps`), and is shown while a worn part type is the carrier's. The body's
+     * model, head and layers stay as built: a new foundation is a new doll.
+     *
+     * Ours: a garment that shows or hides a carrier changes a flag, not the slot (layer 10 decision 5), as the brow
+     * carrier's `display` already did.
+     * @param {CjsAvatarBuildData} data What the factory read for the update: the carriers whose state changed, with
+     *   their meshes in the doll.
+     * @param {CjsAvatarDataBuildStep} step The body's step.
+     * @param {CjsAvatarDoll} doll The doll to update.
+     * @returns {void}
+     */
+    static update(data, step, doll)
+    {
+        const { body, generic } = data;
+        for (const { carrier, model } of body.carriers) if (model !== null) CjsAvatarBuildBody.showCarrier(carrier, model.meshes, generic);
+
+        const brow = body.brow;
+        if (brow.model === null) return;
+        if (Array.from(data.parts.values()).some(read => read.partType.carrier))
+        {
+            const slot = doll.GetSlot(data.archetype), maps = CjsAvatarBuildBody.browMaps(data);
+            for (const effect of CjsAvatarBuildBody.effectsOf(brow.model.meshes)) slot.SetEffectTextures(effect, maps);
+            doll.SetSlot(data.archetype, slot);
+        }
+        for (const mesh of brow.model.meshes) mesh.display = brow.shown;
+    }
+
+    /**
+     * Shows or hides one body carrier's meshes: a hidden carrier's are all hidden; a shown one's draw, except a nude
+     * carrier's cut-mask shells (`carrierShells`), which draw only where the generic's `shellsDraw` says.
+     * @param {import("../CjsAvatarRules.js").CjsAvatarCarrier} carrier The carrier, as the rules show it.
+     * @param {Tr2Mesh[]} meshes Its meshes.
+     * @param {CjsAvatarDataGeneric} generic The generic.
+     * @returns {void}
+     */
+    static showCarrier(carrier, meshes, generic)
+    {
+        const shells = carrier.garment ? [] : CjsAvatarBuildBody.carrierShells(meshes, generic);
+        for (const mesh of meshes) mesh.display = carrier.shown && (generic.shellsDraw || !shells.includes(mesh));
+    }
+
+    /**
      * The lashes' layer: the sex's eyelash detail colourised through its zone map in the eyelash colours, the first
      * layer of the generic's `eyelashOutput`, drawn with its `baseOperation` (`CjsAvatarSources.getOutputLayer`). The
      * lash meshes take that output and the eyelash specular map (`setupHead`).
@@ -111,8 +157,8 @@ export class CjsAvatarBuildBody
     }
 
     /**
-     * Joins one shown body carrier's meshes to the doll: a nude carrier's cut-mask shells draw only where the generic's
-     * `shellsDraw` says (`carrierShells`); every carrier's backing areas lose their cutout weight (`clearBackingCutout`);
+     * Joins one body carrier's meshes to the doll, shown or not (`showCarrier`): every carrier is built, so a garment
+     * that shows or hides one changes its meshes' `display` (`update`); every carrier's backing areas lose their cutout weight (`clearBackingCutout`);
      * every area takes the foundation's body maps and the generic's `bodyMaps` over them, and joins the body carriers'
      * consumer group (`consumers`); and a nude carrier's areas the
      * composed cut mask clips take the generic's `cutMaskClipValue` (`cutMaskClipEffects`), the clip today's Graphene
@@ -140,8 +186,7 @@ export class CjsAvatarBuildBody
         }
         const generic = data.generic;
 
-        const shells = carrier.garment ? [] : CjsAvatarBuildBody.carrierShells(model.meshes, generic);
-        for (const mesh of model.meshes) mesh.display = generic.shellsDraw || !shells.includes(mesh);
+        CjsAvatarBuildBody.showCarrier(carrier, model.meshes, generic);
         CjsAvatarBuildBody.clearBackingCutout(model.meshes, generic);
 
         const maps = { ...data.foundation.bindings.body };
@@ -248,18 +293,28 @@ export class CjsAvatarBuildBody
             CcpLog.CCP_LOGERR("Avatar build: the brow carrier %s did not load; not drawn", brow.path);
             return;
         }
-        const maps = { ...brow.supportBindings };
+        const effects = CjsAvatarBuildBody.effectsOf(brow.model.meshes), maps = CjsAvatarBuildBody.browMaps(data);
+        for (const effect of effects) slot.SetEffectTextures(effect, maps);
+        CjsAvatarBuildBody.addConsumers(data, CjsAvatarBuildBody.consumers.brow, effects);
+        for (const mesh of brow.model.meshes) mesh.display = brow.shown;
+        doll.AddMeshes(slot, brow.model.meshes);
+    }
+
+    /**
+     * The brow carrier's maps: its support maps, then the worn carrier part's own maps of the generic's `browMaps`
+     * channels.
+     * @param {CjsAvatarBuildData} data What the factory read: the brow carrier and the parts.
+     * @returns {Object<string, string>} Each map's path, by parameter name.
+     */
+    static browMaps(data)
+    {
+        const maps = { ...data.body.brow.supportBindings };
         for (const read of data.parts.values())
         {
             if (!read.partType.carrier || read.source.maps === null) continue;
             for (const role of read.source.maps.roles) if (data.generic.browMaps.includes(role.property)) maps[role.property] = role.path;
         }
-
-        const effects = CjsAvatarBuildBody.effectsOf(brow.model.meshes);
-        for (const effect of effects) slot.SetEffectTextures(effect, maps);
-        CjsAvatarBuildBody.addConsumers(data, CjsAvatarBuildBody.consumers.brow, effects);
-        for (const mesh of brow.model.meshes) mesh.display = brow.shown;
-        doll.AddMeshes(slot, brow.model.meshes);
+        return maps;
     }
 
     /**
