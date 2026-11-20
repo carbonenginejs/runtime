@@ -127,7 +127,7 @@ test("a root has no state until the graph is asked, and IsDestructed reads it wi
   assert.equal(state.constructor, CjsGraphState);
   assert.equal(object.__cjs, state);
   assert.equal(CjsGraph.getState(object), state, "one state per object");
-  assert.deepEqual({ ...state }, { state: CjsGraphState.State.ALIVE, prepared: false, guid: 0, weak: null });
+  assert.deepEqual({ ...state }, { state: CjsGraphState.State.ALIVE, prepared: false, guid: 0, weak: null, wrapper: null });
   assert.deepEqual(CjsGraphState.State, { ALIVE: 0, DESTRUCTING: 1, DESTRUCTED: 2 });
   assert.equal(object.IsDestructed(), false);
 

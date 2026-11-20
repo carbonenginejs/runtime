@@ -36,6 +36,14 @@ export class CjsGraphState
   weak = null;
 
   /**
+   * The object's script wrapper, null until one is made: Carbon's `BlueLockData::mWrapper`
+   * (blueexposure/include/IBlueClasses.h:111-115), held beside every Blue object. Blue's wrapper keeps one per object
+   * through it.
+   * @type {?object}
+   */
+  wrapper = null;
+
+  /**
    * The values of `state`.
    * @enum {number}
    */
