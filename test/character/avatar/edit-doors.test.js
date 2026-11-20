@@ -64,7 +64,8 @@ async function Content(t)
 
 /**
  * Loads what a part type's options read for one sex: its items, then each option's part folder, its variation's folder
- * and the category's shared palette folder, then the dependants their metadata names.
+ * and the category's shared palette folder, then the dependants their metadata names, then the folders each option's
+ * palettes are read from (`LoadPartPaletteData`).
  * @returns {Promise<string[]>} The options' names, each once.
  */
 async function LoadOptions(mgr, generic, sex, name)
@@ -94,6 +95,12 @@ async function LoadOptions(mgr, generic, sex, name)
         }
     }
     await mgr.LoadPartData(Array.from(dependants));
+
+    for (const option of options)
+    {
+        const where = mgr.GetOptionFolderData(sex.name, name, option.name, "", "");
+        if (where !== null) await mgr.LoadPartPaletteData(where.base, sex.root + where.path, where.variation);
+    }
     return Array.from(new Set(options.map(option => option.name)));
 }
 
@@ -239,11 +246,12 @@ test("every archetype's sculpt limits, both sexes, equal today's library's", { s
     t.diagnostic(counts.join("; "));
 });
 
-test("every option of every part type, both sexes: Has knows it, and its tuck states and colour areas equal today's",
+test("every option of every part type, both sexes: Has knows it, and its tuck states, colour areas and accessory palettes equal today's",
     { skip: resources.skip ?? false, timeout: 7200000 }, async t =>
 {
     const { library, mgr, generic } = await Content(t);
-    const failures = [], unlisted = [], counts = [];
+    const failures = [], counts = [];
+    let accessoryPalettes = 0;
     for (const sex of generic.sexes)
     {
         const dependants = await library.FetchMeshDependants(sex.name);
@@ -256,12 +264,18 @@ test("every option of every part type, both sexes: Has knows it, and its tuck st
             // Has: every listed option, and no made-up one.
             for (const option of options) assert.equal(mgr.HasOptionData(sex.name, name, option), true, sex.name + " " + name + " " + option);
             assert.equal(mgr.HasOptionData(sex.name, name, "noSuchOption"), false);
+            // Every listed palette is known; an accessory's (the `folders` rule) are today's `FetchPalettes`, in order.
             const palettes = new Set();
             for (const option of options)
             {
                 const where = mgr.GetOptionFolderData(sex.name, name, option, "", "");
                 if (where === null) continue;
-                for (const palette of mgr.GetPartPaletteData(where.base, sex.root + where.path, where.variation, "", "", where.colorVariant).palettes) palettes.add(palette.path);
+                const listed = mgr.GetPartPaletteData(where.base, sex.root + where.path, where.variation, "", "", where.colorVariant).palettes.map(palette => palette.path);
+                for (const path of listed) palettes.add(path);
+                if (partType.palettes !== "folders" || !today.has(option)) continue;
+                const expected = (await library.FetchPalettes(today.get(option))).map(palette => palette.path);
+                if (JSON.stringify(listed) !== JSON.stringify(expected)) failures.push(sex.name + " " + name + " " + option + " palettes " + JSON.stringify(listed) + " != " + JSON.stringify(expected));
+                if (listed.length > 0) accessoryPalettes++;
             }
             for (const path of palettes) assert.equal(mgr.HasPaletteData(path), true, path);
 
@@ -295,17 +309,13 @@ test("every option of every part type, both sexes: Has knows it, and its tuck st
                 catch (error) { expected = "throws"; }
                 try { areas = mgr.GetOptionColorAreaData(sex.name, name, option); }
                 catch (error) { areas = "throws"; }
-                // A `stated` part type's areas need its palettes; the catalogue lists none for the `folders` rule
-                // (`GetPartPaletteData`), so those options stand apart, counted, until that rule is ported.
-                const differs = JSON.stringify(areas) !== JSON.stringify(expected);
-                if (differs && partType.areas === "stated" && partType.palettes === "folders") unlisted.push(sex.name + " " + name + " " + option);
-                else if (differs) failures.push(sex.name + " " + name + " " + option + " areas " + JSON.stringify(areas) + " != " + JSON.stringify(expected));
+                if (JSON.stringify(areas) !== JSON.stringify(expected)) failures.push(sex.name + " " + name + " " + option + " areas " + JSON.stringify(areas) + " != " + JSON.stringify(expected));
                 if (Array.isArray(areas) && areas.length > 0) coloured++;
             }
             counts.push(sex.name + " " + name + " " + options.length + " options, " + tucked + " tucked, " + coloured + " coloured");
         }
     }
     t.diagnostic(counts.join("; "));
-    t.diagnostic(unlisted.length + " options of stated part types whose palettes the catalogue does not list (folders rule): " + unlisted.join(", "));
+    t.diagnostic(accessoryPalettes + " accessory options (the folders rule) list palettes, each equal to today's");
     assert.deepEqual(failures, []);
 });

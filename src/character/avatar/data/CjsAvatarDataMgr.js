@@ -845,6 +845,28 @@ export class CjsAvatarDataMgr
     }
 
     /**
+     * Loads the part records an item's palettes are read from, so `GetPartPaletteData` answers synchronously: its part
+     * folder first (an accessory's metadata names one of its folders), then each folder its part type's palettes rule
+     * reads (`_GetPaletteFolders`). An accessory's folders can lie outside every part type's items (its metadata's
+     * `alternativeTextureSourcePath`), so nothing else loads them.
+     *
+     * Ours: today's library read each palette as it listed it (`CjsCharacterLibraryManager.FetchPalettes`,
+     * `CjsCharacterLibraryManager.js:1075-1122`, and `FetchPalette`, :2248-2252); the catalogue loads them ahead of the
+     * synchronous build, as `LoadPartData` does the items.
+     * @adapted the catalogue's records load through resMan, which answers a promise in the browser.
+     * @param {string} partName The part folder's `res:` path, without a trailing slash.
+     * @param {string} option The item folder's `res:` path, without a trailing slash.
+     * @param {string} variation The variation its `.type` or recipe names, or "".
+     * @returns {Promise<boolean>} Whether every folder is in the part map.
+     */
+    async LoadPartPaletteData(partName, option, variation)
+    {
+        let loaded = await this.LoadPartData([ partName ]);
+        if (!await this.LoadPartData(this._GetPaletteFolders(partName, option, variation))) loaded = false;
+        return loaded;
+    }
+
+    /**
      * One item's palettes and the one it takes, for the avatar factory to hand to the sources. Its part type's palettes
      * rule lists them:
      * - `own`: the `.color` files directly in the item folder;
@@ -852,7 +874,11 @@ export class CjsAvatarDataMgr
      * - `variant`: its own where one is named as its `.type`'s colour variant, else the shared ones;
      * - `styles`: the palette named as its `.type`'s colour variant, else the generic's first default, in its variation's
      *   folder or its part folder;
-     * - any other rule (`folders`, or none): none.
+     * - `folders`: the `.color` files directly in each of an accessory's folders (`_GetAccessoryFolders`), each once; where
+     *   the part type says so (`skipPatternedPalettes`), a patterned one is left out, as nothing composes its pattern
+     *   yet, which reads each one's record (unloaded: logged and left out);
+     * - any other rule (none): none.
+     * The folders each rule reads are loaded by `LoadPartPaletteData`.
      * Each palette sets the colour areas the generic's `paletteAreas` give its name. The one taken: the palette chosen by
      * path; else the one named as the recipe's colour variation, then as the `.type`'s colour variant, then each of the
      * generic's `defaultPalettes`; else the part type's `paletteFallback`; else none. Its colours are read from its record,
@@ -860,7 +886,8 @@ export class CjsAvatarDataMgr
      * one also gives its pattern (`_GetPattern`).
      *
      * Ours: today's `CjsCharacterLibraryManager.FetchPalettes`, `ResolveColors` and `_FallbackPalette`
-     * (`CjsCharacterLibraryManager.js:1074-1129, 1193-1247, 1797-1802`) and `paletteRecord` (:671-676), moved here. The
+     * (`CjsCharacterLibraryManager.js:1074-1129, 1193-1247, 1797-1802`) and `paletteRecord` (:671-676), moved here; the
+     * `folders` rule is `FetchPalettes`' (:1095-1104) with the pattern test of `FetchPalette` (:2248-2252). The
      * colour areas an item paints are read from its texels, so restricting the colours to them is the compositor's
      * (layer 7); the provided colours of `ResolveColors` are the part's own, which the sources lay over these.
      * @param {string} partName The part folder's `res:` path, without a trailing slash.
@@ -903,6 +930,15 @@ export class CjsAvatarDataMgr
                         break;
                     }
                 }
+                break;
+            }
+
+            case "folders":
+            {
+                const found = new Set();
+                for (const folder of this._GetAccessoryFolders(partName, option, variation)) for (const path of this._PalettesIn(folder)) found.add(path);
+                paths = Array.from(found);
+                if (partType.skipPatternedPalettes) paths = paths.filter(path => this._IsPlainPalette(path));
                 break;
             }
         }
@@ -1568,8 +1604,8 @@ export class CjsAvatarDataMgr
     /**
      * Reads the texels the named options' colour areas come from (`_ColorAreaSources`): each zone map read alone
      * (`LoadColorAreaData`) and each colourise detail with its zone map (`LoadColorAreaData__Detail`), so
-     * `GetOptionColorAreaData` answers synchronously. The options' folders, their palettes and, for a `.type` part type,
-     * its items must be loaded (`LoadPartData`).
+     * `GetOptionColorAreaData` answers synchronously. The options' folders and, for a `.type` part type, its items must be
+     * loaded (`LoadPartData`), and their palettes (`LoadPartPaletteData`).
      * @adapted resMan's ReadResource and ImageIO answer a promise in the browser, so this does too.
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
@@ -2149,6 +2185,83 @@ export class CjsAvatarDataMgr
     _PalettesIn(folder)
     {
         return this._ListFiles(folder).filter(path => this._sourceKinds.get(path) === CjsAvatarDataMgr.paletteKind && path.lastIndexOf("/") === folder.length);
+    }
+
+    /**
+     * The folders an item's palettes rule (`GetPartPaletteData`) reads, each once, among those the catalogue lists a
+     * source in: `own`, the item folder; `shared` and `variant`, it and the category's shared palette folder; `styles`,
+     * its variation's folder and its part folder (`_PartFolders`); `folders`, the accessory's folders
+     * (`_GetAccessoryFolders`); any other rule, none.
+     * @param {string} partName The part folder's `res:` path, without a trailing slash.
+     * @param {string} option The item folder's `res:` path, without a trailing slash.
+     * @param {string} variation The variation, or "".
+     * @returns {string[]} The folders' `res:` paths, without a trailing slash.
+     */
+    _GetPaletteFolders(partName, option, variation)
+    {
+        const partType = this._partTypeData.get(this.GetPartTypeName(option));
+        let folders = [];
+        switch (partType.palettes)
+        {
+            case "own":
+                folders = [ option ];
+                break;
+
+            case "shared":
+            case "variant":
+                folders = [ option, this._SharedPaletteFolder(option, partType) ];
+                break;
+
+            case "styles":
+                folders = this._PartFolders(partName, variation).map(folder => folder.slice(0, -1));
+                break;
+
+            case "folders":
+                folders = this._GetAccessoryFolders(partName, option, variation);
+                break;
+        }
+        return Array.from(new Set(folders)).filter(folder => this._ListFiles(folder).length > 0);
+    }
+
+    /**
+     * An accessory's folders, in the order its maps and palettes are searched: its variation's folder and its part
+     * folder (`_PartFolders`), the folder its part folder's metadata names as its `alternativeTextureSourcePath` (below
+     * the sex's root), and its item folder (the one holding its `types/`); each once, and only those the catalogue lists
+     * a source in. The part folder's record must be loaded for its metadata (`LoadPartData`); unloaded, it names none.
+     *
+     * Ours: today's `CjsCharacterLibraryManager._AccessoryFolders` (`CjsCharacterLibraryManager.js:1813-1819`), over the
+     * catalogue's folders and metadata.
+     * @param {string} partName The part folder's `res:` path, without a trailing slash.
+     * @param {string} option The item folder's `res:` path, without a trailing slash.
+     * @param {string} variation The variation, or "".
+     * @returns {string[]} The folders' `res:` paths, without a trailing slash.
+     */
+    _GetAccessoryFolders(partName, option, variation)
+    {
+        const folders = this._PartFolders(partName, variation).map(folder => folder.slice(0, -1));
+
+        // Res paths are case-insensitive and indexed lowercase; the metadata names the folder in mixed case.
+        const metadata = this._FirstMetadata([ partName + "/" ]), source = metadata === null ? "" : metadata.alternativeTextureSourcePath;
+        if (source !== "") folders.push(this._GetSexRoot(option) + source.toLowerCase().replace(/\/$/u, ""));
+
+        folders.push(option);
+        return Array.from(new Set(folders)).filter(folder => this._ListFiles(folder).length > 0);
+    }
+
+    /**
+     * Whether a palette has no pattern, from its record; one whose record is not loaded is logged and answers false.
+     * @param {string} path The `.color` file's `res:` path.
+     * @returns {boolean}
+     */
+    _IsPlainPalette(path)
+    {
+        const record = this._GetColorVariation(path);
+        if (record === null)
+        {
+            CcpLog.CCP_LOGERR("Avatar catalogue: the palette %s is not loaded", path);
+            return false;
+        }
+        return record.pattern === "";
     }
 
     /**
