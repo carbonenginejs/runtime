@@ -46,7 +46,7 @@ test("five curve classes construct through Blue without model state or convenien
         assert.equal(GetResources(value,out),out);
         assert.deepEqual(out,[]);
         const children=[];
-        BlueClasses.enumerateChildren__OnChild(value,child=>children.push(child));
+        blue.EnumerateChildren(value,child=>children.push(child));
         assert.deepEqual(children,[]);
     }
 });

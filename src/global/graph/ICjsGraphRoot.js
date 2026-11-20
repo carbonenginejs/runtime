@@ -116,7 +116,8 @@ export class ICjsGraphRoot
 
   /**
    * Visits this object and what its declared members reach, once each.
-   * @param {function(object, object): (boolean|void)} visit Called per object; false skips its children.
+   * @param {function(object, object, ?object, ?object, number): (boolean|void)} visit Called per object with its class
+   *   and where it was found (parent, member, index); false skips its children.
    * @param {object} [options] As CjsGraph.traverse.
    * @returns {number} How many objects were visited.
    */

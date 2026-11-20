@@ -156,7 +156,12 @@ a plain struct also records its declared class. A finished or failed walk holds 
 object holds strongly; weak and refWeak are added by asking (refWeak keeps its target alive without owning it).
 `options.acceptMember(member, classInfo)` filters members before inherited names resolve, per class, and must answer
 the same for a class for as long as it is passed: a depth keeps the member lists of its last edges and acceptMember.
-`visit(object, classInfo)` may return false to skip the object's children. It returns the number of objects visited.
+`visit(object, classInfo, parent, member, index)` is told where the object was found, as Carbon's EnumerateChildren
+callbacks are (`Find.h`): `parent` and `member` are null for the root, and `index` is the position in the member's
+collection, -1 for a direct member. It may return false to skip the object's children. `options.revisit`, with the
+same arguments, is told of every later sighting of an object the walk already visited. A walk that wants a table from
+object to where it was first found keeps its own Map and clears it when it ends. It returns the number of objects
+visited.
 
 `CjsGraph.select(root, plan, visit)` is the targeted walk, with a plan from
 `CjsGraph.compileSelection({ matchClass, edges?, acceptMember? }, diagnostics?)`. The plan is compiled once per class,
@@ -164,8 +169,15 @@ without reading instances: which classes match, and which members can reach a ma
 interfaces and class cycles; a dynamic or unregistered target counts as reachable, and `diagnostics` lists those. A
 define recompiles it before the next walk. The walk enters only those members and calls `visit` for a matching object
 only; false skips below that object, as Find's `prune` does. It does not read the branches it skips, so it does not
-check them; `traverse` does. `GetResources` is `select` with the resource plan. Carbon walks its member tables
-every time and has no compiled plan.
+check them; `traverse` does. Its visitor gets where a match was found; later sightings are not reported.
+`GetResources` is `select` with the resource plan. Carbon walks its member tables every time and has no compiled plan.
+
+`CjsGraph.enumerateChildren(obj, onAttribute, onListItem, onDictItem, filter, allowedOrigins?)` is Carbon's
+`EnumerateChildren` (`Find.h`): one object's children, each with its member and index, by Carbon's rows along the
+exposure chain, or with `ClassInfo.typedOrigins` every typed member along the JavaScript `extends` chain. Blue's Find
+ports (`Find`, `FindRoute`, `FindFirstRoute`, `FindAllReferences`, `FindInterface`, `FindReference`) and
+`blue.EnumerateChildren` run on it with Carbon's own stacks and seen sets, so their results keep Carbon's order. It
+reads storage as Carbon reads a member at its offset, never through an accessor, where `traverse` reads by key.
 
 `test/resource/graph-selection-production.test.js` checks selection on the registered classes and real content
 through tools-core: SOF ships, explosions, missiles, interiors, hangars, a scene holding six ships, and a doll.

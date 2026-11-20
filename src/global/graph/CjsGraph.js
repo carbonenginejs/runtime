@@ -598,7 +598,11 @@ export class CjsGraph
 
   /**
    * Visits registered objects once, depth-first, in eligible declaration/list order.
-   * visit(object, classInfo) may return false to skip that object's children.
+   * visit(object, classInfo, parent, member, index) may return false to skip that object's children. parent and
+   * member say where the object was found (null for the root), and index its position in that member's collection
+   * (-1 for a direct member), as Carbon's EnumerateChildren callbacks do (Find.h:66-137).
+   * options.revisit(object, classInfo, parent, member, index) is told of every later sighting of an object already
+   * visited in this walk; the walk does not enter it again.
    * options.edges selects embed/ref/refWeak/weak edges (default embed and ref);
    * options.acceptMember(member, classInfo) filters BEFORE inherited name resolution.
    *
@@ -637,7 +641,8 @@ export class CjsGraph
 
   /**
    * The targeted walk: traverse's walk, entering only the members of a compiled plan that can lead to a match, and
-   * calling visit(object, classInfo) for a matching object only. visit may return false to skip that object's
+   * calling visit(object, classInfo, parent, member, index) for a matching object only, with where it was found as
+   * traverse gives it. A later sighting of a visited object is not reported. visit may return false to skip that object's
    * children, as Carbon's Find skips below a match with prune (Find.cpp:230-231). A define since the plan was
    * compiled recompiles it first.
    *
@@ -645,7 +650,7 @@ export class CjsGraph
    *
    * @param {?object} root Where the walk starts.
    * @param {object} selection A plan from compileSelection.
-   * @param {function(object, object): (boolean|void)} visit Called per matching object.
+   * @param {function(object, object, ?object, ?object, number): (boolean|void)} visit Called per matching object.
    * @returns {number} How many objects were visited, matching or not.
    */
   static select(root, selection, visit)
@@ -658,6 +663,153 @@ export class CjsGraph
       this._selections.set(selection, compiled);
     }
     return this._traverse(root, visit, null, compiled);
+  }
+
+  /**
+   * Carbon's EnumerateChildren(obj, onAttribute, onListItem, onDictItem, filter) (Find.h:66-137): one object's
+   * children, with where each was found. filter(row) decides each member, as Carbon's does for every IROOT and
+   * IROOTPTR member, collections included. A direct member's object goes to onAttribute(child, class, row, 0), a list
+   * or set item to onListItem(child, index, row, collection), a map value to onDictItem(child, key, row, map). A null
+   * child is skipped, as Carbon skips a null IROOTPTR and a null item. The Find ports' walks are built on it, with
+   * Carbon's own stacks and seen sets. It reads storage as Carbon reads a member at its offset: a data value, never an
+   * accessor (_readStorage), where traverse reads by key.
+   *
+   * Rows are walked as Carbon walks them: the class's own table, then each exposure parent's (Find.h:72-94), so a
+   * class whose exposure ends without EXPOSURE_CHAINTO walks none of its JavaScript parent's rows. allowedOrigins
+   * picks them by origin: Carbon's alone by default, BLUE_IMPOSTER adds our exposed rows. Origins that include CJS
+   * (ClassInfo.typedOrigins) walk instead every typed member of the JavaScript class and its parents, exposed or not,
+   * once per key and slot, for a caller of ours that needs them.
+   *
+   * @adapted Carbon tests mType for IROOT and IROOTPTR. A JavaScript member's object edge is its edgeKind: embed, ref
+   *   or refWeak, while weak is Carbon's IROOTWEAKREF and is no child. Its container is the row's collection, since a
+   *   plain array cannot be cast to IList. A property has no storage (Carbon's mSize 0). A raw struct and a structure
+   *   list hold records, not objects, and an embedded member of no declared class is opaque storage: none is entered.
+   *   The class is the row's owner where Carbon passes its ClassInfo, and the offset is 0; the item callbacks also get
+   *   the row and the collection, which Carbon reaches through the list object, and a map value's key where Carbon
+   *   passes its position. A null object, or one with no class, has no children. An unset member or slot is skipped like
+   *   a null one: a C++ member always exists, a JavaScript field may not.
+   * @param {?object} obj Object whose immediate children are enumerated.
+   * @param {function(object, ?Function, object, number): void} onAttribute Direct member child.
+   * @param {function(object, number, object, (Array<*>|Set<*>)): void} onListItem List or set item.
+   * @param {function(object, *, object, (Map<*, *>|object)): void} onDictItem Map value.
+   * @param {function(object): boolean} filter Row test, given each member's row.
+   * @param {string[]} [allowedOrigins=ClassInfo.blueOrigins] The rows walked, by origin.
+   * @returns {void}
+   */
+  static enumerateChildren(obj, onAttribute, onListItem, onDictItem, filter, allowedOrigins = ClassInfo.blueOrigins)
+  {
+    if (obj === null || typeof obj !== "object") return;
+
+    if (ClassInfo.allowsUnexposed(allowedOrigins))
+    {
+      // Ours: every typed row of each record along the JavaScript `extends` chain, the derived class's first; a
+      // member is walked once, by its key and slot.
+      const walked = new Set();
+      for (let type = obj.constructor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
+      {
+        const record = ClassInfo.getData(type);
+        if (record === null || record.declared === null) continue;
+        for (const row of record.declared.members)
+        {
+          const at = `${row.key}\u0000${row.index}`;
+          if (walked.has(at)) continue;
+          walked.add(at);
+          this._enumerateRow(obj, row, onAttribute, onListItem, onDictItem, filter);
+        }
+      }
+      return;
+    }
+
+    for (let type = ClassInfo.exposeToBlue(obj.constructor); type !== null; type = type.parentClassInfo)
+    {
+      for (const row of type.memberTable)
+      {
+        // A Carbon exposure names its macro (a row of origin BLUE); ours does not (BLUE_IMPOSTER).
+        if (allowedOrigins.includes(row.origin)) this._enumerateRow(obj, row, onAttribute, onListItem, onDictItem, filter);
+      }
+    }
+  }
+
+  /**
+   * The body of enumerateChildren's loop for one row: the objects it holds, as Find's walk does for one IROOT or
+   * IROOTPTR row (Find.h:76-91).
+   * @param {object} obj The object holding the member.
+   * @param {object} row The member's row.
+   * @param {function(object, ?Function, object, number): void} onAttribute Direct member child.
+   * @param {function(object, number, object, (Array<*>|Set<*>)): void} onListItem List or set item.
+   * @param {function(object, *, object, (Map<*, *>|object)): void} onDictItem Map value.
+   * @param {function(object): boolean} filter Row test.
+   * @returns {void}
+   */
+  static _enumerateRow(obj, row, onAttribute, onListItem, onDictItem, filter)
+  {
+    const edge = row.edgeKind;
+    if (row.role === "property" || !filter(row)) return;
+    if (edge === null || edge === "weak" || row.type === VARTYPE.RAWSTRUCT || row.iid === "IBlueStructureList" || (edge === "embed" && row.edgeType.length === 0)) return;
+
+    let value = this._readStorage(obj, row.key);
+    if (row.index >= 0) value = this._readStorage(value, row.index);
+    if (value === null || typeof value !== "object") return;
+    switch (row.collection)
+    {
+      case null:
+        onAttribute(value, row.owner?.ctor ?? null, row, 0);
+        return;
+
+      case "list":
+      case "array":
+      case "set":
+      {
+        if (value instanceof Set)
+        {
+          let index = 0;
+          for (const item of value)
+          {
+            if (item !== null && typeof item === "object") onListItem(item, index, row, value);
+            index++;
+          }
+          return;
+        }
+        if (!Array.isArray(value)) return;
+        for (let i = 0; i < value.length; i++)
+        {
+          const entry = Object.getOwnPropertyDescriptor(value, i);
+          if (entry && entry.value !== null && typeof entry.value === "object") onListItem(entry.value, i, row, value);
+        }
+        return;
+      }
+
+      case "map":
+      {
+        if (value instanceof Map)
+        {
+          for (const [ key, item ] of value) if (item !== null && typeof item === "object") onDictItem(item, key, row, value);
+          return;
+        }
+        for (const key of Object.keys(value))
+        {
+          const item = Object.getOwnPropertyDescriptor(value, key).value;
+          if (item !== null && typeof item === "object") onDictItem(item, key, row, value);
+        }
+      }
+    }
+  }
+
+  /**
+   * Reads a member's storage as Carbon reads a member at its offset: a data value, never a JavaScript accessor, own or
+   * inherited.
+   * @param {*} value The owner.
+   * @param {string|number} key Storage key or index.
+   * @returns {*} The stored value, or undefined.
+   */
+  static _readStorage(value, key)
+  {
+    for (let current = value; current !== null && typeof current === "object"; current = Object.getPrototypeOf(current))
+    {
+      const descriptor = Object.getOwnPropertyDescriptor(current, key);
+      if (descriptor) return descriptor.value;
+    }
+    return undefined;
   }
 
   /**
@@ -2087,8 +2239,9 @@ export class CjsGraph
       }
     }
 
+    const revisit = selection ? null : options.revisit ?? null;
     let top = 0, count = 0;
-    this._setFrame(state.frames, top, root, this._noTypes);
+    this._setFrame(state.frames, top, root, this._noTypes, null, null, -1);
 
     try
     {
@@ -2112,6 +2265,7 @@ export class CjsGraph
           if (state.seen.get(object) === pass)
           {
             if (plain && state.types.get(object) !== info) throw new TypeError("Shared graph struct has conflicting declared types.");
+            if (revisit !== null) revisit(object, info, frame.parent, frame.member, frame.index);
             this._clearFrame(frame);
             top--;
             continue;
@@ -2123,7 +2277,7 @@ export class CjsGraph
           if (selection)
           {
             const row = selection.classes.get(info);
-            if (row.matches && visit(object, info) === false)
+            if (row.matches && visit(object, info, frame.parent, frame.member, frame.index) === false)
             {
               this._clearFrame(frame);
               top--;
@@ -2131,7 +2285,7 @@ export class CjsGraph
             }
             frame.members = row.selected;
           }
-          else if (visit(object, info) === false)
+          else if (visit(object, info, frame.parent, frame.member, frame.index) === false)
           {
             this._clearFrame(frame);
             top--;
@@ -2155,8 +2309,8 @@ export class CjsGraph
         // Continue a collection before reading the next declared member.
         if (frame.itemIndex < frame.itemCount)
         {
-          const child = frame.items[frame.itemIndex++];
-          this._setFrame(state.frames, ++top, child, frame.type);
+          const index = frame.itemIndex++;
+          this._setFrame(state.frames, ++top, frame.items[index], frame.type, frame.object, frame.collection, index);
           continue;
         }
         this._clearItems(frame);
@@ -2169,11 +2323,7 @@ export class CjsGraph
         }
 
         const member = frame.members[frame.memberIndex++];
-        const stored = frame.object[member.key];
-        if (member.index >= 0 && (!Array.isArray(stored) || member.index >= stored.length))
-          throw new TypeError(`Graph member index is outside its storage: ${member.name}`);
-        const value = member.index < 0 ? stored : stored[member.index];
-        if (value === undefined) throw new TypeError(`Graph edge is undefined: ${member.name}`);
+        const value = this._readEdge(frame.object, member);
         if (member.collection !== null)
         {
           this._setItems(frame, value, member);
@@ -2181,7 +2331,7 @@ export class CjsGraph
         }
         else
         {
-          this._setFrame(state.frames, ++top, value, member.edgeType);
+          this._setFrame(state.frames, ++top, value, member.edgeType, frame.object, member, -1);
         }
       }
 
@@ -2231,6 +2381,7 @@ export class CjsGraph
    */
   static _setItems(frame, value, member)
   {
+    frame.collection = member;
     frame.itemIndex = 0;
     if (Array.isArray(value))
     {
@@ -2256,8 +2407,26 @@ export class CjsGraph
       for (let i = 0; i < frame.itemCount; i++) frame.items[i] = null;
     }
     frame.items = null;
+    frame.collection = null;
     frame.itemIndex = 0;
     frame.itemCount = 0;
+  }
+
+  /**
+   * Reads one edge member's value: its field, or one slot of it.
+   * @param {object} object The object holding the member.
+   * @param {object} member The member's row.
+   * @returns {*} The value; null is an absent edge.
+   * @throws {TypeError} When the slot is outside its storage or the value is undefined.
+   */
+  static _readEdge(object, member)
+  {
+    const stored = object[member.key];
+    if (member.index >= 0 && (!Array.isArray(stored) || member.index >= stored.length))
+      throw new TypeError(`Graph member index is outside its storage: ${member.name}`);
+    const value = member.index < 0 ? stored : stored[member.index];
+    if (value === undefined) throw new TypeError(`Graph edge is undefined: ${member.name}`);
+    return value;
   }
 
   /**
@@ -2441,14 +2610,28 @@ export class CjsGraph
     return members;
   }
 
-  /** Reuses a depth frame rather than allocating one per visited object. */
-  static _setFrame(frames, index, object, type)
+  /**
+   * Reuses a depth frame rather than allocating one per visited object.
+   * @param {object[]} frames The depth's frames.
+   * @param {number} index The frame's position.
+   * @param {?object} object The object the frame enters.
+   * @param {Array<Function|string>} type The classes its slot declares.
+   * @param {?object} parent The object it was found in; null for the root.
+   * @param {?object} member The member it was found in; null for the root.
+   * @param {number} position Its position in that member's collection; -1 for a direct member or the root.
+   * @returns {void}
+   */
+  static _setFrame(frames, index, object, type, parent, member, position)
   {
     const frame = frames[index] ??= {
-      object: null, type: null, members: null, memberIndex: 0, items: null, itemIndex: 0, itemCount: 0, copied: []
+      object: null, type: null, parent: null, member: null, index: -1, members: null, memberIndex: 0,
+      collection: null, items: null, itemIndex: 0, itemCount: 0, copied: []
     };
     frame.object = object;
     frame.type = type;
+    frame.parent = parent;
+    frame.member = member;
+    frame.index = position;
     frame.memberIndex = 0;
     frame.itemIndex = 0;
     frame.itemCount = 0;
@@ -2460,6 +2643,8 @@ export class CjsGraph
     this._clearItems(frame);
     frame.object = null;
     frame.type = null;
+    frame.parent = null;
+    frame.member = null;
     frame.members = null;
   }
 

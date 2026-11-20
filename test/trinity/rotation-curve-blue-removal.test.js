@@ -154,7 +154,7 @@ test("Euler graph creation, cloning and traversal retain real scalar component o
   assert.notEqual(copy.yaw.keys, curve.yaw.keys);
   assert.equal(copy.yaw.GetValue(2), curve.yaw.GetValue(2));
   const children = [];
-  BlueClasses.enumerateChildren__OnChild(curve, child => children.push(child));
+  blue.EnumerateChildren(curve, child => children.push(child));
   assert.deepEqual(children, [curve.yaw, curve.pitch, curve.roll]);
   for (const value of [curve, new Tr2CurveRandomAxisRotation()])
   {

@@ -77,7 +77,7 @@ test("SOF hydration and shared graph operations retain live lerp child reference
         for (const key of keys) assert.equal(curve[key], child);
         for (const [key,value] of Object.entries(values)) if (!keys.includes(key)) assert.equal(curve[key], value);
         const children = [];
-        BlueClasses.enumerateChildren__OnChild(curve, item => children.push(item));
+        blue.EnumerateChildren(curve, item => children.push(item));
         assert.ok(children.length > 0);
         for (const item of children) assert.equal(item, child);
         const copy = blue.classes.CopyTo(curve, new Class());

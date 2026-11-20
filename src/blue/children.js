@@ -160,7 +160,7 @@ function findRecord(Constructor)
  * through its typed rows (`declared.members`: Carbon's, ours and unexposed ones). These
  * helpers add to and remove from the member the object holds, not a Blue exposure: EveChildExplosion holds
  * EveChildContainer's `objects` without chaining to its exposure. It is the typed walk of
- * `BlueClasses.enumerateChildren__Filter`, stopped at the first row of the key.
+ * `CjsGraph.enumerateChildren`, stopped at the first row of the key.
  *
  * @param {Function} Constructor The object's class.
  * @param {string} key The member's JavaScript key.

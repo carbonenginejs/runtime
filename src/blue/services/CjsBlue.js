@@ -15,6 +15,7 @@ import { meta } from "#schema";
 import { BluePaths } from "./BluePaths.js";
 import { BlueOS } from "./BlueOS.js";
 import { BlueClasses } from "../exposure/BlueClasses.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { BeClasses } from "../exposure/classes/registry.js";
 import { blueEnums } from "../../global/enums/CjsBlueEnumRegistry.js";
 import { CjsWwiseSoundEngineStub } from "../../global/audio/CjsWwiseSoundEngineStub.js";
@@ -84,18 +85,24 @@ export class CjsBlue
    *   Receives the child, the member's row (a VarEntry), and the collection index or
    *   key (null for a direct member).
    * @param {string[]} [allowedOrigins=ClassInfo.blueOrigins] The rows walked, by origin (see
-   *   BlueClasses.enumerateChildren__Filter); ClassInfo.typedOrigins for a caller of ours that needs every typed
-   *   member too.
+   *   CjsGraph.enumerateChildren); ClassInfo.typedOrigins for a caller of ours that needs every typed member too.
    * @returns {void}
    */
   EnumerateChildren(obj, onChild, allowedOrigins = ClassInfo.blueOrigins)
   {
-    BlueClasses.enumerateChildren__OnChild(obj, onChild, allowedOrigins);
+    CjsGraph.enumerateChildren(
+      obj,
+      (child, _type, member) => onChild(child, member, null),
+      (child, index, member) => onChild(child, member, index),
+      (child, key, member) => onChild(child, member, key),
+      () => true,
+      allowedOrigins
+    );
   }
 
   /**
    * `EnumerateChildren(obj, onAttribute, onListItem, onDictItem, filter)`:
-   * see `BlueClasses.enumerateChildren__Filter`.
+   * see `CjsGraph.enumerateChildren`, the graph's, which this forwards to.
    *
    * @adapted
    * @param {object|null} obj Object whose immediate children are enumerated.
@@ -108,7 +115,7 @@ export class CjsBlue
    */
   EnumerateChildren__Filter(obj, onAttribute, onListItem, onDictItem, filter, allowedOrigins = ClassInfo.blueOrigins)
   {
-    BlueClasses.enumerateChildren__Filter(obj, onAttribute, onListItem, onDictItem, filter, allowedOrigins);
+    CjsGraph.enumerateChildren(obj, onAttribute, onListItem, onDictItem, filter, allowedOrigins);
   }
 
   /**

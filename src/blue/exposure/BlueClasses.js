@@ -45,7 +45,7 @@ import { Copier } from "./Copier.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../global/blueexposure/VarEntry.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
+import { EDITFLAGS } from "../../global/consts/blue.js";
 import { registerClassInfo } from "../../global/blueexposure/compileRecord.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 
@@ -495,7 +495,7 @@ export class BlueClasses extends IBlueClasses
       if (maxLevel >= 0 && e.level >= maxLevel) continue;
 
       const level = e.level + 1;
-      BlueClasses.enumerateChildren__Filter(
+      CjsGraph.enumerateChildren(
         e.obj,
         child => stack.push({ obj: child, level }),
         child => stack.push({ obj: child, level }),
@@ -685,156 +685,6 @@ export class BlueClasses extends IBlueClasses
   }
 
   /**
-   * Carbon's free `EnumerateChildren(obj, onChild)` (Find.h:139-148): see
-   * `blue.EnumerateChildren` for the reported arguments.
-   *
-   * Carbon: Find (blueexposure/include/Find.h:140)
-   *
-   * @adapted
-   * @param {object|null} obj Object whose immediate children are enumerated.
-   * @param {function(object, object, (number|string|null)): void} onChild
-   *   Receives the child, the member's row, and the collection index or key.
-   * @param {string[]} [allowedOrigins=ClassInfo.blueOrigins] The rows walked, by origin; see enumerateChildren__Filter.
-   * @returns {void}
-   */
-  static enumerateChildren__OnChild(obj, onChild, allowedOrigins = ClassInfo.blueOrigins)
-  {
-    BlueClasses.enumerateChildren__Filter(
-      obj,
-      (child, _type, member) => onChild(child, member, null),
-      (child, index, member) => onChild(child, member, index),
-      (child, key, member) => onChild(child, member, key),
-      () => true,
-      allowedOrigins
-    );
-  }
-
-  /**
-   * `EnumerateChildren(obj, onAttribute, onListItem, onDictItem, filter)`
-   * (Find.h:66-137): the enumeration with a callback per kind of child and a
-   * member filter. The filter decides for every member, collections included,
-   * as Carbon's does for every IROOT/IROOTPTR member.
-   *
-   * Carbon: Find (blueexposure/include/Find.h:67)
-   *
-   * The trailing `allowedOrigins`: Carbon's table holds only its own rows.
-   *
-   * @adapted as EnumerateChildren, collection items are reported for the
-   *   owner's member. onAttribute receives the row's class where Carbon passes
-   *   its ClassInfo, and 0 for Carbon's member offset; onListItem and onDictItem
-   *   also receive the row and the collection, which Carbon reaches through
-   *   the list object itself.
-   * @param {object|null} obj Object whose immediate children are enumerated.
-   * @param {function(object, Function, object, number): void} onAttribute
-   *   Direct member child: child, the row's class, row, offset.
-   * @param {function(object, number, object, object): void} onListItem
-   *   List or set item: child, index, row, collection.
-   * @param {function(object, string, object, object): void} onDictItem
-   *   Map value: child, key, row, map.
-   * @param {function(object): boolean} filter Row test, given each VarEntry.
-   * @param {string[]} [allowedOrigins=ClassInfo.blueOrigins] The rows walked, by origin. Rows are walked as Carbon
-   *   walks them: the class's own table, then each exposure parent's (Find.h:72-94), so a class whose exposure ends
-   *   without EXPOSURE_CHAINTO walks none of its JavaScript parent's rows; BLUE_IMPOSTER adds our exposed rows to
-   *   Carbon's. Origins that include CJS (ClassInfo.typedOrigins) walk every typed member of the JavaScript class
-   *   and its parents, exposed or not, for a caller of ours that needs them.
-   * @returns {void}
-   */
-  static enumerateChildren__Filter(obj, onAttribute, onListItem, onDictItem, filter, allowedOrigins = ClassInfo.blueOrigins)
-  {
-    if (obj === null || typeof obj !== "object") return;
-
-    if (ClassInfo.allowsUnexposed(allowedOrigins))
-    {
-      // Ours: every typed row of each record along the JavaScript `extends` chain, the derived class's first; a
-      // member is walked once, by its key and element. A value whose class has no record (a plain object) has none.
-      const walked = new Set();
-      for (let type = obj.constructor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
-      {
-        const record = ClassInfo.getData(type);
-        if (record === null || record.declared === null) continue;
-        for (const row of record.declared.members)
-        {
-          const at = `${row.key}\u0000${row.index}`;
-          if (walked.has(at)) continue;
-          walked.add(at);
-          BlueClasses._enumerateRow(obj, row, onAttribute, onListItem, onDictItem, filter);
-        }
-      }
-      return;
-    }
-
-    const ci = ClassInfo.exposeToBlue(obj.constructor);
-    for (let type = ci; type !== null; type = type.parentClassInfo)
-    {
-      for (const row of type.memberTable)
-      {
-        // A Carbon exposure names its macro (a row of origin BLUE); ours does not (BLUE_IMPOSTER).
-        if (!allowedOrigins.includes(row.origin)) continue;
-        BlueClasses._enumerateRow(obj, row, onAttribute, onListItem, onDictItem, filter);
-      }
-    }
-  }
-
-  /**
-   * Reports the objects one row holds, as Find's walk does for one IROOT or IROOTPTR row (Find.h:76-91): the value of
-   * a reference or an embedded object of a declared class, or each object item of a list, set, std::vector or map. A
-   * weak member, a structure list, a value and a property are not walked.
-   *
-   * The body of enumerateChildren__Filter's loop, shared by its two row sets.
-   *
-   * @adapted Carbon tests mType; a JavaScript member's object edge is the row's `edgeKind`, and its container the
-   *   row's `collection`, since a plain array cannot be cast to IList.
-   * @param {object} obj The object holding the member.
-   * @param {import("../../global/blueexposure/VarEntry.js").VarEntry} row The member's row.
-   * @param {function(object, Function, object, number): void} onAttribute Direct member child.
-   * @param {function(object, number, object, object): void} onListItem List or set item.
-   * @param {function(object, string, object, object): void} onDictItem Map value.
-   * @param {function(object): boolean} filter Row test.
-   * @returns {void}
-   */
-  static _enumerateRow(obj, row, onAttribute, onListItem, onDictItem, filter)
-  {
-    if (row.role === "property" || !filter(row)) return;
-    const edge = row.edgeKind;
-    // An embedded object of no declared class and a raw struct are opaque storage; a structure list holds records,
-    // not objects.
-    if (edge === null || edge === "weak" || row.type === VARTYPE.RAWSTRUCT || row.iid === "IBlueStructureList" || (edge === "embed" && row.edgeType.length === 0)) return;
-
-    let value = BlueClasses._readStorage(obj, row.key);
-    if (row.index >= 0) value = BlueClasses._readStorage(value, row.index);
-    if (value === null || typeof value !== "object") return;
-
-    switch (row.collection)
-    {
-      case null:
-        onAttribute(value, row.owner?.ctor ?? null, row, 0);
-        return;
-
-      case "list":
-      case "array":
-      case "set":
-      {
-        const items = value instanceof Set ? Array.from(value) : value;
-        if (!Array.isArray(items)) return;
-        for (let i = 0; i < items.length; i++)
-        {
-          const entry = Object.getOwnPropertyDescriptor(items, i);
-          if (entry && entry.value !== null && typeof entry.value === "object") onListItem(entry.value, i, row, value);
-        }
-        return;
-      }
-
-      case "map":
-      {
-        const entries = value instanceof Map
-          ? Array.from(value.entries())
-          : Object.keys(value).map(key => [ key, Object.getOwnPropertyDescriptor(value, key).value ]);
-        for (const [ key, item ] of entries) if (item !== null && typeof item === "object") onDictItem(item, key, row, value);
-      }
-    }
-  }
-
-  /**
    * `FindRoute` (Find.cpp:436-463): every route from one object to another.
    * Each route is a list of steps `[parent, type, key]`, type 0 for an
    * attribute (key = member name) and 1 for an index (key = index or map key).
@@ -938,7 +788,7 @@ export class BlueClasses extends IBlueClasses
       if (seen.has(obj)) continue;
       seen.add(obj);
 
-      BlueClasses.enumerateChildren__Filter(
+      CjsGraph.enumerateChildren(
         obj,
         (child, _type, member) =>
         {
@@ -1005,7 +855,7 @@ export class BlueClasses extends IBlueClasses
         }
       }
 
-      BlueClasses.enumerateChildren__OnChild(current, child => stack.push(child));
+      CjsGraph.enumerateChildren(current, child => stack.push(child), child => stack.push(child), child => stack.push(child), () => true);
     }
     return result;
   }
@@ -1036,7 +886,7 @@ export class BlueClasses extends IBlueClasses
 
       if (current === to) return true;
 
-      BlueClasses.enumerateChildren__OnChild(current, child => stack.push(child));
+      CjsGraph.enumerateChildren(current, child => stack.push(child), child => stack.push(child), child => stack.push(child), () => true);
     }
     return false;
   }
@@ -1090,7 +940,7 @@ export class BlueClasses extends IBlueClasses
 
         const parent = stack.length - 1;
         const level = e.level + 1;
-        BlueClasses.enumerateChildren__Filter(
+        CjsGraph.enumerateChildren(
           obj,
           (child, _type, member) => stack.push({ obj: child, level, parent, member, index: 0, collection: null }),
           (child, index, member, collection) => stack.push({ obj: child, level, parent, member, index, collection }),
@@ -1121,25 +971,6 @@ export class BlueClasses extends IBlueClasses
       idx = step.parent;
     }
     return path;
-  }
-
-  /**
-   * Reads declared storage without running a live getter.
-   *
-   * @param {*} value Owner.
-   * @param {string|number} key Storage key or index.
-   * @returns {*} The stored value, or undefined.
-   * @implemented
-   */
-  static _readStorage(value, key)
-  {
-    for (let current = value; current !== null && typeof current === "object";
-      current = Object.getPrototypeOf(current))
-    {
-      const descriptor = Object.getOwnPropertyDescriptor(current, key);
-      if (descriptor) return descriptor.value;
-    }
-    return undefined;
   }
 
   /**
