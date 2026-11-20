@@ -39,8 +39,8 @@ for (const late of [ false, true ])
     const root = new Root();
     root.items.push(new Child());
     assert.equal(CjsGraph.traverse(root, () => {}), 2);
-    assert.deepEqual(CjsGraph.select(root, selection, []), root.items);
-    assert.deepEqual(CjsGraph.select(root, selection, [], { prune: false }), root.items);
+    assert.deepEqual(Select(root, selection), root.items);
+    assert.deepEqual(Full(root, selection), root.items);
     const read = CjsGraph.from(Root, { items: [ { _type: childName } ] }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.equal(Object.getPrototypeOf(read.items[0]), Child.prototype);
     assert.equal(new BlueClasses().QueryThisInterface(root.items[0], Base, Child, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
@@ -68,14 +68,14 @@ test("record-chain selection tracks transitive chains, redefinitions and a targe
   const selection = CjsGraph.compileSelection({ matchClass: info => info.ctor === Child });
   const accepts = () =>
   {
-    assert.deepEqual(CjsGraph.select(root, selection, []), [ root.child ]);
-    assert.deepEqual(CjsGraph.select(root, selection, [], { prune: false }), [ root.child ]);
+    assert.deepEqual(Select(root, selection), [ root.child ]);
+    assert.deepEqual(Full(root, selection), [ root.child ]);
   };
   const rejects = () =>
   {
     assert.throws(() => CjsGraph.traverse(root, () => {}), /not assignable/);
-    assert.deepEqual(CjsGraph.select(root, selection, []), []);
-    assert.throws(() => CjsGraph.select(root, selection, [], { prune: false }), /not assignable/);
+    assert.deepEqual(Select(root, selection), []);
+    assert.throws(() => Full(root, selection), /not assignable/);
   };
   accepts();
   CjsGraph.define(Middle, { name: "RecordChainMiddle" });
@@ -105,6 +105,22 @@ test("native ancestry alone remains inadmissible even when the declared record h
   assert.equal(CjsGraph.cast(root.child, Base), root.child);
   assert.throws(() => CjsGraph.traverse(root, () => {}), /not assignable/);
   const selection = CjsGraph.compileSelection({ matchClass: info => info.ctor === Native });
-  assert.deepEqual(CjsGraph.select(root, selection, []), []);
-  assert.throws(() => CjsGraph.select(root, selection, [], { prune: false }), /not assignable/);
+  assert.deepEqual(Select(root, selection), []);
+  assert.throws(() => Full(root, selection), /not assignable/);
 });
+
+/** The objects a plan matches, through select. */
+function Select(root, selection)
+{
+  const found = [];
+  CjsGraph.select(root, selection, object => { found.push(object); });
+  return found;
+}
+
+/** The objects a plan matches, by a full traverse over the plan's edges and members: what select must equal. */
+function Full(root, selection)
+{
+  const found = [];
+  CjsGraph.traverse(root, (object, info) => { if (selection.matchClass(info)) found.push(object); }, selection);
+  return found;
+}

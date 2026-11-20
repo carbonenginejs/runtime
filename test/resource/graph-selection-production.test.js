@@ -175,7 +175,8 @@ test("effect and curve selections equal the full traversal's matches", { skip },
     for (const [ label, root ] of roots)
     {
       const expected = FullMatches(root, PLANS[name]);
-      const actual = CjsGraph.select(root, compiled[name], []);
+      const actual = [];
+      CjsGraph.select(root, compiled[name], object => { actual.push(object); });
       assert.deepEqual(actual, expected, `${label}: ${name}`);
       total += actual.length;
     }

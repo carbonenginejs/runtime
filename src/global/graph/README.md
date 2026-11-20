@@ -140,69 +140,34 @@ Declare members through a `be.define({ ... })` or `meta.define({ ... })` bag (ab
 `be.define({ ... })(Class)` without decorator syntax) or `CjsGraph.define`. Importing Blue installs
 Blue's metadata store; otherwise call `CjsGraph.setMetadataStore(store)`.
 
-`CjsGraph.traverse(root, visit, options)` follows declared object edges, once per
-object, depth-first in declaration/list order. A member's `edge` declares `kind`
-(`embed`, `ref`, `refWeak`, `weak`), optional child `type` (constructor or registered name), and
-`collection: true` for an array of children. Without an edge, the member is a leaf
-and traversal does not read its value. `key` selects storage and optional `index`
-selects an array slot. Missing/undefined edges, invalid slots and unknown dynamic
-classes fail; explicit null object edges are absent. Plain structs use their declared
-type; class instances resolve their actual registered type from the prototype.
+## Traversal
 
-The default follows embed and ref, the edges an object holds strongly: it owns what it embeds,
-and shares what it references, which Destruct releases and never ends.
-`options.edges` may also include weak and refWeak. A `refWeak` edge keeps its target alive without owning it
-(`@type.object.ref.weak`), so a walk over everything reachable names it, and an ownership
-walk does not.
-`options.acceptMember(member, classInfo)` filters candidates before inherited name
-resolution, once per encountered class. Eligibility must be class-level and stable
-for the call. A selected leaf shadows a same-name base edge. The synchronous visitor
-receives `(object, classInfo)` and may return false to skip its descendants. Traversal
-returns the visited count. Callbacks must not change declarations or graph topology;
-registration changes fail rather than continue with a mixture of descriptions.
+The graph owns traversal: one iterative depth-first walk over declared object edges, in member and list order, each
+object once. A member's `edge` gives its `kind` (`embed`, `ref`, `refWeak`, `weak`), an optional child `type`
+(constructor or registered name) and a `collection`. A member with no edge is a leaf and is not read. A missing or
+undefined edge, a bad slot and an object that is not assignable to its declared class throw; null is absent. A plain
+struct takes its declared class, and one shared plain struct must have one declared class; a class instance takes its
+own. Callbacks must not change topology or declarations; a define during a walk throws. Nested walks keep their own
+stack and marks per call depth, and a finished or failed walk holds no graph object.
 
-Nested traversals use separate reusable stacks and weak pass-mark tables by active
-call depth. This supports plain registered instances without adding `__cjs` fields,
-and avoids nested passes overwriting outer marks. Completed/failed frames release
-graph references; weak keys do not retain visited objects. These enumeration marks
-are not the reference/update tables required by future Set and serialization.
+`CjsGraph.traverse(root, visit, options)` is the ad hoc walk. `options.edges` defaults to embed and ref, what an
+object holds strongly; weak and refWeak are added by asking (refWeak keeps its target alive without owning it).
+`options.acceptMember(member, classInfo)` filters members before inherited names resolve, per class, and must answer
+the same for a class during the call. `visit(object, classInfo)` may return false to skip the object's children. It
+returns the number of objects visited.
 
-## Cached selection
-
-`CjsGraph.compileSelection({ matchClass, acceptMember?, edges? }, diagnostics?)`
-snapshots a selection description and compiles its eligible members and class
-reachability. Matchers and member filters are class-only predicates, stable for the
-selection lifetime. If their meaning changes, create a new selection. Registration
-and definition replacement automatically invalidate derived selection tables.
-Prototype inheritance must also remain stable until the class is registered again.
-
-`CjsGraph.select(root, selection, output, options?)` appends matching identities to
-the caller's array in DFS order and returns that array. It does not fetch resources
-or assume a particular resource base class; the supplied matcher identifies those
-classes. Both full and pruned selection run through the same traversal engine.
-Set `options.prune: false` for the full reference walk. A matching object can itself
-contain further matches, so it does not stop descent. Failure leaves partial output
-intact and releases traversal state; there is no transactional rollback.
-
-Reachability includes registered subclasses of a declared target. Dynamic and
-unregistered target types remain conservative, including through class cycles.
-An optional diagnostics array receives class/member/reason records during explicit
-compilation, or via `options.diagnostics` during a registration-triggered rebuild.
-No diagnostic records are created by default. Optional `options.stats` is reset per
-call with visited/matched counts, skipped declared edges and compiledClasses (zero
-on warm calls). Compilation's dependency lists are discarded after the table is built.
-
-The selection contract requires valid declared storage. Typed object edges must be
-assignable to their declared class. A shared plain struct must have one canonical
-declared class across all incoming edges; it cannot represent two class views.
-Full traversal checks these constraints even for identities already visited.
-Pruning deliberately does not read excluded branches, so it is not a graph validator.
-Use full traversal when validating declared edge storage. Neither path permits topology or
-declaration mutation during a walk. There is no global traversal policy yet.
+`CjsGraph.select(root, plan, visit)` is the targeted walk, with a plan from
+`CjsGraph.compileSelection({ matchClass, edges?, acceptMember? }, diagnostics?)`. The plan is compiled once per class,
+without reading instances: which classes match, and which members can reach a match, through registered subclasses,
+interfaces and class cycles; a dynamic or unregistered target counts as reachable, and `diagnostics` lists those. A
+define recompiles it before the next walk. The walk enters only those members and calls `visit` for a matching object
+only; false skips below that object, as Find's `prune` does. It does not read the branches it skips, so it does not
+check them; `traverse` does. `GetResources` is `select` with the resource plan. Carbon walks its member tables
+every time and has no compiled plan.
 
 `test/resource/graph-selection-production.test.js` checks selection on the registered classes and real content
 through tools-core: SOF ships, explosions, missiles, interiors, hangars, a scene holding six ships, and a doll.
-`GetResources` and two other selections must equal what a full traversal over the same edges matches, in order.
+`GetResources` and two other plans must equal what a full traversal over the same edges matches, in order.
 
 graphTypes.js exports the sole Carbon VARTYPE enum with unchanged names and values.
 The handlers are under types/. ICjsGraphRoot provides operation forwards.

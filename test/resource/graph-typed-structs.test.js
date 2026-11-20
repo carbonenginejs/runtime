@@ -38,14 +38,30 @@ for (const [ name, Record ] of records)
       const visited = [];
       assert.equal(CjsGraph.traverse(root, object => { visited.push(object); }), 2);
       assert.deepEqual(visited, [ root, value ]);
-      assert.deepEqual(CjsGraph.select(root, selection, []), [ value ]);
-      assert.deepEqual(CjsGraph.select(root, selection, [], { prune: false }), [ value ]);
+      assert.deepEqual(Select(root, selection), [ value ]);
+      assert.deepEqual(Full(root, selection), [ value ]);
       root.child = new (records.find(([, Other]) => Other !== Record)[1])();
       assert.throws(() => CjsGraph.traverse(root, () => {}), /not assignable/);
-      assert.throws(() => CjsGraph.select(root, selection, []), /not assignable/);
-      assert.throws(() => CjsGraph.select(root, selection, [], { prune: false }), /not assignable/);
+      assert.throws(() => Select(root, selection), /not assignable/);
+      assert.throws(() => Full(root, selection), /not assignable/);
       root.child = value;
     }
     assert.equal(info.interfaces.has(name), false, "admission does not invent a query interface");
   });
+}
+
+/** The objects a plan matches, through select. */
+function Select(root, selection)
+{
+  const found = [];
+  CjsGraph.select(root, selection, object => { found.push(object); });
+  return found;
+}
+
+/** The objects a plan matches, by a full traverse over the plan's edges and members: what select must equal. */
+function Full(root, selection)
+{
+  const found = [];
+  CjsGraph.traverse(root, (object, info) => { if (selection.matchClass(info)) found.push(object); }, selection);
+  return found;
 }

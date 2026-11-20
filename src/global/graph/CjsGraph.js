@@ -590,11 +590,16 @@ export class CjsGraph
   }
 
   /**
-   * Compiles a class-only selection without reading any graph instances.
-   * definition: { matchClass(classInfo), edges?, acceptMember(member, classInfo)? }.
-   * Predicates must remain stable for the selection lifetime; create a new selection if they change.
+   * Compiles the plan a targeted walk follows, once, without reading any instance: which classes match, and which of
+   * each class's members can lead to a match. A walk that repeats (GetResources) compiles its plan once and reuses it.
+   * definition: { matchClass(classInfo), edges?, acceptMember(member, classInfo)? }, the last two as traverse takes
+   * them. The predicates must answer the same for a class for the plan's lifetime; a define recompiles it.
    *
-   * Resource matching is supplied by the caller; graph imports no resource services.
+   * Ours: Carbon walks its member tables every time (Find.h:66-137) and has no compiled plan.
+   *
+   * @param {{matchClass: function(object): boolean, edges?: string[], acceptMember?: function(object, object): boolean}} definition The plan.
+   * @param {?Array<object>} [diagnostics=null] Receives a record per member whose target class is unknown or dynamic.
+   * @returns {object} The plan, for select.
    */
   static compileSelection(definition, diagnostics = null)
   {
@@ -609,35 +614,28 @@ export class CjsGraph
   }
 
   /**
-   * Appends matching identities in traversal order; output is caller-owned and not cleared.
-   * options.prune=false runs the full traversal as the reference result. Both paths use the
-   * same compiled eligibility and traversal. Optional stats records visited/matched/skippedEdges/
-   * compiledClasses. Registration changes rebuild before walking; diagnostics reports dynamic edges.
+   * The targeted walk: traverse's walk, entering only the members of a compiled plan that can lead to a match, and
+   * calling visit(object, classInfo) for a matching object only. visit may return false to skip that object's
+   * children, as Carbon's Find skips below a match with prune (Find.cpp:230-231). A define since the plan was
+   * compiled recompiles it first.
    *
-   * Selection assumes valid declared graphs; pruned branches are not validated or read.
+   * The walk does not read a branch the plan skips, so it does not check that branch's storage; traverse does.
+   *
+   * @param {?object} root Where the walk starts.
+   * @param {object} selection A plan from compileSelection.
+   * @param {function(object, object): (boolean|void)} visit Called per matching object.
+   * @returns {number} How many objects were visited, matching or not.
    */
-  static select(root, selection, output, options = {})
+  static select(root, selection, visit)
   {
     let compiled = this._selections.get(selection);
     if (!compiled) throw new TypeError("Selection must come from compileSelection.");
-    let compiledClasses = 0;
     if (compiled.revision !== this._revision)
     {
-      compiled = this._compileSelection(selection, options.diagnostics ?? null);
+      compiled = this._compileSelection(selection, null);
       this._selections.set(selection, compiled);
-      compiledClasses = compiled.classes.size;
     }
-
-    const start = output.length;
-    const stats = options.stats;
-    if (stats) Object.assign(stats, { visited: 0, matched: 0, skippedEdges: 0, compiledClasses });
-    const visited = this._traverse(root, null, options, compiled, output);
-    if (stats)
-    {
-      stats.visited = visited;
-      stats.matched = output.length - start;
-    }
-    return output;
+    return this._traverse(root, visit, null, compiled);
   }
 
   /**
@@ -2029,8 +2027,8 @@ export class CjsGraph
     return table;
   }
 
-  /** Executes both full enumeration and compiled selection with one iterative walk. */
-  static _traverse(root, visit, options, selection, output)
+  /** The one iterative walk behind traverse (options) and select (a compiled plan). */
+  static _traverse(root, visit, options, selection)
   {
     const depth = this._traversalDepth++;
     const state = this._traversals[depth] ??= {
@@ -2078,9 +2076,13 @@ export class CjsGraph
           if (selection)
           {
             const row = selection.classes.get(info);
-            if (row.matches) output.push(object);
-            frame.members = options.prune === false ? row.full : row.selected;
-            if (options.stats) options.stats.skippedEdges += row.full.length - frame.members.length;
+            if (row.matches && visit(object, info) === false)
+            {
+              this._clearFrame(frame);
+              top--;
+              continue;
+            }
+            frame.members = row.selected;
           }
           else if (visit(object, info) === false)
           {

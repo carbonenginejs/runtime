@@ -143,9 +143,17 @@ test("the graph holds the member on its own edge, which only a walk that asks fo
   // An ownership walk, Destruct's: the default.
   assert.deepEqual(walk(ownedHolder), [ ownedHolder, ownedHolder.target ]);
   assert.deepEqual(walk(unownedHolder), [ unownedHolder ]);
-  assert.deepEqual(CjsGraph.select(unownedHolder, owned, []), []);
+  assert.deepEqual(Select(unownedHolder, owned), []);
 
   // A walk over everything reachable, Find's and a resource walk's, names the edge.
   assert.deepEqual(walk(unownedHolder, { edges: reachable }), [ unownedHolder, unownedHolder.target ]);
-  assert.deepEqual(CjsGraph.select(unownedHolder, all, []), [ unownedHolder.target ]);
+  assert.deepEqual(Select(unownedHolder, all), [ unownedHolder.target ]);
 });
+
+/** The objects a plan matches, through select. */
+function Select(root, selection)
+{
+  const found = [];
+  CjsGraph.select(root, selection, object => { found.push(object); });
+  return found;
+}

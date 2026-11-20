@@ -31,8 +31,8 @@ test("real character list forms retain QI facts while their declared record chai
   ] });
   const selection = CjsGraph.compileSelection({ matchClass: info => root.forms.some(value => value.constructor === info.ctor) });
   assert.equal(CjsGraph.traverse(root, () => {}), 3);
-  assert.deepEqual(CjsGraph.select(root, selection, []), root.forms);
-  assert.deepEqual(CjsGraph.select(root, selection, [], { prune: false }), root.forms);
+  assert.deepEqual(Select(root, selection), root.forms);
+  assert.deepEqual(Full(root, selection), root.forms);
 });
 
 test("shipped character configuration constructs both forms and full/pruned selection agrees", () =>
@@ -42,8 +42,8 @@ test("shipped character configuration constructs both forms and full/pruned sele
   assert.ok(forms.some(form => form.constructor === CjsCharacterDataListFormPositional));
   assert.ok(forms.some(form => form.constructor === CjsCharacterDataListFormRecords));
   const selection = CjsGraph.compileSelection({ matchClass: info => info.ctor === CjsCharacterDataListFormPositional || info.ctor === CjsCharacterDataListFormRecords });
-  assert.deepEqual(CjsGraph.select(config, selection, []), forms);
-  assert.deepEqual(CjsGraph.select(config, selection, [], { prune: false }), forms);
+  assert.deepEqual(Select(config, selection), forms);
+  assert.deepEqual(Full(config, selection), forms);
 });
 
 test("the character builder reads a configured tuple after constructing the polymorphic list-form defaults", () =>
@@ -52,3 +52,19 @@ test("the character builder reads a configured tuple after constructing the poly
   const record = builder.CreateObject();
   assert.deepEqual([ record.partPath, record.variation, record.colorVariant, Array.from(record.bloodlineIDs) ], [ "hair/example", "v1", "ink", [ 5, 6 ] ]);
 });
+
+/** The objects a plan matches, through select. */
+function Select(root, selection)
+{
+  const found = [];
+  CjsGraph.select(root, selection, object => { found.push(object); });
+  return found;
+}
+
+/** The objects a plan matches, by a full traverse over the plan's edges and members: what select must equal. */
+function Full(root, selection)
+{
+  const found = [];
+  CjsGraph.traverse(root, (object, info) => { if (selection.matchClass(info)) found.push(object); }, selection);
+  return found;
+}

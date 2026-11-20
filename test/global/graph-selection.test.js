@@ -23,14 +23,14 @@ test("selection uses published interface chains and invalidates when their mappi
   root.child = new Implementation();
   assert.deepEqual(CjsGraph.getClassInfo(Implementation).declared.interfaces, [], "the old declaration array is not the admission source");
   const selection = CjsGraph.compileSelection({ matchClass });
-  sameIdentities(CjsGraph.select(root, selection, []), [ root.child ]);
-  sameIdentities(CjsGraph.select(root, selection, [], { prune: false }), [ root.child ]);
+  sameIdentities(Select(root, selection), [ root.child ]);
+  sameIdentities(Full(root, selection), [ root.child ]);
   CjsGraph._defineType(ExposureParent, { name: "SelectFlatParent", interfaces: [] });
-  assert.deepEqual(CjsGraph.select(root, selection, []), []);
-  assert.throws(() => CjsGraph.select(root, selection, [], { prune: false }), /not assignable/);
+  assert.deepEqual(Select(root, selection), []);
+  assert.throws(() => Full(root, selection), /not assignable/);
   CjsGraph._defineType(ExposureParent, { name: "SelectFlatParent", interfaces: [ "SelectFlatContract" ] });
-  sameIdentities(CjsGraph.select(root, selection, []), [ root.child ]);
-  sameIdentities(CjsGraph.select(root, selection, [], { prune: false }), [ root.child ]);
+  sameIdentities(Select(root, selection), [ root.child ]);
+  sameIdentities(Full(root, selection), [ root.child ]);
 });
 
 test("plain structs and exact declared instances remain reachable without any exposed IID", () =>
@@ -46,15 +46,15 @@ test("plain structs and exact declared instances remain reachable without any ex
   for (const value of [ {}, Object.create(null), new Struct() ])
   {
     root.child = value;
-    sameIdentities(CjsGraph.select(root, selection, []), [ value ]);
-    sameIdentities(CjsGraph.select(root, selection, [], { prune: false }), [ value ]);
+    sameIdentities(Select(root, selection), [ value ]);
+    sameIdentities(Full(root, selection), [ value ]);
   }
   class Derived extends Struct {}
   CjsGraph.define(Derived, { name: "SelectUnexposedDerived", resource: true });
   CjsGraph._defineType(Derived, { interfaces: [] });
   root.child = new Derived();
-  assert.throws(() => CjsGraph.select(root, selection, []), /not assignable/);
-  assert.throws(() => CjsGraph.select(root, selection, [], { prune: false }), /not assignable/);
+  assert.throws(() => Select(root, selection), /not assignable/);
+  assert.throws(() => Full(root, selection), /not assignable/);
 });
 
 test("mapped implementations remain reachable without native inheritance across redefinitions", () =>
@@ -70,16 +70,16 @@ test("mapped implementations remain reachable without native inheritance across 
   const root = new Root();
   root.child = new Implementation();
   const selection = CjsGraph.compileSelection({ matchClass });
-  assert.deepEqual(CjsGraph.select(root, selection, []), []);
-  assert.throws(() => CjsGraph.select(root, selection, [], { prune: false }), /not assignable/);
+  assert.deepEqual(Select(root, selection), []);
+  assert.throws(() => Full(root, selection), /not assignable/);
   CjsGraph.define(Implementation, { name: "SelectMappedImplementation", interfaces: [ "SelectMappedContract" ], resource: true });
-  assert.deepEqual(CjsGraph.select(root, selection, []), [ root.child ]);
-  assert.deepEqual(CjsGraph.select(root, selection, [], { prune: false }), [ root.child ]);
+  assert.deepEqual(Select(root, selection), [ root.child ]);
+  assert.deepEqual(Full(root, selection), [ root.child ]);
   CjsGraph.define(Implementation, { name: "SelectMappedImplementation", interfaces: [], resource: true });
-  assert.deepEqual(CjsGraph.select(root, selection, []), []);
-  assert.throws(() => CjsGraph.select(root, selection, [], { prune: false }), /not assignable/);
+  assert.deepEqual(Select(root, selection), []);
+  assert.throws(() => Full(root, selection), /not assignable/);
   CjsGraph.define(Implementation, { name: "SelectMappedImplementation", interfaces: [ "SelectMappedContract" ], resource: true });
-  assert.deepEqual(CjsGraph.select(root, selection, []), [ root.child ]);
+  assert.deepEqual(Select(root, selection), [ root.child ]);
 });
 
 test("lifetime-only declarations remain unknown value edges until full registration", () =>
@@ -101,7 +101,7 @@ test("lifetime-only declarations remain unknown value edges until full registrat
   const root = new Root();
   root.late = new Late();
   root.late.resource = new Resource();
-  assert.deepEqual(CjsGraph.select(root, selection, []), [ root.late.resource ]);
+  assert.deepEqual(Select(root, selection), [ root.late.resource ]);
 });
 
 function sameIdentities(actual, expected)
@@ -141,19 +141,17 @@ test("cached resource selection matches full DFS identities/order while skipping
   CjsGraph.traverse(root, (object, info) => { if (matchClass(info)) expected.push(object); });
 
   const selection = CjsGraph.compileSelection({ matchClass });
-  const full = {}, cached = {};
-  sameIdentities(CjsGraph.select(root, selection, [], { prune: false, stats: full }), expected);
-  sameIdentities(CjsGraph.select(root, selection, [], { stats: cached }), expected);
+  sameIdentities(Full(root, selection), expected);
+  const found = [];
+  assert.equal(CjsGraph.select(root, selection, object => { found.push(object); }), 5, "the dry branch is not visited");
+  sameIdentities(found, expected);
   sameIdentities(expected, [second.resource, first.resource]);
-  assert.equal(full.visited, 8);
-  assert.equal(cached.visited, 5);
-  assert.equal(cached.skippedEdges, 1);
-  assert.equal(cached.compiledClasses, 0);
+  assert.equal(CjsGraph.traverse(root, () => {}), 8);
 
   // Prove pruning avoids reading the branch, not merely filtering its visited results.
   Object.defineProperty(root, "dry", { get() { throw new Error("dry branch read"); } });
-  sameIdentities(CjsGraph.select(root, selection, []), expected);
-  assert.throws(() => CjsGraph.select(root, selection, [], { prune: false }), /dry branch read/);
+  sameIdentities(Select(root, selection), expected);
+  assert.throws(() => Full(root, selection), /dry branch read/);
 });
 
 test("dynamic edges and registered subclasses cannot produce false negative reachability", () =>
@@ -178,8 +176,8 @@ test("dynamic edges and registered subclasses cannot produce false negative reac
   root.dynamic.resource = new Resource();
   const diagnostics = [];
   const selection = CjsGraph.compileSelection({ matchClass }, diagnostics);
-  const full = CjsGraph.select(root, selection, [], { prune: false });
-  sameIdentities(CjsGraph.select(root, selection, []), full);
+  const full = Full(root, selection);
+  sameIdentities(Select(root, selection), full);
   sameIdentities(full, [root.typed.resource, root.dynamic.resource]);
   assert.ok(diagnostics.some(row => row.className === "SelectDynamicRoot" && row.member === "dynamic" && row.reason === "dynamic"));
 });
@@ -202,8 +200,8 @@ test("reachability propagates through mutually recursive class declarations", ()
   root.b.a = root;
   root.b.resource = new Resource();
   const selection = CjsGraph.compileSelection({ matchClass });
-  sameIdentities(CjsGraph.select(root, selection, []), [root.b.resource]);
-  sameIdentities(CjsGraph.select(root, selection, [], { prune: false }), [root.b.resource]);
+  sameIdentities(Select(root, selection), [root.b.resource]);
+  sameIdentities(Full(root, selection), [root.b.resource]);
 });
 
 test("manual prototype ancestry requires an exposed IID for typed-edge admission", () =>
@@ -220,11 +218,11 @@ test("manual prototype ancestry requires an exposed IID for typed-edge admission
   const root = new Root();
   root.child = new Derived();
   const selection = CjsGraph.compileSelection({ matchClass });
-  assert.deepEqual(CjsGraph.select(root, selection, []), []);
-  assert.throws(() => CjsGraph.select(root, selection, [], { prune: false }), /not assignable/);
+  assert.deepEqual(Select(root, selection), []);
+  assert.throws(() => Full(root, selection), /not assignable/);
   CjsGraph.define(Derived, { name: "SelectPrototypeDerived", interfaces: [ "SelectPrototypeBase" ], resource: true });
-  sameIdentities(CjsGraph.select(root, selection, []), [root.child]);
-  sameIdentities(CjsGraph.select(root, selection, [], { prune: false }), [root.child]);
+  sameIdentities(Select(root, selection), [root.child]);
+  sameIdentities(Full(root, selection), [root.child]);
 });
 
 test("late registration and redefinition rebuild negative reachability and class matches", () =>
@@ -242,22 +240,18 @@ test("late registration and redefinition rebuild negative reachability and class
   root.child = new Base();
   const diagnostics = [];
   const selection = CjsGraph.compileSelection({ matchClass }, diagnostics);
-  assert.deepEqual(CjsGraph.select(root, selection, []), []);
+  assert.deepEqual(Select(root, selection), []);
   assert.ok(diagnostics.some(row => row.className === "SelectLateRoot" && row.reason === "unregistered target"));
 
   CjsGraph.define(Derived, { name: "SelectLateDerived", chainTo: "SelectLateBase", resource: true });
   CjsGraph.define(Later, { name: "SelectLateTarget", resource: true });
   root.child = new Derived();
   root.unresolved = new Later();
-  const stats = {};
-  sameIdentities(CjsGraph.select(root, selection, [], { stats }), [root.child, root.unresolved]);
-  assert.ok(stats.compiledClasses > 0);
-  CjsGraph.select(root, selection, [], { stats });
-  assert.equal(stats.compiledClasses, 0);
+  sameIdentities(Select(root, selection), [root.child, root.unresolved]);
 
   CjsGraph.define(Derived, { name: "SelectLateDerived", chainTo: "SelectLateBase", resource: false });
-  sameIdentities(CjsGraph.select(root, selection, []), [root.unresolved]);
-  sameIdentities(CjsGraph.select(root, selection, [], { prune: false }), [root.unresolved]);
+  sameIdentities(Select(root, selection), [root.unresolved]);
+  sameIdentities(Full(root, selection), [root.unresolved]);
 });
 
 test("selection retains hidden-derived fallback order, weak-edge policy and matching roots", () =>
@@ -282,10 +276,11 @@ test("selection retains hidden-derived fallback order, weak-edge policy and matc
   const selection = CjsGraph.compileSelection({ matchClass, edges, acceptMember: member => (member.flags & EDITFLAGS.HIDDEN) === 0 });
   edges.length = 0;
   const expected = [root, root.y, root.weak, root.baseX];
-  sameIdentities(CjsGraph.select(root, selection, []), expected);
-  sameIdentities(CjsGraph.select(root, selection, [], { prune: false }), expected);
-  const prefix = {};
-  sameIdentities(CjsGraph.select(root, selection, [prefix]), [prefix, ...expected]);
+  sameIdentities(Select(root, selection), expected);
+  sameIdentities(Full(root, selection), expected);
+  const skipped = [];
+  CjsGraph.select(root, selection, object => { skipped.push(object); return object !== root; });
+  sameIdentities(skipped, [root]); // A visitor's false skips below a match, as Find's prune does.
 });
 
 test("typed edges are validated even after the same identity was visited through a dynamic edge", () =>
@@ -303,9 +298,9 @@ test("typed edges are validated even after the same identity was visited through
   root.dynamic = root.typed = new Resource();
   const selection = CjsGraph.compileSelection({ matchClass });
   const output = [];
-  assert.throws(() => CjsGraph.select(root, selection, output), /not assignable/);
-  sameIdentities(output, [root.dynamic]); // Failure leaves the caller's partial result intact.
-  assert.throws(() => CjsGraph.select(root, selection, [], { prune: false }), /not assignable/);
+  assert.throws(() => CjsGraph.select(root, selection, object => { output.push(object); }), /not assignable/);
+  sameIdentities(output, [root.dynamic]); // The visitor saw what came before the failure.
+  assert.throws(() => Full(root, selection), /not assignable/);
   assert.equal(CjsGraph._traversalDepth, 0);
 });
 
@@ -324,7 +319,7 @@ test("full traversal rejects a shared plain struct declared as two different cla
   root.a = root.b = {};
   assert.throws(() => CjsGraph.traverse(root, () => {}), /conflicting declared types/);
   const selection = CjsGraph.compileSelection({ matchClass });
-  assert.throws(() => CjsGraph.select(root, selection, [], { prune: false }), /conflicting declared types/);
+  assert.throws(() => Full(root, selection), /conflicting declared types/);
   // The pruned path is not a validator of invalid storage it never reads.
 });
 
@@ -344,10 +339,10 @@ test("selection compilation rejects mutation and retries a failed revision rebui
   } });
   CjsGraph.define(Root, { name: "SelectMutationRoot", resource: true });
   mutate = true;
-  assert.throws(() => CjsGraph.select(new Root(), selection, []), /changed during selection compilation/);
+  assert.throws(() => Select(new Root(), selection), /changed during selection compilation/);
   assert.equal(CjsGraph._traversalDepth, 0);
   const root = new Root();
-  sameIdentities(CjsGraph.select(root, selection, []), [root]);
+  sameIdentities(Select(root, selection), [root]);
 });
 
 test("nested selection from a getter uses independent operation state", () =>
@@ -365,88 +360,26 @@ test("nested selection from a getter uses independent operation state", () =>
     if (!this.nested)
     {
       this.nested = true;
-      CjsGraph.select(root, selection, nested);
+      CjsGraph.select(root, selection, object => { nested.push(object); });
     }
     return resource;
   } });
-  sameIdentities(CjsGraph.select(root, selection, []), [resource]);
+  sameIdentities(Select(root, selection), [resource]);
   sameIdentities(nested, [resource]);
 });
 
-test("measure cold compilation, warm full/pruned walks and registration rebuild separately", {
-  skip: !process.env.CJS_GRAPH_SELECTION_BENCH && "Set CJS_GRAPH_SELECTION_BENCH=1 for the synthetic timing comparison."
-}, context =>
+/** The objects a plan matches, through select. */
+function Select(root, selection)
 {
-  class Resource {}
-  class Dry { next = null; }
-  class Path { next = null; resource = null; }
-  class Root { dry = null; path = null; }
-  CjsGraph.define(Resource, { name: "BenchSelectionResource", resource: true });
-  CjsGraph.define(Dry, { name: "BenchSelectionDry", members: [
-    { name: "next", type: "rootRef", edge: { kind: "embed", type: Dry } }
-  ] });
-  CjsGraph.define(Path, { name: "BenchSelectionPath", members: [
-    { name: "next", type: "rootRef", edge: { kind: "ref", type: Path } },
-    { name: "resource", type: "rootRef", edge: { kind: "ref", type: Resource } }
-  ] });
-  CjsGraph.define(Root, { name: "BenchSelectionRoot", members: [
-    { name: "dry", type: "rootRef", edge: { kind: "embed", type: Dry } },
-    { name: "path", type: "rootRef", edge: { kind: "embed", type: Path } }
-  ] });
+  const found = [];
+  CjsGraph.select(root, selection, object => { found.push(object); });
+  return found;
+}
 
-  const root = new Root(), resources = Array.from({ length: 20 }, () => new Resource());
-  let dry = root.dry = new Dry();
-  for (let i = 1; i < 20000; i++) dry = dry.next = new Dry();
-  let path = root.path = new Path();
-  for (let i = 0; i < 200; i++)
-  {
-    path.resource = resources[i % resources.length];
-    if (i < 199) path = path.next = new Path();
-  }
-  path.next = root.path;
-
-  const compileStart = performance.now();
-  const selection = CjsGraph.compileSelection({ matchClass });
-  const compileMs = performance.now() - compileStart;
-  const fullStats = {}, prunedStats = {};
-  const fullOptions = { prune: false, stats: fullStats }, prunedOptions = { stats: prunedStats };
-  sameIdentities(CjsGraph.select(root, selection, [], prunedOptions), CjsGraph.select(root, selection, [], fullOptions));
-  assert.equal(fullStats.visited, 20221);
-  assert.equal(prunedStats.visited, 221);
-
-  const fullOutput = [], prunedOutput = [];
-  const fullTimes = [], prunedTimes = [];
-  // Alternate order and discard warmup. No timing thresholds: measurements are evidence, not assertions.
-  for (let i = 0; i < 70; i++)
-  {
-    for (let j = 0; j < 2; j++)
-    {
-      const full = (i + j) % 2 === 0;
-      const output = full ? fullOutput : prunedOutput;
-      output.length = 0;
-      const start = performance.now();
-      CjsGraph.select(root, selection, output, full ? fullOptions : prunedOptions);
-      const elapsed = performance.now() - start;
-      if (i >= 20) (full ? fullTimes : prunedTimes).push(elapsed);
-    }
-  }
-  sameIdentities(fullOutput, prunedOutput);
-  assert.equal(fullStats.compiledClasses, 0);
-  assert.equal(prunedStats.compiledClasses, 0);
-
-  CjsGraph.define(Dry, { name: "BenchSelectionDry", members: [
-    { name: "next", type: "rootRef", edge: { kind: "embed", type: Dry } }
-  ] });
-  const rebuildStart = performance.now();
-  CjsGraph.select(null, selection, [], { stats: prunedStats });
-  const rebuildMs = performance.now() - rebuildStart;
-  assert.ok(prunedStats.compiledClasses > 0);
-  fullTimes.sort((a, b) => a - b);
-  prunedTimes.sort((a, b) => a - b);
-  context.diagnostic(JSON.stringify({
-    fixture: "synthetic, 20000 dry nodes + 200 path nodes + 20 shared resources + root",
-    compileMs, rebuildMs, compiledClasses: prunedStats.compiledClasses,
-    samples: fullTimes.length, fullVisited: 20221, prunedVisited: 221,
-    fullMedianMs: fullTimes[25], prunedMedianMs: prunedTimes[25]
-  }));
-});
+/** The objects a plan matches, by a full traverse over the plan's edges and members: what select must equal. */
+function Full(root, selection)
+{
+  const found = [];
+  CjsGraph.traverse(root, (object, info) => { if (selection.matchClass(info)) found.push(object); }, selection);
+  return found;
+}
