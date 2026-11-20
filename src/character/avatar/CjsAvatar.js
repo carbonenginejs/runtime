@@ -1,9 +1,11 @@
-import { meta } from "#schema";
+import { meta, type } from "#schema";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { Tr2IntSkinnedObject } from "../trinity/interior/Tr2IntSkinnedObject.js";
+import "./CjsAvatarSculptOverlay.js";
 
 /**
  * @typedef {import("./CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
+ * @typedef {import("./CjsAvatarSculptOverlay.js").CjsAvatarSculptOverlay} CjsAvatarSculptOverlay
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarAnimationLayer} CjsAvatarAnimationLayer
  * @typedef {import("../../blue/resman/BlueAsyncRes.js").BlueAsyncRes} BlueAsyncRes
  */
@@ -27,7 +29,8 @@ import { Tr2IntSkinnedObject } from "../trinity/interior/Tr2IntSkinnedObject.js"
  *
  * The avatar owns the dolls it holds: they are handed to it, and `RemoveBackDoll` hands one back. It owns its animation
  * updater too, which the avatar factory makes and hands it with the animation layer rows it sets up from
- * (`CjsAvatarFactory.SetupAnimation`, `SetAnimationLayers`).
+ * (`CjsAvatarFactory.SetupAnimation`, `SetAnimationLayers`), and the sculpt zone highlight the controller hands it
+ * (`SetSculptOverlay`), which it shows on the front doll and hides before the front doll changes (`SwapDolls`).
  */
 @meta.define({
     name: "CjsAvatar",
@@ -57,6 +60,14 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * @type {Array<{ clip: string, base: string }>}
      */
     _animationNames = [];
+
+    /**
+     * The sculpt zone highlight, shown on the front doll (`ShowSculptZone`), which the controller hands the avatar
+     * (`SetSculptOverlay`); null for none. A described member, so a walk over the avatar reaches its effects.
+     * @type {CjsAvatarSculptOverlay|null}
+     */
+    @type.object.ref("CjsAvatarSculptOverlay")
+    _sculptOverlay = null;
 
     /**
      * Shows a doll's model: writes it as `visualModel` and poses it the same frame, as `SetLOD` does
@@ -105,7 +116,8 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
     /**
      * Swaps the back doll in once it `IsGood` and `IsComposed`, so no frame draws a target its jobs have not drawn yet:
-     * it is shown as the front (`SetFrontDoll`, `SetLOD`'s three lines), and the old front becomes the back.
+     * the sculpt zone highlight leaves the old front first (`HideSculptZone`), as its copies are that doll's areas; then
+     * the back doll is shown as the front (`SetFrontDoll`, `SetLOD`'s three lines), and the old front becomes the back.
      * @returns {boolean} True when a swap happened.
      */
     SwapDolls()
@@ -113,6 +125,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         const back = this._back;
         if (back === null || !back.IsGood() || !back.IsComposed()) return false;
 
+        this.HideSculptZone();
         this._back = this._front;
         this.SetFrontDoll(back);
         return true;
@@ -149,6 +162,40 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     GetBackDoll()
     {
         return this._back;
+    }
+
+    /**
+     * Gives the avatar its sculpt zone highlight (`CjsAvatarFactory.CreateSculptOverlay`), which it keeps alive each
+     * frame, hides before its front doll changes and ends with it. One already held ends, hidden.
+     * @param {CjsAvatarSculptOverlay} overlay The highlight.
+     * @returns {void}
+     */
+    SetSculptOverlay(overlay)
+    {
+        if (this._sculptOverlay !== null && this._sculptOverlay !== overlay) this._sculptOverlay.Destruct();
+        this._sculptOverlay = overlay;
+    }
+
+    /**
+     * Shows one sculpt zone of a region of the front doll, pressed at a point (`CjsAvatarSculptOverlay.Show`, which
+     * hides the zone shown before).
+     * @param {string} region The region's name, as the generic's `sculptZoneMaps` name it.
+     * @param {number} zone The zone's value (`CjsAvatarDataMgr.GetSculptZoneData`).
+     * @param {ArrayLike<number>} position The pressed point, in world space.
+     * @returns {boolean} False, and nothing shown, while the region's effect is not good.
+     */
+    ShowSculptZone(region, zone, position)
+    {
+        return this._sculptOverlay.Show(this._front, region, zone, position);
+    }
+
+    /**
+     * Hides the sculpt zone shown, if any (`CjsAvatarSculptOverlay.Hide`). An avatar with no highlight has none shown.
+     * @returns {void}
+     */
+    HideSculptZone()
+    {
+        if (this._sculptOverlay !== null) this._sculptOverlay.Hide();
     }
 
     /**
@@ -247,8 +294,8 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
-     * Keeps the back doll alive (`KeepAlive()`, since nothing draws it), hands the frame to each doll, then runs
-     * Carbon's update (`Tr2SkinnedObject.cpp:60-80`).
+     * Keeps the back doll and the sculpt zone highlight alive (`KeepAlive()`, since nothing may draw them), hands the
+     * frame to each doll, then runs Carbon's update (`Tr2SkinnedObject.cpp:60-80`).
      *
      * @adapted the dolls' work runs first: a building doll has no skeleton, where Carbon returns early (cpp:70-73)
      * @param {number} time Blue time in ticks.
@@ -257,6 +304,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     PrePhysicsUpdate(time)
     {
         if (this._back) this._back.KeepAlive();
+        if (this._sculptOverlay) this._sculptOverlay.KeepAlive();
 
         if (this._front) this._front.Update(time);
         if (this._back) this._back.Update(time);
@@ -265,9 +313,9 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
-     * What graph `Destruct` does for the avatar: ends the dolls it holds, which drops their notify links, and its
-     * animation updater, once the avatar is no longer one of its notify targets, which drops the updater's links to its
-     * skeleton and clips. The avatar holds the only reference to the updater the factory hands it, and Carbon's
+     * What graph `Destruct` does for the avatar: ends its sculpt zone highlight, which takes its copies off the front
+     * doll first, then the dolls it holds, which drops their notify links, and its animation updater, once the avatar is
+     * no longer one of its notify targets, which drops the updater's links to its skeleton and clips. The avatar holds the only reference to the updater the factory hands it, and Carbon's
      * `m_animationUpdater` is a counted reference whose last holder ends it (`Tr2SkinnedObject.h:153`). The avatar is ours, so its teardown is `OnDestruct`, not a ported
      * `_Destructor` (source-style.md § Teardown hooks).
      * @param {object} [options] The graph's destruct options, handed on.
@@ -275,6 +323,9 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      */
     OnDestruct(options)
     {
+        if (this._sculptOverlay) this._sculptOverlay.Destruct();
+        this._sculptOverlay = null;
+
         if (this._back) this._back.Destruct();
         if (this._front) this._front.Destruct();
         this._back = null;

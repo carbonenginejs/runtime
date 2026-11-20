@@ -10,6 +10,8 @@ import { CjsCharacterFactory } from "../factory/CjsCharacterFactory.js";
 import { CjsAvatarDefinition } from "./CjsAvatarDefinition.js";
 import { CjsAvatarPart } from "./CjsAvatarPart.js";
 import { CjsAvatarRules } from "./CjsAvatarRules.js";
+import { CjsAvatarSculptOverlay } from "./CjsAvatarSculptOverlay.js";
+import { CjsAvatarSculptPick } from "./CjsAvatarSculptPick.js";
 import { CjsAvatarBuildLayer } from "./build/CjsAvatarBuildLayer.js";
 import { CjsAvatarSources } from "./compose/CjsAvatarSources.js";
 import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
@@ -120,8 +122,8 @@ import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
 /**
  * The avatar factory: a thin entry that turns a definition into a doll. It runs the paper doll rules, then each
  * build class in the order the part-type rules give, and each writes its part type's slot in the handed doll. It
- * builds real objects with resources held by path, keeps nothing it creates, and is the only reader of catalogue
- * data. It also reads a recipe into a definition, since resolving an entry reads the catalogue.
+ * builds real objects with resources held by path, keeps nothing it creates but a sculpt pick's swaps while the pick
+ * runs (`BeginSculptPick`), and is the only reader of catalogue data. It also reads a recipe into a definition, since resolving an entry reads the catalogue.
  *
  * Modelled on: EveSOF::BuildFromDNA (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:179-308)
  * It calls its `Setup*` sections; `BuildChild` and
@@ -137,6 +139,13 @@ export class CjsAvatarFactory
 
     /** @type {CjsAvatarDataMgr|null} The catalogue, handed in; nothing else holds it. */
     _dataMgr = null;
+
+    /**
+     * The sculpt pick's swaps (`BeginSculptPick`), held from one pick's start to its end; the one thing the factory
+     * keeps, as only it can read a doll's body carriers.
+     * @type {CjsAvatarSculptPick}
+     */
+    _sculptPick = new CjsAvatarSculptPick();
 
     /**
      * Hands the factory its catalogue.
@@ -237,6 +246,96 @@ export class CjsAvatarFactory
     GetSculptData()
     {
         return this._dataMgr.GetSculptData();
+    }
+
+    /**
+     * Has the catalogue read each sculpt region's zone map (`CjsAvatarDataMgr.LoadSculptZoneData`), so
+     * `GetSculptZoneData` answers synchronously: call it as sculpting is switched on.
+     * @adapted the catalogue reads through resMan, which answers a promise in the browser.
+     * @returns {Promise<boolean>} Whether every region's zone map is read.
+     */
+    async LoadSculptZoneData()
+    {
+        return this._dataMgr.LoadSculptZoneData();
+    }
+
+    /**
+     * The sculpt zone at a texture coordinate of a region (`CjsAvatarDataMgr.GetSculptZoneData`), for a sculpt pick.
+     * @param {string} region The region's name (`head`, `body`).
+     * @param {number} u The texture coordinate across.
+     * @param {number} v The texture coordinate down.
+     * @returns {?{ value: number, location: string }} A new object, or null where the texel is no zone's.
+     */
+    GetSculptZoneData(region, u, v)
+    {
+        return this._dataMgr.GetSculptZoneData(region, u, v);
+    }
+
+    /**
+     * A sculpt location's morph for each drag direction, as a doll's body carries it: each direction's name from the
+     * catalogue (`CjsAvatarDataMgr.GetSculptMorphData`), matched without case against the body morphs the doll's morph
+     * step baked (`_GetMorphNames`), and given in the bake's spelling, a key `CjsAvatarController.SetSculpt` takes; ""
+     * for a direction the body carries no morph for.
+     *
+     * Ours: Graphene's `LocationMorphs` over `morphs.names('body')` (`sculptPicking.js:129-134`,
+     * `TrinityCharacter.js:944`), moved here over the doll's own bake.
+     * @param {CjsAvatarDefinition} definition The definition the doll was built from.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @param {string} location The sculpt location (`NoseTip`).
+     * @returns {Object<string, string>} Each direction's morph, by direction. A new object.
+     */
+    GetSculptMorphData(definition, doll, location)
+    {
+        const morphs = this._GetMorphNames(definition, doll), names = this._dataMgr.GetSculptMorphData(location);
+        for (const direction in names)
+        {
+            const found = morphs.get(names[direction].toLowerCase());
+            names[direction] = found !== undefined && found.body ? found.key : "";
+        }
+        return names;
+    }
+
+    /**
+     * A new sculpt zone highlight, its effects made from the generic (`CjsAvatarSculptOverlay.Setup`), which resMan loads
+     * from now on. The controller hands one to each avatar it builds (`CjsAvatar.SetSculptOverlay`).
+     * @returns {CjsAvatarSculptOverlay}
+     */
+    CreateSculptOverlay()
+    {
+        const overlay = new CjsAvatarSculptOverlay();
+        overlay.Setup(this._dataMgr.GetGenericData());
+        return overlay;
+    }
+
+    /**
+     * Sets what a sculpt pick of a doll draws (`CjsAvatarSculptPick.BeginPick`), with the doll's body carriers and their
+     * meshes read as an update reads them (`_ReadBodyUpdate`: the carriers the rules the doll was built from give, each
+     * its model's meshes among those the archetype's slot built). The host renders its pick, then calls
+     * `EndSculptPick`, whatever the pick did.
+     * @param {CjsAvatarDefinition} definition The definition the doll was built from.
+     * @param {CjsAvatarDoll} doll The doll, shown.
+     * @param {string} region The one region to show, by its `sculptZoneMaps` name, or "" for every region.
+     * @returns {void}
+     */
+    BeginSculptPick(definition, doll, region)
+    {
+        const generic = this._dataMgr.GetGenericData(), root = generic.sexes.find(value => value.name === definition.sex).root;
+        const slot = doll.GetSlot(this.GetArchetypeName()), built = slot === null ? [] : slot.built;
+        const carriers = doll.build.rules.carriers.map(carrier =>
+        {
+            const model = this._GetBuiltModel(this._dataMgr.GetPartModelData(root + carrier.path, ""), built);
+            return { carrier, meshes: model === null ? [] : model.meshes };
+        });
+        this._sculptPick.BeginPick(doll, generic, carriers, region);
+    }
+
+    /**
+     * Puts back what `BeginSculptPick` set (`CjsAvatarSculptPick.EndPick`).
+     * @returns {void}
+     */
+    EndSculptPick()
+    {
+        this._sculptPick.EndPick();
     }
 
     /**

@@ -120,7 +120,8 @@ export class CjsAvatarController
     /**
      * Has the avatar factory build the definition into a new doll (`_BuildDoll`) and set up a new avatar's animation
      * (`CjsAvatarFactory.SetupAnimation`), then shows the doll on the avatar (`CjsAvatar.SetFrontDoll`), posed by its
-     * updater.
+     * updater, and hands the avatar a new sculpt zone highlight (`CjsAvatarFactory.CreateSculptOverlay`), its own, as
+     * the host ends an avatar it swaps out.
      * @returns {CjsAvatar}
      */
     _Build()
@@ -129,6 +130,7 @@ export class CjsAvatarController
         const avatar = new CjsAvatar();
         this._factory.SetupAnimation(this._definition, avatar);
         avatar.SetFrontDoll(doll);
+        avatar.SetSculptOverlay(this._factory.CreateSculptOverlay());
         return avatar;
     }
 
@@ -591,8 +593,11 @@ export class CjsAvatarController
      * shows the edit, else the shown doll. An edit of values a rule reads (`rules`: a palette, a colour variation) runs
      * `CjsAvatarFactory.UpdateSlots`; the shown doll's avatar resets its rig bindings when the doll gained or lost a
      * mesh (`Tr2SkinnedObject::ResetAnimationBindings`, `Tr2SkinnedObject.cpp:475-481`); the swap rebinds a back doll's
-     * meshes. Any other runs `CjsAvatarFactory.UpdateValues`, which changes no mesh. The flags are cleared once the
-     * update has run, so an update that throws leaves them for the next.
+     * meshes. The sculpt zone highlight is hidden before `UpdateSlots` (`CjsAvatar.HideSculptZone`): its copies sit in
+     * the shown doll's meshes, where a copy on a carrier's shell would stop the update reading that mesh as a shell
+     * (`CjsAvatarBuildBody.carrierShells`), and an ended mesh would end the highlight's effect with its areas'. Any
+     * other runs `CjsAvatarFactory.UpdateValues`, which changes no mesh, so a sculpt edit keeps the highlight shown. The
+     * flags are cleared once the update has run, so an update that throws leaves them for the next.
      * @param {string} partTypeName The part type's name.
      * @param {Object<string, *>} values The part's values to set.
      * @param {boolean} [rules=true] Whether a paper doll rule or a catalogue record may read the values.
@@ -607,7 +612,11 @@ export class CjsAvatarController
 
         const back = this._avatar.GetBackDoll(), doll = back ?? this._avatar.GetFrontDoll(), changed = this._GetChangedParts();
         if (!rules) this._factory.UpdateValues(this._definition, doll, changed);
-        else if (this._factory.UpdateSlots(this._definition, doll, changed) && back === null) this._avatar.ResetAnimationBindings();
+        else
+        {
+            this._avatar.HideSculptZone();
+            if (this._factory.UpdateSlots(this._definition, doll, changed) && back === null) this._avatar.ResetAnimationBindings();
+        }
         this._ClearChangedParts();
     }
 
@@ -712,6 +721,83 @@ export class CjsAvatarController
     GetSculptData()
     {
         return this._factory.GetSculptData();
+    }
+
+    /**
+     * Has the avatar factory read each sculpt region's zone map (`CjsAvatarFactory.LoadSculptZoneData`): call it as
+     * sculpting is switched on, before `GetSculptZoneData`.
+     * @adapted the catalogue reads through resMan, which answers a promise in the browser.
+     * @returns {Promise<boolean>} Whether every region's zone map is read.
+     */
+    async LoadSculptZoneData()
+    {
+        return this._factory.LoadSculptZoneData();
+    }
+
+    /**
+     * The sculpt zone at a texture coordinate a sculpt pick hit in a region, asked of the avatar factory
+     * (`CjsAvatarFactory.GetSculptZoneData`).
+     * @param {string} region The region's name (`head`, `body`).
+     * @param {number} u The texture coordinate across.
+     * @param {number} v The texture coordinate down.
+     * @returns {?{ value: number, location: string }} A new object, or null where the texel is no zone's.
+     */
+    GetSculptZoneData(region, u, v)
+    {
+        return this._factory.GetSculptZoneData(region, u, v);
+    }
+
+    /**
+     * A sculpt location's morph for each drag direction, as the newest doll's body carries it, asked of the avatar
+     * factory (`CjsAvatarFactory.GetSculptMorphData`): each a key `SetSculpt` takes, or "" for none.
+     * @param {string} location The sculpt location (`GetSculptZoneData`).
+     * @returns {Object<string, string>} Each direction's morph, by direction.
+     */
+    GetSculptMorphData(location)
+    {
+        return this._factory.GetSculptMorphData(this._definition, this._GetNewestDoll(), location);
+    }
+
+    /**
+     * Shows one sculpt zone of a region on the shown doll, pressed at a point (`CjsAvatar.ShowSculptZone`). A part edit's
+     * swap and a colour edit hide it; a sculpt edit keeps it.
+     * @param {string} region The region's name (`head`, `body`).
+     * @param {number} zone The zone's value (`GetSculptZoneData`).
+     * @param {ArrayLike<number>} position The pressed point, in world space.
+     * @returns {boolean} False, and nothing shown, while the highlight's effect is not good.
+     */
+    ShowSculptZone(region, zone, position)
+    {
+        return this._avatar.ShowSculptZone(region, zone, position);
+    }
+
+    /**
+     * Hides the sculpt zone shown, if any (`CjsAvatar.HideSculptZone`).
+     * @returns {void}
+     */
+    HideSculptZone()
+    {
+        this._avatar.HideSculptZone();
+    }
+
+    /**
+     * Sets what a sculpt pick of the shown doll draws (`CjsAvatarFactory.BeginSculptPick`): the host calls it just before
+     * it renders a pick, and `EndSculptPick` just after, in a `finally`.
+     * @param {string} region The one region to show (`head`, `body`), or "" for every region.
+     * @returns {void}
+     */
+    BeginSculptPick(region)
+    {
+        this._factory.BeginSculptPick(this._definition, this._avatar.GetFrontDoll(), region);
+    }
+
+    /**
+     * Puts back what `BeginSculptPick` set (`CjsAvatarFactory.EndSculptPick`).
+     * @returns {void}
+     */
+    EndSculptPick()
+    {
+        this._factory.EndSculptPick();
     }
 
     /**

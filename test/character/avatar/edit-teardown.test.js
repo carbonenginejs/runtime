@@ -162,7 +162,10 @@ function StandIn(definition, answers)
     const controller = new CjsAvatarController();
     controller.SetFactory(factory);
     controller._definition = definition;
-    controller._avatar = { GetBackDoll: () => null, GetFrontDoll: () => doll, ResetAnimationBindings: () => calls.push([ "ResetAnimationBindings" ]) };
+    controller._avatar = {
+        GetBackDoll: () => null, GetFrontDoll: () => doll, ResetAnimationBindings: () => calls.push([ "ResetAnimationBindings" ]),
+        HideSculptZone: () => calls.push([ "HideSculptZone" ])
+    };
     return { controller, calls, doll };
 }
 
@@ -228,6 +231,8 @@ test("SetColors updates values without loading records; an update that throws le
     assert.deepEqual(calls.filter(call => call[0] === "UpdateSlots").map(call => call[2]), [ [ "skin" ], [ "skin" ] ], "the next update still sees the part");
     assert.equal(skin.IsDirty(), false);
     assert.ok(calls.some(call => call[0] === "ResetAnimationBindings"), "a shown doll that gained or lost a mesh resets its bindings");
+    const order = calls.map(call => call[0]).filter(name => name === "HideSculptZone" || name === "UpdateSlots");
+    assert.deepEqual(order, [ "HideSculptZone", "UpdateSlots", "HideSculptZone", "UpdateSlots" ], "the sculpt highlight is hidden before each slot update");
 });
 
 /**

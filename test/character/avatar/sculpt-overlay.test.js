@@ -235,18 +235,21 @@ test("the highlight adds a copy of each region area to the transparent batches, 
         const avatar = await controller.LoadDefault(sex);
         t.after(() => avatar.Destruct());
         const doll = avatar.GetFrontDoll();
+
+        // A Show before its effect is good shows nothing: the avatar's own highlight, made as the controller built it
+        // (the second sex finds the effect loaded).
+        const own = avatar._sculptOverlay;
+        if (!own.transparentEffects[0].IsGood())
+        {
+            notGood++;
+            assert.equal(own.Show(doll, "head", 10, [ 0, 1, 0 ]), false, sex + ": nothing shows before the effect is good");
+            assert.equal(own._added.length, 0);
+        }
         await Until(device, () => doll.IsGood(), sex + "'s doll");
         const generic = mgr.GetGenericData();
 
-        // A Show before its effect is good shows nothing (the second sex finds the effect loaded).
         const overlay = new CjsAvatarSculptOverlay();
         overlay.Setup(generic);
-        if (!overlay.transparentEffects[0].IsGood())
-        {
-            notGood++;
-            assert.equal(overlay.Show(doll, "head", 10, [ 0, 1, 0 ]), false, sex + ": nothing shows before the effect is good");
-            assert.equal(overlay._added.length, 0);
-        }
         await Until(device, () => overlay.transparentEffects.every(effect => effect.IsGood()), sex + "'s highlight effects");
 
         // The effects, as the data says, drawn with the shipped pass states and the authored values.
