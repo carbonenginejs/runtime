@@ -281,6 +281,65 @@ test("a CMF rig registers its clip's MorphTarget channels at play and samples th
 });
 
 
+/** A CMF clip of `duration` seconds with one MorphTarget channel `target`, held at `value`. */
+function cmfMorphClip(name, target, value, duration = 2)
+{
+  return {
+    name,
+    duration,
+    channels: [ { target, targetType: "MorphTarget", curveIndex: 0 } ],
+    curves: [ {
+      valueDimension: 1,
+      interpolation: "Step",
+      knotType: "Float32",
+      valueType: "Float32",
+      knotCount: 2,
+      knots: float32Bytes([ 0, duration ]),
+      values: float32Bytes([ value, value ])
+    } ]
+  };
+}
+
+
+test("quirk: a delayed or chained CMF play never samples its morph tracks (Tr2GrannyAnimationLayer.cpp:803-811 with animation.cpp:697-700)", () =>
+{
+  const animation = cmfRig([ cmfMorphClip("A", "Brow", 0.5), cmfMorphClip("B", "Blink", 0.75) ]);
+  const layer = animation.GetAnimationLayer(null);
+
+  // Delayed: not active at the first sample, so FreeCompletedControls drops its tracks before it starts.
+  animation.PlayAnimation("B", true, 0, 0.5, 1, false);
+  animation.Update(0.1);
+  assert.equal(layer.queue[0].morphTracks, null, "dropped while delayed");
+  animation.Update(1);
+  assert.ok(layer.queue[0].elapsed > 0, "the clip now plays");
+  assert.equal(animation.GetMorphAnimations().has("Blink"), false, "its morphs are never sampled");
+
+  // A delay that has run by the first sample keeps them, as Carbon's player is active there.
+  animation.PlayAnimation("B", true, 0, 0.05, 1, false);
+  animation.Update(0.1);
+  assert.ok(Math.abs(animation.GetMorphAnimations().get("Blink") - 0.75) < 1e-6);
+
+  // Chained behind a playing clip: delayed by its remainder (cpp:231-250), so dropped, and never sampled once it plays.
+  animation.PlayAnimation("A", true, 0, 0, 1, false);
+  animation.Update(0.5);
+  animation.PlayAnimation("B", false, 0, 0, 1, false);
+  animation.Update(0.5);
+  assert.ok(Math.abs(animation.GetMorphAnimations().get("Brow") - 0.5) < 1e-6, "the playing clip keeps its morphs");
+  assert.equal(layer.queue[1].morphTracks, null, "the chained clip's are dropped");
+  animation.Update(1.5);
+  assert.equal(layer.queue[0].name, "B");
+  assert.equal(animation.GetMorphAnimations().has("Blink"), false);
+
+  // Chained behind a finished clip with no delay: Carbon's player starts at once and keeps its morphs.
+  animation.PlayAnimation("A", true, 1, 0, 1, false);
+  animation.Update(3);
+  animation.PlayAnimation("B", false, 0, 0, 1, false);
+  animation.Update(0.5);
+  assert.equal(layer.queue[0].name, "B");
+  assert.ok(Math.abs(animation.GetMorphAnimations().get("Blink") - 0.75) < 1e-6);
+});
+
+
 test("AddAnimationLayer makes a layer named \"\", and null finds the base layer (Tr2GrannyAnimation.cpp:2066-2075)", () =>
 {
   const animation = new Tr2GrannyAnimation();

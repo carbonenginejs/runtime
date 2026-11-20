@@ -2451,11 +2451,14 @@ export class Tr2GrannyAnimation extends IRoot
         queued.stopAt = duration * queued.loopCount / queued.speed;
       }
     }
+    // Carbon cpp:231-250: an enqueued player waits for the longest remainder, measured after the caps above.
+    const waited = replace ? 0 : layer.GetAnimationRemainingTime();
     const request = {
       name,
       animation,
       loopCount: Math.max(0, Math.trunc(Number(loopCount) || 0)),
       elapsed: -Math.max(0, Number(delay) || 0),
+      startDelay: Math.max(0, Number(delay) || 0) + waited,
       // cmf AnimationPlayer::SetSpeed clamps to 0 (animation.cpp:634-638): a negative speed freezes the clip.
       speed: Number.isFinite(Number(speed)) ? Math.max(0, Number(speed)) : 1,
       clearWhenDone: !!clearWhenDone,
@@ -2477,7 +2480,6 @@ export class Tr2GrannyAnimation extends IRoot
     const playSpeed = request.speed;
     if (request.loopCount > 0 && request.clearWhenDone && duration > 0 && playSpeed > 0)
     {
-      const waited = replace ? 0 : layer.GetAnimationRemainingTime();
       request.stopAt = duration * request.loopCount / playSpeed + Math.max(0, Number(delay) || 0) + waited;
     }
     layer.queue.push(request);
