@@ -472,7 +472,7 @@ export class Tr2Renderer
    *
    * @adapted the registry is held by TriSettingsRegistrar, so classes can
    *   register without importing the renderer.
-   * @returns {TriSettings} The renderer's settings.
+   * @returns {CjsSettings} The renderer's settings.
    * @carbon
    */
   static getSettings()

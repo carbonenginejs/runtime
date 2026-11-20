@@ -1,6 +1,6 @@
 import { exposure as be } from "#be";
 import { IRoot } from "../../blue/exposure/IRoot.js";
-import { meta, type } from "#schema";
+import { meta, type, SettingCategory, SettingBackend, SettingApplies } from "#schema";
 import { CjsWebGLProbe } from "./CjsWebGLProbe.js";
 import { ResolveDeviceRequirements } from "./deviceLimits.js";
 import { ResolveEffectPath } from "#utils/effectPath";
@@ -167,11 +167,21 @@ export class Tr2PlatformInfo
      * storage. Carbon also stages whole volume mips (MetalWorkQueue.mm:1145-1161;
      * Tr2TextureALDx12.cpp:743-776). This is not a total GPU memory budget.
      */
-    @meta.setting("webgpuMaxBufferSize", { applies: meta.setting.CREATE, category: "webgpu" })
+    @meta.setting({
+      name: "webgpuMaxBufferSize",
+      category: SettingCategory.DEVICE,
+      backend: SettingBackend.WEBGPU,
+      applies: SettingApplies.CREATE
+    })
     static webgpuMaxBufferSize = 512 * 1024 * 1024;
 
     /** WebGPU-only preference for native BC DDS sampling; next WebGPU device. */
-    @meta.setting("webgpuTextureCompressionBC", { applies: meta.setting.CREATE, category: "webgpu" })
+    @meta.setting({
+      name: "webgpuTextureCompressionBC",
+      category: SettingCategory.DEVICE,
+      backend: SettingBackend.WEBGPU,
+      applies: SettingApplies.CREATE
+    })
     static webgpuTextureCompressionBC = true;
 
     /**
@@ -180,15 +190,30 @@ export class Tr2PlatformInfo
      * CjsWebgpuTextureAL.Create path retains BC3 bytes and requires both BC
      * features. R8 VTA volumes do not use either compression feature.
      */
-    @meta.setting("webgpuTextureCompressionBCSliced3D", { applies: meta.setting.CREATE, category: "webgpu" })
+    @meta.setting({
+      name: "webgpuTextureCompressionBCSliced3D",
+      category: SettingCategory.DEVICE,
+      backend: SettingBackend.WEBGPU,
+      applies: SettingApplies.CREATE
+    })
     static webgpuTextureCompressionBCSliced3D = true;
 
     /** WebGPU-only preference for read-write float storage textures, which reflection fog reads back; next WebGPU device. */
-    @meta.setting("webgpuTextureFormatsTier2", { applies: meta.setting.CREATE, category: "webgpu" })
+    @meta.setting({
+      name: "webgpuTextureFormatsTier2",
+      category: SettingCategory.DEVICE,
+      backend: SettingBackend.WEBGPU,
+      applies: SettingApplies.CREATE
+    })
     static webgpuTextureFormatsTier2 = true;
 
     /** WebGPU-only preference for partial edge BC blocks on the next WebGPU device. */
-    @meta.setting("webgpuTextureCompressionUnaligned", { applies: meta.setting.CREATE, category: "webgpu" })
+    @meta.setting({
+      name: "webgpuTextureCompressionUnaligned",
+      category: SettingCategory.DEVICE,
+      backend: SettingBackend.WEBGPU,
+      applies: SettingApplies.CREATE
+    })
     static webgpuTextureCompressionUnaligned = true;
 
     /**
@@ -197,7 +222,12 @@ export class Tr2PlatformInfo
      * (Tr2ShadowMap.cpp:228-248,278-291; Tr2SamplerStateALDx11.cpp:35-39).
      * The backend's r32float depth copy requires this optional capability.
      */
-    @meta.setting("webgpuFloat32Filterable", { applies: meta.setting.CREATE, category: "webgpu" })
+    @meta.setting({
+      name: "webgpuFloat32Filterable",
+      category: SettingCategory.DEVICE,
+      backend: SettingBackend.WEBGPU,
+      applies: SettingApplies.CREATE
+    })
     static webgpuFloat32Filterable = true;
 
     /**
@@ -209,14 +239,24 @@ export class Tr2PlatformInfo
      * takes none. APPROXIMATION is the default: its 0.6-level difference is
      * invisible in a light, and WebCodecs costs main-thread spikes.
      */
-    @meta.setting("webgl2LightAveraging", { enum: Webgl2LightAveraging, category: [ "video", "webgl2" ] })
+    @meta.setting({
+      name: "webgl2LightAveraging",
+      category: SettingCategory.VIDEO,
+      backend: SettingBackend.WEBGL2,
+      enum: Webgl2LightAveraging
+    })
     static webgl2LightAveraging = Webgl2LightAveraging.APPROXIMATION;
 
     /**
      * Ours: how the WebGPU backend takes a playing video's average colour.
      * COMPUTE is an exact compute reduction of the video texture; OFF takes none.
      */
-    @meta.setting("webgpuLightAveraging", { enum: WebgpuLightAveraging, category: [ "video", "webgpu" ] })
+    @meta.setting({
+      name: "webgpuLightAveraging",
+      category: SettingCategory.VIDEO,
+      backend: SettingBackend.WEBGPU,
+      enum: WebgpuLightAveraging
+    })
     static webgpuLightAveraging = WebgpuLightAveraging.COMPUTE;
 
     /**

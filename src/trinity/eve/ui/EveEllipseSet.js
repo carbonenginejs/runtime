@@ -13,7 +13,7 @@ import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { sph3 } from "#math/sph3";
-import { meta, type } from "#schema";
+import { type, SettingCategory, SettingApplies } from "#schema";
 import { quat } from "#math/quat";
 import { BLUELISTEVENT } from "#consts/blue";
 import { TriBatchType, TriStorageFlags } from "#consts/graphics";
@@ -1031,7 +1031,11 @@ export class EveEllipseSet extends EveChildTransform
    * "ellipseRibbonEffectPath"): the effect __init__ creates for a set with
    * none; empty by default, so no effect is created.
    */
-  @meta.setting("ellipseRibbonEffectPath", { applies: meta.setting.CREATE, category: "ui" })
+  @be.setting({
+    name: "ellipseRibbonEffectPath",
+    category: SettingCategory.UI,
+    applies: SettingApplies.CREATE
+  })
   static ellipseRibbonEffectPath = "";
 
   /** Carbon's anonymous-namespace EllipseVertex (cpp:18-23), the ribbon vertex record. */

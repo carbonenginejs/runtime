@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Shader/Tr2EffectStateManager.h
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { meta, type } from "#schema";
+import { meta, type, SettingCategory, SettingBackend } from "#schema";
 import { Tr2BufferAL } from "../../trinityal/Tr2BufferAL/index.js";
 import { Tr2VertexLayoutAL } from "../../trinityal/Tr2VertexLayoutAL/index.js";
 import { Tr2ShaderAL } from "../../trinityal/Tr2ShaderAL/index.js";
@@ -363,7 +363,12 @@ export class Tr2EffectStateManager
    * link while the effect is read, as Carbon creates them
    * (Tr2EffectStateManager.cpp:572-574). See registerShaderHandles.
    */
-  @meta.setting("webgl2ProgramLinking", { enum: Webgl2ProgramLinking, category: "webgl2" })
+  @meta.setting({
+    name: "webgl2ProgramLinking",
+    category: SettingCategory.DEVICE,
+    backend: SettingBackend.WEBGL2,
+    enum: Webgl2ProgramLinking
+  })
   static webgl2ProgramLinking = Webgl2ProgramLinking.FIRST_USE;
 
   /** Ours: programs started at effect read whose link has not finished: `{ program, effect }`. */

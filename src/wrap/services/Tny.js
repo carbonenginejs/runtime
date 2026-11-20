@@ -305,20 +305,21 @@ export class Tny
 
     /**
      * The engine's settings for a settings UI: every registered setting with
-     * its type, current value, when a change applies, its menu category and
-     * choices, and whether CjsLibrary makes it available here and why not.
+     * its type, current value, its menu category, backend, whether a user may
+     * change it, when a change applies, its choices, and whether CjsLibrary
+     * makes it available here and why not.
      *
-     * @returns {{name: string, type: string, value: *, applies: string, category: string[]|null, values: Array|null, available: boolean, reason: string|null}[]} The settings.
+     * @returns {{name: string, type: string, value: *, category: string, backend: string|null, user: boolean, applies: string, values: Array|null, available: boolean, reason: string|null}[]} The settings.
      */
     GetSettings()
     {
         const settings = this._engine.TriSettingsRegistrar.getSettings();
         return settings.GetNames().map(name =>
         {
-            const entry = settings.FindSetting(name);
+            const { category, backend, user, applies, values } = settings.GetSettingInfo(name);
             const { available, reason } = this.library.GetSettingAvailability(name);
-            return { name, type: entry.valueType, value: settings.GetValue(name), applies: entry.applies,
-                category: entry.category ?? null, values: entry.values ?? null, available, reason };
+            return { name, type: settings.FindSetting(name).valueType, value: settings.GetValue(name), category, backend, user,
+                applies, values, available, reason };
         });
     }
 

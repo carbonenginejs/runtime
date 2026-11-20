@@ -1,4 +1,4 @@
-import { meta } from "#schema";
+import { meta, SettingCategory, SettingApplies } from "#schema";
 
 /**
  * The paper doll texture tables in force, as `CjsCharacterLibraryManager.GetTextureRoles` answers them (the generic's
@@ -66,7 +66,12 @@ export class CjsCharacterTextureRoles
      * Carbon registers no such setting. The setting registry records this non-Carbon name with carbon: false. Moved
      * from `CjsPaperDollDefinition` with the tier helpers (non-carbon-extensions.md § *Character texture quality*).
      */
-    @meta.setting("characterTextureQuality", { applies: meta.setting.CREATE, values: [ "4k", "2k", "512", "256" ], category: "characters" })
+    @meta.setting({
+      name: "characterTextureQuality",
+      category: SettingCategory.CHARACTERS,
+      applies: SettingApplies.CREATE,
+      values: [ "4k", "2k", "512", "256" ]
+    })
     static characterTextureQuality = "4k";
 
     /**
@@ -75,7 +80,11 @@ export class CjsCharacterTextureRoles
      * from Graphene's accessories: neither the `.type` nor the metadata names an item's maps. Ours, with no Carbon
      * counterpart.
      */
-    @meta.setting("characterAccessoryMapFallback", { applies: meta.setting.CREATE, category: "characters" })
+    @meta.setting({
+      name: "characterAccessoryMapFallback",
+      category: SettingCategory.CHARACTERS,
+      applies: SettingApplies.CREATE
+    })
     static characterAccessoryMapFallback = true;
 
     static className = "CjsCharacterTextureRoles";

@@ -7,7 +7,7 @@ import { ITr2GenericParticleConstraint } from "./constraint/ITr2GenericParticleC
 // Source: trinity/trinity/Particle/Tr2ParticleSystem.h
 import { IInitialize, INotify, IsMatch, ISimTimeRebaseNotify, CcpTime } from "#blue";
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { meta, type } from "#schema";
+import { type, SettingCategory } from "#schema";
 import { Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
 import { Failed } from "../../trinityal/ALResult.js";
 import { Tr2BufferDescriptionAL } from "../../trinityal/Tr2BufferAL/Tr2BufferDescriptionAL.js";
@@ -1697,7 +1697,10 @@ export class Tr2ParticleSystem
    * Carbon s_maxParticleCount (cpp:20-21), the "cpuMaxParticleCount"
    * setting: the global capacity above which dynamic systems get no buffers.
    */
-  @meta.setting("cpuMaxParticleCount", { category: "particles" })
+  @be.setting({
+    name: "cpuMaxParticleCount",
+    category: SettingCategory.PARTICLES
+  })
   static cpuMaxParticleCount = 1024 * 512;
 
   /**

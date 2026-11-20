@@ -19,8 +19,7 @@ export const Tr2Lod = {
 // 68 names; emulateDriverReset is registered by both TriDevice11 and TriDevice12.
 
 /**
- * The names Carbon registers engine settings under. meta.setting
- * records whether a setting is one of these.
+ * The names Carbon registers engine settings under: `be.setting` takes only these, `meta.setting` none of them.
  */
 export const TriSettingNames = Object.freeze([
     "alphaCutoutShadowsEnabled",

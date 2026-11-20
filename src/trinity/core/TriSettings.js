@@ -36,39 +36,44 @@ export class TriSettings extends IRoot
    *
    * @adapted Carbon takes a pointer to the value; here the owner and key of a
    *   live value stand for it. With no key, the entry holds `ownerOrValue` itself.
-   *   `applies`, `enum`, `values` and `carbon` are ours, for a settings menu
-   *   (see meta.setting); Carbon records none of them.
    * @param {string} name The setting's name.
    * @param {object|boolean|number|string} ownerOrValue The value's owner, or the value.
    * @param {string} [key] The owner's property holding the value.
-   * @param {{ applies?: string, enum?: object|string|null, values?: Array|null, carbon?: boolean, category?: ReadonlyArray<string>|null }} [options] See meta.setting; `category` is ours, for menus only.
    * @returns {TriSettings} This registry.
+   * @throws {TypeError} For a name that is not a string, or a value that is not a boolean, number or string.
    * @carbon
    */
 
-  RegisterSetting(name, ownerOrValue, key, { applies = "always", enum: enumType = null, values = null, carbon = false, category = null } = {})
+  RegisterSetting(name, ownerOrValue, key)
   {
     const owner = key === undefined ? { value: ownerOrValue } : ownerOrValue;
     const property = key === undefined ? "value" : key;
-    this._RegisterSettingHelper(TriSettings._GetKey(name), owner, property, typeof owner[property], { applies, enum: enumType, values, carbon, category });
+    this._RegisterSettingHelper(TriSettings._GetKey(name), owner, property, typeof owner[property]);
     return this;
   }
 
   /**
    * Carbon RegisterSettingHelper (TriSettings.h:62-76, private): reject an
-   * unsupported type, else record the entry. Carbon logs and returns on
-   * Be::INVALID; this throws, because a setting that silently fails to
-   * register turns every later GetValue into an error far from the cause.
+   * unsupported type, else record the entry.
    *
+   * @adapted Carbon logs and returns on Be::INVALID; this throws, because a
+   *   setting that silently fails to register turns every later GetValue into an
+   *   error far from the cause.
+   * @param {string} name The setting's name.
+   * @param {object} owner The object holding the value.
+   * @param {string} key The owner's property holding the value.
+   * @param {string} valueType The value's `typeof`, standing for Be::VARTYPE.
+   * @returns {void}
+   * @throws {TypeError} For a value type other than boolean, number or string.
    * @carbon
    */
-  _RegisterSettingHelper(name, owner, key, valueType, options)
+  _RegisterSettingHelper(name, owner, key, valueType)
   {
     if (valueType !== "boolean" && valueType !== "number" && valueType !== "string")
     {
       throw new TypeError(`Unsupported setting type for '${name}'`);
     }
-    this._settings.set(name, { valueType, owner, key, ...options });
+    this._settings.set(name, { valueType, owner, key });
   }
 
   /**
@@ -77,25 +82,13 @@ export class TriSettings extends IRoot
    *
    * @implemented
    * @param {string} name The setting's name.
-   * @returns {{ valueType: string, owner: object, key: string, applies: string, enum: object|string|null, values: Array|null, carbon: boolean, category: ReadonlyArray<string>|null }|null} The entry.
+   * @returns {{ valueType: string, owner: object, key: string }|null} The entry.
    * @carbon
    */
 
   FindSetting(name)
   {
     return this._settings.get(TriSettings._GetKey(name)) ?? null;
-  }
-
-  /**
-   * The registered names, in name order.
-   *
-   * Custom: Carbon iterates `m_map` directly; a settings panel lists from here.
-   *
-   * @returns {string[]} The names.
-   */
-  GetNames()
-  {
-    return [ ...this._settings.keys() ].sort();
   }
 
   /**
@@ -129,7 +122,8 @@ export class TriSettings extends IRoot
   }
 
   /**
-   * Carbon GetReprString (TriSettings.h:44-57): a Python dict literal of every setting, in name order.
+   * Carbon GetReprString (TriSettings.h:44-57): a Python dict literal of every
+   * setting, in name order, as Carbon's std::map iterates.
    *
    * @implemented
    * @carbon
@@ -138,7 +132,7 @@ export class TriSettings extends IRoot
   GetReprString()
   {
     let result = "{";
-    for (const name of this.GetNames())
+    for (const name of [ ...this._settings.keys() ].sort())
     {
       result += `'${name}':${this.GetSettingReprString(this._settings.get(name))}, `;
     }

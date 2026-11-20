@@ -4,7 +4,7 @@ import { IBlueEvents } from "#blue/interfaces/IBlueEvents";
 // Source: trinity/trinity/Resources/Tr2TextureLodManager.h
 // Source: trinity/trinity/Resources/Tr2TextureLodManager.cpp
 // Source: trinity/trinity/Resources/Tr2TextureLodManager_Blue.cpp
-import { meta, type } from "#schema";
+import { meta, type, SettingCategory } from "#schema";
 import { blue as service } from "#blue";
 import { Tr2TextureLodUpdateRequest } from "./Tr2TextureLodUpdateRequest.js";
 
@@ -94,7 +94,10 @@ export class Tr2TextureLodManager extends IRoot
    *
    * @implemented
    */
-  @meta.setting("textureLodGpuBudget", { category: "textures" })
+  @be.setting({
+    name: "textureLodGpuBudget",
+    category: SettingCategory.TEXTURES
+  })
   static textureLodGpuBudget = 300 * 1024 * 1024;
 
   /**
@@ -103,7 +106,10 @@ export class Tr2TextureLodManager extends IRoot
    *
    * @implemented
    */
-  @meta.setting("textureLodCpuBudget", { category: "textures" })
+  @be.setting({
+    name: "textureLodCpuBudget",
+    category: SettingCategory.TEXTURES
+  })
   static textureLodCpuBudget = 200 * 1024 * 1024;
 
   /**
@@ -112,7 +118,10 @@ export class Tr2TextureLodManager extends IRoot
    *
    * @implemented
    */
-  @meta.setting("textureLodChanges", { category: "textures" })
+  @be.setting({
+    name: "textureLodChanges",
+    category: SettingCategory.TEXTURES
+  })
   static textureLodChanges = 4;
 
   /**
@@ -121,7 +130,10 @@ export class Tr2TextureLodManager extends IRoot
    *
    * @implemented
    */
-  @meta.setting("textureLoadRequests", { category: "textures" })
+  @be.setting({
+    name: "textureLoadRequests",
+    category: SettingCategory.TEXTURES
+  })
   static textureLoadRequests = 2;
 
   /**

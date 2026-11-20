@@ -10,9 +10,12 @@ composeStubResMan();
 // changes what the engine reads.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EveSpaceScene, Tr2PostProcessRenderer, Tr2Renderer, TriFrustum } from "../../npm/dist/trinity/index.js";
+import { EveSpaceScene, Tr2PostProcessRenderer, Tr2Renderer, TriFrustum, TriSettingsRegistrar } from "../../npm/dist/trinity/index.js";
 import { EntityComponents } from "../../npm/dist/trinity/eve/EntityComponents.js";
-import { meta } from "../../npm/dist/blue/schema/index.js";
+import { meta, SettingApplies, SettingBackend, SettingCategory } from "../../npm/dist/blue/schema/index.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
+import { getSettings } from "../../npm/dist/global/blueexposure/meta.js";
+import { blueEnums } from "../../npm/dist/global/enums/CjsBlueEnumRegistry.js";
 
 // Import the platform owner so its three explicitly approved settings register.
 import { Tr2PlatformInfo } from "../../npm/dist/core/platform/Tr2PlatformInfo.js";
@@ -99,57 +102,129 @@ test("a new post-process renderer takes the newBloom setting (cpp:525)", () =>
 
 test("the registry records when a change applies, and a setting's enum", () =>
 {
-  assert.equal(settings.FindSetting("eveSpaceSceneDynamicLighting").applies, meta.setting.ALWAYS);
-  assert.equal(settings.FindSetting("newBloom").applies, meta.setting.CREATE, "copied at construction (cpp:525)");
-  assert.equal(settings.FindSetting("eveReflectionSetting").enum.REFLECTION_SETTING_HIGH, EntityComponents.getReflectionSetting());
+  assert.equal(settings.GetSettingInfo("eveSpaceSceneDynamicLighting").applies, SettingApplies.ALWAYS);
+  assert.equal(settings.GetSettingInfo("newBloom").applies, SettingApplies.CREATE, "copied at construction (cpp:525)");
+  assert.equal(settings.GetSettingInfo("eveReflectionSetting").enum.REFLECTION_SETTING_HIGH, EntityComponents.getReflectionSetting());
 });
 
 test("only approved extension names are exempt from Carbon setting-name checks", () =>
 {
   const approved = [ "webgpuMaxBufferSize", "webgpuTextureCompressionBC", "webgpuTextureCompressionBCSliced3D", "webgpuTextureCompressionUnaligned", "webgpuFloat32Filterable", "webgpuTextureFormatsTier2" ];
-  const ours = settings.GetNames().filter(name => !settings.FindSetting(name).carbon);
+  const ours = settings.GetNames().filter(name => !settings.GetSettingInfo(name).carbon);
   assert.deepEqual(ours.slice().sort(), [...approved, "characterAccessoryMapFallback", "characterTextureQuality","compressUncompressedTextures", "eveSpacePickingFramework", "postprocessDofCarryForegroundBlur", "webgl2LightAveraging", "webgl2ProgramLinking", "webgpuLightAveraging"].sort());
-  const webgl2 = settings.FindSetting("webgl2LightAveraging"), webgpu = settings.FindSetting("webgpuLightAveraging");
-  assert.equal(webgl2.owner, Tr2PlatformInfo);
+  const webgl2 = settings.GetSettingInfo("webgl2LightAveraging"), webgpu = settings.GetSettingInfo("webgpuLightAveraging");
+  assert.equal(settings.FindSetting("webgl2LightAveraging").owner, Tr2PlatformInfo);
   assert.deepEqual(Object.keys(webgl2.enum), [ "OFF", "APPROXIMATION", "WEB_CODEC" ], "each backend offers only its own options");
   assert.deepEqual(Object.keys(webgpu.enum), [ "OFF", "COMPUTE" ]);
-  assert.deepEqual(webgl2.category, [ "video", "webgl2" ], "category is ours, for menus");
-  assert.deepEqual(webgpu.category, [ "video", "webgpu" ]);
+  assert.equal(blueEnums.GetEnumName(webgl2.enum), "Webgl2LightAveraging", "a setting's enum is registered");
+  assert.equal(webgl2.category, SettingCategory.VIDEO, "category is ours, for menus");
+  assert.equal(webgl2.backend, SettingBackend.WEBGL2);
+  assert.equal(webgpu.backend, SettingBackend.WEBGPU);
   assert.equal(settings.GetValue("webgl2LightAveraging"), webgl2.enum.APPROXIMATION);
   assert.equal(settings.GetValue("webgpuLightAveraging"), webgpu.enum.COMPUTE);
-  assert.deepEqual(settings.FindSetting("newBloom").category, [ "post-processing" ]);
-  // Carbon donor ports (scripts/lib/unshipped-source.js) are never imported, so they register nothing here;
-  // they stay faithful to Carbon, without our categories.
-  assert.deepEqual(settings.GetNames().filter(name => !settings.FindSetting(name).category?.length), [],
-    "every registered engine setting has a category");
+  assert.equal(settings.GetSettingInfo("newBloom").category, SettingCategory.POST_PROCESSING);
   assert.equal(settings.FindSetting("characterTextureQuality").owner, CjsCharacterTextureRoles);
-  assert.equal(settings.FindSetting("characterTextureQuality").applies, meta.setting.CREATE);
+  assert.equal(settings.GetSettingInfo("characterTextureQuality").applies, SettingApplies.CREATE);
   assert.equal(settings.GetValue("characterTextureQuality"), "4k");
   assert.equal(settings.FindSetting("characterAccessoryMapFallback").owner, CjsCharacterTextureRoles);
   assert.equal(settings.GetValue("characterAccessoryMapFallback"), true);
-  assert.equal(settings.FindSetting("compressUncompressedTextures").applies, meta.setting.LOAD);
+  assert.equal(settings.GetSettingInfo("compressUncompressedTextures").applies, SettingApplies.LOAD, "a resource class registers through TriSettingsRegistrar");
   assert.equal(settings.GetValue("compressUncompressedTextures"), false);
   for (const name of approved)
   {
-    const entry = settings.FindSetting(name);
-    assert.equal(entry.owner, Tr2PlatformInfo);
-    assert.equal(entry.applies, meta.setting.CREATE);
-    assert.equal(entry.carbon, false);
-    assert.deepEqual(entry.category, [ "webgpu" ], "WebGPU-only, for menus");
+    const info = settings.GetSettingInfo(name);
+    assert.equal(settings.FindSetting(name).owner, Tr2PlatformInfo);
+    assert.equal(info.applies, SettingApplies.CREATE);
+    assert.equal(info.carbon, false);
+    assert.equal(info.category, SettingCategory.DEVICE);
+    assert.equal(info.backend, SettingBackend.WEBGPU, "WebGPU-only, for menus");
   }
+  for (const name of settings.GetNames()) assert.equal(settings.GetSettingInfo(name).user, false, `${name} is developer-only for now`);
 });
 
-test("meta.setting takes any name, on static fields only", () =>
+test("the record is a copy, with the default the field started with", () =>
 {
-  const described = meta.setting("demoOnlySetting");
-  assert.equal(typeof described, "function", "a name Carbon lacks is ours, not an error");
-  assert.throws(() => meta.setting("newBloom", { applies: "sometimes" }), TypeError);
-  assert.throws(() => meta.setting("newBloom", { enum: {}, values: [] }), TypeError);
-  assert.throws(() => meta.setting("newBloom", { category: "" }), TypeError);
-  assert.throws(() => meta.setting("newBloom", { category: [ "webgl2", 3 ] }), TypeError);
-  assert.equal(typeof meta.setting("demoCategorised", { category: [ "webgl2", "post" ] }), "function");
+  const info = settings.GetSettingInfo("eveSpacePickingFramework");
+  info.values.push("changed");
+  assert.deepEqual(settings.GetSettingInfo("eveSpacePickingFramework").values, [ "objectId", "pointer" ]);
+  assert.equal(Object.hasOwn(info, "owner"), false, "the registry gives data, not the owner");
+
+  settings.SetValue("eveSpaceSceneLODFactor", 3);
+  try { assert.equal(settings.GetDefault("eveSpaceSceneLODFactor"), 1); }
+  finally { settings.SetValue("eveSpaceSceneLODFactor", 1); }
+
+  assert.throws(() => settings.GetSettingInfo("missingSetting"), RangeError);
+  assert.throws(() => settings.GetDefault("missingSetting"), RangeError);
+});
+
+/**
+ * Applies a setting decorator to a static field as decorator syntax would: the field is defined, then the
+ * decorator's added initializer runs with the class as `this`.
+ *
+ * @param {Function} decorator The field decorator.
+ * @param {Function} Owner The class.
+ * @param {string} key The static's name.
+ * @param {*} value Its initial value.
+ * @returns {void}
+ */
+function decorate(decorator, Owner, key, value)
+{
+  const initializers = [];
+  decorator(undefined, { kind: "field", static: true, name: key, addInitializer: initializer => initializers.push(initializer) });
+  Owner[key] = value;
+  for (const initializer of initializers) initializer.call(Owner);
+}
+
+test("meta.setting and be.setting take one bag, and check it against Carbon's names", () =>
+{
+  class Owner {}
+  decorate(meta.setting({ name: "demoOnlySetting", category: SettingCategory.DEBUGGING }), Owner, "demoOnlySetting", 2);
+  const record = getSettings().find(entry => entry.name === "demoOnlySetting");
+  assert.deepEqual({ ...record, sequence: 0 }, { name: "demoOnlySetting", owner: Owner, key: "demoOnlySetting", carbon: false,
+    category: "debugging", backend: null, user: false, applies: "always", enum: null, values: null, default: 2, sequence: 0 });
+  assert.equal(Tr2Renderer.getSettings().GetValue("demoOnlySetting"), 2, "the registry picks up a later registration");
+
+  const bad = bag => () => decorate(meta.setting(bag), class {}, "x", 0);
+  assert.throws(bad({ name: "a", category: SettingCategory.DEBUGGING, applies: "sometimes" }), TypeError);
+  assert.throws(bad({ name: "a", category: SettingCategory.DEBUGGING, enum: SettingCategory, values: [] }), TypeError);
+  assert.throws(bad({ name: "a", category: "webgl2" }), TypeError, "a backend is not a category");
+  assert.throws(bad({ name: "a" }), TypeError, "category is required");
+  assert.throws(bad({ name: "a", category: SettingCategory.DEBUGGING, backend: "metal" }), TypeError);
+  assert.throws(bad({ name: "a", category: SettingCategory.DEBUGGING, user: 1 }), TypeError);
+  assert.throws(bad({ name: "a", category: SettingCategory.DEBUGGING, default: 1 }), TypeError, "the field holds the default");
+  assert.throws(bad({ name: "a", category: SettingCategory.DEBUGGING, enum: { A: 0 } }), TypeError, "an unregistered enum");
+  assert.throws(bad({ name: "newBloom", category: SettingCategory.DEBUGGING }), TypeError, "a Carbon name takes be.setting");
+  assert.throws(() => decorate(be.setting({ name: "demoNotCarbon", category: SettingCategory.DEBUGGING }), class {}, "x", 0), TypeError,
+    "be.setting takes only Carbon's names");
+
   // What the decorator receives for an instance field.
-  assert.throws(() => meta.setting("debugLODShader")(undefined, { kind: "field", static: false, name: "debugLODShader" }), TypeError);
+  assert.throws(() => be.setting({ name: "debugLODShader", category: SettingCategory.DEBUGGING })(undefined, { kind: "field", static: false, name: "debugLODShader" }), TypeError);
+});
+
+test("Tny lists each setting with our record", async () =>
+{
+  const { Tny } = await import("../../npm/dist/wrap/services/Tny.js");
+  const host = { _engine: { TriSettingsRegistrar }, library: { GetSettingAvailability: () => ({ available: true, reason: null }) } };
+  const entry = Tny.prototype.GetSettings.call(host).find(setting => setting.name === "webgpuMaxBufferSize");
+  assert.deepEqual(entry, { name: "webgpuMaxBufferSize", type: "number", value: settings.GetValue("webgpuMaxBufferSize"),
+    category: SettingCategory.DEVICE, backend: SettingBackend.WEBGPU, user: false, applies: SettingApplies.CREATE, values: null,
+    available: true, reason: null });
+});
+
+test("TriSettingsRegistrar registers a value without a decorator, with the same bag", () =>
+{
+  const owner = { registrarOnlySetting: true };
+  new TriSettingsRegistrar(owner, "registrarOnlySetting", {
+    name: "registrarOnlySetting",
+    category: SettingCategory.DEBUGGING,
+    applies: SettingApplies.LOAD
+  });
+  assert.equal(settings.GetValue("registrarOnlySetting"), true);
+  assert.equal(settings.GetSettingInfo("registrarOnlySetting").carbon, false);
+  assert.equal(settings.GetSettingInfo("eveReflectionSetting").carbon, true, "taken from Carbon's name list");
+  assert.throws(() => new TriSettingsRegistrar(owner, "registrarOnlySetting", {
+    name: "registrarOnlySetting"
+  }), TypeError);
 });
 
 test("a setting keeps the type it was registered with", () =>

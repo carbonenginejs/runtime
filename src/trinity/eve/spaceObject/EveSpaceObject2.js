@@ -18,7 +18,7 @@ import { ITr2CurveSetOwner } from "../../curves/ITr2CurveSetOwner.js";
 import { ITr2ImpostorSource } from "../../core/mesh/ITr2ImpostorSource/ITr2ImpostorSource.js";
 import "#consts/graphics/trinityEnums";
 import "#consts/trinity";
-import { meta, type } from "#schema";
+import { meta, type, SettingCategory } from "#schema";
 import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { blue } from "#blue";
 import { IInitialize } from "#exposure/IInitialize";
@@ -1005,7 +1005,10 @@ export class EveSpaceObject2 extends EveEntity
    * Scale factor converting hull radius into the secondary-lighting cutoff.
    * @type {number}
    */
-  @meta.setting("secondaryLightingRadiusCutoffFactor", { category: "lighting" })
+  @be.setting({
+    name: "secondaryLightingRadiusCutoffFactor",
+    category: SettingCategory.LIGHTING
+  })
   static secondaryLightingRadiusCutoffFactor = 0.3;
 
   /** Scratch for the per-frame shader-data fill; never allocate in it.

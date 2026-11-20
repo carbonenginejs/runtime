@@ -1,17 +1,19 @@
 // Source: trinity/trinity/TriSettingsRegistrar.h
 //   trinity/trinity/Tr2Renderer.cpp:1387-1391 (GetSettings)
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { TriSettings } from "./TriSettings.js";
+import { TriSettingNames } from "../../global/consts/trinity.js";
+import { getSettings, registerSetting } from "../../global/blueexposure/meta.js";
+import { CjsSettings } from "./CjsSettings.js";
 
 /**
  * Carbon's `TRI_REGISTER_SETTING( name, value )` is a file-scope
  * `static TriSettingsRegistrar` that registers a global with the renderer's
  * settings.
  *
- * Here a class static is marked with `@meta.setting(name)` instead, and
- * getSettings() registers every marked static. Constructing a registrar is
- * left for a value that is not a class static, such as a module variable
- * reached through accessors.
+ * Here a class static is marked with `@be.setting({ ... })` (a Carbon name) or
+ * `@meta.setting({ ... })` (ours) instead, and getSettings() registers every
+ * marked static. Constructing a registrar is left for a value that has no
+ * decorator: a module variable reached through accessors, or a static on a
+ * resource class.
  *
  * The registry itself is `Tr2Renderer::GetSettings()`'s function-local static.
  * It is held here, and `Tr2Renderer.getSettings()` returns it, so that
@@ -23,35 +25,39 @@ export class TriSettingsRegistrar
   /**
    * Carbon TriSettingsRegistrar( name, T* value ) (TriSettingsRegistrar.h:19-23).
    *
-   * @param {string} name Carbon's setting name.
-   * @param {object} owner The object holding the value.
+   * @adapted A JavaScript value has no address, so the owner and key stand for
+   *   `value`, and the name sits in the decorators' bag; whether it is Carbon's
+   *   comes from Carbon's name list.
+   * @param {object|Function} owner The object holding the value.
    * @param {string} key The owner's property holding the value.
-   * @param {{ applies?: string, enum?: object|string|null, values?: Array|null, carbon?: boolean, category?: ReadonlyArray<string>|null }} [options] See meta.setting.
+   * @param {import("../../global/blueexposure/meta.js").SettingBag} bag The setting's description.
+   * @throws {TypeError} For a malformed bag (`registerSetting`).
    */
-  constructor(name, owner, key, options = {})
+  constructor(owner, key, bag)
   {
-    TriSettingsRegistrar.getSettings().RegisterSetting(name, owner, key, options);
+    registerSetting(owner, key, bag, TriSettingNames.includes(bag.name));
+
+    // Carbon registers straight into Tr2Renderer::GetSettings() (TriSettingsRegistrar.h:22).
+    TriSettingsRegistrar.getSettings();
   }
 
   /**
    * The renderer's settings, created on first use as Carbon's function-local
-   * static is, with every `@meta.setting` static registered.
+   * static is, with every registered setting in it.
    *
-   * @returns {TriSettings} The registry.
+   * @returns {CjsSettings} The registry.
    */
   static getSettings()
   {
-    const settings = TriSettingsRegistrar._settings ??= new TriSettings();
-    // Carbon's registrars run in static-initialisation order (TriSettingsRegistrar.h:13-14): each record's settings,
-    // put back into the order they registered in across classes.
-    const registered = [];
-    for (const info of ClassInfo._byType.values()) for (const entry of info.settings) registered.push(entry);
-    registered.sort((a, b) => a.sequence - b.sequence);
-    for (const { name, owner, key, applies, enum: enumType, values, carbon, category } of registered)
+    const settings = TriSettingsRegistrar._settings ??= new CjsSettings();
+
+    // Carbon's registrars run in static-initialisation order (TriSettingsRegistrar.h:13-14). The global list is in
+    // registration order already: a name registered again keeps its first place.
+    for (const record of getSettings())
     {
-      const registered = settings.FindSetting(name);
-      if (registered?.owner === owner && registered.key === key) continue;
-      settings.RegisterSetting(name, owner, key, { applies, enum: enumType, values, carbon, category });
+      const registered = settings.FindSetting(record.name);
+      if (registered !== null && registered.owner === record.owner && registered.key === record.key) continue;
+      settings.RegisterSettingInfo(record);
     }
     return settings;
   }

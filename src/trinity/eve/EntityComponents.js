@@ -6,8 +6,12 @@
 // specialization, so the verbatim name strings are the load-bearing contract.
 import { ReflectionMode } from "#consts/graphics";
 import { ReflectionSetting } from "../generated/eve/enums.js";
+import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 
 export { ReflectionMode, ReflectionSetting };
+
+// Carbon does not register this enum (EveEntity.h:17-24); it is registered for the eveReflectionSetting settings record.
+blueEnums.Create("trinity.EntityComponents.ReflectionSetting", ReflectionSetting);
 
 /**
  * The nine Carbon component-name strings (VERBATIM). Each entry cites the

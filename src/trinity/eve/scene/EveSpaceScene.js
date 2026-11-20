@@ -8,7 +8,7 @@ import { exposure as be } from "#be";
 // additions are the per-frame update driver ported from Carbon
 // EveSpaceScene::Update and the scene-owned EveUpdateContext member (Carbon
 // m_updateContext - protected, so absent from the Blue schema scan).
-import { meta, type } from "#schema";
+import { type, SettingCategory } from "#schema";
 import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { IsMatch, BlueList, IInitialize, INotify, IListNotify, IBlueResource } from "#blue";
 import { ITr2Scene } from "../../core/ITr2Scene.js";
@@ -766,7 +766,10 @@ export class EveSpaceScene
   }
 
   /** g_lensflaresInReflections (cpp:115-116): draw lens flares into ULTRA reflections. */
-  @meta.setting("lensflaresInReflections", { category: "lighting" })
+  @be.setting({
+    name: "lensflaresInReflections",
+    category: SettingCategory.LIGHTING
+  })
   static lensflaresInReflections = true;
 
   /** RenderReflectionPass's per-face DepthMap provider and matrices. */
@@ -5073,35 +5076,59 @@ export class EveSpaceScene
 
   /** g_eveSpaceSceneGammaBrightness (TRI_REGISTER_SETTING "eveSpaceSceneGammaBrightness",
    * cpp:102-103): the tonemapper's OutputGamma and the per-frame GammaBrightness. */
-  @meta.setting("eveSpaceSceneGammaBrightness", { category: "lighting" })
+  @be.setting({
+    name: "eveSpaceSceneGammaBrightness",
+    category: SettingCategory.LIGHTING
+  })
   static eveSpaceSceneGammaBrightness = 1;
 
   /** g_eveSpaceSceneDynamicLighting ("eveSpaceSceneDynamicLighting", cpp:109-110): local lights, off as Carbon ships it. */
-  @meta.setting("eveSpaceSceneDynamicLighting", { category: "lighting" })
+  @be.setting({
+    name: "eveSpaceSceneDynamicLighting",
+    category: SettingCategory.LIGHTING
+  })
   static eveSpaceSceneDynamicLighting = false;
 
   /** g_enablePostProcessDebugging ("enablePostProcessDebugging", cpp:118-119): records how the post-process attributes combined. */
-  @meta.setting("enablePostProcessDebugging", { category: "debugging" })
+  @be.setting({
+    name: "enablePostProcessDebugging",
+    category: SettingCategory.DEBUGGING
+  })
   static enablePostProcessDebugging = false;
 
   /** g_eveSpaceSceneVisibilityThreshold ("eveSpaceSceneVisibilityThreshold", cpp:75-76), in pixels. */
-  @meta.setting("eveSpaceSceneVisibilityThreshold", { category: "scene detail" })
+  @be.setting({
+    name: "eveSpaceSceneVisibilityThreshold",
+    category: SettingCategory.SCENE_DETAIL
+  })
   static eveSpaceSceneVisibilityThreshold = 5;
 
   /** g_eveSpaceSceneLowDetailThreshold ("eveSpaceSceneLowDetailThreshold", cpp:81, 87). */
-  @meta.setting("eveSpaceSceneLowDetailThreshold", { category: "scene detail" })
+  @be.setting({
+    name: "eveSpaceSceneLowDetailThreshold",
+    category: SettingCategory.SCENE_DETAIL
+  })
   static eveSpaceSceneLowDetailThreshold = 100;
 
   /** g_eveSpaceSceneMediumDetailThreshold ("eveSpaceSceneMediumDetailThreshold", cpp:82, 88). */
-  @meta.setting("eveSpaceSceneMediumDetailThreshold", { category: "scene detail" })
+  @be.setting({
+    name: "eveSpaceSceneMediumDetailThreshold",
+    category: SettingCategory.SCENE_DETAIL
+  })
   static eveSpaceSceneMediumDetailThreshold = 400;
 
   /** g_eveSpaceSceneHighDetailThreshold ("eveSpaceSceneHighDetailThreshold", cpp:83, 89). */
-  @meta.setting("eveSpaceSceneHighDetailThreshold", { category: "scene detail" })
+  @be.setting({
+    name: "eveSpaceSceneHighDetailThreshold",
+    category: SettingCategory.SCENE_DETAIL
+  })
   static eveSpaceSceneHighDetailThreshold = 800;
 
   /** g_eveSpaceSceneLODFactor ("eveSpaceSceneLODFactor", cpp:84, 90). */
-  @meta.setting("eveSpaceSceneLODFactor", { category: "scene detail" })
+  @be.setting({
+    name: "eveSpaceSceneLODFactor",
+    category: SettingCategory.SCENE_DETAIL
+  })
   static eveSpaceSceneLODFactor = 1;
 
   static ShadowQuality = ShadowQuality;
@@ -5181,8 +5208,12 @@ export class EveSpaceScene
 // TRI_REGISTER_SETTING( "eveReflectionSetting", g_eveReflectionMode )
 // (cpp:112-113). The value is EntityComponents' module variable, not a class
 // static, so it is registered here through its accessors.
-new TriSettingsRegistrar("eveReflectionSetting", {
+new TriSettingsRegistrar({
   get eveReflectionSetting() { return EntityComponents.getReflectionSetting(); },
   set eveReflectionSetting(value) { EntityComponents.setReflectionSetting(value); }
-}, "eveReflectionSetting", { enum: ReflectionSetting, carbon: true, category: [ "lighting" ] });
+}, "eveReflectionSetting", {
+  name: "eveReflectionSetting",
+  category: SettingCategory.LIGHTING,
+  enum: ReflectionSetting
+});
 

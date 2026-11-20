@@ -8,7 +8,7 @@ import { GenerateBoosterLightPhase } from "#utils/boosterLightPhase";
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOF.h
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOF_Blue.cpp
-import { meta, type } from "#schema";
+import { type, SettingCategory, SettingApplies } from "#schema";
 import { CjsGraph } from "../global/graph/CjsGraph.js";
 import { ClassInfo } from "../global/blueexposure/ClassInfo.js";
 import { mat4 } from "#math/mat4";
@@ -343,7 +343,11 @@ export class EveSOF extends IRoot
    * `alphaCutoutShadowsEnabled`, given through `Register`; whether a factory takes this setting is not decided yet.
    * @type {boolean}
    */
-  @meta.setting("alphaCutoutShadowsEnabled", { applies: meta.setting.LOAD })
+  @be.setting({
+    name: "alphaCutoutShadowsEnabled",
+    category: SettingCategory.LIGHTING,
+    applies: SettingApplies.LOAD
+  })
   static alphaCutoutShadowsEnabled = false;
 
   /**
@@ -352,7 +356,11 @@ export class EveSOF extends IRoot
    * whether a factory takes this setting is not decided yet.
    * @type {string}
    */
-  @meta.setting("volumetricTrailPath", { applies: meta.setting.LOAD })
+  @be.setting({
+    name: "volumetricTrailPath",
+    category: SettingCategory.TRAILS,
+    applies: SettingApplies.LOAD
+  })
   static volumetricTrailPath = "";
 
   /**

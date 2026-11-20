@@ -26,7 +26,8 @@
 // premultiply and fade band.
 
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
-import { meta, type } from "#schema";
+import { exposure as be } from "#be";
+import { meta, type, SettingCategory } from "#schema";
 import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { num } from "#math/num";
 import { mat4 } from "#math/mat4";
@@ -266,7 +267,10 @@ export class Tr2LightManager
    * exercises the ported path (the tests do), and shipping behaviour is
    * unchanged while it stays false.
    */
-  @meta.setting("useDynamicLightsShadows", { category: "lighting" })
+  @be.setting({
+    name: "useDynamicLightsShadows",
+    category: SettingCategory.LIGHTING
+  })
   static useDynamicLightsShadows = false;
 
   /** The atlas-settings derivation, exposed for tests (Carbon cpp:92-122). */

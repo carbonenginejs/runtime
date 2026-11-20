@@ -4,7 +4,7 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Tr2PrimitiveSet.cpp
 // Source: trinity/trinity/Tr2PrimitiveSet_Blue.cpp
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { meta, type } from "#schema";
+import { meta, type, SettingCategory } from "#schema";
 import { INotify, IsMatch } from "#blue";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
@@ -288,7 +288,10 @@ export class Tr2PrimitiveSet extends IRoot
     }
   }
 
-  @meta.setting("primitiveDistanceScaleMultiplier", { category: "scene detail" })
+  @be.setting({
+    name: "primitiveDistanceScaleMultiplier",
+    category: SettingCategory.SCENE_DETAIL
+  })
   static primitiveDistanceScaleMultiplier = 1 / 7;
 
   static scratch = { vec3_0: vec3.create(), vec4_0: vec4.create() };

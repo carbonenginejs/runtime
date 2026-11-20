@@ -12,7 +12,7 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 // only when the scene's Tr2PostProcess2 enables that effect, so a scene
 // without them runs the chain end to end: copy, sharpening, tonemapping.
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { meta, type } from "#schema";
+import { type, SettingCategory, SettingApplies } from "#schema";
 import { BloomDebugMode, Quality } from "../generated/postProcess/enums.js";
 import { blue } from "#blue";
 import { num } from "#math/num";
@@ -1706,7 +1706,11 @@ export class Tr2PostProcessRenderer extends IRoot
 
 
   /** g_newBloom ("newBloom", cpp:23-24): the bloom a new renderer starts with. */
-  @meta.setting("newBloom", { applies: meta.setting.CREATE, category: "post-processing" })
+  @be.setting({
+    name: "newBloom",
+    category: SettingCategory.POST_PROCESSING,
+    applies: SettingApplies.CREATE
+  })
   static newBloom = true;
 
   // CARBON'S ANONYMOUS-NAMESPACE HELPERS (cpp:31-150, 301-509).

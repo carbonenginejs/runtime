@@ -16,7 +16,7 @@ import { exposure as be } from "#be";
 //    (2026-09-06) and the RenderBatches family is next; GetBackBuffer is not.
 //    Fork/Join parallel encoding is deliberately omitted - it exists to spread
 //    batch encoding across threads, and there is one.
-import { meta } from "#schema";
+import { meta, SettingCategory } from "#schema";
 import { ClassInfo } from "../../../global/blueexposure/ClassInfo.js";
 import { ALResult, Failed } from "../../../trinityal/ALResult.js";
 import { Tr2ConstantBufferAL } from "../../../trinityal/Tr2ConstantBufferAL/index.js";
@@ -55,7 +55,11 @@ export class Tr2RenderContext extends IRoot
    * it with shipped float-output effects produces an expected pipeline mismatch.
    * The setting registry records this non-Carbon name with carbon: false.
    */
-  @meta.setting("eveSpacePickingFramework", { values: ["objectId", "pointer"], category: "picking" })
+  @meta.setting({
+    name: "eveSpacePickingFramework",
+    category: SettingCategory.PICKING,
+    values: [ "objectId", "pointer" ]
+  })
   static eveSpacePickingFramework = "objectId";
 
   _diagnostics = [];

@@ -9,7 +9,8 @@
 // are omitted. Matrix element mapping: Carbon row-major _rc lands at flat
 // index (r-1)*4+(c-1), which is the SAME flat index in the shared gl-matrix
 // byte layout, so every _rc below is ported as m[(r-1)*4+(c-1)] unchanged.
-import { CjsSchema, meta, type } from "#schema";
+import { exposure as be } from "#be";
+import { CjsSchema, meta, type, SettingCategory } from "#schema";
 import { box3 } from "#math/box3";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
@@ -534,7 +535,10 @@ export class TriFrustum
 
   /** g_frustumCullingDisabled (TRI_REGISTER_SETTING "frustumCullingDisabled",
    * cpp:9-10) - debug escape hatch that forces every sphere test to pass. */
-  @meta.setting("frustumCullingDisabled", { category: "debugging" })
+  @be.setting({
+    name: "frustumCullingDisabled",
+    category: SettingCategory.DEBUGGING
+  })
   static frustumCullingDisabled = false;
 
   static _boxCenterScratch = vec3.create();

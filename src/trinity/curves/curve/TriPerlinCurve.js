@@ -3,7 +3,7 @@ import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/TriSequencer.h
 // Source: trinity/trinity/TriSequencer.cpp
 // Source: trinity/trinity/TriMath.cpp
-import { meta, type } from "#schema";
+import { type, SettingCategory } from "#schema";
 import { ITriScalarFunction } from "#blue/interfaces/ITriScalarFunction";
 import { ITriFunction } from "#blue/interfaces/ITriFunction";
 import { CcpTime } from "#blue/CcpTime";
@@ -36,7 +36,10 @@ export class TriPerlinCurve extends ITriScalarFunction
    * "expressionCurveFakeRandom" setting, default false): a deterministic
    * random for expression previews. It is held here, on its only reader.
    */
-  @meta.setting("expressionCurveFakeRandom", { category: "controllers" })
+  @be.setting({
+    name: "expressionCurveFakeRandom",
+    category: SettingCategory.CONTROLLERS
+  })
   static expressionCurveFakeRandom = false;
 
   /** Reads the shared Carbon TriRand state through the compatibility API. */

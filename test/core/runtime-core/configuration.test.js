@@ -6,6 +6,7 @@ import { ImageIO } from "../../../npm/dist/resource/imageio/ImageIO.js";
 import { CjsPngFormat } from "../../../npm/dist/resource/formats/png/CjsPngFormat.js";
 import { CjsVtaFormat } from "../../../npm/dist/resource/formats/vta/CjsVtaFormat.js";
 import { TriSettingsRegistrar } from "../../../npm/dist/trinity/core/TriSettingsRegistrar.js";
+import { SettingApplies, SettingCategory } from "../../../npm/dist/blue/schema/index.js";
 import { CjsBlackFormat } from "../../../npm/dist/blue/formats/black/CjsBlackFormat.js";
 import { TriGeometryRes } from "../../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
 import { TriGrannyRes } from "../../../npm/dist/trinity/resources/geometry/granny/TriGrannyRes.js";
@@ -118,15 +119,19 @@ test("live configuration applies scheduling but defers image-handler policy unti
 
 test("settings record configured values without claiming CREATE activation and prevalidate patches", async t =>
 {
-  const registry = TriSettingsRegistrar.getSettings();
   const owner = { value: 1 };
-  registry.RegisterSetting("configurationTest", owner, "value", { applies: "create" });
+  new TriSettingsRegistrar(owner, "value", {
+    name: "configurationTest",
+    category: SettingCategory.DEBUGGING,
+    applies: SettingApplies.CREATE
+  });
+  const registry = TriSettingsRegistrar.getSettings();
   const library = new CjsLibrary({ settings: { configurationTest: 2 } });
   t.after(() => library.Shutdown());
   await library.Initialize(services());
   assert.equal(owner.value, 2);
   assert.equal(library.GetConfiguration().configured.settings.configurationTest, 2);
-  assert.equal(registry.FindSetting("configurationTest").applies, "create");
+  assert.equal(registry.GetSettingInfo("configurationTest").applies, SettingApplies.CREATE);
   assert.throws(() => library.SetConfiguration({ settings: { configurationTest: 3, missingConfigurationTest: 1 } }), /not registered/);
   assert.equal(owner.value, 2);
 });

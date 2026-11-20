@@ -361,9 +361,9 @@ test("__init__ creates the configured ribbon effect only for a set without one",
     EveEllipseSet.ellipseRibbonEffectPath = prior;
   });
 
-  const setting = TriSettingsRegistrar.getSettings().FindSetting("ellipseRibbonEffectPath");
-  assert.equal(setting.owner, EveEllipseSet, "TRI_REGISTER_SETTING( \"ellipseRibbonEffectPath\" ), cpp:67-68");
-  assert.equal(setting.carbon, true);
+  const settings = TriSettingsRegistrar.getSettings();
+  assert.equal(settings.FindSetting("ellipseRibbonEffectPath").owner, EveEllipseSet, "TRI_REGISTER_SETTING( \"ellipseRibbonEffectPath\" ), cpp:67-68");
+  assert.equal(settings.GetSettingInfo("ellipseRibbonEffectPath").carbon, true);
 
   const unconfigured = make();
   EveEllipseSet.ellipseRibbonEffectPath = "";

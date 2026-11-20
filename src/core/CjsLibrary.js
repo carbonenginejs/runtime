@@ -5,7 +5,7 @@ import { ResourceHandlerMode } from "#consts/resourceHandlerMode";
 import { installBlueServices } from "../blue/blue.js";
 import { BeCallbackMan } from "../blue/services/BlueCallbackMan.js";
 import { BlueCallbackManTicker } from "../blue/services/BlueCallbackManTicker.js";
-import { meta } from "#schema";
+import { meta, SettingApplies, SettingCategory } from "#schema";
 import { CjsOverlay2D } from "./overlay/CjsOverlay2D.js";
 
 import { IBlueResFileSystem } from "../blue/interfaces/IBlueResFileSystem.js";
@@ -34,7 +34,7 @@ const FORCED_SETTINGS = new Map([
   [ "newBloom", { value: false, reason: "Not fully supported in Carbon" } ]
 ]);
 
-/** The setting categories that name a device backend, as AttachTrinity's `backend` names them. */
+/** The device backends, as AttachTrinity's `backend` and a setting's `backend` name them, with their labels. */
 const BACKEND_CATEGORIES = Object.freeze({ webgpu: "WebGPU", webgl2: "WebGL2" });
 
 
@@ -66,7 +66,10 @@ export class CjsLibrary
    * attached manager at the first user gesture (an AudioContext needs one) and
    * disables it when it goes off.
    */
-  @meta.setting("audioEnabled", { category: "audio" })
+  @meta.setting({
+    name: "audioEnabled",
+    category: SettingCategory.AUDIO
+  })
   static audioEnabled = false;
 
   /**
@@ -363,6 +366,7 @@ export class CjsLibrary
    *
    * @param {string} name The setting's name.
    * @returns {{available: boolean, reason: string|null}} The availability.
+   * @throws {RangeError} When the setting is not registered (CjsSettings.GetSettingInfo).
    */
   GetSettingAvailability(name)
   {
@@ -375,13 +379,9 @@ export class CjsLibrary
       if (!this._audio) return unavailable("No audio engine is attached");
       return { available: true, reason: null };
     }
-    const category = TriSettingsRegistrar.getSettings().FindSetting(name)?.category ?? null;
-    if (this._backend && category)
-    {
-      const others = Object.keys(BACKEND_CATEGORIES).filter(backend => backend !== this._backend && category.includes(backend));
-      if (others.length && !category.includes(this._backend))
-        return unavailable(`${others.map(backend => BACKEND_CATEGORIES[backend]).join(" and ")} only`);
-    }
+    const { backend } = TriSettingsRegistrar.getSettings().GetSettingInfo(name);
+    if (this._backend && backend !== null && backend !== this._backend) return unavailable(`${BACKEND_CATEGORIES[backend]} only`);
+
     return { available: true, reason: null };
   }
 
@@ -581,7 +581,7 @@ export class CjsLibrary
           );
           const settings = this._configurationOwners.settings;
           installed.settings = Object.fromEntries(settings.GetNames()
-            .filter(name => settings.FindSetting(name).applies === meta.setting.LOAD)
+            .filter(name => settings.GetSettingInfo(name).applies === SettingApplies.LOAD)
             .map(name => [name, settings.GetValue(name)]));
           installedResourcePolicies.set(blue.resMan, CopyConfiguration(installed));
         }
@@ -731,7 +731,7 @@ function LiveConfiguration(configuration, settings)
     .filter(([section]) => !REBOOT_CONFIGURATION_SECTIONS.has(section)));
   if (result.settings)
     result.settings = Object.fromEntries(Object.entries(result.settings)
-      .filter(([name]) => settings.FindSetting(name)?.applies !== meta.setting.LOAD));
+      .filter(([name]) => settings.GetSettingInfo(name).applies !== SettingApplies.LOAD));
   return result;
 }
 

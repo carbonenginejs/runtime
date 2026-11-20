@@ -1,7 +1,7 @@
 // Source: trinity/trinity/PostProcess/Effects/Tr2PPDepthOfFieldEffect.h
 // Source: trinity/trinity/PostProcess/Effects/Tr2PPDepthOfFieldEffect.cpp
 import { exposure as be } from "#be";
-import { meta, type } from "#schema";
+import { meta, type, SettingCategory } from "#schema";
 import { Tr2PPEffect } from "./Tr2PPEffect.js";
 import { blue, EnumRegistrationType } from "#blue";
 
@@ -95,7 +95,10 @@ export class Tr2PPDepthOfFieldEffect extends Tr2PPEffect
    * the `postprocessDofEnabled` setting: depth of field for every post process.
    * Off, as in Carbon; the client turns it on.
    */
-  @meta.setting("postprocessDofEnabled", { category: "post-processing" })
+  @be.setting({
+    name: "postprocessDofEnabled",
+    category: SettingCategory.POST_PROCESSING
+  })
   static postprocessDofEnabled = false;
 
   /**
@@ -106,7 +109,10 @@ export class Tr2PPDepthOfFieldEffect extends Tr2PPEffect
    * Tr2PostProcessAttributes.cpp:438-444). Off keeps Carbon's behaviour.
    * ccpwgl reads the flag straight off the effect.
    */
-  @meta.setting("postprocessDofCarryForegroundBlur", { category: "post-processing" })
+  @meta.setting({
+    name: "postprocessDofCarryForegroundBlur",
+    category: SettingCategory.POST_PROCESSING
+  })
   static postprocessDofCarryForegroundBlur = false;
 
   static Shape = { Disk: 0, Triangle: 1, Rectangle: 2, Pentagon: 3, Hexagon: 4, Heart: 5 };

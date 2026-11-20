@@ -1,5 +1,6 @@
 import { EDITFLAGS } from "../consts/blue.js";
 import { TriSettingNames } from "../consts/trinity.js";
+import { blueEnums } from "../enums/CjsBlueEnumRegistry.js";
 import { CjsUnusedMethodError } from "../utils/errors/CjsUnusedMethodError.js";
 import { decorateAbstractMethod, installAbstractMethod } from "./abstract.js";
 import { ClassInfo } from "./ClassInfo.js";
@@ -466,23 +467,92 @@ export function unusedMethodDecorator()
 // Settings.
 // ---------------------------------------------------------------------------------------------------------------
 
-/** Statics described by meta.setting, in definition order (getSettings). */
+/**
+ * Ours: the part of the engine a setting belongs to, one per setting. A settings menu groups by it; the values are
+ * the menu's labels. Carbon records none (TriSettings.h:21-26). Not registered, as the two below (meta.setting says why).
+ */
+export const SettingCategory = Object.freeze({
+    AUDIO: "audio",
+    CHARACTERS: "characters",
+    CONTROLLERS: "controllers",
+    DEBUGGING: "debugging",
+    DEVICE: "device",
+    LIGHTING: "lighting",
+    PARTICLES: "particles",
+    PICKING: "picking",
+    POST_PROCESSING: "post-processing",
+    RESOURCES: "resources",
+    SCENE_DETAIL: "scene detail",
+    TEXTURES: "textures",
+    TRAILS: "trails",
+    UI: "ui",
+    VIDEO: "video"
+});
+
+/** Ours: the render backend a setting applies to; a setting with none applies to every backend. */
+export const SettingBackend = Object.freeze({
+    WEBGPU: "webgpu",
+    WEBGL2: "webgl2"
+});
+
+/**
+ * Ours: when a change to a setting takes effect. `ALWAYS`: the owner reads it every time it uses it. `CREATE`: it is
+ * read when an object is made. `LOAD`: it is read while something is built or loaded.
+ */
+export const SettingApplies = Object.freeze({
+    ALWAYS: "always",
+    CREATE: "create",
+    LOAD: "load"
+});
+
+/**
+ * One setting's description, as `meta.setting`, `be.setting` and `TriSettingsRegistrar` take it.
+ *
+ * @typedef {object} SettingBag
+ * @property {string} name The setting's name.
+ * @property {string} category A `SettingCategory` value.
+ * @property {string|null} [backend=null] A `SettingBackend` value, or null for every backend.
+ * @property {boolean} [user=false] Whether a user may change it; false is developer-only.
+ * @property {string} [applies=SettingApplies.ALWAYS] A `SettingApplies` value.
+ * @property {object} [enum] The enum the setting's value comes from, registered with `blueEnums`.
+ * @property {Array<*>} [values] The values the setting takes, where it has no enum.
+ */
+
+/**
+ * One registered setting, in the global list (`getSettings`).
+ *
+ * @typedef {object} SettingRecord
+ * @property {string} name The setting's name.
+ * @property {object|Function} owner The object holding the value.
+ * @property {string} key The owner's property holding the value.
+ * @property {boolean} carbon Whether the name is one Carbon registers (`TriSettingNames`).
+ * @property {string} category A `SettingCategory` value.
+ * @property {string|null} backend A `SettingBackend` value, or null.
+ * @property {boolean} user Whether a user may change it.
+ * @property {string} applies A `SettingApplies` value.
+ * @property {object|null} enum The registered enum, or null.
+ * @property {Array<*>|null} values The values it takes, or null.
+ * @property {*} default The value it held when it registered.
+ * @property {number} sequence Its place in the registration order across every owner.
+ */
+
+/** Every registered setting, in registration order (getSettings). */
 const SETTINGS = [];
 
-/** The next setting's place in the global registration order, written on its entry (`sequence`). */
+/** The next setting's place in the global registration order, written on its record (`sequence`). */
 let settingSequence = 0;
 
 /** Carbon's setting names (TRI_REGISTER_SETTING). */
 const CARBON_SETTING_NAMES = new Set(TriSettingNames);
 
-/** When a setting's change takes effect. */
-const SETTING_APPLIES = Object.freeze({ ALWAYS: "always", CREATE: "create", LOAD: "load" });
+/** The keys a setting bag may hold. */
+const SETTING_BAG_KEYS = new Set([ "name", "category", "backend", "user", "applies", "enum", "values" ]);
 
 /**
- * Every static described by `meta.setting`, in definition order, as
- * `{ name, owner, key, applies, enum, values, carbon, category, sequence }`. The list only grows.
+ * Every registered setting, in registration order: a later registration of a name already listed takes the earlier
+ * one's place. The list only grows.
  *
- * @returns {ReadonlyArray<object>} The shared list, not a copy.
+ * @returns {ReadonlyArray<SettingRecord>} The shared list, not a copy.
  */
 export function getSettings()
 {
@@ -490,61 +560,117 @@ export function getSettings()
 }
 
 /**
- * `meta.setting(name, options)`: a static field holding the value of a named engine setting.
+ * Registers one setting: checks its bag and adds its record to the global list and to the owner's class record.
+ * The one door for `meta.setting`, `be.setting` and `TriSettingsRegistrar`; Carbon's is the registrar's constructor
+ * (TriSettingsRegistrar.h:19-23), which records only the name and the value's address.
  *
- * @param {string} name The setting's name.
- * @param {{applies?: string, enum?: (string|object|null), values?: (Array|null), category?: (string|string[]|null)}} [options] Its facts.
- * @returns {Function} The static field decorator.
- * @throws {TypeError} For a malformed name or option.
+ * The same owner loaded twice (two bundles) registers again; the later copy is the one in use and takes the earlier
+ * one's place. One name on two keys is a mistake.
+ *
+ * @param {object|Function} owner The object holding the value.
+ * @param {string} key The owner's property holding the value.
+ * @param {SettingBag} bag The setting's description.
+ * @param {boolean} carbon Whether the caller describes a Carbon setting (`be.setting`); it must agree with Carbon's
+ *   name list.
+ * @returns {SettingRecord} The record.
+ * @throws {TypeError} For a malformed bag, an unregistered enum, a name on two keys, or a name Carbon's list
+ *   contradicts.
  */
-function settingDecorator(name, { applies = SETTING_APPLIES.ALWAYS, enum: enumType = null, values = null, category = null } = {})
+export function registerSetting(owner, key, bag, carbon)
 {
-    if (typeof name !== "string" || !name) throw new TypeError("meta.setting requires a setting name.");
-    if (!Object.values(SETTING_APPLIES).includes(applies))
-        throw new TypeError(`meta.setting "${name}": applies must be meta.setting.ALWAYS, CREATE or LOAD.`);
-    if (enumType !== null && values !== null) throw new TypeError(`meta.setting "${name}": give enum or values, not both.`);
-    if (values !== null && !Array.isArray(values)) throw new TypeError(`meta.setting "${name}": values must be an array.`);
-    if (category !== null)
-    {
-        category = typeof category === "string" ? [ category ] : category;
-        if (!Array.isArray(category) || !category.length || category.some(entry => typeof entry !== "string" || !entry))
-            throw new TypeError(`meta.setting "${name}": category must be a non-empty string or array of strings.`);
-        category = Object.freeze([ ...category ]);
-    }
-    const carbon = CARBON_SETTING_NAMES.has(name);
-    const value = { name, applies, enum: enumType, values, carbon, category };
+    const { name, category, backend = null, user = false, applies = SettingApplies.ALWAYS, enum: enumType = null, values = null } = bag;
+    const where = `${carbon ? "be" : "meta"}.setting "${name}"`;
 
+    for (const bagKey of Object.keys(bag)) if (!SETTING_BAG_KEYS.has(bagKey)) throw new TypeError(`${where}: unknown key "${bagKey}".`);
+    if (typeof name !== "string" || !name) throw new TypeError("A setting requires a name.");
+    if (!Object.values(SettingCategory).includes(category)) throw new TypeError(`${where}: category must be a SettingCategory value.`);
+    if (backend !== null && !Object.values(SettingBackend).includes(backend)) throw new TypeError(`${where}: backend must be null or a SettingBackend value.`);
+    if (typeof user !== "boolean") throw new TypeError(`${where}: user must be a boolean.`);
+    if (!Object.values(SettingApplies).includes(applies)) throw new TypeError(`${where}: applies must be a SettingApplies value.`);
+    if (enumType !== null && values !== null) throw new TypeError(`${where}: give enum or values, not both.`);
+    if (enumType !== null && blueEnums.GetEnumName(enumType) === null) throw new TypeError(`${where}: its enum is not registered with blueEnums.`);
+    if (values !== null && !Array.isArray(values)) throw new TypeError(`${where}: values must be an array.`);
+
+    // Carbon's 68 names are the ones TRI_REGISTER_SETTING registers; be.setting says the name is one of them.
+    if (carbon !== CARBON_SETTING_NAMES.has(name))
+        throw new TypeError(carbon ? `${where}: Carbon registers no setting by this name; use meta.setting.` : `${where}: the name is Carbon's; use be.setting.`);
+
+    const record = { name, owner, key, carbon, category, backend, user, applies, enum: enumType, values, default: owner[key], sequence: 0 };
+
+    const index = SETTINGS.findIndex(existing => existing.name === name);
+    if (index >= 0 && SETTINGS[index].key !== key) throw new TypeError(`${where} is registered on two keys.`);
+
+    if (index >= 0)
+    {
+        // The later copy takes the earlier one's place in the order, and the earlier copy's class record drops it.
+        const earlier = SETTINGS[index];
+        record.sequence = earlier.sequence;
+        const stale = ClassInfo.getData(earlier.owner)?.settings;
+        if (stale && stale.includes(earlier)) stale.splice(stale.indexOf(earlier), 1);
+        SETTINGS[index] = record;
+    }
+    else
+    {
+        record.sequence = settingSequence++;
+        SETTINGS.push(record);
+    }
+
+    // A class record compiled before its statics initialised (a decorated define) takes the setting now; a later
+    // compile reads the list again.
+    ClassInfo.getData(owner)?.settings.push(record);
+    return record;
+}
+
+/**
+ * The static field decorator behind `meta.setting(bag)` and `be.setting(bag)`. It registers once the field holds its
+ * initial value, which is the setting's default: a static field's added initializer runs straight after the field is
+ * defined, with the class as `this`.
+ *
+ * @param {SettingBag} bag The setting's description.
+ * @param {boolean} carbon Whether it describes a Carbon setting.
+ * @returns {Function} The static field decorator.
+ * @throws {TypeError} When it decorates anything but a static field.
+ */
+function settingDecorator(bag, carbon)
+{
     return describeDecorator(function schemaSettingDecorator(_, context)
     {
-        if (context?.kind !== "field" || !context.static) throw new TypeError(`meta.setting "${name}" only describes a static class field.`);
-        // A static field's returned initializer runs once, at class definition, with the class as `this`.
-        return function initializeSetting(initialValue)
+        if (context?.kind !== "field" || !context.static) throw new TypeError(`${carbon ? "be" : "meta"}.setting "${bag.name}" only describes a static class field.`);
+
+        context.addInitializer(function registerStaticSetting()
         {
-            // The same class loaded twice (two bundles) describes it again; the later copy is the one in use. A second
-            // field is a mistake.
-            const entry = { name, owner: this, key: context.name, applies, enum: enumType, values, carbon, category, sequence: 0 };
-            const index = SETTINGS.findIndex(existing => existing.name === name);
-            if (index >= 0 && SETTINGS[index].key !== entry.key) throw new TypeError(`meta.setting "${name}" is described on two fields.`);
-            if (index >= 0)
-            {
-                // The later copy takes the earlier one's place in the order, and the earlier copy's record drops it.
-                const earlier = SETTINGS[index];
-                entry.sequence = earlier.sequence;
-                const stale = ClassInfo.getData(earlier.owner)?.settings;
-                if (stale && stale.includes(earlier)) stale.splice(stale.indexOf(earlier), 1);
-                SETTINGS[index] = entry;
-            }
-            else
-            {
-                entry.sequence = settingSequence++;
-                SETTINGS.push(entry);
-            }
-            // A record compiled before its statics initialised (a decorated define) takes the setting now; a later
-            // compile reads the list again.
-            ClassInfo.getData(this)?.settings.push(entry);
-            return initialValue;
-        };
-    }, "setting", value);
+            registerSetting(this, context.name, bag, carbon);
+        });
+    }, "setting", { ...bag, carbon });
+}
+
+/**
+ * `be.setting(bag)`: the static field decorator for a Carbon `TRI_REGISTER_SETTING` (TriSettingsRegistrar.h:13-14),
+ * with `meta.setting`'s bag. The name must be one of Carbon's.
+ *
+ * @param {SettingBag} bag The setting's description.
+ * @returns {Function} The static field decorator.
+ */
+export function carbonSettingDecorator(bag)
+{
+    return settingDecorator(bag, true);
+}
+
+// Old positional form, kept only for CjsAvatarController.js until its conversion; removed in that commit.
+/**
+ * `meta.setting(name, { applies, enum, values, category })`, as the bag: a "webgpu" or "webgl2" category entry is
+ * the backend, the other entry the category.
+ *
+ * @adapted Old positional form, kept only for CjsAvatarController.js until its conversion; removed in that commit.
+ * @param {string} name The setting's name.
+ * @param {{applies?: string, enum?: object, values?: Array<*>, category?: string|string[]}} [options] Its facts.
+ * @returns {Function} The static field decorator.
+ */
+function positionalSettingDecorator(name, { category, ...facts } = {})
+{
+    const bag = { name, ...facts };
+    for (const entry of [ category ].flat()) bag[Object.values(SettingBackend).includes(entry) ? "backend" : "category"] = entry;
+    return settingDecorator(bag, CARBON_SETTING_NAMES.has(name));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -766,18 +892,20 @@ export const meta = {
     abstract: abstractDecorator(abstractParts(false)),
     notUsed: unusedMethodDecorator(),
     /**
-     * Marks a static field as the value behind a named engine setting, Carbon's `TRI_REGISTER_SETTING` or one of
-     * ours. It only describes: the renderer's settings read the described statics from the class records, and each
-     * entry records whether the name is one Carbon registers.
+     * Marks a static field as the value behind one of our engine settings, in one bag, one key per line:
+     * `@meta.setting({ name, category, backend, user, applies, enum | values })`. Carbon's `TRI_REGISTER_SETTING`
+     * names use `be.setting`, which takes the same bag; a Carbon name here throws. The field's initial value is the
+     * setting's default. The keys are `SettingBag`'s; `registerSetting` checks them.
      *
-     * `applies` is when a change takes effect: `meta.setting.ALWAYS` (read every frame), `CREATE` (copied when an
-     * object is made) or `LOAD` (read while something is built or loaded). `enum` is the enum a numeric setting takes
-     * its values from, as the enum object or its registered name; `values` lists the values any other setting takes.
-     * `category` (ours, menu-only; Carbon records none) names the part of the engine a setting belongs to, as one
-     * string or several, such as "webgpu", "webgl2" or "video"; a menu may hide categories that do not apply. A
-     * setting with no category always applies.
+     * An `enum` (the values a setting takes) must be registered with `blueEnums`, as Carbon's are with
+     * BLUE_REGISTER_ENUM. `SettingCategory`, `SettingBackend` and `SettingApplies` describe a setting rather than
+     * hold its value; they have string values, which the registry does not take, so they are plain frozen objects.
+     *
+     * @adapted Old positional form, kept only for CjsAvatarController.js until its conversion; removed in that commit.
      */
-    setting: Object.assign((name, options) => settingDecorator(name, options), SETTING_APPLIES),
+    // Old positional form, kept only for CjsAvatarController.js until its conversion; removed in that commit: a name
+    // first, and ALWAYS/CREATE/LOAD as aliases of SettingApplies.
+    setting: Object.assign((bag, options) => typeof bag === "string" ? positionalSettingDecorator(bag, options) : settingDecorator(bag, false), SettingApplies),
     struct: createStructNamespace(),
     define: (definitionOrConstructor, definition) => bridge.define(definitionOrConstructor, definition),
     decorateField,

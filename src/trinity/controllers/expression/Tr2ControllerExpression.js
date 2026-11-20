@@ -1,7 +1,8 @@
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Controllers/Tr2ControllerExpression.h
 // Source: trinity/trinity/Controllers/Tr2ControllerExpression.cpp
-import { meta, type } from "#schema";
+import { exposure as be } from "#be";
+import { meta, type, SettingCategory } from "#schema";
 import { Tr2StateMachine } from "../state/Tr2StateMachine.js";
 import { CjsControllerExpressionProgram } from "./CjsControllerExpressionProgram.js";
 
@@ -23,15 +24,24 @@ export class Tr2ControllerExpression
    * ShipMaxSpeed and server-time terms read the three settings below instead
    * of the owner and the frame clock.
    */
-  @meta.setting("controllerFunctionOverrideEnabled", { category: "controllers" })
+  @be.setting({
+    name: "controllerFunctionOverrideEnabled",
+    category: SettingCategory.CONTROLLERS
+  })
   static controllerFunctionOverrideEnabled = false;
 
   /** g_controllerShipSpeed (cpp:19, :24): ShipSpeed while overriding. */
-  @meta.setting("controllerShipSpeed", { category: "controllers" })
+  @be.setting({
+    name: "controllerShipSpeed",
+    category: SettingCategory.CONTROLLERS
+  })
   static controllerShipSpeed = 0;
 
   /** g_controllerShipMaxSpeed (cpp:20, :25): ShipMaxSpeed while overriding. */
-  @meta.setting("controllerShipMaxSpeed", { category: "controllers" })
+  @be.setting({
+    name: "controllerShipMaxSpeed",
+    category: SettingCategory.CONTROLLERS
+  })
   static controllerShipMaxSpeed = 1;
 
   /**
@@ -39,7 +49,10 @@ export class Tr2ControllerExpression
    * Blue ticks on the runtime epoch, as every Blue time here; Carbon's is
    * absolute FILETIME (see CcpTime.timeToFileTime).
    */
-  @meta.setting("controllerServerTime", { category: "controllers" })
+  @be.setting({
+    name: "controllerServerTime",
+    category: SettingCategory.CONTROLLERS
+  })
   static controllerServerTime = 0;
 
   /**

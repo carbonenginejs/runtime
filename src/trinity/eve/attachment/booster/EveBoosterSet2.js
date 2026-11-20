@@ -10,7 +10,7 @@ import { Tr2Renderer } from "../../../core/Tr2Renderer.js";
 import { sph3 } from "#math/sph3";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { meta, type } from "#schema";
+import { meta, type, SettingCategory } from "#schema";
 import { IInitialize } from "#exposure/IInitialize";
 import { INotify } from "#exposure/INotify";
 import { EveEntity } from "../../EveEntity.js";
@@ -367,23 +367,38 @@ export class EveBoosterSet2 extends EveEntity
   }
 
   /** Carbon g_eveSpaceObjectTrailsEnabled (cpp:31-32), a registered engine setting: trails update and draw. */
-  @meta.setting("eveSpaceObjectTrailsEnabled", { category: "trails" })
+  @be.setting({
+    name: "eveSpaceObjectTrailsEnabled",
+    category: SettingCategory.TRAILS
+  })
   static eveSpaceObjectTrailsEnabled = true;
 
   /** g_eveSpaceObjectTrailsMinLength (cpp:34-35): below this trail length, in metres, a trail is not drawn. */
-  @meta.setting("eveSpaceObjectTrailsMinLength", { category: "trails" })
+  @be.setting({
+    name: "eveSpaceObjectTrailsMinLength",
+    category: SettingCategory.TRAILS
+  })
   static eveSpaceObjectTrailsMinLength = 200;
 
   /** g_eveSpaceObjectTrailsMinLengthFade (cpp:36-37): the length over which a trail fades in above the minimum. */
-  @meta.setting("eveSpaceObjectTrailsMinLengthFade", { category: "trails" })
+  @be.setting({
+    name: "eveSpaceObjectTrailsMinLengthFade",
+    category: SettingCategory.TRAILS
+  })
   static eveSpaceObjectTrailsMinLengthFade = 1000;
 
   /** g_eveSpaceObjectTrailsMaxLength (cpp:39-40): above this trail length a trail is not drawn. */
-  @meta.setting("eveSpaceObjectTrailsMaxLength", { category: "trails" })
+  @be.setting({
+    name: "eveSpaceObjectTrailsMaxLength",
+    category: SettingCategory.TRAILS
+  })
   static eveSpaceObjectTrailsMaxLength = 50000;
 
   /** g_eveSpaceObjectTrailsMaxLengthFade (cpp:41-42): the length over which a trail fades out below the maximum. */
-  @meta.setting("eveSpaceObjectTrailsMaxLengthFade", { category: "trails" })
+  @be.setting({
+    name: "eveSpaceObjectTrailsMaxLengthFade",
+    category: SettingCategory.TRAILS
+  })
   static eveSpaceObjectTrailsMaxLengthFade = 20000;
 
   /**
