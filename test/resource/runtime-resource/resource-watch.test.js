@@ -9,11 +9,12 @@ import assert from "node:assert/strict";
 import { test, beforeEach, afterEach } from "node:test";
 
 import "../../../npm/dist/index.js";
-import { BlueResMan, BlueAsyncRes, blue } from "../../../npm/dist/blue/index.js";
+import { BlueResMan, BlueAsyncRes, blue, getMotherLodeKey } from "../../../npm/dist/blue/index.js";
 import { Tr2Effect, TriTextureParameter } from "../../../npm/dist/trinity/index.js";
 import { TriTextureRes } from "../../../npm/dist/resource/index.js";
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/index.js";
 import { HoldFrameLoop } from "../../support/frameLoop.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 
 
 /** Fixture completion uses the native flags and manager operation settlement. */
@@ -169,7 +170,7 @@ test("a resource left EMPTY is failed after the stall limit, and the watch compl
   prepared(effectRes);
   prepared(texture);
   const stub = addTexture(effect, "res:/tex/never.dds", false);
-  const outcome = track(resMan.Watch(effect, { stallMilliseconds: 100 }));
+  const outcome = track(resMan.Watch(effect, null, { stallMilliseconds: 100 }));
 
   resMan.UpdateWatched({ time: 0 });
   resMan.UpdateWatched({ time: 99 });
@@ -193,7 +194,7 @@ test("a watch times out naming what was still pending", async () =>
   const resMan = new BlueResMan();
   blue.resMan = resMan;
   const { effect } = watchedEffect();
-  const outcome = track(resMan.Watch(effect, { timeoutMilliseconds: 50 }));
+  const outcome = track(resMan.Watch(effect, null, { timeoutMilliseconds: 50 }));
   resMan.UpdateWatched({ time: 0 });
   resMan.UpdateWatched({ time: 50 });
   await tick();
@@ -234,6 +235,235 @@ test("the manager's Update advances watches", async () =>
 
 
 
+
+
+/** Counts graph walks (GetResources is CjsGraph.select with the resource plan) until the test ends. */
+function countWalks(t)
+{
+  const select = CjsGraph.select;
+  const counter = { walks: 0 };
+  CjsGraph.select = function(...args)
+  {
+    counter.walks += 1;
+    return select.apply(this, args);
+  };
+  t.after(() => { CjsGraph.select = select; });
+  return counter;
+}
+
+
+test("a watch settles only after the resources a finish reveals have loaded", async t =>
+{
+  HoldFrameLoop(t);
+  const resMan = new BlueResMan();
+  blue.resMan = resMan;
+  const { effect, effectRes, texture } = watchedEffect();
+  prepared(texture);
+  const outcome = track(resMan.Watch(effect));
+
+  resMan.UpdateWatched({ time: 0 });
+  // The effect finishes and only then resolves a texture it names.
+  prepared(effectRes);
+  const revealed = addTexture(effect, "res:/tex/revealed.dds", true);
+  resMan.UpdateWatched({ time: 10 });                  // sees the finish
+  resMan.UpdateWatched({ time: 20 });                  // gathers, finds the revealed texture
+  resMan.UpdateWatched({ time: 30 });
+  resMan.UpdateWatched({ time: 40 });
+  await tick();
+  assert.equal(outcome.settled, false, "the revealed texture is still loading");
+
+  prepared(revealed);
+  resMan.UpdateWatched({ time: 50 });
+  resMan.UpdateWatched({ time: 60 });
+  await tick();
+  assert.equal(outcome.value.object, effect);
+});
+
+
+test("a watch gathers again only after a finish, and never after the final gather", async t =>
+{
+  HoldFrameLoop(t);
+  const resMan = new BlueResMan();
+  blue.resMan = resMan;
+  const { effect, effectRes, texture } = watchedEffect();
+  const walks = countWalks(t);
+  const outcome = track(resMan.Watch(effect));
+
+  resMan.UpdateWatched({ time: 0 });
+  assert.equal(walks.walks, 1, "the first update gathers");
+  for (let time = 1; time < 10; time++) resMan.UpdateWatched({ time });
+  assert.equal(walks.walks, 1, "nothing finished: flags only");
+
+  prepared(effectRes);
+  resMan.UpdateWatched({ time: 10 });
+  assert.equal(walks.walks, 1, "the update that sees a finish reads flags");
+  resMan.UpdateWatched({ time: 11 });
+  assert.equal(walks.walks, 2, "the next one gathers");
+  for (let time = 12; time < 20; time++) resMan.UpdateWatched({ time });
+  assert.equal(walks.walks, 2);
+
+  prepared(texture);
+  resMan.UpdateWatched({ time: 20 });                  // the last finish: quiet once
+  resMan.UpdateWatched({ time: 21 });                  // the final gather: quiet twice, settles
+  assert.equal(walks.walks, 3);
+  await tick();
+  assert.equal(outcome.value.object, effect);
+
+  for (let time = 22; time < 40; time++) resMan.UpdateWatched({ time });
+  assert.equal(walks.walks, 3, "no walk after the final gather");
+});
+
+
+test("a watch renews what finished early while the rest loads, and nothing after it settles", async t =>
+{
+  HoldFrameLoop(t);
+  const resMan = new BlueResMan();
+  blue.resMan = resMan;
+  resMan.SetAutoPurgePolicy({ intervalMilliseconds: 1, maxIdleMilliseconds: 100 });
+  const { effect, effectRes, texture } = watchedEffect();
+  prepared(effectRes);
+  const outcome = track(resMan.Watch(effect));
+
+  resMan.activityTime = 1000;
+  resMan.UpdateWatched({ time: 0 });
+  assert.equal(effectRes._lastUsedTime, 1000, "the gather renews");
+  resMan.activityTime = 1049;
+  resMan.UpdateWatched({ time: 49 });
+  assert.equal(effectRes._lastUsedTime, 1000, "not again before half the expiry");
+  resMan.activityTime = 1050;
+  resMan.UpdateWatched({ time: 50 });
+  assert.equal(effectRes._lastUsedTime, 1050, "the early finisher is renewed while the texture loads");
+  resMan.activityTime = 1100;
+  resMan.UpdateWatched({ time: 100 });
+  assert.equal(effectRes._lastUsedTime, 1100);
+  assert.equal(texture._lastUsedTime, 1100);
+
+  prepared(texture);
+  resMan.UpdateWatched({ time: 101 });
+  resMan.UpdateWatched({ time: 102 });
+  await tick();
+  assert.equal(outcome.value.object, effect);
+  resMan.activityTime = 2000;
+  for (let time = 103; time < 400; time += 10) resMan.UpdateWatched({ time });
+  assert.notEqual(effectRes._lastUsedTime, 2000, "a settled watch renews nothing");
+  assert.notEqual(texture._lastUsedTime, 2000);
+});
+
+
+test("what finished early outlives the expiry while the rest loads, and lapses once the watch settles", async t =>
+{
+  HoldFrameLoop(t);
+  const resMan = new BlueResMan();
+  blue.resMan = resMan;
+  resMan.SetAutoPurgePolicy({ intervalMilliseconds: 1, maxIdleMilliseconds: 100 });
+  const { effect, effectRes, texture } = watchedEffect();
+  prepared(effectRes);
+  // An unwatched resource used at the same moment, to show the sweep does expire.
+  const other = new Tr2EffectRes();
+  other._path = "res:/fx/other.sm_hi";
+  prepared(other);
+  for (const resource of [ effectRes, other ])
+  {
+    resMan.motherLode.Insert(getMotherLodeKey(resource.GetPath(), resource.GetExt()), resource);
+  }
+  const sweep = time => resMan.PurgeInactive({ time, maxIdleMilliseconds: 100 });
+  const outcome = track(resMan.Watch(effect));
+
+  resMan.activityTime = 1000;
+  other.KeepAlive();
+  resMan.UpdateWatched({ time: 0 });
+  for (let time = 50; time <= 300; time += 50)
+  {
+    resMan.activityTime = 1000 + time;
+    resMan.UpdateWatched({ time });
+    sweep(1000 + time + 1);
+  }
+  assert.equal(resMan.GetResourceStatus(other).purged, true, "an unrenewed resource expires");
+  assert.equal(resMan.GetResourceStatus(effectRes).purged, false, "the watch kept the early finisher");
+
+  prepared(texture);
+  resMan.UpdateWatched({ time: 301 });
+  resMan.UpdateWatched({ time: 302 });
+  await tick();
+  assert.equal(outcome.value.object, effect);
+  resMan.activityTime = 2000;
+  for (let time = 350; time <= 600; time += 50) resMan.UpdateWatched({ time });
+  sweep(2000);
+  assert.equal(resMan.GetResourceStatus(effectRes).purged, true, "a settled watch holds nothing");
+});
+
+
+test("a watch reports its counts on the first update and on each change, in one record", async t =>
+{
+  HoldFrameLoop(t);
+  const resMan = new BlueResMan();
+  blue.resMan = resMan;
+  const { effect, effectRes, texture } = watchedEffect();
+  const seen = [];
+  let record = null;
+  const outcome = track(resMan.Watch(effect, (progress, root) =>
+  {
+    assert.equal(root, effect);
+    if (record === null) record = progress;
+    assert.equal(progress, record, "the record is reused");
+    seen.push({ ...progress });
+  }));
+  resMan.UpdateWatched({ time: 0 });
+  resMan.UpdateWatched({ time: 1 });
+  prepared(effectRes);
+  resMan.UpdateWatched({ time: 2 });
+  resMan._FailResourceLoad(texture, new Error("missing"));
+  resMan.UpdateWatched({ time: 3 });
+  resMan.UpdateWatched({ time: 4 });
+  await tick();
+  assert.deepEqual(seen, [
+    { total: 2, pending: 2, failed: 0 },
+    { total: 2, pending: 1, failed: 0 },
+    { total: 2, pending: 0, failed: 1 }
+  ]);
+  assert.deepEqual(outcome.value.failed, [ texture ]);
+});
+
+
+test("destructing the target ends its watch, and it walks no more", async t =>
+{
+  HoldFrameLoop(t);
+  const resMan = new BlueResMan();
+  blue.resMan = resMan;
+  const { effect } = watchedEffect();
+  const walks = countWalks(t);
+  const outcome = track(resMan.Watch(effect));
+  resMan.UpdateWatched({ time: 0 });
+  effect.Destruct();
+  assert.equal(resMan.UpdateWatched({ time: 1 }), 1);
+  await tick();
+  assert.equal(outcome.error.code, "CJS_RESOURCE_WATCH_CANCELLED");
+  const after = walks.walks;
+  resMan.UpdateWatched({ time: 2 });
+  assert.equal(walks.walks, after);
+  assert.equal(resMan.Unwatch(effect), false);
+});
+
+
+test("Unwatch mid-load ends the watch: no more walks or renewals", async t =>
+{
+  HoldFrameLoop(t);
+  const resMan = new BlueResMan();
+  blue.resMan = resMan;
+  const { effect, effectRes } = watchedEffect();
+  const walks = countWalks(t);
+  const outcome = track(resMan.Watch(effect));
+  resMan.activityTime = 10;
+  resMan.UpdateWatched({ time: 0 });
+  assert.equal(resMan.Unwatch(effect), true);
+  resMan.activityTime = 500000;
+  prepared(effectRes);
+  for (let time = 1; time < 100000; time += 5000) resMan.UpdateWatched({ time });
+  await tick();
+  assert.equal(outcome.error.code, "CJS_RESOURCE_WATCH_CANCELLED");
+  assert.equal(walks.walks, 1);
+  assert.equal(effectRes._lastUsedTime, 10);
+});
 
 
 let previousManager;

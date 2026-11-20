@@ -154,6 +154,24 @@ let nextLocalValueIdentity = 1;
  */
 
 /**
+ * A watch's counts, one record per watch, updated in place.
+ *
+ * @typedef {object} CjsResManWatchCounts
+ * @property {number} total Resources gathered.
+ * @property {number} pending Those not yet finished.
+ * @property {number} failed Those that finished and failed.
+ */
+
+/**
+ * Told of a watch's counts on its first update and whenever they change. The record is reused: copy what you keep.
+ *
+ * @callback CjsResManWatchProgress
+ * @param {CjsResManWatchCounts} progress The watch's counts.
+ * @param {object} root The watched object.
+ * @returns {void}
+ */
+
+/**
  * Controls accepted by {@link BlueResMan#Wait}.
  *
  * By default `Wait` pumps both queues, honouring their pause state.
@@ -416,6 +434,8 @@ export class BlueResMan
   _dynamicResources = new WeakSet();
   /** Objects waiting for every resource they reach to finish (`Watch`). */
   _watches = [];
+  /** `UpdateWatched`'s reused copy of `_watches`. */
+  _watchScan = [];
   // Carbon caches a LoadObject BUILDER and creates a new object per call
   // (BlueResMan.cpp:654-796). For an OBJECT-mode route that hydrates, the
   // payload is the decoded plain values - the builder - and this records what
@@ -2381,34 +2401,51 @@ export class BlueResMan
    * ccpwgl's `Tw2MotherLode.Watch` (fork commit `da5a9786`, 2020)
    * instead, so each object waits on its own resources only.
    *
-   * Every manager update (`UpdateWatched`):
+   * A watch has two jobs. It reports the progress of an object about to be
+   * added to a scene. And while that object is in no scene, it is what keeps
+   * the object's resources alive until all of them are prepared. ccpwgl's
+   * watch did not renew; loads usually finish within the expiry, which hid it.
    *
-   * - collects the object's resources again with `GetResources`, because
-   *   resources finishing can add more (an effect resolves its textures);
-   * - renews each one, so nothing is purged while the object waits;
-   * - counts a resource pending until it finishes, PREPARED or FAILED. A
-   *   PURGED one is pending, and renewing it starts its reload;
-   * - fails a resource still EMPTY after `stallMilliseconds` with
+   * The watch gathers the object's resources with `GetResources` into one flat
+   * array that it reuses. Every manager update (`UpdateWatched`) then reads only
+   * their flags:
+   *
+   * - it gathers again only on the update after a resource finished, since only
+   *   a finish reveals more (an effect resolves its textures), and after an
+   *   update with nothing pending, as the final gather;
+   * - it renews what it gathered on a gather and at most once per half of the
+   *   resources' expiry, so nothing that finished early expires while the rest
+   *   loads. A PURGED resource is pending, and renewing it starts its reload;
+   * - it counts a resource pending until it finishes, PREPARED or FAILED;
+   * - it fails a resource still EMPTY after `stallMilliseconds` with
    *   `CJS_RESOURCE_NEVER_STARTED`. A manager request never stays EMPTY, so
    *   such a resource is a stub or hand-built one that nothing will start, and
    *   it would otherwise hold the watch until the timeout.
    *
-   * The watch resolves after two consecutive updates with nothing pending, so a
-   * child requested by the update that finished its parent is still counted. A
-   * failed resource does not hold it back: the object can be shown, and `failed`
-   * lists what failed. After `timeoutMilliseconds` the promise rejects with
-   * `CJS_RESOURCE_WATCH_TIMEOUT`, naming what was still pending.
+   * It settles after two consecutive updates with nothing pending, the second
+   * of which is the final gather, so a resource revealed by the last finish is
+   * still counted. Settling ends the watch: it stops gathering and renewing and
+   * holds nothing. A failed resource does not hold it back: the object can be
+   * shown, and `failed` lists what failed. After `timeoutMilliseconds` the
+   * promise rejects with `CJS_RESOURCE_WATCH_TIMEOUT`, naming what was still
+   * pending; `Unwatch`, or the object's destruction, rejects it with
+   * `CJS_RESOURCE_WATCH_CANCELLED`.
    *
    * @param {object} root Object whose declared graph is watched.
+   * @param {?CjsResManWatchProgress} [onProgress=null] Told of the counts on the first update and whenever they change.
    * @param {object} [options={}] Watch limits.
    * @param {number} [options.timeoutMilliseconds=60000] Give up after this long.
    * @param {number} [options.stallMilliseconds=10000] Fail a resource still EMPTY after this long.
    * @returns {Promise<{object: object, failed: BlueAsyncRes[]}>} The object, and the resources that failed.
-   * @throws {TypeError} If the root is not an object or a limit is invalid.
+   * @throws {TypeError} If the root is not an object, onProgress is not a function, or a limit is invalid.
    */
-  Watch(root, options = {})
+  Watch(root, onProgress = null, options = {})
   {
     if (!root || typeof root !== "object") throw new TypeError("BlueResMan.Watch requires an object.");
+    if (onProgress !== null && typeof onProgress !== "function")
+    {
+      throw new TypeError("BlueResMan.Watch onProgress must be a function or null.");
+    }
     const timeoutMilliseconds = options.timeoutMilliseconds === undefined ? 60000 : options.timeoutMilliseconds;
     const stallMilliseconds = options.stallMilliseconds === undefined ? 10000 : options.stallMilliseconds;
     assertNonNegativeNumber(timeoutMilliseconds, "BlueResMan.Watch timeoutMilliseconds");
@@ -2417,8 +2454,10 @@ export class BlueResMan
     return new Promise((resolve, reject) =>
     {
       this._watches.push({
-        root, resolve, reject, timeoutMilliseconds, stallMilliseconds,
-        started: null, quietUpdates: 0, emptySince: new Map(), resources: []
+        root, onProgress, resolve, reject, timeoutMilliseconds, stallMilliseconds,
+        started: null, quietUpdates: 0, regather: true, renewedAt: null, ended: false,
+        resources: [], finished: [], emptySince: new Map(),
+        progress: { total: 0, pending: 0, failed: 0 }, reported: false
       });
     });
   }
@@ -2433,11 +2472,12 @@ export class BlueResMan
   Unwatch(root)
   {
     let found = false;
-    for (const watch of this._watches.slice())
+    for (let i = this._watches.length - 1; i >= 0; i--)
     {
+      const watch = this._watches[i];
       if (watch.root !== root) continue;
       found = true;
-      this._watches.splice(this._watches.indexOf(watch), 1);
+      this._EndWatch(watch);
       watch.reject(BlueResMan._watchError("CJS_RESOURCE_WATCH_CANCELLED", "watch cancelled", []));
     }
     return found;
@@ -2448,7 +2488,7 @@ export class BlueResMan
    *
    * @param {object} [options={}] Optional deterministic time.
    * @param {number} [options.time] Milliseconds; defaults to the wall clock.
-   * @returns {number} How many watches settled.
+   * @returns {number} How many watches ended.
    */
   UpdateWatched(options = {})
   {
@@ -2456,63 +2496,148 @@ export class BlueResMan
     const time = options.time === undefined ? BlueResMan._defaultQueueNow() : options.time;
     assertNonNegativeNumber(time, "BlueResMan.UpdateWatched time");
 
-    let settled = 0;
-    for (const watch of this._watches.slice())
+    // A progress callback may Watch or Unwatch, so the update runs over a reused copy.
+    const scan = this._watchScan;
+    const count = this._watches.length;
+    for (let i = 0; i < count; i++) scan[i] = this._watches[i];
+    let ended = 0;
+    for (let i = 0; i < count; i++)
     {
-      if (watch.started === null) watch.started = time;
-      const { pending, failed } = this._CountWatched(watch, time);
-
-      watch.quietUpdates = pending.length ? 0 : watch.quietUpdates + 1;
-      if (watch.quietUpdates >= 2)
-      {
-        this._watches.splice(this._watches.indexOf(watch), 1);
-        watch.resolve({ object: watch.root, failed });
-        settled += 1;
-      }
-      else if (time - watch.started >= watch.timeoutMilliseconds)
-      {
-        this._watches.splice(this._watches.indexOf(watch), 1);
-        watch.reject(BlueResMan._watchError("CJS_RESOURCE_WATCH_TIMEOUT",
-          `watch timed out after ${time - watch.started} ms`, pending));
-        settled += 1;
-      }
+      const watch = scan[i];
+      scan[i] = null;
+      if (!watch.ended && this._UpdateWatch(watch, time)) ended += 1;
     }
-    return settled;
+    return ended;
   }
 
   /**
-   * Renew reachable resources while observing completion through pure native flags.
+   * One update of one watch: gather when due, renew when due, read the flags,
+   * report, then settle, time out or wait.
    *
-   * @implemented
-   * @param {object} watch Existing graph-watch record.
+   * @param {object} watch The watch record.
    * @param {number} time Current manager time in milliseconds.
-   * @returns {{pending: BlueAsyncRes[], failed: BlueAsyncRes[]}} Unfinished and failed resources.
+   * @returns {boolean} Whether the watch ended.
    */
-  _CountWatched(watch, time)
+  _UpdateWatch(watch, time)
   {
-    const pending = [];
-    const failed = [];
-    for (const resource of GetResources(watch.root, watch.resources))
+    if (CjsGraph.isDestructed(watch.root))
     {
-      resource.KeepAlive();
-      const status = this.GetResourceStatus(resource);
-      if (status.phase === "empty")
-      {
-        if (!watch.emptySince.has(resource)) watch.emptySince.set(resource, time);
-        const waited = time - watch.emptySince.get(resource);
-        if (waited < watch.stallMilliseconds)
-        {
-          pending.push(resource);
-          continue;
-        }
-        const error = new Error("Resource never started: " + resource.GetPath());
-        error.code = "CJS_RESOURCE_NEVER_STARTED";
-        this._FailResourceLoad(resource, error);
-      }
-      if (!resource._isPrepared) pending.push(resource);
-      else if (!resource._isGood) failed.push(resource);
+      this._EndWatch(watch);
+      watch.reject(BlueResMan._watchError("CJS_RESOURCE_WATCH_CANCELLED", "watch target destructed", []));
+      return true;
     }
-    return { pending, failed };
+    if (watch.started === null) watch.started = time;
+
+    const { resources, finished } = watch;
+    const gathered = watch.regather;
+    if (gathered)
+    {
+      GetResources(watch.root, resources);
+      watch.regather = false;
+    }
+    if (gathered || time - watch.renewedAt >= this._GetWatchRenewalMilliseconds())
+    {
+      for (let i = 0; i < resources.length; i++) resources[i].KeepAlive();
+      watch.renewedAt = time;
+    }
+
+    let pending = 0, failed = 0, finishedNow = false;
+    for (let i = 0; i < resources.length; i++)
+    {
+      const resource = resources[i];
+      if (!resource._isPrepared && BlueResMan._GetResourcePhase(resource) === "empty")
+      {
+        let since = watch.emptySince.get(resource);
+        if (since === undefined)
+        {
+          since = time;
+          watch.emptySince.set(resource, since);
+        }
+        if (time - since >= watch.stallMilliseconds)
+        {
+          const error = new Error("Resource never started: " + resource.GetPath());
+          error.code = "CJS_RESOURCE_NEVER_STARTED";
+          this._FailResourceLoad(resource, error);
+        }
+      }
+      const prepared = resource._isPrepared;
+      if (!prepared) pending += 1;
+      else if (!resource._isGood) failed += 1;
+      // A gather sets the baseline; only a later change is a finish.
+      if (prepared && !gathered && !finished[i]) finishedNow = true;
+      finished[i] = prepared;
+    }
+    finished.length = resources.length;
+
+    const progress = watch.progress;
+    if (!watch.reported || progress.total !== resources.length || progress.pending !== pending
+      || progress.failed !== failed)
+    {
+      progress.total = resources.length;
+      progress.pending = pending;
+      progress.failed = failed;
+      watch.reported = true;
+      if (watch.onProgress !== null) watch.onProgress(progress, watch.root);
+      if (watch.ended) return false;
+    }
+
+    if (pending)
+    {
+      watch.quietUpdates = 0;
+      if (finishedNow) watch.regather = true;
+    }
+    else
+    {
+      watch.quietUpdates += 1;
+      watch.regather = true;
+    }
+
+    if (watch.quietUpdates >= 2)
+    {
+      const failedResources = resources.filter(resource => !resource._isGood);
+      this._EndWatch(watch);
+      watch.resolve({ object: watch.root, failed: failedResources });
+      return true;
+    }
+    if (time - watch.started >= watch.timeoutMilliseconds)
+    {
+      const pendingResources = resources.filter(resource => !resource._isPrepared);
+      this._EndWatch(watch);
+      watch.reject(BlueResMan._watchError("CJS_RESOURCE_WATCH_TIMEOUT",
+        `watch timed out after ${time - watch.started} ms`, pendingResources));
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Remove a watch and drop what it gathered, so it holds nothing.
+   *
+   * @param {object} watch The watch record.
+   */
+  _EndWatch(watch)
+  {
+    watch.ended = true;
+    const index = this._watches.indexOf(watch);
+    if (index !== -1) this._watches.splice(index, 1);
+    watch.resources.length = 0;
+    watch.finished.length = 0;
+    watch.emptySince.clear();
+  }
+
+  /**
+   * How often a watch renews what it gathered: half the resources' idle expiry,
+   * from the automatic purge policy, else the default policy's.
+   *
+   * @returns {number} Milliseconds.
+   */
+  _GetWatchRenewalMilliseconds()
+  {
+    const policy = this._autoPurgePolicy;
+    const idle = policy !== null && policy.maxIdleMilliseconds !== undefined
+      ? policy.maxIdleMilliseconds
+      : BlueResMan.defaultAutoPurgePolicy.maxIdleMilliseconds;
+    return idle / 2;
   }
 
   /**
@@ -3130,11 +3255,7 @@ export class BlueResMan
   GetResourceStatus(resource)
   {
     const error = resource._loadError ?? null;
-    const phase = resource._isPurged ? "purged"
-      : resource._loadAttempt || resource._isLoading ? "loading"
-        : resource._isPrepared ? (resource._isGood ? "prepared" : "failed")
-          : error?.code === "CJS_RESOURCE_LOAD_CANCELLED" ? "cancelled"
-            : "empty";
+    const phase = BlueResMan._GetResourcePhase(resource);
     return { phase, error, purged: resource._isPurged === true,
       loading: resource._isLoading, prepared: resource._isPrepared, good: resource._isGood,
       reloadAttempts: resource._revivalAttempts ?? 0 };
@@ -3437,7 +3558,30 @@ export class BlueResMan
    * @param {string} message Error message.
    * @returns {Error}
    */
-  /** A watch rejection naming the resources still pending. */
+  /**
+   * A resource's phase, read from its native flags only, without allocating.
+   *
+   * @param {BlueAsyncRes} resource The resource.
+   * @returns {string} "purged", "loading", "prepared", "failed", "cancelled" or "empty".
+   */
+  static _GetResourcePhase(resource)
+  {
+    const error = resource._loadError ?? null;
+    return resource._isPurged ? "purged"
+      : resource._loadAttempt || resource._isLoading ? "loading"
+        : resource._isPrepared ? (resource._isGood ? "prepared" : "failed")
+          : error?.code === "CJS_RESOURCE_LOAD_CANCELLED" ? "cancelled"
+            : "empty";
+  }
+
+  /**
+   * The error a watch rejects with, naming the resources it still waited on.
+   *
+   * @param {string} code The error code.
+   * @param {string} message The message after "BlueResMan ".
+   * @param {BlueAsyncRes[]} pending The unfinished resources.
+   * @returns {Error} The error, with `code` and `pending` (their paths).
+   */
   static _watchError(code, message, pending)
   {
     const error = new Error(`BlueResMan ${message}`);
