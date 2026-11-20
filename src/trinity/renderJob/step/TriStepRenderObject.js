@@ -7,22 +7,6 @@ import { RenderingMode, TriBatchType } from "#consts/graphics";
 import { TriRenderBatchMap } from "../../core/batch/TriRenderBatchMap.js";
 import { TriRenderStep } from "./TriRenderStep.js";
 
-// Carbon's two file-scope statics (cpp:9-22), paired by index: batch type i is
-// drawn under rendering mode i, and m_typeEnabled[i] gates the pair.
-const ALL_TYPES = [
-  TriBatchType.TRIBATCHTYPE_OPAQUE,
-  TriBatchType.TRIBATCHTYPE_DECAL,
-  TriBatchType.TRIBATCHTYPE_TRANSPARENT,
-  TriBatchType.TRIBATCHTYPE_ADDITIVE
-];
-
-const RENDERING_MODES = [
-  RenderingMode.RM_OPAQUE,
-  RenderingMode.RM_DECAL,
-  RenderingMode.RM_ALPHA,
-  RenderingMode.RM_ALPHA_ADDITIVE
-];
-
 /**
  * A render step that renders a single renderable, optionally overriding its material.
  *
@@ -45,6 +29,32 @@ const RENDERING_MODES = [
 })
 export class TriStepRenderObject extends TriRenderStep
 {
+
+  /**
+   * Carbon's file-scope `ALL_TYPES` (TriStepRenderObject.cpp:9-22): the four batch types, paired by index with
+   * `renderingModes` (batch type i is drawn under rendering mode i, and m_typeEnabled[i] gates the pair). Read-only by convention.
+   *
+   * @type {number[]}
+   */
+  static allTypes = [
+    TriBatchType.TRIBATCHTYPE_OPAQUE,
+    TriBatchType.TRIBATCHTYPE_DECAL,
+    TriBatchType.TRIBATCHTYPE_TRANSPARENT,
+    TriBatchType.TRIBATCHTYPE_ADDITIVE
+  ];
+
+  /**
+   * Carbon's file-scope `RENDERING_MODES` (TriStepRenderObject.cpp:9-22): the rendering mode each `allTypes` entry is
+   * drawn under, by index. Read-only by convention.
+   *
+   * @type {number[]}
+   */
+  static renderingModes = [
+    RenderingMode.RM_OPAQUE,
+    RenderingMode.RM_DECAL,
+    RenderingMode.RM_ALPHA,
+    RenderingMode.RM_ALPHA_ADDITIVE
+  ];
 
   /** m_effectOverride (Tr2MaterialPtr) [READWRITE, PERSIST] */
 
@@ -94,7 +104,7 @@ export class TriStepRenderObject extends TriRenderStep
     this.renderable = renderable;
   }
 
-  /** Whether each of Carbon's four batch types is enabled, in ALL_TYPES order. */
+  /** Whether each of Carbon's four batch types is enabled, in `allTypes` order. */
   _GetTypeEnabled()
   {
     return [ this.renderOpaque, this.renderDecal, this.renderTransparent, this.renderAdditive ];
@@ -116,7 +126,7 @@ export class TriStepRenderObject extends TriRenderStep
   {
     if (!this.renderable) return TriRenderStep.Result.RS_OK;
 
-    if (!this._batches) this._batches = new TriRenderBatchMap(ALL_TYPES);
+    if (!this._batches) this._batches = new TriRenderBatchMap(TriStepRenderObject.allTypes);
     this._batches.SetTriPoolAllocator(renderContext.GetTriPoolAllocator());
 
     this._batches.CollectFromRenderables([ this.renderable ]);
@@ -125,12 +135,12 @@ export class TriStepRenderObject extends TriRenderStep
     const esm = renderContext.GetEffectStateManager();
     const typeEnabled = this._GetTypeEnabled();
 
-    for (let i = 0; i < ALL_TYPES.length; i++)
+    for (let i = 0; i < TriStepRenderObject.allTypes.length; i++)
     {
       if (!typeEnabled[i]) continue;
 
-      esm.ApplyStandardStates(RENDERING_MODES[i]);
-      renderContext.RenderBatchesWithOverride(this._batches.GetAccumulator(ALL_TYPES[i]), this.effectOverride);
+      esm.ApplyStandardStates(TriStepRenderObject.renderingModes[i]);
+      renderContext.RenderBatchesWithOverride(this._batches.GetAccumulator(TriStepRenderObject.allTypes[i]), this.effectOverride);
     }
 
     this._batches.Clear();

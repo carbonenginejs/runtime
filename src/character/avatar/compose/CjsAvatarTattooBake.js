@@ -1,7 +1,7 @@
 import { meta, type } from "#schema";
 import { mat4 } from "#math/mat4";
 import { vec4 } from "#math/vec4";
-import { RenderingMode, TriBatchType } from "#consts/graphics";
+import { TriBatchType } from "#consts/graphics";
 import { TriRenderBatchMap } from "../../../trinity/core/batch/TriRenderBatchMap.js";
 import { TriRenderStep } from "../../../trinity/renderJob/step/TriRenderStep.js";
 import { TriStepRenderObject } from "../../../trinity/renderJob/step/TriStepRenderObject.js";
@@ -13,22 +13,6 @@ import { Tr2PerObjectDataSkinned } from "../../trinity/trinityCore/Tr2PerObjectD
  * @typedef {import("./CjsAvatarSources.js").CjsAvatarLayer} CjsAvatarLayer
  * @typedef {import("./CjsAvatarSources.js").CjsAvatarBake} CjsAvatarBake
  */
-
-// TriStepRenderObject's two file-scope statics (TriStepRenderObject.cpp:9-22), paired by index: batch type i is drawn
-// under rendering mode i, and its enable flag gates the pair. Module-private in the step's file, so repeated here.
-const ALL_TYPES = [
-    TriBatchType.TRIBATCHTYPE_OPAQUE,
-    TriBatchType.TRIBATCHTYPE_DECAL,
-    TriBatchType.TRIBATCHTYPE_TRANSPARENT,
-    TriBatchType.TRIBATCHTYPE_ADDITIVE
-];
-
-const RENDERING_MODES = [
-    RenderingMode.RM_OPAQUE,
-    RenderingMode.RM_DECAL,
-    RenderingMode.RM_ALPHA,
-    RenderingMode.RM_ALPHA_ADDITIVE
-];
 
 /** The joint index a joint the animation rig lacks maps to (`Tr2MeshBase::BindToRig`, Tr2MeshBase.cpp:172-195). */
 const UNBOUND_JOINT = 0xffffffff;
@@ -129,7 +113,7 @@ export class CjsAvatarTattooBake extends TriStepRenderObject
     {
         if (!this.renderable) return TriRenderStep.Result.RS_OK;
 
-        if (!this._batches) this._batches = new TriRenderBatchMap(ALL_TYPES);
+        if (!this._batches) this._batches = new TriRenderBatchMap(TriStepRenderObject.allTypes);
         this._batches.SetTriPoolAllocator(renderContext.GetTriPoolAllocator());
 
         this._CollectBatches();
@@ -137,11 +121,11 @@ export class CjsAvatarTattooBake extends TriStepRenderObject
 
         const esm = renderContext.GetEffectStateManager();
         const typeEnabled = this._GetTypeEnabled();
-        for (let i = 0; i < ALL_TYPES.length; i++)
+        for (let i = 0; i < TriStepRenderObject.allTypes.length; i++)
         {
             if (!typeEnabled[i]) continue;
-            esm.ApplyStandardStates(RENDERING_MODES[i]);
-            renderContext.RenderBatchesWithOverride(this._batches.GetAccumulator(ALL_TYPES[i]), this.effectOverride);
+            esm.ApplyStandardStates(TriStepRenderObject.renderingModes[i]);
+            renderContext.RenderBatchesWithOverride(this._batches.GetAccumulator(TriStepRenderObject.allTypes[i]), this.effectOverride);
         }
 
         this._batches.Clear();
@@ -174,7 +158,7 @@ export class CjsAvatarTattooBake extends TriStepRenderObject
         data.SetMirrorMatrix(CjsAvatarTattooBake.identity);
         data.ps.GetData().fill(0);
 
-        for (const batchType of ALL_TYPES) model.GetBatches(this._batches.GetAccumulator(batchType), batchType, CjsAvatarTattooBake.identity, data);
+        for (const batchType of TriStepRenderObject.allTypes) model.GetBatches(this._batches.GetAccumulator(batchType), batchType, CjsAvatarTattooBake.identity, data);
 
         for (let i = 0; i < meshes.length; i++) meshes[i].display = displayed[i];
     }
@@ -190,7 +174,7 @@ export class CjsAvatarTattooBake extends TriStepRenderObject
         for (const mesh of meshes)
         {
             if (!mesh.display) continue;
-            for (const batchType of ALL_TYPES)
+            for (const batchType of TriStepRenderObject.allTypes)
             {
                 const areas = mesh.GetAreas(batchType);
                 if (!areas) continue;
