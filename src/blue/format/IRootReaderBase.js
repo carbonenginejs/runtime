@@ -34,7 +34,7 @@ import { getRegisteredConstructor } from "../../global/blueexposure/registry.js"
 // export every member, read-only ones included, so a round trip must read back
 // what it wrote. ClassInfo's `entries` and `entriesWithOurs` hold only PERSIST
 // rows, which is fewer than the values path reads.
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { omitRuntimeValues } from "../schema/CjsSchema.js";
 import { carbonTypeOfEntry, coerceCarbonMathInto, coerceCarbonTypedArrayInto, normalizeCarbonValue } from "../schema/types/index.js";
 import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
@@ -558,8 +558,8 @@ export class IRootReaderBase
 }
 
 meta.define("IRootReaderBase")(IRootReaderBase);
-CjsSchema.decorateMethod(IRootReaderBase, "ReadValue", meta.abstract);
-CjsSchema.decorateMethod(IRootReaderBase, "ReadIRoot", meta.abstract);
-CjsSchema.decorateMethod(IRootReaderBase, "ReadIRootClass", meta.abstract);
-CjsSchema.decorateMethod(IRootReaderBase, "ReadList", meta.abstract);
-CjsSchema.decorateMethod(IRootReaderBase, "ReadBinaryBlock", meta.abstract);
+meta.decorateMethod(IRootReaderBase, "ReadValue", meta.abstract);
+meta.decorateMethod(IRootReaderBase, "ReadIRoot", meta.abstract);
+meta.decorateMethod(IRootReaderBase, "ReadIRootClass", meta.abstract);
+meta.decorateMethod(IRootReaderBase, "ReadList", meta.abstract);
+meta.decorateMethod(IRootReaderBase, "ReadBinaryBlock", meta.abstract);

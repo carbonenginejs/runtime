@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import test from "node:test";
 import { transformSync } from "@babel/core";
 import decorators from "@babel/plugin-proposal-decorators";
-import { CjsSchema, type } from "../../src/blue/schema/index.js";
+import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
 import { composedContracts, mappedInterfaces, ownMappedInterfaces } from "../../src/blue/compose/interface.js";
 import { Copier } from "../../src/blue/exposure/Copier.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
@@ -182,14 +182,14 @@ test("Copier throws on an unnamed listed interface and skips an unnamed class ca
 {
   class UnnamedInterface {}
   class ListsUnnamed { value = 1; }
-  CjsSchema.define(ListsUnnamed, { name: "InterfaceTableListsUnnamed", fields: {} });
+  meta.define(ListsUnnamed, { name: "InterfaceTableListsUnnamed", fields: {} });
   blue.interface(UnnamedInterface)(ListsUnnamed);
   assert.throws(() => new Copier().CopyTo(new ListsUnnamed()), /declared class identity/);
 
   class UnnamedTemplate {}
   blue.interface()(UnnamedTemplate);
   class ListsTemplate { value = 2; }
-  CjsSchema.define(ListsTemplate, { name: "InterfaceTableListsTemplate", fields: {} });
+  meta.define(ListsTemplate, { name: "InterfaceTableListsTemplate", fields: {} });
   blue.interface(UnnamedTemplate)(ListsTemplate);
   assert.ok(new Copier().CopyTo(new ListsTemplate()));
 });
@@ -216,7 +216,7 @@ CjsSchema.be.define(InterfaceLifecycleEnded, {
 blue.interface(INotify, InterfaceLifecycleParent)(InterfaceLifecycleEnded);
 
 class InterfaceLifecycleChained extends InterfaceLifecycleParent {}
-CjsSchema.define(InterfaceLifecycleChained, { name: "InterfaceTableLifecycleChained" });
+meta.define(InterfaceLifecycleChained, { name: "InterfaceTableLifecycleChained" });
 blue.chainTo(InterfaceLifecycleParent)(InterfaceLifecycleChained);
 
 test("Copier selects notification or initialization from the exposure boundary", () =>

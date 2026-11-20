@@ -3,7 +3,7 @@ import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { blue, CcpTime, IInitialize, INotify, IsMatch, BlueList } from "#blue";
 import { IRoot } from "#exposure/IRoot";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { TriBatchType } from "#consts/graphics";
 import { Tr2PickType } from "#consts/graphics/tr2PickType";
 import { mat4 } from "#math/mat4";
@@ -922,4 +922,3 @@ export class Tr2InteriorStatic extends IRoot
   }
 
 }
-CjsSchema.be.interface()(Tr2InteriorStatic, { kind: "class" });

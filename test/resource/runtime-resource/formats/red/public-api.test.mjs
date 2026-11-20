@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { CjsRedFormat } from "../../../../../npm/dist/blue/formats/red/index.js";
 import * as entry from "../../../../../npm/dist/blue/formats/red/index.js";
 import { CjsFormat } from "../../../../../npm/dist/resource/format/CjsFormat.js";
-import { CjsSchema } from "../../../../../npm/dist/blue/schema/index.js";
+import { CjsSchema, meta } from "../../../../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../../../../npm/dist/global/graph/CjsGraph.js";
 import { YamlReader } from "../../../../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { IInitialize } from "../../../../../npm/dist/blue/exposure/IInitialize.js";
@@ -30,7 +30,7 @@ class RedContractRoot
 }
 function declare(Constructor, name, fields)
 {
-    CjsSchema.define(Constructor, { name: name, members: Object.entries(fields).map(([key, type]) => ({
+    meta.define(Constructor, { name: name, members: Object.entries(fields).map(([key, type]) => ({
         key, name: key, type: typeof type === "string" ? { kind: type } : type,
         exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true }
     })) });

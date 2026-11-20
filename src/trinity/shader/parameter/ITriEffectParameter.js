@@ -20,7 +20,7 @@ import { ITr2EffectValue } from "./ITr2EffectValue.js";
 // methods below are ITriEffectParameter's own. `SupportsDirtyNotification` is
 // the one Carbon DEFAULTS rather than leaving pure, so it defaults here too.
 
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 
@@ -74,9 +74,9 @@ export class ITriEffectParameter extends IRoot
 }
 
 
-CjsSchema.decorateMethod(ITriEffectParameter, "GetParameterName", meta.abstract);
-CjsSchema.decorateMethod(ITriEffectParameter, "RebuildEffectHandles", meta.abstract);
-CjsSchema.decorateMethod(ITriEffectParameter, "GetHashValue", meta.abstract);
+meta.decorateMethod(ITriEffectParameter, "GetParameterName", meta.abstract);
+meta.decorateMethod(ITriEffectParameter, "RebuildEffectHandles", meta.abstract);
+meta.decorateMethod(ITriEffectParameter, "GetHashValue", meta.abstract);
 be.interface({
   name: "ITriEffectParameter",
   inherit: [ ITr2EffectValue ]

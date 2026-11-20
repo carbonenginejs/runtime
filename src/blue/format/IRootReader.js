@@ -4,7 +4,7 @@
 // Carbon's YamlReader and BlackReader implement it; DictReader does not (it
 // reads a dictionary, through IRootReaderBase). Our stream readers are the
 // formats (CjsBlackFormat, the yaml format), which do not implement it yet.
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { IRoot } from "../exposure/IRoot.js";
 import { exposure as be } from "#be";
 
@@ -62,7 +62,7 @@ export class IRootReader extends IRoot
 
 for (const method of [ "ReadFromStream", "ReadForCachingFromStream", "SetFileName", "SetDoInitialize", "SetTimeSlice", "GetErrorMessage" ])
 {
-  CjsSchema.decorateMethod(IRootReader, method, meta.abstract);
+  meta.decorateMethod(IRootReader, method, meta.abstract);
 }
 
 be.interface({

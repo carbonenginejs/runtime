@@ -6,7 +6,7 @@ import { ImportDist } from "../support/allDistClasses.js";
 // registration carries. A late chain or interface recompiles into that same object, and an enum named by a
 // member resolves on first read, as it may register after the class.
 
-const { CjsSchema, type } = await ImportDist("blue/schema/index.js");
+const { type, meta } = await ImportDist("blue/schema/index.js");
 const { exposure: be } = await ImportDist("blue/exposure/be.js");
 const { getClassRegistration } = await ImportDist("global/blueexposure/registry.js");
 const { ClassInfo, blue } = await ImportDist("blue/index.js");
@@ -18,7 +18,7 @@ test("the registration carries the class's ClassInfo, compiled at define", () =>
   {
     speed = 0;
   }
-  CjsSchema.decorateField(CompiledProbe, "speed", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32);
+  meta.decorateField(CompiledProbe, "speed", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32);
   be.define("CompiledProbe")(CompiledProbe);
 
   const registration = getClassRegistration("CompiledProbe");
@@ -34,14 +34,14 @@ test("a late chain and interface recompile into the ClassInfo already held", () 
   {
     size = 0;
   }
-  CjsSchema.decorateField(LateChainBase, "size", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32);
+  meta.decorateField(LateChainBase, "size", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32);
   be.define("LateChainBase")(LateChainBase);
 
   class LateChainChild
   {
     name = "";
   }
-  CjsSchema.decorateField(LateChainChild, "name", be.mapAttribute(be.READWRITE | be.PERSIST), type.string);
+  meta.decorateField(LateChainChild, "name", be.mapAttribute(be.READWRITE | be.PERSIST), type.string);
   be.define("LateChainChild")(LateChainChild);
 
   const held = ClassInfo.exposeToBlue(LateChainChild);
@@ -69,7 +69,7 @@ test("an enum that registers after its class resolves on first read", () =>
   {
     mode = 0;
   }
-  CjsSchema.decorateField(LateEnumHost, "mode", be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.ENUM, "step6.LateChooser"), type.int32);
+  meta.decorateField(LateEnumHost, "mode", be.mapAttributeWithChooser(be.READWRITE | be.PERSIST | be.ENUM, "step6.LateChooser"), type.int32);
   be.define("LateEnumHost")(LateEnumHost);
   const row = ClassInfo.exposeToBlue(LateEnumHost).memberTable[0];
 

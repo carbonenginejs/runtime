@@ -2,7 +2,7 @@
 //
 // A class's run-time type information as its consumers see it. Carbon's is a bare struct of pure virtuals, not an
 // IRoot, so this interface has no base: no capability and no lifetime record.
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 /**
@@ -44,7 +44,7 @@ export class IBlueRtti
 
 for (const method of [ "GetMethodsAsList", "FindAttribute", "FindMethod" ])
 {
-  CjsSchema.decorateMethod(IBlueRtti, method, meta.abstract);
+  meta.decorateMethod(IBlueRtti, method, meta.abstract);
 }
 
 be.interface("IBlueRtti")(IBlueRtti);

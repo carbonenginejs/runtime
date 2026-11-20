@@ -112,8 +112,8 @@ export class ScannerProbe
   Defined() {}
   Imperative() {}
 }
-CjsSchema.define(ScannerProbe, { methods: { Defined: [${definition}] } });
-CjsSchema.decorateMethod(ScannerProbe, "Imperative", ${imperative});
+meta.define(ScannerProbe, { methods: { Defined: [${definition}] } });
+meta.decorateMethod(ScannerProbe, "Imperative", ${imperative});
 `,
     ".scanner-schema/ScannerProbe.json": JSON.stringify({
       blueClass: "ScannerProbe", nativeMethods: nativeMethods.map(cppName => ({ cppName }))
@@ -162,7 +162,7 @@ export class ScannerUnusedProbe
 {
   Kept() {}
 }
-CjsSchema.define(ScannerUnusedProbe, ${definition});
+meta.define(ScannerUnusedProbe, ${definition});
 `,
     ".scanner-schema/ScannerUnusedProbe.json": JSON.stringify({
       blueClass: "ScannerUnusedProbe", nativeMethods: [ { cppName: "Kept" }, { cppName: "Dropped" } ]

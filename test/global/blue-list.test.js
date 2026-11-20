@@ -3,7 +3,7 @@ import { IRoot as ExposureRoot } from "../../src/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BlueList, IList, IListNotify, ICopierCustomAssignment, Copier, ICopier, blue } from "@carbonenginejs/runtime/blue";
-import { CjsSchema, type } from "@carbonenginejs/runtime/schema";
+import { CjsSchema, type, meta } from "@carbonenginejs/runtime/schema";
 import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
 import { mappedInterfaces } from "../../src/blue/compose/interface.js";
 import { MarkerTag } from "../support/markerTags.js";
@@ -27,7 +27,7 @@ CjsSchema.be.define(Item, {
 legacyBlue.interface()(Item);
 
 class UnexposedItem extends Item {}
-CjsSchema.define(UnexposedItem, { name: "TestBlueListUnexposedItem" });
+meta.define(UnexposedItem, { name: "TestBlueListUnexposedItem" });
 legacyBlue.interface()(UnexposedItem);
 
 // This test class fixes the generic constructor arguments. Production generic
@@ -40,7 +40,7 @@ class ItemList extends BlueList
     super(Item, { className: "TestBlueListItem" });
   }
 }
-CjsSchema.define(ItemList, { name: "TestBlueListSpecialization" });
+meta.define(ItemList, { name: "TestBlueListSpecialization" });
 
 class Observer extends IListNotify
 {

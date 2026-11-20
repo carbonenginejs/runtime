@@ -1,5 +1,5 @@
 // Source: trinity/trinity/Include/ITr2Interior.h
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { ITr2InteriorCullable } from "./ITr2InteriorCullable.js";
 import { exposure as be } from "#be";
 
@@ -15,5 +15,5 @@ export class ITr2Interior extends ITr2InteriorCullable
   GetPerObjectDataWithPerInstanceLighting(_accumulator, _lightSet, _objectToWorldMatrix) {}
 
 }
-CjsSchema.decorateMethod(ITr2Interior, "GetPerObjectDataWithPerInstanceLighting", meta.abstract);
+meta.decorateMethod(ITr2Interior, "GetPerObjectDataWithPerInstanceLighting", meta.abstract);
 be.interface("ITr2Interior")(ITr2Interior);

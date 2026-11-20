@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Resources/Tr2TextureLodManager.h
 // Schema: format-carbon resources/Tr2TextureLodUpdateRequest.json; maintained by the runtime resource layer.
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 
 /**
  * Data record mirroring Carbon's texture-LOD update request: the frame number, requested mip change, and RAM-cache flag.
@@ -33,7 +33,7 @@ export class Tr2TextureLodUpdateRequest
 
 }
 
-CjsSchema.decorateField(Tr2TextureLodUpdateRequest, "frameNumber", type.uint64);
-CjsSchema.decorateField(Tr2TextureLodUpdateRequest, "mipChange", type.int32);
-CjsSchema.decorateField(Tr2TextureLodUpdateRequest, "cachedInRam", type.boolean);
+meta.decorateField(Tr2TextureLodUpdateRequest, "frameNumber", type.uint64);
+meta.decorateField(Tr2TextureLodUpdateRequest, "mipChange", type.int32);
+meta.decorateField(Tr2TextureLodUpdateRequest, "cachedInRam", type.boolean);
 meta.define("Tr2TextureLodUpdateRequest")(Tr2TextureLodUpdateRequest);

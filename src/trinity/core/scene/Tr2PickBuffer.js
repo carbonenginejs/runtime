@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Tr2PickBuffer.h
 // Source: trinity/trinity/Tr2PickBuffer.cpp
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 import { Tr2TextureAL, Tr2BitmapDimensions, Tr2TextureSubresource, Failed, ALResult } from "#trinityal";
 import { PixelFormat, Tr2GpuUsage, Tr2CpuUsage } from "#consts/render-context";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../context/Tr2RenderContext.js";
@@ -213,9 +213,9 @@ export class Tr2PickBuffer
   }
 }
 
-CjsSchema.decorateField(Tr2PickBuffer, "_size", type.int32);
-CjsSchema.decorateField(Tr2PickBuffer, "_format", type.uint32);
-CjsSchema.decorateField(Tr2PickBuffer, "_clearColor", type.uint32);
+meta.decorateField(Tr2PickBuffer, "_size", type.int32);
+meta.decorateField(Tr2PickBuffer, "_format", type.uint32);
+meta.decorateField(Tr2PickBuffer, "_clearColor", type.uint32);
 meta.define({
   name: "Tr2PickBuffer",
   carbon: "Tr2PickBuffer",

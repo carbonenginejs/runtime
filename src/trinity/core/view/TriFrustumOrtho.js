@@ -1,4 +1,4 @@
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 // Source: trinity/trinity/TriFrustumOrtho.h
 // Source: trinity/trinity/TriFrustumOrtho.cpp
 //
@@ -248,9 +248,9 @@ export class TriFrustumOrtho
   }
 }
 
-CjsSchema.decorateField(TriFrustumOrtho, "view", type.mat4);
-CjsSchema.decorateField(TriFrustumOrtho, "boundsMin", type.vec3);
-CjsSchema.decorateField(TriFrustumOrtho, "boundsMax", type.vec3);
+meta.decorateField(TriFrustumOrtho, "view", type.mat4);
+meta.decorateField(TriFrustumOrtho, "boundsMin", type.vec3);
+meta.decorateField(TriFrustumOrtho, "boundsMax", type.vec3);
 // States: TriFrustumOrtho.cpp:7-130. IsSphereVisibleIgnoreFarPlane and SphereTestIgnoreFarPlane are adapted: Carbon takes (center, radius) and a
 // CcpMath::Sphere; these also accept a packed vec4.
 meta.define("TriFrustumOrtho")(TriFrustumOrtho);

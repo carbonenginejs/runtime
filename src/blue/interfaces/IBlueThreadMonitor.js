@@ -6,7 +6,7 @@
 // (IBlueThreadMonitor.h:24-40), whose destructor restores the previous one.
 // JavaScript has no destructors, so a caller restores the returned previous
 // status itself, in a `finally` or when its asynchronous work settles.
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { IRoot } from "../exposure/IRoot.js";
 import { exposure as be } from "#be";
 
@@ -36,5 +36,5 @@ export class IBlueThreadMonitor extends IRoot
   SetThreadStatus(_status) {}
 }
 
-CjsSchema.decorateMethod(IBlueThreadMonitor, "SetThreadStatus", meta.abstract);
+meta.decorateMethod(IBlueThreadMonitor, "SetThreadStatus", meta.abstract);
 be.interface("IBlueThreadMonitor")(IBlueThreadMonitor);

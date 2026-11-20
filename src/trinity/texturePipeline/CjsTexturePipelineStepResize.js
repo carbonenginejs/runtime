@@ -1,5 +1,5 @@
 // Not Carbon. A texture-pipeline step of our own.
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { HostBitmap } from "#imageio";
 import { GetBytesPerPixel, IsCompressedFormat } from "#consts/render-context";
 import { ITr2TexturePipelineStep } from "./ITr2TexturePipelineStep.js";
@@ -128,6 +128,7 @@ export class CjsTexturePipelineStepResize
 
 meta.define(CjsTexturePipelineStepResize, {
   name: "CjsTexturePipelineStepResize",
+  interfaces: [ ITr2TexturePipelineStep ],
   fields: {
     width: [ meta.mapAttribute(meta.PERSIST), type.uint32 ],
     height: [ meta.mapAttribute(meta.PERSIST), type.uint32 ],
@@ -139,4 +140,3 @@ meta.define(CjsTexturePipelineStepResize, {
     resample: []
   }
 });
-CjsSchema.be.interface(ITr2TexturePipelineStep)(CjsTexturePipelineStepResize, { kind: "class" });

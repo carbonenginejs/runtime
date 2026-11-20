@@ -3,7 +3,7 @@
 // NOT YET PORTED: a parameter of Diff; DiffChangesAsLists walks the two lists itself, which needs no subtraction result.
 // That operation throws "is not implemented" until it is ported, so its
 // parameters have nothing to carry. Port this with it.
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 /** Carbon's `ResourceGroupSubtractionParams`; recorded, not live. */
 export class ResourceGroupSubtractionParams
@@ -11,4 +11,4 @@ export class ResourceGroupSubtractionParams
 
 }
 
-CjsSchema.define(ResourceGroupSubtractionParams, { className: "ResourceGroupSubtractionParams", carbon: "ResourceGroupSubtractionParams", fields: {} });
+meta.define(ResourceGroupSubtractionParams, { className: "ResourceGroupSubtractionParams", carbon: "ResourceGroupSubtractionParams", fields: {} });

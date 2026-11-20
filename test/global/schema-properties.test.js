@@ -57,7 +57,7 @@ class PropertyProbe
   set scale(value) { this.SetScale(value); }
   get count() { return this.GetCount(); }
 }
-CjsSchema.define(PropertyProbe, { name: "SchemaPropertyProbe", fields: {
+meta.define(PropertyProbe, { name: "SchemaPropertyProbe", fields: {
   target: [ be.mapPropertyPersisted(), type.rootRef("SchemaPropertyLeaf") ],
   scale: [ be.mapProperty(), type.float32 ],
   count: [ meta.mapPropertyReadOnly("itemCount"), type.uint32 ]
@@ -154,10 +154,10 @@ test("graph round-trips only the persisted property, through its accessors", () 
 test("a property row needs a getter, and a persisted one a setter", () =>
 {
   class GetterOnly { get value() { return 1; } }
-  assert.throws(() => CjsSchema.define(GetterOnly, { name: "SchemaPropertyGetterOnly",
+  assert.throws(() => meta.define(GetterOnly, { name: "SchemaPropertyGetterOnly",
     fields: { value: [ be.mapPropertyPersisted(), type.int32 ] } }), /setter/);
   class Field { value = 1; }
-  assert.throws(() => CjsSchema.define(Field, { name: "SchemaPropertyField",
+  assert.throws(() => meta.define(Field, { name: "SchemaPropertyField",
     fields: { value: [ be.mapProperty(), type.int32 ] } }), /getter/);
 });
 
@@ -167,7 +167,7 @@ test("attribute flags on a property are refused", () =>
   assert.throws(() => CjsSchema.be.define(Mixed, { name: "SchemaPropertyMixedFlags",
     fields: { value: [ be.mapProperty(), be.mapAttribute(be.READWRITE), type.int32 ] } }), /flags are derived|property/);
   class Explicit { get value() { return 1; } set value(_) {} }
-  assert.throws(() => CjsSchema.define(Explicit, { name: "SchemaPropertyExplicitFlags",
+  assert.throws(() => meta.define(Explicit, { name: "SchemaPropertyExplicitFlags",
     properties: [ { exposure: { macro: "MAP_PROPERTY", flags: 3 }, name: "value", key: "value", type: { kind: "int32" }, edit: { read: true }, property: { persisted: false } } ] }),
   /flags are derived/);
 });
@@ -175,7 +175,7 @@ test("attribute flags on a property are refused", () =>
 test("an accessor with a type but no declaration is refused", () =>
 {
   class Undeclared { get value() { return 1; } }
-  assert.throws(() => CjsSchema.define(Undeclared, { name: "SchemaPropertyUndeclared",
+  assert.throws(() => meta.define(Undeclared, { name: "SchemaPropertyUndeclared",
     fields: { value: type.int32 } }), /declare it with be\.mapProperty\* or meta\.mapProperty\*/);
 });
 
@@ -192,7 +192,7 @@ class AttributeOwner
   set highDetailModel(value) { this.lod.highDetailProxy = value; }
   OnModified(name) { this.modified.push(name); return true; }
 }
-CjsSchema.define(AttributeOwner, { name: "SchemaAttributeAccessorOwner", fields: {
+meta.define(AttributeOwner, { name: "SchemaAttributeAccessorOwner", fields: {
   highDetailModel: [ be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY), type.rootRef("SchemaPropertyLeaf") ]
 } });
 CjsSchema.be.interface(INotify)(AttributeOwner);

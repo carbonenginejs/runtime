@@ -4,7 +4,7 @@ import { IBlueEvents } from "#blue/interfaces/IBlueEvents";
 // Source: trinity/trinity/Resources/Tr2TextureLodManager.h
 // Source: trinity/trinity/Resources/Tr2TextureLodManager.cpp
 // Source: trinity/trinity/Resources/Tr2TextureLodManager_Blue.cpp
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { blue as service } from "#blue";
 import { Tr2TextureLodUpdateRequest } from "./Tr2TextureLodUpdateRequest.js";
 
@@ -461,15 +461,15 @@ export class Tr2TextureLodManager extends IRoot
 }
 
 
-CjsSchema.decorateField(Tr2TextureLodManager, "gpuMemoryUsed", type.uint64);
-CjsSchema.decorateField(Tr2TextureLodManager, "gpuMemoryAllocated", type.uint64);
-CjsSchema.decorateField(Tr2TextureLodManager, "cpuMemoryUsed", type.uint64);
-CjsSchema.decorateField(Tr2TextureLodManager, "cpuMemoryAllocated", type.uint64);
-CjsSchema.decorateField(Tr2TextureLodManager, "gpuUploadSize", type.uint64);
-CjsSchema.decorateField(Tr2TextureLodManager, "gpuMemorySize", type.uint32);
-CjsSchema.decorateField(Tr2TextureLodManager, "cpuMemorySize", type.uint32);
-CjsSchema.decorateField(Tr2TextureLodManager, "currentStats", type.rawStruct("Stats"));
-CjsSchema.decorateField(Tr2TextureLodManager, "lowDetailVtaFiles", type.boolean);
+meta.decorateField(Tr2TextureLodManager, "gpuMemoryUsed", type.uint64);
+meta.decorateField(Tr2TextureLodManager, "gpuMemoryAllocated", type.uint64);
+meta.decorateField(Tr2TextureLodManager, "cpuMemoryUsed", type.uint64);
+meta.decorateField(Tr2TextureLodManager, "cpuMemoryAllocated", type.uint64);
+meta.decorateField(Tr2TextureLodManager, "gpuUploadSize", type.uint64);
+meta.decorateField(Tr2TextureLodManager, "gpuMemorySize", type.uint32);
+meta.decorateField(Tr2TextureLodManager, "cpuMemorySize", type.uint32);
+meta.decorateField(Tr2TextureLodManager, "currentStats", type.rawStruct("Stats"));
+meta.decorateField(Tr2TextureLodManager, "lowDetailVtaFiles", type.boolean);
 be.abstract(Tr2TextureLodManager);
 be.define({
   name: "Tr2TextureLodManager",

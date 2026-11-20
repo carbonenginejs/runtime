@@ -64,13 +64,13 @@ test("Carbon class comments declare a ported donor; Modelled on comments do not"
     await writeFile(join(packageRoot, "src", "Ported.js"), `
         /** Carbon: Replicated (donor/Owner.h:1) */
         export class CjsPorted {}
-        CjsSchema.be.define(CjsPorted, {name: "CjsPorted", fields: {}});
+        be.define({name: "CjsPorted", fields: {}})(CjsPorted);
         /** Carbon: Decorated (donor/Owner.h:1) */
         @blue.define("CjsDecorated") export class CjsDecorated {}`);
     await writeFile(join(packageRoot, "src", "Modelled.js"), `
         /** Modelled on: Modelled (donor/Owner.h:1) */
         export class CjsModelled {}
-        CjsSchema.meta.define(CjsModelled, {name: "CjsModelled"});
+        meta.define(CjsModelled, {name: "CjsModelled"});
         @meta.define({name: "CjsNested", carbon: "Nested"}) export class CjsNested {}`);
     await writeFile(join(packageRoot, "src", "dropped", "Record.js"),
         "@meta.define({ name: \"Record\", carbon: \"RecordDonor\" })\nexport class Record {}\n");

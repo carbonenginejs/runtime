@@ -1,6 +1,6 @@
 import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Include/ITriDuration.h:9-28
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 
@@ -114,7 +114,7 @@ export class ITriDuration extends IRoot
 
 for (const method of [ "Start", "SetStartTime", "Sort", "ScaleTime", "Reverse", "ScaleValue", "Length", "Extrapolation" ])
 {
-  CjsSchema.decorateMethod(ITriDuration, method, meta.abstract);
+  meta.decorateMethod(ITriDuration, method, meta.abstract);
 }
 be.interface({
   name: "ITriDuration",

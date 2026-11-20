@@ -1,6 +1,6 @@
 import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Shader/IShaderConfigurer.h:5-9
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 
@@ -21,7 +21,7 @@ export class IShaderConfigurer extends IRoot
   }
 }
 
-CjsSchema.decorateMethod(IShaderConfigurer, "SetShaderOption", meta.abstract);
+meta.decorateMethod(IShaderConfigurer, "SetShaderOption", meta.abstract);
 be.interface({
   name: "IShaderConfigurer",
   inherit: [ IRoot ]

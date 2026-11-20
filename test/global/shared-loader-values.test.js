@@ -2,7 +2,7 @@ import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { BlueResMan } from "../../npm/dist/blue/resman/BlueResMan.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -50,7 +50,7 @@ test("a failed dictionary operation cannot leak anchors or completion into reade
 {
   const calls = [];
   class Record { name = ""; child = null; Initialize() { calls.push(this.name); } }
-  CjsSchema.define(Record, { name: "SharedLoaderReuseRecord", fields: [
+  meta.define(Record, { name: "SharedLoaderReuseRecord", fields: [
     { name: "name", key: "name", type: { kind: "string" } },
     { name: "child", key: "child", type: { kind: "rootRef", className: Record } }
   ] });
@@ -107,7 +107,7 @@ test("mapped initialization suppresses construction notifications while later ed
     OnModified(member) { this.calls.push([member, this.second]); return true; }
     Initialize() { this.calls.push(["initialize", this.second]); }
   }
-  CjsSchema.define(Record, { name: "SharedLoaderConstructionRecord", fields: [
+  meta.define(Record, { name: "SharedLoaderConstructionRecord", fields: [
     { name: "first", key: "first", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } },
     { name: "second", key: "second", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } }
   ] });
@@ -196,7 +196,7 @@ test("indexed members sharing one key stay distinct in notifications", () =>
     calls = [];
     OnModified(names) { this.calls.push(names); return true; }
   }
-  CjsSchema.define(Record, { name: "SharedLoaderNotificationIndexed", fields: [
+  meta.define(Record, { name: "SharedLoaderNotificationIndexed", fields: [
     { name: "value", key: "stored", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } },
     { name: "first", key: "slots", index: 0, type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } },
     { name: "second", key: "slots", index: 1, type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } }

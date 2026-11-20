@@ -20,7 +20,7 @@ import { IRoot } from "#exposure/IRoot";
 // - `SendEvent` returns the playing id (Carbon's unsigned int), 0 when
 //   invalid.
 
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 
 const EMITTER_METHODS = [
   "Initialize__WithParameters", "SetPosition", "SetName", "SetPrefix", "SendEvent", "SetSwitch",
@@ -168,7 +168,7 @@ export class ITr2AudEmitter extends IRoot
   ReleaseForcedCullingState() {}
 }
 
-for (const name of EMITTER_METHODS) CjsSchema.decorateMethod(ITr2AudEmitter, name, meta.abstract);
+for (const name of EMITTER_METHODS) meta.decorateMethod(ITr2AudEmitter, name, meta.abstract);
 be.interface({
   name: "ITr2AudEmitter",
   inherit: [ IRoot ]

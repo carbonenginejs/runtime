@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test, beforeEach, afterEach } from "node:test";
 
 import { BlueAsyncRes, BlueResMan, blue } from "../../../src/blue/index.js";
-import { CjsSchema, type } from "../../../src/blue/schema/index.js";
+import { type, meta } from "../../../src/blue/schema/index.js";
 
 /** A resource with nothing to read or prepare. */
 class WalkTestRes extends BlueAsyncRes
@@ -29,8 +29,8 @@ class WalkPart
   res = null;
 }
 
-CjsSchema.decorateField(WalkPart, "res", type.resource("BlueAsyncRes"));
-CjsSchema.define(WalkPart, { name: "WalkPart" });
+meta.decorateField(WalkPart, "res", type.resource("BlueAsyncRes"));
+meta.define(WalkPart, { name: "WalkPart" });
 
 /** A ship: one resource of its own and one in an embedded part. */
 class WalkShip
@@ -39,9 +39,9 @@ class WalkShip
   part = null;
 }
 
-CjsSchema.decorateField(WalkShip, "res", type.resource("BlueAsyncRes"));
-CjsSchema.decorateField(WalkShip, "part", type.object.embed(WalkPart));
-CjsSchema.define(WalkShip, { name: "WalkShip" });
+meta.decorateField(WalkShip, "res", type.resource("BlueAsyncRes"));
+meta.decorateField(WalkShip, "part", type.object.embed(WalkPart));
+meta.define(WalkShip, { name: "WalkShip" });
 
 /** A scene: a list of ships. */
 class WalkScene
@@ -49,8 +49,8 @@ class WalkScene
   objects = [];
 }
 
-CjsSchema.decorateField(WalkScene, "objects", type.list("WalkShip"));
-CjsSchema.define(WalkScene, { name: "WalkScene" });
+meta.decorateField(WalkScene, "objects", type.list("WalkShip"));
+meta.define(WalkScene, { name: "WalkScene" });
 
 const EXPIRY = BlueResMan.defaultAutoPurgePolicy.maxIdleMilliseconds;
 const FRAME = 16;

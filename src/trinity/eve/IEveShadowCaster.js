@@ -8,7 +8,7 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 // raytracing hooks do nothing and IsShadowCastingDirty answers false. Composed
 // with blue.inherit, which installs only what a caster does not define.
 
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { isVector3 } from "#utils/is";
 import { exposure as be } from "#be";
 
@@ -120,9 +120,9 @@ export class IEveShadowCaster extends IRoot
 }
 
 
-CjsSchema.decorateMethod(IEveShadowCaster, "IsCastingShadow__ShadowFrustum", meta.abstract);
-CjsSchema.decorateMethod(IEveShadowCaster, "GetShadowBatches", meta.abstract);
-CjsSchema.decorateMethod(IEveShadowCaster, "GetShadowPerObjectData", meta.abstract);
+meta.decorateMethod(IEveShadowCaster, "IsCastingShadow__ShadowFrustum", meta.abstract);
+meta.decorateMethod(IEveShadowCaster, "GetShadowBatches", meta.abstract);
+meta.decorateMethod(IEveShadowCaster, "GetShadowPerObjectData", meta.abstract);
 be.interface({
   name: "IEveShadowCaster",
   inherit: [ IRoot ]

@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepLoad.h
 // Schema: format-carbon resources/Tr2TexturePipelineStepLoad.json; maintained by the runtime resource layer.
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { ITr2TexturePipelineStep } from "./ITr2TexturePipelineStep.js";
 
 // Source: trinity/trinity/Resources/TexturePipeline/ITr2TexturePipelineStep.h:26
@@ -65,11 +65,11 @@ export class Tr2TexturePipelineStepLoad extends ITr2TexturePipelineStep
 }
 
 
-CjsSchema.decorateField(Tr2TexturePipelineStepLoad, "path", type.wpath);
+meta.decorateField(Tr2TexturePipelineStepLoad, "path", type.wpath);
 be.define({
   name: "Tr2TexturePipelineStepLoad",
+  interfaces: [ ITr2TexturePipelineStep ],
   members: [
     [ be.ATTR, "path", be.READWRITE | be.PERSIST ]
   ]
 })(Tr2TexturePipelineStepLoad);
-CjsSchema.be.interface(ITr2TexturePipelineStep)(Tr2TexturePipelineStepLoad, { kind: "class" });

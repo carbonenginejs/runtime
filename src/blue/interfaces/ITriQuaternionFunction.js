@@ -1,5 +1,5 @@
 // Source: blue/include/ITriFunction.h:127-184
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { ITriFunction } from "./ITriFunction.js";
 import { CcpTime } from "../CcpTime.js";
 import { exposure as be } from "#be";
@@ -144,6 +144,6 @@ export class ITriQuaternionFunction extends ITriFunction
 
 for (const method of [ "Update", "GetValueAt", "GetValueDotAt", "GetValueDoubleDotAt" ])
 {
-  CjsSchema.decorateMethod(ITriQuaternionFunction, method, meta.abstract);
+  meta.decorateMethod(ITriQuaternionFunction, method, meta.abstract);
 }
 be.interface("ITriQuaternionFunction")(ITriQuaternionFunction);

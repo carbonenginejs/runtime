@@ -1,7 +1,7 @@
 import { exposure as be } from "#be";
 import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/ITr2CurveSetOwner.h:9-19
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 
 
 /** Contract for an object that plays and queries named curve sets. */
@@ -95,7 +95,7 @@ export class ITr2CurveSetOwner extends IRoot
 
 for (const name of [ "PlayCurveSet", "StopCurveSet", "GetCurveSetDuration", "GetRangeDuration" ])
 {
-  CjsSchema.decorateMethod(ITr2CurveSetOwner, name, meta.abstract);
+  meta.decorateMethod(ITr2CurveSetOwner, name, meta.abstract);
 }
 be.interface({
   name: "ITr2CurveSetOwner",

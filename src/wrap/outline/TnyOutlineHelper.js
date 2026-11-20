@@ -1,5 +1,5 @@
 import { blue as blueService } from "#blue/blue";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { blue } from "#blue";
 import { ITr2RenderNode } from "#interfaces/ITr2RenderNode";
 import { vec4 } from "#math/vec4";
@@ -407,8 +407,6 @@ export class TnyOutlineHelper extends ITr2RenderNode
 
 }
 
-CjsSchema.decorateMethod(TnyOutlineHelper, "Validate", CjsSchema.be.method);
-CjsSchema.decorateMethod(TnyOutlineHelper, "Execute", CjsSchema.be.method);
 meta.define(TnyOutlineHelper, {
   name: "TnyOutlineHelper",
   methods: Object.fromEntries(["Validate", "Execute", "Destruct", "_LoadEffects", "_Modes", "_EnsureMask", "_Composite"].map(name => [name, []])),

@@ -1,6 +1,6 @@
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Include/ITriMatrix.h:6-24
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 /**
@@ -58,7 +58,7 @@ export class ITriMatrix extends IRoot
 
 for (const name of [ "SetPivots", "SetMatrix", "GetMatrix", "CopyMatrix", "Identity" ])
 {
-  CjsSchema.decorateMethod(ITriMatrix, name, meta.abstract);
+  meta.decorateMethod(ITriMatrix, name, meta.abstract);
 }
 
 meta.abstract(ITriMatrix);

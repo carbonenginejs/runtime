@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { CjsSchema } from "#schema";
+import { CjsSchema, meta } from "#schema";
 import { cast, composedContracts, installInterface, mappedInterfaces } from "../../src/blue/compose/interface.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
@@ -363,8 +363,8 @@ test("an installed member keeps what the interface declared about it", () =>
   // interface's source (decorator-upgrade.md § 00). A member with no recorded status is abstract only when its body
   // is the generated thrower.
   class IThing { Noopy() {} Pure() {} Undeclared() {} }
-  CjsSchema.decorateMethod(IThing, "Noopy", CjsSchema.meta.noop);
-  CjsSchema.decorateMethod(IThing, "Pure", CjsSchema.meta.abstract);
+  meta.decorateMethod(IThing, "Noopy", meta.noop);
+  meta.decorateMethod(IThing, "Pure", meta.abstract);
 
   class Impl {}
   CjsSchema.be.inherit(IThing)(Impl, { kind: "class" });
@@ -381,7 +381,7 @@ test("a declaration on an ANCESTOR of the named base is carried too", () =>
   // declared further up than the base named at the call site. Looking only at
   // that base would silently fall back to abstract for exactly those.
   class IRoot { FromRoot() {} }
-  CjsSchema.decorateMethod(IRoot, "FromRoot", CjsSchema.meta.noop);
+  meta.decorateMethod(IRoot, "FromRoot", meta.noop);
   class ILeaf extends IRoot { Own() {} }
 
   class Impl {}

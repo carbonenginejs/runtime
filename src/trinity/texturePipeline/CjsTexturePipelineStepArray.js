@@ -1,5 +1,5 @@
 // Not Carbon. A texture-pipeline step of our own.
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { ITr2TexturePipelineStep } from "./ITr2TexturePipelineStep.js";
 
 /**
@@ -74,6 +74,7 @@ export class CjsTexturePipelineStepArray
 
 meta.define(CjsTexturePipelineStepArray, {
   name: "CjsTexturePipelineStepArray",
+  interfaces: [ ITr2TexturePipelineStep ],
   fields: {
     paths: [ meta.mapAttribute(meta.PERSIST), type.string.array() ]
   },
@@ -82,4 +83,3 @@ meta.define(CjsTexturePipelineStepArray, {
     Execute: []
   }
 });
-CjsSchema.be.interface(ITr2TexturePipelineStep)(CjsTexturePipelineStepArray, { kind: "class" });

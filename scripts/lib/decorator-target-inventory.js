@@ -262,10 +262,12 @@ for (const file of files(path.join(root,"src"), [".js"])) {
                 const c=target(src(n.arguments[0]));
                 if(c) definition(c,n.arguments[1],name.split(".")[0],n,env);
             }
-            if(["decorateMethod","decorateField","decorateProperty","decorateStaticMethod"].includes(name)) {
+            // meta.decorateMethod(...) and the CjsSchema spelling kept for callers outside the package.
+            const writer=name.replace(/^meta\./,"");
+            if(["decorateMethod","decorateField","decorateProperty","decorateStaticMethod"].includes(writer)) {
                 const c=target(src(n.arguments[0])), k=val(n.arguments[1],env);
                 if(c && typeof k==="string") {
-                    const m=member(c,k,name==="decorateStaticMethod");
+                    const m=member(c,k,writer==="decorateStaticMethod");
                     for(const arg of n.arguments.slice(2)) m.decorators.push(deco(arg,env));
                 } else diagnostics.push({source,line:n.loc.start.line,kind:"dynamic-decoration",text:src(n)});
             }

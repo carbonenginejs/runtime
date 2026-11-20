@@ -1,6 +1,6 @@
 import { IRoot } from "./IRoot.js";
 // Source: blueexposure/include/ICopier.h
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 /**
@@ -24,6 +24,6 @@ export class ICopierCustomAssignment extends IRoot
   AssignTo(_other, _copier) {}
 }
 
-CjsSchema.decorateMethod(ICopierCustomAssignment, "AssignTo", meta.abstract);
+meta.decorateMethod(ICopierCustomAssignment, "AssignTo", meta.abstract);
 
 be.interface("ICopierCustomAssignment")(ICopierCustomAssignment);

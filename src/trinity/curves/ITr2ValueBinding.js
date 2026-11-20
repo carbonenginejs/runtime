@@ -1,6 +1,6 @@
 import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Include/ITr2ValueBinding.h:7-11
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 
@@ -23,7 +23,7 @@ export class ITr2ValueBinding extends IRoot
   }
 }
 
-CjsSchema.decorateMethod(ITr2ValueBinding, "CopyValue", meta.abstract);
+meta.decorateMethod(ITr2ValueBinding, "CopyValue", meta.abstract);
 be.interface({
   name: "ITr2ValueBinding",
   inherit: [ IRoot ]

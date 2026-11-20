@@ -1,5 +1,5 @@
 // Source: blue/include/ITriFunction.h:36-63
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { ITriFunction } from "./ITriFunction.js";
 import { CcpTime } from "../CcpTime.js";
 import { exposure as be } from "#be";
@@ -86,6 +86,6 @@ export class ITriScalarFunction extends ITriFunction
 
 for (const method of [ "Update", "GetValueAt", "ScaleTime" ])
 {
-  CjsSchema.decorateMethod(ITriScalarFunction, method, meta.abstract);
+  meta.decorateMethod(ITriScalarFunction, method, meta.abstract);
 }
 be.interface("ITriScalarFunction")(ITriScalarFunction);

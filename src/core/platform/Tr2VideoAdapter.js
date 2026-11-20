@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { IRoot } from "../../blue/exposure/IRoot.js";
 import { optionalString, snapshotFeatures, snapshotWebIdl } from "./browserHelpers.js";
 import { Tr2VideoDriver } from "./Tr2VideoDriver.js";
@@ -129,16 +129,16 @@ export class Tr2VideoAdapter extends IRoot
 
 
 
-CjsSchema.decorateField(Tr2VideoAdapter, "index", type.uint32);
-CjsSchema.decorateField(Tr2VideoAdapter, "driver", type.string);
-CjsSchema.decorateField(Tr2VideoAdapter, "description", type.wstring);
-CjsSchema.decorateField(Tr2VideoAdapter, "deviceName", type.string);
-CjsSchema.decorateField(Tr2VideoAdapter, "driverVersion", type.int64);
-CjsSchema.decorateField(Tr2VideoAdapter, "vendorID", type.uint32);
-CjsSchema.decorateField(Tr2VideoAdapter, "deviceID", type.uint32);
-CjsSchema.decorateField(Tr2VideoAdapter, "subSystemID", type.uint32);
-CjsSchema.decorateField(Tr2VideoAdapter, "revision", type.uint32);
-CjsSchema.decorateField(Tr2VideoAdapter, "deviceIdentifier", type.string);
+meta.decorateField(Tr2VideoAdapter, "index", type.uint32);
+meta.decorateField(Tr2VideoAdapter, "driver", type.string);
+meta.decorateField(Tr2VideoAdapter, "description", type.wstring);
+meta.decorateField(Tr2VideoAdapter, "deviceName", type.string);
+meta.decorateField(Tr2VideoAdapter, "driverVersion", type.int64);
+meta.decorateField(Tr2VideoAdapter, "vendorID", type.uint32);
+meta.decorateField(Tr2VideoAdapter, "deviceID", type.uint32);
+meta.decorateField(Tr2VideoAdapter, "subSystemID", type.uint32);
+meta.decorateField(Tr2VideoAdapter, "revision", type.uint32);
+meta.decorateField(Tr2VideoAdapter, "deviceIdentifier", type.string);
 be.define({
   name: "Tr2VideoAdapter",
   inherit: [ IRoot ],

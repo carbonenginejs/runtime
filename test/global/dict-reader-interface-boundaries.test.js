@@ -16,7 +16,7 @@ const urls = [
 const setup = `
   import assert from "node:assert/strict";
   const { DictReader, CreateAnchorTable } = await import(process.argv[1]);
-  const { CjsSchema, type } = await import(process.argv[2]);
+  const { CjsSchema, type, meta } = await import(process.argv[2]);
   const { IList } = await import(process.argv[3]);
   const { IListNotify } = await import(process.argv[4]);
   const { IInitialize } = await import(process.argv[5]);
@@ -30,7 +30,7 @@ const setup = `
   let onItemInitialize = null;
   function field(Constructor, name, storage)
   {
-    CjsSchema.decorateField(Constructor, name, be.mapAttribute(be.READWRITE | be.PERSIST), storage);
+    meta.decorateField(Constructor, name, be.mapAttribute(be.READWRITE | be.PERSIST), storage);
   }
   class Item
   {

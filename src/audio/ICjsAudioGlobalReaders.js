@@ -2,7 +2,7 @@
 // RTPCs and States inside the SDK. Our shared bus mixer and music engine
 // evaluate them in JavaScript and read the backend's global values through
 // this interface. The name is provisional.
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 
 /**
  * The global RTPC and State values the shared bus mixer and the music engine
@@ -54,7 +54,7 @@ export class ICjsAudioGlobalReaders
 
 for (const method of Object.getOwnPropertyNames(ICjsAudioGlobalReaders.prototype))
 {
-    if (method !== "constructor") CjsSchema.decorateMethod(ICjsAudioGlobalReaders, method, meta.abstract);
+    if (method !== "constructor") meta.decorateMethod(ICjsAudioGlobalReaders, method, meta.abstract);
 }
 
 meta.interface("ICjsAudioGlobalReaders")(ICjsAudioGlobalReaders);

@@ -22,7 +22,7 @@
 // are the `create__` static factories, each built as Carbon's initializer list
 // builds it.
 
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import {
   PixelFormat,
   TextureType,
@@ -468,16 +468,16 @@ export class BitmapDimensions
 // DECLARED AS A CALL, NOT A DECORATOR. The abstraction layer is imported
 // straight from source by its tests - `#trinityal/...` resolves to `src/` - and
 // raw Node cannot parse decorator syntax, so a decorator here breaks every test
-// that reaches this file without a build first. `CjsSchema.define` is the same
+// that reaches this file without a build first. `meta.define` is the same
 // metadata through the door the schema already provides for exactly this, and
 // it keeps the layer free of the decorator chain it has never carried.
 // The member types (BitmapDimensions.h:69-75), which Tr2HostBitmap's exposure rows resolve through its bases.
-CjsSchema.decorateField(BitmapDimensions, "_width", type.uint32);
-CjsSchema.decorateField(BitmapDimensions, "_height", type.uint32);
-CjsSchema.decorateField(BitmapDimensions, "_depth", type.uint32);
-CjsSchema.decorateField(BitmapDimensions, "_mipCount", type.uint32);
-CjsSchema.decorateField(BitmapDimensions, "_arraySize", type.uint32);
-CjsSchema.decorateField(BitmapDimensions, "_type", type.int32, type.enum("trinity.ImageIO.TextureType"));
-CjsSchema.decorateField(BitmapDimensions, "_format", type.int32, type.enum("trinity.ImageIO.PixelFormat"));
+meta.decorateField(BitmapDimensions, "_width", type.uint32);
+meta.decorateField(BitmapDimensions, "_height", type.uint32);
+meta.decorateField(BitmapDimensions, "_depth", type.uint32);
+meta.decorateField(BitmapDimensions, "_mipCount", type.uint32);
+meta.decorateField(BitmapDimensions, "_arraySize", type.uint32);
+meta.decorateField(BitmapDimensions, "_type", type.int32, type.enum("trinity.ImageIO.TextureType"));
+meta.decorateField(BitmapDimensions, "_format", type.int32, type.enum("trinity.ImageIO.PixelFormat"));
 // A C++ struct with no Blue exposure (BitmapDimensions.h:19).
 meta.define("BitmapDimensions")(BitmapDimensions);

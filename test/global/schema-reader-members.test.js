@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
+import { meta } from "../../src/blue/schema/index.js";
 import { getReaderMemberValue, applyReaderMember, finalizeReaderObject } from "../../src/blue/schema/hydration.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
@@ -60,7 +61,7 @@ test("method presence and native base composition do not imply mapped reader int
 
 test("reader interface mappings use stable identities across constructor copies", () => {
   class OtherNotify {}
-  CjsSchema.define(OtherNotify, { name: "INotify" });
+  meta.define(OtherNotify, { name: "INotify" });
   class Target {
     value = 1;
     calls = [];

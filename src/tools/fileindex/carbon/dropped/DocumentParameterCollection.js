@@ -4,7 +4,7 @@
 // DocumentParameter so the list has a tag and a version gate. ResourceGroupImpl
 // holds the resources in a plain array, and the `Resources` tag is written
 // where the group is read and written, so a wrapper would carry nothing.
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 /** Carbon's `DocumentParameterCollection`; recorded, not live. */
 export class DocumentParameterCollection
@@ -12,4 +12,4 @@ export class DocumentParameterCollection
 
 }
 
-CjsSchema.define(DocumentParameterCollection, { className: "DocumentParameterCollection", carbon: "DocumentParameterCollection", fields: {} });
+meta.define(DocumentParameterCollection, { className: "DocumentParameterCollection", carbon: "DocumentParameterCollection", fields: {} });

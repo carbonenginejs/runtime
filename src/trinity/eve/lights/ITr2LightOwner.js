@@ -4,7 +4,7 @@ import { IRoot } from "../../../blue/exposure/IRoot.js";
 // Carbon also registers this as the "LightOwner" component type (ITr2LightOwner.h:18,
 // REGISTER_COMPONENT_TYPE); the component registry is a separate mechanism and is not
 // declared here.
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 
@@ -47,7 +47,7 @@ export class ITr2LightOwner extends IRoot
   }
 }
 
-CjsSchema.decorateMethod(ITr2LightOwner, "GetLights", meta.abstract);
+meta.decorateMethod(ITr2LightOwner, "GetLights", meta.abstract);
 be.interface({
   name: "ITr2LightOwner",
   inherit: [ IRoot ]

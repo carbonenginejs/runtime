@@ -1,7 +1,7 @@
 import { blue as blueService } from "#blue/blue";
 // Source: trinity/trinity/Resources/TriGeometryRes.h
 // Source: trinity/trinity/Resources/TriGeometryRes.cpp
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { BlueAsyncRes, IBlueResource } from "#blue";
 import { exposure as be } from "#be";
 
@@ -84,13 +84,13 @@ export class Tr2RaycastGeometryRes extends BlueAsyncRes
 
 
 
-CjsSchema.decorateField(Tr2RaycastGeometryRes, "lodIndices", type.int32.array());
-CjsSchema.decorateField(Tr2RaycastGeometryRes, "bvh", type.rawStruct("BVH::BoundingVolumeHierarchy"));
+meta.decorateField(Tr2RaycastGeometryRes, "lodIndices", type.int32.array());
+meta.decorateField(Tr2RaycastGeometryRes, "bvh", type.rawStruct("BVH::BoundingVolumeHierarchy"));
 be.define({
   name: "Tr2RaycastGeometryRes",
+  chainTo: BlueAsyncRes,
   interfaces: [ IBlueResource ]
 })(Tr2RaycastGeometryRes);
 // TriGeometryRes_Blue.cpp:31.
 // Carbon: Tr2RaycastGeometryRes::ExposeToBlue (trinity/trinity/Resources/TriGeometryRes_Blue.cpp:33).
-CjsSchema.be.chainTo(BlueAsyncRes)(Tr2RaycastGeometryRes);
 

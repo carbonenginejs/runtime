@@ -5,7 +5,7 @@
 // documented CarbonEngineJS backend capabilities.
 // The Trinity -> Carbon Audio layer is a different one: trinityaudioapi.
 
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 
 /**
  * What Carbon Audio (`AudManager`, `AudGameObjResource`, `AudGeometry` ...)
@@ -253,7 +253,7 @@ export class ICjsWwiseSoundEngine
 
 for (const method of Object.getOwnPropertyNames(ICjsWwiseSoundEngine.prototype))
 {
-    if (method !== "constructor") CjsSchema.decorateMethod(ICjsWwiseSoundEngine, method, meta.abstract);
+    if (method !== "constructor") meta.decorateMethod(ICjsWwiseSoundEngine, method, meta.abstract);
 }
 
 meta.interface("ICjsWwiseSoundEngine")(ICjsWwiseSoundEngine);

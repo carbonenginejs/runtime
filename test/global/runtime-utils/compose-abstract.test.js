@@ -13,9 +13,9 @@ function probeInterface()
     GetData() {}
     Run(_count, _out = null) {}
   }
-  CjsSchema.decorateMethod(IProbe, "GetData", meta.abstract);
-  CjsSchema.decorateMethod(IProbe, "Run", blue.abstract);
-  CjsSchema.define(IProbe, { name: "IProbe", fields: {} });
+  meta.decorateMethod(IProbe, "GetData", meta.abstract);
+  meta.decorateMethod(IProbe, "Run", blue.abstract);
+  meta.define(IProbe, { name: "IProbe", fields: {} });
   return IProbe;
 }
 
@@ -36,7 +36,7 @@ test("an implementer that misses one is named as the one that failed", () =>
   {
     GetData() { return 42; }
   }
-  CjsSchema.define(RealProbe, { name: "RealProbe", fields: {} });
+  meta.define(RealProbe, { name: "RealProbe", fields: {} });
 
   assert.equal(new RealProbe().GetData(), 42);
   assert.throws(() => new RealProbe().Run(), /^Error: RealProbe does not implement IProbe\.Run\(count, out\)\.$/u);

@@ -9,7 +9,7 @@ import { IListNotify } from "../../npm/dist/blue/exposure/IListNotify.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { ExecuteMainThreadActions } from "../../npm/dist/trinity/core/continueOnMainThread.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
@@ -93,7 +93,7 @@ class StateListObservedAction extends Tr2ActionCallback
   CanTransition() { this.calls.push(["CanTransition"]); return this.allowsTransition; }
   RebaseSimTime(diff) { this.calls.push(["RebaseSimTime", diff]); }
 }
-CjsSchema.define(StateListObservedAction, { name: "StateListObservedAction" });
+meta.define(StateListObservedAction, { name: "StateListObservedAction" });
 blue.interface(ITr2ControllerAction)(StateListObservedAction);
 
 class StateListObservedTransition extends Tr2StateMachineTransition
@@ -113,7 +113,7 @@ class StateListObservedTransition extends Tr2StateMachineTransition
     return this.onDestination ? this.onDestination() : this.destination;
   }
 }
-CjsSchema.define(StateListObservedTransition, { name: "StateListObservedTransition" });
+meta.define(StateListObservedTransition, { name: "StateListObservedTransition" });
 blue.interface(Tr2StateMachineTransition)(StateListObservedTransition);
 
 class StateListFinalizer extends ITr2StateMachineStateFinalizer
@@ -169,7 +169,7 @@ test("list admission and direct payload dispatch require exact query identities"
   class UnexposedTransition extends StateListObservedTransition {}
   for (const Type of [UnexposedAction, UnexposedTransition])
   {
-    CjsSchema.define(Type, { name: `StateNativeLists${Type.name}` });
+    meta.define(Type, { name: `StateNativeLists${Type.name}` });
     blue.interface()(Type);
   }
   const state = State();

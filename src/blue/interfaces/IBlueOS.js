@@ -31,7 +31,7 @@ import { IRoot } from "../exposure/IRoot.js";
 // The error, startup-argument and process-control half of this interface is
 // declared and refused. It is a genuine operating-system service, it has no
 // consumer in this runtime, and guessing at it would be inventing.
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 /** `IBlueOS` - the clock, the pump, error reporting and process control, per blue/include/IBlueOS.h. */
@@ -250,7 +250,7 @@ for (const method of [
   "SetMarkupZonesInPython", "ConstructPathListFromManifest"
 ])
 {
-  CjsSchema.decorateMethod(IBlueOS, method, meta.abstract);
+  meta.decorateMethod(IBlueOS, method, meta.abstract);
 }
 
 be.interface("IBlueOS")(IBlueOS);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../../src/blue/schema/index.js";
+import { CjsSchema, meta } from "../../../src/blue/schema/index.js";
 import { CjsGraph } from "../../../src/global/graph/CjsGraph.js";
 
 /*
@@ -22,7 +22,7 @@ class Observed
 CjsSchema.defineField(Observed, "name", "type", { kind: "string" });
 CjsSchema.defineField(Observed, "name", "exposure", { macro: "MAP_ATTRIBUTE", flags: 16 });
 CjsSchema.defineField(Observed, "name", "edit", { persist: true });
-CjsSchema.define(Observed, { name: "ObjectRefTestObserved" });
+meta.define(Observed, { name: "ObjectRefTestObserved" });
 
 class Observer
 {
@@ -41,7 +41,7 @@ CjsSchema.defineField(Observer, "observer", "type", {
 });
 CjsSchema.defineField(Observer, "observer", "exposure", { macro: "MAP_ATTRIBUTE", flags: 16 });
 CjsSchema.defineField(Observer, "observer", "edit", { persist: true });
-CjsSchema.define(Observer, { name: "ObjectRefTestObserver" });
+meta.define(Observer, { name: "ObjectRefTestObserver" });
 
 test("SetValues aliases a live model in a rootRef field rather than copying it", () =>
 {
@@ -84,7 +84,7 @@ test("a model from another copy of this package is still recognised as a model",
 test("isType answers for a named class and its bases, and refuses an unknown name", () =>
 {
     class Derived extends Observed {}
-    CjsSchema.define(Derived, { name: "ObjectRefTestDerived" });
+    meta.define(Derived, { name: "ObjectRefTestDerived" });
     const derived = new Derived();
 
     assert.equal(CjsGraph.isType(derived, "ObjectRefTestDerived"), true);
@@ -138,11 +138,11 @@ class RegisteredResource
     path = "";
 }
 
-CjsSchema.define(RegisteredResource, { name: "ObjectRefTestResource" });
+meta.define(RegisteredResource, { name: "ObjectRefTestResource" });
 
 class ResourceInterface {}
 
-CjsSchema.define(ResourceInterface, { name: "IObjectRefTestResource" });
+meta.define(ResourceInterface, { name: "IObjectRefTestResource" });
 
 class ResourceHolder
 {
@@ -157,7 +157,7 @@ CjsSchema.defineField(ResourceHolder, "resource", "edit", { persist: true });
 CjsSchema.defineField(ResourceHolder, "resources", "type", { kind: "list", itemType: "IObjectRefTestResource" });
 CjsSchema.defineField(ResourceHolder, "resources", "exposure", { macro: "MAP_ATTRIBUTE", flags: 16 });
 CjsSchema.defineField(ResourceHolder, "resources", "edit", { persist: true });
-CjsSchema.define(ResourceHolder, { name: "ObjectRefTestResourceHolder" });
+meta.define(ResourceHolder, { name: "ObjectRefTestResourceHolder" });
 
 test("a live registered instance preserves identity when assigned to an object reference", () =>
 {

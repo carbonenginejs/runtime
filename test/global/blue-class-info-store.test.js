@@ -177,7 +177,7 @@ test("our own map rows are in the store and left out of the Blue view", () =>
   {
     speed = 0;
   }
-  CjsSchema.decorateField(OwnStoreProbe, "speed", meta.mapAttribute(meta.READWRITE | meta.PERSIST), storage.float32);
+  meta.decorateField(OwnStoreProbe, "speed", meta.mapAttribute(meta.READWRITE | meta.PERSIST), storage.float32);
   meta.define("OwnStoreProbe")(OwnStoreProbe);
   const ci = ClassInfo.exposeToBlue(OwnStoreProbe);
   const value = classes.GetRtti(ci).FindAttribute("speed");

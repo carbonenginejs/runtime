@@ -5,7 +5,7 @@ import { ImportDist } from "../support/allDistClasses.js";
 // A dictionary member (Carbon's IBlueDict, `DictReader::ReadDict`, blue/src/DictReader.cpp:479-530) holds objects:
 // each value is built as `ReadIRootClass` builds an object member, so its own typed members coerce. The default
 // values mode reads it so, as the declared mode does.
-const { CjsSchema, type } = await ImportDist("blue/schema/index.js");
+const { CjsSchema, type, meta } = await ImportDist("blue/schema/index.js");
 const { exposure: be } = await ImportDist("blue/exposure/be.js");
 const { DictReader } = await ImportDist("blue/formats/graph/DictReader.js");
 
@@ -13,16 +13,16 @@ class DictMapRecordProbe
 {
   rotation = new Float64Array(3);
 }
-CjsSchema.decorateField(DictMapRecordProbe, "rotation", be.mapAttribute(be.READWRITE | be.PERSIST), type.vec3d);
-CjsSchema.meta.define("DictMapRecordProbe")(DictMapRecordProbe);
+meta.decorateField(DictMapRecordProbe, "rotation", be.mapAttribute(be.READWRITE | be.PERSIST), type.vec3d);
+meta.define("DictMapRecordProbe")(DictMapRecordProbe);
 
 class DictMapOwnerProbe
 {
   value = new Map();
 }
-CjsSchema.decorateField(DictMapOwnerProbe, "value", be.mapAttribute(be.READWRITE | be.PERSIST),
+meta.decorateField(DictMapOwnerProbe, "value", be.mapAttribute(be.READWRITE | be.PERSIST),
   type.map({ kind: "rootRef", className: "DictMapRecordProbe" }));
-CjsSchema.meta.define("DictMapOwnerProbe")(DictMapOwnerProbe);
+meta.define("DictMapOwnerProbe")(DictMapOwnerProbe);
 
 test("a map of a record class builds each plain value as a record in the default mode", () =>
 {
@@ -76,9 +76,9 @@ test("a map of an interface keeps plain values, which no declared class can be b
   {
     parameters = new Map();
   }
-  CjsSchema.decorateField(DictMapInterfaceOwner, "parameters", be.mapAttribute(be.READWRITE | be.PERSIST),
+  meta.decorateField(DictMapInterfaceOwner, "parameters", be.mapAttribute(be.READWRITE | be.PERSIST),
     type.map({ kind: "rootRef", className: "DictMapInterfaceProbe" }));
-  CjsSchema.meta.define("DictMapInterfaceOwner")(DictMapInterfaceOwner);
+  meta.define("DictMapInterfaceOwner")(DictMapInterfaceOwner);
 
   const owner = new DictMapInterfaceOwner();
   new DictReader().ReadInto(owner, { parameters: { Gloss: { name: "Gloss", value: 0.5 } } }, null);

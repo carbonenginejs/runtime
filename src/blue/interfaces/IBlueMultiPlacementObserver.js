@@ -1,7 +1,7 @@
 import { IRoot } from "../exposure/IRoot.js";
 // Source: blue/include/IBluePlacementObserver.h:46-51
 // Source: blue/src/IBluePlacementObserver_Blue.cpp:7
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 
@@ -25,7 +25,7 @@ export class IBlueMultiPlacementObserver extends IRoot
   }
 }
 
-CjsSchema.decorateMethod(IBlueMultiPlacementObserver, "UpdatePlacements", meta.abstract);
+meta.decorateMethod(IBlueMultiPlacementObserver, "UpdatePlacements", meta.abstract);
 // Carbon defines an IID, not a class factory. JavaScript registers the interface
 // constructor so named declarations and nominal composition resolve one identity.
 be.interface("IBlueMultiPlacementObserver")(IBlueMultiPlacementObserver);

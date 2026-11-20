@@ -9,7 +9,7 @@ import { GetResources } from "../../../src/blue/getResources.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { CjsSchema, type } from "../../../src/blue/schema/index.js";
+import { type, meta } from "../../../src/blue/schema/index.js";
 import { ResourceHandlerMode } from "../../../src/global/consts/resourceHandlerMode.js";
 
 
@@ -25,9 +25,9 @@ class LeafHolder
   res = null;
 }
 
-CjsSchema.decorateField(LeafHolder, "name", type.string);
-CjsSchema.decorateField(LeafHolder, "res", type.resource("TestRes"));
-CjsSchema.define(LeafHolder, { name: "LeafHolder" });
+meta.decorateField(LeafHolder, "name", type.string);
+meta.decorateField(LeafHolder, "res", type.resource("TestRes"));
+meta.define(LeafHolder, { name: "LeafHolder" });
 
 
 class BranchHolder
@@ -36,9 +36,9 @@ class BranchHolder
   res = null;
 }
 
-CjsSchema.decorateField(BranchHolder, "child", type.object.embed(LeafHolder));
-CjsSchema.decorateField(BranchHolder, "res", type.resource("TestRes"));
-CjsSchema.define(BranchHolder, { name: "BranchHolder" });
+meta.decorateField(BranchHolder, "child", type.object.embed(LeafHolder));
+meta.decorateField(BranchHolder, "res", type.resource("TestRes"));
+meta.define(BranchHolder, { name: "BranchHolder" });
 
 
 /** Stands in for a Res class: what marks it is the static, as BlueAsyncRes does. */
@@ -53,7 +53,7 @@ class TestRes
 }
 
 // A registered class: the walk resolves each edge's declared class, and throws on an unknown one.
-CjsSchema.define(TestRes, { name: "TestRes" });
+meta.define(TestRes, { name: "TestRes" });
 
 
 /** Holds resources the way real classes do: declared schema fields, no hook. */
@@ -65,11 +65,11 @@ class DeclaredHolder
   child = null;
 }
 
-CjsSchema.decorateField(DeclaredHolder, "texture", type.rootRef("TestRes"));
-CjsSchema.decorateField(DeclaredHolder, "geometry", type.rootRef("TestRes"));
-CjsSchema.decorateField(DeclaredHolder, "profiles", type.list("TestRes"));
-CjsSchema.decorateField(DeclaredHolder, "child", type.object.embed(DeclaredHolder));
-CjsSchema.define(DeclaredHolder, { name: "DeclaredHolder" });
+meta.decorateField(DeclaredHolder, "texture", type.rootRef("TestRes"));
+meta.decorateField(DeclaredHolder, "geometry", type.rootRef("TestRes"));
+meta.decorateField(DeclaredHolder, "profiles", type.list("TestRes"));
+meta.decorateField(DeclaredHolder, "child", type.object.embed(DeclaredHolder));
+meta.define(DeclaredHolder, { name: "DeclaredHolder" });
 
 
 test("resources in declared fields are collected without any hook", () =>

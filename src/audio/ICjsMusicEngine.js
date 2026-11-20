@@ -3,7 +3,7 @@
 // same free `AK::SoundEngine` functions as every other event, so Carbon has no
 // class here. The Web Audio backend routes music events to this engine.
 // The name is provisional.
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 
 /**
  * What `CjsWebAudioSoundEngine` and `CjsAudioSystem` call on a music engine. Every
@@ -143,7 +143,7 @@ export class ICjsMusicEngine
 
 for (const method of Object.getOwnPropertyNames(ICjsMusicEngine.prototype))
 {
-    if (method !== "constructor") CjsSchema.decorateMethod(ICjsMusicEngine, method, meta.abstract);
+    if (method !== "constructor") meta.decorateMethod(ICjsMusicEngine, method, meta.abstract);
 }
 
 meta.interface("ICjsMusicEngine")(ICjsMusicEngine);

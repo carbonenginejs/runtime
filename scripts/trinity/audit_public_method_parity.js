@@ -7,6 +7,7 @@ import { isCarbonDecorator, findCarbonMethod } from "./carbon-decorators.js";
 import { headerTypes, memberDeclarations } from "../lib/carbon-header-shape.js";
 import { requireCarbonRoot } from "../lib/carbon-root.js";
 import { UNSHIPPED_SOURCE_DIRS } from "../lib/unshipped-source.js";
+import { defineCallDefinition } from "../lib/define-call.js";
 
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -389,12 +390,11 @@ async function ReadJavaScriptClasses(directory, includeDropped = false)
     }
     for (const statement of ast.program.body)
     {
-      const call = statement.type === "ExpressionStatement" ? statement.expression : null;
-      if (call?.type !== "CallExpression" || call.callee?.type !== "MemberExpression"
-        || call.callee.object?.name !== "CjsSchema" || call.callee.property?.name !== "define") continue;
-      const record = records.get(call.arguments[0]?.name);
-      const definition = call.arguments[1];
-      if (record?.file !== relativeFile || definition?.type !== "ObjectExpression") continue;
+      const define = defineCallDefinition(statement.type === "ExpressionStatement" ? statement.expression : null);
+      if (!define) continue;
+      const record = records.get(define.target);
+      const definition = define.definition;
+      if (record?.file !== relativeFile) continue;
       const unused = definition.properties.find(property => property.key?.name === "unused");
       for (const element of unused?.value?.type === "ArrayExpression" ? unused.value.elements : [])
       {

@@ -2,7 +2,6 @@
 // Marker step: Carbon registers the class with zero attributes; the mip
 // generation itself happens where the pipeline is executed.
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { CjsSchema } from "#schema";
 import { ITr2TexturePipelineStep } from "./ITr2TexturePipelineStep.js";
 import { exposure as be } from "#be";
 
@@ -48,5 +47,7 @@ export class Tr2TexturePipelineStepGenerateMips extends ITr2TexturePipelineStep
 }
 
 
-be.define("Tr2TexturePipelineStepGenerateMips")(Tr2TexturePipelineStepGenerateMips);
-CjsSchema.be.interface(ITr2TexturePipelineStep)(Tr2TexturePipelineStepGenerateMips, { kind: "class" });
+be.define({
+  name: "Tr2TexturePipelineStepGenerateMips",
+  interfaces: [ ITr2TexturePipelineStep ]
+})(Tr2TexturePipelineStepGenerateMips);

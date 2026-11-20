@@ -3,7 +3,7 @@
 // NOT YET PORTED: a parameter of resource data transfer (ResourceInfo GetData, GetDataStream, PutData and PutDataStream), which needs Carbon's streams, CDN access and compression.
 // That operation throws "is not implemented" until it is ported, so its
 // parameters have nothing to carry. Port this with it.
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 /** Carbon's `DownloadSettings`; recorded, not live. */
 export class DownloadSettings
@@ -11,4 +11,4 @@ export class DownloadSettings
 
 }
 
-CjsSchema.define(DownloadSettings, { className: "DownloadSettings", carbon: "DownloadSettings", fields: {} });
+meta.define(DownloadSettings, { className: "DownloadSettings", carbon: "DownloadSettings", fields: {} });

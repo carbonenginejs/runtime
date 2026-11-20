@@ -19,8 +19,8 @@
 // alongside the primary prototype chain. An overload variant `X__Variant`
 // counts as X. @meta.renamed("X") counts as X, and
 // so does meta.renamed("X") given at define time - in a
-// `CjsSchema.define(Class, { methods: { Name: [ ... ] } })` map or a
-// `CjsSchema.decorateMethod(Class, "Name", ...)` call - which is the only form
+// `meta.define(Class, { methods: { Name: [ ... ] } })` map or a
+// `meta.decorateMethod(Class, "Name", ...)` call - which is the only form
 // src/blue may use (no decorator syntax there). Both forms are read from
 // the AST: src cannot be imported under Node (decorator syntax), so the
 // runtime metadata is reachable only through a build of npm/dist, which
@@ -399,8 +399,9 @@ async function ReadJavaScriptClasses(directory)
 /**
  * Carbon originals from define-time `meta.renamed("X")`, and the Carbon names a
  * class lists in `define({ unused: [...] })` (deliberately not used), keyed by the class
- * binding the call names: `CjsSchema.define(Class, { methods: { Name: [...] } })`
- * and `CjsSchema.decorateMethod(Class, "Name", ...)` at module top level.
+ * binding the call names: `meta.define(Class, { methods: { Name: [...] } })`,
+ * the curried `be.define({ ... })(Class)` / `meta.define({ ... })(Class)`
+ * and `meta.decorateMethod(Class, "Name", ...)` at module top level.
  */
 function DefineTimeRenamed(body)
 {
@@ -414,9 +415,18 @@ function DefineTimeRenamed(body)
   {
     const call = statement.type === "ExpressionStatement" ? statement.expression : null;
     if (call?.type !== "CallExpression") continue;
-    const callee = call.callee;
-    if (callee?.type !== "MemberExpression" || callee.object?.name !== "CjsSchema") continue;
-    const target = call.arguments[0];
+    let callee = call.callee;
+    let target = call.arguments[0];
+    let definition = call.arguments[1];
+    // The curried form: be.define({ ... })(Class).
+    if (callee?.type === "CallExpression" && callee.callee?.type === "MemberExpression"
+      && [ "be", "meta" ].includes(callee.callee.object?.name) && callee.callee.property?.name === "define")
+    {
+      definition = callee.arguments[0];
+      callee = callee.callee;
+    }
+    // The writers' owners: `meta`, and `CjsSchema`, kept for callers outside the package.
+    else if (callee?.type !== "MemberExpression" || ![ "meta", "CjsSchema" ].includes(callee.object?.name)) continue;
     if (target?.type !== "Identifier") continue;
     if (callee.property?.name === "decorateMethod")
     {
@@ -428,7 +438,6 @@ function DefineTimeRenamed(body)
     }
     else if (callee.property?.name === "define")
     {
-      const definition = call.arguments[1];
       if (definition?.type !== "ObjectExpression") continue;
       const unused = definition.properties.find(property => MemberName(property) === "unused");
       for (const element of unused?.value?.type === "ArrayExpression" ? unused.value.elements : [])

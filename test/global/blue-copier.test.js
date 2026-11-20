@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { blue, Copier, ICopier, ICopierCustomAssignment, IInitialize, INotify } from "../../src/blue/index.js";
-import { CjsSchema, CJS_CLASS_NAME, type } from "../../src/blue/schema/index.js";
+import { CjsSchema, CJS_CLASS_NAME, type, meta } from "../../src/blue/schema/index.js";
 import { exposure as be } from "#be";
 
 // Blue's Copier (blueexposure/Copier.cpp), reached through blue.classes.CopyTo
@@ -309,7 +309,7 @@ test("same-name inherited members copy derived first without merging declaration
     name: "CopierStoredDerived",
     members: [ { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, name: "value", key: "derivedValue", type: { kind: "int32" }, edit: { persist: true } } ]
   });
-  CjsSchema.meta.exposureChainTo(CopierStoredBase)(CopierStoredDerived);
+  meta.exposureChainTo(CopierStoredBase)(CopierStoredDerived);
   const source = Object.assign(new CopierStoredDerived(), { derivedValue: 2, baseValue: 1 });
   const copy = blue.classes.CopyTo(source, null);
   assert.deepEqual(copy.changes, [ [ "value", 2, 0 ], [ "value", 2, 1 ] ], "Copier.cpp:151-169 walks each native member table");
@@ -443,10 +443,10 @@ test("registered initialization survives an explicit inherited exposure chain", 
     Initialize() { this.initialized++; return true; }
   }
   CjsSchema.be.interface(IInitialize)(CopierMappedBase);
-  CjsSchema.define(CopierMappedBase, { name: "CopierMappedBase", fields: {} });
+  meta.define(CopierMappedBase, { name: "CopierMappedBase", fields: {} });
   class CopierMappedDerived extends CopierMappedBase {}
-  CjsSchema.define(CopierMappedDerived, { name: "CopierMappedDerived", fields: {} });
-  CjsSchema.meta.exposureChainTo(CopierMappedBase)(CopierMappedDerived);
+  meta.define(CopierMappedDerived, { name: "CopierMappedDerived", fields: {} });
+  meta.exposureChainTo(CopierMappedBase)(CopierMappedDerived);
   assert.equal(blue.classes.CopyTo(new CopierMappedDerived(), null).initialized, 1);
 });
 
@@ -528,7 +528,7 @@ test("the Copier and DictReader create through the class registry, so an abstrac
 {
   const { DictReader } = await import("../../src/blue/formats/graph/DictReader.js");
   class CopierAbstract { value = 0; }
-  CjsSchema.define(CopierAbstract, { name: "CopierAbstractClass", abstract: true, members: [
+  meta.define(CopierAbstract, { name: "CopierAbstractClass", abstract: true, members: [
     { name: "value", key: "value", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } }
   ] });
   // Carbon's Copier (Copier.cpp:85) and DictReader (DictReader.cpp:80-81) ask BeClasses, whose abstract factory refuses.

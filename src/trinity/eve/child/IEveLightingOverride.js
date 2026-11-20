@@ -1,6 +1,6 @@
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildLightingOverride.h
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 
@@ -19,7 +19,7 @@ export class IEveLightingOverride extends IRoot
   }
 }
 
-CjsSchema.decorateMethod(IEveLightingOverride, "GetOverrides", meta.abstract);
+meta.decorateMethod(IEveLightingOverride, "GetOverrides", meta.abstract);
 be.interface({
   name: "IEveLightingOverride",
   inherit: [ IRoot ]

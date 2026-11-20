@@ -14,8 +14,8 @@ test("decorateMethod records a static method as a method, with its metadata and 
         static Estimate() { return 1; }
         Instance() { return 2; }
     }
-    CjsSchema.decorateMethod(StaticCall, "Estimate", be.mapMethodAndWrap(), meta.note("static"));
-    CjsSchema.decorateMethod(StaticCall, "Instance", meta.note("instance"));
+    meta.decorateMethod(StaticCall, "Estimate", be.mapMethodAndWrap(), meta.note("static"));
+    meta.decorateMethod(StaticCall, "Instance", meta.note("instance"));
     be.define("StaticCall")(StaticCall);
 
     const row = CjsSchema.getMethod(StaticCall, "Estimate");

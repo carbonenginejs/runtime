@@ -1,6 +1,6 @@
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/Sets/IEveSpaceObjectAttachmentOwner.h
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 
@@ -30,8 +30,8 @@ export class IEveSpaceObjectAttachmentOwner extends IRoot
   }
 }
 
-CjsSchema.decorateMethod(IEveSpaceObjectAttachmentOwner, "AddAttachment", meta.abstract);
-CjsSchema.decorateMethod(IEveSpaceObjectAttachmentOwner, "ClearAttachments", meta.abstract);
+meta.decorateMethod(IEveSpaceObjectAttachmentOwner, "AddAttachment", meta.abstract);
+meta.decorateMethod(IEveSpaceObjectAttachmentOwner, "ClearAttachments", meta.abstract);
 be.interface({
   name: "IEveSpaceObjectAttachmentOwner",
   inherit: [ IRoot ]

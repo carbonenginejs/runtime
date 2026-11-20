@@ -3,7 +3,7 @@ import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { exposure as be } from "#be";
 import { blue } from "#blue";
 import { IRoot } from "#exposure/IRoot";
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { Tr2Effect } from "../../../trinity/shader/Tr2Effect.js";
 import { ITriEffectResourceParameter } from "../../../trinity/shader/parameter/ITriEffectResourceParameter.js";
@@ -35,6 +35,7 @@ const libraryLoads = new WeakMap();
  */
 @meta.define({
   name: "Tr2ShaderMaterial",
+  interfaces: [ Tr2Effect ],
   members: [
     [ be.ATTR, "name", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "highLevelShaderName", be.READWRITE | be.PERSIST | be.NOTIFY ],
@@ -208,5 +209,3 @@ export class Tr2ShaderMaterial extends IRoot
   }
 
 }
-
-CjsSchema.be.interface(Tr2Effect)(Tr2ShaderMaterial, { kind: "class" });

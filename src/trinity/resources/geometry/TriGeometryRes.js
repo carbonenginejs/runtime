@@ -7,7 +7,7 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Resources/TriGeometryRes.h
 // Source: trinity/trinity/Resources/TriGeometryRes.cpp
 // Source: trinity/trinity/Resources/TriGeometryRes_Blue.cpp
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { box3 } from "#math/box3";
 import { triangleNormalTo } from "#math/mesh";
 import { ray3 } from "#math/ray3";
@@ -2733,11 +2733,12 @@ export class TriGeometryRes extends BlueAsyncRes
 // source without a transform. Field order is key order, and GetValues() exports
 // in that order.
 
-CjsSchema.decorateField(TriGeometryRes, "forceLod", type.boolean);
-CjsSchema.decorateField(TriGeometryRes, "forcedLodIndex", type.int32);
-CjsSchema.decorateField(TriGeometryRes, "name", type.string);
+meta.decorateField(TriGeometryRes, "forceLod", type.boolean);
+meta.decorateField(TriGeometryRes, "forcedLodIndex", type.int32);
+meta.decorateField(TriGeometryRes, "name", type.string);
 be.define({
   name: "TriGeometryRes",
+  chainTo: BlueAsyncRes,
   interfaces: [ IBlueResource, ICacheable, ITr2InstanceData ],
   members: [
     [ be.ATTR, "forceLod", be.READWRITE ],
@@ -2768,4 +2769,3 @@ be.define({
 // Carbon: BLUE_CLASS( TriGeometryRes ) : BlueAsyncRes, ICacheable, Tr2DeviceResource, ITr2InstanceData
 // (TriGeometryRes.h:261-265); MAP_INTERFACE rows from TriGeometryRes_Blue.cpp:40-43.
 // Carbon: TriGeometryRes::ExposeToBlue (trinity/trinity/Resources/TriGeometryRes_Blue.cpp:175).
-CjsSchema.be.chainTo(BlueAsyncRes)(TriGeometryRes);

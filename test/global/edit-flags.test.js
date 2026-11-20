@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsSchema, type } from "#schema";
+import { CjsSchema, type, meta } from "#schema";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 const be = CjsSchema.exposure;
 
@@ -18,7 +18,7 @@ test("exposure rows record Blue flags without extra access permissions", () =>
     hidden: { hidden: true }, persist: { persist: true }, rpersist: { rpersist: true },
     persistOnly: { persist: true, persistOnly: true, hidden: true }
   };
-  CjsSchema.define(Flags, {
+  meta.define(Flags, {
     name: "BlueEditFlagsProbe",
     fields: Object.fromEntries(Object.keys(expected).map(name => [name, [type.int32, be.mapAttribute(bits[name])]]))
   });
@@ -32,10 +32,10 @@ test("enum chooser metadata exposes the Blue ENUM flag through inheritance", () 
 {
   class Base {}
   class Derived extends Base {}
-  CjsSchema.define(Base, { name: "EditEnumBase", fields: {
+  meta.define(Base, { name: "EditEnumBase", fields: {
     choice: [type.int32, type.enum({ First: 1, Second: 2 }), be.mapAttribute(be.PERSIST)]
   } });
-  CjsSchema.define(Derived, { name: "EditEnumDerived" });
+  meta.define(Derived, { name: "EditEnumDerived" });
   // ENUM is the enum record itself, not an edit bit.
   assert.deepEqual(CjsSchema.getField(Derived, "choice").edit, { persist: true });
   assert.notEqual(CjsSchema.getSchema(Derived).fields[0].enum, undefined);
@@ -54,7 +54,7 @@ test("access and persistence flags retain independent meanings", () =>
     computed = 7;
     writable = 0;
   }
-  CjsSchema.define(Record, { name: `EditPersistenceProbe${serial++}`, fields: {
+  meta.define(Record, { name: `EditPersistenceProbe${serial++}`, fields: {
     stored: [type.int32, be.mapAttribute(be.PERSIST)],
     legacy: [type.int32, be.mapAttribute(be.READ | be.RPERSIST)],
     combined: [type.int32, be.mapAttribute(be.PERSIST | be.RPERSIST)],

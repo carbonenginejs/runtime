@@ -6,7 +6,7 @@
 // `Result` inside the ImageIO namespace; JavaScript has no namespace to put it
 // in, so the class carries the header's name.
 
-import { CjsSchema } from "#schema";
+import { meta } from "#schema";
 
 
 /** `ImageIO::Result` - an image operation's outcome.
@@ -84,8 +84,9 @@ export class ImageIOResult
 
 
 // A call, not a decorator: see BitmapDimensions.js.
-CjsSchema.be.define(ImageIOResult, {
-  name: "ImageIOResult"
+meta.define(ImageIOResult, {
+  name: "ImageIOResult",
+  blue: true
 });
 
 

@@ -9,7 +9,7 @@ import { blue as blueService } from "#blue";
 // Source: trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepCompress.cpp
 // Source: trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepPack.cpp
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { BlueList } from "#blue";
 import { ITr2TexturePipelineStep } from "./ITr2TexturePipelineStep.js";
 import { Tr2TexturePipelineParams } from "./Tr2TexturePipelineParams.js";
@@ -169,8 +169,8 @@ export class Tr2TexturePipeline extends IRoot
 }
 
 
-CjsSchema.decorateField(Tr2TexturePipeline, "pipelineType", type.string);
-CjsSchema.decorateField(Tr2TexturePipeline, "steps", type.list("ITr2TexturePipelineStep"));
+meta.decorateField(Tr2TexturePipeline, "pipelineType", type.string);
+meta.decorateField(Tr2TexturePipeline, "steps", type.list("ITr2TexturePipelineStep"));
 be.define({
   name: "Tr2TexturePipeline",
   inherit: [ IRoot ],

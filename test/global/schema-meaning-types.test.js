@@ -33,7 +33,7 @@ test("Stage-3, decorator calls and manual declarations agree for compound flags 
   definitions.words = type.uint32Array;
   definitions.packed = [type.vec4, meta.ui.components(["speed", "size", "opacity", "age"]), meta.ui.description("Particle channels")];
   class Manual {}
-  CjsSchema.define(Manual, { name: "MeaningManual", fields: definitions });
+  meta.define(Manual, { name: "MeaningManual", fields: definitions });
   class Decorated {}
   const metadata = {};
   for (const [name, decorators] of Object.entries(definitions))
@@ -45,7 +45,7 @@ test("Stage-3, decorator calls and manual declarations agree for compound flags 
   class Applied {}
   for (const [name, decorators] of Object.entries(definitions))
     for (const decorator of Array.isArray(decorators) ? decorators : [decorators]) decorator(Applied.prototype, name);
-  CjsSchema.define(Applied, { name: "MeaningApplied" });
+  meta.define(Applied, { name: "MeaningApplied" });
   const records = Type => CjsSchema.getSchema(Type).members.map(({ declaringClass, ...field }) => field);
   assert.deepEqual(records(Decorated), records(Manual));
   assert.deepEqual(records(Applied), records(Manual));
@@ -64,7 +64,7 @@ test("object pointers are Carbon's rootRef and rootWeak; the retired kinds fail 
 {
   for (const retired of [ "model", "objectRef", "weakRef" ]) assert.equal(type[retired], undefined);
   class Pointers {}
-  CjsSchema.define(Pointers, { name: "RetiredKindsPointers", fields: {
+  meta.define(Pointers, { name: "RetiredKindsPointers", fields: {
     strong: type.rootRef("RetiredKindsPointers"), weak: type.object.weak("RetiredKindsPointers")
   } });
   assert.equal(CjsSchema.getField(Pointers, "strong").type.kind, "rootRef");
@@ -78,7 +78,7 @@ test("object pointers are Carbon's rootRef and rootWeak; the retired kinds fail 
   ])
   {
     class Stale {}
-    assert.throws(() => CjsSchema.define(Stale, { name: "RetiredKindsStale", fields: [ { name: "value", type } ] }), message);
+    assert.throws(() => meta.define(Stale, { name: "RetiredKindsStale", fields: [ { name: "value", type } ] }), message);
   }
 });
 
@@ -99,11 +99,11 @@ test("abstract methods throw while subclass implementations are preserved", () =
   // meta.requires is retired (ruling 2026-10-17): an abstract method is
   // declared on its class and meta.abstract installs the throwing body.
   class Contract { Existing() { return "existing"; } Missing(_value) {} Second() {} }
-  CjsSchema.decorateMethod(Contract, "Missing", meta.abstract);
-  CjsSchema.decorateMethod(Contract, "Second", meta.abstract);
-  CjsSchema.define(Contract, {name:"NamedRequirementContract"});
+  meta.decorateMethod(Contract, "Missing", meta.abstract);
+  meta.decorateMethod(Contract, "Second", meta.abstract);
+  meta.define(Contract, {name:"NamedRequirementContract"});
   class Consumer extends Contract {}
-  CjsSchema.define(Consumer, {name:"NamedRequirementConsumer"});
+  meta.define(Consumer, {name:"NamedRequirementConsumer"});
   const value = new Consumer();
   assert.equal(value.Existing(), "existing");
   assert.throws(() => value.Missing(), /NamedRequirementConsumer does not implement NamedRequirementContract\.Missing\(value\)/);

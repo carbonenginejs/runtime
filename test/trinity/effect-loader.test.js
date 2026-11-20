@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 import { BlueResMan } from "../../npm/dist/blue/resman/BlueResMan.js";
 import { blue, IBlueResMan } from "../../npm/dist/blue/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { meta } from "../../npm/dist/blue/schema/index.js";
 import { Tr2EffectRes } from "../../npm/dist/trinity/shader/index.js";
 import { Tr2Effect } from "../../npm/dist/trinity/shader/index.js";
 import { Tr2EffectTechniqueInputs } from "../../npm/dist/trinity/shader/material/Tr2EffectTechniqueInputs.js";
@@ -188,7 +188,7 @@ test("the slot names the contract, not the implementation", async () =>
   }
   // Registered, because the refusal names the class that failed the contract
   // and an unregistered one answers with its nearest registered ancestor.
-  CjsSchema.define(MinimalResMan, { name: "MinimalResMan", fields: {} });
+  meta.define(MinimalResMan, { name: "MinimalResMan", fields: {} });
 
   const previous = blue.resMan;
   blue.resMan = new MinimalResMan();

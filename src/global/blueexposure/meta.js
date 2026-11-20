@@ -15,21 +15,33 @@ import { DECORATOR_METADATA, describeDecorator, fieldDecorator, getDecoratorMeta
 // reached through installMetaBridge. What a decorator applies outside decorator syntax (a method, a class marker) goes
 // the same way, into the declarations the define compiles (compileRecord.js). The bag's application and the rest of
 // today's `meta` (the map rows, chooser, interface, inherit, hideInherited, keyIndex, invalidates, note) are still the
-// schema's until C13; it adds them to this object.
+// schema's; it adds them to this object.
+
+/**
+ * The schema's writers, as the schema installs them.
+ *
+ * @typedef {object} MetaBridge
+ * @property {Function} method Records a method declaration outside decorator syntax.
+ * @property {Function} classState Records a class marker outside decorator syntax.
+ * @property {Function} abstractClass Records the abstract class marker.
+ * @property {Function} structureSize Records a struct layout's size.
+ * @property {Function} pendingFields Lands a class's pending field decorator metadata in its declarations
+ *   (`decorateField`).
+ * @property {Function} define The define's body.
+ */
 
 /**
  * The schema's side of the meta vocabulary, installed when it loads: `method`, `classState`, `abstractClass`,
- * `structureSize` and `define`. The bridge, until graph plan step 10.
+ * `structureSize`, `pendingFields` and `define`. The bridge, until graph plan step 10.
  *
- * @type {{method: Function, classState: Function, abstractClass: Function, structureSize: Function, define: Function}|null}
+ * @type {MetaBridge|null}
  */
 let bridge = null;
 
 /**
  * Connects the schema's writers and its define to the vocabulary. The schema calls it once, at load, before it defines any class.
  *
- * @param {{method: Function, classState: Function, abstractClass: Function, structureSize: Function, define: Function}} schemaBridge
- *   The schema's writers.
+ * @param {MetaBridge} schemaBridge The schema's writers.
  * @returns {void}
  */
 export function installMetaBridge(schemaBridge)
@@ -741,7 +753,7 @@ function createStructNamespace()
  * Our general decorators (ruling 2026-10-15). `be` is `meta` plus Blue. `meta.define` takes a class name, a
  * definition or an exposure bag, or, for a class without decorators, the constructor and its definition.
  *
- * The schema adds the rest of today's `meta` when it loads (until C13): the map rows, `chooser`, `interface`,
+ * The schema adds the rest of today's `meta` when it loads: the map rows, `chooser`, `interface`,
  * `inherit`, `hideInherited`, `keyIndex`, `invalidates` and `note`.
  */
 export const meta = {
@@ -768,5 +780,45 @@ export const meta = {
      */
     setting: Object.assign((name, options) => settingDecorator(name, options), SETTING_APPLIES),
     struct: createStructNamespace(),
-    define: (definitionOrConstructor, definition) => bridge.define(definitionOrConstructor, definition, false)
+    define: (definitionOrConstructor, definition) => bridge.define(definitionOrConstructor, definition, false),
+    decorateField,
+    decorateMethod
 };
+
+/**
+ * Applies field decorators to a class written without decorator syntax, in the order given. Each decorator records
+ * into the transient decorator metadata, and that lands in the class's declarations straight after it, as a field
+ * decorator's does at its class's define.
+ *
+ * @param {Function} Constructor The class owning the field.
+ * @param {string} fieldName The field's JS key.
+ * @param {...Function} decorators The field decorators (`type.*`, `meta.ui.*`, `meta.struct.*`).
+ * @returns {Function} `Constructor`.
+ */
+function decorateField(Constructor, fieldName, ...decorators)
+{
+    for (const decorator of decorators)
+    {
+        decorator(Constructor.prototype, fieldName);
+        bridge.pendingFields(Constructor.prototype.constructor);
+    }
+    return Constructor;
+}
+
+/**
+ * Applies method decorators to a class written without decorator syntax, in the order given. A static method lives
+ * on the constructor, not the prototype, so the decorator then takes the constructor as its target.
+ *
+ * @param {Function} Constructor The class owning the method.
+ * @param {string} methodName The method's name.
+ * @param {...Function} decorators The method decorators.
+ * @returns {Function} `Constructor`.
+ */
+function decorateMethod(Constructor, methodName, ...decorators)
+{
+    const isStatic = typeof Constructor.prototype?.[methodName] !== "function"
+        && typeof Object.getOwnPropertyDescriptor(Constructor, methodName)?.value === "function";
+    const target = isStatic ? Constructor : Constructor.prototype;
+    for (const decorator of decorators) decorator(target, methodName);
+    return Constructor;
+}

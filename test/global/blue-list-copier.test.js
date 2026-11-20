@@ -7,7 +7,7 @@ import { Copier } from "../../src/blue/exposure/Copier.js";
 import { ICopier } from "../../src/blue/exposure/ICopier.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
-import { CjsSchema, type } from "../../src/blue/schema/index.js";
+import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
 import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
 import { exposure as be } from "../../src/blue/exposure/be.js";
 
@@ -18,7 +18,7 @@ const { FALLBACK, FAILURE, SUCCESS } = ICopier.OverrideResult;
 const { BELIST_UNLOADSTART, BELIST_LOADFINISHED } = BLUELISTEVENT;
 
 class ItemContract {}
-CjsSchema.define(ItemContract, { name: "BlueListCopierItem", fields: {} });
+meta.define(ItemContract, { name: "BlueListCopierItem", fields: {} });
 
 class Leaf
 {

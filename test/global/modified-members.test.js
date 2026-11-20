@@ -1,7 +1,7 @@
 import { NotifyModified, IsMatch } from "#blue";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsSchema } from "#schema";
+import { CjsSchema, meta } from "#schema";
 
 let serial = 0;
 function fixture()
@@ -21,7 +21,7 @@ function fixture()
     CjsSchema.defineField(Probe, name, "exposure", { macro: "MAP_ATTRIBUTE", flags: name === "quiet" ? 16 : 20 });
     CjsSchema.defineField(Probe, name, "edit", { persist: true, notify: name !== "quiet" });
   }
-  CjsSchema.define(Probe, { name: `MemberNotificationProbe${serial++}` });
+  meta.define(Probe, { name: `MemberNotificationProbe${serial++}` });
   return new Probe();
 }
 

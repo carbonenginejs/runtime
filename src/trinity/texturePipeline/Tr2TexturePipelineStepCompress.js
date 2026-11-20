@@ -1,7 +1,7 @@
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepCompress.h
 // Schema: format-carbon resources/Tr2TexturePipelineStepCompress.json; maintained by the runtime resource layer.
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { compressBitmapAsync } from "#resource/codecs/bcn";
 import { createDdsBitmap } from "../../resource/formats/dds/ddsBitmap.js";
 import { PixelFormat as P } from "#consts/render-context";
@@ -97,12 +97,13 @@ export class Tr2TexturePipelineStepCompress extends ITr2TexturePipelineStep
 }
 
 
-CjsSchema.decorateField(Tr2TexturePipelineStepCompress, "format", type.int32, type.enum("trinity.ImageIO.PixelFormat"));
-CjsSchema.decorateField(Tr2TexturePipelineStepCompress, "b", type.float32);
-CjsSchema.decorateField(Tr2TexturePipelineStepCompress, "g", type.float32);
-CjsSchema.decorateField(Tr2TexturePipelineStepCompress, "r", type.float32);
+meta.decorateField(Tr2TexturePipelineStepCompress, "format", type.int32, type.enum("trinity.ImageIO.PixelFormat"));
+meta.decorateField(Tr2TexturePipelineStepCompress, "b", type.float32);
+meta.decorateField(Tr2TexturePipelineStepCompress, "g", type.float32);
+meta.decorateField(Tr2TexturePipelineStepCompress, "r", type.float32);
 be.define({
   name: "Tr2TexturePipelineStepCompress",
+  interfaces: [ ITr2TexturePipelineStep ],
   members: [
     [ be.ATTR_CHOOSER, "format", be.READWRITE | be.PERSIST | be.ENUM, "trinity.ImageIO.PixelFormat" ],
     [ be.ATTR, "b", be.READWRITE | be.PERSIST ],
@@ -110,4 +111,3 @@ be.define({
     [ be.ATTR, "r", be.READWRITE | be.PERSIST ]
   ]
 })(Tr2TexturePipelineStepCompress);
-CjsSchema.be.interface(ITr2TexturePipelineStep)(Tr2TexturePipelineStepCompress, { kind: "class" });

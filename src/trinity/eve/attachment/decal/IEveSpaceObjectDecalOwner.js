@@ -1,6 +1,6 @@
 import { IRoot } from "../../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Eve/SpaceObject/Attachments/IEveSpaceObjectDecalOwner.h
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 
@@ -20,7 +20,7 @@ export class IEveSpaceObjectDecalOwner extends IRoot
   }
 }
 
-CjsSchema.decorateMethod(IEveSpaceObjectDecalOwner, "AddDecal", meta.abstract);
+meta.decorateMethod(IEveSpaceObjectDecalOwner, "AddDecal", meta.abstract);
 be.interface({
   name: "IEveSpaceObjectDecalOwner",
   inherit: [ IRoot ]

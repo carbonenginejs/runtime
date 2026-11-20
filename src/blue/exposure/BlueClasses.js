@@ -36,7 +36,7 @@ import { exposure as be } from "#be";
 // blueexposure/TypeInfo.cpp:66-190 (PyGetTypeInfo), blueexposure/Find.cpp:147-246
 // (FindSingle, PyFindImpl).
 import { createInstance, unregisterClass, getClassRegistration, getClassRegistrations, getRegisteredConstructor, BeClasses, setBeClasses } from "./classes/registry.js";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { getCarbonTypeDefinition } from "../schema/types/carbonTypes.js";
 import { exposureChainTo } from "../compose/interface.js";
 import { IBlueClasses } from "./IBlueClasses.js";
@@ -1174,18 +1174,8 @@ export class BlueClasses extends IBlueClasses
 }
 
 
-CjsSchema.decorateMethod(BlueClasses, "CreateInstance", CjsSchema.be.method);
-CjsSchema.decorateMethod(BlueClasses, "GetClassTypes", CjsSchema.be.method);
-CjsSchema.decorateMethod(BlueClasses, "LiveCount", CjsSchema.be.method);
-CjsSchema.decorateMethod(BlueClasses, "LockCount", CjsSchema.be.method);
-CjsSchema.decorateMethod(BlueClasses, "GetWrapperList", CjsSchema.be.method);
-CjsSchema.decorateMethod(BlueClasses, "LiveList", meta.notUsed);
-CjsSchema.decorateMethod(BlueClasses, "ProcessAllPendingDeletes", CjsSchema.be.method, meta.noop);
-CjsSchema.decorateMethod(BlueClasses, "Copy", CjsSchema.be.method);
-CjsSchema.decorateMethod(BlueClasses, "Find", CjsSchema.be.method);
-CjsSchema.decorateMethod(BlueClasses, "GetTypeInfo", CjsSchema.be.method);
-CjsSchema.decorateMethod(BlueClasses, "GetPersistedClassesReport", CjsSchema.be.method);
-CjsSchema.be.define(BlueClasses, {
+// Carbon's exposure: BlueClasses_Blue.cpp:311-444.
+be.define({
   name: "BlueClasses",
   unused: [
     "FindVariable", "UpdateObjectCount",
@@ -1195,9 +1185,22 @@ CjsSchema.be.define(BlueClasses, {
   ],
   interfaces: [ IBlueClasses ],
   members: [
-    [ be.METHOD, "LiveList" ]
+    [ be.METHOD, "GetClassTypes" ],
+    [ be.METHOD, "CreateInstance" ],
+    [ be.METHOD, "LiveCount" ],
+    [ be.METHOD, "LockCount" ],
+    [ be.METHOD, "GetWrapperList" ],
+    [ be.METHOD, "LiveList" ],
+    [ be.METHOD, "ProcessAllPendingDeletes", be.WRAP ],
+    [ be.METHOD, "Copy" ],
+    [ be.METHOD, "Find" ],
+    [ be.METHOD, "GetTypeInfo" ],
+    [ be.METHOD, "GetPersistedClassesReport", be.WRAP ]
   ]
-});
+})(BlueClasses);
+// The method rows first, so the table keeps Carbon's order; then our markers on two of them.
+meta.decorateMethod(BlueClasses, "LiveList", meta.notUsed);
+meta.decorateMethod(BlueClasses, "ProcessAllPendingDeletes", meta.noop);
 
 // Carbon's `BeClassesInitializer doTheInit` (BlueClasses.cpp:40-55) runs `BlueClasses::Initialize()` during static
 // initialization, so `BeClasses` exists before anything asks for it; module evaluation is the JavaScript equivalent.

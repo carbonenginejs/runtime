@@ -35,7 +35,7 @@ async function importDecoratedSource(path)
   return module;
 }
 
-const { CjsSchema, type } = await import("../../src/blue/schema/index.js");
+const { type, meta } = await import("../../src/blue/schema/index.js");
 const { exposure: be } = await import("../../src/blue/exposure/be.js");
 const { CjsGraph } = await import("../../src/global/graph/CjsGraph.js");
 const { blue } = await import("../../src/blue/index.js");
@@ -137,7 +137,7 @@ await test("missing declared targets and partially unresolved unions still rejec
   ])
   {
     class Host { effect = null; }
-    CjsSchema.decorateField(Host, "effect", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref(edge));
+    meta.decorateField(Host, "effect", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref(edge));
     be.define(name)(Host);
     const f = new Fixture();
     const bytes = f.Finish(f.Object(1, name, [ [ "effect", f.Object(2, "Tr2Effect") ] ]));

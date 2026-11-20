@@ -174,19 +174,19 @@ export class CjsSchema
         return this;
     }
 
-    /** Applies field schema metadata without requiring decorator syntax. */
+    /**
+     * `meta.decorateField`, kept here for callers outside this package.
+     *
+     * @param {Function} Constructor The class owning the field.
+     * @param {string} fieldName The field's JS key.
+     * @param {...Function} decorators The field decorators, applied in order.
+     * @returns {Function} `Constructor`.
+     */
     static decorateField(Constructor, fieldName, ...decorators)
     {
-        for (const decorator of decorators)
-        {
-            decorator(Constructor.prototype, fieldName);
-            // A type decorator records into transient metadata; it lands here, in the order written.
-            applyPendingFieldMetadata(Constructor.prototype.constructor);
-        }
-        return Constructor;
+        return metaVocabulary.decorateField(Constructor, fieldName, ...decorators);
     }
 
-    /** Applies method provenance metadata without requiring decorator syntax. */
     /**
      * Carbon's `dynamic_cast`: returns the value when it implements the
      * contract, otherwise null. See `compose/interface.js` for why this exists
@@ -202,7 +202,7 @@ export class CjsSchema
     }
 
     /**
-     * Applies method decorators imperatively, for code built without decorator syntax.
+     * `meta.decorateMethod`, kept here for callers outside this package.
      *
      * @param {Function} Constructor The class owning the method.
      * @param {string} methodName The method's name.
@@ -211,15 +211,7 @@ export class CjsSchema
      */
     static decorateMethod(Constructor, methodName, ...decorators)
     {
-        // A static method lives on the constructor, not the prototype: the decorator then takes the constructor as its target.
-        const isStatic = typeof Constructor.prototype?.[methodName] !== "function"
-            && typeof Object.getOwnPropertyDescriptor(Constructor, methodName)?.value === "function";
-        const target = isStatic ? Constructor : Constructor.prototype;
-        for (const decorator of decorators)
-        {
-            decorator(target, methodName);
-        }
-        return Constructor;
+        return metaVocabulary.decorateMethod(Constructor, methodName, ...decorators);
     }
 
     /** Registers one field definition on a constructor's schema. */
@@ -589,10 +581,7 @@ export class CjsSchema
         // `compose`. See compose/interface.js for the black-reader branch that
         // proves they cannot be collapsed into one.
         // Bases as separate arguments or one ordered array (`inherit([A, B])`).
-        inherit: (...Bases) => carbonInheritDecorator(
-            Bases.flat(),
-            (Constructor, name, Contract) => CjsSchema.decorateMethod(
-                Constructor, name, ...CjsSchema._inheritedImplDecorators(Contract, name))),
+        inherit: (...Bases) => carbonInherit(...Bases),
         interface: (...Interfaces) => carbonInterfaceDecorator(Interfaces.flat()),
         chainTo: Parent => carbonChainToDecorator(Parent),
         method: methodDecorator("carbon", { method: true }),
@@ -644,7 +633,7 @@ export class CjsSchema
 
     /**
      * The meta vocabulary, global/blueexposure/meta.js (graph plan step 5d C12a), with what the schema still owns
-     * added to it (until C13): our exposure rows (the `map*` family, the same decorators as `be`'s without the Blue
+     * added to it: our exposure rows (the `map*` family, the same decorators as `be`'s without the Blue
      * flag, `createMapNamespace`), `chooser`, `interface`, `inherit`, `keyIndex`, `hideInherited`, `invalidates` and
      * `note`. Edit flags and properties are declared only through the rows (`meta.mapAttribute`, `meta.mapProperty*`).
      * Explicit `members`/`properties` arrays use { name, key, index?, ...metadata } and retain multiple indexed routes
@@ -654,7 +643,7 @@ export class CjsSchema
         invalidates: this.#impl.invalidates,
         note: this.#impl.note,
         interface: nameOrBag => isExposureBag(nameOrBag) ? exposureBagDecorator(nameOrBag, false, true) : exposureClassDecorator(nameOrBag, true, false),
-        inherit: (...Bases) => this.be.inherit(...Bases),
+        inherit: (...Bases) => carbonInherit(...Bases),
         keyIndex: index => {
             if (!Number.isSafeInteger(index) || index < 0) throw new TypeError("meta.keyIndex requires a nonnegative safe integer.");
             return fieldDecorator("keyIndex", index);
@@ -2628,24 +2617,25 @@ installMetaBridge({
         RejectAfterRegistration(Constructor, "structure size");
         declarationsFor(Constructor).structureSize = size;
     },
+    pendingFields: applyPendingFieldMetadata,
     define: defineEntry
 });
 
 // Install provenance here, after the schema exists. The registry core cannot
 // import schema: both Blue and schema need its storage during module loading.
-CjsSchema.meta.define(CjsBlueEnumRegistry, {
+metaVocabulary.define(CjsBlueEnumRegistry, {
     name: "CjsBlueEnumRegistry",
     fields: {},
     methods: Object.fromEntries([
         "Create", "Register", "Get", "Set", "GetValueName", "GetValueNameAsBitMask", "_Register",
         "RegisterEnum", "HasEnum", "GetEnum", "GetEnumInfo", "GetEnumName",
         "GetNameFromValue", "GetNameFromBitmask"
-    ].map(name => [name, [CjsSchema.meta.adapted]]))
+    ].map(name => [name, []]))
 });
 
-CjsSchema.meta.define("CcpLogChannel_t")(CcpLogChannel_t);
+metaVocabulary.define("CcpLogChannel_t")(CcpLogChannel_t);
 
-CjsSchema.meta.define("CjsSchema")(CjsSchema);
+metaVocabulary.define("CjsSchema")(CjsSchema);
 
 
 
@@ -2801,7 +2791,7 @@ function exposureBagDecorator(bag, blue, identityOnly = false)
         // As a stacked declaration applies them: the chain, the interfaces, the C++ bases, then the identity.
         if (chainTo !== undefined) carbonChainToDecorator(chainTo)(Constructor, context);
         if (interfaces?.length) carbonInterfaceDecorator(interfaces, true)(Constructor, context);
-        if (inherit?.length) CjsSchema.be.inherit(...inherit)(Constructor, context);
+        if (inherit?.length) carbonInherit(...inherit)(Constructor, context);
         const rows = [];
         const schema = declarationsFor(Constructor);
         schema.rowsInSourceOrder = true;
@@ -2826,6 +2816,21 @@ function exposureBagDecorator(bag, blue, identityOnly = false)
     };
 }
 
+/**
+ * Carbon's C++ base list (`be.inherit`): the bases as separate arguments or one ordered array (`inherit([A, B])`).
+ * Each member installed from a base takes the base's declared status (`_inheritedImplDecorators`).
+ *
+ * @param {...(Function|Function[])} Bases The bases.
+ * @returns {Function} The class decorator.
+ */
+function carbonInherit(...Bases)
+{
+    return carbonInheritDecorator(
+        Bases.flat(),
+        (Constructor, name, Contract) => metaVocabulary.decorateMethod(
+            Constructor, name, ...CjsSchema._inheritedImplDecorators(Contract, name)));
+}
+
 /** The target API is isolated until the namespace swap; old declarations keep working. */
 function createExposureNamespace(legacy)
 {
@@ -2834,7 +2839,7 @@ function createExposureNamespace(legacy)
         ...exposureRowConstants(),
         define: nameOrBag => isExposureBag(nameOrBag) ? exposureBagDecorator(nameOrBag, true) : exposureClassDecorator(nameOrBag, false, true),
         interface: nameOrBag => isExposureBag(nameOrBag) ? exposureBagDecorator(nameOrBag, true, true) : exposureClassDecorator(nameOrBag, true, true),
-        inherit: (...Bases) => CjsSchema.be.inherit(...Bases),
+        inherit: (...Bases) => carbonInherit(...Bases),
         abstract: legacy.abstract,
         // A Carbon method that takes its context tier first (CjsSchema.carbon.contextual).
         contextual: legacy.contextual,

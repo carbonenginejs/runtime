@@ -5,7 +5,7 @@ import { blue } from "../../src/blue/index.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../src/blue/formats/graph/DictWriter.js";
 import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
-import { CjsSchema, type } from "../../src/blue/schema/index.js";
+import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
 import { getCarbonTypeDefinition } from "../../src/blue/schema/types/carbonTypes.js";
 import { CjsGraph } from "../../src/global/graph/index.js";
 import { exposure as be } from "#be";
@@ -61,7 +61,7 @@ test("ref.weak is the rootRef kind, with one more fact", () =>
 test("object.weak stays Carbon's weak reference", () =>
 {
   class Weak { target = null; }
-  CjsSchema.define(Weak, { name: "RefWeakRealWeak", fields: { target: type.object.weak("RefWeakLeaf") } });
+  meta.define(Weak, { name: "RefWeakRealWeak", fields: { target: type.object.weak("RefWeakLeaf") } });
 
   assert.deepEqual(field(Weak).type, { kind: "rootWeak", className: "RefWeakLeaf" });
 });

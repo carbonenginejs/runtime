@@ -9,7 +9,7 @@ import { Tr2TexturePackChannel } from "./Tr2TexturePackChannel.js";
 // strides exist because the inputs are separate host bitmaps with their own
 // formats and mip pitches.
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { GetBytesPerPixel, PixelFormat, TextureType } from "#consts/render-context";
 import { ITr2TexturePipelineStep } from "./ITr2TexturePipelineStep.js";
 
@@ -264,25 +264,26 @@ export class Tr2TexturePipelineStepPack extends ITr2TexturePipelineStep
 }
 
 
-CjsSchema.decorateField(Tr2TexturePipelineStepPack, "format", type.int32, type.enum("trinity.ImageIO.PixelFormat"));
+meta.decorateField(Tr2TexturePipelineStepPack, "format", type.int32, type.enum("trinity.ImageIO.PixelFormat"));
 /** Carbon: m_a (trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepPack.h:53).
  * P-prefixed TYPEDEF_BLUECLASS storage is embedded (BlueClass.h:250-254), not a pointer.
  */
-CjsSchema.decorateField(Tr2TexturePipelineStepPack, "a", type.object.embed("Tr2TexturePackChannel"));
+meta.decorateField(Tr2TexturePipelineStepPack, "a", type.object.embed("Tr2TexturePackChannel"));
 /** Carbon: m_b (trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepPack.h:52).
  * P-prefixed TYPEDEF_BLUECLASS storage is embedded (BlueClass.h:250-254), not a pointer.
  */
-CjsSchema.decorateField(Tr2TexturePipelineStepPack, "b", type.object.embed("Tr2TexturePackChannel"));
+meta.decorateField(Tr2TexturePipelineStepPack, "b", type.object.embed("Tr2TexturePackChannel"));
 /** Carbon: m_g (trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepPack.h:51).
  * P-prefixed TYPEDEF_BLUECLASS storage is embedded (BlueClass.h:250-254), not a pointer.
  */
-CjsSchema.decorateField(Tr2TexturePipelineStepPack, "g", type.object.embed("Tr2TexturePackChannel"));
+meta.decorateField(Tr2TexturePipelineStepPack, "g", type.object.embed("Tr2TexturePackChannel"));
 /** Carbon: m_r (trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepPack.h:50).
  * P-prefixed TYPEDEF_BLUECLASS storage is embedded (BlueClass.h:250-254), not a pointer.
  */
-CjsSchema.decorateField(Tr2TexturePipelineStepPack, "r", type.object.embed("Tr2TexturePackChannel"));
+meta.decorateField(Tr2TexturePipelineStepPack, "r", type.object.embed("Tr2TexturePackChannel"));
 be.define({
   name: "Tr2TexturePipelineStepPack",
+  interfaces: [ ITr2TexturePipelineStep ],
   members: [
     [ be.ATTR_CHOOSER, "format", be.READWRITE | be.PERSIST | be.ENUM, "trinity.ImageIO.PixelFormat" ],
     [ be.ATTR, "a", be.READ | be.PERSIST ],
@@ -291,4 +292,3 @@ be.define({
     [ be.ATTR, "r", be.READ | be.PERSIST ]
   ]
 })(Tr2TexturePipelineStepPack);
-CjsSchema.be.interface(ITr2TexturePipelineStep)(Tr2TexturePipelineStepPack, { kind: "class" });

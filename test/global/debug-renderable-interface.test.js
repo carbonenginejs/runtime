@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { ITr2DebugRenderable, ITr2DebugRenderer2 } from "@carbonenginejs/runtime/interfaces";
-import { CjsSchema } from "@carbonenginejs/runtime/schema";
+import { CjsSchema, meta } from "@carbonenginejs/runtime/schema";
 import { vec3 } from "@carbonenginejs/runtime/math/vec3";
 import { vec4 } from "@carbonenginejs/runtime/math/vec4";
 import { mat4 } from "@carbonenginejs/runtime/math/mat4";
@@ -66,7 +66,7 @@ test("debug composition preserves caller-owned option accumulation and renderer 
   const getDebugOptions = DebugRenderable.prototype.GetDebugOptions;
   const renderDebugInfo = DebugRenderable.prototype.RenderDebugInfo;
   blue.inherit(ITr2DebugRenderable)(DebugRenderable, { kind: "class" });
-  CjsSchema.define(DebugRenderable, { name: "TestSharedDebugRenderableProvider" });
+  meta.define(DebugRenderable, { name: "TestSharedDebugRenderableProvider" });
 
   const renderable = new DebugRenderable();
   assert.equal(DebugRenderable.prototype.GetDebugOptions, getDebugOptions);
@@ -195,7 +195,7 @@ test("renderer composition preserves query booleans and caller-owned color outpu
   const implementations = ["HasOption", "IsSelected__Root", "GetColorForOption", "SetColorForOption"]
     .map(name => [name, Renderer.prototype[name]]);
   blue.inherit(ITr2DebugRenderer2)(Renderer, { kind: "class" });
-  CjsSchema.define(Renderer, { name: "TestSharedDebugRendererQueries" });
+  meta.define(Renderer, { name: "TestSharedDebugRendererQueries" });
   const renderer = new Renderer();
   for (const [name, implementation] of implementations) assert.equal(Renderer.prototype[name], implementation);
   const owner = {};
@@ -246,7 +246,7 @@ test("each DrawSphere overload is its own method and keeps native argument order
     };
   }
   blue.inherit(ITr2DebugRenderer2)(Renderer, { kind: "class" });
-  CjsSchema.define(Renderer, { name: "TestSharedDebugRendererOverloads" });
+  meta.define(Renderer, { name: "TestSharedDebugRendererOverloads" });
   const renderer = new Renderer();
   const owner = Tr2DebugObjectReference.create__Object({});
   const transform = mat4.create();

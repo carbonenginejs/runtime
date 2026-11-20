@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { meta } from "../../npm/dist/blue/schema/index.js";
 import { YamlWriter, blue } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
@@ -13,7 +13,7 @@ import { ResourceHandlerMode } from "../../npm/dist/global/consts/resourceHandle
 // class adds (`meta.mapAttribute`, an exposure with no macro) is left out unless the caller turns that off.
 
 class BlueRowsOwner { carbon = 0; ours = 0; }
-CjsSchema.define(BlueRowsOwner, {
+meta.define(BlueRowsOwner, {
   name: "BlueRowsOnlyOwner",
   members: [
     { name: "carbon", key: "carbon", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } },
@@ -58,7 +58,7 @@ test("the YAML reader finds Carbon's rows only, and ours when told to", () =>
 
 // A Carbon READ row (no PERSIST in its exposure) that our values path persists: Carbon neither finds nor writes it.
 class BlueReadRowOwner { carbon = 0; readOnly = 0; }
-CjsSchema.define(BlueReadRowOwner, {
+meta.define(BlueReadRowOwner, {
   name: "BlueRowsOnlyReadOwner",
   members: [
     { name: "carbon", key: "carbon", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } },
@@ -85,14 +85,14 @@ test("a Carbon row without Carbon's PERSIST is not Blue's, even when our values 
 // A ported std::vector is ours (VARTYPE.STD_VECTOR): a reader told to read our rows reads one of objects, and a
 // vector of values still has no Blue form.
 class BlueVectorItem { value = 0; }
-CjsSchema.define(BlueVectorItem, {
+meta.define(BlueVectorItem, {
   name: "BlueRowsOnlyVectorItem",
   members: [
     { name: "value", key: "value", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } }
   ]
 });
 class BlueVectorOwner { items = []; numbers = []; }
-CjsSchema.define(BlueVectorOwner, {
+meta.define(BlueVectorOwner, {
   name: "BlueRowsOnlyVectorOwner",
   members: [
     { name: "items", key: "items", type: { kind: "array", itemType: "BlueRowsOnlyVectorItem" }, exposure: { flags: 19 }, edit: { persist: true, read: true, write: true } },
@@ -117,10 +117,10 @@ test("a reader told to read our rows reads a std::vector of objects, and refuses
 });
 
 class BlueRowsChild { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; }
-CjsSchema.define(BlueRowsChild, { name: "BlueRowsOnlyChild" });
+meta.define(BlueRowsChild, { name: "BlueRowsOnlyChild" });
 
 class BlueRowsParent { carbon = null; ours = null; }
-CjsSchema.define(BlueRowsParent, {
+meta.define(BlueRowsParent, {
   name: "BlueRowsOnlyParent",
   members: [
     { name: "carbon", key: "carbon", type: { kind: "rootRef", className: "BlueRowsOnlyChild" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },

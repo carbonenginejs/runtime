@@ -1,4 +1,4 @@
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 // Source: trinity/trinity/TriRenderBatch.h
 //   trinity/TriRenderBatch.cpp
 //
@@ -677,21 +677,21 @@ function PartitionBatchGroups(batches)
   batches[first].groupCount = batches.length - first;
 }
 
-CjsSchema.decorateField(Tr2RenderBatch, "vertexDeclaration", type.uint32);
-CjsSchema.decorateField(Tr2RenderBatch, "indexStride", type.uint32);
-CjsSchema.decorateField(Tr2RenderBatch, "indexCountPerInstance", type.uint32);
-CjsSchema.decorateField(Tr2RenderBatch, "instanceCount", type.uint32);
-CjsSchema.decorateField(Tr2RenderBatch, "startIndexLocation", type.uint32);
-CjsSchema.decorateField(Tr2RenderBatch, "baseVertexLocation", type.uint32);
-CjsSchema.decorateField(Tr2RenderBatch, "startInstanceLocation", type.uint32);
-CjsSchema.decorateField(Tr2RenderBatch, "pickingData", type.uint32);
-CjsSchema.decorateField(Tr2RenderBatch, "depth", type.uint32);
-CjsSchema.decorateField(Tr2RenderBatch, "priority", type.uint32);
-CjsSchema.decorateField(Tr2RenderBatch, "groupCount", type.uint32);
-CjsSchema.decorateField(Tr2RenderBatch, "stride", type.uint32.array(2));
-CjsSchema.decorateField(Tr2RenderBatch, "renderingMode", type.int32);
-CjsSchema.decorateField(Tr2RenderBatch, "topology", type.int32);
-CjsSchema.decorateField(Tr2RenderBatch, "material", type.object.weak("Tr2Material"));
+meta.decorateField(Tr2RenderBatch, "vertexDeclaration", type.uint32);
+meta.decorateField(Tr2RenderBatch, "indexStride", type.uint32);
+meta.decorateField(Tr2RenderBatch, "indexCountPerInstance", type.uint32);
+meta.decorateField(Tr2RenderBatch, "instanceCount", type.uint32);
+meta.decorateField(Tr2RenderBatch, "startIndexLocation", type.uint32);
+meta.decorateField(Tr2RenderBatch, "baseVertexLocation", type.uint32);
+meta.decorateField(Tr2RenderBatch, "startInstanceLocation", type.uint32);
+meta.decorateField(Tr2RenderBatch, "pickingData", type.uint32);
+meta.decorateField(Tr2RenderBatch, "depth", type.uint32);
+meta.decorateField(Tr2RenderBatch, "priority", type.uint32);
+meta.decorateField(Tr2RenderBatch, "groupCount", type.uint32);
+meta.decorateField(Tr2RenderBatch, "stride", type.uint32.array(2));
+meta.decorateField(Tr2RenderBatch, "renderingMode", type.int32);
+meta.decorateField(Tr2RenderBatch, "topology", type.int32);
+meta.decorateField(Tr2RenderBatch, "material", type.object.weak("Tr2Material"));
 // States: each setter is TriRenderBatch.cpp:75-170, IsValid is cpp:172-175. SetMaterial is adapted: a null material clears the shader where Carbon
 // dereferences it. SetStreamSource and SetIndices are adapted: only the buffer-and-stride overload is ported, not the suballocation one.
 meta.define("Tr2RenderBatch")(Tr2RenderBatch);

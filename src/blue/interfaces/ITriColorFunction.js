@@ -1,5 +1,5 @@
 // Source: blue/include/ITriFunction.h:187-216
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { ITriFunction } from "./ITriFunction.js";
 import { CcpTime } from "../CcpTime.js";
 import { exposure as be } from "#be";
@@ -79,6 +79,6 @@ export class ITriColorFunction extends ITriFunction
 
 for (const method of [ "Update", "GetValueAt" ])
 {
-  CjsSchema.decorateMethod(ITriColorFunction, method, meta.abstract);
+  meta.decorateMethod(ITriColorFunction, method, meta.abstract);
 }
 be.interface("ITriColorFunction")(ITriColorFunction);

@@ -4,7 +4,7 @@ import { IRoot } from "../blue/exposure/IRoot.js";
 // Source: trinity/trinity/UI/Tr2MainWindow.cpp
 // Source: trinity/trinity/UI/Tr2MainWindow_Blue.cpp
 import { PresentInterval, Tr2WindowMode, Tr2WindowShowState } from "#consts/render-context";
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import "#consts/renderContext/presentation";
 import "#consts/renderContext/window";
 
@@ -170,14 +170,14 @@ function presentIntervalName(value)
 // source (package.json "./input"), so the schema is defined here rather than
 // with decorator syntax.
 
-CjsSchema.decorateField(Tr2MainWindowState, "windowMode", type.int32, type.enum("trinity.Tr2WindowMode"));
-CjsSchema.decorateField(Tr2MainWindowState, "adapter", type.uint32);
-CjsSchema.decorateField(Tr2MainWindowState, "width", type.uint32);
-CjsSchema.decorateField(Tr2MainWindowState, "height", type.uint32);
-CjsSchema.decorateField(Tr2MainWindowState, "presentInterval", type.int32, type.enum("trinity.Tr2RenderContextEnum.PresentInterval"));
-CjsSchema.decorateField(Tr2MainWindowState, "left", type.int32);
-CjsSchema.decorateField(Tr2MainWindowState, "top", type.int32);
-CjsSchema.decorateField(Tr2MainWindowState, "showState", type.int32, type.enum("trinity.Tr2WindowShowState"));
+meta.decorateField(Tr2MainWindowState, "windowMode", type.int32, type.enum("trinity.Tr2WindowMode"));
+meta.decorateField(Tr2MainWindowState, "adapter", type.uint32);
+meta.decorateField(Tr2MainWindowState, "width", type.uint32);
+meta.decorateField(Tr2MainWindowState, "height", type.uint32);
+meta.decorateField(Tr2MainWindowState, "presentInterval", type.int32, type.enum("trinity.Tr2RenderContextEnum.PresentInterval"));
+meta.decorateField(Tr2MainWindowState, "left", type.int32);
+meta.decorateField(Tr2MainWindowState, "top", type.int32);
+meta.decorateField(Tr2MainWindowState, "showState", type.int32, type.enum("trinity.Tr2WindowShowState"));
 be.define({
   name: "Tr2MainWindowState",
   inherit: [ IRoot ],

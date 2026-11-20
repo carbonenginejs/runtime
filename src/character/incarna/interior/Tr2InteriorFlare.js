@@ -1,6 +1,6 @@
 // Incarna: retired from Carbon. Donor: trinity 71329945~1, Interior/Tr2InteriorFlare.h and _Blue.cpp. See ../README.md.
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { IRoot } from "#exposure/IRoot";
 import { mat4 } from "#math/mat4";
 import { vec4 } from "#math/vec4";
@@ -48,15 +48,15 @@ export class Tr2InteriorFlare extends IRoot
 }
 
 // Declared imperatively, so this module stays plain ESM that loads from source without a transform.
-CjsSchema.decorateField(Tr2InteriorFlare, "name", type.string);
-CjsSchema.decorateField(Tr2InteriorFlare, "transform", type.mat4);
-CjsSchema.decorateField(Tr2InteriorFlare, "color", type.color);
-CjsSchema.decorateField(Tr2InteriorFlare, "curveSets", type.list("TriCurveSet"));
-CjsSchema.decorateField(Tr2InteriorFlare, "occluderSize", type.float32);
-CjsSchema.decorateField(Tr2InteriorFlare, "transparentFlareMaterial", type.object.ref("Tr2ShaderMaterial"));
-CjsSchema.decorateField(Tr2InteriorFlare, "flareMaterial", type.object.ref("Tr2ShaderMaterial"));
-CjsSchema.decorateField(Tr2InteriorFlare, "flareData", type.list("Tr2InteriorFlareData"));
-CjsSchema.decorateField(Tr2InteriorFlare, "transparentFlareData", type.list("Tr2InteriorFlareData"));
+meta.decorateField(Tr2InteriorFlare, "name", type.string);
+meta.decorateField(Tr2InteriorFlare, "transform", type.mat4);
+meta.decorateField(Tr2InteriorFlare, "color", type.color);
+meta.decorateField(Tr2InteriorFlare, "curveSets", type.list("TriCurveSet"));
+meta.decorateField(Tr2InteriorFlare, "occluderSize", type.float32);
+meta.decorateField(Tr2InteriorFlare, "transparentFlareMaterial", type.object.ref("Tr2ShaderMaterial"));
+meta.decorateField(Tr2InteriorFlare, "flareMaterial", type.object.ref("Tr2ShaderMaterial"));
+meta.decorateField(Tr2InteriorFlare, "flareData", type.list("Tr2InteriorFlareData"));
+meta.decorateField(Tr2InteriorFlare, "transparentFlareData", type.list("Tr2InteriorFlareData"));
 be.define({
   name: "Tr2InteriorFlare",
   members: [

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { YamlWriter } from "../../npm/dist/blue/formats/yaml/YamlWriter.js";
@@ -143,7 +143,7 @@ test("float arrays preserve storage and short tails, accept legacy vectors and r
 
 test("layout match appends typed rows; mismatch consumes rows but preserves existing list", () => {
   class Row { time = 0; value = 0; }
-  CjsSchema.define(Row, { name: "YamlReaderRow", struct: { size: 8 }, members: [
+  meta.define(Row, { name: "YamlReaderRow", struct: { size: 8 }, members: [
     { name: "time", key: "time", struct: { dataType: "FLOAT32_1", offset: 0 } },
     { name: "value", key: "value", struct: { dataType: "UINT32_1", offset: 4 } }
   ] });
@@ -162,7 +162,7 @@ test("layout match appends typed rows; mismatch consumes rows but preserves exis
 test("a structure-list row's vector field is read into the typed array its constructor made", () => {
   const made = [];
   class Row { scale = new Float32Array([ 1, 1, 1 ]); constructor() { made.push(this.scale); } }
-  CjsSchema.define(Row, { name: "YamlReaderVectorRow", struct: { size: 12 }, members: [
+  meta.define(Row, { name: "YamlReaderVectorRow", struct: { size: 12 }, members: [
     { name: "scale", key: "scale", struct: { dataType: "FLOAT32_3", offset: 0 } }
   ] });
   class Root { rows = []; }

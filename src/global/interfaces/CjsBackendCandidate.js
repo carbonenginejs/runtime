@@ -1,4 +1,4 @@
-import { CjsSchema, meta } from "../../blue/schema/index.js";
+import { meta } from "../../blue/schema/index.js";
 
 /**
  * Dependency-free participant in runtime backend selection.
@@ -26,6 +26,6 @@ export class CjsBackendCandidate
 
 }
 
-CjsSchema.decorateMethod(CjsBackendCandidate, "Prove", meta.abstract);
+meta.decorateMethod(CjsBackendCandidate, "Prove", meta.abstract);
 
 meta.define("CjsBackendCandidate")(CjsBackendCandidate);

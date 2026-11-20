@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import {
   IBlueEventListener, IBluePlacementObserver, IBlueMultiPlacementObserver, PositionDescription, blue
 } from "@carbonenginejs/runtime/blue";
-import { CjsSchema } from "@carbonenginejs/runtime/schema";
+import { CjsSchema, meta } from "@carbonenginejs/runtime/schema";
 import { vec3 } from "@carbonenginejs/runtime/math/vec3";
 import { IBlueEventListener as DirectListener } from "../../src/blue/interfaces/IBlueEventListener.js";
 import { IBluePlacementObserver as DirectObserver } from "../../src/blue/interfaces/IBluePlacementObserver.js";
@@ -88,7 +88,7 @@ test("multi-placement composition preserves the caller's ordered records without
   }
   const implementation = MultiObserver.prototype.UpdatePlacements;
   legacyBlue.inherit(IBlueMultiPlacementObserver)(MultiObserver, { kind: "class" });
-  CjsSchema.define(MultiObserver, { name: "TestBlueMultiPlacementObserverProvider" });
+  meta.define(MultiObserver, { name: "TestBlueMultiPlacementObserverProvider" });
   const observer = new MultiObserver();
   const first = new PositionDescription();
   first.front_z = 1;
@@ -129,7 +129,7 @@ test("Blue observer composition retains concrete calls and requires explicit que
   const handleEvent = Observer.prototype.HandleEvent;
   const updatePlacement = Observer.prototype.UpdatePlacement;
   legacyBlue.inherit(IBlueEventListener, IBluePlacementObserver)(Observer, { kind: "class" });
-  CjsSchema.define(Observer, { name: "TestBlueObserverInterfaceProvider" });
+  meta.define(Observer, { name: "TestBlueObserverInterfaceProvider" });
 
   const observer = new Observer();
   assert.equal(Observer.prototype.HandleEvent, handleEvent);

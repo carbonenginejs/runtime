@@ -1,6 +1,5 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 // Source: blueexposure/include/BlueListUtil.h:172-347,459-476,506-781
-import { CjsSchema } from "#schema";
 import { BLUELISTEVENT } from "#consts/blue";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 import { BlueClasses } from "./BlueClasses.js";
@@ -69,6 +68,7 @@ export class BlueList extends Array
   }
 
   /**
+   * @carbon
    * @implemented
    * @returns {number} The number of stored items.
    */
@@ -80,6 +80,7 @@ export class BlueList extends Array
   /**
    * Writes the native ListInfo facts without replacing the output record.
    *
+   * @carbon
    * @adapted iid is a constructor identity and clsid is the explicit optional
    *   class name; JavaScript record names omit the native m prefix.
    * @param {object} info Caller-owned output record.
@@ -122,6 +123,7 @@ export class BlueList extends Array
   /**
    * Inserts a typed item, then notifies with its actual index.
    *
+   * @carbon
    * @adapted exact mapped identities replace native QI pointer conversion.
    *   Non-integer keys are rejected rather than coerced into native ssize_t.
    *   A refused item is logged; Carbon's refusal is silent to a native caller.
@@ -141,6 +143,7 @@ export class BlueList extends Array
    * Appends a typed item, then reports the post-insert size as the event key.
    * This native quirk differs from Insert(-1) (BlueListUtil.h:610-615).
    *
+   * @carbon
    * @adapted mapped constructor identities replace native QI pointer conversion.
    *   A refused item is logged; Carbon's refusal is silent to a native caller.
    * @param {object} value Non-null item exposing the element interface.
@@ -159,6 +162,7 @@ export class BlueList extends Array
    * Empty clears and null entries do not notify; clear emits no REMOVED events.
    * Keys failing RangeCheck return false without mutation (BlueListUtil.h:643-646).
    *
+   * @carbon
    * @adapted JavaScript references replace native Unlock calls.
    * @param {number} key Item index or -1 to clear.
    * @returns {boolean} Whether the index was valid.
@@ -185,6 +189,7 @@ export class BlueList extends Array
    * RangeCheck admits -1, which then reaches vector::at and throws; here that
    * is the RangeError from At. Raw JS holes represent null storage.
    *
+   * @carbon
    * @adapted
    * @param {number} key Item index.
    * @returns {object|null} Item or null.
@@ -203,6 +208,7 @@ export class BlueList extends Array
    * RangeCheck admits -1, and Carbon then iterates from begin() - 1 unchecked;
    * that start throws a RangeError here (ruling 11).
    *
+   * @carbon
    * @adapted mapped identities replace QI.
    * @param {object} value Item to find.
    * @param {number} [keyFrom=0] First index to search.
@@ -224,6 +230,7 @@ export class BlueList extends Array
    * Keys failing RangeCheck return false (BlueListUtil.h:714-735). RangeCheck
    * admits -1, which then reaches vector::at and throws before any write.
    *
+   * @carbon
    * @adapted
    * @param {number} key1 First index.
    * @param {number} key2 Second index.
@@ -249,6 +256,7 @@ export class BlueList extends Array
    * vector::at and throws: before any write for from, and after the items
    * above it have shifted for to, exactly as Carbon's loop does.
    *
+   * @carbon
    * @adapted
    * @param {number} from Original index.
    * @param {number} to Destination index.
@@ -287,6 +295,7 @@ export class BlueList extends Array
   /**
    * Replaces the list's one observer without sending an event.
    *
+   * @carbon
    * @adapted C++ accepts an IListNotify pointer; JS checks nominal composition,
    *   independently of the observer's exposed QueryInterface table.
    * @param {IListNotify|null} notify Observer or null.
@@ -302,6 +311,7 @@ export class BlueList extends Array
   /**
    * Returns borrowed storage and a snapshot of its size.
    *
+   * @carbon
    * @adapted the native pointer/size pair is a named JavaScript record; items is
    *   this same array, so an index write through it does not emit a list notification.
    * @returns {{items: BlueList, size: number}} Borrowed storage and captured size.
@@ -312,6 +322,7 @@ export class BlueList extends Array
   }
 
   /**
+   * @carbon
    * @implemented
    * @returns {boolean} Whether clearing succeeded.
    */
@@ -325,6 +336,7 @@ export class BlueList extends Array
    * Native quirk: an invalid replacement can therefore leave the old item
    * removed (BlueListUtil.h:273-278); it is not an atomic operation.
    *
+   * @carbon
    * @implemented
    * @param {number} key Item index.
    * @param {object} value Replacement item.
@@ -339,6 +351,7 @@ export class BlueList extends Array
   /**
    * Clears then shares the items from a list of the same configured type.
    *
+   * @carbon
    * @adapted JS references replace native Lock calls; generic-template equality
    *   is checked explicitly. No per-item insertion or LOADFINISHED event is sent.
    * @param {BlueList} other Source list with identical template facts.
@@ -358,6 +371,7 @@ export class BlueList extends Array
    * LOADFINISHED. Nonempty success
    * sends exactly one LOADFINISHED on the destination; empty success sends none.
    *
+   * @carbon
    * @adapted CopyTo returns the copied object or null rather than bool plus an
    *   IRoot out-pointer. Constructor/configuration equality replaces a C++ template
    *   cast. An outer Copier.CopyTo call owns memoization and recursive topology.
@@ -605,11 +619,6 @@ export class BlueList extends Array
 
 // Array methods create ordinary arrays, never pass a result length as ItemType.
 Object.defineProperty(BlueList, Symbol.species, { value: Array });
-CjsSchema.be.inherit(IList, ICopierCustomAssignment)(BlueList, { kind: "class" });
+be.inherit(IList, ICopierCustomAssignment)(BlueList, { kind: "class" });
 be.mapInterface(IList)(BlueList);
 be.mapInterface(ICopierCustomAssignment)(BlueList);
-for (const name of [ "GetSize", "Clear", "Replace" ]) CjsSchema.decorateMethod(BlueList, name, CjsSchema.be.method);
-for (const name of [ "GetInfo", "Insert", "Append", "Remove", "GetAt", "FindKey", "Swap", "Move", "Sort", "SetNotify", "GetAllItems", "AssignFrom", "AssignTo" ])
-{
-  CjsSchema.decorateMethod(BlueList, name, CjsSchema.be.method);
-}

@@ -1,5 +1,5 @@
 // Source: blue/include/ITriFunction.h:65-124
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { ITriFunction } from "./ITriFunction.js";
 import { CcpTime } from "../CcpTime.js";
 import { exposure as be } from "#be";
@@ -158,6 +158,6 @@ export class ITriVectorFunction extends ITriFunction
 
 for (const method of [ "Update", "GetValueAt", "GetValueDotAt", "GetValueDoubleDotAt", "InterpolatedPosition" ])
 {
-  CjsSchema.decorateMethod(ITriVectorFunction, method, meta.abstract);
+  meta.decorateMethod(ITriVectorFunction, method, meta.abstract);
 }
 be.interface("ITriVectorFunction")(ITriVectorFunction);

@@ -34,6 +34,7 @@ const {
     CjsSchema,
     defaultCarbonValue,
     exportCarbonValue,
+    meta,
     normalizeCarbonValue,
     normalizeCarbonTypeDescriptor
 } = coreTypes;
@@ -47,14 +48,14 @@ test("objects nested in declared records keep their identity through a values ro
     CjsSchema.defineField(NestedParam, "name", "type", { kind: "string" });
     CjsSchema.defineField(NestedParam, "name", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.defineField(NestedParam, "name", "edit", { read: true, write: true, persist: true });
-    CjsSchema.define(NestedParam, { name: "NestedParam" });
+    meta.define(NestedParam, { name: "NestedParam" });
 
     class NestedTextureSlot { sourceValue = null; }
-    CjsSchema.define(NestedTextureSlot, { name: "NestedTextureSlot", fields: [
+    meta.define(NestedTextureSlot, { name: "NestedTextureSlot", fields: [
         { name: "sourceValue", exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, type: { kind: "rootRef", className: "NestedParam" } }
     ] });
     class NestedRecord { textures = []; }
-    CjsSchema.define(NestedRecord, { name: "NestedRecord", fields: [
+    meta.define(NestedRecord, { name: "NestedRecord", fields: [
         { name: "textures", exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, type: { kind: "list", itemType: "NestedTextureSlot" } }
     ] });
     class NestedHolder {}
@@ -62,7 +63,7 @@ test("objects nested in declared records keep their identity through a values ro
     CjsSchema.defineField(NestedHolder, "params", "type", { kind: "list", itemType: "NestedParam" });
     CjsSchema.defineField(NestedHolder, "records", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.defineField(NestedHolder, "params", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
-    CjsSchema.define(NestedHolder, { name: "NestedHolder" });
+    meta.define(NestedHolder, { name: "NestedHolder" });
 
     const holder = new NestedHolder();
     const a = CjsGraph.from(CjsSchema.getClassName(NestedParam), { name: "a" });
@@ -95,13 +96,13 @@ test("clone keeps a member's concrete class and ignores read-only members", () =
     CjsSchema.defineField(BaseItem, "name", "type", { kind: "string" });
     CjsSchema.defineField(BaseItem, "name", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.defineField(BaseItem, "name", "edit", { read: true, write: true, persist: true });
-    CjsSchema.define(BaseItem, { name: "CloneBaseItem" });
+    meta.define(BaseItem, { name: "CloneBaseItem" });
     class DerivedItem extends BaseItem {}
     CjsSchema.defineField(DerivedItem, "extra", "type", { kind: "string" });
     CjsSchema.defineField(DerivedItem, "extra", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.defineField(DerivedItem, "extra", "edit", { read: true, write: true, persist: true });
-    CjsSchema.define(DerivedItem, { name: "CloneDerivedItem" });
-    CjsSchema.meta.exposureChainTo(BaseItem)(DerivedItem);
+    meta.define(DerivedItem, { name: "CloneDerivedItem" });
+    meta.exposureChainTo(BaseItem)(DerivedItem);
 
     class Owner {}
     CjsSchema.defineField(Owner, "view", "type", { kind: "rootRef", className: "CloneBaseItem" });
@@ -110,7 +111,7 @@ test("clone keeps a member's concrete class and ignores read-only members", () =
     CjsSchema.defineField(Owner, "item", "type", { kind: "rootRef", className: "CloneBaseItem" });
     CjsSchema.defineField(Owner, "item", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.defineField(Owner, "item", "edit", { read: true, write: true, persist: true });
-    CjsSchema.define(Owner, { name: "CloneOwner" });
+    meta.define(Owner, { name: "CloneOwner" });
 
     const owner = new Owner();
     owner.item = CjsGraph.from(CjsSchema.getClassName(DerivedItem), { name: "a", extra: "b" });
@@ -126,12 +127,12 @@ test("a field-less model exports and clones inside a graph", () => {
     // Its GetValues is the writer itself; asking it for its own values must
     // not recurse (EveChildModifierHalo overflowed the stack on clone).
     class EmptyModel {}
-    CjsSchema.define(EmptyModel, { name: "EmptyModel" });
+    meta.define(EmptyModel, { name: "EmptyModel" });
     class HolderModel {}
     CjsSchema.defineField(HolderModel, "items", "type", { kind: "list", itemType: "EmptyModel" });
     CjsSchema.defineField(HolderModel, "items", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.defineField(HolderModel, "items", "edit", { read: true, write: true, persist: true });
-    CjsSchema.define(HolderModel, { name: "HolderModel" });
+    meta.define(HolderModel, { name: "HolderModel" });
 
     const holder = new HolderModel();
     holder.items = [ new EmptyModel(), new EmptyModel() ];
@@ -155,7 +156,7 @@ test("traversal children skip collections of values but keep interface-typed lis
     CjsSchema.defineField(BucketModel, "bindings", "type", { kind: "list", itemType: "ITr2ValueBinding" });
     CjsSchema.defineField(BucketModel, "items", "type", { kind: "list", itemType: "BucketModel" });
     CjsSchema.defineField(BucketModel, "loose", "type", { kind: "list" });
-    CjsSchema.define(BucketModel, { name: "BucketModel" });
+    meta.define(BucketModel, { name: "BucketModel" });
 
     const children = CjsSchema.getSchema(BucketModel).children.map(child => child.name);
     assert.deepEqual(children.sort(), ["bindings", "items", "loose"]);
@@ -163,12 +164,12 @@ test("traversal children skip collections of values but keep interface-typed lis
 
 test("EnumerateChildren walks are cycle-safe and GetResources visits every model", () => {
     class GraphResource { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; }
-    CjsSchema.define(GraphResource, { name: "CoreTypesGraphResource" });
+    meta.define(GraphResource, { name: "CoreTypesGraphResource" });
     // Every declared member has its default: the graph's walk reads each one.
     class GraphModel { _geometryRes = null; _textureRes = null; _sharedRes = null; children = []; peer = null; }
     for (const field of ["_geometryRes", "_textureRes", "_sharedRes"])
     {
-        CjsSchema.decorateField(GraphModel, field, schema.type.resource(GraphResource));
+        meta.decorateField(GraphModel, field, schema.type.resource(GraphResource));
     }
     CjsSchema.defineField(GraphModel, "children", "type", { kind: "array", itemType: "GraphModel" });
     CjsSchema.defineField(GraphModel, "children", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
@@ -176,7 +177,7 @@ test("EnumerateChildren walks are cycle-safe and GetResources visits every model
     CjsSchema.defineField(GraphModel, "peer", "type", { kind: "rootRef", className: "GraphModel" });
     CjsSchema.defineField(GraphModel, "peer", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.defineField(GraphModel, "peer", "edit", { read: true, write: true, persist: true });
-    CjsSchema.define(GraphModel, { name: "GraphModel" });
+    meta.define(GraphModel, { name: "GraphModel" });
 
     const root = new GraphModel();
     const branch = new GraphModel();
@@ -230,7 +231,7 @@ test("registers classes, structs, schema metadata, and enums", () => {
     const DemoEnum = Object.freeze({ A: 1, B: 2 });
 
     CjsSchema.defineField(DemoNode, "name", "type", { kind: "string" });
-    CjsSchema.define(DemoNode, {
+    meta.define(DemoNode, {
         name: "DemoNode"
     });
     CjsSchema.defineEnum(DemoEnum, {
@@ -244,7 +245,7 @@ test("registers classes, structs, schema metadata, and enums", () => {
 
     class InvalidPurpose {}
     assert.throws(
-        () => CjsSchema.define(InvalidPurpose, { name: "InvalidPurpose", purpose: "Retired option." }),
+        () => meta.define(InvalidPurpose, { name: "InvalidPurpose", purpose: "Retired option." }),
         /purpose is retired/
     );
 });
@@ -297,7 +298,7 @@ test("schema.hideInherited removes inherited fields only from the schema surface
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "own", type: { kind: "string" }, edit: { read: true, write: true, persist: true } }
         ]
     });
-    CjsSchema.meta.exposureChainTo(HideBase)(HideChild);
+    meta.exposureChainTo(HideBase)(HideChild);
 
     // Hidden declared keys are skipped; unknown keys fail the graph values contract.
     assert.equal(CjsGraph.from(CjsSchema.getClassName(HideChild), { hidden: "hidden-loaded" }).hidden, "hidden-default");
@@ -358,7 +359,7 @@ test("schema.hideInherited removes inherited fields only from the schema surface
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "extra", type: { kind: "string" }, edit: { read: true, write: true, persist: true } }
         ]
     });
-    CjsSchema.meta.exposureChainTo(HideChild)(HideGrandchild);
+    meta.exposureChainTo(HideChild)(HideGrandchild);
 
     // There is no unhide: re-declaring "hidden" does not expose it again, so
     // both hidden names are skipped on the grandchild.
@@ -399,7 +400,7 @@ test("schema.hideInherited registers through Stage-3 metadata and rejects typos"
     decorateField("visible", be.mapAttribute(be.PERSIST));
     decorateField("hidden", schema.type.string);
     decorateField("hidden", be.mapAttribute(be.PERSIST));
-    CjsSchema.meta.define({ name: "Stage3HideBase" })(Stage3HideBase, {
+    meta.define({ name: "Stage3HideBase" })(Stage3HideBase, {
         kind: "class",
         metadata: baseMetadata
     });
@@ -410,11 +411,11 @@ test("schema.hideInherited registers through Stage-3 metadata and rejects typos"
         kind: "class",
         metadata: childMetadata
     });
-    CjsSchema.meta.define({ name: "Stage3HideChild" })(Stage3HideChild, {
+    meta.define({ name: "Stage3HideChild" })(Stage3HideChild, {
         kind: "class",
         metadata: childMetadata
     });
-    CjsSchema.meta.exposureChainTo(Stage3HideBase)(Stage3HideChild);
+    meta.exposureChainTo(Stage3HideBase)(Stage3HideChild);
 
     assert.deepEqual(
         CjsSchema.getSchema(Stage3HideChild).fields.map(field => field.name),
@@ -460,26 +461,26 @@ test("registers Carbon method provenance and implementation metadata", () => {
         {}
     }
 
-    CjsSchema.define(MethodNode, { name: "MethodNode" });
-    CjsSchema.decorateMethod(
+    meta.define(MethodNode, { name: "MethodNode" });
+    meta.decorateMethod(
         MethodNode,
         "Reset",
         CjsSchema.be.method
     );
-    CjsSchema.decorateMethod(
+    meta.decorateMethod(
         MethodNode,
         "GpuOnly",
         CjsSchema.be.method,
-        CjsSchema.meta.note("requires a native graphics boundary")
+        meta.note("requires a native graphics boundary")
     );
 
     const reset = CjsSchema.getMethod(MethodNode, "Reset");
     assert.equal(reset.carbon.method, true);
     assert.equal(reset.impl, undefined);
-    assert.equal(Object.hasOwn(CjsSchema.meta, "reason"), false, "reason decorators are retired");
+    assert.equal(Object.hasOwn(meta, "reason"), false, "reason decorators are retired");
     // Status-only markers are JSDoc tags (decorator-upgrade.md § 00, 2026-10-30).
     for (const name of [ "implemented", "adapted", "notImplemented", "notSupported", "renamed", "cjs" ])
-        assert.equal(Object.hasOwn(CjsSchema.meta, name), false, `meta.${name} is a JSDoc tag`);
+        assert.equal(Object.hasOwn(meta, name), false, `meta.${name} is a JSDoc tag`);
 
     const gpuOnly = CjsSchema.getMethod(MethodNode, "GpuOnly");
     assert.equal(gpuOnly.carbon.method, true);
@@ -492,17 +493,17 @@ test("registers Carbon method provenance and implementation metadata", () => {
 
 test("renamed Carbon method provenance is a JSDoc tag, not a decorator", () => {
     // `@renamed Original reason` (decorator-upgrade.md § 00); lint-native-method-parity reads it from source.
-    assert.equal(Object.hasOwn(CjsSchema.meta, "renamed"), false);
+    assert.equal(Object.hasOwn(meta, "renamed"), false);
 });
 
 test("registers component metadata and reads vector swizzles", () => {
     class PackedNode {}
 
-    CjsSchema.decorateField(
+    meta.decorateField(
         PackedNode,
         "shipData",
         schema.type.vec4,
-        CjsSchema.meta.ui.components({
+        meta.ui.components({
             x: { name: "boosterGlowIntensity" },
             y: { name: "activationStrength" },
             z: { name: "dirtLevel" },
@@ -510,26 +511,26 @@ test("registers component metadata and reads vector swizzles", () => {
             xyz: { name: "shipVisibleState" }
         })
     );
-    CjsSchema.define(PackedNode, { name: "PackedNode" });
+    meta.define(PackedNode, { name: "PackedNode" });
 
     const field = CjsSchema.getField(PackedNode, "shipData");
     assert.equal(field.components.x.name, "boosterGlowIntensity");
     assert.equal(field.components.xyz.name, "shipVisibleState");
 
     const values = new Float32Array([2, 3, 5, 7]);
-    assert.equal(CjsSchema.meta.ui.components.get(values, "x"), 2);
-    assert.deepEqual(CjsSchema.meta.ui.components.get(values, "rgb"), [2, 3, 5]);
+    assert.equal(meta.ui.components.get(values, "x"), 2);
+    assert.deepEqual(meta.ui.components.get(values, "rgb"), [2, 3, 5]);
 
-    CjsSchema.meta.ui.components.set(values, "yw", [11, 13]);
+    meta.ui.components.set(values, "yw", [11, 13]);
     assert.deepEqual(Array.from(values), [2, 11, 5, 13]);
 });
 
 test("exposes canonical model descriptors", () => {
     class DescriptorNode {}
 
-    CjsSchema.decorateField(DescriptorNode, "child", schema.type.rootRef("DescriptorChild"));
-    CjsSchema.decorateField(DescriptorNode, "payload", schema.type.rawStruct("NativePayload"));
-    CjsSchema.define(DescriptorNode, { name: "DescriptorNode" });
+    meta.decorateField(DescriptorNode, "child", schema.type.rootRef("DescriptorChild"));
+    meta.decorateField(DescriptorNode, "payload", schema.type.rawStruct("NativePayload"));
+    meta.define(DescriptorNode, { name: "DescriptorNode" });
 
     assert.equal(CARBON_TYPE.ROOT_REF, "rootRef");
     assert.equal(CARBON_TYPE.MODEL, undefined);
@@ -570,7 +571,7 @@ test("stage-3 static method decorators register on the class constructor", () =>
     CjsSchema.be.method(StaticMethodNode.Rasterize, context);
     assert.deepEqual(initializers, []);
 
-    CjsSchema.meta.define({
+    meta.define({
         name: "StaticMethodNode"
     })(StaticMethodNode, { kind: "class", metadata });
 
@@ -585,7 +586,7 @@ test("defines a complete hydratable schema from a manual JSON declaration", () =
         value = 0;
     }
 
-    CjsSchema.define(ManualSchemaNode, {
+    meta.define(ManualSchemaNode, {
         name: "ManualSchemaNode",
         fields: [{
             name: "value",
@@ -625,7 +626,7 @@ test("uses schema metadata as the default schema value shape", () => {
 
     CjsSchema.defineField(SchemaChild, "label", "type", { kind: "string" });
     CjsSchema.defineField(SchemaChild, "label", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
-    CjsSchema.define(SchemaChild, { name: "SchemaChild" });
+    meta.define(SchemaChild, { name: "SchemaChild" });
 
     CjsSchema.defineField(SchemaNode, "name", "type", { kind: "string" });
     CjsSchema.defineField(SchemaNode, "position", "type", { kind: "vec3" });
@@ -645,7 +646,7 @@ test("uses schema metadata as the default schema value shape", () => {
     CjsSchema.defineField(SchemaNode, "child", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.defineField(SchemaNode, "children", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.defineField(SchemaNode, "uiLocked", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
-    CjsSchema.define(SchemaNode, { name: "SchemaNode" });
+    meta.define(SchemaNode, { name: "SchemaNode" });
 
     const node = new SchemaNode();
     CjsGraph.set(node, {
@@ -688,14 +689,14 @@ test("hydrates canonical model fields, lists and declared payloads", () => {
 
     CjsSchema.defineField(CanonicalChild, "label", "type", { kind: "string" });
     CjsSchema.defineField(CanonicalChild, "label", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
-    CjsSchema.define(CanonicalChild, { name: "CanonicalChild" });
+    meta.define(CanonicalChild, { name: "CanonicalChild" });
     CjsSchema.defineField(CanonicalParent, "child", "type", { kind: "rootRef", className: "CanonicalChild" });
     CjsSchema.defineField(CanonicalParent, "children", "type", {
         kind: "list",
         itemType: { kind: "rootRef", className: "CanonicalChild" }
     });
     class NativePayload { native = 0; }
-    CjsSchema.define(NativePayload, { name: "NativePayload", fields: [
+    meta.define(NativePayload, { name: "NativePayload", fields: [
         { name: "native", exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, type: { kind: "int32" } }
     ] });
     CjsSchema.defineField(CanonicalParent, "payload", "type", {
@@ -710,7 +711,7 @@ test("hydrates canonical model fields, lists and declared payloads", () => {
     CjsSchema.defineField(CanonicalParent, "children", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.defineField(CanonicalParent, "payload", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.defineField(CanonicalParent, "reference", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
-    CjsSchema.define(CanonicalParent, { name: "CanonicalParent" });
+    meta.define(CanonicalParent, { name: "CanonicalParent" });
 
     const parent = CjsGraph.from(CjsSchema.getClassName(CanonicalParent), {
         child: { label: "one" },
@@ -761,10 +762,10 @@ test("registered struct fields copy values into their constructor-owned instance
     CjsSchema.defineField(ValueStruct, "radius", "type", { kind: "float32" });
     CjsSchema.defineField(ValueStruct, "position", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
     CjsSchema.defineField(ValueStruct, "radius", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
-    CjsSchema.define(ValueStruct, { name: "ValueStruct" });
+    meta.define(ValueStruct, { name: "ValueStruct" });
     CjsSchema.defineField(StructOwner, "data", "type", { kind: "root", className: "ValueStruct" });
     CjsSchema.defineField(StructOwner, "data", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
-    CjsSchema.define(StructOwner, { name: "StructOwner" });
+    meta.define(StructOwner, { name: "StructOwner" });
 
     const owner = new StructOwner();
     const data = owner.data;
@@ -804,10 +805,10 @@ test("hydrates list schema items as registered model classes", () => {
 
     CjsSchema.defineField(ListedChild, "label", "type", { kind: "string" });
     CjsSchema.defineField(ListedChild, "label", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
-    CjsSchema.define(ListedChild, { name: "ListedChild" });
+    meta.define(ListedChild, { name: "ListedChild" });
     CjsSchema.defineField(ListedParent, "children", "type", { kind: "list", itemType: "ListedChild" });
     CjsSchema.defineField(ListedParent, "children", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
-    CjsSchema.define(ListedParent, { name: "ListedParent" });
+    meta.define(ListedParent, { name: "ListedParent" });
 
     const parent = CjsGraph.from(CjsSchema.getClassName(ListedParent), { children: [{ label: "nested" }] });
     assert.equal(parent.children[0] instanceof ListedChild, true);
@@ -821,7 +822,7 @@ test("construction ignores typed-only lists without exposure", () => {
     }
 
     CjsSchema.defineField(UnknownListNode, "items", "type", { kind: "list", itemType: "unknown" });
-    CjsSchema.define(UnknownListNode, { name: "UnknownListNode" });
+    meta.define(UnknownListNode, { name: "UnknownListNode" });
 
     const node = CjsGraph.from(CjsSchema.getClassName(UnknownListNode), { items: [{ value: 7 }] });
     assert.deepEqual(node.items, []);
@@ -851,7 +852,7 @@ test("GetValues export options control persistence, type tags and refs", () => {
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "value", type: { kind: "float32" }, edit: { read: true, write: true, persist: true } }
         ]
     });
-    CjsSchema.meta.exposureChainTo(ExportChild)(ExportChildSpecial);
+    meta.exposureChainTo(ExportChild)(ExportChildSpecial);
 
     class ExportRoot
     {
@@ -1000,7 +1001,7 @@ test("from and singular imports honor polymorphic _type", () => {
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "extra", type: { kind: "float32" }, edit: { read: true, write: true, persist: true } }
         ]
     });
-    CjsSchema.meta.exposureChainTo(PolyBase)(PolySpecial);
+    meta.exposureChainTo(PolyBase)(PolySpecial);
 
     class PolyHost
     {
@@ -1120,7 +1121,7 @@ test("list items honor an explicit _type on input", () => {
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "value", type: { kind: "float32" }, edit: { read: true, write: true, persist: true } }
         ]
     });
-    CjsSchema.meta.exposureChainTo(MapChild)(MapChildAlt);
+    meta.exposureChainTo(MapChild)(MapChildAlt);
 
     class MapHost
     {
@@ -1154,8 +1155,8 @@ test("records carbon.contextual tier provenance", () => {
         {}
     }
 
-    CjsSchema.define(ContextualNode, { name: "ContextualNode" });
-    CjsSchema.decorateMethod(
+    meta.define(ContextualNode, { name: "ContextualNode" });
+    meta.decorateMethod(
         ContextualNode,
         "ApplyTransform",
         CjsSchema.be.contextual(["camera"])
@@ -1176,8 +1177,8 @@ test("records carbon.contextual tier provenance", () => {
     {
         ApplyTransform(abc, out = { readableProperty: true }) { return abc; }
     }
-    CjsSchema.define(MinifiedContextual, { name: "MinifiedContextual" });
-    assert.doesNotThrow(() => CjsSchema.decorateMethod(MinifiedContextual,
+    meta.define(MinifiedContextual, { name: "MinifiedContextual" });
+    assert.doesNotThrow(() => meta.decorateMethod(MinifiedContextual,
         "ApplyTransform", CjsSchema.be.contextual(["camera"])));
 
     class ZeroArgContextual
@@ -1185,12 +1186,12 @@ test("records carbon.contextual tier provenance", () => {
         Tick()
         {}
     }
-    CjsSchema.define(ZeroArgContextual, { name: "ZeroArgContextual" });
+    meta.define(ZeroArgContextual, { name: "ZeroArgContextual" });
     // ARITY, not naming: a method taking nothing cannot have been given a
     // context, and `fn.length` survives minification where parameter NAMES do
     // not. Source lint, rather than runtime reflection, checks parameter names.
     assert.throws(
-        () => CjsSchema.decorateMethod(ZeroArgContextual, "Tick", CjsSchema.be.contextual(["camera"])),
+        () => meta.decorateMethod(ZeroArgContextual, "Tick", CjsSchema.be.contextual(["camera"])),
         /must take a context as its first parameter/
     );
 });
@@ -1202,7 +1203,7 @@ test("marks CarbonEngineJS-original methods with implementation status", () => {
         {}
     }
 
-    CjsSchema.define(CustomMethodNode, { name: "CustomMethodNode", methods: { FoldModifiers: [] } });
+    meta.define(CustomMethodNode, { name: "CustomMethodNode", methods: { FoldModifiers: [] } });
 
     const method = CjsSchema.getMethod(CustomMethodNode, "FoldModifiers");
     // No blue stamp: this method has no Carbon counterpart, which is what makes it ours.
@@ -1234,10 +1235,10 @@ test("type.enum and type.hideInherited are the same decorators as their schema.*
     EnumViaSchema.EnumMode = members;
     EnumViaType.EnumMode = members;
 
-    CjsSchema.decorateField(EnumViaSchema, "mode", schema.type.int32, CjsSchema.enum("EnumMode"));
-    CjsSchema.decorateField(EnumViaType, "mode", schema.type.int32, schema.type.enum("EnumMode"));
-    CjsSchema.define(EnumViaSchema, { name: "EnumViaSchema" });
-    CjsSchema.define(EnumViaType, { name: "EnumViaType" });
+    meta.decorateField(EnumViaSchema, "mode", schema.type.int32, CjsSchema.enum("EnumMode"));
+    meta.decorateField(EnumViaType, "mode", schema.type.int32, schema.type.enum("EnumMode"));
+    meta.define(EnumViaSchema, { name: "EnumViaSchema" });
+    meta.define(EnumViaType, { name: "EnumViaType" });
 
     const viaSchema = CjsSchema.getSchema(EnumViaSchema).fields.find(field => field.name === "mode");
     const viaType = CjsSchema.getSchema(EnumViaType).fields.find(field => field.name === "mode");
@@ -1254,16 +1255,16 @@ test("type.enum and type.hideInherited are the same decorators as their schema.*
     }
     class HideViaType extends HideParent {}
 
-    CjsSchema.define(HideParent, {
+    meta.define(HideParent, {
         name: "HideParent",
         fields: [
             { name: "kept", type: { kind: "string" } },
             { name: "dropped", type: { kind: "string" } }
         ]
     });
-    CjsSchema.meta.hideInherited(["dropped"])(HideViaType, { kind: "class", metadata: Object.create(null) });
-    CjsSchema.define(HideViaType, { name: "HideViaType" });
-    CjsSchema.meta.exposureChainTo(HideParent)(HideViaType);
+    meta.hideInherited(["dropped"])(HideViaType, { kind: "class", metadata: Object.create(null) });
+    meta.define(HideViaType, { name: "HideViaType" });
+    meta.exposureChainTo(HideParent)(HideViaType);
 
     const names = CjsSchema.getSchema(HideViaType).fields.map(field => field.name);
     assert.equal(names.includes("kept"), true);
@@ -1307,7 +1308,7 @@ test("the legacy dictionary writer retains its size warning until it is retired"
 
 test("nested numeric arrays retain their item type through graph values", () => {
     class NestedIndices { indices = []; }
-    CjsSchema.define(NestedIndices, { name: "NestedIndices", fields: [
+    meta.define(NestedIndices, { name: "NestedIndices", fields: [
         { name: "indices", exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { read: true, write: true, persist: true },
             type: { kind: "array", itemType: { kind: "array", itemType: "uint32" } } }
     ] });

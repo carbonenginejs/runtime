@@ -1,5 +1,5 @@
 // Source: resources/include/Enums.h:235-249
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 
 /**
  * `CarbonResources::Version` - a plain major.minor.patch triple, the public
@@ -44,7 +44,7 @@ export class Version
     }
 }
 
-CjsSchema.decorateField(Version, "major", type.uint32);
-CjsSchema.decorateField(Version, "minor", type.uint32);
-CjsSchema.decorateField(Version, "patch", type.uint32);
+meta.decorateField(Version, "major", type.uint32);
+meta.decorateField(Version, "minor", type.uint32);
+meta.decorateField(Version, "patch", type.uint32);
 meta.define("Version")(Version);

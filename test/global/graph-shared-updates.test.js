@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../src/blue/schema/index.js";
+import { CjsSchema, meta } from "../../src/blue/schema/index.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { CreateAnchorTable } from "../../src/blue/formats/graph/DictReader.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
@@ -31,9 +31,9 @@ class Owner
   OnModified(name) { events.push("modified:" + name); }
 }
 const field = kind => ({ type: kind, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } });
-CjsSchema.define(Child, { name: "SharedEditChild", fields: { name: field({ kind: "string" }) } });
+meta.define(Child, { name: "SharedEditChild", fields: { name: field({ kind: "string" }) } });
 CjsSchema.be.interface(IInitialize)(Child);
-CjsSchema.define(Owner, { name: "SharedEditOwner", fields: {
+meta.define(Owner, { name: "SharedEditOwner", fields: {
   name: field({ kind: "string" }),
   peer: field({ kind: "rootRef", className: "SharedEditChild" }),
   items: field({ kind: "list", itemType: "SharedEditChild" })
@@ -151,10 +151,10 @@ test("shared set returns caller-map references after completion", () =>
 
 class Inner { copy = new Child(); }
 class Outer { name = ""; inner = new Inner(); OnModified(name) { events.push(name); } }
-CjsSchema.define(Inner, { name: "SharedEditInner", fields: {
+meta.define(Inner, { name: "SharedEditInner", fields: {
   copy: field({ kind: "root", className: "SharedEditChild" })
 } });
-CjsSchema.define(Outer, { name: "SharedEditOuter", fields: {
+meta.define(Outer, { name: "SharedEditOuter", fields: {
   name: field({ kind: "string" }), inner: field({ kind: "root", className: "SharedEditInner" })
 } });
 CjsSchema.be.interface(INotify)(Outer);
@@ -173,7 +173,7 @@ for (const shared of [false, true]) test(`a settled nested no-op preserves sibli
 test("later shared structure-list values replace pending copies", () =>
 {
   class Rows { rows = []; }
-  CjsSchema.define(Rows, { name: "SharedEditRows", fields: {
+  meta.define(Rows, { name: "SharedEditRows", fields: {
     rows: field({ kind: "structList", className: "SharedEditChild" })
   } });
   const importContext = CreateAnchorTable(), owner = new Rows(), source = new Child();

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { blue, CjsBlueEnumRegistry, EnumRegistrationType } from "#blue";
-import { CjsSchema, type } from "#schema";
+import { CjsSchema, type, meta } from "#schema";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { MarkerTag } from "../support/markerTags.js";
 const be = CjsSchema.exposure;
@@ -99,7 +99,7 @@ test("Blue and schema share registration and resolve qualified fields after regi
         assert.ok(MarkerTag("CjsBlueEnumRegistry", name));
     }
     class Host { mode = 1; }
-    CjsSchema.define(Host, { name: "RegistryEnumHost", fields: {
+    meta.define(Host, { name: "RegistryEnumHost", fields: {
         mode: [type.int32, type.enum("test.LateEnum"), be.mapAttribute(be.PERSIST)]
     } });
     assert.throws(() => CjsSchema.getSchema(Host), ReferenceError);
@@ -117,7 +117,7 @@ test("Blue and schema share registration and resolve qualified fields after regi
     class Derived extends Host {}
     assert.equal(CjsSchema.getSchema(Derived).fields[0].enum.members, values);
     class Legacy { static Choice = values; }
-    CjsSchema.define(Legacy, { name: "LegacyEnumHost", fields: { mode: [type.int32, type.enum("Choice")] } });
+    meta.define(Legacy, { name: "LegacyEnumHost", fields: { mode: [type.int32, type.enum("Choice")] } });
     class LegacyChild extends Legacy {}
     assert.equal(CjsSchema.getSchema(LegacyChild).fields[0].enum.identity, "LegacyEnumHost.Choice");
     const facadeValues = { VALUE: 3 };

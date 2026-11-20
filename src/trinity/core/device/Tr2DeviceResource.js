@@ -7,7 +7,7 @@
 // infrastructure survives until teardown. Secondary bases use @be.inherit,
 // which installs methods without running this constructor or copying fields.
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { getRegisteredConstructor } from "../../../global/blueexposure/registry.js";
 import { Tr2DeviceResourceState } from "./deviceResourceState.js";
 
@@ -323,6 +323,6 @@ export function destroyAdapterValue(value)
 
 // Imperative metadata keeps native resource source imports valid ESM.
 meta.define({ name: "Tr2DeviceResource", carbon: "Tr2DeviceResource", capabilities: [ "destruct" ] })(Tr2DeviceResource);
-CjsSchema.decorateMethod(Tr2DeviceResource, "ReleaseResources", meta.abstract);
-CjsSchema.decorateMethod(Tr2DeviceResource, "_OnPrepareResources", meta.abstract);
+meta.decorateMethod(Tr2DeviceResource, "ReleaseResources", meta.abstract);
+meta.decorateMethod(Tr2DeviceResource, "_OnPrepareResources", meta.abstract);
 

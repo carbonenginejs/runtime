@@ -1,6 +1,6 @@
 // Source: resources/include/ResourceGroup.h
 import { CallbackSettings } from "./CallbackSettings.js";
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 
 /**
  * CarbonResources::ResourceGroupRemoveResourcesParams native parameter aggregate.
@@ -17,5 +17,5 @@ export class ResourceGroupRemoveResourcesParams
     callbackSettings = new CallbackSettings();
 }
 
-CjsSchema.decorateField(ResourceGroupRemoveResourcesParams, "errorIfResourceNotFound", type.boolean);
+meta.decorateField(ResourceGroupRemoveResourcesParams, "errorIfResourceNotFound", type.boolean);
 meta.define("ResourceGroupRemoveResourcesParams")(ResourceGroupRemoveResourcesParams);

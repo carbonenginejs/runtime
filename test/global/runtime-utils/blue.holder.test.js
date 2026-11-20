@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { blue, BlueResManQueue, BluePaths, BlueResMan, IBlueEvents, IBlueOS, IBluePaths, IBlueResMan } from "../../../npm/dist/blue/index.js";
 import * as blueExports from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsSchema, meta } from "../../../npm/dist/blue/schema/index.js";
 
 test("the slots are filled before anything can read them", () =>
 {
@@ -313,7 +313,7 @@ test("an implementation is installed into the holder, never captured from it", (
   // refusal below reports. An unregistered implementation currently answers
   // with its nearest registered ancestor - CjsSchema.getClassName walks the
   // prototype chain - so it would name the interface instead of itself.
-  CjsSchema.define(RecordingResMan, { name: "RecordingResMan", fields: {} });
+  meta.define(RecordingResMan, { name: "RecordingResMan", fields: {} });
 
   const previous = blue.resMan;
   blue.resMan = new RecordingResMan();

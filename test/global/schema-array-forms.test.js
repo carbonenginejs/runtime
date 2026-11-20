@@ -4,7 +4,7 @@ import { ImportDist } from "../support/allDistClasses.js";
 
 // The array forms (graph plan 2.2): `.array(length)` on a value type is a list of that value, its row's length the
 // count or 0 for any; a counted typed array (`float32Array(6 * 16)`) is one flat array whose row length is the count.
-const { CjsSchema, type } = await ImportDist("blue/schema/index.js");
+const { CjsSchema, type, meta } = await ImportDist("blue/schema/index.js");
 const { exposure: be } = await ImportDist("blue/exposure/be.js");
 const { ClassInfo } = await ImportDist("blue/index.js");
 const { VARTYPE } = await ImportDist("global/consts/blue.js");
@@ -20,8 +20,8 @@ test("a counted typed array is one flat array, its count on the row Blue and the
     shadowMatrix = new Float32Array(6 * 16);
     anyLength = new Float32Array(0);
   }
-  CjsSchema.decorateField(CountedArrayProbe, "shadowMatrix", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32Array(6 * 16));
-  CjsSchema.decorateField(CountedArrayProbe, "anyLength", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32Array);
+  meta.decorateField(CountedArrayProbe, "shadowMatrix", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32Array(6 * 16));
+  meta.decorateField(CountedArrayProbe, "anyLength", be.mapAttribute(be.READWRITE | be.PERSIST), type.float32Array);
   be.define("CountedArrayProbe")(CountedArrayProbe);
 
   const row = ClassInfo.exposeToBlue(CountedArrayProbe).entries.get("shadowMatrix");
@@ -39,9 +39,9 @@ test("a value type's .array is a values list of that value, counted or not", () 
     planes = [];
     targets = [];
   }
-  CjsSchema.decorateField(ValueArrayProbe, "planes", type.vec4.array(6));
-  CjsSchema.decorateField(ValueArrayProbe, "targets", type.vec3.array());
-  CjsSchema.meta.define("ValueArrayProbe")(ValueArrayProbe);
+  meta.decorateField(ValueArrayProbe, "planes", type.vec4.array(6));
+  meta.decorateField(ValueArrayProbe, "targets", type.vec3.array());
+  meta.define("ValueArrayProbe")(ValueArrayProbe);
 
   const planes = graphRow(ValueArrayProbe, "planes");
   assert.equal(planes.length, 6);
@@ -62,7 +62,7 @@ test("the double vectors are Carbon's DOUBLEARRAY (BlueTypeTraits.h:66-71)", () 
   {
     position = new Float64Array(3);
   }
-  CjsSchema.decorateField(DoubleVectorProbe, "position", be.mapAttribute(be.READWRITE | be.PERSIST), type.vec3d);
+  meta.decorateField(DoubleVectorProbe, "position", be.mapAttribute(be.READWRITE | be.PERSIST), type.vec3d);
   be.define("DoubleVectorProbe")(DoubleVectorProbe);
 
   const row = ClassInfo.exposeToBlue(DoubleVectorProbe).entries.get("position");
@@ -85,8 +85,8 @@ test("a nullable value member carries GraphMemberFlags.NULLABLE; a plain one doe
     color1 = null;
     color2 = new Float32Array(4);
   }
-  CjsSchema.decorateField(NullableValueProbe, "color1", be.mapAttribute(be.READWRITE | be.PERSIST), type.color.nullable);
-  CjsSchema.decorateField(NullableValueProbe, "color2", be.mapAttribute(be.READWRITE | be.PERSIST), type.color);
+  meta.decorateField(NullableValueProbe, "color1", be.mapAttribute(be.READWRITE | be.PERSIST), type.color.nullable);
+  meta.decorateField(NullableValueProbe, "color2", be.mapAttribute(be.READWRITE | be.PERSIST), type.color);
   be.define("NullableValueProbe")(NullableValueProbe);
 
   const nullable = graphRow(NullableValueProbe, "color1");
@@ -103,8 +103,8 @@ test("a double vector read from plain data is a Float64Array of the exact double
     position = new Float64Array(3);
     size = new Float64Array(2);
   }
-  CjsSchema.decorateField(DoubleVectorRead, "position", be.mapAttribute(be.READWRITE | be.PERSIST), type.vec3d);
-  CjsSchema.decorateField(DoubleVectorRead, "size", be.mapAttribute(be.READWRITE | be.PERSIST), type.vec2d);
+  meta.decorateField(DoubleVectorRead, "position", be.mapAttribute(be.READWRITE | be.PERSIST), type.vec3d);
+  meta.decorateField(DoubleVectorRead, "size", be.mapAttribute(be.READWRITE | be.PERSIST), type.vec2d);
   be.define("DoubleVectorRead")(DoubleVectorRead);
 
   const object = new DoubleVectorRead();
@@ -121,13 +121,13 @@ test("a subclass that declares a member's type again does not inherit its nullab
     color1 = null;
     planes = [];
   }
-  CjsSchema.decorateField(NullableBase, "color1", type.color.nullable);
-  CjsSchema.decorateField(NullableBase, "planes", type.vec4.array(6));
-  CjsSchema.meta.define("NullableBase")(NullableBase);
+  meta.decorateField(NullableBase, "color1", type.color.nullable);
+  meta.decorateField(NullableBase, "planes", type.vec4.array(6));
+  meta.define("NullableBase")(NullableBase);
   class NullableRedeclared extends NullableBase {}
-  CjsSchema.decorateField(NullableRedeclared, "color1", type.color);
-  CjsSchema.decorateField(NullableRedeclared, "planes", type.vec4.array());
-  CjsSchema.meta.define("NullableRedeclared")(NullableRedeclared);
+  meta.decorateField(NullableRedeclared, "color1", type.color);
+  meta.decorateField(NullableRedeclared, "planes", type.vec4.array());
+  meta.define("NullableRedeclared")(NullableRedeclared);
 
   const declared = name => CjsSchema.getDeclaredSchema(NullableRedeclared).members.find(member => member.name === name).type;
   assert.equal(declared("color1").nullable, undefined);
@@ -135,25 +135,25 @@ test("a subclass that declares a member's type again does not inherit its nullab
 
   // A reference re-declared as a value keeps nothing of the reference.
   class ReferenceBase { target = null; }
-  CjsSchema.decorateField(ReferenceBase, "target", type.object.ref("NullableBase"));
-  CjsSchema.meta.define("ReferenceBase")(ReferenceBase);
+  meta.decorateField(ReferenceBase, "target", type.object.ref("NullableBase"));
+  meta.define("ReferenceBase")(ReferenceBase);
   class ReferenceAsValue extends ReferenceBase { target = 0; }
-  CjsSchema.decorateField(ReferenceAsValue, "target", type.float32);
-  CjsSchema.meta.define("ReferenceAsValue")(ReferenceAsValue);
+  meta.decorateField(ReferenceAsValue, "target", type.float32);
+  meta.define("ReferenceAsValue")(ReferenceAsValue);
   assert.deepEqual({ ...CjsSchema.getDeclaredSchema(ReferenceAsValue).members.find(member => member.name === "target").type }, { kind: "float32" });
 });
 
 test("a type re-declared alone keeps the exposure row's flags fact for the same value type", () =>
 {
   class FlagsBase { mask = 0; }
-  CjsSchema.decorateField(FlagsBase, "mask", type.flags({ A: 1, B: 2 }));
-  CjsSchema.meta.define("FlagsBase")(FlagsBase);
+  meta.decorateField(FlagsBase, "mask", type.flags({ A: 1, B: 2 }));
+  meta.define("FlagsBase")(FlagsBase);
   class FlagsRedeclared extends FlagsBase {}
-  CjsSchema.decorateField(FlagsRedeclared, "mask", type.uint32);
-  CjsSchema.meta.define("FlagsRedeclared")(FlagsRedeclared);
+  meta.decorateField(FlagsRedeclared, "mask", type.uint32);
+  meta.define("FlagsRedeclared")(FlagsRedeclared);
   class FlagsAsFloat extends FlagsBase { mask = 0; }
-  CjsSchema.decorateField(FlagsAsFloat, "mask", type.float32);
-  CjsSchema.meta.define("FlagsAsFloat")(FlagsAsFloat);
+  meta.decorateField(FlagsAsFloat, "mask", type.float32);
+  meta.define("FlagsAsFloat")(FlagsAsFloat);
 
   const declared = Class => CjsSchema.getDeclaredSchema(Class).members.find(member => member.name === "mask").type;
   assert.equal(declared(FlagsRedeclared).flags, true);

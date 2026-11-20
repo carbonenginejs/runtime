@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Resources/Tr2AsyncSave.h
 // Dropped reference shape. Promise-based format writers replace this native callback base.
 // Verify fields against format-carbon resources/Tr2AsyncSave.json.
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 
 /**
  * Dropped reference shape; format writers own supported JS saving.
@@ -30,7 +30,7 @@ export class Tr2AsyncSave
 
 }
 
-CjsSchema.define(Tr2AsyncSave, {
+meta.define(Tr2AsyncSave, {
   className: "Tr2AsyncSave",
   fields: {
     prepareSaveCbId: type.unknown,

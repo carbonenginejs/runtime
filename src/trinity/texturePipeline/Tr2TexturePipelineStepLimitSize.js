@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepLimitSize.h
 // Schema: format-carbon resources/Tr2TexturePipelineStepLimitSize.json; maintained by the runtime resource layer.
 import * as CcpLog from "../../global/logging/ccpLog.js";
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { HostBitmap } from "#imageio";
 import { ITr2TexturePipelineStep } from "./ITr2TexturePipelineStep.js";
 
@@ -124,13 +124,13 @@ export class Tr2TexturePipelineStepLimitSize extends ITr2TexturePipelineStep
 }
 
 
-CjsSchema.decorateField(Tr2TexturePipelineStepLimitSize, "maxHeight", type.uint32);
-CjsSchema.decorateField(Tr2TexturePipelineStepLimitSize, "maxWidth", type.uint32);
+meta.decorateField(Tr2TexturePipelineStepLimitSize, "maxHeight", type.uint32);
+meta.decorateField(Tr2TexturePipelineStepLimitSize, "maxWidth", type.uint32);
 be.define({
   name: "Tr2TexturePipelineStepLimitSize",
+  interfaces: [ ITr2TexturePipelineStep ],
   members: [
     [ be.ATTR, "maxHeight", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "maxWidth", be.READWRITE | be.PERSIST ]
   ]
 })(Tr2TexturePipelineStepLimitSize);
-CjsSchema.be.interface(ITr2TexturePipelineStep)(Tr2TexturePipelineStepLimitSize, { kind: "class" });

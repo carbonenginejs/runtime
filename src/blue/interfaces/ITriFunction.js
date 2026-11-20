@@ -1,6 +1,6 @@
 import { IRoot } from "../exposure/IRoot.js";
 // Source: blue/include/ITriFunction.h:30-34
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 
@@ -37,5 +37,5 @@ export class ITriFunction extends IRoot
   }
 }
 
-CjsSchema.decorateMethod(ITriFunction, "UpdateValue", meta.abstract);
+meta.decorateMethod(ITriFunction, "UpdateValue", meta.abstract);
 be.interface("ITriFunction")(ITriFunction);

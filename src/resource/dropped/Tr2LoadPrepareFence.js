@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Resources/Tr2LoadPrepareFence.h
 // Dropped reference shape. BlueResMan.Wait replaces this native two-queue fence.
 // Verify fields against format-carbon resources/Tr2LoadPrepareFence.json.
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 
 /**
  * Dropped reference shape; BlueResMan.Wait polls the two queues directly.
@@ -21,7 +21,7 @@ export class Tr2LoadPrepareFence
 
 }
 
-CjsSchema.define(Tr2LoadPrepareFence, {
+meta.define(Tr2LoadPrepareFence, {
   className: "Tr2LoadPrepareFence",
   fields: {
     resourceLoadCbId: type.unknown,

@@ -1,6 +1,6 @@
 import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Include/ITr2BoundingBox.h
-import { CjsSchema, meta } from "../../blue/schema/index.js";
+import { meta } from "../../blue/schema/index.js";
 import { exposure as be } from "#be";
 
 
@@ -26,6 +26,6 @@ export class ITr2BoundingBox extends IRoot
     IsBoundingBoxReady() {}
 }
 
-CjsSchema.decorateMethod(ITr2BoundingBox, "GetWorldBoundingBox", meta.abstract);
-CjsSchema.decorateMethod(ITr2BoundingBox, "IsBoundingBoxReady", meta.abstract);
+meta.decorateMethod(ITr2BoundingBox, "GetWorldBoundingBox", meta.abstract);
+meta.decorateMethod(ITr2BoundingBox, "IsBoundingBoxReady", meta.abstract);
 be.interface("ITr2BoundingBox")(ITr2BoundingBox);

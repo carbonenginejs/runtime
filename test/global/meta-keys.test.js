@@ -13,7 +13,7 @@ test("member maps external names without changing storage and keyIndex is not a 
         Primary = 7;
         ordinary = 3;
     }
-    CjsSchema.define(Record, {
+    meta.define(Record, {
         name: "KeyMetadataRecord",
         fields: {
             ssao: [meta.mapAttribute(meta.NONE, "SSAO"), type.boolean, be.mapAttribute(be.READWRITE | be.PERSIST)],

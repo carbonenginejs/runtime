@@ -2,7 +2,7 @@ import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
-import { CjsSchema } from "../../src/blue/schema/index.js";
+import { CjsSchema, meta } from "../../src/blue/schema/index.js";
 import { BlueList } from "../../src/blue/exposure/BlueList.js";
 import { IList } from "../../src/blue/exposure/IList.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
@@ -17,12 +17,12 @@ const { BELIST_UNLOADSTART, BELIST_LOADFINISHED } = BLUELISTEVENT;
 const itemName = "BlueListReaderItem";
 
 class Item { value = 0; }
-CjsSchema.define(Item, { name: itemName, fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } } } });
+meta.define(Item, { name: itemName, fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } } } });
 blue.interface()(Item);
 
 class WrongItem extends Item {}
 // No chain: it is not an Item to the list. It maps value itself, as Carbon's table would have to.
-CjsSchema.define(WrongItem, { name: "BlueListReaderWrongItem", fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } } } });
+meta.define(WrongItem, { name: "BlueListReaderWrongItem", fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } } } });
 blue.interface()(WrongItem);
 
 class Owner
@@ -32,7 +32,7 @@ class Owner
   ordinary = [];
   numbers = [];
 }
-CjsSchema.define(Owner, { name: "BlueListReaderOwner", fields: {
+meta.define(Owner, { name: "BlueListReaderOwner", fields: {
   items: { type: { kind: "list", itemType: itemName }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } },
   target: { type: { kind: "rootRef", className: itemName }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } },
   ordinary: { type: { kind: "list", itemType: itemName }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } },
@@ -85,7 +85,7 @@ class LiveOwner extends Owner
     this.events.push({ event, key, value, items: [...list] });
   }
 }
-CjsSchema.define(LiveOwner, { name: "BlueListReaderLiveOwner" });
+meta.define(LiveOwner, { name: "BlueListReaderLiveOwner" });
 blue.interface(IListNotify)(LiveOwner); blue.chainTo(Owner)(LiveOwner);
 
 test("ordinary live lists publish resolved members progressively through the mapped owner", () =>
@@ -172,7 +172,7 @@ test("reentrant replacement supersedes an older refill during its callback", () 
 test("shared-context values notifications observe completed live lists", () =>
 {
   class NotifiedOwner extends LiveOwner {}
-  CjsSchema.define(NotifiedOwner, { name: "BlueListReaderNotifiedOwner", fields: {
+  meta.define(NotifiedOwner, { name: "BlueListReaderNotifiedOwner", fields: {
     ordinary: { type: { kind: "list", itemType: itemName }, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } }
   } });
   blue.interface(IListNotify)(NotifiedOwner); blue.interface(INotify)(NotifiedOwner); blue.chainTo(LiveOwner)(NotifiedOwner);
@@ -189,7 +189,7 @@ test("shared-context values notifications observe completed live lists", () =>
 test("empty interface-typed refills detach objects even without a registered item class", () =>
 {
   class InterfaceOwner extends LiveOwner {}
-  CjsSchema.define(InterfaceOwner, { name: "BlueListReaderInterfaceOwner", fields: {
+  meta.define(InterfaceOwner, { name: "BlueListReaderInterfaceOwner", fields: {
     ordinary: { type: { kind: "list", itemType: "UnregisteredListItemInterface" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
   } });
   blue.interface(IListNotify)(InterfaceOwner); blue.chainTo(LiveOwner)(InterfaceOwner);
@@ -425,10 +425,10 @@ test("two declared fields addressing the same IList supersede its earlier pendin
       this.items.SetNotify(observer);
     }
   }
-  CjsSchema.define(AliasedOwner, { name: "BlueListReaderAliasedOwner", fields: {
+  meta.define(AliasedOwner, { name: "BlueListReaderAliasedOwner", fields: {
     replacement: { type: { kind: "list", itemType: itemName }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
   } });
-  CjsSchema.meta.exposureChainTo(Owner)(AliasedOwner);
+  meta.exposureChainTo(Owner)(AliasedOwner);
   const owner = new DictReader().CreateObject({
     _type: "BlueListReaderAliasedOwner",
     items: [ { _ref: "late" } ],
@@ -480,8 +480,8 @@ test("CreateObject failure also cancels this reader's deferred list writes", () 
       this.items.SetNotify(observer);
     }
   }
-  CjsSchema.define(CapturedOwner, { name: "BlueListReaderCapturedOwner" });
-  CjsSchema.meta.exposureChainTo(Owner)(CapturedOwner);
+  meta.define(CapturedOwner, { name: "BlueListReaderCapturedOwner" });
+  meta.exposureChainTo(Owner)(CapturedOwner);
   const reader = new DictReader({ importContext: anchors, strict: true });
   assert.throws(() => reader.CreateObject({ _type: "BlueListReaderCapturedOwner", items: [ { value: 1 }, { _ref: "late" } ], unknown: 1 }), /Invalid attribute/u);
   anchors.register("late", MakeItem(2));
@@ -508,7 +508,7 @@ test("existing explicit factory dispatch retains options and sees the muted dest
       return made;
     }
   }
-  CjsSchema.define(FactoryItem, { name: "BlueListReaderExplicitFactory" });
+  meta.define(FactoryItem, { name: "BlueListReaderExplicitFactory" });
   new DictReader({ importContext: anchors, token }).ReadInto(owner, { items: [ { _type: "BlueListReaderExplicitFactory", value: 7 } ] });
   assert.equal(list[0], made);
   assert.deepEqual(Events(observer), [ BELIST_UNLOADSTART, BELIST_LOADFINISHED ]);
@@ -521,7 +521,7 @@ test("unknown classes and explicit factory errors restore observers and cancel p
   {
     static from() { throw failure; }
   }
-  CjsSchema.define(FactoryItem, { name: "BlueListReaderFactoryFailure" });
+  meta.define(FactoryItem, { name: "BlueListReaderFactoryFailure" });
   for (const bad of [ { _type: "BlueListReaderUnknownClass" }, { _type: "BlueListReaderFactoryFailure" } ])
   {
     const anchors = CreateAnchorTable(), reader = new DictReader({ importContext: anchors });
@@ -600,11 +600,11 @@ test("standalone dictionary list admission follows canonical IList registration 
     for (const name of ["fetch", "setTimeout", "setInterval", "requestAnimationFrame"])
       globalThis[name] = () => { throw new Error("Unexpected startup: " + name); };
     const { DictReader } = await import(process.argv[1]);
-    const { CjsSchema, type } = await import(process.argv[2]);
+    const { CjsSchema, type, meta } = await import(process.argv[2]);
     const { IList } = await import(process.argv[3]);
     const be = CjsSchema.exposure;
     class Item { value = 0; }
-    CjsSchema.decorateField(Item, "value", be.mapAttribute(be.READWRITE | be.PERSIST), type.int32);
+    meta.decorateField(Item, "value", be.mapAttribute(be.READWRITE | be.PERSIST), type.int32);
     be.define("DictListAdmissionItem")(Item);
     class Storage
     {
@@ -627,7 +627,7 @@ test("standalone dictionary list admission follows canonical IList registration 
     function ownerClass(name, create)
     {
       class Owner { items = create(); }
-      CjsSchema.decorateField(Owner, "items", be.mapAttribute(be.READWRITE | be.PERSIST), type.list("DictListAdmissionItem"));
+      meta.decorateField(Owner, "items", be.mapAttribute(be.READWRITE | be.PERSIST), type.list("DictListAdmissionItem"));
       be.define(name)(Owner);
       return Owner;
     }
@@ -709,14 +709,14 @@ test("ordinary-array live owner notifications use canonical IListNotify admissio
   const probe = spawnSync(process.execPath, [ "--input-type=module", "--eval", `
     import assert from "node:assert/strict";
     const { DictReader } = await import(process.argv[1]);
-    const { CjsSchema, type } = await import(process.argv[2]);
+    const { CjsSchema, type, meta } = await import(process.argv[2]);
     const { IListNotify } = await import(process.argv[3]);
     const { BlueClasses } = await import(process.argv[4]);
     const { BLUELISTEVENT } = await import(process.argv[5]);
     const { BELIST_UNLOADSTART, BELIST_INSERTED } = BLUELISTEVENT;
     const be = CjsSchema.exposure;
     class Item { value = 0; }
-    CjsSchema.decorateField(Item, "value", be.mapAttribute(be.READWRITE | be.PERSIST), type.int32);
+    meta.decorateField(Item, "value", be.mapAttribute(be.READWRITE | be.PERSIST), type.int32);
     be.define("DictOwnerAdmissionItem")(Item);
     class Owner
     {
@@ -727,7 +727,7 @@ test("ordinary-array live owner notifications use canonical IListNotify admissio
     function defineOwner(Constructor, name, interfaces = [])
     {
       CjsSchema.be.interface(...interfaces)(Constructor);
-      CjsSchema.decorateField(Constructor, "items", be.mapAttribute(be.READWRITE | be.PERSIST), type.list("DictOwnerAdmissionItem"));
+      meta.decorateField(Constructor, "items", be.mapAttribute(be.READWRITE | be.PERSIST), type.list("DictOwnerAdmissionItem"));
       be.define(name)(Constructor);
     }
     defineOwner(Owner, "DictOwnerAdmissionOwner", [IListNotify]);

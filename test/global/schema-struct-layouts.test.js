@@ -9,9 +9,9 @@ function register(fields, size)
     class Record {}
     const className = `StructGuard${++serial}`;
     for (const [name, decorators] of Object.entries(fields))
-        CjsSchema.decorateField(Record, name, ...[].concat(decorators));
+        meta.decorateField(Record, name, ...[].concat(decorators));
     if (size !== undefined) meta.struct.define({ size })(Record);
-    CjsSchema.define(Record, { name: className });
+    meta.define(Record, { name: className });
     return CjsSchema.getSchema(Record);
 }
 

@@ -1,6 +1,6 @@
 // Incarna: retired from Carbon. Donor: trinity 71329945~1, Interior/Tr2InteriorFlareData.h and _Blue.cpp. See ../README.md.
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { IRoot } from "#exposure/IRoot";
 import { vec2 } from "#math/vec2";
 
@@ -42,15 +42,15 @@ export class Tr2InteriorFlareData extends IRoot
 }
 
 // Declared imperatively, so this module stays plain ESM that loads from source without a transform.
-CjsSchema.decorateField(Tr2InteriorFlareData, "positionWeight", type.vec2);
-CjsSchema.decorateField(Tr2InteriorFlareData, "size", type.vec2);
-CjsSchema.decorateField(Tr2InteriorFlareData, "textureOffset", type.vec2);
-CjsSchema.decorateField(Tr2InteriorFlareData, "textureSize", type.vec2);
-CjsSchema.decorateField(Tr2InteriorFlareData, "rotation", type.boolean);
-CjsSchema.decorateField(Tr2InteriorFlareData, "directionalStretch", type.vec2);
-CjsSchema.decorateField(Tr2InteriorFlareData, "edgeFadeDistance", type.float32);
-CjsSchema.decorateField(Tr2InteriorFlareData, "centerFadeMinRadius", type.float32);
-CjsSchema.decorateField(Tr2InteriorFlareData, "centerFadeMaxRadius", type.float32);
+meta.decorateField(Tr2InteriorFlareData, "positionWeight", type.vec2);
+meta.decorateField(Tr2InteriorFlareData, "size", type.vec2);
+meta.decorateField(Tr2InteriorFlareData, "textureOffset", type.vec2);
+meta.decorateField(Tr2InteriorFlareData, "textureSize", type.vec2);
+meta.decorateField(Tr2InteriorFlareData, "rotation", type.boolean);
+meta.decorateField(Tr2InteriorFlareData, "directionalStretch", type.vec2);
+meta.decorateField(Tr2InteriorFlareData, "edgeFadeDistance", type.float32);
+meta.decorateField(Tr2InteriorFlareData, "centerFadeMinRadius", type.float32);
+meta.decorateField(Tr2InteriorFlareData, "centerFadeMaxRadius", type.float32);
 be.define({
   name: "Tr2InteriorFlareData",
   members: [

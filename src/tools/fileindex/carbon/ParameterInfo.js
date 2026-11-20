@@ -7,7 +7,7 @@
 // (VersionedParameter::IsParameterExpectedInDocumentVersion,
 // ResourceInfo.h:37-40). Ported as the same table, so a version gate is data,
 // not a condition written out by hand at each field.
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 import { ParameterContext } from "./ParameterContext.js";
 import { VersionInternal } from "./VersionInternal.js";
 
@@ -188,7 +188,7 @@ const PARAMETERS = new Map([
     new ParameterInfo(Parameter.REMOVED_RESOURCE_RELATIVE_PATHS, "RemovedResourceRelativePaths", [ span(CONTEXT_PATCH_GROUP, VERSION_0_1_0) ])
 ].map(info => [ info.id, info ]));
 
-CjsSchema.decorateField(ParameterInfo, "id", type.int32, type.enum(Parameter));
-CjsSchema.decorateField(ParameterInfo, "tag", type.string);
-CjsSchema.decorateField(ParameterInfo, "isOptional", type.boolean);
+meta.decorateField(ParameterInfo, "id", type.int32, type.enum(Parameter));
+meta.decorateField(ParameterInfo, "tag", type.string);
+meta.decorateField(ParameterInfo, "isOptional", type.boolean);
 meta.define("ParameterInfo")(ParameterInfo);

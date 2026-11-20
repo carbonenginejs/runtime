@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { IRoot } from "../blue/exposure/IRoot.js";
 import { IBlueEvents } from "../blue/interfaces/IBlueEvents.js";
 // Source: trinity/trinity/UI/Tr2MainWindow.h
@@ -760,18 +760,18 @@ function sanitizeDimension(value, maximum, minimum)
 
 
 
-CjsSchema.decorateField(Tr2MainWindow, "onKeyDown", type.scriptCallback);
-CjsSchema.decorateField(Tr2MainWindow, "onKeyUp", type.scriptCallback);
-CjsSchema.decorateField(Tr2MainWindow, "onChar", type.scriptCallback);
-CjsSchema.decorateField(Tr2MainWindow, "onMouseDown", type.scriptCallback);
-CjsSchema.decorateField(Tr2MainWindow, "onMouseUp", type.scriptCallback);
-CjsSchema.decorateField(Tr2MainWindow, "onMouseMove", type.scriptCallback);
-CjsSchema.decorateField(Tr2MainWindow, "onMouseWheel", type.scriptCallback);
-CjsSchema.decorateField(Tr2MainWindow, "onClose", type.scriptCallback);
-CjsSchema.decorateField(Tr2MainWindow, "onFocusChange", type.scriptCallback);
-CjsSchema.decorateField(Tr2MainWindow, "onWindowStateChange", type.scriptCallback);
-CjsSchema.decorateField(Tr2MainWindow, "imeState_MacOS", type.int32);
-CjsSchema.decorateField(Tr2MainWindow, "active", type.boolean);
+meta.decorateField(Tr2MainWindow, "onKeyDown", type.scriptCallback);
+meta.decorateField(Tr2MainWindow, "onKeyUp", type.scriptCallback);
+meta.decorateField(Tr2MainWindow, "onChar", type.scriptCallback);
+meta.decorateField(Tr2MainWindow, "onMouseDown", type.scriptCallback);
+meta.decorateField(Tr2MainWindow, "onMouseUp", type.scriptCallback);
+meta.decorateField(Tr2MainWindow, "onMouseMove", type.scriptCallback);
+meta.decorateField(Tr2MainWindow, "onMouseWheel", type.scriptCallback);
+meta.decorateField(Tr2MainWindow, "onClose", type.scriptCallback);
+meta.decorateField(Tr2MainWindow, "onFocusChange", type.scriptCallback);
+meta.decorateField(Tr2MainWindow, "onWindowStateChange", type.scriptCallback);
+meta.decorateField(Tr2MainWindow, "imeState_MacOS", type.int32);
+meta.decorateField(Tr2MainWindow, "active", type.boolean);
 be.define({
     name: "Tr2MainWindow",
     inherit: [ IRoot, IBlueEvents ],

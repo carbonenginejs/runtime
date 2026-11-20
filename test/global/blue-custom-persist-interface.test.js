@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { ICustomPersist, blue } from "@carbonenginejs/runtime/blue";
-import { CjsSchema } from "@carbonenginejs/runtime/schema";
+import { CjsSchema, meta } from "@carbonenginejs/runtime/schema";
 import { ICustomPersist as DirectPersist } from "../../src/blue/exposure/ICustomPersist.js";
 import { mappedInterfaces } from "../../src/blue/compose/interface.js";
 import { MarkerTag } from "../support/markerTags.js";
@@ -50,7 +50,7 @@ test("ICustomPersist composition installs missing obligations without inventing 
 {
   class MissingPersist {}
   legacyBlue.inherit(ICustomPersist)(MissingPersist);
-  CjsSchema.define(MissingPersist, { name: "TestBlueCustomPersistMissing" });
+  meta.define(MissingPersist, { name: "TestBlueCustomPersistMissing" });
   const instance = new MissingPersist();
   assert.equal(CjsGraph.cast(instance, ICustomPersist), instance);
   assert.equal(mappedInterfaces(MissingPersist).has(ICustomPersist), false);
@@ -95,7 +95,7 @@ test("ICustomPersist preserves concrete methods and keeps nominal composition se
   }
   const originals = methods.map(method => Persist.prototype[method]);
   legacyBlue.inherit(ICustomPersist)(Persist);
-  CjsSchema.define(Persist, { name: "TestBlueCustomPersistProvider" });
+  meta.define(Persist, { name: "TestBlueCustomPersistProvider" });
   const instance = new Persist();
   assert.deepEqual(methods.map(method => Persist.prototype[method]), originals);
   assert.equal(CjsGraph.cast(instance, ICustomPersist), instance);
@@ -132,7 +132,7 @@ test("matching persistence method names alone grant neither nominal nor query id
     AllocateReadBuffer() { calls++; }
     SetBufferAndSize() { calls++; }
   }
-  CjsSchema.define(Decoy, { name: "TestBlueCustomPersistDecoy" });
+  meta.define(Decoy, { name: "TestBlueCustomPersistDecoy" });
   const instance = new Decoy();
   assert.equal(CjsGraph.cast(instance, ICustomPersist), null);
   assert.equal(mappedInterfaces(Decoy).has(ICustomPersist), false);

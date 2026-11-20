@@ -1,6 +1,6 @@
 import { IRoot } from "./IRoot.js";
 // Source: blueexposure/include/IList.h:16-35,69-165
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 
@@ -138,6 +138,6 @@ export class IList extends IRoot
 
 for (const name of [ "GetSize", "GetInfo", "Insert", "Remove", "Append", "GetAt", "FindKey", "Swap", "Sort", "SetNotify", "Move", "GetAllItems" ])
 {
-  CjsSchema.decorateMethod(IList, name, meta.abstract);
+  meta.decorateMethod(IList, name, meta.abstract);
 }
 be.interface("IList")(IList);

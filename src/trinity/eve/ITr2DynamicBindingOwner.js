@@ -1,6 +1,6 @@
 import { IRoot } from "../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/ITr2DynamicBindingOwner.h:5-9
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 
@@ -20,7 +20,7 @@ export class ITr2DynamicBindingOwner extends IRoot
   }
 }
 
-CjsSchema.decorateMethod(ITr2DynamicBindingOwner, "GetParameterMap", meta.abstract);
+meta.decorateMethod(ITr2DynamicBindingOwner, "GetParameterMap", meta.abstract);
 be.interface({
   name: "ITr2DynamicBindingOwner",
   inherit: [ IRoot ]

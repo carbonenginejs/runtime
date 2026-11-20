@@ -15,7 +15,7 @@ import { IRoot } from "../exposure/IRoot.js";
 // `SaveObjectW`, and `LoadObject`'s `const char*` / `const wchar_t*`
 // overloads) are identical in JavaScript, whose strings carry no encoding;
 // every one exists, and one forwards to the other.
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 /** `BlueResManQueue` - the queues the manager runs work on. */
@@ -249,7 +249,7 @@ for (const method of [
   "GetPendingLoads", "GetPendingPrepares", "RegisterResourceConstructor", "UnregisterResourceConstructor"
 ])
 {
-  CjsSchema.decorateMethod(IBlueResMan, method, meta.abstract);
+  meta.decorateMethod(IBlueResMan, method, meta.abstract);
 }
 
 be.interface("IBlueResMan")(IBlueResMan);

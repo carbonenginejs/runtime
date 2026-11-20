@@ -28,7 +28,7 @@
 // `@carbonenginejs/runtime/blue` is raw source - and the tests that import it
 // that way cannot parse an `@`. A decorator here fails as
 // `SyntaxError: Invalid or unexpected token` in a test that looks unrelated.
-// Use `CjsSchema.define` and `CjsSchema.decorateMethod` at the foot of the
+// Use `meta.define` and `meta.decorateMethod` at the foot of the
 // file, as every class here does. This is a packaging constraint, not a
 // preference, and it does not contradict the decorator direction elsewhere.
 

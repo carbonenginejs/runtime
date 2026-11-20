@@ -228,7 +228,7 @@ export function decorateAbstractMethod(value, context)
 }
 
 /**
- * The imperative half (`CjsSchema.decorateMethod`, and a `define({ methods })`
+ * The imperative half (`meta.decorateMethod`, and a `define({ methods })`
  * entry): replaces `target[methodName]` with a thrower. The declaring class is
  * the target's own.
  *

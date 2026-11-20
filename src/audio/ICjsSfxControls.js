@@ -2,7 +2,7 @@
 // switches, states, RTPCs and voice properties inside the SDK. Our SFX engine
 // evaluates them in JavaScript and reads the posting emitter's live values
 // through this interface. The name is provisional.
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 
 /**
  * One SFX post's live evaluation context: what `CjsSfxEngine` and
@@ -144,7 +144,7 @@ export class ICjsSfxControls
 
 for (const method of Object.getOwnPropertyNames(ICjsSfxControls.prototype))
 {
-    if (method !== "constructor") CjsSchema.decorateMethod(ICjsSfxControls, method, meta.abstract);
+    if (method !== "constructor") meta.decorateMethod(ICjsSfxControls, method, meta.abstract);
 }
 
 meta.interface("ICjsSfxControls")(ICjsSfxControls);

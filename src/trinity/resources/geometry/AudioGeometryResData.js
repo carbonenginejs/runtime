@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Resources/TriGeometryRes.h
 // Schema: format-carbon resources/AudioGeometryResData.json; maintained by Trinity geometry.
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 import { vec3 } from "#math/vec3";
 
 /**
@@ -55,10 +55,10 @@ export class AudioGeometryResData
 
 }
 
-CjsSchema.decorateField(AudioGeometryResData, "id", type.uint64);
-CjsSchema.decorateField(AudioGeometryResData, "vertices", type.vec3.array());
-CjsSchema.decorateField(AudioGeometryResData, "indices", type.uint32.array());
-CjsSchema.decorateField(AudioGeometryResData, "minBounds", type.vec3);
-CjsSchema.decorateField(AudioGeometryResData, "maxBounds", type.vec3);
-CjsSchema.decorateField(AudioGeometryResData, "s_nextId", type.rawStruct("static std::atomic<uint64_t>"));
+meta.decorateField(AudioGeometryResData, "id", type.uint64);
+meta.decorateField(AudioGeometryResData, "vertices", type.vec3.array());
+meta.decorateField(AudioGeometryResData, "indices", type.uint32.array());
+meta.decorateField(AudioGeometryResData, "minBounds", type.vec3);
+meta.decorateField(AudioGeometryResData, "maxBounds", type.vec3);
+meta.decorateField(AudioGeometryResData, "s_nextId", type.rawStruct("static std::atomic<uint64_t>"));
 meta.define("AudioGeometryResData")(AudioGeometryResData);

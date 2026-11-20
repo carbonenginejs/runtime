@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Resources/TriGrannyRes.cpp
 // Source: trinity/trinity/Resources/TriGrannyRes_Blue.cpp
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { BlueAsyncRes, IBlueResource, ICacheable, blue as blueService } from "#blue";
 import * as CcpLog from "../../../../global/logging/ccpLog.js";
 import { CjsGr2Format } from "../../../../resource/formats/gr2/CjsGr2Format.js";
@@ -1465,11 +1465,12 @@ export class TriGrannyRes extends BlueAsyncRes
 }
 
 
-CjsSchema.decorateField(TriGrannyRes, "modelCount", type.int32);
-CjsSchema.decorateField(TriGrannyRes, "meshCount", type.int32);
-CjsSchema.decorateField(TriGrannyRes, "animationCount", type.int32);
+meta.decorateField(TriGrannyRes, "modelCount", type.int32);
+meta.decorateField(TriGrannyRes, "meshCount", type.int32);
+meta.decorateField(TriGrannyRes, "animationCount", type.int32);
 be.define({
   name: "TriGrannyRes",
+  chainTo: BlueAsyncRes,
   interfaces: [ IBlueResource, ICacheable ],
   members: [
     [ be.ICACHEABLE_METHODS ],
@@ -1503,7 +1504,6 @@ be.define({
 })(TriGrannyRes);
 // TriGrannyRes_Blue.cpp:32-33, in Carbon's order.
 // Carbon: TriGrannyRes::ExposeToBlue (trinity/trinity/Resources/TriGrannyRes_Blue.cpp:173).
-CjsSchema.be.chainTo(BlueAsyncRes)(TriGrannyRes);
 
 
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../src/blue/schema/index.js";
+import { CjsSchema, meta } from "../../src/blue/schema/index.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { CreateAnchorTable, DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
@@ -13,7 +13,7 @@ class Node
   peer = null;
   Initialize() { events.push(this.name); }
 }
-CjsSchema.define(Node, { name: "SharedGraphNode", fields: {
+meta.define(Node, { name: "SharedGraphNode", fields: {
   name: { type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } },
   peer: { type: { kind: "rootRef", className: "SharedGraphNode" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
 } });
@@ -92,10 +92,10 @@ test("cross-call embedded chains read staged source lists and retain fill-call i
   }
   class Bag { items = new List(); }
   class Owner { copy = new Bag(); }
-  CjsSchema.define(Bag, { name: "SharedGraphBag", fields: {
+  meta.define(Bag, { name: "SharedGraphBag", fields: {
     items: { type: { kind: "list", itemType: "SharedGraphNode" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
   } });
-  CjsSchema.define(Owner, { name: "SharedGraphBagOwner", fields: {
+  meta.define(Owner, { name: "SharedGraphBagOwner", fields: {
     copy: { type: { kind: "root", className: "SharedGraphBag" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
   } });
   const importContext = CreateAnchorTable();
@@ -124,10 +124,10 @@ test("values notifications wait for pending Graph lists and created dependencies
   }
   class Bag { items = new List(); }
   class Live { value = ""; OnModified() { events.push("modified"); return true; } }
-  CjsSchema.define(Bag, { name: "SharedGraphNotifyBag", fields: {
+  meta.define(Bag, { name: "SharedGraphNotifyBag", fields: {
     items: { type: { kind: "list", itemType: "SharedGraphNode" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
   } });
-  CjsSchema.define(Live, { name: "SharedGraphNotifyLive", fields: {
+  meta.define(Live, { name: "SharedGraphNotifyLive", fields: {
     value: { type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } }
   } });
   CjsSchema.be.interface(INotify)(Live);
@@ -145,7 +145,7 @@ test("values notifications wait for pending Graph lists and created dependencies
 test("construction owns described references but borrows supplied instances; updates retain held references", () =>
 {
   class Owner { peer = new Node(); }
-  CjsSchema.define(Owner, { name: "SharedGraphDefaultOwner", fields: {
+  meta.define(Owner, { name: "SharedGraphDefaultOwner", fields: {
     peer: { type: { kind: "rootRef", className: "SharedGraphNode" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
   } });
   const importContext = CreateAnchorTable(), allocations = [], defaults = [];
@@ -171,11 +171,11 @@ test("construction owns described references but borrows supplied instances; upd
   assert.equal(held.name, "updated");
 });
 class Rows { rows = []; }
-CjsSchema.define(Rows, { name: "SharedGraphRows", fields: {
+meta.define(Rows, { name: "SharedGraphRows", fields: {
   rows: { type: { kind: "structList", className: "SharedGraphNode" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
 } });
 class Embedded { child = new Node(); }
-CjsSchema.define(Embedded, { name: "SharedGraphEmbedded", fields: {
+meta.define(Embedded, { name: "SharedGraphEmbedded", fields: {
   child: { type: { kind: "root", className: "SharedGraphNode" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
 } });
 

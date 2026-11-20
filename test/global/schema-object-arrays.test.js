@@ -5,7 +5,7 @@ import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 
 import { blue } from "../../src/blue/index.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
-import { CjsSchema, type } from "../../src/blue/schema/index.js";
+import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../src/global/graph/index.js";
 import { VARTYPE } from "../../src/global/consts/blue.js";
@@ -31,12 +31,12 @@ class ObjectArrayOwner
   raw = [];
   fixed = [];
 }
-CjsSchema.define(ObjectArrayOwner, { name: "ObjectArrayOwner", fields: {
-  embedded: [ type.object.embed.array("ObjectArrayItem"), CjsSchema.meta.mapAttribute(be.PERSIST) ],
-  counted: [ type.object.ref.array("ObjectArrayItem"), CjsSchema.meta.mapAttribute(be.PERSIST) ],
-  uncounted: [ type.object.ref.weak.array("ObjectArrayItem"), CjsSchema.meta.mapAttribute(be.PERSIST) ],
-  raw: [ type.object.weak.array("ObjectArrayItem"), CjsSchema.meta.mapAttribute(be.PERSIST) ],
-  fixed: [ type.object.embed.array("ObjectArrayItem", 3), CjsSchema.meta.mapAttribute(be.PERSIST) ]
+meta.define(ObjectArrayOwner, { name: "ObjectArrayOwner", fields: {
+  embedded: [ type.object.embed.array("ObjectArrayItem"), meta.mapAttribute(be.PERSIST) ],
+  counted: [ type.object.ref.array("ObjectArrayItem"), meta.mapAttribute(be.PERSIST) ],
+  uncounted: [ type.object.ref.weak.array("ObjectArrayItem"), meta.mapAttribute(be.PERSIST) ],
+  raw: [ type.object.weak.array("ObjectArrayItem"), meta.mapAttribute(be.PERSIST) ],
+  fixed: [ type.object.embed.array("ObjectArrayItem", 3), meta.mapAttribute(be.PERSIST) ]
 } });
 
 const declared = name => CjsSchema.getSchema(ObjectArrayOwner).members.find(member => member.name === name).type;
@@ -54,7 +54,7 @@ test("an object type's array declares an array whose item is that object type", 
 test("an object type's array is a call: used bare it throws, and a count is a positive integer", () =>
 {
   class Bare { items = []; }
-  assert.throws(() => CjsSchema.decorateField(Bare, "items", type.object.embed.array), /array\(className\)/);
+  assert.throws(() => meta.decorateField(Bare, "items", type.object.embed.array), /array\(className\)/);
   assert.throws(() => type.object.ref.array("ObjectArrayItem", 0), /positive integer/);
 });
 
@@ -62,13 +62,13 @@ test("an object type's array is written as a decorator, its one call last", asyn
 {
   // A decorator may end in only one call, so the class goes to `array`.
   const schemaUrl = new URL("../../src/blue/schema/index.js", import.meta.url).href;
-  const source = `import { CjsSchema, type } from ${JSON.stringify(schemaUrl)};
+  const source = `import { type, meta } from ${JSON.stringify(schemaUrl)};
 export class Decorated
 {
   @type.object.embed.array("ObjectArrayItem", 2)
   items = [];
 }
-CjsSchema.define(Decorated, { name: "ObjectArrayDecorated" });`;
+meta.define(Decorated, { name: "ObjectArrayDecorated" });`;
   const code = transformSync(source, { configFile: false, babelrc: false, plugins: [ [ decoratorsPlugin, { version: "2023-11" } ] ] }).code;
   const { Decorated } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
   assert.deepEqual(CjsSchema.getSchema(Decorated).members.find(member => member.name === "items").type,
@@ -101,8 +101,8 @@ test("each array's row is a STD_VECTOR with no Blue interface", () =>
 test("the graph writes a set's storage as the schema's compile does, so the readers' set branch is reached", () =>
 {
   class ObjectSetOwner { items = []; }
-  CjsSchema.define(ObjectSetOwner, { name: "ObjectSetOwner", fields: {
-    items: [ type.set("ObjectArrayItem"), CjsSchema.meta.mapAttribute(be.PERSIST) ]
+  meta.define(ObjectSetOwner, { name: "ObjectSetOwner", fields: {
+    items: [ type.set("ObjectArrayItem"), meta.mapAttribute(be.PERSIST) ]
   } });
   const row = ClassInfo.exposeToBlue(ObjectSetOwner).entriesWithOurs.get("items");
   assert.equal(row, CjsGraph.getClassInfo(ObjectSetOwner).compiled.members.find(member => member.name === "items"));
@@ -112,8 +112,8 @@ test("the graph writes a set's storage as the schema's compile does, so the read
 test("an array whose item names its object type holds any object that way, in both compiles", () =>
 {
   class AnyRefOwner { items = []; }
-  CjsSchema.define(AnyRefOwner, { name: "ObjectArrayAnyRefOwner", fields: {
-    items: [ type.array("rootRef"), CjsSchema.meta.mapAttribute(be.PERSIST) ]
+  meta.define(AnyRefOwner, { name: "ObjectArrayAnyRefOwner", fields: {
+    items: [ type.array("rootRef"), meta.mapAttribute(be.PERSIST) ]
   } });
   const row = ClassInfo.exposeToBlue(AnyRefOwner).entriesWithOurs.get("items");
   assert.deepEqual({ vartype: row.type, collection: row.collection, edgeKind: row.edgeKind, edgeType: row.edgeType },
@@ -151,8 +151,8 @@ class ObjectArrayValuesOwner
 {
   colors = [];
 }
-CjsSchema.define(ObjectArrayValuesOwner, { name: "ObjectArrayValuesOwner", fields: {
-  colors: [ type.vec4.array(), CjsSchema.meta.mapAttribute(be.PERSIST) ]
+meta.define(ObjectArrayValuesOwner, { name: "ObjectArrayValuesOwner", fields: {
+  colors: [ type.vec4.array(), meta.mapAttribute(be.PERSIST) ]
 } });
 
 test("a std::vector is the graph's array, and its item row says what it holds", () =>
@@ -214,10 +214,10 @@ test("a vector of values writes each element into the storage it holds", () =>
 test("a vector element waiting on a _ref fills its own slot of the change record", () =>
 {
   class ForwardRefOwner { refs = []; embeds = []; other = null; }
-  CjsSchema.define(ForwardRefOwner, { name: "ObjectArrayForwardRefOwner", fields: {
-    refs: [ type.object.ref.array("ObjectArrayItem"), CjsSchema.meta.mapAttribute(be.PERSIST) ],
-    embeds: [ type.object.embed.array("ObjectArrayItem"), CjsSchema.meta.mapAttribute(be.PERSIST) ],
-    other: [ type.object.ref("ObjectArrayItem"), CjsSchema.meta.mapAttribute(be.PERSIST) ]
+  meta.define(ForwardRefOwner, { name: "ObjectArrayForwardRefOwner", fields: {
+    refs: [ type.object.ref.array("ObjectArrayItem"), meta.mapAttribute(be.PERSIST) ],
+    embeds: [ type.object.embed.array("ObjectArrayItem"), meta.mapAttribute(be.PERSIST) ],
+    other: [ type.object.ref("ObjectArrayItem"), meta.mapAttribute(be.PERSIST) ]
   } });
   const owner = new ForwardRefOwner();
   const changes = CjsGraph.set(owner, { refs: [ { value: 2 }, { _ref: 9 } ], embeds: [ { value: 4 }, { _ref: 9 } ], other: { _id: 9, value: 3 } });
@@ -253,9 +253,9 @@ test("DictReader and the Copier write a vector of values into the element storag
 test("a vector of values that starts empty gets typed elements, which later reads and copies fill", () =>
 {
   class StartsEmpty { colors = []; tints = []; }
-  CjsSchema.define(StartsEmpty, { name: "ObjectArrayStartsEmpty", fields: {
-    colors: [ type.vec4.array(), CjsSchema.meta.mapAttribute(be.PERSIST) ],
-    tints: [ type.list("color"), CjsSchema.meta.mapAttribute(be.PERSIST) ]
+  meta.define(StartsEmpty, { name: "ObjectArrayStartsEmpty", fields: {
+    colors: [ type.vec4.array(), meta.mapAttribute(be.PERSIST) ],
+    tints: [ type.list("color"), meta.mapAttribute(be.PERSIST) ]
   } });
   const owner = new StartsEmpty();
   new DictReader().ReadInto(owner, { colors: [ [ 1, 2, 3, 4 ] ], tints: [ [ 1, 1, 1, 1 ] ] }, null);
@@ -288,8 +288,8 @@ test("a vector of values given its own elements in another order keeps every val
 test("a class's defaults keep their own element storage, so an in-place write does not change them", () =>
 {
   class DefaultColorsOwner { colors = [ new Float32Array([ 1, 1, 1, 1 ]) ]; }
-  CjsSchema.define(DefaultColorsOwner, { name: "ObjectArrayDefaultColorsOwner", fields: {
-    colors: [ type.vec4.array(), CjsSchema.meta.mapAttribute(be.PERSIST) ]
+  meta.define(DefaultColorsOwner, { name: "ObjectArrayDefaultColorsOwner", fields: {
+    colors: [ type.vec4.array(), meta.mapAttribute(be.PERSIST) ]
   } });
   const first = CjsGraph.from(DefaultColorsOwner, { colors: [ [ 9, 9, 9, 9 ] ] });
   assert.deepEqual(Array.from(first.colors[0]), [ 9, 9, 9, 9 ]);

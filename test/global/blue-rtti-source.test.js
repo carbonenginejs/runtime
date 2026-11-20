@@ -17,7 +17,7 @@ test("GetRtti projects visible members before methods in the declared exposure c
         hidden = 4;
         baseMethod() {}
     }
-    CjsSchema.decorateMethod(Base, "baseMethod", be.mapMethod());
+    meta.decorateMethod(Base, "baseMethod", be.mapMethod());
     CjsSchema.be.define(Base, { name: "BlueRttiSourceBase", fields: {
         baseValue: [ be.mapAttribute(be.READ, "shared"), type.uint32 ],
         inheritedOnly: [ be.mapAttribute(be.READ), type.uint32 ],
@@ -38,10 +38,10 @@ test("GetRtti projects visible members before methods in the declared exposure c
         ownMethod() {}
     }
     CjsSchema.hideInherited([ "suppressed" ])(Derived);
-    CjsSchema.decorateMethod(Derived, "collidedMethod", be.mapMethod("visible"));
-    CjsSchema.decorateMethod(Derived, "hiddenMethod", be.mapMethod("hidden"));
-    CjsSchema.decorateMethod(Derived, "ownMethod", be.mapMethod());
-    CjsSchema.decorateMethod(Derived, "inheritedCollision", be.mapMethod("inheritedOnly"));
+    meta.decorateMethod(Derived, "collidedMethod", be.mapMethod("visible"));
+    meta.decorateMethod(Derived, "hiddenMethod", be.mapMethod("hidden"));
+    meta.decorateMethod(Derived, "ownMethod", be.mapMethod());
+    meta.decorateMethod(Derived, "inheritedCollision", be.mapMethod("inheritedOnly"));
     CjsSchema.be.chainTo(Base)(Derived);
     CjsSchema.be.define(Derived, { name: "BlueRttiSourceDerived", fields: {
         ownValue: [ be.mapAttribute(be.READ, "shared"), type.uint32 ],

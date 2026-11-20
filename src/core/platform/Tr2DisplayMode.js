@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { IRoot } from "../../blue/exposure/IRoot.js";
 import { finiteNumber } from "./browserHelpers.js";
 import "#consts/render-context";
@@ -95,13 +95,13 @@ export class Tr2DisplayMode extends IRoot
 
 
 
-CjsSchema.decorateField(Tr2DisplayMode, "width", type.uint32);
-CjsSchema.decorateField(Tr2DisplayMode, "height", type.uint32);
-CjsSchema.decorateField(Tr2DisplayMode, "refreshRateNumerator", type.uint32);
-CjsSchema.decorateField(Tr2DisplayMode, "refreshRateDenominator", type.uint32);
-CjsSchema.decorateField(Tr2DisplayMode, "format", type.int32, type.enum("trinity.ImageIO.PixelFormat"));
-CjsSchema.decorateField(Tr2DisplayMode, "scanlineOrdering", type.int32, type.enum("trinity.Tr2RenderContextEnum_ScanlineOrdering_Chooser"));
-CjsSchema.decorateField(Tr2DisplayMode, "scaling", type.int32, type.enum("trinity.Tr2RenderContextEnum_DisplayScaling_Chooser"));
+meta.decorateField(Tr2DisplayMode, "width", type.uint32);
+meta.decorateField(Tr2DisplayMode, "height", type.uint32);
+meta.decorateField(Tr2DisplayMode, "refreshRateNumerator", type.uint32);
+meta.decorateField(Tr2DisplayMode, "refreshRateDenominator", type.uint32);
+meta.decorateField(Tr2DisplayMode, "format", type.int32, type.enum("trinity.ImageIO.PixelFormat"));
+meta.decorateField(Tr2DisplayMode, "scanlineOrdering", type.int32, type.enum("trinity.Tr2RenderContextEnum_ScanlineOrdering_Chooser"));
+meta.decorateField(Tr2DisplayMode, "scaling", type.int32, type.enum("trinity.Tr2RenderContextEnum_DisplayScaling_Chooser"));
 be.define({
   name: "Tr2DisplayMode",
   inherit: [ IRoot ],

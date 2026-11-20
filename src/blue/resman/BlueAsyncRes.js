@@ -2,7 +2,7 @@
 // Source: blue/src/BlueAsyncRes.cpp
 // Source: blue/src/BlueAsyncRes_Blue.cpp
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { ResourceHandlerMode } from "../../global/consts/resourceHandlerMode.js";
 import { blue } from "../blue.js";
 import { getRegisteredClassName } from "../compose/className.js";
@@ -772,11 +772,11 @@ export class BlueAsyncRes
 
 // Declared as data rather than with decorators, so Blue sources import without
 // a transform. Field order follows BlueAsyncRes_Blue.cpp.
-CjsSchema.decorateField(BlueAsyncRes, "_path", type.wstring);
-CjsSchema.decorateField(BlueAsyncRes, "_ext", type.wstring);
-CjsSchema.decorateField(BlueAsyncRes, "isGood", type.boolean);
-CjsSchema.decorateField(BlueAsyncRes, "isPrepared", type.boolean);
-CjsSchema.decorateField(BlueAsyncRes, "isLoading", type.boolean);
+meta.decorateField(BlueAsyncRes, "_path", type.wstring);
+meta.decorateField(BlueAsyncRes, "_ext", type.wstring);
+meta.decorateField(BlueAsyncRes, "isGood", type.boolean);
+meta.decorateField(BlueAsyncRes, "isPrepared", type.boolean);
+meta.decorateField(BlueAsyncRes, "isLoading", type.boolean);
 // Carbon: BLUE_DEFINE_ABSTRACT( BlueAsyncRes ) (BlueAsyncRes_Blue.cpp:6).
 be.abstract(BlueAsyncRes);
 be.define({

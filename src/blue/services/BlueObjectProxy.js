@@ -18,7 +18,7 @@ import { CjsGraph } from "../../global/graph/CjsGraph.js";
 // NOTE ON DECORATORS: this folder cannot use `@` syntax (see CcpTime.js), so
 // the declarations are made imperatively at the bottom of the file.
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { blue } from "../blue.js";
 import { IBlueObjectProxy } from "../interfaces/IBlueObjectProxy.js";
 import { IUnloadable } from "../interfaces/IUnloadable.js";
@@ -340,12 +340,12 @@ export class BlueObjectProxy extends IBlueObjectProxy
   }
 }
 
-CjsSchema.decorateField(BlueObjectProxy, "object", type.object.ref("IRoot"));
-CjsSchema.decorateField(BlueObjectProxy, "_object", type.object.ref("IRoot"));
-CjsSchema.decorateField(BlueObjectProxy, "builder", type.object.ref.weak("IBlueObjectBuilder"));
-CjsSchema.decorateField(BlueObjectProxy, "objectMarker", type.uint32);
-CjsSchema.decorateField(BlueObjectProxy, "temporary", type.boolean);
-CjsSchema.decorateField(BlueObjectProxy, "isResident", type.boolean);
+meta.decorateField(BlueObjectProxy, "object", type.object.ref("IRoot"));
+meta.decorateField(BlueObjectProxy, "_object", type.object.ref("IRoot"));
+meta.decorateField(BlueObjectProxy, "builder", type.object.ref.weak("IBlueObjectBuilder"));
+meta.decorateField(BlueObjectProxy, "objectMarker", type.uint32);
+meta.decorateField(BlueObjectProxy, "temporary", type.boolean);
+meta.decorateField(BlueObjectProxy, "isResident", type.boolean);
 // BlueObjectProxy_Blue.cpp:14-72, in Carbon's order. MAP_INTERFACE( BlueObjectProxy ) is the class's own entry.
 be.define({
   name: "BlueObjectProxy",

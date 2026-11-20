@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsSchema, meta } from "../../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { DictReader } from "../../../npm/dist/blue/formats/graph/DictReader.js";
 import { IInitialize } from "../../../npm/dist/blue/exposure/IInitialize.js";
@@ -58,7 +58,7 @@ test("a plain decorated class without a setter goes through the graph", () =>
 {
   class Plain { n = 0; }
   CjsSchema.defineField(Plain, "n", "type", { kind: "int32" });
-  CjsSchema.define(Plain, { name: "PlainStateFreeProbe" });
+  meta.define(Plain, { name: "PlainStateFreeProbe" });
 
   const plain = new Plain();
   assert.equal(typeof plain.SetValues, "undefined", "the class carries neither method");

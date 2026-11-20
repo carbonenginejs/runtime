@@ -2,7 +2,7 @@ import { CjsCarbonEffectFormat } from "../../resource/formats/carbonEffect/index
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Shader/Tr2Shader.h
 // Source: trinity/trinity/Shader/Tr2Shader.cpp
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { Tr2EffectDescription } from "../../resource/shader/reflection/Tr2EffectDescription.js";
 import { exposure as be } from "#be";
 
@@ -461,9 +461,9 @@ export class Tr2Shader extends IRoot
 // Statics belong in `methods`: the prototype is what carries instance fields.
 
 
-CjsSchema.decorateField(Tr2Shader, "sortValue", type.uint32);
-CjsSchema.decorateField(Tr2Shader, "effect", type.rawStruct("Tr2EffectDescription"));
-CjsSchema.decorateField(Tr2Shader, "hasVertexBufferAccessInRtShadow", type.boolean);
+meta.decorateField(Tr2Shader, "sortValue", type.uint32);
+meta.decorateField(Tr2Shader, "effect", type.rawStruct("Tr2EffectDescription"));
+meta.decorateField(Tr2Shader, "hasVertexBufferAccessInRtShadow", type.boolean);
 be.define({
   name: "Tr2Shader",
   inherit: [ IRoot ]

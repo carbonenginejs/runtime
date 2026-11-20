@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Resources/TriGeometryRes.h
 // Schema: format-carbon resources/TriGeometryResMeshData.json; maintained by the runtime resource layer.
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 
@@ -91,15 +91,15 @@ export class TriGeometryResMeshData
 
 }
 
-CjsSchema.decorateField(TriGeometryResMeshData, "name", type.string);
-CjsSchema.decorateField(TriGeometryResMeshData, "vertexDeclarationHandle", type.uint32);
-CjsSchema.decorateField(TriGeometryResMeshData, "bytesPerVertex", type.uint32);
-CjsSchema.decorateField(TriGeometryResMeshData, "minBounds", type.vec3);
-CjsSchema.decorateField(TriGeometryResMeshData, "maxBounds", type.vec3);
-CjsSchema.decorateField(TriGeometryResMeshData, "boundingSphere", type.vec4);
-CjsSchema.decorateField(TriGeometryResMeshData, "jointBindings", type.object.embed.array("TriJointBinding"));
-CjsSchema.decorateField(TriGeometryResMeshData, "audioGeometry", type.object.embed("AudioGeometryResData"));
-CjsSchema.decorateField(TriGeometryResMeshData, "decals", type.array("MeshDecalData"));
-CjsSchema.decorateField(TriGeometryResMeshData, "lodMask", type.uint32);
-CjsSchema.decorateField(TriGeometryResMeshData, "lods", type.array("TriGeometryResLodData"));
+meta.decorateField(TriGeometryResMeshData, "name", type.string);
+meta.decorateField(TriGeometryResMeshData, "vertexDeclarationHandle", type.uint32);
+meta.decorateField(TriGeometryResMeshData, "bytesPerVertex", type.uint32);
+meta.decorateField(TriGeometryResMeshData, "minBounds", type.vec3);
+meta.decorateField(TriGeometryResMeshData, "maxBounds", type.vec3);
+meta.decorateField(TriGeometryResMeshData, "boundingSphere", type.vec4);
+meta.decorateField(TriGeometryResMeshData, "jointBindings", type.object.embed.array("TriJointBinding"));
+meta.decorateField(TriGeometryResMeshData, "audioGeometry", type.object.embed("AudioGeometryResData"));
+meta.decorateField(TriGeometryResMeshData, "decals", type.array("MeshDecalData"));
+meta.decorateField(TriGeometryResMeshData, "lodMask", type.uint32);
+meta.decorateField(TriGeometryResMeshData, "lods", type.array("TriGeometryResLodData"));
 meta.define("TriGeometryResMeshData")(TriGeometryResMeshData);

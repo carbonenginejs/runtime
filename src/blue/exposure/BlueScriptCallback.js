@@ -5,7 +5,7 @@ import { CjsGraph } from "../../global/graph/CjsGraph.js";
 // Stores a JavaScript function, the script callable Carbon's BlueScriptCallback
 // holds. Call returns its result; CallVoid discards it. Invocation adaptations
 // are documented on those methods.
-import { CjsSchema } from "../schema/index.js";
+import { meta } from "../schema/index.js";
 
 /**
  * A stored script callback that can be invoked later.
@@ -128,4 +128,4 @@ export class BlueScriptCallback
 // declaration is the only thing tying it back to BlueScriptCallback. Without it
 // a deliberately renamed port is indistinguishable from an invention, which is
 // exactly how this class read before 2026-09-13.
-CjsSchema.be.define(BlueScriptCallback, { name: "BlueScriptCallback" });
+meta.define(BlueScriptCallback, { name: "BlueScriptCallback", blue: true });

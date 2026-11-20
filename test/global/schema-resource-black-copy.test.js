@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
+import { meta } from "../../src/blue/schema/index.js";
 import { type } from "../../src/blue/schema/index.js";
 import { Copier } from "../../src/blue/exposure/Copier.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
@@ -37,7 +38,7 @@ class ResourceBase
 {
     _baseCache = new ResourceLeaf();
 }
-CjsSchema.define(ResourceBase, { name: "ResourceBlackCopyBase", members: [
+meta.define(ResourceBase, { name: "ResourceBlackCopyBase", members: [
     member("cache", "rootRef", { key: "_baseCache", type: { kind: "rootRef", className: "ResourceBlackCopyLeaf" } })
 ] });
 
@@ -45,12 +46,12 @@ class ResourceDerived extends ResourceBase
 {
     _cache = new ResourceLeaf();
 }
-CjsSchema.define(ResourceDerived, { name: "ResourceBlackCopyDerived", members: [
+meta.define(ResourceDerived, { name: "ResourceBlackCopyDerived", members: [
     member("cache", "rootRef", {
         key: "_cache", type: { kind: "rootRef", className: "ResourceBlackCopyLeaf", runtimeOnly: true }, exposure: { macro: "MAP_ATTRIBUTE", flags: 0 }, edit: {}
     })
 ] });
-CjsSchema.meta.exposureChainTo(ResourceBase)(ResourceDerived);
+meta.exposureChainTo(ResourceBase)(ResourceDerived);
 
 class ResourceProperty extends ResourceBase
 {
@@ -59,7 +60,7 @@ class ResourceProperty extends ResourceBase
 CjsSchema.be.define(ResourceProperty, { name: "ResourceBlackCopyProperty", properties: [
     { exposure: { macro: "MAP_PROPERTY_READONLY", flags: 1 }, name: "cache", key: "cache", type: { kind: "rootRef", runtimeOnly: true }, property: { persisted: false } }
 ] });
-CjsSchema.meta.exposureChainTo(ResourceBase)(ResourceProperty);
+meta.exposureChainTo(ResourceBase)(ResourceProperty);
 
 test("Copier preserves a destination resource and clone keeps its constructor resource", () =>
 {

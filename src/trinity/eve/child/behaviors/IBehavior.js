@@ -1,6 +1,6 @@
 import { IRoot } from "../../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/IBehavior.h:7-79
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { ProcessPriority } from "./enums.js";
 import { exposure as be } from "#be";
 
@@ -128,7 +128,7 @@ export class IBehavior extends IRoot
   }
 }
 
-CjsSchema.decorateMethod(IBehavior, "CalculateBehavior", meta.abstract);
+meta.decorateMethod(IBehavior, "CalculateBehavior", meta.abstract);
 
 // States: the defaults are IBehavior.h:29-73 (CalculateBehavior is pure virtual and stays abstract above).
 

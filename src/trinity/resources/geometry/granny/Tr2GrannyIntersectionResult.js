@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Resources/TriGrannyRes.h
 // Schema: format-carbon resources/Tr2GrannyIntersectionResult.json; maintained by the runtime resource layer.
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { IRoot } from "#blue";
 import { vec2 } from "#math/vec2";
 import { vec3 } from "#math/vec3";
@@ -42,16 +42,16 @@ export class Tr2GrannyIntersectionResult
 
 }
 
-CjsSchema.decorateField(Tr2GrannyIntersectionResult, "position", type.vec3);
-CjsSchema.decorateField(Tr2GrannyIntersectionResult, "hasPosition", type.boolean);
-CjsSchema.decorateField(Tr2GrannyIntersectionResult, "normal", type.vec3);
-CjsSchema.decorateField(Tr2GrannyIntersectionResult, "hasNormal", type.boolean);
-CjsSchema.decorateField(Tr2GrannyIntersectionResult, "uv", type.vec2);
-CjsSchema.decorateField(Tr2GrannyIntersectionResult, "hasUv", type.boolean);
-CjsSchema.decorateField(Tr2GrannyIntersectionResult, "boneIndex", type.int32);
-CjsSchema.decorateField(Tr2GrannyIntersectionResult, "hasBoneIndex", type.boolean);
-CjsSchema.decorateField(Tr2GrannyIntersectionResult, "meshIndex", type.int32);
-CjsSchema.decorateField(Tr2GrannyIntersectionResult, "areaIndex", type.int32);
+meta.decorateField(Tr2GrannyIntersectionResult, "position", type.vec3);
+meta.decorateField(Tr2GrannyIntersectionResult, "hasPosition", type.boolean);
+meta.decorateField(Tr2GrannyIntersectionResult, "normal", type.vec3);
+meta.decorateField(Tr2GrannyIntersectionResult, "hasNormal", type.boolean);
+meta.decorateField(Tr2GrannyIntersectionResult, "uv", type.vec2);
+meta.decorateField(Tr2GrannyIntersectionResult, "hasUv", type.boolean);
+meta.decorateField(Tr2GrannyIntersectionResult, "boneIndex", type.int32);
+meta.decorateField(Tr2GrannyIntersectionResult, "hasBoneIndex", type.boolean);
+meta.decorateField(Tr2GrannyIntersectionResult, "meshIndex", type.int32);
+meta.decorateField(Tr2GrannyIntersectionResult, "areaIndex", type.int32);
 be.define({
   name: "Tr2GrannyIntersectionResult",
   inherit: [ IRoot ],

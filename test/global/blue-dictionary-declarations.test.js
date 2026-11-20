@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
+import { meta } from "../../src/blue/schema/index.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { DictWriter } from "../../src/blue/formats/graph/DictWriter.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
@@ -15,7 +16,7 @@ const write = (target, options = {}) => new DictWriter().WriteObject(target, {},
 const notifier = calls =>
 {
   class Notifier { OnModified(name) { calls.push(name); return true; } }
-  CjsSchema.define(Notifier, { name: identity(), members: [] });
+  meta.define(Notifier, { name: identity(), members: [] });
   CjsSchema.exposure.mapInterface(INotify)(Notifier);
   return new Notifier();
 };
@@ -27,7 +28,7 @@ test("same-owner stored members use exposed names without calling paired live ac
     set boosters(_) { assert.fail("paired setter"); }
     GetValues() { assert.fail("canonical declarations are not fieldless"); }
   }
-  CjsSchema.define(Pair, { name: identity(), members: [scalar("boosters", "_boosters", { exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } })],
+  meta.define(Pair, { name: identity(), members: [scalar("boosters", "_boosters", { exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } })],
     properties: [scalar("boosters", "boosters", { property: { persisted: false } })] });
   const value = new Pair();
   const calls = [];
@@ -47,7 +48,7 @@ test("declaring owner precedes role across inheritance and filters never fall th
     get otherLive() { this.liveCalls++; return this.otherBacking; }
     set otherLive(value) { this.liveCalls++; this.otherBacking = value; }
   }
-  CjsSchema.define(Base, { name: identity(), members: [scalar("value", "base", { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } })],
+  meta.define(Base, { name: identity(), members: [scalar("value", "base", { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } })],
     properties: [scalar("other", "otherLive", { property: { persisted: true } })] });
   class Derived extends Base {
     current = 30;
@@ -55,7 +56,7 @@ test("declaring owner precedes role across inheritance and filters never fall th
     get live() { return this.current; }
     set live(value) { this.current = value; }
   }
-  CjsSchema.define(Derived, { name: identity(), members: [scalar("other", "own", { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } })],
+  meta.define(Derived, { name: identity(), members: [scalar("other", "own", { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } })],
     properties: [scalar("value", "live", { property: { persisted: true } })] });
   const target = new Derived();
   read(target, { value: 7, other: 8 });
@@ -66,7 +67,7 @@ test("declaring owner precedes role across inheritance and filters never fall th
   assert.deepEqual(write(target, { persistOnly: true }), { other: 8, value: 7 });
   assert.equal(target.liveCalls, 0, "derived storage bypasses the inherited live property");
   class ReadOnly extends Base { readonly = 9; }
-  CjsSchema.define(ReadOnly, { name: identity(), members: [scalar("value", "readonly", { exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, edit: { read: true } })] });
+  meta.define(ReadOnly, { name: identity(), members: [scalar("value", "readonly", { exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, edit: { read: true } })] });
   const locked = new ReadOnly();
   assert.equal(read(locked, { value: 99 }).size, 0);
   assert.equal(locked.base, 10);
@@ -81,15 +82,15 @@ test("persisted property-only and legacy accessor declarations call through thei
     get actual() { return this.stored; }
     set actual(value) { this.stored = value + 1; }
   }
-  CjsSchema.define(Live, { name: identity(), properties: [scalar("publicValue", "actual", { property: { persisted: true } })] });
+  meta.define(Live, { name: identity(), properties: [scalar("publicValue", "actual", { property: { persisted: true } })] });
   const live = new Live();
   read(live, { publicValue: 4 });
   assert.equal(live.stored, 5);
   assert.deepEqual(write(live), { publicValue: 5 });
   assert.throws(() => read(live, { actual: 8 }), /Invalid attribute/);
   class Legacy extends Live {}
-  CjsSchema.define(Legacy, { name: identity(), fields: [scalar("extra")] });
-  CjsSchema.meta.exposureChainTo(Live)(Legacy);
+  meta.define(Legacy, { name: identity(), fields: [scalar("extra")] });
+  meta.exposureChainTo(Live)(Legacy);
   const legacy = new Legacy();
   read(legacy, { publicValue: 2, extra: 7 });
   assert.equal(legacy.extra, 7);
@@ -99,7 +100,7 @@ test("persisted property-only and legacy accessor declarations call through thei
     get exposed() { return this.value; }
     set exposed(value) { this.value = value; }
   }
-  CjsSchema.define(LegacyAccessor, { name: identity(), fields: [scalar("exposed", "exposed", { property: { persisted: true } })] });
+  meta.define(LegacyAccessor, { name: identity(), fields: [scalar("exposed", "exposed", { property: { persisted: true } })] });
   const accessor = new LegacyAccessor();
   read(accessor, { exposed: 11 });
   assert.equal(accessor.value, 11);
@@ -113,16 +114,16 @@ test("a property has no storage index", () => {
     get live() { return this.items; }
     set live(_) { assert.fail("not reached"); }
   }
-  assert.throws(() => CjsSchema.define(IndexedLive, { name: identity(),
+  assert.throws(() => meta.define(IndexedLive, { name: identity(),
     properties: [scalar("second", "live", { index: 1, property: { persisted: true } })] }), /no storage index/);
 });
 
 test("derived exposed names shadow inherited ones and hidden names disappear", () => {
   class Base { base = 1; hidden = 2; }
-  CjsSchema.define(Base, { name: identity(), members: [scalar("value", "base"), scalar("secret", "hidden")] });
+  meta.define(Base, { name: identity(), members: [scalar("value", "base"), scalar("secret", "hidden")] });
   class Derived extends Base { own = 3; exact = 4; }
   CjsSchema.hideInherited(["hidden"])(Derived);
-  CjsSchema.define(Derived, { name: identity(), members: [scalar("value", "own"), scalar("exact", "exact")] });
+  meta.define(Derived, { name: identity(), members: [scalar("value", "own"), scalar("exact", "exact")] });
   const target = new Derived();
   read(target, { exact: 6, value: 7 });
   assert.equal(target.exact, 6);
@@ -137,9 +138,9 @@ test("derived exposed names shadow inherited ones and hidden names disappear", (
 test("indexed scalars, references, deferred references and lists keep their addressed storage", () => {
   const rootName = identity(), leafName = identity();
   class Leaf { value = 0; parent = null; }
-  CjsSchema.define(Leaf, { name: leafName, members: [scalar("value"), { name: "parent", key: "parent", type: { kind: "rootRef", className: rootName } }] });
+  meta.define(Leaf, { name: leafName, members: [scalar("value"), { name: "parent", key: "parent", type: { kind: "rootRef", className: rootName } }] });
   class Root { slots = [null, null]; numbers = new Uint32Array([1, 2]); groups = [[]]; }
-  CjsSchema.define(Root, { name: rootName, members: [
+  meta.define(Root, { name: rootName, members: [
     { name: "first", key: "slots", index: 0, type: { kind: "rootRef", className: leafName } },
     { name: "second", key: "slots", index: 1, type: { kind: "rootRef", className: leafName } },
     scalar("number", "numbers", { index: 1 }),
@@ -166,7 +167,7 @@ test("indexed scalars, references, deferred references and lists keep their addr
 
 test("stored accessors and invalid indexed destinations fail without side effects", () => {
   class Invalid { get trap() { assert.fail("stored accessor invoked"); } slots = [0]; }
-  CjsSchema.define(Invalid, { name: identity(), members: [scalar("value", "trap"), scalar("beyond", "slots", { index: 2 })] });
+  meta.define(Invalid, { name: identity(), members: [scalar("value", "trap"), scalar("beyond", "slots", { index: 2 })] });
   const value = new Invalid();
   assert.throws(() => read(value, { value: 1 }), /accessor/);
   assert.throws(() => write(value), /accessor/);
@@ -177,12 +178,12 @@ test("declaration cache follows schema revisions and fieldless custom writers st
   class Later { value = 2; }
   const reader = new DictReader();
   assert.equal(reader.FindEntry("public", Later), null);
-  CjsSchema.define(Later, { name: identity(), members: [scalar("public", "value")] });
+  meta.define(Later, { name: identity(), members: [scalar("public", "value")] });
   assert.equal(reader.FindEntry("public", Later).name, "public");
   const target = new Later();
   read(target, { public: 6 });
   assert.deepEqual(write(target), { public: 6 });
   class Fieldless { GetValues() { return { custom: 8 }; } }
-  CjsSchema.define(Fieldless, { name: identity() });
+  meta.define(Fieldless, { name: identity() });
   assert.deepEqual(write(new Fieldless()), { custom: 8 });
 });

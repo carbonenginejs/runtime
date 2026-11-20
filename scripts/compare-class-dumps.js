@@ -164,6 +164,57 @@ const NORMALISATIONS = [
     }
   },
   {
+    name: "be.method becomes Carbon's MAP_METHOD* bag rows on BlueClasses, BlueResMan, MotherLode, BlueOS and BluePaths (33 pyMethodTable entries and their methods' exposure), a @carbon JSDoc tag (the carbon.method stamp goes) or nothing on our own methods; BluePaths' cacheFileExistance is a bag row, so the view also lists _cacheFileExistance under fields and defaults",
+    clause: "5d C13 (ruling R13, 5d-c14-prep.md Q2): a Blue-exposed method is a bag row (BlueClasses_Blue.cpp:314-437, BlueResMan_Blue.cpp:236-356, MotherLode_Blue.cpp:45-125, BlueOS_Blue.cpp:474, BluePaths_Blue.cpp:28-192); an unexposed Carbon method is a @carbon tag",
+    apply(dump)
+    {
+      const rows = {
+        BlueClasses: "GetClassTypes CreateInstance LiveCount LockCount GetWrapperList ProcessAllPendingDeletes Copy Find GetTypeInfo GetPersistedClassesReport",
+        BlueResMan: "GetResource GetResourceW LoadObject SaveObject Wait WaitUrgent SetUrgentResourceLoads RegisterResourceConstructor UnregisterResourceConstructor",
+        MotherLode: "GetKeys GetValues GetSize Insert Lookup Clear ClearCached Delete",
+        BlueOS: "PumpOS",
+        BluePaths: "IsDirectory FileExists FileExistsLocally UnregisterFileSystem IsFileSystemRegistered"
+      };
+      const tagged = {
+        BlueResMan: "SaveObjectW ReserveBackgroundLoadMemory ReleaseBackgroundLoadMemory",
+        BlueList: "GetSize Clear Replace GetInfo Insert Append Remove GetAt FindKey Swap Move Sort SetNotify GetAllItems AssignFrom AssignTo",
+        IRoot: "ClassType QueryInterface Lock Unlock GetFlags GetRefCount GetRootObject _FinalDelete",
+        CjsOverlay2D: "OnTick",
+        TnyOutlineHelper: "Validate Execute"
+      };
+      for (const [ className, keys ] of Object.entries(rows))
+      {
+        const record = dump.classes?.[className];
+        if (!record) continue;
+        const names = new Set(keys.split(" "));
+        // D1: the row's pyMethodTable entry. D2: the method's exposure, and what the row replaces of its inherited
+        // declaration (ProcessAllPendingDeletes' abstract status from IBlueClasses).
+        if (Array.isArray(record.pyMethodTable)) record.pyMethodTable = record.pyMethodTable.filter(entry => !names.has(entry.key));
+        for (const key of names)
+        {
+          const method = record.methods?.[key];
+          if (!method) continue;
+          delete method.exposure;
+          if (method.impl) delete method.impl.abstract;
+        }
+      }
+      for (const [ className, keys ] of Object.entries(tagged))
+      {
+        const methods = dump.classes?.[className]?.methods;
+        if (!methods) continue;
+        for (const key of keys.split(" "))
+        {
+          if (!methods[key]) continue;
+          delete methods[key].carbon;
+          if (Object.keys(methods[key]).every(name => name === "name")) delete methods[key];
+        }
+      }
+      const paths = dump.classes?.BluePaths;
+      if (paths?.fields) delete paths.fields._cacheFileExistance;
+      if (paths?.defaults) delete paths.defaults._cacheFileExistance;
+    }
+  },
+  {
     name: "the count of dist modules imported",
     clause: "C4b: the old graph formats (CjsGraphFormat, graph/core, CjsBlueGraph, graphbinary) are deleted; they held no class records",
     apply(dump)

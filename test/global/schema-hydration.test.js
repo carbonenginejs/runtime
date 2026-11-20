@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { CjsSchema } from "#schema";
+import { CjsSchema, meta } from "#schema";
 import { resolveHydrationAdapter } from "#schema/hydration";
 import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
 // The reader asks Blue's class registry (BeClasses) for each class, as Carbon's does; importing
@@ -33,7 +33,7 @@ function declareBaseless(persist = false)
   CjsSchema.defineField(Fixture, "derived", "type", { kind: "string" });
   CjsSchema.defineField(Fixture, "derived", "exposure", { macro: "MAP_ATTRIBUTE", flags: 1 });
   CjsSchema.defineField(Fixture, "derived", "edit", { read: true });
-  CjsSchema.define(Fixture, { name: className });
+  meta.define(Fixture, { name: className });
   return Fixture;
 }
 

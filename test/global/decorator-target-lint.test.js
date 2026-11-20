@@ -57,8 +57,8 @@ test("renamed, static, private and overload spellings resolve before a finding",
 
 test("literal imperative registrations carry native identity", () =>
 {
-    const findings = inspect(`import {CjsSchema} from '#schema'; /** Carbon: Native (native/Native.h:1) */ class Example {Call(){} /** @carbon */ Extra(){}}
-        CjsSchema.be.define(Example,{name:'Example'});`);
+    const findings = inspect(`import {exposure as be} from '#be'; /** Carbon: Native (native/Native.h:1) */ class Example {Call(){} /** @carbon */ Extra(){}}
+        be.define({name:'Example'})(Example);`);
     assert.deepEqual(origin(findings), [ "Extra" ]);
 });
 

@@ -1,4 +1,4 @@
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 // Source: trinity/trinityal/Tr2VertexDefinition.h:14-207 (the definition and its items)
 //   trinity/trinityal/Tr2VertexDefinition.cpp:25-42 (item and definition equality)
 //
@@ -35,10 +35,10 @@ export class Tr2VertexDefinitionItem
 
 
 
-CjsSchema.decorateField(Tr2VertexDefinitionItem, "usage", type.int32);
-CjsSchema.decorateField(Tr2VertexDefinitionItem, "usageIndex", type.uint32);
-CjsSchema.decorateField(Tr2VertexDefinitionItem, "offset", type.uint32);
-CjsSchema.decorateField(Tr2VertexDefinitionItem, "stream", type.uint32);
-CjsSchema.decorateField(Tr2VertexDefinitionItem, "instanceStepRate", type.uint32);
-CjsSchema.decorateField(Tr2VertexDefinitionItem, "type", type.string);
+meta.decorateField(Tr2VertexDefinitionItem, "usage", type.int32);
+meta.decorateField(Tr2VertexDefinitionItem, "usageIndex", type.uint32);
+meta.decorateField(Tr2VertexDefinitionItem, "offset", type.uint32);
+meta.decorateField(Tr2VertexDefinitionItem, "stream", type.uint32);
+meta.decorateField(Tr2VertexDefinitionItem, "instanceStepRate", type.uint32);
+meta.decorateField(Tr2VertexDefinitionItem, "type", type.string);
 meta.define(Tr2VertexDefinitionItem, { name: "Tr2VertexDefinitionItem", carbon: "Tr2VertexDefinition::Item" });

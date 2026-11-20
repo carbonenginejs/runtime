@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
+import { meta } from "../../src/blue/schema/index.js";
 import { blue } from "../../src/blue/index.js";
 
 class Node
 {
   constructor(name) { this.name = name; }
 }
-CjsSchema.define(Node, {
+meta.define(Node, {
   name: "BlueFindNode",
   members: [
     { name: "child", key: "child", type: { kind: "rootRef", className: Node }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
@@ -91,12 +92,12 @@ test("FindReference answers reachability (Find.cpp:507-548)", () =>
 test("FindInterface tests only the object's own interface table, as Carbon's IsMatch does (Find.cpp:159-173)", () =>
 {
   class IMarker {}
-  CjsSchema.define(IMarker, { name: "BlueFindIMarker" });
+  meta.define(IMarker, { name: "BlueFindIMarker" });
   class Marked extends Node {}
-  CjsSchema.define(Marked, { name: "BlueFindMarked" });
+  meta.define(Marked, { name: "BlueFindMarked" });
   CjsSchema.be.interface(IMarker)(Marked);
   class Chained extends Node {}
-  CjsSchema.define(Chained, { name: "BlueFindChained" });
+  meta.define(Chained, { name: "BlueFindChained" });
   CjsSchema.be.chainTo(Marked)(Chained);
 
   const root = new Node("root");
@@ -117,7 +118,7 @@ test("FindInterface tests only the object's own interface table, as Carbon's IsM
 test("Find follows only rows with Carbon's own PERSIST bit, not a READ row our values path persists (Find.cpp:243)", () =>
 {
   class Owner { persisted = null; readOnly = null; }
-  CjsSchema.define(Owner, {
+  meta.define(Owner, {
     name: "BlueFindPersistOwner",
     members: [
       { name: "persisted", key: "persisted", type: { kind: "rootRef", className: Node }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } },

@@ -4,6 +4,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { parse } from "@babel/parser";
 import { UNSHIPPED_SOURCE_DIRS } from "./lib/unshipped-source.js";
+import { defineCallDefinition } from "./lib/define-call.js";
 
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -50,14 +51,13 @@ for (const file of files)
   for (const node of ast.program.body)
   {
     const call = node.type === "ExpressionStatement" ? node.expression : null;
-    if (call?.type === "CallExpression" && call.callee?.type === "MemberExpression"
-      && call.callee.object?.name === "CjsSchema" && call.callee.property?.name === "define"
-      && call.arguments[0]?.type === "Identifier" && call.arguments[1]?.type === "ObjectExpression")
+    const define = defineCallDefinition(call);
+    if (define)
     {
-      const list = call.arguments[1].properties.find(property => property.key?.name === "unused" || property.key?.value === "unused");
+      const list = define.definition.properties.find(property => property.key?.name === "unused" || property.key?.value === "unused");
       for (const element of list?.value?.type === "ArrayExpression" ? list.value.elements : [])
       {
-        if (element?.type === "StringLiteral") unused.push(CreateRecord(relativeFile, call.arguments[0].name, element.value, element.loc.start.line));
+        if (element?.type === "StringLiteral") unused.push(CreateRecord(relativeFile, define.target, element.value, element.loc.start.line));
       }
     }
     if (node.type !== "ExportNamedDeclaration" || node.declaration?.type !== "ClassDeclaration") continue;

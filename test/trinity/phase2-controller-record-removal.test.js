@@ -1,7 +1,7 @@
 import { IRoot as ExposureRoot } from "../../npm/dist/blue/exposure/IRoot.js";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { BlueList, Copier, DictReader, IInitialize, INotify, IListNotify, blue } from "../../npm/dist/blue/index.js";
 import { GetResources } from "../../npm/dist/blue/getResources.js";
@@ -26,7 +26,7 @@ class Action extends ITr2ControllerAction
   Start(owner) { this.calls.push(["start", owner]); }
   Stop(owner) { this.calls.push(["stop", owner]); }
 }
-CjsSchema.define(Action, { name: "Phase2RecordAction", fields: { name: { type: "string", exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { read: true, write: true, persist: true } } } });
+meta.define(Action, { name: "Phase2RecordAction", fields: { name: { type: "string", exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { read: true, write: true, persist: true } } } });
 legacyBlue.interface(ITr2ControllerAction)(Action, { kind: "class" });
 
 test("three records have native bases without model conveniences or invented struct exposure", () =>

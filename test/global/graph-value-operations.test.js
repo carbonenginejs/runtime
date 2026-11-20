@@ -6,6 +6,7 @@ import { CjsGraph, ICjsGraphRoot, CjsGraphTypeFloat, GraphMemberFlags } from "..
 import { registerClassInfo } from "../../src/global/blueexposure/compileRecord.js";
 import { unregisterClass } from "../../src/blue/exposure/classes/registry.js";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
+import { meta as schemaMeta } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 
 const float = new CjsGraphTypeFloat();
@@ -59,10 +60,10 @@ test("value operations honor explicit row origins through nested objects and cac
     child = null;
   }
   const { exposure: be, meta, type } = CjsSchema;
-  CjsSchema.decorateField(OriginValue, "native", be.mapAttribute(be.READWRITE | be.PERSIST), type.int32);
-  CjsSchema.decorateField(OriginValue, "extra", meta.mapAttribute(meta.PERSIST), type.int32);
-  CjsSchema.decorateField(OriginValue, "privateValue", type.int32);
-  CjsSchema.decorateField(OriginValue, "child", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref("GraphOriginValue"));
+  schemaMeta.decorateField(OriginValue, "native", be.mapAttribute(be.READWRITE | be.PERSIST), type.int32);
+  schemaMeta.decorateField(OriginValue, "extra", meta.mapAttribute(meta.PERSIST), type.int32);
+  schemaMeta.decorateField(OriginValue, "privateValue", type.int32);
+  schemaMeta.decorateField(OriginValue, "child", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref("GraphOriginValue"));
   be.define("GraphOriginValue")(OriginValue);
 
   const value = new OriginValue();
@@ -125,9 +126,9 @@ test("origin-filtered default comparison uses the selected row when an exposed n
   class OriginBase { native = 1; }
   class OriginDerived extends OriginBase { extra = 2; }
   const { exposure: be, meta, type } = CjsSchema;
-  CjsSchema.decorateField(OriginBase, "native", be.mapAttribute(be.PERSIST, "value"), type.int32);
+  schemaMeta.decorateField(OriginBase, "native", be.mapAttribute(be.PERSIST, "value"), type.int32);
   be.define("GraphOriginBase")(OriginBase);
-  CjsSchema.decorateField(OriginDerived, "extra", meta.mapAttribute(meta.PERSIST, "value"), type.int32);
+  schemaMeta.decorateField(OriginDerived, "extra", meta.mapAttribute(meta.PERSIST, "value"), type.int32);
   be.exposureChainTo(OriginBase)(OriginDerived);
   be.define("GraphOriginDerived")(OriginDerived);
 

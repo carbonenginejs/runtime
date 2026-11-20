@@ -2,7 +2,7 @@ import { exposure as be } from "#be";
 import { IRoot } from "#exposure/IRoot";
 // Source: trinity/trinity/Resources/TexturePipeline/Tr2TexturePipelineStepPack.h
 // Schema: format-carbon resources/Tr2TexturePackChannel.json; maintained by the runtime resource layer.
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 
 /** Output-channel indices of the pack step (Tr2TexturePipelineStepPack_Blue.cpp:9). */
@@ -40,9 +40,9 @@ export class Tr2TexturePackChannel extends IRoot
 }
 
 
-CjsSchema.decorateField(Tr2TexturePackChannel, "channel", type.uint8);
-CjsSchema.decorateField(Tr2TexturePackChannel, "fill", type.uint8);
-CjsSchema.decorateField(Tr2TexturePackChannel, "path", type.wpath);
+meta.decorateField(Tr2TexturePackChannel, "channel", type.uint8);
+meta.decorateField(Tr2TexturePackChannel, "fill", type.uint8);
+meta.decorateField(Tr2TexturePackChannel, "path", type.wpath);
 be.define({
   name: "Tr2TexturePackChannel",
   inherit: [ IRoot ],

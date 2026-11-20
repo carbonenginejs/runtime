@@ -5,7 +5,7 @@
 // source without a transform. A decorated file anywhere under this folder forces
 // every test importing the geometry barrel onto `npm/dist`, which is built code
 // that can lag the source it is being used to check.
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 import { mat4 } from "#math";
 
 /**
@@ -51,8 +51,8 @@ export class MeshDecalData
 
 }
 
-CjsSchema.decorateField(MeshDecalData, "inverseDecalMatrix", type.mat4);
-CjsSchema.decorateField(MeshDecalData, "indexBuffer", type.object.embed("Tr2SuballocatedBufferAllocation"));
-CjsSchema.decorateField(MeshDecalData, "lodMask", type.uint32);
-CjsSchema.decorateField(MeshDecalData, "lods", type.object.embed.array("MeshDecalLodData"));
+meta.decorateField(MeshDecalData, "inverseDecalMatrix", type.mat4);
+meta.decorateField(MeshDecalData, "indexBuffer", type.object.embed("Tr2SuballocatedBufferAllocation"));
+meta.decorateField(MeshDecalData, "lodMask", type.uint32);
+meta.decorateField(MeshDecalData, "lods", type.object.embed.array("MeshDecalLodData"));
 meta.define("MeshDecalData")(MeshDecalData);

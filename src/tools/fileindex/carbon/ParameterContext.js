@@ -1,6 +1,6 @@
 // Source: resources/src/ParameterVersion.h:46-53
 // Source: resources/src/ParameterVersion.cpp:104-109
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 
 /**
  * `ParameterContext` - one construct a parameter appears in, and the versions it spans.
@@ -37,6 +37,6 @@ export class ParameterContext
     }
 }
 
-CjsSchema.decorateField(ParameterContext, "context", type.string);
+meta.decorateField(ParameterContext, "context", type.string);
 meta.define("ParameterContext")(ParameterContext);
 

@@ -2,7 +2,7 @@ import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
-import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
+import { meta } from "../../src/blue/schema/index.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 
 for (const late of [ false, true ])
@@ -13,9 +13,9 @@ for (const late of [ false, true ])
     class Child extends Base {}
     class Root { items = []; }
     const baseName = `RecordChainBase${late}`, childName = `RecordChainChild${late}`;
-    if (!late) CjsSchema.meta.define(baseName)(Base);
-    CjsSchema.meta.exposureChainTo(Base)(Child);
-    CjsSchema.meta.define(childName)(Child);
+    if (!late) meta.define(baseName)(Base);
+    meta.exposureChainTo(Base)(Child);
+    meta.define(childName)(Child);
     CjsGraph.define(Root, { name: `RecordChainRoot${late}`, members: [
       { name: "items", type: "list", edge: { kind: "embed", type: Base, collection: true } }
     ] });
@@ -26,7 +26,7 @@ for (const late of [ false, true ])
       assert.equal(held._typeDeclaration.chainTo, Base);
       assert.equal(held.declared.chainTo, null);
       assert.throws(() => CjsGraph.getClassInfo(Child), /Missing class definition for exposure parent/);
-      CjsSchema.meta.define(baseName)(Base);
+      meta.define(baseName)(Base);
     }
     const childInfo = CjsGraph.getClassInfo(Child);
     const selection = CjsGraph.compileSelection({ matchClass: info => info === childInfo });

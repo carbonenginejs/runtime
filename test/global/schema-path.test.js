@@ -12,7 +12,7 @@ import test from "node:test";
 import "../../npm/dist/index.js";
 // This test walks optional character sources as well as the default runtime.
 import "../../npm/dist/character/index.js";
-import { CjsSchema, type } from "../../npm/dist/blue/schema/index.js";
+import { CjsSchema, type, meta } from "../../npm/dist/blue/schema/index.js";
 
 
 const { path, wpath } = type;
@@ -22,7 +22,7 @@ const { path, wpath } = type;
 function typeOf(...decorators)
 {
   class Probe { field = ""; }
-  CjsSchema.decorateField(Probe, "field", ...decorators);
+  meta.decorateField(Probe, "field", ...decorators);
   return CjsSchema.getField(Probe, "field").type;
 }
 

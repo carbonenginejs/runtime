@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Resources/TriGeometryRes.h
 // Schema: format-carbon resources/TriGeometryResJointData.json; maintained by the runtime resource layer.
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 import { mat4 } from "#math/mat4";
 
 /**
@@ -34,7 +34,7 @@ export class TriGeometryResJointData
 
 }
 
-CjsSchema.decorateField(TriGeometryResJointData, "name", type.string);
-CjsSchema.decorateField(TriGeometryResJointData, "parentJoint", type.uint32);
-CjsSchema.decorateField(TriGeometryResJointData, "inverseWorldTransform", type.mat4);
+meta.decorateField(TriGeometryResJointData, "name", type.string);
+meta.decorateField(TriGeometryResJointData, "parentJoint", type.uint32);
+meta.decorateField(TriGeometryResJointData, "inverseWorldTransform", type.mat4);
 meta.define("TriGeometryResJointData")(TriGeometryResJointData);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsSchema, meta as schemaMeta } from "../../npm/dist/blue/schema/index.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -27,7 +27,7 @@ function Probe(name, interfaces)
     OnModified(member) { this.calls.push(member); return true; }
     Initialize() { return true; }
   };
-  CjsSchema.decorateField(Probed, "speed", meta.mapAttribute(meta.READWRITE | meta.NOTIFY), storage.float32);
+  schemaMeta.decorateField(Probed, "speed", meta.mapAttribute(meta.READWRITE | meta.NOTIFY), storage.float32);
   meta.define(name)(Probed);
   for (const Interface of interfaces) CjsSchema.exposure.mapInterface(Interface)(Probed);
   return Probed;

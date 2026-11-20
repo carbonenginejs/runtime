@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
+import { meta } from "../../src/blue/schema/index.js";
 import { type } from "../../src/blue/schema/index.js";
 import { blue } from "../../src/blue/index.js";
 
@@ -124,7 +125,7 @@ function fixture()
         constructor(name = "leaf") { this.name = name; }
         Initialize() { calls.push(this.name); }
     }
-    CjsSchema.define(Leaf, { name: `${prefix}Leaf`, fields: [
+    meta.define(Leaf, { name: `${prefix}Leaf`, fields: [
         { name: "child", key: "child", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
     ] });
     class Plain
@@ -133,7 +134,7 @@ function fixture()
         child = new Leaf("behindPlain");
         Initialize() { assert.fail("plain objects must not enter legacy initialization"); }
     }
-    CjsSchema.define(Plain, { name: `${prefix}Plain`, fields: [
+    meta.define(Plain, { name: `${prefix}Plain`, fields: [
         { name: "child", key: "child", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
     ] });
     class Resource
@@ -143,7 +144,7 @@ function fixture()
         dependency = null;
         Initialize() { assert.fail("resources must not enter legacy initialization"); }
     }
-    CjsSchema.define(Resource, { name: `${prefix}Resource`, fields: [
+    meta.define(Resource, { name: `${prefix}Resource`, fields: [
         { name: "dependency", key: "dependency", type: { kind: "rootRef", className: Resource }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
     ] });
     class Root
@@ -158,7 +159,7 @@ function fixture()
         borrowed = new Leaf("borrowed");
         Initialize() { calls.push(this.name); }
     }
-    CjsSchema.define(Root, { name: `${prefix}Root`, fields: [
+    meta.define(Root, { name: `${prefix}Root`, fields: [
         { name: "child", key: "child", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
         { name: "plain", key: "plain", type: { kind: "rootRef", className: Plain }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
         { name: "resource", key: "resource", type: { kind: "rootRef", className: `${prefix}Resource` }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
@@ -209,16 +210,16 @@ test("public inherited traversal order is independent of reader ownership", () =
         base = new Leaf("base");
         Initialize() { calls.push(this.name); }
     }
-    CjsSchema.define(Base, { name: `${prefix}Base`, fields: [
+    meta.define(Base, { name: `${prefix}Base`, fields: [
         { name: "base", key: "base", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
     ] });
     CjsSchema.be.interface(IInitialize)(Base);
     class Derived extends Base { derived = new Leaf("derived"); }
-    CjsSchema.define(Derived, { name: `${prefix}Derived`, fields: [
+    meta.define(Derived, { name: `${prefix}Derived`, fields: [
         { name: "derived", key: "derived", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
     ] });
     // Carbon walks the parent's rows only through EXPOSURE_CHAINTO (Find.h:72-94).
-    CjsSchema.meta.exposureChainTo(Base)(Derived);
+    meta.exposureChainTo(Base)(Derived);
     const root = CjsGraph.from(CjsSchema.getClassName(Derived), {});
     assert.deepEqual(calls, ["root"]);
     assert.deepEqual(publicNames(root), ["root", "derived", "base"]);
@@ -231,7 +232,7 @@ test("values initialization is independent of public Traverse overrides", () =>
     {
         Traverse() { assert.fail("values initialization called public Traverse"); }
     }
-    CjsSchema.define(Overridden, { name: `${prefix}Overridden` });
+    meta.define(Overridden, { name: `${prefix}Overridden` });
     const root = CjsGraph.from(CjsSchema.getClassName(Overridden), {});
     assert.deepEqual(calls, ["root"]);
 });
@@ -243,8 +244,8 @@ test("public resource collection forwards independently of Traverse overrides ac
     {
         Traverse() { assert.fail("resource collection called public Traverse override"); }
     }
-    CjsSchema.decorateField(Overridden, "_geometryRes", type.resource(Resource));
-    CjsSchema.define(Overridden, { name: `${prefix}ResourceOverride` });
+    meta.decorateField(Overridden, "_geometryRes", type.resource(Resource));
+    meta.define(Overridden, { name: `${prefix}ResourceOverride` });
     const root = new Overridden();
     const dependency = new Resource();
     dependency.name = "dependency";
@@ -265,7 +266,7 @@ test("native initialization ignores a false return but propagates a thrown failu
     class Throws { Initialize() { throw new Error("fixture initialization error"); } }
     for (const Type of [ReturnsFalse, Throws])
     {
-        CjsSchema.define(Type, { name: "ReaderCompletion" + Type.name });
+        meta.define(Type, { name: "ReaderCompletion" + Type.name });
         CjsSchema.be.interface(IInitialize)(Type);
     }
     assert.ok(CjsGraph.from("ReaderCompletionReturnsFalse", {}) instanceof ReturnsFalse);
@@ -275,7 +276,7 @@ test("native initialization ignores a false return but propagates a thrown failu
 test("method presence alone never opts a plain class into reader initialization", () =>
 {
     class Unmapped { Initialize() { assert.fail("unmapped hook called"); } }
-    CjsSchema.define(Unmapped, { name: "ReaderUnmappedInitializer" });
+    meta.define(Unmapped, { name: "ReaderUnmappedInitializer" });
     assert.ok(CjsGraph.from("ReaderUnmappedInitializer", {}) instanceof Unmapped);
 });
 
@@ -284,8 +285,8 @@ test("class registration hands the graph a class's own _Destructor; OnDestruct i
     const calls = [];
     class Base { OnDestruct() { calls.push("Base.OnDestruct"); return true; } _Destructor() { calls.push("~Base"); } }
     class Owner extends Base { _Destructor() { calls.push("~Owner"); } }
-    CjsSchema.define(Base, { name: "LifetimeDestructorBase" });
-    CjsSchema.define(Owner, { name: "LifetimeDestructorOwner", capabilities: [ "destruct" ] });
+    meta.define(Base, { name: "LifetimeDestructorBase" });
+    meta.define(Owner, { name: "LifetimeDestructorOwner", capabilities: [ "destruct" ] });
     const owner = new Owner();
     CjsGraph.finalDelete(owner);
     assert.deepEqual(calls, ["~Owner", "~Base"]);
@@ -299,9 +300,9 @@ test("an inherit row copies neither teardown function, so a base's _Destructor r
     const calls = [];
     class Second { OnDestruct() { calls.push("Second.OnDestruct"); return true; } _Destructor() { calls.push("~Second"); } Shared() {} }
     class Owner {}
-    CjsSchema.meta.define("LifetimeInheritSecond")(Second);
-    CjsSchema.meta.inherit(Second)(Owner);
-    CjsSchema.meta.define({ name: "LifetimeInheritOwner", capabilities: [ "destruct" ] })(Owner);
+    meta.define("LifetimeInheritSecond")(Second);
+    meta.inherit(Second)(Owner);
+    meta.define({ name: "LifetimeInheritOwner", capabilities: [ "destruct" ] })(Owner);
     assert.equal(Object.hasOwn(Owner.prototype, "Shared"), true);
     assert.equal(Object.hasOwn(Owner.prototype, "_Destructor"), false);
     assert.equal(Object.hasOwn(Owner.prototype, "OnDestruct"), false);
@@ -318,7 +319,7 @@ test("IRoot holds the graph state and its own Destruct, and nothing pastes one o
 {
     const calls = [];
     class Blue extends IRoot { _Destructor() { calls.push("~Blue"); } }
-    CjsSchema.define(Blue, { name: "LifetimeIRootBlue" });
+    meta.define(Blue, { name: "LifetimeIRootBlue" });
 
     const object = new Blue();
     assert.equal(Object.hasOwn(object, "__cjs"), true);
@@ -339,7 +340,7 @@ test("IRoot holds the graph state and its own Destruct, and nothing pastes one o
 
     // A class that is no IRoot gets no Destruct from registration; the graph's own door ends it, if it declares destruct.
     class Plain { _Destructor() { calls.push("~Plain"); } }
-    CjsSchema.define(Plain, { name: "LifetimeIRootPlain", capabilities: [ "destruct" ] });
+    meta.define(Plain, { name: "LifetimeIRootPlain", capabilities: [ "destruct" ] });
     assert.equal("Destruct" in Plain.prototype, false);
     assert.equal("IsDestructed" in Plain.prototype, false);
     const plain = new Plain();
@@ -354,19 +355,19 @@ test("capabilities are declared in a definition: IRoot declares once, and the gr
 
     // Below IRoot a class declares nothing and is destruct-capable along its base list.
     class Blue extends IRoot {}
-    CjsSchema.define(Blue, { name: "CapabilityIRootBlue" });
+    meta.define(Blue, { name: "CapabilityIRootBlue" });
     assert.deepEqual(CjsSchema.getCapabilities(Blue), [], "a class's own declaration, not its bases'");
     assert.equal(new Blue().Destruct(), true);
 
     // Outside IRoot nothing is assumed.
     class Value { _Destructor() {} }
-    CjsSchema.define(Value, { name: "CapabilityPlainValue" });
+    meta.define(Value, { name: "CapabilityPlainValue" });
     assert.throws(() => CjsGraph.destruct(new Value()), /CapabilityPlainValue does not declare the destruct capability/);
     assert.doesNotThrow(() => CjsGraph.finalDelete(new Value()));
 
     // A class with nothing to end has the record its definition gives the graph, which ends nothing.
     class Inert {}
-    CjsSchema.define(Inert, { name: "CapabilityInert" });
+    meta.define(Inert, { name: "CapabilityInert" });
     assert.equal(CjsGraph.hasLifetime(Inert), true);
     assert.doesNotThrow(() => CjsGraph.finalDelete(new Inert()));
     assert.equal(CjsGraph.hasLifetime(Value), true);
@@ -374,9 +375,9 @@ test("capabilities are declared in a definition: IRoot declares once, and the gr
 
     // A capability that does not exist is refused when the class is defined.
     class Bad {}
-    assert.throws(() => CjsSchema.define(Bad, { name: "CapabilityBadName", capabilities: [ "fly" ] }), /unknown capability fly/);
+    assert.throws(() => meta.define(Bad, { name: "CapabilityBadName", capabilities: [ "fly" ] }), /unknown capability fly/);
     class Gone {}
-    assert.throws(() => CjsSchema.define(Gone, { name: "CapabilityGone", capabilities: [ "values" ] }), /unknown capability values/, "values and events were removed");
+    assert.throws(() => meta.define(Gone, { name: "CapabilityGone", capabilities: [ "values" ] }), /unknown capability values/, "values and events were removed");
 
     // An exposure bag carries the key as any definition does.
     class Bagged { _Destructor() {} }
@@ -390,13 +391,13 @@ test("initialize: false builds without Initialize alike through the graph and Di
   const { INotify } = await import("../../src/blue/exposure/INotify.js");
   const calls = [];
   class InitLeaf { value = 0; Initialize() { calls.push(`leaf.Initialize ${this.value}`); } OnModified(name) { calls.push(`leaf.OnModified ${name}`); } }
-  CjsSchema.define(InitLeaf, { name: "LifecycleInitLeaf", members: [
+  meta.define(InitLeaf, { name: "LifecycleInitLeaf", members: [
     { name: "value", key: "value", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 23 }, edit: { persist: true, read: true, write: true, notify: true } }
   ] });
   CjsSchema.be.interface(IInitialize)(InitLeaf);
   CjsSchema.be.interface(INotify)(InitLeaf);
   class InitRoot { child = null; Initialize() { calls.push("root.Initialize"); } }
-  CjsSchema.define(InitRoot, { name: "LifecycleInitRoot", members: [
+  meta.define(InitRoot, { name: "LifecycleInitRoot", members: [
     { name: "child", key: "child", type: { kind: "rootRef", className: "LifecycleInitLeaf" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } }
   ] });
   CjsSchema.be.interface(IInitialize)(InitRoot);
@@ -421,14 +422,14 @@ test("initialize: false also leaves an IInitialize object a load reads into unto
   const { INotify } = await import("../../src/blue/exposure/INotify.js");
   const calls = [];
   class HeldLeaf { value = 0; Initialize() { calls.push("leaf.Initialize"); } OnModified(name) { calls.push(`leaf.OnModified ${name}`); } }
-  CjsSchema.define(HeldLeaf, { name: "LifecycleHeldLeaf", members: [
+  meta.define(HeldLeaf, { name: "LifecycleHeldLeaf", members: [
     { name: "value", key: "value", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 23 }, edit: { persist: true, read: true, write: true, notify: true } }
   ] });
   CjsSchema.be.interface(IInitialize)(HeldLeaf);
   CjsSchema.be.interface(INotify)(HeldLeaf);
   // The constructor builds the child, so a load reads into it rather than creating one.
   class HeldRoot { child = new HeldLeaf(); }
-  CjsSchema.define(HeldRoot, { name: "LifecycleHeldRoot", members: [
+  meta.define(HeldRoot, { name: "LifecycleHeldRoot", members: [
     { name: "child", key: "child", type: { kind: "root", className: "LifecycleHeldLeaf" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } }
   ] });
   const values = { _type: "LifecycleHeldRoot", child: { value: 4 } };

@@ -13,7 +13,7 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 // The gate at the call sites is `instanceof IEveInheritPropertiesOwner`,
 // exactly as BehaviorGroup.SetPlayFXBehavior ports its dynamic_cast.
 
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 
@@ -38,7 +38,7 @@ export class IEveInheritPropertiesOwner extends IRoot
 }
 
 
-CjsSchema.decorateMethod(IEveInheritPropertiesOwner, "SetInheritProperties", meta.abstract);
+meta.decorateMethod(IEveInheritPropertiesOwner, "SetInheritProperties", meta.abstract);
 be.interface({
   name: "IEveInheritPropertiesOwner",
   inherit: [ IRoot ]

@@ -4,7 +4,7 @@ import { exposure as be } from "#be";
 import { blue, BlueList, IInitialize, IListNotify, INotify, IsMatch } from "#blue";
 import { BLUELISTEVENT } from "#consts/blue";
 import { IRoot } from "#exposure/IRoot";
-import { CjsSchema, type } from "#schema";
+import { type } from "#schema";
 import { vec3 } from "#math/vec3";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { Tr2VariableStore } from "../../../trinity/core/variable/Tr2VariableStore.js";
@@ -748,5 +748,3 @@ export class Tr2InteriorCell extends IRoot
   }
 
 }
-
-CjsSchema.be.interface()(Tr2InteriorCell, { kind: "class" });

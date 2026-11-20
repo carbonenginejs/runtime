@@ -1,4 +1,4 @@
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 // Source: trinity/trinity/Tr2VolumetricsRenderer.h (FogViewDependentResources, :155-170)
 // Source: trinity/trinity/Tr2VolumetricsRenderer.cpp (its constructor, :21-45)
 // Hand-maintained: Carbon's nested struct, in its own file so it is findable by
@@ -45,22 +45,22 @@ export class Tr2VolumetricsRendererFogViewDependentResources
   }
 }
 
-CjsSchema.decorateField(Tr2VolumetricsRendererFogViewDependentResources, "useTemporalFroxels", type.boolean);
-CjsSchema.decorateField(Tr2VolumetricsRendererFogViewDependentResources, "currentTemporalFroxels", type.boolean);
-CjsSchema.decorateField(Tr2VolumetricsRendererFogViewDependentResources, "froxelJitter", type.vec3);
+meta.decorateField(Tr2VolumetricsRendererFogViewDependentResources, "useTemporalFroxels", type.boolean);
+meta.decorateField(Tr2VolumetricsRendererFogViewDependentResources, "currentTemporalFroxels", type.boolean);
+meta.decorateField(Tr2VolumetricsRendererFogViewDependentResources, "froxelJitter", type.vec3);
 /** Carbon: calculateFroxels (trinity/trinity/Tr2VolumetricsRenderer.h:159).
  */
-CjsSchema.decorateField(Tr2VolumetricsRendererFogViewDependentResources, "calculateFroxels", type.object.ref("Tr2Effect"));
+meta.decorateField(Tr2VolumetricsRendererFogViewDependentResources, "calculateFroxels", type.object.ref("Tr2Effect"));
 /** Carbon: rtCalculateFroxels (trinity/trinity/Tr2VolumetricsRenderer.h:160).
  */
-CjsSchema.decorateField(Tr2VolumetricsRendererFogViewDependentResources, "rtCalculateFroxels", type.object.ref("Tr2Effect"));
+meta.decorateField(Tr2VolumetricsRendererFogViewDependentResources, "rtCalculateFroxels", type.object.ref("Tr2Effect"));
 /** Carbon: filterFroxels (trinity/trinity/Tr2VolumetricsRenderer.h:161).
  */
-CjsSchema.decorateField(Tr2VolumetricsRendererFogViewDependentResources, "filterFroxels", type.object.ref("Tr2Effect"));
+meta.decorateField(Tr2VolumetricsRendererFogViewDependentResources, "filterFroxels", type.object.ref("Tr2Effect"));
 /** Carbon: raymarchFroxels (trinity/trinity/Tr2VolumetricsRenderer.h:162).
  */
-CjsSchema.decorateField(Tr2VolumetricsRendererFogViewDependentResources, "raymarchFroxels", type.object.ref("Tr2Effect"));
+meta.decorateField(Tr2VolumetricsRendererFogViewDependentResources, "raymarchFroxels", type.object.ref("Tr2Effect"));
 /** Carbon: applyFroxels (trinity/trinity/Tr2VolumetricsRenderer.h:163).
  */
-CjsSchema.decorateField(Tr2VolumetricsRendererFogViewDependentResources, "applyFroxels", type.object.ref("Tr2Effect"));
+meta.decorateField(Tr2VolumetricsRendererFogViewDependentResources, "applyFroxels", type.object.ref("Tr2Effect"));
 meta.define(Tr2VolumetricsRendererFogViewDependentResources, { name: "Tr2VolumetricsRendererFogViewDependentResources", carbon: "Tr2VolumetricsRenderer::FogViewDependentResources" });

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
+import { meta } from "../../src/blue/schema/index.js";
 import { type } from "../../src/blue/schema/index.js";
 import { blue } from "../../src/blue/index.js";
 import { exposure as be } from "#be";
@@ -33,7 +34,7 @@ test("GetPersistedClassesReport walks the chained Blue rows with the write persi
   CjsSchema.be.define(ReportChild, { name: "BlueClassesManagerReportChild", fields: {
     childValue: [ be.mapAttribute(be.PERSISTONLY, "shared"), type.vec3 ],
     readPersist: [ be.mapAttribute(be.READ | be.RPERSIST), type.uint32 ],
-    ours: [ CjsSchema.meta.mapAttribute(CjsSchema.meta.PERSIST), type.uint32 ],
+    ours: [ meta.mapAttribute(meta.PERSIST), type.uint32 ],
     saved: [ be.mapPropertyPersisted(), type.uint32 ]
   } });
 

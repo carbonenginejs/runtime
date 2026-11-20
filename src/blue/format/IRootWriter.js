@@ -20,7 +20,7 @@ import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { IRootReaderBase } from "./IRootReaderBase.js";
 import { VARTYPE } from "../../global/consts/blue.js";
 import { exposure as be } from "#be";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { IRoot } from "../exposure/IRoot.js";
 import { omitRuntimeValues } from "../schema/CjsSchema.js";
 import { carbonTypeOfEntry, exportCarbonValue } from "../schema/types/index.js";
@@ -455,8 +455,8 @@ be.define({
   name: "IRootWriter",
   inherit: [ IRoot ]
 })(IRootWriter);
-CjsSchema.decorateMethod(IRootWriter, "WriteBinaryBlock", meta.abstract);
-CjsSchema.decorateMethod(IRootWriter, "WriteMemberName", meta.abstract);
-CjsSchema.decorateMethod(IRootWriter, "WriteIRoot", meta.abstract);
-CjsSchema.decorateMethod(IRootWriter, "WriteVectorBegin", meta.abstract);
-CjsSchema.decorateMethod(IRootWriter, "WriteVectorEnd", meta.abstract);
+meta.decorateMethod(IRootWriter, "WriteBinaryBlock", meta.abstract);
+meta.decorateMethod(IRootWriter, "WriteMemberName", meta.abstract);
+meta.decorateMethod(IRootWriter, "WriteIRoot", meta.abstract);
+meta.decorateMethod(IRootWriter, "WriteVectorBegin", meta.abstract);
+meta.decorateMethod(IRootWriter, "WriteVectorEnd", meta.abstract);

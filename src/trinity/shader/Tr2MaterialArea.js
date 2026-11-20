@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Resources/Tr2MaterialRes.h
 // Schema: format-carbon resources/Tr2MaterialArea.json; maintained by Trinity.
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { IRoot } from "#blue";
 
 /**
@@ -27,8 +27,8 @@ export class Tr2MaterialArea
 // Statics belong in `methods`: decorateMethod targets the prototype and
 // would register a static as an instance field.
 
-CjsSchema.decorateField(Tr2MaterialArea, "material", type.object.ref("Tr2MaterialParameterStore"));
-CjsSchema.decorateField(Tr2MaterialArea, "metatype", type.string);
+meta.decorateField(Tr2MaterialArea, "material", type.object.ref("Tr2MaterialParameterStore"));
+meta.decorateField(Tr2MaterialArea, "metatype", type.string);
 be.define({
   name: "Tr2MaterialArea",
   inherit: [ IRoot ],

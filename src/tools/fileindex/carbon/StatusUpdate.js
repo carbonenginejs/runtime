@@ -1,5 +1,5 @@
 // Source: resources/src/StatusSettings.h:23-29
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 import { StatusProgressType } from "./enums.js";
 
 /**
@@ -22,8 +22,8 @@ export class StatusUpdate
     info = "";
 }
 
-CjsSchema.decorateField(StatusUpdate, "statusProgressType", type.int32, type.enum(StatusProgressType));
-CjsSchema.decorateField(StatusUpdate, "progress", type.float32);
-CjsSchema.decorateField(StatusUpdate, "percentageSizeOfJob", type.float32);
-CjsSchema.decorateField(StatusUpdate, "info", type.string);
+meta.decorateField(StatusUpdate, "statusProgressType", type.int32, type.enum(StatusProgressType));
+meta.decorateField(StatusUpdate, "progress", type.float32);
+meta.decorateField(StatusUpdate, "percentageSizeOfJob", type.float32);
+meta.decorateField(StatusUpdate, "info", type.string);
 meta.define("StatusUpdate")(StatusUpdate);

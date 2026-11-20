@@ -4,7 +4,7 @@ import { IRoot } from "./IRoot.js";
 // The copier as its CALLERS see it. `Copier` is the one implementation;
 // `blue.classes.CopyTo`/`CloneTo` are how most callers reach it. The hook a
 // class implements for state outside its members is ICopierCustomAssignment.
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 /** `ICopier` - copies a Blue object through its persisted members, per blueexposure/include/ICopier.h. */
@@ -54,7 +54,7 @@ export class ICopier extends IRoot
 
 for (const method of [ "SetCopyOverrideCallback", "SetPostCopyCallback", "CopyTo" ])
 {
-  CjsSchema.decorateMethod(ICopier, method, meta.abstract);
+  meta.decorateMethod(ICopier, method, meta.abstract);
 }
 
 be.interface("ICopier")(ICopier);

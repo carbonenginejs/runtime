@@ -8,7 +8,7 @@
 // Input is not this class's job: attach the input manager to this canvas (it
 // is on top, so it receives the pointer) and let its consumers route.
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { blue, IBlueEvents } from "#blue";
 
 /**
@@ -170,7 +170,6 @@ export class CjsOverlay2D extends IBlueEvents
   }
 }
 
-CjsSchema.decorateMethod(CjsOverlay2D, "OnTick", CjsSchema.be.method);
 meta.define(CjsOverlay2D, {
   name: "CjsOverlay2D",
   capabilities: [ "destruct" ],

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
-import { CjsSchema, type } from "../../src/blue/schema/index.js";
+import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 
 // The top-level values rule: from/set exist for
@@ -16,7 +16,7 @@ class ValuesInputChild
 }
 CjsSchema.defineField(ValuesInputChild, "value", "type", { kind: "float32" });
 CjsSchema.defineField(ValuesInputChild, "value", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
-CjsSchema.define(ValuesInputChild, { name: "ValuesInputChild" });
+meta.define(ValuesInputChild, { name: "ValuesInputChild" });
 
 class ValuesInputParent
 {
@@ -24,10 +24,10 @@ class ValuesInputParent
   child = null;
 }
 CjsSchema.defineField(ValuesInputParent, "label", "type", { kind: "string" });
-CjsSchema.decorateField(ValuesInputParent, "child", type.rootRef("ValuesInputChild"));
+meta.decorateField(ValuesInputParent, "child", type.rootRef("ValuesInputChild"));
 CjsSchema.defineField(ValuesInputParent, "label", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
 CjsSchema.defineField(ValuesInputParent, "child", "exposure", { macro: "MAP_ATTRIBUTE", flags: 19 });
-CjsSchema.define(ValuesInputParent, { name: "ValuesInputParent" });
+meta.define(ValuesInputParent, { name: "ValuesInputParent" });
 
 const NOT_VALUES = [
   [ "a live instance", () => CjsGraph.from(CjsSchema.getClassName(ValuesInputParent), { label: "x" }) ],

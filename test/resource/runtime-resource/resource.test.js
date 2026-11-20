@@ -6,7 +6,7 @@ import {
   getResourceExtension,
   normalizeResourcePath
 } from "#utils/path";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsSchema, meta } from "../../../npm/dist/blue/schema/index.js";
 import { ICacheable } from "../../../npm/dist/blue/index.js";
 import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/global/consts/blue.js";
 import * as runtimeResource from "../../../npm/dist/resource/index.js";
@@ -156,7 +156,7 @@ test("BlueResMan ordered extension formats probe once and use only a final fallb
 test("BlueResMan uses Black-first content routing for both red and black suffixes", async () =>
 {
   class RedRouteRoot { name = ""; }
-  CjsSchema.define(RedRouteRoot, { name: "RedRouteRoot", fields: {
+  meta.define(RedRouteRoot, { name: "RedRouteRoot", fields: {
     name: { type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
   } });
   const encoded = new TextEncoder().encode("type: RedRouteRoot\nname: yaml-content\n");

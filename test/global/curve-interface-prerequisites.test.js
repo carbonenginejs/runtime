@@ -8,7 +8,7 @@ import {
   ITriFunction, ITriScalarFunction, ITriVectorFunction, ITriQuaternionFunction,
   ITriColorFunction, ITriCurveLength, blue
 } from "@carbonenginejs/runtime/blue";
-import { CjsSchema } from "@carbonenginejs/runtime/schema";
+import { CjsSchema, meta } from "@carbonenginejs/runtime/schema";
 import { ITriFunction as DirectFunction } from "../../src/blue/interfaces/ITriFunction.js";
 import { ITriScalarFunction as DirectScalar } from "../../src/blue/interfaces/ITriScalarFunction.js";
 import { ITriVectorFunction as DirectVector } from "../../src/blue/interfaces/ITriVectorFunction.js";
@@ -98,10 +98,10 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
   test(`${name} preserves required operations and the native Reset default when inherited or composed`, () =>
   {
     class Derived extends Contract {}
-    CjsSchema.define(Derived, { name: `TestCurvePrerequisiteDerived${name}` });
+    meta.define(Derived, { name: `TestCurvePrerequisiteDerived${name}` });
     class Composed {}
     legacyBlue.inherit(Contract)(Composed);
-    CjsSchema.define(Composed, { name: `TestCurvePrerequisiteMissing${name}` });
+    meta.define(Composed, { name: `TestCurvePrerequisiteMissing${name}` });
     const composed = new Composed();
     assert.equal(CjsGraph.cast(composed, Contract), composed);
     if (base) assert.equal(CjsGraph.cast(composed, base), composed);
@@ -171,7 +171,7 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
     class Consumer extends Operations {}
     const methods = hasReset ? [ ...required, "Reset" ] : required;
     legacyBlue.inherit(Contract)(Consumer);
-    CjsSchema.define(Consumer, { name: `TestCurvePrerequisiteConcrete${name}` });
+    meta.define(Consumer, { name: `TestCurvePrerequisiteConcrete${name}` });
     const instance = new Consumer();
     for (const method of methods) assert.equal(instance[method], Operations.prototype[method]);
     assert.equal(CjsGraph.cast(instance, Contract), instance);
@@ -227,7 +227,7 @@ test("curve method names alone grant no nominal or query identities", () =>
     Extrapolation() {}
     CopyValue() {}
   }
-  CjsSchema.define(Decoy, { name: "TestCurvePrerequisiteDecoy" });
+  meta.define(Decoy, { name: "TestCurvePrerequisiteDecoy" });
   const decoy = new Decoy();
   for (const { Contract } of contracts) assert.equal(CjsGraph.cast(decoy, Contract), null);
   assert.deepEqual(Array.from(mappedInterfaces(Decoy)), []);

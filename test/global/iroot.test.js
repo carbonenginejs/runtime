@@ -2,7 +2,7 @@ import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { IRoot, BlueClasses, ClassInfo } from "../../src/blue/index.js";
-import { CjsSchema } from "../../src/blue/schema/index.js";
+import { CjsSchema, meta } from "../../src/blue/schema/index.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
 const blue = CjsSchema.be;
@@ -11,14 +11,14 @@ class RootTestObject extends IRoot
 {
   value = 7;
 }
-CjsSchema.define(RootTestObject, {
+meta.define(RootTestObject, {
   name: "IRootTestObject", fields: [{ name: "value", type: { kind: "float32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 } }]
 });
 blue.interface()(RootTestObject);
 blue.chainTo(IRoot)(RootTestObject);
 
 class RootTestChild extends RootTestObject {}
-CjsSchema.define(RootTestChild, { name: "IRootTestChild" });
+meta.define(RootTestChild, { name: "IRootTestChild" });
 blue.interface()(RootTestChild);
 blue.chainTo(RootTestObject)(RootTestChild);
 
@@ -47,7 +47,7 @@ test("instance and service queries honor explicit exposure instead of method inh
 {
   class Hidden {}
   class Child extends RootTestObject {}
-  CjsSchema.define(Child, { name: "IRootExplicitChild" });
+  meta.define(Child, { name: "IRootExplicitChild" });
   blue.interface(IRoot)(Child);
   const value = new Child();
   assert.equal(value.QueryInterface(Child), value);
@@ -58,7 +58,7 @@ test("instance and service queries honor explicit exposure instead of method inh
   assert.equal(classes.QueryThisInterface(value, Hidden, value.constructor, 1), null);
   // Existing classes have not yet migrated to extends IRoot.
   class Legacy {}
-  CjsSchema.define(Legacy, { name: "IRootLegacySelf" });
+  meta.define(Legacy, { name: "IRootLegacySelf" });
   blue.interface()(Legacy);
   const legacy = new Legacy();
   assert.equal(classes.QueryThisInterface(legacy, Legacy, legacy.constructor), legacy);

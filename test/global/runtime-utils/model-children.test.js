@@ -3,7 +3,7 @@ import test from "node:test";
 import * as children from "../../../src/blue/children.js";
 import { getRuntimeState } from "../../../src/blue/compose/runtimeState.js";
 import { NotifyModified } from "../../../src/blue/compose/modified.js";
-import { CjsSchema } from "../../../src/blue/schema/index.js";
+import { CjsSchema, meta } from "../../../src/blue/schema/index.js";
 import { CjsGraph } from "../../../src/global/graph/CjsGraph.js";
 
 const BELIST_UNLOADSTART = 0x07;
@@ -22,7 +22,7 @@ CjsSchema.defineField(ChildModel, "name", "edit", { persist: true });
 CjsSchema.defineField(ChildModel, "deleteRequested", "type", { kind: "boolean" });
 CjsSchema.defineField(ChildModel, "deleteRequested", "exposure", { macro: "MAP_ATTRIBUTE", flags: 16 });
 CjsSchema.defineField(ChildModel, "deleteRequested", "edit", { persist: true });
-CjsSchema.define(ChildModel, { name: "ChildMutationTestChild" });
+meta.define(ChildModel, { name: "ChildMutationTestChild" });
 
 class ParentModel
 {
@@ -74,7 +74,7 @@ CjsSchema.defineField(ParentModel, "children", "type", {
 });
 CjsSchema.defineField(ParentModel, "children", "exposure", { macro: "MAP_ATTRIBUTE", flags: 20 });
 CjsSchema.defineField(ParentModel, "children", "edit", { persist: true, notify: true });
-CjsSchema.define(ParentModel, { name: "ChildMutationTestParent" });
+meta.define(ParentModel, { name: "ChildMutationTestParent" });
 
 test("Schema remove detaches without deleting and delete uses explicit teardown", () => {
     const parent = new ParentModel();
@@ -168,7 +168,7 @@ test("Schema child helpers reject non-child collections and values", () => {
 
     CjsSchema.defineField(InvalidParent, "bytes", "type", { kind: "typedArray", arrayType: "Uint8Array" });
     CjsSchema.defineField(InvalidParent, "value", "type", { kind: "float32" });
-    CjsSchema.define(InvalidParent, { name: "InvalidChildMutationParent" });
+    meta.define(InvalidParent, { name: "InvalidChildMutationParent" });
 
     const parent = new InvalidParent();
     assert.throws(() => children.addChild({}, "missing", {}), /registered schema instance/);

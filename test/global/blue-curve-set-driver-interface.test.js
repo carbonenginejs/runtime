@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { ICurveSetDriver, blue } from "@carbonenginejs/runtime/blue";
-import { CjsSchema } from "@carbonenginejs/runtime/schema";
+import { CjsSchema, meta } from "@carbonenginejs/runtime/schema";
 import { ICurveSetDriver as DirectDriver } from "../../src/blue/interfaces/ICurveSetDriver.js";
 import { mappedInterfaces } from "../../src/blue/compose/interface.js";
 import { MarkerTag } from "../support/markerTags.js";
@@ -42,7 +42,7 @@ test("ICurveSetDriver composes without replacing the driver's numeric operation 
   }
   const implementation = Driver.prototype.GetCurveSetTime;
   legacyBlue.inherit(ICurveSetDriver)(Driver, { kind: "class" });
-  CjsSchema.define(Driver, { name: "TestBlueCurveSetDriver" });
+  meta.define(Driver, { name: "TestBlueCurveSetDriver" });
 
   const driver = new Driver();
   assert.equal(Driver.prototype.GetCurveSetTime, implementation);

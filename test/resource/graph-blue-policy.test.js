@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { blue } from "../../npm/dist/blue/index.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 import { CjsGraph } from "../../npm/dist/global/graph/index.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
@@ -89,7 +89,7 @@ test("a member keeps the class it declares, though that class is defined after i
   {
     held = null;
   }
-  CjsSchema.decorateField(GraphPolicyHolder, "held", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref("GraphPolicyLate"));
+  meta.decorateField(GraphPolicyHolder, "held", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref("GraphPolicyLate"));
   // The define declares the class to the graph: nothing else does.
   be.define("GraphPolicyHolder")(GraphPolicyHolder);
 
@@ -104,7 +104,7 @@ test("a member keeps the class it declares, though that class is defined after i
   {
     name = "";
   }
-  CjsSchema.decorateField(GraphPolicyLate, "name", be.mapAttribute(be.READWRITE | be.PERSIST), type.string);
+  meta.decorateField(GraphPolicyLate, "name", be.mapAttribute(be.READWRITE | be.PERSIST), type.string);
   be.define("GraphPolicyLate")(GraphPolicyLate);
 
   assert.throws(() => CjsGraph.get(holder, { full: true }), /not assignable to GraphPolicyLate/);
@@ -122,8 +122,8 @@ test("a Map and a member of two classes keep what they declare, and set and diff
     byName = new Map();
     either = null;
   }
-  CjsSchema.decorateField(GraphPolicyBag, "byName", be.mapAttribute(be.READWRITE | be.PERSIST), type.map("GraphPolicyMapped"));
-  CjsSchema.decorateField(GraphPolicyBag, "either", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref([ "Tr2MeshArea", "GraphPolicyMapped" ]));
+  meta.decorateField(GraphPolicyBag, "byName", be.mapAttribute(be.READWRITE | be.PERSIST), type.map("GraphPolicyMapped"));
+  meta.decorateField(GraphPolicyBag, "either", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref([ "Tr2MeshArea", "GraphPolicyMapped" ]));
   be.define("GraphPolicyBag")(GraphPolicyBag);
 
   const info = CjsGraph.getClassInfo(GraphPolicyBag);
@@ -147,7 +147,7 @@ test("a Map and a member of two classes keep what they declare, and set and diff
   {
     name = "";
   }
-  CjsSchema.decorateField(GraphPolicyMapped, "name", be.mapAttribute(be.READWRITE | be.PERSIST), type.string);
+  meta.decorateField(GraphPolicyMapped, "name", be.mapAttribute(be.READWRITE | be.PERSIST), type.string);
   be.define("GraphPolicyMapped")(GraphPolicyMapped);
 
   CjsGraph.set(bag, mapped, { skipEvents: true });

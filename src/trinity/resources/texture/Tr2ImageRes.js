@@ -5,7 +5,7 @@ import { blue as blueService } from "#blue/blue";
 // Source: trinity/trinity/Resources/Tr2ImageRes_Blue.cpp
 import { exposure as be } from "#be";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { BlueAsyncRes, IBlueResource, ICacheable } from "#blue";
 import { HostBitmap } from "#imageio";
 import { PixelFormat } from "#consts/render-context";
@@ -210,10 +210,11 @@ export class Tr2ImageRes extends BlueAsyncRes
 // source without a transform. Field order is key order, and GetValues() exports
 // in that order.
 
-CjsSchema.decorateField(Tr2ImageRes, "width", type.int32);
-CjsSchema.decorateField(Tr2ImageRes, "height", type.int32);
+meta.decorateField(Tr2ImageRes, "width", type.int32);
+meta.decorateField(Tr2ImageRes, "height", type.int32);
 be.define({
   name: "Tr2ImageRes",
+  chainTo: BlueAsyncRes,
   interfaces: [ IBlueResource, ICacheable ],
   members: [
     [ be.PROP_RO, "width" ],
@@ -226,6 +227,5 @@ be.define({
 })(Tr2ImageRes);
 // Tr2ImageRes_Blue.cpp:25-26, in Carbon's order.
 // Carbon: Tr2ImageRes::ExposeToBlue (trinity/trinity/Resources/Tr2ImageRes_Blue.cpp:52).
-CjsSchema.be.chainTo(BlueAsyncRes)(Tr2ImageRes);
 
 

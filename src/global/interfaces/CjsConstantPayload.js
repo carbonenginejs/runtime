@@ -1,4 +1,4 @@
-import { CjsSchema, meta } from "../../blue/schema/index.js";
+import { meta } from "../../blue/schema/index.js";
 
 /**
  * Terminal constant-buffer bytes with an explicit upload dirty lifecycle.
@@ -35,8 +35,8 @@ export class CjsConstantPayload
 
 }
 
-CjsSchema.decorateMethod(CjsConstantPayload, "GetData", meta.abstract);
-CjsSchema.decorateMethod(CjsConstantPayload, "IsDirty", meta.abstract);
-CjsSchema.decorateMethod(CjsConstantPayload, "ClearDirty", meta.abstract);
+meta.decorateMethod(CjsConstantPayload, "GetData", meta.abstract);
+meta.decorateMethod(CjsConstantPayload, "IsDirty", meta.abstract);
+meta.decorateMethod(CjsConstantPayload, "ClearDirty", meta.abstract);
 
 meta.define("CjsConstantPayload")(CjsConstantPayload);

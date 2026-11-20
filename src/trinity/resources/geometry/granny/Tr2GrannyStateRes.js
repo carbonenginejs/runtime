@@ -1,7 +1,6 @@
 import { blue as blueService } from "#blue/blue";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Resources/Tr2GrannyStateRes.h
-import { CjsSchema } from "#schema";
 import { BlueAsyncRes, IBlueResource, ICacheable } from "#blue";
 import { assertResourcePayloadObject, resourceFormatRequiredError, resourcePayloadError } from "../../resourceBoundary.js";
 
@@ -301,6 +300,7 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
 
 be.define({
   name: "Tr2GrannyStateRes",
+  chainTo: BlueAsyncRes,
   interfaces: [ IBlueResource, ICacheable ],
   members: [
     [ be.ICACHEABLE_METHODS ]
@@ -309,7 +309,6 @@ be.define({
 })(Tr2GrannyStateRes);
 // Tr2GrannyStateRes_Blue.cpp:25-26, in Carbon's order.
 // Carbon: Tr2GrannyStateRes::ExposeToBlue (trinity/trinity/Resources/Tr2GrannyStateRes_Blue.cpp:30).
-CjsSchema.be.chainTo(BlueAsyncRes)(Tr2GrannyStateRes);
 
 
 

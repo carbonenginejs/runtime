@@ -1,6 +1,6 @@
 import { IRoot } from "../../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Include/ITr2InstanceData.h
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 
@@ -56,6 +56,6 @@ for (const method of [
   "GetInstanceBufferBoundingBox"
 ])
 {
-  CjsSchema.decorateMethod(ITr2InstanceData, method, meta.abstract);
+  meta.decorateMethod(ITr2InstanceData, method, meta.abstract);
 }
 be.interface("ITr2InstanceData")(ITr2InstanceData);

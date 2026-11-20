@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
 import { parse } from "yaml";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
 import { blue, YamlWriter, DictWriter, BeObjectMetadata } from "../../npm/dist/blue/index.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
@@ -12,7 +12,7 @@ import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
 let serial = 0;
 function register(Constructor, fields, extra = {})
 {
-  CjsSchema.define(Constructor, {
+  meta.define(Constructor, {
     name: "YamlWriterTest" + ++serial,
     members: Object.entries(fields).map(([name, type]) => ({
       name, key: name, type: typeof type === "string" ? { kind: type } : type,
@@ -185,7 +185,7 @@ test("float vectors and matrix storage are flat flow sequences without changing 
 
 test("structure lists retain definition codes, offsets, order and typed rows", () => {
   class Row { time = 0; value = 0; }
-  CjsSchema.define(Row, {
+  meta.define(Row, {
     name: "YamlWriterStructRow", struct: { size: 8 },
     members: [
       { name: "time", key: "time", struct: { dataType: "FLOAT32_1", offset: 0 } },
@@ -265,7 +265,7 @@ test("standalone binary writes initialize canonical QI without loading domain se
       globalThis[name] = () => { throw new Error("Unexpected startup: " + name); };
     }
     const { YamlWriter } = await import(process.argv[1]);
-    const { CjsSchema } = await import(process.argv[2]);
+    const { CjsSchema, meta } = await import(process.argv[2]);
     const { ICustomPersist } = await import(process.argv[3]);
     for (const native of [false, true]) {
       class Root extends (native ? ICustomPersist : class {}) {
@@ -275,7 +275,7 @@ test("standalone binary writes initialize canonical QI without loading domain se
         ReleaseWriteBuffer(buffer) { assert.equal(buffer, this.bytes); this.releases++; }
       }
       CjsSchema.be.interface(ICustomPersist)(Root);
-      CjsSchema.define(Root, {name: "StandaloneBinaryWriter" + native, members: [{
+      meta.define(Root, {name: "StandaloneBinaryWriter" + native, members: [{
         name: "bytes", key: "bytes", type: {kind: "typedArray", binary: true, scalar: "uint8"},
         exposure: {macro: "MAP_ATTRIBUTE", flags: 24}, edit: {persist: true, persistOnly: true, hidden: true}
       }]});

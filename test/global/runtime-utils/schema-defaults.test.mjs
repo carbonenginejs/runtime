@@ -40,7 +40,7 @@ test("decorators install nothing per instance; getDefaults reads one instance wi
         CjsSchema.defineField(SchemaDefaultCaptureProbe, name, "exposure", { macro: "MAP_ATTRIBUTE", flags: 1 });
         CjsSchema.defineField(SchemaDefaultCaptureProbe, name, "edit", { read: true });
     }
-    CjsSchema.meta.define({
+    meta.define({
         name: "SchemaDefaultCaptureProbe"
     })(SchemaDefaultCaptureProbe, { kind: "class", metadata });
 
@@ -79,7 +79,7 @@ test("CjsSchema.getDefaults reads a redeclaring subclass's own value", () =>
         }
     }
 
-    CjsSchema.meta.define({
+    meta.define({
         name: "SchemaDefaultBaseProbe"
     })(SchemaDefaultBaseProbe, { kind: "class", metadata: baseMetadata });
 
@@ -92,7 +92,7 @@ test("CjsSchema.getDefaults reads a redeclaring subclass's own value", () =>
         }
     }
 
-    CjsSchema.meta.define({
+    meta.define({
         name: "SchemaDefaultSubclassProbe"
     })(SchemaDefaultSubclassProbe, { kind: "class", metadata: subclassMetadata });
 
@@ -115,13 +115,13 @@ test("CjsSchema.getDefaults reads an explicitly registered schema accessor", () 
     }
 
     // An accessor with flags and no property declaration is an attribute over its path.
-    CjsSchema.decorateField(
+    meta.decorateField(
         SchemaDefaultAccessorProbe,
         "color",
         meta.mapAttribute(meta.READ),
         type.color
     );
-    CjsSchema.define(SchemaDefaultAccessorProbe, {
+    meta.define(SchemaDefaultAccessorProbe, {
         name: "SchemaDefaultAccessorProbe"
     });
 
@@ -149,7 +149,7 @@ test("CjsSchema.applyDefaults expands typed values without constructing a live g
 
     CjsSchema.defineField(SchemaDefaultChild, "label", "type", { kind: "string" });
     CjsSchema.defineField(SchemaDefaultChild, "enabled", "type", { kind: "boolean" });
-    CjsSchema.define(SchemaDefaultChild, {
+    meta.define(SchemaDefaultChild, {
         name: "SchemaDefaultChild"
     });
 
@@ -185,7 +185,7 @@ test("CjsSchema.applyDefaults expands typed values without constructing a live g
         kind: "rootRef",
         className: "SchemaDefaultChild"
     });
-    CjsSchema.define(SchemaDefaultRoot, {
+    meta.define(SchemaDefaultRoot, {
         name: "SchemaDefaultRoot"
     });
 

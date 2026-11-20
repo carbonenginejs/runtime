@@ -1,5 +1,5 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { CjsSchema } from "#schema";
+import { exposure as be } from "#be";
 import { blue as blueService } from "../blue.js";
 
 import { assertNonNegativeInteger, assertNonNegativeNumber } from "#utils/validation";
@@ -1505,18 +1505,21 @@ function defaultNow()
   return blueService.resMan.activityTime;
 }
 
-CjsSchema.decorateMethod(MotherLode, "Insert", CjsSchema.be.method);
-CjsSchema.decorateMethod(MotherLode, "Lookup", CjsSchema.be.method);
-CjsSchema.decorateMethod(MotherLode, "Delete", CjsSchema.be.method);
-CjsSchema.decorateMethod(MotherLode, "Clear", CjsSchema.be.method);
-CjsSchema.decorateMethod(MotherLode, "ClearCached", CjsSchema.be.method);
-CjsSchema.decorateMethod(MotherLode, "GetKeys", CjsSchema.be.method);
-CjsSchema.decorateMethod(MotherLode, "GetValues", CjsSchema.be.method);
-CjsSchema.decorateMethod(MotherLode, "GetSize", CjsSchema.be.method);
 // MotherLode.h:50-52: IMotherLode, which is not ported yet, then IBlueEvents.
 // MotherLode_Blue.cpp:16-17: its own table, IRoot and the class, then IMotherLode, which is not ported yet.
-CjsSchema.be.define(MotherLode, {
+// The method rows: MotherLode_Blue.cpp:45-125 (the MAP_METHOD_AS_METHOD rows are not ported).
+be.define({
   name: "MotherLode",
-  inherit: [ IBlueEvents ]
-});
+  inherit: [ IBlueEvents ],
+  members: [
+    [ be.METHOD, "keys", be.WRAP, "GetKeys" ],
+    [ be.METHOD, "values", be.WRAP, "GetValues" ],
+    [ be.METHOD, "size", be.WRAP, "GetSize" ],
+    [ be.METHOD, "Insert", be.WRAP ],
+    [ be.METHOD, "Lookup", be.WRAP ],
+    [ be.METHOD, "clear", be.WRAP, "Clear" ],
+    [ be.METHOD, "ClearCached", be.WRAP ],
+    [ be.METHOD, "Delete", be.WRAP ]
+  ]
+})(MotherLode);
 

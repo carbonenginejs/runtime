@@ -1,6 +1,6 @@
 // Incarna: retired from Carbon. Donor: trinity 71329945~1, Interior/Tr2InteriorParticleObject.h and _Blue.cpp. See ../README.md.
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { IRoot } from "#exposure/IRoot";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
@@ -53,16 +53,16 @@ export class Tr2InteriorParticleObject extends IRoot
 }
 
 // Declared imperatively, so this module stays plain ESM that loads from source without a transform.
-CjsSchema.decorateField(Tr2InteriorParticleObject, "name", type.string);
-CjsSchema.decorateField(Tr2InteriorParticleObject, "particleSystems", type.list("Tr2ParticleSystem"));
-CjsSchema.decorateField(Tr2InteriorParticleObject, "emitters", type.list("ITr2GenericEmitter"));
-CjsSchema.decorateField(Tr2InteriorParticleObject, "meshes", type.list("Tr2Mesh"));
-CjsSchema.decorateField(Tr2InteriorParticleObject, "transform", type.mat4);
-CjsSchema.decorateField(Tr2InteriorParticleObject, "maxParticleRadius", type.float32);
-CjsSchema.decorateField(Tr2InteriorParticleObject, "shBoundsMin", type.vec3);
-CjsSchema.decorateField(Tr2InteriorParticleObject, "shBoundsMax", type.vec3);
-CjsSchema.decorateField(Tr2InteriorParticleObject, "depthOffset", type.float32);
-CjsSchema.decorateField(Tr2InteriorParticleObject, "curveSets", type.list("TriCurveSet"));
+meta.decorateField(Tr2InteriorParticleObject, "name", type.string);
+meta.decorateField(Tr2InteriorParticleObject, "particleSystems", type.list("Tr2ParticleSystem"));
+meta.decorateField(Tr2InteriorParticleObject, "emitters", type.list("ITr2GenericEmitter"));
+meta.decorateField(Tr2InteriorParticleObject, "meshes", type.list("Tr2Mesh"));
+meta.decorateField(Tr2InteriorParticleObject, "transform", type.mat4);
+meta.decorateField(Tr2InteriorParticleObject, "maxParticleRadius", type.float32);
+meta.decorateField(Tr2InteriorParticleObject, "shBoundsMin", type.vec3);
+meta.decorateField(Tr2InteriorParticleObject, "shBoundsMax", type.vec3);
+meta.decorateField(Tr2InteriorParticleObject, "depthOffset", type.float32);
+meta.decorateField(Tr2InteriorParticleObject, "curveSets", type.list("TriCurveSet"));
 be.define({
   name: "Tr2InteriorParticleObject",
   members: [

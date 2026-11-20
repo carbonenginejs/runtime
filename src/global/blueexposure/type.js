@@ -16,7 +16,7 @@ export const STAGE3_FIELD_METADATA = Symbol("carbonenginejs.schema.stage3Fields"
 
 /**
  * Field declarations recorded by a decorator applied outside decorator syntax (`decorator(Class.prototype, key)`,
- * as `CjsSchema.decorateField` does), per class, until the schema takes them (takePendingFieldMetadata).
+ * as `meta.decorateField` does), per class, until the schema takes them (takePendingFieldMetadata).
  */
 const PENDING_FIELD_METADATA = new WeakMap();
 
@@ -350,7 +350,7 @@ function collectionDecorator(kind, itemType, options)
 
 // Every decorator carries the namespace and value it would install. That is
 // what lets one vocabulary serve both forms: `type.uint32` applied as a
-// decorator, and `type.uint32` written as data in a CjsSchema.define() member.
+// decorator, and `type.uint32` written as data in a meta.define() member.
 // Without it the object form would need its own spelling of every namespace
 // value, and two spellings of `impl.adapted` will eventually disagree.
 /**

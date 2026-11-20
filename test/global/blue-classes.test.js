@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { blue, BlueClasses } from "../../src/blue/index.js";
-import { CjsSchema, type } from "../../src/blue/schema/index.js";
+import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
 import * as CcpLog from "../../src/global/logging/ccpLog.js";
 import * as classRegistry from "../../src/blue/exposure/classes/registry.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
@@ -16,8 +16,8 @@ test("QI requires the requested IID's own registration, including late mapped na
   class Contract {}
   class Holder {}
   class Late {}
-  CjsSchema.define(Contract, { name: "QIRegisteredContract" });
-  CjsSchema.define(Holder, { name: "QIRegisteredHolder" });
+  meta.define(Contract, { name: "QIRegisteredContract" });
+  meta.define(Holder, { name: "QIRegisteredHolder" });
   CjsSchema.be.interface(Contract, Late)(Holder);
   class InheritedName extends Contract {}
   class Spoof { static className = "QIRegisteredContract"; }
@@ -26,7 +26,7 @@ test("QI requires the requested IID's own registration, including late mapped na
   assert.equal(classes.QueryThisInterface(value, InheritedName, Holder, silent), null);
   assert.equal(classes.QueryThisInterface(value, Spoof, Holder, silent), null);
   assert.equal(classes.QueryThisInterface(value, Late, Holder, silent), null);
-  CjsSchema.define(Late, { name: "QILateMappedContract" });
+  meta.define(Late, { name: "QILateMappedContract" });
   assert.equal(classes.QueryThisInterface(value, Late, Holder, silent), value);
   assert.equal(CjsGraph.cast(value, Contract), null, "mapping an IID does not add a native base");
 
@@ -40,11 +40,11 @@ test("QI discovers inherited tables without changing an active traversal and obs
   class Child extends Parent {}
   class Explicit extends Parent {}
   class Root {}
-  CjsSchema.define(First, { name: "QIDiscoveryFirst" });
-  CjsSchema.define(Later, { name: "QIDiscoveryLater" });
-  CjsSchema.define(Parent, { name: "QIDiscoveryParent" });
+  meta.define(First, { name: "QIDiscoveryFirst" });
+  meta.define(Later, { name: "QIDiscoveryLater" });
+  meta.define(Parent, { name: "QIDiscoveryParent" });
   CjsSchema.be.interface(First)(Parent);
-  CjsSchema.define(Explicit, { name: "QIDiscoveryExplicit" });
+  meta.define(Explicit, { name: "QIDiscoveryExplicit" });
   CjsSchema.be.interface()(Explicit);
   CjsGraph.define(Root, { name: "QIDiscoveryTraversalRoot" });
   const classes = new BlueClasses(), value = new Child(), explicit = new Explicit(), silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;
@@ -131,7 +131,7 @@ test("RegisterClasses registers under the explicit name, not type.name", () =>
 test("Blue and CjsSchema share registrations in both directions", () =>
 {
   class Schemed {}
-  CjsSchema.define(Schemed, { name: "TestSchemed", fields: {} });
+  meta.define(Schemed, { name: "TestSchemed", fields: {} });
   assert.equal(blue.classes.GetClassRegistration("TestSchemed").type, Schemed);
 
   blue.classes.RegisterClasses([ { name: "TestUnschemed2", type: Unschemed } ]);
@@ -254,13 +254,13 @@ test("explicit deletion and schema re-registration discard former factory extras
 test("registration revisions refresh schemas through both facades; defaults are built once", () =>
 {
   class Holder { reference = null; }
-  CjsSchema.define(Holder, {
+  meta.define(Holder, {
     name: "RegistrationRevisionHolder",
     fields: { reference: type.rootRef("LateRegisteredResource") }
   });
   let constructions = 0;
   class Defaults { constructor() { this.value = ++constructions; } }
-  CjsSchema.define(Defaults, { name: "RegistrationRevisionDefaults", fields: { value: type.uint32 } });
+  meta.define(Defaults, { name: "RegistrationRevisionDefaults", fields: { value: type.uint32 } });
   class Resource { static resourceHandlerMode = ResourceHandlerMode.RESOURCE; }
   class Ordinary {}
   const registry = new BlueClasses();
@@ -305,7 +305,7 @@ test("registration revisions refresh schemas through both facades; defaults are 
 test("a class definition takes one name; naming aliases fails", () =>
 {
   class Aliased {}
-  assert.throws(() => CjsSchema.define(Aliased, { name: "OneNameOnly", aliases: [ "SecondName" ] }), /one name/);
+  assert.throws(() => meta.define(Aliased, { name: "OneNameOnly", aliases: [ "SecondName" ] }), /one name/);
   assert.equal(CjsSchema.getConstructor("SecondName"), null);
 });
 
@@ -333,16 +333,16 @@ test("registration uses explicit names without inspecting Function.name and pres
 test("QueryThisInterface walks the exposure table and chain, logging a miss unless silent", (t) =>
 {
   class IThing {}
-  CjsSchema.define(IThing, { name: "IThing" });
+  meta.define(IThing, { name: "IThing" });
   class Parent {}
-  CjsSchema.define(Parent, { name: "QtiParent" });
+  meta.define(Parent, { name: "QtiParent" });
   CjsSchema.be.interface(IThing)(Parent);
   class Child extends Parent {}
-  CjsSchema.define(Child, { name: "QtiChild" });
+  meta.define(Child, { name: "QtiChild" });
   CjsSchema.be.interface()(Child);
   CjsSchema.be.chainTo(Parent)(Child);
   class Unrelated {}
-  CjsSchema.define(Unrelated, { name: "QtiUnrelated" });
+  meta.define(Unrelated, { name: "QtiUnrelated" });
 
   const errors = [];
   const sink = (_channel, _type, _userData, message) => errors.push(message);

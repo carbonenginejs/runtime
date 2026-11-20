@@ -9,7 +9,7 @@ const { ClassRegistrarNullFactory, getClassRegistrationRevision } = classRegistr
 
 const registry = new BlueClasses();
 const routes = [
-  ["explicit", (Constructor, definition) => CjsSchema.define(Constructor, definition)],
+  ["explicit", (Constructor, definition) => meta.define(Constructor, definition)],
   ["type", (Constructor, definition) => meta.define(definition)(Constructor)],
   ["stage3", (Constructor, definition, metadata = {}) => meta.define(definition)(Constructor, {kind: "class", metadata})],
 ];
@@ -78,8 +78,8 @@ test("abstract registration is own-class policy rather than inherited metadata o
   class AbstractChild extends Base {}
   class UnregisteredChild extends Base {}
   const names = ["OwnAbstractBase", "OwnConcreteChild", "OwnExplicitConcrete", "OwnAbstractChild"];
-  CjsSchema.define(Base, {name: names[0], abstract: true});
-  CjsSchema.define(Concrete, {name: names[1]});
+  meta.define(Base, {name: names[0], abstract: true});
+  meta.define(Concrete, {name: names[1]});
   meta.define({name: names[2], abstract: false})(ExplicitConcrete);
   meta.define({name: names[3], abstract: true})(AbstractChild);
   try
@@ -104,8 +104,8 @@ test("abstract registration is own-class policy rather than inherited metadata o
 test("abstract method provenance alone does not select class factory refusal", () =>
 {
   class MethodOnly { Work() {} }
-  CjsSchema.decorateMethod(MethodOnly, "Work", meta.abstract);
-  CjsSchema.define(MethodOnly, {name: "AbstractMethodOnly"});
+  meta.decorateMethod(MethodOnly, "Work", meta.abstract);
+  meta.define(MethodOnly, {name: "AbstractMethodOnly"});
   try
   {
     assert.equal(CjsSchema.getMethod(MethodOnly, "Work").impl.status, "abstract");
@@ -161,7 +161,7 @@ test("inherited definition properties do not declare an abstract construction po
 {
   class Concrete {}
   const definition = Object.assign(Object.create({abstract: true}), {name: "InheritedDefinitionAbstract"});
-  CjsSchema.define(Concrete, definition);
+  meta.define(Concrete, definition);
   try
   {
     assert.equal(Object.hasOwn(CjsSchema.getSchema(Concrete), "abstract"), false);

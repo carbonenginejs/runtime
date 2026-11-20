@@ -2,6 +2,7 @@ import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsSchema } from "../../npm/dist/blue/schema/CjsSchema.js";
+import { meta as schemaMeta } from "../../npm/dist/blue/schema/index.js";
 import { type } from "../../npm/dist/blue/schema/index.js";
 import { Copier } from "../../npm/dist/blue/index.js";
 import { DictReader, CreateAnchorTable } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -139,7 +140,7 @@ for (const forward of [false, true]) test(`struct-list ${forward ? "forward" : "
 });
 
 class StructReferenceRoot { first = null; second = null; }
-CjsSchema.define(StructReferenceRoot, { name: "StructReferenceRoot", fields: {
+schemaMeta.define(StructReferenceRoot, { name: "StructReferenceRoot", fields: {
     first: [type.object.ref("StructListOwner"), be.mapAttribute(be.PERSIST)],
     second: [type.object.ref("StructListOwner"), be.mapAttribute(be.PERSIST)]
 } });

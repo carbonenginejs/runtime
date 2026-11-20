@@ -3,7 +3,7 @@ import test from "node:test";
 import { transformSync } from "@babel/core";
 import decoratorsPlugin from "@babel/plugin-proposal-decorators";
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "../../src/blue/schema/index.js";
+import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { isWritableField } from "../../src/blue/compose/fieldFlags.js";
 
@@ -110,7 +110,7 @@ test("two rows with one exposed name throw, identical or not", async () =>
 test("the imperative call form registers the same rows", () =>
 {
     class RowsCalled { value = 1; }
-    CjsSchema.decorateField(RowsCalled, "value", type.float32, be.mapAttribute(be.READWRITE | be.PERSIST), be.mapAttribute(be.READ, "currentValue"));
+    meta.decorateField(RowsCalled, "value", type.float32, be.mapAttribute(be.READWRITE | be.PERSIST), be.mapAttribute(be.READ, "currentValue"));
     be.define("RowsCalled")(RowsCalled);
     const names = CjsSchema.getSchema(RowsCalled).members.map(member => member.name).sort();
     assert.deepEqual(names, [ "currentValue", "value" ]);

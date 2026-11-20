@@ -13,7 +13,7 @@ class Node
   right = null;
   Initialize() { completed.push(this); }
 }
-CjsSchema.define(Node, { name: nodeName, fields: { left: ref, right: ref } });
+meta.define(Node, { name: nodeName, fields: { left: ref, right: ref } });
 CjsSchema.be.interface(IInitialize)(Node);
 
 test("shared reads resolve forward aliases before completing borrowed dependencies once", () =>
@@ -51,7 +51,7 @@ test("shared completion traverses borrowed nodes in reverse field order and igno
     get untouched() { assert.fail("unread persisted property invoked"); }
     set untouched(value) { assert.fail("unread persisted property assigned"); }
   }
-  CjsSchema.define(Owner, { name: "SharedContextLifecycleOwner", fields: {
+  meta.define(Owner, { name: "SharedContextLifecycleOwner", fields: {
     left: ref, right: ref,
     untouched: [meta.mapPropertyPersisted(), type.rootRef(nodeName)]
   } });

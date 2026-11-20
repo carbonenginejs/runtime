@@ -31,7 +31,7 @@
 // - `md5`: bytes to a lowercase hex digest. Runtime computes no digests
 //   (`global/utils/resFile.js`), so a host that verifies supplies one.
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { IRoot } from "../exposure/IRoot.js";
 import { normalizeResPath } from "#utils/path";
 import { BlueResFileSystemForm } from "../interfaces/IBlueResFileSystem.js";
@@ -594,20 +594,20 @@ export class RemoteFileCache
   }
 }
 
-CjsSchema.decorateField(RemoteFileCache, "server", type.string);
-CjsSchema.decorateField(RemoteFileCache, "backupServer", type.string);
-CjsSchema.decorateField(RemoteFileCache, "prefix", type.string);
-CjsSchema.decorateField(RemoteFileCache, "cacheFolder", type.wstring);
-CjsSchema.decorateField(RemoteFileCache, "registerDownloadErrors", type.boolean);
-CjsSchema.decorateField(RemoteFileCache, "primaryServerFailThreshold", type.int32);
-CjsSchema.decorateField(RemoteFileCache, "bytesDownloaded", type.uint64);
-CjsSchema.decorateField(RemoteFileCache, "filesDownloaded", type.uint32);
-CjsSchema.decorateField(RemoteFileCache, "bytesCached", type.uint64);
-CjsSchema.decorateField(RemoteFileCache, "filesCached", type.uint32);
-CjsSchema.decorateField(RemoteFileCache, "filesUsedFromCache", type.uint32);
-CjsSchema.decorateField(RemoteFileCache, "fullHeaderLogging", type.boolean);
-CjsSchema.decorateField(RemoteFileCache, "verifyContentsOnSave", type.boolean);
-CjsSchema.decorateField(RemoteFileCache, "verifyContentsOnLoad", type.boolean);
+meta.decorateField(RemoteFileCache, "server", type.string);
+meta.decorateField(RemoteFileCache, "backupServer", type.string);
+meta.decorateField(RemoteFileCache, "prefix", type.string);
+meta.decorateField(RemoteFileCache, "cacheFolder", type.wstring);
+meta.decorateField(RemoteFileCache, "registerDownloadErrors", type.boolean);
+meta.decorateField(RemoteFileCache, "primaryServerFailThreshold", type.int32);
+meta.decorateField(RemoteFileCache, "bytesDownloaded", type.uint64);
+meta.decorateField(RemoteFileCache, "filesDownloaded", type.uint32);
+meta.decorateField(RemoteFileCache, "bytesCached", type.uint64);
+meta.decorateField(RemoteFileCache, "filesCached", type.uint32);
+meta.decorateField(RemoteFileCache, "filesUsedFromCache", type.uint32);
+meta.decorateField(RemoteFileCache, "fullHeaderLogging", type.boolean);
+meta.decorateField(RemoteFileCache, "verifyContentsOnSave", type.boolean);
+meta.decorateField(RemoteFileCache, "verifyContentsOnLoad", type.boolean);
 be.define({
   name: "RemoteFileCache",
   inherit: [ IRoot ],

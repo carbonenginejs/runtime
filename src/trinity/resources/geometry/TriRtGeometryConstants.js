@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Resources/TriGeometryRes.h
 // Schema: format-carbon resources/TriRtGeometryConstants.json; maintained by the runtime resource layer.
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 
 /**
  * Data record mirroring Carbon's ray-tracing geometry constants: index/vertex buffer ids and strides plus attribute offsets and types.
@@ -152,24 +152,24 @@ export class TriRtGeometryConstants
 
 }
 
-CjsSchema.decorateField(TriRtGeometryConstants, "indexBufferId", type.uint32);
-CjsSchema.decorateField(TriRtGeometryConstants, "indexBufferStride", type.uint32);
-CjsSchema.decorateField(TriRtGeometryConstants, "indexOffset", type.uint32);
-CjsSchema.decorateField(TriRtGeometryConstants, "vertexBufferId", type.uint32);
-CjsSchema.decorateField(TriRtGeometryConstants, "vertexBufferStride", type.uint32);
-CjsSchema.decorateField(TriRtGeometryConstants, "positionOffset", type.uint32);
-CjsSchema.decorateField(TriRtGeometryConstants, "positionType", type.uint32);
-CjsSchema.decorateField(TriRtGeometryConstants, "normalOffset", type.uint32);
-CjsSchema.decorateField(TriRtGeometryConstants, "normalType", type.uint32);
-CjsSchema.decorateField(TriRtGeometryConstants, "tangentOffset", type.uint32);
-CjsSchema.decorateField(TriRtGeometryConstants, "tangentType", type.uint32);
-CjsSchema.decorateField(TriRtGeometryConstants, "bitangentOffset", type.uint32);
-CjsSchema.decorateField(TriRtGeometryConstants, "bitangentType", type.uint32);
-CjsSchema.decorateField(TriRtGeometryConstants, "texCoord0Offset", type.uint32);
-CjsSchema.decorateField(TriRtGeometryConstants, "texCoord0Type", type.uint32);
-CjsSchema.decorateField(TriRtGeometryConstants, "texCoord1Offset", type.uint32);
-CjsSchema.decorateField(TriRtGeometryConstants, "texCoord1Type", type.uint32);
-CjsSchema.decorateField(TriRtGeometryConstants, "texCoord2Offset", type.uint32);
-CjsSchema.decorateField(TriRtGeometryConstants, "texCoord2Type", type.uint32);
-CjsSchema.decorateField(TriRtGeometryConstants, "padding", type.uint32);
+meta.decorateField(TriRtGeometryConstants, "indexBufferId", type.uint32);
+meta.decorateField(TriRtGeometryConstants, "indexBufferStride", type.uint32);
+meta.decorateField(TriRtGeometryConstants, "indexOffset", type.uint32);
+meta.decorateField(TriRtGeometryConstants, "vertexBufferId", type.uint32);
+meta.decorateField(TriRtGeometryConstants, "vertexBufferStride", type.uint32);
+meta.decorateField(TriRtGeometryConstants, "positionOffset", type.uint32);
+meta.decorateField(TriRtGeometryConstants, "positionType", type.uint32);
+meta.decorateField(TriRtGeometryConstants, "normalOffset", type.uint32);
+meta.decorateField(TriRtGeometryConstants, "normalType", type.uint32);
+meta.decorateField(TriRtGeometryConstants, "tangentOffset", type.uint32);
+meta.decorateField(TriRtGeometryConstants, "tangentType", type.uint32);
+meta.decorateField(TriRtGeometryConstants, "bitangentOffset", type.uint32);
+meta.decorateField(TriRtGeometryConstants, "bitangentType", type.uint32);
+meta.decorateField(TriRtGeometryConstants, "texCoord0Offset", type.uint32);
+meta.decorateField(TriRtGeometryConstants, "texCoord0Type", type.uint32);
+meta.decorateField(TriRtGeometryConstants, "texCoord1Offset", type.uint32);
+meta.decorateField(TriRtGeometryConstants, "texCoord1Type", type.uint32);
+meta.decorateField(TriRtGeometryConstants, "texCoord2Offset", type.uint32);
+meta.decorateField(TriRtGeometryConstants, "texCoord2Type", type.uint32);
+meta.decorateField(TriRtGeometryConstants, "padding", type.uint32);
 meta.define("TriRtGeometryConstants")(TriRtGeometryConstants);

@@ -5,7 +5,7 @@ import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
-import { CjsSchema, type } from "../../npm/dist/blue/schema/index.js";
+import { CjsSchema, type, meta } from "../../npm/dist/blue/schema/index.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 import { EveBoosterSet2, EveEntity, EveMobile, EveShip2, EveSpaceObject2, TriDevice, trinity, Tr2Renderer } from "../../npm/dist/trinity/index.js";
 import { ITr2ShLightingReceiver } from "../../npm/dist/trinity/core/lighting/ITr2ShLightingReceiver.js";
@@ -77,7 +77,7 @@ test("having lifecycle methods without native mappings does not opt into Black o
     Initialize() { throw new Error("an unmapped Initialize must not run"); }
     OnModified() { throw new Error("an unmapped OnModified must not run"); }
   }
-  CjsSchema.define(UnmappedLifecycle, {
+  meta.define(UnmappedLifecycle, {
     name: "BlueFoundationUnmappedLifecycle",
     fields: { value: [ type.float32, be.mapAttribute(be.PERSIST | be.NOTIFY) ] }
   });

@@ -7,7 +7,7 @@
 // The reader it replaced is deleted.
 import { exposure as be } from "#be";
 import { parseAllDocuments, isMap, isSeq, isScalar, isAlias } from "yaml";
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { IRootReader } from "../../format/IRootReader.js";
 import { IBlueObjectBuilder } from "../../interfaces/IBlueObjectBuilder.js";
 import { ICacheable } from "../../interfaces/ICacheable.js";
@@ -1302,8 +1302,8 @@ export class YamlReader extends IRootReaderBase
 }
 
 // Explicit registration keeps the public Blue source importable without a decorator transform (YamlReader_Blue.cpp:11-60).
-CjsSchema.decorateField(YamlReader, "_isStrict", type.boolean);
-CjsSchema.decorateField(YamlReader, "_doInitialize", type.boolean);
+meta.decorateField(YamlReader, "_isStrict", type.boolean);
+meta.decorateField(YamlReader, "_doInitialize", type.boolean);
 // YamlReader.h:31-35, in Carbon's order. IRootReaderBase, Carbon's last base, is the extends: it holds the implementation.
 be.define({
   name: "YamlReader",

@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Tr2VirtualAllocator.h
 // Source: trinity/trinity/Tr2VirtualAllocator.cpp
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 
 /**
  * Allocates aligned virtual byte ranges, reclaiming frees and expanding by reserved blocks.
@@ -196,8 +196,8 @@ export class Tr2VirtualAllocator
   }
 }
 
-CjsSchema.decorateField(Tr2VirtualAllocator, "_blockSize", type.uint64);
-CjsSchema.decorateField(Tr2VirtualAllocator, "_maxSize", type.uint64);
-CjsSchema.decorateField(Tr2VirtualAllocator, "_currentSize", type.uint64);
-CjsSchema.decorateField(Tr2VirtualAllocator, "_allocatedMemory", type.uint64);
+meta.decorateField(Tr2VirtualAllocator, "_blockSize", type.uint64);
+meta.decorateField(Tr2VirtualAllocator, "_maxSize", type.uint64);
+meta.decorateField(Tr2VirtualAllocator, "_currentSize", type.uint64);
+meta.decorateField(Tr2VirtualAllocator, "_allocatedMemory", type.uint64);
 meta.define("Tr2VirtualAllocator")(Tr2VirtualAllocator);

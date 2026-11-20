@@ -1,5 +1,5 @@
 // Source: resources/include/ResourceGroup.h
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 
 /**
  * `CarbonResources::CallbackSettings` - the status callback and how deeply nested scopes report.
@@ -22,5 +22,5 @@ export class CallbackSettings
     verbosityLevel = -1;
 }
 
-CjsSchema.decorateField(CallbackSettings, "verbosityLevel", type.int32);
+meta.decorateField(CallbackSettings, "verbosityLevel", type.int32);
 meta.define("CallbackSettings")(CallbackSettings);

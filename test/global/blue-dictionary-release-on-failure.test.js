@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/CjsSchema.js";
+import { meta } from "../../npm/dist/blue/schema/index.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 
 // Carbon populates a new object through a local smart pointer
@@ -8,7 +8,7 @@ import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
 let sequence = 0;
 const define = (Constructor, fields = {}) => {
   const className = `ReleaseOnFailure${++sequence}`;
-  CjsSchema.define(Constructor, { name: className, fields });
+  meta.define(Constructor, { name: className, fields });
   return className;
 };
 

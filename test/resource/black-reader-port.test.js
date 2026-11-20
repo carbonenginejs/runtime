@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { CjsSchema, type } from "../../src/blue/schema/index.js";
+import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
 import { exposure as be } from "../../src/blue/exposure/be.js";
 import { BlueList } from "../../src/blue/exposure/BlueList.js";
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
@@ -28,11 +28,11 @@ class Leaf
     initialized = 0;
     Initialize() { this.initialized++; return true; }
 }
-CjsSchema.define(Leaf, { name: "BlackPortLeaf", fields: { value: field({ kind: "uint32" }) } });
+meta.define(Leaf, { name: "BlackPortLeaf", fields: { value: field({ kind: "uint32" }) } });
 blue.interface(Leaf, IInitialize)(Leaf);
 
 class Other {}
-CjsSchema.define(Other, { name: "BlackPortOther" });
+meta.define(Other, { name: "BlackPortOther" });
 
 class Record
 {
@@ -40,7 +40,7 @@ class Record
     weight = 0;
     name = "";
 }
-CjsSchema.define(Record, { name: "BlackPortRecord", struct: { size: 24 }, members: [
+meta.define(Record, { name: "BlackPortRecord", struct: { size: 24 }, members: [
     { name: "position", key: "position", struct: { dataType: "FLOAT32_3", offset: 0 } },
     { name: "weight", key: "weight", struct: { dataType: "FLOAT32_1", offset: 12 } },
     { name: "name", key: "name", struct: { dataType: "SHAREDSTRING_1", offset: 16 } }
@@ -51,7 +51,7 @@ class Inner
     value = 0;
     OnModified() {}
 }
-CjsSchema.define(Inner, { name: "BlackPortInner", fields: { value: field({ kind: "uint32" }) } });
+meta.define(Inner, { name: "BlackPortInner", fields: { value: field({ kind: "uint32" }) } });
 blue.interface()(Inner);
 
 class Owner
@@ -219,7 +219,7 @@ test("ReadList goes through the list's own methods, silently, then says load fin
     {
         constructor() { super(); this.list.SetNotify(new Observer()); }
     }
-    CjsSchema.define(Wired, { name: "BlackPortWired" });
+    meta.define(Wired, { name: "BlackPortWired" });
     // Its members are Owner's, reached as Carbon reaches a parent's: through EXPOSURE_CHAINTO.
     be.exposureChainTo(Owner)(Wired);
     blue.interface(INotify)(Wired);
@@ -363,7 +363,7 @@ for (const [ name, decorator ] of [
     [ "weakHeld", type.object.weak([ "BlackPortLeaf", "BlackPortInner" ]) ],
     [ "spare", type.object.ref.weak([ "BlackPortLeaf", "BlackPortInner", "BlackPortLeaf" ]) ],
     [ "inner", type.object.embed([ "BlackPortInner", "BlackPortLeaf" ]) ]
-]) CjsSchema.decorateField(Either, name, be.mapAttribute(be.READWRITE | be.PERSIST), decorator);
+]) meta.decorateField(Either, name, be.mapAttribute(be.READWRITE | be.PERSIST), decorator);
 be.define("BlackPortEither")(Either);
 
 test("every object kind takes a list of accepted classes: the first is className, and accepts holds them all", () =>
@@ -402,7 +402,7 @@ class Numbers
     transform = new Float32Array(16);
     records = [];
 }
-CjsSchema.define(Numbers, { name: "BlackPortNumbers", fields: {
+meta.define(Numbers, { name: "BlackPortNumbers", fields: {
     single: field({ kind: "float32" }),
     wide: field({ kind: "float64" }),
     position: field({ kind: "vec3" }),
@@ -464,7 +464,7 @@ for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.
         const targetName = `BlackPortLate${kind}`;
         const hostName = `BlackPortLate${kind}Host`;
         class Host { held = null; }
-        CjsSchema.decorateField(Host, "held", be.mapAttribute(be.READWRITE | be.PERSIST), declare(targetName));
+        meta.decorateField(Host, "held", be.mapAttribute(be.READWRITE | be.PERSIST), declare(targetName));
         be.define(hostName)(Host);
         const entry = ClassInfo.exposeToBlue(Host).entries.get("held");
         const data = childName =>
@@ -489,7 +489,7 @@ for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.
 test("a partially unresolved union rejects even a currently matching object and recovers after registration", () =>
 {
     class Host { held = null; }
-    CjsSchema.decorateField(Host, "held", be.mapAttribute(be.READWRITE | be.PERSIST),
+    meta.decorateField(Host, "held", be.mapAttribute(be.READWRITE | be.PERSIST),
         type.object.ref([ "BlackPortLeaf", "BlackPortLateUnion" ]));
     be.define("BlackPortLateUnionHost")(Host);
     const entry = ClassInfo.exposeToBlue(Host).entries.get("held");
@@ -512,8 +512,8 @@ test("a partially unresolved union rejects even a currently matching object and 
 test("explicitly untyped strong and weak edges still accept objects and null", () =>
 {
     class Host { strong = null; weak = null; }
-    CjsSchema.decorateField(Host, "strong", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref());
-    CjsSchema.decorateField(Host, "weak", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.weak());
+    meta.decorateField(Host, "strong", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref());
+    meta.decorateField(Host, "weak", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.weak());
     be.define("BlackPortUntypedEdges")(Host);
     for (const childName of [ "BlackPortOther", null ])
     {
@@ -545,7 +545,7 @@ for (const [ name, notify, expected ] of [
             OnModified(member) { this.calls.push(member); return true; }
         }
         const className = `BlackPortSpoof${name}`;
-        CjsSchema.decorateField(Host, "value", be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY), type.uint32);
+        meta.decorateField(Host, "value", be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY), type.uint32);
         be.define(className)(Host);
         blue.interface(Unregistered)(Host);
         if (notify) blue.interface(INotify)(Host);
@@ -566,7 +566,7 @@ test("native IInitialize ancestry does not bypass an own exposure table that omi
         Initialize() { this.calls.push("initialize"); return true; }
         OnModified(member) { this.calls.push(member); return true; }
     }
-    CjsSchema.decorateField(Host, "value", be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY), type.uint32);
+    meta.decorateField(Host, "value", be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY), type.uint32);
     be.define("BlackPortNativeInitialize")(Host);
     blue.interface(INotify)(Host);
     assert.ok(new Host() instanceof IInitialize);
@@ -640,10 +640,10 @@ for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.
         class Contract {}
         class Value {}
         class Host { held = null; }
-        CjsSchema.define(Contract, { name: targetName });
+        meta.define(Contract, { name: targetName });
         be.define(valueName)(Value);
         blue.interface(Contract)(Value);
-        CjsSchema.decorateField(Host, "held", be.mapAttribute(be.READWRITE | be.PERSIST), declare(targetName));
+        meta.decorateField(Host, "held", be.mapAttribute(be.READWRITE | be.PERSIST), declare(targetName));
         be.define(hostName)(Host);
         const data = childName =>
         {
@@ -695,12 +695,12 @@ for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.
         class Value {}
         class Host { held = null; }
         const classes = new BlueClasses();
-        CjsSchema.define(Contract, { name: canonicalName });
+        meta.define(Contract, { name: canonicalName });
         const registration = classes.GetClassRegistration(canonicalName);
         classes.RegisterClasses([ { ...registration, name: aliasName } ]);
         be.define(valueName)(Value);
         blue.interface(Contract)(Value);
-        CjsSchema.decorateField(Host, "held", be.mapAttribute(be.READWRITE | be.PERSIST), declare(aliasName));
+        meta.decorateField(Host, "held", be.mapAttribute(be.READWRITE | be.PERSIST), declare(aliasName));
         be.define(hostName)(Host);
         const f = new Fixture();
         const data = f.Finish(f.Object(1, hostName, [ [ "held", f.Object(2, valueName) ] ]));
@@ -744,7 +744,7 @@ for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.
         class NativeOnly extends Selected {}
         be.define(`${prefix}NativeOnly`)(NativeOnly);
         class Host { held = null; }
-        CjsSchema.decorateField(Host, "held", be.mapAttribute(be.READWRITE | be.PERSIST), declare(`${prefix}Contract`));
+        meta.decorateField(Host, "held", be.mapAttribute(be.READWRITE | be.PERSIST), declare(`${prefix}Contract`));
         be.define(`${prefix}Host`)(Host);
         const data = childName =>
         {
@@ -778,18 +778,18 @@ test("standalone BlackReader initializes canonical QI without starting domain se
             globalThis[name] = () => { throw new Error("Unexpected startup: " + name); };
         }
         const { BlackReader } = await import(process.argv[1]);
-        const { CjsSchema, type } = await import(process.argv[2]);
+        const { CjsSchema, type, meta } = await import(process.argv[2]);
         const { Fixture } = await import(process.argv[3]);
         const be = CjsSchema.exposure;
         class Contract {}
-        CjsSchema.define(Contract, {name: "StandaloneBlackContract"});
+        meta.define(Contract, {name: "StandaloneBlackContract"});
         class Value {}
-        CjsSchema.define(Value, {name: "StandaloneBlackValue"});
+        meta.define(Value, {name: "StandaloneBlackValue"});
         CjsSchema.be.interface(Contract)(Value);
         class Host { strong = null; weak = null; }
-        CjsSchema.decorateField(Host, "strong", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref("StandaloneBlackContract"));
-        CjsSchema.decorateField(Host, "weak", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.weak("StandaloneBlackContract"));
-        CjsSchema.define(Host, {name: "StandaloneBlackHost"});
+        meta.decorateField(Host, "strong", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref("StandaloneBlackContract"));
+        meta.decorateField(Host, "weak", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.weak("StandaloneBlackContract"));
+        meta.define(Host, {name: "StandaloneBlackHost"});
         const f = new Fixture();
         const data = f.Finish(f.Object(1, "StandaloneBlackHost", [
             ["strong", f.Object(2, "StandaloneBlackValue")], ["weak", f.Object(3, "StandaloneBlackValue")]
@@ -813,7 +813,7 @@ test("embedded list dispatch follows canonical IList admission in an isolated re
     const probe = spawnSync(process.execPath, [ "--input-type=module", "--eval", `
         import assert from "node:assert/strict";
         const { BlackReader } = await import(process.argv[1]);
-        const { CjsSchema, type } = await import(process.argv[2]);
+        const { CjsSchema, type, meta } = await import(process.argv[2]);
         const { Fixture } = await import(process.argv[3]);
         const { IList } = await import(process.argv[4]);
         const { BlueClasses } = await import(process.argv[5]);
@@ -842,7 +842,7 @@ test("embedded list dispatch follows canonical IList admission in an isolated re
         function bytesFor(name, create)
         {
             class Owner { list = held = create(); }
-            CjsSchema.decorateField(Owner, "list", be.mapAttribute(be.READWRITE | be.PERSIST), type.list("BlackListDispatchItem"));
+            meta.decorateField(Owner, "list", be.mapAttribute(be.READWRITE | be.PERSIST), type.list("BlackListDispatchItem"));
             be.define(name)(Owner);
             const f = new Fixture();
             return f.Finish(f.Object(1, name, [["list", f.List([

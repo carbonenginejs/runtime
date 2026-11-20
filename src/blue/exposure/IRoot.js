@@ -1,6 +1,6 @@
 // Source: blueexposure/include/BlueTypes.h:483-510 (IRoot).
 // Source: blueexposure/include/BlueClass.h:31-161 (RootQIImpl, RootRefLock: the bodies Carbon wraps around a class).
-import { CjsSchema } from "#schema/CjsSchema";
+import { exposure as be } from "#be";
 import { BeClasses } from "./classes/registry.js";
 import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
@@ -70,6 +70,7 @@ export class IRoot
    * store (`ClassInfo.exposeToBlue`), as Carbon's `ClassType_()` returns the
    * `Be::ClassInfo` its exposure macros built.
    *
+   * @carbon
    * @adapted Carbon's is generated per class by `EXPOSE_TO_BLUE`; one body
    *   serves every class here, keyed by the object's constructor.
    * @returns {ClassInfo} The concrete class's information.
@@ -84,6 +85,7 @@ export class IRoot
    * `BeClasses->QueryThisInterface( this, riid, ppv, ClassType_(), options )`
    * (BlueClass.h:38-40), and so does this.
    *
+   * @carbon
    * @adapted the object or null is the return value in place of Carbon's
    *   out-pointer and bool, and the class itself stands for `ClassType_()`, as
    *   `BlueClasses.QueryThisInterface` takes it.
@@ -99,6 +101,7 @@ export class IRoot
   /**
    * `Lock()`: `RootRefLock` adds a reference (BlueClass.h:85-89).
    *
+   * @carbon
    * @notSupported JavaScript garbage collection decides an object's lifetime,
    *   so there is no reference count to add to.
    * @returns {never}
@@ -113,6 +116,7 @@ export class IRoot
    * `Unlock()`: `RootRefLock` releases a reference and deletes the object at
    * zero (BlueClass.h:91-98).
    *
+   * @carbon
    * @notSupported JavaScript garbage collection decides an object's lifetime,
    *   so there is no reference count to release.
    * @returns {never}
@@ -126,6 +130,7 @@ export class IRoot
   /**
    * `GetFlags()`: the reference-lock flags (BlueClass.h:100-103).
    *
+   * @carbon
    * @notSupported the flags belong to the reference count, which garbage
    *   collection replaces.
    * @returns {never}
@@ -139,6 +144,7 @@ export class IRoot
   /**
    * `GetRefCount()` (BlueClass.h:105-108).
    *
+   * @carbon
    * @notSupported JavaScript garbage collection decides an object's lifetime
    *   and reports no reference count.
    * @returns {never}
@@ -152,6 +158,7 @@ export class IRoot
   /**
    * `GetRootObject()`: the object's base pointer (BlueClass.h:42-45).
    *
+   * @carbon
    * @adapted JavaScript has one object identity, without base-pointer offsets.
    * @returns {IRoot} This object.
    */
@@ -164,6 +171,7 @@ export class IRoot
    * `FinalDelete()` (protected): the delayed delete `BlueClasses` runs once a
    * reference count reaches zero (BlueClass.h:146-161).
    *
+   * @carbon
    * @notSupported JavaScript garbage collection frees objects; nothing reaches
    *   a zero count to delete.
    * @returns {never}
@@ -175,11 +183,4 @@ export class IRoot
   }
 }
 
-const blue = CjsSchema.be;
-
-for (const name of [ "ClassType", "QueryInterface", "Lock", "Unlock", "GetFlags", "GetRefCount", "GetRootObject", "_FinalDelete" ])
-{
-  CjsSchema.decorateMethod(IRoot, name, blue.method);
-}
-CjsSchema.be.define(IRoot, { name: "IRoot", fields: {}, capabilities: [ "destruct" ] });
-blue.interface()(IRoot);
+be.define({ name: "IRoot", fields: {}, capabilities: [ "destruct" ] })(IRoot);

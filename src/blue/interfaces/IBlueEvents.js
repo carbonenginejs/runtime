@@ -14,7 +14,7 @@
 // the parameters - NOT the Blue UTC values that `GetActualTime` and
 // `GetCurrentFrameTime` return. The two bases are easy to confuse and the
 // difference is about four centuries.
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 
 /**
  * `IBlueEvents` - the fixed-rate tick callback, per blue/include/IBlueOS.h:229.
@@ -37,6 +37,6 @@ export class IBlueEvents
   OnTick(_realTime, _simTime, _cookie, _activeTime = undefined) {}
 }
 
-CjsSchema.decorateMethod(IBlueEvents, "OnTick", meta.abstract);
+meta.decorateMethod(IBlueEvents, "OnTick", meta.abstract);
 
 meta.define("IBlueEvents")(IBlueEvents);

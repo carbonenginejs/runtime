@@ -21,7 +21,7 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Resources/TriTextureRes.h
 // Source: trinity/trinity/Resources/TriTextureRes.cpp
 // Source: trinity/trinity/Resources/TriTextureRes_Blue.cpp
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { HostBitmap, LoadParameters, Metadata } from "#imageio";
 import { TriStorageFlags, Tr2ALMemoryType } from "#consts/graphics";
 import { BlueAsyncRes, IBlueResource, ICacheable } from "#blue";
@@ -1148,29 +1148,30 @@ function getPayloadMemoryUsage(payload)
 // source without a transform. Field order is key order, and GetValues() exports
 // in that order.
 
-CjsSchema.decorateField(TriTextureRes, "format", type.int32, type.enum("trinity.ImageIO.PixelFormat"));
-CjsSchema.decorateField(TriTextureRes, "type", type.int32, type.enum("trinity.ImageIO.TextureType"));
-CjsSchema.decorateField(TriTextureRes, "averageColor", type.color);
-CjsSchema.decorateField(TriTextureRes, "depth", type.uint32);
-CjsSchema.decorateField(TriTextureRes, "cutoutHeight", type.float32);
-CjsSchema.decorateField(TriTextureRes, "height", type.uint32);
-CjsSchema.decorateField(TriTextureRes, "lodEnabled", type.boolean);
-CjsSchema.decorateField(TriTextureRes, "hadLodRequests", type.boolean);
-CjsSchema.decorateField(TriTextureRes, "cpuMip", type.uint32);
-CjsSchema.decorateField(TriTextureRes, "gpuMip", type.uint32);
-CjsSchema.decorateField(TriTextureRes, "wrappedRenderTarget", type.object.ref("Tr2RenderTarget"));
-CjsSchema.decorateField(TriTextureRes, "originalResolution", type.uint32);
-CjsSchema.decorateField(TriTextureRes, "originalMemoryUsage", type.uint64);
-CjsSchema.decorateField(TriTextureRes, "name", type.string);
-CjsSchema.decorateField(TriTextureRes, "arraySize", type.uint32);
-CjsSchema.decorateField(TriTextureRes, "cutoutWidth", type.float32);
-CjsSchema.decorateField(TriTextureRes, "width", type.uint32);
-CjsSchema.decorateField(TriTextureRes, "cutoutX", type.float32);
-CjsSchema.decorateField(TriTextureRes, "cutoutY", type.float32);
-CjsSchema.decorateField(TriTextureRes, "loadedBitmap", type.object.embed("HostBitmap"));
+meta.decorateField(TriTextureRes, "format", type.int32, type.enum("trinity.ImageIO.PixelFormat"));
+meta.decorateField(TriTextureRes, "type", type.int32, type.enum("trinity.ImageIO.TextureType"));
+meta.decorateField(TriTextureRes, "averageColor", type.color);
+meta.decorateField(TriTextureRes, "depth", type.uint32);
+meta.decorateField(TriTextureRes, "cutoutHeight", type.float32);
+meta.decorateField(TriTextureRes, "height", type.uint32);
+meta.decorateField(TriTextureRes, "lodEnabled", type.boolean);
+meta.decorateField(TriTextureRes, "hadLodRequests", type.boolean);
+meta.decorateField(TriTextureRes, "cpuMip", type.uint32);
+meta.decorateField(TriTextureRes, "gpuMip", type.uint32);
+meta.decorateField(TriTextureRes, "wrappedRenderTarget", type.object.ref("Tr2RenderTarget"));
+meta.decorateField(TriTextureRes, "originalResolution", type.uint32);
+meta.decorateField(TriTextureRes, "originalMemoryUsage", type.uint64);
+meta.decorateField(TriTextureRes, "name", type.string);
+meta.decorateField(TriTextureRes, "arraySize", type.uint32);
+meta.decorateField(TriTextureRes, "cutoutWidth", type.float32);
+meta.decorateField(TriTextureRes, "width", type.uint32);
+meta.decorateField(TriTextureRes, "cutoutX", type.float32);
+meta.decorateField(TriTextureRes, "cutoutY", type.float32);
+meta.decorateField(TriTextureRes, "loadedBitmap", type.object.embed("HostBitmap"));
 
 be.define({
   name: "TriTextureRes",
+  chainTo: BlueAsyncRes,
   interfaces: [ ITriTextureRes, ITr2TextureProvider, IBlueResource, ICacheable ],
   members: [
     [ be.ATTR_CHOOSER, "format", be.READ | be.ENUM, "trinity.ImageIO.PixelFormat" ],
@@ -1216,7 +1217,6 @@ be.define({
 // Carbon's base list after BlueAsyncRes (TriTextureRes.h:28-31), and its interface map in its order
 // (TriTextureRes_Blue.cpp:138-142; the class's own line is the define above).
 // Carbon: TriTextureRes::ExposeToBlue (trinity/trinity/Resources/TriTextureRes_Blue.cpp:318).
-CjsSchema.be.chainTo(BlueAsyncRes)(TriTextureRes);
 // Carbon maps these in TriTextureRes_Blue.cpp:227-229 although BlueAsyncRes (BlueAsyncRes) declares them.
 
 

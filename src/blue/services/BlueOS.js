@@ -2,7 +2,7 @@ import { CjsGraph } from "../../global/graph/CjsGraph.js";
 // Source: blue/include/IBlueOS.h, blue/src/BlueOS.h and BlueOS.cpp.
 // Host-driven clock and tick pump; scheduler, IO and process services remain on the interface.
 import { exposure as be } from "#be";
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 import { BeInfo } from "./BeInfo.js";
 import { IBlueEvents } from "../interfaces/IBlueEvents.js";
 import { IBlueOS } from "../interfaces/IBlueOS.js";
@@ -379,13 +379,14 @@ export class BlueOS extends IBlueOS
   static activeTime = 0;
 }
 
-CjsSchema.decorateField(BlueOS, "frameClock", type.pyObject);
-CjsSchema.decorateMethod(BlueOS, "PumpOS", CjsSchema.be.method);
-CjsSchema.be.define(BlueOS, {
+meta.decorateField(BlueOS, "frameClock", type.pyObject);
+// Carbon's rows: BlueOS_Blue.cpp:280 (frameClock) and :474-479 (Pump).
+be.define({
   name: "BlueOS",
   inherit: [ BeInfo ],
   interfaces: [ IBlueOS ],
   members: [
-    [ be.ATTR, "frameClock", be.READWRITE ]
+    [ be.ATTR, "frameClock", be.READWRITE ],
+    [ be.METHOD, "Pump", be.WRAP, "PumpOS" ]
   ]
-});
+})(BlueOS);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { meta } from "../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../npm/dist/global/graph/index.js";
 
 test("Blue declares own destructors with the class's definition, without copying a second base's", () =>
@@ -10,10 +10,10 @@ test("Blue declares own destructors with the class's definition, without copying
   class Primary { _Destructor(...args) { calls.push([ "primary", args.length ]); } }
   class Secondary { _Destructor(...args) { calls.push([ "secondary", args.length ]); } }
   class Owner extends Primary { _Destructor(...args) { calls.push([ "owner", args.length ]); } }
-  CjsSchema.meta.define("LifetimeBridgePrimary")(Primary);
-  CjsSchema.meta.define("LifetimeBridgeSecondary")(Secondary);
-  CjsSchema.meta.inherit(Secondary)(Owner);
-  CjsSchema.meta.define({ name: "LifetimeBridgeOwner", capabilities: [ "destruct" ] })(Owner);
+  meta.define("LifetimeBridgePrimary")(Primary);
+  meta.define("LifetimeBridgeSecondary")(Secondary);
+  meta.inherit(Secondary)(Owner);
+  meta.define({ name: "LifetimeBridgeOwner", capabilities: [ "destruct" ] })(Owner);
   // The define declared the class to the graph, lifetime and members together.
   assert.equal(CjsGraph.isDefined(Owner), true);
   const object = new Owner();
@@ -25,8 +25,8 @@ test("Blue declares own destructors with the class's definition, without copying
   assert.deepEqual(calls.map(row => row[0]), [ "owner", "secondary", "primary" ]);
 
   class Composed {}
-  CjsSchema.meta.inherit(Secondary)(Composed);
-  CjsSchema.meta.define({ name: "LifetimeBridgeComposed", capabilities: [ "destruct" ] })(Composed);
+  meta.inherit(Secondary)(Composed);
+  meta.define({ name: "LifetimeBridgeComposed", capabilities: [ "destruct" ] })(Composed);
   assert.equal(Object.hasOwn(Composed.prototype, "_Destructor"), false);
   calls.length = 0;
   CjsGraph.destruct(new Composed(), argument);
@@ -38,8 +38,8 @@ test("registration preserves inherited legacy Destruct until its owner is migrat
   let calls = 0;
   class Legacy { Destruct() { calls++; } }
   class Derived extends Legacy { OnDestruct() { assert.fail("legacy owner must not be bypassed"); } }
-  CjsSchema.meta.define("LifetimeBridgeLegacy")(Legacy);
-  CjsSchema.meta.define("LifetimeBridgeLegacyChild")(Derived);
+  meta.define("LifetimeBridgeLegacy")(Legacy);
+  meta.define("LifetimeBridgeLegacyChild")(Derived);
   new Derived().Destruct();
   assert.equal(calls, 1);
   assert.equal(Object.hasOwn(Derived.prototype, "Destruct"), false);
@@ -50,12 +50,12 @@ test("late composed-base registration invalidates an already used teardown list"
   const calls = [];
   class Owner { _Destructor() { calls.push("own"); } }
   class Late { _Destructor() { calls.push("late"); } }
-  CjsSchema.meta.define("LifetimeBridgeLateOwner")(Owner);
-  CjsSchema.meta.define("LifetimeBridgeLateBase")(Late);
+  meta.define("LifetimeBridgeLateOwner")(Owner);
+  meta.define("LifetimeBridgeLateBase")(Late);
   // The runner reads the list with no state in the way.
   const object = new Owner();
   CjsGraph.finalDelete(object);
-  CjsSchema.meta.inherit(Late)(Owner);
+  meta.inherit(Late)(Owner);
   CjsGraph.finalDelete(object);
   assert.deepEqual(calls, [ "own", "own", "late" ]);
 });

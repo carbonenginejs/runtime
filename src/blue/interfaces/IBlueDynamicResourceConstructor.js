@@ -9,7 +9,7 @@
 //
 // Declared beside IBlueResMan in Carbon's one header; here it takes its own
 // file, because a class is found by its own name.
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 
 /**
  * `IBlueDynamicResourceConstructor` - builds a resource for a `dynamic:/<name>` path.
@@ -42,5 +42,5 @@ export class IBlueDynamicResourceConstructor
   }
 }
 
-CjsSchema.decorateMethod(IBlueDynamicResourceConstructor, "GetResource", meta.abstract);
+meta.decorateMethod(IBlueDynamicResourceConstructor, "GetResource", meta.abstract);
 meta.define("IBlueDynamicResourceConstructor")(IBlueDynamicResourceConstructor);

@@ -1,5 +1,5 @@
 import { getRegisteredClassName } from "../../../npm/dist/blue/compose/className.js";
-import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
+import { CjsSchema, meta } from "../../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
 
@@ -3445,7 +3445,7 @@ test("SOF emits and operationally hydrates Carbon haze sets with SOF6 lights", {
     }
   }
   // Exposure follows the chain, so the tracking subclass chains to what it extends.
-  CjsSchema.meta.exposureChainTo(trinity.EveHazeSet)(TrackingEveHazeSet);
+  meta.exposureChainTo(trinity.EveHazeSet)(TrackingEveHazeSet);
   // The registry is first-wins: the tracking class replaces EveHazeSet for
   // this hydration only.
   CjsSchema.deleteConstructor("EveHazeSet");

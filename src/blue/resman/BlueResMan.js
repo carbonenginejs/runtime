@@ -13,7 +13,7 @@ import { CjsLoadingObject } from "./CjsLoadingObject.js";
 import { CjsResManBudgetedWalk } from "./CjsResManBudgetedWalk.js";
 import { CjsResManKeepAlive } from "./CjsResManKeepAlive.js";
 import { IBlueCallbackMan } from "../interfaces/IBlueCallbackMan.js";
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { BlueResManQueue, IBlueResMan } from "../interfaces/IBlueResMan.js";
 import { IBlueEvents } from "../interfaces/IBlueEvents.js";
 import { IRoot } from "../exposure/IRoot.js";
@@ -4631,23 +4631,25 @@ function createThreadQueues(loadingThreadCount, onBackgroundSlotFree)
 // The Cjs prefix identifies browser adaptations (workers, fetch and routes);
 // carbon metadata identifies the native service whose responsibility it carries.
 
-CjsSchema.decorateMethod(BlueResMan, "GetResource", CjsSchema.be.method);
-CjsSchema.decorateMethod(BlueResMan, "GetResourceW", CjsSchema.be.method);
-CjsSchema.decorateMethod(BlueResMan, "WaitUrgent", CjsSchema.be.method);
-CjsSchema.decorateMethod(BlueResMan, "SaveObject", CjsSchema.be.method);
-CjsSchema.decorateMethod(BlueResMan, "SaveObjectW", CjsSchema.be.method);
 for (const method of [ "ReserveBackgroundLoadMemory", "ReleaseBackgroundLoadMemory" ])
 {
-  CjsSchema.decorateMethod(BlueResMan, method, CjsSchema.be.method, meta.noop);
+  meta.decorateMethod(BlueResMan, method, meta.noop);
 }
-CjsSchema.decorateMethod(BlueResMan, "SetUrgentResourceLoads", CjsSchema.be.method);
-CjsSchema.decorateMethod(BlueResMan, "Wait", CjsSchema.be.method);
-CjsSchema.decorateMethod(BlueResMan, "RegisterResourceConstructor", CjsSchema.be.method);
-CjsSchema.decorateMethod(BlueResMan, "UnregisterResourceConstructor", CjsSchema.be.method);
-CjsSchema.decorateMethod(BlueResMan, "LoadObject", CjsSchema.be.method);
+// Carbon's method rows: BlueResMan_Blue.cpp:236-356.
 be.define({
   name: "BlueResMan",
   inherit: [ IBlueResMan, IBlueEvents ],
-  interfaces: [ IBlueResMan ]
+  interfaces: [ IBlueResMan ],
+  members: [
+    [ be.METHOD, "GetResource", be.WRAP_OPTIONAL_ARGS, 1 ],
+    [ be.METHOD, "GetResourceW", be.WRAP ],
+    [ be.METHOD, "LoadObject", be.WRAP ],
+    [ be.METHOD, "SaveObject" ],
+    [ be.METHOD, "Wait", be.WRAP ],
+    [ be.METHOD, "WaitUrgent", be.WRAP ],
+    [ be.METHOD, "SetUrgentResourceLoads", be.WRAP ],
+    [ be.METHOD, "RegisterResourceConstructor", be.WRAP ],
+    [ be.METHOD, "UnregisterResourceConstructor", be.WRAP ]
+  ]
 })(BlueResMan);
 

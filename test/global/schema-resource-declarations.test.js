@@ -20,7 +20,7 @@ const write = (target, options = {}) => new DictWriter().WriteObject(target, {},
 test("resource decorator preserves the canonical rootRef fact", () => {
   class Resource {}
   class Owner { cache = null; }
-  CjsSchema.define(Owner, { name: name(), fields: { cache: type.resource(Resource) } });
+  meta.define(Owner, { name: name(), fields: { cache: type.resource(Resource) } });
   const field = CjsSchema.getSchema(Owner).members.find(field => field.name === "cache");
   assert.deepEqual(field.type, { kind: "rootRef", className: Resource, runtimeOnly: true });
 });
@@ -29,7 +29,7 @@ test("resource decorator preserves the canonical rootRef fact", () => {
 for (const persisted of [false, true]) {
   test(`resource exclusions precede property flags, persisted ${persisted}`, () => {
     class Owner { path = "path"; get cache() { return poison(); } set cache(_) { poison(); } }
-    CjsSchema.define(Owner, { name: name(), fields: {
+    meta.define(Owner, { name: name(), fields: {
       cache: { type: { kind: "rootRef", className: "Resource", runtimeOnly: true }, property: { persisted } },
       path: type.string
     } });
@@ -52,9 +52,9 @@ for (const persisted of [false, true]) {
 
 test("selected resource claims its exposed name before reading input", () => {
   class Base { old = 1; }
-  CjsSchema.define(Base, { name: name(), members: [{ name: "cache", key: "old", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }] });
+  meta.define(Base, { name: name(), members: [{ name: "cache", key: "old", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }] });
   class Owner extends Base { cache = null; real = 2; }
-  CjsSchema.define(Owner, { name: name(), members: [
+  meta.define(Owner, { name: name(), members: [
     { name: "cache", key: "cache", type: { kind: "rootRef", runtimeOnly: true }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } },
     { name: "real", key: "real", type: { kind: "int32" } }
   ] });
@@ -80,9 +80,9 @@ test("defaults never snapshot a Stage-3 resource field's payload", () => {
 
 test("default snapshots exclude typed plain child resource getters", () => {
   class Child { cache = null; authored = 2; }
-  CjsSchema.define(Child, { name: name(), fields: { cache: type.resource("Resource"), authored: type.int32 } });
+  meta.define(Child, { name: name(), fields: { cache: type.resource("Resource"), authored: type.int32 } });
   class Parent { child = Object.assign(incoming("cache"), { authored: 9 }); }
-  CjsSchema.define(Parent, { name: name(), fields: { child: type.rootRef(Child) } });
+  meta.define(Parent, { name: name(), fields: { child: type.rootRef(Child) } });
   assert.deepEqual(CjsSchema.getDefaults(Parent).child, { authored: 9 });
 });
 
@@ -90,7 +90,7 @@ test("defaults never snapshot mapped Stage-3 resource storage", () => {
   const metadata = Object.create(null);
   const context = { kind: "field", name: "_cache", metadata, addInitializer() {} };
   type.resource("Resource")(undefined, context);
-  CjsSchema.meta.mapAttribute(meta.NONE, "cache")(undefined, context);
+  meta.mapAttribute(meta.NONE, "cache")(undefined, context);
   class Owner { constructor() { this._cache = incoming("loaded"); } }
   meta.define({ name: name() })(Owner, { kind: "class", metadata });
   new Owner();
@@ -100,13 +100,13 @@ test("defaults never snapshot mapped Stage-3 resource storage", () => {
 test("derived ordinary type replaces resource marker while a row mapping the inherited member retains it", () => {
   // The edges name a registered class: GetResources walks the declared graph and throws on an unknown one.
   class Base { cache = null; }
-  CjsSchema.define(Base, { name: name(), fields: { cache: type.resource("BlueAsyncRes") } });
+  meta.define(Base, { name: name(), fields: { cache: type.resource("BlueAsyncRes") } });
   class Ordinary extends Base {}
-  CjsSchema.define(Ordinary, { name: name(), fields: { cache: type.rootRef("BlueAsyncRes") } });
+  meta.define(Ordinary, { name: name(), fields: { cache: type.rootRef("BlueAsyncRes") } });
   assert.equal(CjsSchema.getSchema(Ordinary).fields.find(field => field.name === "cache").type.runtimeOnly, undefined);
   class StillResource extends Base {}
   meta.mapAttribute(meta.PERSIST, "cache")(StillResource, { kind: "class" });
-  CjsSchema.define(StillResource, { name: name() });
+  meta.define(StillResource, { name: name() });
   assert.equal(CjsSchema.getSchema(StillResource).members[0].type.runtimeOnly, true);
   assert.equal(new DictReader().ReadInto(new StillResource(), incoming("cache")).size, 0);
   const resource = new StillResource();
@@ -120,30 +120,30 @@ test("derived ordinary type replaces resource marker while a row mapping the inh
 
 test("metadata-only type inheritance never crosses roles, slots or explicit declarations", () => {
   class Base { cache = null; }
-  CjsSchema.define(Base, { name: name(), fields: { cache: type.resource("Resource") } });
+  meta.define(Base, { name: name(), fields: { cache: type.resource("Resource") } });
   class Property extends Base { get cache() { return null; } }
-  CjsSchema.define(Property, { name: name(), fields: { cache: meta.mapPropertyReadOnly() } });
+  meta.define(Property, { name: name(), fields: { cache: meta.mapPropertyReadOnly() } });
   assert.equal(CjsSchema.getSchema(Property).properties[0].type, undefined);
   class Explicit extends Base {}
-  CjsSchema.define(Explicit, { name: name(), members: [{ name: "cache", key: "cache", exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }] });
+  meta.define(Explicit, { name: name(), members: [{ name: "cache", key: "cache", exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }] });
   assert.equal(CjsSchema.getSchema(Explicit).members[0].type, undefined);
   class IndexedBase { slots = [null, null]; }
-  CjsSchema.define(IndexedBase, { name: name(), fields: { slots: {
+  meta.define(IndexedBase, { name: name(), fields: { slots: {
     declaration: { name: "cache", index: 0 }, type: { kind: "rootRef", runtimeOnly: true }
   } } });
   class Indexed extends IndexedBase {}
-  CjsSchema.define(Indexed, { name: name(), fields: { slots: { declaration: { name: "other", index: 1 }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } } } });
+  meta.define(Indexed, { name: name(), fields: { slots: { declaration: { name: "other", index: 1 }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } } } });
   assert.equal(CjsSchema.getSchema(Indexed).members[0].type, undefined);
   assert.equal(CjsSchema.getSchema(Base).members[0].type.runtimeOnly, true);
 });
 
 test("dictionary collection routes filter nested resource state", () => {
   class Child { authored = 1; get cache() { return poison(); } }
-  CjsSchema.define(Child, { name: name(), fields: { authored: type.int32, cache: [meta.mapPropertyReadOnly(), type.resource("Resource")] } });
+  meta.define(Child, { name: name(), fields: { authored: type.int32, cache: [meta.mapPropertyReadOnly(), type.resource("Resource")] } });
   const child = new Child();
   Object.defineProperty(child, "cache", { enumerable: true, get: poison });
   class Parent { map = new Map([["child", child]]); set = new Set([child]); raw = { nested: new Map([["child", child]]) }; }
-  CjsSchema.define(Parent, { name: name(), fields: {
+  meta.define(Parent, { name: name(), fields: {
     map: { type: { kind: "map", valueType: { kind: "rootRef", className: Child } } },
     set: { type: { kind: "set", itemType: { kind: "rootRef", className: Child } } },
     raw: type.rawStruct("Raw")
@@ -168,9 +168,9 @@ test("unary export callbacks keep ordinary values", () => {
 for (const kind of ["list", "array"]) {
   test(`dictionary ${kind} retains child type for plain values resource omission`, () => {
     class Child { authored = 1; cache = null; }
-    CjsSchema.define(Child, { name: name(), fields: { authored: type.int32, cache: type.resource("Resource") } });
+    meta.define(Child, { name: name(), fields: { authored: type.int32, cache: type.resource("Resource") } });
     class Parent { items = []; pointer = null; }
-    CjsSchema.define(Parent, { name: name(), fields: {
+    meta.define(Parent, { name: name(), fields: {
       items: { type: { kind, itemType: { kind: "rootRef", className: Child } } }, pointer: type.rootRef(Child)
     } });
     const plain = Object.assign(incoming("cache"), { authored: 2 });
@@ -197,9 +197,9 @@ for (const kind of ["list", "array"]) {
 test("a Res is collected by GetResources and lands in the schema's resources bucket", () => {
   class Res extends BlueAsyncRes {}
   const resName = name();
-  CjsSchema.define(Res, { name: resName });
+  meta.define(Res, { name: resName });
   class Owner { res = null; }
-  CjsSchema.define(Owner, { name: name(), fields: { res: type.rootRef(resName) } });
+  meta.define(Owner, { name: name(), fields: { res: type.rootRef(resName) } });
   assert.equal(Res.resourceHandlerMode, ResourceHandlerMode.RESOURCE);
   const schema = CjsSchema.getSchema(Owner);
   assert.deepEqual(schema.resources.map(field => field.name), ["res"]);
@@ -213,11 +213,11 @@ test("a Res is collected by GetResources and lands in the schema's resources buc
 test("a plain class is a child: walked through, never collected", () => {
   class Res extends BlueAsyncRes {}
   const resName = name(), plainName = name();
-  CjsSchema.define(Res, { name: resName });
+  meta.define(Res, { name: resName });
   class Plain { res = null; }
-  CjsSchema.define(Plain, { name: plainName, fields: { res: type.rootRef(resName) } });
+  meta.define(Plain, { name: plainName, fields: { res: type.rootRef(resName) } });
   class Owner { plain = null; }
-  CjsSchema.define(Owner, { name: name(), fields: { plain: type.rootRef(plainName) } });
+  meta.define(Owner, { name: name(), fields: { plain: type.rootRef(plainName) } });
   assert.equal(Plain.resourceHandlerMode, undefined);
   const schema = CjsSchema.getSchema(Owner);
   assert.deepEqual(schema.children.map(field => field.name), ["plain"]);
@@ -252,7 +252,7 @@ test("a CjsLoadingObject is never collected as a resource, and its LoadObject wa
   assert.deepEqual(GetResources(carrier, []), []);
 
   class Holder { load = null; }
-  CjsSchema.define(Holder, { name: name(), fields: { load: type.resource("BlueAsyncRes") } });
+  meta.define(Holder, { name: name(), fields: { load: type.resource("BlueAsyncRes") } });
   assert.deepEqual(CjsSchema.getSchema(Holder).resources.map(field => field.name), ["load"]);
   const holder = new Holder();
   holder.load = carrier;

@@ -1,6 +1,6 @@
 import { IRoot } from "../exposure/IRoot.js";
 // Source: blue/include/ITriCurveLength.h:8-13
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 
@@ -23,5 +23,5 @@ export class ITriCurveLength extends IRoot
   }
 }
 
-CjsSchema.decorateMethod(ITriCurveLength, "Length", meta.abstract);
+meta.decorateMethod(ITriCurveLength, "Length", meta.abstract);
 be.interface("ITriCurveLength")(ITriCurveLength);

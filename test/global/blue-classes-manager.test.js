@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
+import { meta } from "../../src/blue/schema/index.js";
 import { type } from "../../src/blue/schema/index.js";
 import { blue } from "../../src/blue/index.js";
 import { MarkerTag } from "../support/markerTags.js";
@@ -18,7 +19,7 @@ CjsSchema.be.define(Effect, {
 });
 
 class SpecialEffect extends Effect {}
-CjsSchema.define(SpecialEffect, { name: "BlueClassesManagerSpecialEffect" });
+meta.define(SpecialEffect, { name: "BlueClassesManagerSpecialEffect" });
 CjsSchema.be.chainTo(Effect)(SpecialEffect);
 
 class Holder
@@ -95,7 +96,7 @@ test("type information omits unresolved IIDs and reports them after registration
   const before = blue.classes.GetTypeInfo(value)[1];
   const listedBefore = blue.classes.GetClassTypes().find(([ info ]) => info.classname === "TypeInfoLateHolder")[1];
 
-  CjsSchema.define(Late, { name: "TypeInfoLateContract" });
+  meta.define(Late, { name: "TypeInfoLateContract" });
   const after = blue.classes.GetTypeInfo(value)[1];
   const listedAfter = blue.classes.GetClassTypes().find(([ info ]) => info.classname === "TypeInfoLateHolder")[1];
   assert.deepEqual(after, { IRoot: 0, TypeInfoLateHolder: 0, TypeInfoLateContract: 0 });
@@ -109,7 +110,7 @@ test("type information does not advertise a registered IID from an unregistered 
   class Contract {}
   class Spoof { static className = "TypeInfoRegisteredContract"; }
   class SpoofHolder {}
-  CjsSchema.define(Contract, { name: "TypeInfoRegisteredContract" });
+  meta.define(Contract, { name: "TypeInfoRegisteredContract" });
   CjsSchema.be.define(SpoofHolder, { name: "TypeInfoSpoofHolder" });
   CjsSchema.be.interface(Spoof)(SpoofHolder);
   const expected = { IRoot: 0, TypeInfoSpoofHolder: 0 };
@@ -124,7 +125,7 @@ test("type information preserves inherited tables, explicit chains and own-table
   class Inherited extends Parent {}
   class Chained extends Parent {}
   class Isolated extends Parent {}
-  CjsSchema.define(Contract, { name: "TypeInfoChainContract" });
+  meta.define(Contract, { name: "TypeInfoChainContract" });
   CjsSchema.be.define(Parent, { name: "TypeInfoChainParent" });
   CjsSchema.be.interface(Contract)(Parent);
   CjsSchema.be.define(Chained, { name: "TypeInfoChained" });

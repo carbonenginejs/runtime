@@ -10,7 +10,7 @@ import { ICustomPersist } from "../../npm/dist/blue/exposure/ICustomPersist.js";
 import { IInitialize } from "../../npm/dist/blue/exposure/IInitialize.js";
 import { INotify } from "../../npm/dist/blue/exposure/INotify.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
 import { ITr2Updateable } from "../../npm/dist/trinity/core/ITr2Updateable.js";
 import { Tr2Controller } from "../../npm/dist/trinity/controllers/Tr2Controller.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
@@ -169,7 +169,7 @@ test("each concrete action exposes its own identity independently of action-inte
 test("the action-interface list rejects nominal-only, duck, null and wrong-child objects", () =>
 {
   class UnexposedControllerAction extends Tr2ActionCallback {}
-  CjsSchema.define(UnexposedControllerAction, { name: "ControllerActionDeclarationsUnexposed" });
+  meta.define(UnexposedControllerAction, { name: "ControllerActionDeclarationsUnexposed" });
   blue.interface()(UnexposedControllerAction);
   const nominalOnly = new UnexposedControllerAction();
   assert.equal(CjsGraph.cast(nominalOnly, Tr2ActionCallback), nominalOnly);

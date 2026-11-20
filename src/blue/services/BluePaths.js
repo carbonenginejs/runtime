@@ -35,7 +35,7 @@
 // service asks for a form both sides share, or one a cheap bridge turns into
 // an accepted one: bytes to text and back, a stream to bytes or text. No
 // shared or bridgeable form is an error, never a guess.
-import { CjsSchema } from "#schema";
+import { type, meta } from "#schema";
 import { normalizeResPath } from "#utils/path";
 import { BlueFileUtil } from "./BlueFileUtil.js";
 import { IBluePaths } from "../interfaces/IBluePaths.js";
@@ -531,13 +531,17 @@ export class BluePaths extends IBluePaths
 }
 
 be.mapInterface(IBluePaths)(BluePaths);
-CjsSchema.decorateMethod(BluePaths, "UnregisterFileSystem", CjsSchema.be.method);
-CjsSchema.decorateMethod(BluePaths, "IsFileSystemRegistered", CjsSchema.be.method);
-CjsSchema.decorateMethod(BluePaths, "IsDirectory", CjsSchema.be.method);
-CjsSchema.decorateMethod(BluePaths, "FileExists", CjsSchema.be.method);
-CjsSchema.decorateMethod(BluePaths, "FileExistsLocally", CjsSchema.be.method);
-CjsSchema.be.define(BluePaths, {
+meta.decorateField(BluePaths, "_cacheFileExistance", type.boolean);
+// Carbon's rows: BluePaths_Blue.cpp:28-36 (cacheFileExistance) and the method rows :123-192.
+be.define({
   name: "BluePaths",
-  members: [ { name: "cacheFileExistance", key: "_cacheFileExistance", exposure: { macro: "MAP_ATTRIBUTE", flags: 3 }, type: { kind: "boolean" }, edit: { read: true, write: true }, carbon: { member: true } } ]
-});
+  members: [
+    [ be.ATTR, "cacheFileExistance", be.READWRITE, "_cacheFileExistance" ],
+    [ be.METHOD, "isdir", be.WRAP, "IsDirectory" ],
+    [ be.METHOD, "exists", be.WRAP, "FileExists" ],
+    [ be.METHOD, "FileExistsLocally", be.WRAP ],
+    [ be.METHOD, "UnregisterFileSystem", be.WRAP ],
+    [ be.METHOD, "IsFileSystemRegistered", be.WRAP ]
+  ]
+})(BluePaths);
 

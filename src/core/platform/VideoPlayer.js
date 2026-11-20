@@ -5,7 +5,7 @@ import { IBlueEvents } from "../../blue/interfaces/IBlueEvents.js";
 // Source: videoplayer/VideoPlayer.h, videoplayer/VideoPlayer.cpp:104-247
 // Browser adaptation: HTML media owns decoding, presentation and audio clocks.
 // Resource paths and playlist policy remain with VideoPlaylistController.
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { State } from "./video/enums.js";
 import { Tr2PlatformInfo } from "./Tr2PlatformInfo.js";
 import { Webgl2LightAveraging, WebgpuLightAveraging } from "#consts/graphics";
@@ -597,10 +597,10 @@ export class VideoPlayer
 }
 
 
-CjsSchema.decorateField(VideoPlayer, "is_paused", type.boolean);
-CjsSchema.decorateField(VideoPlayer, "media_time", type.uint64);
-CjsSchema.decorateField(VideoPlayer, "downloaded_media_time", type.uint64);
-CjsSchema.decorateField(VideoPlayer, "state", type.int32);
+meta.decorateField(VideoPlayer, "is_paused", type.boolean);
+meta.decorateField(VideoPlayer, "media_time", type.uint64);
+meta.decorateField(VideoPlayer, "downloaded_media_time", type.uint64);
+meta.decorateField(VideoPlayer, "state", type.int32);
 be.define({
   name: "VideoPlayer",
   inherit: [ INotify, IBlueEvents ],

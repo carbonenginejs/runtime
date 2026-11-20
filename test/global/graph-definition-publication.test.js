@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
-import { CjsSchema, type } from "../../src/blue/schema/index.js";
+import { CjsSchema, type, meta } from "../../src/blue/schema/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { BeClasses } from "../../src/global/blueexposure/registry.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
@@ -20,7 +20,7 @@ test("a raw schema definition publishes shared graph rows immediately", () =>
         set saved(value) { this._property = value; }
     }
     CjsSchema.be.define(Host, { name: "GraphPublishedRawHost", fields: {
-        value: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.uint32, CjsSchema.meta.ui.label("Value") ],
+        value: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.uint32, meta.ui.label("Value") ],
         saved: [ be.mapPropertyPersisted(), type.uint32 ],
         privateValue: [ type.uint32 ]
     } });

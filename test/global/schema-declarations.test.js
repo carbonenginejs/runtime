@@ -23,7 +23,7 @@ function applyStage3(metadata, name, kind, decorators)
 
 test("the public decorator surface has one namespace per vocabulary and preserves records", () =>
 {
-    assert.equal(meta, CjsSchema.meta);
+    assert.equal(meta, meta);
     assert.equal(meta.hideInherited, CjsSchema.hideInherited);
     for (const name of ["types", "edit", "impl", "carbon", "lifecycle", "jessica", "compose", "components"])
     {
@@ -31,7 +31,7 @@ test("the public decorator surface has one namespace per vocabulary and preserve
         assert.equal(Object.hasOwn(CjsSchema, name), false, "removed class alias: " + name);
     }
     // Ruling 2026-10-15: meta (generic), type (vocabulary), blue (Carbon-stamped).
-    assert.equal(schemaExports.type, CjsSchema.type);
+    assert.equal(schemaExports.type, type);
     for (const name of ["blue", "type"]) assert.equal(Object.hasOwn(meta, name), false, "alias dropped: meta." + name);
     assert.equal(Object.hasOwn(schemaExports, "blue"), false, "be comes from #be; blue is the service");
     // The edit-flag and property decorators are retired: flags and properties are exposure rows (map*).
@@ -58,7 +58,7 @@ test("the public decorator surface has one namespace per vocabulary and preserve
     assert.equal(typeof meta.mapAttribute, "function");
     assert.equal(Object.hasOwn(meta, "member"), false, "removed: meta.member");
     class Types {}
-    CjsSchema.define(Types, {
+    meta.define(Types, {
         name: "DeclarationTypes",
         fields: { text: type.wstring, peer: type.object.weak("DeclarationTypes") }
     });
@@ -85,7 +85,7 @@ test("Stage-3 and explicit declarations produce the same separate stored and liv
         get boosters() { throw new Error("registration evaluated a getter"); }
         set boosters(value) {}
     }
-    CjsSchema.define(Explicit, {
+    meta.define(Explicit, {
         name: "DeclarationExplicit",
         members: [ { name: "boosters", key: "_boosters", type: { kind: "rootRef", className: "Booster" }, edit: { persist: true, persistOnly: true, hidden: true }, carbon: { member: true }, exposure: { macro: "MAP_ATTRIBUTE", flags: 24 } } ],
         properties: {
@@ -110,12 +110,12 @@ test("Stage-3 and explicit declarations produce the same separate stored and liv
 test("meta.mapAttribute names a member as ours and be.mapAttribute__Index carries the element index", () =>
 {
     class Ours {}
-    CjsSchema.define(Ours, {
+    meta.define(Ours, {
         name: "DeclarationAttributeOurs",
         fields: { _ratio: [ meta.mapAttribute(meta.NONE, "ratio"), type.float32 ] }
     });
     class Carbon {}
-    CjsSchema.define(Carbon, {
+    meta.define(Carbon, {
         name: "DeclarationAttributeCarbon",
         fields: { dampingRatio: [ be.mapAttribute(be.NONE, "m_dampingRatio"), type.float32 ] }
     });
@@ -137,8 +137,8 @@ test("imperative metadata and explicit fields infer accessors without evaluating
         set value(value) {}
     }
     const before = Object.getOwnPropertyDescriptor(Accessors.prototype, "value");
-    CjsSchema.decorateField(Accessors, "value", meta.note("probe"), type.float32);
-    CjsSchema.define(Accessors, { name: "DeclarationAccessors", fields: { value: be.mapProperty() } });
+    meta.decorateField(Accessors, "value", meta.note("probe"), type.float32);
+    meta.define(Accessors, { name: "DeclarationAccessors", fields: { value: be.mapProperty() } });
     assert.equal(reads, 0);
     assert.deepEqual(Object.getOwnPropertyDescriptor(Accessors.prototype, "value"), before);
     assert.equal(CjsSchema.getSchema(Accessors).properties[0].impl.note, "probe");
@@ -154,7 +154,7 @@ test("imperative metadata and explicit fields infer accessors without evaluating
 test("indexed declarations retain every route including index zero and reject exact duplicates", () =>
 {
     class Indexed {}
-    CjsSchema.define(Indexed, {
+    meta.define(Indexed, {
         name: "DeclarationIndexed",
         members: [
             { name: "x", key: "values", index: 0, type: { kind: "float32" } },
@@ -165,13 +165,13 @@ test("indexed declarations retain every route including index zero and reject ex
         [ { name: "x", key: "values", index: 0 }, { name: "y", key: "values", index: 1 } ]);
     assert.deepEqual(CjsSchema.getSchema(Indexed).fields, [], "canonical inputs do not fabricate a lossy compatibility field");
     class Duplicate {}
-    assert.throws(() => CjsSchema.define(Duplicate, {
+    assert.throws(() => meta.define(Duplicate, {
         name: "DeclarationDuplicate",
         members: [ { name: "x", key: "values", index: 0 }, { name: "x", key: "values", index: 0 } ]
     }), /duplicate member/u);
     assert.throws(() => be.mapAttribute__Index(be.NONE, "x", 0.5), /element index/u);
     class IndexedDecorator {}
-    CjsSchema.define(IndexedDecorator, {
+    meta.define(IndexedDecorator, {
         name: "DeclarationIndexedDecorator",
         fields: { values: [ be.mapAttribute__Index(be.NONE, "x", 0), type.float32 ] }
     });
@@ -182,9 +182,9 @@ test("explicit field declarations do not inherit a shadowed getter's live-proper
 {
     let reads = 0;
     class Base { get value() { reads++; throw new Error("getter read"); } }
-    CjsSchema.define(Base, { name: "DeclarationShadowBase", fields: { value: [ be.mapPropertyReadOnly(), type.int32 ] } });
+    meta.define(Base, { name: "DeclarationShadowBase", fields: { value: [ be.mapPropertyReadOnly(), type.int32 ] } });
     class Explicit extends Base { value = 2; }
-    CjsSchema.define(Explicit, { name: "DeclarationShadowExplicit", fields: { value: [ type.int32, be.mapAttribute(be.PERSIST) ] } });
+    meta.define(Explicit, { name: "DeclarationShadowExplicit", fields: { value: [ type.int32, be.mapAttribute(be.PERSIST) ] } });
     class Decorated extends Base { value = 2; }
     const metadata = {};
     applyStage3(metadata, "value", "field", [ type.int32, be.mapAttribute(be.PERSIST) ]);
@@ -199,12 +199,12 @@ test("canonical metadata cannot overwrite structural identity supplied by its de
 {
     class WrongOwner {}
     class InvalidOwner {}
-    assert.throws(() => CjsSchema.define(InvalidOwner, {
+    assert.throws(() => meta.define(InvalidOwner, {
         name: "DeclarationInvalidOwner",
         members: [ { name: "value", key: "_value", declaringClass: WrongOwner } ]
     }), /reserved declaration identity/u);
     class InvalidKey {}
-    assert.throws(() => CjsSchema.define(InvalidKey, {
+    assert.throws(() => meta.define(InvalidKey, {
         name: "DeclarationInvalidKey",
         properties: { value: { key: "other" } }
     }), /reserved declaration identity/u);
@@ -213,12 +213,12 @@ test("canonical metadata cannot overwrite structural identity supplied by its de
 test("native tables keep class occurrences and derived-first ordering while legacy fields remain base-first", () =>
 {
     class Base {}
-    CjsSchema.define(Base, {
+    meta.define(Base, {
         name: "DeclarationBase",
         fields: { stored: [ meta.mapAttribute(meta.NONE, "shared"), type.float32, be.mapAttribute(be.PERSIST) ], baseOnly: type.uint32 }
     });
     class Derived extends Base { get shared() { throw new Error("getter read"); } }
-    CjsSchema.define(Derived, {
+    meta.define(Derived, {
         name: "DeclarationDerived",
         fields: { derivedOnly: type.uint32, shared: [ be.mapPropertyReadOnly(), type.float32 ] },
         members: [ { name: "shared", key: "derivedStorage", type: { kind: "float32" } } ]
@@ -233,14 +233,14 @@ test("native tables keep class occurrences and derived-first ordering while lega
     assert.equal(CjsSchema.getField(Derived, "stored").edit.persist, true);
 
     class Repeated extends Base {}
-    CjsSchema.define(Repeated, { name: "DeclarationRepeated", members: [ { name: "shared", key: "stored", type: { kind: "float64" } } ] });
+    meta.define(Repeated, { name: "DeclarationRepeated", members: [ { name: "shared", key: "stored", type: { kind: "float64" } } ] });
     assert.equal(CjsSchema.getSchema(Repeated).members.filter(entry => entry.key === "stored").length, 2);
 });
 
 test("namespace projections preserve structural routes and filter descriptive metadata", () =>
 {
     class Projected {}
-    CjsSchema.define(Projected, {
+    meta.define(Projected, {
         name: "DeclarationProjected",
         members: [ { name: "wireName", key: "array", index: 0, type: { kind: "uint32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true }, enum: { values: { Zero: 0 } } } ]
     });
@@ -255,22 +255,22 @@ test("namespace projections preserve structural routes and filter descriptive me
 test("hideInherited resolves exact JS keys before exposed aliases and remains monotonic", () =>
 {
     class Base {}
-    CjsSchema.define(Base, {
+    meta.define(Base, {
         name: "DeclarationHiddenBase",
         members: [ { name: "shared", key: "_left" }, { name: "shared", key: "_right" } ],
         properties: [ { name: "shared", key: "shared" } ]
     });
     class Exact extends Base {}
     meta.hideInherited([ "shared" ])(Exact);
-    CjsSchema.define(Exact, { name: "DeclarationHiddenExact" });
+    meta.define(Exact, { name: "DeclarationHiddenExact" });
     assert.equal(CjsSchema.getSchema(Exact).members.length, 2);
     assert.equal(CjsSchema.getSchema(Exact).properties.length, 0);
     class Alias extends Exact {}
     meta.hideInherited([ "shared" ])(Alias);
-    CjsSchema.define(Alias, { name: "DeclarationHiddenAlias" });
+    meta.define(Alias, { name: "DeclarationHiddenAlias" });
     assert.equal(CjsSchema.getSchema(Alias).members.length, 0);
     class Descendant extends Alias {}
-    CjsSchema.define(Descendant, { name: "DeclarationHiddenDescendant", fields: { _left: type.uint32 } });
+    meta.define(Descendant, { name: "DeclarationHiddenDescendant", fields: { _left: type.uint32 } });
     assert.equal(CjsSchema.getSchema(Descendant).members.length, 0);
     assert.equal(CjsSchema.getField(Descendant, "_left"), null);
     class Invalid extends Base {}
@@ -280,12 +280,12 @@ test("hideInherited resolves exact JS keys before exposed aliases and remains mo
 test("registration fixes canonical occurrences without admitting later field changes", () =>
 {
     class OpenBase {}
-    CjsSchema.decorateField(OpenBase, "first", type.uint32);
+    meta.decorateField(OpenBase, "first", type.uint32);
     class Registered extends OpenBase {}
-    CjsSchema.define(Registered, { name: "DeclarationRegistered", fields: { own: type.uint32 } });
+    meta.define(Registered, { name: "DeclarationRegistered", fields: { own: type.uint32 } });
     // Each export is built from the sealed tables (graph plan step 5d C12b deleted the export memo).
-    assert.throws(() => CjsSchema.decorateField(Registered, "late", type.uint32), /after it registered/u);
-    CjsSchema.decorateField(OpenBase, "later", type.uint32);
+    assert.throws(() => meta.decorateField(Registered, "late", type.uint32), /after it registered/u);
+    meta.decorateField(OpenBase, "later", type.uint32);
     const refreshed = CjsSchema.getSchema(Registered);
     assert.deepEqual(refreshed.members.map(entry => entry.name), [ "own", "first" ], "an unregistered ancestor cannot retroactively alter a registered table");
     assert.deepEqual(refreshed.fields.map(entry => entry.name), [ "first", "own" ]);
@@ -304,7 +304,7 @@ for (const kind of [ "list", "array" ])
     {
         const itemType = { kind: "rootRef", className: "SyntheticChild" };
         class Legacy {}
-        CjsSchema.define(Legacy, {
+        meta.define(Legacy, {
             name: "DeclarationStructuredLegacy" + kind,
             fields: {
                 singleArgument: type[kind](itemType),

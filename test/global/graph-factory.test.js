@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
-import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
+import { meta } from "../../src/blue/schema/index.js";
 import { registerClassInfo } from "../../src/global/blueexposure/compileRecord.js";
 import { unregisterClass } from "../../src/blue/exposure/classes/registry.js";
 
@@ -34,7 +34,7 @@ test("abstract and interface declaration factories refuse graph creation without
     let constructed = 0;
     class Record { constructor() { constructed++; } }
     const name = `FactoryRefused${flag}`;
-    CjsSchema.define(Record, { name, [flag]: true });
+    meta.define(Record, { name, [flag]: true });
     CjsGraph.define(Record, { name });
     assert.equal(ClassInfo.getData(Record).createFn(), null);
     assert.equal(CjsGraph._create(name), null);

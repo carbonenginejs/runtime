@@ -14,7 +14,7 @@ import { exposure as be } from "#be";
 //
 // Carbon's paths service creates its local file system itself (BluePaths.cpp:
 // 52-64); here the orchestrator registers one, or none.
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { BlueResFileSystemForm, IBlueResFileSystem } from "../interfaces/IBlueResFileSystem.js";
 
 /**
@@ -306,7 +306,7 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   }
 }
 
-CjsSchema.decorateField(BlueResFileSystemLocal, "initialWorkingDirectory", type.wstring);
+meta.decorateField(BlueResFileSystemLocal, "initialWorkingDirectory", type.wstring);
 be.define({
   name: "BlueResFileSystemLocal",
   interfaces: [ IBlueResFileSystem ],

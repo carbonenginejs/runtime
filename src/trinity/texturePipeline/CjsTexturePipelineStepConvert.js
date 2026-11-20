@@ -1,5 +1,5 @@
 // Not Carbon. A texture-pipeline step of our own.
-import { CjsSchema, meta, type } from "#schema";
+import { meta, type } from "#schema";
 import { BeCallbackMan, BlueCallbackMan } from "#blue/services/BlueCallbackMan";
 import { PixelFormat } from "#consts/render-context";
 import { CONVERT_BITMAP_CALLBACK } from "../../resource/imageio/imageDecodeCallbacks.js";
@@ -103,6 +103,7 @@ export class CjsTexturePipelineStepConvert
 
 meta.define(CjsTexturePipelineStepConvert, {
   name: "CjsTexturePipelineStepConvert",
+  interfaces: [ ITr2TexturePipelineStep ],
   fields: {
     format: [ meta.mapAttribute(meta.PERSIST), type.int32, type.enum("trinity.ImageIO.PixelFormat") ],
     paths: [ meta.mapAttribute(meta.PERSIST), type.string.array() ]
@@ -112,4 +113,3 @@ meta.define(CjsTexturePipelineStepConvert, {
     Execute: []
   }
 });
-CjsSchema.be.interface(ITr2TexturePipelineStep)(CjsTexturePipelineStepConvert, { kind: "class" });

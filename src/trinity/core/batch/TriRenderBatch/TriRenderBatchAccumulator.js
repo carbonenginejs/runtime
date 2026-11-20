@@ -1,4 +1,4 @@
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 // Source: trinity/trinity/TriRenderBatch.h
 import { DefaultKeyGenerator } from "./DefaultKeyGenerator.js";
 import { RenderBatchSortType } from "../../../generated/trinityCore/enums.js";
@@ -213,8 +213,8 @@ export class TriRenderBatchAccumulator extends ITriRenderBatchAccumulator
   }
 }
 
-CjsSchema.decorateField(TriRenderBatchAccumulator, "batches", type.array("Tr2RenderBatch"));
-CjsSchema.decorateField(TriRenderBatchAccumulator, "gdprBatches", type.array("Tr2RenderBatch"));
+meta.decorateField(TriRenderBatchAccumulator, "batches", type.array("Tr2RenderBatch"));
+meta.decorateField(TriRenderBatchAccumulator, "gdprBatches", type.array("Tr2RenderBatch"));
 // States: TriRenderBatch.h:319-410. Commit is adapted: it stores the batch itself rather than a copy and returns whether it was accepted. Finalize is
 // adapted: one partition routine serves both sort types and Array.sort is always stable, where Carbon picks sort or stable_sort.
 meta.define({

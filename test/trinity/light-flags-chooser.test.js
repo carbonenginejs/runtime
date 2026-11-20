@@ -73,7 +73,7 @@ test("meta.chooser declares a chooser without the ENUM bit; a missing chooser th
   blue.enums.Create("test.ChooserProbeNoChooser", { ONE: 1 });
 
   class ChooserProbe {}
-  CjsSchema.define(ChooserProbe, {
+  meta.define(ChooserProbe, {
     name: "ChooserProbe",
     fields: {
       // A chooser reaches Blue through its row (MAP_ATTRIBUTE_WITH_CHOOSER), without the ENUM bit.
@@ -85,7 +85,7 @@ test("meta.chooser declares a chooser without the ENUM bit; a missing chooser th
   assert.deepEqual(members.bits.choosers, [ [ "One", 1, "first" ] ]);
 
   class NoChooserProbe {}
-  CjsSchema.define(NoChooserProbe, {
+  meta.define(NoChooserProbe, {
     name: "NoChooserProbe",
     fields: { bits: [ type.uint16, meta.chooser("test.ChooserProbeNoChooser") ] }
   });

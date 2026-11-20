@@ -1,5 +1,5 @@
 // Source: blue/include/BlueAsyncRes.h:23-28
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 
 /**
  * Receives notifications from an asynchronously loaded resource.
@@ -48,7 +48,7 @@ export class IBlueAsyncResNotifyTarget
   RemoveCachedData(_resource) {}
 }
 
-CjsSchema.decorateMethod(IBlueAsyncResNotifyTarget, "ReleaseCachedData", meta.abstract);
-CjsSchema.decorateMethod(IBlueAsyncResNotifyTarget, "RebuildCachedData", meta.abstract);
-CjsSchema.decorateMethod(IBlueAsyncResNotifyTarget, "RemoveCachedData", meta.abstract);
+meta.decorateMethod(IBlueAsyncResNotifyTarget, "ReleaseCachedData", meta.abstract);
+meta.decorateMethod(IBlueAsyncResNotifyTarget, "RebuildCachedData", meta.abstract);
+meta.decorateMethod(IBlueAsyncResNotifyTarget, "RemoveCachedData", meta.abstract);
 meta.define("IBlueAsyncResNotifyTarget")(IBlueAsyncResNotifyTarget);

@@ -1,6 +1,6 @@
 import { IRoot } from "../../../blue/exposure/IRoot.js";
 // Source: trinity/trinity/Tr2GrannyAnimation.h:31-35
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 
@@ -20,7 +20,7 @@ export class ITr2GrannyAnimationOwner extends IRoot
   }
 }
 
-CjsSchema.decorateMethod(ITr2GrannyAnimationOwner, "GetAnimationController", meta.abstract);
+meta.decorateMethod(ITr2GrannyAnimationOwner, "GetAnimationController", meta.abstract);
 be.interface({
   name: "ITr2GrannyAnimationOwner",
   inherit: [ IRoot ]

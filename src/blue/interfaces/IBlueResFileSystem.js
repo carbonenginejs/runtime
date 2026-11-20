@@ -22,7 +22,7 @@ import { IRoot } from "../exposure/IRoot.js";
 //   (`protocols`) and the forms it produces (`forms`). The paths service reads
 //   the declaration and never probes: Carbon asks every file system in turn,
 //   which here would cost a network round trip per miss.
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 /**
@@ -143,7 +143,7 @@ export class IBlueResFileSystem extends IRoot
 
 for (const method of [ "FileExists", "IsDirectory", "GetDirectoryContents", "GetStreamFromPath", "ResolvePathW" ])
 {
-  CjsSchema.decorateMethod(IBlueResFileSystem, method, meta.abstract);
+  meta.decorateMethod(IBlueResFileSystem, method, meta.abstract);
 }
 
 // Carbon declares only the wide-character form; a JS string covers both.

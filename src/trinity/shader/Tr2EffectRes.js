@@ -5,7 +5,6 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Resources/Tr2EffectRes.h
 // Source: trinity/trinity/Resources/Tr2EffectRes.cpp
 // Source: trinity/trinity/Resources/Tr2EffectRes_Blue.cpp
-import { CjsSchema } from "#schema";
 import { BlueAsyncRes } from "#blue/resman/BlueAsyncRes";
 import { ICacheable } from "#blue/interfaces/ICacheable";
 import { IBlueResource } from "#blue/interfaces/IBlueResource";
@@ -751,6 +750,7 @@ function normalizeShaderOptions(options)
 
 be.define({
   name: "Tr2EffectRes",
+  chainTo: BlueAsyncRes,
   interfaces: [ IBlueResource, ICacheable ],
   members: [
     [ be.METHOD, "GetPermutationDescription", be.WRAP ],
@@ -760,7 +760,6 @@ be.define({
 })(Tr2EffectRes);
 // Tr2EffectRes_Blue.cpp:75-76, in Carbon's order.
 // Carbon: Tr2EffectRes::ExposeToBlue (trinity/trinity/Resources/Tr2EffectRes_Blue.cpp:87).
-CjsSchema.be.chainTo(BlueAsyncRes)(Tr2EffectRes);
 
 
 

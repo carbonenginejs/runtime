@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { IRoot } from "../../blue/exposure/IRoot.js";
 import { optionalString, snapshotWebIdl } from "./browserHelpers.js";
 
@@ -67,12 +67,12 @@ export class Tr2VideoDriver extends IRoot
 
 
 
-CjsSchema.decorateField(Tr2VideoDriver, "driverVersion", type.int64);
-CjsSchema.decorateField(Tr2VideoDriver, "driverVersionString", type.string);
-CjsSchema.decorateField(Tr2VideoDriver, "driverVendor", type.string);
-CjsSchema.decorateField(Tr2VideoDriver, "driverDate", type.string);
-CjsSchema.decorateField(Tr2VideoDriver, "isOptimus", type.boolean);
-CjsSchema.decorateField(Tr2VideoDriver, "isAmdDynamicSwitchable", type.boolean);
+meta.decorateField(Tr2VideoDriver, "driverVersion", type.int64);
+meta.decorateField(Tr2VideoDriver, "driverVersionString", type.string);
+meta.decorateField(Tr2VideoDriver, "driverVendor", type.string);
+meta.decorateField(Tr2VideoDriver, "driverDate", type.string);
+meta.decorateField(Tr2VideoDriver, "isOptimus", type.boolean);
+meta.decorateField(Tr2VideoDriver, "isAmdDynamicSwitchable", type.boolean);
 be.define({
   name: "Tr2VideoDriver",
   inherit: [ IRoot ],

@@ -22,7 +22,7 @@ import { IRoot } from "./IRoot.js";
 // result. Subclasses chain - `return EveChildMesh::Initialize();` is the
 // donor's own idiom (EveChildTurret.cpp:59).
 
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 /** `IInitialize` - everything has been written; link it up. */
@@ -40,6 +40,6 @@ export class IInitialize extends IRoot
   Initialize() {}
 }
 
-CjsSchema.decorateMethod(IInitialize, "Initialize", meta.abstract);
+meta.decorateMethod(IInitialize, "Initialize", meta.abstract);
 
 be.interface("IInitialize")(IInitialize);

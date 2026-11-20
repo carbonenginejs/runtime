@@ -3,6 +3,7 @@ import test from "node:test";
 import { carbonChainToDecorator } from "../../src/blue/compose/interface.js";
 import "../../src/blue/index.js";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
+import { meta } from "../../src/blue/schema/index.js";
 import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import { CjsGraph, GraphMemberFlags } from "../../src/global/graph/index.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
@@ -21,12 +22,12 @@ class Thing extends Parent
 }
 
 const int32 = { kind: "int32" };
-CjsSchema.define(Parent, { name: "GraphFlagsParent", members: [] });
-CjsSchema.define(Face, { name: "GraphFlagsFace", members: [] });
-CjsSchema.define(Chained, { name: "GraphFlagsChained", members: [] });
+meta.define(Parent, { name: "GraphFlagsParent", members: [] });
+meta.define(Face, { name: "GraphFlagsFace", members: [] });
+meta.define(Chained, { name: "GraphFlagsChained", members: [] });
 CjsSchema.be.inherit(Face)(Thing, { kind: "class" });
 carbonChainToDecorator(Chained)(Thing, { kind: "class" });
-CjsSchema.define(Thing, { name: "GraphFlagsThing", members: [
+meta.define(Thing, { name: "GraphFlagsThing", members: [
   { name: "readable", key: "readable", type: int32, exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, edit: { read: true } },
   { name: "only", key: "only", type: int32, exposure: { macro: "MAP_ATTRIBUTE", flags: 24 }, edit: { persist: true, persistOnly: true, hidden: true } },
   { name: "load", key: "load", type: int32, exposure: { macro: "MAP_ATTRIBUTE", flags: 32 }, edit: { rpersist: true } },

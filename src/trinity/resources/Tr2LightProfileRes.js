@@ -1,7 +1,6 @@
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 // Source: trinity/trinity/Resources/Tr2LightProfileRes.h
 import { exposure as be } from "#be";
-import { CjsSchema } from "#schema";
 import { BlueAsyncRes, IBlueResource, ICacheable, blue as blueService } from "#blue";
 import { assertResourcePayloadObject } from "./resourceBoundary.js";
 import { HostBitmap, LoadParameters } from "#imageio";
@@ -480,6 +479,7 @@ export class Tr2LightProfileRes extends BlueAsyncRes
 
 be.define({
   name: "Tr2LightProfileRes",
+  chainTo: BlueAsyncRes,
   interfaces: [ IBlueResource, ICacheable ],
   members: [
     [ be.ICACHEABLE_METHODS ],
@@ -489,6 +489,5 @@ be.define({
 })(Tr2LightProfileRes);
 // Tr2LightProfileRes_Blue.cpp:33-34, in Carbon's order.
 // Carbon: Tr2LightProfileRes::ExposeToBlue (trinity/trinity/Resources/Tr2LightProfileRes_Blue.cpp:44).
-CjsSchema.be.chainTo(BlueAsyncRes)(Tr2LightProfileRes);
 
 

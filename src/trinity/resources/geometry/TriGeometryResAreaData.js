@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Resources/TriGeometryRes.h
 // Schema: format-carbon resources/TriGeometryResAreaData.json; maintained by the runtime resource layer.
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 import { vec3 } from "#math/vec3";
 
 /**
@@ -90,13 +90,13 @@ export class TriGeometryResAreaData
 
 }
 
-CjsSchema.decorateField(TriGeometryResAreaData, "name", type.string);
-CjsSchema.decorateField(TriGeometryResAreaData, "firstIndex", type.int32);
-CjsSchema.decorateField(TriGeometryResAreaData, "primitiveCount", type.int32);
-CjsSchema.decorateField(TriGeometryResAreaData, "minBounds", type.vec3);
-CjsSchema.decorateField(TriGeometryResAreaData, "maxBounds", type.vec3);
-CjsSchema.decorateField(TriGeometryResAreaData, "jointBindings", type.int32.array());
-CjsSchema.decorateField(TriGeometryResAreaData, "staticBlas", type.rawStruct("Tr2RtBottomLevelAccelerationStructureAL"));
-CjsSchema.decorateField(TriGeometryResAreaData, "isSkinned", type.boolean);
-CjsSchema.decorateField(TriGeometryResAreaData, "isMorphed", type.boolean);
+meta.decorateField(TriGeometryResAreaData, "name", type.string);
+meta.decorateField(TriGeometryResAreaData, "firstIndex", type.int32);
+meta.decorateField(TriGeometryResAreaData, "primitiveCount", type.int32);
+meta.decorateField(TriGeometryResAreaData, "minBounds", type.vec3);
+meta.decorateField(TriGeometryResAreaData, "maxBounds", type.vec3);
+meta.decorateField(TriGeometryResAreaData, "jointBindings", type.int32.array());
+meta.decorateField(TriGeometryResAreaData, "staticBlas", type.rawStruct("Tr2RtBottomLevelAccelerationStructureAL"));
+meta.decorateField(TriGeometryResAreaData, "isSkinned", type.boolean);
+meta.decorateField(TriGeometryResAreaData, "isMorphed", type.boolean);
 meta.define("TriGeometryResAreaData")(TriGeometryResAreaData);

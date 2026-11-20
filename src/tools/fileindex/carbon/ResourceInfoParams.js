@@ -1,5 +1,5 @@
 // Source: resources/src/ResourceInfo/ResourceInfo.h:217-234
-import { CjsSchema, type, meta } from "#schema";
+import { type, meta } from "#schema";
 
 /**
  * CarbonResources::ResourceInfoParams, preserving native aggregate defaults.
@@ -24,11 +24,11 @@ export class ResourceInfoParams
     prefix = "";
 }
 
-CjsSchema.decorateField(ResourceInfoParams, "relativePath", type.string);
-CjsSchema.decorateField(ResourceInfoParams, "location", type.string);
-CjsSchema.decorateField(ResourceInfoParams, "checksum", type.string);
-CjsSchema.decorateField(ResourceInfoParams, "compressedSize", type.uint64);
-CjsSchema.decorateField(ResourceInfoParams, "uncompressedSize", type.uint64);
-CjsSchema.decorateField(ResourceInfoParams, "binaryOperation", type.uint32);
-CjsSchema.decorateField(ResourceInfoParams, "prefix", type.string);
+meta.decorateField(ResourceInfoParams, "relativePath", type.string);
+meta.decorateField(ResourceInfoParams, "location", type.string);
+meta.decorateField(ResourceInfoParams, "checksum", type.string);
+meta.decorateField(ResourceInfoParams, "compressedSize", type.uint64);
+meta.decorateField(ResourceInfoParams, "uncompressedSize", type.uint64);
+meta.decorateField(ResourceInfoParams, "binaryOperation", type.uint32);
+meta.decorateField(ResourceInfoParams, "prefix", type.string);
 meta.define("ResourceInfoParams")(ResourceInfoParams);

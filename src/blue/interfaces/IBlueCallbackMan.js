@@ -9,7 +9,7 @@ import { IRoot } from "../exposure/IRoot.js";
 // The implementation is `BlueCallbackMan`; the browser differences it carries
 // (workers instead of threads, async entries, a cancel that cannot block) are
 // marked there.
-import { CjsSchema, meta } from "#schema";
+import { meta } from "#schema";
 import { exposure as be } from "#be";
 
 /** `IBlueCallbackMan` - a callback queue, per blue/include/IBlueCallbackMan.h. */
@@ -208,7 +208,7 @@ for (const method of [
   "SetPriority", "SetThreadCount", "SetName"
 ])
 {
-  CjsSchema.decorateMethod(IBlueCallbackMan, method, meta.abstract);
+  meta.decorateMethod(IBlueCallbackMan, method, meta.abstract);
 }
 
 be.interface("IBlueCallbackMan")(IBlueCallbackMan);

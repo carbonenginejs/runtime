@@ -45,9 +45,9 @@ test("complete attributes do not inherit parent flags, and ENUM comes only from 
     class Parent { value = 0; }
     class Child extends Parent {}
     CjsSchema.defineEnum({ ZERO: 0 }, { name: "Target.Flags", chooser: [{name:"ZERO",value:0}] });
-    CjsSchema.decorateField(Parent, "value", be.mapAttribute(be.READWRITE | be.PERSIST), type.int32);
+    meta.decorateField(Parent, "value", be.mapAttribute(be.READWRITE | be.PERSIST), type.int32);
     blue.define("TargetParent")(Parent);
-    CjsSchema.decorateField(Child, "value", exposure.mapAttributeWithChooser(exposure.READ, "Target.Flags"), type.enum("Target.Flags"));
+    meta.decorateField(Child, "value", exposure.mapAttributeWithChooser(exposure.READ, "Target.Flags"), type.enum("Target.Flags"));
     exposure.define("TargetChild")(Child);
     const own = CjsSchema.getSchema(Child).members.find(m => m.declaringClass === Child);
     assert.deepEqual(own.edit, {read:true});
@@ -59,16 +59,16 @@ test("complete attributes do not inherit parent flags, and ENUM comes only from 
 test("property variants enforce their native contract and readonly ignores an extra JS setter", () =>
 {
     class ReadOnly { get value() { return 1; } set value(v) { void v; } }
-    CjsSchema.decorateField(ReadOnly, "value", exposure.mapPropertyReadOnly("alias"), type.int32);
+    meta.decorateField(ReadOnly, "value", exposure.mapPropertyReadOnly("alias"), type.int32);
     exposure.define("TargetReadOnly")(ReadOnly);
     const p = CjsSchema.getSchema(ReadOnly).properties[0];
     assert.equal(p.name, "alias"); assert.equal(p.property.setter, null);
     assert.deepEqual(p.edit, {read:true});
     class Bad { get value() { return 1; } }
-    CjsSchema.decorateField(Bad, "value", exposure.mapProperty(), type.int32);
+    meta.decorateField(Bad, "value", exposure.mapProperty(), type.int32);
     assert.throws(() => exposure.define("TargetBad")(Bad), /requires a setter/);
     class Persisted { get value() { return 1; } set value(v) { void v; } }
-    CjsSchema.decorateField(Persisted, "value", exposure.mapPropertyPersisted(), type.int32);
+    meta.decorateField(Persisted, "value", exposure.mapPropertyPersisted(), type.int32);
     exposure.define("TargetPersisted")(Persisted);
     assert.equal(CjsSchema.getSchema(Persisted).properties[0].exposure.flags, 19);
 });
@@ -81,12 +81,12 @@ test("method macro variants preserve their alias; notUsed throws", () =>
     {
         class Variant { Call() {} }
         const optional = key === "mapMethodAndWrapOptionalArgs";
-        CjsSchema.decorateMethod(Variant, "Call", optional ? exposure[key](2, "alias") : exposure[key]("alias"));
+        meta.decorateMethod(Variant, "Call", optional ? exposure[key](2, "alias") : exposure[key]("alias"));
         exposure.define(`Target${key}`)(Variant);
         assert.deepEqual(CjsSchema.getMethod(Variant,"Call").exposure, optional ? {macro,name:"alias",numOptional:2} : {macro,name:"alias"});
         assert.deepEqual(Object.keys(new BlueClasses().GetTypeInfo(new Variant())[3]), ["alias"]);
     }
-    CjsSchema.decorateMethod(Sample,"Skip",meta.notUsed);
+    meta.decorateMethod(Sample,"Skip",meta.notUsed);
     meta.define("NativeOne")(Sample);
     assert.throws(() => new Sample().Skip(), /Skip/);
 });
@@ -117,7 +117,7 @@ test("Babel Stage-3 declarations record before instances exist, including class 
 test("both target inheritance namespaces retain composition and native method metadata", () =>
 {
     class Base { Call() { return 7; } }
-    CjsSchema.decorateMethod(Base, "Call", meta.note("probe"));
+    meta.decorateMethod(Base, "Call", meta.note("probe"));
     meta.define("TargetNativeBase")(Base);
     class Exposed {}
     class Native {}
@@ -148,9 +148,9 @@ test("own complete attributes keep explicit flags and aliases without Carbon ori
     class Parent { value = 0; }
     class Child extends Parent {}
     CjsSchema.defineEnum({ ZERO: 0 }, { name: "Goal3.OwnEnum", chooser: [{name:"ZERO",value:0}] });
-    CjsSchema.decorateField(Parent, "value", meta.mapAttribute(meta.READWRITE | meta.PERSIST), type.int32);
+    meta.decorateField(Parent, "value", meta.mapAttribute(meta.READWRITE | meta.PERSIST), type.int32);
     meta.define("Goal3OwnParent")(Parent);
-    CjsSchema.decorateField(Child, "value", meta.mapAttribute(meta.READ, "alias"), type.enum("Goal3.OwnEnum"));
+    meta.decorateField(Child, "value", meta.mapAttribute(meta.READ, "alias"), type.enum("Goal3.OwnEnum"));
     meta.define("Goal3OwnChild")(Child);
     const member = CjsSchema.getSchema(Child).members.find(m => m.name === "alias");
     assert.deepEqual(member.edit, {read:true});
@@ -169,8 +169,8 @@ test("own complete attributes keep explicit flags and aliases without Carbon ori
 test("legacy named/indexed own attributes coexist with zero-mask target declarations", () =>
 {
     class Sample { value = 0; other = 0; }
-    CjsSchema.decorateField(Sample, "value", meta.mapAttribute(meta.NONE, "legacy"), meta.mapAttribute(meta.READWRITE), type.float32);
-    CjsSchema.decorateField(Sample, "other", meta.mapAttribute(meta.NONE), type.int32);
+    meta.decorateField(Sample, "value", meta.mapAttribute(meta.NONE, "legacy"), meta.mapAttribute(meta.READWRITE), type.float32);
+    meta.decorateField(Sample, "other", meta.mapAttribute(meta.NONE), type.int32);
     meta.define("Goal3LegacyAttribute")(Sample);
     const members=CjsSchema.getSchema(Sample).members;
     assert.equal(members.find(m=>m.name==="legacy").key,"value");
@@ -187,8 +187,8 @@ test("object ownership aliases preserve complete legacy class information and Bl
     {
         class Old { value = null; }
         class New { value = null; }
-        CjsSchema.decorateField(Old,"value",type[oldName](argument),meta.mapAttribute(meta.READWRITE));
-        CjsSchema.decorateField(New,"value",type.object[newName](argument),meta.mapAttribute(meta.READWRITE));
+        meta.decorateField(Old,"value",type[oldName](argument),meta.mapAttribute(meta.READWRITE));
+        meta.decorateField(New,"value",type.object[newName](argument),meta.mapAttribute(meta.READWRITE));
         const suffix=typeof argument==="string"?"Name":"Class";
         meta.define(`Goal3Old${oldName}${suffix}`)(Old);
         meta.define(`Goal3New${oldName}${suffix}`)(New);
@@ -247,7 +247,7 @@ test("class donor comments leave registration, rows and factory policy unchanged
 {
     /** Carbon: NativeDonor (native/Donor.h:1) */
     class Sample { Run() {} }
-    CjsSchema.decorateMethod(Sample, "Run", exposure.mapMethod());
+    meta.decorateMethod(Sample, "Run", exposure.mapMethod());
     exposure.define("CommentDonorExplicit")(Sample);
     const schema = CjsSchema.getSchema(Sample);
     assert.equal(CjsSchema.getConstructor("CommentDonorExplicit"), Sample);

@@ -28,9 +28,9 @@ function literal(object, name)
 
 /**
  * The namespace a `define` callee names: `meta` or `blue` for the decorator
- * (`@blue.define`), `CjsSchema`, `CjsSchema.meta` or `CjsSchema.be` for the
- * explicit registration. Anything else (`meta.struct.define`) is not a class
- * define.
+ * (`@blue.define`), `meta` or `be` for the explicit registration (and
+ * `CjsSchema`, kept for callers outside the package). Anything else
+ * (`meta.struct.define`) is not a class define.
  *
  * @param {object} callee Call expression callee.
  * @param {string[]} owners The accepted namespace spellings.
@@ -64,8 +64,8 @@ function remember(result, name, metadata)
 
 /**
  * Reads explicit model identity from the Stage-3 decorators (`@meta.define`,
- * `@blue.define`) or the explicit registrations (`CjsSchema.define`,
- * `CjsSchema.meta.define`, `CjsSchema.be.define`).
+ * `@blue.define`) or the explicit registrations (`meta.define(Class, { ... })`
+ * and the curried `be.define({ ... })(Class)` / `meta.define({ ... })(Class)`).
  */
 function definitions(ast)
 {
@@ -83,9 +83,13 @@ function definitions(ast)
       }
     }
     const call = statement.expression;
-    if (call?.type === "CallExpression" && isDefine(call.callee, [ "CjsSchema", "CjsSchema.meta", "CjsSchema.be", "CjsSchema.blue" ]))
+    if (call?.type === "CallExpression" && isDefine(call.callee, [ "meta", "be", "CjsSchema" ]))
     {
       if (call.arguments[0]?.type === "Identifier") remember(result, call.arguments[0].name, call.arguments[1]);
+    }
+    else if (call?.type === "CallExpression" && call.callee?.type === "CallExpression" && isDefine(call.callee.callee, [ "meta", "be" ]))
+    {
+      if (call.arguments[0]?.type === "Identifier") remember(result, call.arguments[0].name, call.callee.arguments[0]);
     }
   }
   return result;

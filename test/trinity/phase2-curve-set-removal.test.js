@@ -5,7 +5,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
+import { CjsSchema, meta } from "../../npm/dist/blue/schema/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 import { Copier } from "../../npm/dist/blue/exposure/Copier.js";
 import { DictReader } from "../../npm/dist/blue/formats/graph/DictReader.js";
@@ -39,7 +39,7 @@ class SampleFunction extends ITriFunction
   Reset() { this.resets++; }
   UpdateValue(time) { this.samples.push([time]); }
 }
-CjsSchema.define(SampleFunction, { name: "Phase2CurveSetSampleFunction", fields: {
+meta.define(SampleFunction, { name: "Phase2CurveSetSampleFunction", fields: {
   name: { type: "string", exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { read: true, write: true, persist: true } }
 } });
 legacyBlue.interface(ITriFunction)(SampleFunction, { kind: "class" });
@@ -49,7 +49,7 @@ class SampleBinding extends ITr2ValueBinding
   copies = 0;
   CopyValue() { this.copies++; }
 }
-CjsSchema.define(SampleBinding, { name: "Phase2CurveSetSampleBinding" });
+meta.define(SampleBinding, { name: "Phase2CurveSetSampleBinding" });
 legacyBlue.interface(ITr2ValueBinding)(SampleBinding, { kind: "class" });
 
 test("curve-set and range have native bases and exact exposure without model conveniences", () =>

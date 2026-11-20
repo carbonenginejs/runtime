@@ -1,5 +1,5 @@
 import { exposure as be } from "#be";
-import { CjsSchema, type } from "#schema";
+import { type, meta } from "#schema";
 import { IRoot } from "../blue/exposure/IRoot.js";
 // Source: trinity/trinity/UI/Tr2MouseCursor.h
 // Source: trinity/trinity/UI/Tr2MouseCursor.cpp
@@ -206,7 +206,7 @@ export class Tr2MouseCursor
 
 
 
-CjsSchema.decorateField(Tr2MouseCursor, "isValid", type.boolean);
+meta.decorateField(Tr2MouseCursor, "isValid", type.boolean);
 be.define({
     name: "Tr2MouseCursor",
     inherit: [ IRoot ],
