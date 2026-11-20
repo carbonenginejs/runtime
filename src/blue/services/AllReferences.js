@@ -475,16 +475,19 @@ export class AllReferences extends IRoot
    * `HasRoute` (AllReferences.cpp:268-303): whether `to` is `from` or has a recorded holder that has a route to
    * `from`, memoised in `hasRoute`.
    *
-   * Carbon defect, reproduced: an object is memoised only once its answer is known, so a recorded cycle not
-   * passing through `from` recurses until the stack runs out (a RangeError here).
+   * Fixes CE-243: Carbon memoises an object only once its answer is known, so a recorded cycle not passing through
+   * `from` recurses until the stack runs out; ours keeps the objects on the current path in `path`, answers false
+   * for one met again, and memoises a false answer only when no such object decided it.
    *
-   * @implemented
+   * @adapted the `path` record (CE-243).
    * @param {object} from The object searched below.
    * @param {object} to The object tested.
    * @param {Map<object, boolean>} hasRoute Answers so far.
+   * @param {{objects: Set<object>, cycles: number}} [path] The objects being tested, and how many times one was met
+   *   again.
    * @returns {boolean} True when there is a route.
    */
-  _HasRoute(from, to, hasRoute)
+  _HasRoute(from, to, hasRoute, path = { objects: new Set(), cycles: 0 }) // alloc: one record per top-level query
   {
     if (from === to)
     {
@@ -495,6 +498,11 @@ export class AllReferences extends IRoot
     {
       return seen;
     }
+    if (path.objects.has(to))
+    {
+      path.cycles++;
+      return false;
+    }
 
     const found = this._references.get(to);
     if (found === undefined || this._IsOutdated__References(found))
@@ -502,21 +510,20 @@ export class AllReferences extends IRoot
       hasRoute.set(to, false);
       return false;
     }
-    if (this._HasRoute(from, found.first.parent, hasRoute))
+
+    const cycles = path.cycles;
+    path.objects.add(to);
+    let result = this._HasRoute(from, found.first.parent, hasRoute, path);
+    for (let i = 0; !result && i < found.rest.length; i++)
     {
-      hasRoute.set(to, true);
-      return true;
+      const ref = found.rest[i];
+      result = !this._IsOutdated(ref) && this._HasRoute(from, ref.parent, hasRoute, path);
     }
-    for (const ref of found.rest)
-    {
-      if (!this._IsOutdated(ref) && this._HasRoute(from, ref.parent, hasRoute))
-      {
-        hasRoute.set(to, true);
-        return true;
-      }
-    }
-    hasRoute.set(to, false);
-    return false;
+    path.objects.delete(to);
+
+    // A false answer that met an object already on the path may be true by another route; it is not kept.
+    if (result || path.cycles === cycles) hasRoute.set(to, result);
+    return result;
   }
 
   /**

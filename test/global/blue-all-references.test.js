@@ -170,14 +170,17 @@ test("FindInterface answers from the root and from a subtree (AllReferences.cpp:
   assert.equal(all.includes(nodes.leaf), false);
 });
 
-test("HasRoute recurses without end on a back reference outside the subtree, as Carbon does (AllReferences.cpp:268-303)", () =>
+test("HasRoute ends on a back reference outside the subtree (Fixes CE-243: Carbon recurses without end, AllReferences.cpp:268-303)", () =>
 {
   const nodes = Graph();
   nodes.shared.child = nodes.a;
   const index = new AllReferences();
   index.SetRoot(nodes.root);
   Pass(index, 10);
-  assert.throws(() => index.FindInterface(nodes.b, MARKED), RangeError);
+  // The cycle a -> shared -> a does not pass through b, so it adds nothing below b.
+  assert.deepEqual(index.FindInterface(nodes.b, MARKED), [ nodes.b ]);
+  // From a, the cycle's objects are found once each.
+  assert.deepEqual(new Set(index.FindInterface(nodes.a, MARKED)), new Set([ nodes.a, nodes.shared ]));
 });
 
 test("SetRoot(null) and Destruct clear everything (AllReferences.cpp:20-23, 241-261)", () =>

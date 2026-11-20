@@ -844,8 +844,8 @@ export class BlueWrapper
   /**
    * `PyseqRepeat_` (BluePyWrap.cpp:1252-1283): a new list of this list's items `n` times.
    *
-   * Reproduces Carbon's quirk: the inner loop reads item `i`, the repetition count, not `j` (cpp:1270), so it repeats
-   * item i, and fails once i reaches the size.
+   * Fixes CE-242: Carbon reads item `i`, the repetition count, where it means `j` (cpp:1270), so it repeats item i
+   * and fails once i reaches the size; ours reads item `j`, so the list repeats `n` times.
    *
    * @adapted As PyseqLength. A null item throws where Carbon returns null.
    * @param {number} n The count; below 0 counts as 0.
@@ -863,8 +863,8 @@ export class BlueWrapper
     {
       for (let j = 0; j < size; j++)
       {
-        // quirk: Carbon reads GetAt(i) (BluePyWrap.cpp:1270).
-        BlueWrapper._InsertCopy(other, list.GetAt(i), i);
+        // Fixes CE-242: Carbon reads GetAt(i) (BluePyWrap.cpp:1270).
+        BlueWrapper._InsertCopy(other, list.GetAt(j), j);
       }
     }
     return BlueWrapper.create(other);

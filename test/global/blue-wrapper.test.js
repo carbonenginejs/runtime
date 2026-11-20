@@ -176,7 +176,7 @@ test("A wrapped list is read and changed through IList, so its owner is told", (
   assert.throws(() => BlueWrapper.create(owner).PyseqLength(), /is not a list/);
 });
 
-test("PyseqRepeat reproduces Carbon's GetAt(i) quirk (BluePyWrap.cpp:1270)", () =>
+test("PyseqRepeat repeats the list n times (Fixes CE-242: Carbon reads GetAt(i), BluePyWrap.cpp:1270)", () =>
 {
   const owner = new Owner();
   const a = MakeItem(1), b = MakeItem(2);
@@ -184,8 +184,8 @@ test("PyseqRepeat reproduces Carbon's GetAt(i) quirk (BluePyWrap.cpp:1270)", () 
   owner.items.Append(b);
   const list = BlueWrapper.create(owner.items);
 
-  assert.deepEqual(Array.from(list.PyseqRepeat(2).Object()), [ a, a, b, b ], "item i, size times, per repetition");
-  assert.throws(() => list.PyseqRepeat(3), RangeError, "the third repetition reads past the end");
+  assert.deepEqual(Array.from(list.PyseqRepeat(2).Object()), [ a, b, a, b ]);
+  assert.deepEqual(Array.from(list.PyseqRepeat(3).Object()), [ a, b, a, b, a, b ], "past the size, where Carbon fails");
   assert.deepEqual(Array.from(list.PyseqRepeat(-1).Object()), []);
 });
 
