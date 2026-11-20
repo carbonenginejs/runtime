@@ -3,10 +3,10 @@
 // the graph's data, the setters write the graph's values, ResetParamsToDefault restores them (cpp:130-149), and
 // PrePhysicsAnimation pushes the objects' values into the graph and keeps the animation time (cpp:1045-1074).
 //
-// Run against the four shipped graphs, read through tools-core's service and decoded by the catalogue's graph reader
-// (CjsAvatarDataMgr.readGraph). The catalogue does not yet hand the parameters nodes, so ParameterNodes below projects
-// them in the shape InstantiateCharacter takes. Game files are never committed (org rule): the test skips when the
-// service is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510).
+// Run against the four shipped graphs, read through tools-core's service by the catalogue, which hands each graph's
+// root-level parameters nodes in the shape InstantiateCharacter takes (CjsAvatarDataMgr.GetAnimationData(sex).graphs).
+// Game files are never committed (org rule): the test skips when the service is not running (CJS_TOOLS_SERVER, default
+// http://127.0.0.1:5510).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsAvatarDataMgr } from "../../../npm/dist/character/index.js";
@@ -24,18 +24,21 @@ const skip = resources.skip ?? false;
 
 const FOLDER = "res:/animation_gstate/gstate/";
 
-/** The four shipped graphs and each one's root-level parameters nodes with their output counts (spec § 1.2). */
+/**
+ * The four shipped graphs: each one's sex and its place in that sex's graphs (`GetAnimationData(sex).graphs`), and its
+ * root-level parameters nodes with their output counts (spec § 1.2).
+ */
 const GRAPHS = {
-    fc: { path: FOLDER + "charactercreator_gstate_female_master.gsf", nodes: { Controls: 11 } },
-    mc: { path: FOLDER + "charactercreator_gstate_male_master.gsf", nodes: { Controls: 11 } },
-    fs: { path: FOLDER + "female_gstate_speech_03.gsf", nodes: { Controls: 19, Emotions: 8, "Face Tweaks": 18, Talking: 4, Visemes: 17 } },
-    ms: { path: FOLDER + "male_master_gstate.gsf", nodes: { BodyControls: 14, Controls: 11, Emotions: 8, "Face Tweaks": 21, Talking: 7, Visemes: 17 } }
+    fc: { sex: "female", index: 0, path: FOLDER + "charactercreator_gstate_female_master.gsf", nodes: { Controls: 11 } },
+    mc: { sex: "male", index: 0, path: FOLDER + "charactercreator_gstate_male_master.gsf", nodes: { Controls: 11 } },
+    fs: { sex: "female", index: 1, path: FOLDER + "female_gstate_speech_03.gsf", nodes: { Controls: 19, Emotions: 8, "Face Tweaks": 18, Talking: 4, Visemes: 17 } },
+    ms: { sex: "male", index: 1, path: FOLDER + "male_master_gstate.gsf", nodes: { BodyControls: 14, Controls: 11, Emotions: 8, "Face Tweaks": 21, Talking: 7, Visemes: 17 } }
 };
 
 /** The `Visemes` outputs, in output order. */
 const VISEMES = [ "AA", "AH", "AO", "AW", "OY", "EH", "IH", "EY", "y", "r", "l", "w", "m", "n", "CH", "f", "x" ];
 
-/** Each graph's decoded document, read once. */
+/** Each sex's graphs as the catalogue hands them, read once: plain values, so they outlive each test's resMan. */
 const decoded = new Map();
 
 /**
@@ -62,36 +65,26 @@ async function Content(t)
 
 /**
  * A graph's root-level parameters nodes, in child order, each output's name and its DefaultValue, MinValue, MaxValue,
- * MaxSpeed, Accel and Type: the shape the catalogue is to hand InstantiateCharacter (spec § 2.4).
+ * MaxSpeed, Accel and Type, as the catalogue hands them to InstantiateCharacter (`GetAnimationData(sex).graphs`).
  * @param {import("node:test").TestContext} t The test.
  * @param {string} key The graph's key in GRAPHS.
- * @returns {Promise<{ name: string, parameters: { name: string, value: number, min: number, max: number, maxSpeed: number, accel: number, type: number }[] }[]>}
+ * @returns {Promise<import("../../../npm/dist/character/trinity/trinityCore/Tr2GStateAnimation.js").CjsGStateParameterNodeData[]>}
  */
 async function ParameterNodes(t, key)
 {
-    if (!decoded.has(key))
+    const { sex, index, path } = GRAPHS[key];
+    if (!decoded.has(sex))
     {
         await Content(t);
-        const graph = await CjsAvatarDataMgr.readGraph(GRAPHS[key].path);
-        assert.notEqual(graph, null, GRAPHS[key].path);
-        decoded.set(key, graph);
+        const mgr = new CjsAvatarDataMgr();
+        assert.equal(mgr.SetData(CjsAvatarDataMgr.shippedData()), true);
+        assert.equal(await mgr.LoadAnimationData(sex), true, sex);
+        decoded.set(sex, mgr.GetAnimationData(sex).graphs);
     }
 
-    const nodes = [];
-    for (const child of decoded.get(key).GetStateMachine().containerToken.ChildTokens)
-    {
-        const node = child.Variant;
-        if (!node.parametersToken) continue;
-        nodes.push({
-            name: node.nodeToken.Name,
-            parameters: node.parametersToken.Parameters.map((parameter, i) => ({
-                name: node.nodeToken.OutputEdges[i].EdgeName,
-                value: parameter.DefaultValue, min: parameter.MinValue, max: parameter.MaxValue,
-                maxSpeed: parameter.MaxSpeed, accel: parameter.Accel, type: parameter.Type
-            }))
-        });
-    }
-    return nodes;
+    const graph = decoded.get(sex)[index];
+    assert.equal(graph.path, path);
+    return graph.parameterNodes;
 }
 
 /**

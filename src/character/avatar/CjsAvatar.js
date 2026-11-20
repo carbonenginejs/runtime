@@ -8,6 +8,14 @@ import "./CjsAvatarSculptOverlay.js";
  * @typedef {import("./CjsAvatarSculptOverlay.js").CjsAvatarSculptOverlay} CjsAvatarSculptOverlay
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarAnimationLayer} CjsAvatarAnimationLayer
  * @typedef {import("../../blue/resman/BlueAsyncRes.js").BlueAsyncRes} BlueAsyncRes
+ * @typedef {import("../trinity/trinityCore/Tr2GStateAnimation.js").Tr2GStateAnimation} Tr2GStateAnimation
+ * @typedef {import("../trinity/trinityCore/Tr2GStateParameter.js").Tr2GStateParameter} Tr2GStateParameter
+ */
+
+/**
+ * A named layer whose weight a graph parameter gives (`SetAnimationLayers`): the layer's name, the graph instance that
+ * holds the parameter, and the parameter object.
+ * @typedef {{ layer: string, animation: Tr2GStateAnimation, parameter: Tr2GStateParameter }} CjsAvatarLayerParameter
  */
 
 
@@ -29,8 +37,10 @@ import "./CjsAvatarSculptOverlay.js";
  *
  * The avatar owns the dolls it holds: they are handed to it, and `RemoveBackDoll` hands one back. It owns its animation
  * updater too, which the avatar factory makes and hands it with the animation layer rows it sets up from
- * (`CjsAvatarFactory.SetupAnimation`, `SetAnimationLayers`), and the sculpt zone highlight the controller hands it
- * (`SetSculptOverlay`), which it shows on the front doll and hides before the front doll changes (`SwapDolls`).
+ * (`CjsAvatarFactory.SetupAnimation`, `SetAnimationLayers`), its graph instances (`gStateAnimations`), whose parameters
+ * give the paired layers their weights each frame (`PrePhysicsUpdate`), and the sculpt zone highlight the controller
+ * hands it (`SetSculptOverlay`), which it shows on the front doll and hides before the front doll changes (`SwapDolls`).
+ * Holding the graph instances and applying a parameter to a layer weight are ours (extensions register).
  */
 @meta.define({
     name: "CjsAvatar",
@@ -60,6 +70,23 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * @type {Array<{ clip: string, base: string }>}
      */
     _animationNames = [];
+
+    /**
+     * The animation's graph instances, one per graph the layer rows name, each holding its graph's parameter objects
+     * (`CjsAvatarFactory.SetupAnimation`), in the order the rows first name them; empty for none. A described member,
+     * so a walk over the avatar reaches the parameters a curve set binds. A host that drives a graph's layers itself
+     * sets that instance's `animationEnabled` to false.
+     * @type {Tr2GStateAnimation[]}
+     */
+    @type.list("Tr2GStateAnimation")
+    gStateAnimations = [];
+
+    /**
+     * Each named layer whose row names a parameter, with that parameter's object, found once when the layers are set
+     * (`SetAnimationLayers`); `PrePhysicsUpdate` gives the layer the parameter's value as its weight.
+     * @type {CjsAvatarLayerParameter[]}
+     */
+    _layerParameters = [];
 
     /**
      * The sculpt zone highlight, shown on the front doll (`ShowSculptZone`), which the controller hands the avatar
@@ -204,6 +231,12 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * `Tr2GrannyAnimation.cpp:2389-2395`). `animationUpdater` must be the `Tr2GrannyAnimation` the avatar factory made,
      * each row's clips and base its secondary resources (`CjsAvatarFactory.SetupAnimation`), loaded, so the updater
      * names each row's clip and base now (`_animationNames`).
+     *
+     * Each row that names a parameter is paired once with that parameter's object (`_layerParameters`): the graph
+     * instance whose `gStateResPath` is the row's graph, then the first of its `parameters` whose node name and name
+     * are the row's `parameters` and `amount`, as Carbon's own lookup matches them (`GetParameterObjectByName`,
+     * `Tr2GStateAnimation.cpp:118-128`, private there, so this reads the exposed `parameters` list). The graph
+     * instances must be held first (`gStateAnimations`).
      * @param {CjsAvatarAnimationLayer[]} layers The rows, the base layer's (`""`) included.
      * @returns {void}
      */
@@ -219,6 +252,15 @@ export class CjsAvatar extends Tr2IntSkinnedObject
                 base: base === null ? "" : updater.GetSecondaryAnimationName(base.path, base.index)
             };
         });
+
+        this._layerParameters = [];
+        for (const layer of layers)
+        {
+            if (layer.parameters === "") continue;
+            const animation = this.gStateAnimations.find(value => value.gStateResPath === layer.graph);
+            const parameter = animation.parameters.find(value => value.GetNodeName() === layer.parameters && value.GetName() === layer.amount);
+            this._layerParameters.push({ layer: layer.layer, animation, parameter });
+        }
 
         updater.AddNotifyTarget(this);
         this._SetupAnimationLayers();
@@ -295,9 +337,13 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
     /**
      * Keeps the back doll and the sculpt zone highlight alive (`KeepAlive()`, since nothing may draw them), hands the
-     * frame to each doll, then runs Carbon's update (`Tr2SkinnedObject.cpp:60-80`).
+     * frame to each doll, runs each graph instance's `PrePhysicsAnimation` with the avatar's transform, gives each
+     * paired layer its parameter's value as its weight (`SetLayerWeight`, unclamped) while that parameter's graph
+     * instance has `animationEnabled`, then runs Carbon's update (`Tr2SkinnedObject.cpp:60-80`), which samples the layers.
+     * A value a curve set writes in `PostPhysicsUpdate` is a weight from the next update.
      *
      * @adapted the dolls' work runs first: a building doll has no skeleton, where Carbon returns early (cpp:70-73)
+     * @adapted the graph instances run and set the layer weights here, before the update period and skeleton tests, as the avatar's (extensions register: graph parameters give layer weights); Carbon runs a Tr2GStateAnimation as the object's one updater (cpp:75-78) and no Carbon code sets a layer weight from a parameter
      * @param {number} time Blue time in ticks.
      * @returns {void}
      */
@@ -309,13 +355,22 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         if (this._front) this._front.Update(time);
         if (this._back) this._back.Update(time);
 
+        for (let i = 0; i < this.gStateAnimations.length; i++) this.gStateAnimations[i].PrePhysicsAnimation(time, this.transform);
+
+        for (let i = 0; i < this._layerParameters.length; i++)
+        {
+            const { layer, animation, parameter } = this._layerParameters[i];
+            if (animation.animationEnabled) this.animationUpdater.SetLayerWeight(layer, parameter.value);
+        }
+
         super.PrePhysicsUpdate(time);
     }
 
     /**
      * What graph `Destruct` does for the avatar: ends its sculpt zone highlight, which takes its copies off the front
      * doll first, then the dolls it holds, which drops their notify links, and its animation updater, once the avatar is
-     * no longer one of its notify targets, which drops the updater's links to its skeleton and clips. The avatar holds the only reference to the updater the factory hands it, and Carbon's
+     * no longer one of its notify targets, which drops the updater's links to its skeleton and clips, and its graph
+     * instances. The avatar holds the only reference to the updater and the graph instances the factory hands it, and Carbon's
      * `m_animationUpdater` is a counted reference whose last holder ends it (`Tr2SkinnedObject.h:153`). The avatar is ours, so its teardown is `OnDestruct`, not a ported
      * `_Destructor` (source-style.md § Teardown hooks).
      * @param {object} [options] The graph's destruct options, handed on.
@@ -339,6 +394,10 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         this.animationUpdater = null;
         this._animationLayers = [];
         this._animationNames = [];
+
+        for (const animation of this.gStateAnimations) animation.Destruct();
+        this.gStateAnimations = [];
+        this._layerParameters = [];
         return super.OnDestruct(options);
     }
 

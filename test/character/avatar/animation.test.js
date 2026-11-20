@@ -256,6 +256,8 @@ test("the breath and face layers move the pose: the static face clip moves it ag
     // Three female avatars on one clock: as built, breath off, face off.
     const avatars = [];
     for (let i = 0; i < 3; i++) avatars.push(await LoadDefault(t, device, Controller().controller, "female"));
+    // The weights are set by hand, so the graph instances, whose parameters would give them back, are off.
+    for (const avatar of avatars.slice(1)) for (const animation of avatar.gStateAnimations) animation.animationEnabled = false;
     avatars[1].animationUpdater.SetLayerWeight("2breath", 0);
     avatars[2].animationUpdater.SetLayerWeight("1face", 0);
 

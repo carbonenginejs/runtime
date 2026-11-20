@@ -6,6 +6,7 @@ import { getRegisteredConstructor } from "../../global/blueexposure/registry.js"
 import { TriTextureParameter } from "../../trinity/shader/parameter/TriTextureParameter.js";
 import { Tr2Vector4Parameter } from "../../trinity/shader/parameter/Tr2Vector4Parameter.js";
 import { Tr2GrannyAnimation } from "../../trinity/core/animation/Tr2GrannyAnimation.js";
+import { Tr2GStateAnimation } from "../trinity/trinityCore/Tr2GStateAnimation.js";
 import { CjsCharacterFactory } from "../factory/CjsCharacterFactory.js";
 import { CjsAvatarDefinition } from "./CjsAvatarDefinition.js";
 import { CjsAvatarPart } from "./CjsAvatarPart.js";
@@ -1113,15 +1114,19 @@ export class CjsAvatarFactory
     /**
      * Gives an avatar its animation updater, set up from the catalogue (`GetAnimationData`), its resources loaded
      * (`LoadAnimation`): a `Tr2GrannyAnimation` on the foundation's skeleton (`resPath`), the sex's additive mode, and
-     * each layer's default clip and additive base as secondary resources. The avatar takes the updater as
-     * `animationUpdater` and the layer rows (`CjsAvatar.SetAnimationLayers`), which add the named layers and their
-     * masks, play each clip and set each control parameter and base (`SetLayerBaseAnimation`), now and after every
-     * rebuild of the updater's rig.
+     * each layer's default clip and additive base as secondary resources. It makes one `Tr2GStateAnimation` per graph
+     * the sex's rows name, on that graph's path (`gStateResPath`), its parameter objects made from the graph's
+     * parameters nodes (`InstantiateCharacter`), at the graph's defaults, which are the layers' weights. The avatar
+     * takes the updater as `animationUpdater`, the graph instances as `gStateAnimations`, and the layer rows
+     * (`CjsAvatar.SetAnimationLayers`), which pair each row that names a parameter with its object, add the named layers
+     * and their masks, play each clip and set each control parameter and base (`SetLayerBaseAnimation`), now and after
+     * every rebuild of the updater's rig.
      *
      * Ours: what Graphene's `createAuthoredAnimation` sets up (`authoredAnimation.js:117-232`), on one updater with
      * Carbon's layer doors (`Tr2GrannyAnimation.h:85-95`) in place of a sampler per clip and a blending pose modifier.
      * Carbon's own factory creates an updater for an animated hull the same way, with no clips
-     * (`EveSOF.cpp:403-405`).
+     * (`EveSOF.cpp:403-405`). The graph instances beside the updater, handed their parameters nodes by the catalogue,
+     * are ours too (extensions register: graph parameters give layer weights).
      * @param {CjsAvatarDefinition} definition The definition.
      * @param {CjsAvatar} avatar The avatar, before it shows a doll (`SetFrontDoll`), so the doll is posed by it.
      * @returns {void}
@@ -1139,7 +1144,18 @@ export class CjsAvatarFactory
             if (layer.base !== null) updater.AddSecondaryResPath(layer.base.path);
         }
 
+        // One graph instance per graph, its parameter objects at the graph's defaults.
+        const animations = [];
+        for (const graph of data.graphs)
+        {
+            const animation = new Tr2GStateAnimation();
+            animation.gStateResPath = graph.path;
+            animation.InstantiateCharacter(graph.parameterNodes);
+            animations.push(animation);
+        }
+
         avatar.animationUpdater = updater;
+        avatar.gStateAnimations = animations;
         avatar.SetAnimationLayers(data.layers);
     }
 
