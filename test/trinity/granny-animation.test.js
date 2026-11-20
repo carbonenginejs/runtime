@@ -353,7 +353,7 @@ test("quirk: a play stopped mid-loop with a delay samples its morph tracks once 
   cmf.Update(0.2);
   assert.equal(cmfLayer.queue.length, 0, "retired at its stop");
   assert.ok(Math.abs(cmf.GetMorphAnimations().get("Brow") - 0.5) < 1e-6, "sampled once more past its stop");
-  assert.equal(cmfLayer._stoppedRequest, null, "then its tracks go");
+  assert.equal(cmfLayer._finishedAnimations[0].morphTracks, null, "then its tracks go");
   cmf.Update(0.1);
   assert.equal(cmf.GetMorphAnimations().has("Brow"), false);
 
@@ -378,6 +378,106 @@ test("quirk: a play stopped mid-loop with a delay samples its morph tracks once 
   cmf.Update(0.6);
   assert.equal(cmfLayer.queue.length, 0);
   assert.equal(cmf.GetMorphAnimations().has("Brow"), false);
+});
+
+
+/** A 2-second CMF clip with one linear bone channel on "root", from `from` to `to`. */
+function cmfBoneClip(name, targetType, from, to)
+{
+  return {
+    name,
+    duration: 2,
+    channels: [ { target: "root", targetType, curveIndex: 0 } ],
+    curves: [ {
+      valueDimension: 3,
+      interpolation: "Linear",
+      knotType: "Float32",
+      valueType: "Float32",
+      knotCount: 2,
+      knots: float32Bytes([ 0, 2 ]),
+      values: float32Bytes([ ...from, ...to ])
+    } ]
+  };
+}
+
+
+test("quirk: under a control parameter a CMF player stopped with a delay keeps posing bones until StopAnimations or a replace removes it (Tr2GrannyAnimationLayer.cpp:460-475, :667-674)", () =>
+{
+  const animation = cmfRig([ cmfBoneClip("Slide", "BonePosition", [ 0, 0, 0 ], [ 2, 0, 0 ]), cmfBoneClip("Grow", "BoneScale", [ 1, 1, 1 ], [ 3, 3, 3 ]) ]);
+  const layer = animation.GetAnimationLayer(null);
+  const root = () => animation._runtimeModel.bones[0];
+  layer.SetControlParam(0.5);
+
+  animation.PlayAnimation("Slide", true, 0, 0, 1, false);
+  animation.Update(0.1);
+  assert.ok(Math.abs(root().position[0] - 1) < 1e-6, "sampled at half its loop");
+
+  // The stop passes: the request retires, but Carbon's sequencer keeps the player, and every player is sampled.
+  animation.StopAnimations(0.3);
+  animation.Update(0.5);
+  assert.equal(layer.queue.length, 0);
+  assert.equal(layer._finishedAnimations.length, 1, "the sequencer keeps it");
+  assert.ok(Math.abs(root().position[0] - 1) < 1e-6, "still posing past its stop");
+
+  // An enqueued play samples after it, in play order; the finished player still writes its position.
+  animation.PlayAnimation("Grow", false, 0, 0, 1, false);
+  animation.Update(0.1);
+  assert.ok(Math.abs(root().position[0] - 1) < 1e-6, "the finished player's position");
+  assert.ok(Math.abs(root().scaleShear[0] - 2) < 1e-6, "the playing clip's scale");
+
+  // StopAnimations removes finished players (RemoveFinishedAnimations, cpp:474).
+  animation.StopAnimations(0.5);
+  animation.Update(0.1);
+  assert.equal(layer._finishedAnimations.length, 0);
+  assert.ok(Math.abs(root().position[0]) < 1e-6, "rest-posed: nothing writes the position now");
+
+  // A replace play clears them (ClearAnimations, cpp:226-229).
+  animation.Update(0.5);
+  assert.equal(layer._finishedAnimations.length, 1, "Grow finished at its stop");
+  animation.PlayAnimation("Slide", true, 0, 0, 1, false);
+  assert.equal(layer._finishedAnimations.length, 0);
+
+  // Granny frees a complete control (cpp:814-825), so a stopped gr2 clip stops posing.
+  const granny = new Tr2GrannyAnimation();
+  granny.model_ = "Ship";
+  granny.SetGrannyResource(createResource());
+  const grannyLayer = granny.GetAnimationLayer(null);
+  grannyLayer.SetControlParam(0.5);
+  granny.PlayAnimation("Move", true, 0, 0, 1, false);
+  granny.Update(0.1);
+  assert.ok(Math.abs(granny._runtimeModel.bones[0].position[0] - 5) < 1e-6);
+  granny.StopAnimations(0.3);
+  granny.Update(0.5);
+  assert.equal(grannyLayer._finishedAnimations.length, 0);
+  assert.ok(Math.abs(granny._runtimeModel.bones[0].position[0]) < 1e-6, "rest-posed");
+});
+
+
+test("a stop pinned after a held clip's end is reached, and the clip retires there (cmf animation.cpp:734-746)", () =>
+{
+  const animation = new Tr2GrannyAnimation();
+  animation.model_ = "Ship";
+  animation.SetGrannyResource(createResource());
+  const layer = animation.GetAnimationLayer(null);
+
+  // A finite clip that is not cleared when done holds its last pose.
+  animation.PlayAnimation("Move", true, 1, 0, 1, false);
+  animation.Update(2.5);
+  assert.equal(layer.queue.length, 1, "held at its end");
+  assert.ok(Math.abs(animation._runtimeModel.bones[0].position[0] - 10) < 1e-6);
+
+  // Carbon: SetStopTime(now + delay); time runs on, so the stop comes.
+  animation.StopAnimations(0.5);
+  animation.Update(0.3);
+  assert.equal(layer.queue.length, 1, "before its stop");
+  assert.ok(Math.abs(layer.GetAnimationRemainingTime() - 0.2) < 1e-6, "the time to its stop shrinks");
+  animation.Update(0.3);
+  assert.equal(layer.queue.length, 0, "retired at its stop");
+
+  // The layer is free: a new enqueued play starts at once.
+  animation.PlayAnimation("Move", false, 1, 0, 1, false);
+  animation.Update(1);
+  assert.ok(Math.abs(animation._runtimeModel.bones[0].position[0] - 5) < 1e-6);
 });
 
 

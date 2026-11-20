@@ -46,7 +46,8 @@ function sampleMorphTrack(track, time, duration)
  * `Tr2GrannyAnimation::GetAnimationLayer` (Tr2GrannyAnimation.cpp:305-319).
  *
  * Carbon's cmf::AnimationSequencer is modelled by `queue`, whose head is the
- * one playing request and whose tail are the chained requests. Each request is
+ * one playing request and whose tail are the chained requests, and on a CMF
+ * rig by `_finishedAnimations`, its players past their stop. Each request is
  * `{ name, animation, loopCount, elapsed, startDelay, speed, clearWhenDone, held, morphTracks, stopAt? }`,
  * `elapsed` counting unscaled layer seconds since its start (negative while
  * delayed), `startDelay` the seconds after the play at which Carbon's player
@@ -108,10 +109,21 @@ export class Tr2GrannyAnimationLayer
   queue = [];
 
   /**
-   * The request Tr2GrannyAnimation._advanceLayer retired at its pinned stop this advance, while its morph tracks
-   * are still registered, or null. Carbon keeps that player's m_morphTracks entry until FreeCompletedControls
-   * (Tr2GrannyAnimationLayer.cpp:801-828) runs after the morph tracks are sampled, so _SampleMorphTracks samples it
-   * once more and _FreeCompletedControls drops it.
+   * Requests Tr2GrannyAnimation._advanceLayer retired on a CMF rig, in play order: the cmf::AnimationSequencer's
+   * players past their stop, which it keeps (only StopAnimations' RemoveFinishedAnimations, cpp:474,
+   * mesh/src/cmf/animation.cpp:821-827, and ClearAnimations, cpp:495-510, remove one).
+   *
+   * Quirk (cpp:667-674, :693-712, :723-728): with a control parameter every player is sampled, active or not, so a
+   * stopped player keeps posing bones until one of those removes it. Without one the sequencer samples only active
+   * players (animation.cpp:810-819), and these are not.
+   */
+  _finishedAnimations = [];
+
+  /**
+   * The request Tr2GrannyAnimation._advanceLayer retired this advance on a Granny rig, while its morph tracks are
+   * still registered, or null. Carbon keeps that control's m_controlMorphTracks entry until FreeCompletedControls
+   * (Tr2GrannyAnimationLayer.cpp:814-825) frees the complete control after the morph tracks are sampled, so
+   * _SampleMorphTracks samples it once more and _FreeCompletedControls drops it.
    */
   _stoppedRequest = null;
 
@@ -295,6 +307,9 @@ export class Tr2GrannyAnimationLayer
    */
   StopAnimations(delay = 0)
   {
+    // cpp:474: RemoveFinishedAnimations removes every player whose stop has passed.
+    this._finishedAnimations.length = 0;
+
     const request = this.queue[0];
     this.queue.length = 0;
     const stopDelay = Number(delay) || 0;
@@ -316,6 +331,7 @@ export class Tr2GrannyAnimationLayer
   ClearAnimations()
   {
     this.queue.length = 0;
+    this._finishedAnimations.length = 0;
   }
 
   /**
@@ -541,14 +557,7 @@ export class Tr2GrannyAnimationLayer
 
     if (this.controlParamEnabled)
     {
-      restPose(resultPose, grannyAnimation._runtimeModel.bones);
-      for (let index = 0; index < this.queue.length; index++)
-      {
-        const request = this.queue[index];
-        if (!request.animation) continue;
-        const duration = grannyAnimation._getAnimationDuration(request.animation);
-        grannyAnimation._sampleAtLocalTime(resultPose, request.animation, this.controlParam * duration);
-      }
+      this._sampleControlParam(grannyAnimation, resultPose);
     }
     else
     {
@@ -601,13 +610,20 @@ export class Tr2GrannyAnimationLayer
 
     if (additive)
     {
-      let animation = null;
+      // Quirk (cpp:693-704): with a control parameter the first player is taken, active or not, so a finished one
+      // the sequencer still holds (_finishedAnimations) comes before the queue.
+      let animation = this.controlParamEnabled && this._finishedAnimations.length > 0 ? this._finishedAnimations[0] : null;
       for (let index = 0; index < this.queue.length && !animation; index++)
       {
         const request = this.queue[index];
         if (!request.animation) continue;
         // Only the head can be active: the tail starts when it retires.
         if (!this.controlParamEnabled && (index > 0 || !Tr2GrannyAnimationLayer._IsActive(request))) continue;
+        animation = request;
+      }
+
+      if (animation)
+      {
         restPose(this._cmfBasePose, skeleton);
         if (this.baseAnimation === null && this.baseAnimationName !== "")
         {
@@ -620,13 +636,9 @@ export class Tr2GrannyAnimationLayer
         }
         else
         {
-          grannyAnimation._sampleAtLocalTime(this._cmfBasePose, request.animation, 0);
+          grannyAnimation._sampleAtLocalTime(this._cmfBasePose, animation.animation, 0);
         }
-        animation = request;
-      }
 
-      if (animation)
-      {
         if (this.controlParamEnabled)
         {
           restPose(compositePose, skeleton);
@@ -644,20 +656,46 @@ export class Tr2GrannyAnimationLayer
     {
       if (this.controlParamEnabled)
       {
-        restPose(resultPose, skeleton);
-        for (let index = 0; index < this.queue.length; index++)
-        {
-          const request = this.queue[index];
-          if (!request.animation) continue;
-          const duration = grannyAnimation._getAnimationDuration(request.animation);
-          grannyAnimation._sampleAtLocalTime(resultPose, request.animation, this.controlParam * duration);
-        }
+        this._sampleControlParam(grannyAnimation, resultPose);
       }
       else
       {
         this._sampleSequencer(grannyAnimation, compositePose);
       }
       blendPoses(resultPose, resultPose, compositePose, this.boneMask, this.weight);
+    }
+  }
+
+  /**
+   * Ours: Carbon's control-parameter sample (Tr2GrannyAnimationLayer.cpp:671-674, :725-728), shared by both
+   * SampleAnimation overloads: the pose is rest-posed, then every sequencer player, in play order, samples at the
+   * parameter's fraction of its loop, so a later player overwrites an earlier one's bones.
+   *
+   * Quirk (cpp:672-673, :726-727): IsActive is not asked, so the finished players the sequencer still holds
+   * (_finishedAnimations) pose too, before the queue.
+   *
+   * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
+   * @param {Array<object>} pose The pose sampled into.
+   * @returns {void}
+   */
+  _sampleControlParam(grannyAnimation, pose)
+  {
+    restPose(pose, grannyAnimation._runtimeModel.bones);
+
+    const finished = this._finishedAnimations;
+    for (let index = 0; index < finished.length; index++)
+    {
+      const request = finished[index];
+      const duration = grannyAnimation._getAnimationDuration(request.animation);
+      grannyAnimation._sampleAtLocalTime(pose, request.animation, this.controlParam * duration);
+    }
+
+    for (let index = 0; index < this.queue.length; index++)
+    {
+      const request = this.queue[index];
+      if (!request.animation) continue;
+      const duration = grannyAnimation._getAnimationDuration(request.animation);
+      grannyAnimation._sampleAtLocalTime(pose, request.animation, this.controlParam * duration);
     }
   }
 
@@ -686,7 +724,8 @@ export class Tr2GrannyAnimationLayer
    * _GetLoopIndex and _GetLocalTime.
    *
    * @adapted a request is active once its delay has run (elapsed >= 0) and before its pinned stop; one held at
-   *   its end stays active, as Carbon's held player extrapolates after its last loop.
+   *   its end stays active, where Carbon's CMF player is not: with no pinned stop its stop is the end of its last
+   *   loop (AdjustStopTime, animation.cpp:602-616), and trinity never sets m_extrapolateAfter.
    * @param {object} request A queue request.
    * @returns {boolean} Whether it samples.
    */
@@ -776,14 +815,14 @@ export class Tr2GrannyAnimationLayer
    * @adapted a request queued by name measures its startDelay at the play, not when ConsumeAnimationQueue (cpp:152-167) makes its player, so a chain queued before its predecessors' clips are found counts no wait.
    * @adapted the Granny branch is _advanceLayer retiring complete requests, which takes their tracks with them.
    * @adapted EndAnimation's call (cpp:440) is not made: the layer holds no clock to test activity between samples, so the next sample's call decides, which differs only for a delay ending between the two.
-   * @adapted a request retired at its pinned stop this advance (_stoppedRequest) loses its tracks on both branches: on CMF it is not active, on Granny its control is complete (GrannyCompleteControlAt, cpp:484).
+   * @adapted on Granny, a request retired this advance (_stoppedRequest) loses its tracks: its control is complete (GrannyCompleteControlAt, cpp:484).
    * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
    * @returns {void}
    * @carbon
    */
   _FreeCompletedControls(grannyAnimation)
   {
-    // cpp:806-808 (CMF), :820-824 (Granny): the stopped player's tracks go after their last sample.
+    // cpp:820-824 (Granny): the retired control's tracks go after their last sample.
     if (this._stoppedRequest)
     {
       this._ClearMorphTracks(this._stoppedRequest);
@@ -791,6 +830,13 @@ export class Tr2GrannyAnimationLayer
     }
 
     if (!grannyAnimation.IsUsingCMF()) return;
+
+    // cpp:806-808: a finished player is past its stop, so not active.
+    const finished = this._finishedAnimations;
+    for (let index = 0; index < finished.length; index++)
+    {
+      if (finished[index].morphTracks) this._ClearMorphTracks(finished[index]);
+    }
 
     for (let index = 0; index < this.queue.length; index++)
     {
@@ -939,8 +985,8 @@ export class Tr2GrannyAnimationLayer
    * past its stop, before its tracks are cleared; its local time is still inside the loop. Its bones are not
    * (cmf AnimationPlayer::Sample, mesh/src/cmf/animation.cpp:734-746).
    *
-   * @adapted only the playing request and the one retired at its pinned stop this advance (_stoppedRequest) are sampled, as only the queue's head can be active (the tail starts when it retires).
-   * @adapted the retired request is sampled before the playing one, so the playing one's value wins a shared name; Carbon's order is its unordered_map's, which is unspecified.
+   * @adapted only the playing request and the retired ones whose tracks are still registered (_finishedAnimations on CMF, _stoppedRequest on Granny) are sampled, as only the queue's head can be active (the tail starts when it retires).
+   * @adapted retired requests are sampled before the playing one, so the playing one's value wins a shared name; Carbon's order is its unordered_map's, which is unspecified.
    * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
    * @param {boolean} [additive=false] Whether values add to the map.
    * @returns {void}
@@ -948,6 +994,11 @@ export class Tr2GrannyAnimationLayer
    */
   _SampleMorphTracks(grannyAnimation, additive = false)
   {
+    const finished = this._finishedAnimations;
+    for (let index = 0; index < finished.length; index++)
+    {
+      this._sampleRequestMorphTracks(grannyAnimation, finished[index], additive);
+    }
     if (this._stoppedRequest) this._sampleRequestMorphTracks(grannyAnimation, this._stoppedRequest, additive);
 
     const request = this.queue[0];
@@ -956,7 +1007,7 @@ export class Tr2GrannyAnimationLayer
 
   /**
    * Ours: the body of _SampleMorphTracks's loop for one request, Carbon's per-player step (cpp:608-630), shared by
-   * the playing request and the one retired at its pinned stop. A request whose local time lies outside
+   * the playing request and the retired ones. A request whose local time lies outside
    * [0, duration) is skipped.
    *
    * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.

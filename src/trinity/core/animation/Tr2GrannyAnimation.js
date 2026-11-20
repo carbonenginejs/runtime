@@ -2175,9 +2175,7 @@ export class Tr2GrannyAnimation extends IRoot
     if (request.stopAt !== undefined && request.elapsed >= request.stopAt)
     {
       layer.queue.shift();
-      // Quirk (Tr2GrannyAnimationLayer.cpp:604-661 with :801-828): its morph tracks are sampled once more, at this
-      // advance's sample, before FreeCompletedControls drops them.
-      if (request.morphTracks) layer._stoppedRequest = request;
+      this._retireRequest(layer, request);
       return;
     }
     const duration = this._getAnimationDuration(request.animation);
@@ -2199,12 +2197,33 @@ export class Tr2GrannyAnimation extends IRoot
     if (layer.queue.length > 1 || request.clearWhenDone)
     {
       layer.queue.shift();
+      this._retireRequest(layer, request);
     }
     else
     {
-      request.elapsed = duration * request.loopCount / speed;
+      // Held at its end. Its elapsed time runs on, as Carbon's clock does, so a stop StopAnimations pins after the
+      // end is still reached (animation.cpp:734-746); _GetLocalTime and _GetLoopIndex clamp a played-out clip.
       request.held = true;
     }
+  }
+
+  /**
+   * Ours: hands a request _advanceLayer took off the queue to what still holds Carbon's player. CMF: the sequencer keeps
+   * a player past its stop (only StopAnimations' RemoveFinishedAnimations, Tr2GrannyAnimationLayer.cpp:474, or
+   * ClearAnimations, :495-510, removes one), so it joins the layer's _finishedAnimations. Granny: its control is
+   * complete and FreeCompletedControls frees it (cpp:814-825), so only its morph tracks are kept, for one sample.
+   *
+   * Quirk (Tr2GrannyAnimationLayer.cpp:604-661 with :801-828): either way its morph tracks are sampled once more,
+   * at this advance's sample, before FreeCompletedControls drops them.
+   *
+   * @param {import("./Tr2GrannyAnimationLayer.js").Tr2GrannyAnimationLayer} layer The layer advanced.
+   * @param {object} request The request taken off its queue.
+   * @returns {void}
+   */
+  _retireRequest(layer, request)
+  {
+    if (this.IsUsingCMF()) layer._finishedAnimations.push(request);
+    else if (request.morphTracks) layer._stoppedRequest = request;
   }
 
   /**
@@ -2431,7 +2450,8 @@ export class Tr2GrannyAnimation extends IRoot
     }
     if (replace)
     {
-      layer.queue.length = 0;
+      // Carbon cpp:226-229 (CMF), :294-297 (Granny).
+      layer.ClearAnimations();
     }
     else
     {
