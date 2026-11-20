@@ -7,8 +7,8 @@
 // weight that update. The view the updater hands a modifier carries `cmf::Skeleton`'s `restTransforms`
 // (mesh/include/cmf/v1.h:329-336). When the avatar ends it empties both lists and the pose modifier unhooks.
 //
-// A plugin is a plain class that declares Carbon's two interfaces as its C++ base list (`meta.define`'s `inherit`,
-// as `CjsAvatarPoseModifier` declares `ITr2PoseModifier`), so `CjsGraph.cast` answers both.
+// A plugin is a plain class with a stable name that implements Carbon's two interfaces' methods. It is not on the
+// graph, so it carries no declaration (class-ownership.md § Class-shape rules).
 //
 // Driven as Carbon drives it: the device tick advances the animation clock (`TriDevice::OnTick`) and the interior
 // scene's update runs the avatar's update (`Tr2InteriorScene.cpp:452-472`, `Tr2SkinnedObject.cpp:60-128`), at 30
@@ -21,9 +21,8 @@ import assert from "node:assert/strict";
 import { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsAvatarPoseModifier, CjsCharacterFactory, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
-import { meta } from "../../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
-import { ITr2PoseModifier, ITr2Updateable } from "../../../npm/dist/trinity/core/index.js";
+import { ITr2PoseModifier } from "../../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
@@ -52,6 +51,8 @@ let index = null;
  */
 class TestPlugin
 {
+
+    static className = "CjsTestAvatarPlugin";
 
     /**
      * @param {string} name The plugin's name in the log.
@@ -93,7 +94,6 @@ class TestPlugin
 
 }
 
-meta.define(TestPlugin, { name: "CjsTestAvatarPlugin", inherit: [ ITr2PoseModifier, ITr2Updateable ] });
 
 /**
  * Installs Blue's services reading the character content from tools-core, for one test (animation.test.js's).
@@ -258,12 +258,8 @@ function Paired(avatar, mgr, sex, amount)
     return { row, parameter };
 }
 
-test("a plugin declares both interfaces; the factory gives the avatar a pose modifier with no producers, not hooked", { skip, timeout: 3600000 }, async t =>
+test("the factory gives the avatar a pose modifier with no producers, not hooked", { skip, timeout: 3600000 }, async t =>
 {
-    const plugin = new TestPlugin("plugin", []);
-    assert.equal(CjsGraph.cast(plugin, ITr2PoseModifier), plugin);
-    assert.equal(CjsGraph.cast(plugin, ITr2Updateable), plugin);
-
     await Content(t);
     const device = Device(t);
     for (const sex of SEXES)
@@ -489,6 +485,5 @@ test("ending the avatar empties both lists, leaves the updater with no modifier 
         assert.deepEqual(avatar._updateables, [], sex + ": no updateables");
         assert.equal(avatar.poseModifier, null);
         assert.equal(modifier.Destruct(), false, sex + ": the pose modifier ended with the avatar");
-        assert.equal(CjsGraph.cast(plugin, ITr2Updateable), plugin, sex + ": the plugin is untouched");
     }
 });
