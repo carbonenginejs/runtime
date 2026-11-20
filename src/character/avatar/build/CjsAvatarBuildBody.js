@@ -89,7 +89,9 @@ export class CjsAvatarBuildBody
      * (`CjsAvatarFactory.UpdateSlots`): each body carrier whose shown state changed is shown or hidden (`showCarrier`),
      * its meshes staying joined; and the brow carrier, where it was read again, takes its maps again from the worn carrier
      * part when that part was built again (`setupBrowMaps`, which replaces the maps' slot, so the earlier maps' links
-     * go), and is shown while a worn part type is the carrier's. The body's model, head and layers stay as built: a new
+     * go) and joins the update's brow consumer group, so the update binds and expands its maps again
+     * (`CjsAvatarDoll.SetMaterialExpansion`, where the earlier map's copy is released), and is shown while a worn part
+     * type is the carrier's. The body's model, head and layers stay as built: a new
      * foundation is a new doll.
      *
      * Ours: a garment that shows or hides a carrier changes a flag, not the slot (layer 10 decision 5), as the brow
@@ -110,7 +112,10 @@ export class CjsAvatarBuildBody
         for (const read of data.parts.values())
         {
             if (!read.partType.carrier) continue;
-            CjsAvatarBuildBody.setupBrowMaps(data, CjsAvatarBuildLayer.effectsOf(brow.model.meshes), doll);
+            const effects = CjsAvatarBuildLayer.effectsOf(brow.model.meshes);
+            CjsAvatarBuildBody.setupBrowMaps(data, effects, doll);
+            // The update's bind binds and expands the re-pointed maps as the build's did (`CjsAvatarBuildLayer.bind`).
+            CjsAvatarBuildLayer.addConsumers(data, CjsAvatarBuildBody.consumers.brow, effects);
             break;
         }
         for (const mesh of brow.model.meshes) mesh.display = brow.shown;

@@ -402,3 +402,73 @@ test("a garment that shows or hides a body carrier flips its display; the body's
     }
     assert.deepEqual(errors.filter(line => /^Avatar (build|update)/u.test(line)), [], "no build errors");
 });
+
+/** What a doll's composition holds alive: its composed targets, its jobs, its full-colour copies and their layers. */
+function LiveCopies(doll)
+{
+    return { targets: doll.targets.size, jobs: doll.jobs.size, copies: doll._materialExpansions.size, copyLayers: doll.layers.filter(entry => entry.output.includes(":/")).length };
+}
+
+test("an eyebrow swap re-points the brow carrier's specular to the new map's full-colour copy and releases the old copy", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const { device, context, jobs } = Device(t);
+    const errors = CaptureErrors(t);
+
+    for (const sex of [ "female", "male" ])
+    {
+        const { factory, mgr } = Controller(), generic = mgr.GetGenericData(), [ map ] = generic.materialMaps;
+        const definition = factory.ReadDefault(sex);
+        assert.equal(await factory.LoadRecords(definition), true);
+        assert.equal(await factory.LoadModels(definition), true);
+        const doll = new CjsAvatarDoll();
+        t.after(() => doll.Destruct());
+        factory.BuildFromDefinition(definition, doll);
+        await UntilGood(device, doll);
+        await ComposeUntilDone(doll, context, jobs);
+
+        // The shown brow carrier's areas sample the worn eyebrows' compact specular through its full-colour copy.
+        const effect = doll.consumers.get("browCarrier")[0], parameter = effect.GetResourceByName(map);
+        const browMeshes = doll.model.GetMeshes().filter(mesh => mesh.GetAllAreas().some(area => area.effect === effect));
+        assert.ok(browMeshes.length > 0 && browMeshes.every(mesh => mesh.display), sex + ": the brow carrier is shown");
+        let previous = parameter.resourcePath;
+        assert.equal(parameter.resource, doll.targets.get(previous), sex + ": the built brow samples its map's copy");
+        const start = LiveCopies(doll);
+
+        // Two other eyebrow options in a row, each naming another specular map.
+        const items = mgr.ListPartNames(sex, "eyebrows");
+        await mgr.LoadPartData(items);
+        const worn = definition.GetPart("eyebrows").option, swaps = [];
+        for (const item of items)
+        {
+            if (swaps.length === 2) break;
+            const type = mgr.GetPartData(item).types.find(value => value._pdpID.lastIndexOf("/types/") === item.length);
+            const option = type === undefined ? "" : CjsAvatarDataMgr.optionName(type._pdpID);
+            if (option === "" || option === worn || swaps.includes(option)) continue;
+
+            const oldTarget = doll.targets.get(previous), oldJob = doll.jobs.get(previous);
+            definition.SetPart("eyebrows", CjsGraph.from(CjsAvatarPart, { enabled: true, option }));
+            assert.equal(await factory.LoadRecords(definition), true);
+            assert.equal(await factory.LoadModels(definition), true);
+            factory.UpdateSlots(definition, doll, [ "eyebrows" ]);
+            await UntilGood(device, doll);
+            await ComposeUntilDone(doll, context, jobs);
+            const path = parameter.resourcePath;
+            if (path === previous) continue;
+            swaps.push(option);
+
+            assert.equal(effect.GetResourceByName(map), parameter, sex + ": " + option + " re-points the same parameter");
+            assert.ok(doll.jobs.has(path) && doll.targets.has(path), sex + ": " + option + "'s map is composed into a copy");
+            assert.equal(parameter.resource, doll.targets.get(path), sex + ": the brow samples " + option + "'s copy");
+            assert.equal(doll._materialExpansions.has(previous) || doll.targets.has(previous) || doll.jobs.has(previous), false,
+                sex + ": the old map's copy is gone");
+            assert.equal(oldTarget.wrappedRenderTarget, null, sex + ": the old copy's target is released");
+            assert.equal(oldJob.enabled, false, sex + ": the old copy's job is disabled");
+            assert.deepEqual(LiveCopies(doll), start, sex + ": " + option + ": as many targets, jobs and copies");
+            previous = path;
+        }
+        assert.equal(swaps.length, 2, sex + ": two eyebrow options name other specular maps");
+        t.diagnostic(sex + ": " + worn + " then " + swaps.join(", ") + "; brow " + map + " " + previous);
+    }
+    assert.deepEqual(errors.filter(line => /^Avatar (build|update)/u.test(line)), [], "no build errors");
+});

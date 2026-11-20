@@ -337,6 +337,65 @@ test("a skeleton reload keeps each layer's mask, clip and base: the avatar, a no
     assert.equal(updater._notifyTargets.length, 0, "the avatar is no longer its updater's notify target");
 });
 
+test("a secondary reload keeps each layer's clip and base: the avatar plays the names it resolved at setup, queued while the clips load", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    const resMan = await Content(t);
+    const device = Device(t);
+    const errors = CaptureErrors(t);
+    const { controller, mgr } = Controller();
+    const avatar = await LoadDefault(t, device, controller, "female");
+    const updater = avatar.animationUpdater;
+
+    const scene = new Tr2InteriorScene();
+    t.after(() => scene.Destruct());
+    scene.AddDynamic(avatar);
+    Drive(device, scene, 1, 3);
+    const layers = [ null, ...Object.keys(MASKS.female) ];
+    const playing = () => layers.map(name => updater.GetAnimationLayer(name).queue.map(request => request.name));
+    const bases = () => layers.map(name =>
+    {
+        const base = updater.GetAnimationLayer(name).baseAnimation;
+        return base === null ? "" : base.name;
+    });
+    const clips = playing(), named = bases();
+    assert.ok(clips.every(names => names.length === 1 && names[0] !== ""), "each layer plays a named clip");
+    assert.deepEqual(named.map(name => name !== ""), [ false, true, true, true ], "each named layer has its authored base");
+
+    // What resMan's link expiry does to every clip and base: the updater lets go of each, which stops every clip, and
+    // resMan forgets it, so the updater's next update requests it again and builds its rig while the clips load.
+    const paths = new Set();
+    for (const row of mgr.GetAnimationData("female").layers)
+    {
+        paths.add(row.clips.find(clip => clip.name === row.clip).path);
+        if (row.base !== null) paths.add(row.base.path);
+    }
+    for (const path of paths)
+    {
+        resMan.notify.Clear(resMan.GetResource(path, { ex: CjsAvatarFactory.animationRoute }));
+        resMan.Delete(path);
+    }
+    assert.equal(updater.IsInitialized(), false);
+    assert.ok(Array.from(paths).every(path => updater.GetSecondaryAnimationName(path, 0) === ""), "no clip is named while it reloads");
+
+    Drive(device, scene, 4, 4);
+    assert.equal(updater.IsInitialized(), true, "the rig is built again while the clips load");
+    assert.deepEqual(playing(), clips, "each layer plays its clip again, by the name resolved at setup");
+    assert.ok(layers.some(name => updater.GetAnimationLayer(name).queue[0].animation === null), "a play waits for its clip by name");
+
+    let frame = 5;
+    for (; frame < 6000 && layers.some(name => updater.GetAnimationLayer(name).queue[0].animation === null); frame++)
+    {
+        Drive(device, scene, frame, frame);
+        await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    const [ after ] = Drive(device, scene, frame, frame + 2, [ avatar ]);
+    for (let i = 0; i < layers.length; i++) assert.equal(updater.GetAnimationLayer(layers[i]).queue[0].animation.name, clips[i][0], layers[i] + " plays its clip once it loads");
+    assert.deepEqual(bases(), named, "and each named layer has its base");
+    assert.ok(MaxDifference(after[2], after[1]) > 1e-5, "the bones move after the reload");
+    assert.deepEqual(errors.filter(line => /^Avatar (animation|catalogue)/u.test(line)), [], "no animation errors");
+    t.diagnostic(paths.size + " clips and bases reloaded over " + (frame - 4) + " frames");
+});
+
 /**
  * Graphene's additive blend, restated for the gate: `createAdditiveBlender` in
  * graphene/src/features/character/runtime/additivePose.js (graphene cfb8087), line for line on the runtime's math, as

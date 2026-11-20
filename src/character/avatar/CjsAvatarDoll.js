@@ -446,6 +446,10 @@ export class CjsAvatarDoll
      * Has a texture its built areas sample through `parameter` composed as full colour when it is single- or two-channel
      * (`_ExpandMaterial`): now, when a slot already holds it good, else when it is good (`RebuildCachedData`). The
      * texture must be one a slot holds, so the doll hears when it is good.
+     *
+     * A parameter samples one texture, so one named another path since (an eyebrow swap re-points the brow carrier's
+     * maps on the same effects) leaves the expansion of the texture it sampled, and a copy no parameter samples any more
+     * is released (`_ReleaseExpansion`). A parameter already listed for the path is listed once.
      * @param {string} path The texture's res path.
      * @param {TriTextureParameter} parameter A parameter that samples it.
      * @param {CjsAvatarDataGeneric} generic The generic its copy is composed with.
@@ -453,9 +457,17 @@ export class CjsAvatarDoll
      */
     SetMaterialExpansion(path, parameter, generic)
     {
+        for (const [ other, expansion ] of this._materialExpansions)
+        {
+            const index = expansion.parameters.indexOf(parameter);
+            if (other === path || index === -1) continue;
+            expansion.parameters.splice(index, 1);
+            if (expansion.parameters.length === 0) this._ReleaseExpansion(other);
+        }
+
         if (!this._materialExpansions.has(path)) this._materialExpansions.set(path, { parameters: [], generic });
         const expansion = this._materialExpansions.get(path);
-        expansion.parameters.push(parameter);
+        if (!expansion.parameters.includes(parameter)) expansion.parameters.push(parameter);
 
         for (const slot of this._slots.values())
         {

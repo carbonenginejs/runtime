@@ -50,6 +50,15 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     _animationLayers = [];
 
     /**
+     * Each row's clip and base animation names, resolved once when the layers are set (`SetAnimationLayers`), and
+     * played again after each rig build. The updater names a secondary's clips only once the resource has loaded, so it
+     * answers "" while one reloads (`GetSecondaryAnimationName`, which asks the reloading resource as Carbon's does,
+     * `Tr2GrannyAnimation.cpp:1288-1297`), while a play by name made then queues until the clip loads (cpp:1482-1495).
+     * @type {Array<{ clip: string, base: string }>}
+     */
+    _animationNames = [];
+
+    /**
      * Shows a doll's model: writes it as `visualModel` and poses it the same frame, as `SetLOD` does
      * (`Tr2SkinnedObject.cpp:792-805`): a changed model invalidates the rig bindings, and the bones are posed now so
      * no frame draws the model in its rest pose.
@@ -146,14 +155,25 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * Sets the avatar's animation updater up from the catalogue's layer rows (`CjsAvatarDataMgr.GetAnimationData`), and
      * again after each build of the updater's rig, as one of its notify targets (`Tr2GrannyAnimation::AddNotifyTarget`,
      * `Tr2GrannyAnimation.cpp:2389-2395`). `animationUpdater` must be the `Tr2GrannyAnimation` the avatar factory made,
-     * each row's clips and base its secondary resources (`CjsAvatarFactory.SetupAnimation`).
+     * each row's clips and base its secondary resources (`CjsAvatarFactory.SetupAnimation`), loaded, so the updater
+     * names each row's clip and base now (`_animationNames`).
      * @param {CjsAvatarAnimationLayer[]} layers The rows, the base layer's (`""`) included.
      * @returns {void}
      */
     SetAnimationLayers(layers)
     {
+        const updater = this.animationUpdater;
         this._animationLayers = layers;
-        this.animationUpdater.AddNotifyTarget(this);
+        this._animationNames = layers.map(layer =>
+        {
+            const clip = layer.clips.find(value => value.name === layer.clip), base = layer.base;
+            return {
+                clip: updater.GetSecondaryAnimationName(clip.path, clip.index),
+                base: base === null ? "" : updater.GetSecondaryAnimationName(base.path, base.index)
+            };
+        });
+
+        updater.AddNotifyTarget(this);
         this._SetupAnimationLayers();
     }
 
@@ -186,16 +206,18 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * `PlayAnimation`; a named layer added at its weight (once: Carbon's door keeps a layer it has), its mask bones
      * removed and added again, so the layer lists each once (the rig is built, so each takes weight 1, CE-170), its clip
      * played; then the row's control parameter, and its authored additive base
-     * (`SetLayerBaseAnimation`, ours). A clip or base that cannot be set is logged; the other layers play.
+     * (`SetLayerBaseAnimation`, ours). Each clip and base is played by the name resolved when the layers were set
+     * (`_animationNames`), so a setup while a secondary reloads queues its clip by name. A clip that cannot be played
+     * is logged, and so is a base whose layer is missing, the one case the base door refuses; the other layers play.
      * @returns {void}
      */
     _SetupAnimationLayers()
     {
         const updater = this.animationUpdater;
-        for (const layer of this._animationLayers)
+        for (let i = 0; i < this._animationLayers.length; i++)
         {
-            const clip = layer.clips.find(value => value.name === layer.clip);
-            const name = updater.GetSecondaryAnimationName(clip.path, clip.index);
+            const layer = this._animationLayers[i], names = this._animationNames[i];
+            const clip = layer.clips.find(value => value.name === layer.clip), name = names.clip;
 
             // "" is the base layer: Carbon plays it with PlayAnimation; its layer doors find no layer of that name (cpp:305-319).
             let played;
@@ -217,7 +239,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
             if (layer.controlParamEnabled) updater.SetLayerControlParam(layer.layer, layer.controlParam);
 
             const base = layer.base;
-            if (base !== null && !updater.SetLayerBaseAnimation(layer.layer, updater.GetSecondaryAnimationName(base.path, base.index), layer.baseControlParam))
+            if (base !== null && !updater.SetLayerBaseAnimation(layer.layer, names.base, layer.baseControlParam))
             {
                 CcpLog.CCP_LOGERR("Avatar animation: layer '%s' could not take its base %s (%s)", layer.layer, base.name, base.path);
             }
@@ -265,6 +287,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         }
         this.animationUpdater = null;
         this._animationLayers = [];
+        this._animationNames = [];
         return super.OnDestruct(options);
     }
 
