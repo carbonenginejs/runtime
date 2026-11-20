@@ -2097,12 +2097,7 @@ export class CjsWebgpuRenderContextAL
     const plan = resolveBindingPlan(elements, inputs);
     const byStream = new Map();
 
-    // AN INPUT THE DECLARATION LACKS IS A REFUSAL, NOT A HOLE. WebGPU requires
-    // every vertex-stage `@location` to be fed, and `createRenderPipeline`
-    // with a missing one yields an invalid pipeline WITHOUT throwing - which
-    // would then be cached. Metal feeds such an input from a constant-step
-    // dummy stream (`Tr2VertexLayoutALMetal.mm:155-159`); until that is
-    // ported, the draw says which input it cannot feed.
+    // Inputs the declaration lacks; they are fed from the dummy stream below.
     const missing = plan.entries.filter(entry => !entry.element);
 
     this._dummyVertexStream = null;
