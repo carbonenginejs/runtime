@@ -175,15 +175,16 @@ test("every shipped recipe reads into a definition, and Load resolves with every
         const root = roots[sex], label = path + " (" + sex + ")";
         for (const partType of definition.GetPartTypeNames())
         {
+            // Every item of a part type whose options are `.type`s is read, for its `.type`s; of any other, the chosen one.
             const part = definition.GetPart(partType), rules = mgr.GetPartTypeData(partType);
             const items = mgr.ListPartNames(sex, partType);
-            for (const item of items) if (mgr.GetPartData(item) === null) failures.push(label + ": " + item + " not loaded");
+            if (rules.options === "type") for (const item of items) if (mgr.GetPartData(item) === null) failures.push(label + ": " + item + " not loaded");
             if (part.recipePath !== "" && mgr.GetPartData(root + part.recipePath) === null) failures.push(label + ": recipe folder " + part.recipePath + " not loaded");
             if (part.option === "") continue;
             if (rules.options !== "type")
             {
-                if (!items.some(item => rules.archetype ? item === root + part.option : CjsAvatarDataMgr.optionName(item) === part.option))
-                    failures.push(label + ": " + partType + " option " + part.option + " is no loaded item");
+                const chosen = rules.archetype ? root + part.option : mgr.GetOptionFolderData(sex, partType, part.option, "", "").base;
+                if (!items.includes(chosen) || mgr.GetPartData(chosen) === null) failures.push(label + ": " + partType + " option " + part.option + " is no loaded item");
                 continue;
             }
             const type = items.flatMap(item => mgr.GetPartData(item).types).find(value => CjsAvatarDataMgr.optionName(value._pdpID) === part.option);

@@ -1,4 +1,3 @@
-import { meta } from "#schema";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 
 /**
@@ -13,8 +12,8 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  */
 
 /**
- * What the avatar factory read from the catalogue for one definition, for `CjsAvatarRules.apply`: copies, each the
- * rules' own.
+ * What the avatar factory read from the catalogue for one definition, for `CjsAvatarRules.apply`: the catalogue's own
+ * records, which the rules read and never change.
  * @typedef {Object} CjsAvatarRulesData
  * @property {CjsAvatarDataGeneric} generic The facts that span part types: the sexes, bake order, exclusive groups,
  *   mesh dependants and body carriers.
@@ -30,7 +29,7 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  */
 
 /**
- * One option's facts, read from the catalogue copies: what it occludes and brings with it.
+ * One option's facts, read from the catalogue's records: what it occludes and brings with it.
  * @typedef {Object} CjsAvatarOptionFacts
  * @property {string} path The option's item folder below the sex's root.
  * @property {string} part The part folder its `.type` names below the root, or the item folder.
@@ -80,15 +79,17 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
  *
  * Moved from `CjsPaperDollInstance`'s statics and `CjsCharacterAppearanceResolver`, bodies unchanged except where a
  * tag says; the library's lookups they were fed by (`FetchOptionPart`, `FetchDependantPart`, `FetchPartMetadata`,
- * `decodeModifiers`) read the catalogue copies handed in instead. Where an option is and the body carriers come from the
+ * `decodeModifiers`) read the catalogue's records handed in instead. Where an option is and the body carriers come from the
  * catalogue's doors (`GetOptionFolderData`, `GetBodyCarrierData`), and the catalogue decodes every metadata entry
  * (`decodeModifier`): the rules parse no content path.
  *
  * No Carbon class: the client's paper doll is Python. Ours (extensions register).
  */
-@meta.define("CjsAvatarRules")
 export class CjsAvatarRules
 {
+
+    /** The class's registered name; never `Function.name`. The rules are statics, not on the graph. */
+    static className = "CjsAvatarRules";
 
     /**
      * Runs the rules over a definition once: the effective outfit (exclusive groups, then held parts), the suppression
@@ -151,12 +152,13 @@ export class CjsAvatarRules
 
     /**
      * The outfit as the definition states it: each paper doll part type the definition has a part for (the archetype
-     * is the foundation, not a worn part), its switch, and its option's facts (`optionPart`). An option whose facts do
-     * not read is logged and left unresolved, so it is not walked, as today's unresolved option is not.
+     * is the foundation, not a worn part), its switch, and its option's facts (`optionPart`). An option the catalogue
+     * holds no `.type` for is logged and left unresolved, so it is not walked, as today's unresolved option is not.
      * @param {CjsAvatarDefinition} definition The definition.
-     * @param {CjsAvatarRulesData} data The catalogue copies.
+     * @param {CjsAvatarRulesData} data The catalogue's records.
      * @param {string} root The sex's paper doll root.
      * @returns {CjsAvatarRulesState}
+     * @throws {Error} For an option whose metadata holds an entry no rule reads (`decodeModifiers`).
      */
     static readState(definition, data, root)
     {
@@ -170,16 +172,9 @@ export class CjsAvatarRules
             enabled.set(name, part.enabled);
             if (!CjsAvatarRules.hasOption(part)) continue;
 
-            try
-            {
-                const facts = CjsAvatarRules.optionPart(root, partType, part, data);
-                if (facts !== null) resolved.set(name, facts);
-                else CcpLog.CCP_LOGWARN("Avatar rules: %s's option %s is not in the catalogue", name, CjsAvatarRules.optionKey(part));
-            }
-            catch (error)
-            {
-                CcpLog.CCP_LOGERR("Avatar rules: %s's option %s does not read: %s", name, CjsAvatarRules.optionKey(part), error.message);
-            }
+            const facts = CjsAvatarRules.optionPart(root, partType, part, data);
+            if (facts !== null) resolved.set(name, facts);
+            else CcpLog.CCP_LOGWARN("Avatar rules: %s's option %s is not in the catalogue", name, CjsAvatarRules.optionKey(part));
         }
         return { names, parts, enabled, resolved, partTypes: data.partTypes };
     }
@@ -216,7 +211,7 @@ export class CjsAvatarRules
     }
 
     /**
-     * One option's facts from the catalogue copies, as today's library and garment source read them: where it is
+     * One option's facts from the catalogue's records, as today's library and garment source read them: where it is
      * (`CjsAvatarDataMgr.GetOptionFolderData`, handed in); the folders its metadata is read from, the variation's own
      * first where it has one (`FetchOptionPart`, `CjsCharacterLibraryManager.js:806-818`); that metadata decoded
      * (`decodeModifiers`); and its dependants' metadata (`dependantPart`), which adds what they occlude and the shapes
@@ -225,7 +220,7 @@ export class CjsAvatarRules
      * @param {string} root The sex's paper doll root.
      * @param {CjsAvatarDataPartType} partType The part type's rules.
      * @param {CjsAvatarPart} part The part, with an option (`hasOption`).
-     * @param {CjsAvatarRulesData} data The catalogue copies.
+     * @param {CjsAvatarRulesData} data The catalogue's records.
      * @returns {CjsAvatarOptionFacts|null}
      * @throws {Error} For a metadata entry no rule reads (`decodeModifiers`).
      */
@@ -252,7 +247,7 @@ export class CjsAvatarRules
         {
             const record = dependantParts[index];
             if (record) promoted.dependants.push({ path: record.path, ...CjsAvatarRules.dependantShapes([ record ]) });
-            else promoted.withoutMetadata.push(root + dependant.toLowerCase() + "/");
+            else promoted.withoutMetadata.push(root + dependant + "/");
         });
 
         return {
@@ -264,25 +259,26 @@ export class CjsAvatarRules
     /**
      * A dependant's metadata, decoded: its folder's version for the owner's variation where that folder has one, else
      * its own; null where neither holds one. Ported from `CjsCharacterLibraryManager.FetchDependantPart`
-     * (`CjsCharacterLibraryManager.js:880-891`) over the catalogue copies.
+     * (`CjsCharacterLibraryManager.js:880-891`) over the catalogue's records.
      * @param {string} root The sex's paper doll root.
-     * @param {string} path The dependant's modifier path as the owner names it (`accessories/masks/mask_big_F`).
+     * @param {string} path The dependant's modifier path as the catalogue decodes it, lower-case
+     *   (`accessories/masks/mask_big_f`; `CjsAvatarDataMgr.decodeModifier`).
      * @param {string} variation The owner's variation (`v6`), or "".
-     * @param {CjsAvatarRulesData} data The catalogue copies.
+     * @param {CjsAvatarRulesData} data The catalogue's records.
      * @returns {{ path: string, metadataPath: string, occludes: string[], dependants: string[], shapes: object }|null}
      * @throws {Error} For an entry no rule reads (`decodeModifiers`).
      */
     static dependantPart(root, path, variation, data)
     {
-        const lower = path.toLowerCase(), folder = root + lower;
+        const folder = root + path;
         const metadata = CjsAvatarRules._FirstMetadata(data, variation ? [ folder + "/" + variation, folder ] : [ folder ]);
         if (metadata === null) return null;
-        return { path: lower, metadataPath: metadata.metadataPath, ...CjsAvatarRules.decodeModifiers(metadata, lower) };
+        return { path, metadataPath: metadata.metadataPath, ...CjsAvatarRules.decodeModifiers(metadata, path) };
     }
 
     /**
-     * The metadata of the first folder that holds one, among the catalogue copies; null when none does.
-     * @param {CjsAvatarRulesData} data The catalogue copies.
+     * The metadata of the first folder that holds one, among the catalogue's records; null when none does.
+     * @param {CjsAvatarRulesData} data The catalogue's records.
      * @param {string[]} folders The folders' `res:` paths, most specific first.
      * @returns {CjsAvatarPartMetadata|null} The decoded `metadata.yaml`.
      */
@@ -470,12 +466,13 @@ export class CjsAvatarRules
      * `CjsPaperDollInstance.carrierShown` (`CjsPaperDollInstance.js:399-404`).
      * @param {{ part: string, category: string, path: string, garment: boolean }} carrier The carrier: its lower-case
      *   part path, its category and the path occlusions are matched against.
-     * @param {Array<{ category: string, occludes: string[], dependants: string[] }>} worn The worn items.
+     * @param {Array<{ category: string, occludes: string[], dependants: string[] }>} worn The worn items, their paths
+     *   lower-case as the catalogue decodes them.
      * @returns {boolean} Whether it is shown.
      */
     static carrierShown(carrier, worn)
     {
-        if (carrier.garment && !worn.some(item => item.dependants.some(path => path.toLowerCase() === carrier.part))) return false;
+        if (carrier.garment && !worn.some(item => item.dependants.includes(carrier.part))) return false;
         return !worn.some(item => item.category === carrier.category
             || item.occludes.some(target => target === carrier.category || CjsAvatarRules.occludes([ target ], carrier.path)));
     }
@@ -747,7 +744,7 @@ export class CjsAvatarRules
         }
         for (const occlusion of occlusions)
         {
-            if (occlusion.weight !== null && occlusion.weight !== undefined && !grouped.has(occlusion.modifierPath)) grouped.set(occlusion.modifierPath, []);
+            if (occlusion.weight !== null && !grouped.has(occlusion.modifierPath)) grouped.set(occlusion.modifierPath, []);
         }
 
         const result = [];
@@ -755,13 +752,13 @@ export class CjsAvatarRules
         {
             const matchingOcclusions = occlusions.filter(value =>
                 value.modifierPath === modifierPath);
-            let settings = matchingOcclusions.filter(value => value.weight !== null && value.weight !== undefined);
+            let settings = matchingOcclusions.filter(value => value.weight !== null);
             if (settings.length)
             {
                 if (layer !== null && new Set(settings.map(value => value.weight)).size > 1)
                 {
                     const ranks = settings.map(value => layer(value.owner));
-                    if (ranks.every(rank => typeof rank === "number"))
+                    if (ranks.every(rank => rank !== null))
                     {
                         const top = Math.max(...ranks);
                         settings = settings.filter((value, index) => ranks[index] === top);
@@ -769,7 +766,7 @@ export class CjsAvatarRules
                 }
                 if (new Set(settings.map(value => value.weight)).size > 1)
                     throw new Error("No paper doll rule for " + modifierPath + " set to " + settings.map(value => value.weight).join(" and ") + " at once");
-                const { targetName, weight, owner = null } = settings[0];
+                const { targetName, weight, owner } = settings[0];
                 result.push({ modifierPath, suppressed: [ ...values ], retained: [ { modifierPath, targetName, weight, owner } ], conflict: false });
                 continue;
             }

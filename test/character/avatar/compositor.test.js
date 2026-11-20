@@ -258,7 +258,7 @@ test("the output rows and the operation table are data the catalogue copies out"
     const outputs = Outputs(generic);
     assert.equal(outputs.size, 14);
     const partTypes = mgr.ListPartTypeNames();
-    for (const output of [ ...outputs.values(), ...generic.accessoryOutputs ])
+    for (const output of outputs.values())
     {
         assert.ok(output.size[0] > 0 && output.size[1] > 0, output.name + " has a size");
         // The base is what its type says: the foundation and none name nothing, a path a texture, an output or a part
@@ -296,9 +296,8 @@ test("the output rows and the operation table are data the catalogue copies out"
     }
     for (const entry of generic.textureEncodings) assert.ok(PixelFormat[entry.value] !== undefined, entry.value);
 
-    // A copy is the caller's own.
-    generic.operations[0].effect = "changed";
-    assert.notEqual(mgr.GetGenericData().operations[0].effect, "changed");
+    // The catalogue's own record, read-only by convention: each call answers the same one.
+    assert.equal(mgr.GetGenericData(), generic);
 });
 
 test("each sex's character composes: one draw per layer, one clear per output, each layer's effect, viewport, rendering mode and the mips", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>

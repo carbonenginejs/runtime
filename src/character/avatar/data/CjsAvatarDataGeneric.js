@@ -118,7 +118,6 @@ import "./CjsAvatarDataSculptZoneMap.js";
         [ meta.ATTR, "hairScalpTargetSize", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "hairBindingRegions", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "hairPrimaryArea", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "accessoryOutputs", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "garmentRegion", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "garmentDiffuseMap", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "garmentSurfaceMaps", meta.READWRITE | meta.PERSIST ],
@@ -531,13 +530,6 @@ export class CjsAvatarDataGeneric
     /** The colour area a hair palette sets to be offered as a primary palette (the others are secondary). */
     @type.uint32
     hairPrimaryArea = 0;
-
-    /**
-     * The regional outputs an accessory item composes for itself: each region and channel, its size and its base.
-     * @type {CjsAvatarDataOutput[]}
-     */
-    @type.list("CjsAvatarDataOutput")
-    accessoryOutputs = [];
 
     /** The composed target region ordinary garment areas bind. Today's generic's, read in place. */
     @type.string

@@ -20,6 +20,9 @@ import { meta, type } from "#schema";
 export class CjsAvatarDataOperationTexture
 {
 
+    /** What a binding's `value` is (`valueType`): a layer texture role, or a texture path. */
+    static ValueType = { role: "role", path: "path" };
+
     /** The effect's texture parameter (`DetailMap`). */
     @type.string
     name = "";
@@ -28,7 +31,8 @@ export class CjsAvatarDataOperationTexture
     @type.string
     value = "";
 
-    /** What `value` is: `role`, a layer texture role; or `path`, a texture path. */
+    /** What `value` is (`ValueType`): `role`, a layer texture role; or `path`, a texture path. */
+    @type.enum("ValueType")
     @type.string
     valueType = "role";
 

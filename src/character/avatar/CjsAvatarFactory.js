@@ -1,4 +1,3 @@
-import { meta } from "#schema";
 import { blue } from "#blue";
 import { TriBatchType } from "#consts/graphics";
 import * as CcpLog from "../../global/logging/ccpLog.js";
@@ -12,6 +11,7 @@ import { CjsAvatarDefinition } from "./CjsAvatarDefinition.js";
 import { CjsAvatarPart } from "./CjsAvatarPart.js";
 import { CjsAvatarRules } from "./CjsAvatarRules.js";
 import { CjsAvatarBuildLayer } from "./build/CjsAvatarBuildLayer.js";
+import { CjsAvatarDataPartType } from "./data/CjsAvatarDataPartType.js";
 
 /**
  * @typedef {import("./CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
@@ -128,9 +128,11 @@ import { CjsAvatarBuildLayer } from "./build/CjsAvatarBuildLayer.js";
  * (`EveSOF.h:165`) and reads its own DNA against it (`EveSOF::CreateDna`, `EveSOF.cpp:576-589`). The sections are
  * split into build classes, found by the name in each part type's rules.
  */
-@meta.define("CjsAvatarFactory")
 export class CjsAvatarFactory
 {
+
+    /** The class's registered name; never `Function.name`. The factory is a manager, not on the graph. */
+    static className = "CjsAvatarFactory";
 
     /** @type {CjsAvatarDataMgr|null} The catalogue, handed in; nothing else holds it. */
     _dataMgr = null;
@@ -216,13 +218,14 @@ export class CjsAvatarFactory
 
     /**
      * A sex's default morphs, the weights its builds bake before the fitting and the sculpt (`CjsAvatarBuildMorph.getWeights`),
-     * for the controller's sculpt edit: each morph's name as the generic writes it and its weight. A new list.
+     * for the controller's sculpt edit: each morph's name in lower case, the spelling the bake keys by
+     * (`CjsAvatarBuildMorph.namedWeights`), and its weight. A new list.
      * @param {string} sex The sex's name.
      * @returns {Array<{ name: string, value: number }>}
      */
     GetDefaultMorphData(sex)
     {
-        return this._dataMgr.GetGenericData().sexes.find(value => value.name === sex).defaultMorphs.map(entry => ({ name: entry.name, value: entry.value }));
+        return this._dataMgr.GetGenericData().sexes.find(value => value.name === sex).defaultMorphs.map(entry => ({ name: entry.name.toLowerCase(), value: entry.value }));
     }
 
     /**
@@ -335,12 +338,12 @@ export class CjsAvatarFactory
 
         let option = null;
         const listed = await this._GetOptions(sex, partTypeName, partType, options);
-        if (partType.options === "type")
+        if (partType.options === CjsAvatarDataPartType.Options.type)
         {
-            const same = (a, b) => (a || defaultVariation).toLowerCase() === (b || defaultVariation).toLowerCase();
-            const wanted = entry.colorVariation.toLowerCase();
-            const found = listed.find(value => value.part === lower && same(value.variation, entry.variation)
-                && (!value.colorVariant || value.colorVariant.toLowerCase() === wanted));
+            // The catalogue's options are lower-case (`CjsAvatarDataMgr.decodeType`); the entry is as authored.
+            const variation = (entry.variation || defaultVariation).toLowerCase(), wanted = entry.colorVariation.toLowerCase();
+            const found = listed.find(value => value.part === lower && (value.variation || defaultVariation) === variation
+                && (!value.colorVariant || value.colorVariant === wanted));
             if (found !== undefined) option = found.name;
         }
         else
@@ -411,7 +414,7 @@ export class CjsAvatarFactory
     {
         if (!options.has(partTypeName))
         {
-            if (partType.options === "type") await this._dataMgr.LoadPartData(this._dataMgr.ListPartNames(sex, partTypeName));
+            if (partType.options === CjsAvatarDataPartType.Options.type) await this._dataMgr.LoadPartData(this._dataMgr.ListPartNames(sex, partTypeName));
             options.set(partTypeName, this._dataMgr.GetOptionData(sex, partTypeName));
         }
         return options.get(partTypeName);
@@ -462,8 +465,9 @@ export class CjsAvatarFactory
     }
 
     /**
-     * The dependant folders the records of `_GetRuleFolders` name in their metadata (`dependantModifiers`), and each
-     * one's folder for the owner's variation, where the catalogue lists them. The rule folders must be loaded.
+     * The dependant folders the records of `_GetRuleFolders` name in their metadata (`dependantModifiers`, decoded by the
+     * catalogue, `CjsAvatarDataMgr.GetPartMetadataData`), and each one's folder for the owner's variation, where the
+     * catalogue lists them. The rule folders must be loaded.
      * @param {string} root The sex's paper doll root.
      * @param {Array<{ name: string, variation: string }>} folders The rule folders.
      * @returns {string[]} The dependant folders' names.
@@ -473,11 +477,11 @@ export class CjsAvatarFactory
         const names = new Set();
         for (const { name, variation } of folders)
         {
-            const record = this._dataMgr.GetPartData(name);
-            if (record === null || record.metadata === null) continue;
-            for (const modifier of record.metadata.dependantModifiers)
+            const metadata = this._dataMgr.HasPartData(name) ? this._dataMgr.GetPartMetadataData(name) : null;
+            if (metadata === null) continue;
+            for (const modifier of metadata.dependantModifiers)
             {
-                const folder = root + modifier.path.toLowerCase();
+                const folder = root + modifier.path;
                 if (!this._dataMgr.HasFolderData(folder)) continue;
                 names.add(folder);
                 if (variation !== "" && this._dataMgr.HasFolderData(folder + "/" + variation)) names.add(folder + "/" + variation);
@@ -501,7 +505,8 @@ export class CjsAvatarFactory
     /**
      * Reads what the paper doll rules apply to a definition from the catalogue, its records loaded (`LoadRecords`):
      * the generic, every part type's rules in the catalogue's order, where each option is, the decoded metadata of
-     * every folder the rules read that the catalogue holds, and the sex's body carriers. Each is the rules' own copy.
+     * every folder the rules read that the catalogue holds, and the sex's body carriers. The records are the catalogue's
+     * own, which the rules read and never change.
      * @param {CjsAvatarDefinition} definition The definition.
      * @returns {CjsAvatarRulesData}
      * @throws {Error} For a body carrier's metadata entry no rule reads (`GetBodyCarrierData`).
@@ -561,9 +566,9 @@ export class CjsAvatarFactory
     }
 
     /**
-     * Has the catalogue load every record a definition's parts name, so the build that follows is synchronous: each
-     * part type's items for the definition's sex, the folder a part's recipe option names, and the folder the chosen
-     * `.type` names where it is not one of the items; then the folders each part's palettes are read from
+     * Has the catalogue load every record a definition's parts name, so the build that follows is synchronous: the items
+     * of each part type whose options are `.type`s (its options are read from them), the folder a part's recipe option
+     * names, and each chosen option's part folder (`GetOptionFolderData`); then the folders each part's palettes are read from
      * (`LoadPartPaletteData`); then what the paper doll rules read (`_GetRuleFolders`, then
      * `_GetDependantFolders`); then the foundation's records (`LoadFoundationData`) and the archetype's sculpt limits
      * (`LoadSculptLimitData`); then the sex's eyelash folder and the colour areas its zone map selects
@@ -577,21 +582,25 @@ export class CjsAvatarFactory
         const generic = this._dataMgr.GetGenericData();
         const root = generic.sexes.find(value => value.name === definition.sex).root;
 
+        // Only a `.type` part type's options need all its items: its `.type`s say which item offers each.
         const names = [];
         for (const partTypeName of definition.GetPartTypeNames())
         {
             const part = definition.GetPart(partTypeName);
-            for (const name of this._dataMgr.ListPartNames(definition.sex, partTypeName)) names.push(name);
+            if (this._dataMgr.GetPartTypeData(partTypeName).options === CjsAvatarDataPartType.Options.type)
+            {
+                for (const name of this._dataMgr.ListPartNames(definition.sex, partTypeName)) names.push(name);
+            }
             if (part.recipePath !== "") names.push(root + part.recipePath);
         }
         let loaded = await this._dataMgr.LoadPartData(names);
 
-        // The part folder a chosen `.type` names may lie outside its part type's items.
+        // Each chosen option's part folder; the one a `.type` names may lie outside its part type's items.
         const named = [];
         for (const partTypeName of definition.GetPartTypeNames())
         {
             const part = definition.GetPart(partTypeName);
-            if (part.option === "" || this._dataMgr.GetPartTypeData(partTypeName).options !== "type") continue;
+            if (part.option === "" || this._dataMgr.GetPartTypeData(partTypeName).archetype) continue;
             const where = this._dataMgr.GetOptionFolderData(definition.sex, partTypeName, part.option, "", "");
             if (where !== null) named.push(where.base);
         }
@@ -1316,12 +1325,12 @@ export class CjsAvatarFactory
 
     /**
      * The name of the part type that is the archetype (`archetype`): the foundation's, whose part holds the sculpt (the
-     * controller's `SetSculpt`).
+     * controller's `SetSculpt`), as the catalogue found it (`CjsAvatarDataMgr.GetArchetypeName`).
      * @returns {string}
      */
     GetArchetypeName()
     {
-        return this._dataMgr.ListPartTypeNames().find(name => this._dataMgr.GetPartTypeData(name).archetype);
+        return this._dataMgr.GetArchetypeName();
     }
 
     /**

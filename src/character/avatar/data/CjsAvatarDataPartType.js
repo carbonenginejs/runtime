@@ -75,6 +75,33 @@ import "../../model/source/CjsCharacterDataParameterFloat.js";
 export class CjsAvatarDataPartType
 {
 
+    /**
+     * How a part type's options are listed (`options`), each value as the data writes it: `type`, each `.type` its
+     * items hold; `folder`, each first-level folder of its category; `self`, the category folder alone.
+     */
+    static Options = { type: "type", folder: "folder", self: "self" };
+
+    /**
+     * How an option's maps are found (`maps`; `CjsAvatarDataMgr.GetPartMapData` reads each).
+     */
+    static Maps = { name: "name", composed: "composed", variation: "variation", accessory: "accessory", catalog: "catalog", garment: "garment" };
+
+    /**
+     * Where an option's palettes are (`palettes`; `CjsAvatarDataMgr.GetPartPaletteData` reads each).
+     */
+    static Palettes = { own: "own", shared: "shared", variant: "variant", folders: "folders", styles: "styles" };
+
+    /**
+     * How an option's colour areas are found (`areas`; `CjsAvatarDataMgr.GetOptionColorAreaData` reads each).
+     */
+    static Areas = { zone: "zone", detail: "detail", count: "count", stated: "stated", none: "none" };
+
+    /**
+     * The palette an item takes when none is chosen and no default palette is among its own (`paletteFallback`): its
+     * first palette, or its first palette that sets area 1 alone.
+     */
+    static PaletteFallback = { first: "first", firstArea1: "firstArea1" };
+
     /** The part type's name: the paper doll part it serves (`hair`, `topMiddle`), as part records name it. */
     @type.string
     name = "";
@@ -93,7 +120,8 @@ export class CjsAvatarDataPartType
     @type.string
     category = "";
 
-    /** How its options are listed: `type`, `folder` or `self`. */
+    /** How its options are listed (`Options`); empty for no rule. */
+    @type.enum("Options")
     @type.string
     options = "";
 
@@ -113,15 +141,18 @@ export class CjsAvatarDataPartType
     @type.string
     occlusionSource = "";
 
-    /** How an option's maps are found: `name`, `composed`, `variation`, `accessory`, `catalog` or `garment`. */
+    /** How an option's maps are found (`Maps`); empty for no rule. */
+    @type.enum("Maps")
     @type.string
     maps = "";
 
-    /** Where an option's palettes are: `own`, `shared`, `variant`, `folders` or `styles`. */
+    /** Where an option's palettes are (`Palettes`); empty for no rule. */
+    @type.enum("Palettes")
     @type.string
     palettes = "";
 
-    /** How an option's colour areas are found: `zone`, `detail`, `count`, `stated` or `none`. */
+    /** How an option's colour areas are found (`Areas`); empty for no rule. */
+    @type.enum("Areas")
     @type.string
     areas = "";
 
@@ -244,8 +275,9 @@ export class CjsAvatarDataPartType
 
     /**
      * The palette an item takes when none is chosen and none of the generic's `defaultPalettes` is among its own:
-     * `first`, its first palette; `firstArea1`, its first palette that sets area 1 alone; empty for none.
+     * `first`, its first palette; `firstArea1`, its first palette that sets area 1 alone (`PaletteFallback`); empty for none.
      */
+    @type.enum("PaletteFallback")
     @type.string
     paletteFallback = "";
 

@@ -98,12 +98,6 @@ test("the literals moved into data equal their old sources", () =>
     const morph = "application/CjsPaperDollMorphController.js";
     assert.equal(generic.archetypeMorphPattern, "^{name}" + JSON.parse("\"" + SourceValue(morph, /new RegExp\("\^" \+ name \+ "([^"]+)", "i"\)/u) + "\""));
     assert.equal(generic.morphNameSuffix, SourceValue(morph, /target\.name\.replace\(\/([^/]+)\/u, ""\)/u));
-
-    // The accessory outputs: today's sizes by region, and a neutral base per channel.
-    const sizes = new CjsCharacterLibraryManager().GetTextureRoles().accessorySizes;
-    const neutral = JSON.parse(SourceValue("application/compositor/CjsPaperDollCompositor.js", /for \(const \[ key, color \] of (\[ \[ "DiffuseMap".*\] \])\)/u));
-    assert.deepEqual(generic.accessoryOutputs.map(output => [ output.region, output.channel, Array.from(output.size), output.base ]),
-        Object.keys(sizes).flatMap(region => neutral.map(([ channel, color ]) => [ region, channel, sizes[region], "dynamic:/color/" + color ])));
 });
 
 /**

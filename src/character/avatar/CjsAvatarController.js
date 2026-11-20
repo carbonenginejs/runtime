@@ -261,8 +261,9 @@ export class CjsAvatarController
      * reads the sculpt, and the limits and default morphs were loaded with the archetype): the archetype's part takes
      * each weight in its sculpt (`CjsAvatarPart.sculpt`), and the doll's morph step bakes its morphs again into the
      * geometry they baked into, keeping every slot and mesh. A morph is keyed by its name in lower case, as the bake
-     * keys it (`CjsAvatarBuildMorph.namedWeights`): the limits files write `FatShape`, the meshes `fatShape`, and a
-     * caller either; a key of the part's sculpt in another case is folded into it. Each weight is clamped to the
+     * keys it (`CjsAvatarBuildMorph.namedWeights`), the spelling the sculpt limits and default morphs come in
+     * (`CjsAvatarDataMgr.GetSculptLimitData`, `CjsAvatarFactory.GetDefaultMorphData`): the limits files write `FatShape`,
+     * the meshes `fatShape`, and a caller either; a key of the part's sculpt in another case is folded into it. Each weight is clamped to the
      * archetype's sculpt limits where they name its morph; a morph they do not name keeps its weight. A weight equal to
      * the morph's current one (its sculpt, else the sex's default morph, else 0) changes nothing; 0 takes the morph out
      * of the sculpt, unless a default morph names it, which keeps the 0. An edit that changes nothing bakes nothing.
@@ -277,8 +278,9 @@ export class CjsAvatarController
     SetSculpt(weights)
     {
         const archetype = this._factory.GetArchetypeName(), part = this._definition.GetPart(archetype);
-        const limits = new Map(this._factory.GetSculptLimitData(this._definition).map(limit => [ limit.name.toLowerCase(), limit ]));
-        const defaults = new Map(this._factory.GetDefaultMorphData(this._definition.sex).map(entry => [ entry.name.toLowerCase(), entry.value ]));
+        // The limits and default morphs name each morph in the bake's spelling already.
+        const limits = new Map(this._factory.GetSculptLimitData(this._definition).map(limit => [ limit.name, limit ]));
+        const defaults = new Map(this._factory.GetDefaultMorphData(this._definition.sex).map(entry => [ entry.name, entry.value ]));
 
         // The part's sculpt by key, then the weights clamped and laid over it; a weight it already bakes is no edit.
         const sculpt = new Map();

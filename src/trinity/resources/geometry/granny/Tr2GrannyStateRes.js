@@ -3,6 +3,7 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Resources/Tr2GrannyStateRes.h
 import { BlueAsyncRes, IBlueResource, ICacheable } from "#blue";
 import { assertResourcePayloadObject, resourceFormatRequiredError, resourcePayloadError } from "../../resourceBoundary.js";
+import { CjsGr2Format } from "../../../../resource/formats/gr2/CjsGr2Format.js";
 
 /**
  * Runtime-owned GState resource.
@@ -90,6 +91,21 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
     }
     this._gStateFile = payload;
     return BlueAsyncRes.LoadingResult.LR_SUCCESS;
+  }
+
+  /**
+   * The loader resMan's `gsfraw` route reads a `.gsf` with: its bytes decoded to the Granny reader's GState projection
+   * (`CjsGr2Format.readGsf`), which `_DoLoad` takes, as `TriTextureRes.readImageResource` is the image routes' loader.
+   *
+   * @adapted the Granny SDK read Carbon's DoLoad makes (`ProtectedGrannyReadEntireFileFromMemory`,
+   *   Tr2GrannyStateRes.cpp:60-63) is the JS Granny reader's projection; the loader stays with its resource owner.
+   * @param {Uint8Array|ArrayBuffer} bytes The file's bytes.
+   * @param {object} context resMan's load context.
+   * @returns {object} The decoded GState file.
+   */
+  static readGStateResource(bytes, context)
+  {
+    return CjsGr2Format.readGsf(bytes);
   }
 
   /**

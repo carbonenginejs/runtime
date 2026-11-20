@@ -37,6 +37,12 @@ import { vec4 } from "#math/vec4";
 export class CjsAvatarDataOutput
 {
 
+    /**
+     * What an output's base is (`baseType`): the foundation's map of its region and channel, the texture path `base`
+     * names, the output `base` names, the part type `base` names, or none.
+     */
+    static BaseType = { foundation: "foundation", path: "path", output: "output", partType: "partType", none: "none" };
+
     /** The output's name, by which the doll holds its composed texture. */
     @type.string
     name = "";
@@ -65,7 +71,8 @@ export class CjsAvatarDataOutput
     @type.string
     base = "";
 
-    /** What its base is: `foundation`, `path`, `output`, `partType` or `none`. */
+    /** What its base is (`BaseType`). */
+    @type.enum("BaseType")
     @type.string
     baseType = "none";
 

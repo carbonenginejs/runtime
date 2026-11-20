@@ -13,6 +13,7 @@ import { CjsMeshConstructor } from "../trinity/resources/geometry/CjsMeshConstru
 import { CjsIESFormat } from "../resource/formats/ies/CjsIESFormat.js";
 import { Tr2LightProfileRes } from "../trinity/resources/Tr2LightProfileRes.js";
 import { TriGrannyRes } from "../trinity/resources/geometry/granny/TriGrannyRes.js";
+import { Tr2GrannyStateRes } from "../trinity/resources/geometry/granny/Tr2GrannyStateRes.js";
 import { BCN_CALLBACK_MODULES } from "../resource/codecs/bcn/carbon/dxtCompressionAsync.js";
 import { IMAGE_DECODE_CALLBACK_MODULES } from "../resource/imageio/imageDecodeCallbacks.js";
 
@@ -52,13 +53,17 @@ export const DefaultConfiguration = {
 
     // Carbon: Tr2LightProfileRes_Blue.cpp:25-26. Profile strips are never compressed.
     ddslp: Tr2LightProfileRes,
-    ieslp: { Handler: Tr2LightProfileRes, Format: CjsIESFormat, defaults: { emit: "lightProfile" } }
+    ieslp: { Handler: Tr2LightProfileRes, Format: CjsIESFormat, defaults: { emit: "lightProfile" } },
+
+    // Carbon: Tr2GrannyStateRes_Blue.cpp:18. A Granny State graph, requested on ex "raw" (Tr2GStateAnimation.cpp:206).
+    gsfraw: Tr2GrannyStateRes
   },
 
   objectLoaders: {
     ...Object.fromEntries([...textureExtensions, ...imageExtensions, "ddslp"]
       .map(extension => [extension, TriTextureRes.readImageResource])),
-    ...Object.fromEntries(shaderExtensions.map(extension => [extension, Tr2EffectRes.readShaderResource]))
+    ...Object.fromEntries(shaderExtensions.map(extension => [extension, Tr2EffectRes.readShaderResource])),
+    gsfraw: Tr2GrannyStateRes.readGStateResource
   },
 
   // Carbon's LoadObject chooses its reader by header, so a YAML object file (a

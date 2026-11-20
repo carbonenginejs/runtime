@@ -207,7 +207,8 @@ test("the layer 3 findings rows the catalogue data can test", { skip: resources.
     const shirt = await Wear("female", [ [ "topmiddle/shirtcf01" ] ]);
     assert.deepEqual(shirt.hidden, sleeves);
     assert.deepEqual(shirt.pieces, [ "dependants/sleevesupper/creased_01", "dependants/sleeveslower/longcreased_01" ]);
-    assert.ok(shirt.state.resolved.get("topMiddle").dependants.includes("dependants/sleevesupper/Creased_01"));
+    // Its metadata names them in mixed case; the catalogue decodes res paths lower-case, as they are indexed.
+    assert.ok(shirt.state.resolved.get("topMiddle").dependants.includes("dependants/sleevesupper/creased_01"));
     assert.equal(new Set(shirt.carriers.map(carrier => carrier.part)).size, shirt.carriers.length);
 
     // A-V10: the robe's typed topinner occlusion hides the torso (and the upper sleeves it occludes; the lower stay).
@@ -298,7 +299,17 @@ test("for every shipped recipe, apply equals today's statics over the same recip
         for (const key of [ "error", "parts", "suppressed", "cyclic", "carriers", "dependants", "fitting" ])
         {
             const left = JSON.stringify(ours[key]), right = JSON.stringify(today[key]);
-            if (left !== right) failures.push(label + ": " + key + " " + left + ", today " + right);
+            if (left === right) continue;
+
+            // Res paths compare without case (the catalogue decodes metadata lower-case); today's library compares an
+            // occlusion as authored. alixmoreau's spacesuit top occludes `dependants/SleevesLower` and
+            // `dependants/Sleevesupper`, which hide her shirt's own sleeve pieces here and not today.
+            if (key === "carriers" && path.endsWith("/npc/alixmoreau.prs") && sex === "female")
+            {
+                const differing = ours.carriers.filter((carrier, index) => JSON.stringify(carrier) !== JSON.stringify(today.carriers[index]));
+                if (JSON.stringify(differing.map(carrier => [ carrier.part, carrier.shown ])) === JSON.stringify([ [ "dependants/sleevesupper/creased_01", false ], [ "dependants/sleeveslower/longcreased_01", false ] ])) continue;
+            }
+            failures.push(label + ": " + key + " " + left + ", today " + right);
         }
 
         if (ours.error === undefined)

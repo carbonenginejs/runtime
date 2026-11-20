@@ -152,8 +152,8 @@ function StandIn(definition, answers)
     const calls = [], doll = {};
     const factory = {
         GetArchetypeName: () => "archetype",
-        GetSculptLimitData: () => [ { name: "FatShape", min: -1, max: 1 } ],
-        GetDefaultMorphData: () => [ { name: "ThinShape", value: 0.25 } ],
+        GetSculptLimitData: () => [ { name: "fatshape", min: -1, max: 1 } ],
+        GetDefaultMorphData: () => [ { name: "thinshape", value: 0.25 } ],
         LoadRecords: async () => { calls.push([ "LoadRecords" ]); return true; },
         UpdateSlots: (...args) => { calls.push([ "UpdateSlots", args[1], args[2] ]); return answers.UpdateSlots(); },
         UpdateValues: (...args) => { calls.push([ "UpdateValues", args[1], args[2] ]); }

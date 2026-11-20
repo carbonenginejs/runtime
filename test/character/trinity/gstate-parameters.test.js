@@ -78,7 +78,7 @@ async function ParameterNodes(t, key)
     }
 
     const nodes = [];
-    for (const child of decoded.get(key).stateMachine.containerToken.ChildTokens)
+    for (const child of decoded.get(key).GetStateMachine().containerToken.ChildTokens)
     {
         const node = child.Variant;
         if (!node.parametersToken) continue;

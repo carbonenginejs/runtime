@@ -100,11 +100,8 @@ test("the shipped part types are whole, and the bake order names every part type
     assert.deepEqual(generic.sexes.map(sex => sex.name), [ "female", "male" ]);
     assert.deepEqual(Object.keys(generic.defaults).sort(), [ "female", "male" ]);
 
-    // The generic is the caller's copy, down to the default DNA.
-    generic.defaults.female.parts.skin.option = "changed";
-    generic.targetOrder[0].reads.push("BODY");
-    assert.equal(mgr.GetGenericData().defaults.female.parts.skin.option, "basic");
-    assert.deepEqual(mgr.GetGenericData().targetOrder[0].reads, []);
+    // The generic is the catalogue's own record, as Carbon answers a const pointer: each call answers the same one.
+    assert.equal(mgr.GetGenericData(), generic);
 });
 
 test("every rule and default the data took over equals today's source of it", () =>

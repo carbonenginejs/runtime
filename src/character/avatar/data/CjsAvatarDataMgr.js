@@ -1,4 +1,3 @@
-import { meta } from "#schema";
 import { blue } from "#blue";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { TriBatchType } from "#consts/graphics";
@@ -22,12 +21,12 @@ import defaultFemalePaperDoll from "../../factory/defaults/defaultFemalePaperDol
 import defaultMalePaperDoll from "../../factory/defaults/defaultMalePaperDoll.json" with { type: "json" };
 import { CjsCharacterTextureRoles } from "../../library/CjsCharacterTextureRoles.js";
 import { CjsCharacterTexture } from "../../model/resources/CjsCharacterTexture.js";
-import { HostBitmap, LoadParameters, Metadata } from "#imageio";
-import { ImageIO } from "../../../resource/imageio/ImageIO.js";
-import { CjsGr2Format } from "#resource/formats/gr2";
 import avatarData from "./avatarData.json" with { type: "json" };
 import { CjsAvatarData } from "./CjsAvatarData.js";
 import { CjsAvatarRules } from "../CjsAvatarRules.js";
+import { CjsAvatarDataPartType } from "./CjsAvatarDataPartType.js";
+import { CjsAvatarDataOutput } from "./CjsAvatarDataOutput.js";
+import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.js";
 
 /**
  * @typedef {import("./CjsAvatarDataGeneric.js").CjsAvatarDataGeneric} CjsAvatarDataGeneric
@@ -38,6 +37,8 @@ import { CjsAvatarRules } from "../CjsAvatarRules.js";
  * @typedef {import("../../model/source/CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
  * @typedef {import("../../model/source/CjsCharacterType.js").CjsCharacterType} CjsCharacterType
  * @typedef {import("./CjsAvatarDataAnimationLayer.js").CjsAvatarDataAnimationLayer} CjsAvatarDataAnimationLayer
+ * @typedef {import("../../../trinity/resources/texture/Tr2ImageRes.js").Tr2ImageRes} Tr2ImageRes
+ * @typedef {import("../../../trinity/resources/geometry/granny/Tr2GrannyStateRes.js").Tr2GrannyStateRes} Tr2GrannyStateRes
  */
 
 /**
@@ -132,11 +133,11 @@ import { CjsAvatarRules } from "../CjsAvatarRules.js";
  */
 
 /**
- * One modifier entry of a part's metadata, decoded once (`decodeModifier`): its path and weight as authored; whether it
- * names a utility shape (it lies below the generic's `utilityShapeFolder`); and, for a utility shape that normalizes,
- * its morph's path (lower-case, normalized) and its morph target's name (the path's last segment, as authored). A path
- * that is not a utility shape's, or names an empty, `.` or `..` segment, has a null `modifierPath` and an empty
- * `targetName`.
+ * One modifier entry of a part's metadata, decoded once (`decodeModifier`): its path in lower case (res paths are
+ * case-insensitive and indexed lower-case) and its weight as authored; whether it names a utility shape (it lies below
+ * the generic's `utilityShapeFolder`); and, for a utility shape that normalizes, its morph's path (lower-case,
+ * normalized) and its morph target's name (the authored path's last segment, as authored). A path that is not a utility
+ * shape's, or names an empty, `.` or `..` segment, has a null `modifierPath` and an empty `targetName`.
  * @typedef {{ path: string, weight: ?number, utility: boolean, modifierPath: ?string, targetName: string }}
  *   CjsAvatarModifier
  */
@@ -148,15 +149,23 @@ import { CjsAvatarRules } from "../CjsAvatarRules.js";
  */
 
 /**
+ * One `.type` the catalogue holds, decoded once when its part loads (`decodeType`): its `res:` path, the part folder
+ * it names below the sex's root, its variation and its colour variant, each lower-case, as res paths are indexed (a
+ * `.type` may name them in mixed case); and its record.
+ * @typedef {{ path: string, part: string, variation: string, colorVariant: string, record: CjsCharacterType }} CjsAvatarType
+ */
+
+/**
  * Where one option is (`GetOptionFolderData`): its item folder below the sex's root, the part folder its `.type` names
  * below the root (or the item folder), that part folder's `res:` path, its variation ("" for none), and its `.type`'s
- * colour variant ("" for none).
+ * colour variant ("" for none), each lower-case.
  * @typedef {{ path: string, part: string, base: string, variation: string, colorVariant: string }} CjsAvatarOptionFolder
  */
 
 /**
- * One option of a part type (`GetOptionData`): its name (`optionName`), the part folder it names below the sex's root
- * (lower-case), its variation ("" for none) and its `.type`'s colour variant ("" for none).
+ * One option of a part type (`GetOptionData`): its name, unique in its part type (`_GetOptionIds`), the part folder it
+ * names below the sex's root, its variation ("" for none) and its `.type`'s colour variant ("" for none), each
+ * lower-case.
  * @typedef {{ name: string, part: string, variation: string, colorVariant: string }} CjsAvatarOption
  */
 
@@ -201,12 +210,17 @@ import { CjsAvatarRules } from "../CjsAvatarRules.js";
  */
 
 /**
- * The character catalogue: holds the data and its lookups. Only the avatar factory reads from it. It lists files
- * internally through `blue.paths` and loads only through resMan.
+ * The character catalogue: holds the data and its lookups. Only the avatar factory reads from it. It indexes the
+ * character sources once through `blue.paths` (`_IndexSources`), lists files from that index, and loads only through
+ * resMan.
  *
- * `SetData` builds one map by name per record class, as Carbon's does; a lookup answers the caller's own copy, made
- * by Blue's copier, so changing it never changes the catalogue. Parts are also supplied lazily: `LoadPartData` reads
- * the named parts' records through resMan into the part map, after which their lookups are synchronous.
+ * `SetData` builds one map by name per record class, as Carbon's does. A record lookup answers the catalogue's own
+ * record, as Carbon answers a const pointer: the caller reads it and never changes it. Parts are also supplied lazily:
+ * `LoadPartData` reads the named parts' records through resMan into the part map and decodes each once, as
+ * `EveSOFDataMgr::LoadHullData` generates its derived data once at load (`EveSOFDataMgr.cpp:645-672`): the metadata's
+ * modifier entries and each `.type`'s facts, lower-cased where they are res paths. Their lookups are then synchronous.
+ * What a door derives from loaded records alone (the foundation, the bloodline, the eyelashes, the mesh dependants) is
+ * kept once derived, until the next `SetData`. A load that fails is not kept: the next request tries again.
  *
  * Doors are added in the layer whose consumer needs them: `LoadData`/`SetData`, `LoadPartData` and the lookups the
  * factory uses in layer 1; the build's in layer 8 (the foundation and bloodline with `LoadFoundationData`, the area
@@ -220,9 +234,11 @@ import { CjsAvatarRules } from "../CjsAvatarRules.js";
  * Modelled on: EveSOFDataMgr (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.h:839-871)
  * Lookups as `EveSOFDataMgr.cpp:191-660`. Ours (extensions register).
  */
-@meta.define("CjsAvatarDataMgr")
 export class CjsAvatarDataMgr
 {
+
+    /** The class's registered name; never `Function.name`. The catalogue is a manager, not on the graph. */
+    static className = "CjsAvatarDataMgr";
 
     /** @type {Map<string, CjsCharacterPart>} Every loaded part record by name. */
     _partData = new Map();
@@ -240,6 +256,43 @@ export class CjsAvatarDataMgr
      */
     _sourceKinds = null;
 
+    /** @type {string[]|null} Every indexed source's path, sorted, so a folder's sources are one range (`_ListSources`). */
+    _sourcePaths = null;
+
+    /**
+     * The character object builders `_IndexSources` registered on resMan, to take out again when the data is replaced
+     * (`_UnregisterBuilders`): the resMan, each extension's loader before, and the one registered; null for none.
+     * @type {?{ resMan: object, displaced: Map<string, ?Function>, registered: Map<string, Function> }}
+     */
+    _builders = null;
+
+    /** @type {Map<string, CjsAvatarPartMetadata>} Each loaded part's metadata, its entries decoded at load, by part name. */
+    _metadataData = new Map();
+
+    /**
+     * Each loaded part's metadata as the rules read it (`decodeMetadata`), decoded on first read, by part name.
+     * @type {Map<string, CjsAvatarMetadata>}
+     */
+    _decodedMetadata = new Map();
+
+    /** @type {Map<string, CjsAvatarType>} Each loaded `.type`, decoded at load, by its `res:` path. */
+    _typeData = new Map();
+
+    /** The name of the part type that is the archetype (`archetype`), found in `SetData`; "" for none. */
+    _archetypeName = "";
+
+    /** @type {Map<string, ?{ bloodline: string, head: string, morphTarget: string }>} `GetBloodlineData`, by sex and archetype. */
+    _bloodlineData = new Map();
+
+    /** @type {Map<string, CjsAvatarFoundation>} `GetFoundationData`, by sex and archetype. */
+    _foundationData = new Map();
+
+    /** @type {Map<string, object>} `GetEyelashData`, by sex. */
+    _eyelashData = new Map();
+
+    /** @type {Map<string, CjsAvatarMeshDependant[]>} `GetMeshDependantData`, by sex. */
+    _meshDependantData = new Map();
+
     /**
      * The texture tables `CjsCharacterTextureRoles` reads map names by, built from the generic in `SetData`, as
      * `EveSOFDataMgr::GenerateGenericData` builds its derived tables once (`EveSOFDataMgr.cpp:1892-2103`).
@@ -255,37 +308,36 @@ export class CjsAvatarDataMgr
     _areaShaderData = null;
 
     /**
-     * Every model the catalogue was asked to load, by its `res:` path: its authored values, as resMan built it without
-     * initializing, or null for a model resMan could not read (`LoadModelData`).
-     * @type {Map<string, object|null>}
+     * Every model the catalogue loaded, by its `res:` path: its authored values, as resMan built it without initializing
+     * (`LoadModelData`).
+     * @type {Map<string, object>}
      */
     _modelData = new Map();
 
     /**
-     * The colour areas each zone map the catalogue was asked to read selects, by its `res:` path, ascending; null for
-     * one that could not be read (`LoadColorAreaData`).
-     * @type {Map<string, number[]|null>}
+     * The colour areas each zone map the catalogue read selects, by its `res:` path, ascending (`LoadColorAreaData`).
+     * @type {Map<string, number[]>}
      */
     _colorAreaData = new Map();
 
     /**
-     * The colour areas each colourise detail the catalogue was asked to read paints through its zone map, by the pair's
-     * key (`maskAreaKey`), ascending; null for a pair that could not be read (`LoadColorAreaData__Detail`).
-     * @type {Map<string, number[]|null>}
+     * The colour areas each colourise detail the catalogue read paints through its zone map, by the pair's key
+     * (`maskAreaKey`), ascending (`LoadColorAreaData__Detail`).
+     * @type {Map<string, number[]>}
      */
     _maskAreaData = new Map();
 
     /**
-     * Each sculpt limits file the catalogue was asked to read, by its `res:` path: its limits as the file states them,
-     * or null for one that could not be read (`LoadSculptLimitData`).
-     * @type {Map<string, Array<{ name: string, min: number, max: number }>|null>}
+     * Each sculpt limits file the catalogue read, by its `res:` path: its limits, each morph's name in lower case, the
+     * spelling the morph bake keys by (`CjsAvatarBuildMorph.namedWeights`) (`LoadSculptLimitData`).
+     * @type {Map<string, Array<{ name: string, min: number, max: number }>>}
      */
     _sculptLimitData = new Map();
 
     /**
-     * Each sculpt zone map the catalogue was asked to read, by its `res:` path: its decoded texels, or null for one that
-     * could not be read (`LoadSculptZoneData`).
-     * @type {Map<string, HostBitmap|null>}
+     * Each sculpt zone map the catalogue read, by its `res:` path: the CPU image resMan holds it as (`Tr2ImageRes`, on
+     * `ex` "raw"), sampled while it is good, as `Tr2Sprite2dPickingMask` holds its mask (`LoadSculptZoneData`).
+     * @type {Map<string, Tr2ImageRes>}
      */
     _sculptZoneData = new Map();
 
@@ -321,11 +373,15 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * Takes catalogue data handed in and builds the lookups from it: clears every map, then indexes each record class
-     * by name, failing on a duplicate, as `EveSOFDataMgr::SetData` and `LoadHullData` do (`EveSOFDataMgr.cpp:514-589,
-     * 645-660`).
+     * Takes catalogue data handed in and builds the lookups from it: clears every map, the source index and what was
+     * derived from them, taking out the object builders the index registered (`_UnregisterBuilders`), then indexes each
+     * record class by name, failing on a duplicate, as `EveSOFDataMgr::SetData` and `LoadHullData` do
+     * (`EveSOFDataMgr.cpp:514-589, 645-660`); and checks every rule's vocabulary (`checkVocabulary`), as
+     * `areaShaderData` checks its rules' names.
      * @param {CjsAvatarData} data The data.
      * @returns {boolean}
+     * @throws {Error} For a part type, output or operation texture whose rule names a value its class does not list, and
+     *   an area shader rule naming a batch or region areas do not carry.
      */
     SetData(data)
     {
@@ -340,6 +396,17 @@ export class CjsAvatarDataMgr
         this._genericData = null;
         this._textureRoles = null;
         this._areaShaderData = null;
+        this._UnregisterBuilders();
+        this._sourceKinds = null;
+        this._sourcePaths = null;
+        this._metadataData.clear();
+        this._decodedMetadata.clear();
+        this._typeData.clear();
+        this._archetypeName = "";
+        this._bloodlineData.clear();
+        this._foundationData.clear();
+        this._eyelashData.clear();
+        this._meshDependantData.clear();
         this._modelData.clear();
         this._colorAreaData.clear();
         this._maskAreaData.clear();
@@ -353,6 +420,7 @@ export class CjsAvatarDataMgr
             return false;
         }
         CcpLog.CCP_LOGNOTICE("Avatar catalogue: loaded %d part types", this._partTypeData.size);
+        for (const partType of this._partTypeData.values()) if (partType.archetype && this._archetypeName === "") this._archetypeName = partType.name;
 
         if (!CjsAvatarDataMgr.indexByName(data.part, this._partData, "part"))
         {
@@ -366,6 +434,7 @@ export class CjsAvatarDataMgr
             CcpLog.CCP_LOGERR("Error loading generic data!");
             return false;
         }
+        CjsAvatarDataMgr.checkVocabulary(data.partType, data.generic);
         this._genericData = data.generic;
         this._textureRoles = CjsAvatarDataMgr.textureRoleSet(data.generic);
         this._areaShaderData = CjsAvatarDataMgr.areaShaderData(data.generic, this._textureRoles);
@@ -396,34 +465,62 @@ export class CjsAvatarDataMgr
         for (const part of parts)
         {
             if (part === null) loaded = false;
-            else this._partData.set(part.name, part);
+            else if (!this._partData.has(part.name)) this._AddPart(part);
         }
         return loaded;
     }
 
     /**
-     * One part record, for the avatar factory: the caller's copy, or null when the catalogue has none.
+     * Puts a loaded part into the part map and decodes what its doors read, once: its metadata's modifier entries
+     * (`decodePartMetadata`) and each of its `.type`s (`decodeType`), as `EveSOFDataMgr::LoadHullData` generates a
+     * hull's derived data as it indexes it (`EveSOFDataMgr.cpp:645-672`).
+     * @param {CjsCharacterPart} part The part.
+     * @returns {void}
+     */
+    _AddPart(part)
+    {
+        this._partData.set(part.name, part);
+        if (part.metadata !== null) this._metadataData.set(part.name, CjsAvatarDataMgr.decodePartMetadata(part.metadata, this._genericData.utilityShapeFolder));
+
+        // An item's records hold every type below its folder, so a nested item's are decoded once.
+        for (const type of part.types) if (!this._typeData.has(type._pdpID)) this._typeData.set(type._pdpID, CjsAvatarDataMgr.decodeType(type));
+    }
+
+    /**
+     * One part record, for the avatar factory: the catalogue's own, or null when the catalogue has none.
      * @adapted Carbon answers a const pointer into its map (`EveSOFDataMgr.cpp:201-209`); JavaScript has no const, so
-     *   the answer is a copy.
+     *   the caller must not change it.
      * @param {string} name The part's name.
      * @returns {CjsCharacterPart|null}
      */
     GetPartData(name)
     {
         const record = this._partData.get(name);
-        return record === undefined ? null : blue.classes.CloneTo(record, null);
+        return record === undefined ? null : record;
     }
 
     /**
-     * One part type's rules, for the avatar factory and the paper doll rules: the caller's copy, or null.
-     * @adapted As `GetPartData`: a copy for Carbon's const pointer.
+     * One part type's rules, for the avatar factory and the paper doll rules: the catalogue's own, or null.
+     * @adapted As `GetPartData`: the caller must not change it.
      * @param {string} name The part type's name.
      * @returns {CjsAvatarDataPartType|null}
      */
     GetPartTypeData(name)
     {
         const record = this._partTypeData.get(name);
-        return record === undefined ? null : blue.classes.CloneTo(record, null);
+        return record === undefined ? null : record;
+    }
+
+    /**
+     * The name of the part type that is the archetype (`archetype`): the foundation's, whose part holds the sculpt.
+     * Found once, in `SetData`; "" for none.
+     *
+     * Ours: the factory's scan of every part type (`CjsAvatarFactory.GetArchetypeName`), moved here as a lookup.
+     * @returns {string}
+     */
+    GetArchetypeName()
+    {
+        return this._archetypeName;
     }
 
     /**
@@ -482,27 +579,28 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * One loaded part folder's metadata for the paper doll rules, each modifier entry decoded once (`decodeModifier`),
-     * or null when the folder holds no `metadata.yaml`.
+     * One loaded part folder's metadata for the paper doll rules, each modifier entry decoded once, when the part loaded
+     * (`decodeModifier`), or null when the folder holds no `metadata.yaml`.
      *
      * Ours: today's library decoded the entries where it read them (`CjsCharacterLibraryManager.decodeModifiers`,
      * `CjsCharacterLibraryManager.js:846-867`); the catalogue hands them out decoded, so the rules parse no path.
      * @param {string} name The part folder's `res:` path.
-     * @returns {CjsAvatarPartMetadata|null} A new object.
+     * @returns {CjsAvatarPartMetadata|null} The catalogue's own; the caller must not change it.
      * @throws {Error} For a part `LoadPartData` has not loaded.
      */
     GetPartMetadataData(name)
     {
-        const metadata = this._GetLoadedPart(name).metadata;
-        return metadata === null ? null : CjsAvatarDataMgr.decodePartMetadata(metadata, this._genericData.utilityShapeFolder);
+        this._GetLoadedPart(name);
+        const metadata = this._metadataData.get(name);
+        return metadata === undefined ? null : metadata;
     }
 
     /**
      * Where one option of a part type is for a sex: for an option a recipe names by folder (no `option`), that folder
      * and variation (`FetchRecipeOption`, `CjsCharacterLibraryManager.js:1768-1774`); for a part type whose options are
      * `.type`s, the item that offers the option's `.type` (the folder its `types/` folder sits in) and the part folder
-     * and variation the `.type` names (`FetchOptionPart`, :799-814), the `.type` being the first by path, among the part
-     * type's items' types, whose name is the option; otherwise the item folder its options rule names (`self`: the
+     * and variation the `.type` names (`FetchOptionPart`, :799-814), the `.type` being the one among the part type's
+     * items' types whose option name is the option (`_GetOptionIds`); otherwise the item folder its options rule names (`self`: the
      * category; else the category's folder named by the option; `FetchOptions`, :730-753). The items must be loaded
      * (`LoadPartData`).
      *
@@ -519,27 +617,25 @@ export class CjsAvatarDataMgr
         const root = this._GetSex(sex).root, partType = this._partTypeData.get(partTypeName);
         if (option === "") return { path: recipePath, part: recipePath, base: root + recipePath, variation: recipeVariation, colorVariant: "" };
 
-        if (partType.options === "type")
+        if (partType.options === CjsAvatarDataPartType.Options.type)
         {
             const type = this._GetOptionType(sex, partTypeName, option);
             if (type === null) return null;
 
-            // Res paths are case-insensitive and indexed lowercase; some types name their part in mixed case.
-            const part = type.partPath.toLowerCase();
-            const path = type._pdpID.slice(root.length, type._pdpID.lastIndexOf("/types/"));
-            return { path, part, base: root + part, variation: type.variation, colorVariant: type.colorVariant };
+            const path = type.path.slice(root.length, type.path.lastIndexOf("/types/"));
+            return { path, part: type.part, base: root + type.part, variation: type.variation, colorVariant: type.colorVariant };
         }
 
-        const path = partType.options === "self" ? partType.category : partType.category + "/" + option;
+        const path = partType.options === CjsAvatarDataPartType.Options.self ? partType.category : partType.category + "/" + option;
         return { path, part: path, base: root + path, variation: "", colorVariant: "" };
     }
 
     /**
      * One part type's options for a sex, in the order a recipe entry is matched against them: for a part type whose
      * options are `.type`s, every `.type` its loaded items hold, each once, by path (`_ListOptionTypes`), with the part
-     * folder and variation it names and its colour variant; otherwise each item (`ListPartNames`), its folder the part,
-     * with no variation or colour variant. Each is named as the default DNA names options (`optionName`). A `.type`
-     * part type's items must be loaded (`LoadPartData`).
+     * folder and variation it names and its colour variant, each named uniquely in the part type (`_GetOptionIds`);
+     * otherwise each item (`ListPartNames`), its folder the part, with no variation or colour variant, named as the
+     * default DNA names options (`optionName`). A `.type` part type's items must be loaded (`LoadPartData`).
      *
      * Ours: moved from the factory's recipe reading (`_GetTypes`, `_CollectTypes`), which listed the `.type`s itself
      * and named each from its path; today's `CjsCharacterLibraryManager.ResolveRecipeEntry` and `FetchRecipeOption`
@@ -550,12 +646,10 @@ export class CjsAvatarDataMgr
      */
     GetOptionData(sex, partTypeName)
     {
-        if (this._partTypeData.get(partTypeName).options === "type")
+        if (this._partTypeData.get(partTypeName).options === CjsAvatarDataPartType.Options.type)
         {
-            // Res paths are case-insensitive and indexed lowercase; some types name their part in mixed case.
-            return this._ListOptionTypes(sex, partTypeName).map(type => ({
-                name: CjsAvatarDataMgr.optionName(type._pdpID), part: type.partPath.toLowerCase(), variation: type.variation, colorVariant: type.colorVariant
-            }));
+            const types = this._ListOptionTypes(sex, partTypeName), ids = this._GetOptionIds(sex, partTypeName, types);
+            return types.map((type, index) => ({ name: ids[index], part: type.part, variation: type.variation, colorVariant: type.colorVariant }));
         }
 
         const root = this._GetSex(sex).root;
@@ -590,7 +684,7 @@ export class CjsAvatarDataMgr
         for (const part of parts.filter(value => value.dependants.length))
         {
             const decoded = this._DecodeCarrierMetadata(root + part.path);
-            for (const dependant of decoded ? decoded.dependants.map(value => value.toLowerCase()) : [])
+            for (const dependant of decoded ? decoded.dependants : [])
                 if (part.dependants.some(category => dependant.startsWith(category.str + "/"))) own.push(dependant);
         }
 
@@ -611,30 +705,30 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * A carrier folder's metadata as a worn part's (`CjsAvatarRules.decodeModifiers`), or null when the folder is not
-     * loaded or holds none.
+     * A carrier folder's metadata as a worn part's (`CjsAvatarRules.decodeModifiers`, through `_GetMetadata`), or null
+     * when the folder is not loaded or holds none.
      * @param {string} name The folder's `res:` path.
-     * @returns {?{ occludes: string[], dependants: string[], shapes: { requests: object[], occlusions: object[] } }}
+     * @returns {?CjsAvatarMetadata} The catalogue's own.
      * @throws {Error} For a metadata entry no rule reads.
      */
     _DecodeCarrierMetadata(name)
     {
-        const metadata = this._FirstMetadata([ name + "/" ]);
-        return metadata === null ? null : CjsAvatarRules.decodeModifiers(CjsAvatarDataMgr.decodePartMetadata(metadata, this._genericData.utilityShapeFolder));
+        const folder = this._FirstMetadataFolder([ name + "/" ]);
+        return folder === null ? null : this._GetMetadata(folder);
     }
 
     /**
-     * The facts that span part types: the caller's copy, or null before data is set.
-     * @adapted As `GetPartData`: a copy for Carbon's const pointer (`EveSOFDataMgr.cpp:356-359`).
+     * The facts that span part types: the catalogue's own, or null before data is set.
+     * @adapted As `GetPartData`: the caller must not change it (`EveSOFDataMgr.cpp:356-359`).
      * @returns {CjsAvatarDataGeneric|null}
      */
     GetGenericData()
     {
-        return this._genericData === null ? null : blue.classes.CloneTo(this._genericData, null);
+        return this._genericData;
     }
 
     /**
-     * The names of one part type's items for one sex, sorted, listed through `blue.paths` by its options rule: the
+     * The names of one part type's items for one sex, sorted, listed from the catalogue's index by its options rule: the
      * category folder itself (`self`); each first-level folder below it (`folder`); or each folder holding a `types/`
      * folder (`type`). Lists only indexed character sources, as `LoadPartData` loads them. Call `SetData` first.
      *
@@ -647,15 +741,15 @@ export class CjsAvatarDataMgr
     {
         this._IndexSources();
         const partType = this._partTypeData.get(partTypeName);
-        const folder = this._genericData.sexes.find(value => value.name === sex).root + partType.category;
-        if (partType.options === "self") return [ folder ];
+        const folder = this._GetSex(sex).root + partType.category, Options = CjsAvatarDataPartType.Options;
+        if (partType.options === Options.self) return [ folder ];
 
         const names = new Set();
-        for (const path of blue.paths.Filter(folder + "/", path => this._sourceKinds.has(path)))
+        for (const path of this._ListSources(folder + "/"))
         {
             // A file directly in the category folder is in no item.
-            const end = partType.options === "folder" ? path.indexOf("/", folder.length + 1) : path.lastIndexOf("/types/");
-            if (end > 0 && (partType.options === "folder" || this._sourceKinds.get(path) === CjsAvatarDataMgr.typeKind)) names.add(path.slice(0, end));
+            const end = partType.options === Options.folder ? path.indexOf("/", folder.length + 1) : path.lastIndexOf("/types/");
+            if (end > 0 && (partType.options === Options.folder || this._sourceKinds.get(path) === CjsAvatarDataMgr.typeKind)) names.add(path.slice(0, end));
         }
         return Array.from(names).sort();
     }
@@ -671,7 +765,7 @@ export class CjsAvatarDataMgr
 
     /**
      * The folders directly below a folder that hold an indexed character source anywhere below them, sorted: the
-     * variation folders of a part, the version folders of a dependant. Lists through `blue.paths`, as `ListPartNames`.
+     * variation folders of a part, the version folders of a dependant. Lists from the index, as `ListPartNames`.
      *
      * Ours: the folder test today's library makes on its file list (`CjsCharacterLibraryManager.FetchOptionPart` and
      * `FetchDependantPart`, a folder that lists any file), moved here.
@@ -680,9 +774,8 @@ export class CjsAvatarDataMgr
      */
     ListFolderNames(folder)
     {
-        this._IndexSources();
         const names = new Set();
-        for (const path of blue.paths.Filter(folder + "/", path => this._sourceKinds.has(path)))
+        for (const path of this._ListSources(folder + "/"))
         {
             const end = path.indexOf("/", folder.length + 1);
             if (end > 0) names.add(path.slice(0, end));
@@ -691,8 +784,8 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * Whether the catalogue lists a folder: `ListFolderNames` lists it among its parent folder's, so an indexed character
-     * source lies below it. The name compares with its case, as the listing's names are lower-case.
+     * Whether the catalogue lists a folder: an indexed character source lies below it, so `ListFolderNames` lists it
+     * among its parent folder's. The name compares with its case, as the index's names are lower-case.
      *
      * Ours: the factory's folder test (`_IsFolder`), moved here so the factory cuts no path.
      * @param {string} name A folder's `res:` path, without a trailing slash.
@@ -700,7 +793,7 @@ export class CjsAvatarDataMgr
      */
     HasFolderData(name)
     {
-        return this.ListFolderNames(name.slice(0, name.lastIndexOf("/"))).includes(name);
+        return this._HasSources(name + "/");
     }
 
     /**
@@ -714,10 +807,10 @@ export class CjsAvatarDataMgr
      */
     ListModelFolderNames(folder)
     {
-        this._IndexSources();
         const names = new Set();
-        for (const path of blue.paths.Filter(folder + "/", path => this._sourceKinds.get(path) === CjsAvatarDataMgr.modelKind))
+        for (const path of this._ListSources(folder + "/"))
         {
+            if (this._sourceKinds.get(path) !== CjsAvatarDataMgr.modelKind) continue;
             const rest = path.slice(folder.length + 1).split("/");
             if (rest.length === 2 && !CjsAvatarDataMgr.lowerLodModel.test(rest[1])) names.add(folder + "/" + rest[0]);
         }
@@ -743,10 +836,10 @@ export class CjsAvatarDataMgr
     ListTuckStateNames(sex, partTypeName, option)
     {
         const where = this.GetOptionFolderData(sex, partTypeName, option, "", "");
-        const metadata = where === null ? null : this._FirstMetadata(this._PartFolders(where.base, where.variation));
-        if (metadata !== null)
+        const folder = where === null ? null : this._FirstMetadataFolder(this._PartFolders(where.base, where.variation));
+        if (folder !== null)
         {
-            const dependants = CjsAvatarRules.decodeModifiers(CjsAvatarDataMgr.decodePartMetadata(metadata, this._genericData.utilityShapeFolder)).dependants;
+            const dependants = this._GetMetadata(folder).dependants;
             const entry = this.GetMeshDependantData(sex).find(value => value.owner === partTypeName && dependants.includes(value.path));
             if (entry !== undefined) return entry.versions.map(version => version.name);
         }
@@ -765,7 +858,11 @@ export class CjsAvatarDataMgr
      * - `garment`: the garment maps (`CjsCharacterTextureRoles.pickGarmentMaps`) and the cut masks of the part and of
      *   each dependant its metadata names, each read as the generic's `textureGarmentRoles` say, in the region of the
      *   part type's first `regions` entry;
-     * - any other rule (`accessory`, or none): no maps.
+     * - `accessory`: each region's maps by role across the accessory's folders (`_GetAccessoryFolders`), as
+     *   `CjsCharacterTextureRoles.pickAccessoryMaps` picks them, a map with no region in its name standing in while the
+     *   `characterAccessoryMapFallback` setting is on; no layer draws them yet (an accessory composes nothing, `blend`
+     *   `MESH`);
+     * - no rule: no maps.
      * Each map's role comes from the generic's texture roles. The records the folders hold must be loaded
      * (`LoadPartData`) for a garment's dependants and the projection.
      *
@@ -783,13 +880,13 @@ export class CjsAvatarDataMgr
     GetPartMapData(partName, option, variation)
     {
         this._IndexSources();
-        const partType = this._partTypeData.get(this.GetPartTypeName(option));
+        const partType = this._partTypeData.get(this.GetPartTypeName(option)), Maps = CjsAvatarDataPartType.Maps;
         const folders = this._PartFolders(partName, variation), base = partName + "/", roles = this._textureRoles;
         const result = { roles: [], skipped: [], projectedDecal: this._GetProjectedDecal(partName) };
 
         switch (partType.maps)
         {
-            case "composed":
+            case Maps.composed:
             {
                 const read = CjsCharacterTextureRoles.readFolder(roles, option + "/", this._ListFiles(option));
                 result.roles = read.roles.map(CjsAvatarDataMgr.mapRole);
@@ -797,7 +894,7 @@ export class CjsAvatarDataMgr
                 break;
             }
 
-            case "variation":
+            case Maps.variation:
             {
                 // A name is found in the variation's folder, else the part folder.
                 const byName = new Map(), skipped = new Set();
@@ -817,7 +914,7 @@ export class CjsAvatarDataMgr
                 break;
             }
 
-            case "name":
+            case Maps.name:
             {
                 const files = this._ListFiles(partName);
                 const variant = variation !== "" ? base + variation + "/" : base, own = CjsAvatarDataMgr.mapsIn(files, variant);
@@ -832,7 +929,7 @@ export class CjsAvatarDataMgr
                 break;
             }
 
-            case "catalog":
+            case Maps.catalog:
             {
                 if (variation !== "") throw new Error("Catalog part " + partName + " names a variation: " + variation);
                 const direct = CjsAvatarDataMgr.mapsIn(this._ListFiles(partName), base);
@@ -845,9 +942,46 @@ export class CjsAvatarDataMgr
                 break;
             }
 
-            case "garment":
+            case Maps.garment:
                 result.roles = this._GetGarmentRoles(partType, partName, folders);
                 break;
+
+            case Maps.accessory:
+                result.roles = this._GetAccessoryRoles(partName, option, variation);
+                break;
+        }
+        return result;
+    }
+
+    /**
+     * An accessory's maps as roles: each region's map of each role `CjsCharacterTextureRoles.pickAccessoryMaps` picks
+     * across its folders (`_GetAccessoryFolders`), read as that role of the generic's `textureRoles`, as
+     * `_GetGarmentRoles` reads a garment's. Where no map is named for a region or for accessories, a map with no region
+     * in its name stands in while `CjsCharacterTextureRoles.characterAccessoryMapFallback` is on (extensions register,
+     * § *Character accessory map fallback*).
+     *
+     * Ours: today's `CjsCharacterLibraryManager.FetchOptionMaps` `accessory` rule (`CjsCharacterLibraryManager.js:953-957`).
+     * @param {string} partName The part folder's `res:` path.
+     * @param {string} option The item folder's `res:` path.
+     * @param {string} variation The variation, or "".
+     * @returns {CjsAvatarMapRole[]} By region, then role, in the order the pick lists them.
+     * @throws {Error} For a role the generic's texture roles do not hold.
+     */
+    _GetAccessoryRoles(partName, option, variation)
+    {
+        const roles = this._textureRoles, folders = this._GetAccessoryFolders(partName, option, variation).map(folder => folder + "/");
+        const picked = CjsCharacterTextureRoles.pickAccessoryMaps(roles, folders, folder => this._ListFiles(folder.slice(0, -1)));
+
+        const result = [];
+        for (const [ region, byRole ] of Object.entries(picked))
+        {
+            for (const [ suffix, found ] of Object.entries(byRole))
+            {
+                if (found === null) continue;
+                if (!Object.hasOwn(roles.table, suffix)) throw new Error("No texture role " + suffix + " for the accessory map " + found.path);
+                const tier = CjsCharacterTextureRoles.splitTier(found.path)[1];
+                result.push(CjsAvatarDataMgr.mapRole({ path: found.path, family: "", region, suffix, tier, ...roles.table[suffix] }));
+            }
         }
         return result;
     }
@@ -909,26 +1043,29 @@ export class CjsAvatarDataMgr
     GetPartPaletteData(partName, option, variation, palette, colorVariation, colorVariant)
     {
         this._IndexSources();
-        const partType = this._partTypeData.get(this.GetPartTypeName(option)), generic = this._genericData;
+        const partType = this._partTypeData.get(this.GetPartTypeName(option)), generic = this._genericData, Palettes = CjsAvatarDataPartType.Palettes;
+
+        // Palette names and paths are res paths, compared in lower case as they are indexed.
+        const chosen = palette.toLowerCase(), recipeName = colorVariation.toLowerCase(), typeName = colorVariant.toLowerCase();
         const own = this._PalettesIn(option);
         let paths = [];
         switch (partType.palettes)
         {
-            case "own":
+            case Palettes.own:
                 paths = own;
                 break;
 
-            case "shared":
+            case Palettes.shared:
                 paths = Array.from(new Set([ ...own, ...this._PalettesIn(this._SharedPaletteFolder(option, partType)) ]));
                 break;
 
-            case "variant":
-                paths = own.some(path => CjsAvatarDataMgr.paletteName(path) === colorVariant) ? own : this._PalettesIn(this._SharedPaletteFolder(option, partType));
+            case Palettes.variant:
+                paths = own.some(path => CjsAvatarDataMgr.paletteName(path) === typeName) ? own : this._PalettesIn(this._SharedPaletteFolder(option, partType));
                 break;
 
-            case "styles":
+            case Palettes.styles:
             {
-                const name = colorVariant !== "" ? colorVariant : generic.defaultPalettes[0];
+                const name = typeName !== "" ? typeName : generic.defaultPalettes[0];
                 for (const folder of this._PartFolders(partName, variation))
                 {
                     const found = this._PalettesIn(folder.slice(0, -1)).find(path => CjsAvatarDataMgr.paletteName(path) === name);
@@ -941,7 +1078,7 @@ export class CjsAvatarDataMgr
                 break;
             }
 
-            case "folders":
+            case Palettes.folders:
             {
                 const found = new Set();
                 for (const folder of this._GetAccessoryFolders(partName, option, variation)) for (const path of this._PalettesIn(folder)) found.add(path);
@@ -952,18 +1089,18 @@ export class CjsAvatarDataMgr
         }
 
         const palettes = paths.map(path => ({ path, name: CjsAvatarDataMgr.paletteName(path), areas: this._PaletteAreas(path) }));
-        const chosen = this._ChoosePalette(palettes, partType, palette, colorVariation, colorVariant);
-        const result = { palettes, palette: chosen === null ? "" : chosen.path, colors: [ null, null, null ], specularColors: [ null, null, null ], pattern: null };
-        if (chosen === null) return result;
+        const taken = this._ChoosePalette(palettes, partType, chosen, recipeName, typeName);
+        const result = { palettes, palette: taken === null ? "" : taken.path, colors: [ null, null, null ], specularColors: [ null, null, null ], pattern: null };
+        if (taken === null) return result;
 
-        const record = this._GetColorVariation(chosen.path);
+        const record = this._GetColorVariation(taken.path);
         if (record === null)
         {
-            CcpLog.CCP_LOGERR("Avatar catalogue: the palette %s is not loaded", chosen.path);
+            CcpLog.CCP_LOGERR("Avatar catalogue: the palette %s is not loaded", taken.path);
             return result;
         }
         const colors = [ record.color1, record.color2, record.color3 ], specular = [ record.specularColor1, record.specularColor2, record.specularColor3 ];
-        for (const area of chosen.areas)
+        for (const area of taken.areas)
         {
             result.colors[area - 1] = Float32Array.from(colors[area - 1]);
             result.specularColors[area - 1] = Float32Array.from(specular[area - 1]);
@@ -1136,7 +1273,8 @@ export class CjsAvatarDataMgr
     /**
      * One sex's mesh dependants: each of the generic's `meshDependants` with its category and its versions, each model
      * its folder holds, its version the first group of the generic's `meshDependantVersionPattern` in its path below the
-     * folder (none is 0), in version order (the drape's `standard`, then `v1/tuck`, `v2/bunchedup`, ...).
+     * folder (none is 0), in version order (the drape's `standard`, then `v1/tuck`, `v2/bunchedup`, ...). Read from
+     * the index once per sex; the catalogue's own list, which the caller must not change.
      *
      * Ours: today's `CjsCharacterLibraryManager.FetchMeshDependants` (`CjsCharacterLibraryManager.js:453-468`), moved
      * here over the catalogue's own listing.
@@ -1146,9 +1284,12 @@ export class CjsAvatarDataMgr
      */
     GetMeshDependantData(sex)
     {
+        const kept = this._meshDependantData.get(sex);
+        if (kept !== undefined) return kept;
+
         this._IndexSources();
         const root = this._GetSex(sex).root, pattern = new RegExp(this._genericData.meshDependantVersionPattern, "u");
-        return this._genericData.meshDependants.map(entry =>
+        const dependants = this._genericData.meshDependants.map(entry =>
         {
             const folder = root + entry.path + "/";
             const versions = this._ListModels(folder).map(model =>
@@ -1166,6 +1307,8 @@ export class CjsAvatarDataMgr
                 category: CjsAvatarDataMgr.partPathCategory(entry.path), versions
             };
         });
+        this._meshDependantData.set(sex, dependants);
+        return dependants;
     }
 
     /**
@@ -1174,7 +1317,7 @@ export class CjsAvatarDataMgr
      * in that head folder's name (`deteis`); and the morph target the archetype drives, the first group of the generic's
      * `morphTargetPattern` in the archetype folder's name, in capitals where `morphTargetUpperCase` says, then
      * `morphTargetSuffix` (`archetypes/cdshape` is `CDShape`). The head folders' records must be loaded
-     * (`LoadFoundationData`).
+     * (`LoadFoundationData`). Found once per sex and archetype; the catalogue's own answer.
      *
      * Ours: today's `CjsCharacterLibraryManager.FetchBloodline` (`CjsCharacterLibraryManager.js:1692-1713`), its two name
      * rules now generic data.
@@ -1186,6 +1329,9 @@ export class CjsAvatarDataMgr
      */
     GetBloodlineData(sex, archetype)
     {
+        const key = sex + "|" + archetype;
+        if (this._bloodlineData.has(key)) return this._bloodlineData.get(key);
+
         this._IndexSources();
         const generic = this._genericData, root = this._GetSex(sex).root, own = archetype.slice(root.length);
         const heads = root + generic.bloodlineHeadFolder + "/";
@@ -1193,19 +1339,25 @@ export class CjsAvatarDataMgr
         const found = [];
         for (const head of this.ListFolderNames(heads.slice(0, -1)))
         {
-            const metadata = this._GetLoadedPart(head).metadata;
-            if (metadata !== null && metadata.dependantModifiers.some(value => value.path === own)) found.push(head.slice(heads.length));
+            this._GetLoadedPart(head);
+            const metadata = this._metadataData.get(head);
+            if (metadata !== undefined && metadata.dependantModifiers.some(value => value.path === own)) found.push(head.slice(heads.length));
         }
         if (found.length > 1) throw new Error("Archetype " + own + " has more than one head: " + found.join(", "));
-        if (found.length === 0) return null;
 
-        const code = new RegExp(generic.morphTargetPattern, "u").exec(archetype.slice(archetype.lastIndexOf("/") + 1));
-        if (code === null) throw new Error("Archetype " + own + " names no morph target");
-        return {
-            bloodline: new RegExp(generic.bloodlinePattern, "u").exec(found[0])[0],
-            head: generic.bloodlineHeadFolder + "/" + found[0],
-            morphTarget: (generic.morphTargetUpperCase ? code[1].toUpperCase() : code[1]) + generic.morphTargetSuffix
-        };
+        let bloodline = null;
+        if (found.length === 1)
+        {
+            const code = new RegExp(generic.morphTargetPattern, "u").exec(archetype.slice(archetype.lastIndexOf("/") + 1));
+            if (code === null) throw new Error("Archetype " + own + " names no morph target");
+            bloodline = {
+                bloodline: new RegExp(generic.bloodlinePattern, "u").exec(found[0])[0],
+                head: generic.bloodlineHeadFolder + "/" + found[0],
+                morphTarget: (generic.morphTargetUpperCase ? code[1].toUpperCase() : code[1]) + generic.morphTargetSuffix
+            };
+        }
+        this._bloodlineData.set(key, bloodline);
+        return bloodline;
     }
 
     /**
@@ -1239,9 +1391,8 @@ export class CjsAvatarDataMgr
             const next = new Set();
             for (const name of names)
             {
-                const record = this._partData.get(name);
-                if (record === undefined || record.metadata === null) continue;
-                for (const part of CjsAvatarDataMgr.decodeMetadata(record.metadata, this._genericData.utilityShapeFolder).dependantParts)
+                if (!this._metadataData.has(name)) continue;
+                for (const part of this._GetMetadata(name).dependantParts)
                 {
                     if (!seen.has(root + part.path)) next.add(root + part.path);
                 }
@@ -1257,7 +1408,8 @@ export class CjsAvatarDataMgr
      * reads (the archetype, its head, the sex's generic head, body and body fallbacks, and every part their metadata
      * depends on), each with its metadata, its foundation maps by role (`foundationMaps`), its model (the generic head's
      * is the generic's `foundationHeadModel`) and its files; and resolved over them (`_ResolveFoundation`). Its records
-     * must be loaded (`LoadFoundationData`).
+     * must be loaded (`LoadFoundationData`). Computed once per sex and archetype; the catalogue's own answer, which the
+     * caller must not change.
      *
      * Ours: today's `CjsCharacterLibraryManager.FetchFoundation` and the offer test of `FetchFoundationOptions`
      * (`CjsCharacterLibraryManager.js:1546-1630`), at the character texture quality as the catalogue's other doors are,
@@ -1269,6 +1421,9 @@ export class CjsAvatarDataMgr
      */
     GetFoundationData(sex, archetype)
     {
+        const key = sex + "|" + archetype, kept = this._foundationData.get(key);
+        if (kept !== undefined) return kept;
+
         this._IndexSources();
         const generic = this._genericData, facts = this._GetSex(sex), root = facts.root, id = archetype.slice(root.length);
         const roles = generic.foundationMaps.map(entry => [ entry.name, entry.value ]);
@@ -1282,9 +1437,10 @@ export class CjsAvatarDataMgr
         const typePath = this._ListFiles(archetype).filter(path => path.startsWith(archetype + "/types/") && this._sourceKinds.get(path) === CjsAvatarDataMgr.typeKind).sort()[0] ?? null;
         if (typePath !== null)
         {
-            const type = this._GetLoadedPart(archetype).types.find(value => value._pdpID === typePath);
-            if (type.variation !== "" || type.colorVariant !== "" || type.bloodlineIDs.length !== 0) throw new Error("Unsupported foundation definition");
-            if (type.partPath !== id) throw new Error("Foundation type " + typePath + " names " + type.partPath + ", not " + id);
+            this._GetLoadedPart(archetype);
+            const type = this._typeData.get(typePath);
+            if (type.variation !== "" || type.colorVariant !== "" || type.record.bloodlineIDs.length !== 0) throw new Error("Unsupported foundation definition");
+            if (type.part !== id) throw new Error("Foundation type " + typePath + " names " + type.record.partPath + ", not " + id);
         }
 
         const parts = new Map(), visiting = new Set();
@@ -1296,8 +1452,8 @@ export class CjsAvatarDataMgr
 
             const folder = root + part + "/", files = this._ListDirect(folder);
             if (files.length === 0) throw new Error("Missing foundation part " + part);
-            const record = this._GetLoadedPart(root + part);
-            const metadata = record.metadata === null ? null : CjsAvatarDataMgr.decodeMetadata(record.metadata, this._genericData.utilityShapeFolder);
+            this._GetLoadedPart(root + part);
+            const metadata = this._metadataData.has(root + part) ? this._GetMetadata(root + part) : null;
             const dependencies = metadata === null ? [] : metadata.dependantParts.map(value => ({ part: value.path, weight: value.weight, source: metadata.metadataPath }));
 
             const textures = {};
@@ -1322,7 +1478,9 @@ export class CjsAvatarDataMgr
             genericHeadCategory: CjsAvatarDataMgr.partPathCategory(facts.genericHead), body: facts.body, skeleton: facts.skeleton,
             parts: Array.from(parts.values()), fallbacks: Object.fromEntries(facts.bodyFallbacks.map(entry => [ entry.name, entry.value ]))
         };
-        return Object.assign(foundation, this._ResolveFoundation(foundation));
+        Object.assign(foundation, this._ResolveFoundation(foundation));
+        this._foundationData.set(key, foundation);
+        return foundation;
     }
 
     /**
@@ -1465,7 +1623,8 @@ export class CjsAvatarDataMgr
     /**
      * A sex's eyelash inputs: the sex's `eyelashOption` `.type` in its `eyelashCategory` (the first by path), its item
      * folder, that folder's composed maps by use (each of the generic's `eyelashMaps`: the map whose family, region and
-     * suffix join to the entry's value), and the sex's eyelash target size.
+     * suffix join to the entry's value), and the sex's eyelash target size. Read from the index once per sex; the
+     * catalogue's own answer.
      *
      * Ours: today's `CjsCharacterLibraryManager.FetchEyelashes` (`CjsCharacterLibraryManager.js:1645-1672`) less its
      * colours, which come from the zone map's texels (the compositor's, layer 7 decision 8), its map picks now data.
@@ -1477,6 +1636,9 @@ export class CjsAvatarDataMgr
      */
     GetEyelashData(sex)
     {
+        const kept = this._eyelashData.get(sex);
+        if (kept !== undefined) return kept;
+
         this._IndexSources();
         const facts = this._GetSex(sex), category = facts.root + facts.eyelashCategory;
         const option = this._ListFiles(category).filter(path => this._sourceKinds.get(path) === CjsAvatarDataMgr.typeKind && CjsAvatarDataMgr.optionName(path) === facts.eyelashOption).sort()[0];
@@ -1491,7 +1653,9 @@ export class CjsAvatarDataMgr
             if (found === undefined) throw new Error("Incomplete eyelash maps for " + option);
             maps[entry.name] = found.path;
         }
-        return { option, folder, partName: folder.slice(0, -1), maps, width: facts.eyelashWidth, height: facts.eyelashHeight };
+        const lashes = { option, folder, partName: folder.slice(0, -1), maps, width: facts.eyelashWidth, height: facts.eyelashHeight };
+        this._eyelashData.set(sex, lashes);
+        return lashes;
     }
 
     /**
@@ -1541,22 +1705,23 @@ export class CjsAvatarDataMgr
 
     /**
      * Reads the colour areas each named zone map selects from its texels (`readZoneAreas`), so the build that follows
-     * reads them synchronously (`GetColorAreaData`). A map already asked for is not read again; one that cannot be read
-     * or selects no area is logged and kept as failed.
+     * reads them synchronously (`GetColorAreaData`). A map already read is not read again; one whose texels cannot be
+     * read is logged and not kept, so the next request reads it again.
      *
      * Ours: today's `CjsCharacterLibraryManager.FetchMaterialMaskAreas__Zone` (`CjsCharacterLibraryManager.js:2299-2303`),
      * moved ahead of the synchronous build as `LoadModelData` moves the models (layer 7 decision 8: colour areas from
      * texels are a catalogue door).
-     * @adapted resMan's ReadResource and ImageIO answer a promise in the browser, so this does too.
+     * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
      * @param {string[]} paths The zone maps' `res:` paths.
      * @returns {Promise<boolean>} Whether every named zone map's areas are known.
+     * @throws {Error} For a zone map that selects no colour area (`CjsCharacterTexture.areasOfZone`).
      */
     async LoadColorAreaData(paths)
     {
         const pending = Array.from(new Set(paths)).filter(path => !this._colorAreaData.has(path));
         const areas = await Promise.all(pending.map(path => CjsAvatarDataMgr.readZoneAreas(path)));
-        for (let i = 0; i < pending.length; i++) this._colorAreaData.set(pending[i], areas[i]);
-        return paths.every(path => this.GetColorAreaData(path) !== null);
+        for (let i = 0; i < pending.length; i++) if (areas[i] !== null) this._colorAreaData.set(pending[i], areas[i]);
+        return paths.every(path => this._colorAreaData.has(path));
     }
 
     /**
@@ -1568,19 +1733,20 @@ export class CjsAvatarDataMgr
     GetColorAreaData(path)
     {
         const areas = this._colorAreaData.get(path);
-        return areas === undefined || areas === null ? null : areas.slice();
+        return areas === undefined ? null : areas.slice();
     }
 
     /**
      * Reads the colour areas a colourise detail paints through its zone map, from both maps' texels
-     * (`readMaskAreas`), so `GetColorAreaData__Detail` answers synchronously. A pair already asked for is not read
-     * again; one that cannot be read is logged and kept as failed.
+     * (`readMaskAreas`), so `GetColorAreaData__Detail` answers synchronously. A pair already read is not read again; one
+     * whose texels cannot be read is logged and not kept, so the next request reads it again.
      *
      * Ours: today's `CjsCharacterLibraryManager.FetchMaterialMaskAreas` (`CjsCharacterLibraryManager.js:2277-2285`), moved
      * ahead of the synchronous door as `LoadColorAreaData` moves its zone-only form.
-     * @adapted resMan's ReadResource and ImageIO answer a promise in the browser, so this does too.
+     * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
      * @param {Array<{ detail: string, zone: string }>} pairs Each detail map's and its zone map's `res:` paths.
      * @returns {Promise<boolean>} Whether every named pair's areas are known.
+     * @throws {Error} For an encoding or cutout the colourize blit does not cover (`CjsCharacterTexture.usedColourAreas`).
      */
     async LoadColorAreaData__Detail(pairs)
     {
@@ -1592,8 +1758,8 @@ export class CjsAvatarDataMgr
         }
         const keys = Array.from(pending.keys());
         const areas = await Promise.all(keys.map(key => CjsAvatarDataMgr.readMaskAreas(pending.get(key).detail, pending.get(key).zone)));
-        for (let i = 0; i < keys.length; i++) this._maskAreaData.set(keys[i], areas[i]);
-        return pairs.every(({ detail, zone }) => this.GetColorAreaData__Detail(detail, zone) !== null);
+        for (let i = 0; i < keys.length; i++) if (areas[i] !== null) this._maskAreaData.set(keys[i], areas[i]);
+        return pairs.every(({ detail, zone }) => this._maskAreaData.has(CjsAvatarDataMgr.maskAreaKey(detail, zone)));
     }
 
     /**
@@ -1606,7 +1772,7 @@ export class CjsAvatarDataMgr
     GetColorAreaData__Detail(detail, zone)
     {
         const areas = this._maskAreaData.get(CjsAvatarDataMgr.maskAreaKey(detail, zone));
-        return areas === undefined || areas === null ? null : areas.slice();
+        return areas === undefined ? null : areas.slice();
     }
 
     /**
@@ -1614,7 +1780,7 @@ export class CjsAvatarDataMgr
      * (`LoadColorAreaData`) and each colourise detail with its zone map (`LoadColorAreaData__Detail`), so
      * `GetOptionColorAreaData` answers synchronously. The options' folders and, for a `.type` part type, its items must be
      * loaded (`LoadPartData`), and their palettes (`LoadPartPaletteData`).
-     * @adapted resMan's ReadResource and ImageIO answer a promise in the browser, so this does too.
+     * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
      * @param {string[]} options The options' names.
@@ -1659,7 +1825,7 @@ export class CjsAvatarDataMgr
         };
         for (const zone of sources.zones) read(this.GetColorAreaData(zone), zone);
         for (const { detail, zone } of sources.details) read(this.GetColorAreaData__Detail(detail, zone), detail);
-        return Array.from(areas).sort();
+        return Array.from(areas).sort((a, b) => a - b);
     }
 
     /**
@@ -1682,25 +1848,25 @@ export class CjsAvatarDataMgr
      */
     _ColorAreaSources(sex, partTypeName, option)
     {
-        const partType = this._partTypeData.get(partTypeName), none = { stated: [], zones: [], details: [] };
+        const partType = this._partTypeData.get(partTypeName), none = { stated: [], zones: [], details: [] }, Areas = CjsAvatarDataPartType.Areas;
         const counted = count => ({ stated: Array.from({ length: count }, (_, index) => index + 1), zones: [], details: [] });
-        if (partType.areas === "none") return none;
+        if (partType.areas === Areas.none) return none;
 
         const where = this.GetOptionFolderData(sex, partTypeName, option, "", "");
         if (where === null) return none;
         const item = this._GetSex(sex).root + where.path, folders = this._PartFolders(where.base, where.variation);
 
-        if (partType.areas === "stated")
+        if (partType.areas === Areas.stated)
         {
-            const own = this._FirstMetadata([ where.base + "/" ]), count = own === null ? -1 : own.numColorAreas;
+            const own = this._FirstMetadataFolder([ where.base + "/" ]), count = own === null ? -1 : this._partData.get(own).metadata.numColorAreas;
             const palettes = this.GetPartPaletteData(where.base, item, where.variation, "", "", where.colorVariant).palettes;
             return count > 0 && palettes.length > 0 ? counted(count) : none;
         }
 
-        const metadata = this._FirstMetadata(folders), count = metadata === null ? -1 : metadata.numColorAreas;
-        if (partType.areas === "count" && count >= 0) return counted(count);
+        const metadata = this._FirstMetadataFolder(folders), count = metadata === null ? -1 : this._partData.get(metadata).metadata.numColorAreas;
+        if (partType.areas === Areas.count && count >= 0) return counted(count);
 
-        if (partType.maps === "garment")
+        if (partType.maps === CjsAvatarDataPartType.Maps.garment)
         {
             const maps = CjsCharacterTextureRoles.pickGarmentMaps(this._textureRoles, folders, this._ListFiles(where.base));
             if (maps.detail === null || maps.zone === null) return none;
@@ -1714,8 +1880,8 @@ export class CjsAvatarDataMgr
         {
             const detail = CjsCharacterTextureRoles.one(roles, role => role.region === region && role.operation === colorized);
             const zone = CjsCharacterTextureRoles.one(roles, role => role.region === region && role.inputOf !== "");
-            if (zone === null || partType.areas !== "zone" && detail === null) continue;
-            if (partType.areas === "zone") sources.zones.push(zone.path);
+            if (zone === null || partType.areas !== Areas.zone && detail === null) continue;
+            if (partType.areas === Areas.zone) sources.zones.push(zone.path);
             else sources.details.push({ detail: detail.path, zone: zone.path });
         }
         return sources;
@@ -1804,8 +1970,8 @@ export class CjsAvatarDataMgr
     /**
      * Loads the named models through resMan, each built without initializing (`LoadObject` with
      * `LDOBJ_DONT_INITIALIZE`, `BlueResMan.cpp:777-781`), and keeps each one's authored values, so the build that
-     * follows reads them synchronously (`GetModelData`). A model already asked for is not read again; one resMan cannot
-     * read is logged by resMan and kept as failed (`HasModelData` is false).
+     * follows reads them synchronously (`GetModelData`). A model already loaded is not read again; one resMan cannot read
+     * is logged by resMan and not kept (`HasModelData` is false), so the next request reads it again.
      *
      * Ours: the model read today's library makes (`CjsCharacterLibraryManager._FetchModelValues`,
      * `CjsCharacterLibraryManager.js:1249-1257`), moved ahead of the synchronous build as `LoadPartData` moves the records.
@@ -1819,8 +1985,7 @@ export class CjsAvatarDataMgr
         const models = await Promise.all(pending.map(path => blue.resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE)));
         for (let i = 0; i < pending.length; i++)
         {
-            const model = models[i];
-            this._modelData.set(pending[i], model === null ? null : CjsGraph.get(model, { roundTrip: true, typeTags: true, full: true, persistOnly: false }));
+            if (models[i] !== null) this._modelData.set(pending[i], CjsGraph.get(models[i], { roundTrip: true, typeTags: true, full: true, persistOnly: false }));
         }
         return paths.every(path => this.HasModelData(path));
     }
@@ -1832,8 +1997,7 @@ export class CjsAvatarDataMgr
      */
     HasModelData(path)
     {
-        const values = this._modelData.get(path);
-        return values !== undefined && values !== null;
+        return this._modelData.has(path);
     }
 
     /**
@@ -1856,7 +2020,7 @@ export class CjsAvatarDataMgr
      *
      * Ours: the graph reads Graphene's `createAuthoredAnimation` makes (`authoredAnimation.js:86-96`), moved ahead of
      * the synchronous build as `LoadModelData` moves the models.
-     * @adapted resMan's ReadResource answers a promise in the browser, so this does too.
+     * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
      * @param {string} sex The sex's name.
      * @returns {Promise<boolean>} Whether the sex's layers are known.
      * @throws {Error} For a layer whose graph lacks a node it names, or whose mask weighs a bone other than 0 or 1.
@@ -1878,7 +2042,8 @@ export class CjsAvatarDataMgr
 
     /**
      * A sex's animation, read (`LoadAnimationData`): the generic's `additiveBlendMode` and the sex's layers, in the
-     * generic's order. Paths, names and values only; the caller loads the clips through resMan. A new object.
+     * generic's order. Paths, names and values only; the caller loads the clips through resMan. A new object over the
+     * catalogue's own layers, which the caller must not change.
      * @param {string} sex The sex's name.
      * @returns {CjsAvatarAnimationData}
      * @throws {Error} For a sex whose layers are not read.
@@ -1887,14 +2052,15 @@ export class CjsAvatarDataMgr
     {
         const layers = this._animationData.get(sex);
         if (layers === undefined) throw new Error("Avatar catalogue: the animation of " + sex + " is not loaded");
-        return { additiveBlendMode: this._genericData.additiveBlendMode, layers: structuredClone(layers) };
+        return { additiveBlendMode: this._genericData.additiveBlendMode, layers };
     }
 
     /**
      * Reads the sculpt limits file of an archetype's bloodline (`_GetSculptLimitPath`) through resMan, so
      * `GetSculptLimitData` answers synchronously; first the records its bloodline is found by (the heads and the
-     * archetype, as `LoadFoundationData` loads them). A file already asked for is not read again; one that does not load
-     * is logged by resMan and kept as failed.
+     * archetype, as `LoadFoundationData` loads them). A file already read is not read again; one that does not load is
+     * logged by resMan and not kept, so the next request reads it again. Each limit's morph name is kept in lower case,
+     * the spelling the morph bake keys by (`CjsAvatarBuildMorph.namedWeights`).
      *
      * Ours: the read today's `CjsCharacterLibraryManager.FetchSculptingLimits` makes (`CjsCharacterLibraryManager.js:
      * 2801-2815`), moved ahead of the synchronous door as `LoadModelData` moves the models.
@@ -1912,14 +2078,15 @@ export class CjsAvatarDataMgr
         if (!this._sculptLimitData.has(path))
         {
             const record = await CjsAvatarDataMgr.loadRecord(path);
-            this._sculptLimitData.set(path, record === null ? null : record.limits.map(limit => ({ name: limit.name, min: limit.min, max: limit.max })));
+            if (record !== null) this._sculptLimitData.set(path, record.limits.map(limit => ({ name: limit.name.toLowerCase(), min: limit.min, max: limit.max })));
         }
-        return loaded && this._sculptLimitData.get(path) !== null;
+        return loaded && this._sculptLimitData.has(path);
     }
 
     /**
      * An archetype's sculpt limits, as its bloodline's limits file states them (`LoadSculptLimitData`): each morph's name
-     * as the file writes it, and its least and greatest weight. A new list.
+     * in lower case, the spelling the morph bake keys by (the file writes `FatShape`, the meshes `fatShape`), and its
+     * least and greatest weight. The catalogue's own list; the caller must not change it.
      *
      * Ours: today's `CjsCharacterLibraryManager.FetchSculptingLimits` (`CjsCharacterLibraryManager.js:2801-2815`), read
      * by Graphene's Morphs section to bound and clamp each sculpt (`TrinityCharacter.js:2491-2506`, used at :2521 and
@@ -1932,8 +2099,8 @@ export class CjsAvatarDataMgr
     GetSculptLimitData(sex, archetype)
     {
         const path = this._GetSculptLimitPath(sex, archetype), limits = this._sculptLimitData.get(path);
-        if (limits === undefined || limits === null) throw new Error("Avatar catalogue: the sculpt limits " + path + " are not loaded");
-        return limits.map(limit => ({ ...limit }));
+        if (limits === undefined) throw new Error("Avatar catalogue: the sculpt limits " + path + " are not loaded");
+        return limits;
     }
 
     /**
@@ -1946,6 +2113,7 @@ export class CjsAvatarDataMgr
      */
     _GetSculptLimitPath(sex, archetype)
     {
+        this._IndexSources();
         const generic = this._genericData, bloodline = this.GetBloodlineData(sex, archetype);
         if (bloodline !== null)
         {
@@ -1980,12 +2148,13 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * Reads every sculpt region's zone map (`sculptZoneMaps`) through resMan and decodes its texels (`readTexels`), so
-     * `GetSculptZoneData` answers synchronously. A map already asked for is not read again; one that does not read, or
-     * whose texels `HostBitmap.GetPixel` cannot read, is logged and kept as failed.
+     * Reads every sculpt region's zone map (`sculptZoneMaps`) as resMan's CPU image (`readImage`) and keeps the
+     * resource, as `Tr2Sprite2dPickingMask::SetMaskPath` keeps its mask (`Tr2Sprite2dPickingMask.cpp:23-31`), so
+     * `GetSculptZoneData` answers synchronously. A map already read is not read again; one that does not read, or whose
+     * texels `HostBitmap.GetPixel` cannot read, is logged and not kept, so the next request reads it again.
      *
-     * Ours: Graphene's zone map load (`sculptPicking.js:188-192, 215-220`), moved onto the catalogue's texel read.
-     * @adapted the catalogue loads through resMan, which answers a promise in the browser.
+     * Ours: Graphene's zone map load (`sculptPicking.js:188-192, 215-220`), moved onto resMan's raw image route.
+     * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
      * @returns {Promise<boolean>} Whether every region's zone map is read.
      */
     async LoadSculptZoneData()
@@ -1995,16 +2164,11 @@ export class CjsAvatarDataMgr
         {
             if (!this._sculptZoneData.has(map.zoneMap))
             {
-                const texture = await CjsAvatarDataMgr.readTexels(map.zoneMap);
-                let bitmap = texture === null ? null : texture.loadedBitmap;
-                if (bitmap !== null && bitmap.GetPixel(0, 0) === null)
-                {
-                    CcpLog.CCP_LOGERR("Avatar catalogue: the zone map %s's texels cannot be read", map.zoneMap);
-                    bitmap = null;
-                }
-                this._sculptZoneData.set(map.zoneMap, bitmap);
+                const image = await CjsAvatarDataMgr.readImage(map.zoneMap);
+                if (image !== null && image.GetBitmap().GetPixel(0, 0) === null) CcpLog.CCP_LOGERR("Avatar catalogue: the zone map %s's texels cannot be read", map.zoneMap);
+                else if (image !== null) this._sculptZoneData.set(map.zoneMap, image);
             }
-            if (this._sculptZoneData.get(map.zoneMap) === null) loaded = false;
+            if (!this._sculptZoneData.has(map.zoneMap)) loaded = false;
         }
         return loaded;
     }
@@ -2013,7 +2177,8 @@ export class CjsAvatarDataMgr
      * The sculpt zone at a texture coordinate of a region: the zone (`sculptZones`) whose colour its zone map's texel
      * there is, exactly, with its value and location; null where the texel is no zone's (a zone's edge band, its
      * anti-aliasing, the background). The texel is the nearest one, clamped to the map, with `v` running down from its
-     * top row, as a pick's texture coordinate addresses the map.
+     * top row, as a pick's texture coordinate addresses the map. While resMan reloads the map after expiring it, no zone
+     * is found, as `Tr2Sprite2dPickingMask::SampleMask` samples only a good mask (`Tr2Sprite2dPickingMask.cpp:33-39`).
      *
      * Ours: Graphene's zone lookup (`sculptPicking.js:89-121, 273-275`: `SampleBitmap`, then a decode rule per region
      * and its table), with the rules replaced by each zone's colour, as data.
@@ -2027,10 +2192,11 @@ export class CjsAvatarDataMgr
     {
         const generic = this._genericData, map = generic.sculptZoneMaps.find(row => row.name === region);
         if (map === undefined) throw new Error("Avatar catalogue: no sculpt region " + region);
-        const bitmap = this._sculptZoneData.get(map.zoneMap);
-        if (bitmap === undefined || bitmap === null) throw new Error("Avatar catalogue: the zone map " + map.zoneMap + " is not read");
+        const image = this._sculptZoneData.get(map.zoneMap);
+        if (image === undefined) throw new Error("Avatar catalogue: the zone map " + map.zoneMap + " is not read");
+        if (!image.IsGood()) return null;
 
-        const width = bitmap.GetWidth(), height = bitmap.GetHeight();
+        const bitmap = image.GetBitmap(), width = bitmap.GetWidth(), height = bitmap.GetHeight();
         const x = Math.min(width - 1, Math.max(0, Math.floor(u * width))), y = Math.min(height - 1, Math.max(0, Math.floor(v * height)));
         const pixel = bitmap.GetPixel(x, y), red = Math.round(pixel.r * 255), green = Math.round(pixel.g * 255), blue = Math.round(pixel.b * 255);
 
@@ -2081,24 +2247,24 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * The `.type` an option of a part type names for a sex: the first by path, among every `.type` the loaded items of
-     * the part type hold (each once), whose name is the option (`optionName`).
+     * The `.type` an option of a part type names for a sex: the one, among every `.type` the loaded items of the part
+     * type hold (each once), whose option name is the option (`_GetOptionIds`).
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
      * @param {string} option The option's name.
-     * @returns {CjsCharacterType|null} The catalogue's own record; not handed out.
+     * @returns {CjsAvatarType|null} The catalogue's own; not handed out.
      */
     _GetOptionType(sex, partTypeName, option)
     {
-        const found = this._ListOptionTypes(sex, partTypeName).find(type => CjsAvatarDataMgr.optionName(type._pdpID) === option);
-        return found === undefined ? null : found;
+        const types = this._ListOptionTypes(sex, partTypeName), index = this._GetOptionIds(sex, partTypeName, types).indexOf(option);
+        return index < 0 ? null : types[index];
     }
 
     /**
-     * Every `.type` the loaded items of a part type hold for a sex, each once, sorted by path.
+     * Every `.type` the loaded items of a part type hold for a sex, each once, decoded (`decodeType`), sorted by path.
      * @param {string} sex The sex's name.
      * @param {string} partTypeName The part type's name.
-     * @returns {CjsCharacterType[]} The catalogue's own records; not handed out.
+     * @returns {CjsAvatarType[]} The catalogue's own; not handed out.
      */
     _ListOptionTypes(sex, partTypeName)
     {
@@ -2107,9 +2273,27 @@ export class CjsAvatarDataMgr
         for (const name of this.ListPartNames(sex, partTypeName))
         {
             const record = this._partData.get(name);
-            if (record !== undefined) for (const type of record.types) byPath.set(type._pdpID, type);
+            if (record !== undefined) for (const type of record.types) byPath.set(type._pdpID, this._typeData.get(type._pdpID));
         }
         return Array.from(byPath.keys()).sort().map(path => byPath.get(path));
+    }
+
+    /**
+     * Each `.type` option's name, unique in its part type: its name (`optionName`), as the default DNA names options;
+     * where more than one of the part type's `.type`s has that name (`stud02` in five piercing folders), each of them is
+     * named by its path below the part type's category folder instead (`optionPath`), as today's library tells
+     * location options apart (`selectionId`, `CjsCharacterLibraryManager.js:725`).
+     * @param {string} sex The sex's name.
+     * @param {string} partTypeName The part type's name.
+     * @param {CjsAvatarType[]} types The part type's `.type`s (`_ListOptionTypes`).
+     * @returns {string[]} Each one's name, in their order.
+     */
+    _GetOptionIds(sex, partTypeName, types)
+    {
+        const folder = this._GetSex(sex).root + this._partTypeData.get(partTypeName).category + "/";
+        const names = types.map(type => CjsAvatarDataMgr.optionName(type.path)), counts = new Map();
+        for (const name of names) counts.set(name, counts.has(name) ? counts.get(name) + 1 : 1);
+        return names.map((name, index) => counts.get(name) === 1 ? name : CjsAvatarDataMgr.optionPath(types[index].path, folder));
     }
 
     /**
@@ -2121,7 +2305,7 @@ export class CjsAvatarDataMgr
     _ListModels(folder)
     {
         const models = new Set();
-        for (const path of blue.paths.Filter(folder, path => this._sourceKinds.get(path) === CjsAvatarDataMgr.modelKind)) models.add(CjsAvatarDataMgr.modelPath(path));
+        for (const path of this._ListSources(folder)) if (this._sourceKinds.get(path) === CjsAvatarDataMgr.modelKind) models.add(CjsAvatarDataMgr.modelPath(path));
         return Array.from(models).sort();
     }
 
@@ -2133,7 +2317,7 @@ export class CjsAvatarDataMgr
     _ListDirect(folder)
     {
         const files = new Set();
-        for (const path of blue.paths.Filter(folder, path => this._sourceKinds.has(path)))
+        for (const path of this._ListSources(folder))
         {
             if (path.lastIndexOf("/") === folder.length - 1) files.add(CjsAvatarDataMgr.modelPath(path));
         }
@@ -2144,9 +2328,9 @@ export class CjsAvatarDataMgr
      * The palette an item takes (`GetPartPaletteData`), or null.
      * @param {CjsAvatarPalette[]} palettes Its palettes.
      * @param {CjsAvatarDataPartType} partType Its part type's rules.
-     * @param {string} palette The chosen palette's path, or "".
-     * @param {string} colorVariation The recipe's palette name, or "".
-     * @param {string} colorVariant The `.type`'s palette name, or "".
+     * @param {string} palette The chosen palette's path, lower-case, or "".
+     * @param {string} colorVariation The recipe's palette name, lower-case, or "".
+     * @param {string} colorVariant The `.type`'s palette name, lower-case, or "".
      * @returns {CjsAvatarPalette|null}
      */
     _ChoosePalette(palettes, partType, palette, colorVariation, colorVariant)
@@ -2155,8 +2339,9 @@ export class CjsAvatarDataMgr
         const found = palettes.find(record => palette !== "" && record.path === palette) ?? named(colorVariation) ?? named(colorVariant)
             ?? this._genericData.defaultPalettes.map(named).find(record => record !== undefined);
         if (found !== undefined) return found;
-        if (partType.paletteFallback === "first") return palettes[0] ?? null;
-        if (partType.paletteFallback === "firstArea1") return palettes.find(record => record.areas.length === 1 && record.areas[0] === 1) ?? null;
+        const fallback = CjsAvatarDataPartType.PaletteFallback;
+        if (partType.paletteFallback === fallback.first) return palettes[0] ?? null;
+        if (partType.paletteFallback === fallback.firstArea1) return palettes.find(record => record.areas.length === 1 && record.areas[0] === 1) ?? null;
         return null;
     }
 
@@ -2177,12 +2362,12 @@ export class CjsAvatarDataMgr
 
         // The cut masks: its own, then each dependant folder's (`CjsCharacterLibraryManager.js:341-349`).
         const masks = [ maps.cutMask ];
-        const metadata = this._FirstMetadata(folders);
+        const metadata = this._FirstMetadataFolder(folders);
         if (metadata !== null)
         {
-            for (const path of CjsAvatarRules.decodeModifiers(CjsAvatarDataMgr.decodePartMetadata(metadata, this._genericData.utilityShapeFolder)).dependants)
+            for (const path of this._GetMetadata(metadata).dependants)
             {
-                const folder = root + path.toLowerCase() + "/";
+                const folder = root + path + "/";
                 masks.push(CjsCharacterTextureRoles.pickGarmentMaps(roles, [ folder ], this._ListFiles(folder.slice(0, -1))).cutMask);
             }
         }
@@ -2214,36 +2399,52 @@ export class CjsAvatarDataMgr
     _PartFolders(partName, variation)
     {
         const own = partName + "/" + variation;
-        return variation !== "" && this.ListFolderNames(partName).includes(own) ? [ own + "/", partName + "/" ] : [ partName + "/" ];
+        return variation !== "" && this._HasSources(own + "/") ? [ own + "/", partName + "/" ] : [ partName + "/" ];
     }
 
     /**
-     * The first metadata of loaded part records, among folders, that has one.
+     * The first of folders whose loaded part record has metadata.
      * @param {string[]} folders The folders, each ending in "/".
-     * @returns {object|null} The metadata record (the catalogue's own; not handed out).
+     * @returns {string|null} Its part name (the folder without its slash), or null for none.
      */
-    _FirstMetadata(folders)
+    _FirstMetadataFolder(folders)
     {
         for (const folder of folders)
         {
-            const record = this._partData.get(folder.slice(0, -1));
-            if (record !== undefined && record.metadata !== null) return record.metadata;
+            const name = folder.slice(0, -1);
+            if (this._metadataData.has(name)) return name;
         }
         return null;
     }
 
     /**
-     * The projection directly in a part folder: a copy of the loaded part's `.proj` record whose file is directly in it,
-     * or null.
+     * A loaded part's metadata as the rules read it (`decodeMetadata`): decoded on its first read and kept.
+     * @param {string} name The part's name; its record has metadata (`_FirstMetadataFolder`).
+     * @returns {CjsAvatarMetadata} The catalogue's own; not handed out.
+     * @throws {Error} For an entry no rule reads (`CjsAvatarRules.decodeModifiers`); it is not kept.
+     */
+    _GetMetadata(name)
+    {
+        let decoded = this._decodedMetadata.get(name);
+        if (decoded === undefined)
+        {
+            decoded = CjsAvatarDataMgr.decodeMetadata(this._metadataData.get(name), this._partData.get(name).metadata);
+            this._decodedMetadata.set(name, decoded);
+        }
+        return decoded;
+    }
+
+    /**
+     * The projection directly in a part folder: the loaded part's `.proj` record whose file is directly in it, or null.
      * @param {string} partName The part folder's `res:` path.
-     * @returns {CjsProjectedDecal|null}
+     * @returns {CjsProjectedDecal|null} The catalogue's own; the caller must not change it.
      */
     _GetProjectedDecal(partName)
     {
         const record = this._partData.get(partName);
         if (record === undefined) return null;
         const found = record.projectedDecals.find(decal => decal._pdpID.lastIndexOf("/") === partName.length);
-        return found === undefined ? null : blue.classes.CloneTo(found, null);
+        return found === undefined ? null : found;
     }
 
     /**
@@ -2285,24 +2486,24 @@ export class CjsAvatarDataMgr
      */
     _GetPaletteFolders(partName, option, variation)
     {
-        const partType = this._partTypeData.get(this.GetPartTypeName(option));
+        const partType = this._partTypeData.get(this.GetPartTypeName(option)), Palettes = CjsAvatarDataPartType.Palettes;
         let folders = [];
         switch (partType.palettes)
         {
-            case "own":
+            case Palettes.own:
                 folders = [ option ];
                 break;
 
-            case "shared":
-            case "variant":
+            case Palettes.shared:
+            case Palettes.variant:
                 folders = [ option, this._SharedPaletteFolder(option, partType) ];
                 break;
 
-            case "styles":
+            case Palettes.styles:
                 folders = this._PartFolders(partName, variation).map(folder => folder.slice(0, -1));
                 break;
 
-            case "folders":
+            case Palettes.folders:
                 folders = this._GetAccessoryFolders(partName, option, variation);
                 break;
         }
@@ -2327,7 +2528,7 @@ export class CjsAvatarDataMgr
         const folders = this._PartFolders(partName, variation).map(folder => folder.slice(0, -1));
 
         // Res paths are case-insensitive and indexed lowercase; the metadata names the folder in mixed case.
-        const metadata = this._FirstMetadata([ partName + "/" ]), source = metadata === null ? "" : metadata.alternativeTextureSourcePath;
+        const metadata = this._FirstMetadataFolder([ partName + "/" ]), source = metadata === null ? "" : this._partData.get(metadata).metadata.alternativeTextureSourcePath;
         if (source !== "") folders.push(this._GetSexRoot(option) + source.toLowerCase().replace(/\/$/u, ""));
 
         folders.push(option);
@@ -2377,82 +2578,76 @@ export class CjsAvatarDataMgr
 
     /**
      * The colour areas one zone map selects, from its texels (`readTexels`), as `CjsCharacterTexture.areasOfZone` decodes
-     * them. Null, logged, for a map that cannot be read or selects no area.
-     * @adapted resMan's ReadResource and ImageIO answer a promise in the browser, so this does too.
+     * them. Null, logged, for a map that cannot be read.
+     * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
      * @param {string} path The zone map's `res:` path.
      * @returns {Promise<number[]|null>}
+     * @throws {Error} For a zone map that selects no colour area.
      */
     static async readZoneAreas(path)
     {
         const texture = await CjsAvatarDataMgr.readTexels(path);
-        if (texture === null) return null;
-        try
-        {
-            return CjsCharacterTexture.areasOfZone(texture, path);
-        }
-        catch (error)
-        {
-            CcpLog.CCP_LOGERR("Avatar catalogue: %s", error.message);
-            return null;
-        }
+        return texture === null ? null : CjsCharacterTexture.areasOfZone(texture, path);
     }
 
     /**
      * The colour areas a colourise detail paints through its zone map, from both maps' texels (`readTexels`), as
-     * `CjsCharacterTexture.usedColourAreas` decodes them. Null, logged, for a map that cannot be read or an encoding it
-     * does not read.
+     * `CjsCharacterTexture.usedColourAreas` decodes them. Null, logged, for a map that cannot be read.
      *
      * Ours: today's `CjsCharacterLibraryManager.FetchMaterialMaskAreas` (`CjsCharacterLibraryManager.js:2277-2285`).
-     * @adapted resMan's ReadResource and ImageIO answer a promise in the browser, so this does too.
+     * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
      * @param {string} detailPath The detail map's `res:` path.
      * @param {string} zonePath The zone map's `res:` path.
      * @returns {Promise<number[]|null>}
+     * @throws {Error} For an encoding or cutout the colourize blit does not cover.
      */
     static async readMaskAreas(detailPath, zonePath)
     {
         const [ detail, zone ] = await Promise.all([ CjsAvatarDataMgr.readTexels(detailPath), CjsAvatarDataMgr.readTexels(zonePath) ]);
         if (detail === null || zone === null) return null;
-        try
-        {
-            return CjsCharacterTexture.usedColourAreas(detail, zone, CjsCharacterTexture.encodingOf(detail), CjsCharacterTexture.encodingOf(zone));
-        }
-        catch (error)
-        {
-            CcpLog.CCP_LOGERR("Avatar catalogue: %s through %s: %s", detailPath, zonePath, error.message);
-            return null;
-        }
+        return CjsCharacterTexture.usedColourAreas(detail, zone, CjsCharacterTexture.encodingOf(detail), CjsCharacterTexture.encodingOf(zone));
     }
 
     /**
-     * One map's texels: its bytes read through resMan and decoded on the CPU with their native channels (today's
-     * `LoadTexture`, `CjsCharacterLibraryManager.js:3050-3072`), as the texture `CjsCharacterTexture` reads. Null, logged,
-     * for a map that cannot be read or decoded.
-     * @adapted resMan's ReadResource and ImageIO answer a promise in the browser, so this does too.
+     * One map as resMan's CPU image: `Tr2ImageRes`, requested on `ex` "raw" as Carbon requests a CPU pick image
+     * (`BeResMan->GetResource(path, L"raw", ...)`, `Tr2Sprite2dPickingMask.cpp:29`), its texels decoded with their native
+     * channels and its cutout kept (`Tr2ImageRes.cutout`). Null, logged, for a map that does not load.
+     * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
      * @param {string} path The map's `res:` path.
-     * @returns {Promise<{ loadedBitmap: HostBitmap, format: number, width: number, height: number, cutoutX: number,
-     *   cutoutY: number, cutoutWidth: number, cutoutHeight: number }|null>} Its bitmap and its cutout (`Metadata.cutout`).
+     * @returns {Promise<Tr2ImageRes|null>} The resource, good.
      */
-    static async readTexels(path)
+    static async readImage(path)
     {
-        const bitmap = new HostBitmap(), metadata = new Metadata();
-        let result;
         try
         {
-            result = await ImageIO.readImageAsync(await blue.resMan.ReadResource(path), new LoadParameters(path), bitmap, metadata);
+            return await blue.resMan.FetchResource(path, { ex: CjsAvatarDataMgr.rawRoute });
         }
         catch (error)
         {
             CcpLog.CCP_LOGERR("Avatar catalogue: the map %s could not be read: %s", path, error.message);
             return null;
         }
-        if (!result.IsOk())
-        {
-            CcpLog.CCP_LOGERR("Avatar catalogue: the map %s could not be decoded: %s", path, result.GetErrorMessage());
-            return null;
-        }
+    }
+
+    /**
+     * One map's texels, as the texture `CjsCharacterTexture` reads: its CPU image's bitmap (`readImage`), its format and
+     * size, and its cutout. Null, logged, for a map that does not load.
+     *
+     * Ours: today's `LoadTexture` (`CjsCharacterLibraryManager.js:3050-3072`), over resMan's raw image route.
+     * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
+     * @param {string} path The map's `res:` path.
+     * @returns {Promise<{ loadedBitmap: object, format: number, width: number, height: number, cutoutX: number,
+     *   cutoutY: number, cutoutWidth: number, cutoutHeight: number }|null>} Its bitmap and its cutout.
+     */
+    static async readTexels(path)
+    {
+        const image = await CjsAvatarDataMgr.readImage(path);
+        if (image === null) return null;
+
+        const bitmap = image.GetBitmap(), cutout = image.cutout;
         return {
             loadedBitmap: bitmap, format: bitmap.GetFormat(), width: bitmap.GetWidth(), height: bitmap.GetHeight(),
-            cutoutX: metadata.cutout.x, cutoutY: metadata.cutout.y, cutoutWidth: metadata.cutout.width, cutoutHeight: metadata.cutout.height
+            cutoutX: cutout.x, cutoutY: cutout.y, cutoutWidth: cutout.width, cutoutHeight: cutout.height
         };
     }
 
@@ -2468,17 +2663,17 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * One Granny State graph (`.gsf`): its bytes read through resMan, decoded by the Granny reader's graph projection
-     * (`CjsGr2Format.readGsf`). Null, logged, for a graph that cannot be read or decoded.
-     * @adapted resMan's ReadResource answers a promise in the browser, so this does too.
+     * One Granny State graph (`.gsf`) as resMan's resource: `Tr2GrannyStateRes`, requested on `ex` "raw" as
+     * `Tr2GStateAnimation` requests it (`Tr2GStateAnimation.cpp:206`). Null, logged, for a graph that does not load.
+     * @adapted resMan's FetchResource answers a promise in the browser, so this does too.
      * @param {string} path The graph's `res:` path.
-     * @returns {Promise<object|null>}
+     * @returns {Promise<Tr2GrannyStateRes|null>} The resource, good.
      */
     static async readGraph(path)
     {
         try
         {
-            return CjsGr2Format.readGsf(await blue.resMan.ReadResource(path));
+            return await blue.resMan.FetchResource(path, { ex: CjsAvatarDataMgr.rawRoute });
         }
         catch (error)
         {
@@ -2490,12 +2685,12 @@ export class CjsAvatarDataMgr
     /**
      * A graph's nodes by `Parent/Name` (the root's parent name is ""), each once: the graph's objects reference each
      * other both ways, so the walk keeps the objects it has seen.
-     * @param {object} graph The decoded graph (`readGraph`).
+     * @param {Tr2GrannyStateRes} graph The graph (`readGraph`).
      * @returns {Map<string, object[]>} Every node of each name, in walk order.
      */
     static graphNodes(graph)
     {
-        const nodes = new Map(), seen = new Set(), queue = [ graph.stateMachine ];
+        const nodes = new Map(), seen = new Set(), queue = [ graph.GetStateMachine() ];
         while (queue.length > 0)
         {
             const value = queue.pop();
@@ -2534,7 +2729,7 @@ export class CjsAvatarDataMgr
      * An animation source's clip: its clip file, from the spec of its slot in the graph's one animation set, resolved
      * against the graph's folder as Carbon resolves a res path (`normalizeResPath`); the spec's animation index; the
      * source's speed.
-     * @param {object} graph The decoded graph.
+     * @param {Tr2GrannyStateRes} graph The graph.
      * @param {string} path The graph's `res:` path.
      * @param {object} source The animation source node.
      * @returns {CjsAvatarAnimationClip}
@@ -2542,8 +2737,9 @@ export class CjsAvatarDataMgr
      */
     static graphClip(graph, path, source)
     {
-        if (graph.animationSets.length !== 1) throw new Error("Animation graph " + path + " has " + graph.animationSets.length + " animation sets, not one");
-        const spec = graph.animationSets[0].raw.AnimationSpecs[source.anim_sourceToken.AnimationSlot.SlotIndex];
+        const sets = graph.GetAnimationSets();
+        if (sets.length !== 1) throw new Error("Animation graph " + path + " has " + sets.length + " animation sets, not one");
+        const spec = sets[0].raw.AnimationSpecs[source.anim_sourceToken.AnimationSlot.SlotIndex];
         return {
             name: source.nodeToken.Name,
             path: normalizeResPath(path.slice(0, path.lastIndexOf("/") + 1) + spec.SourceReference.SourceFilename),
@@ -2561,7 +2757,7 @@ export class CjsAvatarDataMgr
      *
      * Ours: Graphene's graph walk (`authoredAnimation.js:11-58, 150-191`), its node names now the row's.
      * @param {CjsAvatarDataAnimationLayer} row The row.
-     * @param {object} graph Its decoded graph.
+     * @param {Tr2GrannyStateRes} graph Its graph.
      * @param {Map<string, object[]>} nodes The graph's nodes (`graphNodes`).
      * @returns {CjsAvatarAnimationLayer}
      * @throws {Error} For a node the graph lacks, a default clip that is not a choice, or a mask weight other than 0 or 1.
@@ -2636,7 +2832,33 @@ export class CjsAvatarDataMgr
      */
     _ListFiles(folder)
     {
-        return blue.paths.Filter(folder + "/", path => this._sourceKinds.has(path));
+        return this._ListSources(folder + "/");
+    }
+
+    /**
+     * The indexed character sources whose paths start with a prefix, sorted: one range of the sorted index, found by a
+     * binary search, in place of a directory walk per call (`BluePaths.Filter` walks from its root).
+     * @param {string} prefix A folder's `res:` path, ending in "/".
+     * @returns {string[]}
+     */
+    _ListSources(prefix)
+    {
+        this._IndexSources();
+        const paths = this._sourcePaths, found = [];
+        for (let i = CjsAvatarDataMgr.lowerBound(paths, prefix); i < paths.length && paths[i].startsWith(prefix); i++) found.push(paths[i]);
+        return found;
+    }
+
+    /**
+     * Whether an indexed character source's path starts with a prefix (`_ListSources`).
+     * @param {string} prefix A folder's `res:` path, ending in "/".
+     * @returns {boolean}
+     */
+    _HasSources(prefix)
+    {
+        this._IndexSources();
+        const paths = this._sourcePaths, index = CjsAvatarDataMgr.lowerBound(paths, prefix);
+        return index < paths.length && paths[index].startsWith(prefix);
     }
 
     /**
@@ -2646,7 +2868,7 @@ export class CjsAvatarDataMgr
      */
     async _LoadPart(name)
     {
-        const files = blue.paths.Filter(name + "/", path => this._sourceKinds.has(path));
+        const files = this._ListSources(name + "/");
         if (files.length === 0)
         {
             CcpLog.CCP_LOGERR("Avatar catalogue: no part data for %s", name);
@@ -2685,30 +2907,38 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * The part type whose category folder holds a part, under either sex's paper doll root; "" when none does. The
-     * avatar factory asks it of a recipe entry's folder, which need not exist (`feet/feet_nude`).
+     * The part type whose category folder holds a part, under either sex's paper doll root, the deepest such folder where
+     * categories nest; "" when none does. The avatar factory asks it of a recipe entry's folder, which need not exist
+     * (`feet/feet_nude`).
      * @param {string} name The part folder's `res:` path.
      * @returns {string}
      */
     GetPartTypeName(name)
     {
+        let found = "", depth = -1;
         for (const sex of this._genericData.sexes)
         {
             for (const partType of this._partTypeData.values())
             {
                 const folder = sex.root + partType.category;
-                if (name === folder || name.startsWith(folder + "/")) return partType.name;
+                if ((name === folder || name.startsWith(folder + "/")) && folder.length > depth)
+                {
+                    found = partType.name;
+                    depth = folder.length;
+                }
             }
         }
-        return "";
+        return found;
     }
 
     /**
-     * Indexes every configured character source's kind through `blue.paths`, once, and registers the character object
-     * builders on Blue's resMan with this index answering each path's kind.
+     * Indexes every configured character source's kind through `blue.paths`, once per `SetData`, sorts the paths for the
+     * listing doors (`_ListSources`), and registers the character object builders on Blue's resMan with this index
+     * answering each path's kind (`_RegisterBuilders`).
      *
      * Ours: today's `CjsCharacterLibraryBuilder.Index` and the registration in `CjsCharacterLibraryManager.Initialize`,
      * moved here (both go at the cutover). The configuration is still read from `library/` until it moves.
+     * @returns {void}
      */
     _IndexSources()
     {
@@ -2733,13 +2963,53 @@ export class CjsAvatarDataMgr
             }
         }
         this._sourceKinds = sourceKinds;
+        this._sourcePaths = Array.from(sourceKinds.keys()).sort();
+        this._RegisterBuilders(configuration);
+    }
 
-        CjsCharacterObjectBuilder.registerObjectBuilders(blue.resMan, path =>
+    /**
+     * Registers the character object builders on Blue's resMan, the index answering each path's kind, and keeps what
+     * they displaced, so `_UnregisterBuilders` can put it back.
+     * @param {CjsCharacterLibraryConfiguration} configuration The source configuration.
+     * @returns {void}
+     */
+    _RegisterBuilders(configuration)
+    {
+        const resMan = blue.resMan, sourceKinds = this._sourceKinds, extensions = CjsCharacterObjectBuilder.getExtensions(configuration);
+        const displaced = new Map(extensions.map(extension => [ extension, resMan.GetObjectLoader(extension) ]));
+
+        CjsCharacterObjectBuilder.registerObjectBuilders(resMan, path =>
         {
             const kind = sourceKinds.get(path);
             return kind === undefined || configuration.kinds[kind].pathOnly ? null : kind;
         }, configuration);
+        this._builders = { resMan, displaced, registered: new Map(extensions.map(extension => [ extension, resMan.GetObjectLoader(extension) ])) };
     }
+
+    /**
+     * Takes out the object builders `_RegisterBuilders` registered, when the catalogue's data is replaced (`SetData`):
+     * each extension still answered by this catalogue's builder gets back the loader it displaced, or none. One a later
+     * registration replaced is left as it is.
+     * @adapted resMan has no door that removes an object loader (it unregisters resource constructors only,
+     *   `UnregisterResourceConstructor`), so one with no loader before is deleted from its public `objectLoaders` map.
+     * @returns {void}
+     */
+    _UnregisterBuilders()
+    {
+        if (this._builders === null) return;
+        const { resMan, displaced, registered } = this._builders;
+        for (const [ extension, loader ] of registered)
+        {
+            if (resMan.GetObjectLoader(extension) !== loader) continue;
+            const before = displaced.get(extension);
+            if (before === null) resMan.objectLoaders.delete(extension);
+            else resMan.RegisterObjectLoader(extension, before);
+        }
+        this._builders = null;
+    }
+
+    /** The resMan route a CPU image and a Granny State graph are requested on (`Tr2ImageRes_Blue.cpp:15-18`, `Tr2GrannyStateRes_Blue.cpp:18`). */
+    static rawRoute = "raw";
 
     /** The source kinds a part joins below its folder; each is also the part record's list of that name. */
     static partListKinds = [ "types", "colorVariations", "projectedDecals" ];
@@ -2844,23 +3114,22 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * A part folder's metadata record decoded, as today's library hands it (`CjsCharacterLibraryManager.FetchPartMetadata`,
+     * A part folder's metadata decoded for the rules, as today's library hands it (`CjsCharacterLibraryManager.FetchPartMetadata`,
      * `CjsCharacterLibraryManager.js:910-924`): its occludes, dependants and utility shapes (`CjsAvatarRules.decodeModifiers`),
-     * its dependants outside the utility shapes with their weights (`CjsAvatarRules.dependantWeight`), and its two scalar
-     * fields. A new object.
-     * @param {object} metadata The metadata record, identified by its path (`_pdpID`).
-     * @param {string} utilityShapeFolder The generic's `utilityShapeFolder`.
+     * its dependants outside the utility shapes with their weights (`CjsAvatarRules.dependantWeight`), and the record's two
+     * scalar fields. A new object.
+     * @param {CjsAvatarPartMetadata} metadata The metadata, its entries decoded (`decodePartMetadata`).
+     * @param {object} record The metadata record it was decoded from.
      * @returns {CjsAvatarMetadata}
      * @throws {Error} For an entry no rule reads (`decodeModifiers`).
      */
-    static decodeMetadata(metadata, utilityShapeFolder)
+    static decodeMetadata(metadata, record)
     {
-        const metadataPath = metadata._pdpID, decoded = CjsAvatarRules.decodeModifiers(CjsAvatarDataMgr.decodePartMetadata(metadata, utilityShapeFolder));
-        const named = new Set(decoded.dependants);
+        const decoded = CjsAvatarRules.decodeModifiers(metadata), named = new Set(decoded.dependants);
         return {
-            metadataPath, ...decoded,
+            metadataPath: metadata.metadataPath, ...decoded,
             dependantParts: metadata.dependantModifiers.filter(entry => named.has(entry.path)).map(entry => ({ path: entry.path, weight: CjsAvatarRules.dependantWeight(entry) })),
-            numColorAreas: metadata.numColorAreas, alternativeTextureSourcePath: metadata.alternativeTextureSourcePath
+            numColorAreas: record.numColorAreas, alternativeTextureSourcePath: record.alternativeTextureSourcePath
         };
     }
 
@@ -2880,9 +3149,10 @@ export class CjsAvatarDataMgr
     }
 
     /**
-     * One metadata modifier entry, decoded once: whether its path lies below the utility-shape folder (without case), and
-     * for a utility shape its morph's path (`normalizeUtilityPath`) and its morph target's name, the path's last segment
-     * as authored. Moved from `CjsAvatarRules.decodeModifiers`, `decodeUtilityShape` and `decodeUtilityOcclusion`
+     * One metadata modifier entry, decoded once: its path in lower case, as res paths are indexed (content names parts in
+     * mixed case: `accessories/masks/mask_big_F`); whether it lies below the utility-shape folder; and for a utility shape
+     * its morph's path (`normalizeUtilityPath`) and its morph target's name, the authored path's last segment as
+     * authored. Moved from `CjsAvatarRules.decodeModifiers`, `decodeUtilityShape` and `decodeUtilityOcclusion`
      * (`CjsCharacterAppearanceResolver.js:80-113`), which read the path where they used it.
      * @param {{ path: string, weight: ?number }} modifier The entry, as the character format reads it.
      * @param {string} utilityShapeFolder The generic's `utilityShapeFolder`.
@@ -2890,14 +3160,80 @@ export class CjsAvatarDataMgr
      */
     static decodeModifier(modifier, utilityShapeFolder)
     {
-        const path = modifier.path, folder = utilityShapeFolder + "/";
-        const modifierPath = CjsAvatarDataMgr.normalizeUtilityPath(path, folder);
+        const authored = modifier.path, path = authored.toLowerCase(), folder = utilityShapeFolder + "/";
+        const modifierPath = CjsAvatarDataMgr.normalizeUtilityPath(authored, folder);
         return {
             path, weight: modifier.weight,
-            utility: path.toLowerCase().startsWith(folder),
+            utility: path.startsWith(folder),
             modifierPath,
-            targetName: modifierPath === null ? "" : path.slice(path.lastIndexOf("/") + 1)
+            targetName: modifierPath === null ? "" : authored.slice(authored.lastIndexOf("/") + 1)
         };
+    }
+
+    /**
+     * One `.type` decoded once, when its part loads: its path, and the part folder, variation and colour variant it names,
+     * each lower-case as res paths are indexed (seven tattoo types name their part in mixed case).
+     * @param {CjsCharacterType} type The `.type` record, identified by its path (`_pdpID`).
+     * @returns {CjsAvatarType} A new object.
+     */
+    static decodeType(type)
+    {
+        return { path: type._pdpID, part: type.partPath.toLowerCase(), variation: type.variation.toLowerCase(), colorVariant: type.colorVariant.toLowerCase(), record: type };
+    }
+
+    /**
+     * Checks the rule vocabulary of catalogue data against the values each row class lists: each part type's `options`,
+     * `maps`, `palettes`, `areas` and `paletteFallback` (`CjsAvatarDataPartType`; empty is no rule), each target
+     * output's `baseType` (`CjsAvatarDataOutput.BaseType`) and each operation texture's `valueType`
+     * (`CjsAvatarDataOperationTexture.ValueType`). The doors switch on these, so a misspelt one would read as no rule.
+     * @param {CjsAvatarDataPartType[]} partTypes The part types.
+     * @param {CjsAvatarDataGeneric} generic The generic.
+     * @returns {void}
+     * @throws {Error} For a value its class does not list.
+     */
+    static checkVocabulary(partTypes, generic)
+    {
+        const known = (owner, field, value, values, empty) =>
+        {
+            if ((empty && value === "") || Object.values(values).includes(value)) return;
+            throw new Error(owner + " has an unknown " + field + " " + JSON.stringify(value));
+        };
+
+        for (const partType of partTypes)
+        {
+            const owner = "Part type " + partType.name;
+            known(owner, "options", partType.options, CjsAvatarDataPartType.Options, true);
+            known(owner, "maps", partType.maps, CjsAvatarDataPartType.Maps, true);
+            known(owner, "palettes", partType.palettes, CjsAvatarDataPartType.Palettes, true);
+            known(owner, "areas", partType.areas, CjsAvatarDataPartType.Areas, true);
+            known(owner, "paletteFallback", partType.paletteFallback, CjsAvatarDataPartType.PaletteFallback, true);
+        }
+        for (const target of generic.targetOrder)
+        {
+            for (const output of target.outputs) known("Output " + output.name, "baseType", output.baseType, CjsAvatarDataOutput.BaseType, false);
+        }
+        for (const operation of generic.operations)
+        {
+            for (const texture of operation.textures) known("Operation " + operation.name + " texture " + texture.name, "valueType", texture.valueType, CjsAvatarDataOperationTexture.ValueType, false);
+        }
+    }
+
+    /**
+     * The first index of a sorted list whose entry is not below a value: where its entries starting with the value begin.
+     * @param {string[]} sorted The list, sorted as `Array.prototype.sort` sorts strings.
+     * @param {string} value The value.
+     * @returns {number}
+     */
+    static lowerBound(sorted, value)
+    {
+        let low = 0, high = sorted.length;
+        while (low < high)
+        {
+            const middle = (low + high) >>> 1;
+            if (sorted[middle] < value) low = middle + 1;
+            else high = middle;
+        }
+        return low;
     }
 
     /**
@@ -3005,6 +3341,20 @@ export class CjsAvatarDataMgr
         const name = path.slice(path.lastIndexOf("/") + 1);
         const extension = name.lastIndexOf(".");
         return extension < 0 ? name : name.slice(0, extension);
+    }
+
+    /**
+     * A `.type`'s path below its part type's category folder, its `types/` folder and its extension left out, as today's
+     * library names a location option (`selectionId`, `CjsCharacterLibraryManager.js:725`): the name of a `.type` whose
+     * name another of the part type's shares (`.../piercings/earring02/types/stud02.type` is `earring02/stud02`).
+     * @param {string} path The `.type`'s `res:` path.
+     * @param {string} folder The category folder's `res:` path, ending in "/".
+     * @returns {string}
+     */
+    static optionPath(path, folder)
+    {
+        const relative = path.slice(folder.length);
+        return relative.slice(0, relative.lastIndexOf(".")).replace("/types/", "/");
     }
 
     /**

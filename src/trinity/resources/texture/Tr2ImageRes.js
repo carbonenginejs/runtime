@@ -7,7 +7,7 @@ import { exposure as be } from "#be";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { meta, type } from "#schema";
 import { BlueAsyncRes, IBlueResource, ICacheable } from "#blue";
-import { HostBitmap } from "#imageio";
+import { Cutout, HostBitmap } from "#imageio";
 import { PixelFormat } from "#consts/render-context";
 import { resourcePayloadError, validateResourcePayload } from "../resourceBoundary.js";
 
@@ -37,6 +37,14 @@ export class Tr2ImageRes extends BlueAsyncRes
    */
   bitmap = new HostBitmap();
 
+  /**
+   * The PNG cutout rectangle the image declares, the whole image when it declares none: the decoded image's metadata
+   * cutout, read with the bitmap by the shared image loader (`TriTextureRes.readImageResource`), as `TriTextureRes`
+   * keeps it from its `m_metadata` (TriTextureRes.cpp:441-450). Carbon's `Tr2ImageRes` keeps no metadata; the
+   * character catalogue places a map's texels by it.
+   */
+  cutout = new Cutout();
+
   /** Mirrors the bitmap's width, so the schema and tools can read it. */
   width = 0;
 
@@ -46,9 +54,10 @@ export class Tr2ImageRes extends BlueAsyncRes
 
   /**
    * Carbon DoLoad (Tr2ImageRes.cpp:39-52). Browser decoding may run in a worker;
-   * the manager checks cancellation before the decoded bitmap is adopted.
+   * the manager checks cancellation before the decoded bitmap is adopted. The
+   * decoded image's cutout is kept beside it (`cutout`).
    *
-   * @adapted
+   * @adapted the browser decode answers a promise, and the image's cutout is kept.
    * @returns {Promise<number>} Native LoadingResult.
    * @carbon
    */
@@ -59,6 +68,7 @@ export class Tr2ImageRes extends BlueAsyncRes
     if (!bitmap) throw resourcePayloadError("Tr2ImageRes", "Expected an ImageIO::HostBitmap.", "bitmap");
     this.bitmap.Destroy();
     this.bitmap = bitmap;
+    this.cutout = bitmap.metadata.cutout;
     this.width = bitmap.GetWidth();
     this.height = bitmap.GetHeight();
     return BlueAsyncRes.LoadingResult.LR_SUCCESS;
@@ -202,6 +212,7 @@ export class Tr2ImageRes extends BlueAsyncRes
   _OnShutdown()
   {
     this.bitmap.Destroy();
+    this.cutout = new Cutout();
     this.width = this.height = 0;
   }
 }
