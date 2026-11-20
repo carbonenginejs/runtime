@@ -4,6 +4,7 @@ import { vec4 } from "#math/vec4";
 import { RenderingMode, TriBatchType } from "#consts/graphics";
 import { TriRenderBatchMap } from "../../../trinity/core/batch/TriRenderBatchMap.js";
 import { TriRenderStep } from "../../../trinity/renderJob/step/TriRenderStep.js";
+import { TriStepRenderObject } from "../../../trinity/renderJob/step/TriStepRenderObject.js";
 import { Tr2Effect } from "../../../trinity/shader/Tr2Effect.js";
 import { Tr2PerObjectDataSkinned } from "../../trinity/trinityCore/Tr2PerObjectDataSkinned.js";
 
@@ -11,11 +12,10 @@ import { Tr2PerObjectDataSkinned } from "../../trinity/trinityCore/Tr2PerObjectD
  * @typedef {import("../CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
  * @typedef {import("./CjsAvatarSources.js").CjsAvatarLayer} CjsAvatarLayer
  * @typedef {import("./CjsAvatarSources.js").CjsAvatarBake} CjsAvatarBake
- * @typedef {import("../../trinity/trinityCore/Tr2SkinnedModel.js").Tr2SkinnedModel} Tr2SkinnedModel
  */
 
 // TriStepRenderObject's two file-scope statics (TriStepRenderObject.cpp:9-22), paired by index: batch type i is drawn
-// under rendering mode i, and its enable flag gates the pair.
+// under rendering mode i, and its enable flag gates the pair. Module-private in the step's file, so repeated here.
 const ALL_TYPES = [
     TriBatchType.TRIBATCHTYPE_OPAQUE,
     TriBatchType.TRIBATCHTYPE_DECAL,
@@ -35,68 +35,30 @@ const UNBOUND_JOINT = 0xffffffff;
 
 
 /**
- * The tattoo bake: draws a doll's head meshes into the current render target through the projected layer's bake
- * effect, which writes the projection into head UV space. It is a step of the compositor's render job, whose steps set
- * the bake target, its viewport and its clear before it, as a render job's steps do for `TriStepRenderObject`; the
- * job then draws the layer over the result (`CjsAvatarCompositor`).
+ * The tattoo bake: Carbon's `TriStepRenderObject`, drawing a doll's model (`renderable`) into the current render target
+ * through the projected layer's bake effect (`effectOverride`), which writes the projection into head UV space. It is a
+ * step of the compositor's render job, whose steps set the bake target, its viewport and its clear before it; the job
+ * then draws the layer over the result (`CjsAvatarCompositor`).
  *
  * Modelled on: TriStepRenderObject (trinity/trinity/RenderJob/TriStepRenderObject.h:16-39)
- * Its `.cpp:43-72` renders one renderable's
- * batches of each type under its standard states through an override effect. Two things it lacks are ours (extensions
+ * It extends the step and changes only how batches are collected. Two things the step lacks are ours (extensions
  * register, docs ae05d84): only the meshes named by the data (the sex's `headSkinMeshes`) are drawn, and they are drawn
  * in bind pose (identity skinning and an identity world), so the bake does not depend on the pose or on where the
  * character stands. `WodBakingScene` renders with the object's own materials, so it is not the pattern.
  */
 @meta.define({
     name: "CjsAvatarTattooBake",
-    chainTo: TriRenderStep,
+    chainTo: TriStepRenderObject,
     members: [
-        [ meta.ATTR, "renderable", meta.READWRITE ],
-        [ meta.ATTR, "effectOverride", meta.READWRITE ],
-        [ meta.ATTR, "renderOpaque", meta.READWRITE ],
-        [ meta.ATTR, "renderDecal", meta.READWRITE ],
-        [ meta.ATTR, "renderTransparent", meta.READWRITE ],
-        [ meta.ATTR, "renderAdditive", meta.READWRITE ],
         [ meta.ATTR, "meshNames", meta.READWRITE ]
     ]
 })
-export class CjsAvatarTattooBake extends TriRenderStep
+export class CjsAvatarTattooBake extends TriStepRenderObject
 {
-
-    /** The model drawn: the doll's (Carbon's `m_renderable`). */
-    @type.object.ref("Tr2SkinnedModel")
-    renderable = null;
-
-    /** The bake effect every batch draws with (Carbon's `m_effectOverride`). */
-    @type.object.ref("Tr2Effect")
-    effectOverride = null;
-
-    /** Carbon's `m_typeEnabled[0]`. */
-    @type.boolean
-    renderOpaque = true;
-
-    /** Carbon's `m_typeEnabled[1]`. */
-    @type.boolean
-    renderDecal = true;
-
-    /** Carbon's `m_typeEnabled[2]`. */
-    @type.boolean
-    renderTransparent = true;
-
-    /** Carbon's `m_typeEnabled[3]`. */
-    @type.boolean
-    renderAdditive = true;
 
     /** The names of the meshes drawn; the model's others are left out of the bake. Ours. */
     @type.string.array()
     meshNames = [];
-
-    /**
-     * Carbon's `m_batches`, one accumulator per batch type; built on the first `Execute`, because ours reaches the pool
-     * allocator through the render context (as our `TriStepRenderObject` does). Scratch filled and emptied in one call.
-     * @type {TriRenderBatchMap|null}
-     */
-    _batches = null;
 
     /** The identity skinning palette the bake draws with, grown to the largest joint index drawn. */
     _identityPalette = new Float32Array(0);
@@ -116,16 +78,6 @@ export class CjsAvatarTattooBake extends TriRenderStep
         bake.meshNames = meshNames.slice();
         bake.SetBake(layer.bake);
         return bake;
-    }
-
-    /**
-     * Carbon's `py__init__` (`TriStepRenderObject.cpp:74-77`): the renderable drawn.
-     * @param {Tr2SkinnedModel|null} [renderable=null] The model.
-     * @returns {void}
-     */
-    __init__(renderable = null)
-    {
-        this.renderable = renderable;
     }
 
     /**
@@ -149,10 +101,25 @@ export class CjsAvatarTattooBake extends TriRenderStep
     }
 
     /**
-     * Collects the named meshes' batches in bind pose, then draws each enabled batch type under its paired standard
-     * rendering mode through the override effect, and empties the accumulators, as Carbon's step does.
-     * @adapted the bake draws only once its effect is good: it loads through resMan, so until then nothing is drawn and
-     *   the step answers RS_IN_PROGRESS. Collection is ours (`_CollectBatches`): Carbon calls GetBatchesFromRenderables.
+     * What graph `Destruct` does for the bake: ends the override effect `SetBake` built, which only this step holds, so
+     * its texture parameters and resMan links go with it. `TriStepRenderObject` ends none: Carbon's destructor deletes
+     * only the accumulators (TriStepRenderObject.cpp:35-41) and holds the override by reference. The bake is ours, so
+     * its teardown is `OnDestruct` (source-style.md § Teardown hooks).
+     * @param {object} [options] The graph's destruct options; unused.
+     * @returns {boolean} True: nothing here refuses.
+     */
+    OnDestruct(options)
+    {
+        if (this.effectOverride !== null) this.effectOverride.Destruct();
+        return super.OnDestruct(options);
+    }
+
+    /**
+     * `TriStepRenderObject.Execute` (TriStepRenderObject.cpp:43-72) with its own batch collection: collects the named
+     * meshes' batches in bind pose, then draws each enabled batch type under its paired standard rendering mode through
+     * the override effect, and empties the accumulators.
+     * @adapted collection is ours (`_CollectBatches`), drawing only the named head meshes, in bind pose; Carbon calls
+     *   GetBatchesFromRenderables.
      * @param {number} realTime Carbon's realTime.
      * @param {number} simTime Carbon's simTime.
      * @param {object} renderContext The render context.
@@ -161,7 +128,6 @@ export class CjsAvatarTattooBake extends TriRenderStep
     Execute(realTime, simTime, renderContext)
     {
         if (!this.renderable) return TriRenderStep.Result.RS_OK;
-        if (this.effectOverride !== null && !this.effectOverride.IsGood()) return TriRenderStep.Result.RS_IN_PROGRESS;
 
         if (!this._batches) this._batches = new TriRenderBatchMap(ALL_TYPES);
         this._batches.SetTriPoolAllocator(renderContext.GetTriPoolAllocator());
@@ -170,7 +136,7 @@ export class CjsAvatarTattooBake extends TriRenderStep
         this._batches.Finalize();
 
         const esm = renderContext.GetEffectStateManager();
-        const typeEnabled = [ this.renderOpaque, this.renderDecal, this.renderTransparent, this.renderAdditive ];
+        const typeEnabled = this._GetTypeEnabled();
         for (let i = 0; i < ALL_TYPES.length; i++)
         {
             if (!typeEnabled[i]) continue;

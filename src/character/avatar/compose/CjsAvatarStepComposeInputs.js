@@ -95,7 +95,7 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
     {
         for (const job of this.waits) if (job.status === TriRenderJob.Status.RJ_IN_PROGRESS) return TriRenderStep.Result.RS_IN_PROGRESS;
         for (const texture of this.targets) if (!texture.wrappedRenderTarget.IsGood()) return TriRenderStep.Result.RS_IN_PROGRESS;
-        for (const entry of this.layers) if (CjsAvatarStepComposeInputs.isLoading(entry)) return TriRenderStep.Result.RS_IN_PROGRESS;
+        for (const entry of this.layers) if (CjsAvatarStepComposeInputs.getFailed(entry) === null) return TriRenderStep.Result.RS_IN_PROGRESS;
 
         for (const entry of this.layers)
         {
@@ -122,7 +122,7 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
     _PrepareLayer(entry)
     {
         const { operation, effect, inputs, viewport } = entry;
-        const region = CjsAvatarStepComposeInputs.getTexture(entry, CjsAvatarStepComposeInputs.find(inputs, input => input.role === operation.regionRole));
+        const region = CjsAvatarStepComposeInputs.getTexture(entry, inputs.find(input => input.role === operation.regionRole));
         const [ width, height ] = this.output.size;
         viewport.x = Math.round(region.cutoutX * width);
         viewport.y = Math.round(region.cutoutY * height);
@@ -148,7 +148,8 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
     }
 
     /**
-     * Sets the base's alpha parameter to the median alpha of the output's `alphaFrom` texture of the layer drawn over it.
+     * Sets the base's alpha parameter to the median alpha of the output's `alphaFrom` texture of the layer drawn over it,
+     * unless that layer is left out.
      *
      * Ours: today's `CjsPaperDollSkinComposer.medianAlpha` (`:230-236`), its grid step now generic data.
      * @param {CjsAvatarComposeLayer} base The output's base.
@@ -157,8 +158,8 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
      */
     _PrepareAlpha(base, over)
     {
-        const input = CjsAvatarStepComposeInputs.find(over.inputs, value => value.role === this.output.alphaFrom);
-        if (input === null || !over.steps[0].enabled) return;
+        const input = over.inputs.find(value => value.role === this.output.alphaFrom);
+        if (input === undefined || CjsAvatarStepComposeInputs.getFailed(over) !== "") return;
         const texture = CjsAvatarStepComposeInputs.getTexture(over, input);
         base.effect.SetParameter(base.operation.alpha, CjsAvatarStepComposeInputs.medianAlpha(texture, this.medianAlphaStride));
     }
@@ -171,77 +172,63 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
      */
     _GetBound(entry, parameter)
     {
-        return CjsAvatarStepComposeInputs.getTexture(entry, CjsAvatarStepComposeInputs.find(entry.inputs, input => input.parameter === parameter));
+        return CjsAvatarStepComposeInputs.getTexture(entry, entry.inputs.find(input => input.parameter === parameter));
     }
 
     /**
-     * Whether a layer's effect or one of the textures it loads is still loading, its bake's included.
+     * What a layer's effect and the textures it loads, its bake's included, came to: null while one is still loading,
+     * else the first failed path, or "" when none failed.
      * @param {CjsAvatarComposeLayer} entry The layer.
-     * @returns {boolean}
-     */
-    static isLoading(entry)
-    {
-        if (CjsAvatarStepComposeInputs.isEffectLoading(entry.effect)) return true;
-        for (const input of entry.inputs)
-        {
-            if (input.provider === null && CjsAvatarStepComposeInputs.isTextureLoading(CjsAvatarStepComposeInputs.getTexture(entry, input))) return true;
-        }
-        if (entry.bake === null) return false;
-
-        const effect = entry.bake.effectOverride;
-        if (CjsAvatarStepComposeInputs.isEffectLoading(effect)) return true;
-        for (const name in entry.layer.bake.textures) if (CjsAvatarStepComposeInputs.isTextureLoading(effect.GetResourceByName(name).resource)) return true;
-        return false;
-    }
-
-    /**
-     * What failed of a layer's effect and the textures it loads, its bake's included: the first failed path, or ""
-     * when none failed.
-     * @param {CjsAvatarComposeLayer} entry The layer, none of whose inputs is loading.
-     * @returns {string}
+     * @returns {string|null}
      */
     static getFailed(entry)
     {
-        if (!entry.effect.IsGood()) return entry.effect.effectFilePath;
+        let failed = CjsAvatarStepComposeInputs.getEffectFailed(entry.effect);
+        if (failed === null) return null;
         for (const input of entry.inputs)
         {
             if (input.provider !== null) continue;
-            const texture = CjsAvatarStepComposeInputs.getTexture(entry, input);
-            if (!texture.IsGood()) return texture.GetPath();
+            const path = CjsAvatarStepComposeInputs.getTextureFailed(CjsAvatarStepComposeInputs.getTexture(entry, input));
+            if (path === null) return null;
+            if (failed === "") failed = path;
         }
-        if (entry.bake === null) return "";
+        if (entry.bake === null) return failed;
 
         const effect = entry.bake.effectOverride;
-        if (!effect.IsGood()) return effect.effectFilePath;
+        const path = CjsAvatarStepComposeInputs.getEffectFailed(effect);
+        if (path === null) return null;
+        if (failed === "") failed = path;
         for (const name in entry.layer.bake.textures)
         {
-            const texture = effect.GetResourceByName(name).resource;
-            if (!texture.IsGood()) return texture.GetPath();
+            const texturePath = CjsAvatarStepComposeInputs.getTextureFailed(effect.GetResourceByName(name).resource);
+            if (texturePath === null) return null;
+            if (failed === "") failed = texturePath;
         }
-        return "";
+        return failed;
     }
 
     /**
-     * Whether an effect is still loading: it is not good, and its effect resource is not there yet, is loading, or is
-     * good while its shader is not yet handed over.
+     * What an effect came to: "" when good; null while loading, that is while its effect resource is not there yet, is
+     * loading, or is good while its shader is not yet handed over; else its path, failed.
      * @param {Tr2Effect} effect The effect.
-     * @returns {boolean}
+     * @returns {string|null}
      */
-    static isEffectLoading(effect)
+    static getEffectFailed(effect)
     {
-        if (effect.IsGood()) return false;
+        if (effect.IsGood()) return "";
         const resource = effect.effectResource;
-        return resource === null || resource.IsLoading() || resource.IsGood();
+        return resource === null || resource.IsLoading() || resource.IsGood() ? null : effect.effectFilePath;
     }
 
     /**
-     * Whether a texture is still loading.
+     * What a texture came to: "" when good, null while loading, else its path, failed.
      * @param {TriTextureRes} texture The texture.
-     * @returns {boolean}
+     * @returns {string|null}
      */
-    static isTextureLoading(texture)
+    static getTextureFailed(texture)
     {
-        return !texture.IsGood() && texture.IsLoading();
+        if (texture.IsGood()) return "";
+        return texture.IsLoading() ? null : texture.GetPath();
     }
 
     /**
@@ -253,18 +240,6 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
     static getTexture(entry, input)
     {
         return input.provider !== null ? input.provider : entry.effect.GetResourceByName(input.parameter).resource;
-    }
-
-    /**
-     * The first input that matches, or null.
-     * @param {CjsAvatarComposeInput[]} inputs The inputs.
-     * @param {function(CjsAvatarComposeInput): boolean} match The test.
-     * @returns {CjsAvatarComposeInput|null}
-     */
-    static find(inputs, match)
-    {
-        for (const input of inputs) if (match(input)) return input;
-        return null;
     }
 
     /**

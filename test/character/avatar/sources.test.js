@@ -378,14 +378,6 @@ test("the tattoo bake draws only the named head meshes, in bind pose, through it
     assert.equal(palette.length, 5 * 12);
     for (let i = 0; i < 5; i++) assert.deepEqual(Array.from(data.GetSkinningMatrix(i)), [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 ]);
     assert.ok(model.data.every(value => value === data), "one per-object data for every batch type");
-
-    // An effect that is not yet good draws nothing.
-    const loading = OverrideEffect();
-    loading.IsGood = () => false;
-    bake.effectOverride = loading;
-    const after = al.GetDrawCount();
-    assert.notEqual(bake.Execute(0, 0, context), 0);
-    assert.equal(al.GetDrawCount(), after);
 });
 
 test("a bake builds its override effect from the layer's bake values", () =>
@@ -407,4 +399,8 @@ test("a bake builds its override effect from the layer's bake values", () =>
     assert.equal(effect.GetParameterByName("CutMaskInfluence").value, 0);
     assert.equal(effect.GetResourceByName("TattooTextureMap").resourcePath, "res:/a.png");
     assert.equal(effect.GetResourceByName("CutMaskMap").resourcePath, "dynamic:/color/1,1,1,1");
+
+    // The bake built the effect, so ending the bake ends it.
+    assert.equal(bake.Destruct(), true);
+    assert.equal(effect.IsDestructed(), true);
 });
