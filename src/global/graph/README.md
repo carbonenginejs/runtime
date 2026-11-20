@@ -147,14 +147,16 @@ object once. A member's `edge` gives its `kind` (`embed`, `ref`, `refWeak`, `wea
 (constructor or registered name) and a `collection`. A member with no edge is a leaf and is not read. A missing or
 undefined edge, a bad slot and an object that is not assignable to its declared class throw; null is absent. A plain
 struct takes its declared class, and one shared plain struct must have one declared class; a class instance takes its
-own. Callbacks must not change topology or declarations; a define during a walk throws. Nested walks keep their own
-stack and marks per call depth, and a finished or failed walk holds no graph object.
+own. A collection is an array, or a Map or Set whose values are walked. Callbacks must not change topology or
+declarations; a define during a walk throws. Each call depth keeps its own stack and marks between walks: a mark is the
+walk's pass number in a WeakMap, overwritten in place, so a repeat walk allocates nothing and keeps nothing alive. Only
+a plain struct also records its declared class. A finished or failed walk holds no graph object.
 
 `CjsGraph.traverse(root, visit, options)` is the ad hoc walk. `options.edges` defaults to embed and ref, what an
 object holds strongly; weak and refWeak are added by asking (refWeak keeps its target alive without owning it).
 `options.acceptMember(member, classInfo)` filters members before inherited names resolve, per class, and must answer
-the same for a class during the call. `visit(object, classInfo)` may return false to skip the object's children. It
-returns the number of objects visited.
+the same for a class for as long as it is passed: a depth keeps the member lists of its last edges and acceptMember.
+`visit(object, classInfo)` may return false to skip the object's children. It returns the number of objects visited.
 
 `CjsGraph.select(root, plan, visit)` is the targeted walk, with a plan from
 `CjsGraph.compileSelection({ matchClass, edges?, acceptMember? }, diagnostics?)`. The plan is compiled once per class,

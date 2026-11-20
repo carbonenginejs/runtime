@@ -8,6 +8,17 @@ import { GRAPH_METADATA_KEY, GRAPH_TYPES, GraphMemberFlags, GraphOperation, VART
 import { getGraphHandler } from "./types/index.js";
 
 /**
+ * A walk's Map or Set forEach callback: one value into the frame's copied items.
+ * @this {{copied: Array<*>, itemCount: number}} The frame.
+ * @param {*} item The value.
+ * @returns {void}
+ */
+function CopyItem(item)
+{
+  this.copied[this.itemCount++] = item;
+}
+
+/**
  * Object traversal and value operations over shared ClassInfo records.
  *
  * Independent registration, declared-edge traversal and value operations.
@@ -32,6 +43,15 @@ export class CjsGraph
 
   /** Reusable traversal storage, isolated by active call depth for nested visitors. */
   static _traversals = [];
+
+  /** traverse's options when none are given, so an omitted bag is not a new object per call. */
+  static _noOptions = {};
+
+  /** The bit each edge kind sets in a walk's edge mask. */
+  static _edgeBits = { embed: 1, ref: 2, refWeak: 4, weak: 8 };
+
+  /** The highest pass number before the marks restart: the largest small integer, which V8 stores unboxed. */
+  static _maxPass = 0x3fffffff;
 
   /** Number of currently active synchronous traversals. */
   static _traversalDepth = 0;
@@ -579,14 +599,16 @@ export class CjsGraph
   /**
    * Visits registered objects once, depth-first, in eligible declaration/list order.
    * visit(object, classInfo) may return false to skip that object's children.
-   * options.edges selects embed/ref/weak edges (default embed and ref);
+   * options.edges selects embed/ref/refWeak/weak edges (default embed and ref);
    * options.acceptMember(member, classInfo) filters BEFORE inherited name resolution.
    *
-   * Synchronous read-only traversal, not Set's payload/reference processing. Uses weak side-table pass marks so plain registered instances need no added fields. Nested calls have their own marks and stack; no graph objects survive in idle frames.
+   * Synchronous and read-only. Each call depth keeps the member lists of its last walk, so a repeat walk with the same
+   * edges and acceptMember allocates nothing; acceptMember must answer the same for a class for as long as it is
+   * passed. Nested calls have their own marks and stack; no graph objects survive in idle frames.
    */
-  static traverse(root, visit, options = {})
+  static traverse(root, visit, options = this._noOptions)
   {
-    return this._traverse(root, visit, options, null, null);
+    return this._traverse(root, visit, options, null);
   }
 
   /**
@@ -2027,20 +2049,44 @@ export class CjsGraph
     return table;
   }
 
-  /** The one iterative walk behind traverse (options) and select (a compiled plan). */
+  /**
+   * The one iterative walk behind traverse (options) and select (a compiled plan).
+   *
+   * Each call depth keeps its state between walks: its frames, a pass mark per object and, for traverse, the member
+   * lists of its last edges and acceptMember. A mark is the pass number in a WeakMap, overwritten in place by the next
+   * walk, so a repeat walk allocates nothing and no visited object is kept alive. A plain struct also records the class
+   * it was declared as, so one struct declared as two classes throws; a class instance's class is its own.
+   */
   static _traverse(root, visit, options, selection)
   {
     const depth = this._traversalDepth++;
     const state = this._traversals[depth] ??= {
-      frames: [], seen: new WeakMap(), types: new WeakMap(), pass: 0, classes: new Map()
+      frames: [], seen: new WeakMap(), types: new WeakMap(), pass: 0,
+      classes: new Map(), revision: -1, mask: 0, acceptMember: null
     };
-    if (state.pass === Number.MAX_SAFE_INTEGER)
+    if (state.pass === this._maxPass)
     {
       state.seen = new WeakMap();
+      state.types = new WeakMap();
       state.pass = 0;
     }
     const pass = ++state.pass;
     const revision = this._revision;
+
+    // An ad hoc walk keeps the last walk's member lists while its edges, acceptMember and the declarations are the same.
+    if (!selection)
+    {
+      const mask = this._edgeMask(options.edges ?? this._defaultEdges);
+      const acceptMember = options.acceptMember ?? null;
+      if (state.revision !== revision || state.mask !== mask || state.acceptMember !== acceptMember)
+      {
+        state.classes.clear();
+        state.revision = revision;
+        state.mask = mask;
+        state.acceptMember = acceptMember;
+      }
+    }
+
     let top = 0, count = 0;
     this._setFrame(state.frames, top, root, this._noTypes);
 
@@ -2062,15 +2108,16 @@ export class CjsGraph
           }
 
           const info = this._getObjectInfo(object, frame.type);
+          const plain = this._isPlain(object);
           if (state.seen.get(object) === pass)
           {
-            if (state.types.get(object) !== info) throw new TypeError("Shared graph struct has conflicting declared types.");
+            if (plain && state.types.get(object) !== info) throw new TypeError("Shared graph struct has conflicting declared types.");
             this._clearFrame(frame);
             top--;
             continue;
           }
           state.seen.set(object, pass);
-          state.types.set(object, info);
+          if (plain) state.types.set(object, info);
           count++;
 
           if (selection)
@@ -2106,13 +2153,13 @@ export class CjsGraph
         if (revision !== this._revision) throw new Error("Graph declarations changed during traversal.");
 
         // Continue a collection before reading the next declared member.
-        if (frame.items && frame.itemIndex < frame.items.length)
+        if (frame.itemIndex < frame.itemCount)
         {
           const child = frame.items[frame.itemIndex++];
           this._setFrame(state.frames, ++top, child, frame.type);
           continue;
         }
-        frame.items = null;
+        this._clearItems(frame);
 
         if (frame.memberIndex === frame.members.length)
         {
@@ -2129,10 +2176,7 @@ export class CjsGraph
         if (value === undefined) throw new TypeError(`Graph edge is undefined: ${member.name}`);
         if (member.collection !== null)
         {
-          const items = member.collection === "map" && value !== null ? Array.from(value.values()) : value;
-          if (!Array.isArray(items)) throw new TypeError(`Graph collection must be an array: ${member.name}`);
-          frame.items = items;
-          frame.itemIndex = 0;
+          this._setItems(frame, value, member);
           frame.type = member.edgeType;
         }
         else
@@ -2147,9 +2191,73 @@ export class CjsGraph
     finally
     {
       for (; top >= 0; top--) this._clearFrame(state.frames[top]);
-      state.classes.clear();
       this._traversalDepth--;
     }
+  }
+
+  /** The edges traverse follows when its options name none: what an object holds strongly. */
+  static _defaultEdges = [ "embed", "ref" ];
+
+  /**
+   * One bit per edge kind named; a kind the graph does not know adds none.
+   * @param {string[]} edges Edge kinds.
+   * @returns {number} The mask.
+   */
+  static _edgeMask(edges)
+  {
+    let mask = 0;
+    for (let i = 0; i < edges.length; i++) mask |= this._edgeBits[edges[i]] ?? 0;
+    return mask;
+  }
+
+  /**
+   * Whether an object is a plain struct: no class of its own, so it takes the class its slot declares.
+   * @param {object} object The object.
+   * @returns {boolean} Whether its prototype is Object's or null.
+   */
+  static _isPlain(object)
+  {
+    const prototype = Object.getPrototypeOf(object);
+    return prototype === Object.prototype || prototype === null;
+  }
+
+  /**
+   * Starts a frame's collection. An array is read in place; a Map's or Set's values are copied into the frame's own
+   * items array, which keeps its length between walks, so a repeat walk allocates nothing.
+   * @param {object} frame The frame.
+   * @param {*} value The member's value.
+   * @param {object} member The member.
+   * @returns {void}
+   */
+  static _setItems(frame, value, member)
+  {
+    frame.itemIndex = 0;
+    if (Array.isArray(value))
+    {
+      frame.items = value;
+      frame.itemCount = value.length;
+      return;
+    }
+    if (!(value instanceof Map) && !(value instanceof Set)) throw new TypeError(`Graph collection must be an array, Map or Set: ${member.name}`);
+    frame.items = frame.copied;
+    frame.itemCount = 0;
+    value.forEach(CopyItem, frame);
+  }
+
+  /**
+   * Ends a frame's collection, releasing what its copied items held.
+   * @param {object} frame The frame.
+   * @returns {void}
+   */
+  static _clearItems(frame)
+  {
+    if (frame.items === frame.copied)
+    {
+      for (let i = 0; i < frame.itemCount; i++) frame.items[i] = null;
+    }
+    frame.items = null;
+    frame.itemIndex = 0;
+    frame.itemCount = 0;
   }
 
   /**
@@ -2196,7 +2304,7 @@ export class CjsGraph
       {
         const declared = this.getClassInfo(types[i]);
         if (info === declared || info.interfaces.has(declared.declared.name)) return info;
-        if (!declared.interfaces.has(declared.declared.name) && ClassInfo._GetExposureChain(info).includes(declared)) return info;
+        if (!declared.interfaces.has(declared.declared.name) && info.compiled.chain.includes(declared)) return info;
       }
 
       throw new TypeError(`Graph edge is not assignable to ${this.getClassInfo(types[0]).declared.name}: holds ${info.declared.name}.`);
@@ -2337,21 +2445,22 @@ export class CjsGraph
   static _setFrame(frames, index, object, type)
   {
     const frame = frames[index] ??= {
-      object: null, type: null, members: null, memberIndex: 0, items: null, itemIndex: 0
+      object: null, type: null, members: null, memberIndex: 0, items: null, itemIndex: 0, itemCount: 0, copied: []
     };
     frame.object = object;
     frame.type = type;
     frame.memberIndex = 0;
     frame.itemIndex = 0;
+    frame.itemCount = 0;
   }
 
   /** Releases all graph/declaration references when a frame completes or fails. */
   static _clearFrame(frame)
   {
+    this._clearItems(frame);
     frame.object = null;
     frame.type = null;
     frame.members = null;
-    frame.items = null;
   }
 
   /** Stable class identity. */

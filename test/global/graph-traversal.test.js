@@ -171,15 +171,17 @@ test("failure and pruning release reusable state and subsequent calls remain ind
   assert.equal(CjsGraph.traverse(root, () => false), 1);
   assert.equal(CjsGraph.traverse(root, () => {}), 2);
   assert.equal(CjsGraph._traversalDepth, 0);
+  // An idle depth keeps its member lists, which hold class records, and no graph object.
   for (const state of CjsGraph._traversals)
   {
-    assert.equal(state.classes.size, 0);
+    for (const info of state.classes.keys()) assert.equal(info, CjsGraph.getClassInfo(info.ctor));
     for (const frame of state.frames)
     {
       assert.equal(frame.object, null);
       assert.equal(frame.items, null);
       assert.equal(frame.members, null);
       assert.equal(frame.type, null);
+      assert.ok(frame.copied.every(item => item === null));
     }
   }
 });

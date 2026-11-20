@@ -608,15 +608,17 @@ export class ClassInfo
     // resolving a name; e.g. a runtime-only derived declaration must not erase a visible base declaration.
     // Carbon's FindEntry walks mParentClassInfo, which only EXPOSURE_CHAINTO sets: the declared chainTo,
     // never the prototype chain, which is the class's bases.
-    for (const owner of this._GetExposureChain(info))
+    const chain = this._GetExposureChain(info);
+    for (const owner of chain)
     {
       // The row itself, never a copy: every table lists the same objects.
       for (const member of (owner.declared?.members ?? owner.memberTable)) members.push(member);
     }
 
     // The class's own facts (its name, bases, chain, interfaces and what its instances take) are in `declared`, once.
-    // Stored beside the rows: only the per-operation tables, which measure about twice as fast as deriving them.
-    return { members, tables: [], defaults: null, ui: null };
+    // Stored beside the rows: only the per-operation tables, which measure about twice as fast as deriving them, and
+    // the chain itself, which a walk reads per object to admit a subclass in a slot typed as its chain parent.
+    return { members, chain, tables: [], defaults: null, ui: null };
   }
 
   /**
