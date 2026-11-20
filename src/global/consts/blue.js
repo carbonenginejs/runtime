@@ -1,5 +1,6 @@
 // Source: blueexposure/include/IList.h:38-53
 // Source: blue/include/IBlueOS.h:48-53
+// Source: blueexposure/include/IBlueStructureList.h:15-113
 
 /**
  * `BLUELISTEVENT` - what happened to a Blue list.
@@ -162,37 +163,35 @@ export const VARTYPE = Object.freeze({
   VALUESMAP: 109
 });
 
-// Source: blueexposure/include/IBlueStructureList.h:17-110 (Be::BlueStructureDataType)
-/** Be::BlueStructureDataType bits (blueexposure/include/IBlueStructureList.h:17-31). */
-const DT_INT8 = 0, DT_INT16 = 1, DT_INT32 = 2, DT_FLOAT16 = 3, DT_FLOAT32 = 4, DT_SHAREDSTRING = 5, DT_FLOAT32x4 = 6,
-  DT_BOOL8 = 7, DT_UNSIGNED_BIT = 1 << 3, DT_SIZE_OFFSET = 5;
-const DT_SIZE_1 = 0 << DT_SIZE_OFFSET, DT_SIZE_2 = 1 << DT_SIZE_OFFSET, DT_SIZE_3 = 2 << DT_SIZE_OFFSET, DT_SIZE_4 = 3 << DT_SIZE_OFFSET;
-
+// Source: blueexposure/include/IBlueStructureList.h:15-113 (Be::BlueStructureDataType)
 /**
- * Be::BlueStructureDataType (blueexposure/include/IBlueStructureList.h:49-110): the code a structure member's
- * BlueStructureDefinition::m_dataType holds (IBlueStructureList.h:119), which the YAML struct list writes
- * (blue/src/YamlWriter.cpp:465), keyed by its enumerator name as `meta.struct` declares it.
+ * Be::BlueStructureDataType (blueexposure/include/IBlueStructureList.h:15-113), in Carbon's order: the type bits
+ * (DT_TYPE_MASK), the unsigned bit, the component count less one at DT_SIZE_OFFSET (DT_SIZE_MASK), then the code a
+ * structure member's BlueStructureDefinition::m_dataType holds (IBlueStructureList.h:119), which the YAML struct list
+ * writes (blue/src/YamlWriter.cpp:465), keyed by its enumerator name as `meta.struct` declares it. Literal values, as
+ * Carbon composes them from the bits.
  */
 export const BlueStructureDataType = Object.freeze({
-  BYTE_1: DT_INT8 | DT_SIZE_1, BYTE_2: DT_INT8 | DT_SIZE_2, BYTE_3: DT_INT8 | DT_SIZE_3, BYTE_4: DT_INT8 | DT_SIZE_4,
-  UBYTE_1: DT_INT8 | DT_SIZE_1 | DT_UNSIGNED_BIT, UBYTE_2: DT_INT8 | DT_SIZE_2 | DT_UNSIGNED_BIT,
-  UBYTE_3: DT_INT8 | DT_SIZE_3 | DT_UNSIGNED_BIT, UBYTE_4: DT_INT8 | DT_SIZE_4 | DT_UNSIGNED_BIT,
-  SHORT_1: DT_INT16 | DT_SIZE_1, SHORT_2: DT_INT16 | DT_SIZE_2, SHORT_3: DT_INT16 | DT_SIZE_3, SHORT_4: DT_INT16 | DT_SIZE_4,
-  USHORT_1: DT_INT16 | DT_SIZE_1 | DT_UNSIGNED_BIT, USHORT_2: DT_INT16 | DT_SIZE_2 | DT_UNSIGNED_BIT,
-  USHORT_3: DT_INT16 | DT_SIZE_3 | DT_UNSIGNED_BIT, USHORT_4: DT_INT16 | DT_SIZE_4 | DT_UNSIGNED_BIT,
-  INT32_1: DT_INT32 | DT_SIZE_1, INT32_2: DT_INT32 | DT_SIZE_2, INT32_3: DT_INT32 | DT_SIZE_3, INT32_4: DT_INT32 | DT_SIZE_4,
-  UINT32_1: DT_INT32 | DT_SIZE_1 | DT_UNSIGNED_BIT, UINT32_2: DT_INT32 | DT_SIZE_2 | DT_UNSIGNED_BIT,
-  UINT32_3: DT_INT32 | DT_SIZE_3 | DT_UNSIGNED_BIT, UINT32_4: DT_INT32 | DT_SIZE_4 | DT_UNSIGNED_BIT,
-  FLOAT16_1: DT_FLOAT16 | DT_SIZE_1, FLOAT16_2: DT_FLOAT16 | DT_SIZE_2, FLOAT16_3: DT_FLOAT16 | DT_SIZE_3, FLOAT16_4: DT_FLOAT16 | DT_SIZE_4,
-  UFLOAT16_1: DT_FLOAT16 | DT_SIZE_1 | DT_UNSIGNED_BIT, UFLOAT16_2: DT_FLOAT16 | DT_SIZE_2 | DT_UNSIGNED_BIT,
-  UFLOAT16_3: DT_FLOAT16 | DT_SIZE_3 | DT_UNSIGNED_BIT, UFLOAT16_4: DT_FLOAT16 | DT_SIZE_4 | DT_UNSIGNED_BIT,
-  FLOAT32_1: DT_FLOAT32 | DT_SIZE_1, FLOAT32_2: DT_FLOAT32 | DT_SIZE_2, FLOAT32_3: DT_FLOAT32 | DT_SIZE_3, FLOAT32_4: DT_FLOAT32 | DT_SIZE_4,
-  UFLOAT32_1: DT_FLOAT32 | DT_SIZE_1 | DT_UNSIGNED_BIT, UFLOAT32_2: DT_FLOAT32 | DT_SIZE_2 | DT_UNSIGNED_BIT,
-  UFLOAT32_3: DT_FLOAT32 | DT_SIZE_3 | DT_UNSIGNED_BIT, UFLOAT32_4: DT_FLOAT32 | DT_SIZE_4 | DT_UNSIGNED_BIT,
-  BOOL8_1: DT_BOOL8 | DT_SIZE_1, BOOL8_2: DT_BOOL8 | DT_SIZE_2, BOOL8_3: DT_BOOL8 | DT_SIZE_3, BOOL8_4: DT_BOOL8 | DT_SIZE_4,
-  SHAREDSTRING_1: DT_SHAREDSTRING | DT_SIZE_1, SHAREDSTRING_2: DT_SHAREDSTRING | DT_SIZE_2,
-  SHAREDSTRING_3: DT_SHAREDSTRING | DT_SIZE_3, SHAREDSTRING_4: DT_SHAREDSTRING | DT_SIZE_4,
-  MATRIX32_4x4: DT_FLOAT32x4 | DT_SIZE_4
+  DT_INT8: 0, DT_INT16: 1, DT_INT32: 2, DT_FLOAT16: 3,
+  DT_FLOAT32: 4, DT_SHAREDSTRING: 5, DT_FLOAT32x4: 6, DT_BOOL8: 7,
+  DT_TYPE_MASK: 7, DT_UNSIGNED_BIT: 8, DT_SIZE_OFFSET: 5, DT_SIZE_MASK: 480,
+  DT_SIZE_1: 0, DT_SIZE_2: 32, DT_SIZE_3: 64, DT_SIZE_4: 96,
+  DT_SIZE_5: 128, DT_SIZE_6: 160, DT_SIZE_7: 192, DT_SIZE_8: 224,
+  DT_SIZE_9: 256, DT_SIZE_10: 288, DT_SIZE_11: 320, DT_SIZE_12: 352,
+  DT_SIZE_13: 384, DT_SIZE_14: 416, DT_SIZE_15: 448, DT_SIZE_16: 480,
+  BYTE_1: 0, BYTE_2: 32, BYTE_3: 64, BYTE_4: 96,
+  UBYTE_1: 8, UBYTE_2: 40, UBYTE_3: 72, UBYTE_4: 104,
+  SHORT_1: 1, SHORT_2: 33, SHORT_3: 65, SHORT_4: 97,
+  USHORT_1: 9, USHORT_2: 41, USHORT_3: 73, USHORT_4: 105,
+  INT32_1: 2, INT32_2: 34, INT32_3: 66, INT32_4: 98,
+  UINT32_1: 10, UINT32_2: 42, UINT32_3: 74, UINT32_4: 106,
+  FLOAT16_1: 3, FLOAT16_2: 35, FLOAT16_3: 67, FLOAT16_4: 99,
+  UFLOAT16_1: 11, UFLOAT16_2: 43, UFLOAT16_3: 75, UFLOAT16_4: 107,
+  FLOAT32_1: 4, FLOAT32_2: 36, FLOAT32_3: 68, FLOAT32_4: 100,
+  UFLOAT32_1: 12, UFLOAT32_2: 44, UFLOAT32_3: 76, UFLOAT32_4: 108,
+  BOOL8_1: 7, BOOL8_2: 39, BOOL8_3: 71, BOOL8_4: 103,
+  SHAREDSTRING_1: 5, SHAREDSTRING_2: 37, SHAREDSTRING_3: 69, SHAREDSTRING_4: 101,
+  MATRIX32_4x4: 102, DT_UNKNOWN_TYPE: 0xffffffff
 });
 
 
