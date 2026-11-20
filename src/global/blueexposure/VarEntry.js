@@ -91,6 +91,19 @@ export class VarEntry
   index = -1;
 
   /**
+   * Ours: the key of the member's value in the holder `beMapMemberOffset` returns (blueUtil.js): `index` for an
+   * element row, else `key`.
+   *
+   * Carbon's `mOffset` locates the value in one step; JavaScript needs the holder and a key in it.
+   *
+   * @returns {string|number} The key in the holder.
+   */
+  get slot()
+  {
+    return this.index < 0 ? this.key : this.index;
+  }
+
+  /**
    * Whether an integer member is signed.
    *
    * Carbon reads the sign from the C++ member type (IRootReader.cpp:131-139).

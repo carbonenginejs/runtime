@@ -437,6 +437,8 @@ function varEntryOf(Constructor, member, entry)
   entry.type = declared.type;
   // Ours, beside Carbon's: what the readers need that a JavaScript property cannot say.
   entry.index = member.index ?? -1;
+  // Checked once here, where Carbon's offset is fixed at compile time; beMapMemberOffset trusts it.
+  if (!Number.isInteger(entry.index)) throw new TypeError(`Member ${entry.name} has an invalid storage index.`);
   entry.signed = declared.signed;
   // The one count field; the graph's define writes the same value when it loads (Blue alone must still read).
   entry.length = declared.length;

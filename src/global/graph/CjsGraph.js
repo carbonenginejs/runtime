@@ -1,5 +1,6 @@
 import { BLUELISTEVENT, EDITFLAGS } from "../consts/blue.js";
 import { ClassInfo } from "../blueexposure/ClassInfo.js";
+import { beMapMemberOffset } from "../blueexposure/blueUtil.js";
 import { BeClasses, getClassRegistration, getRegisteredConstructor } from "../blueexposure/registry.js";
 import { VarEntry } from "../blueexposure/VarEntry.js";
 import { CjsGraphClassUIInfo } from "./CjsGraphClassUIInfo.js";
@@ -288,6 +289,8 @@ export class CjsGraph
       row.name = member.name;
       row.key = member.key ?? member.name;
       row.index = member.index ?? -1;
+      // Checked once here, as the compile checks Blue's rows; beMapMemberOffset trusts it.
+      if (!Number.isInteger(row.index)) throw new TypeError(`Member ${row.name} has an invalid storage index.`);
       row.type = (flags & GraphMemberFlags.BINARY) !== 0 ? VARTYPE.BINARYBLOCK : entry.storage;
       row.signed = entry.signed === true;
       // The IID the definition gives (a container's interface, a reference's class), else the type's own.
@@ -1392,10 +1395,10 @@ export class CjsGraph
     return compiled.defaults;
   }
 
-  /** Reads a member's storage, through its slot if it has one. */
+  /** Reads a member's storage: its slot in the holder BLUEMAPMEMBEROFFSET gives (blueUtil.js). */
   static _readMember(object, member)
   {
-    return member.index < 0 ? object[member.key] : object[member.key][member.index];
+    return beMapMemberOffset(object, member)[member.slot];
   }
 
   /**
