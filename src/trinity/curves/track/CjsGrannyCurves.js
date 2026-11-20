@@ -117,8 +117,16 @@ export class CjsGrannyCurves
 
   /**
    * Sample a decoded Granny curve into caller-provided output.
+   *
+   * @param {ArrayLike<number>} out Caller-owned output, at least the curve dimension long.
+   * @param {object} curve A decoded curve: knots, controls, degree, dimension.
+   * @param {number} time Curve-local time in seconds.
+   * @param {boolean} [cycle=false] Whether the curve loops.
+   * @param {number} [duration=0] The track duration; 0 takes the last knot.
+   * @param {boolean} [keyframed=false] Whether the curve holds uniform keyframes (DaKeyframes32f).
+   * @returns {ArrayLike<number>} out.
    */
-  static sampleDecodedCurve(out, curve, time, cycle = false, duration = 0, options = {})
+  static sampleDecodedCurve(out, curve, time, cycle = false, duration = 0, keyframed = false)
   {
     if (!curve || !curve.knots || !curve.controls || !curve.dimension)
     {
@@ -132,7 +140,7 @@ export class CjsGrannyCurves
     {
       return out;
     }
-    if (options.keyframed)
+    if (keyframed)
     {
       return CjsGrannyCurves._copyControl(out, curve, CjsGrannyCurves._sampleKeyframedCurve(count, time, duration));
     }
@@ -350,9 +358,7 @@ export class CjsGrannyCurves
    */
   static sampleGrannyCurve(out, curve, time, cycle, duration)
   {
-    CjsGrannyCurves.sampleDecodedCurve(out, curve, time, cycle, duration, {
-      keyframed: curve.keyframed
-    });
+    CjsGrannyCurves.sampleDecodedCurve(out, curve, time, cycle, duration, curve.keyframed);
     return out;
   }
 

@@ -2,11 +2,42 @@
 // Source: trinity/trinity/Tr2GrannyAnimationLayer.cpp
 import { meta } from "#schema";
 import { CjsGrannyCurves } from "../../curves/track/CjsGrannyCurves.js";
-import { blendAdditivePose, blendPoses, restPose } from "../../../resource/formats/cmf/core/animation.js";
+import { blendAdditivePose, blendPoses, restPose, sampleScalarCurve } from "../../../resource/formats/cmf/core/animation.js";
 
 
 /** Carbon `cmf::AnimationPlayer::GetDurationLeft`'s "never ends" value (mesh/src/cmf/animation.cpp:690-693). */
 const NEVER = Infinity;
+
+/** A queue request's animation duration in seconds: 0 for a request still waiting for its clip, never negative. */
+function getRequestDuration(request)
+{
+  return request.animation ? Math.max(0, CjsGrannyCurves.getAnimationDuration(request.animation)) : 0;
+}
+
+/** Scratch for a Granny morph sample, a float as GrannyEvaluateCurveAtT writes it. */
+const morphSample = new Float32Array(1); // alloc: module scratch, made once at load.
+
+/**
+ * Carbon: MorphTrack::SampleTrack (trinity/trinity/Tr2GrannyAnimationLayer.cpp:550-571)
+ *
+ * A CMF track samples its curve with cmf::SampleScalarCurve; a Granny track evaluates its value curve at the time,
+ * over the duration, from a default of 0.
+ *
+ * @adapted a Granny value curve is decoded once, at registration, and sampled through the Granny curve sampler, as
+ *   GrannyEvaluateCurveAtT is closed Granny SDK.
+ * @param {{ name: string, cmfCurve: ?object, grannyCurve: ?object }} track A registered morph track.
+ * @param {number} time The player's local time.
+ * @param {number} duration The player's loop duration.
+ * @returns {number} The track's value.
+ */
+function sampleMorphTrack(track, time, duration)
+{
+  if (track.cmfCurve) return sampleScalarCurve(track.cmfCurve, time);
+
+  morphSample[0] = 0;
+  CjsGrannyCurves.sampleGrannyCurve(morphSample, track.grannyCurve, time, false, duration);
+  return morphSample[0];
+}
 
 
 /**
@@ -16,10 +47,12 @@ const NEVER = Infinity;
  *
  * Carbon's cmf::AnimationSequencer is modelled by `queue`, whose head is the
  * one playing request and whose tail are the chained requests. Each request is
- * `{ name, animation, loopCount, elapsed, speed, clearWhenDone, held, stopAt? }`,
+ * `{ name, animation, loopCount, elapsed, speed, clearWhenDone, held, morphTracks, stopAt? }`,
  * `elapsed` counting unscaled layer seconds since its start (negative while
- * delayed). The layer samples its requests through the owner, which decodes
- * the clips for its rig (Tr2GrannyAnimation._sampleAtLocalTime).
+ * delayed), `morphTracks` the player's registered morph tracks (its
+ * m_morphTracks entry; null until its clip is found). The layer samples its
+ * requests through the owner, which decodes the clips for its rig
+ * (Tr2GrannyAnimation._sampleAtLocalTime).
  *
  * @carbon
  */
@@ -79,15 +112,21 @@ export class Tr2GrannyAnimationLayer
   _cmfBasePose = [];
 
   /**
-   * The additive base clip, or null for Carbon's base, the playing clip's first frame
+   * The additive base clip's animation name, or "" for Carbon's base, the playing clip's first frame
    * (Tr2GrannyAnimationLayer.cpp:700-704). Ours: the creator's face, breath and mouth clips are static, so against
    * their own first frame they add nothing; their graph authors a separate base clip. Set through
    * Tr2GrannyAnimation.SetLayerBaseAnimation; registered in non-carbon-extensions.md. Cleanup keeps it, as an
    * authored layer setting.
    */
+  baseAnimationName = "";
+
+  /**
+   * The clip baseAnimationName names, found when the layer first samples its base, as a queued play finds its clip;
+   * null until then. Ours, with baseAnimationName. Cleanup drops it, so the layer holds no clip of a resource let go.
+   */
   baseAnimation = null;
 
-  /** Where the base clip is sampled, as a fraction of its loop, as `controlParam` is. Ours, with `baseAnimation`. */
+  /** Where the base clip is sampled, as a fraction of its loop, as `controlParam` is. Ours, with `baseAnimationName`. */
   baseControlParam = 0;
 
   /**
@@ -141,7 +180,7 @@ export class Tr2GrannyAnimationLayer
     {
       const request = this.queue[index];
       const elapsed = index === 0 ? request.elapsed : request.elapsed - startsIn;
-      const duration = request.animation ? Math.max(0, CjsGrannyCurves.getAnimationDuration(request.animation)) : 0;
+      const duration = getRequestDuration(request);
       const speed = request.speed;
       const loops = request.loopCount;
       const stop = Tr2GrannyAnimationLayer._getStopElapsed(request, duration, speed);
@@ -206,18 +245,21 @@ export class Tr2GrannyAnimationLayer
    */
   EndAnimation()
   {
-    for (const request of this.queue)
+    for (let index = 0; index < this.queue.length; index++)
     {
-      const duration = request.animation ? Math.max(0, CjsGrannyCurves.getAnimationDuration(request.animation)) : 0;
-      const loopIndex = Tr2GrannyAnimationLayer._GetLoopIndex(request, duration);
+      const request = this.queue[index];
+      const loopIndex = Tr2GrannyAnimationLayer._GetLoopIndex(request, getRequestDuration(request));
       if (loopIndex >= 0) request.loopCount = loopIndex + 1;
     }
   }
 
   /**
-   * cmf::AnimationPlayer::GetLoopIndex (animation.cpp:702-716): the loop a
-   * request is in, clamped to its last loop once finished; 0 before it starts.
+   * Carbon: cmf::AnimationPlayer::GetLoopIndex (mesh/src/cmf/animation.cpp:702-716)
    *
+   * The loop a request is in, clamped to its last loop once finished. A static here because the queue's requests
+   * stand in for cmf players, as for _IsActive and _GetLocalTime.
+   *
+   * @adapted the elapsed time stands in for Carbon's time less the start time, clamped at 0 so a delayed request answers loop 0; a clip with no positive duration answers -1, where Carbon divides by zero.
    * @param {object} request A queue request.
    * @param {number} duration Its animation's duration in seconds.
    * @returns {number} The loop index, or -1 when the animation has no positive duration.
@@ -453,8 +495,8 @@ export class Tr2GrannyAnimationLayer
    * cpp:152-167).
    *
    * @adapted The JS queue owns decoded animation references in place of
-   *   native controls/sequencer players; authored layer settings survive.
-   * @adapted a built rig is told by the layer's mask (InitializeAnimationLayer makes it with the sequencer, cpp:97-110).
+   *   native controls/sequencer players; authored layer settings survive, the explicit base by its name only.
+   * @adapted this port models the sequencer with the queue, so there is no sequencer to test; a built rig is told by the layer's mask, which InitializeAnimationLayer makes with the sequencer (cpp:97-110).
    * @carbon
    */
   Cleanup()
@@ -463,6 +505,7 @@ export class Tr2GrannyAnimationLayer
     this.boneMask = null;
     // cpp:925-926.
     this._cmfBasePose.length = 0;
+    this.baseAnimation = null;
   }
 
   /**
@@ -486,8 +529,9 @@ export class Tr2GrannyAnimationLayer
     if (this.controlParamEnabled)
     {
       restPose(resultPose, grannyAnimation._runtimeModel.bones);
-      for (const request of this.queue)
+      for (let index = 0; index < this.queue.length; index++)
       {
+        const request = this.queue[index];
         if (!request.animation) continue;
         const duration = grannyAnimation._getAnimationDuration(request.animation);
         grannyAnimation._sampleAtLocalTime(resultPose, request.animation, this.controlParam * duration);
@@ -500,10 +544,10 @@ export class Tr2GrannyAnimationLayer
   }
 
   /**
-   * Carbon SampleAnimation, a named layer's overload (Tr2GrannyAnimationLayer.cpp:682-747).
+   * Carbon SampleAnimation, a named layer's overload (Tr2GrannyAnimationLayer.cpp:682-736).
    *
    * Additive: the first active player (any player, with a control parameter) is sampled at local time 0 over a
-   * rest pose into m_cmfBasePose (ours: the layer's baseAnimation at baseControlParam instead, when set); the
+   * rest pose into m_cmfBasePose (ours: the clip baseAnimationName names, at baseControlParam, once found); the
    * composite pose is the clip at the parameter's fraction (over a rest pose) or the sequencer at the animation time;
    * cmf::BlendAdditivePose then applies composite relative to base to every bone by its mask weight times the layer
    * weight.
@@ -525,9 +569,9 @@ export class Tr2GrannyAnimationLayer
    * composite pose.
    *
    * @adapted the owner is passed in place of the sequencer and no animation time is passed (see SampleAnimation);
-   *   the listener is unused on the CMF branch. Carbon's Granny branch (cpp:750-800, GrannyMaskedAdditiveBlend and
+   *   the listener is unused on the CMF branch. Carbon's Granny branch (cpp:752-798, GrannyMaskedAdditiveBlend and
    *   GrannyModulationCompositeLocalPose) is closed Granny SDK, so gr2 clips take this CMF body too.
-   * @adapted an explicit additive base (baseAnimation, ours, registered) replaces the frame-0 base when set (cpp:702-703).
+   * @adapted an explicit additive base (baseAnimationName, ours, registered) replaces the frame-0 base once its clip is found (cpp:702-703).
    * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
    * @param {Array<object>} compositePose The scratch pose a layer samples into (the owner's m_tmpPose).
    * @param {Array<object>} resultPose The pose blended into (the owner's m_pose).
@@ -550,6 +594,10 @@ export class Tr2GrannyAnimationLayer
         // Only the head can be active: the tail starts when it retires.
         if (!this.controlParamEnabled && (index > 0 || !Tr2GrannyAnimationLayer._IsActive(request))) continue;
         restPose(this._cmfBasePose, skeleton);
+        if (this.baseAnimation === null && this.baseAnimationName !== "")
+        {
+          this.baseAnimation = grannyAnimation._findAnimation(this.baseAnimationName);
+        }
         if (this.baseAnimation)
         {
           const duration = grannyAnimation._getAnimationDuration(this.baseAnimation);
@@ -582,8 +630,9 @@ export class Tr2GrannyAnimationLayer
       if (this.controlParamEnabled)
       {
         restPose(resultPose, skeleton);
-        for (const request of this.queue)
+        for (let index = 0; index < this.queue.length; index++)
         {
+          const request = this.queue[index];
           if (!request.animation) continue;
           const duration = grannyAnimation._getAnimationDuration(request.animation);
           grannyAnimation._sampleAtLocalTime(resultPose, request.animation, this.controlParam * duration);
@@ -604,23 +653,22 @@ export class Tr2GrannyAnimationLayer
    * @adapted the queue's head stands in for the sequencer's players; its local time comes from its elapsed time.
    * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
    * @param {Array<object>} pose The pose sampled into.
-   * @returns {boolean} Whether a player sampled.
+   * @returns {void}
    */
   _sampleSequencer(grannyAnimation, pose)
   {
     const request = this.queue[0];
-    if (!request || !Tr2GrannyAnimationLayer._IsActive(request)) return false;
+    if (!request || !Tr2GrannyAnimationLayer._IsActive(request)) return;
 
     const duration = grannyAnimation._getAnimationDuration(request.animation);
     grannyAnimation._sampleAtLocalTime(pose, request.animation, Tr2GrannyAnimationLayer._GetLocalTime(request, duration));
-    return true;
   }
 
   /**
    * Carbon: cmf::AnimationPlayer::IsActive (mesh/src/cmf/animation.cpp:697-700)
    *
-   * Started, and not past its stop. A static here because the queue's requests stand in for cmf players; the
-   * layer's other player port is _GetLoopIndex.
+   * Started, and not past its stop. A static here because the queue's requests stand in for cmf players, as for
+   * _GetLoopIndex and _GetLocalTime.
    *
    * @adapted a request is active once its delay has run (elapsed >= 0) and before its pinned stop; one held at
    *   its end stays active, as Carbon's held player extrapolates after its last loop.
@@ -748,15 +796,55 @@ export class Tr2GrannyAnimationLayer
   }
 
   /**
-   * Carbon private RegisterMorphTracks. Not ported: _sampleMorphs decodes per sample.
+   * Carbon private RegisterMorphTracks, both overloads, run when a player is made (PlayAnimation,
+   * Tr2GrannyAnimationLayer.cpp:262 CMF, :348 Granny). CMF (cpp:367-375): every channel whose target type is
+   * MorphTarget, with its curve. Granny (cpp:390-407): every one-dimensional vector track of the first track group
+   * named "root".
    *
-   * @notImplemented
+   * @adapted the tracks are stored on the request, which stands in for the player Carbon keys m_morphTracks by, so they go with it; a request whose clip is found after the play (the queued play, ConsumeAnimationQueue cpp:152-167) registers then.
+   * @adapted each curve is decoded once, through the owner's cache, and a Granny track whose curve does not decode is not registered, as the closed SDK's evaluator is not here to read it.
+   * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
+   * @param {object} request The queue request whose clip was found.
+   * @returns {void}
    * @carbon
    */
-
-  _RegisterMorphTracks()
+  _RegisterMorphTracks(grannyAnimation, request)
   {
-    throw new Error("Tr2GrannyAnimationLayer.RegisterMorphTracks is not implemented in CarbonEngineJS.");
+    const animation = request.animation;
+    const tracks = [];
+
+    if (grannyAnimation.IsUsingCMF())
+    {
+      for (let index = 0; index < animation.channels.length; index++)
+      {
+        const channel = animation.channels[index];
+        if (channel.targetType !== "MorphTarget") continue;
+
+        const cmfCurve = grannyAnimation._decodeMorphCurve(animation.curves[channel.curveIndex], true);
+        tracks.push({ name: channel.target, cmfCurve, grannyCurve: null });
+      }
+    }
+    else
+    {
+      const groups = CjsGrannyCurves.getTrackGroups(animation);
+      for (let index = 0; index < groups.length; index++)
+      {
+        if (groups[index].name !== "root") continue;
+
+        const vectorTracks = groups[index].vectorTracks;
+        for (let trackIndex = 0; trackIndex < vectorTracks.length; trackIndex++)
+        {
+          const track = vectorTracks[trackIndex];
+          if (track.dimension !== 1) continue;
+
+          const grannyCurve = grannyAnimation._decodeMorphCurve(track.valueCurve, false);
+          if (grannyCurve) tracks.push({ name: track.name, cmfCurve: null, grannyCurve });
+        }
+        break;
+      }
+    }
+
+    request.morphTracks = tracks;
   }
 
   /**
@@ -772,7 +860,8 @@ export class Tr2GrannyAnimationLayer
   }
 
   /**
-   * Carbon private ClearMorphTracks. Not ported.
+   * Carbon private ClearMorphTracks (cpp:443-457). Not ported: a request carries its morph tracks, and they go
+   * with it when it is retired, stopped or cleared.
    *
    * @notImplemented
    * @carbon
@@ -796,11 +885,11 @@ export class Tr2GrannyAnimationLayer
   }
 
   /**
-   * Carbon private SampleMorphTracks (Tr2GrannyAnimationLayer.cpp:604-631): each morph track times the layer
-   * weight, replacing the map's value or, additive, adding to it.
+   * Carbon private SampleMorphTracks (Tr2GrannyAnimationLayer.cpp:604-631 CMF, :634-659 Granny): for each player
+   * whose local time lies in [0, duration), each registered track's value times the layer weight replaces the map's
+   * value or, additive, adds to it; a name not yet in the map is set.
    *
-   * @adapted only the playing request is sampled (the queue's tail has not started), through the owner's gr2
-   *   morph decode (Tr2GrannyAnimation._sampleMorphs); CMF clips register no morph tracks in this port.
+   * @adapted only the playing request is sampled, as only the queue's head can be active (the tail starts when it retires). Carbon's CMF FreeCompletedControls (cpp:803-811) also drops the tracks of a player not yet started, so there a delayed or chained play never samples its morphs; not reproduced, as the queue does not keep Carbon's start times for its tail.
    * @param {import("./Tr2GrannyAnimation.js").Tr2GrannyAnimation} grannyAnimation The owning animation.
    * @param {boolean} [additive=false] Whether values add to the map.
    * @returns {void}
@@ -809,10 +898,21 @@ export class Tr2GrannyAnimationLayer
   _SampleMorphTracks(grannyAnimation, additive = false)
   {
     const request = this.queue[0];
-    if (!request || grannyAnimation._runtimeModel.cmf || !Tr2GrannyAnimationLayer._IsActive(request)) return;
+    if (!request || !request.morphTracks || !Tr2GrannyAnimationLayer._IsActive(request)) return;
 
     const duration = grannyAnimation._getAnimationDuration(request.animation);
-    grannyAnimation._sampleMorphs(request.animation, Tr2GrannyAnimationLayer._GetLocalTime(request, duration), duration, this.weight, additive);
+    const time = Tr2GrannyAnimationLayer._GetLocalTime(request, duration);
+    if (time < 0 || time >= duration) return;
+
+    const morphAnimations = grannyAnimation._morphAnimations;
+    const tracks = request.morphTracks;
+    for (let index = 0; index < tracks.length; index++)
+    {
+      const track = tracks[index];
+      const value = sampleMorphTrack(track, time, duration) * this.weight;
+      const previous = morphAnimations.get(track.name);
+      morphAnimations.set(track.name, additive && previous !== undefined ? previous + value : value);
+    }
   }
 
 }

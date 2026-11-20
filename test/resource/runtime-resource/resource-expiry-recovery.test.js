@@ -308,6 +308,88 @@ test("a secondary expiring alone rebuilds the primary's rig when it returns", t 
   animation.Destruct();
 });
 
+test("a layer whose clip's secondary expires plays again once it reloads: a play queues by name while it loads (Tr2GrannyAnimation.cpp:1482-1495)", t =>
+{
+  const clips = () => ({ models: [], meshes: [], animations: [ { name: "Clip", duration: 1, trackGroups: [] }, { name: "Base", duration: 1, trackGroups: [] } ] });
+  const run = harness(t, () =>
+  {
+    const resource = new TriGrannyRes();
+    resource._grannyFile = grannyFile();
+    return resource;
+  });
+  const rig = run.manager.GetResource(PATH);
+  const clip = run.manager.GetResource(CLIP);
+  clip._grannyFile = clips();
+
+  const animation = new Tr2GrannyAnimation();
+  animation.SetAdditiveBlendMode(true);
+  animation.SetGrannyResource(rig);
+  animation.SetSecondaryGrannyResource(CLIP, clip);
+
+  // As the avatar does, a notify target sets the layer up again on every rebuild, by clip name.
+  const played = [];
+  const target = {
+    RebuildCachedData()
+    {
+      animation.AddAnimationLayer("Layer");
+      played.push(animation.PlayLayerAnimation("Layer", "Clip", true, 0));
+      animation.SetLayerBaseAnimation("Layer", "Base");
+    },
+    ReleaseCachedData() {}
+  };
+  animation.AddNotifyTarget(target);
+  target.RebuildCachedData();
+  animation.Update(0.1);
+  const layer = animation.GetAnimationLayer("Layer");
+  assert.equal(layer.queue[0].animation.name, "Clip");
+  assert.equal(layer.baseAnimation.name, "Base", "the base is found when the layer samples");
+
+  // The clip expires; its reload is still loading when the rig rebuilds and the target plays again.
+  const reloading = new TriGrannyRes();
+  reloading._path = CLIP;
+  run.handles.set(CLIP, reloading);
+  run.manager.notify.Clear(clip);
+  assert.equal(animation.IsInitialized(), false);
+  assert.equal(layer.baseAnimation, null, "Cleanup drops the clip of a resource let go, and keeps its name");
+
+  animation.Update(0.1);
+  assert.equal(animation.IsInitialized(), true, "the rig is built again");
+  assert.equal(animation._secondaryResources.get(CLIP), reloading);
+  assert.deepEqual(played, [ true, true ], "the play made while the clip loads succeeds");
+  assert.equal(layer.queue.length, 1);
+  assert.equal(layer.queue[0].animation, null, "and waits for its clip by name");
+
+  reloading._grannyFile = clips();
+  reloading._SetPrepared(true);
+  reloading._SetGood(true);
+  reloading._NotifyRebuildCachedData();
+  animation.Update(0.1);
+  assert.equal(layer.queue[0].animation.name, "Clip", "the layer plays its clip again");
+  assert.ok(layer.queue[0].elapsed > 0, "and its clock runs");
+  assert.equal(layer.baseAnimation.name, "Base", "with its base");
+  animation.Destruct();
+});
+
+test("an Initialize that changes the resource tells its notify targets ReleaseCachedData once (Tr2GrannyAnimation.cpp:323)", t =>
+{
+  harness(t, () =>
+  {
+    const resource = new TriGrannyRes();
+    resource._grannyFile = grannyFile();
+    return resource;
+  });
+  const animation = new Tr2GrannyAnimation();
+  animation.resPath = PATH;
+  const first = animation.grannyRes;
+  const released = [];
+  animation.AddNotifyTarget({ RebuildCachedData() {}, ReleaseCachedData: resource => released.push(resource) });
+
+  animation.resPath = CLIP;
+  assert.notEqual(animation.grannyRes, first);
+  assert.deepEqual(released, [ first ]);
+  animation.Destruct();
+});
+
 test("a raw attachment reloads raw, keeping its factory suffix across expiry", t =>
 {
   const run = harness(t, () =>

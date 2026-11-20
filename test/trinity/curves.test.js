@@ -525,7 +525,7 @@ test("CjsGrannyCurves samples keyframed, linear, and quadratic controls", () =>
     controls: [3, 9],
     degree: 0,
     dimension: 1
-  }, 1.5, false, 2, { keyframed: true });
+  }, 1.5, false, 2, true);
   assertAlmostEquals(out[0], 9);
 });
 test("GetKeyFrameAtT reads Carbon's frame, clamps the CE-194 end and zero-duration reads, and throws for a negative time", () =>

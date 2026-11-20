@@ -5,7 +5,8 @@ import { Tr2GrannyAnimation } from "../../npm/dist/trinity/core/animation/Tr2Gra
 import { GrannyBoneOffset } from "../../npm/dist/trinity/core/index.js";
 import { MarkerTag } from "../support/markerTags.js";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
-import { TriGrannyRes } from "../../npm/dist/resource/index.js";
+import { TriGeometryRes, TriGrannyRes } from "../../npm/dist/resource/index.js";
+import { mat4 } from "../../npm/dist/global/math/index.js";
 import { TriDevice } from "../../npm/dist/trinity/core/device/TriDevice.js";
 import { trinity } from "../../npm/dist/trinity/index.js";
 
@@ -213,10 +214,30 @@ test("Tr2GrannyAnimation applies post-sample bone offsets before world compositi
 });
 
 
-test("Tr2GrannyAnimation samples Carbon morph channels and returns detached snapshots", () =>
+/** A one-bone CMF rig whose animations are `animations`, bound as the mesh's shared geometry. */
+function cmfRig(animations)
 {
-  const resource = createResource();
-  resource.animations.push({
+  const geometry = new TriGeometryRes();
+  geometry.ReadCMFFile({
+    skeletons: [ {
+      name: "rig",
+      bones: [ "root" ],
+      parents: [ 0xffffffff ],
+      restTransforms: [ { position: [ 0, 0, 0 ], rotation: [ 0, 0, 0, 1 ], scale: [ 1, 1, 1 ] } ],
+      invBindTransforms: [ mat4.create() ]
+    } ],
+    meshes: [],
+    animations
+  });
+  const animation = new Tr2GrannyAnimation();
+  animation.SetSharedGeometryRes(geometry);
+  return animation;
+}
+
+
+test("a CMF rig registers its clip's MorphTarget channels at play and samples them (Tr2GrannyAnimationLayer.cpp:367-375, 604-631)", () =>
+{
+  const animation = cmfRig([ {
     name: "ModernMorph",
     duration: 2,
     channels: [
@@ -240,12 +261,12 @@ test("Tr2GrannyAnimation samples Carbon morph channels and returns detached snap
       knots: float32Bytes([0, 2]),
       values: float32Bytes([0.25, 0.75])
     }]
-  });
+  } ]);
+  assert.equal(animation.IsUsingCMF(), true);
+  assert.equal(animation.IsInitialized(), true);
 
-  const animation = new Tr2GrannyAnimation();
-  animation.model_ = "Ship";
-  animation.SetGrannyResource(resource);
   animation.PlayAnimation("ModernMorph", true, 0, 0, 1, false);
+  assert.deepEqual(animation.GetAnimationLayer(null).queue[0].morphTracks.map(track => track.name), [ "Brow", "Blink" ], "registered at play");
   animation.Update(1);
 
   const morphs = animation.GetMorphAnimations();
@@ -257,6 +278,37 @@ test("Tr2GrannyAnimation samples Carbon morph channels and returns detached snap
   animation.ClearAnimations();
   animation.Update(0);
   assert.equal(animation.GetMorphAnimations().size, 0);
+});
+
+
+test("AddAnimationLayer makes a layer named \"\", and null finds the base layer (Tr2GrannyAnimation.cpp:2066-2075)", () =>
+{
+  const animation = new Tr2GrannyAnimation();
+  animation.model_ = "Ship";
+  animation.SetGrannyResource(createResource());
+  assert.equal(animation.GetAnimationLayer(""), null);
+  animation.AddAnimationLayer("", 0.5);
+  assert.equal(animation.GetAnimationLayer("").GetLayerWeight(), 0.5);
+  animation.AddAnimationLayer(null, 0.25);
+  assert.equal(animation._layers.size, 1, "null names the base layer, which exists");
+  assert.equal(animation.GetAnimationLayer(null).GetLayerWeight(), 1);
+});
+
+
+test("a CMF file with no skeleton cleans up the layers and still tells its notify targets (Tr2GrannyAnimation.cpp:664-698)", () =>
+{
+  const animation = cmfRig([ { name: "Clip", duration: 1, channels: [], curves: [] } ]);
+  animation.AddAnimationLayer("face");
+  animation.PlayLayerAnimation("face", "Clip", true, 0, 0, 1, false);
+  const told = [];
+  animation.AddNotifyTarget({ RebuildCachedData: resource => told.push(resource), ReleaseCachedData() {} });
+
+  const empty = new TriGeometryRes();
+  empty.ReadCMFFile({ skeletons: [], meshes: [], animations: [] });
+  animation.SetSharedGeometryRes(empty);
+  assert.equal(animation.IsInitialized(), false);
+  assert.deepEqual(told, [ empty ], "told once, with the new geometry");
+  assert.equal(animation.GetAnimationLayer("face").queue.length, 0, "the built layer's players went with its Cleanup");
 });
 
 

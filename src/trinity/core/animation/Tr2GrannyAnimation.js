@@ -105,24 +105,17 @@ const CMF_CHANNEL_SLOTS = Object.freeze({
 const cmfScale = vec3.create();
 
 /**
- * Samples one CMF channel of a bone into its runtime slot: position and
- * orientation directly, scale onto the scaleShear diagonal.
+ * Carbon IsPrepared on one resource slot (blue/include/BlueAsyncRes.h:87-90). Decoded data given in place of a
+ * resource stands prepared; a slot expiry emptied (null) is not, as it waits for its reload.
+ *
+ * @param {*} value A primary or secondary slot.
+ * @returns {boolean} Whether the slot is prepared.
  */
-function sampleCmfChannel(out, curves, channel, time)
+function isSlotPrepared(value)
 {
-  if (channel === "position")
-  {
-    CjsCmfFormat.sampleAnimationCurve(out, curves.position, time);
-  }
-  else if (channel === "orientation")
-  {
-    CjsCmfFormat.sampleQuaternionCurve(out, curves.orientation, time);
-  }
-  else
-  {
-    CjsCmfFormat.sampleAnimationCurve(cmfScale, curves.scaleShear, time);
-    mat3.set(out, cmfScale[0], 0, 0, 0, cmfScale[1], 0, 0, 0, cmfScale[2]);
-  }
+  if (value === null) return false;
+  const resource = CjsGraph.cast(value, TriGeometryRes) ?? CjsGraph.cast(value, TriGrannyRes);
+  return resource ? resource.IsPrepared() : true;
 }
 
 
@@ -247,8 +240,6 @@ export class Tr2GrannyAnimation extends IRoot
   _morphAnimations = new Map();
 
   _morphCurveCache = new WeakMap();
-
-  _morphSample = new Float32Array(1);
 
   /**
    * Carbon m_paused (Tr2GrannyAnimation.h:238).
@@ -433,6 +424,7 @@ export class Tr2GrannyAnimation extends IRoot
   {
     this._sharedGeometry = false;
     this._resolvedPath = "";
+    if ((resource ?? null) !== this.grannyRes) this.Cleanup();
     this._ReplaceGrannyRes(resource ?? null);
     const attached = CjsGraph.cast(resource, TriGeometryRes) ?? CjsGraph.cast(resource, TriGrannyRes);
     this._attachedPath = attached ? attached.GetPath() : "";
@@ -468,6 +460,8 @@ export class Tr2GrannyAnimation extends IRoot
     this._resolvedPath = "";
     this._attachedPath = "";
     this._attachedExt = "";
+    // cpp:290.
+    if ((resource ?? null) !== this.grannyRes) this.Cleanup();
     this._ReplaceGrannyRes(resource ?? null);
     const initialized = this.RebuildCachedData();
     return initialized;
@@ -534,15 +528,16 @@ export class Tr2GrannyAnimation extends IRoot
   }
 
   /**
-   * Replaces the primary resource: stops listening to the old one, cleans up,
-   * holds the new one and listens to it. Carbon does this inline at Initialize
+   * Replaces the primary resource: stops listening to the old one, holds the new
+   * one and listens to it. Carbon does this inline at Initialize
    * (Tr2GrannyAnimation.cpp:323-339), SetSharedGeometryRes (cpp:283-293) and the
-   * destructor (cpp:99-117).
+   * destructor (cpp:99-117). The caller runs Cleanup first, as Carbon's do:
+   * Initialize always (cpp:323), the other doors when the resource changes, so
+   * the notify targets hear one ReleaseCachedData.
    *
    * @adapted The links live on resMan. notify.Remove drops this controller's one
    *   link to the resource, so it is added again while a secondary slot still
-   *   holds it. Cleanup runs only when the resource changes, and decoded data
-   *   is held without a link.
+   *   holds it. Decoded data is held without a link.
    * @param {TriGrannyRes|TriGeometryRes|object|null} resource The new primary.
    * @returns {void}
    */
@@ -551,7 +546,6 @@ export class Tr2GrannyAnimation extends IRoot
     if (resource === this.grannyRes) return;
     const previous = CjsGraph.cast(this.grannyRes, TriGeometryRes) ?? CjsGraph.cast(this.grannyRes, TriGrannyRes);
     if (previous) blue.resMan.notify.Remove(this, previous);
-    this.Cleanup();
     this.grannyRes = resource;
     if (previous)
     {
@@ -804,10 +798,25 @@ export class Tr2GrannyAnimation extends IRoot
    */
   _RebuildFromCMF()
   {
+    // cpp:586-590: no CMF data, nothing to tell.
     const data = this.GetCMFData();
-    if (!data || !Array.isArray(data.skeletons) || data.skeletons.length === 0)
+    if (!data)
     {
       this._initialized = false;
+      return false;
+    }
+
+    // cpp:664-681: a file with no skeleton empties the poses and cleans up every layer, then tells its targets
+    // (cpp:695-698). The pose itself went with the runtime model in RebuildCachedData.
+    if (data.skeletons.length === 0)
+    {
+      this._tmpPose.length = 0;
+      this._sampledPose = null;
+      this._meshBoneIndices.length = 0;
+      this._baseLayer.Cleanup();
+      for (const layer of this._layers.values()) layer.Cleanup();
+      this._initialized = false;
+      for (const notify of this._notifyTargets) notify.RebuildCachedData(this.grannyRes);
       return false;
     }
 
@@ -1089,9 +1098,9 @@ export class Tr2GrannyAnimation extends IRoot
       return false;
     }
     this._advanceLayer(this._baseLayer, deltaTime);
-    for (const layer of this._orderedLayers)
+    for (let index = 0; index < this._orderedLayers.length; index++)
     {
-      this._advanceLayer(layer, deltaTime);
+      this._advanceLayer(this._orderedLayers[index], deltaTime);
     }
     this._morphAnimations.clear();
     // Carbon cpp:1704-1709: sampling only writes bones referenced by active
@@ -1104,9 +1113,9 @@ export class Tr2GrannyAnimation extends IRoot
     // Carbon cpp:1723-1727.
     const pose = this._runtimeModel.bones;
     this._baseLayer.SampleAnimation(this, pose);
-    for (const layer of this._orderedLayers)
+    for (let index = 0; index < this._orderedLayers.length; index++)
     {
-      layer.SampleAnimation__CompositePose(this, this._tmpPose, pose, this._additiveMode);
+      this._orderedLayers[index].SampleAnimation__CompositePose(this, this._tmpPose, pose, this._additiveMode);
     }
     this._UpdateAimingBone(this._GetPoseModifierView().skeleton);
     if (this._poseModifier)
@@ -1340,8 +1349,9 @@ export class Tr2GrannyAnimation extends IRoot
    */
   AddAnimationLayer(layerName, layerWeight = 1)
   {
-    const name = String(layerName ?? "");
-    if (!name || this._layers.has(name)) return;
+    // cpp:2068-2071: null finds the base layer, so it adds nothing; "" is a name.
+    if (this.GetAnimationLayer(layerName)) return;
+    const name = String(layerName);
     const layer = createLayer(name, Number(layerWeight) || 0, 0);
     this._layers.set(name, layer);
     this._sortLayers();
@@ -1848,23 +1858,23 @@ export class Tr2GrannyAnimation extends IRoot
   /**
    * Gives a layer an additive base clip, sampled at `baseControlParam` of its loop, in place of Carbon's base, the
    * playing clip's first frame (Tr2GrannyAnimationLayer.SampleAnimation__CompositePose). The layer is found as
-   * SetLayerControlParam finds it; the clip as a play finds it, now, so it is called once the clip's resource is
-   * loaded and again after a reload.
+   * SetLayerControlParam finds it. The clip is kept by name and found when the layer first samples its base, as a
+   * queued play finds its clip, so it may be set while its resource loads; "" sets Carbon's base again.
    *
    * Ours: the creator's additive clips are static and their graph authors a separate base, which Carbon has no door
    * for; registered in non-carbon-extensions.md.
    * @param {?string} layerName The layer's name; "" or null for the base layer.
-   * @param {string} animName The base clip's animation name.
+   * @param {string} animName The base clip's animation name; "" for the playing clip's first frame.
    * @param {number} [baseControlParam=0] Where the base clip is sampled, as a fraction of its loop.
-   * @returns {boolean} False when no layer has the name or no loaded resource has the clip.
+   * @returns {boolean} False when no layer has the name.
    */
   SetLayerBaseAnimation(layerName, animName, baseControlParam = 0)
   {
     const layer = this._getLayer(layerName);
-    const animation = this._findAnimation(animName);
-    if (!layer || !animation) return false;
+    if (!layer) return false;
 
-    layer.baseAnimation = animation;
+    layer.baseAnimationName = animName;
+    layer.baseAnimation = null;
     layer.baseControlParam = baseControlParam;
     return true;
   }
@@ -2151,10 +2161,13 @@ export class Tr2GrannyAnimation extends IRoot
     {
       return;
     }
-    request.animation ??= this._findAnimation(request.name);
     if (!request.animation)
     {
-      return;
+      // A request queued by name plays once its clip is found, as Carbon's ConsumeAnimationQueue plays it
+      // (Tr2GrannyAnimationLayer.cpp:152-167), and PlayAnimation registers its morph tracks then (cpp:262, :348).
+      request.animation = this._findAnimation(request.name);
+      if (!request.animation) return;
+      layer._RegisterMorphTracks(this, request);
     }
     request.elapsed += dt;
     // Carbon cmf::AnimationSequencer::RemoveFinishedAnimations erases a
@@ -2404,8 +2417,12 @@ export class Tr2GrannyAnimation extends IRoot
     {
       return false;
     }
+    // Carbon cpp:1482-1495: while the primary or any secondary is not prepared, the request queues by name and the
+    // play succeeds; _advanceLayer finds its clip later. Prepared, a clip no resource has fails the play.
+    let prepared = isSlotPrepared(this.grannyRes);
+    for (const resource of this._secondaryResources.values()) prepared = prepared && isSlotPrepared(resource);
     const animation = this._findAnimation(name);
-    if (!animation && this._GetAnimationSource())
+    if (!animation && prepared && this._GetAnimationSource())
     {
       return false;
     }
@@ -2442,7 +2459,8 @@ export class Tr2GrannyAnimation extends IRoot
       // cmf AnimationPlayer::SetSpeed clamps to 0 (animation.cpp:634-638): a negative speed freezes the clip.
       speed: Number.isFinite(Number(speed)) ? Math.max(0, Number(speed)) : 1,
       clearWhenDone: !!clearWhenDone,
-      held: false
+      held: false,
+      morphTracks: null
     };
     // Carbon starts a player at the animation time it is played. The next PrePhysicsAnimation advances the layers
     // by everything since the last sample, so the part before this play is taken off first.
@@ -2463,6 +2481,8 @@ export class Tr2GrannyAnimation extends IRoot
       request.stopAt = duration * request.loopCount / playSpeed + Math.max(0, Number(delay) || 0) + waited;
     }
     layer.queue.push(request);
+    // cpp:262 (CMF), :348 (Granny).
+    if (animation) layer._RegisterMorphTracks(this, request);
     return true;
   }
 
@@ -2521,86 +2541,23 @@ export class Tr2GrannyAnimation extends IRoot
     }
   }
 
-  /** Decodes and caches one modern or legacy morph curve. */
-  _decodeMorphCurve(curve, modern)
+  /**
+   * Decodes one morph track's curve once, for Tr2GrannyAnimationLayer._RegisterMorphTracks: a CMF animation curve
+   * through the cmf curve decoder, a Granny value curve through the Granny one (null when it does not decode).
+   *
+   * @param {object} curve A CMF AnimationCurve or a Granny vector track's value curve.
+   * @param {boolean} cmf Whether the curve is a CMF one.
+   * @returns {?object} The decoded curve.
+   */
+  _decodeMorphCurve(curve, cmf)
   {
-    if (!curve || typeof curve !== "object")
+    let decoded = this._morphCurveCache.get(curve);
+    if (decoded === undefined)
     {
-      return null;
+      decoded = cmf ? CjsCmfFormat.decodeAnimationCurve(curve) : CjsGrannyCurves.decodeGrannyCurve(curve, 1);
+      this._morphCurveCache.set(curve, decoded);
     }
-
-    if (!this._morphCurveCache.has(curve))
-    {
-      this._morphCurveCache.set(curve, modern
-        ? CjsGrannyCurves.decodeAnimationCurve(curve, 1)
-        : CjsGrannyCurves.decodeGrannyCurve(curve, 1));
-    }
-    return this._morphCurveCache.get(curve);
-  }
-
-  /** Samples every supported morph channel from one animation. */
-  _sampleMorphs(animation, time, duration, weight, additive)
-  {
-    if (!(duration > 0) || time < 0 || time >= duration)
-    {
-      return;
-    }
-
-    const amount = Number(weight) || 0;
-    const channels = this._getArray(animation, "channels", "Channels");
-    const curves = this._getArray(animation, "curves", "Curves");
-    for (const channel of channels)
-    {
-      const targetType = channel.targetType ?? channel.TargetType;
-      if (targetType !== "MorphTarget" && targetType !== 3)
-      {
-        continue;
-      }
-
-      const name = String(channel.target ?? channel.Target ?? "");
-      const curve = curves[Number(channel.curveIndex ?? channel.CurveIndex)];
-      this._sampleMorph(name, this._decodeMorphCurve(curve, true), time, duration, amount, additive);
-    }
-
-    for (const group of CjsGrannyCurves.getTrackGroups(animation))
-    {
-      if (getName(group) !== "root")
-      {
-        continue;
-      }
-
-      for (const track of this._getArray(group, "vectorTracks", "VectorTracks"))
-      {
-        const curve = track.valueCurve ?? track.ValueCurve;
-        const dimension = Number(track.dimension ?? track.Dimension ?? curve?.dimension ?? curve?.Dimension);
-        if (dimension !== 1)
-        {
-          continue;
-        }
-        this._sampleMorph(getName(track), this._decodeMorphCurve(curve, false), time, duration, amount, additive);
-      }
-      break;
-    }
-  }
-
-  /** Accumulates one sampled morph curve into retained output state. */
-  _sampleMorph(name, curve, time, duration, weight, additive)
-  {
-    if (!name || !curve)
-    {
-      return;
-    }
-
-    this._morphSample[0] = 0;
-    CjsGrannyCurves.sampleGrannyCurve(this._morphSample, curve, time, false, duration);
-    const value = this._morphSample[0] * weight;
-    if (!Number.isFinite(value))
-    {
-      return;
-    }
-
-    const previous = this._morphAnimations.get(name);
-    this._morphAnimations.set(name, additive && previous !== undefined ? previous + value : value);
+    return decoded;
   }
 
   /**
@@ -2629,41 +2586,66 @@ export class Tr2GrannyAnimation extends IRoot
       {
         const curves = channels[index];
         const bone = pose[curves.boneIndex];
-        if (curves.position) sampleCmfChannel(bone.position, curves, "position", localTime);
-        if (curves.orientation) sampleCmfChannel(bone.orientation, curves, "orientation", localTime);
-        if (curves.scaleShear) sampleCmfChannel(bone.scaleShear, curves, "scaleShear", localTime);
+        if (curves.position) CjsCmfFormat.sampleAnimationCurve(bone.position, curves.position, localTime);
+        if (curves.orientation) CjsCmfFormat.sampleQuaternionCurve(bone.orientation, curves.orientation, localTime);
+        if (curves.scaleShear)
+        {
+          CjsCmfFormat.sampleAnimationCurve(cmfScale, curves.scaleShear, localTime);
+          mat3.set(bone.scaleShear, cmfScale[0], 0, 0, 0, cmfScale[1], 0, 0, 0, cmfScale[2]);
+        }
       }
       return;
     }
 
     const duration = this._getAnimationDuration(animation);
-    const trackGroups = CjsGrannyCurves.getTrackGroups(animation);
-    const modelName = getName(this._runtimeModel.model);
-    let matching = false;
-    for (let index = 0; index < trackGroups.length && !matching; index++)
+    const channels = this._getGrannyChannels(animation);
+    for (let index = 0; index < channels.length; index++)
     {
-      matching = getName(trackGroups[index]) === modelName;
-    }
-
-    for (const group of trackGroups)
-    {
-      if (matching && getName(group) !== modelName) continue;
-      for (const track of this._getArray(group, "transformTracks", "TransformTracks"))
+      const curves = channels[index];
+      const bone = pose[curves.boneIndex];
+      if (curves.position) CjsGrannyCurves.sampleGrannyCurve(bone.position, curves.position, localTime, false, duration);
+      if (curves.orientation)
       {
-        const boneIndex = this._runtimeModel.boneByName.get(getName(track));
-        if (boneIndex === undefined) continue;
-
-        const bone = pose[boneIndex];
-        const curves = this._decodeTrack(track);
-        if (curves.position) CjsGrannyCurves.sampleGrannyCurve(bone.position, curves.position, localTime, false, duration);
-        if (curves.orientation)
-        {
-          CjsGrannyCurves.sampleGrannyCurve(bone.orientation, curves.orientation, localTime, false, duration);
-          quat.normalize(bone.orientation, bone.orientation);
-        }
-        if (curves.scaleShear) CjsGrannyCurves.sampleGrannyCurve(bone.scaleShear, curves.scaleShear, localTime, false, duration);
+        CjsGrannyCurves.sampleGrannyCurve(bone.orientation, curves.orientation, localTime, false, duration);
+        quat.normalize(bone.orientation, bone.orientation);
       }
+      if (curves.scaleShear) CjsGrannyCurves.sampleGrannyCurve(bone.scaleShear, curves.scaleShear, localTime, false, duration);
     }
+  }
+
+  /**
+   * Resolves a gr2 animation's transform tracks to the rig once: one record per track of the model's track group
+   * (else of every group), in track order, `{ boneIndex, position, orientation, scaleShear }` with each decoded
+   * curve or null; a track naming no bone is left out. Cached per clip until the rig is rebuilt, as Carbon's player
+   * resolves its curves to bone indices when it is made (mesh/src/cmf/animation.cpp:545-583).
+   *
+   * @param {object} animation A decoded gr2 animation.
+   * @returns {Array<object>} The clip's bone channels.
+   */
+  _getGrannyChannels(animation)
+  {
+    let channels = this._curveCache.get(animation);
+    if (!channels)
+    {
+      channels = []; // alloc: once per clip and rig.
+      const trackGroups = CjsGrannyCurves.getTrackGroups(animation);
+      const modelName = getName(this._runtimeModel.model);
+      const matching = trackGroups.some(group => getName(group) === modelName);
+      for (const group of trackGroups)
+      {
+        if (matching && getName(group) !== modelName) continue;
+        for (const track of this._getArray(group, "transformTracks", "TransformTracks"))
+        {
+          const boneIndex = this._runtimeModel.boneByName.get(getName(track));
+          if (boneIndex === undefined) continue;
+
+          const curves = this._decodeTrack(track);
+          channels.push({ boneIndex, position: curves.position, orientation: curves.orientation, scaleShear: curves.scaleShear });
+        }
+      }
+      this._curveCache.set(animation, channels);
+    }
+    return channels;
   }
 
   /**

@@ -551,7 +551,7 @@ test("the face, breath and mouth layers pose the bones as Graphene's additive ch
 
         // The gate tells the bases apart: on Carbon's frame-0 base the same pose misses Graphene's chain.
         updater.SetLayerWeight("3mouth", 1);
-        for (const name of [ "1face", "2breath", "3mouth" ]) updater.GetAnimationLayer(name).baseAnimation = null;
+        for (const name of [ "1face", "2breath", "3mouth" ]) updater.SetLayerBaseAnimation(name, "");
         updater.Update(0);
         const chain = GrapheneChain(updater, data, 1);
         chain.step(0.25 * duration);

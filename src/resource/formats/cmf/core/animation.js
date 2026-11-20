@@ -1,7 +1,7 @@
 // CMF animation curve evaluation and pose blending.
 //
 // Source: mesh/src/cmf/animation.cpp (FindKnotInterval :30-58, SampleCurve
-// :140-158, SampleQuaternionCurve :203-226, RestPose :451-456, BlendPoses
+// :140-158, SampleQuaternionCurve :203-226, SampleScalarCurve :308-311, RestPose :451-456, BlendPoses
 // :486-494, BlendAdditivePose :511-525), mesh/include/cmf/transforms.h (Lerp,
 // Inverse, Multiply) and math/include/Quaternion_inline.h (Slerp :244-266, as
 // quat.slerpCarbon).
@@ -129,6 +129,23 @@ export function sampleQuaternionCurve(out, curve, time)
 const knotQuat0 = quat.create();
 const knotQuat1 = quat.create();
 
+/**
+ * Carbon: cmf::SampleScalarCurve (mesh/src/cmf/animation.cpp:308-311)
+ *
+ * SampleCurve<float>: a one-component curve's value at `time`, as a float.
+ *
+ * @param {import("./helpers.js").CmfDecodedCurve} curve A decoded one-component curve (decodeAnimationCurve).
+ * @param {number} time The sample time.
+ * @returns {number} The value.
+ */
+export function sampleScalarCurve(curve, time)
+{
+    return sampleAnimationCurve(scalarSample, curve, time)[0];
+}
+
+// Scratch for sampleScalarCurve: a float, as Carbon's SampleCurve<float> returns.
+const scalarSample = new Float32Array(1); // alloc: module scratch, made once at load.
+
 
 /*
  * Poses. A pose is an array of bone records `{ position: vec3, orientation: quat, scaleShear: mat3 }`, one per
@@ -234,9 +251,12 @@ function multiply(out, a, b)
 }
 
 /**
- * Carbon RestPose (animation.cpp:451-456): sizes the pose to the skeleton and copies every bone's rest transform
- * into it.
+ * Carbon: cmf::RestPose (mesh/src/cmf/animation.cpp:451-456)
  *
+ * Sizes the pose to the skeleton and copies every bone's rest transform into it.
+ *
+ * @adapted a pose is an array of bone records and the rest transform the bone's restScaleShear, so the scale/shear
+ *   is copied whole; no skeleton pointer is kept on the pose (Carbon's outPose.skeleton), as a record has no slot for it.
  * @param {Array<{position: vec3, orientation: quat, scaleShear: mat3}>} outPose The pose to rest.
  * @param {Array<object>} skeleton Bones carrying restPosition, restOrientation and restScaleShear.
  * @returns {Array<object>} outPose.
@@ -259,10 +279,13 @@ export function restPose(outPose, skeleton)
 }
 
 /**
- * Carbon BlendPoses, the bone-weights overload (animation.cpp:486-494): EVERY bone moves from poseA toward poseB by
- * its bone weight times alpha (cmf::Lerp), whether or not anything sampled it this frame. The scale/shear lerps all
- * nine elements, which is cmf::Lerp's scale lerp on the diagonal. outPose is not resized: every caller passes
- * poseA, sized when the rig was built.
+ * Carbon: cmf::BlendPoses (mesh/src/cmf/animation.cpp:486-494), the bone-weights overload
+ *
+ * EVERY bone moves from poseA toward poseB by its bone weight times alpha (cmf::Lerp), whether or not anything
+ * sampled it this frame.
+ *
+ * @adapted outPose is not resized to poseA (Carbon's resize, :488): every caller passes poseA, sized when the rig was built.
+ * @adapted the scale/shear lerps all nine elements: a bone record holds a 3x3 scale/shear, and on its diagonal this is cmf::Lerp's scale lerp.
  *
  * @param {Array<object>} outPose Receives the blend; may be poseA.
  * @param {Array<object>} poseA The pose blended from.
@@ -291,11 +314,14 @@ export function blendPoses(outPose, poseA, poseB, boneWeights, alpha)
 }
 
 /**
- * Carbon BlendAdditivePose, the bone-weights overload (animation.cpp:511-525). For every bone:
- * `poseA * Lerp( identity, Inverse( base ) * additive, boneWeight * alpha )`, each `*` being cmf::Multiply (left
- * applied first). The delta from the base to the additive pose is taken in the base's frame and applied on top of
- * poseA's bone, so it rotates poseA's position as well as adding its own translation. outPose is not resized, as
- * every caller passes poseA; a written bone carries no shear.
+ * Carbon: cmf::BlendAdditivePose (mesh/src/cmf/animation.cpp:511-525), the bone-weights overload
+ *
+ * For every bone: `poseA * Lerp( identity, Inverse( base ) * additive, boneWeight * alpha )`, each `*` being
+ * cmf::Multiply (left applied first). The delta from the base to the additive pose is taken in the base's frame and
+ * applied on top of poseA's bone, so it rotates poseA's position as well as adding its own translation.
+ *
+ * @adapted outPose is not resized to poseA (Carbon's resize, :513): every caller passes poseA, sized when the rig was built.
+ * @adapted each bone record is read as a cmf::Transform with its scale/shear diagonal as the scale, and written back with no shear: a cmf::Transform has no shear.
  *
  * @param {Array<object>} outPose Receives the result; may be poseA.
  * @param {Array<object>} poseA The pose the delta is applied to.
