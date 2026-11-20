@@ -10,12 +10,14 @@ import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
 
 
 /**
- * Build code for hair: a style's meshes, built as a fitted part (`CjsAvatarBuildGarment.setupPart`), with each area
- * placed outside the generic's `hairBindingRegions` hidden, and its head layers. A baked-only style has no mesh. Which
- * part types use it is data: the build order's step names them.
+ * Build code for hair: a style's meshes, built as a fitted part (`CjsAvatarBuildGarment.setupPart`), each area routed by
+ * its region and batch type to the hair maps, the composed head or the scalp, an area of any other region not drawn
+ * (the part type's `areaConsumers`); and its layers, the hair region's into the hair maps and the head region's into
+ * the head and, alone, the scalp (the generic's output rows). A baked-only style has no mesh. Which part types use it is
+ * data: the build order's step names them.
  *
- * Moved from `CjsPaperDollInstance.CreateHair` (`CjsPaperDollInstance.js:1652-1700`) and the region test of
- * `CjsPaperDollHairSource.GetAreaBindings` (`CjsPaperDollHairSource.js:261-263`).
+ * Moved from `CjsPaperDollInstance.CreateHair` (`CjsPaperDollInstance.js:1652-1700`) and
+ * `CjsPaperDollHairSource.GetAreaBindings` and `DrawMaps` (`CjsPaperDollHairSource.js:261-332`).
  *
  * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
  * One `Setup*` section, split into its own class (extensions register).
@@ -25,9 +27,8 @@ export class CjsAvatarBuildHair
 {
 
     /**
-     * Builds each of the step's part types the rules wear into its slot, as a fitted part, then hides each of its areas
-     * whose atlas region (the catalogue's record of the area) is not one of the generic's `hairBindingRegions`. The
-     * composed maps the shown areas take are the compositor's (layer 8d).
+     * Builds each of the step's part types the rules wear into its slot, as a fitted part
+     * (`CjsAvatarBuildGarment.setup`).
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @param {CjsAvatarDataBuildStep} step The step: its part types.
      * @param {CjsAvatarDoll} doll The doll to write into.
@@ -35,12 +36,7 @@ export class CjsAvatarBuildHair
      */
     static setup(data, step, doll)
     {
-        for (const name of step.partTypes)
-        {
-            const read = data.parts.get(name);
-            if (read === undefined || CjsAvatarBuildGarment.setupPart(data, read, doll) === null || read.model === null) continue;
-            for (const { area, record } of read.model.areas) if (!data.generic.hairBindingRegions.includes(record.region)) area.display = false;
-        }
+        CjsAvatarBuildGarment.setup(data, step, doll);
     }
 
     /**

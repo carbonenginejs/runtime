@@ -283,23 +283,32 @@ export class CjsAvatarDoll
     }
 
     /**
-     * Releases a full-colour copy no parameter samples any more (`_ExpandMaterial`): its job is disabled, its layer's
-     * effect ends (`CjsAvatarCompositor.releaseOutput`), and its target is released and stops being listened to; the
-     * texture is no longer expanded. A texture that was not composed yet (not good, or full colour) has only its entry.
+     * Releases a full-colour copy no parameter samples any more (`_ExpandMaterial`, `ReleaseOutput`); the texture is no
+     * longer expanded. A texture that was not composed yet (not good, or full colour) has only its entry.
      * @param {string} path The texture's res path.
      * @returns {void}
      */
     _ReleaseExpansion(path)
     {
         this._materialExpansions.delete(path);
-        if (!this.jobs.has(path)) return;
+        if (this.jobs.has(path)) this.ReleaseOutput(path);
+    }
 
-        const layers = this.layers.filter(entry => entry.output === path);
-        CjsAvatarCompositor.releaseOutput(this, path, layers);
-        for (let i = this.layers.length - 1; i >= 0; i--) if (this.layers[i].output === path) this.layers.splice(i, 1);
-        this.jobs.delete(path);
-        this.marked.delete(path);
-        this._ReleaseTarget(path);
+    /**
+     * Releases a composed output nothing samples any more: its job, if it has one, is disabled and dropped, its layers'
+     * effects end and they leave the composition (`CjsAvatarCompositor.releaseOutput`), it is no longer marked, and its
+     * target is released and stops being listened to (`_ReleaseTarget`). Composing it again builds a new target.
+     * @param {string} name The output's name.
+     * @returns {void}
+     */
+    ReleaseOutput(name)
+    {
+        const layers = this.layers.filter(entry => entry.output === name);
+        CjsAvatarCompositor.releaseOutput(this, name, layers);
+        for (let i = this.layers.length - 1; i >= 0; i--) if (this.layers[i].output === name) this.layers.splice(i, 1);
+        this.jobs.delete(name);
+        this.marked.delete(name);
+        this._ReleaseTarget(name);
     }
 
     /**

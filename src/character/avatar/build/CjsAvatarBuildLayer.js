@@ -1,4 +1,5 @@
 import { meta } from "#schema";
+import { TriBatchType } from "#consts/graphics";
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { TriTextureParameter } from "../../../trinity/shader/parameter/TriTextureParameter.js";
 import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
@@ -128,6 +129,30 @@ export class CjsAvatarBuildLayer
     }
 
     /**
+     * Routes built areas into consumer groups by a part type's `areaConsumers`: each area's effect joins the group of the
+     * first row whose region is the area's atlas region (the catalogue's record of it) and whose batch type, where it
+     * names one, is the area's; an area no row matches is not drawn.
+     *
+     * Ours: today's per-area binding of a hair style's and an accessory's areas by region
+     * (`CjsPaperDollHairSource.GetAreaBindings`, `CjsPaperDollHairSource.js:261-281`; `CjsPaperDollInstance.js:2129-2156`),
+     * its region lists and batch split now data.
+     * @param {CjsAvatarBuildData} data What the factory read for the build: its `consumers`.
+     * @param {import("../data/CjsAvatarDataAreaConsumer.js").CjsAvatarDataAreaConsumer[]} rows The part type's rows.
+     * @param {Array<{ area: import("../../../trinity/core/mesh/Tr2MeshArea.js").Tr2MeshArea, record: { region: string, batchType: number } }>} areas
+     *   The built areas, each with its catalogue record (`CjsAvatarFactory._CreateModel`).
+     * @returns {void}
+     */
+    static addAreaConsumers(data, rows, areas)
+    {
+        for (const { area, record } of areas)
+        {
+            const row = rows.find(value => value.region === record.region && (value.batchType === "" || TriBatchType[value.batchType] === record.batchType));
+            if (row === undefined) area.display = false;
+            else if (area.effect !== null) CjsAvatarBuildLayer.addConsumers(data, row.consumer, [ area.effect ]);
+        }
+    }
+
+    /**
      * Names a group of built areas' effects as a consumer of the binding table, for `bind`.
      * @param {CjsAvatarBuildData} data What the factory read for the build: its `consumers`.
      * @param {string} consumer The group's name.
@@ -146,11 +171,13 @@ export class CjsAvatarBuildLayer
      * (`CjsAvatarSources.getPartBaseLayers`, the brow), which go into a slot named by that output (output names are not
      * part type names), so the doll holds every layer it composes in a slot; a tattoo bake draws the sex's
      * `headSkinMeshes`. An output's slot the doll already holds takes the new layers (`SetSlotLayers`); one whose output
-     * has none now is taken out. The compositor composes only the outputs whose layers changed.
+     * has none now is taken out. The compositor composes the outputs an area of the doll samples (each output a binding
+     * row names for a consumer group the doll holds an effect of, `CjsAvatarDoll.consumers`), and of those only the ones
+     * whose layers changed.
      *
      * Ours: today's composition order (`CjsPaperDollComposition`, bases then parts by rank), read from the slots.
      * @param {CjsAvatarBuildData} data What the factory read for the build.
-     * @param {CjsAvatarDoll} doll The doll, its slots built.
+     * @param {CjsAvatarDoll} doll The doll, its slots built and its consumer groups added.
      * @returns {void}
      */
     static compose(data, doll)
@@ -184,7 +211,14 @@ export class CjsAvatarBuildLayer
                 doll.SetSlot(name, slot);
             }
         }
-        CjsAvatarCompositor.compose(doll, data.generic, layers, data.sex.headSkinMeshes.map(entry => entry.str));
+
+        const sampled = new Set();
+        for (const row of data.generic.outputBindings)
+        {
+            const group = doll.consumers.get(row.consumer);
+            if (group !== undefined && group.length > 0) sampled.add(row.output);
+        }
+        CjsAvatarCompositor.compose(doll, data.generic, layers, data.sex.headSkinMeshes.map(entry => entry.str), sampled);
     }
 
     /**

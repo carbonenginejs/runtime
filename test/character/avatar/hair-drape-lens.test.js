@@ -1,0 +1,494 @@
+// The hair, drape, accessory and beard length maps (character plan, layer 8 leftovers; the 10f edit gate's gaps A, B and
+// C): today's character composes a hair style's maps and scalp, a mesh dependant's own diffuse, an accessory's maps per
+// region and a beard's fur length into targets of their own, and binds them to the built areas by region. The avatar
+// composes them as output rows and binds them by its binding table and each part type's area routing. For the gate's
+// tank top, hair and glasses, both sexes, every area's DiffuseMap, NormalMap and SpecularMap that today binds is bound,
+// to an output of today's target size drawing today's maps; and a male beard's fur takes its length output.
+//
+// Today's side is computed from today's library (`CjsCharacterLibraryManager`: the option's maps, its area records, its
+// palette, the mesh dependants and the target sizes) and today's binding rules, restated below from today's code, not
+// from the new data:
+// - hair (`CjsPaperDollHairSource.GetAreaBindings`, `:261-281`; `_PrepareRegion`, `:382-420`; `DrawMaps`, `:319-332`):
+//   an area of the hair, body or acc region takes the three hair maps, each drawing the hair region's map of its channel
+//   (the diffuse the colourise detail, else the baked one, colourised through the zone map where the style has a
+//   palette; the normal and specular through the diffuse's coverage); a head-region opaque area the composed head
+//   diffuse, another head-region area the scalp, drawing the head region's diffuse alone; a head-region area the head
+//   surface; any other area is hidden;
+// - an accessory (`CjsPaperDollInstance._CreatePart`, `:2129-2144`; `loadMaps`, `:1848-1860`; `show`, `:2316-2331`): an
+//   area of the body, head, hair or acc region takes that region's three maps, each drawing the region's map of its
+//   channel, uncovered; any other area is hidden;
+// - a mesh dependant (`CjsPaperDollBodyComposer.CreateDependantDiffuse` and `ApplyDependantDiffuse`, `:98-123`; Graphene
+//   `bodyComposition.js:78-81, 179-180`): its areas take a target of the dependant's `diffuseSize` drawing its diffuse
+//   owner's diffuse alone (`CjsPaperDollMaterialSource.GetDiffuse`, `:391-396`), and the body surface;
+// - a beard (`CjsPaperDollBeardSource.PrepareEffect` and `DrawLength`, `:62-73, 100`): its fur effect's `LengthTexture`
+//   takes a target of the library's beard size drawing the style's own diffuse alone.
+// Each such target is written whole per draw (`writeRGBA`), so each output draws under RM_OPAQUE.
+//
+// Headless on Carbon's stub AL. Game files are never committed (org rule): the test reads through tools-core's service
+// and skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service
+// calls latest.
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+    CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart, CjsCharacterFactory, CjsCharacterLibraryManager
+} from "../../../npm/dist/character/index.js";
+import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
+import { installBlueServices } from "../../../npm/dist/blue/blue.js";
+import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
+import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriRenderJob, trinity } from "../../../npm/dist/trinity/index.js";
+import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
+import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
+import { normalizeResPath } from "../../../npm/dist/global/utils/path.js";
+import { configureResourceManager } from "../../support/configuredResMan.js";
+import "../../support/frameLoop.js";
+import { clientResources } from "../../support/clientResources.js";
+
+const resources = await clientResources();
+const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
+
+const SECOND = 10000000;
+
+/** The edit gate's options (`edit-capture.mjs` steps 2, 5 and 7), by sex and part type. */
+const GATE = {
+    female: { topMiddle: "tanktopf01_black", hair: "hair_bob_02", glasses: "glasses_01_red" },
+    male: { topMiddle: "tanktopm01_black", hair: "hair_backcombed_01", glasses: "glasses_01_red" }
+};
+
+/** Today's channels, in its material layer's order (`CjsPaperDollCompositor.NeutralLayers`, `:726`). */
+const CHANNELS = [ "DiffuseMap", "NormalMap", "SpecularMap" ];
+
+/** Today's hair binding regions (`CjsPaperDollHairSource.js:263`). */
+const HAIR_REGIONS = [ "hair", "body", "acc", "head" ];
+
+/** Today's library: the old library manager, over the same content. */
+let library = null;
+
+let index = null;
+
+/**
+ * Installs Blue's services reading the character content from tools-core, with today's library, for one test; they are
+ * put back after it.
+ * @param {import("node:test").TestContext} t The test.
+ * @returns {Promise<CjsCharacterLibraryManager>} Today's library.
+ */
+async function Content(t)
+{
+    index ??= (await (await fetch(base + "/app/resfileindex.txt")).text()).split("\n").filter(line => line.startsWith("res:/graphics/character/"));
+    const cache = new RemoteFileCache();
+    cache.AddFileIndex(index.join("\n"));
+    const paths = new BluePaths();
+    paths.RegisterFileSystem(new BlueResFileSystemRemote(cache));
+    const resMan = new BlueResMan({ autoPurgePolicy: false, source: { Read: path => resources.Read(path) } });
+    await configureResourceManager(resMan);
+    library = new CjsCharacterLibraryManager();
+    const previous = installBlueServices({ paths, resMan, characterLibrary: library }, false);
+    t.after(() =>
+    {
+        installBlueServices(previous, previous.running);
+        resMan.Clear();
+    });
+    library.Initialize({ resMan });
+    CjsCharacterFactory.registerObjectBuilders(resMan);
+    return library;
+}
+
+/**
+ * Carbon's stub backend on the main-thread context, the renderer's blitter prepared, a settable clock and a device
+ * holding one `Tr2RenderJobs`, as `trinity.device`, for one test (the bindings test's).
+ * @param {import("node:test").TestContext} t The test.
+ * @returns {{ device: TriDevice, context: object, jobs: Tr2RenderJobs }}
+ */
+function Device(t)
+{
+    const oldResources = TriDevice._resourcesRegistered, oldGenerations = TriDevice._registeredGenerations;
+    const previousActiveTime = TriDevice.activeTime, previousDevice = trinity.device;
+    const context = Tr2RenderContext_GetMainThreadRenderContext(), previousAL = context.GetRenderContextAL();
+    TriDevice._resourcesRegistered = [];
+    TriDevice._registeredGenerations = [];
+    TriDevice.activeTime = 1000 * SECOND;
+
+    const al = new Tr2RenderContextALStub();
+    al.CreateDevice({ mode: { width: 64, height: 64 } });
+    context.SetRenderContextAL(al);
+    t.mock.method(Tr2Renderer, "IsResourceCreationAllowed", () => true);
+    Tr2Renderer.prepareDeviceResources();
+
+    const jobs = new Tr2RenderJobs();
+    const device = new TriDevice();
+    device.SetRenderJobs(jobs);
+    trinity.device = device;
+    t.after(() =>
+    {
+        trinity.device = previousDevice;
+        context.SetRenderContextAL(previousAL);
+        TriDevice.activeTime = previousActiveTime;
+        TriDevice._resourcesRegistered = oldResources;
+        TriDevice._registeredGenerations = oldGenerations;
+    });
+    return { device, context, jobs };
+}
+
+/** A factory over a new catalogue holding the shipped data, and that catalogue. */
+function Factory()
+{
+    const mgr = new CjsAvatarDataMgr();
+    assert.equal(mgr.SetData(CjsAvatarDataMgr.shippedData()), true);
+    const factory = new CjsAvatarFactory();
+    factory.SetDataMgr(mgr);
+    return { factory, mgr };
+}
+
+/** Collects the error log lines raised while a test runs. */
+function CaptureErrors(t)
+{
+    const lines = [];
+    const sink = (channel, type, userData, message) => { lines.push(String(message)); };
+    CcpLog.RegisterLogEcho(sink, CcpLog.LogType.LOGTYPE_ERR);
+    t.after(() => CcpLog.UnregisterLogEcho(sink));
+    return lines;
+}
+
+/** Ticks the device's preparation until the doll is good, letting loads progress between ticks. */
+async function UntilGood(device, doll)
+{
+    for (let i = 0; i < 12000; i++)
+    {
+        device._PreparePendingResources();
+        if (doll.IsGood()) return i;
+        await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    throw new Error("the doll never became good");
+}
+
+/** One device tick and one frame of the render jobs (`TriDevice.Render`'s bracket). */
+function RenderFrame(context, jobs)
+{
+    trinity.device._PreparePendingResources();
+    Tr2Renderer.BeginFrame();
+    Tr2Renderer.BeginRenderContext();
+    try { jobs.Run(0, 0, context); }
+    finally
+    {
+        Tr2Renderer.EndRenderContext();
+        Tr2Renderer.EndFrame();
+    }
+}
+
+/** Updates the doll and renders frames until no one-off job is left. */
+async function ComposeUntilDone(doll, context, jobs, limit = 6000)
+{
+    for (let i = 0; i < limit; i++)
+    {
+        doll.Update(0);
+        RenderFrame(context, jobs);
+        if (jobs.once.length === 0 && doll.marked.size === 0) return;
+        await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    throw new Error("the jobs " + jobs.once.map(job => job.name).join(", ") + " never finished");
+}
+
+/**
+ * A sex's default definition wearing the given options, its option, record and model data loaded.
+ * @returns {Promise<import("../../../npm/dist/character/index.js").CjsAvatarDefinition>}
+ */
+async function Wearing(factory, sex, options)
+{
+    const definition = factory.ReadDefault(sex);
+    for (const [ name, option ] of Object.entries(options))
+    {
+        await factory.LoadOptionData(sex, name);
+        assert.ok(factory.ListOptionNames(sex, name).includes(option), sex + " " + name + " offers " + option);
+        definition.SetPart(name, CjsGraph.from(CjsAvatarPart, { enabled: true, option }));
+    }
+    assert.equal(await factory.LoadRecords(definition), true);
+    await factory.LoadModels(definition);
+    return definition;
+}
+
+/** A new doll built from a definition, good and composed. */
+async function Built(t, gpu, factory, definition)
+{
+    const doll = new CjsAvatarDoll();
+    t.after(() => doll.Destruct());
+    factory.BuildFromDefinition(definition, doll);
+    await UntilGood(gpu.device, doll);
+    await ComposeUntilDone(doll, gpu.context, gpu.jobs);
+    return doll;
+}
+
+/**
+ * What one composed output is: its name, its target's size, its layers and its job's state, for the texture a
+ * parameter samples; null for a texture that is no composed output.
+ */
+function Output(doll, texture)
+{
+    for (const [ name, target ] of doll.targets)
+    {
+        if (target !== texture) continue;
+        const surface = target.wrappedRenderTarget;
+        return {
+            name, size: [ surface.GetWidth(), surface.GetHeight() ], mips: surface.GetMipCount() > 1,
+            layers: doll.layers.filter(entry => entry.output === name).map(entry => entry.layer),
+            done: doll.jobs.get(name).status === TriRenderJob.Status.RJ_DONE
+        };
+    }
+    return null;
+}
+
+/** Today's option entry for a part type's option name (`FetchOptions`; accessories resolve their location). */
+async function TodayEntry(sex, name, option)
+{
+    const category = CjsCharacterLibraryManager.partCategory(name), accessory = name === "glasses";
+    const entries = await library.FetchOptions(sex, category, accessory ? { resolveLocation: true } : {});
+    const entry = entries.find(value => value.id === option);
+    assert.ok(entry !== undefined, "today offers " + sex + " " + name + " " + option);
+    return entry;
+}
+
+/**
+ * The doll's built areas of a part's slot, paired with today's area records (`FetchPartBuildInput`) as today pairs
+ * them: the mesh in file order, the area by batch type and position (`CjsPaperDollInstance.js:2100-2108`).
+ */
+function TodayAreas(slot, input)
+{
+    const meshes = slot.built.filter(item => typeof item.GetAreas === "function"), pairs = [];
+    assert.equal(meshes.length, input.meshes.length, "today's model has the slot's meshes");
+    for (let i = 0; i < meshes.length; i++)
+    {
+        const counts = new Map();
+        for (const record of input.meshes[i].areas)
+        {
+            const ordinal = counts.get(record.batchType) ?? 0;
+            counts.set(record.batchType, ordinal + 1);
+            pairs.push({ mesh: meshes[i], area: meshes[i].GetAreas(record.batchType)[ordinal], record });
+        }
+    }
+    return pairs;
+}
+
+/** Today's maps of one region by family and suffix (`FetchOptionMaps` roles, `CjsPaperDollHairSource.js:392`). */
+function RegionMaps(roles, region)
+{
+    const find = (family, suffix) => roles.find(role => role.family === family && role.region === region && role.suffix === suffix)?.path ?? null;
+    return { detail: find("colorize", "l"), zones: find("colorize", "z"), baked: find("comp", "d"), normal: find("comp", "n"), specular: find("comp", "s") };
+}
+
+/**
+ * The layer today draws into a channel's target from a region's maps (`CjsPaperDollCompositor.CreateMaterialLayer`,
+ * `:743-755`): the diffuse the detail (else the baked map), colourised through the zones where today colours it; the
+ * normal and specular as they are or through the diffuse's coverage; null where the region has no such map.
+ */
+function TodayLayer(maps, channel, coloured, coverage)
+{
+    const source = maps.detail ?? maps.baked;
+    if (channel === "DiffuseMap")
+    {
+        if (source === null) return null;
+        const colourised = maps.detail !== null && maps.zones !== null && coloured;
+        return { operation: colourised ? "Colorized" : "Simple", textures: colourised ? { texture: source, zone: maps.zones } : { texture: source } };
+    }
+    const path = channel === "NormalMap" ? maps.normal : maps.specular;
+    if (path === null) return null;
+    return { operation: "Simple", textures: coverage && source !== null ? { texture: path, coverage: source } : { texture: path } };
+}
+
+/** An output's single drawn layer, as today's comparison reads it: its operation and textures. */
+function Drawn(output)
+{
+    assert.ok(output.layers.length <= 1, output.name + " draws one layer: " + output.layers.length);
+    return output.layers.length === 0 ? null : { operation: output.layers[0].operation, textures: output.layers[0].textures };
+}
+
+test("the gate's tank top drape, hair and glasses bind today's maps, both sexes", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const gpu = Device(t);
+    const errors = CaptureErrors(t);
+    const roles = library.GetTextureRoles();
+
+    for (const sex of [ "female", "male" ])
+    {
+        const { factory, mgr } = Factory(), generic = mgr.GetGenericData();
+        const definition = await Wearing(factory, sex, GATE[sex]);
+        const doll = await Built(t, gpu, factory, definition);
+        const opaque = output => assert.ok(generic.targetOrder.some(target => target.outputs.some(row => row.name === output.name && row.renderingMode === "RM_OPAQUE")), output.name + " is written whole");
+        const report = [];
+
+        // The face's own bound maps: today's composed head diffuse and head surface, which a head-region hair area takes.
+        const head = doll.model.GetMeshes().find(mesh => mesh.name === generic.sexes.find(value => value.name === sex).headSkinMeshes[0].str);
+        const face = Object.fromEntries(CHANNELS.map(channel => [ channel, head.GetAllAreas()[0].effect.GetResourceByName(channel).GetResource() ]));
+
+        // (A) The drape: the shown dependant's areas take the dependant's own diffuse, the top's diffuse alone at today's
+        // size, and the body surface; it draws with today's swapped effect.
+        const dependants = await library.FetchMeshDependants(sex), rules = factory.ApplyRules(definition);
+        const bodyCarrier = doll.model.GetMeshes().find(mesh => mesh.GetAllAreas().length > 0 && doll.consumers.get("bodyCarriers").includes(mesh.GetAllAreas()[0].effect));
+        let drapes = 0;
+        for (const [ i, state ] of rules.dependants.entries())
+        {
+            const slot = doll.GetSlot(state.path);
+            assert.equal(slot !== null, state.shown, sex + " " + state.path + " is built when shown");
+            if (slot === null) continue;
+            const owner = doll.GetSlot(state.diffuseOwner).layers.find(layer => layer.target === "BODY" && layer.region === "body" && layer.channel === "DiffuseMap");
+            for (const mesh of slot.built.filter(item => typeof item.GetAreas === "function")) for (const area of mesh.GetAllAreas())
+            {
+                const effect = area.effect;
+                const replacement = generic.meshDependantEffects.find(entry => entry.name === normalizeResPath(effect.effectFilePath));
+                assert.equal(replacement, undefined, sex + " drape " + area.name + " draws the swapped effect " + effect.effectFilePath);
+                const diffuse = Output(doll, effect.GetResourceByName("DiffuseMap").GetResource());
+                assert.ok(diffuse !== null, sex + " drape " + area.name + " takes a composed diffuse");
+                assert.deepEqual(diffuse.size, Array.from(dependants[i].diffuseSize), "today's dependant diffuse size");
+                assert.ok(diffuse.mips && diffuse.done, diffuse.name + " has mips and is composed");
+                opaque(diffuse);
+                assert.equal(diffuse.layers.length, 1, diffuse.name + " draws its owner's diffuse alone");
+                assert.deepEqual({ ...diffuse.layers[0], output: "" }, { ...owner, output: "" }, diffuse.name + " is " + state.diffuseOwner + "'s diffuse");
+                for (const channel of [ "NormalMap", "SpecularMap" ])
+                {
+                    const surface = bodyCarrier.GetAllAreas()[0].effect.GetResourceByName(channel).GetResource();
+                    assert.equal(effect.GetResourceByName(channel).GetResource(), surface, sex + " drape " + channel + " is the body surface");
+                }
+                drapes++;
+                report.push("drape " + area.name + " " + diffuse.name + " " + diffuse.size.join("x"));
+            }
+        }
+        assert.ok(drapes > 0, sex + ": the tank top shows its drape");
+
+        // (B) Hair and (C) glasses: each area routed by today's region rule, each channel's output at today's size drawing
+        // today's layer for its region.
+        for (const name of [ "hair", "glasses" ])
+        {
+            const entry = await TodayEntry(sex, name, GATE[sex][name]);
+            const input = await library.FetchPartBuildInput(entry, {});
+            const todayRoles = name === "hair" ? (await library.FetchOptionMaps(entry)).roles : null;
+            const todayRegions = name === "glasses" ? (await library.FetchOptionMaps(entry)).regions : null;
+            const colors = await library.ResolveColors(entry), areas = await library.FetchColorAreas(entry);
+            const coloured = name === "hair" ? colors.palette !== null && colors.palette !== "" : !!colors.palette && areas.length > 0;
+            const pairs = TodayAreas(doll.GetSlot(name), input);
+            assert.ok(pairs.length > 0);
+
+            for (const { area, record, mesh } of pairs)
+            {
+                const where = sex + " " + name + " " + mesh.name + " " + record.region + " " + record.batchType;
+                const accessory = name === "glasses", bound = accessory ? Object.hasOwn(roles.accessorySizes, record.region) : HAIR_REGIONS.includes(record.region);
+                assert.equal(area.display, bound, where + (bound ? " is drawn" : " is hidden, as today"));
+                if (!bound) continue;
+
+                const scalp = !accessory && record.region === "head" && record.batchType !== TriBatchType.TRIBATCHTYPE_OPAQUE;
+                for (const channel of CHANNELS)
+                {
+                    const parameter = area.effect.GetResourceByName(channel);
+                    assert.ok(parameter !== null, where + " has " + channel);
+                    const texture = parameter.GetResource();
+                    if (!accessory && record.region === "head" && (channel !== "DiffuseMap" || !scalp))
+                    {
+                        // Today's head consumers: the composed head diffuse (opaque) and the head surface.
+                        assert.equal(texture, face[channel], where + " " + channel + " is the face's");
+                        continue;
+                    }
+
+                    const output = Output(doll, texture);
+                    assert.ok(output !== null, where + " " + channel + " takes a composed output");
+                    opaque(output);
+                    assert.ok(output.mips && output.done, output.name + " has mips and is composed");
+                    let size, layer;
+                    if (accessory)
+                    {
+                        size = roles.accessorySizes[record.region];
+                        const maps = todayRegions[record.region], path = role => maps[role]?.path ?? null;
+                        layer = TodayLayer({ detail: path("l"), zones: path("z"), baked: path("d"), normal: path("n"), specular: path("s") }, channel, coloured, false);
+                    }
+                    else if (scalp)
+                    {
+                        size = roles.hairSizes.scalp;
+                        layer = TodayLayer(RegionMaps(todayRoles, "head"), channel, coloured, true);
+                    }
+                    else
+                    {
+                        size = roles.hairSizes.hair;
+                        layer = TodayLayer(RegionMaps(todayRoles, "hair"), channel, coloured, true);
+                    }
+                    assert.deepEqual(output.size, Array.from(size), where + " " + channel + ": today's target size");
+                    assert.deepEqual(Drawn(output), layer, where + " " + channel + ": today's map");
+                    report.push(name + " " + record.region + " " + channel + " " + output.name + " " + output.size.join("x") + " " + (layer === null ? "neutral" : layer.operation));
+                }
+            }
+        }
+
+        // Only what an area samples is composed: the glasses' regions with no area have no output.
+        const glassesRegions = new Set(TodayAreas(doll.GetSlot("glasses"), await library.FetchPartBuildInput(await TodayEntry(sex, "glasses", GATE[sex].glasses), {})).map(pair => pair.record.region));
+        const glasses = mgr.GetPartTypeData("glasses");
+        for (const row of glasses.regions)
+        {
+            for (const target of generic.targetOrder) for (const output of target.outputs)
+            {
+                if (output.region === row.name) assert.equal(doll.GetTarget(output.name) !== null, glassesRegions.has(row.value), output.name + " composed only where an area samples it");
+            }
+        }
+        t.diagnostic(sex + ": " + report.join("; "));
+    }
+    assert.deepEqual(errors.filter(line => /^Avatar/u.test(line)), [], "no avatar errors");
+});
+
+test("a male beard's fur takes its own diffuse alone as its length, at today's size", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const gpu = Device(t);
+    const roles = library.GetTextureRoles();
+    const { factory, mgr } = Factory(), generic = mgr.GetGenericData();
+    const beard = mgr.GetPartTypeData("beard");
+
+    // The first male beard whose style ships a fur effect.
+    await factory.LoadOptionData("male", "beard");
+    let definition = null;
+    for (const option of factory.ListOptionNames("male", "beard"))
+    {
+        const candidate = await Wearing(factory, "male", { beard: option });
+        if (factory.ReadBuildData(candidate, factory.ApplyRules(candidate), []).parts.get("beard").effect !== null)
+        {
+            definition = candidate;
+            break;
+        }
+    }
+    assert.ok(definition !== null, "a male beard ships a fur effect");
+    const doll = await Built(t, gpu, factory, definition);
+
+    const fur = doll.consumers.get(beard.consumer);
+    assert.equal(fur.length, 1, "the fur effect joins the beard's group");
+    const parameter = fur[0].GetResourceByName(generic.outputBindings.find(row => row.consumer === beard.consumer).parameter);
+    assert.equal(parameter.name, "LengthTexture", "today's fur length parameter (CjsPaperDollBeardSource.js:100)");
+    const output = Output(doll, parameter.GetResource());
+    assert.ok(output !== null && output.mips && output.done, "the length is composed");
+    assert.deepEqual(output.size, Array.from(roles.beardSize), "today's beard size");
+    const own = doll.GetSlot("beard").layers.find(layer => layer.target === "HEAD" && layer.region === "head" && layer.channel === "DiffuseMap");
+    assert.equal(output.layers.length, 1, "the style's own diffuse alone");
+    assert.deepEqual({ ...output.layers[0], output: "" }, { ...own, output: "" });
+    t.diagnostic("beard " + definition.GetPart("beard").option + " length " + output.name + " " + output.size.join("x"));
+});
+
+test("glasses worn and taken off in place compose their outputs and then release them", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const gpu = Device(t);
+    const { factory, mgr } = Factory(), generic = mgr.GetGenericData();
+    const regions = new Set(mgr.GetPartTypeData("glasses").regions.map(row => row.name));
+    const names = generic.targetOrder.flatMap(target => target.outputs).filter(output => regions.has(output.region)).map(output => output.name);
+
+    const definition = await Wearing(factory, "female", {});
+    const doll = await Built(t, gpu, factory, definition);
+    assert.deepEqual(names.filter(name => doll.GetTarget(name) !== null), [], "no glasses output before");
+
+    const worn = await Wearing(factory, "female", { glasses: GATE.female.glasses });
+    factory.UpdateSlots(worn, doll, [ "glasses" ]);
+    await UntilGood(gpu.device, doll);
+    await ComposeUntilDone(doll, gpu.context, gpu.jobs);
+    const composed = names.filter(name => doll.GetTarget(name) !== null);
+    assert.ok(composed.length > 0, "the glasses' sampled outputs are composed");
+    for (const name of composed) assert.equal(doll.jobs.get(name).status, TriRenderJob.Status.RJ_DONE, name);
+
+    factory.UpdateSlots(definition, doll, [ "glasses" ]);
+    await ComposeUntilDone(doll, gpu.context, gpu.jobs);
+    assert.deepEqual(names.filter(name => doll.GetTarget(name) !== null || doll.jobs.has(name)), [], "taken off: released");
+    assert.equal(doll.layers.some(entry => composed.includes(entry.output)), false, "their layers left the composition");
+    assert.equal(doll.IsComposed(), true);
+    t.diagnostic("composed then released: " + composed.join(", "));
+});

@@ -76,8 +76,10 @@ export class CjsAvatarBuildBeard
      * generic's `beardSourceBatches` lists of each, taken before any shell is added, one new area of the fur effect's
      * batch (`beardEffectBatch`) over the same index range, named the generic's `beardAreaName`, shown. An effect whose
      * shader path, normalised as Carbon normalises a res path (`normalizeResPath`), is not the generic's
-     * `beardEffectShader` is logged and adds none. The shells and the effect are kept in the slot's `built`. The
-     * composed length map the effect reads is the compositor's (layer 8d).
+     * `beardEffectShader` is logged and adds none. The shells and the effect are kept in the slot's `built`, and the
+     * effect joins the part type's consumer group (`consumer`), which the binding table gives the composed fur length
+     * (an output row drawn from the style's own head diffuse; today's `CjsPaperDollBeardSource.PrepareEffect` and
+     * `DrawLength`, `CjsPaperDollBeardSource.js:62-73, 100`).
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @param {CjsAvatarBuildPart} read The style.
      * @param {CjsAvatarDollSlot} slot Its slot.
@@ -114,6 +116,7 @@ export class CjsAvatarBuildBeard
             slot.built.push(area);
         }
         slot.built.push(effect);
+        CjsAvatarBuildLayer.addConsumers(data, read.partType.consumer, [ effect ]);
     }
 
 }

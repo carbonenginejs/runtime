@@ -1081,8 +1081,8 @@ export class CjsAvatarDataMgr
      *   part type's first `regions` entry;
      * - `accessory`: each region's maps by role across the accessory's folders (`_GetAccessoryFolders`), as
      *   `CjsCharacterTextureRoles.pickAccessoryMaps` picks them, a map with no region in its name standing in while the
-     *   `characterAccessoryMapFallback` setting is on; no layer draws them yet (an accessory composes nothing, `blend`
-     *   `MESH`);
+     *   `characterAccessoryMapFallback` setting is on; the accessory's part type routes each region into its own outputs
+     *   (its `regions`);
      * - no rule: no maps.
      * Each map's role comes from the generic's texture roles. The records the folders hold must be loaded
      * (`LoadPartData`) for a garment's dependants and the projection.
@@ -3715,8 +3715,6 @@ export class CjsAvatarDataMgr
                 areaShaders: genericDefaults.areaShaders, morphCorrections: genericDefaults.morphCorrections,
                 foundationMaps: genericDefaults.foundationMaps, foundationRequiredMaps: genericDefaults.foundationRequiredMaps,
                 foundationHeadModel: genericDefaults.foundationHeadModel, browSupportPrefix: genericDefaults.browSupportPrefix,
-                beardLengthTargetSize: genericDefaults.beardLengthTargetSize, hairTargetSize: genericDefaults.hairTargetSize,
-                hairScalpTargetSize: genericDefaults.hairScalpTargetSize,
                 garmentRegion: genericDefaults.garmentRegion, garmentDiffuseMap: genericDefaults.garmentDiffuseMap,
                 garmentSurfaceMaps: genericDefaults.garmentSurfaceMaps, garmentSupportMaps: genericDefaults.garmentSupportMaps,
                 cutMaskClipResource: genericDefaults.cutMaskClipResource, cutMaskClipInfluence: genericDefaults.cutMaskClipInfluence,

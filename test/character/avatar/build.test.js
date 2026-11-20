@@ -146,7 +146,8 @@ function Slots(doll)
 
 /**
  * Checks one built avatar: one model, its `visualModel`; every mesh in a slot's built objects and its geometry held by
- * path; every slot entry a path; the compositor holding every slot's layers in one job per output.
+ * path; every slot entry a path; the compositor holding the slots' layers of each output an area samples, in one job per
+ * such output.
  * @param {CjsAvatarDoll} doll The doll.
  * @param {object} avatar The avatar.
  * @param {object} generic The generic.
@@ -178,9 +179,18 @@ function CheckBuilt(doll, avatar, generic)
         assert.ok(holder[1].geometry.has(mesh.geometryResPath), mesh.name + "'s geometry is held by path");
     }
 
-    // The compositor holds every slot's layers, each output with its job.
-    assert.equal(doll.layers.length, layers, "every slot's layers are composed");
-    assert.equal(doll.jobs.size, generic.targetOrder.reduce((sum, target) => sum + target.outputs.length, 0));
+    // The compositor composes each output an area samples (a binding row's output for a group the doll holds an effect
+    // of), and each output one of those draws over, with its job; every slot layer that draws into a composed output is
+    // composed, and no other.
+    const rows = generic.targetOrder.flatMap(target => target.outputs.map(output => ({ target: target.target, output })));
+    const sampled = new Set(generic.outputBindings.filter(row => (doll.consumers.get(row.consumer) ?? []).length > 0).map(row => row.output));
+    for (const { output } of rows.slice().reverse()) if (sampled.has(output.name) && output.baseType === "output") sampled.add(output.base);
+    assert.deepEqual(rows.map(({ output }) => output.name).filter(name => doll.jobs.has(name)), rows.map(({ output }) => output.name).filter(name => sampled.has(name)), "each sampled output has its job");
+    const outputOf = layer => layer.output !== "" ? layer.output
+        : rows.find(({ target, output }) => target === layer.target && output.region === layer.region && output.channel === layer.channel).output.name;
+    let composed = 0;
+    for (const [ , slot ] of slots) for (const layer of slot.layers) if (sampled.has(outputOf(layer))) composed++;
+    assert.equal(doll.layers.filter(entry => rows.some(({ output }) => output.name === entry.output)).length, composed, "every slot layer of a sampled output is composed");
     return { meshes: meshes.length, slots: slots.length, layers, textures };
 }
 

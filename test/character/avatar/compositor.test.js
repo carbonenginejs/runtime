@@ -256,7 +256,7 @@ test("the output rows and the operation table are data the catalogue copies out"
     assert.equal(mgr.SetData(CjsAvatarDataMgr.shippedData()), true);
     const generic = mgr.GetGenericData();
     const outputs = Outputs(generic);
-    assert.equal(outputs.size, 14);
+    assert.equal(outputs.size, 129);
     const partTypes = mgr.ListPartTypeNames();
     for (const output of outputs.values())
     {
@@ -271,7 +271,10 @@ test("the output rows and the operation table are data the catalogue copies out"
             none: output.base === ""
         }[output.baseType];
         assert.equal(based, true, output.name + " has a " + output.baseType + " base");
-        assert.ok(generic.operations.some(row => row.name === output.baseOperation), output.name + " draws its base with a known operation");
+        // An empty base operation: no base (the first layer drawn as it is) or a part's layer with its own.
+        if (output.baseOperation === "") assert.ok(output.baseType === "none" || output.baseType === "partType", output.name + " draws its base as it is");
+        else assert.ok(generic.operations.some(row => row.name === output.baseOperation), output.name + " draws its base with a known operation");
+        assert.ok(output.renderingMode === "" || RenderingMode[output.renderingMode] !== undefined, output.name + " draws under a known rendering mode");
     }
     const names = generic.operations.map(row => row.name);
     for (const name of [ generic.coverageClearOperation, generic.colorizedOperation, generic.colorizedPlainOperation, generic.patternOperation ])
@@ -312,7 +315,7 @@ test("each sex's character composes: one draw per layer, one clear per output, e
         t.diagnostic(sexName + ": " + layers.length + " layers from " + parts.join(", "));
         const doll = Doll(layers);
         t.after(() => doll.Destruct());
-        CjsAvatarCompositor.compose(doll, generic, layers, [ "meshShape" ]);
+        CjsAvatarCompositor.compose(doll, generic, layers, [ "meshShape" ], new Set(Outputs(generic).keys()));
         device._PreparePendingResources();
 
         // Every output: a target of its row's size, a full chain where it has mips, RGBA where mipped.
@@ -366,12 +369,12 @@ test("each sex's character composes: one draw per layer, one clear per output, e
             // An output with no base of its own (the lashes) or a part type's base (the brow) takes its layers from the
             // build (build.test.js, bindings.test.js); this doll is handed none for it.
             if (prepared.layers.length === 0 && (output.baseType === "none" || output.baseType === "partType")) continue;
-            assert.equal(prepared.layers[0].layer.operation, output.baseOperation, name + " starts with its base");
+            if (output.baseOperation !== "") assert.equal(prepared.layers[0].layer.operation, output.baseOperation, name + " starts with its base");
             for (const entry of prepared.layers)
             {
                 const operation = operations.get(entry.layer.operation);
                 assert.equal(entry.effect.effectFilePath, operation.effect);
-                assert.equal(entry.steps[1].renderingMode, RenderingMode[operation.renderingMode]);
+                assert.equal(entry.steps[1].renderingMode, RenderingMode[output.renderingMode === "" ? operation.renderingMode : output.renderingMode]);
                 assert.equal(entry.steps[2].effect, entry.effect);
                 assert.ok(job.steps.includes(entry.steps[2]));
 
@@ -422,7 +425,7 @@ test("a failed input's layer is left out and logged; the rest of its output comp
 
     const doll = Doll(layers);
     t.after(() => doll.Destruct());
-    CjsAvatarCompositor.compose(doll, generic, layers, [ "meshShape" ]);
+    CjsAvatarCompositor.compose(doll, generic, layers, [ "meshShape" ], new Set(Outputs(generic).keys()));
     device._PreparePendingResources();
     doll.Update(0);
     const draws = al.GetDrawCount();
@@ -448,7 +451,7 @@ test("a released target is composed again once the device recreates it", { skip:
     const layers = CjsAvatarSources.getBaseLayers({ targets: generic.targetOrder, foundation: { head: flat, body: flat, eyes: flat } });
     const doll = new CjsAvatarDoll();
     t.after(() => doll.Destruct());
-    CjsAvatarCompositor.compose(doll, generic, layers, []);
+    CjsAvatarCompositor.compose(doll, generic, layers, [], new Set(Outputs(generic).keys()));
     device._PreparePendingResources();
     doll.Update(0);
     await RenderUntilDone(context, jobs);
@@ -491,7 +494,7 @@ test("findings rows (headless): A-V44, A-V82, A-V83, A-V85, A-V88, A-V89, A-V90,
     const { layers } = await Character(mgr, generic, "female");
     const doll = Doll(layers);
     t.after(() => doll.Destruct());
-    CjsAvatarCompositor.compose(doll, generic, layers, [ "meshShape" ]);
+    CjsAvatarCompositor.compose(doll, generic, layers, [ "meshShape" ], new Set(Outputs(generic).keys()));
     device._PreparePendingResources();
 
     // A-V44: the body cut mask is its own output, on a white base drawn opaque.
@@ -538,7 +541,7 @@ test("findings rows (headless): A-V44, A-V82, A-V83, A-V85, A-V88, A-V89, A-V90,
     // A-V105: target sizes do not depend on how many characters there are.
     const second = new CjsAvatarDoll();
     t.after(() => second.Destruct());
-    CjsAvatarCompositor.compose(second, generic, layers, [ "meshShape" ]);
+    CjsAvatarCompositor.compose(second, generic, layers, [ "meshShape" ], new Set(Outputs(generic).keys()));
     for (const name of outputs.keys())
     {
         const a = doll.GetTarget(name).wrappedRenderTarget, b = second.GetTarget(name).wrappedRenderTarget;

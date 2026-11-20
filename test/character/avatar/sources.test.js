@@ -24,8 +24,8 @@ import { clientResources } from "../../support/clientResources.js";
 
 const resources = await clientResources();
 
-/** The part types whose layers are composed (their `blend`). */
-const COMPOSING = [ "DECAL", "COLORIZE", "MATERIAL", "PROJECTION" ];
+/** The part types whose layers are composed (their `blend`; a meshed accessory composes its own outputs). */
+const COMPOSING = [ "DECAL", "COLORIZE", "MATERIAL", "PROJECTION", "MESH" ];
 
 /** Part types whose items may hold no map of a region they draw (hair and beards draw their own targets: layer 8). */
 const MAY_BE_EMPTY = [ "hair", "beard" ];
@@ -275,10 +275,11 @@ test("findings rows B-32 and B-47: a hair style that names its own palette is co
     }
 
     // B-47: an option's maps lie in its own folders (a garment's cut masks also in its dependants'; a projection's bake
-    // reads the textures its .proj names).
+    // reads the textures its .proj names). An accessory's maps lie across its folders, which its metadata can name
+    // elsewhere (the `accessory` maps rule, `CjsAvatarDataMgr._GetAccessoryFolders`).
     for (const { partType, option, layers } of rows)
     {
-        if (partType.coverageClear) continue;
+        if (partType.coverageClear || partType.maps === "accessory") continue;
         for (const path of layers.flatMap(layer => Object.values(layer.textures)))
         {
             if (path.startsWith("dynamic:/")) continue;

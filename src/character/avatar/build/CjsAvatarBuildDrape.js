@@ -26,19 +26,18 @@ import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
 export class CjsAvatarBuildDrape
 {
 
-    /** The consumer group (`CjsAvatarDataBinding.consumer`) a dependant's areas join. Code vocabulary, as `CjsAvatarBuildBody.consumers`. */
-    static consumer = "meshDependants";
-
     /**
      * Builds each shown mesh dependant into the slot named by its path: its version's meshes, shown, each area drawing
      * with the generic's `meshDependantEffects` replacement of its effect file where it has one (today's Graphene drape
-     * swap, a library default by the plan) and taking every support map a fitted part takes, as a garment's do
-     * (`CjsAvatarBuildGarment.setupPart`), joined to the doll's model (`CjsAvatarBuildLayer.addModel`), its areas joining
-     * the dependants' consumer group (`consumer`), which takes the composed body surface. A version whose model did not
-     * load is logged and not drawn. Its own composed diffuse (`CjsPaperDollBodyComposer.CreateDependantDiffuse`) is not
-     * built yet.
+     * swap, a library default by the plan; Graphene's swap reaches a drape whose garment is worn later too, its update
+     * applying it to each model loaded since, `TrinityCharacter.js:1129-1130`) and taking every support map a fitted part
+     * takes, as a garment's do (`CjsAvatarBuildGarment.setupPart`), joined to the doll's model
+     * (`CjsAvatarBuildLayer.addModel`), its areas joining the consumer group named by the dependant's path, which the
+     * binding table gives the composed body surface and the dependant's own diffuse (an output row drawn from its
+     * diffuse owner's diffuse). A version whose model did not load is logged and not drawn.
      *
-     * Moved from the drape's version load (`CjsPaperDollInstance.js:1257-1315`) and Graphene's effect swap
+     * Moved from the drape's version load (`CjsPaperDollInstance.js:1257-1315`), its diffuse binding
+     * (`CjsPaperDollInstance.js:1163-1166, 1301`; Graphene `bodyComposition.js:78-81`) and Graphene's effect swap
      * (`TrinityCharacter.js:566-584`).
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @param {CjsAvatarDataBuildStep} step The step.
@@ -58,7 +57,7 @@ export class CjsAvatarBuildDrape
 
             const slot = new CjsAvatarDollSlot();
             for (const effect of CjsAvatarBuildLayer.effectsOf(model.meshes)) CjsAvatarBuildDrape.swapEffect(effect, data.generic.meshDependantEffects);
-            CjsAvatarBuildLayer.addModel(data, slot, doll, model.meshes, data.supportMaps, CjsAvatarBuildDrape.consumer, true);
+            CjsAvatarBuildLayer.addModel(data, slot, doll, model.meshes, data.supportMaps, entry.path, true);
             doll.SetSlot(entry.path, slot);
         }
     }

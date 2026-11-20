@@ -84,10 +84,11 @@ test("the literals moved into data equal their old sources", () =>
 {
     const generic = Catalogue().GetGenericData();
 
-    // The beard's fur effect, its file and its length parameter.
+    // The beard's fur effect, its file and its length parameter (the binding row of the beard's consumer group).
     const beard = "application/composers/CjsPaperDollBeardSource.js";
     assert.match(generic.beardEffectShader, new RegExp(SourceValue(beard, /if \(!\/(.+)\/iu\.test\(effect\.effectFilePath\)\)/u), "iu"));
-    assert.equal(generic.beardLengthParameter, SourceValue(beard, /GetResourceByName\("([A-Za-z]+)"\)\.SetResource\(this\._length\.resource\)/u));
+    const fur = generic.outputBindings.filter(row => row.consumer === Catalogue().GetPartTypeData("beard").consumer);
+    assert.deepEqual(fur.map(row => row.parameter), [ SourceValue(beard, /GetResourceByName\("([A-Za-z]+)"\)\.SetResource\(this\._length\.resource\)/u) ]);
     assert.equal(generic.beardEffectFile, SourceValue("library/CjsCharacterLibraryManager.js", /facts\.folders\.map\(folder => folder \+ "([^"]+)"\)/u));
 
     // The effect paths the build compares are in the catalogue's form, as Carbon normalises a res path.
@@ -95,9 +96,10 @@ test("the literals moved into data equal their old sources", () =>
     assert.ok(generic.meshDependantEffects.length > 0);
     for (const entry of generic.meshDependantEffects) assert.equal(normalizeResPath(entry.name), entry.name);
 
-    // The hair's binding regions and primary area.
+    // The hair's binding regions (the regions its area routing names; an area of another is hidden) and primary area.
     const hair = "application/composers/CjsPaperDollHairSource.js";
-    assert.deepEqual(generic.hairBindingRegions, JSON.parse(SourceValue(hair, /if \(!(\[[^\]]+\])\.includes\(region\)\) return null;/u)));
+    assert.deepEqual(Array.from(new Set(Catalogue().GetPartTypeData("hair").areaConsumers.map(row => row.region))).sort(),
+        JSON.parse(SourceValue(hair, /if \(!(\[[^\]]+\])\.includes\(region\)\) return null;/u)).sort());
     assert.equal(generic.hairPrimaryArea, Number(SourceValue(hair, /const primary = records\.filter\(record => record\.areas\.includes\((\d+)\)\)/u)));
 
     // The archetype morph pattern and the digits a morph name loses.

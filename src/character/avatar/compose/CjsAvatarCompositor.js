@@ -57,33 +57,41 @@ export class CjsAvatarCompositor
 {
 
     /**
-     * Composes a doll's outputs from the layers handed: builds every output's target the doll does not hold yet; then,
-     * for each output whose layers are not the ones it last composed (by value, `sameLayers`), or whose base output
-     * composes again, drops that output's earlier work (`releaseOutput`), builds an effect for each of its layers, a
-     * bake for each projected layer, and its render job, and marks it to compose. Every other output keeps its job,
-     * effects and bakes, and is not marked: a colour edit composes only the outputs its layers draw into. The
-     * full-colour copies (`expand`) are kept as they are. A layer draws into the output it names (`output`), else into
-     * the first output whose target, region and channel it names; an output's first layer is its base.
+     * Composes a doll's outputs from the layers handed, each output something samples (`sampled`, and each output a
+     * sampled one's base reads): builds its target where the doll holds none; then, for each such output whose layers
+     * are not the ones it last composed (by value, `sameLayers`), or whose base output composes again, drops that
+     * output's earlier work (`releaseOutput`), builds an effect for each of its layers, a bake for each projected layer,
+     * and its render job, and marks it to compose. Every other sampled output keeps its job, effects and bakes, and is
+     * not marked: a colour edit composes only the outputs its layers draw into. An output nothing samples is not
+     * composed, and one the doll composed before is released (`CjsAvatarDoll.ReleaseOutput`). The full-colour copies
+     * (`expand`) are kept as they are. A layer draws into the output it names (`output`), else into the first output
+     * whose target, region and channel it names; an output's first layer is its base.
      *
      * Ours: today's per-target plan, which rebinds a target only when its captured settings changed
-     * (`CjsPaperDollInstance.Update`, `CjsPaperDollInstance.js:168-209`), compared here over the layers themselves.
+     * (`CjsPaperDollInstance.Update`, `CjsPaperDollInstance.js:168-209`), compared here over the layers themselves; and
+     * today's private targets, made only for the regions a part's areas bind (`CjsPaperDollInstance.js:2129-2144`).
      * @param {CjsAvatarDoll} doll The doll that owns the outputs.
      * @param {CjsAvatarDataGeneric} generic The catalogue's generic: the output rows and the operation table.
      * @param {CjsAvatarLayer[]} layers The layers, bases first, then the parts' in bake order.
      * @param {string[]} bakeMeshes The meshes a tattoo bake draws: the sex's `headSkinMeshes`.
+     * @param {Set<string>} sampled The names of the outputs a built area samples.
      * @returns {void}
      */
-    static compose(doll, generic, layers, bakeMeshes)
+    static compose(doll, generic, layers, bakeMeshes, sampled)
     {
         const operations = new Map(generic.operations.map(row => [ row.name, row ]));
-        const outputs = [];
-        for (const target of generic.targetOrder)
+        const outputs = [], composed = new Set(sampled);
+        for (const target of generic.targetOrder) for (const output of target.outputs) outputs.push({ target: target.target, output, layers: [] });
+
+        // The outputs a sampled one draws over, from the last row back: an output's base comes before it.
+        for (let i = outputs.length - 1; i >= 0; i--)
         {
-            for (const output of target.outputs)
-            {
-                outputs.push({ target: target.target, output, layers: [] });
-                if (!doll.targets.has(output.name)) doll.SetTarget(output.name, CjsAvatarCompositor.createTarget(output.size[0], output.size[1], output.mips));
-            }
+            const { output } = outputs[i];
+            if (composed.has(output.name) && output.baseType === CjsAvatarDataOutput.BaseType.output) composed.add(output.base);
+        }
+        for (const { output } of outputs)
+        {
+            if (composed.has(output.name) && !doll.targets.has(output.name)) doll.SetTarget(output.name, CjsAvatarCompositor.createTarget(output.size[0], output.size[1], output.mips));
         }
 
         for (const layer of layers)
@@ -102,6 +110,12 @@ export class CjsAvatarCompositor
         doll.readers.length = 0;
         for (const { output, layers: drawn } of outputs)
         {
+            if (!composed.has(output.name))
+            {
+                if (doll.targets.has(output.name)) doll.ReleaseOutput(output.name);
+                continue;
+            }
+
             const old = previous.get(output.name);
             const reads = output.baseType === CjsAvatarDataOutput.BaseType.output && doll.jobs.has(output.base) ? output.base : "";
             if (doll.jobs.has(output.name) && !changed.has(reads) && CjsAvatarCompositor.sameLayers(old, drawn))
@@ -374,8 +388,8 @@ export class CjsAvatarCompositor
 
     /**
      * An output's render job, of Carbon's steps: the wait for its inputs, each bake into its target, then the output's
-     * target with no depth stencil, its full viewport and clear, each layer's viewport, rendering mode and effect quad,
-     * the pops, and the mips of a mipped output.
+     * target with no depth stencil, its full viewport and clear, each layer's viewport, rendering mode (the output's,
+     * where it names one, else the layer's operation's) and effect quad, the pops, and the mips of a mipped output.
      * @param {CjsAvatarDoll} doll The doll.
      * @param {CjsAvatarDataGeneric} generic The generic: the encodings and the alpha grid step.
      * @param {CjsAvatarDataOutput} output The output's row.
@@ -413,7 +427,7 @@ export class CjsAvatarCompositor
             const viewport = new TriStepSetViewport();
             viewport.__init__(layer.viewport);
             const states = new TriStepSetStdRndStates();
-            states.__init__(RenderingMode[layer.operation.renderingMode]);
+            states.__init__(RenderingMode[output.renderingMode === "" ? layer.operation.renderingMode : output.renderingMode]);
             const draw = new TriStepRenderEffect();
             draw.__init__(layer.effect);
             layer.steps.push(viewport, states, draw);

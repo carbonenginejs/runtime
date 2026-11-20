@@ -61,17 +61,18 @@ export class CjsAvatarBuildGarment
 
     /**
      * Builds one part into its slot: its meshes shown and joined to the doll's model, each area taking the support maps
-     * a fitted part takes (`supportMaps`) and joining its part type's consumer group (`consumer`, where it names one),
-     * and its bake layers. A failed part (its model did not load, or it ships none
-     * where its step requires one) is logged and builds nothing: the rules already left it out.
+     * a fitted part takes (`supportMaps`) and joining its part type's consumer group (`consumer`, where it names one) or,
+     * where the part type routes its areas (`areaConsumers`: hair, the accessories), the group its region and batch type
+     * route it to, an area routed to none not drawn (`CjsAvatarBuildLayer.addAreaConsumers`); and its bake layers. A
+     * failed part (its model did not load, or it ships none where its step requires one) is logged and builds nothing:
+     * the rules already left it out.
      *
      * Moved from `CjsPaperDollInstance._CreatePart` (`CjsPaperDollInstance.js:2069-2169`).
      * @adapted every area takes the support maps, as Carbon's SOF adds its generic textures to every area it fills
      *   (`EveSOF.cpp:869-878`): today's filter by the shader's reflected resources (`CjsPaperDollInstance.js:2117-2123`)
      *   needs the loaded shader, which the synchronous build does not wait for, and a filter by the effect's own
      *   resources drops the cut mask from a quarter of the shipped garment areas, whose shaders all sample it. The
-     *   composed maps bind only where an area has the parameter (`CjsAvatarBuildLayer.bind`). An accessory's own
-     *   regional outputs are not built yet.
+     *   composed maps bind only where an area has the parameter (`CjsAvatarBuildLayer.bind`).
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @param {CjsAvatarBuildPart} read The part.
      * @param {CjsAvatarDoll} doll The doll.
@@ -87,7 +88,11 @@ export class CjsAvatarBuildGarment
         }
 
         const slot = new CjsAvatarDollSlot();
-        if (read.model !== null) CjsAvatarBuildLayer.addModel(data, slot, doll, read.model.meshes, data.supportMaps, read.partType.consumer, true);
+        if (read.model !== null)
+        {
+            CjsAvatarBuildLayer.addModel(data, slot, doll, read.model.meshes, data.supportMaps, read.partType.consumer, true);
+            if (read.partType.areaConsumers.length > 0) CjsAvatarBuildLayer.addAreaConsumers(data, read.partType.areaConsumers, read.model.areas);
+        }
         slot.AddLayers(CjsAvatarSources.getLayers(read.part, read.partType, read.source));
         doll.SetSlot(read.name, slot);
         return slot;

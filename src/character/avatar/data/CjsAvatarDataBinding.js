@@ -2,9 +2,10 @@ import { meta, type } from "#schema";
 
 /**
  * One row of the consumer binding table, as data: the composed output a group of built areas samples through one of
- * their texture parameters. The build classes name each group of areas they build (`CjsAvatarBuildBody.consumers`,
- * `CjsAvatarBuildGarment.consumer`); once the doll is composed, each row binds its output to that parameter of every
- * area effect of its group that has the parameter (`CjsAvatarBuildLayer.bind`).
+ * their texture parameters. The build classes name each group of areas they build (`CjsAvatarBuildBody.consumers`; a
+ * part type's `consumer` or `areaConsumers`; a mesh dependant's path); once the doll is composed, each row binds its
+ * output to that parameter of every area effect of its group that has the parameter (`CjsAvatarBuildLayer.bind`). An
+ * output no group the doll holds samples is not composed.
  *
  * Ours (extensions register): today's consumer lists, handed to each composer in code (Graphene
  * `TrinityCharacter.js:1474-1503, 1517, 1548, 1572-1573, 1588-1590, 1600`; `CjsPaperDollSkinComposer.js:120`,

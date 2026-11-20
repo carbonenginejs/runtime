@@ -12,8 +12,9 @@ import { vec4 } from "#math/vec4";
  * `foundation`, the foundation's map of the output's region and channel (`CjsAvatarSources.getBaseLayers`; `base` is
  * ""); `path`, the texture path `base` names; `output`, the other output `base` names, which this one draws over and
  * which a rebuild of rebuilds this one too; `partType`, the part type `base` names, whose layer for the output's region
- * and channel is drawn with the base operation, the later part types' layers in bake order over it
- * (`CjsAvatarSources.getPartBaseLayers`, the brow); or `none` (`base` ""), the first layer handed to it being drawn
+ * and channel is drawn with the base operation (its own where that is ""), and, where `laterParts` says so, the later
+ * part types' layers in bake order over it (`CjsAvatarSources.getPartBaseLayers`: the brow; a mesh dependant's diffuse,
+ * the hair scalp and the beard length take the part's layer alone); or `none` (`base` ""), the first layer handed to it being drawn
  * first (the lashes).
  *
  * Ours (extensions register): today's composers' `AddOutput` rows (skin, surface, eyes, head and body) and
@@ -31,7 +32,9 @@ import { vec4 } from "#math/vec4";
         [ meta.ATTR, "base", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "baseType", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "baseOperation", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "alphaFrom", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "alphaFrom", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "laterParts", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "renderingMode", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataOutput
@@ -76,7 +79,7 @@ export class CjsAvatarDataOutput
     @type.string
     baseType = "none";
 
-    /** The operation its base draws with. */
+    /** The operation its base draws with; "" for a part type base keeps the part's layer's own. */
     @type.string
     baseOperation = "";
 
@@ -86,5 +89,18 @@ export class CjsAvatarDataOutput
      */
     @type.string
     alphaFrom = "";
+
+    /** For a part type base: whether the later part types' layers for its target, region and channel draw over it. */
+    @type.boolean
+    laterParts = false;
+
+    /**
+     * The rendering mode every layer of it draws under, a `RenderingMode` name; "" for each layer's operation's own.
+     * The outputs that were today's private targets (the hair maps and scalp, an accessory's, a mesh dependant's diffuse
+     * and the beard length) write each layer whole (`CjsPaperDollCompositor.Draw`'s `writeRGBA`,
+     * `CjsPaperDollCompositor.js:362-363`).
+     */
+    @type.string
+    renderingMode = "";
 
 }

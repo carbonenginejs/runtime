@@ -70,8 +70,8 @@ export class CjsAvatarSources
     /**
      * The bake layers one part produces, in drawing order: for the foundation (the archetype part type), the base layer
      * of every output (`getBaseLayers`); for a projected part (`blend` `PROJECTION`), its projection's layer
-     * (`getProjectedLayers`); for a part type that composes nothing (`MESH`, or no blend), none; otherwise the layers of
-     * its maps (`getMapLayers`).
+     * (`getProjectedLayers`); for a part type that composes nothing (no blend), none; otherwise the layers of its maps
+     * (`getMapLayers`): a meshed accessory (`MESH`) draws its maps into its own outputs, which its `regions` name.
      * @param {CjsAvatarPart} partData The part's settings: its colours, palette choice and weight.
      * @param {CjsAvatarDataPartType} partType The part type's rules.
      * @param {CjsAvatarSourceData} mapData What the catalogue answered for the part's item, and the generic's targets.
@@ -89,6 +89,7 @@ export class CjsAvatarSources
             case "DECAL":
             case "COLORIZE":
             case "MATERIAL":
+            case "MESH":
                 return CjsAvatarSources.getMapLayers(partData, partType, mapData);
 
             default:
@@ -105,15 +106,17 @@ export class CjsAvatarSources
      * `colorizedOperation`) is colourised through its region's zone map (the map whose role is its input) when it has
      * one and the part has colours, else drawn as it is (`colorizedPlainOperation`), as the role table says; with a
      * patterned palette it draws through the pattern instead (`patternOperation`). The region's coverage is its map in
-     * the generic's `coverageChannel`, the colourised one first. A covered map drawn with its role's operation, and a
-     * coverage clear, draw through the coverage. A part type whose palettes carry specular colours
+     * the generic's `coverageChannel`, the colourised one first. A covered map drawn with its role's operation, unless the
+     * part type draws its maps `uncovered`, and a coverage clear, draw through the coverage. A part type whose palettes
+     * carry specular colours
      * (`paletteSpecular`) draws its listed operations through the zone map inside the coverage's alpha, in those
      * colours. A part type that clears under its coverage (`coverageClear`) first draws each of the generic's clears
      * into its channel (`coverageClearOperation`, whose region is the coverage's).
      *
      * Ours: today's `CjsPaperDollMapDecalSource.Prepare` (`:116-144`), `CjsPaperDollColorizedSource._Resolve` and
      * `GetLayers` (`:171-200, 281-304`), `CjsPaperDollMaterialSource.GetLayers` and `_LoadMaps` (`:325-382`), the eyes
-     * composer (`:168-198`), the skin composer (`:84-121`) and the hair source's `_PrepareRegion` (`:380-404`), read as data.
+     * composer (`:168-198`), the skin composer (`:84-121`), the hair source's `_PrepareRegion` (`:380-404`) and an
+     * accessory's private material layers (`CjsPaperDollInstance.js:1848-1860`), read as data.
      * @param {CjsAvatarPart} partData The part's settings.
      * @param {CjsAvatarDataPartType} partType The part type's rules.
      * @param {CjsAvatarSourceData} mapData The catalogue's answers and the generic's targets.
@@ -184,7 +187,7 @@ export class CjsAvatarSources
                         layerColours = colours === null ? null : colours.specularColors;
                     }
                     // A covered map draws through the diffuse when it draws with its own role's operation.
-                    if (operation === role.operation && role.covered && coverage !== "") textures.coverage = coverage;
+                    if (operation === role.operation && role.covered && !partType.uncovered && coverage !== "") textures.coverage = coverage;
                     const layer = CjsAvatarSources.layer(target, output, role.property, drawn, textures, layerColours, CjsAvatarSources.getWeight(partData, partType));
                     layer.pattern = pattern;
                     layers.push(layer);
@@ -252,14 +255,17 @@ export class CjsAvatarSources
 
     /**
      * The layers of each output whose base is a part type (`baseType` `partType`), from the parts' own layers in bake
-     * order: that part's first
-     * layer for the output's target, region and channel, drawn with the output's `baseOperation`, then every later
-     * part's layers for the same target, region and channel. Each is a copy of the part's layer naming the output. An
-     * output whose part is not worn has only the later parts' layers.
+     * order: that part's first layer for the output's target, region and channel, drawn with the output's
+     * `baseOperation` (with its own where that is ""), then, where the output's `laterParts` says so, every later part's
+     * layers for the same target, region and channel. Each is a copy of the part's layer naming the output. An output
+     * whose part is not worn has only the later parts' layers.
      *
      * Ours: today's brow row (`CjsPaperDollHeadComposer.js:72-74`): its base is the eyebrows' carrier
      * (`CjsPaperDollColorizedSource.GetCarrier`, `:315-322`) and its layers the head's ready list after the eyebrows
-     * (`CjsPaperDollInstance.js:978-980`), read as data.
+     * (`CjsPaperDollInstance.js:978-980`); and today's targets drawn from one part's own diffuse: a mesh dependant's
+     * (`CjsPaperDollBodyComposer.ApplyDependantDiffuse`, `:114-123`, its supplier's `CjsPaperDollMaterialSource.GetDiffuse`,
+     * `:391-396`), the hair's scalp (`CjsPaperDollHairSource.DrawMaps`, `:329-330`) and the beard's fur length
+     * (`CjsPaperDollBeardSource.DrawLength`, `:62-73`), read as data.
      * @param {CjsAvatarDataTarget[]} targets The composed targets, in binding order.
      * @param {Array<{ name: string, layers: CjsAvatarLayer[] }>} parts Each worn part type's layers, in bake order.
      * @returns {CjsAvatarLayer[]}
@@ -278,9 +284,10 @@ export class CjsAvatarSources
                 if (after !== -1)
                 {
                     const base = parts[after].layers.find(drawn);
-                    if (base !== undefined) layers.push({ ...base, operation: output.baseOperation, output: output.name });
+                    if (base !== undefined) layers.push({ ...base, operation: output.baseOperation === "" ? base.operation : output.baseOperation, output: output.name });
                 }
                 else after = parts.length;
+                if (!output.laterParts) continue;
                 for (const part of parts.slice(after + 1)) for (const layer of part.layers) if (drawn(layer)) layers.push({ ...layer, output: output.name });
             }
         }

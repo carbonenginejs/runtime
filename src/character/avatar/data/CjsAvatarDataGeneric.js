@@ -1,5 +1,4 @@
 import { meta, type } from "#schema";
-import { vec2 } from "#math/vec2";
 import { vec4 } from "#math/vec4";
 import "../../model/source/CjsCharacterDataSex.js";
 import "../../model/source/CjsCharacterDataShader.js";
@@ -123,11 +122,6 @@ import "./CjsAvatarDataOutfitPart.js";
         [ meta.ATTR, "beardEffectFile", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "beardEffectShader", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "beardEffectBatch", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "beardLengthParameter", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "beardLengthTargetSize", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "hairTargetSize", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "hairScalpTargetSize", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "hairBindingRegions", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "hairPrimaryArea", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "garmentRegion", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "garmentDiffuseMap", meta.READWRITE | meta.PERSIST ],
@@ -535,26 +529,6 @@ export class CjsAvatarDataGeneric
     /** The batch type (a `TriBatchType` name) a beard fur effect is set up as. */
     @type.string
     beardEffectBatch = "";
-
-    /** The beard fur effect's texture parameter that takes the composed length target. */
-    @type.string
-    beardLengthParameter = "";
-
-    /** The beard length target's width and height. Today's generic's, read in place. */
-    @type.vec2
-    beardLengthTargetSize = vec2.create();
-
-    /** The hair material targets' width and height. Today's generic's, read in place. */
-    @type.vec2
-    hairTargetSize = vec2.create();
-
-    /** The scalp-only diffuse target's width and height. Today's generic's, read in place. */
-    @type.vec2
-    hairScalpTargetSize = vec2.create();
-
-    /** The atlas regions a hair area binds in (an area placed in another region is hidden). */
-    @type.string.array()
-    hairBindingRegions = [];
 
     /** The colour area a hair palette sets to be offered as a primary palette (the others are secondary). */
     @type.uint32

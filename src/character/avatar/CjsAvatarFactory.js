@@ -1050,10 +1050,10 @@ export class CjsAvatarFactory
         const { rules, failures } = this._ApplyBuildRules(definition);
         const data = this.ReadBuildData(definition, rules, failures);
         for (const step of data.generic.buildOrder) getRegisteredConstructor(step.buildClass).setup(data, step, doll);
+        doll.AddConsumers(data.consumers);
         CjsAvatarBuildLayer.compose(data, doll);
         CjsAvatarBuildLayer.bind(data, doll);
-        doll.AddConsumers(data.consumers);
-        doll.build = { rules, failures, options: this._GetOptionFolders(definition), archetype: this._GetArchetypePath(definition, data.sex.root) };
+        doll.build ={ rules, failures, options: this._GetOptionFolders(definition), archetype: this._GetArchetypePath(definition, data.sex.root) };
     }
 
     /**
@@ -1234,10 +1234,10 @@ export class CjsAvatarFactory
         data.body = this._ReadBodyUpdate(data, previous.rules, doll, rebuilt);
 
         for (const step of generic.buildOrder) getRegisteredConstructor(step.buildClass).update(data, step, doll);
+        doll.AddConsumers(data.consumers);
         CjsAvatarBuildLayer.compose(data, doll);
         CjsAvatarBuildLayer.bind(data, doll);
-        doll.AddConsumers(data.consumers);
-        doll.build = { rules, failures, options, archetype: archetypePath };
+        doll.build ={ rules, failures, options, archetype: archetypePath };
 
         const after = doll.model === null ? [] : doll.model.GetMeshes();
         return after.length !== meshes.length || meshes.some((mesh, i) => after[i] !== mesh);

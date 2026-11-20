@@ -5,12 +5,14 @@ import "../../model/source/CjsCharacterDataNamedValue.js";
 import "../../model/source/CjsCharacterDataParameter.js";
 import "../../model/source/CjsCharacterDataParameterFloat.js";
 import "./CjsAvatarDataBakeValue.js";
+import "./CjsAvatarDataAreaConsumer.js";
 
 /**
  * @typedef {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue} CjsCharacterDataNamedValue
  * @typedef {import("../../model/source/CjsCharacterDataParameter.js").CjsCharacterDataParameter} CjsCharacterDataParameter
  * @typedef {import("../../model/source/CjsCharacterDataParameterFloat.js").CjsCharacterDataParameterFloat} CjsCharacterDataParameterFloat
  * @typedef {import("./CjsAvatarDataBakeValue.js").CjsAvatarDataBakeValue} CjsAvatarDataBakeValue
+ * @typedef {import("./CjsAvatarDataAreaConsumer.js").CjsAvatarDataAreaConsumer} CjsAvatarDataAreaConsumer
  */
 
 
@@ -63,6 +65,7 @@ import "./CjsAvatarDataBakeValue.js";
         [ meta.ATTR, "regions", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "channelOperations", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "coverageClear", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "uncovered", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "paletteFallback", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "projectionMode", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "bakeEffect", meta.READWRITE | meta.PERSIST ],
@@ -75,6 +78,7 @@ import "./CjsAvatarDataBakeValue.js";
         [ meta.ATTR, "bakeDecalValues", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "bakeDecalFloats", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "consumer", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "areaConsumers", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "optionPalette", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "paletteMenu", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "paletteLabel", meta.READWRITE | meta.PERSIST ]
@@ -286,7 +290,8 @@ export class CjsAvatarDataPartType
 
     /**
      * The regions its layers draw into, each the output region (`name`) and the region of the maps drawn there
-     * (`value`): the eyes draw their `head` maps into `eyes`. Empty: each map draws into its own region (the decals).
+     * (`value`): the eyes draw their `head` maps into `eyes`, an accessory each map region into its own outputs' region.
+     * Empty: each map draws into its own region (the decals).
      * @type {CjsCharacterDataNamedValue[]}
      */
     @type.list("CjsCharacterDataNamedValue")
@@ -306,6 +311,14 @@ export class CjsAvatarDataPartType
      */
     @type.boolean
     coverageClear = false;
+
+    /**
+     * Whether its maps all draw as they are, none through its diffuse coverage, whatever their texture role says (the
+     * meshed accessories: today's private material layers draw their normal and specular uncovered,
+     * `CjsPaperDollInstance.js:1856-1858`).
+     */
+    @type.boolean
+    uncovered = false;
 
     /**
      * The palette an item takes when none is chosen and none of the generic's `defaultPalettes` is among its own:
@@ -381,6 +394,14 @@ export class CjsAvatarDataPartType
      */
     @type.string
     consumer = "";
+
+    /**
+     * How its built areas join consumer groups by their atlas region and batch type, each area the first row it
+     * matches; an area no row matches is not drawn. Empty: every area joins `consumer` (the meshed garments).
+     * @type {CjsAvatarDataAreaConsumer[]}
+     */
+    @type.list("CjsAvatarDataAreaConsumer")
+    areaConsumers = [];
 
     /**
      * What the part's chosen palettes do when its option changes (`OptionPalette`); empty for no rule, as `keep`.
