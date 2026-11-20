@@ -9,6 +9,8 @@ import { CjsAvatarCompositor } from "../compose/CjsAvatarCompositor.js";
  * @typedef {import("../CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
  * @typedef {import("../CjsAvatarFactory.js").CjsAvatarBuildData} CjsAvatarBuildData
  * @typedef {import("../data/CjsAvatarDataBuildStep.js").CjsAvatarDataBuildStep} CjsAvatarDataBuildStep
+ * @typedef {import("../../../trinity/core/mesh/Tr2Mesh.js").Tr2Mesh} Tr2Mesh
+ * @typedef {import("../../../trinity/shader/Tr2Effect.js").Tr2Effect} Tr2Effect
  */
 
 
@@ -17,7 +19,8 @@ import { CjsAvatarCompositor } from "../compose/CjsAvatarCompositor.js";
  * maps. Each worn part's bake layers (`CjsAvatarSources.getLayers`) go into its part type's slot in the handed doll,
  * their textures held by path; once every step has run, `compose` hands every slot's layers to the compositor and
  * `bind` binds the composed outputs to the areas that sample them. Which part types use it is data: the build order's
- * step names them.
+ * step names them. It also holds what every build class that draws meshes shares: joining meshes to the doll
+ * (`addModel`) and naming their effects as a consumer group (`effectsOf`, `addConsumers`).
  *
  * Moved from today's sources' wiring (Graphene `TrinityCharacter.js:1520-1573`), whose sources are
  * `CjsAvatarSources` since layer 6.
@@ -81,6 +84,60 @@ export class CjsAvatarBuildLayer
             const read = data.layered.get(name);
             if (read !== undefined) doll.SetSlotLayers(name, CjsAvatarSources.getLayers(read.part, read.partType, read.source));
         }
+    }
+
+    /**
+     * Joins meshes to the doll's model, as every build class that draws meshes does: each effect of their areas
+     * (`effectsOf`) takes the maps by path (`CjsAvatarDollSlot.SetEffectTextures`) and joins the consumer group, where one
+     * is named (`addConsumers`); each mesh is shown or hidden; then the meshes join the doll in the slot
+     * (`CjsAvatarDoll.AddMeshes`).
+     * @param {CjsAvatarBuildData} data What the factory read for the build: its consumer groups.
+     * @param {CjsAvatarDollSlot} slot The slot that holds the meshes and the maps.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @param {Tr2Mesh[]} meshes The meshes.
+     * @param {Object<string, string>} maps Each map's res path, by texture parameter name.
+     * @param {string} consumer The consumer group their areas join; "" for none.
+     * @param {boolean} display Whether the meshes are shown.
+     * @returns {Tr2Effect[]} Their areas' effects (`effectsOf`).
+     */
+    static addModel(data, slot, doll, meshes, maps, consumer, display)
+    {
+        const effects = CjsAvatarBuildLayer.effectsOf(meshes);
+        for (const effect of effects) slot.SetEffectTextures(effect, maps);
+        if (consumer !== "") CjsAvatarBuildLayer.addConsumers(data, consumer, effects);
+
+        for (const mesh of meshes) mesh.display = display;
+        doll.AddMeshes(slot, meshes);
+        return effects;
+    }
+
+    /**
+     * The effects of meshes' areas, each once, in mesh and batch type order. An area may hold no effect, as Carbon's
+     * may (`Tr2MeshArea::GetMaterialInterface`, tested at `Tr2MeshArea.cpp:222`, `Tr2MeshBase.cpp:590`): it gives none.
+     * @param {Tr2Mesh[]} meshes The meshes.
+     * @returns {Tr2Effect[]}
+     */
+    static effectsOf(meshes)
+    {
+        const effects = [];
+        for (const mesh of meshes)
+        {
+            for (const area of mesh.GetAllAreas()) if (area.effect !== null && !effects.includes(area.effect)) effects.push(area.effect);
+        }
+        return effects;
+    }
+
+    /**
+     * Names a group of built areas' effects as a consumer of the binding table, for `bind`.
+     * @param {CjsAvatarBuildData} data What the factory read for the build: its `consumers`.
+     * @param {string} consumer The group's name.
+     * @param {Tr2Effect[]} effects The effects.
+     * @returns {void}
+     */
+    static addConsumers(data, consumer, effects)
+    {
+        if (!data.consumers.has(consumer)) data.consumers.set(consumer, []);
+        for (const effect of effects) data.consumers.get(consumer).push(effect);
     }
 
     /**

@@ -303,6 +303,11 @@ test("a head tattoo's layer carries its projection's bake, from the part type's 
         assert.equal(layer.bake.textures.TattooTextureMap, decal.texturePath);
         assert.equal(layer.bake.textures.TattooTextureMask, decal.maskPath);
         assert.deepEqual(layer.bake.parameters.TattooPosition, [ decal.posx, decal.posy, decal.posz, decal.scale ]);
+        // The packing the shipped bake effect reads (Graphene `tattoos.js:62-68`).
+        assert.deepEqual(layer.bake.parameters.TattooOptions, [ decal.angleRotation, (decal.flipx ? 1 : 0) + (decal.flipy ? 10 : 0), decal.offsety, decal.offsetx ]);
+        assert.deepEqual(layer.bake.parameters.TattooDimensions, [ decal.radius, decal.height, decal.maskPathEnabled ? 1 : 0, 0 ]);
+        assert.deepEqual(layer.bake.parameters.TattooYawPitchRoll, [ decal.yaw, decal.pitch, decal.roll, decal.mode ]);
+        assert.equal(layer.bake.parameters.TattooAspectRatio, decal.aspectRatio);
         assert.ok(layer.textures.zone.endsWith(".png"));
     }
 });

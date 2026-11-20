@@ -3,6 +3,7 @@ import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { vec4 } from "#math/vec4";
 import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
 import { CjsAvatarSources } from "../compose/CjsAvatarSources.js";
+import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
 
 /**
  * @typedef {import("../CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
@@ -106,7 +107,12 @@ export class CjsAvatarBuildBody
 
         const brow = body.brow;
         if (brow.model === null) return;
-        if (Array.from(data.parts.values()).some(read => read.partType.carrier)) CjsAvatarBuildBody.setupBrowMaps(data, CjsAvatarBuildBody.effectsOf(brow.model.meshes), doll);
+        for (const read of data.parts.values())
+        {
+            if (!read.partType.carrier) continue;
+            CjsAvatarBuildBody.setupBrowMaps(data, CjsAvatarBuildLayer.effectsOf(brow.model.meshes), doll);
+            break;
+        }
         for (const mesh of brow.model.meshes) mesh.display = brow.shown;
     }
 
@@ -141,19 +147,6 @@ export class CjsAvatarBuildBody
     }
 
     /**
-     * Names a group of built areas' effects as a consumer of the binding table, for `CjsAvatarBuildLayer.bind`.
-     * @param {CjsAvatarBuildData} data What the factory read for the build: its `consumers`.
-     * @param {string} consumer The group's name.
-     * @param {Tr2Effect[]} effects The effects.
-     * @returns {void}
-     */
-    static addConsumers(data, consumer, effects)
-    {
-        if (!data.consumers.has(consumer)) data.consumers.set(consumer, []);
-        for (const effect of effects) data.consumers.get(consumer).push(effect);
-    }
-
-    /**
      * Joins one body carrier's meshes to the doll, shown or not (`showCarrier`): every carrier is built, so a garment
      * that shows or hides one changes its meshes' `display` (`update`); every carrier's backing areas lose their cutout weight (`clearBackingCutout`);
      * every area takes the foundation's body maps and the generic's `bodyMaps` over them, and joins the body carriers'
@@ -183,19 +176,16 @@ export class CjsAvatarBuildBody
         }
         const generic = data.generic;
 
-        CjsAvatarBuildBody.showCarrier(carrier, model.meshes, generic);
         CjsAvatarBuildBody.clearBackingCutout(model.meshes, generic);
 
         const maps = { ...data.foundation.bindings.body };
         for (const entry of generic.bodyMaps) maps[entry.name] = entry.value;
-        const effects = CjsAvatarBuildBody.effectsOf(model.meshes);
-        for (const effect of effects) slot.SetEffectTextures(effect, maps);
+        const effects = CjsAvatarBuildLayer.addModel(data, slot, doll, model.meshes, maps, CjsAvatarBuildBody.consumers.carriers, true);
+        CjsAvatarBuildBody.showCarrier(carrier, model.meshes, generic);
         if (!carrier.garment)
         {
             for (const effect of CjsAvatarBuildBody.cutMaskClipEffects(effects, generic)) effect.SetParameter__Vector4(generic.cutMaskClipParameter, generic.cutMaskClipValue);
         }
-        CjsAvatarBuildBody.addConsumers(data, CjsAvatarBuildBody.consumers.carriers, effects);
-        doll.AddMeshes(slot, model.meshes);
     }
 
     /**
@@ -250,18 +240,20 @@ export class CjsAvatarBuildBody
         const { consumers } = CjsAvatarBuildBody;
         for (const mesh of model.meshes)
         {
-            mesh.display = true;
-            if (mesh === wet) continue;
-            const [ maps, consumer ] = skin.includes(mesh) ? [ head, consumers.skin ] : eyes.includes(mesh) ? [ eye, consumers.eyes ]
-                : lashes.includes(mesh) ? [ lash, consumers.lashes ] : [ rest, consumers.head ];
-            const effects = CjsAvatarBuildBody.effectsOf([ mesh ]);
-            for (const effect of effects) slot.SetEffectTextures(effect, maps);
-            CjsAvatarBuildBody.addConsumers(data, consumer, effects);
+            const meshes = [ mesh ];
+            if (mesh === wet)
+            {
+                mesh.display = true;
+                doll.AddMeshes(slot, meshes);
+            }
+            else if (skin.includes(mesh)) CjsAvatarBuildLayer.addModel(data, slot, doll, meshes, head, consumers.skin, true);
+            else if (eyes.includes(mesh)) CjsAvatarBuildLayer.addModel(data, slot, doll, meshes, eye, consumers.eyes, true);
+            else if (lashes.includes(mesh)) CjsAvatarBuildLayer.addModel(data, slot, doll, meshes, lash, consumers.lashes, true);
+            else CjsAvatarBuildLayer.addModel(data, slot, doll, meshes, rest, consumers.head, true);
         }
-        doll.AddMeshes(slot, model.meshes);
 
         // The eyes compose over their own maps (`CjsPaperDollEyesComposer.js:83-96`).
-        const own = {}, effect = CjsAvatarBuildBody.effectsOf(eyes)[0];
+        const own = {}, effect = CjsAvatarBuildLayer.effectsOf(eyes)[0];
         for (const target of generic.targetOrder)
         {
             for (const output of target.outputs) if (output.region === generic.eyeRegion) own[output.channel] = effect.GetResourceByName(output.channel).resourcePath;
@@ -290,11 +282,8 @@ export class CjsAvatarBuildBody
             CcpLog.CCP_LOGERR("Avatar build: the brow carrier %s did not load; not drawn", brow.path);
             return;
         }
-        const effects = CjsAvatarBuildBody.effectsOf(brow.model.meshes);
+        const effects = CjsAvatarBuildLayer.addModel(data, slot, doll, brow.model.meshes, {}, CjsAvatarBuildBody.consumers.brow, brow.shown);
         CjsAvatarBuildBody.setupBrowMaps(data, effects, doll);
-        CjsAvatarBuildBody.addConsumers(data, CjsAvatarBuildBody.consumers.brow, effects);
-        for (const mesh of brow.model.meshes) mesh.display = brow.shown;
-        doll.AddMeshes(slot, brow.model.meshes);
     }
 
     /**
@@ -331,23 +320,9 @@ export class CjsAvatarBuildBody
     }
 
     /**
-     * The effects of meshes' areas, each once, in mesh and batch type order; an area without one has none.
-     * @param {Tr2Mesh[]} meshes The meshes.
-     * @returns {Tr2Effect[]}
-     */
-    static effectsOf(meshes)
-    {
-        const effects = [];
-        for (const mesh of meshes)
-        {
-            for (const area of mesh.GetAllAreas()) if (area.effect !== null && !effects.includes(area.effect)) effects.push(area.effect);
-        }
-        return effects;
-    }
-
-    /**
      * A nude carrier's cut-mask shells, by the generic's cut clip rule: the meshes whose every area is transparent with
-     * the rule's influence parameter (`cutMaskClipInfluence`) above its threshold (`cutMaskClipAbove`).
+     * the rule's influence parameter (`cutMaskClipInfluence`) above its threshold (`cutMaskClipAbove`). An area without an
+     * effect (`CjsAvatarBuildLayer.effectsOf`) has no influence.
      *
      * Moved from `CjsPaperDollInstance.carrierShells` (`CjsPaperDollInstance.js:644-652`).
      * @param {Tr2Mesh[]} meshes The carrier's meshes.
@@ -359,6 +334,7 @@ export class CjsAvatarBuildBody
         return meshes.filter(mesh => mesh.opaqueAreas.length === 0 && mesh.decalAreas.length === 0 && mesh.transparentAreas.length > 0
             && mesh.transparentAreas.every(area =>
             {
+                if (area.effect === null) return false;
                 const influence = area.effect.FindParameterByName(generic.cutMaskClipInfluence);
                 return influence !== null && influence.GetValue() > generic.cutMaskClipAbove;
             }));
@@ -366,7 +342,8 @@ export class CjsAvatarBuildBody
 
     /**
      * Sets the backing areas' cutout weight by the generic's rule: each opaque and decal area whose cutout colour
-     * parameter (`backingCutoutParameter`) has a weight above `backingCutoutAlpha` keeps its colour with that weight.
+     * parameter (`backingCutoutParameter`) has a weight above `backingCutoutAlpha` keeps its colour with that weight. An
+     * area without an effect (`CjsAvatarBuildLayer.effectsOf`) has none to set.
      *
      * Moved from `CjsPaperDollInstance.clearBackingCutout` (`CjsPaperDollInstance.js:664-673`).
      * @param {Tr2Mesh[]} meshes A carrier's meshes.
@@ -378,8 +355,9 @@ export class CjsAvatarBuildBody
         const { vec4_0 } = CjsAvatarBuildBody.scratch;
         for (const mesh of meshes)
         {
-            for (const area of [ ...mesh.opaqueAreas, ...mesh.decalAreas ])
+            for (const areas of [ mesh.opaqueAreas, mesh.decalAreas ]) for (const area of areas)
             {
+                if (area.effect === null) continue;
                 const cutout = area.effect.FindParameterByName(generic.backingCutoutParameter);
                 if (cutout === null || cutout.value[3] <= generic.backingCutoutAlpha) continue;
                 cutout.SetValue(vec4.set(vec4_0, cutout.value[0], cutout.value[1], cutout.value[2], generic.backingCutoutAlpha));

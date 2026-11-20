@@ -2,7 +2,6 @@ import { meta } from "#schema";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
 import { CjsAvatarSources } from "../compose/CjsAvatarSources.js";
-import { CjsAvatarBuildBody } from "./CjsAvatarBuildBody.js";
 import { CjsAvatarBuildLayer } from "./CjsAvatarBuildLayer.js";
 
 /**
@@ -69,8 +68,10 @@ export class CjsAvatarBuildGarment
      * Moved from `CjsPaperDollInstance._CreatePart` (`CjsPaperDollInstance.js:2069-2169`).
      * @adapted every area takes the support maps, as Carbon's SOF adds its generic textures to every area it fills
      *   (`EveSOF.cpp:869-878`): today's filter by the shader's reflected resources (`CjsPaperDollInstance.js:2117-2123`)
-     *   needs the loaded shader, which the synchronous build does not wait for; the composed maps bind only where an area
-     *   has the parameter (`CjsAvatarBuildLayer.bind`). An accessory's own regional outputs are not built yet.
+     *   needs the loaded shader, which the synchronous build does not wait for, and a filter by the effect's own
+     *   resources drops the cut mask from a quarter of the shipped garment areas, whose shaders all sample it. The
+     *   composed maps bind only where an area has the parameter (`CjsAvatarBuildLayer.bind`). An accessory's own
+     *   regional outputs are not built yet.
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @param {CjsAvatarBuildPart} read The part.
      * @param {CjsAvatarDoll} doll The doll.
@@ -86,14 +87,7 @@ export class CjsAvatarBuildGarment
         }
 
         const slot = new CjsAvatarDollSlot();
-        if (read.model !== null)
-        {
-            const effects = CjsAvatarBuildBody.effectsOf(read.model.meshes);
-            for (const effect of effects) slot.SetEffectTextures(effect, data.supportMaps);
-            if (read.partType.consumer !== "") CjsAvatarBuildBody.addConsumers(data, read.partType.consumer, effects);
-            for (const mesh of read.model.meshes) mesh.display = true;
-            doll.AddMeshes(slot, read.model.meshes);
-        }
+        if (read.model !== null) CjsAvatarBuildLayer.addModel(data, slot, doll, read.model.meshes, data.supportMaps, read.partType.consumer, true);
         slot.AddLayers(CjsAvatarSources.getLayers(read.part, read.partType, read.source));
         doll.SetSlot(read.name, slot);
         return slot;

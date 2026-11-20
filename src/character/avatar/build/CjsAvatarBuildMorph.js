@@ -15,10 +15,22 @@ import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResA
 /**
  * The weights a doll's morphs bake with, shared by all its sources: the morph target the archetype drives and its
  * strength; every other target's weight by its lower-case name without the generic's `morphNameSuffix` (the sex's
- * default morphs, the fitting over them, the archetype's sculpt over both); the generic's `archetypeMorphPattern` and `morphNameSuffix`; and the morph
- * corrections, by name.
- * @typedef {{ archetype: string, strength: number, named: Map<string, number>, archetypePattern: string,
- *   nameSuffix: string, corrections: Object<string, object> }} CjsAvatarMorphWeights
+ * default morphs, the fitting over them, the archetype's sculpt over both); the generic's `archetypeMorphPattern`, its
+ * `{name}` the archetype's morph target, and `morphNameSuffix`, compiled once; and each morph correction with its
+ * `morph` pattern compiled.
+ * @typedef {{ archetype: string, strength: number, named: Map<string, number>, archetypePattern: RegExp,
+ *   nameSuffix: RegExp, corrections: CjsAvatarMorphCorrectionRule[] }} CjsAvatarMorphWeights
+ */
+
+/**
+ * One morph correction (`CjsAvatarDataMgr.GetMorphCorrectionData`) with its `morph` pattern compiled.
+ * @typedef {{ correction: object, morph: RegExp }} CjsAvatarMorphCorrectionRule
+ */
+
+/**
+ * A mesh's targets as the weights find them (`CjsAvatarBuildMorph.getTargetIndices`): the archetype's target
+ * (`archetypeIndex`) and each named target (`namedIndices`).
+ * @typedef {{ archetype: number, named: Map<string, number> }} CjsAvatarMorphTargetIndices
  */
 
 /**
@@ -29,10 +41,11 @@ import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResA
 
 /**
  * What a doll bakes from one source (`CjsAvatarDoll.SetMorphBake`): the source's slot, whose `built` holds the geometry
- * baked for this doll; the doll's meshes that draw the source; the doll's weights; and each mesh's correction by mesh
- * index, found at its first bake with corrections on (null for none).
+ * baked for this doll; the doll's meshes that draw the source; the doll's weights; each mesh's correction by mesh
+ * index, found at its first bake with corrections on (null for none); and each mesh's target indices by mesh index,
+ * found at their first use, as a weight edit does not change the targets.
  * @typedef {{ slot: CjsAvatarDollSlot, meshes: Tr2Mesh[], weights: CjsAvatarMorphWeights,
- *   corrections: Map<number, ?CjsAvatarMorphCorrection> }} CjsAvatarMorphBake
+ *   corrections: Map<number, ?CjsAvatarMorphCorrection>, indices: Map<number, CjsAvatarMorphTargetIndices> }} CjsAvatarMorphBake
  */
 
 
@@ -139,14 +152,15 @@ export class CjsAvatarBuildMorph
      */
     static getWeights(data)
     {
-        const { generic } = data, archetype = data.parts.get(data.archetype).part;
+        const { generic } = data, archetype = data.parts.get(data.archetype).part, corrections = [];
+        for (const correction of Object.values(data.morphCorrections)) corrections.push({ correction, morph: new RegExp(correction.morph, "iu") });
         return {
             archetype: data.morphTarget,
             strength: archetype.strength,
             named: CjsAvatarBuildMorph.namedWeights(data.sex.defaultMorphs, data.rules.fitting.weights, archetype.sculpt),
-            archetypePattern: generic.archetypeMorphPattern,
-            nameSuffix: generic.morphNameSuffix,
-            corrections: data.morphCorrections
+            archetypePattern: new RegExp(generic.archetypeMorphPattern.replace("{name}", data.morphTarget), "iu"),
+            nameSuffix: new RegExp(generic.morphNameSuffix, "u"),
+            corrections
         };
     }
 
@@ -180,16 +194,37 @@ export class CjsAvatarBuildMorph
     static carriesChange(morphs, changed, strength)
     {
         if (morphs.slot.built.length === 0) return true;
-        const geometry = morphs.slot.built[0], weights = morphs.weights;
+        const geometry = morphs.slot.built[0];
         for (const mesh of morphs.meshes)
         {
             if (geometry.GetMeshData(mesh.meshIndex) === null) continue;
             const targets = geometry.GetCMFData().meshes[mesh.meshIndex].morphTargets.targets;
             if (targets.length === 0) continue;
-            if (strength && CjsAvatarBuildMorph.archetypeIndex(targets, weights, mesh) !== -1) return true;
-            for (const name of CjsAvatarBuildMorph.namedIndices(targets, weights).keys()) if (changed.has(name)) return true;
+            const indices = CjsAvatarBuildMorph.getTargetIndices(morphs, targets, mesh);
+            if (strength && indices.archetype !== -1) return true;
+            for (const name of indices.named.keys()) if (changed.has(name)) return true;
         }
         return false;
+    }
+
+    /**
+     * A mesh's target indices (`CjsAvatarMorphTargetIndices`), found at their first use and kept by mesh index in what
+     * the doll bakes from its source.
+     * @param {CjsAvatarMorphBake} morphs What the doll bakes from the source.
+     * @param {Array<{ name: string }>} targets The mesh's targets, in source order.
+     * @param {Tr2Mesh} mesh The mesh.
+     * @returns {CjsAvatarMorphTargetIndices}
+     * @throws {Error} As `archetypeIndex` does.
+     */
+    static getTargetIndices(morphs, targets, mesh)
+    {
+        let indices = morphs.indices.get(mesh.meshIndex);
+        if (indices === undefined)
+        {
+            indices = { archetype: CjsAvatarBuildMorph.archetypeIndex(targets, morphs.weights, mesh), named: CjsAvatarBuildMorph.namedIndices(targets, morphs.weights) };
+            morphs.indices.set(mesh.meshIndex, indices);
+        }
+        return indices;
     }
 
     /**
@@ -224,7 +259,7 @@ export class CjsAvatarBuildMorph
         const replaced = doll.GetMorphBake(path) !== null;
         const slot = new CjsAvatarDollSlot();
         slot.SetGeometry(path, CjsAvatarBuildMorph.sourceEx);
-        doll.SetMorphBake(path, { slot, meshes, weights, corrections: new Map() }, CjsAvatarBuildMorph.sourceEx);
+        doll.SetMorphBake(path, { slot, meshes, weights, corrections: new Map(), indices: new Map() }, CjsAvatarBuildMorph.sourceEx);
         doll.SetSlot(path, slot);
 
         const source = slot.geometry.get(path).resource;
@@ -278,12 +313,11 @@ export class CjsAvatarBuildMorph
         const targets = geometry.GetCMFData().meshes[meshIndex].morphTargets.targets;
         if (targets.length === 0) return;
 
-        const archetype = CjsAvatarBuildMorph.archetypeIndex(targets, weights, mesh);
+        const { archetype, named } = CjsAvatarBuildMorph.getTargetIndices(morphs, targets, mesh);
         const lod = geometry.GetMeshLod__LodIndex(meshIndex, 0);
         if (!CreateLodAllocations(geometry, meshIndex, lod, context)) throw new Error("Cannot allocate the morph geometry of " + mesh.geometryResPath + " mesh " + meshIndex);
         if (mesh.geometry !== geometry) mesh.SetGeometryRes(geometry);
 
-        const named = CjsAvatarBuildMorph.namedIndices(targets, weights);
         const names = mesh.GetMorphTargetNames(), values = new Float32Array(targets.length), baked = []; // alloc: once per bake, which reads and packs the whole mesh
         for (const name of names) mesh.SetMorphTargetWeight(name, 0);
         if (archetype !== -1)
@@ -339,8 +373,8 @@ export class CjsAvatarBuildMorph
     }
 
     /**
-     * The archetype's target among a mesh's: the one whose name the generic's `archetypeMorphPattern`, its `{name}` the
-     * archetype's morph target, matches without case; -1 for none (`CjsPaperDollMorphController.js:90-96`).
+     * The archetype's target among a mesh's: the one whose name the weights' `archetypePattern` matches; -1 for none
+     * (`CjsPaperDollMorphController.js:90-96`).
      * @param {Array<{ name: string }>} targets The mesh's targets, in source order.
      * @param {CjsAvatarMorphWeights} weights The doll's weights.
      * @param {Tr2Mesh} mesh The mesh, named when the archetype is ambiguous.
@@ -349,11 +383,10 @@ export class CjsAvatarBuildMorph
      */
     static archetypeIndex(targets, weights, mesh)
     {
-        const pattern = new RegExp(weights.archetypePattern.replace("{name}", weights.archetype), "iu");
         let found = -1;
         for (let i = 0; i < targets.length; i++)
         {
-            if (!pattern.test(targets[i].name)) continue;
+            if (!weights.archetypePattern.test(targets[i].name)) continue;
             if (found !== -1) throw new Error("Ambiguous archetype morph " + weights.archetype + " in " + mesh.geometryResPath + " mesh " + mesh.name);
             found = i;
         }
@@ -370,10 +403,10 @@ export class CjsAvatarBuildMorph
      */
     static namedIndices(targets, weights)
     {
-        const suffix = new RegExp(weights.nameSuffix, "u"), archetype = weights.archetype.toLowerCase(), named = new Map();
+        const archetype = weights.archetype.toLowerCase(), named = new Map();
         for (let i = 0; i < targets.length; i++)
         {
-            const key = targets[i].name.replace(suffix, "").toLowerCase();
+            const key = targets[i].name.replace(weights.nameSuffix, "").toLowerCase();
             if (key !== archetype) named.set(key, i);
         }
         return named;
@@ -385,7 +418,7 @@ export class CjsAvatarBuildMorph
      * @param {TriGrannyRes} source The source.
      * @param {Tr2Mesh} mesh The mesh.
      * @param {number} count Its target count.
-     * @param {Object<string, object>} corrections The morph corrections, by name.
+     * @param {CjsAvatarMorphCorrectionRule[]} corrections The morph corrections (`CjsAvatarMorphWeights`).
      * @returns {?CjsAvatarMorphCorrection}
      */
     static correctionFor(source, mesh, count, corrections)
@@ -410,24 +443,24 @@ export class CjsAvatarBuildMorph
      * @param {string} path The model's resource path.
      * @param {number} meshIndex The mesh.
      * @param {number} morphIndex The morph target.
-     * @param {Object<string, object>} corrections The morph corrections, by name (`CjsAvatarDataMgr.GetMorphCorrectionData`).
+     * @param {CjsAvatarMorphCorrectionRule[]} corrections The morph corrections (`CjsAvatarMorphWeights`).
      * @returns {?{ position: Float32Array, normal: ?Float32Array, changed: number }} New offsets, or null when none applies.
      * @throws {Error} For a carry from a mesh or morph the source does not hold.
      */
     static offsetsFor(source, path, meshIndex, morphIndex, corrections)
     {
         const name = source.GetMeshName(meshIndex), morphName = source.GetMeshMorphName(meshIndex, morphIndex);
-        for (const correction of Object.values(corrections))
+        for (const { correction, morph } of corrections)
         {
             if (path.toLowerCase() !== correction.model.toLowerCase()) continue;
             const rule = correction.meshes[name];
-            if (!rule || !new RegExp(correction.morph, "iu").test(morphName)) continue;
+            if (!rule || !morph.test(morphName)) continue;
             const own = source.GetMorphTargetOffsets(meshIndex, morphIndex);
             const { parameters } = correction;
             if (rule.mirror) return CjsAvatarBuildMorph.correctOffsets(own, rule.mirror, parameters);
             const skinIndex = Array.from({ length: source.GetMeshCount() }, (_, mesh) => source.GetMeshName(mesh)).indexOf(rule.carry);
             const skinMorph = Array.from({ length: source.GetMeshMorphCount(skinIndex) }, (_, morph) => source.GetMeshMorphName(skinIndex, morph))
-                .findIndex(morph => new RegExp(correction.morph, "iu").test(morph));
+                .findIndex(other => morph.test(other));
             if (skinIndex === -1 || skinMorph === -1) throw new Error("Morph correction carries from a missing mesh or morph: " + rule.carry);
             const skin = source.GetMorphTargetOffsets(skinIndex, skinMorph);
             const repaired = CjsAvatarBuildMorph.correctOffsets(skin, correction.meshes[rule.carry].mirror, parameters);
