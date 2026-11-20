@@ -11,7 +11,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart, CjsCharacterFactory
+    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart, CjsAvatarSources, CjsCharacterFactory
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
@@ -386,5 +386,63 @@ test("recipes wearing meshed garments, hair, a beard and a drape build, every me
     {
         assert.ok(Array.from(built).some(value => value.startsWith(kind + " ")), kind + " was built");
     }
+    assert.deepEqual(errors.filter(line => /^Avatar build/u.test(line)), [], "no build errors");
+});
+
+test("a recipe's hair takes its palette's colours from the category's shared colours, which LoadRecords loads", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const device = Device(t);
+    const errors = CaptureErrors(t);
+    const { factory, mgr } = Controller(), generic = mgr.GetGenericData();
+
+    // The first recipe of each sex whose hair takes a palette outside its item folder.
+    const report = [];
+    for (const sex of [ "female", "male" ])
+    {
+        const root = generic.sexes.find(value => value.name === sex).root;
+        for (const path of await CjsCharacterFactory.listRecipes(sex))
+        {
+            const definition = await factory.ReadRecipe(path, sex), hair = definition.GetPart("hair");
+            if (hair === null || !hair.enabled) continue;
+            await factory.LoadRecords(definition);
+            const options = factory._GetOptionFolders(definition), where = options.get("hair");
+            if (where === undefined || where === null) continue;
+            const own = factory._ReadPartSource(definition, "hair", generic, options, null).source.palettes;
+            if (own === null || own.palette === "" || own.palette.startsWith(root + where.path + "/")) continue;
+            try { await factory.LoadModels(definition); }
+            catch (error)
+            {
+                if (!/^Unknown foundation /u.test(error.message)) throw error;
+                continue;
+            }
+            if (!factory.ApplyRules(definition).parts.includes("hair")) continue;
+
+            // The palette answer the build hands the hair, and the colours its sources take from it.
+            const answers = new Map(), original = mgr.GetPartPaletteData;
+            const recorder = t.mock.method(mgr, "GetPartPaletteData", function (partName, option, ...rest)
+            {
+                const answer = original.call(this, partName, option, ...rest);
+                answers.set(partName + "|" + option, answer);
+                return answer;
+            });
+            const doll = new CjsAvatarDoll();
+            t.after(() => doll.Destruct());
+            try { factory.BuildFromDefinition(definition, doll); }
+            finally { recorder.mock.restore(); }
+
+            const answer = answers.get(where.base + "|" + root + where.path);
+            assert.ok(answer !== undefined && doll.GetSlot("hair") !== null, path + ": the hair is built with a palette answer");
+            assert.equal(answer.palette, own.palette, path + ": the hair takes " + own.palette);
+            const colours = CjsAvatarSources.getColours(definition.GetPart("hair"), mgr.GetPartTypeData("hair"), answer);
+            assert.ok(colours !== null && answer.colors.some(color => color !== null && color !== undefined), path + ": the palette gives the hair colours");
+            await UntilGood(device, doll);
+            report.push(path + ": " + answer.palette);
+            break;
+        }
+    }
+    t.diagnostic(report.join("; "));
+    assert.equal(report.length, 2, "a recipe of each sex wears hair coloured from the shared palettes");
+    assert.deepEqual(errors.filter(line => / is not loaded/u.test(line)), [], "no palette is left unloaded");
     assert.deepEqual(errors.filter(line => /^Avatar build/u.test(line)), [], "no build errors");
 });

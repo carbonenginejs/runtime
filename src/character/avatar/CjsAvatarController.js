@@ -14,10 +14,11 @@ import { CjsAvatarDoll } from "./CjsAvatarDoll.js";
  * runtime door for a character, so no host writes its own.
  *
  * It reads a recipe into a definition, has the catalogue load the records it names, then asks the avatar factory to
- * build. A colour edit (`SetPalette`, `SetColorVariation`, `SetColors`) applies at once, in place on the shown doll,
- * once the records it names have loaded: the avatar factory updates the slots of the parts it flagged
- * (`CjsAvatarFactory.UpdateSlots`). A part change will build on a back doll, which the avatar swaps in once good, the
- * same slots then applied to the old front (`BeginEdit`). It does not build anything itself.
+ * build. A colour edit (`SetPalette`, `SetColorVariation`, `SetColors`) and a sculpt edit (`SetSculpt`) apply at once,
+ * in place on the shown doll, once the records they name have loaded: the avatar factory updates the slots of the parts
+ * it flagged, or bakes the doll's morphs again (`CjsAvatarFactory.UpdateSlots`). A part change will build on a back
+ * doll, which the avatar swaps in once good, the same slots then applied to the old front (`BeginEdit`). It does not
+ * build anything itself.
  *
  * No Carbon pattern: `EveSOFDNA` is a temporary the SOF makes per build (`EveSOF.cpp:578`). Ours (extensions
  * register).
@@ -177,6 +178,48 @@ export class CjsAvatarController
             color1: Array.from(colors[0]), color2: Array.from(colors[1]), color3: Array.from(colors[2]),
             specularColor1: Array.from(specularColors[0]), specularColor2: Array.from(specularColors[1]), specularColor3: Array.from(specularColors[2])
         });
+    }
+
+    /**
+     * Sculpts morphs, in place on the shown doll: the archetype's part takes each weight in its sculpt
+     * (`CjsAvatarPart.sculpt`), and the avatar factory bakes the doll's morphs again into the geometry they baked into
+     * (`CjsAvatarFactory.UpdateSlots`, which keeps every slot and mesh). Each weight is clamped to the archetype's sculpt
+     * limits where they name its morph, compared without case (the files write `FatShape`, the meshes `fatShape`); a
+     * morph they do not name keeps its weight. A weight equal to the morph's current one (its sculpt, else the sex's
+     * default morph, else 0) changes nothing; 0 takes the morph out of the sculpt, unless a default morph names it, which
+     * keeps the 0. An edit that changes nothing bakes nothing.
+     *
+     * Ours: today's `CjsPaperDollArchetype.SetSculpt` (`CjsPaperDollArchetype.js:172-186`) with Graphene's limit clamp
+     * (`TrinityCharacter.js:2578-2582`), for several morphs in one edit (a drag moves several, the Weight control two),
+     * so the doll bakes once.
+     * @adapted the records load through resMan, which answers a promise in the browser; the edit applies once they have
+     *   loaded, and the shown doll draws meanwhile.
+     * @param {Object<string, number>} weights Each morph's weight, by its name as the meshes spell it without the
+     *   generic's `morphNameSuffix` (`fatShape`).
+     * @returns {Promise<void>}
+     */
+    async SetSculpt(weights)
+    {
+        await this._factory.LoadRecords(this._definition);
+        const archetype = this._factory.GetArchetypeName(), part = this._definition.GetPart(archetype);
+        const limits = new Map(this._factory.GetSculptLimitData(this._definition).map(limit => [ limit.name.toLowerCase(), limit ]));
+        const defaults = new Map(this._factory.GetDefaultMorphData(this._definition.sex).map(entry => [ entry.name.toLowerCase(), entry.value ]));
+
+        // The weights clamped and laid over the part's sculpt; a weight it already bakes is no edit.
+        const sculpt = new Map(part.sculpt);
+        let changed = false;
+        for (const name in weights)
+        {
+            const key = name.toLowerCase(), limit = limits.get(key);
+            const weight = Math.fround(limit === undefined ? weights[name] : Math.min(limit.max, Math.max(limit.min, weights[name])));
+            if (weight === (sculpt.get(name) ?? defaults.get(key) ?? 0)) continue;
+            if (weight === 0 && !defaults.has(key)) sculpt.delete(name);
+            else sculpt.set(name, weight);
+            changed = true;
+        }
+        if (!changed) return;
+
+        this._SetPartValues(archetype, { sculpt: Object.fromEntries(sculpt) });
     }
 
     /**

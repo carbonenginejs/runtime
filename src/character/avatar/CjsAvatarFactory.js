@@ -12,6 +12,7 @@ import { CjsAvatarDefinition } from "./CjsAvatarDefinition.js";
 import { CjsAvatarPart } from "./CjsAvatarPart.js";
 import { CjsAvatarRules } from "./CjsAvatarRules.js";
 import { CjsAvatarBuildLayer } from "./build/CjsAvatarBuildLayer.js";
+import { CjsAvatarBuildMorph } from "./build/CjsAvatarBuildMorph.js";
 import { CjsAvatarCompositor } from "./compose/CjsAvatarCompositor.js";
 
 /**
@@ -213,6 +214,17 @@ export class CjsAvatarFactory
     {
         const root = this._dataMgr.GetGenericData().sexes.find(value => value.name === definition.sex).root;
         return this._dataMgr.GetSculptLimitData(definition.sex, this._GetArchetypePath(definition, root));
+    }
+
+    /**
+     * A sex's default morphs, the weights its builds bake before the fitting and the sculpt (`CjsAvatarBuildMorph.getWeights`),
+     * for the controller's sculpt edit: each morph's name as the generic writes it and its weight. A new list.
+     * @param {string} sex The sex's name.
+     * @returns {Array<{ name: string, value: number }>}
+     */
+    GetDefaultMorphData(sex)
+    {
+        return this._dataMgr.GetGenericData().sexes.find(value => value.name === sex).defaultMorphs.map(entry => ({ name: entry.name, value: entry.value }));
     }
 
     /**
@@ -553,7 +565,8 @@ export class CjsAvatarFactory
     /**
      * Has the catalogue load every record a definition's parts name, so the build that follows is synchronous: each
      * part type's items for the definition's sex, the folder a part's recipe option names, and the folder the chosen
-     * `.type` names where it is not one of the items; then what the paper doll rules read (`_GetRuleFolders`, then
+     * `.type` names where it is not one of the items; then the folders each part's palettes are read from
+     * (`LoadPartPaletteData`); then what the paper doll rules read (`_GetRuleFolders`, then
      * `_GetDependantFolders`); then the foundation's records (`LoadFoundationData`) and the archetype's sculpt limits
      * (`LoadSculptLimitData`); then the sex's eyelash folder and the colour areas its zone map selects
      * (`LoadColorAreaData`). The models follow (`LoadModels`).
@@ -586,8 +599,15 @@ export class CjsAvatarFactory
         }
         if (!await this._dataMgr.LoadPartData(named)) loaded = false;
 
+        // The folders each part's palettes are read from: an accessory's metadata, a category's shared colours.
+        const options = this._GetOptionFolders(definition);
+        for (const where of options.values())
+        {
+            if (where !== null && !await this._dataMgr.LoadPartPaletteData(where.base, root + where.path, where.variation)) loaded = false;
+        }
+
         // What the paper doll rules read: the option and carrier folders, then the dependants their metadata names.
-        const folders = this._GetRuleFolders(root, this._GetOptionFolders(definition));
+        const folders = this._GetRuleFolders(root, options);
         if (!await this._dataMgr.LoadPartData(folders.map(folder => folder.name))) loaded = false;
         if (!await this._dataMgr.LoadPartData(this._GetDependantFolders(root, folders))) loaded = false;
 
@@ -836,16 +856,17 @@ export class CjsAvatarFactory
     }
 
     /**
-     * Bakes a doll's morphs again after the weights they bake with changed: the rules' fitting, or the archetype's
-     * strength or sculpt (`CjsAvatarPart.sculpt`). The doll keeps the shape it baked meanwhile, and the change is logged.
-     * @notImplemented the re-bake (the fitting and the sculpt laid over the doll's shared weights, every good source baked again) is layer 10d's
-     * @param {CjsAvatarBuildData} data What the factory read for the update.
+     * Bakes a doll's morphs again, in place, after the weights they bake with changed: the rules' fitting, or the
+     * archetype's strength or sculpt (`CjsAvatarPart.sculpt`). The morph step lays the weights a build of the definition
+     * reads over the doll's shared ones and bakes each source a changed weight reaches into the geometry the doll baked
+     * it into (`CjsAvatarBuildMorph.updateWeights`); the doll keeps its slots, meshes and geometry.
+     * @param {CjsAvatarBuildData} data What the factory read for the update, the archetype's part among its parts.
      * @param {CjsAvatarDoll} doll The doll.
      * @returns {void}
      */
     _UpdateMorphWeights(data, doll)
     {
-        CcpLog.CCP_LOGWARN("Avatar update: the morph weights changed; the doll keeps the shape it baked, as the re-bake is not built yet");
+        CjsAvatarBuildMorph.updateWeights(data, doll);
     }
 
     /**
@@ -902,7 +923,7 @@ export class CjsAvatarFactory
         const archetypePath = this._GetArchetypePath(definition, sex.root);
         const foundation = this._dataMgr.GetFoundationData(sex.name, archetypePath);
         return {
-            generic, sex, rules, archetype: this._GetArchetypeName(), foundation,
+            generic, sex, rules, archetype: this.GetArchetypeName(), foundation,
             supportMaps: Object.fromEntries(generic.garmentSupportMaps.map(name => [ name, foundation.supportBindings[name] ])),
             parts: new Map(), layered: new Map(), failures, body: null, dependants: [],
             morphTarget: this._dataMgr.GetBloodlineData(sex.name, archetypePath).morphTarget,
@@ -1280,10 +1301,11 @@ export class CjsAvatarFactory
     }
 
     /**
-     * The name of the part type that is the archetype (`archetype`): the foundation's.
+     * The name of the part type that is the archetype (`archetype`): the foundation's, whose part holds the sculpt (the
+     * controller's `SetSculpt`).
      * @returns {string}
      */
-    _GetArchetypeName()
+    GetArchetypeName()
     {
         return this._dataMgr.ListPartTypeNames().find(name => this._dataMgr.GetPartTypeData(name).archetype);
     }
@@ -1296,7 +1318,7 @@ export class CjsAvatarFactory
      */
     _GetArchetypePath(definition, root)
     {
-        return root + definition.GetPart(this._GetArchetypeName()).option;
+        return root + definition.GetPart(this.GetArchetypeName()).option;
     }
 
     /** The resMan route a `Tr2GrannyAnimation` requests its skeleton and clips on (`Tr2GrannyAnimation.cpp:333, 354`). */

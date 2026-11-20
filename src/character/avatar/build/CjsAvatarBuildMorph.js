@@ -15,7 +15,7 @@ import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResA
 /**
  * The weights a doll's morphs bake with, shared by all its sources: the morph target the archetype drives and its
  * strength; every other target's weight by its lower-case name without the generic's `morphNameSuffix` (the sex's
- * default morphs, the fitting over them); the generic's `archetypeMorphPattern` and `morphNameSuffix`; and the morph
+ * default morphs, the fitting over them, the archetype's sculpt over both); the generic's `archetypeMorphPattern` and `morphNameSuffix`; and the morph
  * corrections, by name.
  * @typedef {{ archetype: string, strength: number, named: Map<string, number>, archetypePattern: string,
  *   nameSuffix: string, corrections: Object<string, object> }} CjsAvatarMorphWeights
@@ -62,9 +62,7 @@ export class CjsAvatarBuildMorph
      * Sets the doll's morph step: every Granny file its model's meshes draw becomes a source slot, named by its path,
      * requested raw, with what the doll bakes from it (`CjsAvatarMorphBake`) keyed by that path; and the doll's
      * `morphBake` is `bake`, which runs once each source is good and each time it is good again. The weights are the
-     * archetype's strength on its morph target, and the sex's default morphs with the rules' fitting over them, as
-     * today's bake orders them (`CjsPaperDollMorphController.js:159-165`; the sculpt is layer 10's). A doll with no
-     * model (its body failed) has nothing to bake.
+     * doll's one record (`getWeights`). A doll with no model (its body failed) has nothing to bake.
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @param {CjsAvatarDataBuildStep} step The morph step.
      * @param {CjsAvatarDoll} doll The doll to write into.
@@ -85,8 +83,7 @@ export class CjsAvatarBuildMorph
      * model draws any more is taken out, its slot ending the geometry the doll baked from it (`CjsAvatarDoll.RemoveSlot`);
      * a source whose meshes changed, or that is new, gets a new slot and what the doll bakes from it, with the doll's
      * shared weights, so it bakes once good, its old slot's geometry ending. A source whose meshes stayed keeps its slot
-     * and its baked geometry. The weights stay as the doll's are: a change of them is a re-bake (`CjsAvatarFactory`'s
-     * morph seam, layer 10d).
+     * and its baked geometry. The weights stay as the doll's are: a change of them is a re-bake (`updateWeights`).
      * @param {CjsAvatarBuildData} data What the factory read for the update.
      * @param {CjsAvatarDataBuildStep} step The morph step.
      * @param {CjsAvatarDoll} doll The doll to update.
@@ -114,22 +111,81 @@ export class CjsAvatarBuildMorph
 
     /**
      * The weights a doll's sources bake with (`CjsAvatarMorphWeights`): the archetype's strength on its morph target,
-     * and the sex's default morphs with the rules' fitting over them, as today's bake orders them
-     * (`CjsPaperDollMorphController.js:159-165`).
-     * @param {CjsAvatarBuildData} data What the factory read.
+     * and the sex's default morphs with the rules' fitting over them and the archetype's sculpt over both, as today's
+     * bake orders them (`CjsPaperDollMorphController.js:159-165`).
+     * @param {CjsAvatarBuildData} data What the factory read, the archetype's part among its parts.
      * @returns {CjsAvatarMorphWeights}
      */
     static getWeights(data)
     {
-        const { generic } = data;
+        const { generic } = data, archetype = data.parts.get(data.archetype).part;
         return {
             archetype: data.morphTarget,
-            strength: data.parts.get(data.archetype).part.strength,
-            named: CjsAvatarBuildMorph.namedWeights(data.sex.defaultMorphs, data.rules.fitting.weights),
+            strength: archetype.strength,
+            named: CjsAvatarBuildMorph.namedWeights(data.sex.defaultMorphs, data.rules.fitting.weights, archetype.sculpt),
             archetypePattern: generic.archetypeMorphPattern,
             nameSuffix: generic.morphNameSuffix,
             corrections: data.morphCorrections
         };
+    }
+
+    /**
+     * Bakes a doll's morphs again after the weights a build of its definition reads changed
+     * (`CjsAvatarFactory._UpdateMorphWeights`): the doll's shared weights take the new strength and named weights
+     * (`getWeights`), so a source not good yet bakes with them when it is; each good source whose meshes carry a changed
+     * weight (`carriesChange`) bakes again into the geometry the doll baked it into, as hearing it is good again does
+     * (`CjsAvatarDoll.RebuildCachedData`), which marks the output of each tattoo bake that draws it. A source no changed
+     * weight reaches keeps its bake, and no slot, mesh or geometry is made.
+     *
+     * Ours: today's controller bakes every mesh again when its captured weights change
+     * (`CjsPaperDollMorphController._Bake`, `CjsPaperDollMorphController.js:159-206`); a source no changed weight reaches
+     * would bake the same vertices.
+     * @param {CjsAvatarBuildData} data What the factory read for the update, the archetype's part among its parts.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @returns {void}
+     */
+    static updateWeights(data, doll)
+    {
+        const paths = doll.GetMorphBakePaths();
+        if (paths.length === 0) return;
+
+        // The shared record takes the new weights; the names whose weight changed are what a bake must reach.
+        const weights = doll.GetMorphBake(paths[0]).weights, next = CjsAvatarBuildMorph.getWeights(data), changed = new Set();
+        for (const name of new Set([ ...weights.named.keys(), ...next.named.keys() ])) if (weights.named.get(name) !== next.named.get(name)) changed.add(name);
+        const strength = weights.strength !== next.strength;
+        weights.strength = next.strength;
+        weights.named = next.named;
+        if (changed.size === 0 && !strength) return;
+
+        for (const path of paths)
+        {
+            const morphs = doll.GetMorphBake(path), source = morphs.slot.geometry.get(path).resource;
+            if (source === null || !source.IsGood() || !CjsAvatarBuildMorph.carriesChange(morphs, changed, strength)) continue;
+            doll.RebuildCachedData(source);
+        }
+    }
+
+    /**
+     * Whether a source's bake reaches a changed weight: a mesh of it carries a target a changed name weights, or the
+     * archetype's target when the strength changed. A source the doll has not baked yet bakes whole.
+     * @param {CjsAvatarMorphBake} morphs What the doll bakes from the source.
+     * @param {Set<string>} changed The changed weights' names, as the weights key them.
+     * @param {boolean} strength Whether the strength changed.
+     * @returns {boolean}
+     */
+    static carriesChange(morphs, changed, strength)
+    {
+        if (morphs.slot.built.length === 0) return true;
+        const geometry = morphs.slot.built[0], weights = morphs.weights;
+        for (const mesh of morphs.meshes)
+        {
+            if (geometry.GetMeshData(mesh.meshIndex) === null) continue;
+            const targets = geometry.GetCMFData().meshes[mesh.meshIndex].morphTargets.targets;
+            if (targets.length === 0) continue;
+            if (strength && CjsAvatarBuildMorph.archetypeIndex(targets, weights, mesh) !== -1) return true;
+            for (const name of CjsAvatarBuildMorph.namedIndices(targets, weights).keys()) if (changed.has(name)) return true;
+        }
+        return false;
     }
 
     /**
@@ -262,17 +318,19 @@ export class CjsAvatarBuildMorph
     }
 
     /**
-     * Each target's weight by lower-case name: the sex's default morphs, then the rules' fitting over them
-     * (`CjsPaperDollMorphController.js:163-164`).
+     * Each target's weight by lower-case name: the sex's default morphs, then the rules' fitting over them, then the
+     * archetype's sculpt over both (`CjsPaperDollMorphController.js:162-165`).
      * @param {Array<{ name: string, value: number }>} defaultMorphs The sex's default morphs.
      * @param {Object<string, number>} fitting The fitting weights, by lower-case name.
+     * @param {Map<string, number>} sculpt The archetype's sculpt, by morph name (`CjsAvatarPart.sculpt`).
      * @returns {Map<string, number>}
      */
-    static namedWeights(defaultMorphs, fitting)
+    static namedWeights(defaultMorphs, fitting, sculpt)
     {
         const named = new Map();
         for (const entry of defaultMorphs) named.set(entry.name.toLowerCase(), entry.value);
         for (const name in fitting) named.set(name, fitting[name]);
+        for (const [ name, weight ] of sculpt) named.set(name.toLowerCase(), weight);
         return named;
     }
 
