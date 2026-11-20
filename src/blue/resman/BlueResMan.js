@@ -10,8 +10,6 @@ import { BlueOS } from "../services/BlueOS.js";
 import { blue as blueService } from "../blue.js";
 import { CjsBlueResManNotify } from "./CjsBlueResManNotify.js";
 import { CjsLoadingObject } from "./CjsLoadingObject.js";
-import { CjsResManBudgetedWalk } from "./CjsResManBudgetedWalk.js";
-import { CjsResManKeepAlive } from "./CjsResManKeepAlive.js";
 import { IBlueCallbackMan } from "../interfaces/IBlueCallbackMan.js";
 import { meta } from "#schema";
 import { BlueResManQueue, IBlueResMan } from "../interfaces/IBlueResMan.js";
@@ -418,22 +416,6 @@ export class BlueResMan
   _dynamicResources = new WeakSet();
   /** Objects waiting for every resource they reach to finish (`Watch`). */
   _watches = [];
-
-  /**
-   * The keep-alive job every budgeted walk runs by default. One instance serves them all, because it holds no
-   * state.
-   *
-   * Ours, with the walks: see `CreateBudgetedWalk`.
-   */
-  keepAlive = new CjsResManKeepAlive();
-
-  /**
-   * The budgeted walks that have roots, which `Update` runs after its prepare loop. A walk adds itself on its
-   * first lease and removes itself when its last root lapses.
-   *
-   * Ours, with the walks: see `CreateBudgetedWalk`.
-   */
-  _budgetedWalks = [];
   // Carbon caches a LoadObject BUILDER and creates a new object per call
   // (BlueResMan.cpp:654-796). For an OBJECT-mode route that hydrates, the
   // payload is the decoded plain values - the builder - and this records what
@@ -984,8 +966,7 @@ export class BlueResMan
   }
 
   /**
-   * Pump background and main-thread work, run the budgeted walks in what the
-   * prepare loop left of its slice, enforce the recorded-byte cache
+   * Pump background and main-thread work, enforce the recorded-byte cache
    * budget, then run a due automatic inactivity sweep when one has been
    * explicitly configured. Queue work is processed before housekeeping, and
    * manager-owned active loads/prepares hold eviction locks. No housekeeping
@@ -1003,16 +984,9 @@ export class BlueResMan
     // renews with this time (BlueAsyncRes.KeepAlive).
     this.activityTime = this.motherLode.GetActivityTime();
     const loaded = this.PumpBackgroundQueue();
-    const prepareOptions = options.prepare || options;
-    const prepareResult = this._RunMainThreadQueue(prepareOptions);
+    const prepareResult = this._RunMainThreadQueue(options.prepare || options);
     const prepared = prepareResult.processed > 0;
     this._UpdateStatistics(prepareResult);
-
-    // The budgeted walks share what the prepare loop left of its slice, and renew before the sweep below.
-    const now = typeof prepareOptions.now === "function" ? prepareOptions.now : BlueResMan._defaultQueueNow;
-    const timeSlice = Math.max(0, (prepareOptions.maxTime ?? this.maxPrepareTime) * 1000 - prepareResult.elapsed);
-    const walked = this._UpdateBudgetedWalks(timeSlice, now);
-
     const cacheResult = options.cache === false
       ? null
       : this.motherLode.TrimCache();
@@ -1030,48 +1004,7 @@ export class BlueResMan
     const purged = Boolean(purgeResult
       && (purgeResult.purged > 0 || purgeResult.payloadsReleased > 0));
     const watched = this.UpdateWatched(options.watch || {}) > 0;
-    return loaded || prepared || walked || trimmed || purged || watched;
-  }
-
-  /**
-   * Makes a walk that renews what its roots reach, inside `Update`'s time slice. The walk joins `Update` on its
-   * first `AddLease` and leaves once its last root has lapsed.
-   *
-   * Ours: JavaScript cannot see a resource's last reference go, so reachability from leased roots stands in for
-   * Carbon's `WeakRefNotify` (MotherLode.cpp:329-401), which keeps a resource while anything references it.
-   *
-   * @param {Array<CjsResManKeepAlive>} [jobs] The walk's jobs; `keepAlive` by default.
-   * @returns {CjsResManBudgetedWalk} The walk, not yet run.
-   */
-  CreateBudgetedWalk(jobs = undefined)
-  {
-    return new CjsResManBudgetedWalk(this, jobs);
-  }
-
-  /**
-   * Runs every budgeted walk once, each with an equal part of the time slice. A walk always runs at least one
-   * step of a cycle in progress, so a zero share still makes progress. Iterates from the end, since a walk whose
-   * last root lapsed removes itself.
-   *
-   * Ours, with the walks (see `CreateBudgetedWalk`): Carbon's `Update` spends its slice on the prepare loop alone
-   * (BlueResMan.cpp:447-464); the walks get what that loop leaves.
-   *
-   * @param {number} timeSlice Milliseconds left of the slice.
-   * @param {function(): number} now The budget clock, in milliseconds.
-   * @returns {boolean} Whether any walk ran a step.
-   */
-  _UpdateBudgetedWalks(timeSlice, now)
-  {
-    const walks = this._budgetedWalks;
-    if (walks.length === 0) return false;
-
-    const share = timeSlice / walks.length;
-    let didSomething = false;
-    for (let i = walks.length - 1; i >= 0; i--)
-    {
-      if (walks[i].Update(share, now)) didSomething = true;
-    }
-    return didSomething;
+    return loaded || prepared || trimmed || purged || watched;
   }
 
   /**
