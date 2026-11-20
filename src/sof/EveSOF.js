@@ -1284,7 +1284,7 @@ export class EveSOF extends IRoot
     const documentResults = new Map();
     const existenceResults = new Map();
     await Promise.all([
-      ...[ ...documentRequests.values() ].map(request => ResolveSofDependency(
+      ...[ ...documentRequests.values() ].map(request => ResolveSofDocument(
         () => getObject(request.path, { ...request.context, role: request.role, output: request.output }),
         request.path,
         request.role,
@@ -6051,6 +6051,35 @@ async function ResolveSofDependency(load, path, role, results, resultKey = path)
     error.role = role;
     throw error;
   }
+}
+
+/**
+ * Resolves a document the build inlines: a child, a controller or a model curve. Carbon's EveSOF loads each with
+ * BeResMan->LoadObject (EveSOF.cpp:1904, 1914, 2006, 2169, 2257), which logs a failure and answers null
+ * (BlueResMan.cpp:754-759, 765-768, 788-793), so the build goes on and each site meets the null (EveSOF.cpp:2008,
+ * 2171, 2257). A load that rejects is logged with its cause and answers null the same way.
+ *
+ * @param {() => Promise<*>} load Starts the load.
+ * @param {string} path The document's path.
+ * @param {string} role What the build wants it for.
+ * @param {Map<string, *>} results Where the projection pass finds it.
+ * @param {string} resultKey Its key in results.
+ * @returns {Promise<*>} The document, or null when it could not be loaded.
+ */
+async function ResolveSofDocument(load, path, role, results, resultKey)
+{
+  let value;
+  try
+  {
+    value = await load();
+  }
+  catch (cause)
+  {
+    CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "failed to load %s resource %s: %s", role, path, cause.message);
+    value = null;
+  }
+  results.set(resultKey, value);
+  return value;
 }
 
 

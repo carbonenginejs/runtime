@@ -13,6 +13,9 @@ import {
 import { RegisterDataLoader } from "../../support/testDataRes.js";
 import { HoldFrameLoop } from "../../support/frameLoop.js";
 import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/global/consts/blue.js";
+import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
+import { CjsBlackFormat } from "../../../npm/dist/blue/formats/black/CjsBlackFormat.js";
+import { Fixture } from "../../support/blackFixture.js";
 
 // Carbon's LoadObject caches a builder and creates a new object per call
 // (BlueResMan.cpp:653-795). These pin that for routes that hydrate a Target.
@@ -510,4 +513,63 @@ test("LoadObject does not keep a file it could not read, so a later call reads i
   exists = true;
   // BlueResMan.cpp:748-775: the builder enters the cache only after a successful read.
   assert.deepEqual(await resMan.LoadObject("res:/data/later.late"), { read: 7 });
+});
+
+test("LoadObject logs a builder's error message and answers null when it creates no object, as Carbon's does", async () =>
+{
+  const messages = [];
+  const echo = (channel, type, userData, message) => messages.push(message);
+  CcpLog.RegisterLogEcho(echo);
+  try
+  {
+    const resMan = new BlueResMan({ source: { Read() { return new Uint8Array([ 1 ]); } } });
+    blue.resMan = resMan;
+    resMan.RegisterObjectBuilder("fails", () => ({ CreateObject() { return null; }, GetErrorMessage() { return "the builder's reason"; } }));
+    // BlueResMan.cpp:786-793: CreateObjectWithYield returns null, GetErrorMessage is logged, LoadObject returns it.
+    assert.equal(await resMan.LoadObject("res:/data/one.fails"), null);
+    assert.deepEqual(messages.filter(message => message === "the builder's reason"), [ "the builder's reason" ]);
+  }
+  finally { CcpLog.UnregisterLogEcho(echo); }
+});
+
+test("LoadObject logs a Black file its reader cannot build and answers null", async () =>
+{
+  const messages = [];
+  const echo = (channel, type, userData, message) => messages.push(message);
+  CcpLog.RegisterLogEcho(echo);
+  try
+  {
+    const f = new Fixture();
+    const unbuildable = f.Finish(f.Object(1, "NoSuchCarbonClass", []));
+    const resMan = new BlueResMan({ source: { Read() { return unbuildable; } } });
+    blue.resMan = resMan;
+    resMan.RegisterObjectBuilder("black", CjsBlackFormat.createBlackObjectBuilder);
+    // BlackReader.cpp:288-292 catches the reader's exception and returns null; LoadObject logs it (BlueResMan.cpp:788-793).
+    assert.equal(await resMan.LoadObject("res:/data/unbuildable.black"), null);
+    assert.equal(messages.filter(message => message.includes("NoSuchCarbonClass")).length, 1);
+  }
+  finally { CcpLog.UnregisterLogEcho(echo); }
+});
+
+test("LoadObject logs a file no reader can read and answers null, and does not keep it", async () =>
+{
+  const messages = [];
+  const echo = (channel, type, userData, message) => messages.push(message);
+  CcpLog.RegisterLogEcho(echo);
+  try
+  {
+    let bytes = new Uint8Array([ 0xff, 0xfe, 0x00, 0x01, 0x02 ]);
+    const resMan = new BlueResMan({ source: { Read() { return bytes; } } });
+    blue.resMan = resMan;
+    resMan.RegisterObjectBuilder("black", CjsBlackFormat.createBlackObjectBuilder);
+    // BlueResMan.cpp:807-841: neither reader caches the file, "Error reading" is logged, and LoadObject returns null
+    // (:765-768) without caching a builder (:770-773).
+    assert.equal(await resMan.LoadObject("res:/data/unreadable.black"), null);
+    assert.equal(messages.filter(message => message.startsWith("Error reading res:/data/unreadable.black: ")).length, 1);
+    const f = new Fixture();
+    bytes = f.Finish(f.Object(1, "NoSuchCarbonClass", []));
+    assert.equal(await resMan.LoadObject("res:/data/unreadable.black"), null);
+    assert.equal(messages.filter(message => message.includes("NoSuchCarbonClass")).length, 1, "the next call reads the file again");
+  }
+  finally { CcpLog.UnregisterLogEcho(echo); }
 });

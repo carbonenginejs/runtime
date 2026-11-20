@@ -2207,13 +2207,18 @@ test("SOF async dependency failures are stable and null remains optional", async
     },
   }));
   assert.equal(sof.dataMgr.SetData(data), true);
-  await assert.rejects(sof.BuildFromDNAAsync("rifter:minmatar:minmatar"), error => {
-    assert.equal(error.code, "EVE_SOF_RESOURCE_RESOLUTION_FAILED");
-    assert.equal(error.path, "res:/broken.red");
-    assert.equal(error.role, "controller");
-    assert.equal(error.cause, cause);
-    return true;
-  });
+  // A document the build inlines that fails to load is Carbon's null LoadObject: logged, and the build goes on
+  // without it (BlueResMan.cpp:754-759, 788-793; EveSOF.cpp:2257-2264).
+  const errors = [];
+  const echo = (channel, type, userData, message) => errors.push(message);
+  RegisterLogEcho(echo, LogType.LOGTYPE_ERR);
+  try
+  {
+    const built = rootNode(await sof.BuildFromDNAAsync("rifter:minmatar:minmatar"));
+    assert.equal(built.controllers.length, 0);
+    assert.equal(errors.filter(message => message.includes("res:/broken.red") && message.includes("adapter failed")).length, 1);
+  }
+  finally { UnregisterLogEcho(echo); }
 
   data.hull[0].controllers = [];
   const optional = (await new EveSOF().Register({ resources: { getObject: async () => null } }));

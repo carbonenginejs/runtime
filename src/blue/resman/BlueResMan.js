@@ -16,6 +16,7 @@ import { BlueResManQueue, IBlueResMan } from "../interfaces/IBlueResMan.js";
 import { IBlueEvents } from "../interfaces/IBlueEvents.js";
 import { IRoot } from "../exposure/IRoot.js";
 import { IRootReader } from "../format/IRootReader.js";
+import { IRootReaderException } from "../format/IRootReaderException.js";
 import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { IBlueResource } from "../interfaces/IBlueResource.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
@@ -1590,9 +1591,10 @@ export class BlueResMan
 
   /**
    * Load shared source data, then build a fresh object for this caller only. A file that cannot be read is
-   * logged and answers null, as Carbon's LoadObject does (BlueResMan.cpp:754-759).
+   * logged and answers null, as Carbon's LoadObject does (BlueResMan.cpp:754-759), and so is a file no reader
+   * can read (GetReaderForStream logs it and leaves the builder null, :762-768).
    *
-   * @implemented
+   * @adapted the reader runs inside the resource load, so a reader that cannot read the file rejects the load with an IRootReaderException, which is logged here.
    * @param {string} path Carbon-style resource path.
    * @param {object} options Source and reader options.
    * @param {boolean} build Whether to construct a fresh graph for this caller.
@@ -1610,8 +1612,10 @@ export class BlueResMan
     catch (error)
     {
       // Carbon's LoadObject logs a file it cannot read and returns null (BlueResMan.cpp:754-759): no file system
-      // serves its protocol, or none has the file.
-      if (!build || !BlueResMan._fileReadFailures.has(error?.code)) throw error;
+      // serves its protocol, or none has the file. A file no reader reads is logged by GetReaderForStream and
+      // answers null the same way (:762-768, 817-819, 836-838).
+      if (!build) throw error;
+      if (!BlueResMan._fileReadFailures.has(error?.code) && !(error instanceof IRootReaderException)) throw error;
       CcpLog.CCP_LOGERR_CH(s_ch, "%s", error.message);
       // Carbon caches a builder only after its file was read (BlueResMan.cpp:749-776), so the next call retries.
       const cacheKey = getMotherLodeKey(normalizeResourcePath(path), this.GetResourceVariant(options));
@@ -4609,16 +4613,21 @@ export class BlueResMan
    * `BlueCastPtr<IRootReader>` reads the builder's `MAP_INTERFACE` table, so this asks `QueryThisInterface`;
    * a builder that is not a reader is built as it is. Shared by all internal handler records.
    *
-   * @adapted No SetTimeSlice (:780): resMan has no loadObjectTimeSlice and a reader has nothing to yield to; a failed build throws from the builder, with its GetErrorMessage, in place of the log at :787-792.
+   * A builder that creates no object is logged with its GetErrorMessage, and the caller receives null (:788-793).
+   *
+   * @adapted No SetTimeSlice (:780): resMan has no loadObjectTimeSlice and a reader has nothing to yield to.
    * @param {IBlueObjectBuilder} builder Parsed object-file builder.
    * @param {number} [init=LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE] The caller's `Be::LOADOBJECT_INIT_FLAG`.
-   * @returns {object} A new graph for one caller.
+   * @returns {object|null} A new graph for one caller; null when the builder creates none.
    */
   static _createObjectFromBuilder(builder, init = LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE)
   {
     const reader = blueService.classes.QueryThisInterface(builder, IRootReader, builder.constructor, BEQI_SILENT);
     if (reader !== null) reader.SetDoInitialize(init === LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE);
-    return builder.CreateObject(0);
+
+    const obj = builder.CreateObject(0);
+    if (obj === null) CcpLog.CCP_LOGERR_CH(s_ch, builder.GetErrorMessage());
+    return obj;
   }
 }
 

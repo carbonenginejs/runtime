@@ -3,6 +3,7 @@ import { toJsonAcyclic } from "../../../resource/format/jsonPolicies.js";
 import { CjsGraph } from "../../../global/graph/CjsGraph.js";
 import { YamlReader } from "../yaml/YamlReader.js";
 import { BlackReader } from "./BlackReader.js";
+import { IRootReaderException } from "../../format/IRootReaderException.js";
 
 /** The format's id, extension, magic and version (BlackReader.cpp:54, 124). */
 const FORMAT_ID = "black";
@@ -241,18 +242,31 @@ export class CjsBlackFormat extends CjsFormat
      * (BlueResMan.cpp:807-841). A .red path normally arrives as compiled Black
      * bytes, since the file system swaps .red for .black (BlueFileUtil.cpp:374-387).
      *
-     * @adapted a reader that fails to cache throws with its message, where Carbon logs it and loads nothing.
+     * @adapted a reader that fails to cache throws an IRootReaderException carrying Carbon's "Error reading %S: %s" (BlueResMan.cpp:817-819, 836-838); LoadObject logs it and answers null (:765-768), as the read runs inside the resource load.
      * @param {Uint8Array|ArrayBuffer} bytes Object file bytes, Black or YAML.
      * @param {object} context Loading context used for the diagnostic path.
      * @returns {object} A builder that creates a fresh object for each caller.
+     * @throws {IRootReaderException} When the reader the bytes select cannot read them.
      */
     static createBlackObjectBuilder(bytes, context)
     {
         const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes); // alloc: byte view
-        if (CjsBlackFormat.probeSupport(view)) return CjsBlackFormat.createObjectBuilder(view, {}, context?.path ?? "");
+        const fileName = context?.path ?? "";
+
+        if (CjsBlackFormat.probeSupport(view))
+        {
+            const blackReader = new BlackReader();
+            blackReader.SetFileName(fileName);
+            if (!blackReader.ReadForCachingFromStream(view))
+            {
+                throw new IRootReaderException(`Error reading ${fileName}: ${blackReader.GetErrorMessage()}`);
+            }
+            return blackReader;
+        }
+
         let offset = 0;
         const reader = new YamlReader();
-        reader.SetFileName(context?.path ?? "");
+        reader.SetFileName(fileName);
         const cached = reader.ReadForCachingFromStream({
             Read(buffer, size)
             {
@@ -262,7 +276,7 @@ export class CjsBlackFormat extends CjsFormat
                 return count;
             }
         });
-        if (!cached) throw new Error(`${context?.path ?? "object"}: ${reader.GetErrorMessage() || "not a Black or YAML object file"}`);
+        if (!cached) throw new IRootReaderException(`Error reading ${fileName}: ${reader.GetErrorMessage()}`);
         return reader;
     }
 

@@ -85,7 +85,7 @@ test("Initialize configures the chosen owners and preserves loader and geometry 
   assert.equal(owners.resMan.GetObjectLoader("red"), CjsBlackFormat.createBlackObjectBuilder);
   assert.equal(owners.resMan.GetObjectLoader("black"), CjsBlackFormat.createBlackObjectBuilder);
   assert.equal(owners.resMan.GetObjectLoader("yaml"), CjsBlackFormat.createBlackObjectBuilder);
-  assert.throws(() => owners.resMan.GetObjectLoader("red")(new Uint8Array(), { path: "a.red" }), /a\.red: not a Black or YAML object file/);
+  assert.throws(() => owners.resMan.GetObjectLoader("red")(new Uint8Array(), { path: "a.red" }), /Error reading a\.red: /);
   const state = library.GetConfiguration();
   assert.equal(state.owners.resMan, owners.resMan);
   assert.equal(state.owners.paths, owners.paths);

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { EveSOF } from "../../../npm/dist/sof/index.js";
+import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 
 const DNA = "test:neutral:neutral";
 const BASE = "res:/dx9/model/spaceobjectfactory";
@@ -102,15 +103,31 @@ for (const method of ["SetupTurretMaterialFromFaction", "SetupChildTurretMateria
   });
 }
 
-test("child dependency failure leaves the caller's owner untouched", async () => {
+// Carbon's LoadObject logs a failure and answers null (BlueResMan.cpp:754-759, 788-793); EveSOF logs
+// "resource file %s is invalid!" and goes on with the build (EveSOF.cpp:2006-2011).
+test("a child dependency that fails to load is logged, adds no child, and the build goes on", async () => {
   const catalog = data();
   catalog.hull[0].children = [{ redFilePath: "res:/unavailable.red" }];
   const sof = (await new EveSOF().Register({ resources: { getObject: async () => { throw new Error("child unavailable"); } } }));
   sof.dataMgr.SetData(catalog);
-  const target = owner();
-  const before = structuredClone(target);
-  await assert.rejects(sof.BuildChild(target, DNA, 1, IDENTITY), /failed to resolve child resource/);
-  assert.deepEqual(target, before);
+  const messages = [];
+  const echo = (channel, type, userData, message) => messages.push(message);
+  CcpLog.RegisterLogEcho(echo);
+  try
+  {
+    const target = owner();
+    await sof.BuildChild(target, DNA, 1, IDENTITY);
+    // The part's container is built; the file that failed adds nothing to it (EveSOF.cpp:2006-2011).
+    const container = target.effectChildren.find(child => child._type === "EveChildContainer");
+    assert.equal(container.partTag, 1);
+    assert.deepEqual(container.objects, []);
+    assert.equal(messages.filter(message => message.includes("child unavailable")).length, 1, "the cause is logged once");
+    assert.equal(messages.filter(message => message === "resource file res:/unavailable.red is invalid!").length, 1);
+
+    const values = await sof.BuildValues("test", "neutral", "neutral");
+    assert.ok(values, "a full build completes without the child");
+  }
+  finally { CcpLog.UnregisterLogEcho(echo); }
 });
 
 test("malformed lazy queries retain invalid results without requesting malformed paths", async () => {
