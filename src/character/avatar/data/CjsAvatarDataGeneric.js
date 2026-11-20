@@ -18,6 +18,7 @@ import "./CjsAvatarDataOperation.js";
 import "./CjsAvatarDataBinding.js";
 import "./CjsAvatarDataAnimationLayer.js";
 import "./CjsAvatarDataSculptZone.js";
+import "./CjsAvatarDataSculptZoneMap.js";
 
 /**
  * @typedef {import("../../model/source/CjsCharacterDataSex.js").CjsCharacterDataSex} CjsCharacterDataSex
@@ -28,6 +29,7 @@ import "./CjsAvatarDataSculptZone.js";
  * @typedef {import("./CjsAvatarDataBinding.js").CjsAvatarDataBinding} CjsAvatarDataBinding
  * @typedef {import("./CjsAvatarDataAnimationLayer.js").CjsAvatarDataAnimationLayer} CjsAvatarDataAnimationLayer
  * @typedef {import("./CjsAvatarDataSculptZone.js").CjsAvatarDataSculptZone} CjsAvatarDataSculptZone
+ * @typedef {import("./CjsAvatarDataSculptZoneMap.js").CjsAvatarDataSculptZoneMap} CjsAvatarDataSculptZoneMap
  * @typedef {import("../../model/source/CjsCharacterDataShader.js").CjsCharacterDataShader} CjsCharacterDataShader
  * @typedef {import("../../model/source/CjsCharacterDataMorphCorrection.js").CjsCharacterDataMorphCorrection} CjsCharacterDataMorphCorrection
  * @typedef {import("../../model/source/CjsCharacterDataPartGroup.js").CjsCharacterDataPartGroup} CjsCharacterDataPartGroup
@@ -149,7 +151,15 @@ import "./CjsAvatarDataSculptZone.js";
         [ meta.ATTR, "sculptingLimitsDefault", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sculptZoneMaps", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "sculptZones", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "sculptPattern", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "sculptPattern", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptOverlayEffect", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptZoneMapParameter", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptPatternParameter", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptZoneParameter", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptPositionParameter", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptOverlayParameters", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptMorphPattern", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "sculptMorphDirections", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataGeneric
@@ -676,15 +686,17 @@ export class CjsAvatarDataGeneric
     sculptingLimitsDefault = "";
 
     /**
-     * Each sculpt region's zone map, by region name (`head`, `body`): the map whose texels name the zone under the
-     * pointer (`CjsAvatarDataMgr.GetSculptData`).
-     * @type {CjsCharacterDataNamedValue[]}
+     * Each sculpt region, in order (`head`, `body`): its zone map, whose texels name the zone under the pointer
+     * (`CjsAvatarDataMgr.GetSculptZoneData`), and the consumer group whose areas the region is (`CjsAvatarSculptOverlay`,
+     * `CjsAvatarSculptPick`).
+     * @type {CjsAvatarDataSculptZoneMap[]}
      */
-    @type.list("CjsCharacterDataNamedValue")
+    @type.list("CjsAvatarDataSculptZoneMap")
     sculptZoneMaps = [];
 
     /**
-     * Every sculpt zone of every region: its value in its region's zone map and the sculpt location it selects.
+     * Every sculpt zone of every region: its value in its region's zone map, the colour its texels are written in and
+     * the sculpt location it selects.
      * @type {CjsAvatarDataSculptZone[]}
      */
     @type.list("CjsAvatarDataSculptZone")
@@ -693,5 +705,51 @@ export class CjsAvatarDataGeneric
     /** The pattern the sculpt zone highlight draws over the zone under the pointer: a `res:` path. */
     @type.path
     sculptPattern = "";
+
+    /** The effect the sculpt zone highlight draws each region with (`CjsAvatarSculptOverlay`): a `res:` path. */
+    @type.path
+    sculptOverlayEffect = "";
+
+    /** The highlight effect's texture parameter that takes the region's zone map. */
+    @type.string
+    sculptZoneMapParameter = "";
+
+    /** The highlight effect's texture parameter that takes the pattern (`sculptPattern`). */
+    @type.string
+    sculptPatternParameter = "";
+
+    /**
+     * The highlight effect's Vector4 parameter whose w is the shown zone's value / 255: the effect lights where its zone
+     * map's red equals it. Its x, y and z keep their value (`sculptOverlayParameters`, else the effect's authored one).
+     */
+    @type.string
+    sculptZoneParameter = "";
+
+    /**
+     * The highlight effect's Vector4 parameter whose x, y and z are the pressed point in world space. Its w (the
+     * pointer's radius) keeps its value (`sculptOverlayParameters`, else the effect's authored one).
+     */
+    @type.string
+    sculptPositionParameter = "";
+
+    /**
+     * Values the highlight effects take over the effect's authored ones, each a Vector4 parameter by name. Empty: the
+     * shipped effect draws with its authored values.
+     * @type {CjsCharacterDataParameter[]}
+     */
+    @type.list("CjsCharacterDataParameter")
+    sculptOverlayParameters = [];
+
+    /**
+     * The name of a sculpt location's morph for one drag direction, with `{location}` standing for the location
+     * (`NoseTip`) and `{direction}` for the direction (`up`): `NoseTip_upShape`. Meshes spell the names in their own
+     * case, so a name is matched without case (`CjsAvatarDataMgr.GetSculptMorphData`).
+     */
+    @type.string
+    sculptMorphPattern = "";
+
+    /** The drag directions a sculpt location's morphs are named for (`sculptMorphPattern`), in order. */
+    @type.string.array()
+    sculptMorphDirections = [];
 
 }

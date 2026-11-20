@@ -214,7 +214,7 @@ import { CjsAvatarRules } from "../CjsAvatarRules.js";
  * corrections; the models a build draws, with `LoadModelData` and `GetPartModelData`); the animation layers, read from
  * their graphs, in layer 9 (`LoadAnimationData`, `GetAnimationData`); the edit doors in layer 10 (`Has<Type>Data`
  * for the controller's edit check, and what the panel lists: tuck states, option colour areas, sculpt limits and
- * zones). Carbon's `Update<Type>` waits for a consumer. A door that reads a model takes it as the caller read it
+ * zones; the zone under a sculpt pick, `LoadSculptZoneData` and `GetSculptZoneData`, and a location's morph names). Carbon's `Update<Type>` waits for a consumer. A door that reads a model takes it as the caller read it
  * through resMan.
  *
  * Modelled on: EveSOFDataMgr (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.h:839-871)
@@ -283,6 +283,13 @@ export class CjsAvatarDataMgr
     _sculptLimitData = new Map();
 
     /**
+     * Each sculpt zone map the catalogue was asked to read, by its `res:` path: its decoded texels, or null for one that
+     * could not be read (`LoadSculptZoneData`).
+     * @type {Map<string, HostBitmap|null>}
+     */
+    _sculptZoneData = new Map();
+
+    /**
      * Each sex's animation layers, decoded once from their graphs (`LoadAnimationData`), by the sex's name. The graphs
      * are not kept.
      * @type {Map<string, CjsAvatarAnimationLayer[]>}
@@ -337,6 +344,7 @@ export class CjsAvatarDataMgr
         this._colorAreaData.clear();
         this._maskAreaData.clear();
         this._sculptLimitData.clear();
+        this._sculptZoneData.clear();
         this._animationData.clear();
 
         if (!CjsAvatarDataMgr.indexByName(data.partType, this._partTypeData, "part type"))
@@ -1965,10 +1973,88 @@ export class CjsAvatarDataMgr
         return {
             pattern: generic.sculptPattern,
             regions: generic.sculptZoneMaps.map(map => ({
-                name: map.name, zoneMap: map.value,
+                name: map.name, zoneMap: map.zoneMap,
                 zones: generic.sculptZones.filter(zone => zone.region === map.name).map(zone => ({ value: zone.value, location: zone.location }))
             }))
         };
+    }
+
+    /**
+     * Reads every sculpt region's zone map (`sculptZoneMaps`) through resMan and decodes its texels (`readTexels`), so
+     * `GetSculptZoneData` answers synchronously. A map already asked for is not read again; one that does not read, or
+     * whose texels `HostBitmap.GetPixel` cannot read, is logged and kept as failed.
+     *
+     * Ours: Graphene's zone map load (`sculptPicking.js:188-192, 215-220`), moved onto the catalogue's texel read.
+     * @adapted the catalogue loads through resMan, which answers a promise in the browser.
+     * @returns {Promise<boolean>} Whether every region's zone map is read.
+     */
+    async LoadSculptZoneData()
+    {
+        let loaded = true;
+        for (const map of this._genericData.sculptZoneMaps)
+        {
+            if (!this._sculptZoneData.has(map.zoneMap))
+            {
+                const texture = await CjsAvatarDataMgr.readTexels(map.zoneMap);
+                let bitmap = texture === null ? null : texture.loadedBitmap;
+                if (bitmap !== null && bitmap.GetPixel(0, 0) === null)
+                {
+                    CcpLog.CCP_LOGERR("Avatar catalogue: the zone map %s's texels cannot be read", map.zoneMap);
+                    bitmap = null;
+                }
+                this._sculptZoneData.set(map.zoneMap, bitmap);
+            }
+            if (this._sculptZoneData.get(map.zoneMap) === null) loaded = false;
+        }
+        return loaded;
+    }
+
+    /**
+     * The sculpt zone at a texture coordinate of a region: the zone (`sculptZones`) whose colour its zone map's texel
+     * there is, exactly, with its value and location; null where the texel is no zone's (a zone's edge band, its
+     * anti-aliasing, the background). The texel is the nearest one, clamped to the map, with `v` running down from its
+     * top row, as a pick's texture coordinate addresses the map.
+     *
+     * Ours: Graphene's zone lookup (`sculptPicking.js:89-121, 273-275`: `SampleBitmap`, then a decode rule per region
+     * and its table), with the rules replaced by each zone's colour, as data.
+     * @param {string} region The region's name (`head`, `body`).
+     * @param {number} u The texture coordinate across.
+     * @param {number} v The texture coordinate down.
+     * @returns {?{ value: number, location: string }} A new object, or null.
+     * @throws {Error} For a region the generic does not name, or one whose zone map is not read (`LoadSculptZoneData`).
+     */
+    GetSculptZoneData(region, u, v)
+    {
+        const generic = this._genericData, map = generic.sculptZoneMaps.find(row => row.name === region);
+        if (map === undefined) throw new Error("Avatar catalogue: no sculpt region " + region);
+        const bitmap = this._sculptZoneData.get(map.zoneMap);
+        if (bitmap === undefined || bitmap === null) throw new Error("Avatar catalogue: the zone map " + map.zoneMap + " is not read");
+
+        const width = bitmap.GetWidth(), height = bitmap.GetHeight();
+        const x = Math.min(width - 1, Math.max(0, Math.floor(u * width))), y = Math.min(height - 1, Math.max(0, Math.floor(v * height)));
+        const pixel = bitmap.GetPixel(x, y), red = Math.round(pixel.r * 255), green = Math.round(pixel.g * 255), blue = Math.round(pixel.b * 255);
+
+        for (const zone of generic.sculptZones)
+        {
+            if (zone.region === region && zone.color[0] === red && zone.color[1] === green && zone.color[2] === blue) return { value: zone.value, location: zone.location };
+        }
+        return null;
+    }
+
+    /**
+     * A sculpt location's morph name for each drag direction (`sculptMorphDirections`), as the generic's
+     * `sculptMorphPattern` writes it (`NoseTip_upShape`). Meshes spell morph names in their own case, so the caller
+     * matches these without case. A new object.
+     *
+     * Ours: Graphene's `LocationMorphs` (`sculptPicking.js:129-134`), its naming moved into data.
+     * @param {string} location The sculpt location (`NoseTip`).
+     * @returns {Object<string, string>} Each direction's morph name, by direction.
+     */
+    GetSculptMorphData(location)
+    {
+        const generic = this._genericData, names = {};
+        for (const direction of generic.sculptMorphDirections) names[direction] = generic.sculptMorphPattern.replaceAll("{location}", location).replaceAll("{direction}", direction);
+        return names;
     }
 
     /**
