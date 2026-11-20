@@ -1,5 +1,5 @@
 import { CjsGraph } from "../../npm/dist/global/graph/CjsGraph.js";
-import { getRegisteredClassName } from "../../npm/dist/blue/compose/className.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import test from "node:test";
 import { CjsPerObjectLayouts } from "../../src/trinity/core/rawData/CjsPerObjectLayouts.js";
 import assert from "node:assert/strict";

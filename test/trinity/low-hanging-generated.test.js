@@ -1,5 +1,5 @@
 import { random as carbonRandom } from "../../npm/dist/global/math/random.js";
-import { getRegisteredClassName } from "../../npm/dist/blue/compose/className.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import {Tr2RenderContext_GetMainThreadRenderContext} from "../../npm/dist/trinity/core/context/Tr2RenderContext.js";
 import {Tr2RenderContextALStub} from "../../npm/dist/trinityal/index.js";
 import { EveSpaceObjectDecal } from "../../npm/dist/trinity/eve/attachment/decal/EveSpaceObjectDecal.js";

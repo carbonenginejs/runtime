@@ -1,5 +1,5 @@
 import { pendingResourceFixture } from "../support/resourceFixtures.js";
-import { getRegisteredClassName } from "../../npm/dist/blue/compose/className.js";
+import { getRegisteredClassName } from "../../npm/dist/global/blueexposure/className.js";
 import { ITr2AudEmitter } from "../../npm/dist/audio/trinity/trinityAudioApi/ITr2AudEmitter.js";
 import { composeStubResMan } from "../support/stubResMan.js";
 
