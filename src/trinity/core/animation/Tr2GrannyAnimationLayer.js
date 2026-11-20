@@ -303,6 +303,7 @@ export class Tr2GrannyAnimationLayer
    *
    * @adapted the single active request carries the pinned stop as `stopAt`
    *   in its own elapsed seconds, with the pending queue dropped.
+   * @adapted unported divergence: with delay > 0 Carbon re-pins every player, finished and chained ones included (cpp:467-469), so RemoveFinishedAnimations removes none and the sequencer samples the first active one, a finished player at its clamped end before the head; ours drops them all.
    * @carbon
    */
   StopAnimations(delay = 0)
@@ -618,7 +619,7 @@ export class Tr2GrannyAnimationLayer
         const request = this.queue[index];
         if (!request.animation) continue;
         // Only the head can be active: the tail starts when it retires.
-        if (!this.controlParamEnabled && (index > 0 || !Tr2GrannyAnimationLayer._IsActive(request))) continue;
+        if (!this.controlParamEnabled && (index > 0 || !Tr2GrannyAnimationLayer._IsActive(request, grannyAnimation.IsUsingCMF()))) continue;
         animation = request;
       }
 
@@ -711,7 +712,7 @@ export class Tr2GrannyAnimationLayer
   _sampleSequencer(grannyAnimation, pose)
   {
     const request = this.queue[0];
-    if (!request || !Tr2GrannyAnimationLayer._IsActive(request)) return;
+    if (!request || !Tr2GrannyAnimationLayer._IsActive(request, grannyAnimation.IsUsingCMF())) return;
 
     const duration = grannyAnimation._getAnimationDuration(request.animation);
     grannyAnimation._sampleAtLocalTime(pose, request.animation, Tr2GrannyAnimationLayer._GetLocalTime(request, duration));
@@ -720,19 +721,27 @@ export class Tr2GrannyAnimationLayer
   /**
    * Carbon: cmf::AnimationPlayer::IsActive (mesh/src/cmf/animation.cpp:697-700)
    *
-   * Started, and not past its stop. A static here because the queue's requests stand in for cmf players, as for
-   * _GetLoopIndex and _GetLocalTime.
+   * Started, and not past its stop. With no pinned stop the stop is the end of the last loop, or never for an
+   * endless loop or zero speed (AdjustStopTime, animation.cpp:602-616); trinity never sets m_extrapolateAfter, so a
+   * finite clip not cleared when done goes inactive at its natural end and its bones are no longer written. A static
+   * here because the queue's requests stand in for cmf players, as for _GetLoopIndex and _GetLocalTime.
    *
-   * @adapted a request is active once its delay has run (elapsed >= 0) and before its pinned stop; one held at
-   *   its end stays active, where Carbon's CMF player is not: with no pinned stop its stop is the end of its last
-   *   loop (AdjustStopTime, animation.cpp:602-616), and trinity never sets m_extrapolateAfter.
+   * @adapted a request is active once its delay has run (elapsed >= 0), the elapsed time standing in for Carbon's
+   *   time less the start time.
+   * @adapted on a Granny rig (cmf false) a request with no pinned stop stays active at its end: Carbon's control
+   *   (GrannySampleModelAnimations, Tr2GrannyAnimationLayer.cpp:752-798) is closed Granny SDK.
    * @param {object} request A queue request.
+   * @param {boolean} cmf Whether the owner animates a CMF rig (Tr2GrannyAnimation.IsUsingCMF).
    * @returns {boolean} Whether it samples.
    */
-  static _IsActive(request)
+  static _IsActive(request, cmf)
   {
     if (!request.animation || request.elapsed < 0) return false;
-    return request.stopAt === undefined || request.elapsed < request.stopAt;
+    if (request.stopAt !== undefined) return request.elapsed < request.stopAt;
+    if (!cmf) return true;
+
+    const stop = Tr2GrannyAnimationLayer._getStopElapsed(request, getRequestDuration(request), request.speed);
+    return request.elapsed < stop.value;
   }
 
   /**
@@ -811,7 +820,7 @@ export class Tr2GrannyAnimationLayer
    * morph tracks at the first sample before it starts and never samples them once it plays. The Granny branch
    * (cpp:814-825) frees only complete controls, so there a delayed control keeps its tracks.
    *
-   * @adapted the queue's requests stand in for the players: one whose player starts after its play (startDelay > 0) loses its tracks while it is not active, the head by _IsActive and a chained request always, as it starts when its predecessors retire (Carbon keeps one whose start falls before that sample); one starting at once keeps them, as the queue may promote it a sample late.
+   * @adapted the queue's requests stand in for the players: one whose player starts after its play (startDelay > 0) loses its tracks while it is not active, the head by _IsActive and a chained request always, as it starts when its predecessors retire (Carbon keeps one whose start falls before that sample); one starting at once keeps them, as the queue may promote it a sample late, until it is the head past the end of its last loop.
    * @adapted a request queued by name measures its startDelay at the play, not when ConsumeAnimationQueue (cpp:152-167) makes its player, so a chain queued before its predecessors' clips are found counts no wait.
    * @adapted the Granny branch is _advanceLayer retiring complete requests, which takes their tracks with them.
    * @adapted EndAnimation's call (cpp:440) is not made: the layer holds no clock to test activity between samples, so the next sample's call decides, which differs only for a delay ending between the two.
@@ -841,8 +850,12 @@ export class Tr2GrannyAnimationLayer
     for (let index = 0; index < this.queue.length; index++)
     {
       const request = this.queue[index];
-      if (!request.morphTracks || request.startDelay === 0) continue;
-      if (index === 0 && Tr2GrannyAnimationLayer._IsActive(request)) continue;
+      if (!request.morphTracks) continue;
+      if (index === 0 && Tr2GrannyAnimationLayer._IsActive(request, true)) continue;
+
+      // cpp:806-808: the head, started and inactive, is past the end of its last loop.
+      const playedOut = index === 0 && request.elapsed >= 0;
+      if (request.startDelay === 0 && !playedOut) continue;
 
       // cpp:806-808, quirk: a player not yet started is not active either.
       this._ClearMorphTracks(request);

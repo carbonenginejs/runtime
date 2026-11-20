@@ -481,6 +481,60 @@ test("a stop pinned after a held clip's end is reached, and the clip retires the
 });
 
 
+test("a CMF clip not cleared when done goes inactive at its natural end; a delayed stop revives it at its end (cmf animation.cpp:602-616, :697-700, :734-746)", () =>
+{
+  const clips = () => [ cmfBoneClip("Slide", "BonePosition", [ 0, 0, 0 ], [ 2, 0, 0 ]), cmfBoneClip("Still", "BonePosition", [ 0, 0, 0 ], [ 0, 0, 0 ]) ];
+  const x = animation => animation._runtimeModel.bones[0].position[0];
+
+  // Base layer: the sequencer writes nothing past the end, so the persistent pose keeps the last sample, not the end.
+  const base = cmfRig(clips());
+  const layer = base.GetAnimationLayer(null);
+  base.PlayAnimation("Slide", true, 1, 0, 1, false);
+  base.Update(1.5);
+  assert.ok(Math.abs(x(base) - 1.5) < 1e-6);
+  base.Update(1);
+  assert.equal(layer.queue.length, 1, "the sequencer keeps the player");
+  assert.ok(Math.abs(x(base) - 1.5) < 1e-6, "inactive: the last sample stays, not the end pose (2)");
+
+  // StopAnimations(delay) pins an explicit stop after now (cpp:467-469), so the player is active again and samples
+  // its clamped end (GetLocalTime, animation.cpp:717-731) until then.
+  base.StopAnimations(0.5);
+  base.Update(0.1);
+  assert.ok(Math.abs(x(base) - 2) < 1e-6, "revived at its end");
+  base.Update(0.5);
+  assert.equal(layer.queue.length, 0, "retired at the pinned stop");
+
+  // Additive layer: past the end no player is active, so the layer adds nothing (cpp:693-719).
+  const additive = cmfRig(clips());
+  additive.AddAnimationLayer("a", 1);
+  additive.AddAnimationLayerBone("a", "root");
+  additive.SetAdditiveBlendMode(true);
+  additive.PlayAnimation("Still", true, 0, 0, 1, false);
+  additive.PlayLayerAnimation("a", "Slide", true, 1, 0, 1, false);
+  additive.Update(1.5);
+  assert.ok(Math.abs(x(additive) - 1.5) < 1e-6, "the delta at 1.5 s");
+  additive.Update(1);
+  assert.ok(Math.abs(x(additive)) < 1e-6, "no delta once the clip has ended");
+
+  // Override layer: the sequencer writes nothing into m_tmpPose, so the layer blends toward its stale value, the
+  // last sample (cpp:730-734).
+  const override = cmfRig(clips());
+  override.AddAnimationLayer("a", 1);
+  override.AddAnimationLayerBone("a", "root");
+  override.PlayAnimation("Still", true, 0, 0, 1, false);
+  override.PlayLayerAnimation("a", "Slide", true, 1, 0, 1, false);
+  override.Update(1.5);
+  override.Update(1);
+  assert.ok(Math.abs(x(override) - 1.5) < 1e-6, "blended toward the stale composite, not the end pose (2)");
+
+  // A zero-duration finite clip stops where it starts (AdjustStopTime: stop = start), so it never samples.
+  const point = cmfRig([ { ...cmfBoneClip("Point", "BonePosition", [ 4, 0, 0 ], [ 4, 0, 0 ]), duration: 0 } ]);
+  point.PlayAnimation("Point", true, 1, 0, 1, false);
+  point.Update(0.1);
+  assert.ok(Math.abs(x(point)) < 1e-6, "rest pose");
+});
+
+
 test("AddAnimationLayer makes a layer named \"\", and null finds the base layer (Tr2GrannyAnimation.cpp:2066-2075)", () =>
 {
   const animation = new Tr2GrannyAnimation();

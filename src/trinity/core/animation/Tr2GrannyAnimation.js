@@ -2201,8 +2201,10 @@ export class Tr2GrannyAnimation extends IRoot
     }
     else
     {
-      // Held at its end. Its elapsed time runs on, as Carbon's clock does, so a stop StopAnimations pins after the
-      // end is still reached (animation.cpp:734-746); _GetLocalTime and _GetLoopIndex clamp a played-out clip.
+      // Played out and kept, as Carbon's sequencer keeps the player. On CMF it is inactive past its natural stop
+      // (Tr2GrannyAnimationLayer._IsActive), so its bones keep their last sample; on Granny it holds its end. Its
+      // elapsed time runs on, as Carbon's clock does, so a stop StopAnimations pins after the end is still reached
+      // (animation.cpp:734-746); _GetLocalTime and _GetLoopIndex clamp a played-out clip.
       request.held = true;
     }
   }
