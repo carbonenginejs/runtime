@@ -100,9 +100,9 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
     /**
      * The pose modifier that runs the host's pose producers on the updater's sampled pose, which the avatar factory
-     * makes (`CjsAvatarFactory.SetupAnimation`) and the avatar ends; null before. It is the updater's modifier only
-     * while it has producers (`AddPoseModifier`, `RemovePoseModifier`), so an avatar with none samples as an updater
-     * with no modifier does. A described member, so a walk over the avatar reaches it.
+     * makes (`CjsAvatarFactory.SetupAnimation`) and the avatar ends; null before. It becomes the updater's modifier at
+     * the first producer (`AddPoseModifier`) and stays hooked until the avatar ends, so an avatar that never had one
+     * samples as an updater with no modifier does. A described member, so a walk over the avatar reaches it.
      * @type {CjsAvatarPoseModifier|null}
      */
     @type.object.ref("CjsAvatarPoseModifier")
@@ -365,8 +365,11 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     /**
      * Adds a pose producer to the end of the pose modifier's list, once, and hooks the pose modifier into the
      * avatar's updater (`CjsAvatarPoseModifier.InitializeAnimation`, nothing when it is hooked already). The producer
-     * runs on the sampled pose each update, after the producers added before it. The avatar does not own it: the
-     * producer removes itself (`RemovePoseModifier`) before it ends.
+     * runs on the sampled pose each update, after the producers added before it. The modifier stays hooked after its
+     * producers leave, as a turret keeps its modifier while it lives (`EveChildTurret.cpp:32-37, 714-730`), so the
+     * updater keeps restoring the sampled pose and a bone a producer wrote does not keep its last value. The avatar does
+     * not own the producer: it removes itself (`RemovePoseModifier`) before it ends. Not called from inside a
+     * producer's `ModifyPose`: the list is walked in place (as `Tr2TimelineController.cpp:231-234`'s).
      *
      * Ours (extensions register, the avatar's plugin doors): Carbon's updater holds one modifier
      * (`Tr2GrannyAnimation.h:99-102`) and Carbon has no door that adds to a list of them; the add-once check is
@@ -384,9 +387,9 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
-     * Removes a pose producer from the pose modifier's list, and unhooks the pose modifier from the avatar's updater
-     * once the list is empty (`CjsAvatarPoseModifier.InitializeAnimation(null)`), so the updater samples as with no
-     * modifier. A producer the list does not hold changes nothing.
+     * Removes a pose producer from the pose modifier's list; the pose modifier stays hooked (`AddPoseModifier`). A
+     * producer the list does not hold, or a removal after the avatar ended (no pose modifier), changes nothing. Not
+     * called from inside a producer's `ModifyPose`.
      *
      * Ours (extensions register, the avatar's plugin doors); the removal is
      * `Tr2TimelineController::UnRegisterUpdateable`'s (`Tr2TimelineController.cpp:297-303`).
@@ -395,16 +398,16 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      */
     RemovePoseModifier(modifier)
     {
-        const producers = this.poseModifier.producers, index = producers.indexOf(modifier);
-        if (index < 0) return;
+        if (this.poseModifier === null) return;
 
-        producers.splice(index, 1);
-        if (producers.length === 0) this.poseModifier.InitializeAnimation(null);
+        const producers = this.poseModifier.producers, index = producers.indexOf(modifier);
+        if (index >= 0) producers.splice(index, 1);
     }
 
     /**
      * Adds an updateable to the end of the list the avatar steps each frame (`PrePhysicsUpdate`), once. The avatar does
-     * not own it: the updateable unregisters itself before it ends.
+     * not own it: the updateable unregisters itself before it ends. Not called from inside an updateable's `Update`: the
+     * list is walked in place (as `Tr2TimelineController.cpp:231-234`'s).
      *
      * Carbon's `Tr2TimelineController::RegisterUpdateable` (`Tr2TimelineController.cpp:288-294`), whose list keeps
      * the registration order; the door is `ITr2Controller`'s (`ITr2Controller.h:67`). On the avatar it is ours
@@ -418,7 +421,8 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
-     * Removes an updateable from the list the avatar steps; one the list does not hold changes nothing.
+     * Removes an updateable from the list the avatar steps; one the list does not hold changes nothing. Not called from
+     * inside an updateable's `Update`.
      *
      * Carbon's `Tr2TimelineController::UnRegisterUpdateable` (`Tr2TimelineController.cpp:297-303`; `ITr2Controller.h:69`).
      * @param {ITr2Updateable} updateable The updateable.

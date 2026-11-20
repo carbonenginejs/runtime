@@ -1,7 +1,7 @@
 // The avatar's plugin seam (animation control engine, step S5). The avatar factory gives the avatar a
-// `CjsAvatarPoseModifier` (`poseModifier`), which the avatar hooks into its updater only while it has producers
-// (`AddPoseModifier`, `RemovePoseModifier`), as `EveChildTurret` hooks and unhooks (EveChildTurret.cpp:32-37,
-// 714-730); with none the updater has no modifier and samples as before. The avatar steps the updateables registered
+// `CjsAvatarPoseModifier` (`poseModifier`), which the avatar hooks into its updater at the first producer
+// (`AddPoseModifier`) and keeps hooked until it ends, as `EveChildTurret` keeps its modifier while it lives
+// (EveChildTurret.cpp:32-37, 714-730); an avatar that never had one has no modifier and samples as before. The avatar steps the updateables registered
 // with it (`RegisterUpdateable`, `UnRegisterUpdateable`, Carbon's controller doors, ITr2Controller.h:67-69) each
 // update, after the dolls and before its graph parameters give the layers their weights, so a value one writes is a
 // weight that update. The view the updater hands a modifier carries `cmf::Skeleton`'s `restTransforms`
@@ -368,7 +368,7 @@ test("an updateable's Update runs once per scene update, before the weights are 
     }
 });
 
-test("with nothing registered, or a producer added then removed, no modifier is left and the bones are bit-identical", { skip, timeout: 3600000 }, async t =>
+test("with nothing registered no modifier is hooked; a producer added then removed leaves the modifier hooked; the bones are bit-identical", { skip, timeout: 3600000 }, async t =>
 {
     await Content(t);
     const device = Device(t);
@@ -387,7 +387,7 @@ test("with nothing registered, or a producer added then removed, no modifier is 
         cycled.RemovePoseModifier(producer);
         cycled.UnRegisterUpdateable(producer);
         cycled.RemovePoseModifier(producer);
-        assert.equal(cycled.animationUpdater.GetPoseModifier(), null, sex + ": unhooked once empty");
+        assert.equal(cycled.animationUpdater.GetPoseModifier(), cycled.poseModifier, sex + ": still hooked once empty");
 
         // A producer that writes nothing, hooked throughout: the updater restores the sampled pose each update, so the
         // bone offsets do not compound (Tr2GrannyAnimation.cpp:1704-1709, GrannyBoneOffset.cpp:195-196).
@@ -485,5 +485,7 @@ test("ending the avatar empties both lists, leaves the updater with no modifier 
         assert.deepEqual(avatar._updateables, [], sex + ": no updateables");
         assert.equal(avatar.poseModifier, null);
         assert.equal(modifier.Destruct(), false, sex + ": the pose modifier ended with the avatar");
+        avatar.RemovePoseModifier(plugin);
+        avatar.UnRegisterUpdateable(plugin);
     }
 });

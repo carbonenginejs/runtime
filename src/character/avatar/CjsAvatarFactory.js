@@ -1135,7 +1135,7 @@ export class CjsAvatarFactory
      * (`CjsAvatar.SetAnimationLayers`), which pair each row that names a parameter with its object, add the named layers
      * and their masks, play each clip and set each control parameter and base (`SetLayerBaseAnimation`), now and after
      * every rebuild of the updater's rig. It also gives the avatar a `CjsAvatarPoseModifier` as `poseModifier`, with no
-     * producers and not hooked: the avatar hooks it into the updater while it has producers (`AddPoseModifier`).
+     * producers and not hooked: the avatar hooks it into the updater at its first producer (`AddPoseModifier`).
      *
      * Ours: what Graphene's `createAuthoredAnimation` sets up (`authoredAnimation.js:117-232`), on one updater with
      * Carbon's layer doors (`Tr2GrannyAnimation.h:85-95`) in place of a sampler per clip and a blending pose modifier.
