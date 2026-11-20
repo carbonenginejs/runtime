@@ -14,12 +14,16 @@ import { Tr2IntSkinnedObject } from "../trinity/interior/Tr2IntSkinnedObject.js"
  * animation updater and visual model, plus the doll it shows and, while editing, the doll being built behind it.
  *
  * It holds members, hands each frame to its dolls and swaps a finished doll in. It never reads a definition, holds no
- * part rules and never loops over parts. The scene adds and updates it (`Tr2InteriorScene::AddDynamic`, `Update`).
+ * part rules and never loops over parts. The scene adds and updates it (`Tr2InteriorScene::AddDynamic`, `Update`), and
+ * its visibility query asks it for its model (`SetLOD`), where a back doll that is good and composed is swapped in and
+ * the doll it replaced ends.
  *
  * Carbon calls the interior dynamic "the avatar" (`Tr2InteriorScene_Blue.cpp:452,458`). The swap follows
  * `Tr2SkinnedObject::SetLOD` (`Tr2SkinnedObject.cpp:792-805`) and lives here because `UpdateBones` is protected.
  * Like `SetLOD`, it writes `visualModel` directly and does not notify, so the LOD helper never hears of a doll's
- * model (characters don't use LOD). The dolls and the back-doll hand-off are ours (extensions register).
+ * model (characters don't use LOD). The animation updater stays: the swap's rebind (`skinningMatrixCount` 0, then
+ * `UpdateBones`) binds the new model to its rig (`Tr2SkinnedObject.cpp:145-152, 195-213`). The dolls and the back-doll
+ * hand-off are ours (extensions register).
  *
  * The avatar owns the dolls it holds: they are handed to it, and `RemoveBackDoll` hands one back. It owns its animation
  * updater too, which the avatar factory makes and hands it with the animation layer rows it sets up from
@@ -67,19 +71,20 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
-     * Gives the avatar a doll to build behind the front; its per-frame work runs from this avatar's update, and the
-     * avatar keeps it alive while nothing draws it.
+     * Gives the avatar a doll to build behind the front; its per-frame work runs from this avatar's update, the avatar
+     * keeps it alive while nothing draws it, and shows it once it is good and composed (`SetLOD`). A back doll already
+     * held ends (`Destruct`): the latest edit wins.
      * @param {CjsAvatarDoll} doll The back doll.
      * @returns {void}
      */
     SetBackDoll(doll)
     {
+        if (this._back !== null && this._back !== doll) this._back.Destruct();
         this._back = doll;
     }
 
     /**
-     * Takes the back doll off, on leaving edit mode, and hands it to the caller. Releasing its targets waits on the
-     * destruction walk.
+     * Takes the back doll off and hands it to the caller, who ends it.
      * @returns {CjsAvatarDoll|null} The doll removed.
      */
     RemoveBackDoll()
@@ -90,27 +95,33 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
-     * Swaps the back doll in once it `IsGood`: its model becomes `visualModel`, the rig bindings reset and the bones
-     * are posed the same frame, as `SetLOD` does (`Tr2SkinnedObject.cpp:792-805`); the old front becomes the back.
-     *
-     * @adapted the model comes from a doll, not the LOD helper
+     * Swaps the back doll in once it `IsGood` and `IsComposed`, so no frame draws a target its jobs have not drawn yet:
+     * it is shown as the front (`SetFrontDoll`, `SetLOD`'s three lines), and the old front becomes the back.
      * @returns {boolean} True when a swap happened.
      */
     SwapDolls()
     {
         const back = this._back;
-        if (back === null || !back.IsGood()) return false;
+        if (back === null || !back.IsGood() || !back.IsComposed()) return false;
 
         this._back = this._front;
-        this._front = back;
-
-        if (back.model !== this.visualModel)
-        {
-            this.visualModel = back.model;
-            this.skinningMatrixCount = 0;
-            this.UpdateBones(this._lastUpdateTime, null);
-        }
+        this.SetFrontDoll(back);
         return true;
+    }
+
+    /**
+     * Carbon's LOD choice, which the interior scene's visibility query asks of each dynamic before it culls
+     * (`Tr2InteriorScene.cpp:521-548`): here the back doll, once it is good and composed, is swapped in (`SwapDolls`,
+     * which poses its model at once, as `Tr2SkinnedObject.cpp:795-805`), and the doll it replaced ends.
+     *
+     * @adapted the model comes from the back doll, not the LOD helper; the replaced doll ends, as nothing shows it again
+     * @param {import("../../trinity/core/view/TriFrustum.js").TriFrustum|null} frustum The view frustum.
+     * @returns {void}
+     */
+    SetLOD(frustum)
+    {
+        if (!frustum) return;
+        if (this.SwapDolls()) this.RemoveBackDoll().Destruct();
     }
 
     /**
@@ -172,8 +183,9 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
     /**
      * Each row on its layer, through Carbon's doors (`Tr2GrannyAnimation.h:85-95`): the base layer's clip played with
-     * `PlayAnimation`; a named layer added at its weight, its mask bones added (the rig is built, so each takes weight
-     * 1, CE-170), its clip played; then the row's control parameter, and its authored additive base
+     * `PlayAnimation`; a named layer added at its weight (once: Carbon's door keeps a layer it has), its mask bones
+     * removed and added again, so the layer lists each once (the rig is built, so each takes weight 1, CE-170), its clip
+     * played; then the row's control parameter, and its authored additive base
      * (`SetLayerBaseAnimation`, ours). A clip or base that cannot be set is logged; the other layers play.
      * @returns {void}
      */
@@ -191,7 +203,13 @@ export class CjsAvatar extends Tr2IntSkinnedObject
             else
             {
                 updater.AddAnimationLayer(layer.layer, layer.weight);
-                for (const bone of layer.bones) updater.AddAnimationLayerBone(layer.layer, bone);
+                // A setup after a rig rebuild finds the layer holding its bones: Carbon's AddBone appends a name again,
+                // and RemoveBone erases every copy of one (`Tr2GrannyAnimationLayer.cpp:929-1069`), so each goes first.
+                for (const bone of layer.bones)
+                {
+                    updater.RemoveAnimationLayerBone(layer.layer, bone);
+                    updater.AddAnimationLayerBone(layer.layer, bone);
+                }
                 played = updater.PlayLayerAnimation(layer.layer, name, true, layer.loopCount, 0, clip.speed, layer.clearWhenDone);
             }
             if (!played) CcpLog.CCP_LOGERR("Avatar animation: layer '%s' could not play %s (%s)", layer.layer, clip.name, clip.path);

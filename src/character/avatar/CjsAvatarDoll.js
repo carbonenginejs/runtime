@@ -3,6 +3,7 @@ import { blue, GetResources } from "#blue";
 import { PixelFormat } from "#consts/render-context";
 import { TriBatchType } from "#consts/graphics";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { trinity } from "../../trinity/CjsTrinity.js";
 import { Tr2Mesh } from "../../trinity/core/mesh/Tr2Mesh.js";
 import { Tr2MeshArea } from "../../trinity/core/mesh/Tr2MeshArea.js";
 import "./CjsAvatarDollSlot.js";
@@ -60,7 +61,7 @@ import { CjsAvatarCompositor } from "./compose/CjsAvatarCompositor.js";
 
 /**
  * One built look of a character: a `Tr2SkinnedModel`, its composed targets, and each part type's built state in a
- * named slot. An avatar has one outside edit mode and two while editing.
+ * named slot. An avatar shows one, and holds a second while a part edit builds it (`CjsAvatar.SetBackDoll`).
  *
  * Its per-frame work composes a pass, or runs the morph bake, once that work's inputs are good or have failed. It
  * holds no part rules: the avatar factory fills its slots and it never reads the catalogue.
@@ -530,6 +531,20 @@ export class CjsAvatarDoll
     }
 
     /**
+     * Whether every composed output is drawn: no output is marked to compose, and no output's render job waits in the
+     * device's one-off render jobs, which keep a job until it has run (`Tr2RenderJobs.cpp:47-69`). `IsGood` answers only
+     * that the targets exist; a doll shown before this answers true would draw a target its job has not drawn yet.
+     * @returns {boolean}
+     */
+    IsComposed()
+    {
+        if (this.marked.size > 0) return false;
+        const once = trinity.device.GetRenderJobs().once;
+        for (const job of this.jobs.values()) if (once.includes(job)) return false;
+        return true;
+    }
+
+    /**
      * Keeps everything this doll holds alive while nothing draws it. What the doll owns itself (its slots' textures and
      * geometry) it renews with `IsGood(this)`, which keeps its own notify links too, so a hidden doll's slots are not
      * emptied by expiry. Everything else its members reach (`GetResources(this)`: the model's meshes and effects, the
@@ -669,7 +684,8 @@ export class CjsAvatarDoll
 
     /**
      * What graph `Destruct` does for the doll: drops its composition and its composed outputs' targets, drops its notify
-     * link to every resource its slots hold, then empties the slots, as a Carbon owner removes itself as a notify target when it ends. The doll is ours, so its teardown
+     * link to every resource its slots hold, as a Carbon owner removes itself as a notify target when it ends, ends what
+     * its slots built and its model, so their own links go too, then empties the slots. The doll is ours, so its teardown
      * is `OnDestruct`, not a ported `_Destructor` (source-style.md § Teardown hooks).
      * @param {object} [options] The graph's destruct options; unused.
      * @returns {boolean} True: nothing here refuses.
@@ -686,17 +702,17 @@ export class CjsAvatarDoll
         this.targets.clear();
         this._listeners.clear();
 
+        // What each slot built ends with it (`_EndSlot`): the meshes and their effects, the areas, the geometry a morph
+        // bake made. Nothing else holds them, so they end here, as Carbon's last reference dropping would
+        // (`RootRefLock::FinalDelete`), and so does the model they were joined to, which only this doll holds.
         for (const slot of this._slots.values())
         {
             for (const entry of slot.textures.values()) if (entry.resource) blue.resMan.notify.Remove(this, entry.resource);
-            for (const entry of slot.geometry.values())
-            {
-                if (entry.resource) blue.resMan.notify.Remove(this, entry.resource);
-                // A morph source's slot built only the geometry this doll's bake made; nothing else holds it, so it ends
-                // here, as Carbon's last reference to it dropping would (`RootRefLock::FinalDelete`).
-                if (this._IsMorphSource(entry)) for (const geometry of slot.built) CjsGraph.finalDelete(geometry);
-            }
+            for (const entry of slot.geometry.values()) if (entry.resource) blue.resMan.notify.Remove(this, entry.resource);
+            this._EndSlot(slot);
         }
+        if (this.model !== null) CjsGraph.finalDelete(this.model);
+        this.model = null;
         this._slots.clear();
         this._morphBakes.clear();
         this._materialExpansions.clear();

@@ -208,7 +208,7 @@ test("PrePhysicsUpdate keeps the back doll alive once per call, hands the frame 
     assert.deepEqual(calls, [ [ "front.Update", 4 * TICKS ], [ "super", 4 * TICKS ] ]);
 });
 
-test("SwapDolls swaps only a good back doll; Destruct ends both dolls", t =>
+test("SwapDolls swaps only a good and composed back doll; Destruct ends both dolls", t =>
 {
     Setup(t);
     const avatar = new CjsAvatar();
@@ -217,12 +217,17 @@ test("SwapDolls swaps only a good back doll; Destruct ends both dolls", t =>
     const front = new CjsAvatarDoll(), back = new CjsAvatarDoll();
     avatar.SetFrontDoll(front);
     avatar.SetBackDoll(back);
-    let good = false;
+    let good = false, composed = false;
     t.mock.method(back, "IsGood", () => good);
+    t.mock.method(back, "IsComposed", () => composed);
     assert.equal(avatar.SwapDolls(), false, "the back doll is not good yet");
     assert.equal(avatar.GetFrontDoll(), front);
 
     good = true;
+    assert.equal(avatar.SwapDolls(), false, "the back doll is good, its outputs not composed yet");
+    assert.equal(avatar.GetFrontDoll(), front);
+
+    composed = true;
     assert.equal(avatar.SwapDolls(), true);
     assert.equal(avatar.GetFrontDoll(), back);
     assert.equal(avatar.GetBackDoll(), front, "the old front becomes the back");
@@ -265,6 +270,7 @@ test("SetFrontDoll with a posed updater poses the doll's model the same frame, b
     back.model = next;
     avatar.SetBackDoll(back);
     t.mock.method(back, "IsGood", () => true);
+    t.mock.method(back, "IsComposed", () => true);
     avatar.skinningMatrixCount = 7;
     assert.equal(avatar.SwapDolls(), true);
     assert.equal(avatar.visualModel, next);
