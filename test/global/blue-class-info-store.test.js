@@ -12,7 +12,7 @@ const { getClassRegistrations, unregisterClass } = await ImportDist("global/blue
 const { ClassInfo, BlueClasses, BlueRttiValue } = await ImportDist("blue/index.js");
 const { getCarbonTypeDefinition } = await ImportDist("blue/schema/types/carbonTypes.js");
 const { VarEntry } = await ImportDist("global/blueexposure/VarEntry.js");
-const { declaredMemberType, getEditFlags, registerClassInfo } = await ImportDist("blue/schema/compileClassInfo.js");
+const { declaredMemberType, getEditFlags, registerClassInfo } = await ImportDist("global/blueexposure/compileRecord.js");
 
 const classes = new BlueClasses();
 const registrations = getClassRegistrations();

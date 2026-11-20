@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Copier } from "../../src/blue/exposure/Copier.js";
 import { CjsSchema, type } from "../../src/blue/schema/index.js";
-import { registerClassInfo } from "../../src/blue/schema/compileClassInfo.js";
+import { registerClassInfo } from "../../src/global/blueexposure/compileRecord.js";
 import { BeClasses } from "../../src/global/blueexposure/registry.js";
 
 test("Copier creates through the source constructor's canonical registration", () =>

@@ -5,7 +5,7 @@ import { ICopierCustomAssignment } from "../../src/blue/exposure/ICopierCustomAs
 import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { INotify } from "../../src/blue/exposure/INotify.js";
 import { CjsSchema, type } from "../../src/blue/schema/index.js";
-import { registerClassInfo } from "../../src/blue/schema/compileClassInfo.js";
+import { registerClassInfo } from "../../src/global/blueexposure/compileRecord.js";
 import { BeClasses, getClassRegistration, unregisterClass } from "../../src/global/blueexposure/registry.js";
 
 const be = CjsSchema.exposure;

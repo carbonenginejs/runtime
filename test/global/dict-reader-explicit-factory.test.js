@@ -3,7 +3,7 @@ import test from "node:test";
 import { CjsSchema, type } from "../../src/blue/schema/index.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
-import { registerClassInfo } from "../../src/blue/schema/compileClassInfo.js";
+import { registerClassInfo } from "../../src/global/blueexposure/compileRecord.js";
 
 const be = CjsSchema.exposure;
 

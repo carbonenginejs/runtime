@@ -272,14 +272,14 @@ test("registration revisions refresh schemas through both facades; defaults are 
   try
   {
     registry.RegisterClasses([ { name: "LateRegisteredResource", type: Resource } ]);
+    // Each export is built from the sealed tables (graph plan step 5d C12b deleted the export memo), so a later
+    // registration shows in the next one.
     const registered = CjsSchema.getSchema(Holder);
-    assert.notEqual(registered, before);
-    assert.notEqual(registered.members, before.members, "canonical exports observe the shared revision too");
     assert.deepEqual(registered.resources.map(field => field.name), [ "reference" ]);
     assert.deepEqual(registered.children, []);
     assert.equal(CjsSchema.getDefaults(Defaults).value, 1, "defaults come from one pristine instance, never rebuilt");
     CjsSchema.setConstructor("LateRegisteredResource", Ordinary);
-    assert.equal(CjsSchema.getSchema(Holder), registered, "a rejected duplicate does not mutate the registry revision");
+    assert.deepEqual(CjsSchema.getSchema(Holder).resources.map(field => field.name), [ "reference" ], "a rejected duplicate leaves the first registration");
     assert.equal(CjsSchema.getDefaults(Defaults).value, 1);
     CjsSchema.deleteConstructor("LateRegisteredResource");
     const removed = CjsSchema.getSchema(Holder);

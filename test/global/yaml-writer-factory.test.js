@@ -5,7 +5,7 @@ import { IInitialize } from "../../src/blue/exposure/IInitialize.js";
 import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
 import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
 import { DictWriter } from "../../src/blue/formats/graph/DictWriter.js";
-import { registerClassInfo } from "../../src/blue/schema/compileClassInfo.js";
+import { registerClassInfo } from "../../src/global/blueexposure/compileRecord.js";
 
 test("writer defaults come from the factory registered for the instance's class ID", () =>
 {

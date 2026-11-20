@@ -277,18 +277,16 @@ test("hideInherited resolves exact JS keys before exposed aliases and remains mo
     assert.throws(() => meta.hideInherited([ "missing" ])(Invalid), /does not expose/u);
 });
 
-test("registration fixes canonical occurrences and invalidates cached exports without admitting later field changes", () =>
+test("registration fixes canonical occurrences without admitting later field changes", () =>
 {
     class OpenBase {}
     CjsSchema.decorateField(OpenBase, "first", type.uint32);
     class Registered extends OpenBase {}
     CjsSchema.define(Registered, { name: "DeclarationRegistered", fields: { own: type.uint32 } });
-    const initial = CjsSchema.getSchema(Registered);
-    assert.equal(CjsSchema.getSchema(Registered), initial);
+    // Each export is built from the sealed tables (graph plan step 5d C12b deleted the export memo).
     assert.throws(() => CjsSchema.decorateField(Registered, "late", type.uint32), /after it registered/u);
     CjsSchema.decorateField(OpenBase, "later", type.uint32);
     const refreshed = CjsSchema.getSchema(Registered);
-    assert.notEqual(refreshed, initial);
     assert.deepEqual(refreshed.members.map(entry => entry.name), [ "own", "first" ], "an unregistered ancestor cannot retroactively alter a registered table");
     assert.deepEqual(refreshed.fields.map(entry => entry.name), [ "first", "own" ]);
 });

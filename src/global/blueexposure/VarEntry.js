@@ -5,7 +5,7 @@ import { EDITFLAGS, VARTYPE } from "../consts/blue.js";
  * One row of a class's member table: Carbon's `Be::VarEntry`, which
  * `MAP_ATTRIBUTE` and `MAP_PROPERTY*` push into the table `EXPOSURE_BEGIN`
  * starts (BlueExposureMacrosPython.h:35). Filled once per class by the
- * schema's compile at registration (`compileClassInfo`).
+ * compile at registration (compileRecord.js).
  *
  * Adapted: Carbon's `mOffset` and `mSize` locate the member's bytes in the
  * object; a JavaScript member is located by its property key, so `key` stands
@@ -453,7 +453,7 @@ export class VarEntry
   }
 
   /**
-   * Ours: the type name a container's interface gives its row; the interfaces compileClassInfo gives a container
+   * Ours: the type name a container's interface gives its row; the interfaces the compile gives a container
    * member (BlueTypeTraits.h:376-389) and a structure list.
    *
    * @type {Object<string, string>}

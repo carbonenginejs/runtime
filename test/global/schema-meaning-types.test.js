@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
 import { normalizeCarbonValue, coerceCarbonMathInto } from "../../src/blue/schema/types/carbonTypes.js";
-import { declaredMemberType } from "../../src/blue/schema/compileClassInfo.js";
+import { declaredMemberType } from "../../src/global/blueexposure/compileRecord.js";
 import { VARTYPE } from "../../src/global/consts/blue.js";
 
 test("math values compare at the declared storage precision before reporting a change", () =>

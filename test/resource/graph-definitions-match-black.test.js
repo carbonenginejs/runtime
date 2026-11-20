@@ -12,7 +12,7 @@ await ImportAllDistModules();
 // What the readers read: each class's ClassInfo record (its persisted VarEntry rows).
 const { ClassInfo } = await import("../../npm/dist/global/blueexposure/ClassInfo.js");
 const { CjsSchema } = await import("../../npm/dist/blue/schema/CjsSchema.js");
-const { compileClassInfo, declaredMemberType, declaredTypes } = await import("../../npm/dist/blue/schema/compileClassInfo.js");
+const { recompileClassInfo, declaredMemberType, declaredTypes } = await import("../../npm/dist/global/blueexposure/compileRecord.js");
 const { IRootReaderBase } = await import("../../npm/dist/blue/format/IRootReaderBase.js");
 
 /**
@@ -166,7 +166,8 @@ test("a recompile keeps every row, so the graph's definition still lists the rea
   for (const { name, type } of getClassRegistrations())
   {
     const before = [ ...ClassInfo.exposeToBlue(type).memberTable ];
-    const table = compileClassInfo(type).memberTable;
+    recompileClassInfo(type);
+    const table = ClassInfo.exposeToBlue(type).memberTable;
 
     if (table.length !== before.length) swapped.push(`${name}: ${before.length} rows became ${table.length}`);
     for (let i = 0; i < before.length; i++)

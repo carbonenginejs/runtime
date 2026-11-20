@@ -10,21 +10,23 @@ import { DECORATOR_METADATA, describeDecorator, fieldDecorator, getDecoratorMeta
 // constants. A field decorator records into the transient decorator metadata (`context.metadata`), as `type` does;
 // a method decorator does the same in decorator syntax.
 //
-// Bridge B3, until step 5d C12b: the schema's store is still written beside the record, so what a decorator applies
-// outside decorator syntax (a method, a class marker) and the define itself go through the schema's bridge
-// (installMetaBridge). The define, the bag's application and the rest of today's `meta` (the map rows, chooser,
-// interface, inherit, hideInherited, keyIndex, invalidates, note) are still the schema's; it adds them to this object.
+// A bridge, until graph plan step 10 moves _defineType, _record and cast onto ClassInfo: the define's body needs
+// compose/interface.js and the graph, which this layer may not import, so it stays in blue/schema/CjsSchema.js and is
+// reached through installMetaBridge. What a decorator applies outside decorator syntax (a method, a class marker) goes
+// the same way, into the declarations the define compiles (compileRecord.js). The bag's application and the rest of
+// today's `meta` (the map rows, chooser, interface, inherit, hideInherited, keyIndex, invalidates, note) are still the
+// schema's until C13; it adds them to this object.
 
 /**
  * The schema's side of the meta vocabulary, installed when it loads: `method`, `classState`, `abstractClass`,
- * `structureSize` and `define`. Bridge B3.
+ * `structureSize` and `define`. The bridge, until graph plan step 10.
  *
  * @type {{method: Function, classState: Function, abstractClass: Function, structureSize: Function, define: Function}|null}
  */
 let bridge = null;
 
 /**
- * Connects the schema's store to the vocabulary. The schema calls it once, at load, before it defines any class.
+ * Connects the schema's writers and its define to the vocabulary. The schema calls it once, at load, before it defines any class.
  *
  * @param {{method: Function, classState: Function, abstractClass: Function, structureSize: Function, define: Function}} schemaBridge
  *   The schema's writers.
@@ -739,7 +741,7 @@ function createStructNamespace()
  * Our general decorators (ruling 2026-10-15). `be` is `meta` plus Blue. `meta.define` takes a class name, a
  * definition or an exposure bag, or, for a class without decorators, the constructor and its definition.
  *
- * The schema adds the rest of today's `meta` when it loads (bridge B3): the map rows, `chooser`, `interface`,
+ * The schema adds the rest of today's `meta` when it loads (until C13): the map rows, `chooser`, `interface`,
  * `inherit`, `hideInherited`, `keyIndex`, `invalidates` and `note`.
  */
 export const meta = {

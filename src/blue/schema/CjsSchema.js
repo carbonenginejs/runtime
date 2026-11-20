@@ -7,7 +7,19 @@ import {
 } from "./types/carbonTypes.js";
 import { claimAbstractMethods, installAbstractMethod, isAbstractMethod } from "../../global/blueexposure/abstract.js";
 import { CJS_CLASS_NAME, getRegisteredClassName, requireRegisteredClassName } from "../compose/className.js";
-import { carbonInheritDecorator, carbonInterfaceDecorator, carbonChainToDecorator, cast, exposureChainTo, mappedInterfaces, setInterfaceClassResolver } from "../compose/interface.js";
+import {
+    baseList,
+    carbonInheritDecorator,
+    carbonInterfaceDecorator,
+    carbonChainToDecorator,
+    cast,
+    exposureChainTo,
+    mappedInterfaces,
+    ownMappedInterfaces,
+    registerGraphType,
+    setExposureChangeListener,
+    setInterfaceClassResolver
+} from "../compose/interface.js";
 import { isExportableField, isTransportedDeclaration, isWritableField } from "../compose/fieldFlags.js";
 import { blueEnums, CjsBlueEnumRegistry } from "../../global/enums/CjsBlueEnumRegistry.js";
 import { EDITFLAGS } from "../../global/consts/blue.js";
@@ -52,31 +64,35 @@ import {
     unusedMethodDecorator
 } from "../../global/blueexposure/meta.js";
 import { CjsUnusedMethodError } from "../../global/utils/errors/CjsUnusedMethodError.js";
-import { unregisterClass, getRegisteredConstructor, getClassRegistrationRevision } from "../exposure/classes/registry.js";
-import { defineClassInfo, installClassInfoCompile, recompileClassInfo, recordDeclarationFact, registerClassInfo, replayDeclarationFacts } from "./compileClassInfo.js";
+import { unregisterClass, getRegisteredConstructor } from "../exposure/classes/registry.js";
+import {
+    canonicalDeclarations,
+    declarationLineage,
+    declarationsFor,
+    declarationsOf,
+    declaredCapabilities,
+    defineClassInfo,
+    effectiveFields,
+    hiddenInheritedKeys,
+    installClassInfoCompile,
+    isRegisteredClass,
+    orderByRows,
+    recompileClassInfo,
+    registerClassInfo,
+    sealDeclarations
+} from "../../global/blueexposure/compileRecord.js";
+import { CjsGraph } from "../../global/graph/CjsGraph.js";
+import { GRAPH_TYPES, GraphMemberFlags } from "../../global/graph/graphTypes.js";
 
 
 // Compose stays below Blue; supply the existing registration lookup for lazy IRoot entries.
 setInterfaceClassResolver(getRegisteredConstructor);
 
-const CLASS_SCHEMA = new WeakMap();
-/** What getCapabilities answers for a class that declares none. */
-const NO_CAPABILITIES = [];
+// Each class's declarations live in global/blueexposure/compileRecord.js while the class is declared, and on its
+// record once it is defined; this file writes them and its read-only view reads them (bridge B4, until step 8b).
 
-// Exported schemas, memoized per class. SCHEMA_GENERATION is bumped by every
-// metadata definition (see getOrCreateClassSchema), which is what makes a stale
-// memo detectable without tracking which subclasses a base class change reaches.
-// Blue class-registration revisions independently invalidate name-dependent
-// buckets, regardless of which facade changed the registration. Defaults are
-// built once per class and never invalidated.
-const SCHEMA_EXPORTS = new WeakMap();
+// Defaults are what a pristine instance holds: built once per class and never invalidated.
 const DEFAULT_EXPORTS = new WeakMap();
-const VALUES_DECLARATIONS = new WeakMap();
-/** The existing dictionary selection, shared by readers, writers and lazy graph presentation. */
-const DICTIONARY_DECLARATIONS = new WeakMap();
-/** A class's exposure levels (getExposedDeclarations), kept with the schema they were read from. */
-const EXPOSED_DECLARATIONS = new WeakMap();
-let SCHEMA_GENERATION = 0;
 
 // Where a class's decorator metadata lives: `Symbol.metadata`, which Babel's
 // 2023-11 decorators fall back to `Symbol.for("Symbol.metadata")` for.
@@ -206,40 +222,6 @@ export class CjsSchema
         return Constructor;
     }
 
-    /**
-     * Puts a class's declarations in Carbon's member order where its exposure is a bag (decorator-upgrade.md § 000a): derived
-     * class first, then each parent, as `BlueMemberIterator` walks (blue/src/BlueMemberIterator.cpp:59-118), and within a class
-     * that declares rows, its rows' order; declarations a bag does not list follow its rows in their given order. When no class
-     * in the chain declares rows the list comes back unchanged, so a class on per-member decorators keeps today's order.
-     *
-     * @param {Function} Constructor The class whose declarations these are.
-     * @param {object[]} fields Its declarations, as a walker would visit them today.
-     * @returns {object[]} The same declarations, in walk order.
-     */
-    static orderByExposureRows(Constructor, fields)
-    {
-        let any = false;
-        for (let owner = Constructor; typeof owner === "function" && !any; owner = Object.getPrototypeOf(owner))
-            any = CLASS_SCHEMA.get(owner)?.exposureRows !== undefined;
-        if (!any) return fields;
-        const result = [];
-        const placed = new Set();
-        for (let owner = Constructor; typeof owner === "function"; owner = Object.getPrototypeOf(owner))
-        {
-            const own = fields.filter(field => field.declaringClass === owner);
-            const rows = CLASS_SCHEMA.get(owner)?.exposureRows;
-            if (rows)
-            {
-                const rank = new Map(rows.map((row, index) => [ row.name, index ]));
-                own.sort((a, b) => (rank.get(a.name) ?? rows.length) - (rank.get(b.name) ?? rows.length));
-            }
-            for (const field of own) { result.push(field); placed.add(field); }
-        }
-        // Declarations owned outside the prototype chain (none today) keep their place at the end.
-        for (const field of fields) if (!placed.has(field)) result.push(field);
-        return result;
-    }
-
     /** Registers one field definition on a constructor's schema. */
     static defineField(Constructor, fieldName, namespace, value)
     {
@@ -291,10 +273,10 @@ export class CjsSchema
      */
     static getField(Constructor, fieldName)
     {
-        const schema = CLASS_SCHEMA.get(Constructor);
+        const schema = declarationsOf(Constructor);
         const field = schema?.registered
             ? schema.effectiveFieldsByName.get(fieldName)
-            : computeEffectiveFields(Constructor).find(candidate => candidate.name === fieldName);
+            : effectiveFields(Constructor).find(candidate => candidate.name === fieldName);
         return field ? enrichEnumField(field, Constructor) : null;
     }
 
@@ -316,7 +298,7 @@ export class CjsSchema
      */
     static isFieldHidden(Constructor, fieldName)
     {
-        return getHiddenInheritedFieldNames(Constructor).has(fieldName);
+        return hiddenInheritedKeys(Constructor).has(fieldName);
     }
 
     /**
@@ -341,11 +323,7 @@ export class CjsSchema
         const chain = [];
         for (let type = Constructor; typeof type === "function" && !chain.includes(type); type = exposureChainTo(type)) chain.push(type);
 
-        // A chain declared after a first lookup changes no schema, so the cache compares the chain too.
-        const cached = EXPOSED_DECLARATIONS.get(Constructor);
-        if (cached && cached.schema === schema && cached.chain.length === chain.length && cached.chain.every((type, i) => type === chain[i])) return cached.levels;
-
-        const hidden = getHiddenInheritedFieldNames(Constructor);
+        const hidden = hiddenInheritedKeys(Constructor);
         const levels = [];
         for (const type of chain)
         {
@@ -356,15 +334,13 @@ export class CjsSchema
             const isOwn = field => own.has(field.declaringClass) && (type === Constructor || !hidden.has(field.key ?? field.name));
             levels.push({ type, members: typeSchema.members.filter(isOwn), properties: typeSchema.properties.filter(isOwn) });
         }
-
-        EXPOSED_DECLARATIONS.set(Constructor, { schema, chain, levels });
         return levels;
     }
 
     /** Returns resolved provenance metadata for a named method. */
     static getMethod(Constructor, methodName)
     {
-        const schema = CLASS_SCHEMA.get(Constructor);
+        const schema = declarationsOf(Constructor);
         if (schema?.registered) return schema.effectiveMethodsByName.get(methodName) || null;
         return schema?.methodsByName.get(methodName) || null;
     }
@@ -377,7 +353,7 @@ export class CjsSchema
      */
     static getCapabilities(Constructor)
     {
-        return CLASS_SCHEMA.get(Constructor)?.capabilities ?? NO_CAPABILITIES;
+        return declaredCapabilities(Constructor);
     }
 
     /** Returns the explicit stable serialized name registered for a constructor. */
@@ -433,14 +409,11 @@ export class CjsSchema
      * class order, preserving name, JS key, optional index, and declaring class.
      * Core readers and traversal use these tables. The compatibility `fields`
      * view instead merges by JS key in base-first order. Tables are fixed at
-     * registration; exports are memoized until metadata or Blue registration changes.
+     * registration; each call builds the export from them again.
      *
-     * Namespace-filtered exports are not memoized: they are a projection of the
-     * full schema requested by tooling, not the hot read path.
-     *
-     * The result is shared, not copied - treat it as read-only. It is not
-     * frozen: deep-cloning and freezing every field on the way out cost far
-     * more than the mistakes it guarded against.
+     * Its declarations are shared, not copied - treat them as read-only. They
+     * are not frozen: deep-cloning and freezing every field on the way out cost
+     * far more than the mistakes it guarded against.
      *
      * @param {Function} Constructor
      * @param {object} [options={}]
@@ -449,9 +422,9 @@ export class CjsSchema
      */
     /**
      * The class's export as `getSchema` gives it, with each enum and chooser left as
-     * the name it declares: ClassInfo's compile reads it at registration, when a
-     * class-static enum set at module bottom has not registered yet. The compiled
-     * row resolves the name on first read (VarEntry.chooserTable).
+     * the name it declares, as the compile reads its declarations at registration,
+     * when a class-static enum set at module bottom has not registered yet. The
+     * compiled row resolves the name on first read (VarEntry.chooserTable).
      *
      * @param {Function} Constructor A registered class.
      * @returns {object} Its export, enums unresolved.
@@ -476,10 +449,6 @@ export class CjsSchema
     {
         const schema = CjsSchema.getSchema(Constructor);
         const levels = CjsSchema.getExposedDeclarations(Constructor);
-        const previous = DICTIONARY_DECLARATIONS.get(Constructor);
-        // getSchema invalidates its identity on schema and registration revisions; the levels change with the chain.
-        if (previous?.schema === schema && previous.levels === levels) return previous;
-
         const fields = [];
         const byName = new Map();
         // FindEntry walks mParentClassInfo, which only EXPOSURE_CHAINTO sets (IRootReaderBase.cpp).
@@ -496,24 +465,13 @@ export class CjsSchema
             }
         }
 
-        // A class whose exposure is a bag walks in Carbon's member order (CjsSchema.orderByExposureRows); others keep this order.
-        const view = { schema, levels, fields: CjsSchema.orderByExposureRows(Constructor, fields), byName };
-        DICTIONARY_DECLARATIONS.set(Constructor, view);
-        return view;
+        // A class whose exposure is a bag walks in Carbon's member order (compileRecord.js orderByRows); others keep this order.
+        return { schema, levels, fields: orderByRows(Constructor, fields), byName };
     }
 
     static getSchema(Constructor, options = {})
     {
-        const namespaces = normalizeNamespaces(options.namespaces);
-        if (namespaces) return buildClassInfo(Constructor, namespaces);
-
-        const memo = SCHEMA_EXPORTS.get(Constructor);
-        if (memo && memo.generation === SCHEMA_GENERATION
-            && memo.registrationRevision === getClassRegistrationRevision()) return memo.schema;
-
-        const schema = buildClassInfo(Constructor, null);
-        SCHEMA_EXPORTS.set(Constructor, { generation: SCHEMA_GENERATION, registrationRevision: getClassRegistrationRevision(), schema });
-        return schema;
+        return buildClassInfo(Constructor, normalizeNamespaces(options.namespaces));
     }
 
     /**
@@ -686,7 +644,7 @@ export class CjsSchema
 
     /**
      * The meta vocabulary, global/blueexposure/meta.js (graph plan step 5d C12a), with what the schema still owns
-     * added to it (bridge B3): our exposure rows (the `map*` family, the same decorators as `be`'s without the Blue
+     * added to it (until C13): our exposure rows (the `map*` family, the same decorators as `be`'s without the Blue
      * flag, `createMapNamespace`), `chooser`, `interface`, `inherit`, `keyIndex`, `hideInherited`, `invalidates` and
      * `note`. Edit flags and properties are declared only through the rows (`meta.mapAttribute`, `meta.mapProperty*`).
      * Explicit `members`/`properties` arrays use { name, key, index?, ...metadata } and retain multiple indexed routes
@@ -796,7 +754,6 @@ function buildStructureDefinition(schema)
         members: members.map(({ width, ...member }) => member),
         boundaries: members.map(member => member.offset + member.width)
     };
-    refreshLegacyFields(schema);
 }
 
 function getDefaultsTemplate(ConstructorOrName)
@@ -823,7 +780,7 @@ function getDefaultsTemplate(ConstructorOrName)
             { cause: err }
         );
     }
-    const fields = getEffectiveFields(Constructor).filter(field => field.type?.runtimeOnly !== true
+    const fields = effectiveFields(Constructor).filter(field => field.type?.runtimeOnly !== true
         && findValuesDeclaration(Constructor, field.name)?.type?.runtimeOnly !== true);
 
     const className = CjsSchema.getClassName(Constructor);
@@ -909,7 +866,7 @@ function snapshotSchemaDefault(value, active = new WeakSet(), type = null)
         if (className)
         {
             const result = { _type: className };
-            for (const field of getEffectiveFields(Constructor))
+            for (const field of effectiveFields(Constructor))
             {
                 if (field.type?.runtimeOnly === true || findValuesDeclaration(Constructor, field.name)?.type?.runtimeOnly === true) continue;
                 let fieldValue = value[field.name];
@@ -1254,7 +1211,7 @@ function classDefinitionDecorator(definition, open)
  */
 function openClassInfo(Constructor, bag)
 {
-    if (isRegisteredClass(Constructor)) throw new TypeError(`CjsSchema.define: ${CLASS_SCHEMA.get(Constructor).className} is already registered.`);
+    if (isRegisteredClass(Constructor)) throw new TypeError(`CjsSchema.define: ${declarationsOf(Constructor).className} is already registered.`);
     return new ClassInfo(Constructor, bag);
 }
 
@@ -1413,7 +1370,7 @@ function hasStage3Namespace(context, namespace)
  */
 function registerDeclaredProperties(Constructor)
 {
-    const schema = CLASS_SCHEMA.get(Constructor);
+    const schema = declarationsOf(Constructor);
     if (!schema) return;
 
     for (const record of schema.declarations)
@@ -1450,7 +1407,6 @@ function registerDeclaredProperties(Constructor)
         entry.property = { ...entry.property, getter: descriptor.get, setter };
         entry.edit = { read: true, ...(setter ? { write: true } : {}), ...(entry.property.persisted ? { persist: true } : {}) };
     }
-    refreshLegacyFields(schema);
 }
 
 function validateDeclaration(entry)
@@ -1541,29 +1497,6 @@ function RejectRetiredTypeKinds(type)
     RejectRetiredTypeKinds(type.valueType);
 }
 
-/** An array that only hosts indexed rows has no declaration of its own: its elements do. */
-function isIndexHostOnly(schema, record)
-{
-    return record.legacy && !record.entry.exposure && !record.entry.edit
-        && schema.declarations.some(other => other.isAlias && other.entry.index !== undefined && other.entry.key === record.entry.key);
-}
-
-/** The compatibility view retains JS-key lookup and never serves native readers. */
-function refreshLegacyFields(schema)
-{
-    schema.fields = schema.declarations.filter(record => record.legacy && !isIndexHostOnly(schema, record)).map(({ entry }) =>
-    {
-        const field = { name: entry.key };
-        for (const [ namespace, value ] of Object.entries(entry))
-        {
-            if ([ "name", "key", "role", "index", "declaringClass" ].includes(namespace)) continue;
-            field[namespace] = value;
-        }
-        return field;
-    });
-    schema.fieldsByName = new Map(schema.fields.map(field => [ field.name, field ]));
-}
-
 /**
  * A second row on a member that already has one registers its own declaration: the same key under its own exposed name, with its own
  * flags and exposure. Type, enum and ui come from the member's first row when the class is sealed. The parts of the row follow its marker.
@@ -1616,8 +1549,6 @@ function applyRowPart(schema, Constructor, fieldName, namespace, value)
         }
         map.set(identity, record);
         schema.rowState = null;
-        refreshLegacyFields(schema);
-        SCHEMA_GENERATION += 1;
     }
     return true;
 }
@@ -1625,8 +1556,7 @@ function applyRowPart(schema, Constructor, fieldName, namespace, value)
 function defineFieldMetadata(Constructor, fieldName, namespace, value, options = {})
 {
     RejectAfterRegistration(Constructor, `field "${String(fieldName)}"`);
-    const schema = getOrCreateClassSchema(Constructor);
-    recordDeclarationFact(Constructor, { on: "field", key: fieldName, namespace, value, kind: options.kind, sourceOrder: schema.rowsInSourceOrder === true });
+    const schema = declarationsFor(Constructor);
     if (namespace === "row")
     {
         schema.rowState = { key: fieldName, remaining: value.count, alias: null, index: Boolean(value.index) };
@@ -1661,15 +1591,13 @@ function defineFieldMetadata(Constructor, fieldName, namespace, value, options =
         schema.legacyDeclarationsByKey.set(fieldName, record);
     }
     targetMap.set(identity, record);
-    refreshLegacyFields(schema);
-    SCHEMA_GENERATION += 1;
 }
 
 /** Complete native declarations do not invent a lossy JS-keyed legacy field. */
 function defineCanonicalDeclaration(Constructor, definition, role)
 {
     RejectAfterRegistration(Constructor, `${role} "${definition.name}"`);
-    const schema = getOrCreateClassSchema(Constructor);
+    const schema = declarationsFor(Constructor);
     const entry = {
         name: definition.name,
         key: definition.key,
@@ -1696,86 +1624,32 @@ function defineCanonicalDeclaration(Constructor, definition, role)
     const record = { entry, legacy: false };
     schema.declarations.push(record);
     map.set(identity, record);
-    SCHEMA_GENERATION += 1;
-}
-
-/** All native occurrences, derived class first; no cross-owner/name merging. */
-function getCanonicalDeclarations(Constructor, role)
-{
-    const schema = CLASS_SCHEMA.get(Constructor);
-    if (schema?.registered) return role === "member" ? schema.effectiveMembers : schema.effectiveProperties;
-    const hidden = computeHiddenInheritedFieldNames(Constructor);
-    const declarations = [];
-    for (const current of getSchemaLineage(Constructor).reverse())
-    {
-        for (const record of CLASS_SCHEMA.get(current).declarations)
-        {
-            const { entry } = record;
-            if (entry.role !== role || hidden.has(entry.key) || isIndexHostOnly(CLASS_SCHEMA.get(current), record)) continue;
-            declarations.push(resolveInheritedDeclaration(current, record));
-        }
-    }
-    return declarations;
 }
 
 /**
- * A decorated redeclaration of an inherited member starts from the inherited
- * record: each namespace merges key by key (`mergeMemberMetadata`, the rule
- * the legacy fields view already uses), so a subclass restating only
- * `meta.ui.description` keeps the parent's Blue flags, type and group.
- * Identity (name, key, role, index, declaring class) stays the subclass's.
- * Explicit `members`/`properties` declarations are complete and never merge,
- * and the walk takes only the nearest inherited declaration, itself resolved.
+ * The define's body: the class's declarations completed, checked and sealed, then its record built from its bag and
+ * its declarations (compileRecord.js defineClassInfo). The record exists already: the define made it first
+ * (openClassInfo). meta.define reaches this through the installed bridge (meta.js installMetaBridge), until graph plan
+ * step 10 moves _defineType, _record and cast onto ClassInfo.
  *
- * @param {Function} Owner Class that declared the record.
- * @param {object} record Declaration record `{ entry, legacy }`.
- * @returns {object} The effective declaration.
+ * @param {Function} Constructor The class.
+ * @param {object} definition Its normalized definition.
+ * @returns {void}
+ * @throws {TypeError} When the class is already registered, or a declaration is refused.
  */
-/** Float vector kinds whose components are float32, for an indexed row on one of them. */
-const FLOAT_VECTOR_KINDS = new Set([ "vec2", "vec3", "vec4", "quat", "color" ]);
-
-function resolveInheritedDeclaration(Owner, record)
-{
-    const { entry } = record;
-    if (record.isAlias)
-    {
-        const host = record.aliasOf ?? CLASS_SCHEMA.get(Owner).legacyDeclarationsByKey.get(entry.key);
-        const base = host ? resolveInheritedDeclaration(Owner, host) : {};
-        const shared = Object.fromEntries(Object.entries(base).filter(([ namespace ]) =>
-            ![ "name", "key", "role", "index", "declaringClass", "edit", "carbon", "exposure", "property", "impl", "mapsInherited" ].includes(namespace)));
-        // An indexed row's type is the element type of the array it names; one component of a float vector is a float.
-        if (entry.index !== undefined && shared.type?.itemType !== undefined) shared.type = shared.type.itemType;
-        else if (entry.index !== undefined && FLOAT_VECTOR_KINDS.has(shared.type?.kind)) shared.type = { kind: "float32" };
-        return { ...shared, ...entry };
-    }
-    if (!record.legacy || (entry.exposure && !entry.mapsInherited)) return entry;
-    for (const Parent of getSchemaLineage(Object.getPrototypeOf(Owner)).reverse())
-    {
-        const inherited = CLASS_SCHEMA.get(Parent).declarations.find(({ entry: candidate }) =>
-            candidate.key === entry.key && candidate.role === entry.role && candidate.index === entry.index);
-        if (!inherited) continue;
-        const merged = mergeMemberMetadata({ ...resolveInheritedDeclaration(Parent, inherited) }, entry);
-        merged.name = entry.name;
-        return merged;
-    }
-    return entry;
-}
-
 function defineClassMetadata(Constructor, definition)
 {
     if (isRegisteredClass(Constructor))
     {
-        throw new TypeError(`CjsSchema.define: ${CLASS_SCHEMA.get(Constructor).className} is already registered.`);
+        throw new TypeError(`CjsSchema.define: ${declarationsOf(Constructor).className} is already registered.`);
     }
 
     // The decorators recorded this class's members, and those of any ancestor
     // that never registers itself, on the classes' decorator metadata.
-    // Consumed here, so the table built below is complete. The record exists: the define made it first (openClassInfo).
+    // Consumed here, so the table built below is complete.
     const lineage = consumeLineageDecoratorMetadata(Constructor);
-    // Bridge B3: the define's own compile reads the definition, here in the order of the class's other facts.
-    recordDeclarationFact(Constructor, { on: "define", definition });
 
-    const schema = getOrCreateClassSchema(Constructor);
+    const schema = declarationsFor(Constructor);
     if (definition.name)
     {
         schema.className = definition.name;
@@ -1791,28 +1665,24 @@ function defineClassMetadata(Constructor, definition)
     if (definition.blue) schema.blue = true;
     if (definition.interface) schema.interface = true;
     if (Object.hasOwn(definition, "abstract")) schema.abstract = definition.abstract;
-    // Ours, not Blue's: what instances can do (CjsGraph.Capability). compileClassInfo hands it to the graph, which checks it.
+    // Ours, not Blue's: what instances can do (CjsGraph.Capability). The compile hands it to the graph, which checks it.
     if (definition.capabilities !== undefined) schema.capabilities = definition.capabilities;
     if (definition.unused) installUnusedMethods(Constructor, definition, schema);
 
-    // The definition's tables are read from the definition itself by the define's compile.
-    replayDeclarationFacts(() =>
+    for (const field of definition.fields || [])
     {
-        for (const field of definition.fields || [])
-        {
-            defineManualMemberMetadata(Constructor, "fields", field);
-        }
+        defineManualMemberMetadata(Constructor, "fields", field);
+    }
 
-        for (const member of definition.members || []) defineCanonicalDeclaration(Constructor, member, "member");
-        for (const property of definition.properties || []) defineCanonicalDeclaration(Constructor, property, "property");
+    for (const member of definition.members || []) defineCanonicalDeclaration(Constructor, member, "member");
+    for (const property of definition.properties || []) defineCanonicalDeclaration(Constructor, property, "property");
 
-        for (const method of definition.methods || [])
-        {
-            defineManualMemberMetadata(Constructor, "methods", method);
-            if (method.impl?.status === "abstract") installAbstractMethod(Constructor.prototype, method.name);
-            if (method.impl?.status === "notUsed") unusedMethodDecorator()(Constructor.prototype, method.name);
-        }
-    });
+    for (const method of definition.methods || [])
+    {
+        defineManualMemberMetadata(Constructor, "methods", method);
+        if (method.impl?.status === "abstract") installAbstractMethod(Constructor.prototype, method.name);
+        if (method.impl?.status === "notUsed") unusedMethodDecorator()(Constructor.prototype, method.name);
+    }
 
     // Every declaration is in: the properties among them get their getter,
     // setter and derived flags, here and on unregistered ancestors.
@@ -1824,32 +1694,23 @@ function defineClassMetadata(Constructor, definition)
 
     buildStructureDefinition(schema);
     sealClassSchema(Constructor, schema);
-    // The class's registration and its record, from its bag and its transient facts (graph plan step 5d C12a). The
-    // store above is bridge B3: the read-only view and the old compile, which the dual check runs, read it.
+    // The class's registration and its record, from its bag and its declarations.
     defineClassInfo(Constructor);
 }
 
 /**
- * Builds a registered class's flattened member table, once: Carbon's
- * `BlueRttiType`, built from the class's `ClassInfo` and cached on it
- * (`blueexposure/BlueClasses.cpp:586-593`). Every later lookup reads it, and
- * any later change to the class's members is an error (`defineMemberMetadata`).
- * The base class registered first, because the subclass's module imports it.
+ * Seals a registered class's declarations once (compileRecord.js sealDeclarations), after refusing two rows under
+ * one exposed name; the sealed tables are then checked for binary members Carbon could not have. Any later change to
+ * the class's members is an error (`RejectAfterRegistration`).
+ *
+ * @param {Function} Constructor The class being registered.
+ * @param {object} schema Its declarations.
+ * @returns {void}
  */
 function sealClassSchema(Constructor, schema)
 {
     RejectDuplicateExposedNames(Constructor, schema);
-    const fields = computeEffectiveFields(Constructor);
-
-    schema.effectiveMembers = getCanonicalDeclarations(Constructor, "member");
-    schema.effectiveProperties = getCanonicalDeclarations(Constructor, "property");
-    schema.effectiveFields = fields;
-    schema.effectiveFieldsByName = new Map(fields.map(field => [ field.name, field ]));
-    schema.effectiveMethodsByName = computeEffectiveMethods(Constructor);
-    schema.hiddenInheritedAll = computeHiddenInheritedFieldNames(Constructor);
-    RejectInvalidBinaryMembers(Constructor, schema);
-    schema.registered = true;
-    SCHEMA_GENERATION += 1;
+    sealDeclarations(Constructor, sealed => RejectInvalidBinaryMembers(Constructor, sealed));
 }
 
 /**
@@ -1905,48 +1766,6 @@ function RejectInvalidBinaryMembers(Constructor, schema)
     }
 }
 
-/**
- * A class's method provenance by name, its own merged over its ancestors':
- * an inherited method reports the provenance of the class that declares it.
- *
- * An inherited `abstract` status describes the base's generated thrower. Where
- * the function this class reaches is a real body, the class implements it, as a
- * C++ override of a pure virtual does, so the status is not carried; the
- * override's own state is its JSDoc tag (decorator-upgrade.md § 00).
- */
-function computeEffectiveMethods(Constructor)
-{
-    const byName = new Map();
-
-    for (const current of getSchemaLineage(Constructor))
-    {
-        for (const method of CLASS_SCHEMA.get(current)?.methods || [])
-        {
-            const existing = byName.get(method.name);
-            byName.set(method.name, mergeMemberMetadata(existing ? { ...existing } : { name: method.name }, method));
-        }
-    }
-
-    for (const [ name, method ] of byName)
-    {
-        if (method.impl?.status !== "abstract") continue;
-        const value = findPropertyDescriptor(Constructor.prototype, name)?.value ?? Object.getOwnPropertyDescriptor(Constructor, name)?.value;
-        if (typeof value !== "function" || isAbstractMethod(value)) continue;
-        const { abstract, status, ...impl } = method.impl;
-        void abstract; void status;
-        if (Object.keys(impl).length) method.impl = impl;
-        else delete method.impl;
-    }
-
-    return byName;
-}
-
-/** Whether a class has registered, which fixes its member table. */
-function isRegisteredClass(Constructor)
-{
-    return CLASS_SCHEMA.get(Constructor)?.registered === true;
-}
-
 function defineManualMemberMetadata(Constructor, memberType, definition)
 {
     const define = memberType === "methods" ? defineMethodMetadata : defineFieldMetadata;
@@ -1959,7 +1778,6 @@ function defineManualMemberMetadata(Constructor, memberType, definition)
 
 function defineMethodMetadata(Constructor, methodName, namespace, value)
 {
-    recordDeclarationFact(Constructor, { on: "method", name: methodName, namespace, value });
     defineMemberMetadata(Constructor, "methods", "methodsByName", methodName, namespace, value);
 }
 
@@ -1970,9 +1788,8 @@ function defineMemberMetadata(Constructor, listKey, mapKey, name, namespace, val
     // class's own map, so a late one (an interface's `decorateMethod` calls
     // after its `define`) changes nothing already built.
     if (listKey === "fields") RejectAfterRegistration(Constructor, `field "${String(name)}"`);
-    SCHEMA_GENERATION += 1;
 
-    const schema = getOrCreateClassSchema(Constructor);
+    const schema = declarationsFor(Constructor);
     let item = schema[mapKey].get(name);
 
     if (!item)
@@ -2003,16 +1820,15 @@ function defineHiddenInheritedFields(Constructor, fieldNames)
     }
 
     RejectAfterRegistration(Constructor, "hidden inherited fields");
-    SCHEMA_GENERATION += 1;
 
     const Parent = Object.getPrototypeOf(Constructor);
-    const inherited = [ ...getCanonicalDeclarations(Parent, "member"), ...getCanonicalDeclarations(Parent, "property") ];
-    const inheritedFields = new Set(getEffectiveFields(Parent).map(field => field.name));
+    const inherited = [ ...canonicalDeclarations(Parent, "member"), ...canonicalDeclarations(Parent, "property") ];
+    const inheritedFields = new Set(effectiveFields(Parent).map(field => field.name));
     for (const entry of inherited) inheritedFields.add(entry.key);
     const resolvedKeys = new Set();
     // Declared name only: Constructor.name does not survive minification, and a
     // mangled name in an error reads as a real one and sends you chasing it.
-    const className = CLASS_SCHEMA.get(Constructor)?.className || "<undeclared>";
+    const className = declarationsOf(Constructor)?.className || "<undeclared>";
 
     for (const fieldName of fieldNames)
     {
@@ -2031,9 +1847,8 @@ function defineHiddenInheritedFields(Constructor, fieldNames)
         for (const key of keys) resolvedKeys.add(key);
     }
 
-    const schema = getOrCreateClassSchema(Constructor);
+    const schema = declarationsFor(Constructor);
     for (const key of resolvedKeys) schema.hiddenInherited.add(key);
-    recordDeclarationFact(Constructor, { on: "hide", names: fieldNames });
 }
 
 // Values select a declaration before applying its runtime-only exclusion.
@@ -2041,24 +1856,18 @@ function defineHiddenInheritedFields(Constructor, fieldNames)
 function findValuesDeclaration(Constructor, name, storage = false)
 {
     if (typeof Constructor !== "function") return null;
-    const levels = CjsSchema.getExposedDeclarations(Constructor);
-    let selected = VALUES_DECLARATIONS.get(levels);
-    if (!selected)
+    const selected = new Map();
+    // Along the exposure chain, as the readers select (CjsSchema.getExposedDeclarations).
+    for (const level of CjsSchema.getExposedDeclarations(Constructor))
     {
-        selected = new Map();
-        // Along the exposure chain, as the readers select (CjsSchema.getExposedDeclarations).
-        for (const level of levels)
+        for (const fields of [level.members, level.properties])
         {
-            for (const fields of [level.members, level.properties])
+            for (const field of fields)
             {
-                for (const field of fields)
-                {
-                    if (selected.has(field.name) || !isTransportedDeclaration(field)) continue;
-                    selected.set(field.name, field);
-                }
+                if (selected.has(field.name) || !isTransportedDeclaration(field)) continue;
+                selected.set(field.name, field);
             }
         }
-        VALUES_DECLARATIONS.set(levels, selected);
     }
     if (selected.has(name)) return selected.get(name);
     if (storage)
@@ -2152,80 +1961,6 @@ function hasRuntimeValuesType(type, seen = new Set())
 }
 
 /**
- * A class's flattened field records, base first: the table registration built,
- * or for a class that never registered, the lineage merged now.
- */
-function getEffectiveFields(Constructor)
-{
-    const schema = CLASS_SCHEMA.get(Constructor);
-    return schema?.registered ? schema.effectiveFields : computeEffectiveFields(Constructor);
-}
-
-/** The lineage walk and merge a registered class does once, at `sealClassSchema`. */
-function computeEffectiveFields(Constructor)
-{
-    const ordered = [];
-    const byName = new Map();
-    const hidden = new Set();
-
-    for (const current of getSchemaLineage(Constructor))
-    {
-        const schema = CLASS_SCHEMA.get(current);
-        for (const field of schema?.fields || [])
-        {
-            const existing = byName.get(field.name);
-            if (existing)
-            {
-                mergeMemberMetadata(existing, field);
-            }
-            else
-            {
-                const merged = mergeMemberMetadata({ name: field.name }, field);
-                ordered.push(merged);
-                byName.set(field.name, merged);
-            }
-        }
-
-        for (const fieldName of schema?.hiddenInherited || [])
-        {
-            hidden.add(fieldName);
-        }
-    }
-    return ordered.filter(field => !hidden.has(field.name));
-}
-
-function getHiddenInheritedFieldNames(Constructor)
-{
-    const schema = CLASS_SCHEMA.get(Constructor);
-    return schema?.registered ? schema.hiddenInheritedAll : computeHiddenInheritedFieldNames(Constructor);
-}
-
-function computeHiddenInheritedFieldNames(Constructor)
-{
-    const hidden = new Set();
-    for (const current of getSchemaLineage(Constructor))
-    {
-        for (const fieldName of CLASS_SCHEMA.get(current)?.hiddenInherited || [])
-        {
-            hidden.add(fieldName);
-        }
-    }
-    return hidden;
-}
-
-function getSchemaLineage(Constructor)
-{
-    const lineage = [];
-    let current = Constructor;
-    while (typeof current === "function")
-    {
-        if (CLASS_SCHEMA.has(current)) lineage.push(current);
-        current = Object.getPrototypeOf(current);
-    }
-    return lineage.reverse();
-}
-
-/**
  * The per-class record `getSchema()` returns - the `Be::ClassInfo` analog,
  * named CjsClassInfo (audit ruling 8, 2026-09-05). A typedef rather than an
  * exported class: the record is shared read-only data consumed by tooling as
@@ -2243,11 +1978,11 @@ function getSchemaLineage(Constructor)
 function buildClassInfo(Constructor, namespaces, resolveEnums = true)
 {
     const enrich = resolveEnums ? enrichEnumField : exported => exported;
-    const schema = CLASS_SCHEMA.get(Constructor);
+    const schema = declarationsOf(Constructor);
     const fields = [];
     const methods = [];
 
-    for (const field of getEffectiveFields(Constructor))
+    for (const field of effectiveFields(Constructor))
     {
         fields.push(enrich(exportField(field, namespaces), Constructor));
     }
@@ -2257,7 +1992,7 @@ function buildClassInfo(Constructor, namespaces, resolveEnums = true)
     // declares, not those it inherits. Registration consumes each class's own
     // decorator metadata, so the list is the same before and after any instance
     // exists. `getMethod` answers for inherited methods too, from the
-    // flattened map registration builds (`computeEffectiveMethods`).
+    // flattened map registration builds (compileRecord.js `computeEffectiveMethods`).
     //
     // Left own-only deliberately: nothing reads .methods off a runtime schema
     // today (tools-core classTool parses source documents, not these), and
@@ -2271,9 +2006,9 @@ function buildClassInfo(Constructor, namespaces, resolveEnums = true)
     const result = {
         className: CjsSchema.getClassName(Constructor),
         fields,
-        members: getCanonicalDeclarations(Constructor, "member").map(entry =>
+        members: canonicalDeclarations(Constructor, "member").map(entry =>
             enrich(exportCanonicalDeclaration(entry, namespaces), entry.declaringClass)),
-        properties: getCanonicalDeclarations(Constructor, "property").map(entry =>
+        properties: canonicalDeclarations(Constructor, "property").map(entry =>
             enrich(exportCanonicalDeclaration(entry, namespaces), entry.declaringClass))
     };
 
@@ -2399,31 +2134,6 @@ function resolveFieldClass(type)
 }
 
 
-function getOrCreateClassSchema(Constructor)
-{
-    let schema = CLASS_SCHEMA.get(Constructor);
-    if (!schema)
-    {
-        schema = {
-            className: null,
-            carbon: null,
-            unused: null,
-            fields: [],
-            fieldsByName: new Map(),
-            declarations: [],
-            legacyDeclarationsByKey: new Map(),
-            membersByIdentity: new Map(),
-            propertiesByIdentity: new Map(),
-            hiddenInherited: new Set(),
-            methods: [],
-            methodsByName: new Map(),
-            settings: []
-        };
-        CLASS_SCHEMA.set(Constructor, schema);
-    }
-    return schema;
-}
-
 function normalizeHiddenInheritedFields(fieldNames)
 {
     if (!Array.isArray(fieldNames) || !fieldNames.length)
@@ -2462,7 +2172,7 @@ function applyPendingFieldMetadata(Constructor)
  */
 function RejectAfterRegistration(Constructor, what)
 {
-    const schema = CLASS_SCHEMA.get(Constructor);
+    const schema = declarationsOf(Constructor);
     if (!schema?.registered) return;
 
     throw new TypeError(
@@ -2507,25 +2217,20 @@ function registerStage3FieldMetadata(Constructor, metadata)
     if (CONSUMED_DECORATOR_METADATA.has(metadata)) return;
     CONSUMED_DECORATOR_METADATA.add(metadata);
 
-    replayDeclarationFacts(() =>
+    if (Object.prototype.hasOwnProperty.call(metadata, STAGE3_METHOD_METADATA))
     {
-        if (Object.prototype.hasOwnProperty.call(metadata, STAGE3_METHOD_METADATA))
+        for (const method of metadata[STAGE3_METHOD_METADATA])
         {
-            for (const method of metadata[STAGE3_METHOD_METADATA])
-            {
-                defineMethodMetadata(Constructor, method.name, method.namespace, method.value);
-            }
+            defineMethodMetadata(Constructor, method.name, method.namespace, method.value);
         }
+    }
 
-        if (!Object.prototype.hasOwnProperty.call(metadata, STAGE3_FIELD_METADATA)) return;
+    if (!Object.prototype.hasOwnProperty.call(metadata, STAGE3_FIELD_METADATA)) return;
 
-        for (const field of metadata[STAGE3_FIELD_METADATA])
-        {
-            defineFieldMetadata(Constructor, field.name, field.namespace, field.value, { kind: field.kind });
-        }
-    });
-    // Bridge B3: the define's own compile reads the same lists from the metadata, in this place among the class's facts.
-    recordDeclarationFact(Constructor, { on: "syntax", metadata });
+    for (const field of metadata[STAGE3_FIELD_METADATA])
+    {
+        defineFieldMetadata(Constructor, field.name, field.namespace, field.value, { kind: field.kind });
+    }
 }
 
 function normalizeClassDefinition(Constructor, definition)
@@ -2897,26 +2602,31 @@ function normalizeNamespaces(namespaces)
     return new Set(Array.isArray(namespaces) ? namespaces : [namespaces]);
 }
 
-// The ClassInfo compile reads the schema; it must have it before the first define below.
-installClassInfoCompile(CjsSchema);
+// The compile's host (global/blueexposure/compileRecord.js): what it needs from above its layer, until graph plan
+// step 10 moves _defineType, _record and cast onto ClassInfo. Before the first define below.
+installClassInfoCompile({
+    graph: CjsGraph,
+    graphTypes: GRAPH_TYPES,
+    graphMemberFlags: GraphMemberFlags,
+    compose: { baseList, exposureChainTo, mappedInterfaces, ownMappedInterfaces, registerGraphType, setExposureChangeListener },
+    isTransportedDeclaration
+});
 
-// The meta vocabulary's writers (global/blueexposure/meta.js), bridge B3: what a meta decorator applies outside
-// decorator syntax still reaches the store, and its define is this schema's. Before the first define below.
+// The meta vocabulary's writers (global/blueexposure/meta.js): what a meta decorator applies outside decorator syntax,
+// and the define, whose body is this file's. A bridge until graph plan step 10 moves _defineType, _record and cast onto
+// ClassInfo, so the body can move down. Before the first define below.
 installMetaBridge({
     method: defineMethodMetadata,
     classState: classStateMetadata,
     abstractClass: Constructor =>
     {
         RejectAfterRegistration(Constructor, "abstract class marker");
-        getOrCreateClassSchema(Constructor).abstract = true;
-        SCHEMA_GENERATION += 1;
-        recordDeclarationFact(Constructor, { on: "abstract" });
+        declarationsFor(Constructor).abstract = true;
     },
     structureSize: (Constructor, size) =>
     {
         RejectAfterRegistration(Constructor, "structure size");
-        getOrCreateClassSchema(Constructor).structureSize = size;
-        recordDeclarationFact(Constructor, { on: "structSize", size });
+        declarationsFor(Constructor).structureSize = size;
     },
     define: defineEntry
 });
@@ -2979,9 +2689,9 @@ function applyExposureRow(Constructor, row, context)
     // only when a base declares it, since an undecorated field of the class body is not visible before construction.
     const metadata = context?.metadata;
     const stage3 = metadata && Object.prototype.hasOwnProperty.call(metadata, STAGE3_FIELD_METADATA) ? metadata[STAGE3_FIELD_METADATA] : null;
-    const ownSchema = CLASS_SCHEMA.get(Constructor);
-    const declaredByBase = key => getSchemaLineage(Object.getPrototypeOf(Constructor)).some(Base =>
-        CLASS_SCHEMA.get(Base).declarations.some(record => record.entry.key === key));
+    const ownSchema = declarationsOf(Constructor);
+    const declaredByBase = key => declarationLineage(Object.getPrototypeOf(Constructor)).some(Base =>
+        declarationsOf(Base).declarations.some(record => record.entry.key === key));
     const isOwn = key => Object.getOwnPropertyDescriptor(Constructor.prototype, key) !== undefined
         || (Array.isArray(stage3) && stage3.some(field => field.name === key))
         || Boolean(ownSchema?.legacyDeclarationsByKey.has(key))
@@ -3093,7 +2803,7 @@ function exposureBagDecorator(bag, blue, identityOnly = false)
         if (interfaces?.length) carbonInterfaceDecorator(interfaces, true)(Constructor, context);
         if (inherit?.length) CjsSchema.be.inherit(...inherit)(Constructor, context);
         const rows = [];
-        const schema = getOrCreateClassSchema(Constructor);
+        const schema = declarationsFor(Constructor);
         schema.rowsInSourceOrder = true;
         try
         {
@@ -3109,8 +2819,7 @@ function exposureBagDecorator(bag, blue, identityOnly = false)
         // A bag with no rows records none, so it compiles as the same class declared without a bag would.
         if (rows.length)
         {
-            getOrCreateClassSchema(Constructor).exposureRows = rows;
-            recordDeclarationFact(Constructor, { on: "rows", names: rows.map(row => row.name) });
+            declarationsFor(Constructor).exposureRows = rows;
         }
         if (blue && !identityOnly) carbonInterfaceDecorator([])(Constructor, context);
         define(Constructor, context);
@@ -3357,7 +3066,6 @@ function exposureMethodDecorator(macro, name, blue, numOptional)
 /** Records a class-level state whether it is placed above or below its identity decorator. */
 function classStateMetadata(Constructor, namespace, value)
 {
-    const schema = getOrCreateClassSchema(Constructor);
+    const schema = declarationsFor(Constructor);
     schema[namespace] = mergeNamespace(schema[namespace], value);
-    SCHEMA_GENERATION += 1;
 }

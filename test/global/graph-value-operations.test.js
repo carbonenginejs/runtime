@@ -3,7 +3,7 @@ import { EDITFLAGS } from "../../src/global/consts/blue.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CjsGraph, ICjsGraphRoot, CjsGraphTypeFloat, GraphMemberFlags } from "../../src/global/graph/index.js";
-import { registerClassInfo } from "../../src/blue/schema/compileClassInfo.js";
+import { registerClassInfo } from "../../src/global/blueexposure/compileRecord.js";
 import { unregisterClass } from "../../src/blue/exposure/classes/registry.js";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";

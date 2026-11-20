@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { ClassInfo } from "../../src/global/blueexposure/ClassInfo.js";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
-import { registerClassInfo } from "../../src/blue/schema/compileClassInfo.js";
+import { registerClassInfo } from "../../src/global/blueexposure/compileRecord.js";
 import { unregisterClass } from "../../src/blue/exposure/classes/registry.js";
 
 test("graph-only declarations retain their ordinary constructor when no factory is registered", () =>

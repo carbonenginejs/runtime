@@ -1,32 +1,47 @@
-// The compile of a class into its Blue type information (Blue plan step 6), at its
-// define: ClassInfo with its VarEntry rows, and on first use the readers' table of
-// persisted rows. Since graph plan step 5d C12a a define compiles from the class's
-// bag and the transient facts its decorators recorded (FACTS_SOURCE); the compile
-// from the schema's sealed store (SCHEMA_SOURCE) is bridge B3, which only the dual
-// check runs, until C12b deletes it. The records import nothing but global/consts;
-// everything that looks things up lives here.
+// The compile of a class into its Blue type information (Blue plan step 6), at its define: ClassInfo with its
+// VarEntry rows, and on first use the readers' table of persisted rows. A define builds its class's record from its
+// bag and the declarations its decorators collected (graph plan step 5d C12b moved it here from blue/schema).
 //
-// A late change to a registered class - a chain, an interface or a base declared
-// at module bottom after define - recompiles it into the same ClassInfo object,
-// so whatever holds it sees the change, and so do the classes that chain to it.
+// A class's declarations are collected while it is declared and kept on its record when it is defined
+// (`ClassInfo._schemaDeclarations`). They are transient: read only by the CjsSchema view; removed at step 8b. Until
+// then the compile reads them too, for a recompile and for a subclass's inherited rows.
 //
-// CjsSchema imports this file and hands itself over (installClassInfoCompile)
-// before it defines its own classes, so the two never import each other.
-import { BlueStructureDataType, EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
-import { CJS_CLASS_NAME, getRegisteredClassName } from "../compose/className.js";
-import { baseList, exposureChainTo, mappedInterfaces, ownMappedInterfaces, registerGraphType, setExposureChangeListener } from "../compose/interface.js";
-import { CjsGraph } from "../../global/graph/CjsGraph.js";
-import { ClassRegistrarNullFactory, getRegisteredConstructor, registerClass } from "../exposure/classes/registry.js";
-import { STAGE3_FIELD_METADATA } from "../../global/blueexposure/type.js";
-import { STAGE3_METHOD_METADATA, STRUCT_TYPES, getSettings, isRowExposure, mergeMemberMetadata, mergeNamespace } from "../../global/blueexposure/meta.js";
-import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
-import { VarEntry } from "../../global/blueexposure/VarEntry.js";
-import { isTransportedDeclaration } from "../compose/fieldFlags.js";
-import { GRAPH_TYPES, GraphMemberFlags } from "../../global/graph/graphTypes.js";
-import { blueEnums } from "../../global/enums/CjsBlueEnumRegistry.js";
+// A late change to a registered class - a chain, an interface or a base declared at module bottom after define -
+// recompiles it into the same ClassInfo object, so whatever holds it sees the change, and so do the classes that chain
+// to it.
+//
+// Bridge: what the compile needs from above global/blueexposure (the graph's definition and member compile, the graph
+// type table, compose's tables and the transport rule) is installed by CjsSchema at load (installClassInfoCompile),
+// until graph plan step 10 moves _defineType, _record and cast onto ClassInfo.
+import { BlueStructureDataType, EDITFLAGS, VARTYPE } from "../consts/blue.js";
+import { CJS_CLASS_NAME, getRegisteredClassName } from "./className.js";
+import { ClassRegistrarNullFactory, getRegisteredConstructor, registerClass } from "./registry.js";
+import { getSettings, mergeMemberMetadata } from "./meta.js";
+import { isAbstractMethod } from "./abstract.js";
+import { ClassInfo } from "./ClassInfo.js";
+import { VarEntry } from "./VarEntry.js";
+import { blueEnums } from "../enums/CjsBlueEnumRegistry.js";
 
-/** The schema, from `installClassInfoCompile`. @type {typeof import("./CjsSchema.js").CjsSchema} */
-let Schema = null;
+// The bridge's installed host (installClassInfoCompile), named as the modules above export them.
+
+/** The graph (global/graph/CjsGraph.js): define, compileMember, defineLifetime, hasLifetime, checkCapabilities. */
+let CjsGraph = null;
+/** The graph's type table (global/graph/graphTypes.js). @type {object} */
+let GRAPH_TYPES = null;
+/** The graph's member flags (global/graph/graphTypes.js). @type {object} */
+let GraphMemberFlags = null;
+/** Compose's base list (blue/compose/interface.js). @type {(Constructor: Function) => Function[]} */
+let baseList = null;
+/** Compose's exposure parent (blue/compose/interface.js). @type {(Constructor: Function) => (Function|null)} */
+let exposureChainTo = null;
+/** Compose's interfaces, own and inherited (blue/compose/interface.js). @type {(Constructor: Function) => Set<Function>} */
+let mappedInterfaces = null;
+/** Compose's own interface table (blue/compose/interface.js). @type {(Constructor: Function) => Function[]} */
+let ownMappedInterfaces = null;
+/** Compose's graph type publication (blue/compose/interface.js). @type {(Constructor: Function) => void} */
+let registerGraphType = null;
+/** Whether values carry a declaration (blue/compose/fieldFlags.js). @type {(field: object) => boolean} */
+let isTransportedDeclaration = null;
 
 /** Ownership of the graph view on the existing record; explicit standalone definitions carry no mark. */
 const SCHEMA_DEFINITION = Symbol("schema graph definition");
@@ -460,37 +475,466 @@ function varEntryOf(Constructor, member, entry)
 /** The classes whose ClassInfo chains to each class's, so a recompile reaches them. */
 const CHAINED_FROM = new WeakMap();
 
+// ---------------------------------------------------------------------------------------------------------------
+// A class's declarations: what its decorators, its definition and its bag declared, collected while it is declared
+// and kept on its record once it is defined. CjsSchema's writers fill them; the compile and the CjsSchema view read
+// them. Transient, removed at step 8b.
+// ---------------------------------------------------------------------------------------------------------------
+
 /**
- * Where a compile reads a class's declarations: the schema's store (`SCHEMA_SOURCE`, the old compile, which the
- * dual check runs) or the bag and the transient facts (`FACTS_SOURCE`, what a define compiles from). Bridge B3:
- * step 5d C12b deletes the store's source.
+ * One class's declarations.
  *
- * @typedef {object} DeclarationSource
- * @property {(type: Function) => {className: (string|null), members: object[], properties: object[], methods: (object[]|undefined), structureDefinition: (object|undefined), interface: (boolean|undefined), unused: (string[]|undefined)}} declared
- *   The class's declarations: its members and properties, derived class first, its own methods and its layout.
- * @property {(Constructor: Function, key: string) => boolean} isHidden Whether the class hides an inherited key.
- * @property {(Constructor: Function, fields: object[]) => object[]} order The declarations in Carbon's member order.
- * @property {(Constructor: Function) => string[]} capabilities The capabilities the class's own definition declares.
+ * @typedef {object} ClassDeclarations
+ * @property {string|null} className The name its definition registers.
+ * @property {Array<{entry: object, legacy: boolean, isAlias?: boolean, aliasOf?: object}>} declarations Its member and
+ *   property declarations, in the order they were declared: a decorated key (`legacy`), a row of its own (an alias or an
+ *   indexed row) or a definition's table entry.
+ * @property {Map<string, object>} legacyDeclarationsByKey The decorated declarations by JavaScript key.
+ * @property {Map<string, object>} membersByIdentity The member declarations by key, name and index.
+ * @property {Map<string, object>} propertiesByIdentity The property declarations by key, name and index.
+ * @property {Set<string>} hiddenInherited The inherited keys it hides (`hideInherited`).
+ * @property {object[]} methods Its own method declarations, in the order they were declared.
+ * @property {Map<string, object>} methodsByName Its own method declarations by name.
+ * @property {boolean} [registered] Whether its define sealed them, with the tables below.
  */
 
-/** @type {DeclarationSource} The schema's store (the old compile). */
-const SCHEMA_SOURCE = {
-  declared: type => Schema.getDeclaredSchema(type),
-  isHidden: (Constructor, key) => Schema.isFieldHidden(Constructor, key),
-  order: (Constructor, fields) => Schema.orderByExposureRows(Constructor, fields),
-  capabilities: Constructor => Schema.getCapabilities(Constructor)
-};
+/** Each class's declarations while it is declared, before its define keeps them on its record. */
+const PENDING = new WeakMap();
 
 /**
- * Compiles a class into its ClassInfo from the schema's store, or recompiles it into the one it already has: the
- * old compile, which the dual check runs beside the define's (bridge B3, deleted in step 5d C12b).
+ * A class's declarations: on its record once it is defined, else the ones being collected, else null.
+ *
+ * @param {*} Constructor The class.
+ * @returns {ClassDeclarations|null} Its declarations.
+ */
+export function declarationsOf(Constructor)
+{
+  if (typeof Constructor !== "function") return null;
+  return ClassInfo._byType.get(Constructor)?._schemaDeclarations ?? PENDING.get(Constructor) ?? null;
+}
+
+/**
+ * A class's declarations, begun empty when it has none yet.
  *
  * @param {Function} Constructor The class.
- * @returns {ClassInfo} Its information, stored for `ClassInfo.exposeToBlue`.
+ * @returns {ClassDeclarations} Its declarations.
  */
-export function compileClassInfo(Constructor)
+export function declarationsFor(Constructor)
 {
-  return compileRecord(Constructor, SCHEMA_SOURCE);
+  let own = declarationsOf(Constructor);
+  if (own === null)
+  {
+    own = {
+      className: null,
+      carbon: null,
+      unused: null,
+      declarations: [],
+      legacyDeclarationsByKey: new Map(),
+      membersByIdentity: new Map(),
+      propertiesByIdentity: new Map(),
+      hiddenInherited: new Set(),
+      methods: [],
+      methodsByName: new Map()
+    };
+    PENDING.set(Constructor, own);
+  }
+  return own;
+}
+
+/**
+ * Whether a class's define has sealed its declarations, which fixes its member table.
+ *
+ * @param {*} Constructor The class.
+ * @returns {boolean} Whether it has.
+ */
+export function isRegisteredClass(Constructor)
+{
+  return declarationsOf(Constructor)?.registered === true;
+}
+
+/**
+ * The class and each ancestor that has declarations, base first.
+ *
+ * @param {Function} Constructor The class.
+ * @returns {Function[]} The classes.
+ */
+export function declarationLineage(Constructor)
+{
+  const lineage = [];
+  for (let current = Constructor; typeof current === "function"; current = Object.getPrototypeOf(current))
+  {
+    if (declarationsOf(current) !== null) lineage.push(current);
+  }
+  return lineage.reverse();
+}
+
+/**
+ * Whether a record only hosts the indexed rows of its array: its elements declare, it does not.
+ *
+ * @param {ClassDeclarations} own The class's declarations.
+ * @param {object} record The record.
+ * @returns {boolean} Whether it does.
+ */
+function isIndexHostOnly(own, record)
+{
+  return record.legacy && !record.entry.exposure && !record.entry.edit
+    && own.declarations.some(other => other.isAlias && other.entry.index !== undefined && other.entry.key === record.entry.key);
+}
+
+/**
+ * A class's compatibility fields: its decorated declarations by JavaScript key, each named by its key. Never read by
+ * a native reader.
+ *
+ * @param {ClassDeclarations} own The class's declarations.
+ * @returns {object[]} The fields.
+ */
+function legacyFields(own)
+{
+  return own.declarations.filter(record => record.legacy && !isIndexHostOnly(own, record)).map(({ entry }) =>
+  {
+    const field = { name: entry.key };
+    for (const [ namespace, value ] of Object.entries(entry))
+    {
+      if ([ "name", "key", "role", "index", "declaringClass" ].includes(namespace)) continue;
+      field[namespace] = value;
+    }
+    return field;
+  });
+}
+
+/**
+ * The keys a class and its ancestors hide: the table its define sealed, or for a class that never registered, its
+ * lineage's now.
+ *
+ * @param {Function} Constructor The class.
+ * @returns {Set<string>} The keys.
+ */
+export function hiddenInheritedKeys(Constructor)
+{
+  const own = declarationsOf(Constructor);
+  return own?.registered ? own.hiddenInheritedAll : computeHiddenInheritedKeys(Constructor);
+}
+
+/**
+ * The keys a class and its ancestors hide, read now.
+ *
+ * @param {Function} Constructor The class.
+ * @returns {Set<string>} The keys.
+ */
+function computeHiddenInheritedKeys(Constructor)
+{
+  const hidden = new Set();
+  for (const current of declarationLineage(Constructor))
+  {
+    for (const key of declarationsOf(current).hiddenInherited) hidden.add(key);
+  }
+  return hidden;
+}
+
+/** Float vector types whose components are float32, for an indexed row on one of them. */
+const FLOAT_VECTOR_TYPES = new Set([ "vec2", "vec3", "vec4", "quat", "color" ]);
+
+/** The namespaces an indexed or second row keeps its own; it takes the rest from its member's declaration. */
+const ROW_OWN_NAMESPACES = new Set([ "name", "key", "role", "index", "declaringClass", "edit", "carbon", "exposure", "property", "impl", "mapsInherited" ]);
+
+/**
+ * Every member or property declaration along `extends`, derived class first, without merging by name: the table the
+ * class's define sealed, or for a class that never registered, its lineage's now. A key the class hides is left out,
+ * and so is a record that only hosts indexed rows.
+ *
+ * @param {Function} Constructor The class.
+ * @param {"member"|"property"} role Which declarations.
+ * @returns {object[]} The declarations, resolved (`resolveInheritedDeclaration`).
+ */
+export function canonicalDeclarations(Constructor, role)
+{
+  const own = declarationsOf(Constructor);
+  if (own?.registered) return role === "member" ? own.effectiveMembers : own.effectiveProperties;
+  const hidden = computeHiddenInheritedKeys(Constructor);
+  const declarations = [];
+  for (const current of declarationLineage(Constructor).reverse())
+  {
+    const declared = declarationsOf(current);
+    for (const record of declared.declarations)
+    {
+      const { entry } = record;
+      if (entry.role !== role || hidden.has(entry.key) || isIndexHostOnly(declared, record)) continue;
+      declarations.push(resolveInheritedDeclaration(current, record));
+    }
+  }
+  return declarations;
+}
+
+/**
+ * A declaration as the class holds it. A decorated redeclaration of an inherited member starts from the inherited
+ * record: each namespace merges key by key (`mergeMemberMetadata`), so a subclass restating only
+ * `meta.ui.description` keeps the parent's Blue flags, type and group. Identity (name, key, role, index, declaring
+ * class) stays the subclass's. A definition's table entries are complete and never merge, and the walk takes only the
+ * nearest inherited declaration, itself resolved. A second or indexed row takes its member's type and facts (an indexed
+ * row's type is its array's item type, or float32 for a float vector's component).
+ *
+ * @param {Function} Owner The class that declared the record.
+ * @param {object} record The record.
+ * @returns {object} The declaration.
+ */
+function resolveInheritedDeclaration(Owner, record)
+{
+  const { entry } = record;
+  if (record.isAlias)
+  {
+    const host = record.aliasOf ?? declarationsOf(Owner).legacyDeclarationsByKey.get(entry.key);
+    const base = host ? resolveInheritedDeclaration(Owner, host) : {};
+    const shared = Object.fromEntries(Object.entries(base).filter(([ namespace ]) => !ROW_OWN_NAMESPACES.has(namespace)));
+    if (entry.index !== undefined && shared.type?.itemType !== undefined) shared.type = shared.type.itemType;
+    else if (entry.index !== undefined && FLOAT_VECTOR_TYPES.has(shared.type?.kind)) shared.type = { kind: "float32" };
+    return { ...shared, ...entry };
+  }
+  if (!record.legacy || (entry.exposure && !entry.mapsInherited)) return entry;
+  for (const Parent of declarationLineage(Object.getPrototypeOf(Owner)).reverse())
+  {
+    const inherited = declarationsOf(Parent).declarations.find(({ entry: candidate }) =>
+      candidate.key === entry.key && candidate.role === entry.role && candidate.index === entry.index);
+    if (!inherited) continue;
+    const merged = mergeMemberMetadata({ ...resolveInheritedDeclaration(Parent, inherited) }, entry);
+    merged.name = entry.name;
+    return merged;
+  }
+  return entry;
+}
+
+/**
+ * A class's compatibility fields merged by JavaScript key along `extends`, base first, less the keys hidden: the table
+ * its define sealed, or for a class that never registered, its lineage merged now.
+ *
+ * @param {Function} Constructor The class.
+ * @returns {object[]} The fields.
+ */
+export function effectiveFields(Constructor)
+{
+  const own = declarationsOf(Constructor);
+  return own?.registered ? own.effectiveFields : computeEffectiveFields(Constructor);
+}
+
+/**
+ * The lineage walk and merge a class's define does once.
+ *
+ * @param {Function} Constructor The class.
+ * @returns {object[]} The fields.
+ */
+function computeEffectiveFields(Constructor)
+{
+  const ordered = [];
+  const byName = new Map();
+  const hidden = new Set();
+  for (const current of declarationLineage(Constructor))
+  {
+    const own = declarationsOf(current);
+    for (const field of legacyFields(own))
+    {
+      const existing = byName.get(field.name);
+      if (existing) mergeMemberMetadata(existing, field);
+      else
+      {
+        const merged = mergeMemberMetadata({ name: field.name }, field);
+        ordered.push(merged);
+        byName.set(field.name, merged);
+      }
+    }
+    for (const fieldName of own.hiddenInherited) hidden.add(fieldName);
+  }
+  return ordered.filter(field => !hidden.has(field.name));
+}
+
+/**
+ * A class's method declarations by name, its own merged over its ancestors': an inherited method reports the
+ * declaration of the class that declares it. An inherited `abstract` status describes the base's generated thrower;
+ * where the function this class reaches is a real body, the class implements it, as a C++ override of a pure virtual
+ * does, so the status is not carried.
+ *
+ * @param {Function} Constructor The class.
+ * @returns {Map<string, object>} The methods.
+ */
+function computeEffectiveMethods(Constructor)
+{
+  const byName = new Map();
+  for (const current of declarationLineage(Constructor))
+  {
+    for (const method of declarationsOf(current).methods)
+    {
+      const existing = byName.get(method.name);
+      byName.set(method.name, mergeMemberMetadata(existing ? { ...existing } : { name: method.name }, method));
+    }
+  }
+  for (const [ name, method ] of byName)
+  {
+    if (method.impl?.status !== "abstract") continue;
+    const value = findDescriptor(Constructor.prototype, name)?.value ?? Object.getOwnPropertyDescriptor(Constructor, name)?.value;
+    if (typeof value !== "function" || isAbstractMethod(value)) continue;
+    const { abstract, status, ...impl } = method.impl;
+    void abstract; void status;
+    if (Object.keys(impl).length) method.impl = impl;
+    else delete method.impl;
+  }
+  return byName;
+}
+
+/**
+ * Seals a class's declarations at its define, once: Carbon's `BlueRttiType` is built from the class's `ClassInfo` and
+ * cached on it (BlueClasses.cpp:586-593). The flattened tables are built, and the declarations are kept on the class's
+ * record. Any later change to the class's members is an error; a later method reaches only its own table.
+ *
+ * @param {Function} Constructor The class being defined.
+ * @param {(own: ClassDeclarations) => void} reject Checks the sealed tables; it throws to refuse the class.
+ * @returns {ClassDeclarations} The declarations.
+ */
+export function sealDeclarations(Constructor, reject)
+{
+  const own = declarationsFor(Constructor);
+  const fields = computeEffectiveFields(Constructor);
+  own.effectiveMembers = canonicalDeclarations(Constructor, "member");
+  own.effectiveProperties = canonicalDeclarations(Constructor, "property");
+  own.effectiveFields = fields;
+  own.effectiveFieldsByName = new Map(fields.map(field => [ field.name, field ]));
+  own.effectiveMethodsByName = computeEffectiveMethods(Constructor);
+  own.hiddenInheritedAll = computeHiddenInheritedKeys(Constructor);
+  reject(own);
+  own.registered = true;
+  const ci = ClassInfo.getData(Constructor);
+  if (ci !== null)
+  {
+    ci._schemaDeclarations = own;
+    PENDING.delete(Constructor);
+  }
+  return own;
+}
+
+/**
+ * Declarations in Carbon's member order where a class declares an exposure bag (decorator-upgrade.md § 000a): derived
+ * class first, then each parent along `extends`, as `BlueMemberIterator` walks (BlueMemberIterator.cpp:59-118), each
+ * class's in its bag's row order; declarations its bag does not list follow its rows in their given order. Unchanged
+ * when no class on the chain has a bag with rows.
+ *
+ * @param {Function} Constructor The class.
+ * @param {object[]} fields Its declarations.
+ * @returns {object[]} The same declarations, in that order.
+ */
+export function orderByRows(Constructor, fields)
+{
+  let any = false;
+  for (let owner = Constructor; typeof owner === "function" && !any; owner = Object.getPrototypeOf(owner))
+    any = declarationsOf(owner)?.exposureRows !== undefined;
+  if (!any) return fields;
+  const result = [], placed = new Set();
+  for (let owner = Constructor; typeof owner === "function"; owner = Object.getPrototypeOf(owner))
+  {
+    const own = fields.filter(field => field.declaringClass === owner);
+    const rows = declarationsOf(owner)?.exposureRows;
+    if (rows)
+    {
+      const rank = new Map(rows.map((row, index) => [ row.name, index ]));
+      own.sort((a, b) => (rank.get(a.name) ?? rows.length) - (rank.get(b.name) ?? rows.length));
+    }
+    for (const field of own)
+    {
+      result.push(field);
+      placed.add(field);
+    }
+  }
+  // Declarations owned outside the prototype chain (none today) keep their place at the end.
+  for (const field of fields) if (!placed.has(field)) result.push(field);
+  return result;
+}
+
+/**
+ * A declaration copied for the compile, its identity first.
+ *
+ * @param {object} entry The declaration.
+ * @returns {object} The copy.
+ */
+function copyDeclaration(entry)
+{
+  const result = { name: entry.name, key: entry.key, role: entry.role, declaringClass: entry.declaringClass };
+  if (Object.hasOwn(entry, "index")) result.index = entry.index;
+  for (const [ namespace, value ] of Object.entries(entry))
+  {
+    if (namespace === "name" || namespace === "key" || namespace === "role" || namespace === "index" || namespace === "declaringClass") continue;
+    result[namespace] = value;
+  }
+  return result;
+}
+
+/**
+ * A class's declarations as the compile reads them: its members and properties along `extends`, derived class first,
+ * its own methods, its layout and its class facts, with each enum and chooser left as the name it declares (a class's
+ * own enum may register after its define; the row resolves it on first read).
+ *
+ * @param {Function} type The class.
+ * @returns {{className: (string|null), members: object[], properties: object[], methods: object[], structureDefinition: (object|undefined), interface: (boolean|undefined), unused: (string[]|undefined)}} The declarations.
+ */
+function declaredSchema(type)
+{
+  const own = declarationsOf(type);
+  const result = {
+    className: getRegisteredClassName(type),
+    members: canonicalDeclarations(type, "member").map(copyDeclaration),
+    properties: canonicalDeclarations(type, "property").map(copyDeclaration),
+    methods: (own?.methods ?? []).map(method => ({ ...method }))
+  };
+  if (own?.structureDefinition) result.structureDefinition = own.structureDefinition;
+  if (own?.interface) result.interface = true;
+  if (own?.unused?.length) result.unused = [ ...own.unused ];
+  return result;
+}
+
+/**
+ * Whether a class hides an inherited key.
+ *
+ * @param {Function} Constructor The class.
+ * @param {string} key The key.
+ * @returns {boolean} Whether it does.
+ */
+function isHidden(Constructor, key)
+{
+  return hiddenInheritedKeys(Constructor).has(key);
+}
+
+/** What a class that declares no capability has. */
+const NO_CAPABILITIES = [];
+
+/**
+ * The capabilities a class's own definition declares (CjsGraph.Capability names), not its bases'.
+ *
+ * @param {Function} Constructor The class.
+ * @returns {string[]} The declared list, empty when the class declares none.
+ */
+export function declaredCapabilities(Constructor)
+{
+  return declarationsOf(Constructor)?.capabilities ?? NO_CAPABILITIES;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The compile.
+// ---------------------------------------------------------------------------------------------------------------
+
+/**
+ * Builds a defined class's record from its bag and its declarations: its registration (Carbon's `ClassRegistration`,
+ * whose `mType` is the record, BlueTypes.h:409-419), then every field the compile assigns. The record itself was made
+ * first, by the define (`new ClassInfo(Class, bag)`), and the declarations were sealed.
+ *
+ * @param {Function} Constructor The class, defined.
+ * @returns {ClassInfo} Its record.
+ */
+export function defineClassInfo(Constructor)
+{
+  const own = declarationsOf(Constructor);
+  // BLUE_REGISTER_ABSTRACT_CLASS gives a callable refusal factory and DISABLE_PYTHON_CONSTRUCTION (1); an interface
+  // identity has no factory either.
+  const refuses = own.abstract === true || own.interface === true;
+  registerClassInfo({
+    name: own.className, type: Constructor, createFn: refuses ? ClassRegistrarNullFactory : undefined,
+    flags: refuses ? 1 : 0, classInfo: classInfoOf(Constructor)
+  });
+  return compileRecord(Constructor);
 }
 
 /**
@@ -502,14 +946,13 @@ export function compileClassInfo(Constructor)
  * walks the same chain, as PyGetTypeInfo does.
  *
  * @param {Function} Constructor The class.
- * @param {DeclarationSource} source Where its declarations are read.
  * @returns {ClassInfo} Its information, stored for `ClassInfo.exposeToBlue`.
  */
-function compileRecord(Constructor, source)
+function compileRecord(Constructor)
 {
   registerGraphType(Constructor);
-  registerGraphLifetime(Constructor, source);
-  const schema = source.declared(Constructor);
+  registerGraphLifetime(Constructor);
+  const schema = declaredSchema(Constructor);
   const ci = classInfoOf(Constructor);
   COMPILED.add(Constructor);
   const previousParent = ci.parentClassInfo?.ctor ?? null;
@@ -519,12 +962,12 @@ function compileRecord(Constructor, source)
   ci.memberTable = [];
   ci.pyMethodTable = [];
   ci.hiddenInherited = new Set();
-  // The class's own facts beside its rows (bridge B1: what the schema record held, until the compile moves into ClassInfo).
+  // The class's own facts beside its rows.
   ci.interface = schema.interface === true;
   ci.unused = schema.unused ? [ ...schema.unused ] : [];
-  // A setting registers when its static initialises, which may follow the define; CjsSchema's setting adds a later one.
+  // A setting registers when its static initialises, which may follow the define; meta's setting adds a later one.
   ci.settings = getSettings().filter(entry => entry.owner === Constructor);
-  ci.ui = declaredUI(Constructor, source);
+  ci.ui = declaredUI(Constructor);
   ci._declarations = new Map();
   ci._entries = null;
   ci._entriesWithOurs = null;
@@ -541,13 +984,13 @@ function compileRecord(Constructor, source)
   if (Chained) (CHAINED_FROM.get(Chained) ?? CHAINED_FROM.set(Chained, new Set()).get(Chained)).add(Constructor);
   for (let parent = ci.parentClassInfo; parent; parent = parent.parentClassInfo)
   {
-    for (const entry of parent.memberTable) if (source.isHidden(Constructor, entry.key)) ci.hiddenInherited.add(entry.key);
+    for (const entry of parent.memberTable) if (isHidden(Constructor, entry.key)) ci.hiddenInherited.add(entry.key);
   }
 
   const Parent = registeredParent(Constructor);
   const own = new Set();
   for (let type = Constructor; type && type !== Parent; type = Object.getPrototypeOf(type)) own.add(type);
-  // Carbon's member-table order where the class declares an exposure bag (CjsSchema.orderByExposureRows).
+  // Carbon's member-table order where the class declares an exposure bag (orderByRows).
   // Only exposed members enter the table, as only Carbon's MAP_* macros fill mMemberTable (BlueExposureMacros.h:149-155):
   // Carbon's exposure (`be`) and ours (`meta.mapAttribute`). A typed or edit-flagged field without exposure is private and
   // stays out.
@@ -564,7 +1007,7 @@ function compileRecord(Constructor, source)
   }
 
   const graphRows = new Map();
-  const rows = source.order(Constructor, declared.filter(member => member.exposure));
+  const rows = orderByRows(Constructor, declared.filter(member => member.exposure));
   for (const member of rows)
   {
     if (!own.has(member.declaringClass)) continue;
@@ -581,7 +1024,7 @@ function compileRecord(Constructor, source)
   const methodNames = new Set();
   for (let type = Constructor; type; type = exposureChainTo(type))
   {
-    for (const method of source.declared(type).methods || [])
+    for (const method of declaredSchema(type).methods)
     {
       if (!method.exposure) continue;
       const origin = typeof method.exposure.macro === "string" ? ClassInfo.Origin.BLUE : ClassInfo.Origin.BLUE_IMPOSTER;
@@ -600,11 +1043,11 @@ function compileRecord(Constructor, source)
   // The class is declared: the graph holds its definition from here, and again after each recompile.
   if (getRegisteredConstructor(schema.className) === Constructor
     && (ci.declared === null || ci.declared[SCHEMA_DEFINITION] === true))
-    publishGraphDefinition(Constructor, schema.className, schema, ci, graphRows, source);
+    publishGraphDefinition(Constructor, schema.className, schema, ci, graphRows);
 
   // The classes chaining to this one see its new rows through parentClassInfo; their own derived state
   // (hidden keys, method tables, persisted members) is rebuilt.
-  for (const Child of CHAINED_FROM.get(Constructor) ?? []) if (ClassInfo._byType.get(Child)?.exposed) compileRecord(Child, source);
+  for (const Child of CHAINED_FROM.get(Constructor) ?? []) if (ClassInfo._byType.get(Child)?.exposed) compileRecord(Child);
   return ci;
 }
 
@@ -615,13 +1058,12 @@ function compileRecord(Constructor, source)
  *
  * @param {Function} Constructor The class.
  * @param {string} name Its graph name.
- * @param {object} schema The declaration export already read by this compile.
+ * @param {object} schema The declarations already read by this compile.
  * @param {ClassInfo} ci The shared record.
  * @param {Map<object, VarEntry>} rows This compile's declaration-to-row associations.
- * @param {DeclarationSource} source Where the declarations were read.
  * @returns {ClassInfo} The shared record.
  */
-function publishGraphDefinition(Constructor, name, schema, ci, rows, source)
+function publishGraphDefinition(Constructor, name, schema, ci, rows)
 {
   const own = new Set(), Parent = registeredParent(Constructor);
   for (let type = Constructor; type && type !== Parent; type = Object.getPrototypeOf(type)) own.add(type);
@@ -635,7 +1077,7 @@ function publishGraphDefinition(Constructor, name, schema, ci, rows, source)
       fields.push(field);
     }
   }
-  const ordered = source.order(Constructor, fields);
+  const ordered = orderByRows(Constructor, fields);
   const carried = new Set(ordered.map(field => rows.get(field)));
   for (const row of ci.memberTable)
   {
@@ -718,10 +1160,9 @@ function graphMember(field)
  * left out.
  *
  * @param {Function} Constructor The class.
- * @param {DeclarationSource} source Where the declarations are read.
  * @returns {{members: Object<string, object>}} The facts by exposed name, in the values view's order.
  */
-function declaredUI(Constructor, source)
+function declaredUI(Constructor)
 {
   const chain = [];
   for (let type = Constructor; typeof type === "function" && !chain.includes(type); type = exposureChainTo(type)) chain.push(type);
@@ -730,12 +1171,12 @@ function declaredUI(Constructor, source)
   {
     const own = new Set([ type ]);
     for (let helper = Object.getPrototypeOf(type); typeof helper === "function" && helper !== Function.prototype && !getRegisteredClassName(helper); helper = Object.getPrototypeOf(helper)) own.add(helper);
-    const schema = source.declared(type);
+    const schema = declaredSchema(type);
     for (const declarations of [ schema.members, schema.properties ])
     {
       for (const field of declarations)
       {
-        if (!own.has(field.declaringClass) || (type !== Constructor && source.isHidden(Constructor, field.key ?? field.name))) continue;
+        if (!own.has(field.declaringClass) || (type !== Constructor && isHidden(Constructor, field.key ?? field.name))) continue;
         if (names.has(field.name) || !isTransportedDeclaration(field)) continue;
         names.add(field.name);
         fields.push(field);
@@ -743,7 +1184,7 @@ function declaredUI(Constructor, source)
     }
   }
   const members = {};
-  for (const field of source.order(Constructor, fields)) if (field.jessica) members[field.name] = field.jessica;
+  for (const field of orderByRows(Constructor, fields)) if (field.jessica) members[field.name] = field.jessica;
   return { members };
 }
 
@@ -758,29 +1199,26 @@ function declaredUI(Constructor, source)
  * Constructor identities carry native base lists without loading readers or compiling values.
  *
  * @param {Function} Constructor The class being compiled.
- * @param {DeclarationSource} source Where a class's declared capabilities are read.
  * @param {Set<Function>} [visited] Current ancestry, including repeated/multiple bases.
  * @returns {void}
  */
-function registerGraphLifetime(Constructor, source, visited = new Set())
+function registerGraphLifetime(Constructor, visited = new Set())
 {
   if (visited.has(Constructor)) return;
   visited.add(Constructor);
   const parent = Object.getPrototypeOf(Constructor);
   const bases = parent === Function.prototype || parent === Object || parent === null
     ? baseList(Constructor) : [ parent, ...baseList(Constructor) ];
-  for (const base of bases) registerGraphLifetime(base, source, visited);
+  for (const base of bases) registerGraphLifetime(base, visited);
   // Only the class's own name: an inherited one names its parent. An unnamed class registers when it is defined.
   if (!Object.hasOwn(Constructor, CJS_CLASS_NAME) && !Object.hasOwn(Constructor, "className")) return;
   const name = getRegisteredClassName(Constructor);
   if (!Object.hasOwn(Constructor, CJS_CLASS_NAME) && !baseList(Constructor).length && CjsGraph.hasLifetime(Constructor)) return;
   const destructor = Object.getOwnPropertyDescriptor(Constructor.prototype, "_Destructor");
-  const capabilities = CjsGraph.checkCapabilities(source.capabilities(Constructor), name);
+  const capabilities = CjsGraph.checkCapabilities(declaredCapabilities(Constructor), name);
   if (!destructor && !capabilities.length && !CjsGraph.hasLifetime(Constructor) && !bases.some(base => CjsGraph.hasLifetime(base))) return;
   CjsGraph.defineLifetime(Constructor, { name, bases, destructor: destructor ? destructor.value : null, capabilities });
 }
-
-
 
 /**
  * A structure list's layout: the item class's `meta.struct` record, each field as
@@ -794,10 +1232,10 @@ export function structureLayout(itemClass)
 {
   const Item = typeof itemClass === "function" ? itemClass : getRegisteredConstructor(itemClass);
   if (!Item) throw new TypeError(`Black struct item class ${itemClass} is not registered (import its package)`);
-  const definition = Schema.getSchema(Item).structureDefinition;
+  const definition = declarationsOf(Item)?.structureDefinition;
   if (!definition) throw new TypeError(`Black struct ${getRegisteredClassName(Item)} has no structureDefinition`);
   const declarations = new Map();
-  for (const member of Schema.getSchema(Item).members)
+  for (const member of canonicalDeclarations(Item, "member"))
   {
     if (member.role === "member" && !declarations.has(member.name)) declarations.set(member.name, member);
   }
@@ -835,8 +1273,7 @@ function blueEnumChooser(enumType, required)
 }
 
 /**
- * A class's ClassInfo object, created empty and stored if it has none yet. The
- * registration carries it before the class's schema is sealed; the compile fills it.
+ * A class's ClassInfo object, marked exposed. The define made it; the compile fills it.
  *
  * @param {Function} Constructor The class.
  * @returns {ClassInfo} Its one ClassInfo.
@@ -854,8 +1291,8 @@ export function classInfoOf(Constructor)
  * and `BlueClasses._RegisterSingleClass` all register through here.
  *
  * @param {{name: string, type: Function, createFn?: Function, flags?: number, classInfo?: ClassInfo}} registration The entry.
- *   Without `classInfo`, the class's own is compiled now. The record holds the factory and flags too, since ours
- *   has one record per class where Carbon has a registration beside its ClassInfo.
+ *   Without `classInfo`, the class's own record is used, or made under the registration's name. The record holds the
+ *   factory and flags too, since ours has one record per class where Carbon has a registration beside its ClassInfo.
  * @returns {boolean} True when registered; a duplicate logs and returns false.
  */
 export function registerClassInfo(registration)
@@ -879,8 +1316,8 @@ export function registerClassInfo(registration)
 }
 
 /**
- * Recompiles a class whose ClassInfo has been compiled, into the same object, from its bag and its transient facts
- * read again (a method row mapped after its define); nothing for one that has not.
+ * Recompiles a class whose ClassInfo has been compiled, into the same object, from its declarations read again (a
+ * method row mapped after its define); nothing for one that has not.
  *
  * @param {Function} Constructor The class.
  * @returns {void}
@@ -888,18 +1325,7 @@ export function registerClassInfo(registration)
 export function recompileClassInfo(Constructor)
 {
   if (!COMPILED.has(Constructor)) return;
-  COLLECTED.set(Constructor, collectDeclarations(Constructor));
-  compileRecord(Constructor, FACTS_SOURCE);
-}
-
-/**
- * Every class compiled so far, in the order each was first compiled.
- *
- * @returns {Function[]} The classes.
- */
-export function compiledClasses()
-{
-  return [ ...COMPILED ];
+  compileRecord(Constructor);
 }
 
 /**
@@ -912,549 +1338,46 @@ export function compiledClasses()
 function onExposureChanged(Changed)
 {
   // Unexposed infrastructure can compose native bases without ever defining a Blue class.
-  registerGraphLifetime(Changed, FACTS_SOURCE);
+  registerGraphLifetime(Changed);
   for (const Constructor of COMPILED)
   {
     for (let type = Constructor; type && type !== Function.prototype; type = Object.getPrototypeOf(type))
     {
       if (type !== Changed) continue;
-      compileRecord(Constructor, FACTS_SOURCE);
+      compileRecord(Constructor);
       break;
     }
   }
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// The define's compile (graph plan step 5d C12a): a class's record built from its bag and the transient member
-// facts its decorators recorded, never from the schema's store. Bridge B3: the store is still written beside it,
-// for the read-only view and for the old compile the dual check runs; step 5d C12b deletes both.
-// ---------------------------------------------------------------------------------------------------------------
-
 /**
- * Each class's transient facts, in the order its decorators applied them: a decorator applied outside decorator
- * syntax (`{ on: "field" }`, `{ on: "method" }`, a bag's rows among them), the point where its decorator metadata was
- * read (`{ on: "syntax", metadata }`, whose lists are read from the metadata itself), the define (`{ on: "define",
- * definition }`, whose tables are read from the definition), the bag's row names (`{ on: "rows" }`) and the class
- * markers (`hide`, `abstract`, `structSize`). Bridge B3: step 5d C12b writes them into the class's own decorator
- * metadata instead.
+ * What the compile needs from above global/blueexposure, which CjsSchema installs (the bridge in this file's header,
+ * until graph plan step 10 moves _defineType, _record and cast onto ClassInfo).
  *
- * @type {WeakMap<Function, object[]>}
+ * @typedef {object} CompileHost
+ * @property {object} graph CjsGraph: define, compileMember, defineLifetime, hasLifetime and checkCapabilities.
+ * @property {object} graphTypes The graph's type table, GRAPH_TYPES.
+ * @property {object} graphMemberFlags The graph's member flags, GraphMemberFlags.
+ * @property {object} compose blue/compose/interface.js: baseList, exposureChainTo, mappedInterfaces,
+ *   ownMappedInterfaces, registerGraphType and setExposureChangeListener.
+ * @property {(field: object) => boolean} isTransportedDeclaration blue/compose/fieldFlags.js's transport rule.
  */
-const FACTS = new WeakMap();
-
-/** Whether the schema is replaying facts already recorded (decorator metadata, a define's tables). */
-let factsPaused = false;
 
 /**
- * Records one transient fact about a class, unless the schema is replaying facts already recorded.
+ * Connects the compile to its host and the rows to their resolvers. CjsSchema calls it once, at load, before it
+ * defines any class.
  *
- * @param {Function} Constructor The class.
- * @param {object} fact The fact.
+ * @param {CompileHost} host What the compile needs from above this layer.
  * @returns {void}
  */
-export function recordDeclarationFact(Constructor, fact)
+export function installClassInfoCompile(host)
 {
-  if (factsPaused) return;
-  const facts = FACTS.get(Constructor);
-  if (facts) facts.push(fact);
-  else FACTS.set(Constructor, [ fact ]);
-}
-
-/**
- * Runs a replay of facts already recorded (a class's decorator metadata, a define's tables) without recording them
- * again.
- *
- * @param {Function} replay The replay.
- * @returns {void}
- */
-export function replayDeclarationFacts(replay)
-{
-  const was = factsPaused;
-  factsPaused = true;
-  try { replay(); }
-  finally { factsPaused = was; }
-}
-
-/** Each defined class's declarations, collected from its facts: read by its subclasses' inherited rows and its chain's UI. */
-const COLLECTED = new WeakMap();
-
-/** What a class with no definition declares. */
-const NO_CAPABILITIES = [];
-
-/** @type {DeclarationSource} The bag and the transient facts (the define's compile). */
-const FACTS_SOURCE = {
-  declared: declaredFromFacts,
-  isHidden: (Constructor, key) => hiddenKeys(Constructor).has(key),
-  order: orderByRows,
-  capabilities: Constructor => COLLECTED.get(Constructor)?.definition?.capabilities ?? NO_CAPABILITIES
-};
-
-/**
- * Builds a defined class's record from its bag and its transient facts: its declarations, its registration (Carbon's
- * `ClassRegistration`, whose `mType` is the record, BlueTypes.h:409-419), then every field the compile assigns. The
- * record itself was made first, by the define (`new ClassInfo(Class, bag)`).
- *
- * @param {Function} Constructor The class, defined.
- * @returns {ClassInfo} Its record.
- */
-export function defineClassInfo(Constructor)
-{
-  const own = collectDeclarations(Constructor);
-  COLLECTED.set(Constructor, own);
-  // BLUE_REGISTER_ABSTRACT_CLASS gives a callable refusal factory and DISABLE_PYTHON_CONSTRUCTION (1); an interface
-  // identity has no factory either.
-  const refuses = own.abstract === true || own.definition.interface === true;
-  registerClassInfo({
-    name: own.definition.name, type: Constructor, createFn: refuses ? ClassRegistrarNullFactory : undefined,
-    flags: refuses ? 1 : 0, classInfo: classInfoOf(Constructor)
-  });
-  return compileRecord(Constructor, FACTS_SOURCE);
-}
-
-/**
- * A class's declarations from its facts, in the order its decorators applied them.
- *
- * @param {Function} Constructor The class.
- * @returns {object} `{ definition, records, byKey, methods, hidden, rowNames, abstract, structureDefinition }`.
- */
-function collectDeclarations(Constructor)
-{
-  const own = {
-    definition: null, records: [], byKey: new Map(), methods: [], methodsByName: new Map(), hidden: new Set(),
-    rowState: null, rowNames: null, abstract: undefined, structureSize: undefined, structureDefinition: undefined, declared: null
-  };
-  for (const fact of FACTS.get(Constructor) ?? []) applyFact(Constructor, own, fact);
-  completeProperties(Constructor, own);
-  own.structureDefinition = structureDefinitionOf(own);
-  return own;
-}
-
-/**
- * Applies one fact to a class's declarations.
- *
- * @param {Function} Constructor The class.
- * @param {object} own Its declarations.
- * @param {object} fact The fact.
- * @returns {void}
- */
-function applyFact(Constructor, own, fact)
-{
-  switch (fact.on)
-  {
-    case "field":
-      applyFieldFact(Constructor, own, fact.key, fact.namespace, fact.value, fact.kind, fact.sourceOrder);
-      return;
-    case "method":
-      applyMethodFact(own, fact.name, fact.namespace, fact.value);
-      return;
-    case "syntax":
-    {
-      for (const method of Object.hasOwn(fact.metadata, STAGE3_METHOD_METADATA) ? fact.metadata[STAGE3_METHOD_METADATA] : [])
-        applyMethodFact(own, method.name, method.namespace, method.value);
-      for (const field of Object.hasOwn(fact.metadata, STAGE3_FIELD_METADATA) ? fact.metadata[STAGE3_FIELD_METADATA] : [])
-        applyFieldFact(Constructor, own, field.name, field.namespace, field.value, field.kind, false);
-      return;
-    }
-    case "define":
-    {
-      const definition = own.definition = fact.definition;
-      if (definition.struct) own.structureSize = definition.struct.size;
-      if (Object.hasOwn(definition, "abstract")) own.abstract = definition.abstract;
-      for (const { name, ...namespaces } of definition.fields)
-        for (const namespace in namespaces) applyFieldFact(Constructor, own, name, namespace, namespaces[namespace], undefined, false);
-      for (const member of definition.members) applyCanonicalFact(Constructor, own, member, "member");
-      for (const property of definition.properties) applyCanonicalFact(Constructor, own, property, "property");
-      for (const { name, ...namespaces } of definition.methods)
-        for (const namespace in namespaces) applyMethodFact(own, name, namespace, namespaces[namespace]);
-      return;
-    }
-    case "rows":
-      own.rowNames = fact.names;
-      return;
-    case "hide":
-      for (const key of hiddenKeysNamed(Constructor, fact.names)) own.hidden.add(key);
-      return;
-    case "abstract":
-      own.abstract = true;
-      return;
-    case "structSize":
-      own.structureSize = fact.size;
-      return;
-    default:
-      throw new TypeError(`Unknown declaration fact ${String(fact.on)}.`);
-  }
-}
-
-/**
- * One namespace of a field's declaration. A row marker (`row`) opens a row of several parts; a second row on a key
- * that already has one becomes a declaration of its own (an alias), as do indexed rows.
- *
- * @param {Function} Constructor The class.
- * @param {object} own Its declarations.
- * @param {string} key The member's JavaScript key.
- * @param {string} namespace The namespace.
- * @param {*} value Its value.
- * @param {string|undefined} kind The decorator context's kind, when there was one.
- * @param {boolean} sourceOrder Whether rows land in source order (a bag's rows do).
- * @returns {void}
- */
-function applyFieldFact(Constructor, own, key, namespace, value, kind, sourceOrder)
-{
-  if (namespace === "row")
-  {
-    own.rowState = { key, remaining: value.count, alias: null, index: Boolean(value.index) };
-    return;
-  }
-  if (applyRowFact(Constructor, own, key, namespace, value, sourceOrder)) return;
-  let record = own.byKey.get(key);
-  const entry = record ? { ...record.entry } : { name: key, key, role: declarationRole(Constructor, key, kind), declaringClass: Constructor };
-  applyNamespace(entry, namespace, value);
-  if (record)
-  {
-    record.entry = entry;
-    return;
-  }
-  record = { entry, legacy: true, isAlias: false, aliasOf: null };
-  own.records.push(record);
-  own.byKey.set(key, record);
-}
-
-/**
- * A part of a second row on a key that already has a row, or of an indexed row: it goes to that row's own declaration.
- *
- * @param {Function} Constructor The class.
- * @param {object} own Its declarations.
- * @param {string} key The member's JavaScript key.
- * @param {string} namespace The namespace.
- * @param {*} value Its value.
- * @param {boolean} sourceOrder Whether rows land in source order.
- * @returns {boolean} Whether the part belonged to such a row.
- */
-function applyRowFact(Constructor, own, key, namespace, value, sourceOrder)
-{
-  const row = own.rowState;
-  if (row === null || row.remaining <= 0 || row.key !== key) return false;
-  row.remaining -= 1;
-  if (namespace === "exposure" && row.alias === null)
-  {
-    const base = own.byKey.get(key);
-    if (row.index || (base && isRowExposure(base.entry.exposure)))
-      row.alias = { entry: { name: key, key, role: base?.entry.role ?? "member", declaringClass: Constructor }, aliasOf: base ?? null };
-  }
-  if (row.alias === null) return false;
-  applyNamespace(row.alias.entry, namespace, value);
-  if (row.remaining !== 0) return true;
-
-  const record = { entry: row.alias.entry, legacy: false, isAlias: true, aliasOf: row.alias.aliasOf };
-  // A bag's rows land in source order, after the member's earlier rows; stacked decorators run nearest-first, so a row
-  // written above the member lands before it and before the rows between.
-  const sameKey = candidate => candidate === record.aliasOf || (candidate.isAlias && candidate.entry.key === key);
-  const first = own.records.find(candidate => candidate.isAlias && candidate.entry.key === key) ?? record.aliasOf;
-  const at = sourceOrder ? own.records.findLastIndex(sameKey) : own.records.indexOf(first);
-  if (at < 0) own.records.push(record);
-  else own.records.splice(sourceOrder ? at + 1 : at, 0, record);
-  own.rowState = null;
-  return true;
-}
-
-/**
- * A declaration written whole by a define table (`members`, `properties`): never merged with another.
- *
- * @param {Function} Constructor The class.
- * @param {object} own Its declarations.
- * @param {{name: string, key: string, index?: number, metadata: object}} definition The table entry.
- * @param {"member"|"property"} role Its table.
- * @returns {void}
- */
-function applyCanonicalFact(Constructor, own, definition, role)
-{
-  const entry = { name: definition.name, key: definition.key, role, declaringClass: Constructor, ...(Object.hasOwn(definition, "index") ? { index: definition.index } : {}) };
-  for (const namespace in definition.metadata) applyNamespace(entry, namespace, definition.metadata[namespace]);
-  own.records.push({ entry, legacy: false, isAlias: false, aliasOf: null });
-}
-
-/**
- * One namespace of a method's declaration.
- *
- * @param {object} own The class's declarations.
- * @param {string} name The method.
- * @param {string} namespace The namespace.
- * @param {*} value Its value.
- * @returns {void}
- */
-function applyMethodFact(own, name, namespace, value)
-{
-  let method = own.methodsByName.get(name);
-  if (method === undefined)
-  {
-    method = { name };
-    own.methods.push(method);
-    own.methodsByName.set(name, method);
-  }
-  method[namespace] = mergeNamespace(method[namespace], value);
-}
-
-/**
- * Writes one namespace into a declaration: `declaration` gives its exposed name, role and index; our own exposure
- * flags merge into Carbon's row without replacing Carbon's flags, whichever came first.
- *
- * @param {object} entry The declaration.
- * @param {string} namespace The namespace.
- * @param {*} value Its value.
- * @returns {void}
- */
-function applyNamespace(entry, namespace, value)
-{
-  if (namespace === "declaration")
-  {
-    for (const key of [ "name", "role", "index" ]) if (Object.hasOwn(value, key)) entry[key] = value[key];
-  }
-  else if (namespace === "exposure" && value?.origin === "ours" && typeof entry.exposure?.macro === "string")
-    entry.exposure = { ...mergeNamespace(entry.exposure, value), flags: entry.exposure.flags };
-  else entry[namespace] = mergeNamespace(entry[namespace], value);
-
-  // A row with Carbon's macro stays Carbon's when our flags merge into it.
-  if (namespace === "exposure" && typeof entry.exposure?.macro === "string" && Object.hasOwn(entry.exposure, "origin"))
-  {
-    const { origin, ...carbon } = entry.exposure;
-    void origin;
-    entry.exposure = carbon;
-  }
-}
-
-/**
- * A key's role when a decorator first names it: a property for an accessor, else a member. A decorator applied
- * outside syntax has no context: an accessor the class owns at the key makes it a property.
- *
- * @param {Function} Constructor The class.
- * @param {string} key The key.
- * @param {string|undefined} kind The decorator context's kind.
- * @returns {"member"|"property"} The role.
- */
-function declarationRole(Constructor, key, kind)
-{
-  if (kind) return kind === "getter" || kind === "setter" || kind === "accessor" ? "property" : "member";
-  const descriptor = Object.getOwnPropertyDescriptor(Constructor.prototype, key);
-  return descriptor && (descriptor.get || descriptor.set) ? "property" : "member";
-}
-
-/**
- * Completes each property row with its getter and setter and the flags its macro fixes: READ, WRITE with a setter
- * (none for MAP_PROPERTY_READONLY), PERSIST for MAP_PROPERTY_PERSISTED (BlueExposureMacrosPython.h:182-230).
- *
- * @param {Function} Constructor The class.
- * @param {object} own Its declarations.
- * @returns {void}
- */
-function completeProperties(Constructor, own)
-{
-  for (const { entry } of own.records)
-  {
-    if (entry.role !== "property" || !entry.property) continue;
-    const descriptor = findDescriptor(Constructor.prototype, entry.key);
-    const setter = entry.exposure?.macro === "MAP_PROPERTY_READONLY" ? null : descriptor.set || null;
-    entry.property = { ...entry.property, getter: descriptor.get, setter };
-    entry.edit = { read: true, ...(setter ? { write: true } : {}), ...(entry.property.persisted ? { persist: true } : {}) };
-  }
-}
-
-/**
- * The class's structure layout from its `meta.struct` members, BlueStructureDefinition (IBlueStructureList.h:116-122):
- * each member's name, offset, data type and type, sorted by offset, and where each ends. A struct member with no type
- * takes its storage's.
- *
- * @param {object} own The class's declarations.
- * @returns {object|undefined} The layout, or undefined when the class declares none.
- */
-function structureDefinitionOf(own)
-{
-  const members = [];
-  for (const { entry } of own.records)
-  {
-    if (!entry.struct) continue;
-    const { dataType, offset } = entry.struct;
-    const [ kind, width ] = STRUCT_TYPES[dataType];
-    entry.type ||= { kind };
-    members.push({ name: entry.name, offset, dataType, type: entry.type.kind, width });
-  }
-  if (!members.length) return undefined;
-  members.sort((left, right) => left.offset - right.offset);
-  return {
-    name: own.definition.name, size: own.structureSize,
-    members: members.map(({ width, ...member }) => member),
-    boundaries: members.map(member => member.offset + member.width)
-  };
-}
-
-/**
- * The keys `hideInherited` names: a JS key of an inherited declaration, or else every inherited key with that
- * exposed name.
- *
- * @param {Function} Constructor The class.
- * @param {string[]} names The names it hides.
- * @returns {string[]} The keys.
- */
-function hiddenKeysNamed(Constructor, names)
-{
-  const Parent = Object.getPrototypeOf(Constructor);
-  const hidden = hiddenKeys(Parent), inherited = [];
-  for (let type = Parent; typeof type === "function"; type = Object.getPrototypeOf(type))
-  {
-    const own = COLLECTED.get(type);
-    if (own === undefined) continue;
-    for (const record of own.records)
-      if (!hidden.has(record.entry.key) && !isIndexHostRecord(own, record)) inherited.push(resolveRecord(type, own, record));
-  }
-  const keys = [];
-  for (const name of names)
-  {
-    if (inherited.some(entry => entry.key === name)) keys.push(name);
-    else for (const entry of inherited) if (entry.name === name) keys.push(entry.key);
-  }
-  return keys;
-}
-
-/**
- * The keys a class and its ancestors hide.
- *
- * @param {Function} Constructor The class.
- * @returns {Set<string>} The keys.
- */
-function hiddenKeys(Constructor)
-{
-  const hidden = new Set();
-  for (let type = Constructor; typeof type === "function"; type = Object.getPrototypeOf(type))
-    for (const key of COLLECTED.get(type)?.hidden ?? []) hidden.add(key);
-  return hidden;
-}
-
-/**
- * Whether a record only hosts the indexed rows of its array: it declares nothing itself.
- *
- * @param {object} own The class's declarations.
- * @param {object} record The record.
- * @returns {boolean} Whether it does.
- */
-function isIndexHostRecord(own, record)
-{
-  const { entry } = record;
-  return record.legacy && !entry.exposure && !entry.edit
-    && own.records.some(other => other.isAlias && other.entry.index !== undefined && other.entry.key === entry.key);
-}
-
-/** The namespaces an indexed or second row keeps its own; it takes the rest from its member's declaration. */
-const ROW_OWN_NAMESPACES = new Set([ "name", "key", "role", "index", "declaringClass", "edit", "carbon", "exposure", "property", "impl", "mapsInherited" ]);
-
-/** Float vector types whose components are float32, for an indexed row on one of them. */
-const FLOAT_VECTOR_TYPES = new Set([ "vec2", "vec3", "vec4", "quat", "color" ]);
-
-/**
- * A declaration as the compile reads it. A second or indexed row takes its member's type and facts (an indexed row's
- * type is its array's item type, or float32 for a float vector's component). A row naming an inherited member (one
- * above the class, or a bag row on a key a base declares) takes the base's declaration with its own row over it.
- *
- * @param {Function} Owner The class that declared the record.
- * @param {object} own Its declarations.
- * @param {object} record The record.
- * @returns {object} The declaration.
- */
-function resolveRecord(Owner, own, record)
-{
-  const { entry } = record;
-  if (record.isAlias)
-  {
-    const host = record.aliasOf ?? own.byKey.get(entry.key);
-    const base = host ? resolveRecord(Owner, own, host) : {};
-    const shared = {};
-    for (const namespace in base) if (!ROW_OWN_NAMESPACES.has(namespace)) shared[namespace] = base[namespace];
-    if (entry.index !== undefined && shared.type?.itemType !== undefined) shared.type = shared.type.itemType;
-    else if (entry.index !== undefined && FLOAT_VECTOR_TYPES.has(shared.type?.kind)) shared.type = { kind: "float32" };
-    return { ...shared, ...entry };
-  }
-  if (!record.legacy || (entry.exposure && !entry.mapsInherited)) return entry;
-  for (let Parent = Object.getPrototypeOf(Owner); typeof Parent === "function"; Parent = Object.getPrototypeOf(Parent))
-  {
-    const parent = COLLECTED.get(Parent);
-    if (parent === undefined) continue;
-    const inherited = parent.records.find(({ entry: candidate }) =>
-      candidate.key === entry.key && candidate.role === entry.role && candidate.index === entry.index);
-    if (inherited === undefined) continue;
-    const merged = mergeMemberMetadata({ ...resolveRecord(Parent, parent, inherited) }, entry);
-    merged.name = entry.name;
-    return merged;
-  }
-  return entry;
-}
-
-/**
- * A class's declarations as the compile reads them: its members and properties, less the keys it hides and the
- * records that only host indexed rows, its own methods and its layout. A class with no definition declares nothing.
- *
- * @param {Function} type The class.
- * @returns {object} The declarations.
- */
-function declaredFromFacts(type)
-{
-  const own = COLLECTED.get(type);
-  const className = getRegisteredClassName(type);
-  if (own === undefined) return { className, members: [], properties: [], methods: [] };
-  if (own.declared !== null) return own.declared;
-  const hidden = hiddenKeys(type);
-  const resolved = role => own.records
-    .filter(record => record.entry.role === role && !hidden.has(record.entry.key) && !isIndexHostRecord(own, record))
-    .map(record => resolveRecord(type, own, record));
-  own.declared = {
-    className, members: resolved("member"), properties: resolved("property"), methods: own.methods,
-    structureDefinition: own.structureDefinition, interface: own.definition.interface === true, unused: own.definition.unused ?? undefined
-  };
-  return own.declared;
-}
-
-/**
- * Declarations in Carbon's member order where a class declares an exposure bag: derived class first, then each
- * parent along `extends` (BlueMemberIterator.cpp:59-118), each class's in its bag's row order, the declarations its
- * bag does not list after its rows. Unchanged when no class on the chain has a bag with rows.
- *
- * @param {Function} Constructor The class.
- * @param {object[]} fields Its declarations.
- * @returns {object[]} The same declarations, in that order.
- */
-function orderByRows(Constructor, fields)
-{
-  let any = false;
-  for (let owner = Constructor; typeof owner === "function" && !any; owner = Object.getPrototypeOf(owner))
-    any = (COLLECTED.get(owner)?.rowNames ?? null) !== null;
-  if (!any) return fields;
-  const result = [], placed = new Set();
-  for (let owner = Constructor; typeof owner === "function"; owner = Object.getPrototypeOf(owner))
-  {
-    const own = fields.filter(field => field.declaringClass === owner);
-    const names = COLLECTED.get(owner)?.rowNames ?? null;
-    if (names !== null)
-    {
-      const rank = new Map(names.map((name, index) => [ name, index ]));
-      own.sort((a, b) => (rank.get(a.name) ?? names.length) - (rank.get(b.name) ?? names.length));
-    }
-    for (const field of own)
-    {
-      result.push(field);
-      placed.add(field);
-    }
-  }
-  for (const field of fields) if (!placed.has(field)) result.push(field);
-  return result;
-}
-
-/**
- * Connects the base records and compose to this compile. CjsSchema calls it
- * once, at load, before it defines any class.
- *
- * @param {typeof import("./CjsSchema.js").CjsSchema} schema The schema.
- */
-export function installClassInfoCompile(schema)
-{
-  Schema = schema;
-  setExposureChangeListener(onExposureChanged);
+  CjsGraph = host.graph;
+  GRAPH_TYPES = host.graphTypes;
+  GraphMemberFlags = host.graphMemberFlags;
+  ({ baseList, exposureChainTo, mappedInterfaces, ownMappedInterfaces, registerGraphType } = host.compose);
+  isTransportedDeclaration = host.isTransportedDeclaration;
+  host.compose.setExposureChangeListener(onExposureChanged);
   VarEntry.chooserResolver = blueEnumChooser;
   VarEntry.classResolver = name => getRegisteredConstructor(name);
   VarEntry.structureResolver = structureLayout;

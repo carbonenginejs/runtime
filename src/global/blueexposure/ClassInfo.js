@@ -256,6 +256,15 @@ export class ClassInfo
   _declarations = new Map();
 
   /**
+   * Ours, transient: the class's collected declarations (compileRecord.js), which its define keeps here. Read only by
+   * the CjsSchema view; removed at step 8b. Until then the compile reads them too, for a recompile and for a
+   * subclass's inherited rows. Null for a class that was never defined.
+   *
+   * @type {object|null}
+   */
+  _schemaDeclarations = null;
+
+  /**
    * Ours, built on first use and cleared when the class or a parent recompiles:
    * the persisted rows by exposed name, found as `IRootReaderBase::FindEntry`
    * finds them (IRootReader.cpp:304-320). Null until a reader asks.

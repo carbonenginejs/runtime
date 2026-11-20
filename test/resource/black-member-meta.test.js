@@ -9,7 +9,7 @@ import "../../npm/dist/sof/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/CjsSchema.js";
 import { type } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
-import { declaredMemberType, structureLayout } from "../../npm/dist/blue/schema/compileClassInfo.js";
+import { declaredMemberType, structureLayout } from "../../npm/dist/global/blueexposure/compileRecord.js";
 import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
 

@@ -46,7 +46,7 @@ import { ClassInfo } from "../../global/blueexposure/ClassInfo.js";
 import { VarEntry } from "../../global/blueexposure/VarEntry.js";
 import { CjsGraph } from "../../global/graph/CjsGraph.js";
 import { EDITFLAGS, VARTYPE } from "../../global/consts/blue.js";
-import { registerClassInfo } from "../schema/compileClassInfo.js";
+import { registerClassInfo } from "../../global/blueexposure/compileRecord.js";
 import * as CcpLog from "../../global/logging/ccpLog.js";
 
 

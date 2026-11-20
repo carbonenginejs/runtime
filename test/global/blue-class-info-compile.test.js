@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ImportDist } from "../support/allDistClasses.js";
 
-// ClassInfo is compiled once per class at registration (blue/schema/compileClassInfo.js), into the object the
+// ClassInfo is compiled once per class at registration (global/blueexposure/compileRecord.js), into the object the
 // registration carries. A late chain or interface recompiles into that same object, and an enum named by a
 // member resolves on first read, as it may register after the class.
 
