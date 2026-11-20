@@ -322,6 +322,37 @@ test("two producers run in the order added, under the scene's update, and the se
     }
 });
 
+test("producers run in their pose order, the same order in the order added, whatever order they join and leave in", { skip, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const device = Device(t);
+    const { avatar } = await LoadDefault(t, device, "female");
+    const scene = Scene(t, [ avatar ]);
+    const log = [];
+    const late = new TestPlugin("late", log);
+    const early = new TestPlugin("early", log);
+    const early2 = new TestPlugin("early2", log);
+    const plain = new TestPlugin("plain", log);
+
+    // Joined late first: the order is the pose order, then the order added.
+    avatar.AddPoseModifier(late, 20);
+    avatar.AddPoseModifier(early, 10);
+    avatar.AddPoseModifier(early2, 10);
+    avatar.AddPoseModifier(plain);
+    assert.deepEqual(avatar.poseModifier.producers, [ plain, early, early2, late ]);
+    Drive(device, scene, 1, 1);
+    assert.deepEqual(log.map(entry => entry.name), [ "plain", "early", "early2", "late" ], "run in that order");
+
+    // Leaving and joining again takes the same place among the others; adding again changes nothing.
+    avatar.RemovePoseModifier(early);
+    avatar.AddPoseModifier(early, 10);
+    avatar.AddPoseModifier(late, 0);
+    assert.deepEqual(avatar.poseModifier.producers, [ plain, early2, early, late ]);
+    avatar.RemovePoseModifier(late);
+    avatar.AddPoseModifier(late, 20);
+    assert.deepEqual(avatar.poseModifier.producers, [ plain, early2, early, late ]);
+});
+
 test("an updateable's Update runs once per scene update, before the weights are applied, and not after UnRegisterUpdateable", { skip, timeout: 3600000 }, async t =>
 {
     await Content(t);

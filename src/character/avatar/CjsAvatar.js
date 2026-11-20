@@ -48,9 +48,10 @@ import "./animation/CjsAvatarPoseModifier.js";
  * Holding the graph instances and applying a parameter to a layer weight are ours (extensions register).
  *
  * A host's plugins reach the avatar through two lists it does not own: the pose producers its pose modifier runs
- * (`poseModifier`, filled by `AddPoseModifier`), and the updateables it steps each frame (`RegisterUpdateable`). A
- * plugin implements Carbon's `ITr2PoseModifier`, `ITr2Updateable` or both, adds itself and removes itself; the avatar
- * empties both lists when it ends. Holding the pose modifier and stepping updateables are ours (extensions register).
+ * (`poseModifier`, filled by `AddPoseModifier` in pose order), and the updateables it steps each frame
+ * (`RegisterUpdateable`). A plugin implements Carbon's `ITr2PoseModifier`, `ITr2Updateable` or both, adds itself
+ * and removes itself; the avatar empties both lists when it ends. Holding the pose modifier and stepping updateables
+ * are ours (extensions register).
  */
 @meta.define({
     name: "CjsAvatar",
@@ -363,26 +364,27 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
-     * Adds a pose producer to the end of the pose modifier's list, once, and hooks the pose modifier into the
-     * avatar's updater (`CjsAvatarPoseModifier.InitializeAnimation`, nothing when it is hooked already). The producer
-     * runs on the sampled pose each update, after the producers added before it. The modifier stays hooked after its
-     * producers leave, as a turret keeps its modifier while it lives (`EveChildTurret.cpp:32-37, 714-730`), so the
-     * updater keeps restoring the sampled pose and a bone a producer wrote does not keep its last value. The avatar does
-     * not own the producer: it removes itself (`RemovePoseModifier`) before it ends. Not called from inside a
-     * producer's `ModifyPose`: the list is walked in place (as `Tr2TimelineController.cpp:231-234`'s).
+     * Adds a pose producer to the pose modifier's list, once, at its pose order (`CjsAvatarPoseModifier.AddProducer`),
+     * and hooks the pose modifier into the avatar's updater (`CjsAvatarPoseModifier.InitializeAnimation`, nothing when
+     * it is hooked already). The producer runs on the sampled pose each update, after the producers of a lower order and
+     * those of the same order added before it, so the order never depends on when a producer joined. The modifier stays
+     * hooked after its producers leave, as a turret keeps its modifier while it lives (`EveChildTurret.cpp:32-37,
+     * 714-730`), so the updater keeps restoring the sampled pose and a bone a producer wrote does not keep its last
+     * value. The avatar does not own the producer: it removes itself (`RemovePoseModifier`) before it ends. Not called
+     * from inside a producer's `ModifyPose`: the list is walked in place (as `Tr2TimelineController.cpp:231-234`'s).
      *
      * Ours (extensions register, the avatar's plugin doors): Carbon's updater holds one modifier
      * (`Tr2GrannyAnimation.h:99-102`) and Carbon has no door that adds to a list of them; the add-once check is
      * `Tr2TimelineController::RegisterUpdateable`'s (`Tr2TimelineController.cpp:288-294`).
+     * Carbon's updater holds one modifier, so the order among several producers is ours: a number each producer carries.
      * @param {ITr2PoseModifier} modifier The producer.
+     * @param {number} [order=0] Its pose order: lower runs first; the same order runs in the order added.
      * @returns {void}
      */
-    AddPoseModifier(modifier)
+    AddPoseModifier(modifier, order = 0)
     {
-        const producers = this.poseModifier.producers;
-        if (producers.includes(modifier)) return;
+        if (!this.poseModifier.AddProducer(modifier, order)) return;
 
-        producers.push(modifier);
         this.poseModifier.InitializeAnimation(this.animationUpdater);
     }
 
@@ -400,8 +402,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     {
         if (this.poseModifier === null) return;
 
-        const producers = this.poseModifier.producers, index = producers.indexOf(modifier);
-        if (index >= 0) producers.splice(index, 1);
+        this.poseModifier.RemoveProducer(modifier);
     }
 
     /**
@@ -500,11 +501,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
         // The plugins are not the avatar's: both lists are emptied, and the pose modifier ends, unhooked.
         this._updateables = [];
-        if (this.poseModifier)
-        {
-            this.poseModifier.producers = [];
-            this.poseModifier.Destruct();
-        }
+        if (this.poseModifier) this.poseModifier.Destruct();
         this.poseModifier = null;
 
         if (this.animationUpdater)
