@@ -1,6 +1,7 @@
 import { BLUELISTEVENT, EDITFLAGS } from "../consts/blue.js";
 import { ClassInfo } from "../blueexposure/ClassInfo.js";
 import { beMapMemberOffset } from "../blueexposure/blueUtil.js";
+import { BlueVariable } from "../blueexposure/BlueVariable.js";
 import { BeClasses, getClassRegistration, getRegisteredConstructor } from "../blueexposure/registry.js";
 import { VarEntry } from "../blueexposure/VarEntry.js";
 import { CjsGraphClassUIInfo } from "./CjsGraphClassUIInfo.js";
@@ -299,6 +300,7 @@ export class CjsGraph
     }
     row.role = member.role ?? "attribute";
     row.handler = getGraphHandler(entry.handler);
+    row.variable = BlueVariable.getBlueVariableFromVarType(row.type);
     row.direct = entry.direct === true;
     row.length = member.length ?? entry.length ?? 0;
     row.bits = entry.bits ?? 0;

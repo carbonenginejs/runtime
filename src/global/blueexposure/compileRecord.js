@@ -20,6 +20,7 @@ import { getSettings, mergeMemberMetadata } from "./meta.js";
 import { isAbstractMethod } from "./abstract.js";
 import { ClassInfo } from "./ClassInfo.js";
 import { VarEntry } from "./VarEntry.js";
+import { BlueVariable } from "./BlueVariable.js";
 import { blueEnums } from "../enums/CjsBlueEnumRegistry.js";
 
 // The bridge's installed host (installClassInfoCompile), named as the modules above export them.
@@ -435,6 +436,7 @@ function varEntryOf(Constructor, member, entry)
   entry.key = member.key ?? member.name;
   const declared = declaredMemberType(type, member.key);
   entry.type = declared.type;
+  entry.variable = BlueVariable.getBlueVariableFromVarType(entry.type);
   // Ours, beside Carbon's: what the readers need that a JavaScript property cannot say.
   entry.index = member.index ?? -1;
   // Checked once here, where Carbon's offset is fixed at compile time; beMapMemberOffset trusts it.

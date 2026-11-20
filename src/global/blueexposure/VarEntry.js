@@ -143,6 +143,16 @@ export class VarEntry
   handler = null;
 
   /**
+   * The member's `BlueVariable` (BlueVariable.js): its VARTYPE's AreEqual, conversions and Copy, resolved once when
+   * the row compiles, so a call is `entry.variable.AreEqual(entry, a, b)` with no table lookup.
+   *
+   * Carbon looks it up per call (`GetBlueVariableFromVarType(entry->mType)`, BlueMemberIterator.cpp:146).
+   *
+   * @type {import("./BlueVariable.js").BlueVariable|null}
+   */
+  variable = null;
+
+  /**
    * Whether a value operation may assign the value with no handler call.
    *
    * A JavaScript primitive needs no copy; Carbon copies mSize bytes either way.
