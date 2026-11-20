@@ -3,6 +3,9 @@
 // its part type, and its metadata, types and palettes read as records identified by their files. Every rule the
 // catalogue's data took over from code (part class stamps, the target order, the composers' channels, the recipe
 // reader's names) and the default DNA it reads from the old files still equals its old source, so drift shows.
+// The old source's answers are a fixture, `fixtures/catalogue/old-rules.json`, captured from `CjsPaperDollDefinition`,
+// `CjsPaperDollInstance.targetOrder`, the paper doll enums, `CjsCharacterLibraryManager.defaultPaperDoll` and their
+// source literals at runtime cbde4be24 by `fixtures/capture/catalogue.mjs`.
 //
 // Game files are never committed (org rule). The real-content test reads through tools-core's service and skips when
 // it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service calls latest.
@@ -10,16 +13,13 @@
 // `types/` folder (`type`), a first-level folder (`folder`), or the category folder itself (`self`).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import {
-    CjsAvatarDataMgr, CjsCharacterLibraryManager, CjsPaperDollDefinition, CjsPaperDollInstance, PaperDollBlend,
-    PaperDollPalettes, PaperDollTarget
-} from "../../../npm/dist/character/index.js";
+import { CjsAvatarDataMgr } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
+import { ReadFixture } from "./fixtures/readFixture.js";
 
 // One variable for every corpus test: the service's address. The build is the one the service calls latest.
 const resources = await clientResources();
@@ -47,30 +47,14 @@ function ListItems(root, partType)
     return [ ...new Set(blue.paths.Filter(folder + "/", "**/*.type").map(path => path.slice(0, path.lastIndexOf("/types/")))) ].sort();
 }
 
-/** A runtime source file's text, for the values today's code holds as module constants or literals. */
-function Source(path)
-{
-    return readFileSync(new URL("../../../src/character/" + path, import.meta.url), "utf8");
-}
-
-/** The one match group of a pattern in a source file's text. */
-function SourceValue(path, pattern)
-{
-    const match = Source(path).match(pattern);
-    assert.notEqual(match, null, path + " no longer holds " + pattern);
-    return match[1];
-}
+/** The old classes' answers (`fixtures/capture/catalogue.mjs`, captured at runtime cbde4be24). */
+const OLD = ReadFixture("catalogue", "old-rules").answer;
+const { PaperDollTarget, PaperDollBlend, PaperDollPalettes } = OLD.enums;
 
 /** Target names as today's PaperDollTarget bits. */
 function TargetBits(names)
 {
     return names.reduce((bits, name) => bits | PaperDollTarget[name], 0);
-}
-
-/** PaperDollTarget bits as target names, in the enum's order. */
-function TargetNames(bits)
-{
-    return Object.keys(PaperDollTarget).filter(name => (bits & PaperDollTarget[name]) !== 0);
 }
 
 test("the shipped part types are whole, and the bake order names every part type that bakes", () =>
@@ -108,13 +92,12 @@ test("every rule and default the data took over equals today's source of it", ()
 {
     const mgr = new CjsAvatarDataMgr();
     assert.equal(mgr.SetData(CjsAvatarDataMgr.shippedData()), true);
-    const generic = mgr.GetGenericData(), definition = new CjsPaperDollDefinition();
-    const nudeSuffix = SourceValue("library/CjsCharacterLibraryManager.js", /lower\.endsWith\("([^"]+)"\) \? \{ category, option: null, nude: true \}/u);
+    const generic = mgr.GetGenericData(), nudeSuffix = OLD.nudeSuffix;
 
     // Each paper doll part class's static stamps, its member default, and the recipe reader's rules.
-    for (const name of CjsPaperDollDefinition.parts)
+    for (const name of Object.keys(OLD.parts))
     {
-        const partType = mgr.GetPartTypeData(name), part = definition[name], Class = part.constructor;
+        const partType = mgr.GetPartTypeData(name), part = OLD.parts[name], Class = part;
         assert.notEqual(partType, null, "no part type " + name);
         assert.equal(TargetBits(partType.targets), Class.targets, name + " targets");
         assert.equal(PaperDollBlend[partType.blend], Class.blend, name + " blend");
@@ -133,33 +116,24 @@ test("every rule and default the data took over equals today's source of it", ()
     // The archetype: a definition member, and the category readRecipe tests for.
     const archetype = mgr.GetPartTypeData("archetype");
     assert.equal(archetype.archetype, true);
-    assert.equal(archetype.partCategory, SourceValue("factory/CjsCharacterFactory.js", /found\.category === "([^"]+)"/u));
-    assert.equal(typeof definition.archetype, "object");
+    assert.equal(archetype.partCategory, OLD.archetypePartCategory);
+    assert.equal(OLD.archetypeMemberType, "object");
     assert.deepEqual(archetype.targets, []);
     assert.equal(archetype.recipeOption, false);
     assert.equal(archetype.nudeSuffix, "");
 
     // The bake order: the parts by their class's layer rank, unranked first, ties in the paper doll's part order.
-    const ranked = [ ...CjsPaperDollDefinition.parts ].sort((a, b) =>
-        (definition[a].constructor.layer ?? -Infinity) - (definition[b].constructor.layer ?? -Infinity) || 0);
-    assert.deepEqual(generic.bakeOrder, ranked);
+    assert.deepEqual(generic.bakeOrder, OLD.bakeOrder);
 
-    // The target order and each target's channels.
-    assert.deepEqual(generic.targetOrder.map(({ target, binding, whenSelected, reads }) => ({ target, binding, whenSelected, reads })),
-        CjsPaperDollInstance.targetOrder.map(({ target, binding, whenSelected, reads }) =>
-            ({ target: TargetNames(target)[0], binding, whenSelected, reads: TargetNames(reads) })));
-    const channels = path => JSON.parse(SourceValue(path, /const CHANNELS = (\[[^\]]*\]);/u));
+    // The target order (today's, its bits as target names) and each target's channels.
+    assert.deepEqual(generic.targetOrder.map(({ target, binding, whenSelected, reads }) => ({ target, binding, whenSelected, reads })), OLD.targetOrder);
     const byTarget = Object.fromEntries(generic.targetOrder.map(target => [ target.target, target.channels ]));
-    assert.deepEqual(byTarget, {
-        SKIN: [], SURFACE: channels("application/composers/CjsPaperDollSurfaceComposer.js"),
-        EYES: channels("application/composers/CjsPaperDollEyesComposer.js"), HEAD: [], BODY: []
-    });
+    assert.deepEqual(byTarget, { SKIN: [], SURFACE: OLD.channels.SURFACE, EYES: OLD.channels.EYES, HEAD: [], BODY: [] });
 
     // The default DNA per sex, keyed by the sexes readRecipe names.
-    const sexes = SourceValue("factory/CjsCharacterFactory.js", /if \(recipeSex !== ("[a-z]+" && recipeSex !== "[a-z]+")\)/u)
-        .split(" && recipeSex !== ").map(value => JSON.parse(value));
+    const sexes = [ ...OLD.sexes ];
     assert.deepEqual(Object.keys(generic.defaults).sort(), sexes.sort());
-    for (const sex of sexes) assert.deepEqual(generic.defaults[sex], CjsCharacterLibraryManager.defaultPaperDoll(sex));
+    for (const sex of sexes) assert.deepEqual(generic.defaults[sex], OLD.defaults[sex]);
 });
 
 test("SetData with a repeated part name logs and fails", () =>

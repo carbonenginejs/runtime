@@ -6,14 +6,16 @@
 // registered build classes, existing part types and generic members, and the literals moved into data still equal
 // their old sources, so drift shows. The comparison goes at the cutover.
 //
+// Today's side is a fixture: `fixtures/catalogue-doors/old-literals.json` (the old source literals) and
+// `old-doors.json.gz` (each door of `CjsCharacterLibraryManager`, with `CjsPaperDollArchetype.resolve`, on the same content, both sexes),
+// captured at runtime cbde4be24 by `fixtures/capture/catalogue-doors.mjs`. Today's library stays installed as Blue's
+// character library service until that service goes (cutover step 2); nothing here asks it.
+//
 // Game files are never committed (org rule). The real-content test reads through tools-core's service and skips when
 // it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service calls latest.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import {
-    CjsAvatarDataMgr, CjsCharacterFactory, CjsCharacterLibraryManager, CjsCharacterTextureRoles, CjsPaperDollArchetype
-} from "../../../npm/dist/character/index.js";
+import { CjsAvatarDataMgr, CjsCharacterFactory, CjsCharacterLibraryManager } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
@@ -25,23 +27,13 @@ import "../../../npm/dist/trinity/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
+import { ReadFixture } from "./fixtures/readFixture.js";
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
 
-/** A runtime source file's text, for the values today's code holds as literals. */
-function Source(path)
-{
-    return readFileSync(new URL("../../../src/character/" + path, import.meta.url), "utf8");
-}
-
-/** The one match group of a pattern in a source file's text. */
-function SourceValue(path, pattern)
-{
-    const match = Source(path).match(pattern);
-    assert.notEqual(match, null, path + " no longer holds " + pattern);
-    return match[1];
-}
+/** The values today's code held as literals (`fixtures/capture/catalogue-doors.mjs`, at runtime cbde4be24). */
+const LITERALS = ReadFixture("catalogue-doors", "old-literals").answer;
 
 /** A catalogue with the shipped data. */
 function Catalogue()
@@ -90,11 +82,10 @@ test("the literals moved into data equal their old sources", () =>
     const generic = Catalogue().GetGenericData();
 
     // The beard's fur effect, its file and its length parameter (the binding row of the beard's consumer group).
-    const beard = "application/composers/CjsPaperDollBeardSource.js";
-    assert.match(generic.beardEffectShader, new RegExp(SourceValue(beard, /if \(!\/(.+)\/iu\.test\(effect\.effectFilePath\)\)/u), "iu"));
+    assert.match(generic.beardEffectShader, new RegExp(LITERALS.beardEffectShader, "iu"));
     const fur = generic.outputBindings.filter(row => row.consumer === Catalogue().GetPartTypeData("beard").consumer);
-    assert.deepEqual(fur.map(row => row.parameter), [ SourceValue(beard, /GetResourceByName\("([A-Za-z]+)"\)\.SetResource\(this\._length\.resource\)/u) ]);
-    assert.equal(generic.beardEffectFile, SourceValue("library/CjsCharacterLibraryManager.js", /facts\.folders\.map\(folder => folder \+ "([^"]+)"\)/u));
+    assert.deepEqual(fur.map(row => row.parameter), [ LITERALS.beardLengthParameter ]);
+    assert.equal(generic.beardEffectFile, LITERALS.beardEffectFile);
 
     // The effect paths the build compares are in the catalogue's form, as Carbon normalises a res path.
     assert.equal(normalizeResPath(generic.beardEffectShader), generic.beardEffectShader);
@@ -102,20 +93,18 @@ test("the literals moved into data equal their old sources", () =>
     for (const entry of generic.meshDependantEffects) assert.equal(normalizeResPath(entry.name), entry.name);
 
     // The hair's binding regions (the regions its area routing names; an area of another is hidden) and primary area.
-    const hair = "application/composers/CjsPaperDollHairSource.js";
     assert.deepEqual(Array.from(new Set(Catalogue().GetPartTypeData("hair").areaConsumers.map(row => row.region))).sort(),
-        JSON.parse(SourceValue(hair, /if \(!(\[[^\]]+\])\.includes\(region\)\) return null;/u)).sort());
-    assert.equal(generic.hairPrimaryArea, Number(SourceValue(hair, /const primary = records\.filter\(record => record\.areas\.includes\((\d+)\)\)/u)));
+        JSON.parse(LITERALS.hairRegions).sort());
+    assert.equal(generic.hairPrimaryArea, Number(LITERALS.hairPrimaryArea));
 
     // The neutral layers: today's `NeutralLayers` colours by channel, each drawn as today's `Simple` of the colour over the
     // whole target, which is cleared to today's clear (transparent black): the hair maps, the scalp and every accessory
     // output, the outputs a hair or accessory area takes that are not the face's (CjsPaperDollHairSource.js:319-332,
     // CjsPaperDollInstance.js:2316-2331).
-    const compositor = "application/compositor/CjsPaperDollCompositor.js";
-    const neutral = JSON.parse(SourceValue(compositor, /for \(const \[ key, color \] of (\[ \[.+\] \])\)/u));
+    const neutral = JSON.parse(LITERALS.neutralLayers);
     assert.deepEqual(generic.neutralLayers.map(entry => [ entry.name, entry.value ]), neutral.map(([ key, color ]) => [ key, "dynamic:/color/" + color ]));
-    assert.equal(SourceValue(compositor, /layers\[key\] = \{ effect: await this\.(\w+)\(await this\.Texture\("dynamic:\/color\/" \+ color\), CjsPaperDollCompositor\.full\)/u), generic.neutralOperation);
-    assert.equal(SourceValue(compositor, /static clear = (vec4\.create\(\));/u), "vec4.create()", "today's clear is transparent black");
+    assert.equal(LITERALS.neutralOperation, generic.neutralOperation);
+    assert.equal(LITERALS.clear, "vec4.create()", "today's clear is transparent black");
     const mgr = Catalogue(), routed = new Set();
     for (const name of mgr.ListPartTypeNames())
     {
@@ -134,14 +123,13 @@ test("the literals moved into data equal their old sources", () =>
     assert.equal(neutrals, 3 + 1 + 108, "the hair maps, the scalp and the 9 accessories' 4 regions by 3 channels");
 
     // The archetype morph pattern and the digits a morph name loses.
-    const morph = "application/CjsPaperDollMorphController.js";
-    assert.equal(generic.archetypeMorphPattern, "^{name}" + JSON.parse("\"" + SourceValue(morph, /new RegExp\("\^" \+ name \+ "([^"]+)", "i"\)/u) + "\""));
-    assert.equal(generic.morphNameSuffix, SourceValue(morph, /target\.name\.replace\(\/([^/]+)\/u, ""\)/u));
+    assert.equal(generic.archetypeMorphPattern, "^{name}" + JSON.parse("\"" + LITERALS.archetypeMorphPattern + "\""));
+    assert.equal(generic.morphNameSuffix, LITERALS.morphNameSuffix);
 });
 
 /**
- * Installs Blue's services reading the character content from tools-core, today's library and the catalogue, for one
- * test; they are put back after it.
+ * Installs Blue's services reading the character content from tools-core, today's library (the service, still) and the
+ * catalogue, for one test; they are put back after it.
  */
 async function Content(t)
 {
@@ -162,108 +150,87 @@ async function Content(t)
     library.Initialize({ resMan });
     CjsCharacterFactory.registerObjectBuilders(resMan);
     const mgr = Catalogue();
-    return { library, mgr, generic: mgr.GetGenericData() };
-}
-
-/** Today's areas without the authored UV the input doors add. */
-function WithoutAuthoredUV(meshes)
-{
-    return meshes.map(mesh => ({ ...mesh, areas: mesh.areas.map(({ authoredUV, ...area }) => area) }));
+    return { mgr, generic: mgr.GetGenericData() };
 }
 
 test("each catalogue door answers as today's library door, both sexes, on real content", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
-    const { library, mgr, generic } = await Content(t);
-    const quality = CjsCharacterTextureRoles.characterTextureQuality;
-    const model = async path => CjsGraph.from(null, await library._FetchModelValues(path), { initialize: false });
+    const { mgr, generic } = await Content(t);
+    // Today's answers (`fixtures/capture/catalogue-doors.mjs`, at runtime cbde4be24, from `CjsCharacterLibraryManager`).
+    const today = ReadFixture("catalogue-doors", "old-doors");
+    if (today.clientBuild !== resources.build) t.diagnostic("today's answers are build " + today.clientBuild + "'s; the content is build " + resources.build + "'s");
+    const old = today.answer;
     const load = path => blue.resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE);
+    // A model's authored values, read as today's library read them for its area door (`_FetchModelValues`): built
+    // without initializing through resMan, its values copied whole.
+    const model = async path => CjsGraph.from(null, CjsGraph.get(await load(path), { roundTrip: true, typeTags: true, full: true, persistOnly: false }), { initialize: false });
     const counts = [];
 
     // The morph corrections are the same for every sex.
-    assert.deepEqual(mgr.GetMorphCorrectionData(), library._MorphCorrections());
+    assert.deepEqual(mgr.GetMorphCorrectionData(), old.morphCorrections);
 
     for (const sex of generic.sexes)
     {
-        const root = sex.root, count = {};
+        const root = sex.root, count = {}, was = old.sexes[sex.name];
 
         // Every archetype's bloodline.
         const archetypes = mgr.ListPartNames(sex.name, "archetype");
         for (const archetype of archetypes)
         {
             assert.equal(await mgr.LoadFoundationData(sex.name, archetype), true, archetype);
-            assert.deepEqual(mgr.GetBloodlineData(sex.name, archetype), await library.FetchBloodline(sex.name, archetype.slice(root.length)), archetype);
+            assert.deepEqual(mgr.GetBloodlineData(sex.name, archetype), was.bloodlines[archetype], archetype);
         }
         count.archetypes = archetypes.length;
 
         // Every offered foundation, resolved, with its brow carrier and that carrier's areas; an unoffered one refused.
-        const { options, unavailable } = await library.FetchFoundationOptions(sex.name, quality);
-        for (const option of options)
+        for (const option of was.foundations)
         {
-            const today = await library.FetchFoundation(sex.name, option.id, quality), resolved = CjsPaperDollArchetype.resolve(today);
-            const foundation = mgr.GetFoundationData(sex.name, root + option.id);
+            const resolved = option.resolved, foundation = mgr.GetFoundationData(sex.name, root + option.id);
             const { bindings, origins, supportBindings, models, dependencies, genericHeadCategory, ...fetched } = foundation;
-            assert.deepEqual(fetched, today, option.id);
-            assert.equal(genericHeadCategory, CjsAvatarDataMgr.partPathCategory(today.genericHead), option.id + ": the generic head's category");
+            assert.deepEqual(fetched, option.foundation, option.id);
+            assert.equal(genericHeadCategory, CjsAvatarDataMgr.partPathCategory(option.foundation.genericHead), option.id + ": the generic head's category");
             assert.deepEqual({ bindings, origins, supportBindings, models, dependencies }, {
                 bindings: resolved.bindings, origins: resolved.origins, supportBindings: resolved.supportBindings,
                 models: resolved.models, dependencies: resolved.dependencies
             }, option.id);
 
-            const brow = await library.FetchBrowCarrierInput(resolved), carrier = mgr.GetBrowCarrierData(foundation);
-            assert.deepEqual(carrier, {
-                part: brow.part, category: brow.category, modelPath: brow.modelPath, skeleton: brow.skeleton,
-                dependencies: brow.dependencies, supportBindings: brow.supportBindings
-            }, option.id);
-            assert.deepEqual(mgr.GetModelAreaData(carrier.modelPath, await model(carrier.modelPath), carrier.category).meshes, WithoutAuthoredUV(brow.meshes), carrier.modelPath);
+            const carrier = mgr.GetBrowCarrierData(foundation);
+            assert.deepEqual(carrier, option.browCarrier, option.id);
+            assert.deepEqual(mgr.GetModelAreaData(carrier.modelPath, await model(carrier.modelPath), carrier.category).meshes, option.browCarrierMeshes, carrier.modelPath);
         }
-        for (const entry of unavailable) assert.throws(() => mgr.GetFoundationData(sex.name, root + entry.id), /Unknown foundation/u, entry.id);
-        count.foundations = options.length;
-        count.unoffered = unavailable.length;
+        for (const id of was.unavailable) assert.throws(() => mgr.GetFoundationData(sex.name, root + id), /Unknown foundation/u, id);
+        count.foundations = was.foundations.length;
+        count.unoffered = was.unavailable.length;
 
-        // The mesh dependants, and each version's areas.
+        // The mesh dependants, and each version's areas; the body carriers', the generic head's and every hair style's
+        // areas (today's list of them is the fixture's).
         const dependants = mgr.GetMeshDependantData(sex.name);
-        assert.deepEqual(dependants, await library.FetchMeshDependants(sex.name));
-        const areas = [];
-        for (const entry of dependants) for (const version of entry.versions) areas.push([ version.model, entry.category ]);
-
-        // The body carriers', the generic head's and every hair style's areas.
-        for (const carrier of (await library.FetchBodyCarriers(sex.name)).carriers) areas.push([ carrier.model, carrier.category ]);
+        assert.deepEqual(dependants, was.meshDependants);
         const headPath = root + sex.genericHead + "/" + generic.foundationHeadModel;
-        areas.push([ headPath, CjsAvatarDataMgr.partPathCategory(sex.genericHead) ]);
-        for (const option of await library.FetchOptions(sex.name, "hair"))
+        for (const [ path, category ] of was.models)
         {
-            const found = await library.FetchOptionAreas(option);
-            if (found !== null) areas.push([ found.model, option.category ]);
+            assert.deepEqual(mgr.GetModelAreaData(path, await model(path), category), was.modelAreas[path + "|" + category], path);
         }
-        for (const [ path, category ] of areas)
-        {
-            assert.deepEqual(mgr.GetModelAreaData(path, await model(path), category), await library.FetchModelAreas(path, category), path);
-        }
-        count.models = areas.length;
+        count.models = was.models.length;
 
         // The eye-wet borrow, over the two models resMan reads.
-        assert.deepEqual(mgr.GetEyeWetData(sex.name, await load(headPath), await load(sex.eyeWetReference)), await library.FetchEyeWet(sex.name));
+        assert.deepEqual(mgr.GetEyeWetData(sex.name, await load(headPath), await load(sex.eyeWetReference)), was.eyeWet);
 
         // The eyelashes' option and maps (their colours read texels: the compositor's).
-        const lashes = await library.FetchEyelashes(sex.name), lashData = mgr.GetEyelashData(sex.name);
-        assert.deepEqual({ option: lashData.option, folder: lashData.folder, ...lashData.maps, width: lashData.width, height: lashData.height }, {
-            option: lashes.option.typePath, folder: lashes.option.folder, detail: lashes.detail, zones: lashes.zones, specular: lashes.specular,
-            width: lashes.width, height: lashes.height
-        });
+        const lashData = mgr.GetEyelashData(sex.name);
+        assert.deepEqual({ option: lashData.option, folder: lashData.folder, ...lashData.maps, width: lashData.width, height: lashData.height }, was.eyelashes);
 
         // Every beard style's fur effect, and that effect's setup.
         let furs = 0;
-        for (const option of await library.FetchOptions(sex.name, "beard"))
+        for (const option of was.beards)
         {
-            const part = await library.FetchOptionPart(option);
-            const path = mgr.GetBeardEffectData(root + part.part, part.variation);
-            assert.equal(path, (await library.FetchBeardEffectPath(option)) ?? "", option.id);
+            const path = mgr.GetBeardEffectData(root + option.part, option.variation);
+            assert.equal(path, option.path, option.id);
             if (path === "") continue;
 
             const effect = await load(path);
             assert.equal(normalizeResPath(effect.effectFilePath), generic.beardEffectShader);
-            assert.deepEqual(mgr.GetEffectSetup(effect, option.category, TriBatchType[generic.beardEffectBatch]),
-                library.GetEffectSetup(effect, option.category, TriBatchType.TRIBATCHTYPE_TRANSPARENT), path);
+            assert.deepEqual(mgr.GetEffectSetup(effect, option.category, TriBatchType[generic.beardEffectBatch]), option.setup, path);
             furs++;
         }
         count.furs = furs;

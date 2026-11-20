@@ -1,0 +1,373 @@
+{
+  "capturedFrom": [
+    "CjsPaperDollMorphController (Prepare, Apply, SetFitting, SetWeightCorrection, HasWeightCorrection) over CjsPaperDollInstance, CjsCharacterLibraryManager installed for its corrections"
+  ],
+  "runtimeCommit": "cbde4be24",
+  "script": "test/character/avatar/fixtures/capture/morph.mjs",
+  "clientBuild": "3724492",
+  "answer": {
+    "sex": "male",
+    "inputs": {
+      "archetype": "archetypes/cdshape",
+      "strength": 1,
+      "morphTarget": "CDShape",
+      "sculpt": {"fatShape":1},
+      "defaults": {"LeftEyeMissingShape":0.05000000074505806,"RightEyeMissingShape":0.05000000074505806},
+      "fitting": {}
+    },
+    "sources": [
+      "res:/Graphics/Character/Male/Paperdoll/TopInner/torso_nude/torso_nude.gr2",
+      "res:/Graphics/Character/Male/Paperdoll/BottomInner/legs_nude/legs_nude.gr2",
+      "res:/Graphics/Character/Male/Paperdoll/Hands/Hands_nude/Hands_nude.gr2",
+      "res:/Graphics/Character/Male/Paperdoll/Feet/feet_nude/feet_nude.gr2",
+      "res:/Graphics/Character/Male/Paperdoll/Dependants/SleevesUpper/Standard/Standard.gr2",
+      "res:/Graphics/Character/Male/Paperdoll/Dependants/SleevesLower/Standard/Standard.gr2",
+      "res:/Graphics/Character/Male/Paperdoll/Dependants/SleevesUpper/Tshirt_01/TShirt_01.gr2",
+      "res:/Graphics/Character/Male/Paperdoll/Dependants/Collar/Small/Small.gr2",
+      "res:/Graphics/Character/Male/Paperdoll/Dependants/Hood/RobeAM1/Down.gr2",
+      "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+      "res:/Graphics/Character/Male/Paperdoll/Accessories/BrowBase/CD/CD.gr2"
+    ],
+    "weightCorrection": true,
+    "correctionsOn": [
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/TopInner/torso_nude/torso_nude.gr2",
+        "name": "Torso1Shape",
+        "meshIndex": 0,
+        "byteLength": 95040,
+        "sha256": "e20648aa0e98acf7b656a042d25c3699eb5910993be61fec36149eaefaf0ccfb"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/TopInner/torso_nude/torso_nude.gr2",
+        "name": "Torso3Shape",
+        "meshIndex": 2,
+        "byteLength": 20416,
+        "sha256": "a56d8179491de4c7b55865ba74d8bb1173544daa4168984be9c54820aa059d82"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/TopInner/torso_nude/torso_nude.gr2",
+        "name": "Torso2Shape",
+        "meshIndex": 1,
+        "byteLength": 2552,
+        "sha256": "05c570ed12e0463a1a810c469c83d081537253b6607552b67286e764e3ee6174"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/BottomInner/legs_nude/legs_nude.gr2",
+        "name": "LegsShape",
+        "meshIndex": 0,
+        "byteLength": 103752,
+        "sha256": "57d7884d400f71a5fad78d83673abd9f576cf14d8f90cb4abed08dce3be903e4"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/Hands/Hands_nude/Hands_nude.gr2",
+        "name": "HandsShape",
+        "meshIndex": 0,
+        "byteLength": 151184,
+        "sha256": "5fee4326e94e1e30c57698e9d24dbaae4a098891d0878e9ea5ede1c68eb6ae5b"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/Feet/feet_nude/feet_nude.gr2",
+        "name": "FeetShape",
+        "meshIndex": 0,
+        "byteLength": 38368,
+        "sha256": "5b4de0bf696f0a90066661398b376038eefbc04592bd3fd063de3e16434dc991"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/Dependants/SleevesUpper/Standard/Standard.gr2",
+        "name": "Torso5Shape",
+        "meshIndex": 0,
+        "byteLength": 55440,
+        "sha256": "246585fc7a533f04376461a6444a508f3474ae82a019d86fd589026c00a176a0"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/Dependants/SleevesLower/Standard/Standard.gr2",
+        "name": "Torso6Shape",
+        "meshIndex": 0,
+        "byteLength": 35376,
+        "sha256": "54efaa3b2d36be3e4537e5a4a20326459eb712d8987f78b458cdf3dbf91b5d29"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/Dependants/SleevesUpper/Tshirt_01/TShirt_01.gr2",
+        "name": "Torso5Shape",
+        "meshIndex": 0,
+        "byteLength": 70400,
+        "sha256": "6ccf14868886ac2bf82255b8d53cf28c8dbf88aa828c697b392dd5eb8cceeb7d"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/Dependants/Collar/Small/Small.gr2",
+        "name": "Torso1Shape",
+        "meshIndex": 2,
+        "byteLength": 12848,
+        "sha256": "45231f85e9ca85afb38622f389d7b2d414391a49f7f511f35e8fb0776fe6a575"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/Dependants/Collar/Small/Small.gr2",
+        "name": "Torso3Shape",
+        "meshIndex": 0,
+        "byteLength": 12848,
+        "sha256": "24bf256dbf5e6bffd83691ce5e8e7b5397b8d967d7a224441002723032627f8a"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/Dependants/Collar/Small/Small.gr2",
+        "name": "Torso2Shape",
+        "meshIndex": 1,
+        "byteLength": 792,
+        "sha256": "329909041e68c7a00358ef8f9aa52bea30f19fc83bb8b064b92ab77c7cfcf306"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/Dependants/Hood/RobeAM1/Down.gr2",
+        "name": "Hood_Down_BodyUvShape",
+        "meshIndex": 0,
+        "byteLength": 30360,
+        "sha256": "d082241722517382681298edc79ff0e600eed57b1237b76c167a386d032974a6"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+        "name": "Eyeball_Right_GeoShape",
+        "meshIndex": 8,
+        "byteLength": 9592,
+        "sha256": "654cd829de540e80f06a2bea64a85ba4bb0f9186aa28b51341fab1517d62e6d4"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+        "name": "Tongue_GeoShape",
+        "meshIndex": 1,
+        "byteLength": 19888,
+        "sha256": "2c18567282b3a1b57bd0740d4a9911768577843038de5b27dffb03047bfd2232"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+        "name": "meshShape",
+        "meshIndex": 0,
+        "byteLength": 284944,
+        "sha256": "fb5a3bfe3b592e41db9ba384c986bd5aa7248fd97fbf29b5fd1a23bcf7dc9454"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+        "name": "TeethUpper_GeoShape",
+        "meshIndex": 3,
+        "byteLength": 49984,
+        "sha256": "cd7f93d752e5bb7aff72e3ed0c7cca3c097cdb73516739baca3ddd90a0294f7c"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+        "name": "EyeShadow_GeoShape",
+        "meshIndex": 6,
+        "byteLength": 11264,
+        "sha256": "d06c25c86b7c44d81704ecfc554e3ec6797ba4955d281d0843b488aa7da7cc77"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+        "name": "EyeWet_GeoShape",
+        "meshIndex": 5,
+        "byteLength": 5808,
+        "sha256": "f26f9634730f008faddce4ab587f5b2b0baa2f2c3a69f2ccaff0fc5d5b596c6a"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+        "name": "Eyeball_Left_GeoShape",
+        "meshIndex": 9,
+        "byteLength": 9592,
+        "sha256": "baefdff278bdd09f3f6310ad39f0c77f0a8ae4f644f6283b1a3cba6890ddfef5"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+        "name": "Eyelashes_GeoShape",
+        "meshIndex": 7,
+        "byteLength": 16280,
+        "sha256": "efcf21460eb76873e4cb553d3b4f33e606a9edce912faf74029f937faebee0ff"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+        "name": "Tearducts_GeoShape",
+        "meshIndex": 4,
+        "byteLength": 3520,
+        "sha256": "4a99f17e68471d3cc8569b7007e7b3837774680aff616eb6ff8cec935541ebc4"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+        "name": "TeethLower_GeoShape",
+        "meshIndex": 2,
+        "byteLength": 30360,
+        "sha256": "94da9dce7ae45b2f93adcebcf4c8e56327282a342541aa81a2cd523c9a298245"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/Accessories/BrowBase/CD/CD.gr2",
+        "name": "EyeBrows_headUvShape",
+        "meshIndex": 0,
+        "byteLength": 7744,
+        "sha256": "0792d33fa243bc9cee1ed025c4af1dfec30fe3ec5d7e52473486689017bbe175"
+      }
+    ],
+    "correctionsOff": [
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/TopInner/torso_nude/torso_nude.gr2",
+        "name": "Torso1Shape",
+        "meshIndex": 0,
+        "byteLength": 95040,
+        "sha256": "e20648aa0e98acf7b656a042d25c3699eb5910993be61fec36149eaefaf0ccfb"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/TopInner/torso_nude/torso_nude.gr2",
+        "name": "Torso3Shape",
+        "meshIndex": 2,
+        "byteLength": 20416,
+        "sha256": "a56d8179491de4c7b55865ba74d8bb1173544daa4168984be9c54820aa059d82"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/TopInner/torso_nude/torso_nude.gr2",
+        "name": "Torso2Shape",
+        "meshIndex": 1,
+        "byteLength": 2552,
+        "sha256": "05c570ed12e0463a1a810c469c83d081537253b6607552b67286e764e3ee6174"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/BottomInner/legs_nude/legs_nude.gr2",
+        "name": "LegsShape",
+        "meshIndex": 0,
+        "byteLength": 103752,
+        "sha256": "57d7884d400f71a5fad78d83673abd9f576cf14d8f90cb4abed08dce3be903e4"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/Hands/Hands_nude/Hands_nude.gr2",
+        "name": "HandsShape",
+        "meshIndex": 0,
+        "byteLength": 151184,
+        "sha256": "5fee4326e94e1e30c57698e9d24dbaae4a098891d0878e9ea5ede1c68eb6ae5b"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/Feet/feet_nude/feet_nude.gr2",
+        "name": "FeetShape",
+        "meshIndex": 0,
+        "byteLength": 38368,
+        "sha256": "5b4de0bf696f0a90066661398b376038eefbc04592bd3fd063de3e16434dc991"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/Dependants/SleevesUpper/Standard/Standard.gr2",
+        "name": "Torso5Shape",
+        "meshIndex": 0,
+        "byteLength": 55440,
+        "sha256": "246585fc7a533f04376461a6444a508f3474ae82a019d86fd589026c00a176a0"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/Dependants/SleevesLower/Standard/Standard.gr2",
+        "name": "Torso6Shape",
+        "meshIndex": 0,
+        "byteLength": 35376,
+        "sha256": "54efaa3b2d36be3e4537e5a4a20326459eb712d8987f78b458cdf3dbf91b5d29"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/Dependants/SleevesUpper/Tshirt_01/TShirt_01.gr2",
+        "name": "Torso5Shape",
+        "meshIndex": 0,
+        "byteLength": 70400,
+        "sha256": "6ccf14868886ac2bf82255b8d53cf28c8dbf88aa828c697b392dd5eb8cceeb7d"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/Dependants/Collar/Small/Small.gr2",
+        "name": "Torso1Shape",
+        "meshIndex": 2,
+        "byteLength": 12848,
+        "sha256": "45231f85e9ca85afb38622f389d7b2d414391a49f7f511f35e8fb0776fe6a575"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/Dependants/Collar/Small/Small.gr2",
+        "name": "Torso3Shape",
+        "meshIndex": 0,
+        "byteLength": 12848,
+        "sha256": "24bf256dbf5e6bffd83691ce5e8e7b5397b8d967d7a224441002723032627f8a"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/Dependants/Collar/Small/Small.gr2",
+        "name": "Torso2Shape",
+        "meshIndex": 1,
+        "byteLength": 792,
+        "sha256": "329909041e68c7a00358ef8f9aa52bea30f19fc83bb8b064b92ab77c7cfcf306"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/Dependants/Hood/RobeAM1/Down.gr2",
+        "name": "Hood_Down_BodyUvShape",
+        "meshIndex": 0,
+        "byteLength": 30360,
+        "sha256": "d082241722517382681298edc79ff0e600eed57b1237b76c167a386d032974a6"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+        "name": "Eyeball_Right_GeoShape",
+        "meshIndex": 8,
+        "byteLength": 9592,
+        "sha256": "654cd829de540e80f06a2bea64a85ba4bb0f9186aa28b51341fab1517d62e6d4"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+        "name": "Tongue_GeoShape",
+        "meshIndex": 1,
+        "byteLength": 19888,
+        "sha256": "047515d0b4577a5f9eee5ecc4cbfa602d7f2638a2f9778b0fe87cd813f0b620c"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+        "name": "meshShape",
+        "meshIndex": 0,
+        "byteLength": 284944,
+        "sha256": "1c81a79c79f76e14412050c48d3fca1259e7d1cbad070e492c1ed3cf6dbdd743"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+        "name": "TeethUpper_GeoShape",
+        "meshIndex": 3,
+        "byteLength": 49984,
+        "sha256": "b6a4890b026bca60c10b9765233118474a080b80425e46047e0d9f44535164b1"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+        "name": "EyeShadow_GeoShape",
+        "meshIndex": 6,
+        "byteLength": 11264,
+        "sha256": "1187b855fba4a7a7016ea1b2820e0d44ea32bc8901af99b830872e5840fcefc3"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+        "name": "EyeWet_GeoShape",
+        "meshIndex": 5,
+        "byteLength": 5808,
+        "sha256": "e5538cbcc46e7824565822dce4740f693ca5475e4e1666bfb4de1836218f470b"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+        "name": "Eyeball_Left_GeoShape",
+        "meshIndex": 9,
+        "byteLength": 9592,
+        "sha256": "baefdff278bdd09f3f6310ad39f0c77f0a8ae4f644f6283b1a3cba6890ddfef5"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+        "name": "Eyelashes_GeoShape",
+        "meshIndex": 7,
+        "byteLength": 16280,
+        "sha256": "899ec9f9c7bf2304615634ff4dc9b700ff294d169b9226dd2bed257210a71662"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+        "name": "Tearducts_GeoShape",
+        "meshIndex": 4,
+        "byteLength": 3520,
+        "sha256": "bbfd778a38211f7c9b1180a2245aa3f139a4e63737e479be2522355560ad1a72"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/head/Head_Generic/Head_Generic.gr2",
+        "name": "TeethLower_GeoShape",
+        "meshIndex": 2,
+        "byteLength": 30360,
+        "sha256": "d0b6c4bc8d065d1f4cc7943e5231bde8c7fc8b99eba6ff3dd5b3f8e879a5a5e1"
+      },
+      {
+        "path": "res:/Graphics/Character/Male/Paperdoll/Accessories/BrowBase/CD/CD.gr2",
+        "name": "EyeBrows_headUvShape",
+        "meshIndex": 0,
+        "byteLength": 7744,
+        "sha256": "0792d33fa243bc9cee1ed025c4af1dfec30fe3ec5d7e52473486689017bbe175"
+      }
+    ]
+  }
+}

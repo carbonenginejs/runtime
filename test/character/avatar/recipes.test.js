@@ -2,7 +2,11 @@
 // whose parts and kept modifiers account for every entry, each applied entry selecting the option today's library
 // resolves for it; the entries it keeps unapplied are, outside the parts today's reader refuses (`notAppliedYet`),
 // the entries today's reader names as unapplied; and the controller's Load resolves once the catalogue holds every
-// record the definition names.
+// record the definition names. Today's answers are a fixture, `fixtures/recipes/old-reader.json`
+// (`CjsCharacterLibraryManager.ResolveRecipeEntry` per recipe entry, and what `CjsCharacterFactory.readRecipe`, today's
+// paper doll reader, refuses, with its `notAppliedYet`), captured at runtime cbde4be24 by
+// `fixtures/capture/recipes.mjs`. Today's library stays installed as Blue's character library service until that
+// service goes (cutover step 2); nothing here asks it.
 //
 // Game files are never committed (org rule). The real-content test reads through tools-core's service and skips when
 // it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service calls latest.
@@ -19,6 +23,7 @@ import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
 import { LogType, RegisterLogEcho, UnregisterLogEcho } from "../../../npm/dist/global/logging/ccpLog.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
+import { ReadFixture } from "./fixtures/readFixture.js";
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
@@ -84,6 +89,13 @@ test("every shipped recipe reads into a definition, and Load resolves with every
     const generic = mgr.GetGenericData();
     const roots = Object.fromEntries(generic.sexes.map(sex => [ sex.name, sex.root ]));
 
+    // Today's answers by run (`fixtures/capture/recipes.mjs`, at runtime cbde4be24): each entry's resolution, by its
+    // index in the recipe, and today's reader's refusals.
+    const recorded = ReadFixture("recipes", "old-reader");
+    if (recorded.clientBuild !== resources.build) t.diagnostic("today's answers are build " + recorded.clientBuild + "'s; the content is build " + resources.build + "'s");
+    const todays = new Map(recorded.answer.runs.map(run => [ run.path + "|" + run.sex + "|" + run.given, run ]));
+    const notAppliedYet = recorded.answer.notAppliedYet;
+
     // Every recipe that names a sex, by sex; each that names none, read with each sex given.
     const runs = [];
     for (const sex of Object.keys(generic.defaults)) for (const path of await CjsCharacterFactory.listRecipes(sex)) runs.push({ path, sex, given: "" });
@@ -102,6 +114,12 @@ test("every shipped recipe reads into a definition, and Load resolves with every
         const definition = await factory.ReadRecipe(path, given), recipe = await CjsCharacterFactory.fetchRecipe(path);
         const root = roots[sex], label = path + " (" + sex + ")";
         if (definition.sex !== sex) failures.push(label + ": sex " + definition.sex);
+        const was = todays.get(path + "|" + sex + "|" + given);
+        if (was === undefined || was.resolved.length !== recipe.modifiers.length)
+        {
+            failures.push(label + ": today's answers were not recorded for this recipe");
+            continue;
+        }
 
         // Every kept modifier is one of the recipe's entries, and the rest are each their part type's one applied entry.
         const values = entry => JSON.stringify(CjsGraph.get(entry, { full: true, persistOnly: false }));
@@ -122,7 +140,10 @@ test("every shipped recipe reads into a definition, and Load resolves with every
         for (const [ partType, entry ] of byPartType)
         {
             const part = definition.GetPart(partType), lower = entry.path.toLowerCase();
-            const today = await library.ResolveRecipeEntry(sex, entry);
+            // Today's `ResolveRecipeEntry` for this entry, recorded by its index in the recipe.
+            const today = was.resolved[recipe.modifiers.indexOf(entry)];
+            if (today !== null && today.entry !== entry.path) throw new Error(label + ": today's answer is for " + today.entry + ", not " + entry.path);
+            if (today !== null && today.error !== undefined) throw new Error(today.error);
             const archetype = mgr.GetPartTypeData(partType).archetype;
             if (today !== null && today.option !== null && part.option !== (archetype ? today.path : today.option))
                 failures.push(label + ": " + entry.path + " selects " + part.option + ", today " + (archetype ? today.path : today.option));
@@ -135,19 +156,11 @@ test("every shipped recipe reads into a definition, and Load resolves with every
             .filter(match => match !== null).map(match => match.length === 2 ? { path: match[1], partType: "" } : { path: match[2], partType: match[1] });
         if (unapplied.length + logs.filter(message => / replaces .+; kept$| is not overridable; .+ kept$/u.test(message)).length !== definition.modifiers.length)
             failures.push(label + ": " + definition.modifiers.length + " kept, the log names others");
-        const comparable = unapplied.filter(entry => !CjsCharacterFactory.notAppliedYet.includes(entry.partType)).map(entry => entry.path).sort();
-        let today = [], refused = 0;
-        try { await CjsCharacterFactory.readRecipe(path, given); }
-        catch (error)
-        {
-            const match = /^No paper doll rule for \d+ entries of the recipe \S+: (.*)$/su.exec(error.message);
-            if (match === null) { failures.push(label + ": today's reader: " + error.message); continue; }
-            for (const item of match[1].split("; "))
-            {
-                if (item.endsWith("is not applied until the instance owns meshes (R6)")) refused++;
-                else today.push(item.slice(0, item.indexOf(": ")));
-            }
-        }
+        const comparable = unapplied.filter(entry => !notAppliedYet.includes(entry.partType)).map(entry => entry.path).sort();
+        // Today's reader (`CjsCharacterFactory.readRecipe`): the entries its refusal names as unapplied outside the parts
+        // it refuses until R6, and how many it refuses until R6; or another error.
+        if (was.reader.error !== null) { failures.push(label + ": today's reader: " + was.reader.error); continue; }
+        const today = [ ...was.reader.today ], refused = was.reader.refused;
 
         // The reader keeps no entry today's applies; an entry today's refuses and the reader applies is reported. Today's
         // matches an entry's category with a trailing slash (`CjsCharacterLibraryManager.js:1737`), so it refuses an

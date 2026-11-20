@@ -6,6 +6,13 @@
 // the sex's default; a foundation change builds a new avatar; and the sculpt range setting is free within the data's
 // range by default and holds a morph to the archetype's limits when set.
 //
+// What Graphene's panel showed over today's records is a fixture, `fixtures/panel-doors/old-panel.json.gz`: today's options,
+// menus and palette colours from `CjsCharacterLibraryManager` (`FetchOptions`, `FetchPalettes`, `FetchPalette`), the
+// menus made by Graphene's rules over today's part classes (`CjsPaperDollDefinition`, `PaperDollPalettes`,
+// `PaperDollBlend`, `PaperDollPaletteKind`), captured at runtime cbde4be24 by `fixtures/capture/panel-doors.mjs`, where
+// those rules now live. Today's library stays installed as Blue's character library service until that service goes
+// (cutover step 2); nothing here asks it.
+//
 // Game files are never committed (org rule). The real-content tests read through tools-core's service and skip when it
 // is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510). Graphene's literals are read from its source beside
 // the runtime, and that test skips without it.
@@ -14,7 +21,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import {
     CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart,
-    CjsCharacterFactory, CjsCharacterLibraryManager, CjsPaperDollDefinition, PaperDollBlend, PaperDollPaletteKind, PaperDollPalettes
+    CjsCharacterFactory, CjsCharacterLibraryManager
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
@@ -24,6 +31,7 @@ import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
+import { ReadFixture } from "./fixtures/readFixture.js";
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
@@ -54,8 +62,8 @@ function Controller()
 }
 
 /**
- * Blue's services reading the character content from tools-core, with today's library, for one test; they are put
- * back after it.
+ * Blue's services reading the character content from tools-core, with today's library as the service (not asked), for
+ * one test; they are put back after it.
  */
 async function Content(t)
 {
@@ -75,7 +83,8 @@ async function Content(t)
     });
     library.Initialize({ resMan });
     CjsCharacterFactory.registerObjectBuilders(resMan);
-    return { library, resMan };
+    if (PANEL.clientBuild !== resources.build) t.diagnostic("today's answers are build " + PANEL.clientBuild + "'s; the content is build " + resources.build + "'s");
+    return { resMan };
 }
 
 /** Carbon's stub backend on the main-thread context and a device (the sculpt edit test's). */
@@ -156,80 +165,43 @@ function Values(part)
     return CjsGraph.get(part, { roundTrip: true, full: true, persistOnly: true });
 }
 
-/** Today's options of a part type, as its option dropdown lists them (`FetchOptions`). */
-async function TodayOptions(library, mgr, sex, name)
-{
-    return library.FetchOptions(sex, mgr.GetPartTypeData(name).category);
-}
-
-/** The part classes of today's paper doll, by part name, for the statics Graphene's palette menus branch on. */
-function TodayClasses()
-{
-    const definition = new CjsPaperDollDefinition(), classes = new Map();
-    for (const name of CjsPaperDollDefinition.parts) classes.set(name, definition[name].constructor);
-    return classes;
-}
-
-const capitalise = name => name[0].toUpperCase() + name.slice(1);
-const byLabel = (a, b) => a.label.localeCompare(b.label);
-const SHADES = { light: "Light", midlight: "Mid-light", default: "Default", middark: "Mid-dark", dark: "Dark" };
-
 /**
- * Graphene's palette menu for one option (`paletteMenus.js:69-99`; `preparePaletteMenus` :36-60 for a catalog part;
+ * What Graphene's panel showed over today's records (`fixtures/capture/panel-doors.mjs`, at runtime cbde4be24): per sex
+ * and part type, today's options (`FetchOptions`) and each option's palette menu and secondary menu, made by Graphene's
+ * rules (`paletteMenus.js:69-113`; `preparePaletteMenus` :36-60 for a catalog part, whose one menu spans every option;
  * the hair source's lists, `CjsPaperDollHairSource.js:76-78`, labelled as `hairSupport.js:20` asks; a private accessory
- * slot's labels, `CjsPaperDollInstance.js:1770`), over today's palette records (`FetchPalettes`).
- * @returns {Promise<Array<{ path: string, label: string }>>}
+ * slot's labels, `CjsPaperDollInstance.js:1770`) over today's palette records (`FetchPalettes`) and part classes; and
+ * today's colours of the palettes the colour tests read (`FetchPalette`), by path.
  */
-async function TodayMenu(library, type, className, name, options, option, root, selectionRoot)
-{
-    if (type.palettes === PaperDollPalettes.CATALOG)
-    {
-        const records = [], byValue = new Map(), seen = new Set();
-        for (const each of options)
-        {
-            for (const record of await library.FetchPalettes(each))
-            {
-                if (seen.has(record.path)) continue;
-                seen.add(record.path);
-                const key = JSON.stringify((await library.FetchPalette(record.path, { pattern: "reject", neutralSpecular: true })).colors.map(color => Array.from(color)));
-                if (byValue.has(key)) continue;
-                byValue.set(key, record.path);
-                records.push({ path: record.path, label: name === "tattoo" ? capitalise(record.name.replace(/_a$/u, "")) : record.name });
-            }
-        }
-        const counts = new Map();
-        for (const record of records) counts.set(record.label, (counts.get(record.label) ?? 0) + 1);
-        for (const record of records) if (counts.get(record.label) > 1) record.label += " (" + record.path.split("/").at(-2) + ")";
-        return records;
-    }
+const PANEL = ReadFixture("panel-doors", "old-panel");
 
-    const records = await library.FetchPalettes(option);
-    if (type.palettes === PaperDollPalettes.OWN)
-    {
-        if (type.blend === PaperDollBlend.MATERIAL) return records.map(record => ({ path: record.path, label: record.path.split("/").at(-2) + " · " + record.name }));
-        const swatches = records.some(record => record.kind === PaperDollPaletteKind.AREA_1);
-        const label = className === "CjsPaperDollLipstick" ? text => text.split("_").map(capitalise).join(" ") : text => capitalise(text.replace(/_a$/u, ""));
-        return records.filter(record => !swatches || record.kind === PaperDollPaletteKind.AREA_1).map(record => ({ path: record.path, label: label(record.name) })).sort(byLabel);
-    }
-    if (className === "CjsPaperDollSkin")
-    {
-        return records.map(record =>
-        {
-            const [ bloodline, shade ] = record.name.split("_");
-            return { path: record.path, label: record.name === "default" ? "Neutral" : capitalise(bloodline) + " · " + (SHADES[shade] ?? shade) };
-        });
-    }
-    if (className === "CjsPaperDollHair") return records.filter(record => record.areas.includes(1)).map(record => ({ path: record.path, label: record.name.replace(/_(a|bc)$/u, "") }));
-    if (selectionRoot !== "") return records.map(record => ({ path: record.path, label: record.path.slice((root + selectionRoot).length, -".color".length) }));
-    return records.map(record => ({ path: record.path, label: record.name }));
+/** Today's options of a part type, as its option dropdown lists them, and their menus. */
+function TodayOptions(sex, name)
+{
+    const recorded = PANEL.answer.menus[sex][name];
+    assert.ok(recorded !== undefined, "today's answers hold " + sex + " " + name);
+    return recorded;
 }
 
-/** Graphene's secondary menu for one option (`SecondaryPaletteMenu`, `paletteMenus.js:108-113`; the hair source's). */
-async function TodaySecondaryMenu(library, className, option)
+/** Graphene's palette menu for today's option at an index (a catalog part's menu spans every option). */
+function TodayMenu(recorded, index)
 {
-    const records = (await library.FetchPalettes(option)).filter(record => !record.areas.includes(1));
-    if (className === "CjsPaperDollHair") return records.map(record => ({ path: record.path, label: record.name.replace(/_(a|bc)$/u, "") }));
-    return records.map(record => ({ path: record.path, label: capitalise(record.name.replace(/_bc$/u, "")) })).sort(byLabel);
+    return PANEL.answer.menuTable[recorded.catalogMenu ?? recorded.menus[index]];
+}
+
+/** Graphene's secondary menu for today's option at an index. */
+function TodaySecondaryMenu(recorded, index)
+{
+    assert.ok(recorded.secondaryMenus !== undefined, "today's answers hold the secondary menus");
+    return PANEL.answer.menuTable[recorded.secondaryMenus[index]];
+}
+
+/** Today's colours of a palette (`FetchPalette`, with its specular colours or without). */
+function TodayPalette(path, specular)
+{
+    const read = (specular ? PANEL.answer.colours.specular : PANEL.answer.colours.plain)[path];
+    assert.ok(read !== undefined, "today's answers hold the palette " + path);
+    return read;
 }
 
 test("the controller hands each panel door on to the avatar factory, with the definition's sex", async () =>
@@ -392,8 +364,8 @@ test("the sections, outfit, ranges, shape controls, sculpt groups and sexes equa
 test("every part type's option list and palette menus, both sexes, equal Graphene's panel over today's records",
     { skip: resources.skip ?? false, timeout: 7200000 }, async t =>
 {
-    const { library } = await Content(t);
-    const { factory, mgr } = Controller(), classes = TodayClasses(), generic = mgr.GetGenericData();
+    await Content(t);
+    const { factory, mgr } = Controller(), generic = mgr.GetGenericData();
     const failures = [], counts = [];
     for (const sex of generic.sexes)
     {
@@ -402,7 +374,7 @@ test("every part type's option list and palette menus, both sexes, equal Graphen
             const partType = mgr.GetPartTypeData(name);
             if (partType.archetype) continue;
             await factory.LoadOptionData(sex.name, name);
-            const names = factory.ListOptionNames(sex.name, name), today = await TodayOptions(library, mgr, sex.name, name);
+            const names = factory.ListOptionNames(sex.name, name), recorded = TodayOptions(sex.name, name), today = recorded.options.map(id => ({ id }));
 
             // The dropdown: today's ids, in today's order; a repeated id is qualified by its folder now (wave B).
             const short = names.map(value => value.slice(value.lastIndexOf("/") + 1));
@@ -410,18 +382,17 @@ test("every part type's option list and palette menus, both sexes, equal Graphen
             for (const value of names) assert.equal(factory.HasOptionData(sex.name, name, value), true, sex.name + " " + name + " " + value);
 
             // The menus: Graphene's rule for today's class over today's records, for each option.
-            const type = classes.get(name), className = CjsGraph.getClassInfo(type).classId;
             let menus = 0;
             for (let i = 0; i < names.length && i < today.length; i++)
             {
                 if (short[i] !== today[i].id) continue;
                 const menu = factory.GetPaletteListData(sex.name, name, names[i]).map(entry => ({ path: entry.path, label: entry.label }));
-                const expected = await TodayMenu(library, type, className, name, today, today[i], sex.root, partType.selectionRoot);
+                const expected = TodayMenu(recorded, i);
                 if (JSON.stringify(menu) !== JSON.stringify(expected)) failures.push(sex.name + " " + name + " " + names[i] + " menu " + JSON.stringify(menu) + " != " + JSON.stringify(expected));
                 if (partType.secondaryPalettes)
                 {
                     const secondary = factory.GetSecondaryPaletteListData(sex.name, name, names[i]).map(entry => ({ path: entry.path, label: entry.label }));
-                    const expectedSecondary = await TodaySecondaryMenu(library, className, today[i]);
+                    const expectedSecondary = TodaySecondaryMenu(recorded, i);
                     if (JSON.stringify(secondary) !== JSON.stringify(expectedSecondary)) failures.push(sex.name + " " + name + " " + names[i] + " secondary " + JSON.stringify(secondary) + " != " + JSON.stringify(expectedSecondary));
                 }
                 if (menu.length > 0) menus++;
@@ -437,7 +408,7 @@ test("every part type's option list and palette menus, both sexes, equal Graphen
 
 test("a part's colours and specular colours, both sexes' default parts, equal today's palette colours", { skip: resources.skip ?? false, timeout: 1200000 }, async t =>
 {
-    const { library } = await Content(t);
+    await Content(t);
     let compared = 0;
     for (const sex of [ "female", "male" ])
     {
@@ -453,7 +424,7 @@ test("a part's colours and specular colours, both sexes' default parts, equal to
             if (palettes.palette === "" || part.customColors) continue;
 
             // Graphene's PaletteColors (characterComponentEditing.js:26-51): the palette file's colours where it sets them.
-            const read = await library.FetchPalette(palettes.palette, { specular: true });
+            const read = TodayPalette(palettes.palette, true);
             const areas = palettes.palettes.find(value => value.path === palettes.palette).areas;
             for (const area of areas)
             {
@@ -466,7 +437,7 @@ test("a part's colours and specular colours, both sexes' default parts, equal to
         // A palette chosen by the door shows its colours at once.
         const skin = factory.GetPaletteListData(sex, "skin", definition.GetPart("skin").option);
         await controller.SetPalette("skin", skin.at(-1).path);
-        const read = await library.FetchPalette(skin.at(-1).path, { specular: true });
+        const read = TodayPalette(skin.at(-1).path, true);
         assert.deepEqual(Array.from(controller.GetPartColorData("skin").colors[0]), Array.from(Float32Array.from(read.colors[0])), sex + " skin after SetPalette");
     }
     assert.ok(compared > 4, compared + " parts compared");
@@ -474,7 +445,7 @@ test("a part's colours and specular colours, both sexes' default parts, equal to
 
 test("a secondary palette gives its areas over the palette's, as Graphene's PaletteColors does", { skip: resources.skip ?? false, timeout: 1200000 }, async t =>
 {
-    const { library } = await Content(t);
+    await Content(t);
     const { controller, factory } = await Editing(Controller().factory.ReadDefault("female"));
     await controller.LoadOptionData("eyeshadow");
     const option = factory.ListOptionNames("female", "eyeshadow").find(value => factory.GetSecondaryPaletteListData("female", "eyeshadow", value).length > 0);
@@ -485,9 +456,9 @@ test("a secondary palette gives its areas over the palette's, as Graphene's Pale
     const primary = controller.GetPaletteListData("eyeshadow", option)[0].path, secondary = controller.GetSecondaryPaletteListData("eyeshadow", option)[0].path;
     await controller.SetPalette("eyeshadow", primary);
     await controller.SetSecondaryPalette("eyeshadow", secondary);
-    const shown = controller.GetPartColorData("eyeshadow"), read = await library.FetchPalette(secondary, {});
+    const shown = controller.GetPartColorData("eyeshadow"), read = TodayPalette(secondary, false);
     for (const area of [ 2, 3 ]) assert.deepEqual(Array.from(shown.colors[area - 1]), Array.from(Float32Array.from(read.colors[area - 1])), "area " + area);
-    assert.deepEqual(Array.from(shown.colors[0]), Array.from(Float32Array.from((await library.FetchPalette(primary, {})).colors[0])));
+    assert.deepEqual(Array.from(shown.colors[0]), Array.from(Float32Array.from(TodayPalette(primary, false).colors[0])));
     await assert.rejects(controller.SetSecondaryPalette("eyeshadow", "res:/graphics/character/female/paperdoll/no/such.color"));
 });
 

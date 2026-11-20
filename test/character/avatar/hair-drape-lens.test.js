@@ -5,9 +5,11 @@
 // tank top, hair and glasses, both sexes, every area's DiffuseMap, NormalMap and SpecularMap that today binds is bound,
 // to an output of today's target size drawing today's maps; and a male beard's fur takes its length output.
 //
-// Today's side is computed from today's library (`CjsCharacterLibraryManager`: the option's maps, its area records, its
-// palette, the mesh dependants and the target sizes) and today's binding rules, restated below from today's code, not
-// from the new data:
+// Today's side is computed from today's library's answers (`CjsCharacterLibraryManager`: the option's maps, its area
+// records, its palette, the mesh dependants and the target sizes; and `CjsPaperDollCompositor.clear`), recorded in
+// `fixtures/hair-drape-lens/old-library.json` at runtime cbde4be24 by `fixtures/capture/hair-drape-lens.mjs`, and today's
+// binding rules, restated below from today's code, not from the new data. Today's library stays installed as Blue's
+// character library service until that service goes (cutover step 2); nothing here asks it. The rules:
 // - hair (`CjsPaperDollHairSource.GetAreaBindings`, `:261-281`; `_PrepareRegion`, `:382-420`; `DrawMaps`, `:319-332`):
 //   an area of the hair, body or acc region takes the three hair maps, each drawing the hair region's map of its channel
 //   (the diffuse the colourise detail, else the baked one, colourised through the zone map where the style has a
@@ -40,8 +42,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart, CjsCharacterFactory, CjsCharacterLibraryManager,
-    CjsPaperDollCompositor
+    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarFactory, CjsAvatarPart, CjsCharacterFactory, CjsCharacterLibraryManager
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
@@ -54,6 +55,7 @@ import { normalizeResPath } from "../../../npm/dist/global/utils/path.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
+import { ReadFixture } from "./fixtures/readFixture.js";
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
@@ -84,16 +86,16 @@ function TodayNeutral(channel)
 /** Today's hair binding regions (`CjsPaperDollHairSource.js:263`). */
 const HAIR_REGIONS = [ "hair", "body", "acc", "head" ];
 
-/** Today's library: the old library manager, over the same content. */
-let library = null;
+/** Today's library's answers for the gate (`fixtures/capture/hair-drape-lens.mjs`, at runtime cbde4be24). */
+const TODAY = ReadFixture("hair-drape-lens", "old-library");
 
 let index = null;
 
 /**
- * Installs Blue's services reading the character content from tools-core, with today's library, for one test; they are
- * put back after it.
+ * Installs Blue's services reading the character content from tools-core, with today's library as the service (not
+ * asked), for one test; they are put back after it. Today's library's answers for the gate.
  * @param {import("node:test").TestContext} t The test.
- * @returns {Promise<CjsCharacterLibraryManager>} Today's library.
+ * @returns {Promise<object>} Today's answers.
  */
 async function Content(t)
 {
@@ -104,7 +106,7 @@ async function Content(t)
     paths.RegisterFileSystem(new BlueResFileSystemRemote(cache));
     const resMan = new BlueResMan({ autoPurgePolicy: false, source: { Read: path => resources.Read(path) } });
     await configureResourceManager(resMan);
-    library = new CjsCharacterLibraryManager();
+    const library = new CjsCharacterLibraryManager();
     const previous = installBlueServices({ paths, resMan, characterLibrary: library }, false);
     t.after(() =>
     {
@@ -113,7 +115,8 @@ async function Content(t)
     });
     library.Initialize({ resMan });
     CjsCharacterFactory.registerObjectBuilders(resMan);
-    return library;
+    if (TODAY.clientBuild !== resources.build) t.diagnostic("today's answers are build " + TODAY.clientBuild + "'s; the content is build " + resources.build + "'s");
+    return TODAY.answer;
 }
 
 /**
@@ -259,13 +262,14 @@ function Output(doll, texture)
     return null;
 }
 
-/** Today's option entry for a part type's option name (`FetchOptions`; accessories resolve their location). */
-async function TodayEntry(sex, name, option)
+/**
+ * Today's answers for a gate option (`FetchOptions` entry, with accessories' location resolved): per mesh, its area
+ * records (`FetchPartBuildInput`), each its region and batch type; its maps; its palette and colour area count.
+ */
+function TodayEntry(today, sex, name, option)
 {
-    const category = CjsCharacterLibraryManager.partCategory(name), accessory = name === "glasses";
-    const entries = await library.FetchOptions(sex, category, accessory ? { resolveLocation: true } : {});
-    const entry = entries.find(value => value.id === option);
-    assert.ok(entry !== undefined, "today offers " + sex + " " + name + " " + option);
+    const entry = today.sexes[sex][name];
+    assert.equal(entry.option, option, "today's answers are for " + sex + " " + name + " " + option);
     return entry;
 }
 
@@ -280,7 +284,7 @@ function TodayAreas(slot, input)
     for (let i = 0; i < meshes.length; i++)
     {
         const counts = new Map();
-        for (const record of input.meshes[i].areas)
+        for (const record of input.meshes[i])
         {
             const ordinal = counts.get(record.batchType) ?? 0;
             counts.set(record.batchType, ordinal + 1);
@@ -325,10 +329,10 @@ function Drawn(output)
 
 test("the gate's tank top drape, hair and glasses bind today's maps, both sexes", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
-    await Content(t);
+    const today = await Content(t);
     const gpu = Device(t);
     const errors = CaptureErrors(t);
-    const roles = library.GetTextureRoles();
+    const roles = today.roles;
 
     for (const sex of [ "female", "male" ])
     {
@@ -339,7 +343,7 @@ test("the gate's tank top drape, hair and glasses bind today's maps, both sexes"
         {
             const row = generic.targetOrder.flatMap(target => target.outputs).find(value => value.name === output.name);
             assert.equal(row.renderingMode, "RM_OPAQUE", output.name + " is written whole");
-            assert.deepEqual(Array.from(row.clearColor), Array.from(CjsPaperDollCompositor.clear), output.name + " is cleared to today's clear");
+            assert.deepEqual(Array.from(row.clearColor), Array.from(today.clear), output.name + " is cleared to today's clear");
         };
         const report = [];
 
@@ -349,7 +353,7 @@ test("the gate's tank top drape, hair and glasses bind today's maps, both sexes"
 
         // (A) The drape: the shown dependant's areas take the dependant's own diffuse, the top's diffuse alone at today's
         // size, and the body surface; it draws with today's swapped effect.
-        const dependants = await library.FetchMeshDependants(sex), rules = factory.ApplyRules(definition);
+        const dependants = today.sexes[sex].diffuseSizes.map(diffuseSize => ({ diffuseSize })), rules = factory.ApplyRules(definition);
         const bodyCarrier = doll.model.GetMeshes().find(mesh => mesh.GetAllAreas().length > 0 && doll.consumers.get("bodyCarriers").includes(mesh.GetAllAreas()[0].effect));
         let drapes = 0;
         for (const [ i, state ] of rules.dependants.entries())
@@ -385,11 +389,11 @@ test("the gate's tank top drape, hair and glasses bind today's maps, both sexes"
         // today's layer for its region.
         for (const name of [ "hair", "glasses" ])
         {
-            const entry = await TodayEntry(sex, name, GATE[sex][name]);
-            const input = await library.FetchPartBuildInput(entry, {});
-            const todayRoles = name === "hair" ? (await library.FetchOptionMaps(entry)).roles : null;
-            const todayRegions = name === "glasses" ? (await library.FetchOptionMaps(entry)).regions : null;
-            const colors = await library.ResolveColors(entry), areas = await library.FetchColorAreas(entry);
+            const entry = TodayEntry(today, sex, name, GATE[sex][name]);
+            const input = entry;
+            const todayRoles = name === "hair" ? entry.roles : null;
+            const todayRegions = name === "glasses" ? entry.regions : null;
+            const colors = { palette: entry.palette }, areas = { length: entry.colorAreaCount };
             const coloured = name === "hair" ? colors.palette !== null && colors.palette !== "" : !!colors.palette && areas.length > 0;
             const pairs = TodayAreas(doll.GetSlot(name), input);
             assert.ok(pairs.length > 0);
@@ -449,7 +453,7 @@ test("the gate's tank top drape, hair and glasses bind today's maps, both sexes"
         report.push("meshes " + meshes.slice(Math.min(...hairAt, ...glassesAt)).map(mesh => mesh.name).join(", "));
 
         // Only what an area samples is composed: the glasses' regions with no area have no output.
-        const glassesRegions = new Set(TodayAreas(doll.GetSlot("glasses"), await library.FetchPartBuildInput(await TodayEntry(sex, "glasses", GATE[sex].glasses), {})).map(pair => pair.record.region));
+        const glassesRegions = new Set(TodayAreas(doll.GetSlot("glasses"), TodayEntry(today, sex, "glasses", GATE[sex].glasses)).map(pair => pair.record.region));
         const glasses = mgr.GetPartTypeData("glasses");
         for (const row of glasses.regions)
         {
@@ -465,7 +469,7 @@ test("the gate's tank top drape, hair and glasses bind today's maps, both sexes"
 
 test("a hair style with no hair normal map draws today's neutral normal over today's clear, both sexes", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
-    await Content(t);
+    const today = await Content(t);
     const gpu = Device(t);
     const errors = CaptureErrors(t);
 
@@ -492,7 +496,7 @@ test("a hair style with no hair normal map draws today's neutral normal over tod
         {
             const output = Output(doll, effects[0].GetResourceByName(channel).GetResource());
             assert.ok(output !== null && output.done, sex + " hair " + channel + " is composed");
-            assert.deepEqual(Array.from(rows.find(row => row.name === output.name).clearColor), Array.from(CjsPaperDollCompositor.clear), output.name + ": today's clear");
+            assert.deepEqual(Array.from(rows.find(row => row.name === output.name).clearColor), Array.from(today.clear), output.name + ": today's clear");
             const drawn = Drawn(output);
             if (channel === "NormalMap") assert.deepEqual(drawn, TodayNeutral(channel), output.name + ": today's neutral normal, over the whole target");
             else assert.notDeepEqual(drawn, TodayNeutral(channel), output.name + ": the style's own map, no neutral");
@@ -506,9 +510,8 @@ test("a hair style with no hair normal map draws today's neutral normal over tod
 
 test("a male beard's fur takes its own diffuse alone as its length, at today's size", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
-    await Content(t);
+    const roles = (await Content(t)).roles;
     const gpu = Device(t);
-    const roles = library.GetTextureRoles();
     const { factory, mgr } = Factory(), generic = mgr.GetGenericData();
     const beard = mgr.GetPartTypeData("beard");
 
@@ -570,7 +573,7 @@ test("glasses worn and taken off in place compose their outputs and then release
 
 test("a hair option set on the default doll is colourised in today's default palettes, both sexes", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
-    await Content(t);
+    const answers = await Content(t);
     const gpu = Device(t);
     const errors = CaptureErrors(t);
 
@@ -590,12 +593,12 @@ test("a hair option set on the default doll is colourised in today's default pal
         await ComposeUntilDone(doll, gpu.context, gpu.jobs);
 
         // Today's colours for the option the panel sets: the default palette's, its default secondary's over areas 2-3.
-        const entry = await TodayEntry(sex, "hair", GATE[sex].hair);
-        const [ resolved, records, areas ] = await Promise.all([ library.ResolveColors(entry), library.FetchPalettes(entry), library.FetchColorAreas(entry) ]);
-        const secondaries = records.filter(record => !record.areas.includes(1));
+        // (`ResolveColors`, `FetchPalettes` without area 1, `FetchColorAreas`, `FetchPalette`; recorded.)
+        const recorded = answers.sexes[sex].hairColours;
+        assert.equal(recorded.option, GATE[sex].hair);
+        const resolved = { palette: recorded.palette }, areas = { length: recorded.colorAreaCount }, secondaries = recorded.secondaryCount > 0 ? [ { path: recorded.secondary } ] : [];
         assert.ok(resolved.palette && areas.length > 1 && secondaries.length > 0, sex + ": today's style has a default palette and secondary");
-        const primary = await library.FetchPalette(resolved.palette, {}), secondary = await library.FetchPalette(secondaries[0].path, {});
-        const today = [ primary.colors[0], secondary.colors[1], secondary.colors[2] ].map(color => Array.from(Float32Array.from(color)));
+        const today = recorded.colours;
 
         // Every hair-region area's composed diffuse draws the colourised detail in those colours.
         const group = mgr.GetPartTypeData("hair").areaConsumers.find(row => row.region === "hair").consumer;

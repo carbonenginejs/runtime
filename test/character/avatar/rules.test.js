@@ -8,6 +8,10 @@
 // (`CjsPaperDollMaterialSource._Resolve`: `FetchOptionPart`, `FetchDependantPart`, `FetchRecipeOption`). Today's
 // `.prs` reader refuses most recipes outright (every entry it does not apply throws), so it cannot read them; layer 2
 // proved the new reader selects what today's library resolves per entry. The comparison goes at the cutover.
+// Today's statics' answers are a fixture, `fixtures/rules/old-statics.json`, one per recipe run, captured at runtime
+// cbde4be24 by `fixtures/capture/rules.mjs`, which holds the old `Today` and `Resolve` over `CjsPaperDollDefinition`,
+// `CjsPaperDollInstance` and `CjsCharacterLibraryManager`. Today's library stays installed as Blue's character library
+// service until that service goes (cutover step 2); nothing here asks it.
 //
 // Game files are never committed (org rule). The real-content test reads through tools-core's service and skips when
 // it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510).
@@ -15,13 +19,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
     CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarFactory, CjsAvatarPart, CjsAvatarRules, CjsCharacterFactory,
-    CjsCharacterLibraryManager, CjsPaperDollDefinition, CjsPaperDollInstance
+    CjsCharacterLibraryManager
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
+import { ReadFixture } from "./fixtures/readFixture.js";
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
@@ -167,7 +172,7 @@ async function Content(t)
     assert.equal(mgr.SetData(CjsAvatarDataMgr.shippedData()), true);
     const factory = new CjsAvatarFactory();
     factory.SetDataMgr(mgr);
-    return { library, mgr, factory, generic: mgr.GetGenericData() };
+    return { mgr, factory, generic: mgr.GetGenericData() };
 }
 
 test("the layer 3 findings rows the catalogue data can test", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
@@ -270,7 +275,12 @@ test("the layer 3 findings rows the catalogue data can test", { skip: resources.
 
 test("for every shipped recipe, apply equals today's statics over the same recipe", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
-    const { library, mgr, factory, generic } = await Content(t);
+    const { factory, generic } = await Content(t);
+
+    // Today's statics over each run's definition (`fixtures/capture/rules.mjs`, at runtime cbde4be24), by run.
+    const recorded = ReadFixture("rules", "old-statics");
+    if (recorded.clientBuild !== resources.build) t.diagnostic("today's answers are build " + recorded.clientBuild + "'s; the content is build " + resources.build + "'s");
+    const todays = new Map(recorded.answer.map(run => [ run.path + "|" + run.sex + "|" + run.given, run.today ]));
 
     // Every recipe that names a sex, by sex; each that names none, read with each sex given.
     const runs = [];
@@ -295,7 +305,12 @@ test("for every shipped recipe, apply equals today's statics over the same recip
         if (JSON.stringify(definition.GetPartTypeNames().map(name => CjsGraph.get(definition.GetPart(name)))) !== before) failures.push(label + ": apply changed the definition");
         if (Object.values(Flags(definition)).some(Boolean)) failures.push(label + ": apply flagged the definition");
 
-        const today = await Today(library, mgr, sex, definition);
+        const today = todays.get(path + "|" + sex + "|" + given);
+        if (today === undefined)
+        {
+            failures.push(label + ": today's answer was not recorded");
+            continue;
+        }
         for (const key of [ "error", "parts", "suppressed", "cyclic", "carriers", "dependants", "fitting" ])
         {
             const left = JSON.stringify(ours[key]), right = JSON.stringify(today[key]);
@@ -350,98 +365,3 @@ function Shape(result)
     };
 }
 
-/**
- * Today's statics over a definition: today's `CjsPaperDollDefinition` takes the definition's parts, its options
- * configured from today's library and resolved as the garment source resolves them; then today's update order
- * (`CjsPaperDollInstance.Update`: exclusive parts, held parts, suppression) and the host's feeding of carriers,
- * fitting and dependant meshes (`bodyComposition.js:156-189`, `bodyCarriers.js:76-88`). Every worn part is a fitting
- * item, as `apply` makes them.
- */
-async function Today(library, mgr, sex, definition)
-{
-    const today = new CjsPaperDollDefinition();
-    today.sex = sex;
-    const root = library.GetSexFacts(sex).root;
-    for (const name of CjsPaperDollDefinition.parts)
-    {
-        const component = today[name], part = definition.GetPart(name), category = mgr.GetPartTypeData(name).category;
-        const recipe = part !== null && part.option === "" && part.recipePath !== "";
-        const options = part !== null && part.option !== "" ? await library.FetchOptions(sex, category) : [];
-        component.Configure([ ...options, ...(recipe ? [ { id: "recipe", recipe: true } ] : []) ], { resolve: id => Resolve(library, sex, root, category, component, options, id) });
-        if (part === null)
-        {
-            component.enabled = false;
-            component.option = "";
-            continue;
-        }
-        component.enabled = part.enabled;
-        component.option = recipe ? "recipe" : part.option;
-        component.recipePath = part.recipePath;
-        component.recipeVariation = part.recipeVariation;
-        component.overridable = part.overridable;
-        if (component.enabled && component.option !== "") await component.ResolveOption(component.option).catch(() => null);
-    }
-
-    CjsPaperDollInstance.exclusiveParts(today, new Map(), library.GetExclusiveParts());
-    for (const name of CjsPaperDollInstance.heldParts(today))
-    {
-        const resolving = today[name].SwitchOn();
-        if (resolving) await resolving.catch(() => null);
-    }
-    const suppression = CjsPaperDollInstance.suppress(today);
-    const { suppressed, cyclic } = suppression;
-
-    const record = name => today[name].GetOptions().find(value => value.id === today[name].option);
-    const worn = CjsPaperDollInstance._Worn(today).map(item => item.name);
-    const ownOccludes = worn.filter(name => !suppressed.includes(name)).map(name => record(name).ownOccludes);
-    const items = worn.map(name => CjsPaperDollInstance.CreateGarmentFittingItem(name, record(name), ownOccludes));
-
-    const drawn = items.filter(item => !suppressed.includes(item.owner));
-    const carriers = (await library.FetchBodyCarriers(sex)).carriers.map(carrier =>
-        ({ part: carrier.path, category: carrier.category, path: carrier.path, garment: carrier.garment, occludes: carrier.occludes, utility: carrier.shapes }));
-    for (const carrier of carriers)
-    {
-        carrier.shown = CjsPaperDollInstance.carrierShown(carrier, drawn);
-        if (carrier.shown) items.push(CjsPaperDollInstance.CreateFittingItem(carrier.part, carrier.category, carrier));
-    }
-
-    let fitting;
-    try { fitting = CjsPaperDollInstance.fitting(today, items, suppression); }
-    catch (error) { return { error: error.message }; }
-
-    const entries = (await library.FetchMeshDependants(sex)).map(entry => ({ path: entry.path, owner: entry.owner, diffuseOwner: entry.diffuseOwner, state: entry.state }));
-    const value = {};
-    for (const entry of entries)
-    {
-        for (const name of [ entry.owner, entry.diffuseOwner || entry.owner ]) value[name] ??= { option: today[name].enabled ? today[name].option : "" };
-        if (entry.state) value[entry.owner][entry.state] = today[entry.owner][entry.state];
-    }
-    const dependantsOf = member => today[member].IsResolved(today[member].option) && record(member) ? record(member).dependants ?? [] : [];
-    const dependants = CjsPaperDollInstance.meshDependantStates(entries, value, new Set(suppressed), dependantsOf, ownOccludes);
-
-    return {
-        parts: worn.filter(name => !suppressed.includes(name)), suppressed, cyclic,
-        carriers: carriers.map(carrier => ({ part: carrier.part, garment: carrier.garment, shown: carrier.shown })),
-        dependants, fitting
-    };
-}
-
-/** One option resolved as today's garment source resolves it (`CjsPaperDollMaterialSource._Resolve`, :215-252). */
-async function Resolve(library, sex, root, category, component, options, id)
-{
-    const option = id === "recipe"
-        ? await library.FetchRecipeOption(sex, category, { path: component.recipePath, variation: component.recipeVariation })
-        : options.findLast(value => value.id === id);
-    const part = await library.FetchOptionPart(option);
-    const dependantParts = await Promise.all(part.dependants.map(path => library.FetchDependantPart(sex, path, part.variation)));
-    const occludes = [ ...new Set([ ...part.occludes, ...CjsPaperDollInstance.dependantOccludes(dependantParts.filter(Boolean)) ]) ];
-    const promoted = { dependants: [], withoutMetadata: [] };
-    part.dependants.forEach((path, index) =>
-    {
-        if (/^utilityshapes\//iu.test(path)) return;
-        const record = dependantParts[index];
-        if (record) promoted.dependants.push({ path: record.path, ...CjsPaperDollInstance.dependantShapes([ record ]) });
-        else promoted.withoutMetadata.push(root + path.toLowerCase() + "/");
-    });
-    return { path: option.path, occludes, ownOccludes: part.occludes, dependants: part.dependants, fitting: { utility: part.shapes, promoted } };
-}

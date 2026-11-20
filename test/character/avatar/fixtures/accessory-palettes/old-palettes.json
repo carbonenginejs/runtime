@@ -1,0 +1,122 @@
+{
+  "capturedFrom": [
+    "CjsCharacterLibraryManager: FetchOptions, FetchPalettes, ResolveColors, FetchColorAreas, over the parts CjsAvatarFactory.ReadRecipe reads"
+  ],
+  "runtimeCommit": "cbde4be24",
+  "script": "test/character/avatar/fixtures/capture/accessory-palettes.mjs",
+  "clientBuild": "3724492",
+  "answer": [
+    {
+      "path": "res:/graphics/character/female/paperdoll/outer/augmentationsuitf01/source/augmentationsuit_deathless.prs",
+      "sex": "female",
+      "given": "",
+      "partType": "earsLow",
+      "option": "earring02_paira",
+      "colorVariation": "",
+      "customColors": false,
+      "palettes": ["res:/graphics/character/female/paperdoll/accessories/piercings/earring02/default.color"],
+      "palette": "res:/graphics/character/female/paperdoll/accessories/piercings/earring02/default.color",
+      "patternIsNull": true,
+      "colors": [[0.5,0.5,0.5,1],[0.5,0.5,0.5,1],[0.5,0.5,0.5,1]],
+      "specularColors": [[0.5,0.5,0.5,1],[0.5,0.5,0.5,1],[0.5,0.5,0.5,1]],
+      "areas": [1,2,3]
+    },
+    {
+      "path": "res:/graphics/character/global/paperdolllibrary/prs/npc/danahuginn.prs",
+      "sex": "female",
+      "given": "",
+      "partType": "glasses",
+      "option": "glasses_exo_f01_clear",
+      "colorVariation": "",
+      "customColors": true,
+      "palettes": ["res:/graphics/character/female/paperdoll/accessories/glasses/glasses_exo_f01/clearsilver.color"],
+      "palette": "res:/graphics/character/female/paperdoll/accessories/glasses/glasses_exo_f01/clearsilver.color",
+      "patternIsNull": true,
+      "colors": [null,null,null],
+      "specularColors": [null,null,null],
+      "areas": []
+    },
+    {
+      "path": "res:/graphics/character/global/paperdolllibrary/prs/npc/vesperv1.prs",
+      "sex": "female",
+      "given": "",
+      "partType": "earsLow",
+      "option": "earring01_paira",
+      "colorVariation": "",
+      "customColors": false,
+      "palettes": ["res:/graphics/character/female/paperdoll/accessories/piercings/earring01/default.color"],
+      "palette": "res:/graphics/character/female/paperdoll/accessories/piercings/earring01/default.color",
+      "patternIsNull": true,
+      "colors": [[0.5,0.5,0.5,1],[0.5,0.5,0.5,1],[0.5,0.5,0.5,1]],
+      "specularColors": [[0.5,0.5,0.5,1],[0.5,0.5,0.5,1],[0.5,0.5,0.5,1]],
+      "areas": [1,2,3]
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/brutormaleclothing.prs",
+      "sex": "male",
+      "given": "",
+      "partType": "glasses",
+      "option": "glasses_01_black",
+      "colorVariation": "",
+      "customColors": true,
+      "palettes": [
+        "res:/graphics/character/male/paperdoll/accessories/glasses/glasses_pilot_01/black.color",
+        "res:/graphics/character/male/paperdoll/accessories/glasses/glasses_pilot_01/blue.color",
+        "res:/graphics/character/male/paperdoll/accessories/glasses/glasses_pilot_01/brown.color",
+        "res:/graphics/character/male/paperdoll/accessories/glasses/glasses_pilot_01/clear.color",
+        "res:/graphics/character/male/paperdoll/accessories/glasses/glasses_pilot_01/green.color",
+        "res:/graphics/character/male/paperdoll/accessories/glasses/glasses_pilot_01/olive.color",
+        "res:/graphics/character/male/paperdoll/accessories/glasses/glasses_pilot_01/red.color",
+        "res:/graphics/character/male/paperdoll/accessories/glasses/glasses_pilot_01/yellow.color"
+      ],
+      "palette": "res:/graphics/character/male/paperdoll/accessories/glasses/glasses_pilot_01/black.color",
+      "patternIsNull": true,
+      "colors": [
+        [0.282353013753891,0.282353013753891,0.282353013753891,1],
+        [0.36470600962638855,0.36470600962638855,0.36470600962638855,1],
+        [0,0,0,1]
+      ],
+      "specularColors": [[1,1,1,1],[1,1,1,1],[0,0,0,1]],
+      "areas": [1,2,3]
+    },
+    {
+      "path": "res:/graphics/character/global/paperdolllibrary/prs/npc/cephuszafir.prs",
+      "sex": "male",
+      "given": "",
+      "partType": "glasses",
+      "option": "monocle_m_t02_black_left",
+      "colorVariation": "",
+      "customColors": true,
+      "palettes": ["res:/graphics/character/male/paperdoll/accessories/glasses/monocle_m_t02/black.color"],
+      "palette": "res:/graphics/character/male/paperdoll/accessories/glasses/monocle_m_t02/black.color",
+      "patternIsNull": true,
+      "colors": [
+        [0.5,0.5,0.5,1],
+        [0.4470590054988861,0.05490199849009514,0.05490199849009514,1],
+        [0.07058820128440857,0.07058820128440857,0.07058820128440857,1]
+      ],
+      "specularColors": [[0.5,0.5,0.5,1],[0.5,0.5,0.5,1],[0.5,0.5,0.5,1]],
+      "areas": [1,2,3]
+    },
+    {
+      "path": "res:/graphics/character/global/paperdolllibrary/prs/npc/lucastenzin.prs",
+      "sex": "male",
+      "given": "",
+      "partType": "glasses",
+      "option": "eyeimpm01_rightgray",
+      "colorVariation": "generic01",
+      "customColors": false,
+      "palettes": [
+        "res:/graphics/character/male/paperdoll/accessories/glasses/eyeimp01/dark.color",
+        "res:/graphics/character/male/paperdoll/accessories/glasses/eyeimp01/ep.color",
+        "res:/graphics/character/male/paperdoll/accessories/glasses/eyeimp01/generic01.color",
+        "res:/graphics/character/male/paperdoll/accessories/glasses/eyeimp01/gold.color"
+      ],
+      "palette": "res:/graphics/character/male/paperdoll/accessories/glasses/eyeimp01/generic01.color",
+      "patternIsNull": true,
+      "colors": [[0.5,0.5,0.5,1],[0.5,0.5,0.5,1],[0.5,0.5,0.5,1]],
+      "specularColors": [[0.5,0.5,0.5,1],[0.5,0.5,0.5,1],[0.5,0.5,0.5,1]],
+      "areas": [1,2,3]
+    }
+  ]
+}

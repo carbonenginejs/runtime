@@ -4,27 +4,29 @@
 // another doll on the same path (A-V102); the source expired or reloaded bakes again once (`RebuildCachedData`); the
 // correction switch is the doll's, and the shared source keeps no correction; and the new bake writes the same vertices
 // as today's `CjsPaperDollMorphController` on the same inputs, corrections on and off (B-01: off is the authored bytes).
+// Today's bake is a fixture, `fixtures/morph/old-bake.json` (each baked mesh's upload length and SHA-256, and the inputs
+// it was baked on), captured at runtime cbde4be24 by `fixtures/capture/morph.mjs`. Today's library stays installed as
+// Blue's character library service until that service goes (cutover step 2).
 //
 // Headless on Carbon's stub AL; the vertices compared are the bytes each bake uploads into its geometry's LOD 0
 // allocation. Game files are never committed (org rule): the test reads through tools-core's service and skips when it
 // is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510).
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import {
-    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsCharacterFactory, CjsCharacterLibraryManager,
-    CjsPaperDollInstance, CjsPaperDollMorphController
+    CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsCharacterFactory, CjsCharacterLibraryManager
 } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, MotherLode, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
-import { Tr2Mesh } from "../../../npm/dist/trinity/core/mesh/Tr2Mesh.js";
 import { Tr2SuballocatedBufferAllocation } from "../../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBufferAllocation.js";
-import { Tr2SkinnedModel } from "../../../npm/dist/character/trinity/trinityCore/Tr2SkinnedModel.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
+import { ReadFixture } from "./fixtures/readFixture.js";
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
@@ -36,7 +38,7 @@ let index = null;
 
 /**
  * Installs Blue's services reading the character content from tools-core for one test (build.test's), with a manager
- * on a clock the test moves and today's character library for today's controller's corrections.
+ * on a clock the test moves and today's character library as the service (not asked).
  * @param {import("node:test").TestContext} t The test.
  * @returns {Promise<{ resMan: BlueResMan, Expire: () => void }>}
  */
@@ -299,6 +301,12 @@ test("a morph source reloaded, or expired and requested again, bakes again once"
     assert.equal(geometry.GetMeshCount(), 0);
 });
 
+/** A SHA-256 of bytes, as hex. */
+function Digest(bytes)
+{
+    return createHash("sha256").update(bytes).digest("hex");
+}
+
 test("the new bake writes today's controller's vertices on the same inputs, corrections on and off (B-01)", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
     await Content(t);
@@ -308,60 +316,45 @@ test("the new bake writes today's controller's vertices on the same inputs, corr
     const { doll, controller, factory, mgr } = await Default(t, device, sex);
     const generic = mgr.GetGenericData(), facts = generic.sexes.find(value => value.name === sex);
 
+    // Today's controller's bake on these inputs (`CjsPaperDollMorphController` over a `CjsPaperDollInstance`), recorded
+    // by `fixtures/capture/morph.mjs` at runtime cbde4be24: each baked mesh's LOD 0 upload, as its length and SHA-256.
+    const recorded = ReadFixture("morph", "old-bake");
+    if (recorded.clientBuild !== resources.build) t.diagnostic("today's bake is build " + recorded.clientBuild + "'s; the content is build " + resources.build + "'s");
+    const today = recorded.answer;
+    assert.equal(today.sex, sex);
+
     // The inputs, from the catalogue and the rules: the archetype's morph target and strength, the default morphs, the
-    // fitting, and a sculpted fat shape so the correction applies.
+    // fitting, and a sculpted fat shape so the correction applies. They are the inputs today's bake was recorded on.
     const definition = controller.GetDefinition(), archetype = definition.GetPart("archetype");
     const morphTarget = mgr.GetBloodlineData(sex, facts.root + archetype.option).morphTarget;
     const fitting = factory.ApplyRules(definition).fitting.weights;
     const defaults = Object.fromEntries(facts.defaultMorphs.map(entry => [ entry.name, entry.value ]));
     const sculpt = { fatShape: 1 };
+    assert.deepEqual({ archetype: archetype.option, strength: archetype.strength, morphTarget, sculpt, defaults, fitting }, today.inputs, "today's bake's inputs");
     const sources = Sources(doll).filter(source => Baked(source).length > 0);
+    assert.deepEqual(sources.map(source => source.path), today.sources, "today's bake's sources");
     sources[0].morphs.weights.named.set("fatshape", 1);
     for (const source of sources) doll.RebuildCachedData(source.entry.resource);
 
-    // Today's controller over bare meshes of the same files and indices.
-    const instance = new CjsPaperDollInstance(), models = [];
-    for (const source of sources)
-    {
-        const model = new Tr2SkinnedModel();
-        for (const mesh of source.morphs.meshes)
-        {
-            const bare = new Tr2Mesh();
-            bare.name = mesh.name;
-            bare.meshIndex = mesh.meshIndex;
-            bare.geometryResPath = mesh.geometryResPath;
-            model.meshes.push(bare);
-        }
-        models.push({ role: "body", model });
-    }
-    const old = new CjsPaperDollMorphController(Tr2RenderContext_GetMainThreadRenderContext(), instance, new Map([ [ "archetype", morphTarget ] ]), { checkActive() {} });
-    const preparing = old.Prepare(models);
-    for (let settled = false; !settled;)
-    {
-        device._PreparePendingResources();
-        settled = await Promise.race([ preparing.then(() => true), new Promise(resolve => setTimeout(() => resolve(false), 5)) ]);
-    }
-    old.Apply(archetype.strength, "archetype", sculpt, defaults);
-    old.SetFitting(fitting);
-
-    const Compare = label =>
+    // Each mesh today's controller baked: the new bake's upload for the same file and mesh index has today's bytes. (The
+    // live comparison allowed float differences up to 1e-5; the record holds a digest, so it asks for the same bytes.)
+    const Compare = (label, bakes) =>
     {
         let meshes = 0;
-        for (const entry of instance.GetMorphEntries())
+        for (const entry of bakes)
         {
-            const source = sources.find(value => value.path === entry.mesh.geometryResPath);
-            assert.ok(Agree(Vertices(written, source.slot.built[0], entry.mesh.meshIndex), Vertices(written, entry.geometry, entry.mesh.meshIndex)),
-                label + ": " + entry.mesh.geometryResPath + " " + entry.mesh.name);
+            const source = sources.find(value => value.path === entry.path);
+            const bytes = Vertices(written, source.slot.built[0], entry.meshIndex);
+            assert.deepEqual({ byteLength: bytes.length, sha256: Digest(bytes) }, { byteLength: entry.byteLength, sha256: entry.sha256 }, label + ": " + entry.path + " " + entry.name);
             meshes++;
         }
         assert.equal(meshes, sources.reduce((sum, source) => sum + Baked(source).length, 0), label + ": the same meshes bake");
         return meshes;
     };
-    const meshes = Compare("corrections on");
-    assert.ok(old.HasWeightCorrection(), "a male face mesh is corrected");
+    const meshes = Compare("corrections on", today.correctionsOn);
+    assert.ok(today.weightCorrection, "a male face mesh is corrected");
 
-    old.SetWeightCorrection(false);
     doll.SetMorphCorrection(false);
-    Compare("corrections off");
+    Compare("corrections off", today.correctionsOff);
     t.diagnostic(sex + ": " + meshes + " meshes of " + sources.length + " sources agree with today's bake");
 });

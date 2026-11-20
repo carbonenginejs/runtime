@@ -1,0 +1,20 @@
+{
+  "capturedFrom": [
+    "source text: application/composers/CjsPaperDollBeardSource.js, application/composers/CjsPaperDollHairSource.js, application/compositor/CjsPaperDollCompositor.js, application/CjsPaperDollMorphController.js, library/CjsCharacterLibraryManager.js"
+  ],
+  "runtimeCommit": "cbde4be24",
+  "script": "test/character/avatar/fixtures/capture/catalogue-doors.mjs",
+  "clientBuild": null,
+  "answer": {
+    "beardEffectShader": "\\/skinnedavatarfurshells\\.fx$",
+    "beardLengthParameter": "LengthTexture",
+    "beardEffectFile": "stubble.black",
+    "hairRegions": "[ \"hair\", \"body\", \"acc\", \"head\" ]",
+    "hairPrimaryArea": "1",
+    "neutralLayers": "[ [ \"DiffuseMap\", \"0,0,0,0\" ], [ \"NormalMap\", \"0.5,0.5,0,1\" ], [ \"SpecularMap\", \"0,0,0,0\" ] ]",
+    "neutralOperation": "Simple",
+    "clear": "vec4.create()",
+    "archetypeMorphPattern": "\\\\d*$",
+    "morphNameSuffix": "\\d+$"
+  }
+}

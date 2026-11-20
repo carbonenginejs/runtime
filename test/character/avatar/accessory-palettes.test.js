@@ -4,7 +4,11 @@
 // factory hands each built accessory's slot, and the colours its sources take from it (`CjsAvatarSources.getColours`)
 // at the accessory's colour areas, equal today's library's for the same option and recipe colours (`FetchPalettes`,
 // `ResolveColors`). Today's recipe reader applies no accessory (`CjsCharacterFactory.notAppliedYet`), so today's result
-// is the library's for the option the recipe's entry selects.
+// is the library's for the option the recipe's entry selects. Today's library's answers are a fixture,
+// `fixtures/accessory-palettes/old-palettes.json` (`CjsCharacterLibraryManager.FetchOptions`, `FetchPalettes`,
+// `ResolveColors`, `FetchColorAreas`, per run and accessory), captured at runtime cbde4be24 by
+// `fixtures/capture/accessory-palettes.mjs`. Today's library stays installed as Blue's character library service until
+// that service goes (cutover step 2); nothing here asks it.
 //
 // Headless on Carbon's stub AL. Game files are never committed (org rule): the test reads through tools-core's service
 // and skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service
@@ -21,6 +25,7 @@ import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
+import { ReadFixture } from "./fixtures/readFixture.js";
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
@@ -117,8 +122,12 @@ function Plain(colors)
 
 test("every shipped recipe's built accessories take today's palettes and colours", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
-    const library = await Content(t);
+    await Content(t);
     const device = Device(t);
+    // Today's library's answers, by run and accessory (`fixtures/capture/accessory-palettes.mjs`, at runtime cbde4be24).
+    const recorded = ReadFixture("accessory-palettes", "old-palettes");
+    if (recorded.clientBuild !== resources.build) t.diagnostic("today's answers are build " + recorded.clientBuild + "'s; the content is build " + resources.build + "'s");
+    const todays = new Map(recorded.answer.map(entry => [ entry.path + "|" + entry.sex + "|" + entry.given + "|" + entry.partType, entry ]));
     const mgr = new CjsAvatarDataMgr();
     assert.equal(mgr.SetData(CjsAvatarDataMgr.shippedData()), true);
     const factory = new CjsAvatarFactory();
@@ -196,14 +205,15 @@ test("every shipped recipe's built accessories take today's palettes and colours
 
             // Today's: the library's option of that name (the first, as the catalogue takes the first), its palettes, and
             // its colours for the recipe's palette name or own colours, at its colour areas.
-            const option = (await library.FetchOptions(sex, partType.category)).find(value => value.id === part.option);
-            const own = part.customColors ? {
-                colors: [ part.color1, part.color2, part.color3 ], specularColors: [ part.specularColor1, part.specularColor2, part.specularColor3 ]
-            } : {};
-            const [ palettes, colors, areas ] = await Promise.all([
-                library.FetchPalettes(option), library.ResolveColors(option, { palette: part.colorVariation, ...own }), library.FetchColorAreas(option)
-            ]);
             const item = label + ": " + name + " " + part.option;
+            const today = todays.get(path + "|" + sex + "|" + given + "|" + name);
+            if (today === undefined || today.option !== part.option || today.colorVariation !== part.colorVariation || today.customColors !== part.customColors)
+            {
+                failures.push(item + ": today's answer was not recorded for this option and colours");
+                continue;
+            }
+            const palettes = today.palettes.map(value => ({ path: value })), areas = today.areas;
+            const colors = { palette: today.palette, pattern: today.patternIsNull ? null : {}, colors: today.colors, specularColors: today.specularColors };
             if (JSON.stringify(answer.palettes.map(value => value.path)) !== JSON.stringify(palettes.map(value => value.path)))
                 failures.push(item + " palettes " + JSON.stringify(answer.palettes.map(value => value.path)) + " != " + JSON.stringify(palettes.map(value => value.path)));
             if (answer.palette !== (colors.palette ?? "")) failures.push(item + " takes " + answer.palette + ", today " + colors.palette);

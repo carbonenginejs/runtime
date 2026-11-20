@@ -1,0 +1,894 @@
+{
+  "capturedFrom": [
+    "CjsPaperDollDefinition and its parts' Configure, ResolveOption, SwitchOn; CjsPaperDollInstance: exclusiveParts, heldParts, suppress, _Worn, CreateGarmentFittingItem, carrierShown, CreateFittingItem, fitting, meshDependantStates, dependantOccludes, dependantShapes; CjsCharacterLibraryManager: GetSexFacts, FetchOptions, FetchRecipeOption, FetchOptionPart, FetchDependantPart, GetExclusiveParts, FetchBodyCarriers, FetchMeshDependants; over the definitions CjsAvatarFactory.ReadRecipe reads"
+  ],
+  "runtimeCommit": "cbde4be24",
+  "script": "test/character/avatar/fixtures/capture/rules.mjs",
+  "clientBuild": "3724492",
+  "answer": [
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/achurafemaleclothing.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","blush","eyeshadow","eyeliner","lipstick","topMiddle","bottomOuter","feet","outer","hair"],
+        "suppressed": ["bottomUnderwear","topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"lashes_upshape":0.4,"loosechestshape":0.3,"pinchtuckshape":0.5,"pinchleftlowerhipsshape":1,"pinchleftmiddlehipsshape":1,"pinchleftupperhipsshape":1,"pinchrightlowerhipsshape":1,"pinchrightmiddlehipsshape":1,"pinchrightupperhipsshape":1,"pushhemmidshape":0.05,"pushtopmidshape":0.05,"pushhemhighshape":0.25,"pushtophighshape":0.25,"pantstuckshinshape":1,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchchestshape":1,"pinchshouldersshape":1,"pinchclevageshape":0.1,"pinchforearmlowshape":1,"pinchhhemshortshape":1,"beltinshape":1},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchbootankleshape","utilityshapes/tuckmediumshape","utilityshapes/tucklowshape"],"conflicts":["utilityshapes/tightdrapeshape"],"inactive":["bottomUnderwear","topUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/amarrfemaleclothing.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","eyeshadow","eyeliner","lipstick","bottomOuter","feet","outer","hair"],
+        "suppressed": ["bottomUnderwear","topMiddle","topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"lashes_upshape":0.4,"pushhemhighshape":0.35,"pushtophighshape":0.25,"tightdrapeshape":0.3,"pantstucklowshape":1,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchskirtsidesshape":0.7,"pinchskirtbackshape":0.7,"pinchskirtfrontshape":0.7,"pinchleftouterhipsshape":1,"pinchleftouterlowerhipsshape":1,"pinchleftoutermiddlehipsshape":1,"pinchleftouterupperhipsshape":1,"pinchrightouterhipsshape":1,"pinchrightouterlowerhipsshape":1,"pinchrightoutermiddlehipsshape":1,"pinchrightouterupperhipsshape":1,"pinchchestshape":1,"pinchforearmlowshape":1,"tightwaistshape":1,"tighhhipsshape":1,"pinchhemlongshape":0.8,"pinchhemfullshape":0.2,"pinchouterhemlongshape":0.8,"pinchouterhemfullshape":0.2,"pushjackethighshape":0.9,"pinchtuckshape":0.5},"suppressed":["utilityshapes/tuckhighshape","utilityshapes/tuckmediumshape","utilityshapes/tucklowshape"],"conflicts":[],"inactive":["bottomUnderwear","topUnderwear","topMiddle"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/brutorfemaleclothing.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","blush","eyeshadow","eyeliner","lipstick","topMiddle","bottomOuter","feet","outer","hair"],
+        "suppressed": ["bottomUnderwear","topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"lashes_upshape":0.4,"loosechestshape":0.3,"pinchtuckshape":0.5,"pinchleftlowerhipsshape":0.5,"pinchleftmiddlehipsshape":0.5,"pinchrightlowerhipsshape":0.5,"pinchrightmiddlehipsshape":0.5,"pushhemhighshape":0.12,"pushtophighshape":0.12,"pantstuckshinshape":1,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchleftoutermiddlehipsshape":0.5,"pinchleftouterupperhipsshape":1,"pinchrightoutermiddlehipsshape":0.5,"pinchrightouterupperhipsshape":1,"pinchinnershape":1,"tighhhipsshape":0.2,"tighhtwaistshape":0.2,"pinchchestshape":1,"pinchshouldersshape":1,"pincharmhighshape":0.4,"pinchclevageshape":0.5,"pinchdrapeshape":1,"pinchhemmediumshape":1,"beltinshape":1,"pushhemshape":0.1,"pushdrapeshape":0.1,"pushjackethighshape":0.1},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchleftmiddlehipsshape","utilityshapes/pinchleftupperhipsshape","utilityshapes/pinchrightmiddlehipsshape","utilityshapes/pinchrightupperhipsshape","utilityshapes/pinchbootankleshape","utilityshapes/tuckmediumshape","utilityshapes/tucklowshape"],"conflicts":["utilityshapes/tightdrapeshape"],"inactive":["bottomUnderwear","topUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/civirefemaleclothing.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","blush","eyeshadow","eyeliner","lipstick","topMiddle","bottomOuter","feet","outer","hair"],
+        "suppressed": ["bottomUnderwear","topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"lashes_upshape":0.7,"loosechestshape":0.3,"pinchtuckshape":0.5,"pinchleftlowerhipsshape":2,"pinchleftmiddlehipsshape":2,"pinchleftupperhipsshape":2,"pinchrightlowerhipsshape":2,"pinchrightmiddlehipsshape":2,"pinchrightupperhipsshape":2,"pinchbootankleshape":1,"tuckmediumshape":1,"tucklowshape":0.62,"pushtopmidshape":0.05,"pushtophighshape":0.25,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchchestshape":1,"pinchshouldersshape":1,"pinchclevageshape":0.1,"pinchforearmlowshape":1,"pinchhhemshortshape":1,"beltinshape":1,"pinchrighthipsshape":2,"pinchlefthipsshape":2},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchleftlowerhipsshape","utilityshapes/pinchleftmiddlehipsshape","utilityshapes/pinchleftupperhipsshape","utilityshapes/pinchrightlowerhipsshape","utilityshapes/pinchrightmiddlehipsshape","utilityshapes/pinchrightupperhipsshape","utilityshapes/pushhemmidshape","utilityshapes/pushhemhighshape","utilityshapes/tightdrapeshape","utilityshapes/pantstuckshinshape"],"conflicts":[],"inactive":["bottomUnderwear","topUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/deteisfemaleclothing.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","blush","eyeshadow","eyeliner","lipstick","topMiddle","bottomOuter","feet","outer","hair"],
+        "suppressed": ["bottomUnderwear","topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"lashes_upshape":0.4,"loosechestshape":0.3,"pinchtuckshape":0.5,"pinchleftlowerhipsshape":1,"pinchleftmiddlehipsshape":1,"pinchleftupperhipsshape":1,"pinchrightlowerhipsshape":1,"pinchrightmiddlehipsshape":1,"pinchrightupperhipsshape":1,"pushhemmidshape":0.05,"pushtopmidshape":0.05,"pushhemhighshape":0.25,"pushtophighshape":0.25,"pantstuckshinshape":1,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchchestshape":1,"pinchshouldersshape":1,"pinchclevageshape":0.1,"pinchforearmlowshape":1,"pinchhhemshortshape":1,"beltinshape":1},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchbootankleshape","utilityshapes/tuckmediumshape","utilityshapes/tucklowshape"],"conflicts":["utilityshapes/tightdrapeshape"],"inactive":["bottomUnderwear","topUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/gallentefemaleclothing.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","blush","eyeshadow","eyeliner","lipstick","topMiddle","bottomOuter","feet","outer","hair"],
+        "suppressed": ["bottomUnderwear","topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"lashes_upshape":0.7,"loosechestshape":0.3,"pinchtuckshape":0.5,"pinchbootankleshape":1,"pushhemmidshape":0.02,"pushtopmidshape":0.02,"pushhemhighshape":0.1,"pushtophighshape":0.1,"pantstuckshoeshape":0.35,"pushhairoutshape":0.25,"pushhairupshape":0.3,"tightthighsshape":0.15,"tighthipsshape":1,"pinchrightoutermiddlehipsshape":1,"pinchrightouterupperhipsshape":1,"pinchleftoutermiddlehipsshape":1,"pinchleftouterupperhipsshape":1,"pinchchestshape":1,"pinchshouldersshape":1,"pinchforearmlowshape":1,"pinchhemmediumshape":0.6,"pinchhemlongshape":0.4,"pinchouterhemmediumshape":0.6,"pinchouterhemlongshape":0.4,"pinchcollarbackshape":1,"pinchcollarfrontshape":0.65,"beltinshape":1},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchleftlowerhipsshape","utilityshapes/pinchleftmiddlehipsshape","utilityshapes/pinchleftupperhipsshape","utilityshapes/pinchrightlowerhipsshape","utilityshapes/pinchrightmiddlehipsshape","utilityshapes/pinchrightupperhipsshape","utilityshapes/tucklowshape","utilityshapes/tuckmediumshape"],"conflicts":["utilityshapes/tightdrapeshape","utilityshapes/pinchclevageshape"],"inactive":["bottomUnderwear","topUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/intakifemaleclothing.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","blush","eyeshadow","eyeliner","lipstick","topMiddle","bottomOuter","feet","outer","hair"],
+        "suppressed": ["bottomUnderwear","topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"lashes_upshape":0.4,"loosechestshape":0.3,"pinchtuckshape":0.5,"pinchleftupperhipsshape":0.6,"pinchrightupperhipsshape":0.6,"pinchbootankleshape":1,"pushhemmidshape":0.02,"pushtopmidshape":0.02,"pushhemhighshape":0.1,"pushtophighshape":0.1,"pantstuckshoeshape":0.35,"pushhairoutshape":0.25,"pushhairupshape":0.3,"tightthighsshape":0.15,"tighthipsshape":1,"pinchrightoutermiddlehipsshape":1,"pinchrightouterupperhipsshape":1,"pinchleftoutermiddlehipsshape":1,"pinchleftouterupperhipsshape":1,"pinchchestshape":1,"pinchshouldersshape":1,"pinchforearmlowshape":1,"pinchhemmediumshape":0.6,"pinchhemlongshape":0.4,"pinchouterhemmediumshape":0.6,"pinchouterhemlongshape":0.4,"pinchcollarbackshape":1,"pinchcollarfrontshape":0.65,"beltinshape":1},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchleftlowerhipsshape","utilityshapes/pinchleftmiddlehipsshape","utilityshapes/pinchleftupperhipsshape","utilityshapes/pinchrightlowerhipsshape","utilityshapes/pinchrightmiddlehipsshape","utilityshapes/pinchrightupperhipsshape","utilityshapes/tucklowshape","utilityshapes/tuckmediumshape"],"conflicts":["utilityshapes/tightdrapeshape","utilityshapes/pinchclevageshape"],"inactive":["bottomUnderwear","topUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/jinmeifemaleclothing.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","blush","eyeshadow","eyeliner","lipstick","topMiddle","bottomOuter","feet","outer","hair"],
+        "suppressed": ["bottomUnderwear","topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"lashes_upshape":0.7,"loosechestshape":0.3,"pinchtuckshape":0.5,"pinchbootankleshape":1,"pushhemmidshape":0.02,"pushtopmidshape":0.02,"pushhemhighshape":0.1,"pushtophighshape":0.1,"pantstuckshoeshape":0.35,"pushhairoutshape":0.25,"pushhairupshape":0.3,"tightthighsshape":0.15,"tighthipsshape":1,"pinchrightoutermiddlehipsshape":1,"pinchrightouterupperhipsshape":1,"pinchleftoutermiddlehipsshape":1,"pinchleftouterupperhipsshape":1,"pinchchestshape":1,"pinchshouldersshape":1,"pinchforearmlowshape":1,"pinchhemmediumshape":0.6,"pinchhemlongshape":0.4,"pinchouterhemmediumshape":0.6,"pinchouterhemlongshape":0.4,"pinchcollarbackshape":1,"pinchcollarfrontshape":0.65,"beltinshape":1},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchleftlowerhipsshape","utilityshapes/pinchleftmiddlehipsshape","utilityshapes/pinchleftupperhipsshape","utilityshapes/pinchrightlowerhipsshape","utilityshapes/pinchrightmiddlehipsshape","utilityshapes/pinchrightupperhipsshape","utilityshapes/tucklowshape","utilityshapes/tuckmediumshape"],"conflicts":["utilityshapes/tightdrapeshape","utilityshapes/pinchclevageshape"],"inactive":["bottomUnderwear","topUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/khanidfemaleclothing.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","eyeshadow","lipstick","bottomOuter","feet","outer","hair"],
+        "suppressed": ["bottomUnderwear","topMiddle","topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"pushhemhighshape":0.35,"pushtophighshape":0.25,"tightdrapeshape":0.3,"pantstucklowshape":1,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchskirtsidesshape":0.7,"pinchskirtbackshape":0.7,"pinchskirtfrontshape":0.7,"pinchleftouterhipsshape":1,"pinchleftouterlowerhipsshape":1,"pinchleftoutermiddlehipsshape":1,"pinchleftouterupperhipsshape":1,"pinchrightouterhipsshape":1,"pinchrightouterlowerhipsshape":1,"pinchrightoutermiddlehipsshape":1,"pinchrightouterupperhipsshape":1,"pinchchestshape":1,"pinchforearmlowshape":1,"tightwaistshape":1,"tighhhipsshape":1,"pinchhemlongshape":0.8,"pinchhemfullshape":0.2,"pinchouterhemlongshape":0.8,"pinchouterhemfullshape":0.2,"pushjackethighshape":0.9,"pinchtuckshape":0.5},"suppressed":["utilityshapes/tuckhighshape","utilityshapes/tuckmediumshape","utilityshapes/tucklowshape"],"conflicts":[],"inactive":["bottomUnderwear","topUnderwear","topMiddle"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/nikunnifemaleclothing.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","blush","eyeshadow","eyeliner","lipstick","bottomOuter","feet","outer","hair"],
+        "suppressed": ["bottomUnderwear","topMiddle","topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"lashes_upshape":0.4,"pushhemhighshape":0.35,"pushtophighshape":0.25,"tightdrapeshape":0.3,"pantstucklowshape":1,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchskirtsidesshape":0.7,"pinchskirtbackshape":0.7,"pinchskirtfrontshape":0.7,"pinchleftouterhipsshape":1,"pinchleftouterlowerhipsshape":1,"pinchleftoutermiddlehipsshape":1,"pinchleftouterupperhipsshape":1,"pinchrightouterhipsshape":1,"pinchrightouterlowerhipsshape":1,"pinchrightoutermiddlehipsshape":1,"pinchrightouterupperhipsshape":1,"pinchchestshape":1,"pinchforearmlowshape":1,"tightwaistshape":1,"tighhhipsshape":1,"pinchhemlongshape":0.8,"pinchhemfullshape":0.2,"pinchouterhemlongshape":0.8,"pinchouterhemfullshape":0.2,"pushjackethighshape":0.9,"pinchtuckshape":0.5},"suppressed":["utilityshapes/tuckhighshape","utilityshapes/tuckmediumshape","utilityshapes/tucklowshape"],"conflicts":[],"inactive":["bottomUnderwear","topUnderwear","topMiddle"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/sebiestorfemaleclothing.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","eyeshadow","topMiddle","bottomOuter","feet","outer","hair"],
+        "suppressed": ["bottomUnderwear","topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"loosechestshape":0.3,"pinchtuckshape":0.5,"pinchleftlowerhipsshape":2,"pinchleftmiddlehipsshape":0.5,"pinchleftupperhipsshape":2,"pinchrightlowerhipsshape":2,"pinchrightmiddlehipsshape":0.5,"pinchrightupperhipsshape":2,"pinchbootankleshape":1,"tuckmediumshape":1,"tucklowshape":0.62,"pushtophighshape":0.12,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchleftoutermiddlehipsshape":0.5,"pinchleftouterupperhipsshape":1,"pinchrightoutermiddlehipsshape":0.5,"pinchrightouterupperhipsshape":1,"pinchinnershape":1,"tighhhipsshape":0.2,"tighhtwaistshape":0.2,"pinchchestshape":1,"pinchshouldersshape":1,"pincharmhighshape":0.4,"pinchclevageshape":0.5,"pinchdrapeshape":1,"beltinshape":1,"pinchrighthipsshape":2,"pinchlefthipsshape":2,"pushhemshape":0.1,"pushdrapeshape":0.1,"pushjackethighshape":0.1},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchleftlowerhipsshape","utilityshapes/pinchleftmiddlehipsshape","utilityshapes/pinchleftupperhipsshape","utilityshapes/pinchrightlowerhipsshape","utilityshapes/pinchrightmiddlehipsshape","utilityshapes/pinchrightupperhipsshape","utilityshapes/pushhemhighshape","utilityshapes/tightdrapeshape","utilityshapes/pantstuckshinshape","utilityshapes/pinchhemmediumshape"],"conflicts":[],"inactive":["bottomUnderwear","topUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/vherokiorfemaleclothing.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","blush","eyeshadow","eyeliner","lipstick","topMiddle","bottomOuter","feet","outer","hair"],
+        "suppressed": ["bottomUnderwear","topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"lashes_upshape":0.4,"loosechestshape":0.3,"pinchtuckshape":0.5,"pinchleftmiddlehipsshape":0.5,"pinchrightmiddlehipsshape":0.5,"pushhemhighshape":0.12,"pushtophighshape":0.12,"pantstuckshinshape":1,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchleftoutermiddlehipsshape":0.5,"pinchleftouterupperhipsshape":1,"pinchrightoutermiddlehipsshape":0.5,"pinchrightouterupperhipsshape":1,"pinchinnershape":1,"tighhhipsshape":0.2,"tighhtwaistshape":0.2,"pinchchestshape":1,"pinchshouldersshape":1,"pincharmhighshape":0.4,"pinchclevageshape":0.5,"pinchdrapeshape":1,"pinchhemmediumshape":1,"beltinshape":1,"pushhemshape":0.1,"pushdrapeshape":0.1,"pushjackethighshape":0.1},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchleftlowerhipsshape","utilityshapes/pinchleftmiddlehipsshape","utilityshapes/pinchleftupperhipsshape","utilityshapes/pinchrightlowerhipsshape","utilityshapes/pinchrightmiddlehipsshape","utilityshapes/pinchrightupperhipsshape","utilityshapes/pinchbootankleshape","utilityshapes/tuckmediumshape","utilityshapes/tucklowshape"],"conflicts":["utilityshapes/tightdrapeshape"],"inactive":["bottomUnderwear","topUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/custom/aura.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear","topUnderwear"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"tightdrapeshape":0.95,"beltinshape":1,"pinchtuckshape":0.5},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/custom/aura_v2.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear","topOuter","outer"],
+        "suppressed": ["topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":false},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":false},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{},"suppressed":[],"conflicts":[],"inactive":["topUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/custom/r_female.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear","topUnderwear","outer"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":false},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":false},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/custom/tg_female.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","topMiddle","bottomOuter","feet","outer"],
+        "suppressed": ["bottomUnderwear","eyebrows","eyes","hair","topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":false},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":false},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"loosechestshape":0.3,"pinchleftlowerhipsshape":0.5,"pinchleftmiddlehipsshape":1,"pinchleftupperhipsshape":1,"pinchrightlowerhipsshape":0.5,"pinchrightmiddlehipsshape":1,"pinchrightupperhipsshape":1,"beltrollrightshape":0.5,"beltinshape":1,"tucklowshape":0.63,"pushhemhighshape":0.2,"pushtophighshape":0.1,"pushjacketlowshape":0.2,"pantstuckshinshape":1},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/tucktopshape"],"conflicts":["utilityshapes/tightdrapeshape"],"inactive":["eyes","eyebrows","bottomUnderwear","topUnderwear","hair"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/mannequin/femalemannequin.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","topUnderwear","bottomOuter","feet"],
+        "suppressed": ["bottomUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"beltrollrightshape":0.5,"beltinshape":1,"pushhemhighshape":0.05,"pushtophighshape":0.05,"pantstucklowshape":1,"pinchtuckshape":0.5},"suppressed":["utilityshapes/tucklowshape","utilityshapes/tucktopshape"],"conflicts":["utilityshapes/tightdrapeshape"],"inactive":["bottomUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/mannequin/femalemannequin_nopants.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear","topUnderwear"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"tightdrapeshape":0.95,"beltinshape":1,"pinchtuckshape":0.5},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/templates/eve.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear","topUnderwear","hair"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"tightdrapeshape":0.95,"beltinshape":1,"pinchtuckshape":0.5},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/female/paperdoll/outer/augmentationsuitf01/source/augmentationsuit_deathless.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","scarring","augmentations","eyeshadow","eyeliner","lipstick","outer","hair","earsLow"],
+        "suppressed": ["bottomUnderwear","topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":false},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"lashes_upshape":0.4,"tightdrapeshape":0.95,"beltinshape":1},"suppressed":[],"conflicts":[],"inactive":["bottomUnderwear","topUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/female/paperdoll/outer/augmentationsuitf01/source/augmentationsuit_dna.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","augmentations","outer","hair"],
+        "suppressed": ["bottomUnderwear","topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":false},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"tightdrapeshape":0.95,"beltinshape":1},"suppressed":[],"conflicts":[],"inactive":["bottomUnderwear","topUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/female/paperdoll/testchar.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear","topUnderwear"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"tightdrapeshape":0.95,"beltinshape":1,"pinchtuckshape":0.5},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/global/paperdolllibrary/prs/eve.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear","topUnderwear","hair"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"tightdrapeshape":0.95,"beltinshape":1,"pinchtuckshape":0.5},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/global/paperdolllibrary/prs/npc/alixmoreau.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","aging","scarring","augmentations","eyeliner","topMiddle","bottomOuter","feet","outer","hair"],
+        "suppressed": ["bottomUnderwear","topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":true},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"lashes_upshape":0.4,"loosechestshape":1,"pinchtuckshape":0.5,"pinchleftmiddlehipsshape":0.5,"pinchleftupperhipsshape":1,"pinchrightlowerhipsshape":0.1,"pinchrightmiddlehipsshape":1,"pinchrightupperhipsshape":1,"belttiltfrontshape":0.2,"beltinshape":1,"pinchbootkneeshape":1,"pushhemhighshape":0.05,"pushtophighshape":0.05,"pushhairupshape":1,"pinchshouldersshape":1,"pinchchestshape":0,"pinchforearmlowshape":1},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchleftlowerhipsshape","utilityshapes/pinchleftmiddlehipsshape","utilityshapes/pinchrightlowerhipsshape","utilityshapes/tucklowshape","utilityshapes/tucktopshape"],"conflicts":["utilityshapes/tightdrapeshape"],"inactive":["bottomUnderwear","topUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/global/paperdolllibrary/prs/npc/anyahorvak.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","eyeshadow","bottomOuter","feet","outer","hair"],
+        "suppressed": ["bottomUnderwear","topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"pushhemmidshape":0.05,"pushtopmidshape":0.05,"pushhemhighshape":0.25,"pushtophighshape":0.25,"pantstuckshinshape":1,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchskirtsidesshape":0.7,"pinchskirtbackshape":0.7,"pinchskirtfrontshape":0.7,"pinchleftouterlowerhipsshape":1,"pinchleftoutermiddlehipsshape":1,"pinchleftouterupperhipsshape":1,"pinchrightouterlowerhipsshape":1,"pinchrightoutermiddlehipsshape":1,"pinchrightouterupperhipsshape":1,"pinchchestshape":1,"pinchforearmlowshape":1,"tightwaistshape":1,"tighhhipsshape":1,"pinchhemlongshape":0.8,"pinchhemfullshape":0.2,"pinchouterhemlongshape":0.8,"pinchouterhemfullshape":0.2,"beltinshape":1,"pushjackethighshape":0.9,"pinchtuckshape":0.5},"suppressed":["utilityshapes/pinchbootankleshape","utilityshapes/tuckmediumshape"],"conflicts":["utilityshapes/tightdrapeshape"],"inactive":["bottomUnderwear","topUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/global/paperdolllibrary/prs/npc/aura_v2.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear","topOuter","outer"],
+        "suppressed": ["topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":false},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":false},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{},"suppressed":[],"conflicts":[],"inactive":["topUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/global/paperdolllibrary/prs/npc/aura_v3.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear","topOuter","outer"],
+        "suppressed": ["topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":false},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":false},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{},"suppressed":[],"conflicts":[],"inactive":["topUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/global/paperdolllibrary/prs/npc/danahuginn.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","topMiddle","bottomOuter","feet","outer","hair","glasses"],
+        "suppressed": ["bottomUnderwear","topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":true},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"loosechestshape":1,"pinchtuckshape":0.5,"pinchleftlowerhipsshape":0.2,"pinchleftmiddlehipsshape":0.5,"pinchrightlowerhipsshape":0.2,"pinchrightmiddlehipsshape":0.5,"pushhemhighshape":0.12,"pushtophighshape":0.12,"pantstuckshinshape":1,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchleftoutermiddlehipsshape":0.5,"pinchleftouterupperhipsshape":1,"pinchrightoutermiddlehipsshape":0.5,"pinchrightouterupperhipsshape":1,"pinchinnershape":1,"tighhhipsshape":0.2,"tighhtwaistshape":0.2,"pinchchestshape":1,"pinchshouldersshape":1,"pincharmhighshape":0.4,"pinchclevageshape":0.5,"pinchdrapeshape":1,"pinchhemmediumshape":1,"beltinshape":1,"pushjackethighshape":0.1,"pinchighthipsshape":0.2,"pinchlefthipsshape":0.2,"pushhemshape":0.1,"pushdrapeshape":0.1},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchleftlowerhipsshape","utilityshapes/pinchleftmiddlehipsshape","utilityshapes/pinchleftupperhipsshape","utilityshapes/pinchrightlowerhipsshape","utilityshapes/pinchrightmiddlehipsshape","utilityshapes/pinchrightupperhipsshape","utilityshapes/pinchbootankleshape","utilityshapes/tuckmediumshape","utilityshapes/tucklowshape"],"conflicts":["utilityshapes/tightdrapeshape"],"inactive":["bottomUnderwear","topUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/global/paperdolllibrary/prs/npc/sorayaroden.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","blush","aging","eyeshadow","lipstick","bottomOuter","feet","outer","hair"],
+        "suppressed": ["bottomUnderwear","topMiddle","topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"pushhemmidshape":0.05,"pushtopmidshape":0.05,"pushhemhighshape":0.25,"pushtophighshape":0.25,"pantstuckshinshape":0.4,"pantstuckmediumshape":0.7,"pantstuckhighshape":0.7,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchskirtsidesshape":0.7,"pinchskirtbackshape":0.7,"pinchskirtfrontshape":0.7,"pinchleftouterlowerhipsshape":1,"pinchleftoutermiddlehipsshape":1,"pinchleftouterupperhipsshape":1,"pinchrightouterlowerhipsshape":1,"pinchrightoutermiddlehipsshape":1,"pinchrightouterupperhipsshape":1,"pinchchestshape":1,"pinchforearmlowshape":1,"tightwaistshape":1,"tighhhipsshape":1,"pinchhemlongshape":0.8,"pinchhemfullshape":0.2,"pinchouterhemlongshape":0.8,"pinchouterhemfullshape":0.2,"beltinshape":1,"pushjackethighshape":0.9,"pinchtuckshape":0.5},"suppressed":["utilityshapes/pinchbootankleshape","utilityshapes/tuckmediumshape"],"conflicts":["utilityshapes/tightdrapeshape"],"inactive":["bottomUnderwear","topUnderwear","topMiddle"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/global/paperdolllibrary/prs/npc/vesperv1.prs",
+      "sex": "female",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","blush","scarring","eyeshadow","eyeliner","lipstick","bottomOuter","feet","outer","hair","earsLow"],
+        "suppressed": ["bottomUnderwear","topUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"lashes_upshape":0.4,"belttiltfrontshape":0.2,"beltinshape":1,"pinchbootkneeshape":1,"pushhemhighshape":0.05,"pushtophighshape":0.05,"pinchskirtsidesshape":0.7,"pinchskirtbackshape":0.7,"pinchskirtfrontshape":0.7,"pinchleftouterhipsshape":1,"pinchleftouterlowerhipsshape":1,"pinchleftoutermiddlehipsshape":1,"pinchleftouterupperhipsshape":1,"pinchrightouterhipsshape":1,"pinchrightouterlowerhipsshape":1,"pinchrightoutermiddlehipsshape":1,"pinchrightouterupperhipsshape":1,"pinchchestshape":1,"pinchforearmlowshape":1,"tightwaistshape":1,"tighhhipsshape":1,"pinchhemlongshape":0.8,"pinchhemfullshape":0.2,"pinchouterhemlongshape":0.8,"pinchouterhemfullshape":0.2,"pushjackethighshape":0.9,"pinchtuckshape":0.5},"suppressed":["utilityshapes/tucklowshape","utilityshapes/tucktopshape"],"conflicts":["utilityshapes/tightdrapeshape"],"inactive":["bottomUnderwear","topUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/achuramaleclothing.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","aging","topMiddle","bottomOuter","feet","outer","hair","beard"],
+        "suppressed": ["bottomUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"loosechestshape":1,"pinchbootankleshape":1,"tucklowshape":1,"pushtopmidshape":0.25,"pushjacketlowshape":0.25,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchchestshape":1,"pinchforearmlowshape":1,"pinchhhemlongshape":0.5,"pinchhipsshape":0.01,"pushdrapeshape":0,"pushhemshape":0},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchhipsuppershape","utilityshapes/pinchhipsmiddleshape","utilityshapes/pinchhipslowershape","utilityshapes/pushhemmidshape","utilityshapes/pantstuckshinshape"],"conflicts":[],"inactive":["bottomUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/amarrmaleclothing.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","aging","scarring","bottomOuter","feet","outer","hair"],
+        "suppressed": ["bottomUnderwear","topOuter"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":false},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":true},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"pushhemmidshape":0.35,"pushtopmidshape":0.35,"pantstuckmediumshape":1,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchchestshape":1,"pinchforearmlowshape":1,"pinchhhemlongshape":0.7},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchbootankleshape","utilityshapes/tucktopshape"],"conflicts":[],"inactive":["bottomUnderwear","topOuter"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/brutormaleclothing.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","topMiddle","bottomOuter","feet","outer","hair","beard","glasses"],
+        "suppressed": ["bottomUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":true},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"loosechestshape":1,"pinchhipsuppershape":1,"pinchhipsmiddleshape":1,"pinchhipslowershape":0.2,"pushhemmidshape":0.35,"pushtopmidshape":0.35,"pantstuckshinshape":1,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchchestshape":1,"pinchhhemlongshape":0.75,"pushhairglassesshape":1,"pinchhipsshape":0.01,"pushdrapeshape":0.25,"pushhemshape":0.25},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchbootankleshape","utilityshapes/tucklowshape","utilityshapes/tuckmediumshape"],"conflicts":[],"inactive":["bottomUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/civiremaleclothing.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","topMiddle","bottomOuter","feet","outer","hair"],
+        "suppressed": ["bottomUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"loosechestshape":1,"pinchhipsuppershape":1,"pinchhipsmiddleshape":1,"pinchhipslowershape":0.3,"pushhemmidshape":0.55,"pushtopmidshape":0.25,"pushjacketlowshape":0.25,"pantstuckshinshape":1,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchchestshape":1,"pinchforearmlowshape":1,"pinchhhemlongshape":0.5,"pinchhipsshape":0.01,"pushdrapeshape":0,"pushhemshape":0},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchbootankleshape","utilityshapes/tucklowshape"],"conflicts":[],"inactive":["bottomUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/deteismaleclothing.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","blush","freckles","aging","scarring","eyeshadow","eyeliner","lipstick","topMiddle","bottomOuter","feet","outer","hair"],
+        "suppressed": ["bottomUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"loosechestshape":1,"pinchhipsuppershape":1,"pinchhipsmiddleshape":1,"pinchhipslowershape":0.3,"pushhemmidshape":0.55,"pushtopmidshape":0.25,"pushjacketlowshape":0.25,"pantstuckshinshape":1,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchchestshape":1,"pinchforearmlowshape":1,"pinchhhemlongshape":0.5,"pinchhipsshape":0.01,"pushdrapeshape":0,"pushhemshape":0},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchbootankleshape","utilityshapes/tucklowshape"],"conflicts":[],"inactive":["bottomUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/gallentemaleclothing.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","eyeliner","lipstick","topMiddle","bottomOuter","feet","outer","hair"],
+        "suppressed": ["bottomUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"loosechestshape":1,"pinchhipsuppershape":1,"pinchhipsmiddleshape":1,"pinchhipslowershape":0.2,"pushhemmidshape":0.4,"pushtopmidshape":0.4,"pantstuckshoesshape":1,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchchestshape":1,"pinchforearmlowshape":1,"pinchhhemlongshape":0.5,"pinchhipsshape":0.01,"pushdrapeshape":0.25,"pushhemshape":0.25},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchbootankleshape","utilityshapes/tucklowshape"],"conflicts":[],"inactive":["bottomUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/intakimaleclothing.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","topMiddle","bottomOuter","feet","outer","hair","beard"],
+        "suppressed": ["bottomUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"loosechestshape":1,"pinchhipsuppershape":1,"pinchhipsmiddleshape":1,"pinchhipslowershape":0.2,"pushhemmidshape":0.4,"pushtopmidshape":0.4,"pantstuckshoesshape":1,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchchestshape":1,"pinchforearmlowshape":1,"pinchhhemlongshape":0.5,"pinchhipsshape":0.01,"pushdrapeshape":0.25,"pushhemshape":0.25},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchbootankleshape","utilityshapes/tucklowshape"],"conflicts":[],"inactive":["bottomUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/jinmeimaleclothing.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","topMiddle","bottomOuter","feet","outer","hair"],
+        "suppressed": ["bottomUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"loosechestshape":1,"pinchhipsuppershape":1,"pinchhipsmiddleshape":1,"pinchhipslowershape":0.2,"pushhemmidshape":0.4,"pushtopmidshape":0.4,"pantstuckshoesshape":1,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchchestshape":1,"pinchforearmlowshape":1,"pinchhhemlongshape":0.5,"pinchhipsshape":0.01,"pushdrapeshape":0.25,"pushhemshape":0.25},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchbootankleshape","utilityshapes/tucklowshape"],"conflicts":[],"inactive":["bottomUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/khanidmaleclothing.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomOuter","feet","outer","hair","beard"],
+        "suppressed": ["bottomUnderwear","topOuter"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":false},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":true},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"pinchtuckshape":1,"pinchbootankleshape":1,"tucktopshape":1,"pushtopmidshape":0.35,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchchestshape":1,"pinchforearmlowshape":1,"pinchhhemlongshape":0.7},"suppressed":["utilityshapes/pushhemmidshape","utilityshapes/pantstuckmediumshape"],"conflicts":[],"inactive":["bottomUnderwear","topOuter"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/nikunnimaleclothing.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","eyeshadow","eyeliner","lipstick","bottomOuter","feet","outer","hair","beard"],
+        "suppressed": ["bottomUnderwear","topOuter"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":false},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":true},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"pinchtuckshape":1,"pinchbootankleshape":1,"tucktopshape":1,"pushtopmidshape":0.35,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchchestshape":1,"pinchforearmlowshape":1,"pinchhhemlongshape":0.7},"suppressed":["utilityshapes/pushhemmidshape","utilityshapes/pantstuckmediumshape"],"conflicts":[],"inactive":["bottomUnderwear","topOuter"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/sebiestormaleclothing.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","eyeshadow","lipstick","topMiddle","bottomOuter","feet","outer","hair","beard"],
+        "suppressed": ["bottomUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":true},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"loosechestshape":1,"pinchbootankleshape":1,"tucklowshape":0.7,"tuckmediumshape":0.3,"pushtopmidshape":0.35,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchchestshape":1,"pinchhhemlongshape":0.75,"pinchhipsshape":0.01,"pushdrapeshape":0.25,"pushhemshape":0.25},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchhipsuppershape","utilityshapes/pinchhipsmiddleshape","utilityshapes/pinchhipslowershape","utilityshapes/pushhemmidshape","utilityshapes/pantstuckshinshape"],"conflicts":[],"inactive":["bottomUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/characterselect/vherokiormaleclothing.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","topMiddle","bottomOuter","feet","outer","hair","beard"],
+        "suppressed": ["bottomUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":true},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"loosechestshape":1,"pinchhipsuppershape":1,"pinchhipsmiddleshape":1,"pinchhipslowershape":0.2,"pushhemmidshape":0.35,"pushtopmidshape":0.35,"pantstuckshinshape":1,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchchestshape":1,"pinchhhemlongshape":0.75,"pinchhipsshape":0.01,"pushdrapeshape":0.25,"pushhemshape":0.25},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchbootankleshape","utilityshapes/tucklowshape","utilityshapes/tuckmediumshape"],"conflicts":[],"inactive":["bottomUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/custom/r_male.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear","outer"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":false},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":false},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/custom/tg_male.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","bottomOuter","feet","outer"],
+        "suppressed": ["bottomUnderwear","eyebrows","eyes"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":false},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":false},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"pinchtuckshape":1,"tucklowshape":0.7,"tuckmediumshape":0.3,"pushhemmidshape":0.35,"pushtopmidshape":0.35,"pantstuckmediumshape":1,"pantstucklowshape":0.25},"suppressed":[],"conflicts":[],"inactive":["eyes","eyebrows","bottomUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/mannequin/malemannequin.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomOuter","feet"],
+        "suppressed": ["bottomUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"pushhemmidshape":0.5,"pushtopmidshape":0.25,"pantstucklowshape":1},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/tuckmediumshape"],"conflicts":[],"inactive":["bottomUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/mannequin/malemannequin_nopants.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/performancetests/malerobebald.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear","outer"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":false},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":true},{"part":"dependants/hood/robeam1","garment":true,"shown":true}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"pushhairoutshape":0.25,"pushhairupshape":0.3},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/dnafiles/templates/adam.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear","hair"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/global/paperdolllibrary/prs/adam.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear","hair"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/global/paperdolllibrary/prs/npc/alexander_ducasse.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","aging","eyeliner","bottomOuter","feet","outer","hair","beard"],
+        "suppressed": ["bottomUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"pushhemmidshape":0.55,"pushtopmidshape":0.25,"pushjacketlowshape":0.25,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchchestshape":1,"pinchforearmlowshape":1,"pinchhhemfullshape":1,"pinchskirtshape":0.5,"pinchhipslowershape":1,"pinchhipsmiddleshape":0.5,"pinchhipsuppershape":1},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchbootankleshape","utilityshapes/tucklowshape"],"conflicts":[],"inactive":["bottomUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/global/paperdolllibrary/prs/npc/balinv1.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","freckles","aging","scarring","eyeshadow","eyeliner","bottomOuter","feet","outer","hair","beard"],
+        "suppressed": ["bottomUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":false},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"pushhemmidshape":0.35,"pushtopmidshape":0.35,"pantstuckmediumshape":1,"pantstucklowshape":0.25,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchchestshape":1,"pinchforearmlowshape":1,"pinchhhemfullshape":1,"pinchskirtshape":0.5},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchbootankleshape","utilityshapes/tucktopshape"],"conflicts":[],"inactive":["bottomUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/global/paperdolllibrary/prs/npc/cephuszafir.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","aging","scarring","armLeft","armRight","bottomUnderwear","topMiddle","outer","hair","beard","glasses"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":false},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"loosechestshape":1,"pinchtuckshape":1,"pinchhipsuppershape":1,"pinchhipsmiddleshape":1,"pinchhipslowershape":0.2,"lefteyepatchshape":1,"hidebrowleftshape":1},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/global/paperdolllibrary/prs/npc/eliaspeltonnenv1.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","scarring","eyeshadow","eyeliner","lipstick","bottomUnderwear","outer","hair","beard"],
+        "suppressed": ["bottomOuter","feet"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":false},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{},"suppressed":[],"conflicts":[],"inactive":["bottomOuter","feet"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/global/paperdolllibrary/prs/npc/lucastenzin.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","aging","scarring","scars","augmentations","bodyAugmentation","bottomOuter","feet","outer","hair","beard","glasses"],
+        "suppressed": ["bottomUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":false},{"part":"dependants/sleeveslower/standard","garment":false,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"pushhemmidshape":0.55,"pushtopmidshape":0.25,"pushjacketlowshape":0.25,"pushhairoutshape":0.25,"pushhairupshape":0.3,"pinchchestshape":1,"pinchforearmlowshape":1,"pinchhhemfullshape":1,"pinchskirtshape":0.5,"pinchhipslowershape":1,"pinchhipsmiddleshape":0.5,"pinchhipsuppershape":1,"righteyemissingshape":1},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchbootankleshape","utilityshapes/tucklowshape"],"conflicts":[],"inactive":["bottomUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/global/paperdolllibrary/prs/npc/sarvaburman.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","freckles","topMiddle","bottomOuter","feet","hair","beard"],
+        "suppressed": ["bottomUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":true,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":true,"state":0}],
+        "fitting": {"weights":{"loosechestshape":1,"pinchhipsuppershape":1,"pinchhipsmiddleshape":1,"pinchhipslowershape":0.2,"pushhemmidshape":0.35,"pushtopmidshape":0.35,"pantstucklowshape":1,"pinchhipsshape":0.01,"pushdrapeshape":0.25,"pushhemshape":0.25},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/tucklowshape","utilityshapes/tuckmediumshape"],"conflicts":[],"inactive":["bottomUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/male/paperdoll/outer/augmentationsuitm01/source/adam.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","aging","augmentations","bottomOuter","feet","outer","hair","beard"],
+        "suppressed": ["bottomUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"tucklowshape":0.7,"tuckmediumshape":0.3,"pushhemmidshape":0.35,"pantstuckmediumshape":1},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchbootankleshape","utilityshapes/pushtopmidshape"],"conflicts":[],"inactive":["bottomUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/male/paperdoll/outer/augmentationsuitm01/source/drifter.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomOuter","feet","outer"],
+        "suppressed": ["bottomUnderwear","topMiddle"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"tucklowshape":0.7,"tuckmediumshape":0.3,"pushhemmidshape":0.35},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pushtopmidshape"],"conflicts":[],"inactive":["bottomUnderwear","topMiddle"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/male/paperdoll/outer/augmentationsuitm01/v4/source/dna_deathless_m01.prs",
+      "sex": "male",
+      "given": "",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","augmentations","eyeshadow","bottomOuter","feet","outer"],
+        "suppressed": ["bottomUnderwear"],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":false},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":false},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"tucklowshape":0.7,"tuckmediumshape":0.3,"pushhemmidshape":0.35,"pantstuckmediumshape":1},"suppressed":["utilityshapes/pinchtuckshape","utilityshapes/pinchbootankleshape","utilityshapes/pushtopmidshape"],"conflicts":[],"inactive":["bottomUnderwear"],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/female/paperdoll/cdf_buff.prs",
+      "sex": "female",
+      "given": "female",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear","topUnderwear"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"tightdrapeshape":0.95,"beltinshape":1,"pinchtuckshape":0.5},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/female/paperdoll/cdf_buff.prs",
+      "sex": "male",
+      "given": "male",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/female/paperdoll/cdf_clothed.prs",
+      "sex": "female",
+      "given": "female",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear","topUnderwear"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"tightdrapeshape":0.95,"beltinshape":1,"pinchtuckshape":0.5},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/female/paperdoll/cdf_clothed.prs",
+      "sex": "male",
+      "given": "male",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/female/paperdoll/cdf_sculpt.prs",
+      "sex": "female",
+      "given": "female",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear","topUnderwear"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"tightdrapeshape":0.95,"beltinshape":1,"pinchtuckshape":0.5},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/female/paperdoll/cdf_sculpt.prs",
+      "sex": "male",
+      "given": "male",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/female/paperdoll/clothed.prs",
+      "sex": "female",
+      "given": "female",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear","topUnderwear"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"tightdrapeshape":0.95,"beltinshape":1,"pinchtuckshape":0.5},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/female/paperdoll/clothed.prs",
+      "sex": "male",
+      "given": "male",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/female/paperdoll/default.prs",
+      "sex": "female",
+      "given": "female",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear","topUnderwear"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/creased_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_02","garment":true,"shown":false},{"part":"dependants/sleevesupper/tshirt_03","garment":true,"shown":false},{"part":"dependants/sleeveslower/longcreased_01","garment":true,"shown":false},{"part":"dependants/sleeveslower/longflowing_01","garment":true,"shown":false},{"part":"dependants/collar/standard","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{"tightdrapeshape":0.95,"beltinshape":1,"pinchtuckshape":0.5},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    },
+    {
+      "path": "res:/graphics/character/female/paperdoll/default.prs",
+      "sex": "male",
+      "given": "male",
+      "today": {
+        "parts": ["skin","eyes","eyebrows","bottomUnderwear"],
+        "suppressed": [],
+        "cyclic": [],
+        "carriers": [{"part":"topinner/torso_nude","garment":false,"shown":true},{"part":"bottominner/legs_nude","garment":false,"shown":true},{"part":"hands/hands_nude","garment":false,"shown":true},{"part":"feet/feet_nude","garment":false,"shown":true},{"part":"dependants/sleevesupper/standard","garment":false,"shown":true},{"part":"dependants/sleeveslower/standard","garment":false,"shown":true},{"part":"dependants/sleevesupper/tshirt_01","garment":true,"shown":false},{"part":"dependants/collar/small","garment":true,"shown":false},{"part":"dependants/hood/robeam1","garment":true,"shown":false}],
+        "dependants": [{"path":"dependants/drape/standard","owner":"topMiddle","diffuseOwner":"topMiddle","shown":false,"state":0},{"path":"dependants/tuck/basic","owner":"bottomOuter","diffuseOwner":"topMiddle","shown":false,"state":0}],
+        "fitting": {"weights":{},"suppressed":[],"conflicts":[],"inactive":[],"cyclic":[]}
+      }
+    }
+  ]
+}

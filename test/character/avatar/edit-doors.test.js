@@ -6,7 +6,12 @@
 //
 // Game files are never committed (org rule). The real-content tests read through tools-core's service and skip when it
 // is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service calls latest.
-// The zone table comparison reads Graphene's source beside the runtime and skips without it.
+// The zone table comparison reads Graphene's source beside the runtime and skips without it. Today's library's answers
+// are a fixture, `fixtures/edit-doors/old-library.json.gz` (`CjsCharacterLibraryManager.FetchSculptingLimits`,
+// `FetchOptions`, `FetchPalettes`, `FetchColorAreas`, and the tuck states Graphene's rule makes over
+// `FetchMeshDependants` and `FetchOptionPart`), captured at runtime cbde4be24 by `fixtures/capture/edit-doors.mjs`.
+// Today's library stays installed as Blue's character library service until that service goes (cutover step 2); nothing
+// here asks it.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -20,6 +25,7 @@ import "../../../npm/dist/trinity/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
+import { ReadFixture } from "./fixtures/readFixture.js";
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
@@ -59,7 +65,10 @@ async function Content(t)
     CjsCharacterFactory.registerObjectBuilders(resMan);
     const mgr = Catalogue();
     const indexed = new Set(lines.map(line => line.slice(0, line.indexOf(","))));
-    return { library, mgr, generic: mgr.GetGenericData(), indexed };
+    // Today's library's answers (`fixtures/capture/edit-doors.mjs`, at runtime cbde4be24), by sex.
+    const today = ReadFixture("edit-doors", "old-library");
+    if (today.clientBuild !== resources.build) t.diagnostic("today's answers are build " + today.clientBuild + "'s; the content is build " + resources.build + "'s");
+    return { today: today.answer, mgr, generic: mgr.GetGenericData(), indexed };
 }
 
 /**
@@ -104,15 +113,15 @@ async function LoadOptions(mgr, generic, sex, name)
     return Array.from(new Set(options.map(option => option.name)));
 }
 
-/** Today's options of a part type, by name: the first of each name, as the catalogue's option lookup takes the first. */
-async function TodayOptions(library, mgr, sex, name)
+/**
+ * Today's options of a part type, by name (the first of each name, as the catalogue's option lookup takes the first),
+ * each with today's answers for it: its palettes (the `folders` rule), its tuck states and its colour areas.
+ */
+function TodayOptions(today, sex, name)
 {
-    const byName = new Map();
-    for (const option of await library.FetchOptions(sex.name, mgr.GetPartTypeData(name).category))
-    {
-        if (!byName.has(option.id)) byName.set(option.id, option);
-    }
-    return byName;
+    const options = today[sex.name].partTypes[name];
+    assert.ok(options !== undefined, "today's answers hold " + sex.name + " " + name);
+    return new Map(Object.entries(options));
 }
 
 test("the archetype's sculpt map has an empty default and round-trips through the part's values", () =>
@@ -222,7 +231,7 @@ test("the sculpt zones and pattern are shipped content, and equal Graphene's tab
 
 test("every archetype's sculpt limits, both sexes, equal today's library's", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
 {
-    const { library, mgr, generic } = await Content(t);
+    const { today: answers, mgr, generic } = await Content(t);
     const archetype = mgr.ListPartTypeNames().find(name => mgr.GetPartTypeData(name).archetype);
     const counts = [];
     for (const sex of generic.sexes)
@@ -234,9 +243,11 @@ test("every archetype's sculpt limits, both sexes, equal today's library's", { s
             assert.equal(await mgr.LoadSculptLimitData(sex.name, path), true, path);
             // Each morph named in the spelling the bake keys by, lower case.
             const limits = mgr.GetSculptLimitData(sex.name, path);
-            const today = await library.FetchSculptingLimits(sex.name, path.slice(sex.root.length));
-            assert.deepEqual(limits, today.limits.map(limit => ({ name: limit.name.toLowerCase(), min: limit.min, max: limit.max })), path);
-            files.add(today._pdpID);
+            // Today's (`FetchSculptingLimits`): the archetype's limits file, and that file's limits, lower case.
+            const file = answers[sex.name].sculptLimits[path];
+            assert.ok(file !== undefined, "today's answers hold " + path);
+            assert.deepEqual(limits, answers[sex.name].limitFiles[file], path);
+            files.add(file);
         }
         counts.push(sex.name + " " + archetypes.length + " archetypes, " + files.size + " limit files");
     }
@@ -246,17 +257,16 @@ test("every archetype's sculpt limits, both sexes, equal today's library's", { s
 test("every option of every part type, both sexes: Has knows it, and its tuck states, colour areas and accessory palettes equal today's",
     { skip: resources.skip ?? false, timeout: 7200000 }, async t =>
 {
-    const { library, mgr, generic } = await Content(t);
+    const { today: answers, mgr, generic } = await Content(t);
     const failures = [], counts = [];
     let accessoryPalettes = 0;
     for (const sex of generic.sexes)
     {
-        const dependants = await library.FetchMeshDependants(sex.name);
         for (const name of mgr.ListPartTypeNames())
         {
             const partType = mgr.GetPartTypeData(name);
             if (partType.archetype) continue;
-            const options = await LoadOptions(mgr, generic, sex, name), today = await TodayOptions(library, mgr, sex, name);
+            const options = await LoadOptions(mgr, generic, sex, name), today = TodayOptions(answers, sex, name);
 
             // Has: every listed option, and no made-up one.
             for (const option of options) assert.equal(mgr.HasOptionData(sex.name, name, option), true, sex.name + " " + name + " " + option);
@@ -270,7 +280,7 @@ test("every option of every part type, both sexes: Has knows it, and its tuck st
                 const listed = mgr.GetPartPaletteData(where.base, sex.root + where.path, where.variation, "", "", where.colorVariant).palettes.map(palette => palette.path);
                 for (const path of listed) palettes.add(path);
                 if (partType.palettes !== "folders" || !today.has(option)) continue;
-                const expected = (await library.FetchPalettes(today.get(option))).map(palette => palette.path);
+                const expected = today.get(option).palettes;
                 if (JSON.stringify(listed) !== JSON.stringify(expected)) failures.push(sex.name + " " + name + " " + option + " palettes " + JSON.stringify(listed) + " != " + JSON.stringify(expected));
                 if (listed.length > 0) accessoryPalettes++;
             }
@@ -282,9 +292,9 @@ test("every option of every part type, both sexes: Has knows it, and its tuck st
             {
                 const own = today.get(option);
                 if (own === undefined) continue;
-                const garment = await library.FetchOptionPart(own);
-                const listed = dependants.find(entry => entry.owner === name && garment.dependants.includes(entry.path));
-                const expected = listed ? listed.versions.map(version => version.name) : [ "standard" ];
+                // Recorded: today's drape versions of the garment's dependant, or its one untucked state.
+                if (!Array.isArray(own.tuck)) throw new Error(own.tuck.error);
+                const expected = own.tuck;
                 const states = mgr.ListTuckStateNames(sex.name, name, option);
                 if (JSON.stringify(states) !== JSON.stringify(expected)) failures.push(sex.name + " " + name + " " + option + " tuck " + JSON.stringify(states) + " != " + JSON.stringify(expected));
                 if (states.length > 1) tucked++;
@@ -301,9 +311,8 @@ test("every option of every part type, both sexes: Has knows it, and its tuck st
                     failures.push(sex.name + " " + name + " " + option + ": not one of today's options");
                     continue;
                 }
-                let expected, areas;
-                try { expected = await library.FetchColorAreas(own); }
-                catch (error) { expected = "throws"; }
+                let areas;
+                const expected = own.areas;
                 try { areas = mgr.GetOptionColorAreaData(sex.name, name, option); }
                 catch (error) { areas = "throws"; }
                 if (JSON.stringify(areas) !== JSON.stringify(expected)) failures.push(sex.name + " " + name + " " + option + " areas " + JSON.stringify(areas) + " != " + JSON.stringify(expected));
