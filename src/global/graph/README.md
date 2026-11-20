@@ -200,23 +200,9 @@ Pruning deliberately does not read excluded branches, so it is not a graph valid
 Use full traversal when validating declared edge storage. Neither path permits topology or
 declaration mutation during a walk. There is no global traversal policy yet.
 
-The optional `test/resource/graph-selection-real-scenes.test.js` qualifies four
-hash-pinned authored environment graphs through an external, traversal-only schema
-adapter. Set `CJS_GRAPH_SCENE_CORPUS` to the service-fetched corpus directory;
-`CJS_GRAPH_SELECTION_BENCH=1` enables warmed timing batches. Untouched hydration
-compares texture parameters; a separate fixture attaches unloaded real resource
-objects to test nonempty handle selection and sharing. This does not qualify resource
-loading, GPU preparation, general Blue interface adaptation or populated scene graphs.
-
-`test/resource/graph-selection-populated-scene.test.js` adds assemblies of independently
-hydrated Rifter, Merlin and Omen ships plus explosion and missile effects in a real
-EveSpaceScene. Set `CJS_GRAPH_POPULATED_CORPUS` to the six hash-pinned external assets;
-the same benchmark flag enables timing. It independently inventories persisted storage
-before adapting it, preserves assigned particle instance providers, and compares
-full/cached identity and order with path-shared unloaded geometry, texture and effect
-handles. These are static assembled graphs, not running combat scenes. External child
-and controller references remain unexpanded; dynamically created runtime content and
-GPU preparation are not covered. Production schemas and resource enumeration are unchanged.
+`test/resource/graph-selection-production.test.js` checks selection on the registered classes and real content
+through tools-core: SOF ships, explosions, missiles, interiors, hangars, a scene holding six ships, and a doll.
+`GetResources` and two other selections must equal what a full traversal over the same edges matches, in order.
 
 graphTypes.js exports the sole Carbon VARTYPE enum with unchanged names and values.
 The handlers are under types/. ICjsGraphRoot provides operation forwards.
