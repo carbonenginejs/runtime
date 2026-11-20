@@ -4,7 +4,7 @@ import { exposure as be } from "#be";
 import { IsMatch } from "#blue";
 import { IInitialize } from "../../../../blue/exposure/IInitialize.js";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { meta, type } from "#schema";
+import { type } from "#schema";
 import { INotify } from "#blue";
 import { LifeTimeFormulas } from "./enums.js";
 
@@ -28,7 +28,8 @@ import { LifeTimeFormulas } from "./enums.js";
     [ be.ATTR, "crossFadeIntensity", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "activationValue", be.READ ],
     [ be.ATTR, "finalAttributeMultiplier", be.READ ],
-    [ meta.ATTR, "crossFadeCurve", meta.READWRITE | meta.PERSIST ]
+    // Not in public Carbon: EVE's own build exposes it, and its files persist it (crossFadeCurve below).
+    [ be.ATTR, "crossFadeCurve", be.READWRITE | be.PERSIST ]
   ]
 })
 export class EveSmartLightBaseAttributeModifier extends IRoot
@@ -67,11 +68,10 @@ export class EveSmartLightBaseAttributeModifier extends IRoot
 
   /**
    * A 4-byte integer that shipped content persists on smart-light attribute modifiers (the AIR hangar's
-   * `airh2_fx_01a.black` stores 5) and Carbon does not expose, here or upstream. Stored so the file reads; nothing
-   * uses it: Carbon's crossfade (`MapActivationValue`, `UpdateActivationStrength`) has no curve to choose, and
-   * what the value means is unknown.
-   *
-   * @cjs
+   * `airh2_fx_01a.black` stores 5). EVE's own Carbon build exposes it, so its files carry it, but public Carbon does
+   * not, here or upstream; it is a Carbon row so the black reader, which reads only Carbon's members, accepts it.
+   * Stored so the file reads; nothing uses it: Carbon's crossfade (`MapActivationValue`, `UpdateActivationStrength`)
+   * has no curve to choose, and what the value means is unknown.
    */
   @type.int32
   crossFadeCurve = 0;
