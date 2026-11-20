@@ -97,10 +97,11 @@ operation completes nothing and rolls nothing back.
 A definition lists its class's own members; the rest come along `chainTo`. It may name
 `interfaces`, the classes an instance also counts as without inheriting from them.
 
-`CjsGraph.commitValues(object, names, options)` commits changes to its own object: OnModified per NOTIFY
-member in member-table order, for those named or, with no names, all, and any events those changes raise. It is
-what a caller uses after mutating an object by hand, and what set calls with exactly the names it changed (they
-are its return). When set is asked to initialize, Initialize replaces it and commitValues is not called. Unknown
+`CjsGraph.commitValues(object, names, options)` commits changes to its own object. It is ours: the one method
+that carries what follows a change, OnModified per NOTIFY member in member-table order (those named, or with no
+names all) and any event handling or similar work added later. It is what a caller uses after mutating an object
+by hand. Set calls it only when it is not initializing and something changed, with exactly the names it changed
+(they are its return). An OnModified or event that writes back through set or commitValues must not loop. Unknown
 names throw unless `skipValidation`. It keeps no baseline and compares nothing.
 
 ICjsGraphRoot is the optional base class: thin forwards and `__cjs`, which is null until
