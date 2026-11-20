@@ -236,7 +236,7 @@ export class CjsAvatarFactory
      * (`CjsAvatarBuildMorph.namedWeights`), and its weight, as the catalogue decodes them
      * (`CjsAvatarDataMgr.GetDefaultMorphData`).
      * @param {string} sex The sex's name.
-     * @returns {Array<{ name: string, value: number }>} The catalogue's list; read-only.
+     * @returns {Array<{ name: string, value: number }>} A copy.
      */
     GetDefaultMorphData(sex)
     {

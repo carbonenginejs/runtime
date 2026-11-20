@@ -1,7 +1,7 @@
 // The catalogue's animation graphs (animation control engine, step S1): `LoadAnimationData` decodes, once per sex, the
 // root-level parameters nodes of each graph the sex's layer rows name, and `GetAnimationData(sex).graphs` hands them in
 // the shape `Tr2GStateAnimation.InstantiateCharacter` takes; each decoded layer keeps its graph, its parameters node's
-// name and its amount beside its weight. The counts, defaults and ranges below are the shipped graphs' own (spec
+// name and its amount beside its weight; each answer is the caller's copy. The counts, defaults and ranges below are the shipped graphs' own (spec
 // § 1.2, read from the decoded `.gsf`).
 //
 // Game files are never committed (org rule): the test reads through tools-core's service and skips when it is not
@@ -164,4 +164,27 @@ test("a layer whose parameters node is not a child of the graph's root state mac
     const mgr = new CjsAvatarDataMgr();
     assert.equal(mgr.SetData(data), true);
     await assert.rejects(mgr.LoadAnimationData("female"), /Female\/Timer is not a child of its root state machine/u);
+});
+
+test("each answer's graphs and layers are the caller's copy: a write to them does not reach the next answer", { skip }, async t =>
+{
+    await Content(t);
+    const mgr = new CjsAvatarDataMgr();
+    assert.equal(mgr.SetData(CjsAvatarDataMgr.shippedData()), true);
+    assert.equal(await mgr.LoadAnimationData("female"), true);
+    const answer = mgr.GetAnimationData("female"), before = structuredClone(answer);
+
+    const parameter = answer.graphs[0].parameterNodes[0].parameters[0];
+    parameter.value = parameter.max + 1;
+    answer.graphs[0].parameterNodes.pop();
+    answer.graphs.push({ path: "written", parameterNodes: [] });
+    answer.layers[0].weight = -1;
+    answer.layers[0].clips[0].path = "written";
+    answer.layers[0].bones.push("written");
+    answer.layers.pop();
+
+    const next = mgr.GetAnimationData("female");
+    assert.deepEqual(next, before);
+    assert.notEqual(next.graphs, answer.graphs);
+    assert.notEqual(next.layers, answer.layers);
 });

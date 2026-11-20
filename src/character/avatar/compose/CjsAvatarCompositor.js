@@ -64,8 +64,9 @@ export class CjsAvatarCompositor
      * and its render job, and marks it to compose. Every other sampled output keeps its job, effects and bakes, and is
      * not marked: a colour edit composes only the outputs its layers draw into. An output nothing samples is not
      * composed, and one the doll composed before is released (`CjsAvatarDoll.ReleaseOutput`). The full-colour copies
-     * (`expand`) are kept as they are. A layer draws into the output it names (`output`), else into the first output
-     * whose target, region and channel it names; an output's first layer is its base.
+     * (`expand`) are kept as they are. A layer draws into the output `CjsAvatarSources.getOutputName` places it in: the
+     * one it names (`output`), else the first whose target, region and channel it names; an output's first layer is its
+     * base.
      *
      * Ours: today's per-target plan, which rebinds a target only when its captured settings changed
      * (`CjsPaperDollInstance.Update`, `CjsPaperDollInstance.js:168-209`), compared here over the layers themselves; and
@@ -96,10 +97,8 @@ export class CjsAvatarCompositor
 
         for (const layer of layers)
         {
-            const entry = layer.output !== ""
-                ? outputs.find(value => value.output.name === layer.output)
-                : outputs.find(value => value.target === layer.target && value.output.region === layer.region && value.output.channel === layer.channel);
-            entry.layers.push(layer);
+            const name = CjsAvatarSources.getOutputName(generic.targetOrder, layer);
+            outputs.find(value => value.output.name === name).layers.push(layer);
         }
 
         // The earlier composition's layers by output; a full-colour copy's stay as they are.

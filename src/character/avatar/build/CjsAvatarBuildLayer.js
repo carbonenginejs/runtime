@@ -198,16 +198,16 @@ export class CjsAvatarBuildLayer
             for (const layer of slot.layers) layers.push(layer);
             parts.push({ name, layers: slot.layers });
         }
+        // The part bases, then the neutral layers: each joins the layers and its output's slot layers.
         const following = new Map(), { targetOrder, neutralLayers, neutralOperation } = data.generic;
-        const partBases = CjsAvatarSources.getPartBaseLayers(targetOrder, parts);
-        for (const layer of partBases) layers.push(layer);
-        const neutral = CjsAvatarSources.getNeutralLayers(targetOrder, neutralLayers, neutralOperation, layers, sampled);
-        for (const layer of neutral) layers.push(layer);
-        for (const layer of [ ...partBases, ...neutral ])
+        const follow = layer =>
         {
+            layers.push(layer);
             if (!following.has(layer.output)) following.set(layer.output, []);
             following.get(layer.output).push(layer);
-        }
+        };
+        for (const layer of CjsAvatarSources.getPartBaseLayers(targetOrder, parts)) follow(layer);
+        for (const layer of CjsAvatarSources.getNeutralLayers(targetOrder, neutralLayers, neutralOperation, layers, sampled)) follow(layer);
         for (const target of data.generic.targetOrder)
         {
             for (const { name } of target.outputs) if (!following.has(name) && doll.GetSlot(name) !== null) doll.RemoveSlot(name);

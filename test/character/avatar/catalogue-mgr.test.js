@@ -1,6 +1,7 @@
 // The avatar catalogue's manager builds its lookups as EveSOFDataMgr::SetData does (EveSOFDataMgr.cpp:514-660): one
 // map by name per record class, a repeated name fails, no data fails; its lookups answer the catalogue's own record, as
-// Carbon answers a const pointer; and every rule's vocabulary is one its row class lists.
+// Carbon answers a const pointer, and its decoded answers are each caller's copy; every rule's vocabulary is one its row
+// class lists; and an output another names as its base is not neutral.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsAvatarDataMgr } from "../../../npm/dist/character/avatar/data/CjsAvatarDataMgr.js";
@@ -75,6 +76,12 @@ test("SetData rejects a rule value its row class does not list, and finds the ar
     row.value = "textures";
     assert.throws(() => mgr.SetData(roles), /has an unknown role "textures"/u);
 
+    // An output another output names as its base may not be neutral: it is composed only for the output over it.
+    const neutral = CjsAvatarDataMgr.shippedData(), outputs = neutral.generic.targetOrder.flatMap(target => target.outputs);
+    const base = outputs.find(output => output.name === outputs.find(value => value.baseType === "output").base);
+    base.neutral = true;
+    assert.throws(() => mgr.SetData(neutral), new RegExp("Output " + base.name + " is neutral and another output's base", "u"));
+
     assert.equal(mgr.SetData(CjsAvatarDataMgr.shippedData()), true);
     assert.equal(mgr.GetArchetypeName(), "archetype");
     assert.equal(mgr.SetData(data()), true);
@@ -97,4 +104,18 @@ test("SetData clears what an earlier call set", () =>
     mgr.SetData(data({ parts: [ "hair/b" ] }));
     assert.equal(mgr.GetPartData("hair/a"), null);
     assert.equal(mgr.GetPartData("hair/b").name, "hair/b");
+});
+
+test("a decoded answer is the caller's copy: a write to it does not reach the next answer", () =>
+{
+    const mgr = new CjsAvatarDataMgr();
+    mgr.SetData(CjsAvatarDataMgr.shippedData());
+    const sex = mgr.ListSexNames()[0], answer = mgr.GetDefaultMorphData(sex), before = structuredClone(answer);
+    assert.ok(answer.length > 0);
+
+    answer[0].name = "written";
+    answer[0].value += 1;
+    answer.push({ name: "added", value: 1 });
+    assert.deepEqual(mgr.GetDefaultMorphData(sex), before);
+    assert.notEqual(mgr.GetDefaultMorphData(sex), mgr.GetDefaultMorphData(sex));
 });

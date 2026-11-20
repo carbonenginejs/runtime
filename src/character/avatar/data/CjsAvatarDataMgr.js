@@ -234,7 +234,9 @@ import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.j
  * `EveSOFDataMgr::LoadHullData` generates its derived data once at load (`EveSOFDataMgr.cpp:645-672`): the metadata's
  * modifier entries and each `.type`'s facts, lower-cased where they are res paths. Their lookups are then synchronous.
  * What a door derives from loaded records alone (the foundation, the bloodline, the eyelashes, the mesh dependants) is
- * kept once derived, until the next `SetData`. A load that fails is not kept: the next request tries again.
+ * kept once derived, until the next `SetData`. A load that fails is not kept: the next request tries again. A door
+ * that answers a decoded or derived value hands each caller its own copy (`structuredClone`); the catalogue's own
+ * stays inside, and its doors read it through private members.
  *
  * Doors are added in the layer whose consumer needs them: `LoadData`/`SetData`, `LoadPartData` and the lookups the
  * factory uses in layer 1; the build's in layer 8 (the foundation and bloodline with `LoadFoundationData`, the area
@@ -402,8 +404,9 @@ export class CjsAvatarDataMgr
      * (`GetDefaultMorphData`).
      * @param {CjsAvatarData} data The data.
      * @returns {boolean}
-     * @throws {Error} For a part type, output or operation texture whose rule names a value its class does not list, and
-     *   an area shader rule naming a batch or region areas do not carry.
+     * @throws {Error} For a part type, output or operation texture whose rule names a value its class does not list, a
+     *   `neutral` output another output names as its base, and an area shader rule naming a batch or region areas do
+     *   not carry.
      */
     SetData(data)
     {
@@ -611,14 +614,14 @@ export class CjsAvatarDataMgr
      * Ours: today's library decoded the entries where it read them (`CjsCharacterLibraryManager.decodeModifiers`,
      * `CjsCharacterLibraryManager.js:846-867`); the catalogue hands them out decoded, so the rules parse no path.
      * @param {string} name The part folder's `res:` path.
-     * @returns {CjsAvatarPartMetadata|null} The catalogue's own; the caller must not change it.
+     * @returns {CjsAvatarPartMetadata|null} A copy.
      * @throws {Error} For a part `LoadPartData` has not loaded.
      */
     GetPartMetadataData(name)
     {
         this._GetLoadedPart(name);
         const metadata = this._metadataData.get(name);
-        return metadata === undefined ? null : metadata;
+        return metadata === undefined ? null : structuredClone(metadata);
     }
 
     /**
@@ -724,7 +727,8 @@ export class CjsAvatarDataMgr
             const decoded = this._DecodeCarrierMetadata(root + path);
             carriers.push({
                 part: path, category: categories.find(category => path.startsWith(category + "/")) ?? path.slice(0, path.indexOf("/")), path,
-                garment: !own.includes(path), occludes: decoded ? decoded.occludes : [], utility: decoded ? decoded.shapes : { requests: [], occlusions: [] }
+                garment: !own.includes(path), occludes: decoded ? Array.from(decoded.occludes) : [],
+                utility: decoded ? structuredClone(decoded.shapes) : { requests: [], occlusions: [] }
             });
         }
         return carriers;
@@ -866,7 +870,7 @@ export class CjsAvatarDataMgr
         if (folder !== null)
         {
             const dependants = this._GetMetadata(folder).dependants;
-            const entry = this.GetMeshDependantData(sex).find(value => value.owner === partTypeName && dependants.includes(value.path));
+            const entry = this._GetMeshDependants(sex).find(value => value.owner === partTypeName && dependants.includes(value.path));
             if (entry !== undefined) return entry.versions.map(version => version.name);
         }
         return Array.from(this._genericData.defaultTuckStates);
@@ -1520,7 +1524,7 @@ export class CjsAvatarDataMgr
      * One sex's mesh dependants: each of the generic's `meshDependants` with its category and its versions, each model
      * its folder holds, its version the first group of the generic's `meshDependantVersionPattern` in its path below the
      * folder (none is 0), in version order (the drape's `standard`, then `v1/tuck`, `v2/bunchedup`, ...). Read from
-     * the index once per sex; the catalogue's own list, which the caller must not change.
+     * the index once per sex (`_GetMeshDependants`); a copy.
      *
      * Ours: today's `CjsCharacterLibraryManager.FetchMeshDependants` (`CjsCharacterLibraryManager.js:453-468`), moved
      * here over the catalogue's own listing.
@@ -1529,6 +1533,17 @@ export class CjsAvatarDataMgr
      * @throws {Error} For a dependant whose versions are not 0 to N.
      */
     GetMeshDependantData(sex)
+    {
+        return structuredClone(this._GetMeshDependants(sex));
+    }
+
+    /**
+     * One sex's mesh dependants (`GetMeshDependantData`), read from the index on the first call and kept.
+     * @param {string} sex The sex's name.
+     * @returns {CjsAvatarMeshDependant[]} The catalogue's own list; not handed out.
+     * @throws {Error} For a dependant whose versions are not 0 to N.
+     */
+    _GetMeshDependants(sex)
     {
         const kept = this._meshDependantData.get(sex);
         if (kept !== undefined) return kept;
@@ -1563,7 +1578,7 @@ export class CjsAvatarDataMgr
      * in that head folder's name (`deteis`); and the morph target the archetype drives, the first group of the generic's
      * `morphTargetPattern` in the archetype folder's name, in capitals where `morphTargetUpperCase` says, then
      * `morphTargetSuffix` (`archetypes/cdshape` is `CDShape`). The head folders' records must be loaded
-     * (`LoadFoundationData`). Found once per sex and archetype; the catalogue's own answer.
+     * (`LoadFoundationData`). Found once per sex and archetype (`_GetBloodline`); a copy.
      *
      * Ours: today's `CjsCharacterLibraryManager.FetchBloodline` (`CjsCharacterLibraryManager.js:1692-1713`), its two name
      * rules now generic data.
@@ -1574,6 +1589,18 @@ export class CjsAvatarDataMgr
      * @throws {Error} For an archetype more than one head depends on, or whose name the morph target pattern misses.
      */
     GetBloodlineData(sex, archetype)
+    {
+        return structuredClone(this._GetBloodline(sex, archetype));
+    }
+
+    /**
+     * An archetype's bloodline (`GetBloodlineData`), found on the first call and kept.
+     * @param {string} sex The sex's name.
+     * @param {string} archetype The archetype's part folder `res:` path.
+     * @returns {?{ bloodline: string, head: string, morphTarget: string }} The catalogue's own; not handed out.
+     * @throws {Error} As `GetBloodlineData` does.
+     */
+    _GetBloodline(sex, archetype)
     {
         const key = sex + "|" + archetype;
         if (this._bloodlineData.has(key)) return this._bloodlineData.get(key);
@@ -1639,7 +1666,7 @@ export class CjsAvatarDataMgr
      */
     GetArchetypeMorphName(sex, archetype)
     {
-        return this.GetBloodlineData(sex, archetype).morphTarget.toLowerCase();
+        return this._GetBloodline(sex, archetype).morphTarget.toLowerCase();
     }
 
     /**
@@ -1647,11 +1674,11 @@ export class CjsAvatarDataMgr
      * (`CjsAvatarBuildMorph.getWeights`): each morph's name in lower case, the spelling the morph bake keys by
      * (`CjsAvatarBuildMorph.namedWeights`), and its weight, decoded once in `SetData` from the sex's `defaultMorphs`.
      * @param {string} sex The sex's name.
-     * @returns {Array<{ name: string, value: number }>} The catalogue's own list; read-only.
+     * @returns {Array<{ name: string, value: number }>} A copy.
      */
     GetDefaultMorphData(sex)
     {
-        return this._defaultMorphData.get(sex);
+        return structuredClone(this._defaultMorphData.get(sex));
     }
 
     /**
@@ -1672,7 +1699,7 @@ export class CjsAvatarDataMgr
         const facts = this._GetSex(sex), root = facts.root;
         let loaded = await this.LoadPartData([ ...this.ListFolderNames(root + this._genericData.bloodlineHeadFolder), archetype ]);
 
-        const bloodline = this.GetBloodlineData(sex, archetype);
+        const bloodline = this._GetBloodline(sex, archetype);
         let names = [ archetype, root + facts.genericHead, root + facts.body, ...facts.bodyFallbacks.map(entry => root + entry.value) ];
         if (bloodline !== null) names.push(root + bloodline.head);
 
@@ -1702,8 +1729,7 @@ export class CjsAvatarDataMgr
      * reads (the archetype, its head, the sex's generic head, body and body fallbacks, and every part their metadata
      * depends on), each with its metadata, its foundation maps by role (`foundationMaps`), its model (the generic head's
      * is the generic's `foundationHeadModel`) and its files; and resolved over them (`_ResolveFoundation`). Its records
-     * must be loaded (`LoadFoundationData`). Computed once per sex and archetype; the catalogue's own answer, which the
-     * caller must not change.
+     * must be loaded (`LoadFoundationData`). Computed once per sex and archetype (`_GetFoundation`); a copy.
      *
      * Ours: today's `CjsCharacterLibraryManager.FetchFoundation` and the offer test of `FetchFoundationOptions`
      * (`CjsCharacterLibraryManager.js:1546-1630`), at the character texture quality as the catalogue's other doors are,
@@ -1715,6 +1741,18 @@ export class CjsAvatarDataMgr
      */
     GetFoundationData(sex, archetype)
     {
+        return structuredClone(this._GetFoundation(sex, archetype));
+    }
+
+    /**
+     * A character's foundation (`GetFoundationData`), computed on the first call and kept.
+     * @param {string} sex The sex's name.
+     * @param {string} archetype The archetype's part folder `res:` path.
+     * @returns {CjsAvatarFoundation} The catalogue's own; not handed out.
+     * @throws {Error} As `GetFoundationData` does.
+     */
+    _GetFoundation(sex, archetype)
+    {
         const key = sex + "|" + archetype, kept = this._foundationData.get(key);
         if (kept !== undefined) return kept;
 
@@ -1723,7 +1761,7 @@ export class CjsAvatarDataMgr
         const roles = generic.foundationMaps.map(entry => [ entry.name, entry.value ]);
 
         // Offered: a head depends on it, and it ships one map of each required role.
-        const bloodline = this.GetBloodlineData(sex, archetype), own = this._ListDirect(archetype + "/");
+        const bloodline = this._GetBloodline(sex, archetype), own = this._ListDirect(archetype + "/");
         const required = generic.foundationRequiredMaps.map(entry => roles.find(([ name ]) => name === entry.str)[1]);
         if (bloodline === null || required.some(ending => CjsCharacterTextureRoles.tierCandidates(own, ending).length !== 1)) throw new Error("Unknown foundation " + id);
 
@@ -1917,8 +1955,8 @@ export class CjsAvatarDataMgr
     /**
      * A sex's eyelash inputs: the sex's `eyelashOption` `.type` in its `eyelashCategory` (the first by path), its item
      * folder, that folder's composed maps by use (each of the generic's `eyelashMaps`: the map whose family, region and
-     * suffix join to the entry's value), and the sex's eyelash target size. Read from the index once per sex; the
-     * catalogue's own answer.
+     * suffix join to the entry's value), and the sex's eyelash target size. Read from the index once per sex
+     * (`_GetEyelashes`); a copy.
      *
      * Ours: today's `CjsCharacterLibraryManager.FetchEyelashes` (`CjsCharacterLibraryManager.js:1645-1672`) less its
      * colours, which come from the zone map's texels (the compositor's, layer 7 decision 8), its map picks now data.
@@ -1929,6 +1967,18 @@ export class CjsAvatarDataMgr
      * @throws {Error} For a sex whose eyelash option or maps are not in the catalogue.
      */
     GetEyelashData(sex)
+    {
+        return structuredClone(this._GetEyelashes(sex));
+    }
+
+    /**
+     * A sex's eyelash inputs (`GetEyelashData`), read from the index on the first call and kept.
+     * @param {string} sex The sex's name.
+     * @returns {{ option: string, folder: string, partName: string, maps: Object<string, string>, width: number,
+     *   height: number }} The catalogue's own; not handed out.
+     * @throws {Error} As `GetEyelashData` does.
+     */
+    _GetEyelashes(sex)
     {
         const kept = this._eyelashData.get(sex);
         if (kept !== undefined) return kept;
@@ -1968,7 +2018,7 @@ export class CjsAvatarDataMgr
      */
     GetEyelashColorData(sex)
     {
-        const lashes = this.GetEyelashData(sex), areas = this.GetColorAreaData(lashes.maps.zones);
+        const lashes = this._GetEyelashes(sex), areas = this.GetColorAreaData(lashes.maps.zones);
         if (areas === null) throw new Error("Avatar catalogue: the eyelash zone map " + lashes.maps.zones + " has no colour areas loaded");
 
         const palettes = this._PalettesIn(lashes.folder.slice(0, -1));
@@ -2345,8 +2395,7 @@ export class CjsAvatarDataMgr
     /**
      * A sex's animation, read (`LoadAnimationData`): the generic's `additiveBlendMode`, the sex's graphs with their
      * root-level parameters nodes, and the sex's layers, in the generic's order. Paths, names and values only; the
-     * caller loads the clips through resMan. A new object over the catalogue's own graphs and layers, which the caller
-     * must not change.
+     * caller loads the clips through resMan. A new object; its graphs and layers are copies.
      * @param {string} sex The sex's name.
      * @returns {CjsAvatarAnimationData}
      * @throws {Error} For a sex whose layers are not read.
@@ -2355,7 +2404,7 @@ export class CjsAvatarDataMgr
     {
         const data = this._animationData.get(sex);
         if (data === undefined) throw new Error("Avatar catalogue: the animation of " + sex + " is not loaded");
-        return { additiveBlendMode: this._genericData.additiveBlendMode, graphs: data.graphs, layers: data.layers };
+        return { additiveBlendMode: this._genericData.additiveBlendMode, graphs: structuredClone(data.graphs), layers: structuredClone(data.layers) };
     }
 
     /**
@@ -2389,7 +2438,7 @@ export class CjsAvatarDataMgr
     /**
      * An archetype's sculpt limits, as its bloodline's limits file states them (`LoadSculptLimitData`): each morph's name
      * in lower case, the spelling the morph bake keys by (the file writes `FatShape`, the meshes `fatShape`), and its
-     * least and greatest weight. The catalogue's own list; the caller must not change it.
+     * least and greatest weight. A copy.
      *
      * Ours: today's `CjsCharacterLibraryManager.FetchSculptingLimits` (`CjsCharacterLibraryManager.js:2801-2815`), read
      * by Graphene's Morphs section to bound and clamp each sculpt (`TrinityCharacter.js:2491-2506`, used at :2521 and
@@ -2403,7 +2452,7 @@ export class CjsAvatarDataMgr
     {
         const path = this._GetSculptLimitPath(sex, archetype), limits = this._sculptLimitData.get(path);
         if (limits === undefined) throw new Error("Avatar catalogue: the sculpt limits " + path + " are not loaded");
-        return limits;
+        return structuredClone(limits);
     }
 
     /**
@@ -2417,7 +2466,7 @@ export class CjsAvatarDataMgr
     _GetSculptLimitPath(sex, archetype)
     {
         this._IndexSources();
-        const generic = this._genericData, bloodline = this.GetBloodlineData(sex, archetype);
+        const generic = this._genericData, bloodline = this._GetBloodline(sex, archetype);
         if (bloodline !== null)
         {
             const head = bloodline.head.slice(bloodline.head.lastIndexOf("/") + 1);
@@ -3594,10 +3643,13 @@ export class CjsAvatarDataMgr
      * `paletteLabel` and `blend` (`CjsAvatarDataPartType`; empty is no rule), each target output's `baseType`
      * (`CjsAvatarDataOutput.BaseType`) and each operation texture's `valueType`
      * (`CjsAvatarDataOperationTexture.ValueType`) and, for a role binding, its role (`Role`). The doors switch on these, so a misspelt one would read as no rule.
+     * It also refuses `neutral` on an output another output names as its base (`BaseType.output`): such an output is
+     * composed for the output over it, and `CjsAvatarSources.getNeutralLayers` gives a neutral layer only to an output an
+     * area samples.
      * @param {CjsAvatarDataPartType[]} partTypes The part types.
      * @param {CjsAvatarDataGeneric} generic The generic.
      * @returns {void}
-     * @throws {Error} For a value its class does not list.
+     * @throws {Error} For a value its class does not list, and for a `neutral` output another output names as its base.
      */
     static checkVocabulary(partTypes, generic)
     {
@@ -3621,9 +3673,18 @@ export class CjsAvatarDataMgr
             known(owner, "paletteLabel", partType.paletteLabel, CjsAvatarDataPartType.PaletteLabel, true);
             known(owner, "blend", partType.blend, CjsAvatarDataPartType.Blend, true);
         }
+        const bases = new Set();
         for (const target of generic.targetOrder)
         {
-            for (const output of target.outputs) known("Output " + output.name, "baseType", output.baseType, CjsAvatarDataOutput.BaseType, false);
+            for (const output of target.outputs)
+            {
+                known("Output " + output.name, "baseType", output.baseType, CjsAvatarDataOutput.BaseType, false);
+                if (output.baseType === CjsAvatarDataOutput.BaseType.output) bases.add(output.base);
+            }
+        }
+        for (const target of generic.targetOrder)
+        {
+            for (const output of target.outputs) if (output.neutral && bases.has(output.name)) throw new Error("Output " + output.name + " is neutral and another output's base");
         }
         for (const operation of generic.operations)
         {

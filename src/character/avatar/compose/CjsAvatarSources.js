@@ -2,6 +2,7 @@ import { meta } from "#schema";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { CjsAvatarDataOutput } from "../data/CjsAvatarDataOutput.js";
 import { CjsAvatarDataPartType } from "../data/CjsAvatarDataPartType.js";
+import { CjsCharacterDataTextureRole } from "../../model/source/CjsCharacterDataTextureRole.js";
 
 /**
  * @typedef {import("../CjsAvatarPart.js").CjsAvatarPart} CjsAvatarPart
@@ -150,7 +151,8 @@ export class CjsAvatarSources
             }
 
             // Replacements before additions (`CjsPaperDollMapDecalSource.js:127`); a stable sort keeps the roles' order.
-            const ordered = inRegion.filter(role => role.operation !== "").sort((a, b) => (a.plan === "add") - (b.plan === "add"));
+            const add = CjsCharacterDataTextureRole.Plan.add;
+            const ordered = inRegion.filter(role => role.operation !== "").sort((a, b) => (a.plan === add) - (b.plan === add));
             for (const role of ordered)
             {
                 const target = CjsAvatarSources.getTarget(partType, mapData.targets, output, role.property);

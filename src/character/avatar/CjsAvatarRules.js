@@ -13,7 +13,7 @@ import * as CcpLog from "../../global/logging/ccpLog.js";
 
 /**
  * What the avatar factory read from the catalogue for one definition, for `CjsAvatarRules.apply`: the catalogue's own
- * records, which the rules read and never change.
+ * generic and part types, and copies of the rest, which the rules read and never change.
  * @typedef {Object} CjsAvatarRulesData
  * @property {CjsAvatarDataGeneric} generic The facts that span part types: the sexes, bake order, exclusive groups,
  *   mesh dependants and body carriers.

@@ -27,6 +27,12 @@ import "./CjsCharacterDataNamedValue.js";
 export class CjsCharacterDataTextureRole
 {
 
+    /**
+     * How a role's layer meets what is under it (`plan`; `CjsAvatarSources.getLayers` orders a region's layers by it):
+     * `replace`, drawn over it; `add`, added to it, after the region's replacements.
+     */
+    static Plan = { replace: "replace", add: "add" };
+
     /** The suffix (`d`, `n`), or `<family>_<suffix>` for a role of that family alone (`comp_z`). */
     @type.string
     name = "";
@@ -51,7 +57,8 @@ export class CjsCharacterDataTextureRole
     @type.string
     inputOf = "";
 
-    /** `replace` (drawn over what is under it) or `add` (added to it). */
+    /** How its layer meets what is under it (`Plan`): `replace` (drawn over it) or `add` (added to it). */
+    @type.enum("Plan")
     @type.string
     plan = "";
 
