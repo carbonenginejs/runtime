@@ -19,6 +19,7 @@ import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
+import { normalizeResPath } from "../../../npm/dist/global/utils/path.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
@@ -335,6 +336,8 @@ test("recipes wearing meshed garments, hair, a beard and a drape build, every me
 
     // The first recipe of each sex that wears a kind not yet built: garment, hair, beard, drape.
     const built = new Set(), report = [], unoffered = [];
+    const authored = new Set(generic.meshDependantEffects.map(row => row.name)), replacements = new Set(generic.meshDependantEffects.map(row => row.value));
+    let replaced = 0;
     for (const sex of [ "male", "female" ])
     {
         for (const path of await CjsCharacterFactory.listRecipes(sex))
@@ -375,17 +378,35 @@ test("recipes wearing meshed garments, hair, a beard and a drape build, every me
                 const effect = beard.built.at(-1);
                 assert.ok(beard.built.slice(0, -1).every(area => area.effect === effect && area.name === generic.beardAreaName), "every shell draws the fur");
             }
+
+            // A shown drape's areas draw no effect a swap row names (`meshDependantEffects`), compared normalised.
+            for (const dependant of rules.dependants)
+            {
+                if (!dependant.shown) continue;
+                for (const mesh of doll.GetSlot(dependant.path).built.filter(value => doll.model.GetMeshes().includes(value)))
+                {
+                    for (const area of mesh.GetAllAreas())
+                    {
+                        if (area.effect === null) continue;
+                        const effectPath = normalizeResPath(area.effect.effectFilePath);
+                        assert.ok(!authored.has(effectPath), path + " " + dependant.path + " still draws " + effectPath);
+                        if (replacements.has(effectPath)) replaced++;
+                    }
+                }
+            }
             report.push(path.slice(path.lastIndexOf("/", path.lastIndexOf("/") - 1) + 1) + ": " + Array.from(kinds).filter(kind => kind.startsWith("CjsAvatarBuild")).map(kind => kind.slice("CjsAvatarBuild".length)).join("+")
                 + ", " + doll.model.GetMeshes().length + " meshes" + (shells > 0 ? ", " + shells + " fur shells" : ""));
         }
     }
     t.diagnostic(report.join("; "));
     t.diagnostic(built.has("fur") ? "a beard with fur was built" : "no recipe wears a beard with fur");
+    t.diagnostic(replaced + " drape areas draw a swapped effect");
     t.diagnostic(unoffered.length + " recipes name an archetype the catalogue does not offer: " + unoffered.join(", "));
     for (const kind of [ "CjsAvatarBuildGarment", "CjsAvatarBuildHair", "CjsAvatarBuildBeard", "CjsAvatarBuildDrape" ])
     {
         assert.ok(Array.from(built).some(value => value.startsWith(kind + " ")), kind + " was built");
     }
+    assert.ok(replaced > 0, "a drape area draws a swapped effect");
     assert.deepEqual(errors.filter(line => /^Avatar build/u.test(line)), [], "no build errors");
 });
 

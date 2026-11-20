@@ -1,5 +1,6 @@
 import { meta } from "#schema";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
+import { CjsAvatarDataOutput } from "../data/CjsAvatarDataOutput.js";
 
 /**
  * @typedef {import("../CjsAvatarPart.js").CjsAvatarPart} CjsAvatarPart
@@ -218,7 +219,7 @@ export class CjsAvatarSources
             {
                 if (!CjsAvatarSources.hasBaseLayer(output)) continue;
                 const layer = CjsAvatarSources.layer(target.target, output.region, output.channel, output.baseOperation, {}, null, 1);
-                if (output.baseType === "foundation")
+                if (output.baseType === CjsAvatarDataOutput.BaseType.foundation)
                 {
                     const maps = mapData.foundation[output.region];
                     const path = maps === undefined ? undefined : maps[output.channel];
@@ -229,7 +230,7 @@ export class CjsAvatarSources
                     }
                     layer.textures.texture = path;
                 }
-                else if (output.baseType === "output") layer.reads = output.base;
+                else if (output.baseType === CjsAvatarDataOutput.BaseType.output) layer.reads = output.base;
                 else layer.textures.texture = output.base;
                 layers.push(layer);
             }
@@ -245,7 +246,8 @@ export class CjsAvatarSources
      */
     static hasBaseLayer(output)
     {
-        return output.baseType === "foundation" || output.baseType === "output" || output.baseType === "path";
+        const { BaseType } = CjsAvatarDataOutput;
+        return output.baseType === BaseType.foundation || output.baseType === BaseType.output || output.baseType === BaseType.path;
     }
 
     /**
@@ -269,7 +271,7 @@ export class CjsAvatarSources
         {
             for (const output of target.outputs)
             {
-                if (output.baseType !== "partType") continue;
+                if (output.baseType !== CjsAvatarDataOutput.BaseType.partType) continue;
                 const drawn = layer => layer.target === target.target && layer.region === output.region && layer.channel === output.channel;
 
                 let after = parts.findIndex(part => part.name === output.base);
@@ -317,7 +319,7 @@ export class CjsAvatarSources
      * zone map, or a projection that is not of the part type's `projectionMode` or not enabled for the head. The bake
      * carries the bake effect, the target's size and clear colour from the part type, the projection's textures and the
      * part type's own (`bakeTextures`), and its parameters: the part type's `bakeVectors` and `bakeFloats`, then the
-     * projection's values packed as the shipped bake effect reads them.
+     * projection's values packed as the part type's rows say (`getBake`).
      *
      * Ours: today's `CjsPaperDollProjectionSource` (`:110-145, 187-194`) and Graphene's `tattoos.js` (`:46-76`), whose
      * packing is derived from the shipped shader's DXBC (`character-graphene-demo.md:2830-2832`).
@@ -351,25 +353,31 @@ export class CjsAvatarSources
     }
 
     /**
-     * What the tattoo bake draws for a projection (`getProjectedLayers`).
+     * What the tattoo bake draws for a projection (`getProjectedLayers`), by the part type's rows: each of its
+     * `bakeDecalTextures` the projection's path field (`value`) by parameter (`name`), then its own `bakeTextures`; its
+     * `bakeVectors` and `bakeFloats`, then each vector parameter its `bakeDecalValues` pack, each row adding a
+     * projection field (`field`, a flag as 1 or 0) times its `weight` to one component (the rest 0), then each of its
+     * `bakeDecalFloats` the projection's field (`value`) by parameter (`name`).
      * @param {CjsAvatarDataPartType} partType The part type's rules.
      * @param {CjsProjectedDecal} decal The projection.
      * @returns {CjsAvatarBake}
      */
     static getBake(partType, decal)
     {
-        const textures = { TattooTextureMap: decal.texturePath, TattooTextureMask: decal.maskPath };
+        const textures = {};
+        for (const entry of partType.bakeDecalTextures) textures[entry.name] = decal[entry.value];
         for (const entry of partType.bakeTextures) textures[entry.name] = entry.value;
 
-        const parameters = {};
+        const parameters = {}, packed = {};
         for (const entry of partType.bakeVectors) parameters[entry.name] = Array.from(entry.value);
         for (const entry of partType.bakeFloats) parameters[entry.name] = entry.value;
-        // The projection's values, as the shipped bake effect reads them (Graphene `tattoos.js:62-68`).
-        parameters.TattooPosition = [ decal.posx, decal.posy, decal.posz, decal.scale ];
-        parameters.TattooOptions = [ decal.angleRotation, (decal.flipx ? 1 : 0) + (decal.flipy ? 10 : 0), decal.offsety, decal.offsetx ];
-        parameters.TattooDimensions = [ decal.radius, decal.height, decal.maskPathEnabled ? 1 : 0, 0 ];
-        parameters.TattooYawPitchRoll = [ decal.yaw, decal.pitch, decal.roll, decal.mode ];
-        parameters.TattooAspectRatio = decal.aspectRatio;
+        for (const row of partType.bakeDecalValues)
+        {
+            if (packed[row.parameter] === undefined) packed[row.parameter] = [ 0, 0, 0, 0 ];
+            packed[row.parameter][row.component] += Number(decal[row.field]) * row.weight;
+        }
+        Object.assign(parameters, packed);
+        for (const entry of partType.bakeDecalFloats) parameters[entry.name] = decal[entry.value];
 
         return { effect: partType.bakeEffect, size: Array.from(partType.bakeSize), clearColor: Array.from(partType.bakeClearColor), textures, parameters };
     }

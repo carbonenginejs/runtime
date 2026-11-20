@@ -28,6 +28,7 @@ export { CjsAvatarDataSculptControl } from "./data/CjsAvatarDataSculptControl.js
 export { CjsAvatarDataSculptGroup } from "./data/CjsAvatarDataSculptGroup.js";
 export { CjsAvatarDataSection } from "./data/CjsAvatarDataSection.js";
 export { CjsAvatarDataValueRange } from "./data/CjsAvatarDataValueRange.js";
+export { CjsAvatarDataBakeValue } from "./data/CjsAvatarDataBakeValue.js";
 export { CjsAvatarBuildBeard } from "./build/CjsAvatarBuildBeard.js";
 export { CjsAvatarBuildBody } from "./build/CjsAvatarBuildBody.js";
 export { CjsAvatarBuildDrape } from "./build/CjsAvatarBuildDrape.js";

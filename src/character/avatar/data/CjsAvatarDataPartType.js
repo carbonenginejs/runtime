@@ -4,11 +4,13 @@ import { vec4 } from "#math/vec4";
 import "../../model/source/CjsCharacterDataNamedValue.js";
 import "../../model/source/CjsCharacterDataParameter.js";
 import "../../model/source/CjsCharacterDataParameterFloat.js";
+import "./CjsAvatarDataBakeValue.js";
 
 /**
  * @typedef {import("../../model/source/CjsCharacterDataNamedValue.js").CjsCharacterDataNamedValue} CjsCharacterDataNamedValue
  * @typedef {import("../../model/source/CjsCharacterDataParameter.js").CjsCharacterDataParameter} CjsCharacterDataParameter
  * @typedef {import("../../model/source/CjsCharacterDataParameterFloat.js").CjsCharacterDataParameterFloat} CjsCharacterDataParameterFloat
+ * @typedef {import("./CjsAvatarDataBakeValue.js").CjsAvatarDataBakeValue} CjsAvatarDataBakeValue
  */
 
 
@@ -69,6 +71,9 @@ import "../../model/source/CjsCharacterDataParameterFloat.js";
         [ meta.ATTR, "bakeVectors", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "bakeFloats", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "bakeTextures", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "bakeDecalTextures", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "bakeDecalValues", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "bakeDecalFloats", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "consumer", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "optionPalette", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "paletteMenu", meta.READWRITE | meta.PERSIST ],
@@ -346,6 +351,29 @@ export class CjsAvatarDataPartType
      */
     @type.list("CjsCharacterDataNamedValue")
     bakeTextures = [];
+
+    /**
+     * The bake effect's textures that are the projection's own: the projection's path field (`value`, a
+     * `CjsProjectedDecal` member) by parameter (`name`).
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    bakeDecalTextures = [];
+
+    /**
+     * How the projection's fields pack into the bake effect's Vector4 parameters (`CjsAvatarSources.getBake`).
+     * @type {CjsAvatarDataBakeValue[]}
+     */
+    @type.list("CjsAvatarDataBakeValue")
+    bakeDecalValues = [];
+
+    /**
+     * The bake effect's float parameters that are a projection field: the field (`value`, a `CjsProjectedDecal` member)
+     * by parameter (`name`).
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    bakeDecalFloats = [];
 
     /**
      * The consumer group (`CjsAvatarDataBinding.consumer`) a part's built areas join, whose composed maps the binding

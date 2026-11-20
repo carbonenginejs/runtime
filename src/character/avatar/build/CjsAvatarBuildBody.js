@@ -138,7 +138,7 @@ export class CjsAvatarBuildBody
     /**
      * The lashes' layer: the sex's eyelash detail colourised through its zone map in the eyelash colours, the first
      * layer of the generic's `eyelashOutput`, drawn with its `baseOperation` (`CjsAvatarSources.getOutputLayer`). The
-     * lash meshes take that output and the eyelash specular map (`setupHead`).
+     * lash meshes take that output and the eyelash maps of the generic's `lashMaps` (`setupHead`).
      *
      * Moved from `CjsPaperDollHeadComposer.composeLashes` (`CjsPaperDollHeadComposer.js:126-140`).
      * @param {CjsAvatarBuildData} data What the factory read for the build.
@@ -198,8 +198,8 @@ export class CjsAvatarBuildBody
      * maps: a skin mesh (the sex's `headSkinMeshes`) the foundation's head maps and the support maps a fitted part takes;
      * any other the generic head's support maps of the generic's `headSupportMaps` channels, and then an eye mesh (the
      * sex's `headEyeMeshes`) the generic's `eyeMaps`, any other the support maps, a lash mesh (the sex's
-     * `headLashMeshes`) with the eyelash specular map over them. Each mesh's areas join their consumer group
-     * (`consumers`): skin, eyes, lashes, or the head's others.
+     * `headLashMeshes`) with the generic's `lashMaps` over them, each parameter the eyelash map of its use. Each mesh's
+     * areas join their consumer group (`consumers`): skin, eyes, lashes, or the head's others.
      *
      * Moved from Graphene's head build (`TrinityCharacter.js:1459-1505`) and `CjsPaperDollInstance.ResolveHeadMeshes`
      * and `PrepareEyeWetMaterial` (`CjsPaperDollInstance.js:553-583`).
@@ -239,8 +239,9 @@ export class CjsAvatarBuildBody
 
         const support = data.supportMaps, head = { ...foundation.bindings.head, ...support }, other = {};
         for (const channel of generic.headSupportMaps) other[channel] = foundation.supportBindings[channel];
-        const eye = { ...other }, rest = { ...other, ...support }, lash = { ...rest, SpecularMap: data.lashes.maps.specular };
+        const eye = { ...other }, rest = { ...other, ...support }, lash = { ...rest };
         for (const entry of generic.eyeMaps) eye[entry.name] = entry.value;
+        for (const entry of generic.lashMaps) lash[entry.name] = data.lashes.maps[entry.value];
 
         const { consumers } = CjsAvatarBuildBody;
         for (const mesh of model.meshes)

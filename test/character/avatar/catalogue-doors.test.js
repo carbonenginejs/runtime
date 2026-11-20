@@ -19,6 +19,7 @@ import { installBlueServices } from "../../../npm/dist/blue/blue.js";
 import { CjsSchema } from "../../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
+import { normalizeResPath } from "../../../npm/dist/global/utils/path.js";
 import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/global/consts/blue.js";
 import "../../../npm/dist/trinity/index.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
@@ -85,9 +86,14 @@ test("the literals moved into data equal their old sources", () =>
 
     // The beard's fur effect, its file and its length parameter.
     const beard = "application/composers/CjsPaperDollBeardSource.js";
-    assert.equal(new RegExp(generic.beardEffectPattern, "iu").source, SourceValue(beard, /if \(!\/(.+)\/iu\.test\(effect\.effectFilePath\)\)/u));
+    assert.match(generic.beardEffectShader, new RegExp(SourceValue(beard, /if \(!\/(.+)\/iu\.test\(effect\.effectFilePath\)\)/u), "iu"));
     assert.equal(generic.beardLengthParameter, SourceValue(beard, /GetResourceByName\("([A-Za-z]+)"\)\.SetResource\(this\._length\.resource\)/u));
     assert.equal(generic.beardEffectFile, SourceValue("library/CjsCharacterLibraryManager.js", /facts\.folders\.map\(folder => folder \+ "([^"]+)"\)/u));
+
+    // The effect paths the build compares are in the catalogue's form, as Carbon normalises a res path.
+    assert.equal(normalizeResPath(generic.beardEffectShader), generic.beardEffectShader);
+    assert.ok(generic.meshDependantEffects.length > 0);
+    for (const entry of generic.meshDependantEffects) assert.equal(normalizeResPath(entry.name), entry.name);
 
     // The hair's binding regions and primary area.
     const hair = "application/composers/CjsPaperDollHairSource.js";
@@ -222,7 +228,7 @@ test("each catalogue door answers as today's library door, both sexes, on real c
             if (path === "") continue;
 
             const effect = await load(path);
-            assert.match(effect.effectFilePath, new RegExp(generic.beardEffectPattern, "iu"));
+            assert.equal(normalizeResPath(effect.effectFilePath), generic.beardEffectShader);
             assert.deepEqual(mgr.GetEffectSetup(effect, option.category, TriBatchType[generic.beardEffectBatch]),
                 library.GetEffectSetup(effect, option.category, TriBatchType.TRIBATCHTYPE_TRANSPARENT), path);
             furs++;

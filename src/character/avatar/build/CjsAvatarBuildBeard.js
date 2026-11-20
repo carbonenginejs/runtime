@@ -1,5 +1,6 @@
 import { meta } from "#schema";
 import { TriBatchType } from "#consts/graphics";
+import { normalizeResPath } from "#utils/path";
 import * as CcpLog from "../../../global/logging/ccpLog.js";
 import { Tr2MeshArea } from "../../../trinity/core/mesh/Tr2MeshArea.js";
 import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
@@ -74,8 +75,9 @@ export class CjsAvatarBuildBeard
      * Adds a style's fur shells to the generic head's skin meshes (the sex's `headSkinMeshes`): for each area of the
      * generic's `beardSourceBatches` lists of each, taken before any shell is added, one new area of the fur effect's
      * batch (`beardEffectBatch`) over the same index range, named the generic's `beardAreaName`, shown. An effect whose
-     * shader the generic's `beardEffectPattern` does not match is logged and adds none. The shells and the effect are
-     * kept in the slot's `built`. The composed length map the effect reads is the compositor's (layer 8d).
+     * shader path, normalised as Carbon normalises a res path (`normalizeResPath`), is not the generic's
+     * `beardEffectShader` is logged and adds none. The shells and the effect are kept in the slot's `built`. The
+     * composed length map the effect reads is the compositor's (layer 8d).
      * @param {CjsAvatarBuildData} data What the factory read for the build.
      * @param {CjsAvatarBuildPart} read The style.
      * @param {CjsAvatarDollSlot} slot Its slot.
@@ -84,7 +86,7 @@ export class CjsAvatarBuildBeard
     static setupFur(data, read, slot)
     {
         const { generic, sex } = data, effect = read.effect;
-        if (!new RegExp(generic.beardEffectPattern, "iu").test(effect.effectFilePath))
+        if (normalizeResPath(effect.effectFilePath) !== generic.beardEffectShader)
         {
             CcpLog.CCP_LOGERR("Avatar build: %s's fur effect %s is not a fur shader; no fur drawn", read.partName, effect.effectFilePath);
             return;

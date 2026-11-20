@@ -119,8 +119,9 @@ import "./CjsAvatarDataOutfitPart.js";
         [ meta.ATTR, "eyeMaps", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "eyeWetBatch", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "eyelashMaps", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "lashMaps", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "beardEffectFile", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "beardEffectPattern", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "beardEffectShader", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "beardEffectBatch", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "beardLengthParameter", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "beardLengthTargetSize", meta.READWRITE | meta.PERSIST ],
@@ -515,13 +516,21 @@ export class CjsAvatarDataGeneric
     @type.list("CjsCharacterDataNamedValue")
     eyelashMaps = [];
 
+    /**
+     * The textures the head's lash meshes take over the support maps, by parameter (`name`): each the sex's eyelash map
+     * of a use (`value`, an `eyelashMaps` name).
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    lashMaps = [];
+
     /** The file name of a beard style's fur effect in its folders. */
     @type.string
     beardEffectFile = "";
 
-    /** The pattern, case-insensitive, a beard fur effect's shader path matches. */
+    /** The shader path a beard fur effect authors, normalised as Carbon normalises a res path (`normalizeResPath`). */
     @type.string
-    beardEffectPattern = "";
+    beardEffectShader = "";
 
     /** The batch type (a `TriBatchType` name) a beard fur effect is set up as. */
     @type.string
@@ -608,8 +617,8 @@ export class CjsAvatarDataGeneric
     cutMaskClipValue = vec4.create();
 
     /**
-     * The effect file a mesh dependant's area draws with (`value`) in place of the one it authors (`name`), compared by
-     * file name without case.
+     * The effect path a mesh dependant's area draws with (`value`) in place of the one it authors (`name`), compared
+     * exactly, both normalised as Carbon normalises a res path (`normalizeResPath`).
      * @type {CjsCharacterDataNamedValue[]}
      */
     @type.list("CjsCharacterDataNamedValue")

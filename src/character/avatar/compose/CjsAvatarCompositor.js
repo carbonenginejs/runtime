@@ -21,6 +21,7 @@ import { CjsAvatarTattooBake } from "./CjsAvatarTattooBake.js";
 import { CjsAvatarStepComposeInputs } from "./CjsAvatarStepComposeInputs.js";
 import { CjsAvatarSources } from "./CjsAvatarSources.js";
 import { CjsAvatarDataOutput } from "../data/CjsAvatarDataOutput.js";
+import { CjsAvatarDataOperationTexture } from "../data/CjsAvatarDataOperationTexture.js";
 import { CjsAvatarDollLayer } from "../CjsAvatarDollLayer.js";
 
 /**
@@ -102,7 +103,7 @@ export class CjsAvatarCompositor
         for (const { output, layers: drawn } of outputs)
         {
             const old = previous.get(output.name);
-            const reads = output.baseType === "output" && doll.jobs.has(output.base) ? output.base : "";
+            const reads = output.baseType === CjsAvatarDataOutput.BaseType.output && doll.jobs.has(output.base) ? output.base : "";
             if (doll.jobs.has(output.name) && !changed.has(reads) && CjsAvatarCompositor.sameLayers(old, drawn))
             {
                 for (const entry of old) entries.push(entry);
@@ -205,7 +206,7 @@ export class CjsAvatarCompositor
         output.size[0] = texture.width;
         output.size[1] = texture.height;
         output.base = path;
-        output.baseType = "path";
+        output.baseType = CjsAvatarDataOutput.BaseType.path;
         output.baseOperation = generic.materialOperation;
         if (!doll.targets.has(path)) doll.SetTarget(path, CjsAvatarCompositor.createTarget(texture.width, texture.height, false));
 
@@ -288,7 +289,7 @@ export class CjsAvatarCompositor
         for (const entry of operation.textures)
         {
             if (inputs.some(input => input.parameter === entry.name)) continue;
-            if (entry.valueType === "path")
+            if (entry.valueType === CjsAvatarDataOperationTexture.ValueType.path)
             {
                 effect.SetResourceTexture2D(entry.name, entry.value);
                 inputs.push({ parameter: entry.name, role: entry.value, provider: null });
