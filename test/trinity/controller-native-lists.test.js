@@ -13,7 +13,6 @@ import { Tr2ControllerFloatVariable } from "../../npm/dist/trinity/controllers/e
 import { Tr2StateMachine } from "../../npm/dist/trinity/controllers/state/Tr2StateMachine.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const blue = CjsSchema.be;
 
 const fields = [
   ["stateMachines", Tr2StateMachine, "Tr2StateMachine"],
@@ -186,7 +185,7 @@ test("notification payloads require exact self exposure even for nominal subclas
   for (const [Type, className] of [[UnexposedMachine, "ControllerListUnexposedMachine"], [UnexposedHandler, "ControllerListUnexposedHandler"]])
   {
     meta.define(Type, { name: className });
-    blue.interface()(Type);
+    CjsSchema.exposure.mapInterface()(Type);
   }
   const controller = new Tr2Controller(), machine = new UnexposedMachine(), handler = new UnexposedHandler(), calls = [];
   controller.Link({});

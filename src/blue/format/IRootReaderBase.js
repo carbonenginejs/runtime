@@ -428,7 +428,7 @@ export class IRootReaderBase
   /**
    * The rows the values path reads and writes, by name: the class's compiled rows along its exposure chain
    * (`ClassInfo.compiled.members`, Carbon's, ours and the unexposed ones the graph holds), the nearest row of a
-   * name first, less a row the class hides with `hideInherited`. The walk FindEntry makes (IRootReader.cpp:309-318),
+   * name first. The walk FindEntry makes (IRootReader.cpp:309-318),
    * kept once per compile.
    *
    * Carbon walks the member tables on every lookup and keeps no table by name.
@@ -445,10 +445,9 @@ export class IRootReaderBase
     if (view !== undefined) return view;
 
     const entries = [], byName = new Map();
-    const own = info.declared?.members ?? info.memberTable;
     for (const entry of compiled.members)
     {
-      if (byName.has(entry.name) || (info.hiddenInherited.has(entry.key) && !own.includes(entry))) continue;
+      if (byName.has(entry.name)) continue;
       byName.set(entry.name, entry);
       entries.push(entry);
     }

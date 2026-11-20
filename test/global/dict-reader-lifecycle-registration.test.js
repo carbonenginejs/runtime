@@ -28,9 +28,9 @@ for (const declarations of [ false, true ])
             Initialize() { this.calls.push([ "initialize", this.value ]); return true; }
             OnModified(member) { this.calls.push([ member, this.value ]); return true; }
         }
-        CjsSchema.be.define(Host, { name, fields: {
+        CjsSchema.exposure.define({ name, fields: {
             value: [ be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY), type.int32 ]
-        } });
+        } })(Host);
         const expect = (calls, options, doInitialize) =>
         {
             const host = read(name, 7, options, doInitialize);
@@ -93,9 +93,9 @@ for (const declarations of [ false, true ])
         {
             const name = `DictLifecycle${mode}${variant}`;
             be.mapInterface(IInitialize)(Ctor);
-            CjsSchema.be.define(Ctor, { name, fields: {
+            CjsSchema.exposure.define({ name, fields: {
                 value: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.int32 ]
-            } });
+            } })(Ctor);
             return name;
         };
         class Invalid extends Host {}

@@ -16,7 +16,6 @@ import { PositionDescription as DirectPosition } from "../../src/blue/interfaces
 import { mappedInterfaces } from "../../src/blue/compose/interface.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const legacyBlue = CjsSchema.be;
 
 test("Blue observer interfaces register one identity and only their native abstract methods", () =>
 {
@@ -87,7 +86,7 @@ test("multi-placement composition preserves the caller's ordered records without
     }
   }
   const implementation = MultiObserver.prototype.UpdatePlacements;
-  legacyBlue.inherit(IBlueMultiPlacementObserver)(MultiObserver, { kind: "class" });
+  CjsSchema.exposure.inherit(IBlueMultiPlacementObserver)(MultiObserver, { kind: "class" });
   meta.define(MultiObserver, { name: "TestBlueMultiPlacementObserverProvider" });
   const observer = new MultiObserver();
   const first = new PositionDescription();
@@ -107,7 +106,7 @@ test("multi-placement composition preserves the caller's ordered records without
   assert.equal(CjsGraph.cast(observer, IBlueMultiPlacementObserver), observer);
   assert.equal(CjsGraph.cast({ UpdatePlacements() {} }, IBlueMultiPlacementObserver), null);
   assert.equal(mappedInterfaces(MultiObserver).has(IBlueMultiPlacementObserver), false);
-  legacyBlue.interface(IBlueMultiPlacementObserver)(MultiObserver);
+  CjsSchema.exposure.mapInterface(IBlueMultiPlacementObserver)(MultiObserver);
   assert.deepEqual(mappedInterfaces(MultiObserver), new Set([ExposureRoot, MultiObserver, IBlueMultiPlacementObserver]));
 });
 
@@ -128,7 +127,7 @@ test("Blue observer composition retains concrete calls and requires explicit que
   }
   const handleEvent = Observer.prototype.HandleEvent;
   const updatePlacement = Observer.prototype.UpdatePlacement;
-  legacyBlue.inherit(IBlueEventListener, IBluePlacementObserver)(Observer, { kind: "class" });
+  CjsSchema.exposure.inherit(IBlueEventListener, IBluePlacementObserver)(Observer, { kind: "class" });
   meta.define(Observer, { name: "TestBlueObserverInterfaceProvider" });
 
   const observer = new Observer();
@@ -152,7 +151,7 @@ test("Blue observer composition retains concrete calls and requires explicit que
   assert.equal(calls[1][3], position);
   assert.deepEqual(Array.from(position), [12, -3, 4]);
 
-  legacyBlue.interface(IBlueEventListener, IBluePlacementObserver)(Observer);
+  CjsSchema.exposure.mapInterface(IBlueEventListener, IBluePlacementObserver)(Observer);
   assert.deepEqual(mappedInterfaces(Observer), new Set([ExposureRoot, Observer, IBlueEventListener, IBluePlacementObserver]));
   assert.equal("Initialize" in observer, false);
   assert.equal("SetValues" in observer, false);

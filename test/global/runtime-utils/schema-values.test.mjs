@@ -43,10 +43,9 @@ test("CjsGraph.from resolves the class, applies values, and calls a mapped class
       order.push(["Initialize", this.name]);
     }
   }
-  CjsSchema.be.define(ProbeFromTarget, { name: "ProbeFromTarget", fields: [
+  CjsSchema.exposure.define({ name: "ProbeFromTarget", interfaces: [ IInitialize ], fields: [
     { name: "name", type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { read: true, write: true, persist: true } }
-  ] });
-  CjsSchema.be.interface(IInitialize)(ProbeFromTarget);
+  ] })(ProbeFromTarget);
   const probe = CjsGraph.from("ProbeFromTarget", { name: "p" });
   assert.equal(probe.name, "p");
   assert.deepEqual(order, [["Initialize", "p"]], "populate first, Initialize once at the end");

@@ -22,18 +22,18 @@ class StructListRecord
     name = "";
     value = new Float32Array(4);
 }
-CjsSchema.be.define(StructListRecord, { name: "StructListRecord", struct: { size: 24 }, fields: {
+CjsSchema.exposure.define({ name: "StructListRecord", struct: { size: 24 }, fields: {
     name: [ be.mapAttribute(be.PERSIST), meta.struct.SHAREDSTRING_1(0) ],
     value: [ be.mapAttribute(be.PERSIST), meta.struct.FLOAT32_4(8) ]
-} });
+} })(StructListRecord);
 
 class StructListOwner
 {
     records = [];
 }
-CjsSchema.be.define(StructListOwner, { name: "StructListOwner", fields: {
+CjsSchema.exposure.define({ name: "StructListOwner", fields: {
     records: [ type.structList("StructListRecord"), be.mapAttribute(be.PERSIST) ]
-} });
+} })(StructListOwner);
 
 test("structList declares a BlueStructureList of its item class", () =>
 {
@@ -166,10 +166,10 @@ class StructReferenceLifecycle
     Initialize() { this.initialized.push(this.records.map(record => record.name)); }
     OnModified(name) { this.notifications.push([name, this.records.map(record => record.name)]); }
 }
-CjsSchema.be.interface(IInitialize, INotify)(StructReferenceLifecycle, { kind: "class" });
-CjsSchema.be.define(StructReferenceLifecycle, { name: "StructReferenceLifecycle", fields: {
+CjsSchema.exposure.mapInterface(IInitialize, INotify)(StructReferenceLifecycle);
+CjsSchema.exposure.define({ name: "StructReferenceLifecycle", fields: {
     records: [ type.structList("StructListRecord"), be.mapAttribute(be.NOTIFY | be.PERSIST) ]
-} });
+} })(StructReferenceLifecycle);
 
 for (const declarations of [false, true]) test(`struct references resolve before lifecycle (${declarations ? "declared" : "values"})`, () =>
 {
@@ -216,10 +216,10 @@ test("new values-only owners notify after their struct references resolve", () =
         notifications = [];
         OnModified(name) { this.notifications.push([name, this.records.map(record => record.name)]); }
     }
-    CjsSchema.be.interface(INotify)(NotifiedStructOwner, { kind: "class" });
-    CjsSchema.be.define(NotifiedStructOwner, { name: "NotifiedStructOwner", fields: {
+    CjsSchema.exposure.mapInterface(INotify)(NotifiedStructOwner);
+    CjsSchema.exposure.define({ name: "NotifiedStructOwner", fields: {
         records: [ type.structList("StructListRecord"), be.mapAttribute(be.NOTIFY) ]
-    } });
+    } })(NotifiedStructOwner);
     const owner = CjsGraph.from("NotifiedStructOwner", {
         records: [{ _ref: "record" }, { _id: "record", name: "ready" }]
     });
@@ -249,9 +249,9 @@ class StructListPrefilled
 {
     records = [ Object.assign(new StructListRecord(), { name: "constructor" }) ];
 }
-CjsSchema.be.define(StructListPrefilled, { name: "StructListPrefilled", fields: {
+CjsSchema.exposure.define({ name: "StructListPrefilled", fields: {
     records: [ type.structList("StructListRecord"), be.mapAttribute(be.PERSIST) ]
-} });
+} })(StructListPrefilled);
 
 test("a load appends a structure list's rows after the constructor's, as Carbon's DictReader does", async () =>
 {

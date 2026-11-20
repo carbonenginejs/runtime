@@ -1045,10 +1045,10 @@ test("SOF manager exposes deterministic detached JSON catalogs", async () => {
 
 test("SOF extension bucket exposes only Carbon's Blue-mapped fields", () => {
   // Carbon Blue-maps only name, depletionCounters, and placements on Bucket
-  // (EveSOFData_Blue2.cpp:292-299) while really deriving it from the concrete
-  // Placement type (EveSOFData.h:2088-2104). schema.hideInherited removes the
-  // inherited placement fields from this class's schema surface without
-  // changing the JavaScript inheritance.
+  // (EveSOFData_Blue2.cpp:312-319) while really deriving it from the concrete
+  // Placement type (EveSOFData.h:2128-2129). Its exposure ends without a chain, so
+  // the record holds only its own rows; the inherited placement fields stay
+  // JavaScript properties.
   const hidden = [
     "distributionConditions",
     "extendsBoundingSphere",
@@ -1069,7 +1069,6 @@ test("SOF extension bucket exposes only Carbon's Blue-mapped fields", () => {
   }
   for (const name of hidden)
   {
-    assert.equal(CjsSchema.getField(EveSOFDataHullExtensionBucket, name), null, name);
     // The parent class keeps its own full surface.
     assert.ok(CjsSchema.getField(EveSOFDataHullExtensionPlacement, name), `parent ${name}`);
   }
@@ -1079,7 +1078,7 @@ test("SOF extension bucket exposes only Carbon's Blue-mapped fields", () => {
   bucket.locatorSetName = "plain-js-value";
   assert.deepEqual(Object.keys(CjsGraph.get(bucket, { full: true, persistOnly: false })).sort(), ["depletionCounters", "name", "placements"]);
 
-  // A hidden field is not a member the values reader knows, so naming one fails, as Carbon's
+  // An unmapped field is not a member the values reader knows, so naming one fails, as Carbon's
   // DictReader throws on an unknown attribute (IRootReader.cpp:57-69); direct JavaScript access
   // to the inherited properties keeps working.
   assert.throws(() => CjsGraph.set(bucket, { locatorSetName: "skipped" }), /Unknown graph member/);
@@ -1108,9 +1107,8 @@ test("SOF light-set records carry Carbon nominal identity with per-type Blue sur
   // Statics inherit through the real parent.
   assert.equal(EveSOFDataHullLightSetTexturedPointLight.LightType.SPOT_LIGHT, EveSOFDataHullLightSetItem.LightType.SPOT_LIGHT);
 
-  // Textured point: no lightColor on the schema surface, texturePath added;
+  // Textured point: no lightColor in its record, texturePath added;
   // the JavaScript property itself remains usable.
-  assert.equal(CjsSchema.getField(EveSOFDataHullLightSetTexturedPointLight, "lightColor"), null);
   assert.ok(CjsSchema.getField(EveSOFDataHullLightSetTexturedPointLight, "texturePath"));
   assert.ok(CjsSchema.getField(EveSOFDataHullLightSetTexturedPointLight, "brightness"));
   assert.equal("lightColor" in CjsGraph.get(textured, { full: true, persistOnly: false }), false);

@@ -14,7 +14,7 @@ test("live cast follows secondary bases transitively while interface mappings st
   class Concrete { static className = "LiveCastConcrete"; }
   installInterface(Middle, Leaf);
   installInterface(Concrete, Middle);
-  CjsSchema.be.interface(MappedOnly)(Concrete);
+  CjsSchema.exposure.mapInterface(MappedOnly)(Concrete);
   const value = new Concrete();
   assert.equal(CjsGraph.cast(value, Leaf), value);
   assert.equal(cast(value, Leaf), value);
@@ -188,17 +188,17 @@ test("installed methods are reported to the decoration hook, and only those", ()
 
 test("the decorator refuses a non-class", () =>
 {
-  assert.throws(() => CjsSchema.be.inherit(null), TypeError);
-  assert.throws(() => CjsSchema.be.inherit({}), TypeError);
+  assert.throws(() => CjsSchema.exposure.inherit(null), TypeError);
+  assert.throws(() => CjsSchema.exposure.inherit({}), TypeError);
 
-  const decorate = CjsSchema.be.inherit(Contract);
+  const decorate = CjsSchema.exposure.inherit(Contract);
   assert.throws(() => decorate(() => {}, { kind: "method" }), TypeError);
 });
 
 test("through the namespace, installed members carry impl.abstract", () =>
 {
   class Thing extends Base {}
-  CjsSchema.be.inherit(Contract)(Thing, { kind: "class" });
+  CjsSchema.exposure.inherit(Contract)(Thing, { kind: "class" });
 
   assert.equal(new Thing().Ping(), "contract-ping");
 
@@ -305,7 +305,7 @@ test("a declared base records its own bases, as dynamic_cast walks them", () =>
   class ILeaf extends IMid { Gamma() {} }
   class Impl { static className = "DeclaredBaseImpl"; }
 
-  CjsSchema.be.inherit(ILeaf)(Impl, { kind: "class" });
+  CjsSchema.exposure.inherit(ILeaf)(Impl, { kind: "class" });
 
   const impl = new Impl();
 
@@ -339,7 +339,7 @@ test("a CONCRETE ancestor is recorded too, because Carbon really derives that wa
   class IFace extends ConcreteBase { Verb() {} }
   class Impl { static className = "ConcreteAncestorImpl"; }
 
-  CjsSchema.be.inherit(IFace)(Impl, { kind: "class" });
+  CjsSchema.exposure.inherit(IFace)(Impl, { kind: "class" });
 
   const impl = new Impl();
   assert.equal(typeof impl.Heavy, "function", "the concrete base's members arrive");
@@ -367,7 +367,7 @@ test("an installed member keeps what the interface declared about it", () =>
   meta.decorateMethod(IThing, "Pure", meta.abstract);
 
   class Impl {}
-  CjsSchema.be.inherit(IThing)(Impl, { kind: "class" });
+  CjsSchema.exposure.inherit(IThing)(Impl, { kind: "class" });
 
   assert.equal(CjsSchema.getMethod(Impl, "Noopy").impl.status, "noop");
   assert.equal(CjsSchema.getMethod(Impl, "Pure").impl.status, "abstract");
@@ -385,7 +385,7 @@ test("a declaration on an ANCESTOR of the named base is carried too", () =>
   class ILeaf extends IRoot { Own() {} }
 
   class Impl {}
-  CjsSchema.be.inherit(ILeaf)(Impl, { kind: "class" });
+  CjsSchema.exposure.inherit(ILeaf)(Impl, { kind: "class" });
 
   assert.equal(CjsSchema.getMethod(Impl, "FromRoot").impl.status, "noop");
   assert.equal(CjsSchema.getMethod(Impl, "Own")?.impl?.status, undefined, "a real body is not abstract");

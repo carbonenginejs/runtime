@@ -11,7 +11,6 @@ import { EveSpaceObject2 } from "../../npm/dist/trinity/eve/spaceObject/EveSpace
 import { MarkerTag } from "../support/markerTags.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const legacyBlue = CjsSchema.be;
 
 
 function assert(condition, message = "assertion failed")
@@ -396,7 +395,7 @@ test("Tr2ControllerEventHandler links and executes controller actions", () =>
   handler.name = "activate";
   for (const action of [first, second])
   {
-    legacyBlue.interface(ITr2ControllerAction)(action.constructor, { kind: "class" });
+    CjsSchema.exposure.mapInterface(ITr2ControllerAction)(action.constructor);
     handler.actions.Append(action);
   }
   assertEquals(handler.GetName(), "activate");
@@ -405,7 +404,7 @@ test("Tr2ControllerEventHandler links and executes controller actions", () =>
   handler.Execute(controller);
   assertEquals(events.join(","), "first:link,second:link,first:start,second:start,first:stop,second:stop");
   const inserted = makeAction("inserted", events, controller);
-  legacyBlue.interface(ITr2ControllerAction)(inserted.constructor, { kind: "class" });
+  CjsSchema.exposure.mapInterface(ITr2ControllerAction)(inserted.constructor);
   handler.actions.Append(inserted);
   assertEquals(events.at(-1), "inserted:link");
   handler.actions.Remove(2);
@@ -428,7 +427,7 @@ test("Tr2Controller links variables, events, callbacks, and updateables", () =>
   const action = makeAction("ignite", events, controller);
   const handler = new Tr2ControllerEventHandler();
   handler.name = "ignite";
-  legacyBlue.interface(ITr2ControllerAction)(action.constructor, { kind: "class" });
+  CjsSchema.exposure.mapInterface(ITr2ControllerAction)(action.constructor);
   handler.actions.Append(action);
   const stateMachine = {
     Link(value)

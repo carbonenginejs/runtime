@@ -136,7 +136,8 @@ Blue's declarations publish graph definitions during their shared class compile.
 Manual registration through `CjsSchema.setConstructor` or `BlueClasses.RegisterClasses` registers
 named factories; it does not declare graph values, before or after importing Blue. Every alias
 still selects its registered factory, and an existing standalone graph definition remains unchanged.
-Declare members through `be.define`/`meta.define` or `CjsGraph.define`. Importing Blue installs
+Declare members through a `be.define({ ... })` or `meta.define({ ... })` bag (above the class, or
+`be.define({ ... })(Class)` without decorator syntax) or `CjsGraph.define`. Importing Blue installs
 Blue's metadata store; otherwise call `CjsGraph.setMetadataStore(store)`.
 
 `CjsGraph.traverse(root, visit, options)` follows declared object edges, once per

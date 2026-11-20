@@ -14,8 +14,8 @@ import { DECORATOR_METADATA, describeDecorator, fieldDecorator, getDecoratorMeta
 // compose/interface.js and the graph, which this layer may not import, so it stays in blue/schema/CjsSchema.js and is
 // reached through installMetaBridge. What a decorator applies outside decorator syntax (a method, a class marker) goes
 // the same way, into the declarations the define compiles (compileRecord.js). The bag's application and the rest of
-// today's `meta` (the map rows, chooser, interface, inherit, hideInherited, keyIndex, invalidates, note) are still the
-// schema's; it adds them to this object.
+// today's `meta` (the map rows, chooser, interface, inherit, keyIndex) are still the schema's; it adds them to this
+// object.
 
 /**
  * The schema's writers, as the schema installs them.
@@ -554,8 +554,7 @@ function settingDecorator(name, { applies = SETTING_APPLIES.ALWAYS, enum: enumTy
 /**
  * Editor-facing presentation hints: `group(name)`, `description(text)`, `hidden`, `widget(name)` and the rest of
  * Carbon's `:jessica-*:` keys, with `label`, `step` and `precision`, which Carbon lacks. They change no persistence,
- * validation or mutation: `jessica.hidden` is not `hideInherited`. Editability is Blue's WRITE flag; Carbon has no
- * read-only annotation.
+ * validation or mutation. Editability is Blue's WRITE flag; Carbon has no read-only annotation.
  */
 const JESSICA = {
     group: name => fieldDecorator("jessica", { group: name }),
@@ -753,8 +752,8 @@ function createStructNamespace()
  * Our general decorators (ruling 2026-10-15). `be` is `meta` plus Blue. `meta.define` takes a class name, a
  * definition or an exposure bag, or, for a class without decorators, the constructor and its definition.
  *
- * The schema adds the rest of today's `meta` when it loads: the map rows, `chooser`, `interface`,
- * `inherit`, `hideInherited`, `keyIndex`, `invalidates` and `note`.
+ * The schema adds the rest of today's `meta` when it loads: the map rows, `chooser`, `interface`, `inherit` and
+ * `keyIndex`.
  */
 export const meta = {
     ...exposureConstants(),
@@ -780,7 +779,7 @@ export const meta = {
      */
     setting: Object.assign((name, options) => settingDecorator(name, options), SETTING_APPLIES),
     struct: createStructNamespace(),
-    define: (definitionOrConstructor, definition) => bridge.define(definitionOrConstructor, definition, false),
+    define: (definitionOrConstructor, definition) => bridge.define(definitionOrConstructor, definition),
     decorateField,
     decorateMethod
 };

@@ -17,7 +17,6 @@ import { mappedInterfaces } from "../../src/blue/compose/interface.js";
 import { MarkerTag } from "../support/markerTags.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const blue = CjsSchema.be;
 
 test("ITr2DebugRenderable has one registered identity and its two native abstract methods", () =>
 {
@@ -65,7 +64,7 @@ test("debug composition preserves caller-owned option accumulation and renderer 
   }
   const getDebugOptions = DebugRenderable.prototype.GetDebugOptions;
   const renderDebugInfo = DebugRenderable.prototype.RenderDebugInfo;
-  blue.inherit(ITr2DebugRenderable)(DebugRenderable, { kind: "class" });
+  CjsSchema.exposure.inherit(ITr2DebugRenderable)(DebugRenderable, { kind: "class" });
   meta.define(DebugRenderable, { name: "TestSharedDebugRenderableProvider" });
 
   const renderable = new DebugRenderable();
@@ -85,7 +84,7 @@ test("debug composition preserves caller-owned option accumulation and renderer 
   assert.equal(calls[1], options);
   assert.equal(calls[2], renderer);
 
-  blue.interface(ITr2DebugRenderable)(DebugRenderable);
+  CjsSchema.exposure.mapInterface(ITr2DebugRenderable)(DebugRenderable);
   assert.deepEqual(mappedInterfaces(DebugRenderable), new Set([ExposureRoot, DebugRenderable, ITr2DebugRenderable]));
   assert.equal("Initialize" in renderable, false);
   assert.equal("SetValues" in renderable, false);
@@ -194,7 +193,7 @@ test("renderer composition preserves query booleans and caller-owned color outpu
   }
   const implementations = ["HasOption", "IsSelected__Root", "GetColorForOption", "SetColorForOption"]
     .map(name => [name, Renderer.prototype[name]]);
-  blue.inherit(ITr2DebugRenderer2)(Renderer, { kind: "class" });
+  CjsSchema.exposure.inherit(ITr2DebugRenderer2)(Renderer, { kind: "class" });
   meta.define(Renderer, { name: "TestSharedDebugRendererQueries" });
   const renderer = new Renderer();
   for (const [name, implementation] of implementations) assert.equal(Renderer.prototype[name], implementation);
@@ -213,7 +212,7 @@ test("renderer composition preserves query booleans and caller-owned color outpu
   assert.equal(calls[4][2], color);
   assert.equal(CjsGraph.cast(renderer, ITr2DebugRenderer2), renderer);
   assert.equal(mappedInterfaces(Renderer).has(ITr2DebugRenderer2), false);
-  blue.interface(ITr2DebugRenderer2)(Renderer);
+  CjsSchema.exposure.mapInterface(ITr2DebugRenderer2)(Renderer);
   assert.deepEqual(mappedInterfaces(Renderer), new Set([ExposureRoot, Renderer, ITr2DebugRenderer2]));
   assert.throws(() => renderer.DrawAxis(owner, mat4.create(), 0), /TestSharedDebugRendererQueries does not implement ITr2DebugRenderer2\.DrawAxis\(owner, transform, effect\)/u);
   assert.equal("GetRawRoot" in renderer, false);
@@ -245,7 +244,7 @@ test("each DrawSphere overload is its own method and keeps native argument order
       calls.push([name, ...args]);
     };
   }
-  blue.inherit(ITr2DebugRenderer2)(Renderer, { kind: "class" });
+  CjsSchema.exposure.inherit(ITr2DebugRenderer2)(Renderer, { kind: "class" });
   meta.define(Renderer, { name: "TestSharedDebugRendererOverloads" });
   const renderer = new Renderer();
   const owner = Tr2DebugObjectReference.create__Object({});

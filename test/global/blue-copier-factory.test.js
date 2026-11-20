@@ -3,16 +3,16 @@ import test from "node:test";
 import { Copier } from "../../src/blue/exposure/Copier.js";
 import { CjsSchema, type } from "../../src/blue/schema/index.js";
 import { registerClassInfo } from "../../src/global/blueexposure/compileRecord.js";
-import { BeClasses } from "../../src/global/blueexposure/registry.js";
+import { BeClasses, unregisterClass } from "../../src/global/blueexposure/registry.js";
 
 test("Copier creates through the source constructor's canonical registration", () =>
 {
     const be = CjsSchema.exposure;
     const name = "CopierFactoryCanonical", alias = "CopierFactoryAlias";
     class Source { value = 0; }
-    CjsSchema.be.define(Source, { name, fields: {
+    CjsSchema.exposure.define({ name, fields: {
         value: [ be.mapAttribute(be.PERSIST), type.uint32 ]
-    } });
+    } })(Source);
     const source = Object.assign(new Source(), { value: 9 });
     const copier = new Copier();
     let aliasCalls = 0;
@@ -25,7 +25,7 @@ test("Copier creates through the source constructor's canonical registration", (
             aliasCalls++;
             return new Source();
         } }), true);
-        assert.equal(CjsSchema.deleteConstructor(name), true);
+        assert.equal(unregisterClass(name), true);
         // Carbon resolves the source's class ID before allocation (Copier.cpp:61,85).
         assert.equal(copier.CopyTo(source), null);
         const destination = new Source();
@@ -49,7 +49,7 @@ test("Copier creates through the source constructor's canonical registration", (
 
         let replacementCalls = 0;
         class Replacement {}
-        assert.equal(CjsSchema.deleteConstructor(name), true);
+        assert.equal(unregisterClass(name), true);
         assert.equal(registerClassInfo({ name, type: Replacement, createFn()
         {
             replacementCalls++;
@@ -61,7 +61,7 @@ test("Copier creates through the source constructor's canonical registration", (
     }
     finally
     {
-        CjsSchema.deleteConstructor(name);
-        CjsSchema.deleteConstructor(alias);
+        unregisterClass(name);
+        unregisterClass(alias);
     }
 });

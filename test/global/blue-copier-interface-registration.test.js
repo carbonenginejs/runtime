@@ -41,9 +41,9 @@ test("raw Copier dispatches lifecycle callbacks only for their registered interf
         OnModified(member) { this.calls.push([ member, this.value ]); return true; }
     }
     be.mapInterface(IInitialize, INotify)(Host);
-    CjsSchema.be.define(Host, { name: "CopierOwnershipLifecycle", fields: {
+    CjsSchema.exposure.define({ name: "CopierOwnershipLifecycle", fields: {
         value: [ be.mapAttribute(be.PERSIST), type.uint32 ]
-    } });
+    } })(Host);
     const copy = () =>
     {
         const result = new Copier().CopyTo(Object.assign(new Host(), { value: 7 }));
@@ -72,9 +72,9 @@ test("raw Copier runs registered custom assignment before initialization", () =>
         Initialize() { this.calls.push([ "initialize", this.value ]); return true; }
     }
     be.mapInterface(ICopierCustomAssignment, IInitialize)(Host);
-    CjsSchema.be.define(Host, { name: "CopierOwnershipAssignment", fields: {
+    CjsSchema.exposure.define({ name: "CopierOwnershipAssignment", fields: {
         value: [ be.mapAttribute(be.PERSIST), type.uint32 ]
-    } });
+    } })(Host);
 
     const copy = () => new Copier().CopyTo(Object.assign(new Host(), { value: 9 })).calls;
     const both = [ [ "assign", 9, 9 ], [ "initialize", 9 ] ];
@@ -97,16 +97,16 @@ test("Copier retains configured list storage while IList registration changes", 
     const itemName = "CopierOwnershipListItem";
     class Item {}
     class OtherItem {}
-    CjsSchema.be.define(Item, { name: itemName });
+    CjsSchema.exposure.define({ name: itemName })(Item);
     class Leaf { value = 0; }
     be.mapInterface(Item)(Leaf);
-    CjsSchema.be.define(Leaf, { name: "CopierOwnershipListLeaf", fields: {
+    CjsSchema.exposure.define({ name: "CopierOwnershipListLeaf", fields: {
         value: [ be.mapAttribute(be.PERSIST), type.int32 ]
-    } });
+    } })(Leaf);
     class Host { items = null; }
-    CjsSchema.be.define(Host, { name: "CopierOwnershipListHost", fields: {
+    CjsSchema.exposure.define({ name: "CopierOwnershipListHost", fields: {
         items: [ be.mapAttribute(be.PERSIST), type.list(itemName) ]
-    } });
+    } })(Host);
     class Observer extends IListNotify
     {
         calls = [];

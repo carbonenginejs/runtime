@@ -16,7 +16,6 @@ import { ICustomPersist } from "../../src/blue/exposure/ICustomPersist.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 import { VarEntry } from "../../src/global/blueexposure/VarEntry.js";
 
-const blue = CjsSchema.be;
 
 import { Fixture, bytesOf, concat, u8, u16, i32, u32, f32, i64, floats } from "../support/blackFixture.js";
 
@@ -28,8 +27,7 @@ class Leaf
     initialized = 0;
     Initialize() { this.initialized++; return true; }
 }
-meta.define(Leaf, { name: "BlackPortLeaf", fields: { value: field({ kind: "uint32" }) } });
-blue.interface(Leaf, IInitialize)(Leaf);
+meta.define(Leaf, { name: "BlackPortLeaf", interfaces: [ Leaf, IInitialize ], fields: { value: field({ kind: "uint32" }) } });
 
 class Other {}
 meta.define(Other, { name: "BlackPortOther" });
@@ -52,7 +50,7 @@ class Inner
     OnModified() {}
 }
 meta.define(Inner, { name: "BlackPortInner", fields: { value: field({ kind: "uint32" }) } });
-blue.interface()(Inner);
+CjsSchema.exposure.mapInterface()(Inner);
 
 class Owner
 {
@@ -78,7 +76,7 @@ class Owner
     set prop(value) { this._prop = value + 1; }
     OnModified(name) { this.notified.push(name); }
 }
-CjsSchema.be.define(Owner, { name: "BlackPortOwner", fields: {
+CjsSchema.exposure.define({ name: "BlackPortOwner", interfaces: [ INotify ], fields: {
     count: field({ kind: "uint32" }, true),
     negative: field({ kind: "int16" }),
     big: field({ kind: "int64" }),
@@ -97,8 +95,7 @@ CjsSchema.be.define(Owner, { name: "BlackPortOwner", fields: {
     list: field({ kind: "list", itemType: "BlackPortLeaf" }, true)
 }, properties: [
     { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, name: "prop", key: "prop", role: "property", type: { kind: "uint32" }, edit: { persist: true } }
-] });
-blue.interface(INotify)(Owner);
+] })(Owner);
 
 const read = bytes =>
 {
@@ -222,7 +219,7 @@ test("ReadList goes through the list's own methods, silently, then says load fin
     meta.define(Wired, { name: "BlackPortWired" });
     // Its members are Owner's, reached as Carbon reaches a parent's: through EXPOSURE_CHAINTO.
     be.exposureChainTo(Owner)(Wired);
-    blue.interface(INotify)(Wired);
+    CjsSchema.exposure.mapInterface(INotify)(Wired);
 
     const f = new Fixture();
     const root = read(f.Finish(f.Object(1, "BlackPortWired", [
@@ -547,8 +544,8 @@ for (const [ name, notify, expected ] of [
         const className = `BlackPortSpoof${name}`;
         meta.decorateField(Host, "value", be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY), type.uint32);
         be.define(className)(Host);
-        blue.interface(Unregistered)(Host);
-        if (notify) blue.interface(INotify)(Host);
+        CjsSchema.exposure.mapInterface(Unregistered)(Host);
+        if (notify) CjsSchema.exposure.mapInterface(INotify)(Host);
 
         const f = new Fixture();
         const root = read(f.Finish(f.Object(1, className, [ [ "value", u32(7) ] ])));
@@ -568,7 +565,7 @@ test("native IInitialize ancestry does not bypass an own exposure table that omi
     }
     meta.decorateField(Host, "value", be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY), type.uint32);
     be.define("BlackPortNativeInitialize")(Host);
-    blue.interface(INotify)(Host);
+    CjsSchema.exposure.mapInterface(INotify)(Host);
     assert.ok(new Host() instanceof IInitialize);
 
     const f = new Fixture();
@@ -589,14 +586,14 @@ for (const Interface of [ IInitialize, INotify, IBlueObjectProxy, ICustomPersist
         const name = CjsSchema.getClassName(Interface);
         class Registered {}
         be.define(`BlackPortRegistered${name}`)(Registered);
-        blue.interface(Interface)(Registered);
+        CjsSchema.exposure.mapInterface(Interface)(Registered);
         const registered = new Registered();
         assert.equal(queryInterface(registered, Interface), registered);
 
         class Unregistered { static className = name; }
         class Spoofed {}
         be.define(`BlackPortUnregistered${name}`)(Spoofed);
-        blue.interface(Unregistered)(Spoofed);
+        CjsSchema.exposure.mapInterface(Unregistered)(Spoofed);
         assert.equal(queryInterface(new Spoofed(), Interface), null);
     });
 }
@@ -622,7 +619,7 @@ test("an undeclared subclass inherits a genuine exposed interface table without 
 {
     class ExposedBase {}
     be.define("BlackPortInheritedInitializeBase")(ExposedBase);
-    blue.interface(IInitialize)(ExposedBase);
+    CjsSchema.exposure.mapInterface(IInitialize)(ExposedBase);
     class Inherited extends ExposedBase {}
     const object = new Inherited();
     assert.equal(queryInterface(object, IInitialize), object);
@@ -642,7 +639,7 @@ for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.
         class Host { held = null; }
         meta.define(Contract, { name: targetName });
         be.define(valueName)(Value);
-        blue.interface(Contract)(Value);
+        CjsSchema.exposure.mapInterface(Contract)(Value);
         meta.decorateField(Host, "held", be.mapAttribute(be.READWRITE | be.PERSIST), declare(targetName));
         be.define(hostName)(Host);
         const data = childName =>
@@ -699,7 +696,7 @@ for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.
         const registration = classes.GetClassRegistration(canonicalName);
         classes.RegisterClasses([ { ...registration, name: aliasName } ]);
         be.define(valueName)(Value);
-        blue.interface(Contract)(Value);
+        CjsSchema.exposure.mapInterface(Contract)(Value);
         meta.decorateField(Host, "held", be.mapAttribute(be.READWRITE | be.PERSIST), declare(aliasName));
         be.define(hostName)(Host);
         const f = new Fixture();
@@ -732,12 +729,12 @@ for (const [ kind, declare ] of [ [ "Strong", type.object.ref ], [ "Weak", type.
         be.define(`${prefix}Contract`)(Selected);
         class Mapped {}
         be.define(`${prefix}Mapped`)(Mapped);
-        blue.interface(Selected)(Mapped);
+        CjsSchema.exposure.mapInterface(Selected)(Mapped);
         class Parent {}
         be.define(`${prefix}Parent`)(Parent);
-        blue.interface(Selected)(Parent);
+        CjsSchema.exposure.mapInterface(Selected)(Parent);
         class Chained extends Parent {}
-        blue.chainTo(Parent)(Chained);
+        CjsSchema.exposure.exposureChainTo(Parent)(Chained);
         be.define(`${prefix}Chained`)(Chained);
         class Suppressed extends Parent {}
         be.define(`${prefix}Suppressed`)(Suppressed);
@@ -785,7 +782,7 @@ test("standalone BlackReader initializes canonical QI without starting domain se
         meta.define(Contract, {name: "StandaloneBlackContract"});
         class Value {}
         meta.define(Value, {name: "StandaloneBlackValue"});
-        CjsSchema.be.interface(Contract)(Value);
+        be.mapInterface(Contract)(Value);
         class Host { strong = null; weak = null; }
         meta.decorateField(Host, "strong", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.ref("StandaloneBlackContract"));
         meta.decorateField(Host, "weak", be.mapAttribute(be.READWRITE | be.PERSIST), type.object.weak("StandaloneBlackContract"));
@@ -829,10 +826,10 @@ test("embedded list dispatch follows canonical IList admission in an isolated re
             SetNotify(value) { this.calls.push(value === null ? "silence" : "restore"); }
             Append(value) { this.calls.push("append"); this.items.push(value); }
         }
-        CjsSchema.be.interface(IList)(Storage);
+        be.mapInterface(IList)(Storage);
         be.define("BlackListDispatchStorage")(Storage);
         class Chained extends Storage {}
-        CjsSchema.be.chainTo(Storage)(Chained);
+        be.exposureChainTo(Storage)(Chained);
         be.define("BlackListDispatchChained")(Chained);
         class Omitted extends Storage {}
         be.define("BlackListDispatchOmitted")(Omitted);

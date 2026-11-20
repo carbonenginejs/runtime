@@ -23,7 +23,6 @@ import { StubResMan } from "../support/stubResMan.js";
 import { MarkerTag } from "../support/markerTags.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const blue = CjsSchema.be;
 
 
 function assert(condition, message = "assertion failed")
@@ -58,7 +57,7 @@ function assertVector(actual, expected, epsilon = 1e-6)
 test("TriVectorSequencer ports Carbon combination and derivative behavior", () =>
 {
   class TestFunction extends ITriVectorFunction { static className = "TestFunction";}
-  blue.interface(ITriVectorFunction)(TestFunction);
+  CjsSchema.exposure.mapInterface(ITriVectorFunction)(TestFunction);
   const makeFunction = (value, dot, doubleDot) => Object.assign(new TestFunction(), {
       GetValueAt: (_time, out) => vec3.copy(out, value),
       GetValueDotAt: (_time, out) => vec3.copy(out, dot),
@@ -95,7 +94,7 @@ test("TriVectorSequencer ports Carbon combination and derivative behavior", () =
 test("TriColorSequencer preserves Carbon's double-time additive quirk", () =>
 {
   class TestFunction extends ITriColorFunction { static className = "TestFunction";}
-  blue.interface(ITriColorFunction, ITriCurveLength)(TestFunction);
+  CjsSchema.exposure.mapInterface(ITriColorFunction, ITriCurveLength)(TestFunction);
   const makeFunction = (value, length) => Object.assign(new TestFunction(), {
       GetValueAt: (_time, out) => vec4.copy(out, value),
       Length: () => length
@@ -1434,8 +1433,8 @@ test("TriCurveSet plays, ranges, applies curves, and copies bindings", () =>
       return 7;
     }
   }
-  blue.inherit(ITriDuration)(TestCurve, { kind: "class" });
-  blue.interface(ITriFunction, ITriDuration)(TestCurve, { kind: "class" });
+  CjsSchema.exposure.inherit(ITriDuration)(TestCurve, { kind: "class" });
+  CjsSchema.exposure.mapInterface(ITriFunction, ITriDuration)(TestCurve);
   const curve = new TestCurve();
   curveSet.AddCurve(curve);
   class TestBinding extends ITr2ValueBinding
@@ -1445,7 +1444,7 @@ test("TriCurveSet plays, ranges, applies curves, and copies bindings", () =>
       bindingCopies++;
     }
   }
-  blue.interface(ITr2ValueBinding)(TestBinding, { kind: "class" });
+  CjsSchema.exposure.mapInterface(ITr2ValueBinding)(TestBinding);
   curveSet.AddBinding(new TestBinding());
   curveSet.PlayFrom(1);
   assertEquals(resets, 1);

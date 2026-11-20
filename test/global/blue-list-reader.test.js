@@ -11,19 +11,18 @@ import { DictReader, CreateAnchorTable } from "../../src/blue/formats/graph/Dict
 import { BLUELISTEVENT } from "../../src/global/consts/blue.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const blue = CjsSchema.be;
 
 const { BELIST_UNLOADSTART, BELIST_LOADFINISHED } = BLUELISTEVENT;
 const itemName = "BlueListReaderItem";
 
 class Item { value = 0; }
 meta.define(Item, { name: itemName, fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } } } });
-blue.interface()(Item);
+CjsSchema.exposure.mapInterface()(Item);
 
 class WrongItem extends Item {}
 // No chain: it is not an Item to the list. It maps value itself, as Carbon's table would have to.
 meta.define(WrongItem, { name: "BlueListReaderWrongItem", fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } } } });
-blue.interface()(WrongItem);
+CjsSchema.exposure.mapInterface()(WrongItem);
 
 class Owner
 {
@@ -85,8 +84,7 @@ class LiveOwner extends Owner
     this.events.push({ event, key, value, items: [...list] });
   }
 }
-meta.define(LiveOwner, { name: "BlueListReaderLiveOwner" });
-blue.interface(IListNotify)(LiveOwner); blue.chainTo(Owner)(LiveOwner);
+meta.define(LiveOwner, { name: "BlueListReaderLiveOwner", chainTo: Owner, interfaces: [ IListNotify ] });
 
 test("ordinary live lists publish resolved members progressively through the mapped owner", () =>
 {
@@ -172,10 +170,9 @@ test("reentrant replacement supersedes an older refill during its callback", () 
 test("shared-context values notifications observe completed live lists", () =>
 {
   class NotifiedOwner extends LiveOwner {}
-  meta.define(NotifiedOwner, { name: "BlueListReaderNotifiedOwner", fields: {
+  meta.define(NotifiedOwner, { name: "BlueListReaderNotifiedOwner", chainTo: LiveOwner, interfaces: [ IListNotify, INotify ], fields: {
     ordinary: { type: { kind: "list", itemType: itemName }, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } }
   } });
-  blue.interface(IListNotify)(NotifiedOwner); blue.interface(INotify)(NotifiedOwner); blue.chainTo(LiveOwner)(NotifiedOwner);
   const owner = new NotifiedOwner(), context = CreateAnchorTable(), seen = [];
   owner.ordinary.push(MakeItem(0));
   owner.OnModified = () => { seen.push(owner.ordinary.map(item => item.value)); return true; };
@@ -189,10 +186,9 @@ test("shared-context values notifications observe completed live lists", () =>
 test("empty interface-typed refills detach objects even without a registered item class", () =>
 {
   class InterfaceOwner extends LiveOwner {}
-  meta.define(InterfaceOwner, { name: "BlueListReaderInterfaceOwner", fields: {
+  meta.define(InterfaceOwner, { name: "BlueListReaderInterfaceOwner", chainTo: LiveOwner, interfaces: [ IListNotify ], fields: {
     ordinary: { type: { kind: "list", itemType: "UnregisteredListItemInterface" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
   } });
-  blue.interface(IListNotify)(InterfaceOwner); blue.chainTo(LiveOwner)(InterfaceOwner);
   const owner = new InterfaceOwner(), child = MakeItem(1);
   owner.ordinary.push(child);
   const list = owner.ordinary;
@@ -259,7 +255,7 @@ test("observer capture occurs after clear and before muting", () =>
 test("composition without an exact IList mapping retains the ordinary array path", () =>
 {
   class UnexposedList extends BlueList { static className = "ReaderUnexposedList"; }
-  blue.interface()(UnexposedList);
+  CjsSchema.exposure.mapInterface()(UnexposedList);
   const { owner, observer } = Setup();
   const list = new UnexposedList(Item, { className: itemName });
   list.SetNotify(observer);
@@ -617,10 +613,10 @@ test("standalone dictionary list admission follows canonical IList registration 
       SetNotify(value) { this.calls.push(value === null ? "silence" : "restore"); }
       Append(value) { this.calls.push("append"); this.items.push(value); }
     }
-    CjsSchema.be.interface(IList)(Storage);
+    be.mapInterface(IList)(Storage);
     be.define("DictListAdmissionStorage")(Storage);
     class Chained extends Storage {}
-    CjsSchema.be.chainTo(Storage)(Chained);
+    be.exposureChainTo(Storage)(Chained);
     be.define("DictListAdmissionChained")(Chained);
     class Omitted extends Storage {}
     be.define("DictListAdmissionOmitted")(Omitted);
@@ -726,13 +722,13 @@ test("ordinary-array live owner notifications use canonical IListNotify admissio
     }
     function defineOwner(Constructor, name, interfaces = [])
     {
-      CjsSchema.be.interface(...interfaces)(Constructor);
+      be.mapInterface(...interfaces)(Constructor);
       meta.decorateField(Constructor, "items", be.mapAttribute(be.READWRITE | be.PERSIST), type.list("DictOwnerAdmissionItem"));
       be.define(name)(Constructor);
     }
     defineOwner(Owner, "DictOwnerAdmissionOwner", [IListNotify]);
     class Chained extends Owner {}
-    CjsSchema.be.chainTo(Owner)(Chained);
+    be.exposureChainTo(Owner)(Chained);
     defineOwner(Chained, "DictOwnerAdmissionChained");
     class Omitted extends Owner {}
     defineOwner(Omitted, "DictOwnerAdmissionOmitted");

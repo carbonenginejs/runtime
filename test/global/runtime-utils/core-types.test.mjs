@@ -262,179 +262,7 @@ test("enum registration rejects a conflicting name without changing its object i
     assert.equal(CjsSchema.getEnum("EnumIdentityCollision"), firstMetadata);
 });
 
-test("schema.hideInherited removes inherited fields only from the schema surface", () => {
-    class HideBase
-    {
-        visible = "visible-default";
-        hidden = "hidden-default";
-        secondHidden = "second-default";
-
-        get hiddenValue()
-        {
-            return this.hidden;
-        }
-    }
-
-    class HideChild extends HideBase
-    {
-        own = "own-default";
-    }
-
-    CjsSchema.be.define(HideBase, {
-        name: "HideBase",
-        fields: [
-            { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "visible", type: { kind: "string" }, edit: { read: true, write: true, persist: true } },
-            { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "hidden", type: { kind: "string" }, edit: { read: true, write: true, persist: true } },
-            { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "secondHidden", type: { kind: "string" }, edit: { read: true, write: true, persist: true } }
-        ]
-    });
-    CjsSchema.hideInherited(["hidden"])(HideChild, {
-        kind: "class",
-        metadata: Object.create(null)
-    });
-    CjsSchema.be.define(HideChild, {
-        name: "HideChild",
-        fields: [
-            { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "own", type: { kind: "string" }, edit: { read: true, write: true, persist: true } }
-        ]
-    });
-    meta.exposureChainTo(HideBase)(HideChild);
-
-    // Hidden declared keys are skipped; unknown keys fail the graph values contract.
-    assert.equal(CjsGraph.from(CjsSchema.getClassName(HideChild), { hidden: "hidden-loaded" }).hidden, "hidden-default");
-    assert.throws(() => CjsGraph.from(CjsSchema.getClassName(HideChild), { unknown: "rejected" }), /Unknown graph member: HideChild.unknown/);
-
-    const child = CjsGraph.from(CjsSchema.getClassName(HideChild), {
-        visible: "visible-loaded",
-        secondHidden: "second-loaded",
-        own: "own-loaded"
-    });
-
-    assert.equal(child.hidden, "hidden-default");
-    assert.equal(child.hiddenValue, "hidden-default");
-    assert.equal(Object.hasOwn(child, "hidden"), true);
-    assert.equal(Object.hasOwn(child, "unknown"), false);
-    assert.equal(child instanceof HideChild, true);
-    assert.equal(child instanceof HideBase, true);
-    assert.equal(Object.getPrototypeOf(HideChild.prototype), HideBase.prototype);
-    const hiddenBefore = child.hidden;
-    assert.equal(CjsGraph.set(child, { hidden: "graph-skipped" }), false);
-    assert.equal(child.hidden, hiddenBefore);
-    CjsGraph.set(child, { hidden: "still-skipped" });
-    assert.equal(child.hidden, hiddenBefore, "a hidden key is skipped");
-
-    for (const options of [
-        {},
-        { persistOnly: true },
-        { typeTags: true },
-        { refs: true },
-        { refs: true, typeTags: true }
-    ])
-    {
-        assert.equal(Object.hasOwn(CjsGraph.get(child, { full: true, persistOnly: false, ...options }), "hidden"), false);
-    }
-
-    assert.deepEqual(
-        CjsSchema.getSchema(HideChild).fields.map(field => field.name),
-        ["visible", "secondHidden", "own"]
-    );
-    assert.equal(CjsSchema.getField(HideBase, "hidden").type.kind, "string");
-    assert.equal(CjsSchema.getField(HideChild, "hidden"), null);
-    assert.equal(CjsSchema.isFieldHidden(HideChild, "hidden"), true);
-
-    class HideGrandchild extends HideChild
-    {
-        hidden = "grandchild-hidden";
-        extra = "extra-default";
-    }
-
-    CjsSchema.hideInherited(["secondHidden"])(HideGrandchild, {
-        kind: "class",
-        metadata: Object.create(null)
-    });
-    CjsSchema.be.define(HideGrandchild, {
-        name: "HideGrandchild",
-        fields: [
-            { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "hidden", type: { kind: "string" }, edit: { read: true, write: true, persist: true } },
-            { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "extra", type: { kind: "string" }, edit: { read: true, write: true, persist: true } }
-        ]
-    });
-    meta.exposureChainTo(HideChild)(HideGrandchild);
-
-    // There is no unhide: re-declaring "hidden" does not expose it again, so
-    // both hidden names are skipped on the grandchild.
-    const fresh = new HideGrandchild();
-    assert.equal(CjsGraph.from(CjsSchema.getClassName(HideGrandchild), { hidden: "cannot-unhide" }).hidden, fresh.hidden);
-    assert.equal(CjsGraph.from(CjsSchema.getClassName(HideGrandchild), { secondHidden: "also-hidden" }).secondHidden, fresh.secondHidden);
-    const grandchild = CjsGraph.from(CjsSchema.getClassName(HideGrandchild), { extra: "extra-loaded" });
-
-    assert.equal(grandchild.hidden, "grandchild-hidden");
-    assert.equal(grandchild.secondHidden, "second-default");
-    assert.equal(grandchild.extra, "extra-loaded");
-    assert.deepEqual(
-        CjsSchema.getSchema(HideGrandchild).fields.map(field => field.name),
-        ["visible", "own", "extra"]
-    );
-});
-
-test("schema.hideInherited registers through Stage-3 metadata and rejects typos", () => {
-    class Stage3HideBase
-    {
-        visible = "visible";
-        hidden = "hidden";
-    }
-
-    const baseMetadata = Object.create(null);
-    const decorateField = (name, decorator) =>
-    {
-        decorator(undefined, {
-            kind: "field",
-            name,
-            metadata: baseMetadata,
-            addInitializer()
-            {}
-        });
-    };
-
-    decorateField("visible", schema.type.string);
-    decorateField("visible", be.mapAttribute(be.PERSIST));
-    decorateField("hidden", schema.type.string);
-    decorateField("hidden", be.mapAttribute(be.PERSIST));
-    meta.define({ name: "Stage3HideBase" })(Stage3HideBase, {
-        kind: "class",
-        metadata: baseMetadata
-    });
-
-    class Stage3HideChild extends Stage3HideBase {}
-    const childMetadata = Object.create(baseMetadata);
-    CjsSchema.hideInherited(["hidden"])(Stage3HideChild, {
-        kind: "class",
-        metadata: childMetadata
-    });
-    meta.define({ name: "Stage3HideChild" })(Stage3HideChild, {
-        kind: "class",
-        metadata: childMetadata
-    });
-    meta.exposureChainTo(Stage3HideBase)(Stage3HideChild);
-
-    assert.deepEqual(
-        CjsSchema.getSchema(Stage3HideChild).fields.map(field => field.name),
-        ["visible"]
-    );
-    assert.deepEqual(CjsGraph.get(new Stage3HideChild(), { full: true, persistOnly: false }), { visible: "visible" });
-
-    class Stage3TypoChild extends Stage3HideBase {}
-    assert.throws(
-        () => CjsSchema.hideInherited(["missingField"])(Stage3TypoChild, {
-            kind: "class",
-            metadata: Object.create(baseMetadata)
-        }),
-        /parent schema does not expose that field/
-    );
-    assert.throws(() => CjsSchema.hideInherited([]), /non-empty array/);
-});
-
-test("schema constructor registration keeps the first name until explicit deletion", () => {
+test("schema constructor registration keeps the first name", () => {
     class FirstConstructor {}
     class ReplacementConstructor {}
 
@@ -444,51 +272,19 @@ test("schema constructor registration keeps the first name until explicit deleti
 
     CjsSchema.setConstructor("DirectConstructorMapTest", ReplacementConstructor);
     assert.equal(CjsSchema.getConstructor("DirectConstructorMapTest"), FirstConstructor);
-    assert.equal(CjsSchema.deleteConstructor("DirectConstructorMapTest"), true);
-    CjsSchema.setConstructor("DirectConstructorMapTest", ReplacementConstructor);
-    assert.equal(CjsSchema.getConstructor("DirectConstructorMapTest"), ReplacementConstructor);
+    assert.equal(Object.hasOwn(CjsSchema, "deleteConstructor"), false, "deleting a name is the registry's unregisterClass");
     assert.throws(() => CjsSchema.setConstructor("", FirstConstructor), /non-empty name/);
     assert.throws(() => CjsSchema.setConstructor("InvalidConstructorMapTest", {}), /must be a function/);
 });
 
-test("registers Carbon method provenance and implementation metadata", () => {
-    class MethodNode
-    {
-        Reset()
-        {}
-
-        GpuOnly()
-        {}
-    }
-
-    meta.define(MethodNode, { name: "MethodNode" });
-    meta.decorateMethod(
-        MethodNode,
-        "Reset",
-        CjsSchema.be.method
-    );
-    meta.decorateMethod(
-        MethodNode,
-        "GpuOnly",
-        CjsSchema.be.method,
-        meta.note("requires a native graphics boundary")
-    );
-
-    const reset = CjsSchema.getMethod(MethodNode, "Reset");
-    assert.equal(reset.carbon.method, true);
-    assert.equal(reset.impl, undefined);
+test("method provenance and implementation notes are JSDoc tags or bag rows, not decorators", () => {
     assert.equal(Object.hasOwn(meta, "reason"), false, "reason decorators are retired");
     // Status-only markers are JSDoc tags (decorator-upgrade.md § 00, 2026-10-30).
-    for (const name of [ "implemented", "adapted", "notImplemented", "notSupported", "renamed", "cjs" ])
-        assert.equal(Object.hasOwn(meta, name), false, `meta.${name} is a JSDoc tag`);
-
-    const gpuOnly = CjsSchema.getMethod(MethodNode, "GpuOnly");
-    assert.equal(gpuOnly.carbon.method, true);
-    assert.equal(gpuOnly.impl.status, undefined);
-    assert.equal(gpuOnly.impl.note, "requires a native graphics boundary");
-
-    const exported = CjsSchema.getSchema(MethodNode);
-    assert.deepEqual(exported.methods.map(method => method.name), ["Reset", "GpuOnly"]);
+    for (const name of [ "implemented", "adapted", "notImplemented", "notSupported", "renamed", "cjs", "note", "invalidates", "hideInherited" ])
+        assert.equal(Object.hasOwn(meta, name), false, `meta.${name} is not a decorator`);
+    // A Blue-exposed method is a bag row (be.METHOD); an unexposed Carbon method carries a @carbon tag.
+    assert.equal(Object.hasOwn(CjsSchema, "be"), false, "the legacy CjsSchema.be is gone");
+    assert.equal(Object.hasOwn(be, "method"), false);
 });
 
 test("renamed Carbon method provenance is a JSDoc tag, not a decorator", () => {
@@ -568,7 +364,7 @@ test("stage-3 static method decorators register on the class constructor", () =>
     };
 
     // Recorded when applied, replayed when the class registers; nothing per instance.
-    CjsSchema.be.method(StaticMethodNode.Rasterize, context);
+    meta.noop(StaticMethodNode.Rasterize, context);
     assert.deepEqual(initializers, []);
 
     meta.define({
@@ -576,7 +372,7 @@ test("stage-3 static method decorators register on the class constructor", () =>
     })(StaticMethodNode, { kind: "class", metadata });
 
     const rasterize = CjsSchema.getMethod(StaticMethodNode, "Rasterize");
-    assert.equal(rasterize.carbon.method, true);
+    assert.equal(rasterize.impl.noop, true);
     assert.equal(CjsSchema.getMethod(Function, "Rasterize"), null);
 });
 
@@ -834,24 +630,24 @@ test("GetValues export options control persistence, type tags and refs", () => {
         name = "";
         value = 0;
     }
-    CjsSchema.be.define(ExportChild, {
+    CjsSchema.exposure.define({
         name: "ExportChild",
         fields: [
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "name", type: { kind: "string" }, edit: { read: true, write: true, persist: true } },
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "value", type: { kind: "float32" }, edit: { read: true, write: true, persist: true } }
         ]
-    });
+    })(ExportChild);
 
     class ExportChildSpecial extends ExportChild
     {
     }
-    CjsSchema.be.define(ExportChildSpecial, {
+    CjsSchema.exposure.define({
         name: "ExportChildSpecial",
         fields: [
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "name", type: { kind: "string" }, edit: { read: true, write: true, persist: true } },
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "value", type: { kind: "float32" }, edit: { read: true, write: true, persist: true } }
         ]
-    });
+    })(ExportChildSpecial);
     meta.exposureChainTo(ExportChild)(ExportChildSpecial);
 
     class ExportRoot
@@ -861,7 +657,7 @@ test("GetValues export options control persistence, type tags and refs", () => {
         child = null;
         children = [];
     }
-    CjsSchema.be.define(ExportRoot, {
+    CjsSchema.exposure.define({
         name: "ExportRoot",
         fields: [
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "name", type: { kind: "string" }, edit: { read: true, write: true, persist: true } },
@@ -869,7 +665,7 @@ test("GetValues export options control persistence, type tags and refs", () => {
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 17 }, name: "child", type: { kind: "rootRef", className: "ExportChild" }, edit: { read: true, persist: true } },
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 17 }, name: "children", type: { kind: "list", itemType: "ExportChild" }, edit: { read: true, persist: true } }
         ]
-    });
+    })(ExportRoot);
 
     const shared = CjsGraph.from(CjsSchema.getClassName(ExportChild), { name: "shared", value: 1 });
     const special = CjsGraph.from(CjsSchema.getClassName(ExportChildSpecial), { name: "special", value: 2 });
@@ -933,14 +729,14 @@ test("imports _ref identity: shared children, cycles, self and forward reference
         next = null;
         items = [];
     }
-    CjsSchema.be.define(RefNode, {
+    CjsSchema.exposure.define({
         name: "RefNode",
         fields: [
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "name", type: { kind: "string" }, edit: { read: true, write: true, persist: true } },
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "next", type: { kind: "rootRef", className: "RefNode" }, edit: { read: true, write: true, persist: true } },
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "items", type: { kind: "list", itemType: "RefNode" }, edit: { read: true, write: true, persist: true } }
         ]
-    });
+    })(RefNode);
 
     // Shared child identity survives a JSON round trip without duplication.
     const shared = CjsGraph.from(CjsSchema.getClassName(RefNode), { name: "shared" });
@@ -983,36 +779,36 @@ test("from and singular imports honor polymorphic _type", () => {
     {
         name = "";
     }
-    CjsSchema.be.define(PolyBase, {
+    CjsSchema.exposure.define({
         name: "PolyBase",
         fields: [
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "name", type: { kind: "string" }, edit: { read: true, write: true, persist: true } }
         ]
-    });
+    })(PolyBase);
 
     class PolySpecial extends PolyBase
     {
         extra = 0;
     }
-    CjsSchema.be.define(PolySpecial, {
+    CjsSchema.exposure.define({
         name: "PolySpecial",
         fields: [
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "name", type: { kind: "string" }, edit: { read: true, write: true, persist: true } },
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "extra", type: { kind: "float32" }, edit: { read: true, write: true, persist: true } }
         ]
-    });
+    })(PolySpecial);
     meta.exposureChainTo(PolyBase)(PolySpecial);
 
     class PolyHost
     {
         child = null;
     }
-    CjsSchema.be.define(PolyHost, {
+    CjsSchema.exposure.define({
         name: "PolyHost",
         fields: [
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "child", type: { kind: "rootRef", className: "PolyBase" }, edit: { read: true, write: true, persist: true } }
         ]
-    });
+    })(PolyHost);
 
     // A singular field constructs the concrete subtype named by _type.
     const host = CjsGraph.from(CjsSchema.getClassName(PolyHost), { child: { _type: "PolySpecial", name: "s", extra: 2 } });
@@ -1042,23 +838,23 @@ test("reference import errors are loud and specific", () => {
     {
         name = "";
     }
-    CjsSchema.be.define(StrictRefNode, {
+    CjsSchema.exposure.define({
         name: "StrictRefNode",
         fields: [
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "name", type: { kind: "string" }, edit: { read: true, write: true, persist: true } }
         ]
-    });
+    })(StrictRefNode);
 
     class StrictOther
     {
         name = "";
     }
-    CjsSchema.be.define(StrictOther, {
+    CjsSchema.exposure.define({
         name: "StrictOther",
         fields: [
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "name", type: { kind: "string" }, edit: { read: true, write: true, persist: true } }
         ]
-    });
+    })(StrictOther);
 
     class StrictRefHost
     {
@@ -1066,14 +862,14 @@ test("reference import errors are loud and specific", () => {
         nodes = [];
         others = [];
     }
-    CjsSchema.be.define(StrictRefHost, {
+    CjsSchema.exposure.define({
         name: "StrictRefHost",
         fields: [
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "node", type: { kind: "rootRef", className: "StrictRefNode" }, edit: { read: true, write: true, persist: true } },
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "nodes", type: { kind: "list", itemType: "StrictRefNode" }, edit: { read: true, write: true, persist: true } },
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "others", type: { kind: "list", itemType: "StrictOther" }, edit: { read: true, write: true, persist: true } }
         ]
-    });
+    })(StrictRefHost);
 
     // An unresolved reference names the missing id.
     assert.throws(() => CjsGraph.from(CjsSchema.getClassName(StrictRefHost), { nodes: [{ _ref: 99 }] }), /Unresolved _ref: 99/);
@@ -1103,36 +899,36 @@ test("list items honor an explicit _type on input", () => {
         name = "";
         value = 0;
     }
-    CjsSchema.be.define(MapChild, {
+    CjsSchema.exposure.define({
         name: "MapChild",
         fields: [
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "name", type: { kind: "string" }, edit: { read: true, write: true, persist: true } },
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "value", type: { kind: "float32" }, edit: { read: true, write: true, persist: true } }
         ]
-    });
+    })(MapChild);
 
     class MapChildAlt extends MapChild
     {
     }
-    CjsSchema.be.define(MapChildAlt, {
+    CjsSchema.exposure.define({
         name: "MapChildAlt",
         fields: [
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "name", type: { kind: "string" }, edit: { read: true, write: true, persist: true } },
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "value", type: { kind: "float32" }, edit: { read: true, write: true, persist: true } }
         ]
-    });
+    })(MapChildAlt);
     meta.exposureChainTo(MapChild)(MapChildAlt);
 
     class MapHost
     {
         children = [];
     }
-    CjsSchema.be.define(MapHost, {
+    CjsSchema.exposure.define({
         name: "MapHost",
         fields: [
             { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "children", type: { kind: "list", itemType: "MapChild" }, edit: { read: true, write: true, persist: true } }
         ]
-    });
+    })(MapHost);
 
     const host = new MapHost();
     // A list is read from a list (DictReader ReadList: "Expected a list"); the
@@ -1159,7 +955,7 @@ test("records carbon.contextual tier provenance", () => {
     meta.decorateMethod(
         ContextualNode,
         "ApplyTransform",
-        CjsSchema.be.contextual(["camera"])
+        CjsSchema.exposure.contextual(["camera"])
     );
 
     const method = CjsSchema.getMethod(ContextualNode, "ApplyTransform");
@@ -1168,8 +964,8 @@ test("records carbon.contextual tier provenance", () => {
     assert.deepEqual(Array.from(method.carbon.contextTiers), ["camera"]);
 
     // Rejects an empty tier list.
-    assert.throws(() => CjsSchema.be.contextual([]), TypeError);
-    assert.throws(() => CjsSchema.be.contextual(["  "]), TypeError);
+    assert.throws(() => CjsSchema.exposure.contextual([]), TypeError);
+    assert.throws(() => CjsSchema.exposure.contextual(["  "]), TypeError);
 
     // Runtime validation must accept mangled parameters even when a default
     // expression retains a readable property name. Source lint owns spelling.
@@ -1179,7 +975,7 @@ test("records carbon.contextual tier provenance", () => {
     }
     meta.define(MinifiedContextual, { name: "MinifiedContextual" });
     assert.doesNotThrow(() => meta.decorateMethod(MinifiedContextual,
-        "ApplyTransform", CjsSchema.be.contextual(["camera"])));
+        "ApplyTransform", CjsSchema.exposure.contextual(["camera"])));
 
     class ZeroArgContextual
     {
@@ -1191,7 +987,7 @@ test("records carbon.contextual tier provenance", () => {
     // context, and `fn.length` survives minification where parameter NAMES do
     // not. Source lint, rather than runtime reflection, checks parameter names.
     assert.throws(
-        () => meta.decorateMethod(ZeroArgContextual, "Tick", CjsSchema.be.contextual(["camera"])),
+        () => meta.decorateMethod(ZeroArgContextual, "Tick", CjsSchema.exposure.contextual(["camera"])),
         /must take a context as its first parameter/
     );
 });
@@ -1215,7 +1011,7 @@ test("marks CarbonEngineJS-original methods with implementation status", () => {
 
 
 
-test("type.enum and type.hideInherited are the same decorators as their schema.* spellings", () => {
+test("type.enum is the same decorator as its schema.* spelling", () => {
     const { CjsSchema } = schema;
 
     // The migration to @type.* is only safe if both spellings produce the same
@@ -1246,29 +1042,6 @@ test("type.enum and type.hideInherited are the same decorators as their schema.*
     assert.equal(viaType.enum.enumType, "EnumMode");
     assert.deepEqual(viaType.enum.members, viaSchema.enum.members);
     assert.equal(viaType.enum.enumType, viaSchema.enum.enumType);
-
-    // hideInherited is a class decorator; both spellings must hide the same field.
-    class HideParent
-    {
-        kept = "kept";
-        dropped = "dropped";
-    }
-    class HideViaType extends HideParent {}
-
-    meta.define(HideParent, {
-        name: "HideParent",
-        fields: [
-            { name: "kept", type: { kind: "string" } },
-            { name: "dropped", type: { kind: "string" } }
-        ]
-    });
-    meta.hideInherited(["dropped"])(HideViaType, { kind: "class", metadata: Object.create(null) });
-    meta.define(HideViaType, { name: "HideViaType" });
-    meta.exposureChainTo(HideParent)(HideViaType);
-
-    const names = CjsSchema.getSchema(HideViaType).fields.map(field => field.name);
-    assert.equal(names.includes("kept"), true);
-    assert.equal(names.includes("dropped"), false, "type.hideInherited hid the inherited field");
 });
 
 test("the legacy dictionary writer retains its size warning until it is retired", async () => {
@@ -1277,10 +1050,10 @@ test("the legacy dictionary writer retains its size warning until it is retired"
     {
         name = "";
     }
-    CjsSchema.be.define(SizedNode, {
+    CjsSchema.exposure.define({
         name: "SizedNode",
         fields: [ { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "name", type: { kind: "string" }, edit: { read: true, write: true, persist: true } } ]
-    });
+    })(SizedNode);
     const node = new SizedNode();
     node.name = "x".repeat(1000);
 

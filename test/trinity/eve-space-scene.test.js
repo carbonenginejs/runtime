@@ -23,7 +23,7 @@ import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 function WithInterfaces(Base, ...Interfaces)
 {
   const Composed = class extends Base {};
-  CjsSchema.be.inherit(...Interfaces)(Composed);
+  CjsSchema.exposure.inherit(...Interfaces)(Composed);
   return Composed;
 }
 

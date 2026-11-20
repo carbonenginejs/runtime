@@ -281,9 +281,8 @@ export class EveSpaceObjectDecal
    *
    * @implemented
    * @carbon
+   * @invalidates _decalGeometry
    */
-
-  @meta.invalidates("#decalGeometry")
   OnModified(propertyName)
   {
     if (IsMatch(propertyName, "position") || IsMatch(propertyName, "rotation") || IsMatch(propertyName, "scaling"))

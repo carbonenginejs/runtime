@@ -137,7 +137,7 @@ test("the Blue view is PyGetTypeInfo's members and methods", () =>
     {
       for (const entry of level.memberTable)
       {
-        if (entry.origin !== ClassInfo.Origin.BLUE || (level !== ci && ci.hiddenInherited.has(entry.key))) continue;
+        if (entry.origin !== ClassInfo.Origin.BLUE) continue;
         rowCount.set(entry.name, (rowCount.get(entry.name) ?? 0) + 1);
         if (!blueRows.has(entry.name)) { blueRows.set(entry.name, entry); rowLevels.set(entry, level); }
       }

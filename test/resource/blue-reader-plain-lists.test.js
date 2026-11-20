@@ -12,7 +12,6 @@ import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const blue = CjsSchema.be;
 
 const { BELIST_UNLOADSTART, BELIST_LOADFINISHED } = BLUELISTEVENT;
 const itemName = "BlueReaderPlainListItem";
@@ -24,10 +23,9 @@ class Item
   initializeCount = 0;
   Initialize() { this.initializeCount++; }
 }
-meta.define(Item, { name: itemName, fields: {
+meta.define(Item, { name: itemName, interfaces: [ IInitialize ], fields: {
   value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
 } });
-blue.interface(IInitialize)(Item);
 
 function Info(list)
 {
@@ -59,12 +57,11 @@ class Owner
     this.childInitializeCounts = Array.from(this.items, item => item.initializeCount);
   }
 }
-blue.inherit(IListNotify)(Owner);
-meta.define(Owner, { name: ownerName, fields: {
+CjsSchema.exposure.inherit(IListNotify)(Owner);
+meta.define(Owner, { name: ownerName, interfaces: [ IListNotify, IInitialize ], fields: {
   name: { type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } },
   items: { type: { kind: "list", itemType: itemName }, exposure: { macro: "MAP_ATTRIBUTE", flags: 17 }, edit: { read: true, persist: true } }
 } });
-blue.interface(IListNotify, IInitialize)(Owner);
 
 const classes = { [itemName]: Item, [ownerName]: Owner };
 
@@ -90,7 +87,6 @@ class FilterOwner extends FilterBase
   cache = { retained: true };
   hiddenPersisted = "old";
 }
-meta.hideInherited(["inheritedHidden"])(FilterOwner);
 meta.define(FilterOwner, { name: "BlueReaderFilterOwner", fields: {
   value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } },
   readonly: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, edit: { read: true } },
@@ -105,16 +101,15 @@ class Notified
   notifications = [];
   OnModified(name) { this.notifications.push([name, this.value]); return true; }
 }
-meta.define(Notified, { name: "BlueReaderPlainNotified", fields: {
+meta.define(Notified, { name: "BlueReaderPlainNotified", interfaces: [ INotify ], fields: {
   value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } }
 } });
-blue.interface(INotify)(Notified);
 class UnexposedNotify extends Notified {}
 // No chain, so INotify is not mapped. It maps value itself, as Carbon's table would have to.
 meta.define(UnexposedNotify, { name: "BlueReaderPlainUnexposedNotify", fields: {
   value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } }
 } });
-blue.interface()(UnexposedNotify);
+CjsSchema.exposure.mapInterface()(UnexposedNotify);
 
 class LegacyOwner extends Owner
 {

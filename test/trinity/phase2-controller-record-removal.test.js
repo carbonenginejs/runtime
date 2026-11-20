@@ -15,7 +15,6 @@ import { ITr2Controller } from "../../npm/dist/trinity/controllers/index.js";
 import { ITr2ControllerAction } from "../../npm/dist/trinity/controllers/action/ITr2ControllerAction.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const legacyBlue = CjsSchema.be;
 
 class Action extends ITr2ControllerAction
 {
@@ -27,7 +26,7 @@ class Action extends ITr2ControllerAction
   Stop(owner) { this.calls.push(["stop", owner]); }
 }
 meta.define(Action, { name: "Phase2RecordAction", fields: { name: { type: "string", exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { read: true, write: true, persist: true } } } });
-legacyBlue.interface(ITr2ControllerAction)(Action, { kind: "class" });
+CjsSchema.exposure.mapInterface(ITr2ControllerAction)(Action);
 
 test("three records have native bases without model conveniences or invented struct exposure", () =>
 {

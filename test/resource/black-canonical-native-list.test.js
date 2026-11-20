@@ -9,7 +9,6 @@ import { BLUELISTEVENT } from "../../npm/dist/global/consts/blue.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const blue = CjsSchema.be;
 
 const { BELIST_UNLOADSTART, BELIST_LOADFINISHED } = BLUELISTEVENT;
 let setup, lastOwner;
@@ -32,20 +31,18 @@ class Owner {
     OnModified(name) { this.notifications.push(name); }
 }
 const field = (type, notify = false) => ({ type, exposure: { macro: "MAP_ATTRIBUTE", flags: notify ? 20 : 16 }, edit: { persist: true, notify } });
-meta.define(Item, { name: "BlackNativeListItem", fields: {
+meta.define(Item, { name: "BlackNativeListItem", interfaces: [ INotify ], fields: {
     value: field({ kind: "uint32" }, true), parent: field({ kind: "rootRef", className: "BlackNativeListOwner" })
 } });
-blue.interface(INotify)(Item);
 meta.define(WrongItem, { name: "BlackNativeListWrongItem" });
-blue.interface()(WrongItem);
-meta.define(Owner, { name: "BlackNativeListOwner", fields: {
+CjsSchema.exposure.mapInterface()(WrongItem);
+meta.define(Owner, { name: "BlackNativeListOwner", interfaces: [ INotify ], fields: {
     items: field({ kind: "list", itemType: "BlackNativeListItem" }, true),
     after: field({ kind: "uint32" }),
     ordinary: field({ kind: "list", itemType: "BlackNativeListItem" }),
     values: field({ kind: "array", itemType: "BlackNativeListItem" }),
     unique: field({ kind: "set", itemType: "BlackNativeListItem" })
 } });
-blue.interface(INotify)(Owner);
 
 class Observer extends IListNotify {
     events = [];
@@ -165,8 +162,7 @@ class NonArrayList {
     }
     Append(item) { assert.equal(this.notify,null); return this.storage.Append(item); }
 }
-meta.define(NonArrayList, { name: "BlackNativeNonArrayList" });
-blue.interface(IList)(NonArrayList);
+meta.define(NonArrayList, { name: "BlackNativeNonArrayList", interfaces: [ IList ] });
 
 test("a non-Array exact mapped IList is populated once and retained through shared hydration", () => {
     const { list, observer } = begin(new NonArrayList());
@@ -191,7 +187,7 @@ test("ordinary list, array and set retain their prior null and reference behavio
 
 class UnmappedList extends BlueList {}
 meta.define(UnmappedList, { name: "BlackNativeUnmappedList" });
-blue.interface()(UnmappedList);
+CjsSchema.exposure.mapInterface()(UnmappedList);
 test("Array inheritance without an exact IList mapping keeps the ordinary population path", () => {
     const list = new UnmappedList(Item);
     const { observer } = begin(list);

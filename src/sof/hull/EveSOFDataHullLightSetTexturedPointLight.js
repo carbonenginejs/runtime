@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { meta, type } from "#schema";
+import { type } from "#schema";
 import { EveSOFDataHullLightSetItem } from "./EveSOFDataHullLightSetItem.js";
 
 /** Extends a hull light item with a texture resource while hiding the inherited light-color schema field used by other light types. */
@@ -26,7 +26,6 @@ import { EveSOFDataHullLightSetItem } from "./EveSOFDataHullLightSetItem.js";
     [ be.ATTR, "texturePath", be.READWRITE | be.PERSIST ]
   ]
 })
-@meta.hideInherited(["lightColor"])
 export class EveSOFDataHullLightSetTexturedPointLight extends EveSOFDataHullLightSetItem
 {
 

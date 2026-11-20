@@ -15,7 +15,6 @@ import { BLUELISTEVENT, VARTYPE } from "../../npm/dist/global/consts/blue.js";
 import { Fixture, concat, floats, i32, u16, u32 } from "../support/blackFixture.js";
 import { blackBuilder, readBlack } from "../support/blackReader.js";
 
-const blue = CjsSchema.be;
 const { BELIST_UNLOADSTART, BELIST_LOADFINISHED } = BLUELISTEVENT;
 const member = (name, kind, extra = {}) => ({ name, key: name, role: "member", type: { kind }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true }, ...extra });
 
@@ -32,7 +31,7 @@ test("inherited members read from the narrow and wide tables, by index, into the
   class Base {}
   class Record extends Base { get narrow() { throw new Error("live getter must not run"); } }
   meta.define(Base, { name: "BlackReadsBase", members: [ member("narrow", "string", { key: "_narrow" }) ] });
-  CjsSchema.be.define(Record, {
+  meta.define(Record, {
     name: "BlackReadsRecord", members: [ member("wide", "wstring") ],
     properties: [ { exposure: { macro: "MAP_PROPERTY_READONLY", flags: 1 }, name: "narrow", key: "narrow", type: { kind: "uint32" }, property: { persisted: false } } ]
   });
@@ -49,10 +48,10 @@ test("inherited members read from the narrow and wide tables, by index, into the
 test("a member a class does not persist, or a class Blue lacks, fails the read with Carbon's message", () =>
 {
   class OnlyProperty { get value() { return 0; } set value(_) { assert.fail("setter"); } }
-  CjsSchema.be.define(OnlyProperty, {
+  CjsSchema.exposure.define({
     name: "BlackReadsPropertyOnly", members: [],
     properties: [ { exposure: { macro: "MAP_PROPERTY", flags: 3 }, name: "value", key: "value", type: { kind: "float32" }, property: { persisted: false } } ]
-  });
+  })(OnlyProperty);
   const f = new Fixture();
   readFails(f.Finish(f.Object(1, "BlackReadsPropertyOnly", [ [ "value", u32(0) ] ])), /Invalid attribute: value/);
   const g = new Fixture();
@@ -76,7 +75,7 @@ test("stored keys bypass accessors, shared references stay shared, and children 
   carbonInterfaceDecorator([ IInitialize ])(Root);
   meta.define(First, { name: "BlackReadsFirst", members: [] });
   meta.define(Later, { name: "BlackReadsLater", members: [] });
-  CjsSchema.be.define(Root, {
+  meta.define(Root, {
     name: "BlackReadsRoot",
     members: [ member("label", "string", { key: "_label" }), member("first", "rootRef"), member("later", "rootRef"), member("shared", "rootRef") ],
     properties: [ { exposure: { macro: "MAP_PROPERTY", flags: 3 }, name: "label", key: "label", type: { kind: "string" }, property: { persisted: false } } ]
@@ -120,7 +119,7 @@ test("each stored write of a NOTIFY member is reported, and an unmapped Initiali
     OnModified(name) { notifications.push([ name, this._value, this.quiet ]); return false; }
   }
   carbonInterfaceDecorator([ INotify ])(Notified);
-  CjsSchema.be.define(Notified, { name: "BlackReadsNotified", members: [
+  meta.define(Notified, { name: "BlackReadsNotified", members: [
     member("value", "uint32", { key: "_value", exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } }), member("quiet", "uint32")
   ] });
   const f = new Fixture();
@@ -223,8 +222,7 @@ test("reference collections keep the owner's storage; a list drops nulls, a map 
 
 const itemName = "BlackReadsListItem", ownerName = "BlackReadsListOwner";
 class ListItem { value = 0; initializeCount = 0; Initialize() { this.initializeCount++; } }
-meta.define(ListItem, { name: itemName, fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } } } });
-blue.interface(IInitialize)(ListItem);
+meta.define(ListItem, { name: itemName, interfaces: [ IInitialize ], fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } } } });
 const Info = list => { const info = {}; list.GetInfo(info); return info; };
 class ListOwner
 {
@@ -236,9 +234,8 @@ class ListOwner
   OnListModified(event, key, key2, value, list) { this.events.push({ event, list, notify: Info(list).notify, childInitializeCounts: Array.from(list, item => item.initializeCount) }); }
   Initialize() { this.initializeCount++; this.childInitializeCounts = Array.from(this.items, item => item.initializeCount); }
 }
-blue.inherit(IListNotify)(ListOwner);
-meta.define(ListOwner, { name: ownerName, fields: { items: { type: { kind: "list", itemType: itemName }, exposure: { macro: "MAP_ATTRIBUTE", flags: 17 }, edit: { read: true, persist: true } } } });
-blue.interface(IListNotify, IInitialize)(ListOwner);
+CjsSchema.exposure.inherit(IListNotify)(ListOwner);
+meta.define(ListOwner, { name: ownerName, interfaces: [ IListNotify, IInitialize ], fields: { items: { type: { kind: "list", itemType: itemName }, exposure: { macro: "MAP_ATTRIBUTE", flags: 17 }, edit: { read: true, persist: true } } } });
 
 test("a list member keeps the owner's IList, its observer, and duplicate children; children initialize as they are read", () =>
 {
@@ -269,7 +266,6 @@ test("a list member keeps the owner's IList, its observer, and duplicate childre
 class FilterBase { inheritedHidden = "retained"; }
 meta.define(FilterBase, { name: "BlackReadsFilterBase", fields: { inheritedHidden: { type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } } } });
 class FilterOwner extends FilterBase { value = 0; readonly = 4; cache = { retained: true }; hiddenPersisted = "old"; }
-meta.hideInherited([ "inheritedHidden" ])(FilterOwner);
 meta.define(FilterOwner, { name: "BlackReadsFilterOwner", fields: {
   value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } },
   readonly: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, edit: { read: true } },
@@ -278,7 +274,7 @@ meta.define(FilterOwner, { name: "BlackReadsFilterOwner", fields: {
 } });
 meta.exposureChainTo(FilterBase)(FilterOwner);
 
-test("only persisted members read: a READ member, a hidden inherited one and an unknown name fail; HIDDEN with PERSIST reads", () =>
+test("only persisted members read: a READ member and an unknown name fail; a chained parent's member and HIDDEN with PERSIST read", () =>
 {
   const file = fields => { const f = new Fixture(); return f.Finish(f.Object(1, "BlackReadsFilterOwner", fields(f))); };
   const owner = readBlack(file(f => [ [ "value", i32(8) ], [ "hiddenPersisted", f.S("authored") ] ]));
@@ -286,19 +282,19 @@ test("only persisted members read: a READ member, a hidden inherited one and an 
   assert.equal(owner.hiddenPersisted, "authored");
   assert.equal(owner.inheritedHidden, "retained");
   readFails(file(() => [ [ "readonly", i32(99) ] ]), /Invalid attribute: readonly/);
-  readFails(file(f => [ [ "inheritedHidden", f.S("x") ] ]), /Invalid attribute: inheritedHidden/);
+  // FindEntry walks the chain (IRootReader.cpp:304-318); a Carbon class cannot hide its parent's row.
+  assert.equal(readBlack(file(f => [ [ "inheritedHidden", f.S("x") ] ])).inheritedHidden, "x");
   readFails(file(() => [ [ "unknown", i32(2) ] ]), /Invalid attribute: unknown/);
   // A runtime-only member has no VARTYPE: Carbon's "Invalid attribute type".
   readFails(file(() => [ [ "cache", u32(0) ] ]), /Invalid attribute type: cache/);
 });
 
 class Notified { value = 0; notifications = []; OnModified(name) { this.notifications.push([ name, this.value ]); return true; } }
-meta.define(Notified, { name: "BlackReadsPlainNotified", fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } } } });
-blue.interface(INotify)(Notified);
+meta.define(Notified, { name: "BlackReadsPlainNotified", interfaces: [ INotify ], fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } } } });
 class UnexposedNotify extends Notified {}
 // No chain, so INotify is not mapped; it maps value itself, as Carbon's table would have to.
 meta.define(UnexposedNotify, { name: "BlackReadsPlainUnexposedNotify", fields: { value: { type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } } } });
-blue.interface()(UnexposedNotify);
+CjsSchema.exposure.mapInterface()(UnexposedNotify);
 
 test("OnModified is called only on a class that maps INotify", () =>
 {

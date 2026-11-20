@@ -94,11 +94,9 @@ test("FindInterface tests only the object's own interface table, as Carbon's IsM
   class IMarker {}
   meta.define(IMarker, { name: "BlueFindIMarker" });
   class Marked extends Node {}
-  meta.define(Marked, { name: "BlueFindMarked" });
-  CjsSchema.be.interface(IMarker)(Marked);
+  meta.define(Marked, { name: "BlueFindMarked", interfaces: [ IMarker ] });
   class Chained extends Node {}
-  meta.define(Chained, { name: "BlueFindChained" });
-  CjsSchema.be.chainTo(Marked)(Chained);
+  meta.define(Chained, { name: "BlueFindChained", chainTo: Marked });
 
   const root = new Node("root");
   const marked = new Marked("marked");

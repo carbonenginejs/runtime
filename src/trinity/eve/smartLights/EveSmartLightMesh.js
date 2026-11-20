@@ -13,7 +13,7 @@ import { color } from "#math/color";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { meta, type } from "#schema";
+import { type } from "#schema";
 import { EveChildMesh } from "../child/EveChildMesh.js";
 import { EveChildInstanceMeshRenderer } from "../child/EveChildInstanceMeshRenderer.js";
 import { PlacementDataWithIdentifier } from "../PlacementDataWithIdentifier.js";
@@ -55,10 +55,6 @@ import { IEveSmartLightGroupAttributeModifier } from "./attributeModifiers/IEveS
     [ be.METHOD, "RefreshStaticGeometry", be.WRAP ]
   ]
 })
-@meta.hideInherited([
-  "partTag",
-  "distribution"
-])
 export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
 {
   @type.string

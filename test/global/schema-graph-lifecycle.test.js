@@ -168,8 +168,8 @@ function fixture()
         { name: "set", key: "set", type: { kind: "set", itemType: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
         { name: "borrowed", key: "borrowed", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } },
     ] });
-    CjsSchema.be.interface(IInitialize)(Leaf);
-    CjsSchema.be.interface(IInitialize)(Root);
+    CjsSchema.exposure.mapInterface(IInitialize)(Leaf);
+    CjsSchema.exposure.mapInterface(IInitialize)(Root);
     return { prefix, Leaf, Plain, Resource, Root, calls };
 }
 
@@ -210,10 +210,9 @@ test("public inherited traversal order is independent of reader ownership", () =
         base = new Leaf("base");
         Initialize() { calls.push(this.name); }
     }
-    meta.define(Base, { name: `${prefix}Base`, fields: [
+    meta.define(Base, { name: `${prefix}Base`, interfaces: [ IInitialize ], fields: [
         { name: "base", key: "base", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
     ] });
-    CjsSchema.be.interface(IInitialize)(Base);
     class Derived extends Base { derived = new Leaf("derived"); }
     meta.define(Derived, { name: `${prefix}Derived`, fields: [
         { name: "derived", key: "derived", type: { kind: "rootRef", className: Leaf }, exposure: { macro: "MAP_ATTRIBUTE", flags: 3 } }
@@ -266,8 +265,7 @@ test("native initialization ignores a false return but propagates a thrown failu
     class Throws { Initialize() { throw new Error("fixture initialization error"); } }
     for (const Type of [ReturnsFalse, Throws])
     {
-        meta.define(Type, { name: "ReaderCompletion" + Type.name });
-        CjsSchema.be.interface(IInitialize)(Type);
+        meta.define(Type, { name: "ReaderCompletion" + Type.name, interfaces: [ IInitialize ] });
     }
     assert.ok(CjsGraph.from("ReaderCompletionReturnsFalse", {}) instanceof ReturnsFalse);
     assert.throws(() => CjsGraph.from("ReaderCompletionThrows", {}), /fixture initialization error/);
@@ -381,7 +379,7 @@ test("capabilities are declared in a definition: IRoot declares once, and the gr
 
     // An exposure bag carries the key as any definition does.
     class Bagged { _Destructor() {} }
-    CjsSchema.be.define({ name: "CapabilityBagged", capabilities: [ "destruct" ] })(Bagged);
+    CjsSchema.exposure.define({ name: "CapabilityBagged", capabilities: [ "destruct" ] })(Bagged);
     assert.equal(CjsGraph.destruct(new Bagged()), true);
 });
 
@@ -394,13 +392,13 @@ test("initialize: false builds without Initialize alike through the graph and Di
   meta.define(InitLeaf, { name: "LifecycleInitLeaf", members: [
     { name: "value", key: "value", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 23 }, edit: { persist: true, read: true, write: true, notify: true } }
   ] });
-  CjsSchema.be.interface(IInitialize)(InitLeaf);
-  CjsSchema.be.interface(INotify)(InitLeaf);
+  CjsSchema.exposure.mapInterface(IInitialize)(InitLeaf);
+  CjsSchema.exposure.mapInterface(INotify)(InitLeaf);
   class InitRoot { child = null; Initialize() { calls.push("root.Initialize"); } }
   meta.define(InitRoot, { name: "LifecycleInitRoot", members: [
     { name: "child", key: "child", type: { kind: "rootRef", className: "LifecycleInitLeaf" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { persist: true, read: true, write: true } }
   ] });
-  CjsSchema.be.interface(IInitialize)(InitRoot);
+  CjsSchema.exposure.mapInterface(IInitialize)(InitRoot);
   const values = { _type: "LifecycleInitRoot", child: { _type: "LifecycleInitLeaf", value: 3 } };
   const run = build => { calls.length = 0; const root = build(); return { calls: calls.slice().sort(), value: root.child.value }; };
 
@@ -425,8 +423,8 @@ test("initialize: false also leaves an IInitialize object a load reads into unto
   meta.define(HeldLeaf, { name: "LifecycleHeldLeaf", members: [
     { name: "value", key: "value", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 23 }, edit: { persist: true, read: true, write: true, notify: true } }
   ] });
-  CjsSchema.be.interface(IInitialize)(HeldLeaf);
-  CjsSchema.be.interface(INotify)(HeldLeaf);
+  CjsSchema.exposure.mapInterface(IInitialize)(HeldLeaf);
+  CjsSchema.exposure.mapInterface(INotify)(HeldLeaf);
   // The constructor builds the child, so a load reads into it rather than creating one.
   class HeldRoot { child = new HeldLeaf(); }
   meta.define(HeldRoot, { name: "LifecycleHeldRoot", members: [

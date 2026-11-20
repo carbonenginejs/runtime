@@ -18,13 +18,13 @@ test("GetRtti projects visible members before methods in the declared exposure c
         baseMethod() {}
     }
     meta.decorateMethod(Base, "baseMethod", be.mapMethod());
-    CjsSchema.be.define(Base, { name: "BlueRttiSourceBase", fields: {
+    CjsSchema.exposure.define({ name: "BlueRttiSourceBase", fields: {
         baseValue: [ be.mapAttribute(be.READ, "shared"), type.uint32 ],
         inheritedOnly: [ be.mapAttribute(be.READ), type.uint32 ],
         suppressed: [ be.mapAttribute(be.READ), type.uint32 ],
         fallbackValue: [ be.mapAttribute(be.READ, "fallback"), type.uint32 ],
         hidden: [ be.mapAttribute(be.PERSISTONLY), type.uint32 ]
-    } });
+    } })(Base);
 
     class Derived extends Base
     {
@@ -37,21 +37,19 @@ test("GetRtti projects visible members before methods in the declared exposure c
         inheritedCollision() {}
         ownMethod() {}
     }
-    CjsSchema.hideInherited([ "suppressed" ])(Derived);
     meta.decorateMethod(Derived, "collidedMethod", be.mapMethod("visible"));
     meta.decorateMethod(Derived, "hiddenMethod", be.mapMethod("hidden"));
     meta.decorateMethod(Derived, "ownMethod", be.mapMethod());
     meta.decorateMethod(Derived, "inheritedCollision", be.mapMethod("inheritedOnly"));
-    CjsSchema.be.chainTo(Base)(Derived);
-    CjsSchema.be.define(Derived, { name: "BlueRttiSourceDerived", fields: {
+    CjsSchema.exposure.define({ name: "BlueRttiSourceDerived", chainTo: Base, fields: {
         ownValue: [ be.mapAttribute(be.READ, "shared"), type.uint32 ],
         ours: [ meta.mapAttribute(meta.READ), type.uint32 ],
         hiddenFallback: [ be.mapAttribute(be.PERSISTONLY, "fallback"), type.uint32 ],
         visible: [ be.mapPropertyReadOnly(), type.uint32 ]
-    } });
+    } })(Derived);
 
     class Unchained extends Base {}
-    CjsSchema.be.define(Unchained, { name: "BlueRttiSourceUnchained" });
+    CjsSchema.exposure.define({ name: "BlueRttiSourceUnchained" })(Unchained);
 
     const classes = new BlueClasses();
     const info = ClassInfo.exposeToBlue(Derived);
@@ -63,6 +61,7 @@ test("GetRtti projects visible members before methods in the declared exposure c
     for (const [name, entry] of [
         [ "shared", row(info, "ownValue") ],
         [ "inheritedOnly", row(info.parentClassInfo, "inheritedOnly") ],
+        [ "suppressed", row(info.parentClassInfo, "suppressed") ],
         [ "fallback", row(info.parentClassInfo, "fallbackValue") ],
         [ "ours", row(info, "ours") ]
     ])
@@ -84,8 +83,8 @@ test("GetRtti projects visible members before methods in the declared exposure c
     assert.equal(method.pyMethod, info.pyMethodTable.find(each => each.key === "hiddenMethod"));
     assert.equal(repeatedMethod.pyMethod, method.pyMethod);
     assert.deepEqual(rtti.GetMethodsAsList(), [ "hidden", "ownMethod", "baseMethod" ]);
-    for (const name of [ "hidden", "suppressed", "missing" ]) assert.equal(rtti.FindAttribute(name), null);
-    for (const name of [ "suppressed", "missing" ]) assert.equal(rtti.FindMethod(name), null);
+    for (const name of [ "hidden", "missing" ]) assert.equal(rtti.FindAttribute(name), null);
+    assert.equal(rtti.FindMethod("missing"), null);
 
     const unchained = classes.GetRtti(ClassInfo.exposeToBlue(Unchained));
     assert.equal(unchained.FindAttribute("inheritedOnly"), null);
@@ -95,18 +94,18 @@ test("GetRtti projects visible members before methods in the declared exposure c
 test("a held RTTI view follows its ClassInfo after recompilation and returns fresh wrappers", () =>
 {
     class Base { value = 1; }
-    CjsSchema.be.define(Base, { name: "BlueRttiSourceLiveBase", fields: {
+    CjsSchema.exposure.define({ name: "BlueRttiSourceLiveBase", fields: {
         value: [ be.mapAttribute(be.READ), type.uint32 ]
-    } });
+    } })(Base);
     class Child extends Base {}
-    CjsSchema.be.define(Child, { name: "BlueRttiSourceLiveChild" });
+    CjsSchema.exposure.define({ name: "BlueRttiSourceLiveChild" })(Child);
 
     const classes = new BlueClasses();
     const info = ClassInfo.exposeToBlue(Child);
     const held = classes.GetRtti(info);
     assert.equal(held.FindAttribute("value"), null);
 
-    CjsSchema.be.chainTo(Base)(Child);
+    CjsSchema.exposure.exposureChainTo(Base)(Child);
     assert.equal(ClassInfo.exposeToBlue(Child), info);
     const current = classes.GetRtti(info);
     assert.notEqual(current, held, "GetRtti caches a facade until recompilation");

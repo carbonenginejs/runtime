@@ -14,7 +14,7 @@ import { meta } from "#schema";
  *
  * @carbon
  * @adapted Queries walk the current record instead of flattening name maps. Each result wraps the canonical row
- * anew; no member offsets or generic Python thunkers are kept, and hideInherited filters parent rows.
+ * anew; no member offsets or generic Python thunkers are kept.
  */
 export class BlueRttiType extends IBlueRtti
 {
@@ -47,7 +47,7 @@ export class BlueRttiType extends IBlueRtti
   /**
    * Finds the first visible attribute row along the exposure chain (BlueClasses.cpp:104-125).
    *
-   * @adapted Reads canonical rows directly; hideInherited additionally excludes parent keys.
+   * @adapted Reads canonical rows directly.
    * @param {string} name Exposed name.
    * @returns {import("../../global/blueexposure/VarEntry.js").VarEntry|null} The member or property row.
    */
@@ -59,7 +59,6 @@ export class BlueRttiType extends IBlueRtti
       for (const row of owner.memberTable)
       {
         if (row.name !== name || (row.editFlags & EDITFLAGS.HIDDEN)) continue;
-        if (owner !== ci && ci.hiddenInherited.has(row.key)) continue;
         return row;
       }
     }

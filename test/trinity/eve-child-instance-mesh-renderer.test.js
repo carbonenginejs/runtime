@@ -262,7 +262,6 @@ test("instance-mesh and smart-light promotions expose maintained exact schemas",
   assert.equal(smart.castShadow, true);
   smart.castShadow = false;
   assert.equal(smart.castShadows, false);
-  assert.equal(CjsSchema.getField(EveSmartLightMesh, "castShadow"), null);
   assert.equal(CjsSchema.getField(EveSmartLightMesh, "castShadows")?.type?.kind, "boolean");
   assert.equal(CjsSchema.getField(EveSmartLightMesh, "currentScreenSize")?.type?.kind, "float32");
   assert.deepEqual(EveChildInstanceMeshRenderer.RotationalConstraints, {

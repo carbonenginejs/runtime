@@ -4,9 +4,6 @@ import test from "node:test";
 import { exposure as be } from "#be";
 import { CjsSchema, meta, type } from "../../src/blue/schema/index.js";
 
-/** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const blue = CjsSchema.be;
-
 function withoutOwners(entries)
 {
     // A property records its own class's getter and setter, which differ per class.
@@ -24,13 +21,14 @@ function applyStage3(metadata, name, kind, decorators)
 test("the public decorator surface has one namespace per vocabulary and preserves records", () =>
 {
     assert.equal(meta, meta);
-    assert.equal(meta.hideInherited, CjsSchema.hideInherited);
+    for (const name of ["hideInherited", "note", "invalidates"]) assert.equal(Object.hasOwn(meta, name), false, "removed: meta." + name);
+    assert.equal(Object.hasOwn(CjsSchema, "be"), false, "the legacy CjsSchema.be is gone: be comes from #be");
     for (const name of ["types", "edit", "impl", "carbon", "lifecycle", "jessica", "compose", "components"])
     {
         assert.equal(Object.hasOwn(schemaExports, name), false, "removed export: " + name);
         assert.equal(Object.hasOwn(CjsSchema, name), false, "removed class alias: " + name);
     }
-    // Ruling 2026-10-15: meta (generic), type (vocabulary), blue (Carbon-stamped).
+    // Ruling 2026-10-15: meta (generic), type (vocabulary), be (Carbon's exposure, from #be).
     assert.equal(schemaExports.type, type);
     for (const name of ["blue", "type"]) assert.equal(Object.hasOwn(meta, name), false, "alias dropped: meta." + name);
     assert.equal(Object.hasOwn(schemaExports, "blue"), false, "be comes from #be; blue is the service");
@@ -38,15 +36,16 @@ test("the public decorator surface has one namespace per vocabulary and preserve
     for (const name of ["read", "write", "readwrite", "notify", "hidden", "persist", "rpersist", "persistOnly", "property"])
     {
         assert.equal(Object.hasOwn(meta, name), false, "removed generic decorator: meta." + name);
-        assert.equal(Object.hasOwn(CjsSchema.be, name), false, "removed Carbon decorator: CjsSchema.be." + name);
+        assert.equal(Object.hasOwn(be, name), false, "removed Carbon decorator: be." + name);
     }
-    for (const name of ["interface", "inherit", "chainTo", "method", "define"])
-        assert.equal(typeof CjsSchema.be[name], "function", "Carbon declaration: " + name);
-    assert.equal(Object.hasOwn(CjsSchema.be, "attribute"), false, "removed: blue.attribute (be.mapAttribute names the member)");
+    for (const name of ["define", "interface", "inherit", "mapInterface", "exposureChainTo", "abstract", "contextual"])
+        assert.equal(typeof be[name], "function", "Carbon declaration: " + name);
+    for (const name of ["attribute", "method", "chainTo"])
+        assert.equal(Object.hasOwn(be, name), false, "removed: be." + name + " (a bag row or field, or a @carbon tag)");
     for (const name of ["edit", "impl", "lifecycle", "jessica", "compose", "custom"])
         assert.equal(Object.hasOwn(meta, name), false, "removed meta alias: " + name);
     for (const name of ["none", "enum", "setting"])
-        assert.equal(Object.hasOwn(blue, name), false, "removed Blue alias: " + name);
+        assert.equal(Object.hasOwn(be, name), false, "removed Blue alias: " + name);
     for (const name of ["define", "hideInherited"])
         assert.equal(Object.hasOwn(type, name), false, "class declaration is flat: " + name);
     // The target class-origin vocabulary coexists with the legacy Blue stamps.
@@ -77,7 +76,7 @@ test("Stage-3 and explicit declarations produce the same separate stored and liv
         set boosters(value) {}
     }
     applyStage3(metadata, "_boosters", "field", [ be.mapAttribute(be.PERSISTONLY, "boosters"), type.rootRef("Booster") ]);
-    applyStage3(metadata, "boosters", "getter", [ type.rootRef("Booster"), be.mapProperty(), meta.note("probe") ]);
+    applyStage3(metadata, "boosters", "getter", [ type.rootRef("Booster"), be.mapProperty(), meta.noop ]);
     meta.define({ name: "DeclarationDecorated" })(Decorated, { kind: "class", metadata });
 
     class Explicit
@@ -89,7 +88,7 @@ test("Stage-3 and explicit declarations produce the same separate stored and liv
         name: "DeclarationExplicit",
         members: [ { name: "boosters", key: "_boosters", type: { kind: "rootRef", className: "Booster" }, edit: { persist: true, persistOnly: true, hidden: true }, carbon: { member: true }, exposure: { macro: "MAP_ATTRIBUTE", flags: 24 } } ],
         properties: {
-            boosters: [ type.rootRef("Booster"), be.mapProperty(), meta.note("probe") ]
+            boosters: [ type.rootRef("Booster"), be.mapProperty(), meta.noop ]
         }
     });
     const decorated = CjsSchema.getSchema(Decorated);
@@ -137,16 +136,16 @@ test("imperative metadata and explicit fields infer accessors without evaluating
         set value(value) {}
     }
     const before = Object.getOwnPropertyDescriptor(Accessors.prototype, "value");
-    meta.decorateField(Accessors, "value", meta.note("probe"), type.float32);
+    meta.decorateField(Accessors, "value", meta.noop, type.float32);
     meta.define(Accessors, { name: "DeclarationAccessors", fields: { value: be.mapProperty() } });
     assert.equal(reads, 0);
     assert.deepEqual(Object.getOwnPropertyDescriptor(Accessors.prototype, "value"), before);
-    assert.equal(CjsSchema.getSchema(Accessors).properties[0].impl.note, "probe");
+    assert.equal(CjsSchema.getSchema(Accessors).properties[0].impl.noop, true);
     assert.equal(CjsSchema.getSchema(Accessors).members.length, 0);
 
     const metadata = {};
     class AutoAccessor {}
-    applyStage3(metadata, "value", "accessor", [ meta.note("probe") ]);
+    applyStage3(metadata, "value", "accessor", [ meta.noop ]);
     meta.define({ name: "DeclarationAutoAccessor" })(AutoAccessor, { kind: "class", metadata });
     assert.equal(CjsSchema.getSchema(AutoAccessor).properties[0].role, "property");
 });
@@ -250,31 +249,6 @@ test("namespace projections preserve structural routes and filter descriptive me
     });
     assert.equal(CjsSchema.getSchema(Projected, { namespaces: [ "enum" ] }).members[0].edit, undefined);
     assert.deepEqual(CjsSchema.getSchema(Projected, { namespaces: [ "edit" ] }).members[0].edit, { persist: true });
-});
-
-test("hideInherited resolves exact JS keys before exposed aliases and remains monotonic", () =>
-{
-    class Base {}
-    meta.define(Base, {
-        name: "DeclarationHiddenBase",
-        members: [ { name: "shared", key: "_left" }, { name: "shared", key: "_right" } ],
-        properties: [ { name: "shared", key: "shared" } ]
-    });
-    class Exact extends Base {}
-    meta.hideInherited([ "shared" ])(Exact);
-    meta.define(Exact, { name: "DeclarationHiddenExact" });
-    assert.equal(CjsSchema.getSchema(Exact).members.length, 2);
-    assert.equal(CjsSchema.getSchema(Exact).properties.length, 0);
-    class Alias extends Exact {}
-    meta.hideInherited([ "shared" ])(Alias);
-    meta.define(Alias, { name: "DeclarationHiddenAlias" });
-    assert.equal(CjsSchema.getSchema(Alias).members.length, 0);
-    class Descendant extends Alias {}
-    meta.define(Descendant, { name: "DeclarationHiddenDescendant", fields: { _left: type.uint32 } });
-    assert.equal(CjsSchema.getSchema(Descendant).members.length, 0);
-    assert.equal(CjsSchema.getField(Descendant, "_left"), null);
-    class Invalid extends Base {}
-    assert.throws(() => meta.hideInherited([ "missing" ])(Invalid), /does not expose/u);
 });
 
 test("registration fixes canonical occurrences without admitting later field changes", () =>

@@ -21,7 +21,7 @@ function Shape()
 }
 
 const FIELDS = { position: [ type.float32, meta.mapAttribute(meta.PERSIST) ], count: [ type.uint32 ] };
-const METHODS = { Apply: [ meta.note("probe") ] };
+const METHODS = { Apply: [ meta.noop ] };
 
 /**
  * The schema without the keys that name or attribute the class.
@@ -90,13 +90,19 @@ test("meta.define with carbon records provenance and nothing else", () =>
 
 test("retired donor definition options fail before registering a class", () =>
 {
-  for (const namespace of [meta, CjsSchema.be, CjsSchema])
+  for (const namespace of [meta, CjsSchema])
     for (const option of ["donors", "modelledOn"])
     {
       const Constructor = Shape();
-      const className = `RetiredDonor${option}${namespace === CjsSchema ? "schema" : namespace === meta ? "meta" : "blue"}`;
+      const className = `RetiredDonor${option}${namespace === CjsSchema ? "schema" : "meta"}`;
       assert.throws(() => namespace.define(Constructor, {name: className, [option]: option === "donors" ? ["Native"] : "Native"}), /retired.*JSDoc/);
       assert.equal(CjsSchema.getConstructor(className), null);
     }
+  for (const option of ["donors", "modelledOn"])
+  {
+    const className = `RetiredDonor${option}be`;
+    assert.throws(() => CjsSchema.exposure.define({name: className, [option]: option === "donors" ? ["Native"] : "Native"})(Shape()), /retired.*JSDoc/);
+    assert.equal(CjsSchema.getConstructor(className), null);
+  }
 });
 

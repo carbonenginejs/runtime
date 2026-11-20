@@ -17,8 +17,7 @@ test("QI requires the requested IID's own registration, including late mapped na
   class Holder {}
   class Late {}
   meta.define(Contract, { name: "QIRegisteredContract" });
-  meta.define(Holder, { name: "QIRegisteredHolder" });
-  CjsSchema.be.interface(Contract, Late)(Holder);
+  meta.define(Holder, { name: "QIRegisteredHolder", interfaces: [ Contract, Late ] });
   class InheritedName extends Contract {}
   class Spoof { static className = "QIRegisteredContract"; }
   const value = new Holder(), classes = new BlueClasses(), silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;
@@ -42,10 +41,9 @@ test("QI discovers inherited tables without changing an active traversal and obs
   class Root {}
   meta.define(First, { name: "QIDiscoveryFirst" });
   meta.define(Later, { name: "QIDiscoveryLater" });
-  meta.define(Parent, { name: "QIDiscoveryParent" });
-  CjsSchema.be.interface(First)(Parent);
+  meta.define(Parent, { name: "QIDiscoveryParent", interfaces: [ First ] });
   meta.define(Explicit, { name: "QIDiscoveryExplicit" });
-  CjsSchema.be.interface()(Explicit);
+  CjsSchema.exposure.mapInterface()(Explicit);
   CjsGraph.define(Root, { name: "QIDiscoveryTraversalRoot" });
   const classes = new BlueClasses(), value = new Child(), explicit = new Explicit(), silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;
   const revision = CjsGraph._revision;
@@ -62,7 +60,7 @@ test("QI discovers inherited tables without changing an active traversal and obs
   assert.equal(CjsGraph.cast(explicit, Parent), explicit);
   assert.equal(classes.QueryThisInterface(explicit, Parent, Explicit, silent), null, "native bases do not bypass the own table");
   assert.equal(classes.QueryThisInterface(explicit, First, Parent, silent), explicit, "the supplied type controls the query");
-  CjsSchema.be.interface(Later)(Parent);
+  CjsSchema.exposure.mapInterface(Later)(Parent);
   assert.equal(classes.QueryThisInterface(value, Later, Child, silent), value);
   assert.equal(classes.QueryThisInterface(explicit, Later, Explicit, silent), null);
 });
@@ -230,7 +228,7 @@ test("explicit deletion and schema re-registration discard former factory extras
   const oldValue = {};
   class Replacement { value = 7; }
   first.RegisterClasses([ { name: "ReplaceAfterDelete", type: Unschemed, createFn: () => oldValue, flags: 1 } ]);
-  assert.equal(CjsSchema.deleteConstructor(" ReplaceAfterDelete "), true);
+  assert.equal(classRegistry.unregisterClass(" ReplaceAfterDelete "), true);
   assert.equal(CjsSchema.setConstructor("ReplaceAfterDelete", Replacement), CjsSchema);
   try
   {
@@ -246,9 +244,9 @@ test("explicit deletion and schema re-registration discard former factory extras
   {
     second.UnregisterClasses([ { name: "ReplaceAfterDelete" } ]);
   }
-  assert.equal(CjsSchema.deleteConstructor("ReplaceAfterDelete"), false);
+  assert.equal(classRegistry.unregisterClass("ReplaceAfterDelete"), false);
   assert.equal(CjsSchema.getConstructor(null), null);
-  assert.equal(CjsSchema.deleteConstructor(" "), false);
+  assert.equal(classRegistry.unregisterClass(" "), false);
 });
 
 test("registration revisions refresh schemas through both facades; defaults are built once", () =>
@@ -281,7 +279,7 @@ test("registration revisions refresh schemas through both facades; defaults are 
     CjsSchema.setConstructor("LateRegisteredResource", Ordinary);
     assert.deepEqual(CjsSchema.getSchema(Holder).resources.map(field => field.name), [ "reference" ], "a rejected duplicate leaves the first registration");
     assert.equal(CjsSchema.getDefaults(Defaults).value, 1);
-    CjsSchema.deleteConstructor("LateRegisteredResource");
+    classRegistry.unregisterClass("LateRegisteredResource");
     const removed = CjsSchema.getSchema(Holder);
     assert.deepEqual(removed.children.map(field => field.name), [ "reference" ]);
     assert.deepEqual(removed.resources, []);
@@ -296,9 +294,9 @@ test("registration revisions refresh schemas through both facades; defaults are 
   }
   finally
   {
-    CjsSchema.deleteConstructor("LateRegisteredResource");
-    CjsSchema.deleteConstructor("RegistrationRevisionHolder");
-    CjsSchema.deleteConstructor("RegistrationRevisionDefaults");
+    classRegistry.unregisterClass("LateRegisteredResource");
+    classRegistry.unregisterClass("RegistrationRevisionHolder");
+    classRegistry.unregisterClass("RegistrationRevisionDefaults");
   }
 });
 
@@ -335,12 +333,10 @@ test("QueryThisInterface walks the exposure table and chain, logging a miss unle
   class IThing {}
   meta.define(IThing, { name: "IThing" });
   class Parent {}
-  meta.define(Parent, { name: "QtiParent" });
-  CjsSchema.be.interface(IThing)(Parent);
+  meta.define(Parent, { name: "QtiParent", interfaces: [ IThing ] });
   class Child extends Parent {}
-  meta.define(Child, { name: "QtiChild" });
-  CjsSchema.be.interface()(Child);
-  CjsSchema.be.chainTo(Parent)(Child);
+  meta.define(Child, { name: "QtiChild", chainTo: Parent });
+  CjsSchema.exposure.mapInterface()(Child);
   class Unrelated {}
   meta.define(Unrelated, { name: "QtiUnrelated" });
 

@@ -22,7 +22,7 @@ let serial = 0;
 function register(Constructor, fields, extra = {})
 {
   // Carbon exposure rows (MAP_ATTRIBUTE): only exposed members are in the member table the reader walks.
-  CjsSchema.be.define(Constructor, {
+  meta.define(Constructor, {
     name: "YamlReaderTest" + ++serial,
     members: Object.entries(fields).map(([key, type]) => ({
       key, name: key, type: typeof type === "string" ? { kind: type } : type,
@@ -121,7 +121,7 @@ test("Initialize runs child before parent and suppresses mapped member notificat
   const calls = [];
   class Root { value = 0; child = null; Initialize() { calls.push(this.value); } OnModified() { calls.push("notify"); } }
   const name = register(Root, { value: "int32", child: "rootRef" });
-  CjsSchema.be.interface(IInitialize, INotify)(Root, { kind: "class" });
+  CjsSchema.exposure.mapInterface(IInitialize, INotify)(Root);
   const text = `type: ${name}\nvalue: 1\nchild: {type: ${name}, value: 2}`;
   read(text);
   assert.deepEqual(calls, [2, 1]);
@@ -179,7 +179,7 @@ test("custom binary persistence receives allocated storage and decoded used size
     AllocateReadBuffer(_name, size) { return new Uint8Array(size); }
     SetBufferAndSize(_name, bytes, size) { this.binary = bytes.subarray(0, size); }
   }
-  CjsSchema.be.interface(ICustomPersist)(Root, { kind: "class" });
+  CjsSchema.exposure.mapInterface(ICustomPersist)(Root);
   const name = register(Root, { binary: { kind: "typedArray", binary: true, scalar: "uint8" } });
   assert.deepEqual(read(`type: ${name}\nbinary: AQI=`).binary, new Uint8Array([1, 2]));
   assert.deepEqual(read(`type: ${name}\nbinary: "!!!!"`).binary, new Uint8Array(3));
@@ -231,7 +231,7 @@ test("typed pointers use exposed interfaces rather than inheritance alone", () =
   const root = register(Root, { child: { kind: "rootRef", className: leaf } });
   const text = `type: ${root}\nchild: {type: ${leaf}, value: 8}`;
   assert.throws(() => read(text), /Incorrect type for member/);
-  CjsSchema.be.interface()(Leaf, { kind: "class" });
+  CjsSchema.exposure.mapInterface()(Leaf);
   assert.equal(read(text).child.value, 8);
 });
 
@@ -243,7 +243,7 @@ test("cached proxies retain builders and inner markers without eager constructio
     builder = null; marker = -1;
     SetBuilder(builder, marker) { this.builder = builder; this.marker = marker; }
   }
-  CjsSchema.be.interface(IBlueObjectProxy)(Proxy, { kind: "class" });
+  CjsSchema.exposure.mapInterface(IBlueObjectProxy)(Proxy);
   const proxy = register(Proxy, {});
   const reader = new YamlReader();
   assert.equal(reader.ReadForCachingFromStream(stream(`type: ${proxy}\nobject: {type: ${leaf}, value: 7}`)), true);
@@ -256,11 +256,11 @@ test("cached proxies retain builders and inner markers without eager constructio
 
 test("native IList drops null entries and restores its observer after successful loading", () => {
   class Leaf {}
-  CjsSchema.be.interface(IRoot)(Leaf, { kind: "class" });
+  CjsSchema.exposure.mapInterface(IRoot)(Leaf);
   const leaf = register(Leaf, {});
   const events = [];
   class Observer extends IListNotify { OnListModified(event) { events.push(event); } }
-  CjsSchema.be.interface(IListNotify)(Observer, { kind: "class" });
+  CjsSchema.exposure.mapInterface(IListNotify)(Observer);
   const observer = new Observer();
   class Root {
     items = new BlueList(IRoot);
@@ -326,7 +326,7 @@ test("binary decoding writes bytes into a bounded wider typed allocation", () =>
       this.binary = buffer.subarray(0, size / 4);
     }
   }
-  CjsSchema.be.interface(ICustomPersist)(Root, { kind: "class" });
+  CjsSchema.exposure.mapInterface(ICustomPersist)(Root);
   const name = register(Root, { binary: { kind: "typedArray", binary: true, scalar: "uint32" } });
   const root = read(`type: ${name}\nbinary: !!binary AQAAAAIAAAA=\n`);
   assert.deepEqual(root.binary, new Uint32Array([1, 2]));
@@ -337,7 +337,7 @@ test("binary decoding writes bytes into a bounded wider typed allocation", () =>
 test("initialization follows the requested IID registration through removal and restoration", () => {
   class Root { initialized = 0; Initialize() { this.initialized++; return true; } }
   const name = register(Root, {});
-  CjsSchema.be.interface(IInitialize)(Root);
+  CjsSchema.exposure.mapInterface(IInitialize)(Root);
   const text = `type: ${name}\n`;
   const classes = new BlueClasses();
   const registration = classes.GetClassRegistration("IInitialize");

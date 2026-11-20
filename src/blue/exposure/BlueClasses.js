@@ -550,7 +550,6 @@ export class BlueClasses extends IBlueClasses
         for (const row of level.memberTable)
         {
           if (row.origin !== ClassInfo.Origin.BLUE || (row.editFlags & EDITFLAGS.PERSIST) === 0) continue;
-          if (level !== ci && ci.hiddenInherited.has(row.key)) continue;
           members.push(row);
         }
       }
@@ -661,7 +660,6 @@ export class BlueClasses extends IBlueClasses
     {
       for (const row of level.memberTable)
       {
-        if (level !== ci && ci.hiddenInherited.has(row.key)) continue;
         // PyGetTypeInfo lists what Carbon's EXPOSURE table holds; our own rows are not in it.
         if (row.origin !== ClassInfo.Origin.BLUE || completeExposureNames.has(row.name)) continue;
         completeExposureNames.add(row.name);
@@ -750,17 +748,14 @@ export class BlueClasses extends IBlueClasses
       // Ours: every typed row of each record along the JavaScript `extends` chain, the derived class's first; a
       // member is walked once, by its key and element. A value whose class has no record (a plain object) has none.
       const walked = new Set();
-      let ci = null;
       for (let type = obj.constructor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
       {
         const record = ClassInfo.getData(type);
-        if (record === null) continue;
-        ci ??= record;
-        if (record.declared === null) continue;
+        if (record === null || record.declared === null) continue;
         for (const row of record.declared.members)
         {
           const at = `${row.key}\u0000${row.index}`;
-          if (walked.has(at) || (record !== ci && ci.hiddenInherited.has(row.key))) continue;
+          if (walked.has(at)) continue;
           walked.add(at);
           BlueClasses._enumerateRow(obj, row, onAttribute, onListItem, onDictItem, filter);
         }
@@ -773,9 +768,8 @@ export class BlueClasses extends IBlueClasses
     {
       for (const row of type.memberTable)
       {
-        // A Carbon exposure names its macro (a row of origin BLUE); ours does not (BLUE_IMPOSTER). A JavaScript
-        // redeclaration hides the inherited row, as the readers' table does.
-        if (!allowedOrigins.includes(row.origin) || (type !== ci && ci.hiddenInherited.has(row.key))) continue;
+        // A Carbon exposure names its macro (a row of origin BLUE); ours does not (BLUE_IMPOSTER).
+        if (!allowedOrigins.includes(row.origin)) continue;
         BlueClasses._enumerateRow(obj, row, onAttribute, onListItem, onDictItem, filter);
       }
     }

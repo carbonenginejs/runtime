@@ -492,7 +492,6 @@ const CHAINED_FROM = new WeakMap();
  * @property {Map<string, object>} legacyDeclarationsByKey The decorated declarations by JavaScript key.
  * @property {Map<string, object>} membersByIdentity The member declarations by key, name and index.
  * @property {Map<string, object>} propertiesByIdentity The property declarations by key, name and index.
- * @property {Set<string>} hiddenInherited The inherited keys it hides (`hideInherited`).
  * @property {object[]} methods Its own method declarations, in the order they were declared.
  * @property {Map<string, object>} methodsByName Its own method declarations by name.
  * @property {boolean} [registered] Whether its define sealed them, with the tables below.
@@ -532,7 +531,6 @@ export function declarationsFor(Constructor)
       legacyDeclarationsByKey: new Map(),
       membersByIdentity: new Map(),
       propertiesByIdentity: new Map(),
-      hiddenInherited: new Set(),
       methods: [],
       methodsByName: new Map()
     };
@@ -602,35 +600,6 @@ function legacyFields(own)
   });
 }
 
-/**
- * The keys a class and its ancestors hide: the table its define sealed, or for a class that never registered, its
- * lineage's now.
- *
- * @param {Function} Constructor The class.
- * @returns {Set<string>} The keys.
- */
-export function hiddenInheritedKeys(Constructor)
-{
-  const own = declarationsOf(Constructor);
-  return own?.registered ? own.hiddenInheritedAll : computeHiddenInheritedKeys(Constructor);
-}
-
-/**
- * The keys a class and its ancestors hide, read now.
- *
- * @param {Function} Constructor The class.
- * @returns {Set<string>} The keys.
- */
-function computeHiddenInheritedKeys(Constructor)
-{
-  const hidden = new Set();
-  for (const current of declarationLineage(Constructor))
-  {
-    for (const key of declarationsOf(current).hiddenInherited) hidden.add(key);
-  }
-  return hidden;
-}
-
 /** Float vector types whose components are float32, for an indexed row on one of them. */
 const FLOAT_VECTOR_TYPES = new Set([ "vec2", "vec3", "vec4", "quat", "color" ]);
 
@@ -639,8 +608,8 @@ const ROW_OWN_NAMESPACES = new Set([ "name", "key", "role", "index", "declaringC
 
 /**
  * Every member or property declaration along `extends`, derived class first, without merging by name: the table the
- * class's define sealed, or for a class that never registered, its lineage's now. A key the class hides is left out,
- * and so is a record that only hosts indexed rows.
+ * class's define sealed, or for a class that never registered, its lineage's now. A record that only hosts indexed
+ * rows is left out.
  *
  * @param {Function} Constructor The class.
  * @param {"member"|"property"} role Which declarations.
@@ -650,7 +619,6 @@ export function canonicalDeclarations(Constructor, role)
 {
   const own = declarationsOf(Constructor);
   if (own?.registered) return role === "member" ? own.effectiveMembers : own.effectiveProperties;
-  const hidden = computeHiddenInheritedKeys(Constructor);
   const declarations = [];
   for (const current of declarationLineage(Constructor).reverse())
   {
@@ -658,7 +626,7 @@ export function canonicalDeclarations(Constructor, role)
     for (const record of declared.declarations)
     {
       const { entry } = record;
-      if (entry.role !== role || hidden.has(entry.key) || isIndexHostOnly(declared, record)) continue;
+      if (entry.role !== role || isIndexHostOnly(declared, record)) continue;
       declarations.push(resolveInheritedDeclaration(current, record));
     }
   }
@@ -703,7 +671,7 @@ function resolveInheritedDeclaration(Owner, record)
 }
 
 /**
- * A class's compatibility fields merged by JavaScript key along `extends`, base first, less the keys hidden: the table
+ * A class's compatibility fields merged by JavaScript key along `extends`, base first: the table
  * its define sealed, or for a class that never registered, its lineage merged now.
  *
  * @param {Function} Constructor The class.
@@ -725,7 +693,6 @@ function computeEffectiveFields(Constructor)
 {
   const ordered = [];
   const byName = new Map();
-  const hidden = new Set();
   for (const current of declarationLineage(Constructor))
   {
     const own = declarationsOf(current);
@@ -740,9 +707,8 @@ function computeEffectiveFields(Constructor)
         byName.set(field.name, merged);
       }
     }
-    for (const fieldName of own.hiddenInherited) hidden.add(fieldName);
   }
-  return ordered.filter(field => !hidden.has(field.name));
+  return ordered;
 }
 
 /**
@@ -796,7 +762,6 @@ export function sealDeclarations(Constructor, reject)
   own.effectiveFields = fields;
   own.effectiveFieldsByName = new Map(fields.map(field => [ field.name, field ]));
   own.effectiveMethodsByName = computeEffectiveMethods(Constructor);
-  own.hiddenInheritedAll = computeHiddenInheritedKeys(Constructor);
   reject(own);
   own.registered = true;
   const ci = ClassInfo.getData(Constructor);
@@ -886,18 +851,6 @@ function declaredSchema(type)
   return result;
 }
 
-/**
- * Whether a class hides an inherited key.
- *
- * @param {Function} Constructor The class.
- * @param {string} key The key.
- * @returns {boolean} Whether it does.
- */
-function isHidden(Constructor, key)
-{
-  return hiddenInheritedKeys(Constructor).has(key);
-}
-
 /** What a class that declares no capability has. */
 const NO_CAPABILITIES = [];
 
@@ -961,7 +914,6 @@ function compileRecord(Constructor)
   const previous = ci.memberTable;
   ci.memberTable = [];
   ci.pyMethodTable = [];
-  ci.hiddenInherited = new Set();
   // The class's own facts beside its rows.
   ci.interface = schema.interface === true;
   ci.unused = schema.unused ? [ ...schema.unused ] : [];
@@ -982,10 +934,6 @@ function compileRecord(Constructor)
   ci.parentClassInfo = Chained ? ClassInfo.getData(Chained) : null;
   if (previousParent && previousParent !== Chained) CHAINED_FROM.get(previousParent)?.delete(Constructor);
   if (Chained) (CHAINED_FROM.get(Chained) ?? CHAINED_FROM.set(Chained, new Set()).get(Chained)).add(Constructor);
-  for (let parent = ci.parentClassInfo; parent; parent = parent.parentClassInfo)
-  {
-    for (const entry of parent.memberTable) if (isHidden(Constructor, entry.key)) ci.hiddenInherited.add(entry.key);
-  }
 
   const Parent = registeredParent(Constructor);
   const own = new Set();
@@ -1046,7 +994,7 @@ function compileRecord(Constructor)
     publishGraphDefinition(Constructor, schema.className, schema, ci, graphRows);
 
   // The classes chaining to this one see its new rows through parentClassInfo; their own derived state
-  // (hidden keys, method tables, persisted members) is rebuilt.
+  // (method tables, persisted members) is rebuilt.
   for (const Child of CHAINED_FROM.get(Constructor) ?? []) if (ClassInfo._byType.get(Child)?.exposed) compileRecord(Child);
   return ci;
 }
@@ -1156,8 +1104,7 @@ function graphMember(field)
  * (`CjsSchema.getDictionaryDeclarations`), read at compile from the declarations with their enums left unresolved,
  * since a class's own enum may register after its define. Each level of the exposure chain holds what its class and
  * its unregistered helper ancestors declare, the derived level first; a name is claimed once, members before
- * properties within a level, and only a transported declaration takes part. A parent's member the class hides is
- * left out.
+ * properties within a level, and only a transported declaration takes part.
  *
  * @param {Function} Constructor The class.
  * @returns {{members: Object<string, object>}} The facts by exposed name, in the values view's order.
@@ -1176,7 +1123,7 @@ function declaredUI(Constructor)
     {
       for (const field of declarations)
       {
-        if (!own.has(field.declaringClass) || (type !== Constructor && isHidden(Constructor, field.key ?? field.name))) continue;
+        if (!own.has(field.declaringClass)) continue;
         if (names.has(field.name) || !isTransportedDeclaration(field)) continue;
         names.add(field.name);
         fields.push(field);

@@ -64,7 +64,7 @@ import {
     unusedMethodDecorator
 } from "../../global/blueexposure/meta.js";
 import { CjsUnusedMethodError } from "../../global/utils/errors/CjsUnusedMethodError.js";
-import { unregisterClass, getRegisteredConstructor } from "../exposure/classes/registry.js";
+import { getRegisteredConstructor } from "../exposure/classes/registry.js";
 import {
     canonicalDeclarations,
     declarationLineage,
@@ -73,7 +73,6 @@ import {
     declaredCapabilities,
     defineClassInfo,
     effectiveFields,
-    hiddenInheritedKeys,
     installClassInfoCompile,
     isRegisteredClass,
     orderByRows,
@@ -273,33 +272,11 @@ export class CjsSchema
     }
 
     /**
-     * Omits inherited declarations without changing ordinary JS properties.
-     * Names match JS keys first. If no key matches, an exposed name selects all
-     * inherited keys with that name. The resolved keys stay omitted in descendants;
-     * there is no unhide. Both canonical roles and the legacy fields view agree.
-     * Unknown-input handling belongs to the consumer: the current DictReader
-     * rejects omitted keys.
-     */
-    static hideInherited(fieldNames)
-    {
-        return hiddenInheritedFieldsDecorator(normalizeHiddenInheritedFields(fieldNames));
-    }
-
-    /**
-     * Checks whether a field is hidden from a class by its inheritance chain.
-     */
-    static isFieldHidden(Constructor, fieldName)
-    {
-        return hiddenInheritedKeys(Constructor).has(fieldName);
-    }
-
-    /**
      * The member and property declarations a class's exposure holds, level by level along its
      * exposure chain, derived first: Carbon's walk up `mParentClassInfo`, which only
      * `EXPOSURE_CHAINTO` sets (IRootReaderBase::FindEntry, BlueMemberIterator, Copier). Each level
      * holds what its class declares itself, and what unregistered helper classes between it and
-     * its nearest registered JS ancestor declare, as `ClassInfo` counts a class's own rows. A
-     * declaration the asking class hides with `hideInherited` is left out.
+     * its nearest registered JS ancestor declare, as `ClassInfo` counts a class's own rows.
      *
      * The JS facts about a field (its declaration, type, default and hydration) stay along
      * `extends`, the class's C++ bases.
@@ -315,7 +292,6 @@ export class CjsSchema
         const chain = [];
         for (let type = Constructor; typeof type === "function" && !chain.includes(type); type = exposureChainTo(type)) chain.push(type);
 
-        const hidden = hiddenInheritedKeys(Constructor);
         const levels = [];
         for (const type of chain)
         {
@@ -323,7 +299,7 @@ export class CjsSchema
             for (let helper = Object.getPrototypeOf(type); typeof helper === "function" && helper !== Function.prototype && !getRegisteredClassName(helper); helper = Object.getPrototypeOf(helper)) own.add(helper);
 
             const typeSchema = type === Constructor ? schema : CjsSchema.getSchema(type);
-            const isOwn = field => own.has(field.declaringClass) && (type === Constructor || !hidden.has(field.key ?? field.name));
+            const isOwn = field => own.has(field.declaringClass);
             levels.push({ type, members: typeSchema.members.filter(isOwn), properties: typeSchema.properties.filter(isOwn) });
         }
         return levels;
@@ -359,20 +335,15 @@ export class CjsSchema
     /**
      * Registers a constructor under an explicit serialized class name.
      * Blue owns the complete registration. The first registration of each name
-     * wins; replace it by deleting that name before registering again. A class
-     * has one name. Metadata may still be declared for a constructor whose name
-     * collided, but lookup continues to return the first entry.
+     * wins; replace it by removing that name (the registry's `unregisterClass`)
+     * before registering again. A class has one name. Metadata may still be
+     * declared for a constructor whose name collided, but lookup continues to
+     * return the first entry.
      */
     static setConstructor(name, Constructor)
     {
         registerClassInfo({ name, type: Constructor });
         return this;
-    }
-
-    /** Removes one registered name without erasing sealed metadata. */
-    static deleteConstructor(name)
-    {
-        return unregisterClass(name);
     }
 
     /** Returns the constructor registered for a serialized class name, or null. */
@@ -469,7 +440,7 @@ export class CjsSchema
     /**
      * Returns a fresh plain-values copy of one schema class's defaults: the
      * values a new instance holds. The class is constructed once with zero
-     * arguments and read; this never calls SetValues, Initialize, UpdateValues
+     * arguments and read; this never calls SetValues, Initialize, commitValues
      * or another lifecycle hook.
      *
      * The template is cached by constructor and kept immutable. A caller
@@ -519,11 +490,7 @@ export class CjsSchema
         implemented: memberDecorator("impl", { implemented: true, status: "implemented" }),
         noop: memberDecorator("impl", { noop: true, status: "noop" }),
         notImplemented: memberDecorator("impl", { notImplemented: true, status: "notImplemented" }),
-        notSupported: memberDecorator("impl", { notSupported: true, status: "notSupported" }),
-        // Audit-only: names the state members invalidated by this field/method.
-        // The owning class retains all dirty-state, rebuild and timing behavior.
-        invalidates: (...members) => memberDecorator("impl", { invalidates: members }),
-        note: text => memberDecorator("impl", { note: String(text) })
+        notSupported: memberDecorator("impl", { notSupported: true, status: "notSupported" })
     };
 
     /**
@@ -567,81 +534,18 @@ export class CjsSchema
 
         const status = declared?.status;
         const decorator = status ? CjsSchema.#impl[status] : null;
-        const decorators = typeof decorator === "function" ? [ decorator ]
+        return typeof decorator === "function" ? [ decorator ]
             : isAbstractMethod(installed) ? [ CjsSchema.#impl.abstract ] : [];
-
-        if (declared?.note) decorators.push(CjsSchema.#impl.note(declared.note));
-
-        return decorators;
     }
-
-    static #carbon = {
-        // Carbon's base list and Carbon's exposure table: two different facts,
-        // two decorators, both factual and so both here rather than in
-        // `compose`. See compose/interface.js for the black-reader branch that
-        // proves they cannot be collapsed into one.
-        // Bases as separate arguments or one ordered array (`inherit([A, B])`).
-        inherit: (...Bases) => carbonInherit(...Bases),
-        interface: (...Interfaces) => carbonInterfaceDecorator(Interfaces.flat()),
-        chainTo: Parent => carbonChainToDecorator(Parent),
-        method: methodDecorator("carbon", { method: true }),
-        /**
-         * Marks a method that takes, as its first argument, the context standing
-         * in for Carbon renderer or process globals; the decorator throws when the
-         * method takes no argument. The marker does not go on the owner that
-         * constructs and stamps that context (`EveSpaceScene.Update`). When the
-         * method also writes into caller-owned output storage, that argument
-         * stays last.
-         */
-        contextual: tiers => {
-            const list = Array.isArray(tiers) ? tiers : [tiers];
-            const normalized = [];
-            for (const tier of list)
-            {
-                if (typeof tier !== "string" || !tier.trim())
-                {
-                    continue;
-                }
-                normalized.push(tier.trim());
-            }
-            if (!normalized.length)
-            {
-                throw new TypeError("CjsSchema.carbon.contextual requires at least one context tier name.");
-            }
-            const base = methodDecorator("carbon", {
-                method: true,
-                contextual: true,
-                contextTiers: normalized
-            });
-            const described = getDecoratorMetadata(base);
-            return describeDecorator(function contextualMethodDecorator(targetOrValue, contextOrMethodName)
-            {
-                // Contextual methods are validated context-first at decoration
-                // time: the first declared parameter must be the frame context.
-                if (contextOrMethodName && typeof contextOrMethodName === "object")
-                {
-                    assertContextFirstMethod(targetOrValue, contextOrMethodName.name);
-                }
-                else if (targetOrValue && contextOrMethodName)
-                {
-                    assertContextFirstMethod(targetOrValue[contextOrMethodName], contextOrMethodName);
-                }
-                return base(targetOrValue, contextOrMethodName);
-            }, described.namespace, described.value);
-        }
-    };
 
     /**
      * The meta vocabulary, global/blueexposure/meta.js (graph plan step 5d C12a), with what the schema still owns
      * added to it: our exposure rows (the `map*` family, the same decorators as `be`'s without the Blue
-     * flag, `createMapNamespace`), `chooser`, `interface`, `inherit`, `keyIndex`, `hideInherited`, `invalidates` and
-     * `note`. Edit flags and properties are declared only through the rows (`meta.mapAttribute`, `meta.mapProperty*`).
+     * flag, `createMapNamespace`), `chooser`, `interface`, `inherit` and `keyIndex`. Edit flags and properties are declared only through the rows (`meta.mapAttribute`, `meta.mapProperty*`).
      * Explicit `members`/`properties` arrays use { name, key, index?, ...metadata } and retain multiple indexed routes
      * on one key. Legacy `fields` inputs and decorator arrays remain JS-keyed and also populate the compatibility view.
      */
     static meta = Object.assign(metaVocabulary, {
-        invalidates: this.#impl.invalidates,
-        note: this.#impl.note,
         interface: nameOrBag => isExposureBag(nameOrBag) ? exposureBagDecorator(nameOrBag, false, true) : exposureClassDecorator(nameOrBag, true, false),
         inherit: (...Bases) => carbonInherit(...Bases),
         keyIndex: index => {
@@ -649,8 +553,7 @@ export class CjsSchema
             return fieldDecorator("keyIndex", index);
         },
         ...createMapNamespace(false),
-        chooser: values => chooserDecorator(values),
-        hideInherited: this.hideInherited
+        chooser: values => chooserDecorator(values)
     });
 
     /**
@@ -660,29 +563,8 @@ export class CjsSchema
      */
     static type = typeVocabulary;
 
-    /**
-     * The Carbon-stamped decorators (ruling 2026-10-15): each is the `meta`
-     * decorator of the same name, and also records that the member, method or
-     * class is Carbon's. Edit flags and properties are exposure rows
-     * (`be.mapAttribute`, `be.mapProperty*`, from `#be`), not decorators here. `interface`, `inherit` and `chainTo` exist only here.
-     * `define` takes a class name, a definition object or, for a class without
-     * decorators, the constructor and its definition. Extra donors live in class JSDoc.
-     */
-    static be = {
-        ...this.#carbon,
-        // Carbon's `MAP_ATTRIBUTE_WITH_CHOOSER` chooser table: `meta.chooser` stamped as Carbon's member.
-        chooser: values =>
-        {
-            const { namespace, value } = getDecoratorMetadata(chooserDecorator(values));
-            return combinedFieldDecorator({ [namespace]: value, carbon: { member: true } });
-        },
-        // A Carbon pure virtual: `meta.abstract` stamped as Carbon's method.
-        abstract: abstractDecorator(abstractParts(true)),
-        define: (definitionOrConstructor, definition) => defineEntry(definitionOrConstructor, definition, true)
-    };
-
-    /** Isolated target vocabulary, exported by #be as exposure until the service swap. */
-    static exposure = createExposureNamespace(this.be);
+    /** Carbon's exposure vocabulary, exported by #be as `exposure`. */
+    static exposure = createExposureNamespace();
 
 }
 
@@ -1117,43 +999,40 @@ function fieldDecorator(namespace, value)
 }
 
 /**
- * meta.define / blue.define: a decorator for a class name or definition, or -
- * given a constructor - the explicit registration for a class without
- * decorators. `blue` stamps the class as Carbon's. Unexposed Carbon identity
- * remains in `carbon`; extra and modelled-on donors live in class JSDoc.
+ * meta.define: a decorator for a class name or definition, or - given a
+ * constructor - the explicit registration for a class without decorators.
+ * Carbon's exposure is `be.define(bag)`, the curried form for a class without
+ * decorators; extra and modelled-on donors live in class JSDoc.
  *
  * @param {Function|string|object} definitionOrConstructor Constructor, class name or definition.
  * @param {string|object} [definition] The definition, with a constructor.
- * @param {boolean} carbon Whether the class is Carbon's.
  * @returns {Function|typeof CjsSchema} A class decorator, or CjsSchema after an explicit registration.
  */
-function defineEntry(definitionOrConstructor, definition, carbon)
+function defineEntry(definitionOrConstructor, definition)
 {
     // An exposure bag (decorator-upgrade.md § 000a): `meta.define(bag)` is ours, the Carbon form is `be.define(bag)`.
-    if (isExposureBag(definitionOrConstructor)) return exposureBagDecorator(definitionOrConstructor, carbon);
+    if (isExposureBag(definitionOrConstructor)) return exposureBagDecorator(definitionOrConstructor, false);
     if (typeof definitionOrConstructor === "function")
     {
         const Constructor = definitionOrConstructor;
         // The class first, for a class written without decorator syntax: its bag applies as the decorator would.
         if (isExposureBag(definition) && (definition.members?.length || definition.interfaces || definition.inherit || definition.chainTo))
         {
-            exposureBagDecorator(definition, carbon)(Constructor);
+            exposureBagDecorator(definition, false)(Constructor);
             return CjsSchema;
         }
-        const normalized = normalizeClassDefinition(Constructor, withCarbonStamp(definition, carbon));
+        const normalized = normalizeClassDefinition(Constructor, asDefinition(definition));
         openClassInfo(Constructor, normalized);
         defineClassMetadata(Constructor, normalized);
         return CjsSchema;
     }
-    return classDefinitionDecorator(withCarbonStamp(definitionOrConstructor, carbon), true);
+    return classDefinitionDecorator(asDefinition(definitionOrConstructor), true);
 }
 
-/** Adds the legacy Carbon stamp without storing tooling-only donor comments. */
-function withCarbonStamp(definition, carbon)
+/** A definition given as a class name, as the definition object it stands for. */
+function asDefinition(definition)
 {
-    const result = typeof definition === "string" ? { name: definition } : { ...(definition || {}) };
-    if (carbon) result.blue = true;
-    return result;
+    return typeof definition === "string" ? { name: definition } : { ...(definition || {}) };
 }
 
 /**
@@ -1204,24 +1083,6 @@ function openClassInfo(Constructor, bag)
     return new ClassInfo(Constructor, bag);
 }
 
-function hiddenInheritedFieldsDecorator(fieldNames)
-{
-    return function schemaHiddenInheritedFieldsDecorator(value, context)
-    {
-        if (context && typeof context === "object")
-        {
-            if (context.kind !== "class") throw new TypeError("CjsSchema.hideInherited only supports classes.");
-            registerStage3FieldMetadata(value, context.metadata);
-        }
-        else if (typeof value !== "function")
-        {
-            throw new TypeError("CjsSchema.hideInherited requires a class constructor.");
-        }
-
-        defineHiddenInheritedFields(value, fieldNames);
-    };
-}
-
 function assertContextFirstMethod(fn, methodName)
 {
     if (typeof fn !== "function")
@@ -1234,7 +1095,7 @@ function assertContextFirstMethod(fn, methodName)
     if (fn.length < 1)
     {
         throw new TypeError(
-            `CjsSchema.carbon.contextual method "${String(methodName)}" must take a context as its first parameter.`
+            `be.contextual method "${String(methodName)}" must take a context as its first parameter.`
         );
     }
 
@@ -1801,45 +1662,6 @@ function defineMemberMetadata(Constructor, listKey, mapKey, name, namespace, val
     }
 }
 
-function defineHiddenInheritedFields(Constructor, fieldNames)
-{
-    if (typeof Constructor !== "function")
-    {
-        throw new TypeError("CjsSchema.hideInherited requires a class constructor.");
-    }
-
-    RejectAfterRegistration(Constructor, "hidden inherited fields");
-
-    const Parent = Object.getPrototypeOf(Constructor);
-    const inherited = [ ...canonicalDeclarations(Parent, "member"), ...canonicalDeclarations(Parent, "property") ];
-    const inheritedFields = new Set(effectiveFields(Parent).map(field => field.name));
-    for (const entry of inherited) inheritedFields.add(entry.key);
-    const resolvedKeys = new Set();
-    // Declared name only: Constructor.name does not survive minification, and a
-    // mangled name in an error reads as a real one and sends you chasing it.
-    const className = declarationsOf(Constructor)?.className || "<undeclared>";
-
-    for (const fieldName of fieldNames)
-    {
-        // Existing callers name JS keys. An exposed name is an alias only when
-        // it is not itself a JS key, and then selects every matching key.
-        const keys = inheritedFields.has(fieldName)
-            ? [ fieldName ]
-            : inherited.filter(entry => entry.name === fieldName).map(entry => entry.key);
-        if (!keys.length)
-        {
-            throw new TypeError(
-                `CjsSchema.hideInherited cannot hide "${fieldName}" on ${className}: ` +
-                "the parent schema does not expose that field."
-            );
-        }
-        for (const key of keys) resolvedKeys.add(key);
-    }
-
-    const schema = declarationsFor(Constructor);
-    for (const key of resolvedKeys) schema.hiddenInherited.add(key);
-}
-
 // Values select a declaration before applying its runtime-only exclusion.
 // A property is selected only when persisted, as IRootReaderBase.getDictionaryDeclarations does.
 function findValuesDeclaration(Constructor, name, storage = false)
@@ -2122,25 +1944,6 @@ function resolveFieldClass(type)
     return typeof ref === "string" && ref ? getRegisteredConstructor(ref) : null;
 }
 
-
-function normalizeHiddenInheritedFields(fieldNames)
-{
-    if (!Array.isArray(fieldNames) || !fieldNames.length)
-    {
-        throw new TypeError("CjsSchema.hideInherited requires a non-empty array of field names.");
-    }
-
-    const normalized = fieldNames.map((fieldName, index) =>
-    {
-        if (typeof fieldName !== "string" || !fieldName.trim())
-        {
-            throw new TypeError(`CjsSchema.hideInherited fieldNames[${index}] must be a non-empty string.`);
-        }
-        return fieldName.trim();
-    });
-
-    return [...new Set(normalized)];
-}
 
 /**
  * Replays the field declarations type decorators recorded for a class outside decorator syntax
@@ -2831,8 +2634,13 @@ function carbonInherit(...Bases)
             Constructor, name, ...CjsSchema._inheritedImplDecorators(Contract, name)));
 }
 
-/** The target API is isolated until the namespace swap; old declarations keep working. */
-function createExposureNamespace(legacy)
+/**
+ * Carbon's exposure vocabulary (`be`, from #be): the define bag, interface identities, C++ bases, Carbon's pure
+ * virtuals, contextual methods and the `map*` rows, each stamped as Carbon's.
+ *
+ * @returns {object} The decorators and the row constants.
+ */
+function createExposureNamespace()
 {
     return {
         ...exposureConstants(),
@@ -2840,11 +2648,58 @@ function createExposureNamespace(legacy)
         define: nameOrBag => isExposureBag(nameOrBag) ? exposureBagDecorator(nameOrBag, true) : exposureClassDecorator(nameOrBag, false, true),
         interface: nameOrBag => isExposureBag(nameOrBag) ? exposureBagDecorator(nameOrBag, true, true) : exposureClassDecorator(nameOrBag, true, true),
         inherit: (...Bases) => carbonInherit(...Bases),
-        abstract: legacy.abstract,
-        // A Carbon method that takes its context tier first (CjsSchema.carbon.contextual).
-        contextual: legacy.contextual,
+        // A Carbon pure virtual: `meta.abstract` stamped as Carbon's method.
+        abstract: abstractDecorator(abstractParts(true)),
+        contextual: tiers => contextualDecorator(tiers),
         ...createMapNamespace(true)
     };
+}
+
+/**
+ * Marks a method that takes, as its first argument, the context standing in for Carbon renderer or process globals;
+ * the decorator throws when the method takes no argument. The marker does not go on the owner that constructs and
+ * stamps that context (`EveSpaceScene.Update`). When the method also writes into caller-owned output storage, that
+ * argument stays last.
+ *
+ * @param {string|string[]} tiers The context tier names.
+ * @returns {Function} The method decorator.
+ */
+function contextualDecorator(tiers)
+{
+    const list = Array.isArray(tiers) ? tiers : [tiers];
+    const normalized = [];
+    for (const tier of list)
+    {
+        if (typeof tier !== "string" || !tier.trim())
+        {
+            continue;
+        }
+        normalized.push(tier.trim());
+    }
+    if (!normalized.length)
+    {
+        throw new TypeError("be.contextual requires at least one context tier name.");
+    }
+    const base = methodDecorator("carbon", {
+        method: true,
+        contextual: true,
+        contextTiers: normalized
+    });
+    const described = getDecoratorMetadata(base);
+    return describeDecorator(function contextualMethodDecorator(targetOrValue, contextOrMethodName)
+    {
+        // Contextual methods are validated context-first at decoration
+        // time: the first declared parameter must be the frame context.
+        if (contextOrMethodName && typeof contextOrMethodName === "object")
+        {
+            assertContextFirstMethod(targetOrValue, contextOrMethodName.name);
+        }
+        else if (targetOrValue && contextOrMethodName)
+        {
+            assertContextFirstMethod(targetOrValue[contextOrMethodName], contextOrMethodName);
+        }
+        return base(targetOrValue, contextOrMethodName);
+    }, described.namespace, described.value);
 }
 
 /**

@@ -118,7 +118,7 @@ function getChildCollection(target, property)
         throw new TypeError("Schema child collection property must be a non-empty string.");
     }
 
-    const field = findMemberRow(target.constructor, ci, property);
+    const field = findMemberRow(target.constructor, property);
     if (field === null)
     {
         throw new TypeError(`${ci.classId} has no schema field named ${JSON.stringify(property)}.`);
@@ -157,23 +157,21 @@ function findRecord(Constructor)
 
 /**
  * The row of the member a JavaScript key names: each record along the class's `extends` chain, derived first, read
- * through its typed rows (`declared.members`: Carbon's, ours and unexposed ones), less a key the class hides. These
+ * through its typed rows (`declared.members`: Carbon's, ours and unexposed ones). These
  * helpers add to and remove from the member the object holds, not a Blue exposure: EveChildExplosion holds
  * EveChildContainer's `objects` without chaining to its exposure. It is the typed walk of
  * `BlueClasses.enumerateChildren__Filter`, stopped at the first row of the key.
  *
  * @param {Function} Constructor The object's class.
- * @param {ClassInfo} ci The class's nearest record.
  * @param {string} key The member's JavaScript key.
  * @returns {import("../global/blueexposure/VarEntry.js").VarEntry|null} The whole member's row, or null.
  */
-function findMemberRow(Constructor, ci, key)
+function findMemberRow(Constructor, key)
 {
     for (let type = Constructor; typeof type === "function" && type !== Function.prototype; type = Object.getPrototypeOf(type))
     {
         const record = ClassInfo.getData(type);
         if (record === null || record.declared === null) continue;
-        if (record !== ci && ci.hiddenInherited.has(key)) return null;
         for (const row of record.declared.members) if (row.key === key && row.index === -1) return row;
     }
     return null;

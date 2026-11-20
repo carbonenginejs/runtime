@@ -21,7 +21,6 @@ import { mappedInterfaces } from "../../src/blue/compose/interface.js";
 import { MarkerTag } from "../support/markerTags.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const legacyBlue = CjsSchema.be;
 
 const contracts = [
   {
@@ -100,7 +99,7 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
     class Derived extends Contract {}
     meta.define(Derived, { name: `TestCurvePrerequisiteDerived${name}` });
     class Composed {}
-    legacyBlue.inherit(Contract)(Composed);
+    CjsSchema.exposure.inherit(Contract)(Composed);
     meta.define(Composed, { name: `TestCurvePrerequisiteMissing${name}` });
     const composed = new Composed();
     assert.equal(CjsGraph.cast(composed, Contract), composed);
@@ -170,13 +169,13 @@ for (const { name, Contract, direct, base, own, abstract, ticks = [] } of contra
     }
     class Consumer extends Operations {}
     const methods = hasReset ? [ ...required, "Reset" ] : required;
-    legacyBlue.inherit(Contract)(Consumer);
+    CjsSchema.exposure.inherit(Contract)(Consumer);
     meta.define(Consumer, { name: `TestCurvePrerequisiteConcrete${name}` });
     const instance = new Consumer();
     for (const method of methods) assert.equal(instance[method], Operations.prototype[method]);
     assert.equal(CjsGraph.cast(instance, Contract), instance);
     assert.deepEqual(Array.from(mappedInterfaces(Consumer)), []);
-    legacyBlue.interface(Contract)(Consumer);
+    CjsSchema.exposure.mapInterface(Contract)(Consumer);
     assert.deepEqual(Array.from(mappedInterfaces(Consumer)), [ExposureRoot, Consumer, Contract]);
     if (base)
     {

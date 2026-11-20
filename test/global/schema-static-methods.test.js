@@ -14,14 +14,14 @@ test("decorateMethod records a static method as a method, with its metadata and 
         static Estimate() { return 1; }
         Instance() { return 2; }
     }
-    meta.decorateMethod(StaticCall, "Estimate", be.mapMethodAndWrap(), meta.note("static"));
-    meta.decorateMethod(StaticCall, "Instance", meta.note("instance"));
+    meta.decorateMethod(StaticCall, "Estimate", be.mapMethodAndWrap(), meta.noop);
+    meta.decorateMethod(StaticCall, "Instance", meta.noop);
     be.define("StaticCall")(StaticCall);
 
     const row = CjsSchema.getMethod(StaticCall, "Estimate");
-    assert.equal(row.impl.note, "static");
+    assert.equal(row.impl.noop, true);
     assert.equal(row.exposure.macro, "MAP_METHOD_AND_WRAP");
-    assert.equal(CjsSchema.getMethod(StaticCall, "Instance").impl.note, "instance");
+    assert.equal(CjsSchema.getMethod(StaticCall, "Instance").impl.noop, true);
     assert.equal(CjsSchema.getSchema(StaticCall).fields.some(field => field.name === "Estimate"), false, "no field record");
 });
 
@@ -32,10 +32,10 @@ test("a decorated static method records the same row as the imperative call", as
     const header = `import { exposure as be } from ${JSON.stringify(beUrl)}; import { meta } from ${JSON.stringify(schemaUrl)};\n`;
     const code = transformSync(header + `
       @be.define("StaticDecorated")
-      export class StaticDecorated { @be.mapMethodAndWrap() @meta.note("static") static Estimate() { return 1; } }`,
+      export class StaticDecorated { @be.mapMethodAndWrap() @meta.noop static Estimate() { return 1; } }`,
     { configFile: false, babelrc: false, plugins: [ [ decoratorsPlugin, { version: "2023-11" } ] ] }).code;
     const { StaticDecorated } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
     const row = CjsSchema.getMethod(StaticDecorated, "Estimate");
-    assert.equal(row.impl.note, "static");
+    assert.equal(row.impl.noop, true);
     assert.equal(row.exposure.macro, "MAP_METHOD_AND_WRAP");
 });

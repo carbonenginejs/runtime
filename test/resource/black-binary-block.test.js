@@ -13,7 +13,6 @@ import { EveSOFDataDecalIndexBuffer } from "../../npm/dist/sof/index.js";
 import { clientResources } from "../support/clientResources.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const blue = CjsSchema.be;
 
 const sofData = await clientResources();
 
@@ -98,7 +97,7 @@ test("define refuses type.binary without persistOnly or without ICustomPersist",
   });
 
   class Persisting { bytes = new Uint8Array(0); AllocateReadBuffer() {} SetBufferAndSize() {} GetWriteBufferAndSize() {} ReleaseWriteBuffer() {} }
-  blue.interface(ICustomPersist)(Persisting);
+  CjsSchema.exposure.mapInterface(ICustomPersist)(Persisting);
   assert.throws(() => meta.define(Persisting, { name: "BinaryWithoutPersistOnly", fields: [ field({ persist: true }) ] }),
     /BinaryWithoutPersistOnly\.bytes: type\.binary requires be\.mapAttribute\(be\.PERSISTONLY\)/);
 
@@ -107,8 +106,7 @@ test("define refuses type.binary without persistOnly or without ICustomPersist",
     /BinaryWithoutCustomPersist: type\.binary requires the class to map ICustomPersist/);
 
   class Valid { bytes = new Uint8Array(0); AllocateReadBuffer() {} SetBufferAndSize() {} GetWriteBufferAndSize() {} ReleaseWriteBuffer() {} }
-  blue.interface(ICustomPersist)(Valid);
-  meta.define(Valid, { name: "BinaryValid", fields: [ field(persistOnly) ] });
+  meta.define(Valid, { name: "BinaryValid", interfaces: [ ICustomPersist ], fields: [ field(persistOnly) ] });
   assert.equal(CjsSchema.getField(Valid, "bytes").type.binary, true);
 });
 

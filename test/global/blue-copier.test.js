@@ -17,11 +17,11 @@ class CopierLeaf
   label = "";
   scratch = 0;
 }
-CjsSchema.be.define(CopierLeaf, { name: "CopierLeaf", fields: {
+CjsSchema.exposure.define({ name: "CopierLeaf", fields: {
   value: [ type.int32, be.mapAttribute(be.PERSIST) ],
   label: [ type.string, be.mapAttribute(be.PERSIST) ],
   scratch: [ type.int32, be.mapAttribute(be.READWRITE) ]
-} });
+} })(CopierLeaf);
 
 class CopierNode
 {
@@ -38,15 +38,14 @@ class CopierNode
     return true;
   }
 }
-CjsSchema.be.define(CopierNode, { name: "CopierNode", fields: {
+CjsSchema.exposure.define({ name: "CopierNode", interfaces: [ INotify ], fields: {
   position: [ type.vec3, be.mapAttribute(be.PERSIST) ],
   left: [ type.rootRef("CopierLeaf"), be.mapAttribute(be.PERSIST) ],
   right: [ type.rootRef("CopierLeaf"), be.mapAttribute(be.PERSIST) ],
   items: [ type.list("CopierLeaf"), be.mapAttribute(be.PERSIST) ],
   byName: [ type.map("CopierLeaf"), be.mapAttribute(be.PERSIST) ]
-} });
+} })(CopierNode);
 
-CjsSchema.be.interface(INotify)(CopierNode);
 
 class CopierInitialized
 {
@@ -66,11 +65,10 @@ class CopierInitialized
     return true;
   }
 }
-CjsSchema.be.define(CopierInitialized, { name: "CopierInitialized", fields: {
+CjsSchema.exposure.define({ name: "CopierInitialized", interfaces: [ IInitialize, INotify ], fields: {
   value: [ type.int32, be.mapAttribute(be.PERSIST) ]
-} });
+} })(CopierInitialized);
 
-CjsSchema.be.interface(IInitialize, INotify)(CopierInitialized);
 
 function Leaf(value, label = "")
 {
@@ -215,9 +213,8 @@ test("AssignTo on the source copies state outside the schema", () =>
       return true;
     }
   }
-  CjsSchema.be.define(CopierCustom, { name: "CopierCustom", fields: { value: [ type.int32, be.mapAttribute(be.PERSIST) ] } });
+  CjsSchema.exposure.define({ name: "CopierCustom", interfaces: [ ICopierCustomAssignment ], fields: { value: [ type.int32, be.mapAttribute(be.PERSIST) ] } })(CopierCustom);
 
-  CjsSchema.be.interface(ICopierCustomAssignment)(CopierCustom);
 
   const source = Object.assign(new CopierCustom(), { value: 1, hidden: "kept" });
   assert.equal(blue.classes.CopyTo(source, null).hidden, "kept");
@@ -237,9 +234,9 @@ test("a list typed by an unregistered interface still copies its items as object
   {
     bindings = [];
   }
-  CjsSchema.be.define(CopierInterfaceHost, { name: "CopierInterfaceHost", fields: {
+  CjsSchema.exposure.define({ name: "CopierInterfaceHost", fields: {
     bindings: [ type.list("ICopierUnregisteredBinding"), be.mapAttribute(be.PERSIST) ]
-  } });
+  } })(CopierInterfaceHost);
 
   const leaf = new CopierLeaf();
   leaf.value = 5;
@@ -265,7 +262,7 @@ test("canonical members copy backing keys and indexes without invoking live prop
     set label(_value) { throw new Error("live setter must not run"); }
     OnModified(name) { this.changes.push(name); return true; }
   }
-  CjsSchema.be.define(CopierStoredSlots, {
+  meta.define(CopierStoredSlots, {
     name: "CopierStoredSlots",
     members: [
       { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, name: "first", key: "_slots", index: 0, type: { kind: "int32" }, edit: { persist: true } },
@@ -275,7 +272,7 @@ test("canonical members copy backing keys and indexes without invoking live prop
     // A persisted property is size 0, so Copier.cpp:165-177 compares no bytes and skips it.
     properties: [ { exposure: { macro: "MAP_PROPERTY_PERSISTED", flags: 19 }, name: "label", key: "label", type: { kind: "wstring" }, property: { persisted: true } } ]
   });
-  CjsSchema.be.interface(INotify)(CopierStoredSlots);
+  CjsSchema.exposure.mapInterface(INotify)(CopierStoredSlots);
   const source = new CopierStoredSlots();
   source._slots = [ 12, 34, 999 ];
   source._label = "wide label";
@@ -299,13 +296,13 @@ test("same-name inherited members copy derived first without merging declaration
     changes = [];
     OnModified(name) { this.changes.push([ name, this.derivedValue, this.baseValue ]); return true; }
   }
-  CjsSchema.be.define(CopierStoredBase, {
+  meta.define(CopierStoredBase, {
     name: "CopierStoredBase",
     members: [ { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, name: "value", key: "baseValue", type: { kind: "int32" }, edit: { persist: true } } ]
   });
-  CjsSchema.be.interface(INotify)(CopierStoredBase);
+  CjsSchema.exposure.mapInterface(INotify)(CopierStoredBase);
   class CopierStoredDerived extends CopierStoredBase { derivedValue = 0; }
-  CjsSchema.be.define(CopierStoredDerived, {
+  meta.define(CopierStoredDerived, {
     name: "CopierStoredDerived",
     members: [ { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, name: "value", key: "derivedValue", type: { kind: "int32" }, edit: { persist: true } } ]
   });
@@ -318,7 +315,7 @@ test("same-name inherited members copy derived first without merging declaration
 test("declared storage rejects accessors on either side and at an indexed element", () =>
 {
   class CopierStorageGuard { backing = [ 0 ]; }
-  CjsSchema.be.define(CopierStorageGuard, {
+  meta.define(CopierStorageGuard, {
     name: "CopierStorageGuard",
     members: [ { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, name: "value", key: "backing", index: 0, type: { kind: "int32" }, edit: { persist: true } } ]
   });
@@ -355,7 +352,7 @@ test("unmapped lifecycle and custom-assignment methods are ignored", () =>
     OnModified() { throw new Error("unmapped OnModified"); }
     AssignTo() { throw new Error("unmapped AssignTo"); }
   }
-  CjsSchema.be.define(CopierUnmapped, { name: "CopierUnmapped", fields: { value: [ type.int32, be.mapAttribute(be.PERSIST) ] } });
+  CjsSchema.exposure.define({ name: "CopierUnmapped", fields: { value: [ type.int32, be.mapAttribute(be.PERSIST) ] } })(CopierUnmapped);
   assert.equal(blue.classes.CopyTo(Object.assign(new CopierUnmapped(), { value: 7 }), null).value, 7);
 });
 
@@ -364,8 +361,7 @@ test("mapped but missing lifecycle and custom-assignment methods fail visibly", 
   for (const [ Interface, name ] of [ [ INotify, "Notify" ], [ IInitialize, "Initialize" ], [ ICopierCustomAssignment, "Assignment" ] ])
   {
     class CopierMissingMethod { value = 0; }
-    CjsSchema.be.define(CopierMissingMethod, { name: `CopierMissing${name}`, fields: { value: [ type.int32, be.mapAttribute(be.PERSIST) ] } });
-    CjsSchema.be.interface(Interface)(CopierMissingMethod);
+    CjsSchema.exposure.define({ name: `CopierMissing${name}`, interfaces: [ Interface ], fields: { value: [ type.int32, be.mapAttribute(be.PERSIST) ] } })(CopierMissingMethod);
     const source = Object.assign(new CopierMissingMethod(), { value: 1 });
     assert.throws(() => blue.classes.CopyTo(source, null), TypeError, name);
   }
@@ -381,10 +377,9 @@ test("false notification aborts after its member and before custom assignment", 
     OnModified(name) { calls.push(name); return false; }
     AssignTo() { calls.push("assignment"); return true; }
   }
-  CjsSchema.be.define(CopierRejectNotification, { name: "CopierRejectNotification", fields: {
+  CjsSchema.exposure.define({ name: "CopierRejectNotification", interfaces: [ INotify, ICopierCustomAssignment ], fields: {
     first: [ type.int32, be.mapAttribute(be.PERSIST) ], second: [ type.int32, be.mapAttribute(be.PERSIST) ]
-  } });
-  CjsSchema.be.interface(INotify, ICopierCustomAssignment)(CopierRejectNotification);
+  } })(CopierRejectNotification);
   const source = Object.assign(new CopierRejectNotification(), { first: 1, second: 2 });
   const dest = new CopierRejectNotification();
   assert.equal(blue.classes.CopyTo__Callbacks(source, dest, null, null, () => calls.push("post"), null), null);
@@ -415,8 +410,7 @@ test("custom assignment precedes mapped initialization, which suppresses notific
       return this.allowInitialize;
     }
   }
-  CjsSchema.be.define(CopierOrderedLifecycle, { name: "CopierOrderedLifecycle", fields: { value: [ type.int32, be.mapAttribute(be.PERSIST) ] } });
-  CjsSchema.be.interface(IInitialize, INotify, ICopierCustomAssignment)(CopierOrderedLifecycle);
+  CjsSchema.exposure.define({ name: "CopierOrderedLifecycle", interfaces: [ IInitialize, INotify, ICopierCustomAssignment ], fields: { value: [ type.int32, be.mapAttribute(be.PERSIST) ] } })(CopierOrderedLifecycle);
   const source = Object.assign(new CopierOrderedLifecycle(), { value: 4, hidden: "custom" });
   const dest = new CopierOrderedLifecycle();
   assert.equal(blue.classes.CopyTo__Callbacks(source, dest, null, null, () => calls.push([ "post" ]), null), dest);
@@ -442,8 +436,7 @@ test("registered initialization survives an explicit inherited exposure chain", 
     initialized = 0;
     Initialize() { this.initialized++; return true; }
   }
-  CjsSchema.be.interface(IInitialize)(CopierMappedBase);
-  meta.define(CopierMappedBase, { name: "CopierMappedBase", fields: {} });
+  meta.define(CopierMappedBase, { name: "CopierMappedBase", interfaces: [ IInitialize ], fields: {} });
   class CopierMappedDerived extends CopierMappedBase {}
   meta.define(CopierMappedDerived, { name: "CopierMappedDerived", fields: {} });
   meta.exposureChainTo(CopierMappedBase)(CopierMappedDerived);
@@ -453,7 +446,7 @@ test("registered initialization survives an explicit inherited exposure chain", 
 test("cycles reuse allocated copies but existing destinations are not added to the identity map", () =>
 {
   class CopierCycle { next = null; }
-  CjsSchema.be.define(CopierCycle, { name: "CopierCycle", fields: { next: [ type.rootRef("CopierCycle"), be.mapAttribute(be.PERSIST) ] } });
+  CjsSchema.exposure.define({ name: "CopierCycle", fields: { next: [ type.rootRef("CopierCycle"), be.mapAttribute(be.PERSIST) ] } })(CopierCycle);
   const source = new CopierCycle();
   source.next = source;
   const posted = [];
@@ -474,10 +467,10 @@ test("embedded members keep destination objects while pointer members allocate",
     embedded = new CopierLeaf();
     pointer = null;
   }
-  CjsSchema.be.define(CopierEmbeddedAndPointer, { name: "CopierEmbeddedAndPointer", fields: {
+  CjsSchema.exposure.define({ name: "CopierEmbeddedAndPointer", fields: {
     embedded: [ type.object.embed("CopierLeaf"), be.mapAttribute(be.PERSIST) ],
     pointer: [ type.rootRef("CopierLeaf"), be.mapAttribute(be.PERSIST) ]
-  } });
+  } })(CopierEmbeddedAndPointer);
   const source = new CopierEmbeddedAndPointer();
   source.embedded.value = 42;
   source.pointer = source.embedded;
@@ -515,9 +508,9 @@ test("list child failure aborts with its copied prefix while map child failure i
 test("weak-reference members retain their referents rather than cloning them", () =>
 {
   class CopierWeakReference { owner = null; }
-  CjsSchema.be.define(CopierWeakReference, { name: "CopierWeakReference", fields: {
+  CjsSchema.exposure.define({ name: "CopierWeakReference", fields: {
     owner: [ type.object.weak("CopierLeaf"), be.mapAttribute(be.PERSIST) ]
-  } });
+  } })(CopierWeakReference);
   const source = new CopierWeakReference();
   source.owner = Leaf(11);
   const copy = blue.classes.CopyTo(source, null);
@@ -555,12 +548,11 @@ for (const [ name, stamp, notify, expected ] of [
       Initialize() { this.calls.push("initialize"); return true; }
       AssignTo(other) { other.calls.push("assign"); return true; }
     }
-    CjsSchema.be.define(CopierUnregisteredMapping, {
-      name: `CopierUnregistered${name}${typeof stamp === "symbol" ? "Symbol" : "Name"}`,
+    CjsSchema.exposure.define({
+      name: `CopierUnregistered${name}${typeof stamp === "symbol" ? "Symbol" : "Name"}`, interfaces: [ UnregisteredContract ],
       fields: { value: [ type.int32, be.mapAttribute(be.PERSIST) ] }
-    });
-    CjsSchema.be.interface(UnregisteredContract)(CopierUnregisteredMapping);
-    if (notify) CjsSchema.be.interface(INotify)(CopierUnregisteredMapping);
+    })(CopierUnregisteredMapping);
+    if (notify) CjsSchema.exposure.mapInterface(INotify)(CopierUnregisteredMapping);
 
     const source = Object.assign(new CopierUnregisteredMapping(), { value: 7 });
     const dest = new CopierUnregisteredMapping();
@@ -574,8 +566,7 @@ test("an unnamed listed interface still rejects the copy", () =>
 {
   class UnnamedContract {}
   class CopierUnnamedMapping {}
-  CjsSchema.be.define(CopierUnnamedMapping, { name: "CopierUnnamedMapping", fields: {} });
-  CjsSchema.be.interface(UnnamedContract)(CopierUnnamedMapping);
+  CjsSchema.exposure.define({ name: "CopierUnnamedMapping", interfaces: [ UnnamedContract ], fields: {} })(CopierUnnamedMapping);
   assert.throws(() => new Copier().CopyTo(new CopierUnnamedMapping(), new CopierUnnamedMapping()), {
     name: "TypeError",
     message: "Copier interface mappings require a declared class identity."

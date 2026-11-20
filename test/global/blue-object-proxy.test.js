@@ -6,7 +6,6 @@ import { blue, BlueObjectProxy, CcpTime, IBlueObjectBuilder, IBlueObjectProxy, I
 import { CjsSchema } from "../../src/blue/schema/index.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const legacyBlue = CjsSchema.be;
 
 // The LOD holder is decorated character source, so it comes from npm/dist,
 // with that build's own Blue realm. Until npm/dist is rebuilt from a source
@@ -42,7 +41,7 @@ class UnloadableThing
   UnloadWhenUnreferenced() { this.unloads++; }
   ReloadWhenReferenced() { this.reloads++; }
 }
-legacyBlue.inherit(IUnloadable)(UnloadableThing, { kind: "class" });
+CjsSchema.exposure.inherit(IUnloadable)(UnloadableThing, { kind: "class" });
 
 /** Drives `BeOS->GetInfo()->mRealTime` for the duration of one test. */
 function realClock(t, start = 1000, os = blue.os)

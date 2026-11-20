@@ -377,9 +377,8 @@ export class EveEllipseSet extends EveChildTransform
    * @param {Array} list The list that changed.
    * @returns {void}
    * @carbon
+   * @invalidates _geometryDirty
    */
-
-  @meta.invalidates("#geometryDirty")
   OnListModified(event, _key, _key2, value, list)
   {
     // Source: Eve/UI/EveEllipseSet.cpp:139-175. Loading suppresses per-item

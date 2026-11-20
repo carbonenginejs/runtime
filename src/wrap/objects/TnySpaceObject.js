@@ -331,7 +331,7 @@ export class TnySpaceObject extends ICjsGraphRoot
     }
 
     /**
-     * A member changed (SetValues, UpdateValues): ignore it when unsupported,
+     * A member changed (set or commitValues): ignore it when unsupported,
      * clamp it to its range, push it down to the native owner, then tell the UI.
      *
      * @param {string} name The member.

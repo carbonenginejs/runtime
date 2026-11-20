@@ -2016,7 +2016,6 @@ export class CjsGraph
     {
       // A supplied raw row may still have no origin; treat it as an unexposed typed member.
       if (origins !== undefined && !origins.includes(member.origin === null ? ClassInfo.Origin.CJS : member.origin)) continue;
-      if (info.hiddenInherited.has(member.key) && !info.declared.members.includes(member)) continue;
       if (byName[member.name] || (member.flags & this._unread) !== 0) continue;
       if ((!reading || roundTrip) && !this._isWritable(member.flags)) continue;
       if (persistOnly && (member.flags & EDITFLAGS.PERSIST) === 0) continue;

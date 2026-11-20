@@ -5,22 +5,19 @@ import { IRoot, BlueClasses, ClassInfo } from "../../src/blue/index.js";
 import { CjsSchema, meta } from "../../src/blue/schema/index.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const blue = CjsSchema.be;
 
 class RootTestObject extends IRoot
 {
   value = 7;
 }
 meta.define(RootTestObject, {
-  name: "IRootTestObject", fields: [{ name: "value", type: { kind: "float32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 } }]
+  name: "IRootTestObject", chainTo: IRoot, fields: [{ name: "value", type: { kind: "float32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 19 } }]
 });
-blue.interface()(RootTestObject);
-blue.chainTo(IRoot)(RootTestObject);
+CjsSchema.exposure.mapInterface()(RootTestObject);
 
 class RootTestChild extends RootTestObject {}
-meta.define(RootTestChild, { name: "IRootTestChild" });
-blue.interface()(RootTestChild);
-blue.chainTo(RootTestObject)(RootTestChild);
+meta.define(RootTestChild, { name: "IRootTestChild", chainTo: RootTestObject });
+CjsSchema.exposure.mapInterface()(RootTestChild);
 
 const classes = new BlueClasses();
 
@@ -47,8 +44,7 @@ test("instance and service queries honor explicit exposure instead of method inh
 {
   class Hidden {}
   class Child extends RootTestObject {}
-  meta.define(Child, { name: "IRootExplicitChild" });
-  blue.interface(IRoot)(Child);
+  meta.define(Child, { name: "IRootExplicitChild", interfaces: [ IRoot ] });
   const value = new Child();
   assert.equal(value.QueryInterface(Child), value);
   assert.equal(value.QueryInterface(IRoot), value);
@@ -59,7 +55,7 @@ test("instance and service queries honor explicit exposure instead of method inh
   // Existing classes have not yet migrated to extends IRoot.
   class Legacy {}
   meta.define(Legacy, { name: "IRootLegacySelf" });
-  blue.interface()(Legacy);
+  CjsSchema.exposure.mapInterface()(Legacy);
   const legacy = new Legacy();
   assert.equal(classes.QueryThisInterface(legacy, Legacy, legacy.constructor), legacy);
   assert.equal(classes.QueryThisInterface(legacy, IRoot, legacy.constructor, 1), legacy,

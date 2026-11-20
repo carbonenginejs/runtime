@@ -253,7 +253,6 @@ export class Copier extends ICopier
     {
       for (const entry of level.memberTable)
       {
-        if (level !== ci && ci.hiddenInherited.has(entry.key)) continue;
         // Only Carbon's MAP_PROPERTY* writes mGetProperty; our own rows (BLUE_IMPOSTER) carry the accessors of an
         // attribute over an accessor path too, and are copied through their key.
         if (entry.origin === ClassInfo.Origin.BLUE && entry.isProperty) continue;

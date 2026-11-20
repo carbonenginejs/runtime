@@ -11,7 +11,6 @@ import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 const be = CjsSchema.exposure;
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const blue = CjsSchema.be;
 
 /** Removes only the identity of a fixture owner; every other exported field is compared. */
 function comparable(value)
@@ -46,7 +45,7 @@ test("complete attributes do not inherit parent flags, and ENUM comes only from 
     class Child extends Parent {}
     CjsSchema.defineEnum({ ZERO: 0 }, { name: "Target.Flags", chooser: [{name:"ZERO",value:0}] });
     meta.decorateField(Parent, "value", be.mapAttribute(be.READWRITE | be.PERSIST), type.int32);
-    blue.define("TargetParent")(Parent);
+    CjsSchema.exposure.define("TargetParent")(Parent);
     meta.decorateField(Child, "value", exposure.mapAttributeWithChooser(exposure.READ, "Target.Flags"), type.enum("Target.Flags"));
     exposure.define("TargetChild")(Child);
     const own = CjsSchema.getSchema(Child).members.find(m => m.declaringClass === Child);
@@ -117,7 +116,7 @@ test("Babel Stage-3 declarations record before instances exist, including class 
 test("both target inheritance namespaces retain composition and native method metadata", () =>
 {
     class Base { Call() { return 7; } }
-    meta.decorateMethod(Base, "Call", meta.note("probe"));
+    meta.decorateMethod(Base, "Call", meta.noop);
     meta.define("TargetNativeBase")(Base);
     class Exposed {}
     class Native {}
@@ -128,7 +127,7 @@ test("both target inheritance namespaces retain composition and native method me
     for (const Constructor of [Exposed, Native])
     {
         assert.equal(new Constructor().Call(), 7);
-        assert.equal(CjsSchema.getMethod(Constructor, "Call").impl.note, "probe");
+        assert.equal(CjsSchema.getMethod(Constructor, "Call").impl.noop, true);
     }
 });
 
@@ -237,7 +236,7 @@ test("separate Stage-3 interface maps preserve native row order while imperative
     assert.deepEqual([...mappedInterfaces(Imperative)], [IRoot, Imperative, First, Second]);
 
     class Legacy {}
-    blue.interface(First, Second)(Legacy);
+    CjsSchema.exposure.mapInterface(First, Second)(Legacy);
     meta.define("Goal4bOrderedLegacy")(Legacy);
     assert.deepEqual([...mappedInterfaces(Legacy)], [IRoot, Legacy, First, Second]);
     for (const Constructor of [Sample, Imperative, Legacy]) unregisterClass(CjsSchema.getClassName(Constructor));

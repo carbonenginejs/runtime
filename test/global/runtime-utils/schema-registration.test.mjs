@@ -53,19 +53,3 @@ test("a class registering below an unregistered base carries the base's fields",
   assert.deepEqual(CjsSchema.getSchema(Leaf).fields.map(field => field.name), [ "root", "middle", "leaf" ]);
   assert.ok(CjsSchema.getField(Leaf, "middle"));
 });
-
-test("hidden inherited fields are fixed at registration too", () =>
-{
-  class Visible {}
-  meta.decorateField(Visible, "shown", be.mapAttribute(be.PERSIST), type.uint32);
-  meta.decorateField(Visible, "hidden", be.mapAttribute(be.PERSIST), type.uint32);
-  meta.define(Visible, { name: "RegistrationVisible" });
-
-  class Hiding extends Visible {}
-  CjsSchema.hideInherited([ "hidden" ])(Hiding);
-  meta.define(Hiding, { name: "RegistrationHiding" });
-
-  assert.equal(CjsSchema.getField(Hiding, "hidden"), null);
-  assert.equal(CjsSchema.isFieldHidden(Hiding, "hidden"), true);
-  assert.throws(() => CjsSchema.hideInherited([ "shown" ])(Hiding), /after it registered/u);
-});

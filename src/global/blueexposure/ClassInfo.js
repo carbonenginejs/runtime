@@ -156,13 +156,6 @@ export class ClassInfo
   unused = [];
 
   /**
-   * Ours: the keys of parent rows this class hides (`hideInherited`), which its RTTI leaves out. Carbon has no way to
-   * hide an inherited member; our classes declare it where a subclass drops a base's member.
-   * @implemented
-   */
-  hiddenInherited = new Set();
-
-  /**
    * Ours: the class this information describes. Carbon's `ClassInfo` is the
    * class's own static; here it is compiled from the class.
    *
@@ -629,9 +622,7 @@ export class ClassInfo
   /**
    * Fills what the readers ask a class for: its persisted members by name, walked as Carbon's
    * `IRootReaderBase::FindEntry` does (IRootReader.cpp:304-320) - the class's
-   * table, then each parent's, a row with PERSIST, first name wins.
-   * A row its class hides with `hideInherited` is left
-   * out, as `BlueRttiType` does. Ours also reads a member Carbon exposes READ that
+   * table, then each parent's, a row with PERSIST, first name wins. Ours also reads a member Carbon exposes READ that
    * our values path persists (non-carbon-extensions.md). `entries` holds what Carbon's FindEntry finds: its own rows
    * (origin BLUE) with its own PERSIST bit, first name wins among those alone; `entriesWithOurs` adds ours and that
    * values extension, for a reader told to read them.
@@ -647,7 +638,6 @@ export class ClassInfo
     {
       for (const row of type.memberTable)
       {
-        if (type !== ci && ci.hiddenInherited.has(row.key)) continue;
         // Carbon's FindEntry: a row of its own table with PERSIST, walked up the chain (IRootReader.cpp:304-318).
         if (row.origin === ClassInfo.Origin.BLUE && (row.editFlags & EDITFLAGS.PERSIST) !== 0 && !entries.has(row.name)) entries.set(row.name, row);
         if (entriesWithOurs.has(row.name)) continue;

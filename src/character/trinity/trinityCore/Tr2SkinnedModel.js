@@ -2,7 +2,7 @@
 // Source: trinity/trinity/Tr2SkinnedModel.cpp
 import { exposure as be } from "#be";
 import { blue, IsMatch, IInitialize, INotify, IListNotify } from "#blue";
-import { meta, type } from "#schema";
+import { type } from "#schema";
 import { Tr2Model } from "./Tr2Model.js";
 import { vec3 } from "#math/vec3";
 import { mat4 } from "#math/mat4";
@@ -190,9 +190,8 @@ export class Tr2SkinnedModel extends Tr2Model
    *   target, and the held geometry is dropped before the empty-path test.
    * @returns {boolean} true
    * @carbon
+   * @invalidates _areAllMeshesBound
    */
-
-  @meta.invalidates("_areAllMeshesBound")
   Initialize()
   {
     this._skeletonIx = NO_SKELETON;
@@ -218,8 +217,8 @@ export class Tr2SkinnedModel extends Tr2Model
    *
    * @implemented
    * @carbon
+   * @invalidates _areAllMeshesBound
    */
-  @meta.invalidates("_areAllMeshesBound")
   OnListModified(event)
   {
     if (event === BLUELISTEVENT.BELIST_INSERTED)

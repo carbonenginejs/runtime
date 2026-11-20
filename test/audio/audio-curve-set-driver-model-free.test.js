@@ -250,7 +250,7 @@ test("native exposure ends at the driver instead of traversing the primary base 
     const original = Object.getOwnPropertyDescriptor(ICurveSetDriver, record);
     try
     {
-        CjsSchema.be.interface(UnrelatedExposure)(ICurveSetDriver);
+        CjsSchema.exposure.mapInterface(UnrelatedExposure)(ICurveSetDriver);
         assert.ok(mappedInterfaces(ICurveSetDriver).has(UnrelatedExposure));
         assert.deepEqual([...mappedInterfaces(AudioCurveSetDriver)], [ExposureRoot, AudioCurveSetDriver, ICurveSetDriver, IInitialize]);
         assert.equal(CjsGraph.cast(new AudioCurveSetDriver(), ICurveSetDriver).constructor, AudioCurveSetDriver);

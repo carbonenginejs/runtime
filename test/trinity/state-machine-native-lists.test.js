@@ -19,7 +19,6 @@ import { Tr2ActionPlayCurveSet } from "../../npm/dist/trinity/controllers/action
 import { MarkerTag } from "../support/markerTags.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const legacyBlue = CjsSchema.be;
 
 const {
   BELIST_INSERTED, BELIST_REMOVED, BELIST_UNLOADSTART, BELIST_LOADFINISHED,
@@ -288,7 +287,7 @@ test("state payload admission requires exact query exposure even for nominal sub
 {
   class UnexposedState extends Tr2StateMachineState {}
   meta.define(UnexposedState, { name: "NativeStateListUnexposedState" });
-  legacyBlue.interface()(UnexposedState);
+  CjsSchema.exposure.mapInterface()(UnexposedState);
   const machine = new Tr2StateMachine(), state = new UnexposedState();
   Linked(t, machine, [state]);
   const calls = TraceStates([[state, "state"]]);

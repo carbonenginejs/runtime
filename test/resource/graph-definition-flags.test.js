@@ -25,7 +25,7 @@ const int32 = { kind: "int32" };
 meta.define(Parent, { name: "GraphFlagsParent", members: [] });
 meta.define(Face, { name: "GraphFlagsFace", members: [] });
 meta.define(Chained, { name: "GraphFlagsChained", members: [] });
-CjsSchema.be.inherit(Face)(Thing, { kind: "class" });
+CjsSchema.exposure.inherit(Face)(Thing, { kind: "class" });
 carbonChainToDecorator(Chained)(Thing, { kind: "class" });
 meta.define(Thing, { name: "GraphFlagsThing", members: [
   { name: "readable", key: "readable", type: int32, exposure: { macro: "MAP_ATTRIBUTE", flags: 1 }, edit: { read: true } },

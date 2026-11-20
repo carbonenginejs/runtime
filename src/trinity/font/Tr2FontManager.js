@@ -14,10 +14,9 @@ import { IRoot } from "../../blue/exposure/IRoot.js";
 //     Blue "LookupMetrics"     -> LookupMetricsFromScript
 //
 // A JS class holds one member per name, and engine code calls the C++ methods
-// by their C++ names, so the C++ names own the members here. The schema has no
-// way to record a Blue name that differs from the member it dispatches to, so
-// none of the three is declared with `blue.method`; each method's JSDoc
-// names its Blue spelling instead. LookupGlyphIndex refuses a font name, so a
+// by their C++ names, so the C++ names own the members here. A bag row names
+// the Blue spelling and, as its last entry, the member it dispatches to; each
+// method's JSDoc names its Blue spelling too. LookupGlyphIndex refuses a font name, so a
 // caller using the Blue spelling gets an error rather than a wrong answer.
 //
 // WHICH FACES WORK. A Carbon face works once FreeType has loaded its file

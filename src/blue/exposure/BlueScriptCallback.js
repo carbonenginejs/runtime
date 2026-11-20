@@ -15,6 +15,8 @@ import { meta } from "../schema/index.js";
  * `CallVoid` directly.
  *
  * Carbon: BlueScriptCallback (blueexposure/include/BlueScriptCallback.h:54)
+ *
+ * @carbon
  */
 export class BlueScriptCallback
 {
@@ -121,11 +123,6 @@ export class BlueScriptCallback
 
 }
 
-// DECLARED AS CALLS, NOT DECORATORS, matching every other file in this folder.
-
-// THE DONOR IS NAMED, not left to be derived from this class's name. The port
-// keeps its Cjs name - schema can call a class whatever we want - and this
-// declaration is the only thing tying it back to BlueScriptCallback. Without it
-// a deliberately renamed port is indistinguishable from an invention, which is
-// exactly how this class read before 2026-09-13.
-meta.define(BlueScriptCallback, { name: "BlueScriptCallback", blue: true });
+// Declared as a call, not a decorator, as every other file in this folder is. Blue does not expose
+// BlueScriptCallback (no EXPOSURE_BEGIN names it), so the class is ours with a @carbon tag.
+meta.define(BlueScriptCallback, { name: "BlueScriptCallback" });

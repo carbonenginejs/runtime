@@ -29,7 +29,6 @@ import { CjsBlackFormat } from "../../npm/dist/blue/formats/black/index.js";
 import { StubResMan } from "../support/stubResMan.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const legacyBlue = CjsSchema.be;
 
 class SampleFunction extends ITriFunction
 {
@@ -42,7 +41,7 @@ class SampleFunction extends ITriFunction
 meta.define(SampleFunction, { name: "Phase2CurveSetSampleFunction", fields: {
   name: { type: "string", exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, edit: { read: true, write: true, persist: true } }
 } });
-legacyBlue.interface(ITriFunction)(SampleFunction, { kind: "class" });
+CjsSchema.exposure.mapInterface(ITriFunction)(SampleFunction);
 
 class SampleBinding extends ITr2ValueBinding
 {
@@ -50,7 +49,7 @@ class SampleBinding extends ITr2ValueBinding
   CopyValue() { this.copies++; }
 }
 meta.define(SampleBinding, { name: "Phase2CurveSetSampleBinding" });
-legacyBlue.interface(ITr2ValueBinding)(SampleBinding, { kind: "class" });
+CjsSchema.exposure.mapInterface(ITr2ValueBinding)(SampleBinding);
 
 test("curve-set and range have native bases and exact exposure without model conveniences", () =>
 {
@@ -137,12 +136,12 @@ test("duration lookup uses mapped native interfaces and ignores a coincidental L
   class Duration extends SampleFunction { Length() { return 7; } }
   class CurveLength extends SampleFunction { Length() { return 5; } }
   class Unmapped extends SampleFunction { Length() { assert.fail("not exposed"); } }
-  legacyBlue.inherit(ITriDuration)(Duration, { kind: "class" });
-  legacyBlue.inherit(ITriCurveLength)(CurveLength, { kind: "class" });
-  legacyBlue.inherit(ITriDuration)(Unmapped, { kind: "class" });
-  legacyBlue.interface(ITriFunction, ITriDuration)(Duration, { kind: "class" });
-  legacyBlue.interface(ITriFunction, ITriCurveLength)(CurveLength, { kind: "class" });
-  legacyBlue.interface(ITriFunction)(Unmapped, { kind: "class" });
+  CjsSchema.exposure.inherit(ITriDuration)(Duration, { kind: "class" });
+  CjsSchema.exposure.inherit(ITriCurveLength)(CurveLength, { kind: "class" });
+  CjsSchema.exposure.inherit(ITriDuration)(Unmapped, { kind: "class" });
+  CjsSchema.exposure.mapInterface(ITriFunction, ITriDuration)(Duration);
+  CjsSchema.exposure.mapInterface(ITriFunction, ITriCurveLength)(CurveLength);
+  CjsSchema.exposure.mapInterface(ITriFunction)(Unmapped);
   const set = new TriCurveSet();
   set.AddCurve(new Unmapped());
   assert.equal(set.GetMaxCurveDuration(), 0);

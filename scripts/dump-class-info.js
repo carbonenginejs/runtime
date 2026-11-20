@@ -64,7 +64,6 @@ for (const info of records)
       parentClassInfo: info.parentClassInfo?.classId ?? null,
       memberTable: info.memberTable,
       pyMethodTable: info.pyMethodTable,
-      hiddenInherited: [ ...info.hiddenInherited ].sort(),
       lifetime: info.lifetime,
       teardown: info.teardown,
       layout: info.declared?.layout ?? null,

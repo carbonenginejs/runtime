@@ -24,7 +24,6 @@ import { Tr2StateMachineTransition } from "../../npm/dist/trinity/controllers/st
 import { MarkerTag } from "../support/markerTags.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const blue = CjsSchema.be;
 
 const {
   BELIST_INSERTED, BELIST_REMOVED, BELIST_UNLOADSTART, BELIST_LOADFINISHED,
@@ -93,8 +92,7 @@ class StateListObservedAction extends Tr2ActionCallback
   CanTransition() { this.calls.push(["CanTransition"]); return this.allowsTransition; }
   RebaseSimTime(diff) { this.calls.push(["RebaseSimTime", diff]); }
 }
-meta.define(StateListObservedAction, { name: "StateListObservedAction" });
-blue.interface(ITr2ControllerAction)(StateListObservedAction);
+meta.define(StateListObservedAction, { name: "StateListObservedAction", interfaces: [ ITr2ControllerAction ] });
 
 class StateListObservedTransition extends Tr2StateMachineTransition
 {
@@ -113,8 +111,7 @@ class StateListObservedTransition extends Tr2StateMachineTransition
     return this.onDestination ? this.onDestination() : this.destination;
   }
 }
-meta.define(StateListObservedTransition, { name: "StateListObservedTransition" });
-blue.interface(Tr2StateMachineTransition)(StateListObservedTransition);
+meta.define(StateListObservedTransition, { name: "StateListObservedTransition", interfaces: [ Tr2StateMachineTransition ] });
 
 class StateListFinalizer extends ITr2StateMachineStateFinalizer
 {
@@ -170,7 +167,7 @@ test("list admission and direct payload dispatch require exact query identities"
   for (const Type of [UnexposedAction, UnexposedTransition])
   {
     meta.define(Type, { name: `StateNativeLists${Type.name}` });
-    blue.interface()(Type);
+    CjsSchema.exposure.mapInterface()(Type);
   }
   const state = State();
   Linked(t, state);

@@ -10,7 +10,6 @@ import { mappedInterfaces } from "../../src/blue/compose/interface.js";
 import { MarkerTag } from "../support/markerTags.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const legacyBlue = CjsSchema.be;
 
 test("ICurveSetDriver has one registered identity and an abstract native method", () =>
 {
@@ -41,7 +40,7 @@ test("ICurveSetDriver composes without replacing the driver's numeric operation 
     }
   }
   const implementation = Driver.prototype.GetCurveSetTime;
-  legacyBlue.inherit(ICurveSetDriver)(Driver, { kind: "class" });
+  CjsSchema.exposure.inherit(ICurveSetDriver)(Driver, { kind: "class" });
   meta.define(Driver, { name: "TestBlueCurveSetDriver" });
 
   const driver = new Driver();

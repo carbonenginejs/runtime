@@ -12,6 +12,8 @@ import { meta } from "#schema";
 /** `ImageIO::Result` - an image operation's outcome.
  *
  * Carbon: Result (imageio/include/ImageIOResult.h:10)
+ *
+ * @carbon
  */
 export class ImageIOResult
 {
@@ -84,10 +86,8 @@ export class ImageIOResult
 
 
 // A call, not a decorator: see BitmapDimensions.js.
-meta.define(ImageIOResult, {
-  name: "ImageIOResult",
-  blue: true
-});
+// Blue does not expose ImageIO::Result: no EXPOSURE_BEGIN names it.
+meta.define(ImageIOResult, { name: "ImageIOResult" });
 
 
 const Code = ImageIOResult.Code;

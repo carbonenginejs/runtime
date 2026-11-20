@@ -4,13 +4,10 @@ import { CjsSchema, meta } from "../../src/blue/schema/index.js";
 import { CjsUnusedMethodError, CJS_UNUSED_METHOD, CjsError } from "../../src/global/utils/errors/index.js";
 import { BlueClasses } from "../../src/blue/exposure/BlueClasses.js";
 
-/** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const blue = CjsSchema.be;
-
 test("define({ unused }) installs throwers raising CjsUnusedMethodError", () =>
 {
   class UnusedHost { Used() { return 1; } }
-  meta.define(UnusedHost, { name: "DefineUnusedHost", unused: [ "Dropped", " Other " ], methods: { Used: [ blue.method ] } });
+  meta.define(UnusedHost, { name: "DefineUnusedHost", unused: [ "Dropped", " Other " ], methods: { Used: [] } });
   const host = new UnusedHost();
   assert.equal(host.Used(), 1);
   for (const name of [ "Dropped", "Other" ])
@@ -26,7 +23,7 @@ test("define({ unused }) installs throwers raising CjsUnusedMethodError", () =>
 test("a name cannot be both unused and declared or defined", () =>
 {
   class Declared {}
-  assert.throws(() => meta.define(Declared, { name: "DefineUnusedDeclared", unused: [ "Run" ], methods: { Run: [ blue.method ] } }), /also declares/);
+  assert.throws(() => meta.define(Declared, { name: "DefineUnusedDeclared", unused: [ "Run" ], methods: { Run: [] } }), /also declares/);
   class Defined { Run() {} }
   assert.throws(() => meta.define(Defined, { name: "DefineUnusedDefined", unused: [ "Run" ] }), /also declares/);
   for (const unused of [ "Run", [ "" ], [ 3 ], [ "Run", "Run" ] ])

@@ -11,7 +11,6 @@ import { mappedInterfaces } from "../../src/blue/compose/interface.js";
 import { MarkerTag } from "../support/markerTags.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const legacyBlue = CjsSchema.be;
 
 const methods = [ "GetWriteBufferAndSize", "ReleaseWriteBuffer", "AllocateReadBuffer", "SetBufferAndSize" ];
 
@@ -49,7 +48,7 @@ test("all ICustomPersist operations remain required, including release", () =>
 test("ICustomPersist composition installs missing obligations without inventing lifecycle methods", () =>
 {
   class MissingPersist {}
-  legacyBlue.inherit(ICustomPersist)(MissingPersist);
+  CjsSchema.exposure.inherit(ICustomPersist)(MissingPersist);
   meta.define(MissingPersist, { name: "TestBlueCustomPersistMissing" });
   const instance = new MissingPersist();
   assert.equal(CjsGraph.cast(instance, ICustomPersist), instance);
@@ -94,13 +93,13 @@ test("ICustomPersist preserves concrete methods and keeps nominal composition se
     }
   }
   const originals = methods.map(method => Persist.prototype[method]);
-  legacyBlue.inherit(ICustomPersist)(Persist);
+  CjsSchema.exposure.inherit(ICustomPersist)(Persist);
   meta.define(Persist, { name: "TestBlueCustomPersistProvider" });
   const instance = new Persist();
   assert.deepEqual(methods.map(method => Persist.prototype[method]), originals);
   assert.equal(CjsGraph.cast(instance, ICustomPersist), instance);
   assert.equal(mappedInterfaces(Persist).has(ICustomPersist), false);
-  legacyBlue.interface(ICustomPersist)(Persist);
+  CjsSchema.exposure.mapInterface(ICustomPersist)(Persist);
   assert.deepEqual(Array.from(mappedInterfaces(Persist)), [ExposureRoot, Persist, ICustomPersist]);
   assert.equal(CjsGraph.cast(instance, ICustomPersist), instance);
   assert.deepEqual(calls, [], "nominal/query declarations must not invoke persistence callbacks");

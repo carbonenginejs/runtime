@@ -49,7 +49,7 @@ test("creation follows a borrowed canonical IList's private storage", async () =
     GetSize() { return this.#items.length; }
     GetAt(index) { return this.#items[index]; }
   }
-  CjsSchema.be.interface(IList)(Storage);
+  CjsSchema.exposure.mapInterface(IList)(Storage);
   CjsSchema.exposure.define("CompletionStorage")(Storage);
   const later = new Node(), borrowed = new Storage([later]);
   class User

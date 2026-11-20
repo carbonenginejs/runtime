@@ -41,7 +41,7 @@ test("registered factory defaults preserve YAML values and are not initialized",
   let factoryCalls = 0, initialized = 0;
   class Root { value = 1; Initialize() { initialized++; } }
   register(Root, { value: "int32" });
-  CjsSchema.be.interface(IInitialize)(Root);
+  CjsSchema.exposure.mapInterface(IInitialize)(Root);
   const name = CjsSchema.getClassName(Root), saved = blue.classes.GetClassRegistration(name);
   const root = new Root();
   try
@@ -209,7 +209,7 @@ test("mapped binary persistence writes and releases buffers without native ances
     GetWriteBufferAndSize(name) { assert.equal(name, "binary"); return this.binary; }
     ReleaseWriteBuffer(buffer) { assert.equal(buffer, this.binary); this.releases++; }
   }
-  CjsSchema.be.interface(ICustomPersist)(Root);
+  CjsSchema.exposure.mapInterface(ICustomPersist)(Root);
   register(Root, {}, { members: [{
     name: "binary", key: "binary", type: { kind: "typedArray", binary: true, scalar: "uint8" },
     exposure: { macro: "MAP_ATTRIBUTE", flags: 24 }, edit: { persist: true, persistOnly: true, hidden: true }
@@ -237,10 +237,10 @@ test("binary persistence follows an explicit exposure chain", () => {
     GetWriteBufferAndSize() { return this.binary; }
     ReleaseWriteBuffer(buffer) { assert.equal(buffer, this.binary); this.releases++; }
   }
-  CjsSchema.be.interface(ICustomPersist)(Parent);
+  CjsSchema.exposure.mapInterface(ICustomPersist)(Parent);
   register(Parent, {});
   class Child extends Parent {}
-  CjsSchema.be.chainTo(Parent)(Child);
+  CjsSchema.exposure.exposureChainTo(Parent)(Child);
   register(Child, {}, { members: [{
     name: "binary", key: "binary", type: { kind: "typedArray", binary: true, scalar: "uint8" },
     exposure: { macro: "MAP_ATTRIBUTE", flags: 24 }, edit: { persist: true, persistOnly: true, hidden: true }
@@ -274,7 +274,7 @@ test("standalone binary writes initialize canonical QI without loading domain se
         GetWriteBufferAndSize() { return this.bytes; }
         ReleaseWriteBuffer(buffer) { assert.equal(buffer, this.bytes); this.releases++; }
       }
-      CjsSchema.be.interface(ICustomPersist)(Root);
+      CjsSchema.exposure.mapInterface(ICustomPersist)(Root);
       meta.define(Root, {name: "StandaloneBinaryWriter" + native, members: [{
         name: "bytes", key: "bytes", type: {kind: "typedArray", binary: true, scalar: "uint8"},
         exposure: {macro: "MAP_ATTRIBUTE", flags: 24}, edit: {persist: true, persistOnly: true, hidden: true}

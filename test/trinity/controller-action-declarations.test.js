@@ -34,7 +34,6 @@ import { Tr2ActionSetValue } from "../../npm/dist/trinity/controllers/action/Tr2
 import { Tr2ActionSpawnParticles } from "../../npm/dist/trinity/controllers/action/Tr2ActionSpawnParticles.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const blue = CjsSchema.be;
 
 const A = ITr2ControllerAction, U = ITr2Updateable, N = INotify, I = IInitialize, P = ICustomPersist;
 
@@ -170,7 +169,7 @@ test("the action-interface list rejects nominal-only, duck, null and wrong-child
 {
   class UnexposedControllerAction extends Tr2ActionCallback {}
   meta.define(UnexposedControllerAction, { name: "ControllerActionDeclarationsUnexposed" });
-  blue.interface()(UnexposedControllerAction);
+  CjsSchema.exposure.mapInterface()(UnexposedControllerAction);
   const nominalOnly = new UnexposedControllerAction();
   assert.equal(CjsGraph.cast(nominalOnly, Tr2ActionCallback), nominalOnly);
   assert.equal(CjsGraph.cast(nominalOnly, ITr2ControllerAction), nominalOnly);
@@ -341,7 +340,7 @@ test("all action null-chain tables isolate a temporary native parent query mappi
   execFileSync(process.execPath, [
     ...process.execArgv, "--input-type=module", "--eval", `
       import assert from "node:assert/strict";
-      import { meta, CjsSchema } from ${JSON.stringify(moduleURL("blue/schema/index.js"))}; const blue = CjsSchema.be;
+      import { meta, CjsSchema } from ${JSON.stringify(moduleURL("blue/schema/index.js"))}; const be = CjsSchema.exposure;
       import { mappedInterfaces } from ${JSON.stringify(moduleURL("blue/compose/interface.js"))};
       import { IRoot } from ${JSON.stringify(moduleURL("blue/exposure/IRoot.js"))};
             import { ICustomPersist } from ${JSON.stringify(moduleURL("blue/exposure/ICustomPersist.js"))};
@@ -356,7 +355,7 @@ test("all action null-chain tables isolate a temporary native parent query mappi
         const module = await import(row.url);
         const Type = module[row.name];
         const Parent = Object.getPrototypeOf(Type);
-        if (Parent.prototype) blue.interface(ParentOnlyInterface)(Parent);
+        if (Parent.prototype) be.mapInterface(ParentOnlyInterface)(Parent);
         const expectedTable = [IRoot, ...row.query.map(name => name === row.name ? Type : contracts[name])];
         assert.deepEqual([...mappedInterfaces(Type)], expectedTable, row.name);
         assert.equal(mappedInterfaces(Type).has(ParentOnlyInterface), false, row.name);

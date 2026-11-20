@@ -21,9 +21,9 @@ test("Black and YAML use the registered IInitialize interface to choose between 
         Initialize() { this.calls.push([ "initialize", this.value ]); return true; }
         OnModified(member) { this.calls.push([ member, this.value ]); return true; }
     }
-    CjsSchema.be.define(Host, { name, fields: {
+    CjsSchema.exposure.define({ name, fields: {
         value: [ be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY), type.uint32 ]
-    } });
+    } })(Host);
     be.mapInterface(INotify)(Host);
     const f = new Fixture();
     const data = f.Finish(f.Object(1, name, [ [ "value", u32(7) ] ]));
@@ -84,9 +84,9 @@ test("Black leaves the binary size field unread without the registered ICustomPe
         SetBufferAndSize(_name, bytes) { this.bytes = bytes; }
     }
     be.mapInterface(ICustomPersist)(Host);
-    CjsSchema.be.define(Host, { name: "ReaderCapabilitiesBinary", fields: {
+    CjsSchema.exposure.define({ name: "ReaderCapabilitiesBinary", fields: {
         bytes: [ be.mapAttribute(be.PERSISTONLY), type.binary ]
-    } });
+    } })(Host);
     const definition = ClassInfo.exposeToBlue(Host);
     const block = concat([ u32(2), Uint8Array.of(7, 9) ]);
     const read = () =>

@@ -14,7 +14,7 @@ const valueMembers = [ { name: "value", type: "float32", flags: NOTIFIED } ];
 /** Declares exposure and values independently, without copying event eligibility into the values definition. */
 function defineEvents(ctor, name, interfaces, definition = {})
 {
-    CjsSchema.be.interface(...interfaces)(ctor);
+    CjsSchema.exposure.mapInterface(...interfaces)(ctor);
     meta.define(ctor, { name });
     CjsGraph.define(ctor, { name, members: valueMembers, ...definition });
 }
@@ -27,8 +27,7 @@ test("a schema-mapped initializer runs through direct graph creation without dup
         events = [];
         Initialize() { this.events.push([ "initialize", this.value ]); return true; }
     }
-    CjsSchema.be.interface(IInitialize)(Started);
-    meta.define(Started, { name: "GraphInterfaceStarted" });
+    meta.define(Started, { name: "GraphInterfaceStarted", interfaces: [ IInitialize ] });
     CjsGraph.define(Started, { name: "GraphInterfaceStarted", members: [ { name: "value", type: "float32" } ] });
 
     const made = CjsGraph.from(Started, { value: 7 }, { allowedOrigins: ClassInfo.typedOrigins });
@@ -93,7 +92,7 @@ test("an explicit exposure chain supplies events while an own table suppresses i
     }
     defineEvents(Parent, "GraphInterfaceEventParent", [ IInitialize, INotify ]);
     class Chained extends Parent {}
-    CjsSchema.be.chainTo(Parent)(Chained);
+    CjsSchema.exposure.exposureChainTo(Parent)(Chained);
     defineEvents(Chained, "GraphInterfaceEventChained", [], { chainTo: "GraphInterfaceEventParent", members: [] });
     const chained = CjsGraph.from(Chained, { value: 2 }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.deepEqual(chained.events, [ "initialize" ]);
@@ -191,10 +190,10 @@ test("public exposure edits change event eligibility on already defined graph va
     defineEvents(Edited, "GraphInterfaceEdited", []);
     const held = CjsGraph.from(Edited, { value: 1 }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.deepEqual(held.events, []);
-    CjsSchema.be.interface(INotify)(Edited);
+    CjsSchema.exposure.mapInterface(INotify)(Edited);
     CjsGraph.set(held, { value: 2 }, { allowedOrigins: ClassInfo.typedOrigins });
     assert.deepEqual(held.events, [ "value" ]);
-    CjsSchema.be.interface(IInitialize)(Edited);
+    CjsSchema.exposure.mapInterface(IInitialize)(Edited);
     assert.deepEqual(CjsGraph.from(Edited, { value: 3 }, { allowedOrigins: ClassInfo.typedOrigins }).events, [ "initialize" ]);
 });
 
@@ -212,7 +211,7 @@ test("Blue declarations supply events through the shared interface record", () =
         OnModified(name) { this.events.push(name); return true; }
         OnListModified(event) { this.events.push(event); }
     }
-    CjsSchema.be.interface(IInitialize, INotify, IListNotify)(Owner);
+    CjsSchema.exposure.mapInterface(IInitialize, INotify, IListNotify)(Owner);
     meta.decorateField(Owner, "value", CjsSchema.exposure.mapAttribute(NOTIFIED), type.float32);
     meta.decorateField(Owner, "items", CjsSchema.exposure.mapAttribute(EDITFLAGS.PERSIST), type.list("GraphInterfaceBridgeItem"));
     meta.define(Owner, { name: "GraphInterfaceBridgeOwner" });

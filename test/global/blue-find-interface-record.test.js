@@ -3,6 +3,7 @@ import test from "node:test";
 import { blue } from "../../src/blue/index.js";
 import { CjsSchema } from "../../src/blue/schema/CjsSchema.js";
 import { registerClassInfo } from "../../src/global/blueexposure/compileRecord.js";
+import { unregisterClass } from "../../src/global/blueexposure/registry.js";
 import { exposure as be } from "#be";
 
 test("FindInterface uses the nearest declared table and the registered constructor", () =>
@@ -14,7 +15,7 @@ test("FindInterface uses the nearest declared table and the registered construct
   class Inherited extends Mapped {}
   class Chained extends Mapped { static className = "BlueFindRecordChained"; }
   be.mapInterface()(Chained);
-  CjsSchema.be.chainTo(Mapped)(Chained);
+  CjsSchema.exposure.exposureChainTo(Mapped)(Chained);
 
   const mapped = new Mapped();
   const inherited = new Inherited();
@@ -31,6 +32,6 @@ test("FindInterface uses the nearest declared table and the registered construct
   }
   finally
   {
-    CjsSchema.deleteConstructor(iid);
+    unregisterClass(iid);
   }
 });

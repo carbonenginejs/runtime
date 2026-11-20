@@ -1,6 +1,7 @@
 import { getRegisteredClassName } from "../../../npm/dist/global/blueexposure/className.js";
 import { CjsSchema, meta } from "../../../npm/dist/blue/schema/index.js";
 import { CjsGraph } from "../../../npm/dist/global/graph/CjsGraph.js";
+import { unregisterClass } from "../../../npm/dist/global/blueexposure/registry.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
 
 // blue.resMan has no source until something configures it, so a test that
@@ -3448,7 +3449,7 @@ test("SOF emits and operationally hydrates Carbon haze sets with SOF6 lights", {
   meta.exposureChainTo(trinity.EveHazeSet)(TrackingEveHazeSet);
   // The registry is first-wins: the tracking class replaces EveHazeSet for
   // this hydration only.
-  CjsSchema.deleteConstructor("EveHazeSet");
+  unregisterClass("EveHazeSet");
   CjsSchema.setConstructor("EveHazeSet", TrackingEveHazeSet);
   let hydrated;
   try
@@ -3457,7 +3458,7 @@ test("SOF emits and operationally hydrates Carbon haze sets with SOF6 lights", {
   }
   finally
   {
-    CjsSchema.deleteConstructor("EveHazeSet");
+    unregisterClass("EveHazeSet");
     CjsSchema.setConstructor("EveHazeSet", trinity.EveHazeSet);
   }
   assert.ok(hydrated.root.attachments[0] instanceof TrackingEveHazeSet);

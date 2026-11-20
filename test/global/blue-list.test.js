@@ -10,25 +10,23 @@ import { MarkerTag } from "../support/markerTags.js";
 import { exposure as be } from "#be";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const legacyBlue = CjsSchema.be;
 
 class Item
 {
   value = 0;
   peer = null;
 }
-CjsSchema.be.define(Item, {
+CjsSchema.exposure.define({
   name: "TestBlueListItem",
   fields: {
     value: [ type.float64, be.mapAttribute(be.PERSIST) ],
     peer: [ type.rootRef("TestBlueListItem"), be.mapAttribute(be.PERSIST) ]
   }
-});
-legacyBlue.interface()(Item);
+})(Item);
 
 class UnexposedItem extends Item {}
 meta.define(UnexposedItem, { name: "TestBlueListUnexposedItem" });
-legacyBlue.interface()(UnexposedItem);
+CjsSchema.exposure.mapInterface()(UnexposedItem);
 
 // This test class fixes the generic constructor arguments. Production generic
 // dispatch and stored-list preservation need their explicit Copier integration;

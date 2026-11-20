@@ -19,11 +19,11 @@ test("a raw schema definition publishes shared graph rows immediately", () =>
         get saved() { return this._property; }
         set saved(value) { this._property = value; }
     }
-    CjsSchema.be.define(Host, { name: "GraphPublishedRawHost", fields: {
+    CjsSchema.exposure.define({ name: "GraphPublishedRawHost", fields: {
         value: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.uint32, meta.ui.label("Value") ],
         saved: [ be.mapPropertyPersisted(), type.uint32 ],
         privateValue: [ type.uint32 ]
-    } });
+    } })(Host);
     assert.equal(CjsGraph.isDefined(Host), true);
     const info = ClassInfo.exposeToBlue(Host);
     assert.equal(CjsGraph.getClassInfo(Host), info);
@@ -49,16 +49,15 @@ test("graph publication resolves a late exposure parent when the record compiles
 {
     class Parent { inherited = 0; }
     class Child extends Parent { value = 0; }
-    CjsSchema.be.chainTo(Parent)(Child);
-    CjsSchema.be.define(Child, { name: "GraphPublishedRawChild", fields: {
+    CjsSchema.exposure.define({ name: "GraphPublishedRawChild", chainTo: Parent, fields: {
         value: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.uint32 ]
-    } });
+    } })(Child);
     const info = ClassInfo.getData(Child);
     assert.throws(() => CjsGraph.getClassInfo(Child), /Missing class definition for exposure parent/);
 
-    CjsSchema.be.define(Parent, { name: "GraphPublishedRawParent", fields: {
+    CjsSchema.exposure.define({ name: "GraphPublishedRawParent", fields: {
         inherited: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.uint32 ]
-    } });
+    } })(Parent);
     const child = CjsGraph.from(Child, { value: 3 });
 
     assert.equal(CjsGraph.getClassInfo(Child), info);

@@ -13,11 +13,10 @@ class Node
   peer = null;
   Initialize() { events.push(this.name); }
 }
-meta.define(Node, { name: "SharedGraphNode", fields: {
+meta.define(Node, { name: "SharedGraphNode", interfaces: [ IInitialize ], fields: {
   name: { type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } },
   peer: { type: { kind: "rootRef", className: "SharedGraphNode" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
 } });
-CjsSchema.be.interface(IInitialize)(Node);
 
 for (const schema of [false, true])
 {
@@ -127,10 +126,9 @@ test("values notifications wait for pending Graph lists and created dependencies
   meta.define(Bag, { name: "SharedGraphNotifyBag", fields: {
     items: { type: { kind: "list", itemType: "SharedGraphNode" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, edit: { persist: true } }
   } });
-  meta.define(Live, { name: "SharedGraphNotifyLive", fields: {
+  meta.define(Live, { name: "SharedGraphNotifyLive", interfaces: [ INotify ], fields: {
     value: { type: { kind: "string" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } }
   } });
-  CjsSchema.be.interface(INotify)(Live);
   const importContext = CreateAnchorTable();
   events = [];
   CjsGraph.from(Bag, { items: [{ name: "child" }] }, { importContext });

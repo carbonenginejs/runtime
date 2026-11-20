@@ -12,7 +12,6 @@ import { CjsSchema } from '../../npm/dist/blue/schema/index.js';
 import { TriBatchType } from '../../npm/dist/global/consts/graphics/index.js';
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const blue = CjsSchema.be;
 
 function close(actual, expected, epsilon = 1e-5)
 {
@@ -236,7 +235,7 @@ test('lensflare controller initialization, insertion replay and destruction pres
     SetVariable(name,value) { log.push([name,value]); }
     Unlink(reason) { log.push(['unlink',reason]); this.owner = undefined; }
   }
-  blue.interface(ITr2Controller)(Controller,{kind:'class'});
+  CjsSchema.exposure.mapInterface(ITr2Controller)(Controller);
   const loaded = new Controller();
   flare.controllers.push(loaded);
   flare.Initialize(); flare.Initialize();

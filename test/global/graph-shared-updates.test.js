@@ -31,14 +31,12 @@ class Owner
   OnModified(name) { events.push("modified:" + name); }
 }
 const field = kind => ({ type: kind, exposure: { macro: "MAP_ATTRIBUTE", flags: 20 }, edit: { persist: true, notify: true } });
-meta.define(Child, { name: "SharedEditChild", fields: { name: field({ kind: "string" }) } });
-CjsSchema.be.interface(IInitialize)(Child);
-meta.define(Owner, { name: "SharedEditOwner", fields: {
+meta.define(Child, { name: "SharedEditChild", interfaces: [ IInitialize ], fields: { name: field({ kind: "string" }) } });
+meta.define(Owner, { name: "SharedEditOwner", interfaces: [ INotify ], fields: {
   name: field({ kind: "string" }),
   peer: field({ kind: "rootRef", className: "SharedEditChild" }),
   items: field({ kind: "list", itemType: "SharedEditChild" })
 } });
-CjsSchema.be.interface(INotify)(Owner);
 
 test("shared edits publish live lists after initialization and before notifications", () =>
 {
@@ -154,10 +152,9 @@ class Outer { name = ""; inner = new Inner(); OnModified(name) { events.push(nam
 meta.define(Inner, { name: "SharedEditInner", fields: {
   copy: field({ kind: "root", className: "SharedEditChild" })
 } });
-meta.define(Outer, { name: "SharedEditOuter", fields: {
+meta.define(Outer, { name: "SharedEditOuter", interfaces: [ INotify ], fields: {
   name: field({ kind: "string" }), inner: field({ kind: "root", className: "SharedEditInner" })
 } });
-CjsSchema.be.interface(INotify)(Outer);
 for (const shared of [false, true]) test(`a settled nested no-op preserves sibling notifications (${shared ? "shared" : "standalone"})`, () =>
 {
   events = [];

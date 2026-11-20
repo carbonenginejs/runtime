@@ -6,7 +6,6 @@ import {TriTextureRes} from "../../../npm/dist/resource/index.js";
 import {normalizeResourcePath} from "#utils/path";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const exposure = CjsSchema.be;
 
 /** A device-resource fixture owning a small value and real device adapter slots. */
 class CacheFixture extends TriTextureRes
@@ -22,8 +21,8 @@ class SizedResource extends CacheFixture
   IsMemoryUsageKnown() { return this.known; }
   GetMemoryUsage() { return this.size; }
 }
-exposure.inherit(ICacheable)(SizedResource, {kind: "class"});
-exposure.interface(ICacheable)(SizedResource);
+CjsSchema.exposure.inherit(ICacheable)(SizedResource, {kind: "class"});
+CjsSchema.exposure.mapInterface(ICacheable)(SizedResource);
 
 /** Build a cache-policy fixture without scheduling a source load. */
 function cacheResource(path, Resource = CacheFixture)

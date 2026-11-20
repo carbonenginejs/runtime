@@ -3,19 +3,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import "../../../../../npm/dist/blue/exposure/BlueClasses.js";
-import { CjsSchema } from "../../../../../npm/dist/blue/schema/CjsSchema.js";
+import { meta } from "../../../../../npm/dist/blue/schema/index.js";
 import { CjsBlackFormat } from "../../../../../npm/dist/blue/formats/black/index.js";
 import * as CjsBlackFormatModule from "../../../../../npm/dist/blue/formats/black/index.js";
 import { BlackReader } from "../../../../../npm/dist/blue/formats/black/BlackReader.js";
 import { Fixture, f32 } from "../../../../support/blackFixture.js";
 
 class Child { name = ""; weight = 0; }
-CjsSchema.be.define(Child, { name: "BlackFormatApiChild", members: [
+meta.define(Child, { name: "BlackFormatApiChild", members: [
     { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, name: "name", key: "name", type: { kind: "string" }, edit: { persist: true } },
     { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, name: "weight", key: "weight", type: { kind: "float32" }, edit: { persist: true } }
 ] });
 class Parent { first = null; second = null; }
-CjsSchema.be.define(Parent, { name: "BlackFormatApiParent", members: [
+meta.define(Parent, { name: "BlackFormatApiParent", members: [
     { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, name: "first", key: "first", type: { kind: "rootRef" }, edit: { persist: true } },
     { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, name: "second", key: "second", type: { kind: "rootRef" }, edit: { persist: true } }
 ] });

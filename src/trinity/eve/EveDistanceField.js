@@ -9,7 +9,7 @@ import { IListNotify } from "../../blue/exposure/IListNotify.js";
 import { vec3 } from "#math/vec3";
 import { mat4 } from "#math/mat4";
 import { color } from "#math/color";
-import { meta, type } from "#schema";
+import { type } from "#schema";
 import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "#interfaces";
 import { TriDebugFont } from "../core/TriDebugTextRenderer.js";
 import { Tr2CurveInterpolation, Tr2CurveTangentType } from "../curves/enums.js";
@@ -150,8 +150,8 @@ export class EveDistanceField extends IRoot
    * update.
    *
    * @implemented
+   * @invalidates _dirty
    */
-  @meta.invalidates("#dirty")
   SetupDynamicDistanceField(distanceThreshold, timeAdjustmentSecondsOut, timeAdjustmentSecondsIn)
   {
     this._isDynamic = true;
@@ -248,9 +248,8 @@ export class EveDistanceField extends IRoot
    *
    * @implemented
    * @carbon
+   * @invalidates _updateDistanceCurve
    */
-
-  @meta.invalidates("#updateDistanceCurve")
   OnModified(propertyName)
   {
     if (IsMatch(propertyName, "minDistance") || IsMatch(propertyName, "maxDistance"))
@@ -267,9 +266,8 @@ export class EveDistanceField extends IRoot
    *
    * @adapted
    * @carbon
+   * @invalidates _dirty
    */
-
-  @meta.invalidates("#dirty")
   OnListModified(event, _key = 0, _key2 = 0, _value = null, list = this.objects)
   {
     if (list !== this.objects)

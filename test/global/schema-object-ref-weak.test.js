@@ -17,25 +17,25 @@ class RefWeakLeaf
 {
   value = 0;
 }
-CjsSchema.be.define(RefWeakLeaf, { name: "RefWeakLeaf", fields: {
+CjsSchema.exposure.define({ name: "RefWeakLeaf", fields: {
   value: [ type.int32, be.mapAttribute(be.PERSIST) ]
-} });
+} })(RefWeakLeaf);
 
 class OwnedHolder
 {
   target = null;
 }
-CjsSchema.be.define(OwnedHolder, { name: "RefWeakOwnedHolder", fields: {
+CjsSchema.exposure.define({ name: "RefWeakOwnedHolder", fields: {
   target: [ type.object.ref("RefWeakLeaf"), be.mapAttribute(be.PERSIST) ]
-} });
+} })(OwnedHolder);
 
 class UnownedHolder
 {
   target = null;
 }
-CjsSchema.be.define(UnownedHolder, { name: "RefWeakUnownedHolder", fields: {
+CjsSchema.exposure.define({ name: "RefWeakUnownedHolder", fields: {
   target: [ type.object.ref.weak("RefWeakLeaf"), be.mapAttribute(be.PERSIST) ]
-} });
+} })(UnownedHolder);
 
 /** The same graph under each holder class. */
 function holders(value = 7)
@@ -69,9 +69,9 @@ test("object.weak stays Carbon's weak reference", () =>
 test("a subclass that redeclares the member replaces the ownership fact", () =>
 {
   class Redeclared extends UnownedHolder {}
-  CjsSchema.be.define(Redeclared, { name: "RefWeakRedeclared", fields: {
+  CjsSchema.exposure.define({ name: "RefWeakRedeclared", fields: {
     target: [ type.object.ref("RefWeakLeaf"), be.mapAttribute(be.PERSIST) ]
-  } });
+  } })(Redeclared);
 
   const merged = CjsSchema.getSchema(Redeclared).fields.find(member => member.name === "target");
   assert.equal(Object.hasOwn(merged.type, "owned"), false);

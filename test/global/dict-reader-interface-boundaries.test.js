@@ -24,7 +24,7 @@ const setup = `
   const { BlueClasses } = await import(process.argv[7]);
   const { BLUELISTEVENT } = await import(process.argv[8]);
   const { BELIST_UNLOADSTART, BELIST_INSERTED, BELIST_LOADFINISHED } = BLUELISTEVENT;
-  const be = CjsSchema.exposure, blue = CjsSchema.be, classes = new BlueClasses();
+  const be = CjsSchema.exposure, classes = new BlueClasses();
   const silent = BlueClasses.BLUEQIOPT.BEQI_SILENT;
   const lifecycle = [];
   let onItemInitialize = null;
@@ -40,7 +40,7 @@ const setup = `
   }
   field(Item, "value", type.int32);
   field(Item, "parent", type.object.ref("IRoot"));
-  blue.interface(IInitialize)(Item);
+  be.mapInterface(IInitialize)(Item);
   be.define("BoundaryItem")(Item);
   function list()
   {
@@ -57,7 +57,7 @@ const setup = `
       constructor() { super(); if (this.items instanceof BlueList) this.items.SetNotify(this); }
       OnListModified(event) { this.events.push(event); }
     }
-    blue.interface(...interfaces)(Owner);
+    be.mapInterface(...interfaces)(Owner);
     field(Owner, "items", type.list("BoundaryItem"));
     be.define(name)(Owner);
     return Owner;
@@ -76,7 +76,7 @@ function probe(body)
 test("mapped-list live-owner rejection retains the list's native load observer", () => probe(`
   const Owner = ownerClass("BoundaryLiveOwner", list);
   class Chained extends Owner {}
-  blue.chainTo(Owner)(Chained);
+  be.exposureChainTo(Owner)(Chained);
   be.define("BoundaryLiveChained")(Chained);
   const Omitted = ownerClass("BoundaryLiveOmitted", list, []);
   function check(Constructor, declarations, admitted)
@@ -144,7 +144,7 @@ test("deferred list completion rechecks destination admission at completion time
   // A BlueList rejected as IList still has an observable push: preserve the existing
   // observer notification plus the ordinary-array branch's explicit owner callback.
   class OmittedList extends BlueList { static className = "BoundaryOmittedList"; }
-  blue.interface()(OmittedList);
+  be.mapInterface()(OmittedList);
   const OmittedOwner = ownerClass("BoundaryDeferredOmittedOwner", () => {
     const value = new OmittedList(Item, {className: "BoundaryItem"});
     value.push(new Item());
@@ -226,13 +226,13 @@ for (const declarations of [true, false])
     }
     function defineStorage(Constructor, name, interfaces)
     {
-      blue.interface(...interfaces)(Constructor);
+      be.mapInterface(...interfaces)(Constructor);
       field(Constructor, "fallback", type.object.ref("BoundaryItem"));
       be.define(name)(Constructor);
     }
     defineStorage(Storage, "BoundaryWalkStorage", [IList, IInitialize]);
     class Chained extends Storage {}
-    blue.chainTo(Storage)(Chained);
+    be.exposureChainTo(Storage)(Chained);
     defineStorage(Chained, "BoundaryWalkChained", []);
     class Omitted extends Storage {}
     defineStorage(Omitted, "BoundaryWalkOmitted", [IInitialize]);
@@ -243,7 +243,7 @@ for (const declarations of [true, false])
       child = null;
       Initialize() { lifecycle.push("owner"); return true; }
     }
-    blue.interface(IInitialize)(Owner);
+    be.mapInterface(IInitialize)(Owner);
     field(Owner, "storage", type.object.ref("BoundaryWalkStorage"));
     field(Owner, "child", type.object.ref("BoundaryItem"));
     be.define("BoundaryWalkOwner")(Owner);

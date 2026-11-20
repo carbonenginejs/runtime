@@ -80,12 +80,12 @@ test("controller exposure follows its explicit EveThrottleable parent table", ()
   const moduleURL = path => new URL(`../../npm/dist/${path}`, import.meta.url).href;
   execFileSync(process.execPath, ["--input-type=module", "--eval", `
     import assert from "node:assert/strict";
-    import { meta, CjsSchema } from ${JSON.stringify(moduleURL("blue/schema/index.js"))}; const blue = CjsSchema.be;
+    import { meta, CjsSchema } from ${JSON.stringify(moduleURL("blue/schema/index.js"))}; const be = CjsSchema.exposure;
     import { mappedInterfaces } from ${JSON.stringify(moduleURL("blue/compose/interface.js"))};
     import { EveThrottleable } from ${JSON.stringify(moduleURL("trinity/eve/EveThrottleable.js"))};
     import { Tr2Controller } from ${JSON.stringify(moduleURL("trinity/controllers/Tr2Controller.js"))};
     class ParentInterface {}
-    blue.interface(ParentInterface)(EveThrottleable);
+    be.mapInterface(ParentInterface)(EveThrottleable);
     assert.equal(mappedInterfaces(Tr2Controller).has(ParentInterface), true);
   `], { encoding: "utf8", timeout: 30000 });
 });

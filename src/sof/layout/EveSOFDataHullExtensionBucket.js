@@ -1,7 +1,7 @@
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h
 import { exposure as be } from "#be";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { meta, type } from "#schema";
+import { type } from "#schema";
 import { EveSOFDataHullExtensionPlacement } from "./EveSOFDataHullExtensionPlacement.js";
 import { BlueList } from "#blue";
 import { EveSOFDataDistributionDepletionCounter } from "./EveSOFDataDistributionDepletionCounter.js";
@@ -21,19 +21,6 @@ import { EveSOFDataDistributionDepletionCounter } from "./EveSOFDataDistribution
     [ be.ATTR, "placements", be.READ | be.PERSIST ]
   ]
 })
-
-@meta.hideInherited([
-  "distributionConditions",
-  "extendsBoundingSphere",
-  "extendsShieldEllipsoid",
-  "isShared",
-  "isInstanced",
-  "enabled",
-  "distribution",
-  "descriptor",
-  "locatorSetName",
-  "offset"
-])
 export class EveSOFDataHullExtensionBucket extends EveSOFDataHullExtensionPlacement
 {
 

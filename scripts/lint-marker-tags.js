@@ -8,6 +8,9 @@
 // (`@implmented`, `@Adapted`, `@not_supported`), on `@renamed` without the Carbon name it stands for, and on the retired
 // `@cjs`: what carries no `@carbon` is ours (graph plan § 2.1).
 //
+// `@invalidates <member>` names the state member a method marks for rebuild. It is not a state marker; the lint
+// checks that it names one member and that the file declares or assigns it (`  member =`, `this.member`).
+//
 // `@adapted` and `@notSupported` tags that carry no reason on their line are counted per file against
 // scripts/marker-tags-baseline.json, which may only shrink (as the decorator audit's states do): a file over its count
 // fails. Most date from the move to tags, which carried over only the reasons the JSDoc already gave.
@@ -26,6 +29,14 @@ const baselineFile = path.join(root, "scripts", "marker-tags-baseline.json");
 const KNOWN = new Set(MARKER_TAGS);
 const FOLDED = new Map(MARKER_TAGS.map(tag => [ Fold(tag), tag ]));
 const NEEDS_REASON = new Set([ "adapted", "notSupported" ]);
+const INVALIDATES = "invalidates";
+
+/** Whether a file declares or assigns a member, outside its JSDoc: a class field (`  member =`) or `this.member`. */
+function HasMember(code, member)
+{
+  return code.split("\n").some(line => line.trimStart().startsWith(member + " =") || line.trimStart().startsWith(member + ";")
+    || line.includes("this." + member + " ") || line.includes("this." + member + "=") || line.includes("this." + member + ";"));
+}
 
 /** Lower case without separators, so `@not_supported` and `@NotSupported` meet `notSupported`. */
 function Fold(tag)
@@ -60,7 +71,7 @@ function MeantMarker(tag)
   if (folded) return folded;
   // Short tags (@see, @type) are too close to everything to judge; markers are all six letters or more.
   if (tag.length < 5) return null;
-  for (const marker of MARKER_TAGS) if (Distance(tag.toLowerCase(), marker.toLowerCase(), 2) <= 2) return marker;
+  for (const marker of [ ...MARKER_TAGS, INVALIDATES ]) if (Distance(tag.toLowerCase(), marker.toLowerCase(), 2) <= 2) return marker;
   return null;
 }
 
@@ -83,6 +94,7 @@ for (const file of (await SourceFiles(path.join(root, "src"))).sort())
 {
   const text = await readFile(file, "utf8");
   const relative = path.relative(root, file).replaceAll("\\", "/");
+  const code = text.replace(/\/\*\*[\s\S]*?\*\//g, "").replaceAll("\r", "");
   for (const block of text.matchAll(/\/\*\*[\s\S]*?\*\//g))
   {
     const blockLine = text.slice(0, block.index).split("\n").length;
@@ -97,6 +109,13 @@ for (const file of (await SourceFiles(path.join(root, "src"))).sort())
       {
         if (tag === "renamed" && !/^[A-Za-z_$][\w$]*/.test(rest)) errors.push(`${where}: @renamed needs the Carbon name it stands for, then the reason.`);
         if (NEEDS_REASON.has(tag) && !rest) unreasoned.push(`${where}: @${tag} has no reason on its line.`);
+        continue;
+      }
+      if (tag === INVALIDATES)
+      {
+        const member = /^[A-Za-z_$][\w$]*$/.exec(rest)?.[0];
+        if (!member) errors.push(`${where}: @invalidates needs the one member it marks, by its JavaScript key.`);
+        else if (!HasMember(code, member)) errors.push(`${where}: @invalidates names "${member}", which this file neither declares nor assigns.`);
         continue;
       }
       if (tag === "cjs")

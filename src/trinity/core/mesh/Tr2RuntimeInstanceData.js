@@ -402,8 +402,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * be set before any SetData.
    *
    * @adapted
+   * @invalidates _dirty
    */
-  @meta.invalidates("#dirty")
   PySetElementLayout(layout)
   {
     this._setElementLayout(layout);
@@ -415,8 +415,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * layout has been set.
    *
    * @adapted
+   * @invalidates _dirty
    */
-  @meta.invalidates("#dirty")
   PySetData(rows)
   {
     this._setData(rows);
@@ -439,8 +439,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * bytes in place, marking the data dirty.
    *
    * @adapted
+   * @invalidates _dirty
    */
-  @meta.invalidates("#dirty")
   PySetItem(index, row)
   {
     this._assertItemIndex(index);
@@ -467,8 +467,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    * element's bytes in the packed buffer.
    *
    * @adapted
+   * @invalidates _dirty
    */
-  @meta.invalidates("#dirty")
   PySetItemElement(index, elementIndex, value)
   {
     this._assertItemIndex(index);
@@ -701,8 +701,8 @@ export class Tr2RuntimeInstanceData extends ITr2InstanceData
    *
    * @adapted
    * @carbon
+   * @invalidates _dirty
    */
-  @meta.invalidates("#dirty")
   DestroyData()
   {
     this._freeAllocation();

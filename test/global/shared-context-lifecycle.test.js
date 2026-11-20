@@ -13,8 +13,7 @@ class Node
   right = null;
   Initialize() { completed.push(this); }
 }
-meta.define(Node, { name: nodeName, fields: { left: ref, right: ref } });
-CjsSchema.be.interface(IInitialize)(Node);
+meta.define(Node, { name: nodeName, interfaces: [ IInitialize ], fields: { left: ref, right: ref } });
 
 test("shared reads resolve forward aliases before completing borrowed dependencies once", () =>
 {

@@ -7,7 +7,7 @@ import test from "node:test";
 import "../../npm/dist/trinity/index.js";
 import "../../npm/dist/sof/index.js";
 import { CjsSchema } from "../../npm/dist/blue/schema/CjsSchema.js";
-import { type } from "../../npm/dist/blue/schema/index.js";
+import { meta, type } from "../../npm/dist/blue/schema/index.js";
 import { ClassInfo } from "../../npm/dist/global/blueexposure/ClassInfo.js";
 import { declaredMemberType, structureLayout } from "../../npm/dist/global/blueexposure/compileRecord.js";
 import { VARTYPE } from "../../npm/dist/global/consts/blue.js";
@@ -58,7 +58,7 @@ test("declared types give Carbon's VARTYPE, a container's interface and its stor
 test("persisted members keep their declared key and table order", () =>
 {
   class Owner { _boosters = null; baseName = ""; }
-  CjsSchema.be.define(Owner, { name: "BlackMetaFirstPersisted", members: [
+  meta.define(Owner, { name: "BlackMetaFirstPersisted", members: [
     { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, name: "boosters", key: "_boosters", type: { kind: "rootRef" }, edit: { persist: true } },
     { exposure: { macro: "MAP_ATTRIBUTE", flags: 16 }, name: "baseName", key: "baseName", type: { kind: "wstring" }, edit: { persist: true } }
   ] });
@@ -72,7 +72,7 @@ test("persisted members keep their declared key and table order", () =>
 test("a structure list's item class must be registered and declare a structure", () =>
 {
   class Item { value = 0; }
-  CjsSchema.be.define(Item, { name: "BlackMetaNoStructItem", fields: { value: [ type.uint32, be.mapAttribute(be.PERSIST) ] } });
+  CjsSchema.exposure.define({ name: "BlackMetaNoStructItem", fields: { value: [ type.uint32, be.mapAttribute(be.PERSIST) ] } })(Item);
   assert.throws(() => structureLayout("BlackMetaNoStructItem"), /BlackMetaNoStructItem has no structureDefinition/);
   assert.throws(() => structureLayout("BlackMetaNeverRegisteredItem"), /BlackMetaNeverRegisteredItem is not registered \(import its package\)/);
 });

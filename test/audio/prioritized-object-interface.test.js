@@ -6,7 +6,6 @@ import { CjsSchema } from "../../npm/dist/blue/schema/index.js";
 import { mappedInterfaces } from "../../npm/dist/blue/compose/interface.js";
 
 /** Carbon-stamped legacy decorators; #schema no longer exports them. */
-const blue = CjsSchema.be;
 
 const methods = [
   "GetID", "GetPosition", "SetDistanceSqFromListener", "CalculateCullingWeight",
@@ -43,7 +42,7 @@ test("IPrioritizedObject composes inheritance without fabricating a Blue exposur
     Cull() { this.culled = true; }
   }
   const getID = PrioritizedObject.prototype.GetID;
-  blue.inherit(IPrioritizedObject)(PrioritizedObject, { kind: "class" });
+  CjsSchema.exposure.inherit(IPrioritizedObject)(PrioritizedObject, { kind: "class" });
   const object = new PrioritizedObject();
   assert.equal(PrioritizedObject.prototype.GetID, getID);
   assert.equal(CjsGraph.cast(object, IPrioritizedObject), object);

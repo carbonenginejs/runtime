@@ -15,7 +15,7 @@ import { quat } from "#math/quat";
 import { sph3 } from "#math/sph3";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { meta, type } from "#schema";
+import { type } from "#schema";
 import { EveChildMesh } from "./EveChildMesh.js";
 import { EntityComponents } from "../EntityComponents.js";
 import { Tr2InstancedMesh } from "../../core/mesh/Tr2InstancedMesh.js";
@@ -78,39 +78,6 @@ const INSTANCE_SPHERE = vec4.create();
     [ be.METHOD, "GetOwner", be.WRAP ]
   ]
 })
-// Carbon's renderer Blue surface omits currentScreenSize, but its
-// EveSmartLightMesh descendant exposes that inherited field. CjsSchema hidden
-// fields cannot be reintroduced by descendants, so this one shared field stays
-// visible here while the other non-Blue EveChildMesh fields are hidden.
-@meta.hideInherited([
-  "translation",
-  "scaling",
-  "rotation",
-  "localTransform",
-  "worldTransform",
-  "staticTransform",
-  "useSRT",
-  "useStaticRotation",
-  "useStaticScale",
-  "reflectionMode",
-  "transformModifiers",
-  "castShadow",
-  "decals",
-  "animationUpdater",
-  "attachments",
-  "lights",
-  "lowestLodVisible",
-  "sortValueOffset",
-  "sortValueScale",
-  "currentInstanceScreenSize",
-  "updateAnimation",
-  "origin",
-  "instanceTransforms",
-  "sofDna",
-  "sofParentHullName",
-  "sofLocatorSetName",
-  "sofLocatorIndex"
-])
 export class EveChildInstanceMeshRenderer extends EveChildMesh
 {
   /** Carbon: MAP_ATTRIBUTE_WITH_CHOOSER (trinity/trinity/Eve/SpaceObject/Children/EveChildInstanceMeshRenderer_Blue.cpp:37); chooser RotationalConstraintsChooser (trinity/trinity/Eve/SpaceObject/Children/EveChildInstanceMeshRenderer_Blue.cpp:7). */

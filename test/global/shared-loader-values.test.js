@@ -50,11 +50,10 @@ test("a failed dictionary operation cannot leak anchors or completion into reade
 {
   const calls = [];
   class Record { name = ""; child = null; Initialize() { calls.push(this.name); } }
-  meta.define(Record, { name: "SharedLoaderReuseRecord", fields: [
+  meta.define(Record, { name: "SharedLoaderReuseRecord", interfaces: [ IInitialize ], fields: [
     { name: "name", key: "name", type: { kind: "string" } },
     { name: "child", key: "child", type: { kind: "rootRef", className: Record } }
   ] });
-  CjsSchema.be.interface(IInitialize)(Record);
   const reader = new DictReader();
   assert.throws(() => reader.CreateObject({ _type: "SharedLoaderReuseRecord", _id: "root", name: "failed", child: { _ref: "missing" } }), /Unresolved _ref/);
   assert.deepEqual(calls, []);
@@ -107,12 +106,10 @@ test("mapped initialization suppresses construction notifications while later ed
     OnModified(member) { this.calls.push([member, this.second]); return true; }
     Initialize() { this.calls.push(["initialize", this.second]); }
   }
-  meta.define(Record, { name: "SharedLoaderConstructionRecord", fields: [
+  meta.define(Record, { name: "SharedLoaderConstructionRecord", interfaces: [ IInitialize, INotify ], fields: [
     { name: "first", key: "first", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } },
     { name: "second", key: "second", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } }
   ] });
-  CjsSchema.be.interface(IInitialize)(Record);
-  CjsSchema.be.interface(INotify)(Record);
   const values = { first: 1, second: 2 };
   const built = CjsGraph.from("SharedLoaderConstructionRecord", values);
   assert.deepEqual(built.calls, [["initialize", 2]]);
@@ -196,12 +193,11 @@ test("indexed members sharing one key stay distinct in notifications", () =>
     calls = [];
     OnModified(names) { this.calls.push(names); return true; }
   }
-  meta.define(Record, { name: "SharedLoaderNotificationIndexed", fields: [
+  meta.define(Record, { name: "SharedLoaderNotificationIndexed", interfaces: [ INotify ], fields: [
     { name: "value", key: "stored", type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } },
     { name: "first", key: "slots", index: 0, type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } },
     { name: "second", key: "slots", index: 1, type: { kind: "int32" }, exposure: { macro: "MAP_ATTRIBUTE", flags: 4 }, edit: { notify: true } }
   ] });
-  CjsSchema.be.interface(INotify)(Record);
   const record = new Record();
   const changed = CjsGraph.set(record, { value: 2, first: 3, second: 4 });
   assert.equal(record.stored, 2);

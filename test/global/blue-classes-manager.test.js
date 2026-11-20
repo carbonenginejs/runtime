@@ -11,16 +11,15 @@ class Effect
 {
   name = "";
 }
-CjsSchema.be.define(Effect, {
+CjsSchema.exposure.define({
   name: "BlueClassesManagerEffect",
   fields: {
     name: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.string ]
   }
-});
+})(Effect);
 
 class SpecialEffect extends Effect {}
-meta.define(SpecialEffect, { name: "BlueClassesManagerSpecialEffect" });
-CjsSchema.be.chainTo(Effect)(SpecialEffect);
+meta.define(SpecialEffect, { name: "BlueClassesManagerSpecialEffect", chainTo: Effect });
 
 class Holder
 {
@@ -29,7 +28,7 @@ class Holder
   transient = null;
   items = [];
 }
-CjsSchema.be.define(Holder, {
+CjsSchema.exposure.define({
   name: "BlueClassesManagerHolder",
   fields: {
     name: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.string ],
@@ -37,7 +36,7 @@ CjsSchema.be.define(Holder, {
     transient: [ be.mapAttribute(be.READWRITE), type.rootRef("IRoot") ],
     items: [ be.mapAttribute(be.READ | be.PERSIST), type.list("IRoot") ]
   }
-});
+})(Holder);
 
 function make(name, Type = Effect)
 {
@@ -90,8 +89,7 @@ test("type information omits unresolved IIDs and reports them after registration
 {
   class Late {}
   class LateHolder {}
-  CjsSchema.be.define(LateHolder, { name: "TypeInfoLateHolder" });
-  CjsSchema.be.interface(Late)(LateHolder);
+  CjsSchema.exposure.define({ name: "TypeInfoLateHolder", interfaces: [ Late ] })(LateHolder);
   const value = new LateHolder();
   const before = blue.classes.GetTypeInfo(value)[1];
   const listedBefore = blue.classes.GetClassTypes().find(([ info ]) => info.classname === "TypeInfoLateHolder")[1];
@@ -111,8 +109,7 @@ test("type information does not advertise a registered IID from an unregistered 
   class Spoof { static className = "TypeInfoRegisteredContract"; }
   class SpoofHolder {}
   meta.define(Contract, { name: "TypeInfoRegisteredContract" });
-  CjsSchema.be.define(SpoofHolder, { name: "TypeInfoSpoofHolder" });
-  CjsSchema.be.interface(Spoof)(SpoofHolder);
+  CjsSchema.exposure.define({ name: "TypeInfoSpoofHolder", interfaces: [ Spoof ] })(SpoofHolder);
   const expected = { IRoot: 0, TypeInfoSpoofHolder: 0 };
   assert.deepEqual(blue.classes.GetTypeInfo(new SpoofHolder())[1], expected);
   assert.deepEqual(blue.classes.GetClassTypes().find(([ info ]) => info.classname === "TypeInfoSpoofHolder")[1], expected);
@@ -126,12 +123,9 @@ test("type information preserves inherited tables, explicit chains and own-table
   class Chained extends Parent {}
   class Isolated extends Parent {}
   meta.define(Contract, { name: "TypeInfoChainContract" });
-  CjsSchema.be.define(Parent, { name: "TypeInfoChainParent" });
-  CjsSchema.be.interface(Contract)(Parent);
-  CjsSchema.be.define(Chained, { name: "TypeInfoChained" });
-  CjsSchema.be.chainTo(Parent)(Chained);
-  CjsSchema.be.define(Isolated, { name: "TypeInfoIsolated" });
-  CjsSchema.be.interface()(Isolated);
+  CjsSchema.exposure.define({ name: "TypeInfoChainParent", interfaces: [ Contract ] })(Parent);
+  CjsSchema.exposure.define({ name: "TypeInfoChained", chainTo: Parent })(Chained);
+  CjsSchema.exposure.define({ name: "TypeInfoIsolated" })(Isolated);
   assert.deepEqual(blue.classes.GetTypeInfo(new Parent())[1], { IRoot: 0, TypeInfoChainParent: 0, TypeInfoChainContract: 0 });
   assert.deepEqual(blue.classes.GetTypeInfo(new Inherited())[1], { IRoot: 0, TypeInfoChainParent: 0, TypeInfoChainContract: 0 });
   assert.deepEqual(blue.classes.GetTypeInfo(new Chained())[1], {

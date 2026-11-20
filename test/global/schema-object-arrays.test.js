@@ -19,9 +19,9 @@ class ObjectArrayItem
 {
   value = 0;
 }
-CjsSchema.be.define(ObjectArrayItem, { name: "ObjectArrayItem", fields: {
+CjsSchema.exposure.define({ name: "ObjectArrayItem", fields: {
   value: [ type.int32, be.mapAttribute(be.PERSIST) ]
-} });
+} })(ObjectArrayItem);
 
 class ObjectArrayOwner
 {
@@ -142,10 +142,9 @@ test("values build an embedded item that names no class as the declared item cla
 class ObjectArrayOtherItem extends ObjectArrayItem
 {
 }
-CjsSchema.be.interface(ObjectArrayItem)(ObjectArrayOtherItem);
-CjsSchema.be.define(ObjectArrayOtherItem, { name: "ObjectArrayOtherItem", fields: {
+CjsSchema.exposure.define({ name: "ObjectArrayOtherItem", interfaces: [ ObjectArrayItem ], fields: {
   value: [ type.int32, be.mapAttribute(be.PERSIST) ]
-} });
+} })(ObjectArrayOtherItem);
 
 class ObjectArrayValuesOwner
 {

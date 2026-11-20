@@ -4,6 +4,7 @@ import { CjsSchema, type } from "../../src/blue/schema/index.js";
 import { CjsGraph } from "../../src/global/graph/CjsGraph.js";
 import { DictReader } from "../../src/blue/formats/graph/DictReader.js";
 import { registerClassInfo } from "../../src/global/blueexposure/compileRecord.js";
+import { unregisterClass } from "../../src/global/blueexposure/registry.js";
 
 const be = CjsSchema.exposure;
 
@@ -16,9 +17,9 @@ test("default DictReader honors an explicit type's exact registered factory", ()
         value = 0;
         constructor() { ordinaryConstructions++; }
     }
-    CjsSchema.be.define(Host, { name, fields: {
+    CjsSchema.exposure.define({ name, fields: {
         value: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.int32 ]
-    } });
+    } })(Host);
     const aliased = new Host(), replacement = new Host();
     ordinaryConstructions = 0;
     aliasFactory = () => aliased;
@@ -47,7 +48,7 @@ test("default DictReader honors an explicit type's exact registered factory", ()
         assert.equal(aliasCalls, 4);
         assert.equal(ordinaryConstructions, 0);
 
-        assert.equal(CjsSchema.deleteConstructor(name), true);
+        assert.equal(unregisterClass(name), true);
         assert.throws(() => read(name, 11), /not found in the Blue class registry/);
         assert.equal(registerClassInfo({ name, type: Host, createFn()
         {
@@ -68,8 +69,8 @@ test("default DictReader honors an explicit type's exact registered factory", ()
     }
     finally
     {
-        CjsSchema.deleteConstructor(name);
-        CjsSchema.deleteConstructor(alias);
+        unregisterClass(name);
+        unregisterClass(alias);
     }
 });
 
@@ -92,7 +93,7 @@ test("default DictReader preserves class-owned from precedence and call context"
             return instance;
         }
     }
-    CjsSchema.be.define(Host, { name });
+    CjsSchema.exposure.define({ name })(Host);
     const instance = new Host();
     const reader = new DictReader({ initialize: false, privateOption: sentinel });
     const anchors = reader._anchors;
@@ -107,8 +108,8 @@ test("default DictReader preserves class-owned from precedence and call context"
     }
     finally
     {
-        CjsSchema.deleteConstructor(name);
-        CjsSchema.deleteConstructor(alias);
+        unregisterClass(name);
+        unregisterClass(alias);
     }
 });
 

@@ -6,6 +6,7 @@ import { YamlReader } from "../../src/blue/formats/yaml/YamlReader.js";
 import { YamlWriter } from "../../src/blue/formats/yaml/YamlWriter.js";
 import { DictWriter } from "../../src/blue/formats/graph/DictWriter.js";
 import { registerClassInfo } from "../../src/global/blueexposure/compileRecord.js";
+import { unregisterClass } from "../../src/global/blueexposure/registry.js";
 
 test("writer defaults come from the factory registered for the instance's class ID", () =>
 {
@@ -24,9 +25,9 @@ test("writer defaults come from the factory registered for the instance's class 
         return factory();
     } }), true);
     be.mapInterface(IInitialize)(Source);
-    CjsSchema.be.define(Source, { name, fields: {
+    CjsSchema.exposure.define({ name, fields: {
         value: [ be.mapAttribute(be.READWRITE | be.PERSIST), type.int32 ]
-    } });
+    } })(Source);
     const source = new Source(), writer = new YamlWriter();
     const write = value => writer.WriteObjectToString(value);
     const all = `type: ${name}\nvalue: 1\n`;
@@ -63,6 +64,6 @@ test("writer defaults come from the factory registered for the instance's class 
     }
     finally
     {
-        CjsSchema.deleteConstructor(name);
+        unregisterClass(name);
     }
 });

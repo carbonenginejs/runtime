@@ -118,11 +118,10 @@ test("a property has no storage index", () => {
     properties: [scalar("second", "live", { index: 1, property: { persisted: true } })] }), /no storage index/);
 });
 
-test("derived exposed names shadow inherited ones and hidden names disappear", () => {
+test("derived exposed names shadow inherited ones, and an unchained parent's names are not read", () => {
   class Base { base = 1; hidden = 2; }
   meta.define(Base, { name: identity(), members: [scalar("value", "base"), scalar("secret", "hidden")] });
   class Derived extends Base { own = 3; exact = 4; }
-  CjsSchema.hideInherited(["hidden"])(Derived);
   meta.define(Derived, { name: identity(), members: [scalar("value", "own"), scalar("exact", "exact")] });
   const target = new Derived();
   read(target, { exact: 6, value: 7 });

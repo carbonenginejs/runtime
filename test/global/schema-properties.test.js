@@ -32,8 +32,8 @@ class PropertyLeaf
 {
   value = 0;
 }
-CjsSchema.be.interface()(PropertyLeaf);
-CjsSchema.be.define(PropertyLeaf, { name: "SchemaPropertyLeaf", members: [
+be.mapInterface()(PropertyLeaf);
+meta.define(PropertyLeaf, { name: "SchemaPropertyLeaf", members: [
   { exposure: { macro: "MAP_ATTRIBUTE", flags: 19 }, name: "value", key: "value", type: { kind: "int32" }, edit: { read: true, write: true, persist: true } }
 ] });
 
@@ -164,8 +164,8 @@ test("a property row needs a getter, and a persisted one a setter", () =>
 test("attribute flags on a property are refused", () =>
 {
   class Mixed { get value() { return 1; } set value(_) {} }
-  assert.throws(() => CjsSchema.be.define(Mixed, { name: "SchemaPropertyMixedFlags",
-    fields: { value: [ be.mapProperty(), be.mapAttribute(be.READWRITE), type.int32 ] } }), /flags are derived|property/);
+  assert.throws(() => CjsSchema.exposure.define({ name: "SchemaPropertyMixedFlags",
+    fields: { value: [ be.mapProperty(), be.mapAttribute(be.READWRITE), type.int32 ] } })(Mixed), /flags are derived|property/);
   class Explicit { get value() { return 1; } set value(_) {} }
   assert.throws(() => meta.define(Explicit, { name: "SchemaPropertyExplicitFlags",
     properties: [ { exposure: { macro: "MAP_PROPERTY", flags: 3 }, name: "value", key: "value", type: { kind: "int32" }, edit: { read: true }, property: { persisted: false } } ] }),
@@ -192,10 +192,9 @@ class AttributeOwner
   set highDetailModel(value) { this.lod.highDetailProxy = value; }
   OnModified(name) { this.modified.push(name); return true; }
 }
-meta.define(AttributeOwner, { name: "SchemaAttributeAccessorOwner", fields: {
+meta.define(AttributeOwner, { name: "SchemaAttributeAccessorOwner", interfaces: [ INotify ], fields: {
   highDetailModel: [ be.mapAttribute(be.READWRITE | be.PERSIST | be.NOTIFY), type.rootRef("SchemaPropertyLeaf") ]
 } });
-CjsSchema.be.interface(INotify)(AttributeOwner);
 
 test("an attribute over an accessor path keeps its flags and is read and written through the accessor", () =>
 {

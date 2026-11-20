@@ -14,7 +14,7 @@ const name = () => `DeclaredConstruction${++sequence}`;
 // Strict: an attribute the class does not expose fails the read, as Carbon's DictReader does.
 const reader = options => new DictReader({ declarations: true, strict: true, ...options });
 const define = (Constructor, fields = {}, interfaces = []) => {
-  if (interfaces.length) CjsSchema.be.interface(...interfaces)(Constructor, { kind: "class" });
+  if (interfaces.length) CjsSchema.exposure.mapInterface(...interfaces)(Constructor);
   const className = name();
   meta.define(Constructor, { name: className, fields });
   return className;

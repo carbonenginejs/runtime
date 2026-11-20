@@ -17,9 +17,9 @@ class ResourceLeaf
 {
     value = 1;
 }
-CjsSchema.be.define(ResourceLeaf, { name: "ResourceBlackCopyLeaf", fields: {
+CjsSchema.exposure.define({ name: "ResourceBlackCopyLeaf", fields: {
     value: [ type.int32, be.mapAttribute(be.PERSIST) ]
-} });
+} })(ResourceLeaf);
 
 class ResourceHolder
 {
@@ -27,12 +27,12 @@ class ResourceHolder
     _cache = new ResourceLeaf();
     ordinary = null;
 }
-CjsSchema.be.define(ResourceHolder, { name: "ResourceBlackCopyHolder", fields: {
+CjsSchema.exposure.define({ name: "ResourceBlackCopyHolder", fields: {
     count: [ type.uint32, be.mapAttribute(be.PERSIST) ],
     // Contradictory persistence flags must never override the runtime-only fact.
     _cache: [ type.resource(ResourceLeaf), be.mapAttribute(be.PERSIST) ],
     ordinary: [ type.rootRef(ResourceLeaf), be.mapAttribute(be.PERSIST) ]
-} });
+} })(ResourceHolder);
 
 class ResourceBase
 {
@@ -57,9 +57,9 @@ class ResourceProperty extends ResourceBase
 {
     get cache() { throw new Error("resource property getter must not run"); }
 }
-CjsSchema.be.define(ResourceProperty, { name: "ResourceBlackCopyProperty", properties: [
+CjsSchema.exposure.define({ name: "ResourceBlackCopyProperty", properties: [
     { exposure: { macro: "MAP_PROPERTY_READONLY", flags: 1 }, name: "cache", key: "cache", type: { kind: "rootRef", runtimeOnly: true }, property: { persisted: false } }
-] });
+] })(ResourceProperty);
 meta.exposureChainTo(ResourceBase)(ResourceProperty);
 
 test("Copier preserves a destination resource and clone keeps its constructor resource", () =>
