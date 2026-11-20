@@ -4,7 +4,7 @@ import { exposure as be } from "#be";
 import { IsMatch } from "#blue";
 import { IInitialize } from "../../../../blue/exposure/IInitialize.js";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { INotify } from "#blue";
 import { LifeTimeFormulas } from "./enums.js";
 
@@ -27,7 +27,8 @@ import { LifeTimeFormulas } from "./enums.js";
     [ be.ATTR, "crossFadeDuration", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "crossFadeIntensity", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "activationValue", be.READ ],
-    [ be.ATTR, "finalAttributeMultiplier", be.READ ]
+    [ be.ATTR, "finalAttributeMultiplier", be.READ ],
+    [ meta.ATTR, "crossFadeCurve", meta.READWRITE | meta.PERSIST ]
   ]
 })
 export class EveSmartLightBaseAttributeModifier extends IRoot
@@ -63,6 +64,17 @@ export class EveSmartLightBaseAttributeModifier extends IRoot
 
   @type.float32
   crossFadeIntensity = 1;
+
+  /**
+   * A 4-byte integer that shipped content persists on smart-light attribute modifiers (the AIR hangar's
+   * `airh2_fx_01a.black` stores 5) and Carbon does not expose, here or upstream. Stored so the file reads; nothing
+   * uses it: Carbon's crossfade (`MapActivationValue`, `UpdateActivationStrength`) has no curve to choose, and
+   * what the value means is unknown.
+   *
+   * @cjs
+   */
+  @type.int32
+  crossFadeCurve = 0;
 
   /** m_perInstanceOffset (float) [READWRITE, PERSIST] */
 
