@@ -39,6 +39,13 @@ import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.j
  * @typedef {import("./CjsAvatarDataAnimationLayer.js").CjsAvatarDataAnimationLayer} CjsAvatarDataAnimationLayer
  * @typedef {import("../../../trinity/resources/texture/Tr2ImageRes.js").Tr2ImageRes} Tr2ImageRes
  * @typedef {import("../../../trinity/resources/geometry/granny/Tr2GrannyStateRes.js").Tr2GrannyStateRes} Tr2GrannyStateRes
+ * @typedef {import("../../model/source/CjsCharacterLightRig.js").CjsCharacterLightRig} CjsCharacterLightRig
+ */
+
+/**
+ * One backdrop of the character creator (`GetBackdropData`): its name (the first group of the generic's
+ * `backdropPattern` in its file's name), its texture's `res:` path and its thumbnail's (null for none).
+ * @typedef {{ name: string, path: string, thumbnail: ?string }} CjsAvatarBackdrop
  */
 
 /**
@@ -244,7 +251,7 @@ import { CjsAvatarDataOperationTexture } from "./CjsAvatarDataOperationTexture.j
  * corrections; the models a build draws, with `LoadModelData` and `GetPartModelData`); the animation layers, read from
  * their graphs, in layer 9 (`LoadAnimationData`, `GetAnimationData`); the edit doors in layer 10 (`Has<Type>Data`
  * for the controller's edit check, and what the panel lists: tuck states, option colour areas, sculpt limits and
- * zones; the zone under a sculpt pick, `LoadSculptZoneData` and `GetSculptZoneData`, and a location's morph names). Carbon's `Update<Type>` waits for a consumer. A door that reads a model takes it as the caller read it
+ * zones; the zone under a sculpt pick, `LoadSculptZoneData` and `GetSculptZoneData`, and a location's morph names); the stage's at the cutover (`ListLightNames`, `LoadLightData`, `GetLightData`, `ListBackdropNames`, `GetBackdropData`). Carbon's `Update<Type>` waits for a consumer. A door that reads a model takes it as the caller read it
  * through resMan.
  *
  * Modelled on: EveSOFDataMgr (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.h:839-871)
@@ -372,6 +379,18 @@ export class CjsAvatarDataMgr
     _animationData = new Map();
 
     /**
+     * Each light rig the catalogue read, by its `res:` path: its authored values, as resMan built it (`LoadLightData`).
+     * @type {Map<string, object>}
+     */
+    _lightData = new Map();
+
+    /**
+     * The backdrops, by name, in listing order (`_GetBackdrops`); null until first listed after `SetData`.
+     * @type {Map<string, CjsAvatarBackdrop>|null}
+     */
+    _backdropData = null;
+
+    /**
      * Loads the whole catalogue from one file through resMan, then `SetData`, as `EveSOFDataMgr::LoadData` does
      * (`EveSOFDataMgr.cpp:592-611`).
      * @adapted resMan's LoadObject answers a promise in the browser, so this does too.
@@ -439,6 +458,8 @@ export class CjsAvatarDataMgr
         this._defaultMorphData.clear();
         this._sculptZoneData.clear();
         this._animationData.clear();
+        this._lightData.clear();
+        this._backdropData = null;
 
         if (!CjsAvatarDataMgr.indexByName(data.partType, this._partTypeData, "part type"))
         {
@@ -2584,6 +2605,123 @@ export class CjsAvatarDataMgr
     }
 
     /**
+     * The light rigs the catalogue indexes, by `res:` path, sorted: every one, or those below the folder a light set of
+     * the generic's `lightSets` names. Lists from the index; reads no rig.
+     *
+     * Ours: today's `CjsCharacterLibraryManager.ListLightNames` (`CjsCharacterLibraryManager.js:2477-2495`), read by
+     * Graphene's stage (`TrinityCharacter.js:1373`), moved here over the catalogue's index.
+     * @param {?string} [set=null] The light set's name, or null for every rig.
+     * @returns {string[]} A new list.
+     * @throws {Error} For a set the generic does not name.
+     */
+    ListLightNames(set = null)
+    {
+        this._IndexSources();
+        if (set === null) return this._sourcePaths.filter(path => this._sourceKinds.get(path) === CjsAvatarDataMgr.lightKind);
+
+        const entry = this._genericData.lightSets.find(value => value.name === set);
+        if (entry === undefined) throw new Error("Avatar catalogue: the generic names no light set " + set);
+        return this._ListSources(entry.value).filter(path => this._sourceKinds.get(path) === CjsAvatarDataMgr.lightKind);
+    }
+
+    /**
+     * Reads the named light rigs through resMan, each once, and keeps each one's authored values, so `GetLightData`
+     * answers synchronously. A rig that does not load is logged by resMan and not kept, so the next request reads it
+     * again.
+     *
+     * Ours: the read today's `CjsCharacterLibraryManager.GetLight` makes (`CjsCharacterLibraryManager.js:2466-2474`),
+     * moved ahead of the synchronous door as `LoadModelData` moves the models.
+     * @adapted resMan's LoadObject answers a promise in the browser, so this does too.
+     * @param {string[]} names The rigs' `res:` paths (`ListLightNames`).
+     * @returns {Promise<boolean>} Whether every named rig loaded.
+     */
+    async LoadLightData(names)
+    {
+        this._IndexSources();
+        const pending = Array.from(new Set(names)).filter(name => !this._lightData.has(name));
+        const rigs = await Promise.all(pending.map(name => CjsAvatarDataMgr.loadRecord(name)));
+        for (let i = 0; i < pending.length; i++)
+        {
+            if (rigs[i] !== null) this._lightData.set(pending[i], CjsGraph.get(rigs[i], { roundTrip: true, typeTags: true, full: true, persistOnly: false }));
+        }
+        return names.every(name => this._lightData.has(name));
+    }
+
+    /**
+     * A light rig, read (`LoadLightData`): a new `CjsCharacterLightRig` built from its authored values without
+     * initializing, whose `lights` a caller adds to a scene of its own.
+     *
+     * Ours: today's `CjsCharacterLibraryManager.GetLight` (`CjsCharacterLibraryManager.js:2466-2474`), read by
+     * Graphene's stage (`TrinityCharacter.js:1377, 2250`), moved here.
+     * @param {string} name The rig's `res:` path.
+     * @returns {CjsCharacterLightRig}
+     * @throws {Error} For a rig not read.
+     */
+    GetLightData(name)
+    {
+        const values = this._lightData.get(name);
+        if (values === undefined) throw new Error("Avatar catalogue: the light rig " + name + " is not loaded");
+        return CjsGraph.from(null, values, { initialize: false });
+    }
+
+    /**
+     * The backdrops' names, in listing order: those whose name is a number first, in number order, then the others by
+     * name (`_GetBackdrops`).
+     *
+     * Ours: today's `CjsCharacterBackdrops.list` (`application/CjsCharacterBackdrops.js:35-51`), read by Graphene's
+     * background control (`TrinityCharacter.js:766`), moved here over the catalogue's index and the generic's
+     * `backdropFolder`, `backdropPattern` and `backdropThumbnailSuffix`.
+     * @returns {string[]} A new list.
+     */
+    ListBackdropNames()
+    {
+        return Array.from(this._GetBackdrops().keys());
+    }
+
+    /**
+     * One backdrop (`ListBackdropNames`): its name, its texture's path and its thumbnail's. A copy; null for a name the
+     * catalogue does not list.
+     * @param {string} name The backdrop's name.
+     * @returns {CjsAvatarBackdrop|null}
+     */
+    GetBackdropData(name)
+    {
+        const backdrop = this._GetBackdrops().get(name);
+        return backdrop === undefined ? null : structuredClone(backdrop);
+    }
+
+    /**
+     * The backdrops, derived once from the index after `SetData`: each indexed file directly in the generic's
+     * `backdropFolder` whose name matches `backdropPattern`, named by the pattern's first group; a name that ends in
+     * `backdropThumbnailSuffix` is a thumbnail, listed as the thumbnail of the backdrop named without it.
+     * @returns {Map<string, CjsAvatarBackdrop>} The catalogue's own map, by name in listing order; not handed out.
+     */
+    _GetBackdrops()
+    {
+        if (this._backdropData !== null) return this._backdropData;
+
+        const { backdropFolder, backdropPattern, backdropThumbnailSuffix } = this._genericData;
+        const pattern = new RegExp(backdropPattern, "u"), files = new Map();
+        for (const path of this._ListDirect(backdropFolder))
+        {
+            const match = pattern.exec(path.slice(backdropFolder.length));
+            if (match !== null) files.set(match[1], path);
+        }
+
+        const names = Array.from(files.keys()).filter(name => !name.endsWith(backdropThumbnailSuffix));
+        const number = name => /^\d+$/u.test(name) ? Number(name) : Infinity;
+        names.sort((a, b) => number(a) - number(b) || a.localeCompare(b));
+
+        this._backdropData = new Map();
+        for (const name of names)
+        {
+            const thumbnail = files.get(name + backdropThumbnailSuffix);
+            this._backdropData.set(name, { name, path: files.get(name), thumbnail: thumbnail === undefined ? null : thumbnail });
+        }
+        return this._backdropData;
+    }
+
+    /**
      * A sex's record in the generic.
      * @param {string} sex The sex's name.
      * @returns {CjsCharacterDataSex} The catalogue's own record; not handed out.
@@ -3601,6 +3739,9 @@ export class CjsAvatarDataMgr
     /** A lower LOD's model file name, which is not a folder's model (`CjsCharacterLibraryManager.js:405`). */
     static lowerLodModel = /_lod\d+\.(black|red)$/u;
 
+    /** The source kind of a light rig, as the shipped configuration names it (`ListLightNames`). */
+    static lightKind = "lights";
+
     /** The source kind of a palette (`.color`), as the shipped configuration names it. */
     static paletteKind = "colorVariations";
 
@@ -3974,7 +4115,7 @@ export class CjsAvatarDataMgr
      * The catalogue's shipped data, for `SetData`: the generic's bake order, target order and palette and garment
      * rules, and each part type's build class, targets and rules (`avatarData.json`); each part type's category path
      * (its row's own, else `partCategories.json`'s) and that category's rules, the sexes, the exclusive part groups, the
-     * mesh dependants, the body carriers, the texture tables and the sculpt limits files (all from the shipped generic,
+     * mesh dependants, the body carriers, the texture tables, the sculpt limits files and the light sets (all from the shipped generic,
      * `factory/defaults/generic.js`); and each sex's default DNA (`factory/defaults/default*PaperDoll.json`, keyed by the
      * sex it names). Built with the graph. No part is listed: parts come through `LoadPartData`.
      * @returns {CjsAvatarData}
@@ -4011,7 +4152,8 @@ export class CjsAvatarDataMgr
                 meshCopyShare: genericDefaults.meshCopyShare, meshCopyPositionScale: genericDefaults.meshCopyPositionScale,
                 shellsDraw: genericDefaults.shellsDraw,
                 backingCutoutParameter: genericDefaults.backingCutoutParameter, backingCutoutAlpha: genericDefaults.backingCutoutAlpha,
-                sculptingLimitsPattern: genericDefaults.sculptingLimitsPattern, sculptingLimitsDefault: genericDefaults.sculptingLimitsDefault
+                sculptingLimitsPattern: genericDefaults.sculptingLimitsPattern, sculptingLimitsDefault: genericDefaults.sculptingLimitsDefault,
+                lightSets: genericDefaults.lightSets
             },
             partType,
             part: []

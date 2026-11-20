@@ -175,7 +175,11 @@ import "./CjsAvatarDataOutfitPart.js";
         [ meta.ATTR, "outfitParts", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "paletteLabelSeparator", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "paletteShadeLabels", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "paletteNameLabels", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "paletteNameLabels", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "lightSets", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropFolder", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropPattern", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "backdropThumbnailSuffix", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataGeneric
@@ -830,5 +834,25 @@ export class CjsAvatarDataGeneric
      */
     @type.list("CjsCharacterDataNamedValue")
     paletteNameLabels = [];
+
+    /**
+     * The light sets, each a name (`name`) and the folder, with its trailing slash, whose rigs it lists (`value`)
+     * (`CjsAvatarDataMgr.ListLightNames`). Today's generic's, read in place.
+     * @type {CjsCharacterDataNamedValue[]}
+     */
+    @type.list("CjsCharacterDataNamedValue")
+    lightSets = [];
+
+    /** The folder, with its trailing slash, the character creator's backdrops are listed from (`CjsAvatarDataMgr.ListBackdropNames`). */
+    @type.string
+    backdropFolder = "";
+
+    /** The pattern a backdrop's file name matches in `backdropFolder`; its first group is the backdrop's name. */
+    @type.string
+    backdropPattern = "";
+
+    /** What ends a thumbnail's name: the thumbnail of the backdrop named without it, never listed as a backdrop. */
+    @type.string
+    backdropThumbnailSuffix = "";
 
 }
