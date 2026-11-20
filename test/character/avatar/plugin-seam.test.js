@@ -29,6 +29,24 @@ import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
 
+/**
+ * Whether a list holds exactly the given items, by identity. A failing deepEqual on live objects prints their whole
+ * graphs, which can run the process out of memory, so lists of plugins and avatars are compared this way.
+ * @param {Array<object>} list The list.
+ * @param {Array<object>} expected The items, in order.
+ * @returns {boolean}
+ */
+function SameItems(list, expected)
+{
+    if (list.length !== expected.length) return false;
+
+    for (let i = 0; i < list.length; i++)
+    {
+        if (list[i] !== expected[i]) return false;
+    }
+    return true;
+}
+
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
 const skip = resources.skip ?? false;
@@ -265,9 +283,9 @@ test("the factory gives the avatar a pose modifier with no producers, not hooked
     for (const sex of SEXES)
     {
         const { avatar } = await LoadDefault(t, device, sex);
-        assert.equal(CjsGraph.cast(avatar.poseModifier, CjsAvatarPoseModifier), avatar.poseModifier, sex);
-        assert.equal(CjsGraph.cast(avatar.poseModifier, ITr2PoseModifier), avatar.poseModifier, sex);
-        assert.deepEqual(avatar.poseModifier.producers, [], sex);
+        assert.ok(CjsGraph.cast(avatar.poseModifier, CjsAvatarPoseModifier) === avatar.poseModifier, sex);
+        assert.ok(CjsGraph.cast(avatar.poseModifier, ITr2PoseModifier) === avatar.poseModifier, sex);
+        assert.ok(SameItems(avatar.poseModifier.producers, []), sex);
         assert.equal(avatar.animationUpdater.GetPoseModifier(), null, sex + ": nothing registered, no modifier");
     }
 });
@@ -296,8 +314,8 @@ test("two producers run in the order added, under the scene's update, and the se
         plugged.AddPoseModifier(first);
         plugged.AddPoseModifier(second);
         plugged.AddPoseModifier(first);
-        assert.deepEqual(plugged.poseModifier.producers, [ first, second ], sex + ": added once each, in order");
-        assert.equal(plugged.animationUpdater.GetPoseModifier(), plugged.poseModifier, sex + ": hooked");
+        assert.ok(SameItems(plugged.poseModifier.producers, [ first, second ]), sex + ": added once each, in order");
+        assert.ok(plugged.animationUpdater.GetPoseModifier() === plugged.poseModifier, sex + ": hooked");
         assert.equal(plain.animationUpdater.GetPoseModifier(), null);
 
         let landed = 0;
@@ -339,7 +357,7 @@ test("producers run in their pose order, the same order in the order added, what
     avatar.AddPoseModifier(early, 10);
     avatar.AddPoseModifier(early2, 10);
     avatar.AddPoseModifier(plain);
-    assert.deepEqual(avatar.poseModifier.producers, [ plain, early, early2, late ]);
+    assert.ok(SameItems(avatar.poseModifier.producers, [ plain, early, early2, late ]), "avatar.poseModifier.producers holds [ plain, early, early2, late ]");
     Drive(device, scene, 1, 1);
     assert.deepEqual(log.map(entry => entry.name), [ "plain", "early", "early2", "late" ], "run in that order");
 
@@ -347,10 +365,10 @@ test("producers run in their pose order, the same order in the order added, what
     avatar.RemovePoseModifier(early);
     avatar.AddPoseModifier(early, 10);
     avatar.AddPoseModifier(late, 0);
-    assert.deepEqual(avatar.poseModifier.producers, [ plain, early2, early, late ]);
+    assert.ok(SameItems(avatar.poseModifier.producers, [ plain, early2, early, late ]), "avatar.poseModifier.producers holds [ plain, early2, early, late ]");
     avatar.RemovePoseModifier(late);
     avatar.AddPoseModifier(late, 20);
-    assert.deepEqual(avatar.poseModifier.producers, [ plain, early2, early, late ]);
+    assert.ok(SameItems(avatar.poseModifier.producers, [ plain, early2, early, late ]), "avatar.poseModifier.producers holds [ plain, early2, early, late ]");
 });
 
 test("an updateable's Update runs once per scene update, before the weights are applied, and not after UnRegisterUpdateable", { skip, timeout: 3600000 }, async t =>
@@ -414,11 +432,11 @@ test("with nothing registered no modifier is hooked; a producer added then remov
         const log = [], producer = new TestPlugin("cycled", log);
         cycled.AddPoseModifier(producer);
         cycled.RegisterUpdateable(producer);
-        assert.equal(cycled.animationUpdater.GetPoseModifier(), cycled.poseModifier);
+        assert.ok(cycled.animationUpdater.GetPoseModifier() === cycled.poseModifier, "cycled.animationUpdater.GetPoseModifier() is cycled.poseModifier");
         cycled.RemovePoseModifier(producer);
         cycled.UnRegisterUpdateable(producer);
         cycled.RemovePoseModifier(producer);
-        assert.equal(cycled.animationUpdater.GetPoseModifier(), cycled.poseModifier, sex + ": still hooked once empty");
+        assert.ok(cycled.animationUpdater.GetPoseModifier() === cycled.poseModifier, sex + ": still hooked once empty");
 
         // A producer that writes nothing, hooked throughout: the updater restores the sampled pose each update, so the
         // bone offsets do not compound (Tr2GrannyAnimation.cpp:1704-1709, GrannyBoneOffset.cpp:195-196).
@@ -512,8 +530,8 @@ test("ending the avatar empties both lists, leaves the updater with no modifier 
         scene.RemoveDynamic(avatar);
         assert.equal(avatar.Destruct(), true);
         assert.equal(updater.GetPoseModifier(), null, sex + ": unhooked");
-        assert.deepEqual(modifier.producers, [], sex + ": no producers");
-        assert.deepEqual(avatar._updateables, [], sex + ": no updateables");
+        assert.ok(SameItems(modifier.producers, []), sex + ": no producers");
+        assert.ok(SameItems(avatar._updateables, []), sex + ": no updateables");
         assert.equal(avatar.poseModifier, null);
         assert.equal(modifier.Destruct(), false, sex + ": the pose modifier ended with the avatar");
         avatar.RemovePoseModifier(plugin);
